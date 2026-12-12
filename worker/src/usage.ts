@@ -26,9 +26,9 @@ import type { Env } from './env.ts';
 import { requireUser } from './auth.ts';
 import { exceededLimit } from './protection.ts';
 import { HttpError, json, readJson } from './http.ts';
+import { DAY_MS, utcDay } from '@fluent/shared/time';
 
 const INSTALL_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const DAY_MS = 86_400_000;
 const REPORT_DAYS = [7, 30, 90];
 
 export async function receiveUsage(request: Request, env: Env): Promise<Response> {
@@ -41,9 +41,10 @@ export async function receiveUsage(request: Request, env: Env): Promise<Response
   if (!Array.isArray(body.days) || !body.days.length || body.days.length > USAGE_MAX_DAYS_PER_UPLOAD) throw new HttpError(400, 'INVALID_DAYS');
 
   const now = Date.now();
-  // Device clocks drift; a day more than one day ahead of the server, or older than the device keeps, is refused.
-  const latest = new Date(now + DAY_MS).toISOString().slice(0, 10);
-  const earliest = new Date(now - 60 * DAY_MS).toISOString().slice(0, 10);
+  // Days are UTC days (decision 0015). Device clocks drift; a day more than one day ahead of the server, or older
+  // than the device keeps, is refused.
+  const latest = utcDay(now + DAY_MS);
+  const earliest = utcDay(now - 60 * DAY_MS);
   const accepted: UsageUploadResult['accepted'] = [];
   const statements: D1PreparedStatement[] = [];
   for (const entry of body.days as { day?: unknown; revision?: unknown; data?: unknown }[]) {
@@ -78,7 +79,7 @@ interface Row {
 function periodOf(url: URL): { days: number; from: string } {
   const asked = Number(url.searchParams.get('days'));
   const days = REPORT_DAYS.includes(asked) ? asked : 30;
-  return { days, from: new Date(Date.now() - (days - 1) * DAY_MS).toISOString().slice(0, 10) };
+  return { days, from: utcDay(Date.now() - (days - 1) * DAY_MS) };
 }
 
 async function rowsSince(env: Env, from: string): Promise<Row[]> {

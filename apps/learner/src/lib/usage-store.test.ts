@@ -1,7 +1,8 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { addCount, emptyDay, USAGE_UPLOAD_INTERVAL_MS } from '@fluent/shared/usage';
-import { addDelta, clearAccount, getKv, localDay, prune, records, uploadIfDue } from './usage-store.ts';
+import { utcDay } from '@fluent/shared/time';
+import { addDelta, clearAccount, getKv, prune, records, uploadIfDue } from './usage-store.ts';
 
 const DAY = 86_400_000;
 const ACCOUNT = 'acct-1';
@@ -33,7 +34,7 @@ beforeEach(async () => {
 
 describe('usage store', () => {
   it('merges deltas into one record per day and bumps the revision', async () => {
-    const today = localDay();
+    const today = utcDay();
     await addDelta(ACCOUNT, delta(today));
     await addDelta(ACCOUNT, delta(today, 'rate.recalled', 2));
     const [r] = await records(ACCOUNT);
@@ -44,13 +45,13 @@ describe('usage store', () => {
 
   it('keeps collecting offline and uploads everything once a connection returns', async () => {
     const now = Date.now();
-    await addDelta(ACCOUNT, delta(localDay(now - DAY)));
-    await addDelta(ACCOUNT, delta(localDay(now)));
+    await addDelta(ACCOUNT, delta(utcDay(now - DAY)));
+    await addDelta(ACCOUNT, delta(utcDay(now)));
     const api = server();
     expect(await uploadIfDue({ accountId: ACCOUNT, now, fetchFn: api.fetchFn, online: false })).toBe('offline');
     expect(api.calls).not.toHaveBeenCalled();
     expect(await uploadIfDue({ accountId: ACCOUNT, now, fetchFn: api.fetchFn, online: true })).toBe('sent');
-    expect(api.bodies[0]?.days.map((d) => d.day)).toEqual([localDay(now - DAY), localDay(now)]);
+    expect(api.bodies[0]?.days.map((d) => d.day)).toEqual([utcDay(now - DAY), utcDay(now)]);
     const all = await records(ACCOUNT);
     expect(all.every((r) => r.sentRevision === r.revision)).toBe(true);
   });
@@ -58,9 +59,9 @@ describe('usage store', () => {
   it('waits 24 hours between uploads, then sends only what changed', async () => {
     const now = Date.now();
     const api = server();
-    await addDelta(ACCOUNT, delta(localDay(now)));
+    await addDelta(ACCOUNT, delta(utcDay(now)));
     expect(await uploadIfDue({ accountId: ACCOUNT, now, fetchFn: api.fetchFn, online: true })).toBe('sent');
-    await addDelta(ACCOUNT, delta(localDay(now)));
+    await addDelta(ACCOUNT, delta(utcDay(now)));
     expect(await uploadIfDue({ accountId: ACCOUNT, now: now + 3_600_000, fetchFn: api.fetchFn, online: true })).toBe('not-due');
     expect(await uploadIfDue({ accountId: ACCOUNT, now: now + USAGE_UPLOAD_INTERVAL_MS, fetchFn: api.fetchFn, online: true })).toBe('sent');
     expect(api.bodies).toHaveLength(2);
@@ -70,7 +71,7 @@ describe('usage store', () => {
 
   it('backs off after a failure and keeps the data', async () => {
     const now = Date.now();
-    await addDelta(ACCOUNT, delta(localDay(now)));
+    await addDelta(ACCOUNT, delta(utcDay(now)));
     const failing = server(503);
     expect(await uploadIfDue({ accountId: ACCOUNT, now, fetchFn: failing.fetchFn, online: true })).toBe('failed');
     const state = await getKv<{ nextAttemptAt: number; attempts: number }>(`upload:${ACCOUNT}`);
@@ -83,7 +84,7 @@ describe('usage store', () => {
 
   it('treats a network error like a failure and a signed-out session as a pause', async () => {
     const now = Date.now();
-    await addDelta(ACCOUNT, delta(localDay(now)));
+    await addDelta(ACCOUNT, delta(utcDay(now)));
     const throwing = vi.fn(async () => {
       throw new TypeError('offline');
     }) as unknown as typeof fetch;
@@ -93,18 +94,18 @@ describe('usage store', () => {
 
   it('drops days older than 45 days and records how many were unsent', async () => {
     const now = Date.now();
-    await addDelta(ACCOUNT, delta(localDay(now - 50 * DAY)));
-    await addDelta(ACCOUNT, delta(localDay(now - 2 * DAY)));
+    await addDelta(ACCOUNT, delta(utcDay(now - 50 * DAY)));
+    await addDelta(ACCOUNT, delta(utcDay(now - 2 * DAY)));
     expect(await prune(ACCOUNT, now)).toBe(1);
     const days = (await records(ACCOUNT)).map((r) => r.day);
-    expect(days).toEqual([localDay(now - 2 * DAY), localDay(now)]);
-    const today = (await records(ACCOUNT)).find((r) => r.day === localDay(now));
+    expect(days).toEqual([utcDay(now - 2 * DAY), utcDay(now)]);
+    const today = (await records(ACCOUNT)).find((r) => r.day === utcDay(now));
     expect(today?.data.counters['usage.droppedDays']).toBe(1);
   });
 
   it('keeps accounts apart and clears one on request', async () => {
-    await addDelta(ACCOUNT, delta(localDay()));
-    await addDelta('acct-2', delta(localDay()));
+    await addDelta(ACCOUNT, delta(utcDay()));
+    await addDelta('acct-2', delta(utcDay()));
     await clearAccount(ACCOUNT);
     expect(await records(ACCOUNT)).toEqual([]);
     expect(await records('acct-2')).toHaveLength(1);

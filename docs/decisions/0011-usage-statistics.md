@@ -3,7 +3,7 @@
 **Decision.** The learner app records how it is used and how it performs, stores that on the phone, and uploads
 it about once every 24 hours so the owner can improve the app.
 
-- **What is recorded**, as one summary per install per local day: counters (sessions, time in use, ratings by
+- **What is recorded**, as one summary per install per UTC day ([0015](0015-server-time-is-utc.md)): counters (sessions, time in use, ratings by
   outcome, swipes by direction, swipe, Review sheet or keyboard, undos, hides, gesture guide and swipe layout
   changes, audio plays by source and slot, screens opened, backups, updates adopted, errors), timing histograms
   (launch to first card, saving a rating, audio start, slowest frame of each motion), frame pacing of swipes,

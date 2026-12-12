@@ -6,6 +6,7 @@
  */
 import type { CardState, MemoryState, PersonalExpression, ReviewRecord, Snapshot, UserDb } from './db.ts';
 import { done } from './db.ts';
+import { dayKey } from './scheduler.ts';
 
 const FORMAT = 'fluent-study-backup';
 const VERSION = 1;
@@ -62,7 +63,8 @@ export async function createBackup(db: UserDb, accountId: string): Promise<{ blo
     data: JSON.parse(body) as BackupFile['data']
   };
   await db.setMeta('lastBackupAt', Date.now());
-  const stamp = new Date().toISOString().slice(0, 10);
+  // The learner's own date: the file is theirs, not the server's (decision 0015)
+  const stamp = dayKey(Date.now());
   return { blob: new Blob([JSON.stringify(file)], { type: 'application/json' }), filename: `fluent-backup-${stamp}.json` };
 }
 

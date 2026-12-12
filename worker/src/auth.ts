@@ -8,6 +8,7 @@
 import { EMAIL_RE, type InterfaceLanguage } from '@fluent/shared/api';
 import type { Env, User } from './env.ts';
 import { hmac, randomCode, randomId, randomToken, safeEqual } from './crypto.ts';
+import { utcDay } from '@fluent/shared/time';
 import { emailLanguage, signInEmail } from './emails.ts';
 import { HttpError, json, readCookie, readJson, setCookie, str } from './http.ts';
 import {
@@ -22,7 +23,6 @@ import {
   newBrowserKey,
   signUpSettings,
   tidy,
-  utcDay,
   verifyHumanCheck,
   type Limit
 } from './protection.ts';

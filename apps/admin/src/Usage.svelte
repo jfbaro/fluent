@@ -7,6 +7,7 @@
   import type { UsageReport, UsageSummary, UsageTiming } from '@fluent/shared/api';
   import { COUNTER_NOTES, FRAME_KINDS, type FrameKind } from '@fluent/shared/usage';
   import { api, ApiFailure } from './api.ts';
+  import { utcDay } from '@fluent/shared/time';
   import { formatDate } from './format.ts';
 
   const PERIODS = [7, 30, 90] as const;
@@ -60,7 +61,7 @@
     const byDay = new Map(report.daily.map((d) => [d.day, d]));
     const start = Date.parse(`${report.from}T00:00:00Z`);
     return Array.from({ length: report.days }, (_, i) => {
-      const day = new Date(start + i * 86_400_000).toISOString().slice(0, 10);
+      const day = utcDay(start + i * 86_400_000);
       return byDay.get(day) ?? { day, learners: 0, sessions: 0, activeMs: 0, reviews: 0 };
     });
   });

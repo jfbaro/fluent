@@ -2,7 +2,8 @@
 import { SECURITY_EVENTS, type SecurityEvent, type SecurityReport, type SubmissionView, type UserView } from '@fluent/shared/api';
 import type { Env, User } from './env.ts';
 import { normalizeEmail, requireAdmin } from './auth.ts';
-import { signUpSettings, utcDay } from './protection.ts';
+import { utcDay } from '@fluent/shared/time';
+import { signUpSettings } from './protection.ts';
 import { randomId } from './crypto.ts';
 import { HttpError, json, readJson, str } from './http.ts';
 import { listPublications, republish } from './publication.ts';

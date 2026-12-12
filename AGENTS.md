@@ -51,6 +51,9 @@ npm run deploy -- --note "..."           # production (after npm run setup:cloud
   change gets a new digest and a new URL. The learner HTML is the only mutable pointer.
 - A new release becomes active only after every required object is verified, and only at a navigation.
 - Card IDs in `content/catalog/` never change.
+- The server works in UTC (decision 0015): timestamps are epoch milliseconds, days are UTC `YYYY-MM-DD` from
+  `utcDay` in `@fluent/shared/time`, schedules are UTC, and the admin shows UTC. Only the learner app uses local
+  time, for the learner's study day and the dates it shows.
 - Swipe motion writes only `transform`, `opacity` and CSS variables during a drag. No layout work per frame.
 - Every swipe has an equivalent in the Review sheet and on the keyboard; Undo always works. Swipes go through
   the learner's swipe layout (`lib/gestures.ts`); never hard-code a direction to an action.

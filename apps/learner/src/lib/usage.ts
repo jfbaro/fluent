@@ -13,7 +13,8 @@ import { currentRelease } from './content.ts';
 import { encodeLayout } from './gestures.ts';
 import { settings } from './settings.svelte.ts';
 import { sw } from './sw-client.svelte.ts';
-import { addDelta, clearAccount, getKv, localDay, setActiveAccount, setKv, uploadIfDue, type UploadOutcome } from './usage-store.ts';
+import { utcDay } from '@fluent/shared/time';
+import { addDelta, clearAccount, getKv, setActiveAccount, setKv, uploadIfDue, type UploadOutcome } from './usage-store.ts';
 
 /** Changes reach the local store within two seconds, so closing the app loses at most that much. */
 const FLUSH_MS = 2_000;
@@ -153,7 +154,7 @@ class UsageCollector {
   // Recording ---------------------------------------------------------------------------------
 
   private today(): UsageDay {
-    const day = localDay();
+    const day = utcDay();
     if (!this.delta) this.delta = emptyDay(day);
     else if (this.delta.day !== day) {
       void this.flush();
@@ -337,7 +338,7 @@ class UsageCollector {
     const delta = this.delta;
     const accountId = this.accountId;
     if (!delta || !accountId || !this.dirty) return;
-    this.delta = emptyDay(localDay());
+    this.delta = emptyDay(utcDay());
     this.dirty = false;
     try {
       await addDelta(accountId, delta);

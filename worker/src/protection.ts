@@ -6,11 +6,11 @@
  * A flood is turned away before it costs a database write or an email.
  */
 import type { SignUpMode } from '@fluent/shared/api';
+import { DAY_MS, utcDay } from '@fluent/shared/time';
 import type { Env } from './env.ts';
 import { hmac, randomId, safeEqual } from './crypto.ts';
 import { readCookie, setCookie } from './http.ts';
 
-const DAY_MS = 86_400_000;
 
 /**
  * The network a request comes from: an IPv4 address, or the /64 prefix of an IPv6 address (one home or
@@ -207,10 +207,6 @@ export async function signUpSettings(env: Env): Promise<SignUpSettings> {
     mode: env.OTP_DELIVERY === 'admin-relay' ? 'invite' : chosen,
     dailyCap: Number.isInteger(cap) && cap >= 0 ? cap : 200
   };
-}
-
-export function utcDay(now = Date.now()): string {
-  return new Date(now).toISOString().slice(0, 10);
 }
 
 /** Security events counted per UTC day for the admin Overview (names in SECURITY_EVENTS, packages/shared/src/api.ts) */

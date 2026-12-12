@@ -2,7 +2,7 @@
  * Local store and uploader for usage statistics (docs/decisions/0011-usage-statistics.md).
  *
  * Shared by the page and the service worker, so it uses only IndexedDB and fetch. One record per
- * account and local day holds the merged summary and two revisions: `revision` grows with every
+ * account and UTC day (decision 0015) holds the merged summary and two revisions: `revision` grows with every
  * local write, `sentRevision` is the last one the server confirmed. A day is pending until they match.
  * Without a connection nothing is lost: records wait here (up to 45 days) until an upload succeeds.
  */
@@ -19,6 +19,7 @@ import {
   type UsageUpload,
   type UsageUploadResult
 } from '@fluent/shared/usage';
+import { utcDay } from '@fluent/shared/time';
 
 export interface DayRecord {
   /** `${accountId}|${day}` */
@@ -100,12 +101,6 @@ export async function setKv(key: string, value: unknown): Promise<void> {
   await finished(tx);
 }
 
-/** Local calendar day, YYYY-MM-DD */
-export function localDay(ms = Date.now()): string {
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
 /** Random id for this install, created on first use */
 async function installId(): Promise<string> {
   const existing = await getKv<string>('installId');
@@ -168,8 +163,8 @@ async function eachRecord(accountId: string, visit: (r: DayRecord, store: IDBObj
  * are counted in today's summary, so the console can show that data was lost to a long offline spell.
  */
 export async function prune(accountId: string, now = Date.now()): Promise<number> {
-  const sentCutoff = localDay(now - USAGE_KEEP_SENT_DAYS * DAY_MS);
-  const hardCutoff = localDay(now - USAGE_KEEP_UNSENT_DAYS * DAY_MS);
+  const sentCutoff = utcDay(now - USAGE_KEEP_SENT_DAYS * DAY_MS);
+  const hardCutoff = utcDay(now - USAGE_KEEP_UNSENT_DAYS * DAY_MS);
   let dropped = 0;
   await eachRecord(accountId, (r, store) => {
     const sent = r.sentRevision >= r.revision;
@@ -179,7 +174,7 @@ export async function prune(accountId: string, now = Date.now()): Promise<number
     } else if (sent && r.day < sentCutoff) store.delete(r.key);
   });
   if (dropped) {
-    const marker = emptyDay(localDay(now));
+    const marker = emptyDay(utcDay(now));
     addCount(marker, 'usage.droppedDays', dropped);
     await addDelta(accountId, marker);
   }
