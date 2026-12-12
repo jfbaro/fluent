@@ -33,7 +33,7 @@ This document says what Fluent does today and the bar it must meet. Choices made
 
 ## Sign-in
 
-Email, then a six-digit code ([0008](../decisions/0008-sign-in-code-delivery.md)). A new address becomes an account
+Email, then a six-digit code ([0008](../decisions/0008-sign-in-code-delivery.md)), sent in the language the sign-in screen shows. A new address becomes an account
 when its code is confirmed. An invisible human check runs on the email screens; Resend waits a minute; one browser can ask codes for two addresses,
 then waits 15 minutes before a third (resends never count); limits per address and per network, and a daily cap on codes to new addresses, keep one person or
 script from flooding inboxes or the email quota ([0014](../decisions/0014-open-sign-up-and-abuse-protection.md)). A session lasts

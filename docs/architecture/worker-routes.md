@@ -8,7 +8,7 @@
 | GET | `/content/*`, `/releases/*`, `/audio/*` | Signed in | Immutable text, manifests and clips (single byte ranges for audio) |
 | GET | `/admin/*` | Public shell | Admin PWA; every admin API call requires the admin role |
 | GET | `/api/v1/auth/options` | Public | Sign-up mode and the human check's site key (decision 0014) |
-| POST | `/api/v1/auth/request` | Public, human check, rate limited | Send a sign-in code: `{ email, humanCheck }`; always `{ accepted: true }` once checks pass; sets the browser key cookie |
+| POST | `/api/v1/auth/request` | Public, human check, rate limited | Send a sign-in code: `{ email, humanCheck, language }`, the email written in `language` (else Accept-Language, else English); always `{ accepted: true }` once checks pass; sets the browser key cookie |
 | POST | `/api/v1/auth/verify` | Public, 5 attempts per code, rate limited | Exchange the code for a session cookie; creates the account on its first code |
 | POST | `/api/v1/auth/logout`, `/api/v1/auth/logout-all` | Session | End this or every session |
 | GET | `/api/v1/me` | Session | Current account |
