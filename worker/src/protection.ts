@@ -54,8 +54,6 @@ export interface Limit {
   bucket: string;
   max: number;
   windowMs: number;
-  /** The wait is measured from the request that uses the last allowance, not from the first request */
-  restartOnLast?: boolean;
 }
 
 /**
@@ -70,12 +68,9 @@ export async function exceededLimit(env: Env, limits: Limit[], now = Date.now())
         `INSERT INTO rate_limits (bucket, window_start, count) VALUES (?1, ?2, 1)
          ON CONFLICT(bucket) DO UPDATE SET
            count = CASE WHEN rate_limits.window_start <= ?2 - ?3 THEN 1 ELSE MIN(rate_limits.count + 1, ?4 + 1) END,
-           window_start = CASE
-             WHEN rate_limits.window_start <= ?2 - ?3 THEN ?2
-             WHEN ?5 = 1 AND rate_limits.count + 1 = ?4 THEN ?2
-             ELSE rate_limits.window_start END
+           window_start = CASE WHEN rate_limits.window_start <= ?2 - ?3 THEN ?2 ELSE rate_limits.window_start END
          RETURNING count, window_start`
-      ).bind(l.bucket, now, l.windowMs, l.max, l.restartOnLast ? 1 : 0)
+      ).bind(l.bucket, now, l.windowMs, l.max)
     )
   );
   for (let i = 0; i < limits.length; i++) {
@@ -110,6 +105,47 @@ export async function newBrowserKey(env: Env): Promise<{ id: string; cookie: str
   const id = randomId();
   const mac = (await hmac(env.OTP_PEPPER, `browser:${id}`)).slice(0, 32);
   return { id, cookie: setCookie(env, BROWSER_COOKIE, `${id}.${mac}`, { maxAgeS: BROWSER_COOKIE_DAYS * 86_400, sameSite: 'Strict' }) };
+}
+
+/**
+ * Two addresses per browser, then a wait measured from the second (decision 0014). A code to an address this
+ * browser already got a code for, in the last half hour, is not counted: resending to your own address never
+ * meets this limit (the per-address limits cover resends). An address that was refused never becomes known.
+ * One batch, two statements: the browser's count goes up only for an address it has not used yet, and the
+ * address becomes known only when that count allowed it. Returns the wait when the browser must wait.
+ */
+export async function browserAllows(
+  env: Env,
+  browser: string,
+  emailMac: string,
+  { maxAddresses, waitMs }: { maxAddresses: number; waitMs: number },
+  now = Date.now()
+): Promise<{ retryAfter: number } | null> {
+  const key = `code-browser:${browser}`;
+  const known = `code-browser-address:${browser}:${emailMac}`;
+  // The wait after the second address ends at most two waits after the first, so an address stays known that long.
+  const knownMs = 2 * waitMs;
+  const [counted] = await env.DB.batch<{ count: number; window_start: number }>([
+    env.DB.prepare(
+      `INSERT INTO rate_limits (bucket, window_start, count)
+         SELECT ?1, ?2, 1 WHERE NOT EXISTS (SELECT 1 FROM rate_limits WHERE bucket = ?5 AND window_start > ?2 - ?6)
+       ON CONFLICT(bucket) DO UPDATE SET
+         count = CASE WHEN rate_limits.window_start <= ?2 - ?3 THEN 1 ELSE MIN(rate_limits.count + 1, ?4 + 1) END,
+         window_start = CASE
+           WHEN rate_limits.window_start <= ?2 - ?3 THEN ?2
+           WHEN rate_limits.count + 1 = ?4 THEN ?2
+           ELSE rate_limits.window_start END
+       RETURNING count, window_start`
+    ).bind(key, now, waitMs, maxAddresses, known, knownMs),
+    env.DB.prepare(
+      `INSERT INTO rate_limits (bucket, window_start, count)
+         SELECT ?1, ?2, 1 WHERE (SELECT count FROM rate_limits WHERE bucket = ?3 AND window_start > ?2 - ?4) <= ?5
+       ON CONFLICT(bucket) DO UPDATE SET window_start = ?2, count = 1 WHERE rate_limits.window_start <= ?2 - ?6`
+    ).bind(known, now, key, waitMs, maxAddresses, knownMs)
+  ]);
+  const row = counted?.results[0];
+  if (!row || row.count <= maxAddresses) return null;
+  return { retryAfter: Math.max(1, Math.ceil((row.window_start + waitMs - now) / 1000)) };
 }
 
 export type HumanCheck = 'passed' | 'failed' | 'unavailable' | 'off';

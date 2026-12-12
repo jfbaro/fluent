@@ -23,7 +23,7 @@ sign-up was closed. Admin relay delivery is always invite only, because a relaye
 | Workers Rate Limiting binding per network: 20 sign-in requests a minute, 600 other requests a minute | Floods that reach the Worker, before any database write | Nothing |
 | Human check: Cloudflare Turnstile, invisible unless Cloudflare wants one tap, on the email screens only | Scripted code requests | Usually nothing |
 | Per address: 1 code a minute, 5 an hour, 10 a day. Per network: 30 codes and 10 new addresses an hour, 60 code checks an hour | Inbox flooding, code guessing, sign-up bursts | "Try again in …", and a Resend countdown |
-| Per browser: 2 codes, then 15 minutes counted from the second | One browser sending code after code to any addresses | Nothing in normal use; after two codes, "Use the latest one, or ask again in 15 min" |
+| Per browser: codes for 2 addresses, then 15 minutes counted from the second; resends to those addresses do not count | One browser spraying codes across many addresses | Nothing in normal use, resends included; a third address within 15 minutes waits |
 | Daily cap on codes to new addresses (200 by default, set under Overview); codes to existing accounts are never counted against it | Burning the email quota so real people cannot sign in | New sign-ups wait until midnight UTC; the owner gets one email |
 
 A network is an IPv4 address or an IPv6 /64, so a script cannot escape a limit by changing addresses on one
@@ -31,7 +31,9 @@ connection. A browser is a key the Worker signs and keeps in an HttpOnly cookie 
 days); it is made only for a request that passed the human check and costs no storage until the browser asks
 for a code. A script that throws the key away is a new browser each time, so it must pass the human check for
 every code and still meets the network limits; the per-browser limit is what stops a real browser, or a bot that
-keeps one, from spending the email quota. Only requests that passed every other limit count against it. Each code allows 5 guesses and an address gets at most 10 codes a day: at most 50 guesses a day, or
+keeps one, from spending the email quota across many addresses. It counts addresses, not codes, so a learner who
+resends to their own address after a typo never meets it; resends stay under the per-address limits. Only
+requests that passed every other limit count, and an address that was refused never counts as used. Each code allows 5 guesses and an address gets at most 10 codes a day: at most 50 guesses a day, or
 about 1 in 20,000 for one address. When Cloudflare cannot be asked about a human check, existing accounts still
 get their code and new addresses are told to try again in a minute. Events are counted per UTC day
 (`security_days`) and shown under Admin › Overview; nothing about a person is stored with them.
@@ -49,6 +51,6 @@ the Worker reproduces their answers without the network in `dev-log` mode. In `d
 requests that carry `X-Fluent-Test-Network`, so the browser tests can exercise every limit while ordinary local
 work is never slowed. `dev-log` is never deployed (setup refuses it).
 
-**Assumptions to confirm.** The limits and the 200-a-day cap above, including two codes per browser every 15 minutes. The country an account signed up from is
+**Assumptions to confirm.** The limits and the 200-a-day cap above, including two addresses per browser every 15 minutes. The country an account signed up from is
 kept as Cloudflare's two-letter code, to spot waves of sign-ups. Open sign-up requires email delivery, which
 requires a sending domain and Workers Paid ([0008](0008-sign-in-code-delivery.md)).

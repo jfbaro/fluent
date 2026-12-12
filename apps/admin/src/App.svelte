@@ -205,7 +205,7 @@
     'code.sentNew': 'Codes to new addresses',
     'account.created': 'New accounts',
     'code.refusedByCheck': 'Stopped by the human check',
-    'code.browserLimit': 'Browsers that asked for a third code',
+    'code.browserLimit': 'Browsers that tried a third address',
     'code.limited': 'Slowed by limits',
     'code.newAddressCapReached': 'New addresses over the daily cap',
     'code.signUpPaused': 'New addresses while paused',

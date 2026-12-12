@@ -17,7 +17,8 @@
   let check: HumanCheck | undefined = $state();
   let now = $state(Date.now());
   let resending = $state(false);
-  const wait = $derived(Math.max(0, Math.ceil((Math.max(app.codeSentAt + RESEND_AFTER_S * 1000, app.codeRefusedUntil) - now) / 1000)));
+  const refusedUntil = $derived(app.codeRefused?.email === app.pendingEmail ? app.codeRefused.until : 0);
+  const wait = $derived(Math.max(0, Math.ceil((Math.max(app.codeSentAt + RESEND_AFTER_S * 1000, refusedUntil) - now) / 1000)));
 
   $effect(() => {
     if (wait === 0) return;

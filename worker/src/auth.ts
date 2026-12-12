@@ -11,6 +11,7 @@ import { hmac, randomCode, randomId, randomToken, safeEqual } from './crypto.ts'
 import { HttpError, json, readCookie, readJson, setCookie, str } from './http.ts';
 import {
   DAY,
+  browserAllows,
   browserKey,
   countEvent,
   edgeAllows,
@@ -34,8 +35,8 @@ const HOUR = 60 * 60 * 1000;
 
 /** Limits on sign-in codes (decision 0014). The daily cap on codes to new addresses is an admin setting. */
 export const CODE_LIMITS = {
-  /** Codes one browser can ask for before it waits; the wait starts at the last of them */
-  perBrowser: 2,
+  /** Addresses one browser can ask codes for before it waits; the wait starts at the last of them */
+  addressesPerBrowser: 2,
   browserWaitMinutes: 15,
   perAddressMinute: 1,
   perAddressHour: 5,
@@ -88,7 +89,6 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   const minted = known ? null : await newBrowserKey(env);
   const browser = known ?? minted!.id;
   const setBrowser: Record<string, string> = minted ? { 'Set-Cookie': minted.cookie } : {};
-  const browserLimit: Limit = { bucket: `code-browser:${browser}`, max: CODE_LIMITS.perBrowser, windowMs: CODE_LIMITS.browserWaitMinutes * 60_000, restartOnLast: true };
   const limits: Limit[] = [];
   const limited = limitsApply(request, env);
   if (limited) {
@@ -109,10 +109,12 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
     throw tooMany(exceeded.retryAfter);
   }
   // Counted only for requests that passed every other limit, so a refused request costs the browser nothing.
-  const browserWait = limited ? await exceededLimit(env, [browserLimit], now) : null;
+  const browserWait = limited
+    ? await browserAllows(env, browser, emailMac, { maxAddresses: CODE_LIMITS.addressesPerBrowser, waitMs: CODE_LIMITS.browserWaitMinutes * 60_000 }, now)
+    : null;
   if (browserWait) {
     later(countEvent(env, 'code.browserLimit', now));
-    throw new HttpError(429, 'BROWSER_LIMIT', 'This browser has asked for two codes. Use the latest one, or ask again later.', browserWait.retryAfter);
+    throw new HttpError(429, 'BROWSER_LIMIT', 'This browser has asked for codes for two addresses. Use one of those, or try another address later.', browserWait.retryAfter);
   }
   if (Math.random() < 0.02) later(tidy(env, now));
 

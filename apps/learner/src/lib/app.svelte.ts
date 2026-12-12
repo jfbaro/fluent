@@ -22,9 +22,9 @@ class AppState {
   account = $state<LocalAccount | null>(null);
   personal = $state<PersonalExpression[]>([]);
   pendingEmail = $state('');
-  /** When the last code was requested, and until when the Worker refuses another one, for the Resend countdown */
+  /** When the last code was requested, and until when the Worker refuses another one for an address, for the Resend countdown */
   codeSentAt = $state(0);
-  codeRefusedUntil = $state(0);
+  codeRefused = $state<{ email: string; until: number } | null>(null);
   signInOptions = $state<SignInOptions | null>(null);
   online = $state(navigator.onLine);
   db: UserDb | null = null;
@@ -107,7 +107,8 @@ class AppState {
     try {
       await api('/api/v1/auth/request', { body });
     } catch (err) {
-      if (err instanceof ApiFailure && err.status === 429) this.codeRefusedUntil = Date.now() + (err.retryAfter ?? 60) * 1000;
+      // BROWSER_LIMIT is about new addresses only: resending to an address already in use is still allowed.
+      if (err instanceof ApiFailure && err.status === 429 && err.code !== 'BROWSER_LIMIT') this.codeRefused = { email, until: Date.now() + (err.retryAfter ?? 60) * 1000 };
       throw err;
     }
     this.pendingEmail = email;

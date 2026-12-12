@@ -36,7 +36,7 @@
 Cookie-authenticated writes must carry the Worker's own `Origin` (the Ko-fi webhook is authenticated by its token instead).
 A refused request answers 429 with `Retry-After` and `retryAfter` (seconds) in the body. Sign-in errors are
 `HUMAN_CHECK_FAILED` (403), `HUMAN_CHECK_UNAVAILABLE` and `EMAIL_UNAVAILABLE` (503), `RATE_LIMITED` and
-`BROWSER_LIMIT` (429; the second after two codes from one browser in 15 minutes),
+`BROWSER_LIMIT` (429; a third address from one browser within 15 minutes),
 `INVALID_CODE` and `CODE_EXPIRED` (401); the learner app shows each in the interface language. Every response carries `nosniff`, a
 `same-origin` referrer policy, `X-Frame-Options: DENY` and HSTS; HTML also carries the Content Security Policy.
 The learner service worker adds the same headers to the HTML it serves offline.
