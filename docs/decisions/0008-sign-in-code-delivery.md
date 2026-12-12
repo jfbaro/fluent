@@ -14,5 +14,5 @@ recipients requires the Workers Paid plan. A `workers.dev` address on Workers Fr
 Admin relay keeps the invitation-only flow working for a small audience until a domain is added.
 Codes expire in 10 minutes and allow five attempts, each counted before it is checked so parallel guesses
 cannot exceed the limit. A code signs in once. Requests are limited to 5 codes per address and 20 per network
-address an hour, and 60 verifications per network address an hour (lifted in `dev-log` mode). Only HMACs are
+address an hour, and 60 verifications per network address an hour (all lifted in `dev-log` mode, which is local only). Only HMACs are
 stored, except the short-lived relay copy.

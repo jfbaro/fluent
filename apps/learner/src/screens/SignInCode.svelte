@@ -92,14 +92,14 @@
   }
   .title {
     margin: 0 0 16px;
-    font-size: clamp(40px, 11.5vw, 52px);
+    font-size: var(--fs-screen);
     font-weight: 800;
     letter-spacing: -0.035em;
     line-height: 1.04;
   }
   .lead {
     margin: 0 0 34px;
-    font-size: 20px;
+    font-size: var(--fs-reading);
     color: var(--ink-2);
     line-height: 1.45;
   }
@@ -117,7 +117,7 @@
     position: absolute;
     inset: 0;
     opacity: 0;
-    font-size: 16px;
+    font-size: 16px; /* 16px or more stops iOS from zooming into the field */
     caret-color: transparent;
     z-index: 1;
   }
@@ -127,7 +127,7 @@
     aspect-ratio: 1 / 1.12;
     border-radius: 14px;
     background: var(--field);
-    font-size: 30px;
+    font-size: var(--fs-heading);
     font-weight: 500;
     font-variant-numeric: tabular-nums;
     border: 1.5px solid transparent;
@@ -138,7 +138,7 @@
   .error {
     margin: 12px 0 0;
     color: var(--danger);
-    font-size: 16px;
+    font-size: var(--fs-subhead);
   }
   .submit {
     margin-top: 38px;
@@ -146,6 +146,6 @@
   .link {
     align-self: center;
     margin-top: 18px;
-    font-size: 19px;
+    font-size: var(--fs-row);
   }
 </style>

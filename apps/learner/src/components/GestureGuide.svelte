@@ -172,7 +172,7 @@
     border-radius: 999px;
     background: var(--surface);
     background: color-mix(in srgb, var(--surface) 90%, transparent);
-    font-size: 17px;
+    font-size: var(--fs-subhead);
     font-weight: 600;
     white-space: nowrap;
   }
@@ -221,13 +221,13 @@
   }
   .title {
     margin: 0 0 10px;
-    font-size: 32px;
+    font-size: var(--fs-title);
     font-weight: 800;
     letter-spacing: -0.03em;
   }
   .body {
     margin: 0 0 22px;
-    font-size: 18px;
+    font-size: var(--fs-row);
     line-height: 1.42;
     color: var(--ink-2);
   }

@@ -8,27 +8,36 @@
 
 {#if player.available(cardId, slot)}
   <button class="mini" aria-label={label} aria-pressed={playing} onclick={() => player.play(cardId, slot)}>
-    <Icon name={playing ? 'pause' : 'play'} size={16} />
+    <span class="disc"><Icon name={playing ? 'pause' : 'play'} size={17} /></span>
   </button>
 {/if}
 
 <style>
+  /* A 36 pt disc, as in the mockups, inside a 44 pt touch target */
   .mini {
     display: grid;
     place-items: center;
     flex: none;
     width: 44px;
     height: 44px;
+    margin: -4px -4px 0 0;
+    border-radius: 50%;
+    color: var(--accent);
+  }
+  .disc {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
     background: var(--accent-soft);
-    color: var(--accent);
     padding-left: 2px;
     transition: transform var(--dur-fast) var(--ease-out);
   }
-  .mini[aria-pressed='true'] {
+  .mini[aria-pressed='true'] .disc {
     padding-left: 0;
   }
-  .mini:active {
+  .mini:active .disc {
     transform: scale(0.9);
   }
 </style>

@@ -92,3 +92,25 @@ export async function swipeCard(page, dx, dy, { settle = 750 } = {}) {
   await page.mouse.up();
   await wait(settle);
 }
+
+/**
+ * An administrator session in a desktop browser. API calls run inside the admin page, so the browser
+ * keeps the __Host- session cookie exactly as the console does. Returns the page and a `call` helper.
+ */
+export async function adminSession(browser, email = process.env.OWNER ?? 'owner@example.com') {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  await page.goto(`${BASE}/admin/`);
+  const call = (method, path, body, headers = { 'Content-Type': 'application/json' }) =>
+    page.evaluate(
+      async ({ method, path, body, headers }) => {
+        const res = await fetch(path, { method, headers: body ? headers : undefined, body: body ? (typeof body === 'string' ? body : JSON.stringify(body)) : undefined });
+        return { status: res.status, headers: Object.fromEntries(res.headers), body: await res.text() };
+      },
+      { method, path, body, headers }
+    );
+  await call('POST', '/api/v1/auth/request', { email });
+  await wait(600);
+  const verified = await call('POST', '/api/v1/auth/verify', { email, code: latestCode(email) });
+  return { context, page, call, signedIn: verified.status === 200 };
+}

@@ -40,9 +40,9 @@ export async function requestCode(request: Request, env: Env): Promise<Response>
   const now = Date.now();
   const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
   const [ipOk, emailOk] = await Promise.all([
-    // Local development signs many test learners in from one address, so the per-address limit is lifted there.
+    // Local development signs many test sessions in from one address, so both limits are lifted there.
     rateLimit(env, `otp-ip:${await hmac(env.OTP_PEPPER, ip)}`, env.OTP_DELIVERY === 'dev-log' ? 10_000 : 20, 60 * 60 * 1000, now),
-    rateLimit(env, `otp-email:${await hmac(env.OTP_PEPPER, email)}`, 5, 60 * 60 * 1000, now)
+    rateLimit(env, `otp-email:${await hmac(env.OTP_PEPPER, email)}`, env.OTP_DELIVERY === 'dev-log' ? 10_000 : 5, 60 * 60 * 1000, now)
   ]);
   if (!ipOk || !emailOk) throw new HttpError(429, 'RATE_LIMITED', 'Too many codes requested. Try again later.');
 

@@ -135,7 +135,7 @@
     align-items: center;
     gap: 4px;
     min-height: var(--tap);
-    font-size: 20px;
+    font-size: var(--fs-row);
     color: var(--ink);
   }
   .badge {
@@ -143,11 +143,11 @@
     align-items: center;
     gap: 12px;
     margin: 2px 0 26px;
-    font-size: 18px;
+    font-size: var(--fs-callout);
     color: var(--ink-2);
   }
   .title {
-    font-size: clamp(40px, 11.5vw, 54px);
+    font-size: var(--fs-screen);
   }
   .player {
     margin: 28px 0 28px;
@@ -165,7 +165,7 @@
   .meaning,
   .example {
     margin: 0;
-    font-size: var(--t-body);
+    font-size: var(--fs-reading);
     line-height: 1.38;
   }
   .example {
@@ -180,17 +180,17 @@
   }
   .lang {
     margin: 0 0 6px;
-    font-size: 16px;
+    font-size: var(--fs-footnote);
     color: var(--ink-2);
   }
   .tr {
     margin: 0 0 6px;
-    font-size: 19px;
+    font-size: var(--fs-row);
     line-height: 1.4;
   }
   .meta {
     margin: 26px 0 0;
-    font-size: 15px;
+    font-size: var(--fs-footnote);
     color: var(--ink-3);
   }
   .foot {

@@ -12,6 +12,8 @@
  *   npm run setup:cloudflare -- --owner you@example.com --domain fluentenglish.app
  * Email codes (domain onboarded in Email Service; sending to any address needs Workers Paid):
  *   npm run setup:cloudflare -- --otp-delivery email --sender fluent@fluentenglish.app
+ * Ko-fi tips in the admin (token from Ko-fi › More › API › Webhooks):
+ *   npm run setup:cloudflare -- --kofi-token <verification token>
  */
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -21,7 +23,9 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const { values } = parseArgs({ options: { owner: { type: 'string' }, domain: { type: 'string' }, 'otp-delivery': { type: 'string' }, sender: { type: 'string' } } });
+const { values } = parseArgs({
+  options: { owner: { type: 'string' }, domain: { type: 'string' }, 'otp-delivery': { type: 'string' }, sender: { type: 'string' }, 'kofi-token': { type: 'string' } }
+});
 const dir = join(root, '.fluent');
 mkdirSync(dir, { recursive: true });
 const config = join(dir, 'wrangler.production.jsonc');
@@ -91,6 +95,12 @@ if (!deployment.secretsSet) {
   wrangler(['secret', 'bulk', '--config', config], { input: JSON.stringify(secrets) });
   writeFileSync(tokenFile, secrets.PUBLISH_TOKEN, { mode: 0o600 });
   deployment.secretsSet = true;
+}
+
+// Ko-fi webhook verification token (Ko-fi › More › API › Webhooks › Advanced). Never written to disk.
+if (values['kofi-token']) {
+  wrangler(['secret', 'put', 'KOFI_VERIFICATION_TOKEN', '--config', config], { input: values['kofi-token'].trim() });
+  deployment.kofi = true;
 }
 
 if (values.owner) {

@@ -78,17 +78,17 @@
   .smart-title {
     flex: 1;
     margin: 0;
-    font-size: 23px;
+    font-size: var(--fs-list-title);
     font-weight: 700;
     letter-spacing: -0.015em;
   }
   .on {
-    font-size: 20px;
+    font-size: var(--fs-row);
     color: var(--ink-2);
   }
   .body {
     margin: 12px 0 0;
-    font-size: 19px;
+    font-size: var(--fs-row);
     line-height: 1.42;
     color: var(--ink-2);
   }
@@ -97,13 +97,13 @@
   }
   .title {
     margin: 0;
-    font-size: 30px;
+    font-size: var(--fs-heading);
     font-weight: 800;
     letter-spacing: -0.025em;
   }
   .pct {
     margin: 30px 0 14px;
-    font-size: 64px;
+    font-size: var(--fs-numeral-sm);
     font-weight: 800;
     letter-spacing: -0.04em;
     line-height: 1;
@@ -127,19 +127,19 @@
     display: flex;
     justify-content: space-between;
     margin: 14px 0 34px;
-    font-size: 18px;
+    font-size: var(--fs-callout);
     color: var(--ink-2);
   }
   .hint {
     text-align: center;
     margin: 18px 0 0;
-    font-size: 17px;
+    font-size: var(--fs-subhead);
   }
   .state {
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 19px;
+    font-size: var(--fs-row);
     color: var(--accent-text);
     font-weight: 600;
   }

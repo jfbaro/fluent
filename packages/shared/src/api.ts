@@ -95,4 +95,14 @@ export interface UsageReport {
   errors: { message: string; source: string; count: number; learners: number }[];
 }
 
+/** GET /api/v1/admin/support: Ko-fi payments (docs/decisions/0013) */
+export interface SupportReport {
+  /** Whether the Ko-fi verification token is set on the Worker */
+  configured: boolean;
+  allTime: { currency: string; amount: number; count: number }[];
+  last30Days: { currency: string; amount: number; count: number }[];
+  /** Latest 20; `message` only when the supporter made it public */
+  recent: { type: string; name: string; message: string | null; amount: string; currency: string; tier: string | null; paidAt: number }[];
+}
+
 export const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;

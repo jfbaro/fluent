@@ -7,7 +7,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import { sw } from '../lib/sw-client.svelte.ts';
-  import { SUPPORT, supportAvailable } from '../lib/support.ts';
+  import { SUPPORT, supportDestinations } from '../lib/support.ts';
   import { usage } from '../lib/usage.ts';
 
   const p = $derived(settings.prefs);
@@ -15,6 +15,7 @@
   const iface = $derived(p.interface === 'auto' ? LANGUAGE_NAMES[uiLanguage()] : LANGUAGE_NAMES[p.interface]);
   $effect(() => void sw.request({ type: 'status' }));
 
+  const support = supportDestinations();
   let supportOpen = $state(false);
   let copied = $state(false);
 
@@ -26,7 +27,7 @@
 
   async function copyPix() {
     try {
-      await navigator.clipboard.writeText(SUPPORT.pixKey);
+      await navigator.clipboard.writeText(support?.pixKey ?? '');
       copied = true;
       usage.count('support.pix');
     } catch {
@@ -36,7 +37,7 @@
 </script>
 
 {#snippet link(label: string, value: string, path: string)}
-  <li><button class="row" onclick={() => router.go(path)}><span class="grow">{label}</span><span class="value">{value}</span><span class="chev"><Icon name="chevron" size={22} /></span></button></li>
+  <li><button class="row" onclick={() => router.go(path)}><span class="grow">{label}</span><span class="value">{value}</span><span class="chev"><Icon name="chevron" size={22} stroke={2.1} /></span></button></li>
 {/snippet}
 
 <div class="screen">
@@ -67,25 +68,25 @@
         {@render link(t('offlineDownloads'), sw.status.verifiedBytes ? formatBytes(sw.status.verifiedBytes) : '', '/settings/downloads')}
         {@render link(t('accountBackup'), '', '/settings/account')}
       </ul>
-      {#if supportAvailable()}
+      {#if support}
         <button class="support-line" onclick={openSupport}>{t('supportLine', { name: SUPPORT.creator })}</button>
       {/if}
     </div>
   </div>
 </div>
 
-{#if supportAvailable()}
+{#if support}
   <Sheet open={supportOpen} onclose={() => (supportOpen = false)} label={t('supportTitle')}>
     <h2 class="sheet-title">{t('supportTitle')}</h2>
     <p class="sheet-body">{t('supportBody', { name: SUPPORT.creator })}</p>
-    {#if SUPPORT.pixKey}
-      <div class="pix">
-        <span class="grow"><span class="caption">{t('pixKey')}</span><span class="key">{SUPPORT.pixKey}</span></span>
+    {#if support.kofiUrl}
+      <a class="btn-primary" href={support.kofiUrl} target="_blank" rel="noopener noreferrer" onclick={() => usage.count('support.kofi')}>{t('tipOnKofi')}</a>
+    {/if}
+    {#if support.pixKey}
+      <div class="pix" class:after={!!support.kofiUrl}>
+        <span class="grow"><span class="caption">{t('pixKey')}</span><span class="key">{support.pixKey}</span></span>
         <button class="btn-secondary copy" onclick={copyPix}>{copied ? t('copied') : t('copy')}</button>
       </div>
-    {/if}
-    {#if SUPPORT.url}
-      <a class="btn-primary sheet-cta" href={SUPPORT.url} target="_blank" rel="noopener noreferrer" onclick={() => usage.count('support.link')}>{t('openSupportPage')}</a>
     {/if}
   </Sheet>
 {/if}
@@ -94,7 +95,7 @@
   .row {
     min-height: 54px;
     padding: 8px 0;
-    font-size: 19px;
+    font-size: var(--fs-row);
   }
   .group-title {
     margin-top: 20px;
@@ -110,7 +111,7 @@
     min-height: 44px;
     border: 0;
     background: none;
-    font-size: 14px;
+    font-size: var(--fs-caption);
     color: var(--ink-3);
   }
   .pix {
@@ -127,7 +128,7 @@
     min-width: 0;
   }
   .key {
-    font-size: 17px;
+    font-size: var(--fs-subhead);
     font-weight: 600;
     overflow-wrap: anywhere;
     user-select: all;
@@ -135,5 +136,8 @@
   .copy {
     width: auto;
     padding: 0 18px;
+  }
+  .pix.after {
+    margin-top: 14px;
   }
 </style>

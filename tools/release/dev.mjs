@@ -8,7 +8,7 @@
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -23,6 +23,8 @@ if (!existsSync(vars)) {
   const secret = () => randomBytes(32).toString('hex');
   writeFileSync(vars, `OTP_PEPPER=${secret()}\nSESSION_PEPPER=${secret()}\nPUBLISH_TOKEN=${secret()}\n`, { mode: 0o600 });
 }
+// A local Ko-fi token so the webhook can be exercised (tests/e2e/support.mjs).
+if (!readFileSync(vars, 'utf8').includes('KOFI_VERIFICATION_TOKEN=')) appendFileSync(vars, `KOFI_VERIFICATION_TOKEN=${randomBytes(16).toString('hex')}\n`);
 const token = /PUBLISH_TOKEN=(\S+)/.exec(readFileSync(vars, 'utf8'))[1];
 
 run('npm', ['run', 'build']);

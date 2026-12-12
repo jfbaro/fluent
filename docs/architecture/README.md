@@ -25,7 +25,7 @@ How the code implements the specifications. Normative behaviour is in the
 | Store | Holds | Never holds |
 | --- | --- | --- |
 | R2 `fluent-objects` | Learner HTML snapshots, release manifests, code, text shards, audio clips. Keys contain SHA-256 digests; bytes under a key never change. | Personal data |
-| D1 `fluent-core` | Users and roles, code challenges (HMAC), sessions (HMAC), shared submissions, publication generations, audit log, daily usage statistics (`usage_days`) | Learning history, private notes, card-level data |
+| D1 `fluent-core` | Users and roles, code challenges (HMAC), sessions (HMAC), shared submissions, publication generations, audit log, daily usage statistics (`usage_days`), Ko-fi payments (`support_payments`) | Learning history, private notes, card-level data, supporter emails |
 | Phone: Cache Storage | Verified immutable objects (`fluent-assets-v1`) and committed HTML snapshots (`fluent-html-v1`) | API responses |
 | Phone: IndexedDB `fluent-release` | Active, previous and candidate snapshot pointers, verification records, client pins | Study data |
 | Phone: IndexedDB `fluent-user-<account>` | Card memory states, review events, daily plan, snapshots, personal expressions, outbox, settings | Anything from other accounts |
@@ -120,10 +120,12 @@ requestAnimationFrame loop; the refresh rate is estimated per motion (60, 90 or 
 | --- | --- |
 | `npm run check` | Type and Svelte checks with zero errors and zero warnings |
 | `npm run check:unused` | No unused files, exports or dependencies (knip) |
-| `npm test` | Unit tests: scheduler, progress, highlight, release manifest, catalog build, usage format and store, swipe layout, frame pacing |
-| `npm run test:journey` | Sign-in to offline relaunch, every mockup screen rendered Day and Night, CSP on the installed app |
+| `npm test` | Unit tests: scheduler, progress, highlight, typography, release manifest, catalog build, usage format and store, swipe layout, frame pacing |
+| `npm run test:journey` | Sign-in to offline relaunch in Day and Night, CSP on the installed app |
+| `npm run render:screens` | Every screen with a month of study history, Day and Night, beside its mockup in `docs/design/rendered/compare/` |
 | `npm run test:gestures` | Gesture guide, swipe layout, offline statistics and upload, admin report and Usage tab |
 | `npm run test:edge-back` | Edge swipe back and the iPhone haptic switch |
+| `npm run test:support` | Ko-fi webhook: token check, idempotent retries, privacy of messages and emails, admin Support card |
 | `npm run test:a11y` | axe-core WCAG 2.2 A and AA on every screen, Day, Night and 320 pt |
 | `npm run test:updates` | Partial update, pinning, next-launch adoption, rollback |
 | `npm run test:perf` | Frame pacing and layout counts with the CPU slowed four times |

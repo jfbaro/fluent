@@ -63,6 +63,6 @@
 <style>
   .row {
     min-height: 60px;
-    font-size: 20px;
+    font-size: var(--fs-row);
   }
 </style>

@@ -5,7 +5,7 @@
    * publication history with rollback, and usage statistics. Learner progress is never visible here:
    * it stays on devices.
    */
-  import type { MeResponse, PublicationView, SubmissionView, UserView } from '@fluent/shared/api';
+  import type { MeResponse, PublicationView, SubmissionView, SupportReport, UserView } from '@fluent/shared/api';
   import type { CatalogShard, CardRecord, AudioIndexShard } from '@fluent/shared/catalog';
   import type { ReleaseManifest } from '@fluent/shared/release';
   import { api, ApiFailure } from './api.ts';
@@ -36,6 +36,7 @@
 
   // Data
   let overview = $state<{ users: Record<string, number>; submissionsWithEditor: number; publication: { generation: number; release_id: string; published_at: number } | null; otpDelivery: string } | null>(null);
+  let support = $state<SupportReport | null>(null);
   let users = $state<UserView[]>([]);
   let codes = $state<{ email: string; code: string; expiresAt: number }[]>([]);
   let submissions = $state<SubmissionView[]>([]);
@@ -110,7 +111,7 @@
   async function load(t: Tab) {
     error = '';
     try {
-      if (t === 'overview') overview = await api('/api/v1/admin/overview');
+      if (t === 'overview') [overview, support] = await Promise.all([api<typeof overview>('/api/v1/admin/overview'), api<SupportReport>('/api/v1/admin/support')]);
       if (t === 'users') {
         users = (await api<{ users: UserView[] }>('/api/v1/admin/users')).users;
         codes = (await api<{ codes: typeof codes }>('/api/v1/admin/sign-in-codes')).codes;
@@ -136,6 +137,8 @@
     categories = cat.categories;
     audio = aud.clips;
   }
+
+  const money = (amount: number, currency: string) => new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount);
 
   async function invite(e: SubmitEvent) {
     e.preventDefault();
@@ -261,6 +264,32 @@
           {/if}
           <p class="muted">Learning history never reaches this console. Progress stays on each learner’s device.</p>
         </div>
+        {#if support}
+          <div class="card">
+            <h2>Support on Ko-fi</h2>
+            {#if !support.configured}
+              <p class="muted">Not connected. On Ko-fi, open More › API › Webhooks, set the URL to <code>{location.origin}/api/v1/webhooks/ko-fi</code>, copy the verification token, then run <code>npm run setup:cloudflare -- --kofi-token &lt;token&gt;</code>.</p>
+            {:else if !support.allTime.length}
+              <p class="muted">Connected. No tips yet.</p>
+            {:else}
+              <ul class="list">
+                {#each support.allTime as total (total.currency)}
+                  {@const recent = support.last30Days.find((r) => r.currency === total.currency)}
+                  <li><span class="grow"><strong>{money(total.amount, total.currency)}</strong> from {total.count} {total.count === 1 ? 'payment' : 'payments'}</span><span class="muted">{recent ? `${money(recent.amount, recent.currency)} in the last 30 days` : 'none in the last 30 days'}</span></li>
+                {/each}
+              </ul>
+              <h3 class="sub">Latest</h3>
+              <ul class="list">
+                {#each support.recent as p (p.paidAt + p.name)}
+                  <li>
+                    <span class="grow"><strong>{p.name}</strong> · {money(Number(p.amount), p.currency)}{p.tier ? ` · ${p.tier}` : ''}{p.type !== 'Donation' ? ` · ${p.type}` : ''}{#if p.message}<br /><span class="muted">“{p.message}”</span>{/if}</span>
+                    <span class="muted">{fmt(p.paidAt)}</span>
+                  </li>
+                {/each}
+              </ul>
+            {/if}
+          </div>
+        {/if}
       {/if}
 
       {#if tab === 'usage'}<Usage />{/if}

@@ -10,7 +10,7 @@
 {#if player.available(cardId, 'term')}
   <div class="audio">
     <button class="play" aria-label={t('playPronunciation')} aria-pressed={playing} onclick={() => player.play(cardId, 'term')}>
-      <Icon name={playing ? 'pause' : 'play'} size={26} />
+      <Icon name={playing ? 'pause' : 'play'} size={22} />
     </button>
     <Waveform seed={cardId} active={playing} />
     <span class="accent-label">{player.accentLabel()}</span>
@@ -21,14 +21,14 @@
   .audio {
     display: flex;
     align-items: center;
-    gap: 20px;
+    gap: 18px;
   }
   .play {
     display: grid;
     place-items: center;
     flex: none;
-    width: 66px;
-    height: 66px;
+    width: 52px;
+    height: 52px;
     border-radius: 50%;
     background: var(--accent);
     color: var(--accent-ink);
@@ -42,8 +42,9 @@
     transform: scale(0.93);
   }
   .accent-label {
-    font-size: 19px;
+    font-size: var(--fs-footnote);
+    font-weight: 500;
     color: var(--ink-2);
-    letter-spacing: 0.02em;
+    letter-spacing: 0.04em;
   }
 </style>

@@ -1,6 +1,6 @@
 <script lang="ts">
   /** Decorative waveform. Bar heights are derived from the card ID so each expression looks distinct but stable. */
-  let { seed, active = false, bars = 17 }: { seed: string; active?: boolean; bars?: number } = $props();
+  let { seed, active = false, bars = 24 }: { seed: string; active?: boolean; bars?: number } = $props();
   const heights = $derived.by(() => {
     let h = 2166136261;
     for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
@@ -25,11 +25,11 @@
   .wave {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    height: 34px;
+    gap: 3.5px;
+    height: 40px;
   }
   .bar {
-    width: 2.5px;
+    width: 2.2px;
     height: var(--h);
     min-height: 5px;
     border-radius: 2px;

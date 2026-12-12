@@ -72,21 +72,21 @@
   }
   .title {
     margin: 0 0 16px;
-    font-size: clamp(40px, 11.5vw, 52px);
+    font-size: var(--fs-screen);
     font-weight: 800;
     letter-spacing: -0.035em;
     line-height: 1.04;
   }
   .lead {
     margin: 0 0 40px;
-    font-size: 20px;
+    font-size: var(--fs-reading);
     color: var(--ink-2);
     line-height: 1.4;
   }
   .label {
     display: block;
-    font-size: 18px;
-    font-weight: 600;
+    font-size: var(--fs-row);
+    font-weight: 650;
     margin-bottom: 12px;
   }
   .field {
@@ -109,7 +109,7 @@
     border: 0;
     outline: 0;
     background: transparent;
-    font-size: 19px;
+    font-size: var(--fs-row);
   }
   .field input::placeholder {
     color: var(--ink-3);
@@ -120,7 +120,7 @@
   .error {
     margin: 10px 0 0;
     color: var(--danger);
-    font-size: 16px;
+    font-size: var(--fs-subhead);
   }
   .submit {
     margin-top: 40px;

@@ -49,7 +49,7 @@
               <span class="arrow"><Icon name={DIRECTION_ICONS[dir]} size={26} /></span>
               <span class="grow">{t(DIRECTION_LABELS[dir])}</span>
               <span class="value">{t(ACTION_LABELS[layout[dir]])}</span>
-              <span class="chev"><Icon name="chevron" size={22} /></span>
+              <span class="chev"><Icon name="chevron" size={22} stroke={2.1} /></span>
             </button>
           </li>
         {/each}
@@ -91,7 +91,7 @@
   .row {
     min-height: 60px;
     gap: 16px;
-    font-size: 19px;
+    font-size: var(--fs-row);
   }
   .arrow {
     display: grid;

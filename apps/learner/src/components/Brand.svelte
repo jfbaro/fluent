@@ -2,16 +2,16 @@
   import Icon from '../components/Icon.svelte';
 </script>
 
-<span class="brand"><span class="mark"><Icon name="cards" size={30} stroke={2} /></span>Fluent</span>
+<span class="brand"><span class="mark"><Icon name="cards" size={36} stroke={1.9} /></span>Fluent</span>
 
 <style>
   .brand {
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    font-size: 24px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    font-size: var(--fs-heading);
+    font-weight: 780;
+    letter-spacing: -0.026em;
   }
   .mark {
     color: var(--accent);

@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
  * End-to-end journey against a local Worker (npm run dev): sign in, study, swipe, undo, hide, library,
- * add expression, progress, settings, offline relaunch. Captures every mockup screen in Day and Night.
+ * add expression, progress, settings, offline relaunch. Screenshots of a new account go to OUT (/tmp/shots);
+ * the reference renders with a month of history come from render-screens.mjs.
  *
- *   BASE=http://127.0.0.1:8787 WRANGLER_LOG=/tmp/wrangler.log OUT=docs/design/rendered node tests/e2e/journey.mjs
+ *   BASE=http://127.0.0.1:8787 WRANGLER_LOG=/tmp/wrangler.log node tests/e2e/journey.mjs
  */
 import { mkdirSync } from 'node:fs';
 import { BASE, PHONE, chromium, freshEmail, invite, latestCode, report, swipeCard, wait } from './helpers.mjs';

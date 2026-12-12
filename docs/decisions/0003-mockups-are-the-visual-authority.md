@@ -16,6 +16,10 @@ same design with the token mapping measured from the three paired study screens:
 
 The tokens live in `packages/shared/src/tokens.css`. The rendered Night set is in `docs/design/rendered/night/`.
 
+**Type.** Apple devices use the system font (SF Pro), which the mockups resemble. Other phones get the bundled
+Inter Variable instead of whatever their default is, so the hierarchy holds everywhere. Sizes and tracking are
+tokens measured from the mockups (see `docs/design/README.md`, Typography).
+
 **Wording settled by the mockups.** "Really hard" for the up swipe, the All / Mine / Hidden filter, "Restore to
 study", the compact "Review ···" control (its sheet is the non-gesture equivalent of every swipe),
 "Translate" as a link, playback speeds 0.5×, 0.75× and 1×, Smart download and Full library.

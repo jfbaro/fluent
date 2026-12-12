@@ -8,6 +8,7 @@ import { BUILD_MARK } from './build-mark.ts';
 import { readLocalAccount, writeLocalAccount, UserDb, type LocalAccount, type PersonalExpression, type OutboxRecord } from './db.ts';
 import { alphabeticalCatalog, clip, loadContent, registerPersonal, SignedOutError, unregisterPersonal, type Card } from './content.ts';
 import { whenIdle } from './idle.ts';
+import { typeset } from './typeset.ts';
 import { router } from './router.svelte.ts';
 import { settings } from './settings.svelte.ts';
 import { study } from './study.svelte.ts';
@@ -238,7 +239,7 @@ class AppState {
 }
 
 function toCard(m: PersonalExpression): Card {
-  return { i: m.id, t: m.term, m: m.meaning, x: '', c: -1, p: 0, r: 1, n: m.note || undefined, personal: true };
+  return { i: m.id, t: typeset(m.term), m: typeset(m.meaning), x: '', c: -1, p: 0, r: 1, n: m.note ? typeset(m.note) : undefined, personal: true };
 }
 
 export const app = new AppState();

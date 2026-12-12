@@ -33,7 +33,8 @@ npm run dev -- --owner you@example.com   # local Worker with D1 and R2 on http:/
 npm run check                            # must report 0 errors and 0 warnings
 npm run check:unused                     # must report nothing (knip)
 npm test                                 # unit tests
-npm run test:journey                     # full learner journey, offline relaunch, Day and Night renders
+npm run test:journey                     # full learner journey, offline relaunch, Day and Night
+npm run render:screens                   # every screen with a month of history, beside its mockup
 npm run test:gestures                    # gesture guide, swipe layout, usage statistics end to end
 npm run test:edge-back                   # iPhone edge swipe back and haptics
 npm run test:a11y                        # WCAG 2.2 AA on every screen
@@ -84,4 +85,4 @@ layout, release, usage statistics) the same way in code, copy and docs. The Libr
 ## Before you finish a change
 
 Run `npm run check`, `npm run check:unused` and `npm test`. For UI or service-worker changes also run the
-browser checks and compare `docs/design/rendered/` against the mockups.
+browser checks, run `npm run render:screens` and look at `docs/design/rendered/compare/` (mockup beside render).

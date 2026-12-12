@@ -52,7 +52,7 @@
     border-radius: 16px;
     background: var(--ink);
     color: var(--surface);
-    font-size: 16px;
+    font-size: var(--fs-subhead);
     font-weight: 500;
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
     animation: drop var(--dur) var(--ease-out);

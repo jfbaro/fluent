@@ -86,7 +86,7 @@
 
 <style>
   .nav {
-    font-size: 19px;
+    font-size: var(--fs-row);
   }
   .save {
     font-weight: 600;
@@ -96,7 +96,7 @@
   }
   .label {
     display: block;
-    font-size: 17px;
+    font-size: var(--fs-subhead);
     color: var(--ink-2);
     margin-bottom: 10px;
   }
@@ -105,7 +105,7 @@
     border: 0;
     outline: 0;
     background: transparent;
-    font-size: 30px;
+    font-size: var(--fs-heading);
     font-weight: 500;
     letter-spacing: -0.02em;
     padding: 2px 0 20px;
@@ -120,12 +120,12 @@
     justify-content: space-between;
     width: 100%;
     min-height: 40px;
-    font-size: 17px;
+    font-size: var(--fs-subhead);
     color: var(--accent-text);
   }
   .add-row {
     min-height: 76px;
-    font-size: 20px;
+    font-size: var(--fs-row);
   }
   .plus {
     color: var(--accent);
@@ -143,17 +143,17 @@
     background: var(--field);
     border-radius: 12px;
     padding: 12px 14px;
-    font-size: 18px;
+    font-size: var(--fs-callout);
     line-height: 1.4;
   }
   .private {
     min-height: 82px;
     gap: 16px;
     border-bottom: 0;
-    font-size: 20px;
+    font-size: var(--fs-row);
   }
   .note {
     margin: 0;
-    font-size: 17px;
+    font-size: var(--fs-subhead);
   }
 </style>

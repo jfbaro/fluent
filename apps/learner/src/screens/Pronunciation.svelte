@@ -47,7 +47,7 @@
   }
   .preview {
     margin: 4px 0 20px;
-    font-size: 40px;
+    font-size: var(--fs-display-sm);
     font-weight: 800;
     letter-spacing: -0.03em;
     line-height: 1.05;
@@ -62,7 +62,7 @@
   .meaning,
   .example {
     margin: 0;
-    font-size: var(--t-body);
+    font-size: var(--fs-reading);
     line-height: 1.38;
   }
   .example {

@@ -338,8 +338,9 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 19px;
-    font-weight: 600;
+    font-size: var(--fs-row);
+    font-weight: 500;
+    letter-spacing: 0;
     font-variant-numeric: tabular-nums;
     color: var(--ink);
   }
@@ -356,6 +357,7 @@
     flex-direction: column;
     background: var(--surface);
     border-radius: var(--radius-surface);
+    box-shadow: var(--surface-shadow);
     overflow: hidden;
     touch-action: none;
     -webkit-user-select: none;
@@ -366,13 +368,13 @@
   }
   .head {
     flex: none;
-    padding: clamp(40px, 11vh, 118px) var(--pad) 0;
+    padding: clamp(36px, 13.6vh, 124px) var(--pad) 0;
   }
   .head .hero {
-    font-size: clamp(42px, 12.5vw, 60px);
+    font-size: var(--fs-display);
   }
   .player {
-    margin-top: 30px;
+    margin-top: 32px;
   }
   .body {
     flex: 1;
@@ -396,9 +398,9 @@
   .meaning,
   .example {
     margin: 0;
-    font-size: var(--t-body);
-    line-height: 1.38;
-    letter-spacing: -0.005em;
+    font-size: var(--fs-reading);
+    line-height: 1.4;
+    letter-spacing: var(--track-text);
   }
   .example {
     color: var(--ink-2);
@@ -426,12 +428,12 @@
   }
   .translation .lang {
     margin: 0 0 6px;
-    font-size: 16px;
+    font-size: var(--fs-footnote);
     color: var(--ink-2);
   }
   .translation .tr {
     margin: 0 0 8px;
-    font-size: 19px;
+    font-size: var(--fs-row);
     line-height: 1.38;
   }
   .actions {
@@ -439,6 +441,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
     padding: 10px var(--pad) 24px;
   }
   .translate {
@@ -447,19 +450,19 @@
     gap: 10px;
     min-height: 48px;
     color: var(--accent-text);
-    font-size: 19px;
-    font-weight: 500;
+    font-size: var(--fs-row);
+    font-weight: 560;
   }
   .review {
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    min-height: 54px;
-    padding: 0 20px 0 24px;
-    border-radius: 14px;
+    min-height: 50px;
+    padding: 0 18px 0 22px;
+    border-radius: var(--radius-control);
     background: var(--chip);
-    font-size: 19px;
-    font-weight: 500;
+    font-size: var(--fs-row);
+    font-weight: 600;
     transition: transform var(--dur-fast) var(--ease-out);
   }
   .review:active {
@@ -470,8 +473,8 @@
     padding: 0 var(--pad) 24px;
   }
   .show {
-    min-height: 62px;
-    font-size: 21px;
+    min-height: 64px;
+    font-size: var(--fs-reading);
   }
 
   /* While the gesture guide is open its arrows own the card, so the content steps back. */
@@ -479,7 +482,7 @@
     transition: opacity 240ms ease;
   }
   .card.guiding > :global(:not(.label)) {
-    opacity: 0.1;
+    opacity: 0.05;
   }
 
   /* Outcome labels follow --swipe (0..1), written by the gesture engine without re-rendering */
@@ -489,7 +492,7 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    font-size: 19px;
+    font-size: var(--fs-row);
     font-weight: 600;
     color: var(--accent-text);
     opacity: 0;
@@ -531,14 +534,14 @@
   }
   .state-title {
     margin: 0;
-    font-size: 36px;
+    font-size: var(--fs-title);
     font-weight: 800;
     letter-spacing: -0.03em;
     line-height: 1.08;
   }
   .state-body {
     margin: 0 0 10px;
-    font-size: 19px;
+    font-size: var(--fs-row);
     line-height: 1.4;
     color: var(--ink-2);
   }
@@ -554,7 +557,7 @@
 
   .guide .row {
     gap: 26px;
-    font-size: 21px;
+    font-size: var(--fs-reading);
     min-height: 66px;
   }
   .guide .arrow {
@@ -566,7 +569,7 @@
   .guide kbd {
     margin-left: auto;
     font: inherit;
-    font-size: 14px;
+    font-size: var(--fs-caption);
     color: var(--ink-3);
   }
   @media (pointer: coarse) {
@@ -576,7 +579,7 @@
   }
   .menu .row {
     gap: 18px;
-    font-size: 19px;
+    font-size: var(--fs-row);
   }
   .menu .row:disabled {
     color: var(--ink-3);
@@ -586,7 +589,7 @@
     display: flex;
     align-items: center;
     gap: 14px;
-    font-size: 18px;
+    font-size: var(--fs-row);
     min-height: 44px;
   }
   .check input {

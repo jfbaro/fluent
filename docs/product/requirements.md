@@ -113,8 +113,8 @@ Appearance (Automatic, Day, Night), interface language (device, English, Portugu
 explanations (meaning language and Translate to, [0009](../decisions/0009-meaning-language-and-translation.md)),
 pronunciation (accent and speed), new cards per day, confirm before hiding, swipe guide, advanced (retention,
 maximum interval, mobile data for downloads, share usage statistics, check for updates, storage protection,
-version), offline downloads, account and backup. At the very bottom, a quiet "Support Fluent" line
-([0013](../decisions/0013-support-the-creator.md)).
+version), offline downloads, account and backup. At the very bottom, a quiet "Support Fluent" line opens a tip
+page on Ko-fi ([0013](../decisions/0013-support-the-creator.md)).
 
 ## Offline, updates and data
 
@@ -132,7 +132,7 @@ version), offline downloads, account and backup. At the very bottom, a quiet "Su
 
 ## Admin console
 
-Overview, Usage, People (invite, roles, revoke, sign-in codes in relay mode), Submissions (accept or reject),
+Overview (with Ko-fi tips), Usage, People (invite, roles, revoke, sign-in codes in relay mode), Submissions (accept or reject),
 Catalog (read-only, with audio coverage) and Releases (history and rollback). Online only.
 
 ## Quality bar

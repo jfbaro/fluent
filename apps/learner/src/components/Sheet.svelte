@@ -6,12 +6,15 @@
   import type { Snippet } from 'svelte';
   let { open, onclose, label, children }: { open: boolean; onclose: () => void; label: string; children: Snippet } = $props();
   let dialog: HTMLDialogElement | undefined = $state();
+  let panel: HTMLDivElement | undefined = $state();
   let shown = $state(false);
 
   $effect(() => {
     if (!dialog) return;
     if (open && !dialog.open) {
       dialog.showModal();
+      // Start focus on the sheet itself, so no control shows a focus ring until the keyboard moves to it
+      panel?.focus({ preventScroll: true });
       requestAnimationFrame(() => (shown = true));
     } else if (!open && dialog.open) {
       shown = false;
@@ -32,7 +35,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
 <dialog bind:this={dialog} class:shown aria-label={label} oncancel={cancel} onclick={backdrop}>
-  <div class="panel">
+  <div class="panel" bind:this={panel} tabindex="-1">
     <div class="handle" aria-hidden="true"></div>
     {@render children()}
   </div>
@@ -61,6 +64,7 @@
     opacity: 1;
   }
   .panel {
+    outline: none;
     background: var(--surface);
     border-radius: 28px 28px 0 0;
     padding: 10px var(--pad) calc(22px + env(safe-area-inset-bottom));

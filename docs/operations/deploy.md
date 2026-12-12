@@ -7,7 +7,7 @@
 
 ## Current state of the account (12 December 2026)
 
-- D1 `fluent-core` exists (id in `.fluent/deployment.json`) with migrations 0001 and 0002 applied and
+- D1 `fluent-core` exists (id in `.fluent/deployment.json`) with migrations 0001 to 0003 applied and
   jfbaro@gmail.com allowlisted as administrator. Setup reuses it; later migrations apply on deploy.
 - R2 is not enabled on the account yet: Cloudflare dashboard › R2 Object Storage › enable. Setup creates the
   bucket `fluent-objects` after that.
@@ -67,10 +67,13 @@ npm install
 npm run dev -- --owner you@example.com     # http://127.0.0.1:8787 and /admin; codes print in the terminal
 ```
 
-## Support Fluent
+## Support Fluent on Ko-fi
 
-Fill in `pixKey` and or `url` in `apps/learner/src/lib/support.ts`, then `npm run deploy`. The line at the
-bottom of Settings appears only once one of them is set (decision 0013).
+1. In `apps/learner/src/lib/support.ts`, set `kofi` to your Ko-fi page name (and `pixKey` if you want Pix too),
+   then `npm run deploy`. The line at the bottom of Settings appears once one of them is set (decision 0013).
+2. On Ko-fi, open More › API › Webhooks, set the webhook URL to `https://<your address>/api/v1/webhooks/ko-fi`,
+   open Advanced and copy the verification token.
+3. `npm run setup:cloudflare -- --kofi-token <token>`. Tips then appear in `/admin` › Overview.
 
 ## Usage statistics
 

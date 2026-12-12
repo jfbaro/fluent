@@ -36,9 +36,9 @@
   }
   .title {
     margin: 0;
-    font-size: 20px;
-    font-weight: 700;
-    letter-spacing: -0.015em;
+    font-size: var(--fs-bar);
+    font-weight: 780;
+    letter-spacing: -0.024em;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

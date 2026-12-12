@@ -8,7 +8,7 @@
  *   BASE=http://127.0.0.1:8787 WRANGLER_LOG=/tmp/wrangler.log OWNER=owner@example.com node tests/e2e/gestures-and-usage.mjs
  */
 import { mkdirSync } from 'node:fs';
-import { BASE, PHONE, chromium, freshEmail, latestCode, report, signIn, swipeCard, wait } from './helpers.mjs';
+import { BASE, PHONE, adminSession, chromium, freshEmail, report, signIn, swipeCard, wait } from './helpers.mjs';
 
 const OUT = process.env.OUT ?? '/tmp/shots-usage';
 const OWNER = process.env.OWNER ?? 'owner@example.com';
@@ -18,24 +18,10 @@ const { check, watch, finish } = report();
 
 const browser = await chromium.launch();
 
-// Owner: a desktop browser session for inviting and reading the report. Calls run inside the page so the
-// browser keeps the __Host- session cookie exactly as the admin console does.
-const admin = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-const adminPage = await admin.newPage();
+// Owner: a desktop browser session for inviting and reading the report.
+const { page: adminPage, call, signedIn } = await adminSession(browser, OWNER);
 watch(adminPage, 'admin: ', /Failed to load resource.*\b(401|409)\b/); // 409: the deliberate foreign-account upload below
-await adminPage.goto(`${BASE}/admin/`);
-const call = (method, path, body) =>
-  adminPage.evaluate(
-    async ({ method, path, body }) => {
-      const res = await fetch(path, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
-      return { status: res.status, headers: Object.fromEntries(res.headers), body: await res.text() };
-    },
-    { method, path, body }
-  );
-await call('POST', '/api/v1/auth/request', { email: OWNER });
-await wait(600);
-const ownerVerify = await call('POST', '/api/v1/auth/verify', { email: OWNER, code: latestCode(OWNER) });
-check('owner signs in', ownerVerify.status === 200);
+check('owner signs in', signedIn);
 const invited = await call('POST', '/api/v1/admin/users', { email: LEARNER, role: 'learner' });
 check('owner invites a learner', invited.status === 201, String(invited.status));
 

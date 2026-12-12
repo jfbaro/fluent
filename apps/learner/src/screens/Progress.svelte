@@ -66,7 +66,7 @@
       <div class="chart" class:dense={stats.bars.length > 7} aria-hidden="true">
         {#each stats.bars as b (b.date)}
           <div class="col">
-            <div class="track"><span class="fill" style="transform:scaleY({b.value / max})"></span></div>
+            <div class="track"><span class="fill" class:zero={b.value === 0} style="height:{(b.value / max) * 100}%"></span></div>
             <span class="axis-tick">{b.label}</span>
           </div>
         {/each}
@@ -87,8 +87,8 @@
         </div>
         <span class="m-value">{pct === null ? '–' : `${pct}%`}</span>
       </div>
-      <div class="metric"><p class="m-title">{t('reviews')}</p><span class="m-value">{stats.reviews}</span></div>
-      <div class="metric last"><p class="m-title">{t('newCards')}</p><span class="m-value">{stats.newCards}</span></div>
+      <div class="metric plain"><p class="m-title">{t('reviews')}</p><span class="m-value">{stats.reviews}</span></div>
+      <div class="metric plain last"><p class="m-title">{t('newCards')}</p><span class="m-value">{stats.newCards}</span></div>
     </div>
   </div>
 </div>
@@ -96,7 +96,7 @@
 <style>
   .kicker {
     margin: 0;
-    font-size: 19px;
+    font-size: var(--fs-row);
     color: var(--ink-2);
   }
   .big {
@@ -106,24 +106,24 @@
     gap: 12px;
   }
   .num {
-    font-size: 82px;
+    font-size: var(--fs-numeral);
     font-weight: 800;
     letter-spacing: -0.04em;
     line-height: 1;
     font-variant-numeric: tabular-nums;
   }
   .of {
-    font-size: 24px;
+    font-size: var(--fs-list-title);
     color: var(--ink-2);
   }
   .change {
     margin: 4px 0 0;
-    font-size: 19px;
+    font-size: var(--fs-row);
     color: var(--ink-2);
   }
   .empty {
     margin: 10px 0 0;
-    font-size: 19px;
+    font-size: var(--fs-row);
     line-height: 1.4;
     color: var(--ink-2);
   }
@@ -132,7 +132,7 @@
   }
   .group {
     margin: 0 0 18px;
-    font-size: 26px;
+    font-size: var(--fs-heading);
     font-weight: 700;
     letter-spacing: -0.02em;
   }
@@ -140,9 +140,9 @@
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: 1fr;
-    gap: 14px;
-    height: 170px;
-    margin-bottom: 26px;
+    gap: clamp(6px, 3.4vw, 14px);
+    height: 140px;
+    margin-bottom: 28px;
   }
   .chart.dense {
     gap: 4px;
@@ -161,18 +161,22 @@
   }
   .fill {
     width: 100%;
-    max-width: 34px;
-    height: 100%;
-    border-radius: 6px;
-    background: var(--accent);
-    transform-origin: bottom;
-    transition: transform var(--dur-slow) var(--ease-out);
+    max-width: 30px;
+    min-height: 6px;
+    border-radius: 8px;
+    background: var(--chart-bar);
+    transition: height var(--dur-slow) var(--ease-out);
+  }
+  .fill.zero {
+    min-height: 3px;
+    opacity: 0.25;
   }
   .dense .fill {
     border-radius: 3px;
   }
   .axis-tick {
-    font-size: 15px;
+    /* Seven day names must fit side by side on a 320pt phone */
+    font-size: min(var(--fs-subhead), 4.2vw);
     color: var(--ink-2);
     text-align: center;
     white-space: nowrap;
@@ -180,7 +184,7 @@
   }
   .metric {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
     gap: 12px;
     padding: 18px 0;
@@ -191,18 +195,27 @@
   }
   .m-title {
     margin: 0;
-    font-size: 22px;
+    font-size: var(--fs-list-title);
     font-weight: 700;
     letter-spacing: -0.015em;
   }
   .m-sub {
     margin: 4px 0 0;
-    font-size: 16px;
+    font-size: var(--fs-subhead);
     color: var(--ink-2);
   }
   .m-value {
-    font-size: 24px;
+    font-size: var(--fs-list-title);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
+  }
+  .plain {
+    padding: 16px 0;
+  }
+  .plain .m-title,
+  .plain .m-value {
+    font-size: var(--fs-row);
+    font-weight: 500;
+    letter-spacing: var(--track-text);
   }
 </style>

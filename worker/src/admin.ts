@@ -1,10 +1,11 @@
-/** Administrator API: allowlist, submissions, publications and usage statistics. Every handler requires the admin role. */
+/** Administrator API: allowlist, submissions, publications, usage statistics and support payments. Every handler requires the admin role. */
 import type { SubmissionView, UserView } from '@fluent/shared/api';
 import type { Env, User } from './env.ts';
 import { normalizeEmail, requireAdmin } from './auth.ts';
 import { randomId } from './crypto.ts';
 import { HttpError, json, readJson, str } from './http.ts';
 import { listPublications, republish } from './publication.ts';
+import { supportReport } from './support.ts';
 import { usageExport, usageReport } from './usage.ts';
 
 async function audit(env: Env, actor: User, action: string, detail: unknown): Promise<void> {
@@ -126,6 +127,8 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
       return json({ generation }, 201);
     }
   }
+
+  if (section === 'support' && method === 'GET' && !id) return supportReport(env);
 
   if (section === 'usage' && method === 'GET') {
     const url = new URL(request.url);

@@ -111,7 +111,7 @@
                     {c.m || '·'}
                   </span>
                 </span>
-                <span class="chev"><Icon name="chevron" size={22} /></span>
+                <span class="chev"><Icon name="chevron" size={22} stroke={2.1} /></span>
               </button>
             </li>
           {/each}
@@ -149,7 +149,7 @@
     border: 0;
     outline: 0;
     background: transparent;
-    font-size: 19px;
+    font-size: var(--fs-row);
     color: var(--ink);
   }
   .search input::placeholder {
@@ -200,15 +200,15 @@
     gap: 4px;
   }
   .term {
-    font-size: 24px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    font-size: var(--fs-list-title);
+    font-weight: 760;
+    letter-spacing: var(--track-heading);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .meaning {
-    font-size: 18px;
+    font-size: var(--fs-callout);
     color: var(--ink-2);
     white-space: nowrap;
     overflow: hidden;
@@ -231,6 +231,6 @@
     margin: 40px 0;
     text-align: center;
     color: var(--ink-2);
-    font-size: 18px;
+    font-size: var(--fs-callout);
   }
 </style>

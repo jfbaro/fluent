@@ -119,7 +119,7 @@ export const COUNTER_NOTES: Record<string, string> = {
   'gestures.changed': 'Gesture layout changes in Settings',
   'gestures.reset': 'Gesture layout reset to the default',
   'support.opened': 'Support the creator opened',
-  'support.link': 'Support link followed',
+  'support.kofi': 'Ko-fi page opened from the support sheet',
   'support.pix': 'Pix key copied',
   'audio.recorded': 'Recorded clips played',
   'audio.voice': 'Device voice played',

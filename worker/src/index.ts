@@ -14,6 +14,7 @@ import { HttpError, fail, json, withSecurityHeaders } from './http.ts';
 import { isObjectPath, serveObject } from './objects.ts';
 import { commitRelease, listMissing, publicationStatus, putObject, serveLearnerHtml } from './publication.ts';
 import { handleSubmissions } from './submissions.ts';
+import { receiveKofi } from './support.ts';
 import { receiveUsage } from './usage.ts';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -29,6 +30,9 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
     if (path.startsWith('/api/v1/publish/objects/') && method === 'PUT') return putObject(request, env, path.slice('/api/v1/publish/objects/'.length));
     throw new HttpError(404, 'NOT_FOUND');
   }
+
+  // Server-to-server: authenticated by Ko-fi's verification token, not by a cookie, so no Origin check.
+  if (path === '/api/v1/webhooks/ko-fi' && method === 'POST') return receiveKofi(request, env);
 
   // Cookie-authenticated writes must come from this origin.
   if (!SAFE_METHODS.has(method) && request.headers.get('Origin') !== url.origin) {

@@ -13,6 +13,12 @@ body {
   background: var(--page);
   color: var(--ink);
   font-family: var(--font);
+  font-size: var(--fs-row);
+  line-height: 1.35;
+  letter-spacing: var(--track-text);
+  font-optical-sizing: auto;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-text-size-adjust: 100%;
@@ -39,6 +45,12 @@ textarea,
 select {
   font: inherit;
   color: inherit;
+  letter-spacing: inherit;
+}
+
+/* Paragraphs avoid a lone last word. Headings keep greedy breaks, as in the mockups ("Sign in to / Fluent"). */
+p {
+  text-wrap: pretty;
 }
 
 button {
@@ -84,6 +96,7 @@ button {
   margin: 0 var(--inset) calc(var(--inset) + env(safe-area-inset-bottom));
   background: var(--surface);
   border-radius: var(--radius-surface);
+  box-shadow: var(--surface-shadow);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -99,18 +112,18 @@ button {
 }
 
 .section-title {
-  font-size: var(--t-heading);
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: var(--fs-heading);
+  font-weight: 750;
+  letter-spacing: var(--track-heading);
   margin: 0 0 14px;
   line-height: 1.15;
 }
 
 .hero {
-  font-size: var(--t-hero);
+  font-size: var(--fs-display);
   font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 1.02;
+  letter-spacing: var(--track-display);
+  line-height: 1.01;
   margin: 0;
   overflow-wrap: anywhere;
   hyphens: auto;
@@ -128,7 +141,7 @@ button {
 }
 
 .caption {
-  font-size: var(--t-small);
+  font-size: var(--fs-subhead);
   color: var(--ink-2);
   line-height: 1.4;
 }
@@ -137,15 +150,15 @@ button {
 
 .sheet-title {
   margin: 0 0 14px;
-  font-size: 32px;
+  font-size: var(--fs-title);
   font-weight: 800;
   letter-spacing: -0.03em;
 }
 
 .sheet-body {
-  margin: 0 0 20px;
-  font-size: 19px;
-  line-height: 1.42;
+  margin: 0 0 22px;
+  font-size: var(--fs-reading);
+  line-height: 1.4;
   color: var(--ink-2);
 }
 
@@ -153,11 +166,13 @@ button {
   margin-top: 26px;
 }
 
-.sheet-cancel {
+.btn-plain.sheet-cancel {
   display: block;
   width: 100%;
-  margin-top: 8px;
-  min-height: 54px;
+  margin-top: 10px;
+  min-height: 56px;
+  font-size: var(--fs-button);
+  font-weight: 500;
 }
 
 /* Check mark of the selected option in a single-choice list */
@@ -173,14 +188,14 @@ button {
   justify-content: center;
   gap: 10px;
   width: 100%;
-  min-height: 58px;
+  min-height: 60px;
   padding: 0 20px;
   border-radius: var(--radius-control);
   background: var(--accent);
   color: var(--accent-ink);
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: var(--fs-button);
+  font-weight: 680;
+  letter-spacing: -0.016em;
   text-decoration: none;
   transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast);
 }
@@ -204,8 +219,9 @@ button {
   border-radius: var(--radius-control);
   background: var(--chip);
   color: var(--ink);
-  font-size: 19px;
-  font-weight: 500;
+  font-size: var(--fs-button);
+  font-weight: 600;
+  letter-spacing: -0.016em;
   transition: transform var(--dur-fast) var(--ease-out);
 }
 
@@ -217,14 +233,14 @@ button {
   min-height: var(--tap);
   padding: 0 4px;
   color: var(--accent-text);
-  font-size: var(--t-nav);
+  font-size: var(--fs-nav);
   font-weight: 500;
 }
 
 .btn-plain {
   min-height: var(--tap);
   color: var(--ink);
-  font-size: 19px;
+  font-size: var(--fs-row);
 }
 
 .icon-btn {
@@ -255,16 +271,12 @@ button {
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 56px;
-  padding: 12px 0;
+  min-height: 54px;
+  padding: 10px 0;
   border-bottom: 1px solid var(--line);
   text-align: left;
-  font-size: 19px;
+  font-size: var(--fs-row);
   color: var(--ink);
-}
-
-.row:last-child {
-  border-bottom: 0;
 }
 
 .row .grow {
@@ -274,19 +286,23 @@ button {
 
 .row .value {
   color: var(--ink-2);
-  font-size: 18px;
+  font-size: var(--fs-row);
+  font-variant-numeric: tabular-nums;
 }
 
 .row .chev {
+  display: inline-grid;
   color: var(--ink-2);
   flex: none;
+  margin-right: -4px;
 }
 
 .group-title {
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  margin: 26px 0 6px;
+  font-size: var(--fs-heading);
+  font-weight: 750;
+  letter-spacing: var(--track-heading);
+  line-height: 1.15;
+  margin: 28px 0 8px;
 }
 
 .group-title:first-child {

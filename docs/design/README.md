@@ -18,13 +18,34 @@ Built without a mockup, in the same language: the gesture guide overlay and Sett
 
 ## Night
 
-Derived from the Day screens with the token mapping in decision 0003 and `packages/shared/src/tokens.css`. The
-built app, rendered by `npm run test:journey`, is in `rendered/day/` and `rendered/night/` with overviews. Compare
-`mockups/day/NN-*.png` with `rendered/day/NN-*.png` when reviewing a change.
+Derived from the Day screens with the token mapping in decision 0003 and `packages/shared/src/tokens.css`.
+
+## Renders
+
+`npm run render:screens` (local Worker running) signs in, writes a month of study history like the mockups show
+(480 cards, today's plan 6 of 20, 72 reviews in 7 days, 45 of 50 scheduled recalls) and captures every screen in
+Day and Night into `rendered/day/` and `rendered/night/`, with two overviews and `rendered/compare/NN-*.png`,
+which puts each mockup beside its Day and Night render. Look at the comparison sheets when reviewing a visual
+change. The renders use Inter; an iPhone shows the same layout in SF Pro.
+
+## Typography
+
+- One family: the system font on Apple devices (SF Pro, with its optical sizes), and the bundled Inter Variable
+  with its optical size axis everywhere else (`packages/shared/src/fonts/`, Latin, 73 KB, SIL Open Font License).
+- Sizes, tracking and weights come only from the `--fs-*` and `--track-*` tokens in `tokens.css`, measured from
+  the mockups: 58 to 60 pt expressions on the card, 50 pt screen titles, 23 pt top bar titles at weight 780,
+  22 pt buttons, 21 pt reading text, 20 pt rows, 17 pt secondary lines. Large text tightens (-0.036 em),
+  body text stays near zero.
+- Headings break greedily, as in the mockups ("Sign in to / Fluent"); paragraphs avoid a lone last word.
+- Published text is shown with typographic apostrophes, quotes and ellipses (`lib/typeset.ts`, applied when
+  content loads); search folds them back, so a straight apostrophe still finds a curly one.
+- Numbers that change in place (counts, percentages, sizes) use tabular figures.
 
 ## Rules
 
-- Pale page around one white surface with 22 to 26 pt corners, 12 pt outside insets, 22 pt inner margins.
+- Pale page around one white surface with 28 pt corners, 8 pt outside insets and 24 pt inner margins; a faint
+  shadow lifts it in Day, none in Night.
+- Rows in a list are separated by hairlines, including the last row of a group.
 - Large tight expression, graphite text, one indigo accent for actions, playback and selection. Colours come only
   from the tokens.
 - The expression and its player stay in place when the meaning appears; Show meaning is replaced by Translate

@@ -13,6 +13,8 @@ export interface Env {
   OTP_PEPPER: string;
   SESSION_PEPPER: string;
   PUBLISH_TOKEN: string;
+  /** Verification token from the Ko-fi webhooks page; the webhook route is off while it is unset */
+  KOFI_VERIFICATION_TOKEN?: string;
 }
 
 export interface User {

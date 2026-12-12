@@ -177,7 +177,7 @@
     padding: 32px;
     text-align: center;
     color: var(--ink-2);
-    font-size: 18px;
+    font-size: var(--fs-callout);
     animation: fade-in 400ms 300ms both;
   }
   .splash :global(.btn-primary) {

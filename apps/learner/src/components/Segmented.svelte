@@ -43,7 +43,7 @@
     position: relative;
     min-height: 44px;
     border-radius: 11px;
-    font-size: 18px;
+    font-size: var(--fs-callout);
     color: var(--ink);
     font-weight: 500;
   }
@@ -59,6 +59,6 @@
   }
   .lg button {
     min-height: 50px;
-    font-size: 19px;
+    font-size: var(--fs-row);
   }
 </style>

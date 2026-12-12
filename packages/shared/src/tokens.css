@@ -1,3 +1,13 @@
+/* Inter, variable with optical sizes, Latin subset (SIL Open Font License, fonts/OFL-Inter.txt). */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/inter-latin-opsz.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /*
  * Fluent design tokens.
  * Day values come from the Day mockups and their design notes; Night values were measured
@@ -28,6 +38,8 @@
   --danger: #c2334d;
   /* Single-series chart marks (admin usage); validated for lightness and contrast on --surface */
   --chart-bar: #4858ca;
+  /* A hairline and a soft lift so the white surface reads as a sheet on the pale page */
+  --surface-shadow: 0 0 0 0.5px rgba(20, 22, 34, 0.04), 0 1px 2px rgba(20, 22, 34, 0.04), 0 10px 30px -12px rgba(20, 22, 34, 0.1);
 }
 
 :root[data-theme='night'] {
@@ -51,6 +63,7 @@
   --key: #4a4b52;
   --danger: #ff7a8f;
   --chart-bar: #7f8ff0;
+  --surface-shadow: none;
 }
 
 /* Automatic appearance follows the device until the learner picks Day or Night. */
@@ -76,31 +89,54 @@
     --key: #4a4b52;
     --danger: #ff7a8f;
     --chart-bar: #7f8ff0;
+    --surface-shadow: none;
   }
 }
 
 
 :root {
-  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /*
+   * Type. Apple devices use San Francisco, the face the mockups imitate. Everywhere else the bundled Inter
+   * (variable, with optical sizes) replaces Roboto or Segoe so the app keeps one refined voice.
+   */
+  --font: -apple-system, BlinkMacSystemFont, 'Inter Variable', system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
-  /* Geometry from the mockup notes: 12pt outside insets, 22pt inner margins, 22 to 26pt corners */
-  --inset: 12px;
-  --pad: 22px;
-  --radius-surface: 26px;
-  --radius-control: 14px;
-  --radius-field: 14px;
-  --topbar: 66px;
+  /* Geometry measured from the mockups: 8pt outside insets, 24pt inner margins, 28pt corners */
+  --inset: 8px;
+  --pad: 24px;
+  --radius-surface: 28px;
+  --radius-control: 16px;
+  --radius-field: 16px;
+  --topbar: 72px;
   --tap: 44px;
 
-  /* Type scale */
-  --t-hero: clamp(44px, 13vw, 58px);
-  --t-title: 34px;
-  --t-heading: 28px;
-  --t-row: 22px;
-  --t-body: 20px;
-  --t-text: 17px;
-  --t-small: 15px;
-  --t-nav: 17px;
+  /*
+   * Type scale, by role, measured from the mockups. Size, line height, weight and tracking travel together:
+   * large text is set tighter, small text a touch looser, as in Apple's tracking tables.
+   */
+  --fs-display: clamp(44px, 15vw, 60px); /* the expression on a card */
+  --fs-screen: clamp(40px, 12.2vw, 50px); /* sign-in titles, an expression's own page */
+  --fs-display-sm: 38px; /* the pronunciation preview */
+  --fs-numeral: 72px; /* the Progress estimate */
+  --fs-numeral-sm: 58px; /* the download percentage */
+  --fs-title: 34px; /* sheet and state titles */
+  --fs-heading: 28px; /* section headings */
+  --fs-list-title: 24px; /* expression names in lists */
+  --fs-bar: 23px; /* top bar title */
+  --fs-button: 22px; /* filled buttons and sheet actions */
+  --fs-nav: 21px; /* text buttons in the top bar */
+  --fs-reading: 21px; /* meaning, example, translation */
+  --fs-row: 20px; /* list rows, buttons, inputs */
+  --fs-callout: 18px; /* descriptions under headings */
+  --fs-subhead: 17px; /* secondary lines in rows */
+  --fs-footnote: 15px; /* captions, labels, notes */
+  --fs-caption: 14px; /* the smallest text: keyboard hints, the support line */
+
+  --track-display: -0.036em;
+  --track-title: -0.028em;
+  --track-heading: -0.022em;
+  --track-text: -0.011em;
+  --track-small: -0.004em;
 
   /* Motion: transforms and opacity only */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);

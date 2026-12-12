@@ -18,4 +18,4 @@ record that names the one it supersedes.
 | [0010](0010-parked-items.md) | Parked items | Open |
 | [0011](0011-usage-statistics.md) | Usage statistics: daily aggregates on the phone, uploaded about once a day | Accepted |
 | [0012](0012-gestures.md) | Gesture guide overlay, swipe layout, edge swipe back and haptics | Accepted |
-| [0013](0013-support-the-creator.md) | A quiet Support Fluent line at the bottom of Settings | Accepted, destinations to confirm |
+| [0013](0013-support-the-creator.md) | Support Fluent through Ko-fi: a quiet line in Settings, tips listed in the admin | Accepted, Ko-fi page to confirm |

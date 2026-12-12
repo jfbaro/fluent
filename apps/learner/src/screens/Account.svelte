@@ -72,7 +72,7 @@
   <div class="surface">
     <div class="scroll content">
       <div class="who">
-        <span class="avatar"><Icon name="person" size={40} stroke={1.6} /></span>
+        <span class="avatar"><Icon name="person" size={46} stroke={1.5} /></span>
         <div class="who-text">
           <p class="caption">{t('signedInAs')}</p>
           <p class="email">{app.account?.email}</p>
@@ -125,23 +125,23 @@
   }
   .who-text .caption {
     margin: 0;
-    font-size: 17px;
+    font-size: var(--fs-subhead);
   }
   .email {
     margin: 2px 0 0;
-    font-size: 22px;
+    font-size: var(--fs-list-title);
     font-weight: 500;
     overflow-wrap: anywhere;
   }
   .title {
     margin: 30px 0 10px;
-    font-size: 30px;
+    font-size: var(--fs-heading);
     font-weight: 800;
     letter-spacing: -0.025em;
   }
   .body {
     margin: 0 0 26px;
-    font-size: 19px;
+    font-size: var(--fs-row);
     line-height: 1.42;
     color: var(--ink-2);
   }
@@ -150,7 +150,7 @@
     align-items: center;
     gap: 14px;
     margin-bottom: 26px;
-    font-size: 19px;
+    font-size: var(--fs-row);
   }
   .grow {
     flex: 1;
@@ -167,7 +167,7 @@
   }
   .signout {
     align-self: flex-start;
-    font-size: 20px;
+    font-size: var(--fs-row);
     font-weight: 600;
   }
   .cancel {
