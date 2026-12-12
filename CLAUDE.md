@@ -11,4 +11,7 @@
 - After UI changes, run `npm run test:browser` and `npm run render:screens`, and look at
   `docs/design/rendered/compare/` (mockup beside render) before you say the work is done.
 - Report what tests actually showed. If something was not run (for example on a real phone), say so.
+- Work on a branch and finish with a pull request (`gh pr create`); never push to `main`. Fixing a bug starts with a
+  failing regression test (see AGENTS.md). Check CI with `gh pr checks` before saying the work is done.
+- Edited files are formatted automatically by the hook in `.claude/settings.json`.
 - Never read `TRASH/`, `.fluent/` or `worker/.dev.vars`.

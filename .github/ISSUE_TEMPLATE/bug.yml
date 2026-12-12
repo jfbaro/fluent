@@ -1,0 +1,32 @@
+name: Bug
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Fluent on ...
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Device, browser and app release
+      placeholder: iPhone 15, iOS 26.1, installed; release shown in Settings › Advanced
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: >
+        The fix must start with a test that reproduces this bug and fails without the fix. It is tagged
+        `@regression`, named after this issue and listed in docs/quality/regressions.md, so it can never return.

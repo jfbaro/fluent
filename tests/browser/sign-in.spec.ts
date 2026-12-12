@@ -244,46 +244,47 @@ test.describe('limits', () => {
     expect(statuses[10]).toBe(429);
   });
 
-  test('two addresses per browser, then a 15-minute wait for a third; resending to either still works', async ({
-    page,
-    context
-  }) => {
-    const started = Date.now();
-    await limitedAs(context, `browser-${started}`);
-    await openSignIn(page);
-    const [first, second, third] = [uniqueEmail('first'), uniqueEmail('second'), uniqueEmail('third')];
-    for (const email of [first, second]) {
-      await page.fill('#email', email);
-      const seen = codeCount(email);
-      await page.click('button[type=submit]');
+  test(
+    'two addresses per browser, then a 15-minute wait for a third; resending to either still works (R6)',
+    { tag: '@regression' },
+    async ({ page, context }) => {
+      const started = Date.now();
+      await limitedAs(context, `browser-${started}`);
+      await openSignIn(page);
+      const [first, second, third] = [uniqueEmail('first'), uniqueEmail('second'), uniqueEmail('third')];
+      for (const email of [first, second]) {
+        await page.fill('#email', email);
+        const seen = codeCount(email);
+        await page.click('button[type=submit]');
+        await page.waitForURL('**/sign-in/code');
+        await nextCode(email, seen);
+        await page.getByText('Change email').click();
+        await page.waitForURL('**/sign-in');
+      }
+      expect((await context.cookies()).some((c) => c.name.endsWith('fluent_browser') && c.httpOnly)).toBe(true);
+      await sendCode(page, third);
+      await expect(page.getByRole('alert')).toHaveText(
+        'This browser already asked for codes for two addresses. Sign in with one of them, or try a new address in 15 min.'
+      );
+      expect(codeCount(third)).toBe(0);
+      // Forward to the code screen of the second address: its Resend keeps the usual one-minute countdown.
+      await page.goForward();
       await page.waitForURL('**/sign-in/code');
-      await nextCode(email, seen);
-      await page.getByText('Change email').click();
-      await page.waitForURL('**/sign-in');
+      await expect(page.locator('button.link').first()).toHaveText(/^Resend code( in \d+ s)?$/);
+      // A minute later, resending to an address this browser already used is allowed; a third address is not.
+      d1(
+        `UPDATE rate_limits SET window_start = window_start - 61000 WHERE bucket LIKE 'code-address-minute:%' AND window_start >= ${started}`
+      );
+      const call = apiCaller(page);
+      const seen = codeCount(second);
+      expect((await call('POST', '/api/v1/auth/request', request(second))).status).toBe(200);
+      await nextCode(second, seen);
+      const refused = await call('POST', '/api/v1/auth/request', request(third));
+      expect(refused.status).toBe(429);
+      expect(refused.json().error).toBe('BROWSER_LIMIT');
+      expect(refused.json().retryAfter).toBeGreaterThan(14 * 60);
     }
-    expect((await context.cookies()).some((c) => c.name.endsWith('fluent_browser') && c.httpOnly)).toBe(true);
-    await sendCode(page, third);
-    await expect(page.getByRole('alert')).toHaveText(
-      'This browser already asked for codes for two addresses. Sign in with one of them, or try a new address in 15 min.'
-    );
-    expect(codeCount(third)).toBe(0);
-    // Forward to the code screen of the second address: its Resend keeps the usual one-minute countdown.
-    await page.goForward();
-    await page.waitForURL('**/sign-in/code');
-    await expect(page.locator('button.link').first()).toHaveText(/^Resend code( in \d+ s)?$/);
-    // A minute later, resending to an address this browser already used is allowed; a third address is not.
-    d1(
-      `UPDATE rate_limits SET window_start = window_start - 61000 WHERE bucket LIKE 'code-address-minute:%' AND window_start >= ${started}`
-    );
-    const call = apiCaller(page);
-    const seen = codeCount(second);
-    expect((await call('POST', '/api/v1/auth/request', request(second))).status).toBe(200);
-    await nextCode(second, seen);
-    const refused = await call('POST', '/api/v1/auth/request', request(third));
-    expect(refused.status).toBe(429);
-    expect(refused.json().error).toBe('BROWSER_LIMIT');
-    expect(refused.json().retryAfter).toBeGreaterThan(14 * 60);
-  });
+  );
 
   test('the wait ends 15 minutes after the second address, and another browser is not held back', async ({
     page,

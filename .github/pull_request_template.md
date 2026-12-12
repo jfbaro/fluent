@@ -1,0 +1,17 @@
+## What changes and why
+
+<!-- One or two sentences a learner or the owner would understand. Link the issue: Closes #123 -->
+
+## How it was tested
+
+<!-- What you ran and what it showed. Name anything not run (a real iPhone, a real Android phone). -->
+
+## Checklist
+
+- [ ] CI is green (format, types, unused code, unit tests, build, browser tests in Chrome and Safari)
+- [ ] A bug fix starts with a test that fails without the fix, tagged `@regression` and listed in `docs/quality/regressions.md`
+- [ ] A new journey or screen has a browser test in `tests/browser/`
+- [ ] A choice that changes direction has a decision record in `docs/decisions/` (or amends one)
+- [ ] User-facing copy exists in English, Brazilian Portuguese, Spanish and French
+- [ ] No learning history, private note or card-level data reaches the server (decision 0002)
+- [ ] D1 changes are a new migration; published objects are never overwritten

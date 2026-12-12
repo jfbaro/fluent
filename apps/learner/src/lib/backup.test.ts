@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { applyBackup, createBackup, readBackup } from './backup.ts';
 import { UserDb, type CardState, type ReviewRecord } from './db.ts';
 
@@ -52,7 +52,7 @@ async function seed(account: string): Promise<UserDb> {
 }
 
 describe('study backup', () => {
-  it('round-trips cards, reviews, personal expressions and settings onto another phone', async () => {
+  it('round-trips cards, reviews, personal expressions and settings onto another phone (R1)', async () => {
     const source = await seed('backup-a');
     const { blob, filename } = await createBackup(source, 'acct');
     expect(filename).toMatch(/^fluent-backup-\d{4}-\d{2}-\d{2}\.json$/);
@@ -91,7 +91,7 @@ describe('study backup', () => {
     expect(card?.memory?.lastReviewAt?.toISOString()).toBe('2026-12-11T10:00:00.000Z');
   });
 
-  it('restores a file held in reactive state, all or nothing', async () => {
+  it('restores a file held in reactive state, all or nothing (R3)', async () => {
     const source = await seed('backup-e');
     const { blob } = await createBackup(source, 'acct');
     const preview = await readBackup(await blob.text(), 'acct');
@@ -110,6 +110,22 @@ describe('study backup', () => {
     await applyBackup(target, reactive);
     expect(await target.all('personal')).toHaveLength(1);
     expect(await target.all('reviews')).toHaveLength(1);
+  });
+
+  it('names the file with the learner’s own date, not the UTC one (R7)', async () => {
+    const zone = process.env.TZ;
+    process.env.TZ = 'America/Sao_Paulo';
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.UTC(2026, 11, 13, 1, 0)); // 22:00 on 12 December in São Paulo
+    try {
+      const db = await seed('acct-date');
+      const { filename } = await createBackup(db, 'acct-date');
+      expect(filename).toBe('fluent-backup-2026-12-12.json');
+    } finally {
+      vi.useRealTimers();
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
   });
 
   it('refuses another account and any change to the file', async () => {

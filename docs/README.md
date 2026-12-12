@@ -14,10 +14,12 @@ When two documents disagree, the higher one decides:
 
 | Folder | Contents |
 | --- | --- |
-| `decisions/` | Decision records 0001 to 0013 |
+| `decisions/` | Decision records, numbered from 0001 |
 | `product/` | Product requirements |
 | `design/` | Mockups (Day PDF, 15 screens, sheets, Night study) and the built app rendered in Day and Night |
 | `architecture/` | How the code is organised, the cache and release specification, Worker routes |
 | `audio/` | Audio specification |
 | `catalog/` | The published catalog and how to change it |
 | `operations/` | Deploy, invite, release, roll back, test |
+| `quality/` | The register of fixed bugs and the tests that keep them fixed |
+| [`backlog.md`](backlog.md) | What is planned, in order |

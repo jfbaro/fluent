@@ -18,7 +18,7 @@ How the code implements the specifications. Normative behaviour is in the
 | `tools/release` | Release assembly, publishing, deployment, local development | Developer machine |
 | `tools/audio` | ElevenLabs seed generation and app audio mastering | Developer machine |
 | `tools/design` | App icon PNGs from the SVG sources | Developer machine |
-| `tests` | Browser checks (`e2e/`) and frame timing (`perf/`) against a local Worker | Developer machine |
+| `tests` | Browser tests (`browser/`), shared helpers (`support/`) and frame timing (`perf/`) against a local Worker | Developer machine and CI |
 
 ## Storage
 
@@ -116,12 +116,18 @@ requestAnimationFrame loop; the refresh rate is estimated per motion (60, 90 or 
 
 ## Checks
 
+CI runs the first five on every pull request and every push to `main`, the browser tests in Chrome and Safari (WebKit)
+([0016](../decisions/0016-repository-ci-and-no-regressions.md)).
+
 | Command | What it proves |
 | --- | --- |
+| `npm run format:check` | Code is formatted by Prettier (Markdown and content are not) |
 | `npm run check` | Type and Svelte checks with zero errors and zero warnings |
 | `npm run check:unused` | No unused files, exports or dependencies (knip) |
-| `npm test` | Unit tests: scheduler, progress, highlight, typography, release manifest, catalog build, usage format and store, swipe layout, frame pacing |
+| `npm test` | Unit tests: scheduler, progress, highlight, typography, release manifest, catalog build, usage format and store, swipe layout, frame pacing, backup, sign-in emails, protection, UTC days, the regression register |
+| `npm run build` | A full production build |
 | `npm run test:browser` | Every scenario in the product requirements, in Chrome (Android phone) and Safari (iPhone): see the table below |
+| `npm run test:regressions` | Only the tests that keep fixed bugs fixed ([register](../quality/regressions.md)) |
 | `npm run render:screens` | Every screen with a month of study history, Day and Night, beside its mockup in `docs/design/rendered/compare/` |
 | `npm run test:perf` | Frame pacing and layout counts with the CPU slowed four times |
 

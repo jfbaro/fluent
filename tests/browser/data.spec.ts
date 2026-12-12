@@ -68,34 +68,38 @@ test.describe('offline', () => {
 });
 
 test.describe('backup', () => {
-  test('a backup saved on one phone restores the history on another', async ({ page, browser }) => {
-    const email = uniqueEmail('backup');
-    await downloadsInsteadOfSharing(page);
-    await signIn(page, email);
-    await rateEffortless(page, 2);
-    await expect(page.locator('.count span')).toHaveText('2 / 10');
-    const file = await saveBackup(page);
+  test(
+    'a backup saved on one phone restores the history on another (R2)',
+    { tag: '@regression' },
+    async ({ page, browser }) => {
+      const email = uniqueEmail('backup');
+      await downloadsInsteadOfSharing(page);
+      await signIn(page, email);
+      await rateEffortless(page, 2);
+      await expect(page.locator('.count span')).toHaveText('2 / 10');
+      const file = await saveBackup(page);
 
-    const phone = await browser.newContext({
-      viewport: { width: 390, height: 844 },
-      isMobile: true,
-      hasTouch: true,
-      locale: 'en-US'
-    });
-    await fakeHumanCheck(phone);
-    const other = await phone.newPage();
-    await signIn(other, email);
-    await expect(other.locator('.count span')).toHaveText('0 / 10');
-    await other.goto('/settings/account');
-    await other.setInputFiles('input[type=file]', file);
-    const sheet = other.locator('dialog[open]');
-    await expect(sheet).toContainText('This backup holds 2 studied cards, 2 reviews and 0 of your expressions.');
-    await sheet.getByRole('button', { name: 'Restore' }).click();
-    await expect(other.locator('.toast')).toContainText('Backup restored.');
-    await other.goto('/');
-    await expect(other.locator('.count span')).toHaveText('2 / 10');
-    await phone.close();
-  });
+      const phone = await browser.newContext({
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+        locale: 'en-US'
+      });
+      await fakeHumanCheck(phone);
+      const other = await phone.newPage();
+      await signIn(other, email);
+      await expect(other.locator('.count span')).toHaveText('0 / 10');
+      await other.goto('/settings/account');
+      await other.setInputFiles('input[type=file]', file);
+      const sheet = other.locator('dialog[open]');
+      await expect(sheet).toContainText('This backup holds 2 studied cards, 2 reviews and 0 of your expressions.');
+      await sheet.getByRole('button', { name: 'Restore' }).click();
+      await expect(other.locator('.toast')).toContainText('Backup restored.');
+      await other.goto('/');
+      await expect(other.locator('.count span')).toHaveText('2 / 10');
+      await phone.close();
+    }
+  );
 
   test('a backup from another account, or a file that is not a backup, is refused', async ({ page, browser }) => {
     await downloadsInsteadOfSharing(page);

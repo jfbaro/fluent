@@ -20,21 +20,25 @@ worker           Cloudflare Worker and D1 migrations
 packages/shared  contracts and design tokens shared by all of the above
 content          catalog CSV and the audio manifest
 tools            catalog build, release assembly and publishing, audio generation, icons
-tests            browser checks (e2e/) and frame timing (perf/) against a local Worker
-docs             specifications, decisions, design, operations
+tests            browser tests (browser/), helpers (support/) and frame timing (perf/) against a local Worker
+docs             specifications, decisions, design, operations, quality (regression register), backlog
+.github          CI, Dependabot, pull request and issue templates
+.githooks        pre-push check, installed by npm ci
 TRASH            git-ignored; old material kept locally, never read or modify it
 ```
 
 ## Commands
 
 ```bash
-npm install
+npm ci                                   # also installs the pre-push hook
 npm run dev -- --owner you@example.com   # local Worker with D1 and R2 on http://127.0.0.1:8787
+npm run format                           # Prettier; format:check is what CI runs
 npm run check                            # must report 0 errors and 0 warnings
 npm run check:unused                     # must report nothing (knip)
 npm test                                 # unit tests
 npm run test:browser                     # every scenario in Chrome and Safari (tests/browser); starts npm run dev if needed
 npm run test:browser:safari              # one browser; also test:browser:chrome
+npm run test:regressions                 # only the tests that keep fixed bugs fixed
 npm run render:screens                   # every screen with a month of history, beside its mockup
 npm run test:perf                        # frame pacing with a slowed CPU
 npm run deploy -- --note "..."           # production (after npm run setup:cloudflare)
@@ -42,6 +46,11 @@ npm run deploy -- --note "..."           # production (after npm run setup:cloud
 
 ## Rules that must not be broken
 
+- Changes reach `main` only through a pull request with green CI (decision 0016). Agents work on a branch
+  (`fix/…`, `feat/…`, `docs/…`, `chore/…`), never push to `main` and never merge while CI is red.
+- A bug fix starts with a test that reproduces the bug and fails without the fix. Its name ends with the next ID
+  from `docs/quality/regressions.md` as `(Rn)`, browser tests also get `{ tag: '@regression' }`, and the bug is
+  added to that register. Never delete or weaken a regression test to make a change pass.
 - The installed learner opens and studies with no network. Never put a network request, authentication
   check or update check before the first card renders.
 - Learning history never leaves the device (decision 0002). No endpoint may accept ratings of a card, memory
@@ -88,5 +97,8 @@ For accounts: sign up, block and unblock (status `blocked`), sign-up mode (open,
 
 ## Before you finish a change
 
-Run `npm run check`, `npm run check:unused` and `npm test`. For UI or service-worker changes also run
-`npm run test:browser`, run `npm run render:screens` and look at `docs/design/rendered/compare/` (mockup beside render).
+Run `npm run format`, `npm run check`, `npm run check:unused` and `npm test` (the pre-push hook runs them too).
+New behaviour needs a test: a browser test for a journey, a unit test for logic. A choice that changes direction
+needs a decision record. For UI or service-worker changes also run `npm run test:browser`, run
+`npm run render:screens` and look at `docs/design/rendered/compare/` (mockup beside render). Open a pull request with
+the template filled in and say what you ran and what you could not run.

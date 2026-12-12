@@ -1,0 +1,67 @@
+# Every pull request and every push to main runs the same checks a change needs before it can ship.
+# The repository is private on GitHub's free plan (2,000 runner minutes a month, no enforced branch protection),
+# so: drafts run only the fast job, superseded runs are cancelled, and nothing is merged while CI is red.
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Format, types, unused code, unit tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run check
+      - run: npm run check:unused
+      - run: npm test
+      - run: npm run build
+
+  browser:
+    name: Browser tests (${{ matrix.project }})
+    needs: checks
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chrome, safari]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install the browser
+        run: npx playwright install --with-deps ${{ matrix.project == 'chrome' && 'chromium' || 'webkit' }}
+      - name: Run every journey
+        run: npx playwright test -c tests/browser/playwright.config.ts --project=${{ matrix.project }}
+      - name: Keep the report and traces
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-report-${{ matrix.project }}
+          path: |
+            build/test-report
+            build/dev-server.log
+          retention-days: 14

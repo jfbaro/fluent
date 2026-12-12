@@ -90,7 +90,7 @@ test('signed-out screens', async ({ page }) => {
   expect(await violations(page), 'one-time code').toEqual([]);
 });
 
-test('admin console, signed out and every section', async ({ page, browser }) => {
+test('admin console, signed out and every section (R5)', { tag: '@regression' }, async ({ page, browser }) => {
   await page.goto('/admin/');
   await page.waitForSelector('form');
   expect(await violations(page), 'admin sign-in').toEqual([]);

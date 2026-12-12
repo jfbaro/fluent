@@ -57,8 +57,11 @@ In admin-relay mode, sign-up is invite only.
 
 ## Routine release
 
+Release from an up-to-date `main` whose last CI run is green (both browser jobs included):
+
 ```bash
-npm run check && npm test
+git switch main && git pull --ff-only
+npm ci && npm run check && npm test
 npm run deploy -- --note "what changed"
 ```
 
@@ -100,7 +103,8 @@ about once a day, so a new install shows up after its first launch with a connec
 
 ## Tests
 
-The full list is in [architecture](../architecture/README.md#checks). Browser tests need
+CI runs everything on each pull request ([0016](../decisions/0016-repository-ci-and-no-regressions.md)). The full
+list is in [architecture](../architecture/README.md#checks). Browser tests on your Mac need
 `npx playwright install chromium webkit` once. `npm run test:browser` starts `npm run dev` itself (its output goes
 to `build/dev-server.log`, where the tests read sign-in codes), or reuses one already running; then set
 `WRANGLER_LOG` to that server's output. The recorded-audio tests run only when the release has recordings.

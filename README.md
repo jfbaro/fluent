@@ -14,11 +14,13 @@ help improve the app.
 ## Start
 
 ```bash
-npm install
+npm ci
 npm run dev -- --owner you@example.com
 ```
 
 Open http://127.0.0.1:8787 (sign-in codes print in the terminal) and http://127.0.0.1:8787/admin.
+
+Changes go through pull requests with green CI: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Deploy
 
@@ -27,4 +29,5 @@ See [docs/operations/deploy.md](docs/operations/deploy.md). In short: `npx wrang
 
 ## Documentation
 
-Start at [docs/README.md](docs/README.md). Coding agents read [AGENTS.md](AGENTS.md).
+Start at [docs/README.md](docs/README.md). What comes next: [docs/backlog.md](docs/backlog.md). Coding agents
+read [AGENTS.md](AGENTS.md).

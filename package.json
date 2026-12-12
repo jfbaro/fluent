@@ -27,6 +27,7 @@
     "test:browser": "playwright test -c tests/browser/playwright.config.ts",
     "test:browser:chrome": "playwright test -c tests/browser/playwright.config.ts --project=chrome",
     "test:browser:safari": "playwright test -c tests/browser/playwright.config.ts --project=safari",
+    "test:regressions": "vitest run -t \"\\(R[0-9]+\\)\" && playwright test -c tests/browser/playwright.config.ts --grep @regression",
     "test:perf": "node tests/perf/frame-timing.mjs",
     "render:screens": "node tools/design/render-screens.mjs",
     "dev": "node tools/release/dev.mjs",
@@ -35,7 +36,7 @@
     "deploy": "node tools/release/deploy.mjs",
     "publish:release": "node tools/release/publish.mjs",
     "icons": "node tools/design/make-icons.mjs",
-    "prepare": "git config core.hooksPath .githooks || true"
+    "prepare": "git config core.hooksPath .githooks && git config blame.ignoreRevsFile .git-blame-ignore-revs || true"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",

@@ -39,11 +39,11 @@ async function overflowing(page: Page): Promise<string[]> {
   });
 }
 
-for (const [label, width, zoom] of [
-  ['320 pt', 320, 1],
-  ['130% text', 390, 1.3]
+for (const [label, width, zoom, regression] of [
+  ['320 pt', 320, 1, ''],
+  ['130% text', 390, 1.3, ' (R4)']
 ] as const) {
-  test(`every screen fits at ${label}`, async ({ page }) => {
+  test(`every screen fits at ${label}${regression}`, regression ? { tag: '@regression' } : {}, async ({ page }) => {
     await page.setViewportSize({ width, height: 640 });
     await signIn(page, uniqueEmail(`layout-${width}`));
     await seedDemoHistory(page);
