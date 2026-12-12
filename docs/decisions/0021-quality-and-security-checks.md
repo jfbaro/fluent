@@ -39,14 +39,15 @@ They are separate files from `ci.yml` so they can change without touching it. Ea
 | Learner sign-in, study, library, progress, settings | 99 to 100 | 100 | 100 | 100 |
 | Admin sign-in (desktop) | 100 | 100 | 96 | 88 |
 
-- Every page must keep performance at 90 or more, accessibility, best practices and SEO at 100. The admin sign-in may
+- Every page must keep performance at 85 or more, accessibility, best practices and SEO at 100. The admin sign-in may
   stay at 96 and 85: it logs a 401 while it checks who is signed in, and it has no meta description. Both are
   deliberate.
 - SEO leaves out "page is blocked from indexing": `robots.txt` keeps search engines out on purpose.
 - Lab Web Vitals on every page: LCP at most 2.5 s and CLS at most 0.1 (Google's "good" thresholds), FCP at most
-  1.8 s, total blocking time at most 400 ms as the lab stand-in for interaction delay. Each page runs three times
+  1.8 s, total blocking time at most 500 ms as the lab stand-in for interaction delay. Each page runs three times
   and the median run counts: on GitHub's runners blocking time on the signed-in screens measured 270 to 324 ms in a
-  single run (0 to 142 ms on a quieter machine), and the performance score 93 to 100. Real phones report their own
+  single run and 261 to 343 ms as the median of three (0 to 142 ms on a quieter machine), with performance 92 to 95.
+  The budgets leave room for that noise and still fail on a real slowdown. Real phones report their own
   timings through usage statistics ([0011](0011-usage-statistics.md)).
 - Download sizes, gzipped where they travel gzipped: learner scripts 105 KB (89 today), styles 10 KB (7.6), fonts
   80 KB (73), service worker 12 KB (8.6), admin scripts 40 KB (32.6), admin styles 5 KB (3.1), and the offline

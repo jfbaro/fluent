@@ -7,7 +7,7 @@
  *   BASE=http://127.0.0.1:8787 node tools/quality/lighthouse.mjs
  *
  * Budgets: scores are the minimum out of 100; metrics are the maximum, with Google's "good" Core Web Vitals
- * thresholds (LCP 2.5 s, CLS 0.1) and TBT 400 ms standing in for interaction delay, which a lab run cannot measure. Each page runs three
+ * thresholds (LCP 2.5 s, CLS 0.1) and TBT 500 ms standing in for interaction delay, which a lab run cannot measure. Each page runs three
  * times (LIGHTHOUSE_RUNS) and the run with the median performance score is the one judged and kept.
  * "default" applies to every page; a page's own entry overrides it. The admin sign-in checks who is signed in
  * (a 401 in the console, best practices 96) and has no meta description (SEO 88): both by design.
