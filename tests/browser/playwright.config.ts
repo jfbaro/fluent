@@ -41,6 +41,8 @@ export default defineConfig({
     cwd: ROOT,
     url: `${BASE}/api/v1/auth/options`,
     reuseExistingServer: true,
+    // Plain log lines: the tests read sign-in codes and requests from this output
+    env: { NO_COLOR: '1', FORCE_COLOR: '0' },
     timeout: 300_000
   }
 });

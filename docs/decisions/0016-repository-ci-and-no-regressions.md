@@ -46,9 +46,11 @@ listed in `.git-blame-ignore-revs`.
 **Dependencies.** Dependabot opens grouped update pull requests every Monday and for GitHub Actions monthly; they
 pass through CI like any other change.
 
-**Budget.** The free plan includes 2,000 runner minutes a month for private repositories. A full CI run takes about
-15 minutes across its three jobs, so roughly 130 full runs a month fit. If that becomes tight: keep drafts for work
-in progress, merge related changes together, or move to GitHub Pro (3,000 minutes and enforced checks).
+**Budget.** The free plan includes 2,000 runner minutes a month for private repositories. Measured on a clean
+checkout, a full CI run uses about 20 runner minutes: about 2 for the checks job and about 9 for each browser job (the
+Chrome journeys take 7 minutes, installing the browser the rest). Roughly 90 full runs a month fit. If that becomes
+tight: keep drafts for work in progress, merge related changes together, or move to GitHub Pro (3,000 minutes and
+enforced checks).
 
 **Assumptions to confirm.** WebKit on Linux is a close stand-in for iPhone Safari, not a replacement: a pass on a real
 iPhone and a real Android phone before each public release stays in the release checklist

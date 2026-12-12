@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { BASE, LOG, ROOT, offlineReady, wait, workerStatus } from '../support/fluent.ts';
+import { BASE, ROOT, offlineReady, readLog, wait, workerStatus } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const MARK_FILE = join(ROOT, 'apps/learner/src/lib/build-mark.ts');
@@ -28,7 +28,7 @@ function publish(mark: string): number {
   return Number(/generation (\d+)/.exec(out)?.[1]);
 }
 
-const logLines = () => readFileSync(LOG, 'utf8').split('\n');
+const logLines = () => readLog().split('\n');
 const publication = (page: Page) =>
   page.evaluate(() => Number(document.querySelector<HTMLMetaElement>('meta[name="fluent-publication"]')!.content));
 const checkForUpdate = (page: Page) =>

@@ -140,10 +140,17 @@ test('releases: the history, and republishing an earlier generation as a new one
   await page.reload();
   const items = page.locator('.list li');
   await expect(items.first()).toBeVisible();
-  const before = (await call('GET', '/api/v1/admin/publications')).json().publications as {
-    generation: number;
-    current: boolean;
-  }[];
+  type Publication = { generation: number; current: boolean };
+  const publications = async () =>
+    (await call('GET', '/api/v1/admin/publications')).json().publications as Publication[];
+  let before = await publications();
+  // A fresh database (CI) has one generation; republishing it gives the test an earlier one to go back to.
+  if (!before.some((p) => !p.current)) {
+    const only = before.find((p) => p.current)!;
+    expect((await call('POST', `/api/v1/admin/publications/${only.generation}/republish`)).status).toBe(201);
+    before = await publications();
+    await page.reload();
+  }
   const latest = Math.max(...before.map((p) => p.generation));
   const target = before.find((p) => !p.current)!;
   page.once('dialog', (d) => d.accept());

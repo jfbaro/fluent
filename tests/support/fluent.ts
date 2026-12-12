@@ -79,12 +79,17 @@ export async function fakeHumanCheck(
 
 // ---------- Sign-in codes from the dev server log ----------
 
+/**
+ * The dev server's output as plain text. Wrangler colours its lines when it thinks a terminal is reading (Playwright's
+ * web server sets FORCE_COLOR), so the escape codes are removed before anything matches against the log.
+ */
+export function readLog(): string {
+  return existsSync(LOG) ? readFileSync(LOG, 'utf8').replace(/\u001b\[[0-9;]*m/g, '') : '';
+}
+
 function codesFor(email: string): string[] {
-  if (!existsSync(LOG)) return [];
   const escaped = email.replace(/[.+]/g, '\\$&');
-  return [...readFileSync(LOG, 'utf8').matchAll(new RegExp(`sign-in code for ${escaped}: (\\d{6})`, 'g'))].map(
-    (m) => m[1]!
-  );
+  return [...readLog().matchAll(new RegExp(`sign-in code for ${escaped}: (\\d{6})`, 'g'))].map((m) => m[1]!);
 }
 
 /** Waits until the log shows a code for `email` beyond the `seen` codes already there */
@@ -100,11 +105,8 @@ export async function nextCode(email: string, seen = 0, timeoutMs = 8000): Promi
 
 /** The language the last sign-in email to `email` was written in, as the dev server logs it */
 export function codeLanguage(email: string): string | undefined {
-  if (!existsSync(LOG)) return undefined;
   const escaped = email.replace(/[.+]/g, '\\$&');
-  return [
-    ...readFileSync(LOG, 'utf8').matchAll(new RegExp(`sign-in code for ${escaped}: \\d{6} \\(([^)]+)\\)`, 'g'))
-  ].at(-1)?.[1];
+  return [...readLog().matchAll(new RegExp(`sign-in code for ${escaped}: \\d{6} \\(([^)]+)\\)`, 'g'))].at(-1)?.[1];
 }
 
 export function codeCount(email: string): number {
