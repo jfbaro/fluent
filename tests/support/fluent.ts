@@ -206,6 +206,8 @@ export async function signIn(page: Page, email: string, { closeGuide = true } = 
     if (await guide.count()) {
       await guide.getByText('Got it').click();
       await guide.waitFor({ state: 'detached', timeout: 4000 }).catch(() => undefined);
+      // The guide stays closed after the next reload only once this is written
+      await settingsSaved(page, { swipeGuideSeen: true });
     }
   }
 }
