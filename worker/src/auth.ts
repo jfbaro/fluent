@@ -8,18 +8,35 @@
 import { EMAIL_RE } from '@fluent/shared/api';
 import type { Env, User } from './env.ts';
 import { hmac, randomCode, randomId, randomToken, safeEqual } from './crypto.ts';
-import { HttpError, json, readJson, str } from './http.ts';
-import { DAY, countEvent, edgeAllows, exceededLimit, limitedNetwork, limitsApply, signUpSettings, tidy, utcDay, verifyHumanCheck, type Limit } from './protection.ts';
+import { HttpError, json, readCookie, readJson, setCookie, str } from './http.ts';
+import {
+  DAY,
+  browserKey,
+  countEvent,
+  edgeAllows,
+  exceededLimit,
+  limitedNetwork,
+  limitsApply,
+  newBrowserKey,
+  signUpSettings,
+  tidy,
+  utcDay,
+  verifyHumanCheck,
+  type Limit
+} from './protection.ts';
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
 const SESSION_TTL_MS = 180 * 24 * 60 * 60 * 1000;
 const TOUCH_INTERVAL_MS = 60 * 60 * 1000;
-const SESSION_COOKIE = '__Host-fluent_session';
+const SESSION_COOKIE = 'fluent_session';
 const HOUR = 60 * 60 * 1000;
 
 /** Limits on sign-in codes (decision 0014). The daily cap on codes to new addresses is an admin setting. */
 export const CODE_LIMITS = {
+  /** Codes one browser can ask for before it waits; the wait starts at the last of them */
+  perBrowser: 2,
+  browserWaitMinutes: 15,
   perAddressMinute: 1,
   perAddressHour: 5,
   perAddressDay: 10,
@@ -66,8 +83,15 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
 
   const emailMac = await hmac(env.OTP_PEPPER, email);
   const isNew = !user;
+  // The browser's key, or a new one for a browser that passed the human check without one.
+  const known = await browserKey(request, env);
+  const minted = known ? null : await newBrowserKey(env);
+  const browser = known ?? minted!.id;
+  const setBrowser: Record<string, string> = minted ? { 'Set-Cookie': minted.cookie } : {};
+  const browserLimit: Limit = { bucket: `code-browser:${browser}`, max: CODE_LIMITS.perBrowser, windowMs: CODE_LIMITS.browserWaitMinutes * 60_000, restartOnLast: true };
   const limits: Limit[] = [];
-  if (limitsApply(request, env)) {
+  const limited = limitsApply(request, env);
+  if (limited) {
     limits.push(
       { bucket: `code-address-minute:${emailMac}`, max: CODE_LIMITS.perAddressMinute, windowMs: 60_000 },
       { bucket: `code-address-hour:${emailMac}`, max: CODE_LIMITS.perAddressHour, windowMs: HOUR },
@@ -83,6 +107,12 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   if (exceeded) {
     later(countEvent(env, 'code.limited', now));
     throw tooMany(exceeded.retryAfter);
+  }
+  // Counted only for requests that passed every other limit, so a refused request costs the browser nothing.
+  const browserWait = limited ? await exceededLimit(env, [browserLimit], now) : null;
+  if (browserWait) {
+    later(countEvent(env, 'code.browserLimit', now));
+    throw new HttpError(429, 'BROWSER_LIMIT', 'This browser has asked for two codes. Use the latest one, or ask again later.', browserWait.retryAfter);
   }
   if (Math.random() < 0.02) later(tidy(env, now));
 
@@ -102,7 +132,7 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   }
   if (!send) {
     if (user?.status === 'blocked') later(countEvent(env, 'code.blockedAccount', now));
-    return json({ accepted: true });
+    return json({ accepted: true }, 200, setBrowser);
   }
 
   const id = randomId();
@@ -129,7 +159,7 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
     throw new HttpError(503, 'EMAIL_UNAVAILABLE', 'We cannot send codes right now. Try again later.');
   }
   later(countEvent(env, isNew ? 'code.sentNew' : 'code.sentExisting', now));
-  return json({ accepted: true });
+  return json({ accepted: true }, 200, setBrowser);
 }
 
 async function deliver(env: Env, to: string, code: string): Promise<void> {
@@ -231,22 +261,12 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
   return json(
     { user: { id: user.id, email: user.email, role: user.role } },
     200,
-    { 'Set-Cookie': `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_TTL_MS / 1000}` }
+    { 'Set-Cookie': setCookie(env, SESSION_COOKIE, token, { maxAgeS: SESSION_TTL_MS / 1000, sameSite: 'Lax' }) }
   );
 }
 
-function readCookie(request: Request, name: string): string | null {
-  const header = request.headers.get('Cookie');
-  if (!header) return null;
-  for (const part of header.split(';')) {
-    const [k, ...v] = part.trim().split('=');
-    if (k === name) return v.join('=');
-  }
-  return null;
-}
-
 export async function getUser(request: Request, env: Env): Promise<User | null> {
-  const token = readCookie(request, SESSION_COOKIE);
+  const token = readCookie(request, env, SESSION_COOKIE);
   if (!token || !/^[0-9a-f]{64}$/.test(token)) return null;
   const tokenMac = await hmac(env.SESSION_PEPPER, token);
   const now = Date.now();
@@ -280,7 +300,7 @@ export async function requireAdmin(request: Request, env: Env): Promise<User> {
 }
 
 export async function signOut(request: Request, env: Env, everywhere: boolean): Promise<Response> {
-  const token = readCookie(request, SESSION_COOKIE);
+  const token = readCookie(request, env, SESSION_COOKIE);
   const now = Date.now();
   if (token && /^[0-9a-f]{64}$/.test(token)) {
     const tokenMac = await hmac(env.SESSION_PEPPER, token);
@@ -294,5 +314,5 @@ export async function signOut(request: Request, env: Env, everywhere: boolean): 
       await env.DB.prepare(`UPDATE sessions SET revoked_at = ? WHERE token_mac = ?`).bind(now, tokenMac).run();
     }
   }
-  return json({ signedOut: true }, 200, { 'Set-Cookie': `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0` });
+  return json({ signedOut: true }, 200, { 'Set-Cookie': setCookie(env, SESSION_COOKIE, '', { maxAgeS: 0, sameSite: 'Lax' }) });
 }

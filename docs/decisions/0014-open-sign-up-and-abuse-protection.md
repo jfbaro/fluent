@@ -23,10 +23,15 @@ sign-up was closed. Admin relay delivery is always invite only, because a relaye
 | Workers Rate Limiting binding per network: 20 sign-in requests a minute, 600 other requests a minute | Floods that reach the Worker, before any database write | Nothing |
 | Human check: Cloudflare Turnstile, invisible unless Cloudflare wants one tap, on the email screens only | Scripted code requests | Usually nothing |
 | Per address: 1 code a minute, 5 an hour, 10 a day. Per network: 30 codes and 10 new addresses an hour, 60 code checks an hour | Inbox flooding, code guessing, sign-up bursts | "Try again in …", and a Resend countdown |
+| Per browser: 2 codes, then 15 minutes counted from the second | One browser sending code after code to any addresses | Nothing in normal use; after two codes, "Use the latest one, or ask again in 15 min" |
 | Daily cap on codes to new addresses (200 by default, set under Overview); codes to existing accounts are never counted against it | Burning the email quota so real people cannot sign in | New sign-ups wait until midnight UTC; the owner gets one email |
 
 A network is an IPv4 address or an IPv6 /64, so a script cannot escape a limit by changing addresses on one
-connection. Each code allows 5 guesses and an address gets at most 10 codes a day: at most 50 guesses a day, or
+connection. A browser is a key the Worker signs and keeps in an HttpOnly cookie (`__Host-fluent_browser`, 400
+days); it is made only for a request that passed the human check and costs no storage until the browser asks
+for a code. A script that throws the key away is a new browser each time, so it must pass the human check for
+every code and still meets the network limits; the per-browser limit is what stops a real browser, or a bot that
+keeps one, from spending the email quota. Only requests that passed every other limit count against it. Each code allows 5 guesses and an address gets at most 10 codes a day: at most 50 guesses a day, or
 about 1 in 20,000 for one address. When Cloudflare cannot be asked about a human check, existing accounts still
 get their code and new addresses are told to try again in a minute. Events are counted per UTC day
 (`security_days`) and shown under Admin › Overview; nothing about a person is stored with them.
@@ -37,11 +42,13 @@ which stays on phones; the layers above bound both. Turnstile is free on Cloudfl
 email is sent, and stays invisible for most people, unlike a puzzle. The in-memory limiter keeps floods from
 becoming database writes, which the earlier D1-only limiter did not.
 
-**Local development and tests.** `npm run dev` turns the human check on with Cloudflare's published test keys;
+**Local development and tests.** The local dev server is plain http, where Safari keeps no Secure cookie, so in
+`dev-log` the cookies drop the `__Host-` prefix and Secure; everything else is the same. `npm run dev` turns the
+human check on with Cloudflare's published test keys;
 the Worker reproduces their answers without the network in `dev-log` mode. In `dev-log`, limits apply only to
 requests that carry `X-Fluent-Test-Network`, so the browser tests can exercise every limit while ordinary local
 work is never slowed. `dev-log` is never deployed (setup refuses it).
 
-**Assumptions to confirm.** The limits and the 200-a-day cap above. The country an account signed up from is
+**Assumptions to confirm.** The limits and the 200-a-day cap above, including two codes per browser every 15 minutes. The country an account signed up from is
 kept as Cloudflare's two-letter code, to spot waves of sign-ups. Open sign-up requires email delivery, which
 requires a sending domain and Workers Paid ([0008](0008-sign-in-code-delivery.md)).

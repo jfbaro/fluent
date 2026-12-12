@@ -127,7 +127,7 @@ requestAnimationFrame loop; the refresh rate is estimated per motion (60, 90 or 
 
 | Browser test file | Covers |
 | --- | --- |
-| `sign-in.spec.ts` | Open sign-up, codes (wrong, expired, used, resent), the human check, every limit, sign-up modes, blocking, signing out |
+| `sign-in.spec.ts` | Open sign-up, codes (wrong, expired, used, resent), the human check, every limit including two codes per browser, sign-up modes, blocking, signing out |
 | `study.spec.ts` | Both faces, every swipe and key, the Review sheet, Undo, hiding, failed saves, the two-minute return, end-of-session states |
 | `gestures.spec.ts` | The first-use guide, swipe layout and reset, edge swipe back on iPhone, haptics on iPhone and Android |
 | `library.spec.ts` | Order, filters, search, an expression's page, hiding and restoring, personal expressions, sharing with the editor |

@@ -1,5 +1,27 @@
 /** Response helpers and the security headers applied to every Worker response. */
 import { BASE_HEADERS, HTML_CSP } from '@fluent/shared/security';
+import type { Env } from './env.ts';
+
+/**
+ * Cookies are `__Host-` prefixed, Secure and HttpOnly. The local dev server (dev-log, plain http) drops the
+ * prefix and Secure, because Safari keeps no Secure cookie from http://localhost; nothing else differs.
+ */
+export function cookieName(env: Env, name: string): string {
+  return env.OTP_DELIVERY === 'dev-log' ? name : `__Host-${name}`;
+}
+
+export function setCookie(env: Env, name: string, value: string, { maxAgeS, sameSite }: { maxAgeS: number; sameSite: 'Lax' | 'Strict' }): string {
+  return `${cookieName(env, name)}=${value}; Path=/; HttpOnly;${env.OTP_DELIVERY === 'dev-log' ? '' : ' Secure;'} SameSite=${sameSite}; Max-Age=${maxAgeS}`;
+}
+
+export function readCookie(request: Request, env: Env, name: string): string | null {
+  const wanted = cookieName(env, name);
+  for (const part of (request.headers.get('Cookie') ?? '').split(';')) {
+    const [k, ...v] = part.trim().split('=');
+    if (k === wanted) return v.join('=');
+  }
+  return null;
+}
 
 export function withSecurityHeaders(response: Response, extra: Record<string, string> = {}): Response {
   const res = new Response(response.body, response);

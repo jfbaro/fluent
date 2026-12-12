@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Env } from './env.ts';
-import { limitedNetwork, limitsApply, networkKey, verifyHumanCheck } from './protection.ts';
+import { readCookie, setCookie } from './http.ts';
+import { browserKey, limitedNetwork, limitsApply, networkKey, newBrowserKey, verifyHumanCheck } from './protection.ts';
 
 const env = (over: Partial<Env> = {}): Env =>
-  ({ OTP_DELIVERY: 'email', TURNSTILE_SITE_KEY: 'site', TURNSTILE_SECRET_KEY: 'secret', ...over }) as Env;
+  ({ OTP_DELIVERY: 'email', OTP_PEPPER: 'p'.repeat(64), TURNSTILE_SITE_KEY: 'site', TURNSTILE_SECRET_KEY: 'secret', ...over }) as Env;
 
 const reply = (status: number, body: unknown): typeof fetch => (async () => new Response(JSON.stringify(body), { status })) as typeof fetch;
 
@@ -69,5 +70,37 @@ describe('verifyHumanCheck', () => {
     expect(await verifyHumanCheck(dev, 'real-token', null)).toBe('failed');
     const failing = env({ OTP_DELIVERY: 'dev-log', TURNSTILE_SECRET_KEY: '2x0000000000000000000000000000000AA' });
     expect(await verifyHumanCheck(failing, 'XXXX.DUMMY.TOKEN.XXXX', null)).toBe('failed');
+  });
+});
+
+describe('cookies', () => {
+  it('are __Host-, Secure and HttpOnly in production', () => {
+    expect(setCookie(env(), 'fluent_session', 'v', { maxAgeS: 60, sameSite: 'Lax' })).toBe('__Host-fluent_session=v; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=60');
+  });
+  it('drop only the prefix and Secure on the plain-http dev server', () => {
+    expect(setCookie(env({ OTP_DELIVERY: 'dev-log' }), 'fluent_session', 'v', { maxAgeS: 60, sameSite: 'Lax' })).toBe('fluent_session=v; Path=/; HttpOnly; SameSite=Lax; Max-Age=60');
+  });
+  it('are read under the name their mode uses', () => {
+    const request = new Request('http://x/', { headers: { Cookie: 'a=1; __Host-fluent_session=abc; fluent_session=dev' } });
+    expect(readCookie(request, env(), 'fluent_session')).toBe('abc');
+    expect(readCookie(request, env({ OTP_DELIVERY: 'dev-log' }), 'fluent_session')).toBe('dev');
+  });
+});
+
+describe('browser key', () => {
+  it('round-trips a key the Worker signed', async () => {
+    const e = env();
+    const { id, cookie } = await newBrowserKey(e);
+    expect(cookie).toMatch(/^__Host-fluent_browser=[0-9a-f-]{36}\.[0-9a-f]{32}; Path=\/; HttpOnly; Secure; SameSite=Strict; Max-Age=34560000$/);
+    const value = cookie.split(';')[0]!;
+    expect(await browserKey(new Request('http://x/', { headers: { Cookie: value } }), e)).toBe(id);
+  });
+  it('ignores a key it did not sign', async () => {
+    const e = env();
+    const { cookie } = await newBrowserKey(e);
+    const forged = cookie.split(';')[0]!.replace(/\.[0-9a-f]{32}$/, '.' + '0'.repeat(32));
+    expect(await browserKey(new Request('http://x/', { headers: { Cookie: forged } }), e)).toBeNull();
+    const other = await newBrowserKey(env({ OTP_PEPPER: 'q'.repeat(64) }));
+    expect(await browserKey(new Request('http://x/', { headers: { Cookie: other.cookie.split(';')[0]! } }), e)).toBeNull();
   });
 });

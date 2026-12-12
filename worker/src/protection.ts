@@ -7,7 +7,8 @@
  */
 import type { SignUpMode } from '@fluent/shared/api';
 import type { Env } from './env.ts';
-import { randomId } from './crypto.ts';
+import { hmac, randomId, safeEqual } from './crypto.ts';
+import { readCookie, setCookie } from './http.ts';
 
 const DAY_MS = 86_400_000;
 
@@ -53,6 +54,8 @@ export interface Limit {
   bucket: string;
   max: number;
   windowMs: number;
+  /** The wait is measured from the request that uses the last allowance, not from the first request */
+  restartOnLast?: boolean;
 }
 
 /**
@@ -67,9 +70,12 @@ export async function exceededLimit(env: Env, limits: Limit[], now = Date.now())
         `INSERT INTO rate_limits (bucket, window_start, count) VALUES (?1, ?2, 1)
          ON CONFLICT(bucket) DO UPDATE SET
            count = CASE WHEN rate_limits.window_start <= ?2 - ?3 THEN 1 ELSE MIN(rate_limits.count + 1, ?4 + 1) END,
-           window_start = CASE WHEN rate_limits.window_start <= ?2 - ?3 THEN ?2 ELSE rate_limits.window_start END
+           window_start = CASE
+             WHEN rate_limits.window_start <= ?2 - ?3 THEN ?2
+             WHEN ?5 = 1 AND rate_limits.count + 1 = ?4 THEN ?2
+             ELSE rate_limits.window_start END
          RETURNING count, window_start`
-      ).bind(l.bucket, now, l.windowMs, l.max)
+      ).bind(l.bucket, now, l.windowMs, l.max, l.restartOnLast ? 1 : 0)
     )
   );
   for (let i = 0; i < limits.length; i++) {
@@ -78,6 +84,32 @@ export async function exceededLimit(env: Env, limits: Limit[], now = Date.now())
     if (row && row.count > limit.max) return { limit, retryAfter: Math.max(1, Math.ceil((row.window_start + limit.windowMs - now) / 1000)) };
   }
   return null;
+}
+
+// ---------- Browser key: a limit per browser (decision 0014) ----------
+
+const BROWSER_COOKIE = 'fluent_browser';
+/** Chromium keeps a cookie at most 400 days */
+const BROWSER_COOKIE_DAYS = 400;
+
+/**
+ * The browser's key, from a cookie the Worker signed. Only the Worker can make one, and only for a request
+ * that passed the human check, so a browser that throws its key away has to pass the check again to get
+ * another. Null when the cookie is missing or not signed by this Worker.
+ */
+export async function browserKey(request: Request, env: Env): Promise<string | null> {
+  const value = readCookie(request, env, BROWSER_COOKIE);
+  const [id, mac] = value?.split('.') ?? [];
+  if (!id || !mac || !/^[0-9a-f-]{36}$/.test(id)) return null;
+  const expected = (await hmac(env.OTP_PEPPER, `browser:${id}`)).slice(0, 32);
+  return safeEqual(expected, mac) ? id : null;
+}
+
+/** A new browser key and the Set-Cookie header that stores it */
+export async function newBrowserKey(env: Env): Promise<{ id: string; cookie: string }> {
+  const id = randomId();
+  const mac = (await hmac(env.OTP_PEPPER, `browser:${id}`)).slice(0, 32);
+  return { id, cookie: setCookie(env, BROWSER_COOKIE, `${id}.${mac}`, { maxAgeS: BROWSER_COOKIE_DAYS * 86_400, sameSite: 'Strict' }) };
 }
 
 export type HumanCheck = 'passed' | 'failed' | 'unavailable' | 'off';

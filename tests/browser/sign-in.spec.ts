@@ -179,14 +179,81 @@ test.describe('limits', () => {
     expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
   });
 
-  test('ten new addresses an hour from one network', async ({ page, context }) => {
+  test('ten new addresses an hour from one network, even from fresh browsers', async ({ page, context }) => {
     await limitedAs(context, `new-${Date.now()}`);
     await openSignIn(page);
     const call = apiCaller(page);
     const statuses: number[] = [];
-    for (let i = 0; i < 11; i++) statuses.push((await call('POST', '/api/v1/auth/request', request(uniqueEmail(`burst${i}`)))).status);
+    for (let i = 0; i < 11; i++) {
+      await context.clearCookies(); // a script throws its browser key away every time
+      statuses.push((await call('POST', '/api/v1/auth/request', request(uniqueEmail(`burst${i}`)))).status);
+    }
     expect(statuses.slice(0, 10)).toEqual(Array(10).fill(200));
     expect(statuses[10]).toBe(429);
+  });
+
+  test('two codes per browser, then a 15-minute wait that the screens explain', async ({ page, context }) => {
+    await limitedAs(context, `browser-${Date.now()}`);
+    await openSignIn(page);
+    const [first, second, third] = [uniqueEmail('first'), uniqueEmail('second'), uniqueEmail('third')];
+    for (const email of [first, second]) {
+      await page.fill('#email', email);
+      const seen = codeCount(email);
+      await page.click('button[type=submit]');
+      await page.waitForURL('**/sign-in/code');
+      await nextCode(email, seen);
+      await page.getByText('Change email').click();
+      await page.waitForURL('**/sign-in');
+    }
+    expect((await context.cookies()).some((c) => c.name.endsWith('fluent_browser') && c.httpOnly)).toBe(true);
+    await sendCode(page, third);
+    await expect(page.getByRole('alert')).toHaveText('You’ve asked for two codes. Use the latest one, or ask again in 15 min.');
+    expect(codeCount(third)).toBe(0);
+    // Forward to the code screen of the last address: Resend shows the same wait.
+    await page.goForward();
+    await page.waitForURL('**/sign-in/code');
+    await expect(page.locator('button.link').first()).toHaveText('Resend code in 15 min');
+    const res = await apiCaller(page)('POST', '/api/v1/auth/request', request(uniqueEmail('fourth')));
+    expect(res.status).toBe(429);
+    expect(res.json().error).toBe('BROWSER_LIMIT');
+    expect(res.json().retryAfter).toBeGreaterThan(14 * 60);
+  });
+
+  test('the wait ends 15 minutes after the second code, and another browser is not held back', async ({ page, context, browser }) => {
+    const network = `browser-wait-${Date.now()}`;
+    await limitedAs(context, network);
+    await openSignIn(page);
+    const call = apiCaller(page);
+    const started = Date.now();
+    expect((await call('POST', '/api/v1/auth/request', request(uniqueEmail('w1')))).status).toBe(200);
+    expect((await call('POST', '/api/v1/auth/request', request(uniqueEmail('w2')))).status).toBe(200);
+    expect((await call('POST', '/api/v1/auth/request', request(uniqueEmail('w3')))).json().error).toBe('BROWSER_LIMIT');
+
+    const other = await browser.newContext();
+    await fakeHumanCheck(other);
+    await limitedAs(other, network);
+    const otherPage = await other.newPage();
+    await otherPage.goto('/sign-in');
+    expect((await apiCaller(otherPage)('POST', '/api/v1/auth/request', request(uniqueEmail('elsewhere')))).status).toBe(200);
+    await other.close();
+
+    // Fifteen minutes pass for this browser
+    d1(`UPDATE rate_limits SET window_start = window_start - 900000 WHERE bucket LIKE 'code-browser:%' AND window_start >= ${started}`);
+    expect((await call('POST', '/api/v1/auth/request', request(uniqueEmail('w4')))).status).toBe(200);
+  });
+
+  test('a browser key the Worker did not sign counts as a new browser, which needs the human check', async ({ page, context }) => {
+    await limitedAs(context, `forged-${Date.now()}`);
+    await openSignIn(page);
+    const call = apiCaller(page);
+    const forged = 'fluent_browser=00000000-0000-4000-8000-000000000000.' + '0'.repeat(32);
+    const noCheck = await call('POST', '/api/v1/auth/request', request(uniqueEmail('forged'), null), { Cookie: forged });
+    expect(noCheck.status).toBe(403);
+    await context.addCookies([{ name: 'fluent_browser', value: forged.split('=')[1]!, url: test.info().project.use.baseURL! }]);
+    const withCheck = await call('POST', '/api/v1/auth/request', request(uniqueEmail('forged-ok')));
+    expect(withCheck.status).toBe(200);
+    const key = (await context.cookies()).find((c) => c.name === 'fluent_browser')!.value;
+    expect(key).not.toBe(forged.split('=')[1]);
   });
 
   test('sixty code checks an hour from one network, counted in the database', async ({ page, context }) => {

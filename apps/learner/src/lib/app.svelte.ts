@@ -3,7 +3,7 @@
  * no authentication, sync or update request sits on the path to the first card.
  */
 import type { CodeRequest, MeResponse, SignInOptions } from '@fluent/shared/api';
-import { api } from './api.ts';
+import { ApiFailure, api } from './api.ts';
 import { BUILD_MARK } from './build-mark.ts';
 import { readLocalAccount, writeLocalAccount, UserDb, type LocalAccount, type PersonalExpression, type OutboxRecord } from './db.ts';
 import { alphabeticalCatalog, clip, loadContent, registerPersonal, SignedOutError, unregisterPersonal, type Card } from './content.ts';
@@ -22,8 +22,9 @@ class AppState {
   account = $state<LocalAccount | null>(null);
   personal = $state<PersonalExpression[]>([]);
   pendingEmail = $state('');
-  /** When the last code was requested, for the Resend countdown */
+  /** When the last code was requested, and until when the Worker refuses another one, for the Resend countdown */
   codeSentAt = $state(0);
+  codeRefusedUntil = $state(0);
   signInOptions = $state<SignInOptions | null>(null);
   online = $state(navigator.onLine);
   db: UserDb | null = null;
@@ -103,7 +104,12 @@ class AppState {
 
   async requestCode(email: string, humanCheck: string | null): Promise<void> {
     const body: CodeRequest = humanCheck ? { email, humanCheck } : { email };
-    await api('/api/v1/auth/request', { body });
+    try {
+      await api('/api/v1/auth/request', { body });
+    } catch (err) {
+      if (err instanceof ApiFailure && err.status === 429) this.codeRefusedUntil = Date.now() + (err.retryAfter ?? 60) * 1000;
+      throw err;
+    }
     this.pendingEmail = email;
     this.codeSentAt = Date.now();
   }

@@ -70,6 +70,7 @@ export const SECURITY_EVENTS = [
   'code.sentNew',
   'account.created',
   'code.refusedByCheck',
+  'code.browserLimit',
   'code.limited',
   'code.newAddressCapReached',
   'code.signUpPaused',

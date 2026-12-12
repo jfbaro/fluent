@@ -7,7 +7,7 @@
   import { app } from '../lib/app.svelte.ts';
   import { t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { RESEND_AFTER_S, signInError } from '../lib/sign-in.ts';
+  import { RESEND_AFTER_S, resendLabel, signInError } from '../lib/sign-in.ts';
 
   let code = $state('');
   let busy = $state(false);
@@ -17,7 +17,7 @@
   let check: HumanCheck | undefined = $state();
   let now = $state(Date.now());
   let resending = $state(false);
-  const wait = $derived(Math.max(0, Math.ceil((app.codeSentAt + RESEND_AFTER_S * 1000 - now) / 1000)));
+  const wait = $derived(Math.max(0, Math.ceil((Math.max(app.codeSentAt + RESEND_AFTER_S * 1000, app.codeRefusedUntil) - now) / 1000)));
 
   $effect(() => {
     if (wait === 0) return;
@@ -64,6 +64,7 @@
       now = Date.now();
       toast(t('codeResent'));
     } catch (err) {
+      now = Date.now();
       toast(signInError(err));
     } finally {
       resending = false;
@@ -100,7 +101,7 @@
       {#if error}<p class="error" id="code-error" role="alert">{error}</p>{/if}
       <button class="btn-primary submit" type="submit" disabled={busy || code.length !== 6}>{t('signIn')}</button>
       <HumanCheck bind:this={check} siteKey={app.signInOptions?.humanCheck?.siteKey ?? null} />
-      <button type="button" class="btn-text link" onclick={resend} disabled={wait > 0 || resending} aria-live="polite">{wait > 0 ? t('resendIn', { n: wait }) : t('resendCode')}</button>
+      <button type="button" class="btn-text link" onclick={resend} disabled={wait > 0 || resending} aria-live="polite">{wait > 0 ? resendLabel(wait) : t('resendCode')}</button>
       <button type="button" class="btn-plain link" onclick={() => router.back()}>{t('changeEmail')}</button>
     </form>
   </div>
