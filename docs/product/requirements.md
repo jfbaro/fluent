@@ -1,0 +1,159 @@
+# Fluent product requirements
+
+Fluent is an invitation-only phone app for adults who already speak English well and want the advanced
+expressions, idioms and phrasal verbs that make them sound fluent. One card at a time, the learner recalls an
+expression, reveals its meaning and example, hears them, and rates the recall with a swipe. Spaced repetition
+brings each card back just before it would be forgotten.
+
+This document says what Fluent does today and the bar it must meet. Choices made while building are in
+[decisions](../decisions/README.md); the screens are in the [mockups](../design/README.md).
+
+## Audience and scope
+
+- **Learners**: invited adults, mostly Portuguese, Spanish or French speakers, on an iPhone or Android phone.
+  The learner app is phone-only and installs to the home screen.
+- **Administrators**: invite people, relay sign-in codes, review shared expressions, publish and roll back
+  releases, and read usage statistics, from `/admin` on a phone or a computer.
+- **One address**: learner at `/`, admin at `/admin`, API at `/api/v1`, all on one Cloudflare Worker
+  ([0001](../decisions/0001-one-worker-at-one-address.md)).
+
+## Terms
+
+| Term | Meaning |
+| --- | --- |
+| Card | One sense of an English expression in the catalog, with a stable ID |
+| Personal expression | An expression the learner added; Private stays on the phone, shared goes to the editor |
+| Rating | Effortless, Recalled or Really hard, given after the meaning is revealed |
+| Hide | Removes a card from study without a rating; reversible in Library |
+| Daily plan | The cards set for today: due cards first, then new ones |
+| Swipe layout | Which action each of the four swipe directions performs |
+| Release | One published version of the app and its content, named by a generation number |
+| Usage statistics | Daily counts, timings and errors a phone uploads about once a day |
+
+## Study
+
+1. **Question face.** The expression, a play button for its pronunciation and a progress count (cards done of
+   today's plan). Show meaning reveals the answer.
+2. **Answer face.** The meaning (with its own play button), an English example with the expression in bold
+   (with a play button), Translate, and Review.
+3. **Rate.** A swipe rates the card in one local transaction, the next card slides in, and a toast offers
+   Undo. The Review sheet and the keyboard offer the same actions: Space reveals, 1 Really hard, 2 Recalled,
+   3 Effortless, H hides, Z undoes.
+4. **Hide.** Works on either face and asks first unless the learner chose "Don't ask me again". Undo restores it.
+5. **End of a session.** The app tells apart a finished plan ("All done for today", with the next review time),
+   a short wait for a learning step (with Review now when it is close), and an empty plan.
+
+A failed save keeps the card on screen and says so. A rating never appears under the learner's finger before the
+card has settled, and a tap that reveals the meaning cannot become a rating.
+
+## Gestures ([0012](../decisions/0012-gestures.md))
+
+| Default | Action | Face | FSRS grade |
+| --- | --- | --- | --- |
+| Left | Effortless | Answer | 4 |
+| Right | Recalled | Answer | 3 |
+| Up | Really hard | Answer | 1 |
+| Down | Hide card | Either | none |
+
+- The card follows the finger and shows only the action it will commit. A short, reversed or interrupted drag
+  returns to rest without recording anything. On Android and on iPhone (iOS 18 or later) a light haptic tick
+  marks the point where releasing commits.
+- **Gesture guide.** On the first card a learner ever sees, faint arrows over the card show what each swipe
+  does, following the learner's layout. It can be replayed from the study menu or Settings › Swipe guide.
+- **Swipe layout.** Settings › Swipe guide lets the learner give any direction any action. Choosing an action
+  another direction holds swaps the two, so every action keeps exactly one swipe. Keyboard keys belong to
+  actions and never move.
+- **Back.** In the installed iPhone app, a drag from the left edge pulls the screen back and reveals the
+  previous one, as in native apps. Android uses its system back gesture.
+
+## Scheduling
+
+- FSRS-6 through `ts-fsrs` on the phone: 90% desired retention, 365-day maximum interval, learning steps of 1
+  and 10 minutes, relearning step of 10 minutes. Advanced settings offer 85, 90 or 95% and 180, 365 or 36,500
+  days.
+- Daily plan: due cards first, then new cards in editorial priority up to the daily limit (10 by default; 0 to
+  30), capped at 100 distinct cards. Personal expressions with a meaning come before catalog cards.
+- Review now offers a learning step due within 10 minutes; such early ratings are marked and left out of
+  scheduled recall.
+- After 2 minutes in the background, a revealed card returns to its question face.
+
+## Library and personal expressions
+
+- Alphabetical list of every card (ignoring accents, case and a leading "a", "an" or "the") with All, Mine and
+  Hidden filters. Search ranks exact terms, then prefixes, then terms containing the query, then meanings.
+- An expression's page shows its meaning, example, translation, category and review state, and can hide or
+  restore it.
+- **Add an expression**: the English term is required; meaning and a private note are optional. Similar catalog
+  cards are suggested. Keep private (default on) keeps it on the phone. Switched off, the term, meaning and
+  meaning language are sent to the editor; the status shows Queued, With editor, Accepted, Not accepted or
+  Withdrawn. The note never leaves the phone.
+
+## Progress
+
+All computed on the phone from local history:
+
+- **Estimated recall**: the sum of current recall probabilities over studied, non-hidden cards, with its change
+  against the snapshot nearest to 30 days ago.
+- **Scheduled recall**: of the first rating per card per day given when a review card was due (not early, not a
+  new card), the share rated Recalled or Effortless.
+- **Activity** for Today, 7 days and 30 days: ratings, new cards and a bar chart per hour or day.
+
+## Audio
+
+- Three slots per card: the expression, its English meaning and its English example
+  ([0005](../decisions/0005-audio-scope-and-format.md)). A published recording always plays when it exists;
+  otherwise the phone's own English voice reads the text, offline ([0006](../decisions/0006-device-voice-until-recordings-exist.md)).
+- Speeds 1×, 0.75× and 0.5× with the pitch kept. US accent; UK is parked.
+- Smart download keeps audio for the current card and the next two ready. Full library downloads everything,
+  waits for Wi-Fi unless mobile data is allowed, and can pause and resume.
+
+## Settings
+
+Appearance (Automatic, Day, Night), interface language (device, English, Português, Español, Français),
+explanations (meaning language and Translate to, [0009](../decisions/0009-meaning-language-and-translation.md)),
+pronunciation (accent and speed), new cards per day, confirm before hiding, swipe guide, advanced (retention,
+maximum interval, mobile data for downloads, share usage statistics, check for updates, storage protection,
+version), offline downloads, account and backup. At the very bottom, a quiet "Support Fluent" line
+([0013](../decisions/0013-support-the-creator.md)).
+
+## Offline, updates and data
+
+- After the first sign-in, Fluent opens and studies with no network. Nothing waits on the network before the
+  first card.
+- New releases download in the background, only the files that changed, and take effect at the next launch.
+  A release that fails to start twice rolls back by itself
+  ([cache specification](../architecture/cache-offline-release-spec.md)).
+- Learning history, progress, personal notes and settings stay on the phone
+  ([0002](../decisions/0002-learning-history-stays-on-the-device.md)). Account & backup saves a checksummed file
+  and restores it on another phone. Signing out locks the profile without deleting it.
+- **Usage statistics** ([0011](../decisions/0011-usage-statistics.md)): daily counts of sessions, ratings,
+  gestures, audio, screens, speed and errors, stored on the phone while offline and uploaded about once every
+  24 hours. Never which card, card text, notes or answers. Settings › Advanced switches them off.
+
+## Admin console
+
+Overview, Usage, People (invite, roles, revoke, sign-in codes in relay mode), Submissions (accept or reject),
+Catalog (read-only, with audio coverage) and Releases (history and rollback). Online only.
+
+## Quality bar
+
+| Area | Requirement |
+| --- | --- |
+| Launch | First card within 500 ms of a warm launch, with no network |
+| Rating | Saved within 50 ms; the next card is ready before the outgoing card leaves |
+| Motion | At least 99% of frames on time during swipes and screen changes on a mid-range phone, at the display's rate |
+| Audio | A cached clip starts within 100 ms |
+| Size | Entry JavaScript and CSS within 150 KB gzip |
+| Accessibility | WCAG 2.2 AA in Day and Night; 44 pt touch targets; usable at 320 pt wide and with larger text; VoiceOver and TalkBack; Reduce Motion respected |
+| Languages | All interface copy in English, Brazilian Portuguese, Spanish and French; headwords and examples in English |
+| Platforms | iOS 16.4 or later (haptics from iOS 18) and Chrome on Android 111 or later, installed to the home screen |
+| Reliability | No lost rating: one transaction per rating; Undo always available; updates atomic with rollback |
+
+The usage statistics report launch time, save time, audio start time and frames on time per platform from
+learners' phones, so these targets are measured in the field, not only in the lab.
+
+## Not in Fluent
+
+Social features, rankings, streaks, advertising, runtime AI, speech grading and cloud sync of learning history.
+Parked for now: UK audio, Anki export, in-app catalog editing, email sending without a domain
+([0010](../decisions/0010-parked-items.md)).

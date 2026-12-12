@@ -26,6 +26,8 @@
   --sheet-shadow: 0 -1px 0 rgba(20, 22, 34, 0.04);
   --key: #ffffff;
   --danger: #c2334d;
+  /* Single-series chart marks (admin usage); validated for lightness and contrast on --surface */
+  --chart-bar: #4858ca;
 }
 
 :root[data-theme='night'] {
@@ -48,6 +50,7 @@
   --sheet-shadow: 0 -1px 0 rgba(255, 255, 255, 0.04);
   --key: #4a4b52;
   --danger: #ff7a8f;
+  --chart-bar: #7f8ff0;
 }
 
 /* Automatic appearance follows the device until the learner picks Day or Night. */
@@ -72,6 +75,7 @@
     --sheet-shadow: 0 -1px 0 rgba(255, 255, 255, 0.04);
     --key: #4a4b52;
     --danger: #ff7a8f;
+    --chart-bar: #7f8ff0;
   }
 }
 

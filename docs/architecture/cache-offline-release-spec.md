@@ -1,10 +1,10 @@
-# Fluent — Cache, Offline-First & Release Management Specification
+# Fluent: Cache, Offline-First & Release Management Specification
 
 **Version:** 1.1 · **Date:** 2026-12-12 · **Status:** implementation-ready design baseline; validation on physical devices required
 
 **Scope:** mobile-only learner PWA for iOS and Android; Cloudflare hosting/CDN, Workers and D1. The responsive administration application is independent and is not subject to the learner's offline guarantees. This specification is the source of truth for caching and release behavior, not a framework selection or UI redesign.
 
-## 0. Implementation brief — read this first
+## 0. Implementation brief: read this first
 
 Fluent is a mobile-only learner PWA. The responsive admin is separate. The goal is not merely to make HTTP requests faster: the installed learner must behave like a local application, even in airplane mode or on a badly congested connection. Never let a background network operation determine whether a cached card can be displayed or rated.
 
@@ -105,24 +105,24 @@ One year is a conventional practical HTTP max-age, not literal infinity. Cache S
 Illustrative headers at the origin (these are not a claim about an existing deployed configuration):
 
 ```http
-# GET / — public release entry
+# GET /: public release entry
 Content-Type: text/html; charset=utf-8
 Cache-Control: no-cache, max-age=0, must-revalidate
 Cloudflare-CDN-Cache-Control: public, max-age=2592000
 Cache-Tag: fluent-html
 ETag: "publication-1042-<html-digest>"
 
-# GET /assets/app.<sha256>.js — immutable object
+# GET /assets/app.<sha256>.js: immutable object
 Content-Type: text/javascript; charset=utf-8
 Cache-Control: public, max-age=31536000, immutable
 Cloudflare-CDN-Cache-Control: public, max-age=31536000
 
-# GET /sw.js — independent repair channel
+# GET /sw.js: independent repair channel
 Content-Type: text/javascript; charset=utf-8
 Cache-Control: no-cache, max-age=0, must-revalidate
 Cloudflare-CDN-Cache-Control: no-store
 
-# GET /api/me — private mutable state
+# GET /api/me: private mutable state
 Cache-Control: private, no-store
 Cloudflare-CDN-Cache-Control: no-store
 ```
@@ -658,17 +658,17 @@ The order above is a suggested engineering sequence, not a change to the require
 
 Baseline reviewed 2026-12-11; key Cloudflare, browser storage, media range and service-worker references rechecked 2026-12-12. These describe platform behavior, not evidence that Fluent already implements or passes the contracts above.
 
-- Cloudflare — [Purge cache by Cache-Tags](https://developers.cloudflare.com/cache/how-to/purge-cache/purge-by-tags/)
-- Cloudflare — [Edge and Browser Cache TTL](https://developers.cloudflare.com/cache/how-to/edge-browser-cache-ttl/), [CDN-Cache-Control](https://developers.cloudflare.com/cache/concepts/cdn-cache-control/), [Cache Rules settings](https://developers.cloudflare.com/cache/how-to/cache-rules/settings/)
-- Cloudflare — [Workers cache purge semantics](https://developers.cloudflare.com/workers/cache/purge/), [How the Cache works](https://developers.cloudflare.com/workers/reference/how-the-cache-works/), [Workers static asset version skew](https://developers.cloudflare.com/workers/versions-and-deployments/version-skew/)
-- MDN — [Using Service Workers](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers), [Cache](https://developer.mozilla.org/en-US/docs/Web/API/Cache), [updateViaCache](https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerRegistration/updateViaCache)
-- MDN — [Storage quotas and eviction criteria](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria), [Network Information API](https://developer.mozilla.org/en-US/docs/Web/API/Network_Information_API)
-- WebKit — [Updates to Storage Policy](https://webkit.org/blog/14403/updates-to-storage-policy/)
-- MDN — [Web App Manifest id](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/id), [start_url](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/start_url)
+- Cloudflare: [Purge cache by Cache-Tags](https://developers.cloudflare.com/cache/how-to/purge-cache/purge-by-tags/)
+- Cloudflare: [Edge and Browser Cache TTL](https://developers.cloudflare.com/cache/how-to/edge-browser-cache-ttl/), [CDN-Cache-Control](https://developers.cloudflare.com/cache/concepts/cdn-cache-control/), [Cache Rules settings](https://developers.cloudflare.com/cache/how-to/cache-rules/settings/)
+- Cloudflare: [Workers cache purge semantics](https://developers.cloudflare.com/workers/cache/purge/), [How the Cache works](https://developers.cloudflare.com/workers/reference/how-the-cache-works/), [Workers static asset version skew](https://developers.cloudflare.com/workers/versions-and-deployments/version-skew/)
+- MDN: [Using Service Workers](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers), [Cache](https://developer.mozilla.org/en-US/docs/Web/API/Cache), [updateViaCache](https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerRegistration/updateViaCache)
+- MDN: [Storage quotas and eviction criteria](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria), [Network Information API](https://developer.mozilla.org/en-US/docs/Web/API/Network_Information_API)
+- WebKit: [Updates to Storage Policy](https://webkit.org/blog/14403/updates-to-storage-policy/)
+- MDN: [Web App Manifest id](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/id), [start_url](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/start_url)
 
-- MDN — [HTTP caching](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching), [Request cache mode](https://developer.mozilla.org/en-US/docs/Web/API/Request/cache), [Cache.put](https://developer.mozilla.org/en-US/docs/Web/API/Cache/put)
-- Cloudflare — [R2 consistency](https://developers.cloudflare.com/r2/reference/consistency/), [Enable R2 CDN caching](https://developers.cloudflare.com/cache/interaction-cloudflare-products/r2/), [Purge API](https://developers.cloudflare.com/api/cache/methods/purge/)
-- Chrome for Developers — [Serving cached audio and video](https://developer.chrome.com/docs/workbox/serving-cached-audio-and-video), [Range requests](https://developer.chrome.com/docs/workbox/modules/workbox-range-requests)
+- MDN: [HTTP caching](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching), [Request cache mode](https://developer.mozilla.org/en-US/docs/Web/API/Request/cache), [Cache.put](https://developer.mozilla.org/en-US/docs/Web/API/Cache/put)
+- Cloudflare: [R2 consistency](https://developers.cloudflare.com/r2/reference/consistency/), [Enable R2 CDN caching](https://developers.cloudflare.com/cache/interaction-cloudflare-products/r2/), [Purge API](https://developers.cloudflare.com/api/cache/methods/purge/)
+- Chrome for Developers: [Serving cached audio and video](https://developer.chrome.com/docs/workbox/serving-cached-audio-and-video), [Range requests](https://developer.chrome.com/docs/workbox/modules/workbox-range-requests)
 
 ## Appendix A. Failure scenarios and expected behavior
 

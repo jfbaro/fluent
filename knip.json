@@ -1,0 +1,47 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreExportsUsedInFile": true,
+  "ignoreDependencies": [
+    "playwright",
+    "sharp"
+  ],
+  "workspaces": {
+    ".": {
+      "entry": [
+        "tools/**/*.mjs",
+        "tests/**/*.mjs"
+      ],
+      "project": [
+        "tools/**/*.mjs",
+        "tests/**/*.mjs"
+      ]
+    },
+    "apps/learner": {
+      "entry": [
+        "src/main.ts",
+        "src/sw/service-worker.ts"
+      ],
+      "project": [
+        "src/**/*.{ts,svelte}"
+      ]
+    },
+    "apps/admin": {
+      "entry": [
+        "src/main.ts"
+      ],
+      "project": [
+        "src/**/*.{ts,svelte}"
+      ]
+    },
+    "worker": {
+      "project": [
+        "src/**/*.ts"
+      ]
+    },
+    "packages/shared": {
+      "project": [
+        "src/**/*.ts"
+      ]
+    }
+  }
+}

@@ -2,16 +2,20 @@
   /**
    * Fluent Admin: responsive, mobile-first, online-only.
    * Allowlist and roles, sign-in codes (admin-relay mode), learner submissions, the published catalog
-   * and publication history with rollback. Learner progress is never visible here: it stays on devices.
+   * publication history with rollback, and usage statistics. Learner progress is never visible here:
+   * it stays on devices.
    */
   import type { MeResponse, PublicationView, SubmissionView, UserView } from '@fluent/shared/api';
   import type { CatalogShard, CardRecord, AudioIndexShard } from '@fluent/shared/catalog';
   import type { ReleaseManifest } from '@fluent/shared/release';
   import { api, ApiFailure } from './api.ts';
+  import { formatDate as fmt } from './format.ts';
+  import Usage from './Usage.svelte';
 
-  type Tab = 'overview' | 'users' | 'submissions' | 'catalog' | 'releases';
+  type Tab = 'overview' | 'usage' | 'users' | 'submissions' | 'catalog' | 'releases';
   const TABS: { id: Tab; label: string }[] = [
     { id: 'overview', label: 'Overview' },
+    { id: 'usage', label: 'Usage' },
     { id: 'users', label: 'People' },
     { id: 'submissions', label: 'Submissions' },
     { id: 'catalog', label: 'Catalog' },
@@ -46,7 +50,6 @@
   let inviteEmail = $state('');
   let inviteRole = $state<'learner' | 'admin'>('learner');
 
-  const fmt = (ms: number | null) => (ms ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(ms) : '–');
 
   function fail(err: unknown) {
     error = err instanceof ApiFailure ? err.message : 'Something went wrong.';
@@ -260,6 +263,8 @@
         </div>
       {/if}
 
+      {#if tab === 'usage'}<Usage />{/if}
+
       {#if tab === 'users'}
         <form class="card row-form" onsubmit={invite}>
           <h2>Invite someone</h2>
@@ -376,283 +381,3 @@
     </main>
   </div>
 {/if}
-
-<style>
-  .center {
-    min-height: 100vh;
-    display: grid;
-    place-items: center;
-  }
-  .muted {
-    color: var(--ink-2);
-  }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-size: 28px;
-    letter-spacing: -0.02em;
-  }
-  .brand.small {
-    font-size: 19px;
-    font-weight: 700;
-  }
-  .signin {
-    max-width: 440px;
-    margin: 0 auto;
-    padding: calc(48px + env(safe-area-inset-top)) 16px 48px;
-  }
-  .card {
-    background: var(--surface);
-    border-radius: 22px;
-    padding: 22px;
-    margin-bottom: 14px;
-  }
-  .card h2 {
-    margin: 0 0 12px;
-    font-size: 22px;
-    letter-spacing: -0.015em;
-  }
-  label {
-    display: grid;
-    gap: 8px;
-    margin: 18px 0;
-    font-weight: 600;
-  }
-  input,
-  select {
-    width: 100%;
-    min-height: 50px;
-    padding: 0 14px;
-    border-radius: 12px;
-    border: 1.5px solid transparent;
-    background: var(--field);
-    font-size: 17px;
-  }
-  input:focus,
-  select:focus {
-    border-color: var(--accent);
-    outline: none;
-  }
-  .primary,
-  .secondary,
-  .danger {
-    min-height: 46px;
-    padding: 0 18px;
-    border-radius: 12px;
-    border: 0;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-  .primary {
-    background: var(--accent);
-    color: var(--accent-ink);
-    width: 100%;
-  }
-  .secondary {
-    background: var(--chip);
-  }
-  .danger {
-    background: transparent;
-    color: var(--danger);
-  }
-  .link {
-    background: none;
-    border: 0;
-    color: var(--accent-text);
-    font-weight: 600;
-    min-height: 44px;
-  }
-  .error {
-    color: var(--danger);
-  }
-  .notice {
-    background: var(--accent-soft);
-    padding: 12px 16px;
-    border-radius: 12px;
-  }
-  .shell {
-    min-height: 100vh;
-    padding-bottom: calc(76px + env(safe-area-inset-bottom));
-  }
-  .top {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: calc(12px + env(safe-area-inset-top)) 16px 8px;
-  }
-  .who {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 15px;
-  }
-  .tabs {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 5;
-    display: flex;
-    gap: 4px;
-    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
-    background: var(--surface);
-    border-top: 1px solid var(--line);
-    overflow-x: auto;
-  }
-  .tabs button {
-    flex: 1 0 auto;
-    min-height: 48px;
-    padding: 0 10px;
-    border: 0;
-    border-radius: 12px;
-    background: none;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--ink-2);
-  }
-  .tabs button.active {
-    background: var(--accent);
-    color: var(--accent-ink);
-  }
-  .content {
-    padding: 8px 12px 24px;
-    max-width: 980px;
-    margin: 0 auto;
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-    margin-bottom: 14px;
-  }
-  .grid .card {
-    margin: 0;
-  }
-  .stat {
-    display: grid;
-    gap: 6px;
-  }
-  .stat strong {
-    font-size: 34px;
-    letter-spacing: -0.03em;
-  }
-  .row-form {
-    display: grid;
-    gap: 10px;
-  }
-  .row-form h2 {
-    margin-bottom: 4px;
-  }
-  .head-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-bottom: 12px;
-  }
-  .head-row h2 {
-    margin: 0;
-  }
-  .head-row select {
-    width: auto;
-  }
-  .list {
-    list-style: none;
-    margin: 12px 0 0;
-    padding: 0;
-  }
-  .list li {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--line);
-  }
-  .list li:last-child {
-    border-bottom: 0;
-  }
-  .grow {
-    flex: 1;
-    min-width: 200px;
-  }
-  .entry {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    gap: 2px;
-    text-align: left;
-    background: none;
-    border: 0;
-    padding: 0;
-  }
-  .entry .muted {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .pill {
-    font-size: 13px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: var(--chip);
-    color: var(--ink-2);
-    white-space: nowrap;
-  }
-  .pill.live {
-    margin-left: 6px;
-    background: var(--accent);
-    color: var(--accent-ink);
-  }
-  .code {
-    font-size: 20px;
-    letter-spacing: 0.12em;
-    font-weight: 700;
-  }
-  .detail {
-    position: sticky;
-    bottom: calc(84px + env(safe-area-inset-bottom));
-  }
-  @media (min-width: 900px) {
-    .shell {
-      display: grid;
-      grid-template-columns: 220px 1fr;
-      grid-template-rows: auto 1fr;
-      padding-bottom: 0;
-    }
-    .top {
-      grid-column: 1 / -1;
-    }
-    .tabs {
-      position: sticky;
-      top: 0;
-      flex-direction: column;
-      align-self: start;
-      border: 0;
-      background: transparent;
-      padding: 8px 12px;
-    }
-    .tabs button {
-      flex: none;
-      text-align: left;
-      padding: 0 14px;
-    }
-    .grid {
-      grid-template-columns: repeat(4, 1fr);
-    }
-    .row-form {
-      grid-template-columns: 1fr 180px auto;
-      align-items: center;
-    }
-    .row-form h2 {
-      grid-column: 1 / -1;
-    }
-    .detail {
-      bottom: 16px;
-    }
-  }
-</style>

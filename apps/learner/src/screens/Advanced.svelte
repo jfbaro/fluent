@@ -10,6 +10,7 @@
   import { settings } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
   import { sw } from '../lib/sw-client.svelte.ts';
+  import { usage } from '../lib/usage.ts';
 
   let persisted = $state<boolean | null>(null);
   let checking = $state(false);
@@ -26,6 +27,11 @@
     toast(status?.updateReady ? t('updateReady') : t('upToDate'));
   }
 
+  async function setShareUsage(on: boolean) {
+    await settings.set('shareUsage', on);
+    await usage.setEnabled(on);
+  }
+
   async function setRetention(v: number) {
     await settings.set('retention', v);
     await study.replan();
@@ -34,7 +40,7 @@
 
 <div class="screen">
   <TopBar title={t('advanced')}>
-    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back('/settings')}><Icon name="back" size={28} /></button>{/snippet}
+    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}><Icon name="back" size={28} /></button>{/snippet}
   </TopBar>
   <div class="surface">
     <div class="scroll">
@@ -51,6 +57,10 @@
         <li class="row">
           <span class="grow">{t('mobileData')}<span class="caption sub">{t('mobileDataBody')}</span></span>
           <Toggle checked={settings.prefs.bulkOnMobileData} label={t('mobileData')} onchange={(v) => settings.set('bulkOnMobileData', v)} />
+        </li>
+        <li class="row">
+          <span class="grow">{t('shareUsage')}<span class="caption sub">{t('shareUsageBody')}</span></span>
+          <Toggle checked={settings.prefs.shareUsage} label={t('shareUsage')} onchange={setShareUsage} />
         </li>
         <li><button class="row" onclick={check} disabled={checking}><span class="grow">{checking ? t('checking') : t('checkForUpdates')}</span></button></li>
         <li class="row"><span class="grow caption">{persisted ? t('storageProtected') : t('storageNotProtected')}</span></li>

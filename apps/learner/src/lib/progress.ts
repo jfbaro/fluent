@@ -1,5 +1,5 @@
 /**
- * Progress metrics computed locally (docs/reference/v7/contracts/progress.md).
+ * Progress metrics computed locally (docs/product/requirements.md, Progress).
  * - Estimated recall: sum of current recall probabilities over studied, active cards.
  * - Change: against the snapshot nearest to N days ago, when one exists.
  * - Scheduled recall: first eligible due review per card per local day; Recalled and Effortless succeed.
@@ -23,7 +23,7 @@ export interface PeriodStats {
   bars: Bar[];
 }
 
-export function periodStart(period: Period, now: number): number {
+function periodStart(period: Period, now: number): number {
   const today = startOfDay(now);
   if (period === 'today') return today;
   const days = period === '7' ? 6 : 29;

@@ -14,6 +14,7 @@ import { HttpError, fail, json, withSecurityHeaders } from './http.ts';
 import { isObjectPath, serveObject } from './objects.ts';
 import { commitRelease, listMissing, publicationStatus, putObject, serveLearnerHtml } from './publication.ts';
 import { handleSubmissions } from './submissions.ts';
+import { receiveUsage } from './usage.ts';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -43,6 +44,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
     return user ? json({ user: { id: user.id, email: user.email, role: user.role } }) : fail(401, 'SIGNED_OUT', 'Sign in to continue.');
   }
   if (path.startsWith('/api/v1/submissions')) return handleSubmissions(request, env, path);
+  if (path === '/api/v1/usage' && method === 'POST') return receiveUsage(request, env);
   if (path.startsWith('/api/v1/admin/')) return handleAdmin(request, env, path);
   throw new HttpError(404, 'NOT_FOUND');
 }

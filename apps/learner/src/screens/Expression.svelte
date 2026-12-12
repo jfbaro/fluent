@@ -7,7 +7,7 @@
   import { toast } from '../components/Toast.svelte';
   import { app } from '../lib/app.svelte.ts';
   import { card as cardById, categoryName } from '../lib/content.ts';
-  import { LANGUAGE_NAMES, t, when } from '../lib/i18n.svelte.ts';
+  import { LANGUAGE_NAMES, personalStatus, t, when } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
@@ -22,13 +22,13 @@
     return study.card(id);
   });
   const hidden = $derived(!!cardState?.hidden);
-  const mine = $derived(app.mine.find((m) => m.id === id));
+  const record = $derived(app.personal.find((m) => m.id === id));
   const parts = $derived(c ? highlight(c.x, c.t) : null);
-  const tr = $derived(c && !c.mine ? translations.get(settings.prefs.translateTo, c.i) : null);
+  const tr = $derived(c && !c.personal ? translations.get(settings.prefs.translateTo, c.i) : null);
   const meaning = $derived.by(() => {
     if (!c) return '';
     const lang = settings.prefs.explanations;
-    return lang === 'en' || c.mine ? c.m : (translations.get(lang, c.i)?.[0] ?? c.m);
+    return lang === 'en' || c.personal ? c.m : (translations.get(lang, c.i)?.[0] ?? c.m);
   });
   const reviewLine = $derived.by(() => {
     const m = cardState?.memory;
@@ -49,15 +49,15 @@
 
   async function remove() {
     menuOpen = false;
-    await app.deleteMine(id);
-    router.back('/library');
+    await app.deletePersonal(id);
+    router.back();
   }
 </script>
 
 <div class="screen">
   <TopBar>
     {#snippet left()}
-      <button class="back" onclick={() => router.back('/library')}><Icon name="back" size={28} />{t('library')}</button>
+      <button class="back" onclick={() => router.back()}><Icon name="back" size={28} />{t('library')}</button>
     {/snippet}
     {#snippet right()}
       {#if c}<button class="icon-btn" aria-label={t('moreActions')} onclick={() => (menuOpen = true)}><Icon name="more" size={26} /></button>{/if}
@@ -77,7 +77,7 @@
             <p class="meaning">{meaning}</p>
             <MiniPlay cardId={c.i} slot="meaning" label={t('playMeaning')} />
           </div>
-        {:else if c.mine}
+        {:else if c.personal}
           <p class="caption">{t('meaningNeeded')}</p>
         {/if}
         {#if c.x}
@@ -93,7 +93,7 @@
             <p class="tr muted">{tr[1]}</p>
           </div>
         {/if}
-        {#if c.mine && c.n}
+        {#if c.personal && c.n}
           <div class="translation">
             <p class="lang">{t('privateNote')}</p>
             <p class="tr">{c.n}</p>
@@ -105,8 +105,8 @@
           </div>
         {/if}
         <p class="meta">
-          {#if !c.mine}{categoryName(c.c)} · {/if}{reviewLine}
-          {#if mine} · {t(mine.private ? 'statusPrivate' : mine.status === 'queued' ? 'statusQueued' : mine.status === 'accepted' ? 'statusAccepted' : mine.status === 'rejected' ? 'statusRejected' : 'statusWithEditor')}{/if}
+          {#if !c.personal}{categoryName(c.c)} · {/if}{reviewLine}
+          {#if record} · {personalStatus(record.private ? 'private' : record.status)}{/if}
         </p>
       </div>
       {#if hidden}
@@ -123,7 +123,7 @@
     {:else}
       <li><button class="row" onclick={hide}><Icon name="eye-off" />{t('hideFromStudy')}</button></li>
     {/if}
-    {#if c?.mine}
+    {#if c?.personal}
       <li><button class="row danger" onclick={remove}><Icon name="trash" />{t('deleteExpression')}</button></li>
     {/if}
   </ul>

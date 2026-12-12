@@ -5,9 +5,11 @@
  * requestAnimationFrame write of `transform` plus two CSS custom properties that drive the outcome
  * label, so the browser only composites. Commit and return animations use the Web Animations API.
  *
- * Semantics (docs/product/swipe-gestures.md): follow the finger, show only the intended action, return
+ * Semantics (docs/product/requirements.md, Gestures): follow the finger, show only the intended action, return
  * an ambiguous, reversed or interrupted drag to rest without recording it, and commit once on release.
  */
+
+import { hapticTick } from './haptics.ts';
 
 export type SwipeDirection = 'left' | 'right' | 'up' | 'down';
 
@@ -24,6 +26,13 @@ export interface SwipeOptions {
   flown?: (dir: SwipeDirection) => void;
   /** Pointer commits are ignored until this performance.now() time (a reveal tap never becomes a rating) */
   lockedUntil?: () => number;
+  /** A drag locked to an allowed axis, or a run started: the card is about to move */
+  motionStart?: () => void;
+  /**
+   * The card is back at rest. `committed`: flown out and the next card entered. `returned`: a drag
+   * released short of a commit. `declined`: the commit or its confirmation said no.
+   */
+  motionEnd?: (result: 'committed' | 'returned' | 'declined') => void;
 }
 
 const AXIS_SLOP = 10;
@@ -39,6 +48,8 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
   let axis: 'x' | 'y' | null = null;
   let frame = 0;
   let busy = false;
+  /** Whether the drag is past the commit distance, for one haptic tick per crossing */
+  let armed = false;
   const samples: { x: number; y: number; t: number }[] = [];
 
   const width = () => node.offsetWidth || innerWidth;
@@ -133,6 +144,8 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
   async function run(dir: SwipeDirection): Promise<boolean> {
     if (busy) return false;
     busy = true;
+    let result: 'committed' | 'declined' = 'declined';
+    opts.motionStart?.();
     try {
       axis = dir === 'left' || dir === 'right' ? 'x' : 'y';
       dx = dir === 'left' ? -1 : dir === 'right' ? 1 : 0;
@@ -142,6 +155,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
       if (ok) {
         opts.flown?.(dir);
         await enter(fly);
+        result = 'committed';
       } else {
         fly.cancel();
         await settle();
@@ -151,6 +165,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
       axis = null;
       dx = dy = 0;
       busy = false;
+      opts.motionEnd?.(result);
     }
   }
 
@@ -163,6 +178,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     startY = e.clientY;
     dx = dy = 0;
     axis = null;
+    armed = false;
     samples.length = 0;
     samples.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
   }
@@ -183,6 +199,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
       }
       node.setPointerCapture(e.pointerId);
       node.style.willChange = 'transform';
+      opts.motionStart?.();
     }
     // Lock to the chosen axis with a little give on the other one, like native card stacks.
     dx = axis === 'x' ? x : x * 0.12;
@@ -190,6 +207,12 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     samples.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
     if (samples.length > 6) samples.shift();
     e.preventDefault();
+    const dir = directionOf(dx, dy);
+    const past = !!dir && opts.allowed()[dir] && progressOf(dir) >= 1;
+    if (past !== armed) {
+      armed = past;
+      if (past) hapticTick();
+    }
     schedule();
   }
 
@@ -212,9 +235,11 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     if (e.type !== 'pointerup' || !dir || !opts.allowed()[dir] || !passes || !sameWay || locked) {
       axis = null;
       await settle();
+      opts.motionEnd?.('returned');
       return;
     }
     busy = true;
+    let result: 'committed' | 'declined' = 'declined';
     try {
       if (opts.confirm && opts.needsConfirm?.(dir)) {
         await settle();
@@ -224,6 +249,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
       if (ok) {
         opts.flown?.(dir);
         await enter(fly);
+        result = 'committed';
       } else {
         fly.cancel();
         await settle();
@@ -232,6 +258,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
       axis = null;
       dx = dy = 0;
       busy = false;
+      opts.motionEnd?.(result);
     }
   }
 

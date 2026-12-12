@@ -32,7 +32,7 @@
 
 <div class="screen">
   <TopBar title={t('progress')}>
-    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back('/')}><Icon name="back" size={28} /></button>{/snippet}
+    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}><Icon name="back" size={28} /></button>{/snippet}
     {#snippet right()}<button class="icon-btn" aria-label={t('settings')} onclick={() => router.go('/settings')}><Icon name="sliders" size={26} /></button>{/snippet}
   </TopBar>
   <div class="surface">
@@ -67,7 +67,7 @@
         {#each stats.bars as b (b.date)}
           <div class="col">
             <div class="track"><span class="fill" style="transform:scaleY({b.value / max})"></span></div>
-            <span class="tick">{b.label}</span>
+            <span class="axis-tick">{b.label}</span>
           </div>
         {/each}
       </div>
@@ -171,7 +171,7 @@
   .dense .fill {
     border-radius: 3px;
   }
-  .tick {
+  .axis-tick {
     font-size: 15px;
     color: var(--ink-2);
     text-align: center;

@@ -1,0 +1,194 @@
+/**
+ * Usage statistics (docs/decisions/0011-usage-statistics.md).
+ *
+ *   POST /api/v1/usage                 a learner device uploads its daily summaries
+ *   GET  /api/v1/admin/usage?days=30   aggregate report for the admin console
+ *   GET  /api/v1/admin/usage/export    raw daily summaries as JSON, for deeper analysis
+ *
+ * Each (user, install, day) keeps only its highest revision, so retries and repeated uploads of a
+ * day that is still growing are harmless.
+ */
+import {
+  HISTOGRAM_NAMES,
+  USAGE_MAX_BODY_BYTES,
+  USAGE_MAX_DAYS_PER_UPLOAD,
+  emptyDay,
+  mergeDay,
+  quantile,
+  sanitizeDay,
+  type Platform,
+  type UsageError,
+  type UsageDay,
+  type UsageUploadResult
+} from '@fluent/shared/usage';
+import type { UsageReport, UsageSummary } from '@fluent/shared/api';
+import type { Env } from './env.ts';
+import { rateLimit, requireUser } from './auth.ts';
+import { HttpError, json, readJson } from './http.ts';
+
+const INSTALL_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const DAY_MS = 86_400_000;
+const REPORT_DAYS = [7, 30, 90];
+
+export async function receiveUsage(request: Request, env: Env): Promise<Response> {
+  const user = await requireUser(request, env);
+  if (!(await rateLimit(env, `usage:${user.id}`, 48, DAY_MS))) throw new HttpError(429, 'RATE_LIMITED');
+  const body = await readJson<{ accountId?: unknown; installId?: unknown; days?: unknown }>(request, USAGE_MAX_BODY_BYTES);
+  if (body.accountId !== user.id) throw new HttpError(409, 'ACCOUNT_MISMATCH', 'These statistics belong to another account.');
+  if (typeof body.installId !== 'string' || !INSTALL_RE.test(body.installId)) throw new HttpError(400, 'INVALID_INSTALL');
+  if (!Array.isArray(body.days) || !body.days.length || body.days.length > USAGE_MAX_DAYS_PER_UPLOAD) throw new HttpError(400, 'INVALID_DAYS');
+
+  const now = Date.now();
+  // Device clocks drift; a day more than one day ahead of the server, or older than the device keeps, is refused.
+  const latest = new Date(now + DAY_MS).toISOString().slice(0, 10);
+  const earliest = new Date(now - 60 * DAY_MS).toISOString().slice(0, 10);
+  const accepted: UsageUploadResult['accepted'] = [];
+  const statements: D1PreparedStatement[] = [];
+  for (const entry of body.days as { day?: unknown; revision?: unknown; data?: unknown }[]) {
+    const data = sanitizeDay(entry?.data);
+    const revision = entry?.revision;
+    if (!data || data.day !== entry.day || typeof revision !== 'number' || !Number.isInteger(revision) || revision < 1) continue;
+    if (data.day > latest || data.day < earliest) {
+      accepted.push({ day: data.day, revision }); // acknowledged so the device stops resending it
+      continue;
+    }
+    statements.push(
+      env.DB.prepare(
+        `INSERT INTO usage_days (user_id, install_id, day, revision, received_at, data) VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT (user_id, install_id, day) DO UPDATE SET revision = excluded.revision, received_at = excluded.received_at, data = excluded.data
+         WHERE excluded.revision > usage_days.revision`
+      ).bind(user.id, body.installId, data.day, revision, now, JSON.stringify(data))
+    );
+    accepted.push({ day: data.day, revision });
+  }
+  if (statements.length) await env.DB.batch(statements);
+  return json({ accepted } satisfies UsageUploadResult);
+}
+
+interface Row {
+  email: string;
+  install_id: string;
+  day: string;
+  received_at: number;
+  data: string;
+}
+
+function periodOf(url: URL): { days: number; from: string } {
+  const asked = Number(url.searchParams.get('days'));
+  const days = REPORT_DAYS.includes(asked) ? asked : 30;
+  return { days, from: new Date(Date.now() - (days - 1) * DAY_MS).toISOString().slice(0, 10) };
+}
+
+async function rowsSince(env: Env, from: string): Promise<Row[]> {
+  const { results } = await env.DB.prepare(
+    `SELECT u.email, d.install_id, d.day, d.received_at, d.data FROM usage_days d JOIN users u ON u.id = d.user_id
+      WHERE d.day >= ? ORDER BY d.day`
+  )
+    .bind(from)
+    .all<Row>();
+  return results;
+}
+
+function parse(row: Row): UsageDay | null {
+  try {
+    return sanitizeDay(JSON.parse(row.data));
+  } catch {
+    return null;
+  }
+}
+
+function summary(day: UsageDay): UsageSummary {
+  const timings = {} as UsageSummary['timings'];
+  for (const name of HISTOGRAM_NAMES) {
+    const counts = day.timings[name];
+    timings[name] = { counts: counts ?? null, p50: quantile(name, counts, 0.5), p90: quantile(name, counts, 0.9) };
+  }
+  return { counters: day.counters, timings };
+}
+
+const reviews = (d: UsageDay) => (d.counters['rate.effortless'] ?? 0) + (d.counters['rate.recalled'] ?? 0) + (d.counters['rate.reallyHard'] ?? 0);
+
+export async function usageReport(env: Env, url: URL): Promise<Response> {
+  const { days, from } = periodOf(url);
+  const rows = await rowsSince(env, from);
+  const totals = emptyDay(from);
+  const platforms = new Map<Platform, UsageDay>();
+  const daily = new Map<string, { learners: Set<string>; sessions: number; activeMs: number; reviews: number }>();
+  const learners = new Map<string, { installs: Set<string>; days: Set<string>; data: UsageDay; lastUploadAt: number }>();
+  const latestByInstall = new Map<string, UsageDay>();
+  const errors = new Map<string, UsageError & { learners: Set<string> }>();
+
+  for (const row of rows) {
+    const data = parse(row);
+    if (!data) continue;
+    mergeDay(totals, data);
+    const platform = data.context.platform ?? 'other';
+    mergeDay(platforms.get(platform) ?? platforms.set(platform, emptyDay(from)).get(platform)!, data);
+
+    const d = daily.get(row.day) ?? daily.set(row.day, { learners: new Set(), sessions: 0, activeMs: 0, reviews: 0 }).get(row.day)!;
+    d.learners.add(row.email);
+    d.sessions += data.counters['session.count'] ?? 0;
+    d.activeMs += data.counters['session.activeMs'] ?? 0;
+    d.reviews += reviews(data);
+
+    const l = learners.get(row.email) ?? learners.set(row.email, { installs: new Set(), days: new Set(), data: emptyDay(from), lastUploadAt: 0 }).get(row.email)!;
+    l.installs.add(row.install_id);
+    if ((data.counters['session.count'] ?? 0) > 0) l.days.add(row.day);
+    mergeDay(l.data, data);
+    l.lastUploadAt = Math.max(l.lastUploadAt, row.received_at);
+    latestByInstall.set(row.install_id, data); // rows are ordered by day, so the last one wins
+    for (const e of data.errors) {
+      const key = `${e.message}\u0000${e.source}`;
+      const found = errors.get(key) ?? errors.set(key, { ...e, count: 0, learners: new Set() }).get(key)!;
+      found.count += e.count;
+      found.learners.add(row.email);
+    }
+  }
+
+  const tally = (pick: (d: UsageDay) => string | undefined) => {
+    const out = new Map<string, number>();
+    for (const d of latestByInstall.values()) {
+      const key = pick(d) ?? 'unknown';
+      out.set(key, (out.get(key) ?? 0) + 1);
+    }
+    return [...out].map(([value, installs]) => ({ value, installs })).sort((a, b) => b.installs - a.installs);
+  };
+
+  const report: UsageReport = {
+    days,
+    from,
+    installs: latestByInstall.size,
+    totals: summary(totals),
+    platforms: Object.fromEntries([...platforms].map(([p, d]) => [p, summary(d)])) as UsageReport['platforms'],
+    daily: [...daily].map(([day, d]) => ({ day, learners: d.learners.size, sessions: d.sessions, activeMs: d.activeMs, reviews: d.reviews })),
+    learners: [...learners]
+      .map(([email, l]) => ({
+        email,
+        installs: l.installs.size,
+        activeDays: l.days.size,
+        sessions: l.data.counters['session.count'] ?? 0,
+        activeMs: l.data.counters['session.activeMs'] ?? 0,
+        reviews: reviews(l.data),
+        platform: l.data.context.platform ?? null,
+        release: l.data.context.release ?? null,
+        lastUploadAt: l.lastUploadAt
+      }))
+      .sort((a, b) => b.reviews - a.reviews),
+    releases: tally((d) => d.context.release),
+    gestures: tally((d) => d.context.gestures),
+    explanations: tally((d) => d.context.explanations),
+    standalone: tally((d) => (d.context.standalone === undefined ? undefined : d.context.standalone ? 'installed' : 'browser tab')),
+    errors: [...errors.values()]
+      .map(({ learners: who, ...e }) => ({ ...e, learners: who.size }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 30)
+  };
+  return json(report);
+}
+
+export async function usageExport(env: Env, url: URL): Promise<Response> {
+  const { days, from } = periodOf(url);
+  const rows = await rowsSince(env, from);
+  const out = rows.map((r) => ({ email: r.email, installId: r.install_id, day: r.day, receivedAt: r.received_at, data: parse(r) }));
+  return json(out, 200, { 'Content-Disposition': `attachment; filename="fluent-usage-${from}-${days}d.json"` });
+}

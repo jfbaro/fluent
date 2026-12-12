@@ -27,7 +27,7 @@
     if (!term.trim() || saving) return;
     saving = true;
     try {
-      const rec = await app.addMine({ term, meaning, note, private: keepPrivate });
+      const rec = await app.addPersonal({ term, meaning, note, private: keepPrivate });
       router.go(`/library/${rec.id}`, { replace: true });
     } catch {
       toast(t('errGeneric'));
@@ -39,7 +39,7 @@
 
 <div class="screen">
   <TopBar title={t('addExpression')}>
-    {#snippet left()}<button class="btn-plain nav" onclick={() => router.back('/library')}>{t('cancel')}</button>{/snippet}
+    {#snippet left()}<button class="btn-plain nav" onclick={() => router.back()}>{t('cancel')}</button>{/snippet}
     {#snippet right()}<button class="btn-text nav save" disabled={!term.trim() || saving} onclick={save}>{t('save')}</button>{/snippet}
   </TopBar>
   <div class="surface">

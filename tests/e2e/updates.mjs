@@ -6,25 +6,17 @@
  *  - the running page stays on its release; the next launch adopts the new one,
  *  - a republished older generation (rollback) is adopted the same way.
  *
- * Needs: a running local Worker (WRANGLER_LOG), and two built releases passed as RELEASE_A and RELEASE_B
- * directories are not required: the script calls PUBLISH(variant) through the npm scripts.
+ * Needs a running local Worker (npm run dev) and FLUENT_PUBLISH_TOKEN from worker/.dev.vars. The script
+ * builds and publishes its own variants by changing apps/learner/src/lib/build-mark.ts, then restores it.
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { BASE, LOG, PHONE, chromium, freshEmail, invite, report, signIn, wait } from './helpers.mjs';
 
-const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.PLAYWRIGHT_PATH ?? 'playwright');
-const BASE = process.env.BASE ?? 'http://127.0.0.1:8787';
-const LOG = process.env.WRANGLER_LOG ?? '/tmp/wrangler.log';
-const EMAIL = process.env.EMAIL ?? 'updates@example.com';
+const EMAIL = freshEmail('updates');
 const MARK_FILE = 'apps/learner/src/lib/build-mark.ts';
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const results = [];
-const check = (name, ok, detail = '') => {
-  results.push(ok);
-  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
-};
+const { check, watch, finish } = report();
+invite(EMAIL);
 
 function publish(mark) {
   writeFileSync(MARK_FILE, `/** Changes only to prove partial updates in tests/e2e/updates.mjs. */\nexport const BUILD_MARK = '${mark}';\n`);
@@ -39,16 +31,10 @@ const requestsSince = (n, prefix) => logLines().slice(n).filter((l) => l.include
 
 const genA = publish('A');
 const browser = await chromium.launch();
-const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+const context = await browser.newContext(PHONE);
 const page = await context.newPage();
-await page.goto(`${BASE}/`);
-await page.fill('#email', EMAIL);
-await page.click('button[type=submit]');
-await page.waitForURL('**/sign-in/code');
-await wait(800);
-const code = [...readFileSync(LOG, 'utf8').matchAll(new RegExp(`sign-in code for ${EMAIL.replace('.', '\\.')}: (\\d{6})`, 'g'))].at(-1)[1];
-await page.locator('.hidden-input').fill(code);
-await page.waitForSelector('article.card');
+watch(page);
+await signIn(page, EMAIL);
 await page.waitForFunction(() => navigator.serviceWorker?.controller);
 
 const status = () =>
@@ -115,5 +101,4 @@ check('clients adopt the rollback generation', Number(rolled) === genC, rolled);
 
 writeFileSync(MARK_FILE, `/** Changes only to prove partial updates in tests/e2e/updates.mjs. */\nexport const BUILD_MARK = 'release';\n`);
 await browser.close();
-console.log(`\n${results.filter(Boolean).length}/${results.length} update checks passed`);
-process.exit(results.every(Boolean) ? 0 : 1);
+finish();

@@ -6,6 +6,7 @@
 import type { ClipSlot } from '@fluent/shared/catalog';
 import { card, clip } from './content.ts';
 import { settings } from './settings.svelte.ts';
+import { usage } from './usage.ts';
 
 class Player {
   /** `${cardId}:${slot}` while that clip is audible */
@@ -52,6 +53,12 @@ class Player {
     if (wasPlaying) return;
     const rate = settings.prefs.speed;
     const ref = clip(id, slot);
+    const tapped = performance.now();
+    const heard = (source: 'recorded' | 'voice') => {
+      usage.timing('audioStartMs', performance.now() - tapped);
+      usage.count(`audio.${source}`);
+      usage.count(`audio.${slot}`);
+    };
     if (ref) {
       this.el ??= new Audio();
       const el = this.el;
@@ -63,11 +70,18 @@ class Player {
       el.onended = el.onerror = () => {
         if (this.playing === key) this.playing = null;
       };
+      el.onplaying = () => {
+        el.onplaying = null;
+        heard('recorded');
+      };
       this.playing = key;
       try {
         await el.play();
-      } catch {
-        this.playing = null;
+      } catch (err) {
+        el.onplaying = null;
+        if (this.playing === key) this.playing = null;
+        // A newer tap interrupting this one is not a failure.
+        if ((err as DOMException)?.name !== 'AbortError') usage.count('audio.failed');
       }
       return;
     }
@@ -79,9 +93,14 @@ class Player {
     u.lang = 'en-US';
     if (this.voice) u.voice = this.voice;
     u.rate = rate === 1 ? 0.95 : rate === 0.75 ? 0.72 : 0.52;
-    u.onend = u.onerror = () => {
+    u.onend = () => {
       if (this.playing === key) this.playing = null;
     };
+    u.onerror = (e) => {
+      if (this.playing === key) this.playing = null;
+      if (e.error !== 'interrupted' && e.error !== 'canceled') usage.count('audio.failed');
+    };
+    u.onstart = () => heard('voice');
     this.playing = key;
     speechSynthesis.speak(u);
   }

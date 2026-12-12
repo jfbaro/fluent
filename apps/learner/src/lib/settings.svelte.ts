@@ -2,6 +2,7 @@
 import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
 import type { LocaleCode } from '@fluent/shared/release';
 import type { UserDb } from './db.ts';
+import { DEFAULT_LAYOUT, isLayout, type GestureLayout } from './gestures.ts';
 
 export type Appearance = 'auto' | 'day' | 'night';
 export type InterfaceLanguage = 'auto' | 'en' | 'pt-BR' | 'es' | 'fr';
@@ -17,10 +18,14 @@ export interface Preferences {
   newPerDay: number;
   confirmHide: boolean;
   swipeGuideSeen: boolean;
+  /** Action of each swipe direction (docs/decisions/0012) */
+  gestures: GestureLayout;
   retention: number;
   maxInterval: number;
   bulkOnMobileData: boolean;
   downloadAll: boolean;
+  /** Usage statistics: counts, speed and errors uploaded about once a day (docs/decisions/0011) */
+  shareUsage: boolean;
 }
 
 function deviceTranslation(): LocaleCode {
@@ -33,7 +38,8 @@ function deviceTranslation(): LocaleCode {
   return 'pt-BR';
 }
 
-export const DEFAULTS: Preferences = {
+/** Defaults. `gestures` is copied wherever DEFAULTS is spread, so a layout is never shared by reference. */
+const DEFAULTS: Preferences = {
   appearance: 'auto',
   interface: 'auto',
   explanations: 'en',
@@ -43,15 +49,17 @@ export const DEFAULTS: Preferences = {
   newPerDay: SCHEDULER_DEFAULTS.newCardsPerDay,
   confirmHide: true,
   swipeGuideSeen: false,
+  gestures: { ...DEFAULT_LAYOUT },
   retention: SCHEDULER_DEFAULTS.desiredRetention,
   maxInterval: SCHEDULER_DEFAULTS.maximumIntervalDays,
   bulkOnMobileData: false,
-  downloadAll: false
+  downloadAll: false,
+  shareUsage: true
 };
 
 const THEME_KEY = 'fluent.appearance';
 
-export function applyAppearance(value: Appearance): void {
+function applyAppearance(value: Appearance): void {
   const root = document.documentElement;
   if (value === 'auto') root.removeAttribute('data-theme');
   else root.setAttribute('data-theme', value);
@@ -75,13 +83,14 @@ export function applyStoredAppearance(): void {
 }
 
 class Settings {
-  prefs = $state<Preferences>({ ...DEFAULTS, translateTo: deviceTranslation() });
+  prefs = $state<Preferences>({ ...DEFAULTS, gestures: { ...DEFAULT_LAYOUT }, translateTo: deviceTranslation() });
   private db: UserDb | null = null;
 
   async load(db: UserDb): Promise<void> {
     this.db = db;
     const saved = await db.meta<Partial<Preferences>>('settings');
     this.prefs = { ...DEFAULTS, translateTo: deviceTranslation(), ...(saved ?? {}) };
+    if (!isLayout(this.prefs.gestures)) this.prefs.gestures = { ...DEFAULT_LAYOUT };
     applyAppearance(this.prefs.appearance);
   }
 
@@ -93,7 +102,7 @@ class Settings {
 
   reset(): void {
     this.db = null;
-    this.prefs = { ...DEFAULTS, translateTo: deviceTranslation() };
+    this.prefs = { ...DEFAULTS, gestures: { ...DEFAULT_LAYOUT }, translateTo: deviceTranslation() };
   }
 }
 

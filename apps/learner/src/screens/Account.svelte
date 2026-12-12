@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { usage } from '../lib/usage.ts';
   import Icon from '../components/Icon.svelte';
   import Sheet from '../components/Sheet.svelte';
   import TopBar from '../components/TopBar.svelte';
@@ -33,16 +34,19 @@
         setTimeout(() => URL.revokeObjectURL(url), 10_000);
       }
       lastBackup = Date.now();
+      usage.count('backup.export');
     } catch {
       /* the learner dismissed the share sheet */
     }
   }
 
   async function pickFile(e: Event) {
-    const file = (e.currentTarget as HTMLInputElement).files?.[0];
+    // currentTarget is null once the handler awaits, so keep the element.
+    const input = e.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
     if (!file || !app.account) return;
     const result = await readBackup(await file.text(), app.account.id);
-    (e.currentTarget as HTMLInputElement).value = '';
+    input.value = '';
     if (!result.ok) {
       toast(result.reason === 'account' ? t('restoreWrongAccount') : t('restoreInvalid'));
       return;
@@ -53,6 +57,7 @@
   async function restore() {
     if (!preview || !app.db) return;
     await applyBackup(app.db, preview.file);
+    usage.count('backup.import');
     preview = null;
     study.dispose();
     await app.retry();
@@ -62,7 +67,7 @@
 
 <div class="screen">
   <TopBar title={t('accountBackup')}>
-    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back('/settings')}><Icon name="back" size={28} /></button>{/snippet}
+    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}><Icon name="back" size={28} /></button>{/snippet}
   </TopBar>
   <div class="surface">
     <div class="scroll content">
@@ -92,7 +97,7 @@
 
 <Sheet open={!!preview} onclose={() => (preview = null)} label={t('restore')}>
   <h2 class="sheet-title">{t('restore')}</h2>
-  <p class="sheet-body">{preview ? t('restorePreview', { cards: preview.cards, reviews: preview.reviews, mine: preview.mine }) : ''}</p>
+  <p class="sheet-body">{preview ? t('restorePreview', { cards: preview.cards, reviews: preview.reviews, personal: preview.personal }) : ''}</p>
   <button class="btn-primary" onclick={restore}>{t('restore')}</button>
   <button class="btn-plain cancel" onclick={() => (preview = null)}>{t('cancel')}</button>
 </Sheet>
@@ -164,18 +169,6 @@
     align-self: flex-start;
     font-size: 20px;
     font-weight: 600;
-  }
-  .sheet-title {
-    margin: 0 0 12px;
-    font-size: 30px;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-  }
-  .sheet-body {
-    margin: 0 0 24px;
-    font-size: 19px;
-    line-height: 1.42;
-    color: var(--ink-2);
   }
   .cancel {
     display: block;

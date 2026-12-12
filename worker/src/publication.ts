@@ -28,7 +28,7 @@ const PLACEHOLDER = '__FLUENT_PUBLICATION__';
 const OBJECT_KEY = /^(assets|content|releases|audio|html)\/[A-Za-z0-9][A-Za-z0-9._-]{0,180}$/;
 let cached: { at: number; row: PublicationRow | null } | null = null;
 
-export async function currentPublication(env: Env, fresh = false): Promise<PublicationRow | null> {
+async function currentPublication(env: Env, fresh = false): Promise<PublicationRow | null> {
   const now = Date.now();
   if (!fresh && cached && now - cached.at < 2000) return cached.row;
   const row = await env.DB.prepare(`SELECT * FROM publications ORDER BY generation DESC LIMIT 1`).first<PublicationRow>();

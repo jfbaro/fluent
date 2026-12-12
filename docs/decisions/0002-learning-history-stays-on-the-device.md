@@ -5,9 +5,10 @@ in the learner's IndexedDB. The server never receives them. Moving to another ph
 backup file from Account & backup.
 
 **Replaces.** Cache spec section 11.2 (D1 progress sync with an outbox) and acceptance test A21.
+**Amended by** [0011](0011-usage-statistics.md).
 
-**Why.** It is the owner's standing decision in the product guide and the mockup's Account & backup
-screen says so to the learner ("Your progress and private notes stay on this device").
+**Why.** It is the owner's standing decision and the mockup's Account & backup screen says so to the learner ("Your progress and private notes stay on this device").
 
-**What still reaches the server.** The account's email, sessions, and an expression the learner chose to share
-with the editor (Keep private switched off): term, meaning and explanation language only.
+**What still reaches the server.** The account's email, sessions, an expression the learner chose to share with
+the editor (Keep private switched off: term, meaning and explanation language only), and daily usage statistics
+without any card or text in them ([0011](0011-usage-statistics.md)).

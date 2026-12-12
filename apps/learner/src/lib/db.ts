@@ -37,15 +37,15 @@ export interface ReviewRecord {
   durationMs: number;
 }
 
-export type MineStatus = 'private' | 'queued' | 'with_editor' | 'accepted' | 'rejected' | 'withdrawn';
+export type PersonalStatus = 'private' | 'queued' | 'with_editor' | 'accepted' | 'rejected' | 'withdrawn';
 
-export interface MineRecord {
+export interface PersonalExpression {
   id: string;
   term: string;
   meaning: string;
   note: string;
   private: boolean;
-  status: MineStatus;
+  status: PersonalStatus;
   createdAt: number;
   updatedAt: number;
 }
@@ -64,7 +64,7 @@ export interface Snapshot {
   studied: number;
 }
 
-export type StoreName = 'cards' | 'reviews' | 'mine' | 'outbox' | 'snapshots' | 'meta';
+export type StoreName = 'cards' | 'reviews' | 'personal' | 'outbox' | 'snapshots' | 'meta';
 
 const VERSION = 1;
 
@@ -75,13 +75,13 @@ function upgrade(db: IDBDatabase): void {
     reviews.createIndex('day', 'day');
     reviews.createIndex('cardId', 'cardId');
   }
-  if (!db.objectStoreNames.contains('mine')) db.createObjectStore('mine', { keyPath: 'id' });
+  if (!db.objectStoreNames.contains('personal')) db.createObjectStore('personal', { keyPath: 'id' });
   if (!db.objectStoreNames.contains('outbox')) db.createObjectStore('outbox', { keyPath: 'id' });
   if (!db.objectStoreNames.contains('snapshots')) db.createObjectStore('snapshots', { keyPath: 'day' });
   if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
 }
 
-export function req<T>(request: IDBRequest<T>): Promise<T> {
+function req<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);

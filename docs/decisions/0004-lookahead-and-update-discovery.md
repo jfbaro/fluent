@@ -5,7 +5,7 @@ The service worker checks the public entry point in the background after launch 
 stages a new release, downloads only missing objects, and switches at the next launch. Advanced settings
 has a manual "Check for updates".
 
-**Replaces.** The product guide's three-card lookahead and its twelve-hour eligibility window for updates.
+**Replaces.** The earlier product guide's three-card lookahead and its twelve-hour eligibility window for updates.
 
 **Why.** The Cache spec is the newer owner document and says not to change the two-card window silently.
 A time gate adds delay without protecting anything once updates are staged and switched atomically.

@@ -30,7 +30,7 @@
 
 <div class="screen">
   <TopBar title={t('offlineDownloads')}>
-    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back('/settings')}><Icon name="back" size={28} /></button>{/snippet}
+    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}><Icon name="back" size={28} /></button>{/snippet}
   </TopBar>
   <div class="surface">
     <div class="scroll">

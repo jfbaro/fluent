@@ -1,5 +1,5 @@
 /** Page side of the service-worker protocol. Never awaited before the first card renders. */
-import { SW_PROTOCOL, type PageMessage, type SwStatus, type WantItem } from './sw-protocol.ts';
+import { SW_PROTOCOL, type PageMessage, type SwStatus, type WantItem, type WorkerMessage } from './sw-protocol.ts';
 
 const EMPTY: SwStatus = {
   protocol: SW_PROTOCOL,
@@ -20,8 +20,8 @@ class ServiceWorkerClient {
     try {
       await navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
       navigator.serviceWorker.addEventListener('message', (e: MessageEvent) => {
-        const data = e.data as { type?: string; status?: SwStatus };
-        if (data?.type === 'status' && data.status?.protocol === SW_PROTOCOL) this.status = data.status;
+        const data = e.data as WorkerMessage | undefined;
+        if (data?.type === 'status' && data.status.protocol === SW_PROTOCOL) this.status = data.status;
       });
       await navigator.serviceWorker.ready;
       void this.request({ type: 'status' });
@@ -42,9 +42,10 @@ class ServiceWorkerClient {
       const timer = setTimeout(() => resolve(null), timeoutMs);
       channel.port1.onmessage = (e: MessageEvent) => {
         clearTimeout(timer);
-        const data = e.data as { status?: SwStatus };
-        if (data?.status) this.status = data.status;
-        resolve(data?.status ?? null);
+        const data = e.data as WorkerMessage | undefined;
+        const status = data?.type === 'status' ? data.status : null;
+        if (status) this.status = status;
+        resolve(status);
       };
       target.postMessage({ ...message, protocol: SW_PROTOCOL }, [channel.port2]);
     });

@@ -21,7 +21,7 @@ const TYPES: Record<string, string> = {
   html: 'text/html; charset=utf-8'
 };
 
-export const OBJECT_PREFIXES = ['/assets/', '/content/', '/releases/', '/audio/'] as const;
+const OBJECT_PREFIXES = ['/assets/', '/content/', '/releases/', '/audio/'] as const;
 const GATED = ['/content/', '/releases/', '/audio/'];
 
 export function contentTypeFor(path: string): string {

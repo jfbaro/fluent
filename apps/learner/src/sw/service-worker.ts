@@ -15,7 +15,9 @@
  */
 import { validateManifest, WORKER_PROTOCOL, LOCAL_DATA_SCHEMA, type AssetEntry, type ReleaseManifest } from '@fluent/shared/release';
 import type { AudioIndexShard } from '@fluent/shared/catalog';
-import { SW_PROTOCOL, type BulkState, type PageMessage, type SwStatus, type WantItem } from '../lib/sw-protocol.ts';
+import { SW_PROTOCOL, type BulkState, type PageMessage, type SwStatus, type WantItem, type WorkerMessage } from '../lib/sw-protocol.ts';
+import { uploadIfDue } from '../lib/usage-store.ts';
+import { documentHeaders } from '@fluent/shared/security';
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -396,7 +398,8 @@ async function navigate(event: FetchEvent): Promise<Response> {
       const html = activeId ? await (await caches.open(HTML_CACHE)).match(SNAPSHOT_PREFIX + activeId) : undefined;
       if (html && activeId) {
         if (event.resultingClientId) void pin(event.resultingClientId, activeId);
-        return new Response(html.body, { status: 200, headers: html.headers });
+        // The snapshot keeps only its bytes; security headers are added on every navigation.
+        return new Response(html.body, { status: 200, headers: documentHeaders({ 'X-Fluent-Publication': html.headers.get('X-Fluent-Publication') ?? '' }) });
       }
     }
   } catch (err) {
@@ -408,7 +411,7 @@ async function navigate(event: FetchEvent): Promise<Response> {
   } catch {
     return new Response(
       '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Fluent</title><body style="font:18px system-ui;padding:48px 28px;background:#eef0f5;color:#141622">Fluent needs a connection to finish setting up. Connect and open it again.</body>',
-      { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+      { status: 503, headers: documentHeaders() }
     );
   }
 }
@@ -708,7 +711,7 @@ let lastBroadcast = 0;
 let broadcastTimer: ReturnType<typeof setTimeout> | null = null;
 async function broadcast(): Promise<void> {
   const s = await status();
-  for (const c of await self.clients.matchAll()) c.postMessage({ type: 'status', status: s });
+  for (const c of await self.clients.matchAll()) c.postMessage({ type: 'status', status: s } satisfies WorkerMessage);
   lastBroadcast = Date.now();
 }
 
@@ -730,7 +733,7 @@ self.addEventListener('message', (event) => {
   if (!msg || msg.protocol !== SW_PROTOCOL || typeof msg.type !== 'string') return;
   const port = event.ports[0];
   const source = event.source as Client | null;
-  const reply = async () => port?.postMessage({ type: 'status', status: await status() });
+  const reply = async () => port?.postMessage({ type: 'status', status: await status() } satisfies WorkerMessage);
 
   const work = (async () => {
     switch (msg.type) {
@@ -767,7 +770,7 @@ self.addEventListener('message', (event) => {
         return reply();
     }
   })();
-  event.waitUntil(work.catch((err) => port?.postMessage({ type: 'error', message: String(err) })));
+  event.waitUntil(work.catch((err) => port?.postMessage({ type: 'error', message: String(err) } satisfies WorkerMessage)));
 });
 
 // Restore bulk state after the worker restarts.
@@ -777,3 +780,26 @@ void kvGet<{ state: BulkState; allowCellular: boolean }>('bulk').then((s) => {
   bulk = s.state === 'running' ? 'paused' : s.state;
 });
 
+
+// ---------------------------------------------------------------------------------------------
+// Usage statistics upload after the app closed (docs/decisions/0011). Chrome on Android only;
+// elsewhere the page uploads at the next launch. The page registers both tags.
+// ---------------------------------------------------------------------------------------------
+
+interface SyncEventLike extends ExtendableEvent {
+  readonly tag: string;
+}
+
+self.addEventListener('sync' as keyof ServiceWorkerGlobalScopeEventMap, ((event: SyncEventLike) => {
+  if (event.tag !== 'fluent-usage') return;
+  // A rejected promise asks the browser to retry the sync later with its own backoff.
+  event.waitUntil(
+    uploadIfDue().then((outcome) => {
+      if (outcome === 'offline' || outcome === 'failed') throw new Error(`usage upload ${outcome}`);
+    })
+  );
+}) as EventListener);
+
+self.addEventListener('periodicsync' as keyof ServiceWorkerGlobalScopeEventMap, ((event: SyncEventLike) => {
+  if (event.tag === 'fluent-usage') event.waitUntil(uploadIfDue().then(() => undefined));
+}) as EventListener);

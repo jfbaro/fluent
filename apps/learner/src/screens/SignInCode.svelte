@@ -52,7 +52,7 @@
 
 <div class="screen">
   <TopBar>
-    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back('/sign-in')}><Icon name="back" size={28} /></button>{/snippet}
+    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}><Icon name="back" size={28} /></button>{/snippet}
     {#snippet center()}<Brand />{/snippet}
   </TopBar>
   <div class="surface">
@@ -79,7 +79,7 @@
       {#if error}<p class="error" id="code-error" role="alert">{error}</p>{/if}
       <button class="btn-primary submit" type="submit" disabled={busy || code.length !== 6}>{t('signIn')}</button>
       <button type="button" class="btn-text link" onclick={resend}>{t('resendCode')}</button>
-      <button type="button" class="btn-plain link" onclick={() => router.back('/sign-in')}>{t('changeEmail')}</button>
+      <button type="button" class="btn-plain link" onclick={() => router.back()}>{t('changeEmail')}</button>
     </form>
   </div>
 </div>

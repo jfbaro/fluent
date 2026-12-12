@@ -133,6 +133,38 @@ button {
   line-height: 1.4;
 }
 
+/* ---------- Sheets and choices ---------- */
+
+.sheet-title {
+  margin: 0 0 14px;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.sheet-body {
+  margin: 0 0 20px;
+  font-size: 19px;
+  line-height: 1.42;
+  color: var(--ink-2);
+}
+
+.sheet-cta {
+  margin-top: 26px;
+}
+
+.sheet-cancel {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  min-height: 54px;
+}
+
+/* Check mark of the selected option in a single-choice list */
+.tick {
+  color: var(--accent);
+}
+
 /* ---------- Buttons ---------- */
 
 .btn-primary {
@@ -149,6 +181,7 @@ button {
   font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.01em;
+  text-decoration: none;
   transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast);
 }
 

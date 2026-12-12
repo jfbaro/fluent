@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Outcome } from '@fluent/shared/fsrs-settings';
+  import GestureGuide from '../components/GestureGuide.svelte';
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
   import ProgressRing from '../components/ProgressRing.svelte';
@@ -16,14 +16,13 @@
   import { study, type Face } from '../lib/study.svelte.ts';
   import { swipe, type SwipeDirection, type SwipeNode } from '../lib/swipe.ts';
   import { highlight, translations } from '../lib/translations.svelte.ts';
+  import { frameProbe } from '../lib/frames.ts';
+  import { whenIdle } from '../lib/idle.ts';
+  import { ACTION_KEYS, ACTION_LABELS, ACTIONS, DIRECTION_ICONS, DIRECTIONS, directionOf, dragIcon, guideReplay, type GestureAction } from '../lib/gestures.ts';
+  import { usage } from '../lib/usage.ts';
 
-  const OUTCOME: Record<Exclude<SwipeDirection, 'down'>, Outcome> = { left: 'effortless', right: 'recalled', up: 'reallyHard' };
-  const LABEL: Record<SwipeDirection, () => string> = {
-    left: () => t('effortless'),
-    right: () => t('recalled'),
-    up: () => t('reallyHard'),
-    down: () => t('hideCard')
-  };
+  /** The learner's swipe layout (Settings › Swipe guide) */
+  const layout = $derived(settings.prefs.gestures);
 
   let cardEl: SwipeNode | undefined = $state();
   let shownId = $state<string | null>(study.currentId);
@@ -31,8 +30,11 @@
   let translationOpen = $state(false);
   let animating = false;
   let lockedUntil = 0;
+  /** How the next commit was asked for, for usage statistics */
+  let via: 'swipe' | 'menu' | 'key' = 'swipe';
+  let stopProbe: (() => void) | null = null;
 
-  let guideOpen = $state(!settings.prefs.swipeGuideSeen);
+  let guideOpen = $state(false);
   let reviewOpen = $state(false);
   let menuOpen = $state(false);
   let hideOpen = $state(false);
@@ -43,11 +45,11 @@
   const meaningText = $derived.by(() => {
     if (!current) return '';
     const lang = settings.prefs.explanations;
-    if (lang === 'en' || current.mine) return current.m;
+    if (lang === 'en' || current.personal) return current.m;
     return translations.get(lang, current.i)?.[0] ?? current.m;
   });
   const parts = $derived(current ? highlight(current.x, current.t) : null);
-  const translation = $derived(translationOpen && current && !current.mine ? translations.get(settings.prefs.translateTo, current.i) : null);
+  const translation = $derived(translationOpen && current && !current.personal ? translations.get(settings.prefs.translateTo, current.i) : null);
   const ratio = $derived(study.progress.total ? study.progress.done / study.progress.total : 0);
 
   // Follow the session whenever no swipe animation owns the card.
@@ -64,18 +66,29 @@
   // Keep the next two cards' audio ready (spec 9.3), off the critical path.
   $effect(() => {
     void shownId;
-    const idle = (window as Window & { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback;
-    if (idle) idle(() => app.prefetch());
-    else setTimeout(() => app.prefetch(), 200);
+    whenIdle(() => app.prefetch());
   });
 
-  function allowed(): Record<SwipeDirection, boolean> {
+  // The gesture guide opens over the first study card a learner ever sees, and when Settings asks for a replay.
+  $effect(() => {
+    if (study.status !== 'card' || guideOpen) return;
+    if (guideReplay.pending) {
+      guideReplay.pending = false;
+      openGuide(true);
+    } else if (!settings.prefs.swipeGuideSeen) openGuide();
+  });
+
+  /** Ratings need the answer face; Hide works on either face, whichever direction carries it. */
+  function permitted(action: GestureAction): boolean {
     const active = study.status === 'card' && !!shownId && !hideOpen && !reviewOpen && !menuOpen && !guideOpen;
-    const answer = active && shownFace === 'answer';
-    return { left: answer, right: answer, up: answer, down: active };
+    return active && (action === 'hide' || shownFace === 'answer');
   }
 
-  const needsConfirm = (dir: SwipeDirection) => dir === 'down' && settings.prefs.confirmHide;
+  function allowed(): Record<SwipeDirection, boolean> {
+    return { left: permitted(layout.left), right: permitted(layout.right), up: permitted(layout.up), down: permitted(layout.down) };
+  }
+
+  const needsConfirm = (dir: SwipeDirection) => layout[dir] === 'hide' && settings.prefs.confirmHide;
 
   function confirm(dir: SwipeDirection): Promise<boolean> {
     if (!needsConfirm(dir)) return Promise.resolve(true);
@@ -92,16 +105,37 @@
   }
 
   async function commit(dir: SwipeDirection): Promise<boolean> {
+    const action = layout[dir];
     animating = true;
     player.stop();
-    const ok = dir === 'down' ? await study.hide() : await study.rate(OUTCOME[dir]);
+    const ok = action === 'hide' ? await study.hide() : await study.rate(action);
     if (!ok) {
       animating = false;
       toast(t('saveFailed'));
       return false;
     }
-    if (dir === 'down' && dontAsk) void settings.set('confirmHide', false);
+    if (action === 'hide' && dontAsk) void settings.set('confirmHide', false);
+    usage.count(`via.${via}`);
+    if (via === 'swipe') usage.count(`swipe.${dir}`);
     return true;
+  }
+
+  function motionStart(): void {
+    stopProbe = frameProbe('swipe');
+  }
+
+  function motionEnd(result: 'committed' | 'returned' | 'declined'): void {
+    stopProbe?.();
+    stopProbe = null;
+    if (result === 'returned') usage.count('swipe.cancelled');
+    via = 'swipe';
+  }
+
+  /** Performs an action without a gesture, with the same motion and Undo, remembering how it was asked for. */
+  function runAs(source: 'menu' | 'key', action: GestureAction): void {
+    if (!cardEl?.swipeRun || !permitted(action)) return;
+    via = source;
+    void cardEl.swipeRun(directionOf(layout, action));
   }
 
   function flown(dir: SwipeDirection): void {
@@ -109,7 +143,8 @@
     shownFace = study.face;
     translationOpen = false;
     animating = false;
-    toast(dir === 'down' ? t('cardHidden') : LABEL[dir](), { label: t('undo'), run: undo });
+    const action = layout[dir];
+    toast(action === 'hide' ? t('cardHidden') : t(ACTION_LABELS[action]), { label: t('undo'), run: undo });
   }
 
   function reveal(): void {
@@ -128,15 +163,22 @@
     cardEl?.animate([{ opacity: 0, transform: 'scale(0.97)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(0.2,0.8,0.2,1)' });
   }
 
-  /** Review menu: the non-gesture equivalent of each swipe, with the same motion and Undo. */
-  async function act(dir: SwipeDirection): Promise<void> {
+  /** Review sheet: the non-gesture equivalent of each swipe. */
+  async function act(action: GestureAction): Promise<void> {
     reviewOpen = false;
     await new Promise((r) => setTimeout(r, 160));
-    if (allowed()[dir]) await cardEl?.swipeRun?.(dir);
+    runAs('menu', action);
+  }
+
+  function openGuide(replay = false): void {
+    dismissToast();
+    guideOpen = true;
+    usage.count(replay ? 'guide.replayed' : 'guide.shown');
   }
 
   function closeGuide(): void {
     guideOpen = false;
+    usage.count('guide.dismissed');
     if (!settings.prefs.swipeGuideSeen) void settings.set('swipeGuideSeen', true);
   }
 
@@ -151,13 +193,13 @@
     if ((e.key === ' ' || e.key === 'Enter') && shownFace === 'question') {
       e.preventDefault();
       reveal();
-    } else if (shownFace === 'answer' && e.key === '1') void cardEl?.swipeRun?.('up');
-    else if (shownFace === 'answer' && e.key === '2') void cardEl?.swipeRun?.('right');
-    else if (shownFace === 'answer' && e.key === '3') void cardEl?.swipeRun?.('left');
-    else if (e.key === 'h' || e.key === 'H') void cardEl?.swipeRun?.('down');
+      return;
+    }
+    const action = ACTIONS.find((a) => ACTION_KEYS[a] === e.key.toUpperCase());
+    if (action) runAs('key', action);
   }
 
-  const swipeOptions = { allowed, commit, confirm, needsConfirm, flown, lockedUntil: () => lockedUntil };
+  const swipeOptions = { allowed, commit, confirm, needsConfirm, flown, lockedUntil: () => lockedUntil, motionStart, motionEnd };
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -179,11 +221,10 @@
   </TopBar>
 
   <div class="stage">
-    <article class="card" bind:this={cardEl} use:swipe={swipeOptions} data-face={shownFace} aria-live="polite">
-      <span class="label label-left" aria-hidden="true"><Icon name="check" size={22} stroke={2.4} />{t('effortless')}</span>
-      <span class="label label-right" aria-hidden="true"><Icon name="check" size={22} stroke={2.4} />{t('recalled')}</span>
-      <span class="label label-up" aria-hidden="true"><Icon name="arrow-up" size={22} stroke={2.4} />{t('reallyHard')}</span>
-      <span class="label label-down" aria-hidden="true"><Icon name="eye-off" size={22} stroke={2.2} />{t('hideCard')}</span>
+    <article class="card" class:guiding={guideOpen} bind:this={cardEl} use:swipe={swipeOptions} data-face={shownFace} aria-live="polite">
+      {#each DIRECTIONS as dir (dir)}
+        <span class="label label-{dir}" aria-hidden="true"><Icon name={dragIcon(dir, layout[dir])} size={22} stroke={2.4} />{t(ACTION_LABELS[layout[dir]])}</span>
+      {/each}
 
       {#if study.status === 'card' && current}
         <div class="head">
@@ -196,7 +237,7 @@
             <hr class="divider" />
             {#if meaningText}
               <div class="line reveal-1">
-                <p class="meaning" lang={settings.prefs.explanations === 'en' || current.mine ? 'en' : settings.prefs.explanations}>{meaningText}</p>
+                <p class="meaning" lang={settings.prefs.explanations === 'en' || current.personal ? 'en' : settings.prefs.explanations}>{meaningText}</p>
                 <MiniPlay cardId={current.i} slot="meaning" label={t('playMeaning')} />
               </div>
             {/if}
@@ -221,12 +262,12 @@
             {/if}
           </div>
           <div class="actions">
-            {#if !current.mine}
-              <button class="translate" onclick={() => (translationOpen = !translationOpen)} aria-expanded={translationOpen}>
+            {#if !current.personal}
+              <button class="translate" onclick={() => { translationOpen = !translationOpen; if (translationOpen) usage.count('study.translate'); }} aria-expanded={translationOpen}>
                 <Icon name="translate" size={22} />{translationOpen ? t('hideTranslation') : t('translate')}
               </button>
             {:else}<span></span>{/if}
-            <button class="review" onclick={() => (reviewOpen = true)}>{t('review')} <Icon name="more" size={20} /></button>
+            <button class="review" onclick={() => { reviewOpen = true; usage.count('study.reviewMenu'); }}>{t('review')} <Icon name="more" size={20} /></button>
           </div>
         {:else}
           <div class="question-foot">
@@ -255,24 +296,18 @@
   </div>
 </div>
 
-<Sheet open={guideOpen} onclose={closeGuide} label={t('swipeToReview')}>
-  <h2 class="sheet-title">{t('swipeToReview')}</h2>
-  <ul class="rows guide">
-    <li class="row"><span class="arrow"><Icon name="arrow-left" size={26} /></span>{t('effortless')}</li>
-    <li class="row"><span class="arrow"><Icon name="arrow-right" size={26} /></span>{t('recalled')}</li>
-    <li class="row"><span class="arrow"><Icon name="arrow-up" size={26} /></span>{t('reallyHard')}</li>
-    <li class="row"><span class="arrow"><Icon name="arrow-down" size={26} /></span>{t('hideCard')}</li>
-  </ul>
-  <button class="btn-primary sheet-cta" onclick={closeGuide}>{t('gotIt')}</button>
-</Sheet>
+{#if guideOpen}<GestureGuide {layout} card={cardEl} onclose={closeGuide} />{/if}
 
 <Sheet open={reviewOpen} onclose={() => (reviewOpen = false)} label={t('review')}>
   <h2 class="sheet-title">{t('review')}</h2>
   <ul class="rows guide">
-    <li><button class="row" onclick={() => act('left')}><span class="arrow"><Icon name="arrow-left" size={26} /></span>{t('effortless')}<kbd>3</kbd></button></li>
-    <li><button class="row" onclick={() => act('right')}><span class="arrow"><Icon name="arrow-right" size={26} /></span>{t('recalled')}<kbd>2</kbd></button></li>
-    <li><button class="row" onclick={() => act('up')}><span class="arrow"><Icon name="arrow-up" size={26} /></span>{t('reallyHard')}<kbd>1</kbd></button></li>
-    <li><button class="row" onclick={() => act('down')}><span class="arrow"><Icon name="arrow-down" size={26} /></span>{t('hideCard')}</button></li>
+    {#each ACTIONS as action (action)}
+      <li>
+        <button class="row" onclick={() => act(action)}>
+          <span class="arrow"><Icon name={DIRECTION_ICONS[directionOf(layout, action)]} size={26} /></span>{t(ACTION_LABELS[action])}<kbd>{ACTION_KEYS[action]}</kbd>
+        </button>
+      </li>
+    {/each}
   </ul>
 </Sheet>
 
@@ -293,7 +328,7 @@
     <li><button class="row" onclick={() => { menuOpen = false; router.go('/library'); }}><Icon name="cards" />{t('library')}</button></li>
     <li><button class="row" onclick={() => { menuOpen = false; router.go('/progress'); }}><Icon name="chart" />{t('progress')}</button></li>
     <li><button class="row" onclick={() => { menuOpen = false; router.go('/settings'); }}><Icon name="gear" />{t('settings')}</button></li>
-    <li><button class="row" onclick={() => { menuOpen = false; guideOpen = true; }}><Icon name="arrow-left" />{t('swipeGuide')}</button></li>
+    <li><button class="row" onclick={() => { menuOpen = false; openGuide(true); }}><Icon name="arrow-left" />{t('swipeGuide')}</button></li>
     <li><button class="row" disabled={!study.canUndo} onclick={() => { menuOpen = false; void undo(); }}><Icon name="undo" />{t('undo')}</button></li>
   </ul>
 </Sheet>
@@ -439,6 +474,14 @@
     font-size: 21px;
   }
 
+  /* While the gesture guide is open its arrows own the card, so the content steps back. */
+  .card > :global(*) {
+    transition: opacity 240ms ease;
+  }
+  .card.guiding > :global(:not(.label)) {
+    opacity: 0.1;
+  }
+
   /* Outcome labels follow --swipe (0..1), written by the gesture engine without re-rendering */
   .label {
     position: absolute;
@@ -509,18 +552,6 @@
     color: var(--accent);
   }
 
-  .sheet-title {
-    margin: 0 0 14px;
-    font-size: 32px;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-  }
-  .sheet-body {
-    margin: 0 0 20px;
-    font-size: 19px;
-    line-height: 1.42;
-    color: var(--ink-2);
-  }
   .guide .row {
     gap: 26px;
     font-size: 21px;
@@ -549,15 +580,6 @@
   }
   .menu .row:disabled {
     color: var(--ink-3);
-  }
-  .sheet-cta {
-    margin-top: 26px;
-  }
-  .sheet-cancel {
-    display: block;
-    width: 100%;
-    margin-top: 8px;
-    min-height: 54px;
   }
   .check {
     position: relative;

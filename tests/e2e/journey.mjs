@@ -5,64 +5,26 @@
  *
  *   BASE=http://127.0.0.1:8787 WRANGLER_LOG=/tmp/wrangler.log OUT=docs/design/rendered node tests/e2e/journey.mjs
  */
-import { readFileSync, mkdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
+import { BASE, PHONE, chromium, freshEmail, invite, latestCode, report, swipeCard, wait } from './helpers.mjs';
 
-const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.PLAYWRIGHT_PATH ?? 'playwright');
-const BASE = process.env.BASE ?? 'http://127.0.0.1:8787';
-const LOG = process.env.WRANGLER_LOG ?? '/tmp/wrangler.log';
 const OUT = process.env.OUT ?? '/tmp/shots';
-const EMAIL = process.env.EMAIL ?? 'alex@example.com';
+const EMAIL = freshEmail('journey');
 mkdirSync(OUT, { recursive: true });
-
-const errors = [];
-const results = [];
-const check = (name, ok, detail = '') => {
-  results.push({ name, ok, detail });
-  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
-};
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-
-function latestCode(email) {
-  const log = readFileSync(LOG, 'utf8');
-  const all = [...log.matchAll(new RegExp(`sign-in code for ${email.replace('.', '\\.')}: (\\d{6})`, 'g'))];
-  return all.at(-1)?.[1];
-}
+invite(EMAIL);
+const { check, watch, finish } = report();
 
 const browser = await chromium.launch();
-const context = await browser.newContext({
-  viewport: { width: 390, height: 844 },
-  deviceScaleFactor: 2,
-  isMobile: true,
-  hasTouch: true,
-  locale: 'en-US',
-  colorScheme: 'light',
-  serviceWorkers: 'allow'
-});
+const context = await browser.newContext({ ...PHONE, colorScheme: 'light', serviceWorkers: 'allow' });
 const page = await context.newPage();
-page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-page.on('pageerror', (e) => errors.push(String(e)));
+watch(page);
 
 const shot = async (name) => {
   await wait(450);
   await page.screenshot({ path: `${OUT}/${name}.png` });
 };
 
-async function swipe(dx, dy) {
-  const card = page.locator('article.card');
-  const box = await card.boundingBox();
-  const x = box.x + box.width / 2;
-  const y = box.y + box.height * 0.3;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  for (let i = 1; i <= 12; i++) {
-    await page.mouse.move(x + (dx * i) / 12, y + (dy * i) / 12);
-    await wait(12);
-  }
-  await page.mouse.up();
-  await wait(700);
-}
+const swipe = (dx, dy) => swipeCard(page, dx, dy, { settle: 700 });
 
 // 1. Sign in
 await page.goto(`${BASE}/`);
@@ -195,6 +157,8 @@ await shot('11-progress');
 await page.goto(`${BASE}/settings`);
 await wait(500);
 await shot('12-settings');
+await page.goto(`${BASE}/settings/swipe-guide`);
+await shot('16-swipe-guide-settings');
 await page.goto(`${BASE}/settings/pronunciation`);
 await wait(500);
 await shot('13-pronunciation');
@@ -218,8 +182,12 @@ const status = await page.evaluate(async () => {
 });
 check('service worker committed a release and is offline ready', status.activeGeneration >= 1 && status.offlineReady, JSON.stringify(status));
 await context.setOffline(true);
-await page.reload();
+const offlineDoc = await page.reload();
 await page.waitForSelector('article.card', { timeout: 10000 });
+check(
+  'the installed app is served by the service worker with the Content Security Policy',
+  offlineDoc?.fromServiceWorker() && (offlineDoc.headers()['content-security-policy'] ?? '').includes("script-src 'self'")
+);
 const offlineTerm = await page.locator('article.card .hero').textContent();
 check('cold reload offline shows a card', !!offlineTerm, offlineTerm);
 await page.click('text=Show meaning');
@@ -252,6 +220,7 @@ await night('/library', '08-library');
 await night('/library/new', '10-add-an-expression', () => page.fill('#term', 'off the cuff'));
 await night('/progress', '11-progress');
 await night('/settings', '12-settings');
+await night('/settings/swipe-guide', '16-swipe-guide-settings');
 await night('/settings/pronunciation', '13-pronunciation');
 await night('/settings/downloads', '14-offline-downloads');
 await night('/settings/account', '15-account-and-backup');
@@ -278,7 +247,7 @@ await wait(700);
 await shot('night-09-restore-a-hidden-expression');
 
 // Sign-in screens in Night (signed-out, device in dark mode, appearance Automatic)
-const dark = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: 'dark' });
+const dark = await browser.newContext({ ...PHONE, colorScheme: 'dark' });
 const dp = await dark.newPage();
 await dp.goto(`${BASE}/sign-in`);
 await dp.fill('#email', EMAIL);
@@ -291,8 +260,5 @@ await wait(400);
 await dp.screenshot({ path: `${OUT}/night-02-one-time-code.png` });
 await dark.close();
 
-console.log(`\n${results.filter((r) => r.ok).length}/${results.length} checks passed`);
-const relevant = errors.filter((e) => !/Failed to load resource.*(401|503)/.test(e));
-console.log(relevant.length ? `console errors:\n${relevant.join('\n')}` : 'no console errors');
 await browser.close();
-process.exit(results.every((r) => r.ok) ? 0 : 1);
+finish();

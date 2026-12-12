@@ -5,19 +5,21 @@
 import type { MeResponse } from '@fluent/shared/api';
 import { api } from './api.ts';
 import { BUILD_MARK } from './build-mark.ts';
-import { readLocalAccount, writeLocalAccount, UserDb, type LocalAccount, type MineRecord, type OutboxRecord } from './db.ts';
-import { clip, loadContent, registerPersonal, SignedOutError, unregisterPersonal, type Card } from './content.ts';
+import { readLocalAccount, writeLocalAccount, UserDb, type LocalAccount, type PersonalExpression, type OutboxRecord } from './db.ts';
+import { alphabeticalCatalog, clip, loadContent, registerPersonal, SignedOutError, unregisterPersonal, type Card } from './content.ts';
+import { whenIdle } from './idle.ts';
 import { router } from './router.svelte.ts';
 import { settings } from './settings.svelte.ts';
 import { study } from './study.svelte.ts';
 import { sw } from './sw-client.svelte.ts';
+import { usage } from './usage.ts';
 
 export type BootState = 'booting' | 'signed-out' | 'ready' | 'failed';
 
 class AppState {
   boot = $state<BootState>('booting');
   account = $state<LocalAccount | null>(null);
-  mine = $state<MineRecord[]>([]);
+  personal = $state<PersonalExpression[]>([]);
   pendingEmail = $state('');
   online = $state(navigator.onLine);
   db: UserDb | null = null;
@@ -35,7 +37,7 @@ class AppState {
     if (!account || account.locked) {
       this.pendingEmail = account?.email ?? '';
       this.boot = 'signed-out';
-      if (!router.route.name.startsWith('sign-in') && router.route.name !== 'code') router.go('/sign-in', { replace: true, direction: 'none' });
+      if (!router.route.name.startsWith('sign-in')) router.go('/sign-in', { replace: true, direction: 'none' });
       return;
     }
     await this.open(account);
@@ -47,18 +49,25 @@ class AppState {
       this.account = account;
       this.db = await UserDb.open(account.id);
       await settings.load(this.db);
+      void usage.start(account.id, settings.prefs.shareUsage);
       await loadContent();
-      await this.loadMine();
+      await this.loadPersonal();
       await study.init(this.db);
       this.boot = 'ready';
-      if (router.route.name === 'sign-in' || router.route.name === 'code') router.go('/', { replace: true, direction: 'none' });
+      if (router.route.name.startsWith('sign-in')) router.go('/', { replace: true, direction: 'none' });
       // Everything below is background work after the first card is on screen.
       requestAnimationFrame(() => {
         sw.booted();
+        usage.launched();
         void sw.request({ type: 'setup' });
         void this.flushOutbox();
         void this.refreshSubmissions();
         void sw.persist();
+        whenIdle(() => void alphabeticalCatalog(), 4000);
+        setTimeout(() => {
+          void usage.upload();
+          void usage.registerPeriodicSync();
+        }, 3000);
       });
     } catch (err) {
       if (err instanceof SignedOutError) {
@@ -68,6 +77,7 @@ class AppState {
         return;
       }
       console.error('boot failed', err);
+      usage.count('error.boot');
       this.boot = 'failed';
     }
   }
@@ -100,29 +110,30 @@ class AppState {
   async signOut(): Promise<void> {
     await api('/api/v1/auth/logout', { method: 'POST' }).catch(() => undefined);
     if (this.account) await writeLocalAccount({ ...this.account, locked: true });
+    await usage.stop();
     this.pendingEmail = this.account?.email ?? '';
     study.dispose();
     settings.reset();
     this.db?.close();
     this.db = null;
     this.account = null;
-    this.mine = [];
+    this.personal = [];
     this.boot = 'signed-out';
     router.go('/sign-in', { replace: true, direction: 'back' });
   }
 
   // Personal expressions --------------------------------------------------------------------
 
-  private async loadMine(): Promise<void> {
+  private async loadPersonal(): Promise<void> {
     if (!this.db) return;
-    this.mine = (await this.db.all<MineRecord>('mine')).sort((a, b) => b.createdAt - a.createdAt);
-    registerPersonal(this.mine.map(toCard));
+    this.personal = (await this.db.all<PersonalExpression>('personal')).sort((a, b) => b.createdAt - a.createdAt);
+    registerPersonal(this.personal.map(toCard));
   }
 
-  async addMine(input: { term: string; meaning: string; note: string; private: boolean }): Promise<MineRecord> {
+  async addPersonal(input: { term: string; meaning: string; note: string; private: boolean }): Promise<PersonalExpression> {
     if (!this.db) throw new Error('not ready');
     const now = Date.now();
-    const record: MineRecord = {
+    const record: PersonalExpression = {
       id: `u-${crypto.randomUUID()}`,
       term: input.term.trim(),
       meaning: input.meaning.trim(),
@@ -132,8 +143,8 @@ class AppState {
       createdAt: now,
       updatedAt: now
     };
-    const tx = this.db.tx(['mine', 'outbox'], 'readwrite');
-    tx.objectStore('mine').put(record);
+    const tx = this.db.tx(['personal', 'outbox'], 'readwrite');
+    tx.objectStore('personal').put(record);
     if (!record.private) {
       const outbox: OutboxRecord = {
         id: record.id,
@@ -148,22 +159,24 @@ class AppState {
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
-    this.mine = [record, ...this.mine];
+    this.personal = [record, ...this.personal];
     registerPersonal([toCard(record)]);
+    usage.count('expression.added');
+    if (!record.private) usage.count('expression.shared');
     if (record.meaning) await study.replan();
     void this.flushOutbox();
     return record;
   }
 
-  async deleteMine(id: string): Promise<void> {
+  async deletePersonal(id: string): Promise<void> {
     if (!this.db) return;
-    const tx = this.db.tx(['mine', 'outbox', 'cards'], 'readwrite');
-    tx.objectStore('mine').delete(id);
+    const tx = this.db.tx(['personal', 'outbox', 'cards'], 'readwrite');
+    tx.objectStore('personal').delete(id);
     tx.objectStore('outbox').delete(id);
     tx.objectStore('cards').delete(id);
     await new Promise<void>((resolve) => (tx.oncomplete = () => resolve()));
-    const rec = this.mine.find((m) => m.id === id);
-    this.mine = this.mine.filter((m) => m.id !== id);
+    const rec = this.personal.find((m) => m.id === id);
+    this.personal = this.personal.filter((m) => m.id !== id);
     unregisterPersonal(id);
     study.states.delete(id);
     if (rec && rec.status === 'with_editor') void api(`/api/v1/submissions/${id}/withdraw`, { method: 'POST' }).catch(() => undefined);
@@ -178,7 +191,7 @@ class AppState {
       try {
         await api('/api/v1/submissions', { body: item.payload });
         await this.db.delete('outbox', item.id);
-        await this.setMineStatus(item.id, 'with_editor');
+        await this.setPersonalStatus(item.id, 'with_editor');
       } catch (err) {
         const attempts = item.attempts + 1;
         await this.db.put('outbox', { ...item, attempts, nextAttemptAt: Date.now() + Math.min(3_600_000, 2 ** attempts * 30_000) });
@@ -188,24 +201,24 @@ class AppState {
   }
 
   private async refreshSubmissions(): Promise<void> {
-    if (!this.db || !navigator.onLine || !this.mine.some((m) => m.status === 'with_editor')) return;
+    if (!this.db || !navigator.onLine || !this.personal.some((m) => m.status === 'with_editor')) return;
     try {
-      const res = await api<{ submissions: { clientId: string; status: MineRecord['status'] }[] }>('/api/v1/submissions/mine');
+      const res = await api<{ submissions: { clientId: string; status: PersonalExpression['status'] }[] }>('/api/v1/submissions/mine');
       for (const s of res.submissions) {
-        const m = this.mine.find((x) => x.id === s.clientId);
-        if (m && m.status !== s.status) await this.setMineStatus(m.id, s.status);
+        const m = this.personal.find((x) => x.id === s.clientId);
+        if (m && m.status !== s.status) await this.setPersonalStatus(m.id, s.status);
       }
     } catch {
       /* status refresh is opportunistic */
     }
   }
 
-  private async setMineStatus(id: string, status: MineRecord['status']): Promise<void> {
-    const rec = this.mine.find((m) => m.id === id);
+  private async setPersonalStatus(id: string, status: PersonalExpression['status']): Promise<void> {
+    const rec = this.personal.find((m) => m.id === id);
     if (!rec || !this.db) return;
     const next = { ...rec, status, updatedAt: Date.now() };
-    await this.db.put('mine', next);
-    this.mine = this.mine.map((m) => (m.id === id ? next : m));
+    await this.db.put('personal', next);
+    this.personal = this.personal.map((m) => (m.id === id ? next : m));
   }
 
   /** Two-card audio lookahead (spec 9.3): current card first, then the next two likely cards. */
@@ -224,8 +237,8 @@ class AppState {
   }
 }
 
-function toCard(m: MineRecord): Card {
-  return { i: m.id, t: m.term, m: m.meaning, x: '', c: -1, p: 0, r: 1, n: m.note || undefined, mine: true };
+function toCard(m: PersonalExpression): Card {
+  return { i: m.id, t: m.term, m: m.meaning, x: '', c: -1, p: 0, r: 1, n: m.note || undefined, personal: true };
 }
 
 export const app = new AppState();

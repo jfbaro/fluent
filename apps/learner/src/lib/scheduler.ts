@@ -1,6 +1,6 @@
 /**
  * FSRS-6 scheduling and the daily plan. Pure functions over card states so they can be unit tested.
- * Grades: Effortless 4, Recalled 3, Really hard 1 (docs/product/swipe-gestures.md).
+ * Grades: Effortless 4, Recalled 3, Really hard 1 (docs/product/requirements.md, Gestures).
  */
 import { DefaultScheduler } from 'ts-fsrs';
 import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
@@ -9,7 +9,7 @@ import type { CardState, MemoryState } from './db.ts';
 type Scheduler = Awaited<ReturnType<typeof DefaultScheduler<'FSRS-6'>>>;
 const cache = new Map<string, Promise<Scheduler>>();
 
-export function scheduler(retention: number, maxInterval: number): Promise<Scheduler> {
+function scheduler(retention: number, maxInterval: number): Promise<Scheduler> {
   const key = `${retention}:${maxInterval}`;
   let s = cache.get(key);
   if (!s) {

@@ -12,7 +12,7 @@ const CODE_TTL_MS = 10 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
 const SESSION_TTL_MS = 180 * 24 * 60 * 60 * 1000;
 const TOUCH_INTERVAL_MS = 60 * 60 * 1000;
-export const SESSION_COOKIE = '__Host-fluent_session';
+const SESSION_COOKIE = '__Host-fluent_session';
 
 export function normalizeEmail(value: unknown): string | null {
   const email = str(value, 254)?.toLowerCase() ?? null;
@@ -40,7 +40,8 @@ export async function requestCode(request: Request, env: Env): Promise<Response>
   const now = Date.now();
   const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
   const [ipOk, emailOk] = await Promise.all([
-    rateLimit(env, `otp-ip:${await hmac(env.OTP_PEPPER, ip)}`, 20, 60 * 60 * 1000, now),
+    // Local development signs many test learners in from one address, so the per-address limit is lifted there.
+    rateLimit(env, `otp-ip:${await hmac(env.OTP_PEPPER, ip)}`, env.OTP_DELIVERY === 'dev-log' ? 10_000 : 20, 60 * 60 * 1000, now),
     rateLimit(env, `otp-email:${await hmac(env.OTP_PEPPER, email)}`, 5, 60 * 60 * 1000, now)
   ]);
   if (!ipOk || !emailOk) throw new HttpError(429, 'RATE_LIMITED', 'Too many codes requested. Try again later.');
@@ -89,26 +90,34 @@ export async function verifyCode(request: Request, env: Env): Promise<Response> 
   const code = typeof body.code === 'string' && /^\d{6}$/.test(body.code) ? body.code : null;
   if (!email || !code) throw new HttpError(400, 'INVALID_CODE', 'Enter the 6-digit code.');
   const now = Date.now();
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
+  if (!(await rateLimit(env, `verify-ip:${await hmac(env.OTP_PEPPER, ip)}`, env.OTP_DELIVERY === 'dev-log' ? 10_000 : 60, 60 * 60 * 1000, now))) {
+    throw new HttpError(429, 'RATE_LIMITED', 'Too many attempts. Try again later.');
+  }
   const row = await env.DB.prepare(
-    `SELECT c.id, c.code_mac, c.expires_at, c.attempts, u.id AS user_id, u.email, u.role, u.status
+    `SELECT c.id, c.code_mac, c.expires_at, u.id AS user_id, u.email, u.role
        FROM otp_challenges c JOIN users u ON u.id = c.user_id
       WHERE u.email = ? AND u.status != 'revoked' AND c.consumed_at IS NULL
       ORDER BY c.created_at DESC LIMIT 1`
   )
     .bind(email)
-    .first<{ id: string; code_mac: string; expires_at: number; attempts: number; user_id: string; email: string; role: User['role']; status: User['status'] }>();
-  if (!row || row.expires_at < now || row.attempts >= MAX_ATTEMPTS) {
-    throw new HttpError(401, 'CODE_EXPIRED', 'This code has expired. Request a new one.');
-  }
+    .first<{ id: string; code_mac: string; expires_at: number; user_id: string; email: string; role: User['role'] }>();
+  // Every guess spends an attempt before it is checked, in one statement, so parallel guesses cannot
+  // get past the limit.
+  const counted = row && row.expires_at >= now
+    ? await env.DB.prepare(`UPDATE otp_challenges SET attempts = attempts + 1 WHERE id = ? AND attempts < ? AND consumed_at IS NULL RETURNING attempts`)
+        .bind(row.id, MAX_ATTEMPTS)
+        .first<{ attempts: number }>()
+    : null;
+  if (!row || !counted) throw new HttpError(401, 'CODE_EXPIRED', 'This code has expired. Request a new one.');
   const expected = await hmac(env.OTP_PEPPER, `${row.id}:${row.user_id}:${code}`);
-  if (!safeEqual(expected, row.code_mac)) {
-    await env.DB.prepare(`UPDATE otp_challenges SET attempts = attempts + 1 WHERE id = ?`).bind(row.id).run();
-    throw new HttpError(401, 'INVALID_CODE', 'That code is not right. Check it and try again.');
-  }
+  if (!safeEqual(expected, row.code_mac)) throw new HttpError(401, 'INVALID_CODE', 'That code is not right. Check it and try again.');
+  // A code signs in once: only the request that consumes it creates a session.
+  const consumed = await env.DB.prepare(`UPDATE otp_challenges SET consumed_at = ?, relay_code = NULL WHERE id = ? AND consumed_at IS NULL`).bind(now, row.id).run();
+  if (!consumed.meta.changes) throw new HttpError(401, 'CODE_EXPIRED', 'This code has expired. Request a new one.');
   const token = randomToken();
   const tokenMac = await hmac(env.SESSION_PEPPER, token);
   await env.DB.batch([
-    env.DB.prepare(`UPDATE otp_challenges SET consumed_at = ?, relay_code = NULL WHERE id = ?`).bind(now, row.id),
     env.DB.prepare(`UPDATE users SET status = 'active', last_seen_at = ?, updated_at = ? WHERE id = ?`).bind(now, now, row.user_id),
     env.DB.prepare(`INSERT INTO sessions (token_mac, user_id, created_at, expires_at, last_seen_at) VALUES (?, ?, ?, ?, ?)`).bind(
       tokenMac,

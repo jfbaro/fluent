@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { en, es, fr, ptBR, type Dictionary } from './strings.ts';
+
+const LANGUAGES: Record<string, Dictionary> = { 'pt-BR': ptBR, es, fr };
+const SAME_IN_EVERY_LANGUAGE = new Set(['appName']);
+const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+
+describe('interface strings', () => {
+  for (const [code, dictionary] of Object.entries(LANGUAGES)) {
+    it(`${code} translates every English string with the same placeholders`, () => {
+      for (const [key, english] of Object.entries(en)) {
+        if (SAME_IN_EVERY_LANGUAGE.has(key)) continue;
+        const text = dictionary[key as keyof typeof en];
+        expect(text, key).toBeTypeOf('string');
+        expect(placeholders(text!), key).toEqual(placeholders(english));
+      }
+      expect(Object.keys(dictionary).filter((k) => !(k in en))).toEqual([]);
+    });
+  }
+
+  it('uses no em dashes in any language', () => {
+    for (const dictionary of [en, ...Object.values(LANGUAGES)]) {
+      for (const [key, text] of Object.entries(dictionary)) expect(text, key).not.toContain('—');
+    }
+  });
+});

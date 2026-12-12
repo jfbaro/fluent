@@ -1,8 +1,9 @@
 # Fluent
 
 A native-feeling, offline-first PWA for adults learning advanced English expressions and phrasal verbs:
-one card at a time, four-way swipes, FSRS spaced repetition, and pronunciation audio for the expression, its
-meaning and its example. Learning history stays on the phone.
+one card at a time, four-way swipes the learner can rearrange, FSRS spaced repetition, and pronunciation audio
+for the expression, its meaning and its example. Learning history stays on the phone; daily usage statistics
+help improve the app.
 
 | Part | Path | Address |
 | --- | --- | --- |

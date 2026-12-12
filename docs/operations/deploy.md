@@ -5,6 +5,14 @@
 - macOS with Node 22 or newer (`node -v`), npm, Python 3.9+ and `ffmpeg` (audio only).
 - A Cloudflare account. Workers Free, D1 and R2 are enough for an invitation-only audience.
 
+## Current state of the account (12 December 2026)
+
+- D1 `fluent-core` exists (id in `.fluent/deployment.json`) with migrations 0001 and 0002 applied and
+  jfbaro@gmail.com allowlisted as administrator. Setup reuses it; later migrations apply on deploy.
+- R2 is not enabled on the account yet: Cloudflare dashboard › R2 Object Storage › enable. Setup creates the
+  bucket `fluent-objects` after that.
+- No Worker named `fluent` and no domain yet.
+
 ## First deployment
 
 ```bash
@@ -59,20 +67,25 @@ npm install
 npm run dev -- --owner you@example.com     # http://127.0.0.1:8787 and /admin; codes print in the terminal
 ```
 
+## Support Fluent
+
+Fill in `pixKey` and or `url` in `apps/learner/src/lib/support.ts`, then `npm run deploy`. The line at the
+bottom of Settings appears only once one of them is set (decision 0013).
+
+## Usage statistics
+
+Admin › Usage shows the last 7, 30 or 90 days; Export JSON downloads the raw daily summaries. Phones upload
+about once a day, so a new install shows up after its first launch with a connection (decision 0011).
+
 ## Tests
 
-| Command | What it proves |
-| --- | --- |
-| `npm run check` | Svelte, TypeScript (app, admin, Worker, service worker) with zero warnings |
-| `npm test` | Scheduler, plan, progress, manifest validation, CSV and content build |
-| `npm run test:journey` | Sign-in, four swipes, Undo, hide confirmation, keyboard, Library, add expression, offline cold launch, Day and Night screenshots |
-| `npm run test:updates` | Background staging, only changed code downloaded, page stays pinned, next launch adopts, rollback |
-| `npm run test:audio` | Clip prefetch, offline byte ranges, offline playback (needs at least one published clip) |
-
-Browser tests need `npx playwright install chromium` once and a running `npm run dev`. Set
-`WRANGLER_LOG` to a file that captures the dev output (for example `npm run dev 2>&1 | tee .fluent/dev.log`).
+The full list is in [architecture](../architecture/README.md#checks). Browser checks need
+`npx playwright install chromium` once and a running `npm run dev`, with `WRANGLER_LOG` pointing at its output
+(for example `npm run dev 2>&1 | tee .fluent/dev.log`). The updates check also needs `FLUENT_PUBLISH_TOKEN`
+from `worker/.dev.vars`. `npm run test:audio` needs at least one published clip.
 
 ## What only a phone can prove
 
-Install, offline relaunch and update on a real iPhone and Android phone; VoiceOver and TalkBack; frame pacing
-on 60 Hz and 120 Hz screens; storage persistence. These are listed as open in decision 0010.
+Install, offline relaunch and update on a real iPhone and Android phone; VoiceOver and TalkBack; the feel of
+swipes, the edge swipe back and haptics; storage persistence. These are open in decision 0010. Once learners use
+the app, Admin › Usage reports launch time and frames on time from their phones.

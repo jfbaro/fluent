@@ -9,7 +9,7 @@ import type { LocaleCode, ReleaseManifest } from '@fluent/shared/release';
 
 export interface Card extends CardRecord {
   /** Personal expression created on this device */
-  mine?: boolean;
+  personal?: boolean;
 }
 
 export interface Release {
@@ -27,7 +27,7 @@ let audio: AudioIndexShard['clips'] = {};
 const locales = new Map<LocaleCode, Promise<LocaleShard>>();
 let release: Release | null = null;
 
-export function readReleaseMeta(): { generation: number; manifestUrl: string } | null {
+function readReleaseMeta(): { generation: number; manifestUrl: string } | null {
   const gen = document.querySelector<HTMLMetaElement>('meta[name="fluent-publication"]')?.content;
   const url = document.querySelector<HTMLMetaElement>('meta[name="fluent-release-manifest"]')?.content;
   if (!url) return null;
@@ -52,6 +52,7 @@ export async function loadContent(): Promise<Release> {
   ]);
   categories = catalog.categories;
   ordered = catalog.cards;
+  alphabetical = null;
   byId.clear();
   for (const c of ordered) byId.set(c.i, c);
   audio = audioIndex.clips;
@@ -87,9 +88,6 @@ export function clip(id: string, slot: ClipSlot): ClipRef | null {
   return audio[id]?.[SLOT_KEY[slot]] ?? null;
 }
 
-export function audioClipCount(): number {
-  return Object.values(audio).reduce((n, c) => n + Object.keys(c).length, 0);
-}
 
 export function locale(code: LocaleCode): Promise<LocaleShard> {
   let p = locales.get(code);
@@ -103,19 +101,61 @@ export function locale(code: LocaleCode): Promise<LocaleShard> {
   return p;
 }
 
+// Library order and search ----------------------------------------------------------------------
+// Normalising thousands of strings is the expensive part of the Library, so each card's keys are
+// computed once and kept with the card, and the catalog's alphabetical order is computed once per release.
+
 const ARTICLE = /^(a|an|the)\s+/i;
+const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+
+interface CardKeys {
+  /** Term without accents, lower case */
+  term: string;
+  /** Term without a leading article, for alphabetical order */
+  sort: string;
+  meaning: string;
+}
+
+const keyCache = new WeakMap<Card, CardKeys>();
+let alphabetical: Card[] | null = null;
 
 export function normalize(text: string): string {
   return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
 }
 
-export function sortKey(term: string): string {
-  return normalize(term).replace(ARTICLE, '');
+function keysOf(c: Card): CardKeys {
+  let k = keyCache.get(c);
+  if (!k) {
+    const term = normalize(c.t);
+    k = { term, sort: term.replace(ARTICLE, ''), meaning: normalize(c.m) };
+    keyCache.set(c, k);
+  }
+  return k;
 }
 
-/**
- * Library search: exact term, then prefix, then substring, then meaning matches.
- */
+/** Library order: alphabetical by term, ignoring accents, case and a leading article */
+export function compareCards(a: Card, b: Card): number {
+  return collator.compare(keysOf(a).sort, keysOf(b).sort);
+}
+
+/** Catalog cards in Library order, computed once per release (also warmed in idle time after launch) */
+export function alphabeticalCatalog(): readonly Card[] {
+  alphabetical ??= [...ordered].sort(compareCards);
+  return alphabetical;
+}
+
+/** Merges two lists that are each already in Library order */
+export function mergeOrdered(a: readonly Card[], b: readonly Card[]): Card[] {
+  const out: Card[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) out.push(compareCards(a[i]!, b[j]!) <= 0 ? a[i++]! : b[j++]!);
+  while (i < a.length) out.push(a[i++]!);
+  while (j < b.length) out.push(b[j++]!);
+  return out;
+}
+
+/** Library search: exact term, then prefix, then substring, then meaning matches. */
 export function search(query: string, pool: readonly Card[]): Card[] {
   const q = normalize(query);
   if (!q) return [...pool];
@@ -124,11 +164,11 @@ export function search(query: string, pool: readonly Card[]): Card[] {
   const within: Card[] = [];
   const meaning: Card[] = [];
   for (const c of pool) {
-    const t = normalize(c.t);
-    if (t === q) exact.push(c);
-    else if (t.startsWith(q) || sortKey(c.t).startsWith(q)) prefix.push(c);
-    else if (t.includes(q)) within.push(c);
-    else if (normalize(c.m).includes(q)) meaning.push(c);
+    const k = keysOf(c);
+    if (k.term === q) exact.push(c);
+    else if (k.term.startsWith(q) || k.sort.startsWith(q)) prefix.push(c);
+    else if (k.term.includes(q)) within.push(c);
+    else if (k.meaning.includes(q)) meaning.push(c);
   }
   return [...exact, ...prefix, ...within, ...meaning];
 }

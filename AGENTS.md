@@ -7,8 +7,9 @@ repetition and pronunciation audio, plus an online-only admin at `/admin`, all s
 
 1. `docs/README.md` for which document wins when they disagree.
 2. `docs/decisions/` for choices that override the specifications.
-3. `docs/design/mockups/` (Day) and `docs/design/rendered/night/`: the UI must match these.
-4. `docs/architecture/README.md` for how the code maps to the Cache spec.
+3. `docs/product/requirements.md` for what the app does and the quality bar.
+4. `docs/design/mockups/` (Day) and `docs/design/rendered/night/`: the UI must match these.
+5. `docs/architecture/README.md` for how the code is organised and how it is checked.
 
 ## Layout
 
@@ -18,8 +19,8 @@ apps/admin       admin PWA under /admin
 worker           Cloudflare Worker and D1 migrations
 packages/shared  contracts and design tokens shared by all of the above
 content          catalog CSV and the audio manifest
-tools            catalog build, release assembly and publishing, audio generation
-tests/e2e        browser journeys (Playwright) against a local Worker
+tools            catalog build, release assembly and publishing, audio generation, icons
+tests            browser checks (e2e/) and frame timing (perf/) against a local Worker
 docs             specifications, decisions, design, operations
 TRASH            git-ignored; old material kept locally, never read or modify it
 ```
@@ -30,9 +31,14 @@ TRASH            git-ignored; old material kept locally, never read or modify it
 npm install
 npm run dev -- --owner you@example.com   # local Worker with D1 and R2 on http://127.0.0.1:8787
 npm run check                            # must report 0 errors and 0 warnings
+npm run check:unused                     # must report nothing (knip)
 npm test                                 # unit tests
 npm run test:journey                     # full learner journey, offline relaunch, Day and Night renders
+npm run test:gestures                    # gesture guide, swipe layout, usage statistics end to end
+npm run test:edge-back                   # iPhone edge swipe back and haptics
+npm run test:a11y                        # WCAG 2.2 AA on every screen
 npm run test:updates                     # partial update, pinning, rollback
+npm run test:perf                        # frame pacing with a slowed CPU
 npm run deploy -- --note "..."           # production (after npm run setup:cloudflare)
 ```
 
@@ -40,19 +46,42 @@ npm run deploy -- --note "..."           # production (after npm run setup:cloud
 
 - The installed learner opens and studies with no network. Never put a network request, authentication
   check or update check before the first card renders.
-- Learning history never leaves the device (decision 0002). No endpoint may accept ratings, memory states,
-  progress or private notes.
+- Learning history never leaves the device (decision 0002). No endpoint may accept ratings of a card, memory
+  states, progress or private notes. Usage statistics are daily counts with no card or text (decision 0011);
+  add a counter to `COUNTER_NOTES` with its meaning when you add one.
 - Published objects are immutable and content-addressed. Never overwrite bytes under an existing key; a
   change gets a new digest and a new URL. The learner HTML is the only mutable pointer.
 - A new release becomes active only after every required object is verified, and only at a navigation.
 - Card IDs in `content/catalog/` never change.
 - Swipe motion writes only `transform`, `opacity` and CSS variables during a drag. No layout work per frame.
-- Every swipe has an equivalent in the Review sheet and on the keyboard; Undo always works.
+- Every swipe has an equivalent in the Review sheet and on the keyboard; Undo always works. Swipes go through
+  the learner's swipe layout (`lib/gestures.ts`); never hard-code a direction to an action.
 - User-facing copy lives in `apps/learner/src/lib/strings.ts` in English, Brazilian Portuguese, Spanish and
   French. Keep terms consistent across screens.
 - Write copy and documentation in plain language. Do not use em dashes.
 
+## Naming
+
+| Thing | Convention | Examples |
+| --- | --- | --- |
+| Folders, scripts, TypeScript modules | kebab-case; `.svelte.ts` when the module holds runes | `edge-back.ts`, `usage-store.ts`, `study.svelte.ts` |
+| Svelte components and screens | PascalCase, named after what the learner sees | `GestureGuide.svelte`, `SwipeGuide.svelte`, `SignInCode.svelte` |
+| Functions and variables | camelCase verbs for actions, nouns for values | `addPersonal()`, `uploadIfDue()`, `shownFace` |
+| Types and classes | PascalCase nouns | `PersonalExpression`, `UsageDay`, `GestureLayout` |
+| Constants | UPPER_SNAKE_CASE | `DEFAULT_LAYOUT`, `USAGE_UPLOAD_INTERVAL_MS` |
+| Units in names | suffix | `activeMs`, `storageMb`, `maxInterval` (days, documented) |
+| D1 tables and columns | plural snake_case tables, snake_case columns; indexes `<table>_by_<columns>` | `usage_days`, `otp_challenges_by_user` |
+| Migrations | `NNNN_what_it_adds.sql`, never edited after release | `0002_usage_statistics.sql` |
+| API paths | `/api/v1/<resource>[/<id>][/<action>]`, kebab-case | `/api/v1/admin/sign-in-codes` |
+| Routes | path segments match the screen; route names match the path | `/settings/swipe-guide` is `swipe-guide` |
+| Usage counters | `area.event`, lower camel inside | `rate.reallyHard`, `frames.swipe.slow` |
+| String keys | camelCase, the English wording in short | `swipeGuide`, `shareUsageBody` |
+| Decision records | `NNNN-short-title.md` | `0012-gestures.md` |
+
+Use the terms in `docs/product/requirements.md` (card, personal expression, rating, hide, daily plan, swipe
+layout, release, usage statistics) the same way in code, copy and docs. The Library filter label is "Mine".
+
 ## Before you finish a change
 
-Run `npm run check` and `npm test`. For UI or service-worker changes also run the browser journeys and
-compare `docs/design/rendered/` against the mockups.
+Run `npm run check`, `npm run check:unused` and `npm test`. For UI or service-worker changes also run the
+browser checks and compare `docs/design/rendered/` against the mockups.

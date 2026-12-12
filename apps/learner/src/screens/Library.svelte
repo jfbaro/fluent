@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { frameProbe } from '../lib/frames.ts';
   import Icon from '../components/Icon.svelte';
   import Segmented from '../components/Segmented.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { app } from '../lib/app.svelte.ts';
-  import { catalogCards, card as cardById, search, sortKey, type Card } from '../lib/content.ts';
-  import { t } from '../lib/i18n.svelte.ts';
+  import { alphabeticalCatalog, card as cardById, compareCards, mergeOrdered, search, type Card } from '../lib/content.ts';
+  import { personalStatus, t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
 
@@ -22,26 +23,15 @@
 
   const sorted = $derived.by(() => {
     void study.revision;
-    const mine = app.mine.map((m) => cardById(m.id)).filter((c): c is Card => !!c);
-    const all = [...mine, ...catalogCards()];
-    let pool: Card[];
-    if (filter === 'mine') pool = mine;
-    else if (filter === 'hidden') pool = all.filter((c) => study.card(c.i)?.hidden);
-    else pool = all.filter((c) => !study.card(c.i)?.hidden);
-    return [...pool].sort((a, b) => sortKey(a.t).localeCompare(sortKey(b.t)));
+    const personal = app.personal.map((m) => cardById(m.id)).filter((c): c is Card => !!c).sort(compareCards);
+    if (filter === 'mine') return personal;
+    const all = mergeOrdered(personal, alphabeticalCatalog());
+    return filter === 'hidden' ? all.filter((c) => study.card(c.i)?.hidden) : all.filter((c) => !study.card(c.i)?.hidden);
   });
   const results = $derived(query.trim() ? search(query, sorted) : sorted);
   const first = $derived(Math.max(0, Math.floor(scrollTop / ROW) - OVERSCAN));
   const last = $derived(Math.min(results.length, Math.ceil((scrollTop + viewport) / ROW) + OVERSCAN));
   const visible = $derived(results.slice(first, last));
-  const statusLabel: Record<string, () => string> = {
-    private: () => t('statusPrivate'),
-    queued: () => t('statusQueued'),
-    with_editor: () => t('statusWithEditor'),
-    accepted: () => t('statusAccepted'),
-    rejected: () => t('statusRejected'),
-    withdrawn: () => t('statusWithdrawn')
-  };
 
   $effect(() => {
     if (!scroller) return;
@@ -56,6 +46,24 @@
     (window as Window & { __fluentLibrary?: unknown }).__fluentLibrary = { q: query, f: filter, top: scrollTop };
   });
 
+  // Usage statistics: frame pacing while the list scrolls.
+  let stopScrollProbe: (() => void) | null = null;
+  let scrollIdle: ReturnType<typeof setTimeout> | undefined;
+  function onScroll() {
+    if (!scroller) return;
+    scrollTop = scroller.scrollTop;
+    stopScrollProbe ??= frameProbe('scroll');
+    clearTimeout(scrollIdle);
+    scrollIdle = setTimeout(() => {
+      stopScrollProbe?.();
+      stopScrollProbe = null;
+    }, 160);
+  }
+  $effect(() => () => {
+    clearTimeout(scrollIdle);
+    stopScrollProbe?.();
+  });
+
   function setFilter(f: Filter) {
     filter = f;
     scrollTop = 0;
@@ -65,7 +73,7 @@
 
 <div class="screen">
   <TopBar title={t('library')}>
-    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back('/')}><Icon name="back" size={28} /></button>{/snippet}
+    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}><Icon name="back" size={28} /></button>{/snippet}
     {#snippet right()}<button class="icon-btn add" aria-label={t('addExpression')} onclick={() => router.go('/library/new')}><Icon name="plus" size={28} /></button>{/snippet}
   </TopBar>
   <div class="surface">
@@ -88,7 +96,7 @@
         ]}
       />
     </div>
-    <div class="list" bind:this={scroller} onscroll={() => scroller && (scrollTop = scroller.scrollTop)}>
+    <div class="list" bind:this={scroller} onscroll={onScroll}>
       {#if results.length === 0}
         <p class="empty">{query.trim() ? t('noResults', { q: query.trim() }) : filter === 'mine' ? t('emptyMine') : filter === 'hidden' ? t('emptyHidden') : ''}</p>
       {:else}
@@ -99,7 +107,7 @@
                 <span class="text">
                   <span class="term" lang="en">{c.t}</span>
                   <span class="meaning">
-                    {#if c.mine}{@const m = app.mine.find((x) => x.id === c.i)}{#if m}<span class="status">{statusLabel[m.status]?.()}</span>{/if}{/if}
+                    {#if c.personal}{@const m = app.personal.find((x) => x.id === c.i)}{#if m}<span class="status">{personalStatus(m.status)}</span>{/if}{/if}
                     {c.m || '·'}
                   </span>
                 </span>

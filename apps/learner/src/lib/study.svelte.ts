@@ -4,10 +4,11 @@
  * session advances. A failed write keeps the answer on screen for retry.
  */
 import { OUTCOMES, SCHEDULER_DEFAULTS, type Outcome } from '@fluent/shared/fsrs-settings';
-import { done as txDone, type CardState, type MineRecord, type ReviewRecord, type UserDb } from './db.ts';
+import { done as txDone, type CardState, type PersonalExpression, type ReviewRecord, type UserDb } from './db.ts';
 import { catalogCards } from './content.ts';
 import { buildPlan, countProgress, dayKey, extendPlan, pickNext, retrievability, review } from './scheduler.ts';
 import { settings } from './settings.svelte.ts';
+import { usage } from './usage.ts';
 
 export type Face = 'question' | 'answer';
 export type StudyStatus = 'loading' | 'card' | 'wait' | 'done' | 'empty';
@@ -44,6 +45,7 @@ class Study {
   private snapshotTimer: ReturnType<typeof setTimeout> | null = null;
   private busy = false;
   private hiddenSince = 0;
+  private doneCountedFor = '';
 
   async init(db: UserDb): Promise<void> {
     this.db = db;
@@ -81,8 +83,8 @@ class Study {
   };
 
   /** New-card order: personal expressions with a meaning first, then editorial priority. */
-  private newOrder(mine: MineRecord[]): string[] {
-    const personal = mine.filter((m) => m.meaning.trim()).sort((a, b) => a.createdAt - b.createdAt).map((m) => m.id);
+  private newOrder(expressions: PersonalExpression[]): string[] {
+    const personal = expressions.filter((m) => m.meaning.trim()).sort((a, b) => a.createdAt - b.createdAt).map((m) => m.id);
     return [...personal, ...catalogCards().map((c) => c.i)];
   }
 
@@ -93,10 +95,10 @@ class Study {
     if (this.plan.day !== day) {
       const todays = await this.db.all<ReviewRecord>('reviews').then((all) => all.filter((r) => r.day === day));
       const introduced = new Set(todays.filter((r) => !r.before || r.before.state === 0).map((r) => r.cardId)).size;
-      const mine = await this.db.all<MineRecord>('mine');
+      const expressions = await this.db.all<PersonalExpression>('personal');
       this.plan = {
         day,
-        ids: buildPlan({ states: this.states, newOrder: this.newOrder(mine), newPerDay: settings.prefs.newPerDay, introducedToday: introduced, now })
+        ids: buildPlan({ states: this.states, newOrder: this.newOrder(expressions), newPerDay: settings.prefs.newPerDay, introducedToday: introduced, now })
       };
     } else {
       this.plan = { day, ids: extendPlan(this.plan.ids, this.states, now) };
@@ -134,7 +136,13 @@ class Study {
         this.earlyId = next.early;
         this.timer = setTimeout(() => this.advance(), Math.min(next.until - now + 50, 2 ** 31 - 1));
       }
-      if (next.kind === 'done') this.nextDueAt = this.computeNextDue();
+      if (next.kind === 'done') {
+        this.nextDueAt = this.computeNextDue();
+        if (this.progress.total > 0 && this.doneCountedFor !== this.plan.day) {
+          this.doneCountedFor = this.plan.day;
+          usage.count('study.done');
+        }
+      }
     }
     this.revision++;
   }
@@ -171,6 +179,7 @@ class Study {
     if (this.status !== 'card' || this.face === 'answer') return;
     this.face = 'answer';
     this.revealedAt = Date.now();
+    usage.count('study.reveal');
   }
 
   reviewEarly(): void {
@@ -203,10 +212,15 @@ class Study {
         early: this.early,
         durationMs: Math.min(120_000, Math.max(0, now - (this.revealedAt || this.shownAt)))
       };
+      const saveStarted = performance.now();
       const tx = this.db.tx(['cards', 'reviews'], 'readwrite');
       tx.objectStore('cards').put(after);
       const keyReq = tx.objectStore('reviews').add(record);
       await txDone(tx);
+      usage.timing('saveMs', performance.now() - saveStarted);
+      usage.count(`rate.${outcome}`);
+      if (!before?.memory || before.memory.state === 0) usage.count('rate.new');
+      if (this.early) usage.count('rate.early');
       this.states.set(id, after);
       this.push({ kind: 'rate', cardId: id, before, reviewId: keyReq.result as number, outcome });
       this.currentId = null;
@@ -215,6 +229,7 @@ class Study {
       return true;
     } catch (err) {
       console.error('rate failed', err);
+      usage.count('error.save');
       return false;
     } finally {
       this.busy = false;
@@ -231,10 +246,12 @@ class Study {
       await this.db.put('cards', after);
       this.states.set(id, after);
       this.push({ kind: 'hide', cardId: id, before, face: this.face });
+      usage.count('hide.count');
       if (id === this.currentId) this.currentId = null;
       this.advance();
       return true;
     } catch {
+      usage.count('error.save');
       return false;
     } finally {
       this.busy = false;
@@ -269,6 +286,7 @@ class Study {
     else tx.objectStore('cards').delete(action.cardId);
     if (action.kind === 'rate') tx.objectStore('reviews').delete(action.reviewId);
     await txDone(tx);
+    usage.count('undo.count');
     if (action.before) this.states.set(action.cardId, action.before);
     else this.states.delete(action.cardId);
     if (!this.plan.ids.includes(action.cardId)) this.plan.ids.push(action.cardId);

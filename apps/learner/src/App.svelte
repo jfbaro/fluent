@@ -5,7 +5,6 @@
   import AddExpression from './screens/AddExpression.svelte';
   import Advanced from './screens/Advanced.svelte';
   import Choice from './screens/Choice.svelte';
-  import Code from './screens/Code.svelte';
   import Downloads from './screens/Downloads.svelte';
   import Expression from './screens/Expression.svelte';
   import Library from './screens/Library.svelte';
@@ -13,70 +12,129 @@
   import Pronunciation from './screens/Pronunciation.svelte';
   import Settings from './screens/Settings.svelte';
   import SignIn from './screens/SignIn.svelte';
+  import SignInCode from './screens/SignInCode.svelte';
   import Study from './screens/Study.svelte';
+  import SwipeGuide from './screens/SwipeGuide.svelte';
   import { app } from './lib/app.svelte.ts';
   import { t } from './lib/i18n.svelte.ts';
-  import { router } from './lib/router.svelte.ts';
+  import { edgeBack, edgeBackSupported } from './lib/edge-back.ts';
+  import { frameProbe } from './lib/frames.ts';
+  import { parse, router, type Route } from './lib/router.svelte.ts';
+  import { tick } from 'svelte';
+  import { usage } from './lib/usage.ts';
 
   const route = $derived(router.route);
+
+  // Usage statistics: which screens open, and how smooth the push and pop motion is.
+  $effect(() => {
+    const name = route.name;
+    void route.path;
+    if (app.boot !== 'ready') return;
+    usage.screen(name);
+    if (router.direction === 'none' || reduce()) return;
+    const stop = frameProbe('nav');
+    const timer = setTimeout(stop, 420);
+    return () => clearTimeout(timer);
+  });
 
   // A toast belongs to the screen that raised it.
   $effect(() => {
     void route.path;
     dismissToast();
   });
-  const authRoute = $derived(route.name === 'sign-in' || route.name === 'code');
+  const authRoute = $derived(route.name === 'sign-in' || route.name === 'sign-in-code');
 
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ease = (t: number) => 1 - Math.pow(1 - t, 3.2);
+
+  // Edge swipe back (installed iPhone app): the previous screen is rendered under the current one while
+  // the finger drags. A committed drag finishes the normal pop transition from where the finger left it.
+  const edgeEnabled = edgeBackSupported();
+  let under = $state<Route | null>(null);
+  let underEl: HTMLElement | undefined = $state();
+  let stackEl: HTMLElement | undefined = $state();
+  /** Progress (0..1) of a committed edge swipe; the pop transition starts there instead of at rest */
+  let edgeFrom = 0;
+
+  const edgeOptions = {
+    enabled: () => edgeEnabled && app.boot === 'ready' && route.name !== 'study' && !document.querySelector('dialog[open]') && router.backTarget() !== null,
+    reveal: async () => {
+      under = parse(router.backTarget() ?? '/');
+      await tick();
+      return underEl ?? null;
+    },
+    current: () => stackEl?.querySelector<HTMLElement>('.layer:not(.under)') ?? null,
+    commit: (progress: number) => {
+      edgeFrom = progress;
+      router.back();
+    },
+    cancel: () => (under = null)
+  };
+
+  // The pop transition replaces the underlay in the same frame, at the same position.
+  $effect(() => {
+    void route.path;
+    under = null;
+    edgeFrom = 0;
+  });
 
   // Native push and pop. Only transform and opacity change, so the compositor does the work.
   function screenIn(_node: Element) {
     const dir = router.direction;
     if (dir === 'none' || reduce()) return { duration: 0 };
+    const from = dir === 'back' ? edgeFrom : 0;
     return {
-      duration: 360,
+      duration: 360 * (1 - from * 0.6),
       easing: ease,
       css: (t: number) =>
         dir === 'forward'
           ? `z-index:2;transform:translate3d(${(1 - t) * 100}%,0,0);box-shadow:-12px 0 32px rgba(0,0,0,${0.08 * t})`
-          : `z-index:1;transform:translate3d(${-(1 - t) * 28}%,0,0);opacity:${0.65 + 0.35 * t}`
+          : `z-index:1;transform:translate3d(${-(1 - from) * (1 - t) * 28}%,0,0);opacity:${0.65 + 0.35 * (from + (1 - from) * t)}`
     };
   }
 
   function screenOut(_node: Element) {
     const dir = router.direction;
     if (dir === 'none' || reduce()) return { duration: 0 };
+    const from = dir === 'back' ? edgeFrom : 0;
     return {
-      duration: 360,
+      duration: 360 * (1 - from * 0.6),
       easing: ease,
       css: (t: number) =>
         dir === 'forward'
           ? `z-index:1;transform:translate3d(${-(1 - t) * 28}%,0,0);opacity:${0.65 + 0.35 * t}`
-          : `z-index:2;transform:translate3d(${(1 - t) * 100}%,0,0);box-shadow:-12px 0 32px rgba(0,0,0,${0.08 * t})`
+          : `z-index:2;transform:translate3d(${(from + (1 - from) * (1 - t)) * 100}%,0,0);box-shadow:-12px 0 32px rgba(0,0,0,${0.08 * t})`
     };
   }
 </script>
 
+{#snippet screen(r: Route)}
+  {#if r.name === 'study'}<Study />
+  {:else if r.name === 'sign-in'}<SignIn />
+  {:else if r.name === 'sign-in-code'}<SignInCode />
+  {:else if r.name === 'library'}<Library />
+  {:else if r.name === 'expression' && r.param}<Expression id={r.param} />
+  {:else if r.name === 'add'}<AddExpression />
+  {:else if r.name === 'progress'}<Progress />
+  {:else if r.name === 'settings'}<Settings />
+  {:else if r.name === 'pronunciation'}<Pronunciation />
+  {:else if r.name === 'downloads'}<Downloads />
+  {:else if r.name === 'account'}<Account />
+  {:else if r.name === 'advanced'}<Advanced />
+  {:else if r.name === 'swipe-guide'}<SwipeGuide />
+  {:else if r.name === 'appearance' || r.name === 'interface' || r.name === 'explanations' || r.name === 'new-cards'}<Choice kind={r.name} />
+  {/if}
+{/snippet}
+
 {#if app.boot === 'ready' || (app.boot === 'signed-out' && authRoute)}
-  {#key route.path}
-    <div class="layer" in:screenIn out:screenOut>
-      {#if route.name === 'study'}<Study />
-      {:else if route.name === 'sign-in'}<SignIn />
-      {:else if route.name === 'code'}<Code />
-      {:else if route.name === 'library'}<Library />
-      {:else if route.name === 'expression' && route.param}<Expression id={route.param} />
-      {:else if route.name === 'add'}<AddExpression />
-      {:else if route.name === 'progress'}<Progress />
-      {:else if route.name === 'settings'}<Settings />
-      {:else if route.name === 'pronunciation'}<Pronunciation />
-      {:else if route.name === 'downloads'}<Downloads />
-      {:else if route.name === 'account'}<Account />
-      {:else if route.name === 'advanced'}<Advanced />
-      {:else if route.name === 'appearance' || route.name === 'interface' || route.name === 'explanations' || route.name === 'new-cards'}<Choice kind={route.name} />
-      {/if}
-    </div>
-  {/key}
+  <div class="stack" bind:this={stackEl} use:edgeBack={edgeOptions}>
+    {#if under}
+      <div class="layer under" bind:this={underEl} aria-hidden="true" inert>{@render screen(under)}</div>
+    {/if}
+    {#key route.path}
+      <div class="layer" in:screenIn out:screenOut>{@render screen(route)}</div>
+    {/key}
+  </div>
 {:else if app.boot === 'failed'}
   <div class="splash">
     <Brand />
@@ -90,6 +148,20 @@
 <Toast />
 
 <style>
+  .stack {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .layer.under {
+    z-index: 0;
+    pointer-events: none;
+    transform: translate3d(-28%, 0, 0);
+    opacity: 0.65;
+  }
+  .layer:not(.under) {
+    z-index: 1;
+  }
   .layer {
     position: absolute;
     inset: 0;

@@ -54,4 +54,45 @@ export interface PublicationView {
   current: boolean;
 }
 
+/** GET /api/v1/admin/usage: usage statistics over the last `days` days (docs/decisions/0011) */
+export interface UsageTiming {
+  /** Bucket counts, bounds in HISTOGRAMS (usage.ts); null without data */
+  counts: number[] | null;
+  /** Upper bound of the bucket holding the median and the 90th percentile, in ms; Infinity means above the last bound */
+  p50: number | null;
+  p90: number | null;
+}
+
+export interface UsageSummary {
+  counters: Record<string, number>;
+  timings: Record<'launchMs' | 'audioStartMs' | 'saveMs' | 'worstFrameMs', UsageTiming>;
+}
+
+export interface UsageReport {
+  days: number;
+  /** First day included, YYYY-MM-DD */
+  from: string;
+  installs: number;
+  totals: UsageSummary;
+  platforms: Partial<Record<'ios' | 'android' | 'other', UsageSummary>>;
+  daily: { day: string; learners: number; sessions: number; activeMs: number; reviews: number }[];
+  learners: {
+    email: string;
+    installs: number;
+    activeDays: number;
+    sessions: number;
+    activeMs: number;
+    reviews: number;
+    platform: string | null;
+    release: string | null;
+    lastUploadAt: number;
+  }[];
+  /** Latest value per install */
+  releases: { value: string; installs: number }[];
+  gestures: { value: string; installs: number }[];
+  explanations: { value: string; installs: number }[];
+  standalone: { value: string; installs: number }[];
+  errors: { message: string; source: string; count: number; learners: number }[];
+}
+
 export const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;

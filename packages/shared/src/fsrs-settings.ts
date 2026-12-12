@@ -1,4 +1,4 @@
-/** Scheduling defaults agreed in the v7 baseline (docs/product/product-guide.md). */
+/** Scheduling defaults (docs/product/requirements.md, Scheduling). */
 export const SCHEDULER_DEFAULTS = {
   desiredRetention: 0.9,
   maximumIntervalDays: 365,

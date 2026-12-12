@@ -20,7 +20,11 @@ The tokens live in `packages/shared/src/tokens.css`. The rendered Night set is i
 study", the compact "Review ···" control (its sheet is the non-gesture equivalent of every swipe),
 "Translate" as a link, playback speeds 0.5×, 0.75× and 1×, Smart download and Full library.
 
-**Assumptions to confirm.** Appearance offers Automatic, Day and Night (the five v7 palettes are dropped).
+**Built without a mockup**, in the same visual language: the gesture guide overlay and Settings › Swipe guide
+([0012](0012-gestures.md)), the Share usage statistics switch ([0011](0011-usage-statistics.md)) and the Support
+Fluent line ([0013](0013-support-the-creator.md)).
+
+**Assumptions to confirm.** Appearance offers Automatic, Day and Night (the five palettes of the earlier v7 design are dropped).
 Controls the Night screens never show (keyboard, toggle, segmented control, checkbox, search field, chart and
 download bars, sheet backdrop) follow the same mapping. The phone is the only learner target; there is no
 desktop learner layout.

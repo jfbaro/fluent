@@ -1,4 +1,5 @@
 import { en, es, fr, ptBR, type Dictionary, type StringKey } from './strings.ts';
+import type { PersonalStatus } from './db.ts';
 import { settings } from './settings.svelte.ts';
 
 const dictionaries: Record<string, Dictionary> = { en, 'pt-BR': ptBR, es, fr };
@@ -10,7 +11,7 @@ export const LANGUAGE_NAMES: Record<string, string> = {
   fr: 'Français'
 };
 
-export function deviceInterface(): 'en' | 'pt-BR' | 'es' | 'fr' {
+function deviceInterface(): 'en' | 'pt-BR' | 'es' | 'fr' {
   for (const lang of navigator.languages ?? []) {
     const l = lang.toLowerCase();
     if (l.startsWith('pt')) return 'pt-BR';
@@ -60,4 +61,18 @@ export function when(target: number, now = Date.now()): string {
   if (days <= 0) return t('whenToday');
   if (days === 1) return t('whenTomorrow');
   return t('whenInDays', { n: days });
+}
+
+const PERSONAL_STATUS: Record<PersonalStatus, StringKey> = {
+  private: 'statusPrivate',
+  queued: 'statusQueued',
+  with_editor: 'statusWithEditor',
+  accepted: 'statusAccepted',
+  rejected: 'statusRejected',
+  withdrawn: 'statusWithdrawn'
+};
+
+/** Where a personal expression stands: kept private, waiting to send, or with the editor and after */
+export function personalStatus(status: PersonalStatus): string {
+  return t(PERSONAL_STATUS[status]);
 }

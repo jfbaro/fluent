@@ -1,0 +1,308 @@
+/**
+ * Usage statistics (docs/decisions/0011-usage-statistics.md).
+ *
+ * The learner app keeps one summary per install per local day: counters, fixed-bucket timing
+ * histograms, the device context and a short error list. Summaries are uploaded about once a day and
+ * merged on the server. Nothing here identifies a card, and no card text, note or typed answer is ever
+ * part of a summary.
+ */
+
+export const USAGE_SCHEMA = 1;
+
+/** Upload cadence and local retention */
+export const USAGE_UPLOAD_INTERVAL_MS = 24 * 60 * 60 * 1000;
+export const USAGE_KEEP_UNSENT_DAYS = 45;
+export const USAGE_KEEP_SENT_DAYS = 7;
+export const USAGE_MAX_DAYS_PER_UPLOAD = 14;
+export const USAGE_MAX_BODY_BYTES = 262_144;
+
+/**
+ * Histogram upper bounds in milliseconds. Each histogram has bounds.length + 1 buckets; the last one
+ * is open-ended. Bounds are fixed so summaries from any day, install or platform can be added together.
+ */
+export const HISTOGRAMS = {
+  /** Navigation start to the first card on screen */
+  launchMs: [250, 500, 750, 1000, 1500, 2000, 3000, 5000, 8000],
+  /** Play tap to audible (recorded clip `playing`, or device voice `start`) */
+  audioStartMs: [50, 100, 150, 250, 400, 600, 1000, 2000],
+  /** Card state and review event written in one IndexedDB transaction */
+  saveMs: [5, 10, 20, 40, 80, 160, 320],
+  /** Slowest frame of each measured gesture or transition */
+  worstFrameMs: [17, 21, 25, 34, 50, 84, 134, 250]
+} as const satisfies Record<string, readonly number[]>;
+
+export type HistogramName = keyof typeof HISTOGRAMS;
+export const HISTOGRAM_NAMES = Object.keys(HISTOGRAMS) as HistogramName[];
+
+/** Motion that is measured frame by frame */
+export type FrameKind = 'swipe' | 'nav' | 'scroll';
+export const FRAME_KINDS: FrameKind[] = ['swipe', 'nav', 'scroll'];
+
+export type Platform = 'ios' | 'android' | 'other';
+
+export interface UsageContext {
+  /** Release generation and the first 8 characters of its id, for example "3·a1b2c3d4" */
+  release?: string;
+  platform?: Platform;
+  /** Installed to the home screen rather than a browser tab */
+  standalone?: boolean;
+  /** CSS pixel width of the viewport, rounded to 10 */
+  viewport?: number;
+  dpr?: number;
+  theme?: 'day' | 'night';
+  appearance?: 'auto' | 'day' | 'night';
+  interfaceLanguage?: string;
+  explanations?: string;
+  speed?: number;
+  newPerDay?: number;
+  retention?: number;
+  reducedMotion?: boolean;
+  /** Storage used by this origin and the quota, in MB */
+  storageMb?: number;
+  quotaMb?: number;
+  persisted?: boolean;
+  offlineReady?: boolean;
+  fullLibrary?: boolean;
+  /** Action of the left, right, up and down swipes, comma separated */
+  gestures?: string;
+}
+
+export interface UsageError {
+  /** At most 160 characters */
+  message: string;
+  /** Script file name, line and column, at most 80 characters */
+  source: string;
+  count: number;
+}
+
+export interface UsageDay {
+  schema: typeof USAGE_SCHEMA;
+  /** Local calendar day on the device, YYYY-MM-DD */
+  day: string;
+  /** Counter name to value; every name is explained in COUNTER_NOTES */
+  counters: Record<string, number>;
+  /** Histogram name to bucket counts */
+  timings: Partial<Record<HistogramName, number[]>>;
+  context: UsageContext;
+  errors: UsageError[];
+}
+
+/** What each counter means. Shown in the admin and kept here so the app and the console agree. */
+export const COUNTER_NOTES: Record<string, string> = {
+  'session.count': 'Sessions: the app opened, or came back after at least 5 minutes away',
+  'session.activeMs': 'Time in use: gaps of more than 30 seconds without a touch or key are not counted',
+  'session.offline': 'Sessions that started without a connection',
+  'launch.count': 'Launches that reached the first card',
+  'launch.offline': 'Launches without a connection',
+  'study.reveal': 'Meanings revealed',
+  'study.done': 'Days the plan was finished',
+  'study.translate': 'Translations opened',
+  'study.reviewMenu': 'Review sheet opened',
+  'rate.effortless': 'Rated Effortless',
+  'rate.recalled': 'Rated Recalled',
+  'rate.reallyHard': 'Rated Really hard',
+  'rate.new': 'Ratings of a card seen for the first time',
+  'rate.early': 'Ratings given with Review now, before the card was due',
+  'via.swipe': 'Ratings and hides made with a swipe',
+  'via.menu': 'Ratings and hides made from the Review sheet',
+  'via.key': 'Ratings and hides made with the keyboard',
+  'hide.count': 'Cards hidden',
+  'undo.count': 'Undos',
+  'swipe.cancelled': 'Swipes released short of a rating, returned to rest',
+  'swipe.left': 'Committed swipes to the left',
+  'swipe.right': 'Committed swipes to the right',
+  'swipe.up': 'Committed swipes up',
+  'swipe.down': 'Committed swipes down',
+  'guide.shown': 'Gesture guide shown over the first study card',
+  'guide.dismissed': 'Gesture guide closed',
+  'guide.replayed': 'Gesture guide replayed from the study menu or Settings',
+  'gestures.changed': 'Gesture layout changes in Settings',
+  'gestures.reset': 'Gesture layout reset to the default',
+  'support.opened': 'Support the creator opened',
+  'support.link': 'Support link followed',
+  'support.pix': 'Pix key copied',
+  'audio.recorded': 'Recorded clips played',
+  'audio.voice': 'Device voice played',
+  'audio.failed': 'Plays that failed to start',
+  'audio.term': 'Expression audio played',
+  'audio.meaning': 'Meaning audio played',
+  'audio.example': 'Example audio played',
+  'expression.added': 'Expressions added',
+  'expression.shared': 'Expressions shared with the editor',
+  'backup.export': 'Backups saved',
+  'backup.import': 'Backups restored',
+  'update.adopted': 'Launches that moved to a newer release',
+  'error.js': 'Uncaught script errors',
+  'error.promise': 'Unhandled promise rejections',
+  'error.save': 'Ratings or hides that failed to save',
+  'error.boot': 'Launches that failed to load the library',
+  'loaf.count': 'Long animation frames (50 ms or more; Chrome and Android only)',
+  'loaf.ms': 'Total time in long animation frames',
+  'usage.droppedDays': 'Days of statistics dropped unsent after 45 days offline'
+};
+
+for (const kind of FRAME_KINDS) {
+  COUNTER_NOTES[`frames.${kind}.measured`] = `Measured ${kind} animations`;
+  COUNTER_NOTES[`frames.${kind}.total`] = `Frames drawn during ${kind} animations`;
+  COUNTER_NOTES[`frames.${kind}.slow`] = `Frames late by at least half a refresh during ${kind} animations`;
+  COUNTER_NOTES[`frames.${kind}.severe`] = `Frames longer than 50 ms during ${kind} animations`;
+}
+for (const hz of [60, 90, 120]) COUNTER_NOTES[`display.hz${hz}`] = `Measured animations on a ${hz} Hz display`;
+
+const COUNTER_RE = /^(screen\.[a-z-]{1,24}|[a-z]{2,12}\.[a-zA-Z0-9.]{1,32})$/;
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const RELEASE_RE = /^\d{1,9}·[a-f0-9]{1,16}$/;
+/** Gesture layout: the action of left, right, up and down, for example "effortless,recalled,reallyHard,hide" */
+const GESTURES_RE = /^(effortless|recalled|reallyHard|hide)(,(effortless|recalled|reallyHard|hide)){3}$/;
+const MAX_COUNTERS = 160;
+const MAX_COUNTER = 1e10;
+export const MAX_ERRORS = 10;
+
+export function emptyDay(day: string): UsageDay {
+  return { schema: USAGE_SCHEMA, day, counters: {}, timings: {}, context: {}, errors: [] };
+}
+
+/** Bucket index for a value in a histogram */
+export function bucketOf(name: HistogramName, value: number): number {
+  const bounds = HISTOGRAMS[name];
+  for (let i = 0; i < bounds.length; i++) if (value <= bounds[i]!) return i;
+  return bounds.length;
+}
+
+export function addCount(day: UsageDay, name: string, n = 1): void {
+  if (!Number.isFinite(n) || n <= 0) return;
+  day.counters[name] = (day.counters[name] ?? 0) + n;
+}
+
+export function addTiming(day: UsageDay, name: HistogramName, ms: number): void {
+  if (!Number.isFinite(ms) || ms < 0) return;
+  const counts = (day.timings[name] ??= new Array<number>(HISTOGRAMS[name].length + 1).fill(0));
+  counts[bucketOf(name, ms)]! += 1;
+}
+
+export function addError(day: UsageDay, message: string, source: string, count = 1): void {
+  const m = clean(message, 160);
+  const s = clean(source, 80);
+  const found = day.errors.find((e) => e.message === m && e.source === s);
+  if (found) found.count += count;
+  else if (day.errors.length < MAX_ERRORS) day.errors.push({ message: m, source: s, count });
+}
+
+/** Adds `from` into `into`. The context of `from` wins field by field, as it is the newer one. */
+export function mergeDay(into: UsageDay, from: UsageDay): UsageDay {
+  for (const [k, v] of Object.entries(from.counters)) addCount(into, k, v);
+  for (const name of HISTOGRAM_NAMES) {
+    const src = from.timings[name];
+    if (!src) continue;
+    const dst = (into.timings[name] ??= new Array<number>(HISTOGRAMS[name].length + 1).fill(0));
+    for (let i = 0; i < dst.length; i++) dst[i]! += src[i] ?? 0;
+  }
+  into.context = { ...into.context, ...from.context };
+  for (const e of from.errors) addError(into, e.message, e.source, e.count);
+  return into;
+}
+
+/**
+ * Upper bound of the bucket holding the given quantile, or null without data.
+ * Returns Infinity when the quantile falls in the open-ended bucket.
+ */
+export function quantile(name: HistogramName, counts: number[] | undefined, q: number): number | null {
+  if (!counts) return null;
+  const total = counts.reduce((a, b) => a + b, 0);
+  if (!total) return null;
+  const target = q * total;
+  let seen = 0;
+  const bounds = HISTOGRAMS[name];
+  for (let i = 0; i < counts.length; i++) {
+    seen += counts[i]!;
+    if (seen >= target) return i < bounds.length ? bounds[i]! : Infinity;
+  }
+  return Infinity;
+}
+
+function clean(value: unknown, max: number): string {
+  return String(value ?? '')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .trim()
+    .slice(0, max);
+}
+
+const ENUMS: Partial<Record<keyof UsageContext, readonly unknown[]>> = {
+  platform: ['ios', 'android', 'other'],
+  theme: ['day', 'night'],
+  appearance: ['auto', 'day', 'night'],
+  interfaceLanguage: ['auto', 'en', 'pt-BR', 'es', 'fr'],
+  explanations: ['en', 'pt-BR', 'es', 'fr'],
+  speed: [1, 0.75, 0.5]
+};
+const BOOLEANS: (keyof UsageContext)[] = ['standalone', 'reducedMotion', 'persisted', 'offlineReady', 'fullLibrary'];
+const NUMBERS: Partial<Record<keyof UsageContext, [number, number]>> = {
+  viewport: [0, 4000],
+  dpr: [0, 8],
+  newPerDay: [0, 1000],
+  retention: [0, 1],
+  storageMb: [0, 1e7],
+  quotaMb: [0, 1e9]
+};
+
+/**
+ * Validates a summary received from a device. Unknown counters, histograms and context fields are
+ * dropped; anything malformed rejects the whole day. Returns null when the day is unusable.
+ */
+export function sanitizeDay(input: unknown): UsageDay | null {
+  if (!input || typeof input !== 'object') return null;
+  const raw = input as Partial<UsageDay>;
+  if (raw.schema !== USAGE_SCHEMA || typeof raw.day !== 'string' || !DAY_RE.test(raw.day)) return null;
+  const out = emptyDay(raw.day);
+
+  const counters = raw.counters && typeof raw.counters === 'object' ? Object.entries(raw.counters) : [];
+  if (counters.length > MAX_COUNTERS) return null;
+  for (const [k, v] of counters) {
+    if (!COUNTER_RE.test(k) || typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > MAX_COUNTER) continue;
+    out.counters[k] = Math.round(v);
+  }
+
+  for (const name of HISTOGRAM_NAMES) {
+    const counts = raw.timings?.[name];
+    if (counts === undefined) continue;
+    if (!Array.isArray(counts) || counts.length !== HISTOGRAMS[name].length + 1) return null;
+    if (!counts.every((n) => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= MAX_COUNTER)) return null;
+    out.timings[name] = counts.slice();
+  }
+
+  const context = (raw.context && typeof raw.context === 'object' ? raw.context : {}) as Record<string, unknown>;
+  const target = out.context as Record<string, unknown>;
+  if (typeof context.release === 'string' && RELEASE_RE.test(context.release)) target.release = context.release;
+  if (typeof context.gestures === 'string' && GESTURES_RE.test(context.gestures) && new Set(context.gestures.split(',')).size === 4) {
+    target.gestures = context.gestures;
+  }
+  for (const [key, allowed] of Object.entries(ENUMS) as [keyof UsageContext, readonly unknown[]][]) {
+    if (allowed.includes(context[key])) target[key] = context[key];
+  }
+  for (const key of BOOLEANS) if (typeof context[key] === 'boolean') target[key] = context[key];
+  for (const [key, [min, max]] of Object.entries(NUMBERS) as [keyof UsageContext, [number, number]][]) {
+    const v = context[key];
+    if (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max) target[key] = v;
+  }
+
+  if (Array.isArray(raw.errors)) {
+    for (const e of raw.errors.slice(0, MAX_ERRORS)) {
+      if (!e || typeof e !== 'object' || typeof e.message !== 'string' || typeof e.count !== 'number') continue;
+      addError(out, e.message, typeof e.source === 'string' ? e.source : '', Math.max(1, Math.min(MAX_COUNTER, Math.round(e.count))));
+    }
+  }
+  return out;
+}
+
+/** Upload request and response */
+export interface UsageUpload {
+  /** Account the summaries were collected under; must match the signed-in user */
+  accountId: string;
+  /** Random id created once per install, so two phones of one learner stay apart */
+  installId: string;
+  days: { day: string; revision: number; data: UsageDay }[];
+}
+
+export interface UsageUploadResult {
+  accepted: { day: string; revision: number }[];
+}

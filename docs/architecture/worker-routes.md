@@ -8,22 +8,26 @@
 | GET | `/content/*`, `/releases/*`, `/audio/*` | Signed in | Immutable text, manifests and clips (single byte ranges for audio) |
 | GET | `/admin/*` | Public shell | Admin PWA; every admin API call requires the admin role |
 | POST | `/api/v1/auth/request` | Public, rate limited | Send a sign-in code to an allowlisted address |
-| POST | `/api/v1/auth/verify` | Public, 5 attempts | Exchange the code for a session cookie |
+| POST | `/api/v1/auth/verify` | Public, 5 attempts per code, rate limited | Exchange the code for a session cookie |
 | POST | `/api/v1/auth/logout`, `/api/v1/auth/logout-all` | Session | End this or every session |
 | GET | `/api/v1/me` | Session | Current account |
 | POST | `/api/v1/submissions` | Session | Share an expression with the editor (idempotent by client ID) |
 | GET | `/api/v1/submissions/mine` | Session | Status of shared expressions |
 | POST | `/api/v1/submissions/:clientId/withdraw` | Session | Withdraw a shared expression |
+| POST | `/api/v1/usage` | Session, 48 a day | Upload daily usage statistics for the signed-in account (decision 0011) |
 | GET | `/api/v1/admin/overview` | Admin | Counts and delivery mode |
 | GET, POST, PATCH | `/api/v1/admin/users[/:id]` | Admin | Allowlist, roles, revocation |
 | GET | `/api/v1/admin/sign-in-codes` | Admin | Live codes in admin-relay mode |
 | GET, POST | `/api/v1/admin/submissions[/:id/resolve]` | Admin | Review shared expressions |
 | GET, POST | `/api/v1/admin/publications[/:gen/republish]` | Admin | History and rollback |
+| GET | `/api/v1/admin/usage?days=7\|30\|90` | Admin | Usage report |
+| GET | `/api/v1/admin/usage/export?days=7\|30\|90` | Admin | Raw daily summaries as a JSON download |
 | GET | `/api/v1/admin/audit` | Admin | Last 100 administrative events |
 | POST | `/api/v1/publish/missing` | Publish token | Which objects are not stored yet |
 | PUT | `/api/v1/publish/objects/<key>` | Publish token | Store one immutable object (digest checked, never overwritten) |
 | POST | `/api/v1/publish/commit` | Publish token | Verify a release and make it the next generation |
 | GET | `/api/v1/publish/status` | Publish token | Current generation |
 
-Cookie-authenticated writes must carry the Worker's own `Origin`. Every response carries `nosniff`,
-`frame-ancestors 'none'` (through CSP on HTML), `same-origin` referrer and HSTS.
+Cookie-authenticated writes must carry the Worker's own `Origin`. Every response carries `nosniff`, a
+`same-origin` referrer policy, `X-Frame-Options: DENY` and HSTS; HTML also carries the Content Security Policy.
+The learner service worker adds the same headers to the HTML it serves offline.

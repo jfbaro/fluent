@@ -38,7 +38,7 @@
 
 <div class="screen">
   <TopBar title={sections.title}>
-    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back('/settings')}><Icon name="back" size={28} /></button>{/snippet}
+    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}><Icon name="back" size={28} /></button>{/snippet}
   </TopBar>
   <div class="surface">
     <div class="scroll">
@@ -47,7 +47,7 @@
         <ul class="rows" role="radiogroup" aria-label={s.title ?? sections.title}>
           {#each s.options as o (o.value)}
             {@const selected = settings.prefs[s.key] === o.value}
-            <li>
+            <li role="none">
               <button class="row" role="radio" aria-checked={selected} onclick={() => pick(s.key, o.value)}>
                 <span class="grow">{o.label}</span>
                 {#if selected}<span class="tick"><Icon name="check" size={24} stroke={2.4} /></span>{/if}
@@ -64,8 +64,5 @@
   .row {
     min-height: 60px;
     font-size: 20px;
-  }
-  .tick {
-    color: var(--accent);
   }
 </style>
