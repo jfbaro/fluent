@@ -1,0 +1,65 @@
+# What a learner's phone gets: Lighthouse scores and Core Web Vitals on a phone, installability of both apps,
+# security headers and download sizes, all against a local Worker built from this commit. Budgets live in
+# tools/quality/budgets.json (decision 0021). Kept apart from ci.yml so the two can change independently.
+name: Quality
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: quality-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Lighthouse, installability, security headers, bundle size
+    # Drafts skip it, like the browser tests, to save runner minutes
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+      - name: Start the local Worker (builds everything first)
+        run: |
+          mkdir -p build
+          NO_COLOR=1 nohup node tools/release/dev.mjs --owner owner@example.com > build/dev-server.log 2>&1 &
+          for i in $(seq 1 150); do
+            curl -fs http://127.0.0.1:8787/api/v1/auth/options > /dev/null && grep -q 'publish/commit' build/dev-server.log && exit 0
+            sleep 2
+          done
+          cat build/dev-server.log
+          exit 1
+      - name: Bundle size
+        run: npm run check:size
+      - name: Security headers
+        run: npm run check:headers
+      - name: Lighthouse and installability
+        run: npm run test:lighthouse
+      - name: Frame pacing with a 4x slower CPU (report only)
+        continue-on-error: true
+        run: npm run test:perf
+      - name: Keep the Lighthouse reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: quality-reports
+          path: |
+            build/quality
+            build/dev-server.log
+          retention-days: 14

@@ -518,6 +518,7 @@ let discovering: Promise<void> | null = null;
 let lastDiscovery = 0;
 
 function meta(html: string, name: string): string | null {
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp -- name is one of our own constants
   const re = new RegExp(`<meta\\s+name="${name}"\\s+content="([^"]*)"`, 'i');
   return re.exec(html)?.[1] ?? null;
 }
