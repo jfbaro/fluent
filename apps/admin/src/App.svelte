@@ -5,7 +5,18 @@
    * learner submissions, the published catalog, publication history with rollback, and usage statistics.
    * Learner progress is never visible here: it stays on devices.
    */
-  import { SECURITY_EVENTS, type MeResponse, type PublicationView, type SecurityEvent, type SecurityReport, type SignInOptions, type SignUpMode, type SubmissionView, type SupportReport, type UserView } from '@fluent/shared/api';
+  import {
+    SECURITY_EVENTS,
+    type MeResponse,
+    type PublicationView,
+    type SecurityEvent,
+    type SecurityReport,
+    type SignInOptions,
+    type SignUpMode,
+    type SubmissionView,
+    type SupportReport,
+    type UserView
+  } from '@fluent/shared/api';
   import { humanCheck, type HumanCheck } from '@fluent/shared/human-check';
   import type { CatalogShard, CardRecord, AudioIndexShard } from '@fluent/shared/catalog';
   import type { ReleaseManifest } from '@fluent/shared/release';
@@ -39,7 +50,12 @@
   let check: HumanCheck | null = null;
 
   // Data
-  let overview = $state<{ users: Record<string, number>; submissionsWithEditor: number; publication: { generation: number; release_id: string; published_at: number } | null; otpDelivery: string } | null>(null);
+  let overview = $state<{
+    users: Record<string, number>;
+    submissionsWithEditor: number;
+    publication: { generation: number; release_id: string; published_at: number } | null;
+    otpDelivery: string;
+  } | null>(null);
   let support = $state<SupportReport | null>(null);
   let security = $state<SecurityReport | null>(null);
   let capInput = $state('');
@@ -58,7 +74,6 @@
   let selected = $state<CardRecord | null>(null);
   let inviteEmail = $state('');
   let inviteRole = $state<'learner' | 'admin'>('learner');
-
 
   function fail(err: unknown) {
     error = err instanceof ApiFailure ? err.message : 'Something went wrong.';
@@ -87,7 +102,12 @@
     error = '';
     try {
       const token = signInOptions?.humanCheck ? await check?.token() : undefined;
-      if (token === null) throw new ApiFailure(403, 'HUMAN_CHECK_FAILED', 'The human check could not run. Check your connection and try again.');
+      if (token === null)
+        throw new ApiFailure(
+          403,
+          'HUMAN_CHECK_FAILED',
+          'The human check could not run. Check your connection and try again.'
+        );
       await api('/api/v1/auth/request', { body: token ? { email, humanCheck: token } : { email } });
       step = 'code';
     } catch (err) {
@@ -133,8 +153,12 @@
         users = (await api<{ users: UserView[] }>('/api/v1/admin/users')).users;
         codes = (await api<{ codes: typeof codes }>('/api/v1/admin/sign-in-codes')).codes;
       }
-      if (t === 'submissions') submissions = (await api<{ submissions: SubmissionView[] }>(`/api/v1/admin/submissions?status=${submissionFilter}`)).submissions;
-      if (t === 'releases') publications = (await api<{ publications: PublicationView[] }>('/api/v1/admin/publications')).publications;
+      if (t === 'submissions')
+        submissions = (
+          await api<{ submissions: SubmissionView[] }>(`/api/v1/admin/submissions?status=${submissionFilter}`)
+        ).submissions;
+      if (t === 'releases')
+        publications = (await api<{ publications: PublicationView[] }>('/api/v1/admin/publications')).publications;
       if (t === 'catalog' && !catalog.length) await loadCatalog();
     } catch (err) {
       fail(err);
@@ -148,14 +172,17 @@
     manifest = (await (await fetch(url, { credentials: 'same-origin' })).json()) as ReleaseManifest;
     const [cat, aud] = await Promise.all([
       fetch(manifest.content.catalog, { credentials: 'same-origin' }).then((r) => r.json() as Promise<CatalogShard>),
-      fetch(manifest.content.audioIndex, { credentials: 'same-origin' }).then((r) => r.json() as Promise<AudioIndexShard>)
+      fetch(manifest.content.audioIndex, { credentials: 'same-origin' }).then(
+        (r) => r.json() as Promise<AudioIndexShard>
+      )
     ]);
     catalog = cat.cards;
     categories = cat.categories;
     audio = aud.clips;
   }
 
-  const money = (amount: number, currency: string) => new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount);
+  const money = (amount: number, currency: string) =>
+    new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount);
 
   async function invite(e: SubmitEvent) {
     e.preventDefault();
@@ -170,7 +197,11 @@
   }
 
   async function updateUser(u: UserView, patch: { role?: string; status?: string }) {
-    if (patch.status === 'blocked' && !confirm(`Block ${u.email}? Their sessions end now and the address gets no more sign-in codes.`)) return;
+    if (
+      patch.status === 'blocked' &&
+      !confirm(`Block ${u.email}? Their sessions end now and the address gets no more sign-in codes.`)
+    )
+      return;
     try {
       await api(`/api/v1/admin/users/${u.id}`, { method: 'PATCH', body: patch });
       await load('users');
@@ -182,7 +213,11 @@
   async function saveSettings(patch: { signUp?: SignUpMode; dailyCap?: number }) {
     try {
       await api('/api/v1/admin/settings', { method: 'PATCH', body: patch });
-      flash(patch.signUp ? `Sign-up is now ${SIGN_UP_LABELS[patch.signUp].toLowerCase()}.` : `Daily cap set to ${patch.dailyCap}.`);
+      flash(
+        patch.signUp
+          ? `Sign-up is now ${SIGN_UP_LABELS[patch.signUp].toLowerCase()}.`
+          : `Daily cap set to ${patch.dailyCap}.`
+      );
       await load('overview');
     } catch (err) {
       fail(err);
@@ -228,7 +263,9 @@
 
   $effect(() => {
     if (me || checking || step !== 'email') return;
-    void api<SignInOptions>('/api/v1/auth/options').then((o) => (signInOptions = o)).catch(() => undefined);
+    void api<SignInOptions>('/api/v1/auth/options')
+      .then((o) => (signInOptions = o))
+      .catch(() => undefined);
   });
 
   $effect(() => {
@@ -254,7 +291,9 @@
   async function republish(p: PublicationView) {
     if (!confirm(`Republish generation ${p.generation} as the live release?`)) return;
     try {
-      const res = await api<{ generation: number }>(`/api/v1/admin/publications/${p.generation}/republish`, { method: 'POST' });
+      const res = await api<{ generation: number }>(`/api/v1/admin/publications/${p.generation}/republish`, {
+        method: 'POST'
+      });
       flash(`Generation ${res.generation} is now live.`);
       await load('releases');
     } catch (err) {
@@ -264,7 +303,9 @@
 
   const filtered = $derived.by(() => {
     const q = query.trim().toLowerCase();
-    const list = q ? catalog.filter((c) => c.t.toLowerCase().includes(q) || c.m.toLowerCase().includes(q) || c.i === q) : catalog;
+    const list = q
+      ? catalog.filter((c) => c.t.toLowerCase().includes(q) || c.m.toLowerCase().includes(q) || c.i === q)
+      : catalog;
     return list.slice(0, 200);
   });
   const audioCount = $derived(Object.values(audio).reduce((n, c) => n + Object.keys(c).length, 0));
@@ -298,7 +339,16 @@
       <form onsubmit={verify} class="card">
         <h2>Check your email</h2>
         <p class="muted">Enter the 6-digit code sent to <strong>{email}</strong>.</p>
-        <label>Code <input inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern={"[0-9]{6}"} required bind:value={code} /></label>
+        <label>
+          Code <input
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            maxlength="6"
+            pattern={'[0-9]{6}'}
+            required
+            bind:value={code}
+          />
+        </label>
         <button class="primary" disabled={busy}>Sign in</button>
         <button type="button" class="link" onclick={() => (step = 'email')}>Change email</button>
       </form>
@@ -322,7 +372,13 @@
     </header>
     <nav class="tabs" aria-label="Sections">
       {#each TABS as t (t.id)}
-        <button class:active={tab === t.id} aria-current={tab === t.id ? 'page' : undefined} onclick={() => (tab = t.id)}>{t.label}</button>
+        <button
+          class:active={tab === t.id}
+          aria-current={tab === t.id ? 'page' : undefined}
+          onclick={() => (tab = t.id)}
+        >
+          {t.label}
+        </button>
       {/each}
     </nav>
     <main class="content">
@@ -331,18 +387,27 @@
 
       {#if tab === 'overview' && overview}
         <section class="grid">
-          <div class="card stat"><span class="muted">Active learners</span><strong>{overview.users.active ?? 0}</strong></div>
+          <div class="card stat">
+            <span class="muted">Active learners</span><strong>{overview.users.active ?? 0}</strong>
+          </div>
           <div class="card stat"><span class="muted">Invited</span><strong>{overview.users.invited ?? 0}</strong></div>
           <div class="card stat"><span class="muted">Blocked</span><strong>{overview.users.blocked ?? 0}</strong></div>
-          <div class="card stat"><span class="muted">With editor</span><strong>{overview.submissionsWithEditor}</strong></div>
-          <div class="card stat"><span class="muted">Live generation</span><strong>{overview.publication?.generation ?? '–'}</strong></div>
+          <div class="card stat">
+            <span class="muted">With editor</span><strong>{overview.submissionsWithEditor}</strong>
+          </div>
+          <div class="card stat">
+            <span class="muted">Live generation</span><strong>{overview.publication?.generation ?? '–'}</strong>
+          </div>
         </section>
         <div class="card">
           <h2>Sign-in delivery</h2>
           {#if overview.otpDelivery === 'email'}
             <p class="muted">Codes are emailed through Cloudflare Email Service.</p>
           {:else}
-            <p class="muted">No sending domain is configured yet. Learners’ codes appear under People so you can pass them on. Add a domain to Cloudflare and switch delivery to email when ready.</p>
+            <p class="muted">
+              No sending domain is configured yet. Learners’ codes appear under People so you can pass them on. Add a
+              domain to Cloudflare and switch delivery to email when ready.
+            </p>
           {/if}
           <p class="muted">Learning history never reaches this console. Progress stays on each learner’s device.</p>
         </div>
@@ -351,30 +416,66 @@
             <h2>Sign-up and protection</h2>
             <div class="segmented" role="radiogroup" aria-label="Sign-up">
               {#each Object.entries(SIGN_UP_LABELS) as [mode, label] (mode)}
-                <button role="radio" class="chip" aria-checked={security.signUp === mode} class:active={security.signUp === mode} onclick={() => saveSettings({ signUp: mode as SignUpMode })}>{label}</button>
+                <button
+                  role="radio"
+                  class="chip"
+                  aria-checked={security.signUp === mode}
+                  class:active={security.signUp === mode}
+                  onclick={() => saveSettings({ signUp: mode as SignUpMode })}
+                >
+                  {label}
+                </button>
               {/each}
             </div>
             <p class="muted">
-              {#if security.signUpInForce !== security.signUp}Codes are relayed through this console, so only invited people can sign in until email delivery is on.
-              {:else if security.signUp === 'open'}Anyone can create an account by confirming a code sent to their address. Block someone under People.
-              {:else if security.signUp === 'paused'}New addresses get no code. Everyone with an account signs in as usual.
+              {#if security.signUpInForce !== security.signUp}Codes are relayed through this console, so only invited
+                people can sign in until email delivery is on.
+              {:else if security.signUp === 'open'}Anyone can create an account by confirming a code sent to their
+                address. Block someone under People.
+              {:else if security.signUp === 'paused'}New addresses get no code. Everyone with an account signs in as
+                usual.
               {:else}Only people you invite under People can sign in.{/if}
             </p>
             <form class="row-form inline" onsubmit={saveCap}>
-              <label>Daily cap on codes to new addresses <input type="number" min="0" max="100000" step="1" inputmode="numeric" bind:value={capInput} /></label>
+              <label>
+                Daily cap on codes to new addresses <input
+                  type="number"
+                  min="0"
+                  max="100000"
+                  step="1"
+                  inputmode="numeric"
+                  bind:value={capInput}
+                />
+              </label>
               <button class="secondary">Save</button>
             </form>
-            <p class="muted">Today (UTC): {security.newAddressCodesToday} of {security.dailyCap}. When the cap is reached, new addresses wait until midnight UTC{security.delivery === 'email' ? ' and you get one email' : ''}; existing accounts are not affected.</p>
-            <p class="muted">Human check: {security.humanCheck ? 'on (Cloudflare Turnstile)' : 'off. Add a Turnstile widget and run setup with --turnstile-site-key and --turnstile-secret.'}</p>
+            <p class="muted">
+              Today (UTC): {security.newAddressCodesToday} of {security.dailyCap}. When the cap is reached, new
+              addresses wait until midnight UTC{security.delivery === 'email' ? ' and you get one email' : ''}; existing
+              accounts are not affected.
+            </p>
+            <p class="muted">
+              Human check: {security.humanCheck
+                ? 'on (Cloudflare Turnstile)'
+                : 'off. Add a Turnstile widget and run setup with --turnstile-site-key and --turnstile-secret.'}
+            </p>
             {#if security.days.length}
               <!-- A table that scrolls sideways must be reachable by keyboard (WCAG 2.1.1) -->
               <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
               <div class="table-wrap" tabindex="0" role="region" aria-label="Sign-in activity by day">
                 <table class="table">
-                  <thead><tr><th scope="col">Day (UTC)</th>{#each SECURITY_EVENTS as e (e)}<th scope="col">{EVENT_LABELS[e]}</th>{/each}</tr></thead>
+                  <thead>
+                    <tr>
+                      <th scope="col">Day (UTC)</th>{#each SECURITY_EVENTS as e (e)}<th scope="col">
+                          {EVENT_LABELS[e]}
+                        </th>{/each}
+                    </tr>
+                  </thead>
                   <tbody>
                     {#each security.days as d (d.day)}
-                      <tr><th scope="row">{d.day}</th>{#each SECURITY_EVENTS as e (e)}<td>{d.events[e] ?? 0}</td>{/each}</tr>
+                      <tr>
+                        <th scope="row">{d.day}</th>{#each SECURITY_EVENTS as e (e)}<td>{d.events[e] ?? 0}</td>{/each}
+                      </tr>
                     {/each}
                   </tbody>
                 </table>
@@ -386,21 +487,41 @@
           <div class="card">
             <h2>Support on Ko-fi</h2>
             {#if !support.configured}
-              <p class="muted">Not connected. On Ko-fi, open More › API › Webhooks, set the URL to <code>{location.origin}/api/v1/webhooks/ko-fi</code>, copy the verification token, then run <code>npm run setup:cloudflare -- --kofi-token &lt;token&gt;</code>.</p>
+              <p class="muted">
+                Not connected. On Ko-fi, open More › API › Webhooks, set the URL to <code>
+                  {location.origin}/api/v1/webhooks/ko-fi
+                </code>, copy the verification token, then run
+                <code>npm run setup:cloudflare -- --kofi-token &lt;token&gt;</code>.
+              </p>
             {:else if !support.allTime.length}
               <p class="muted">Connected. No tips yet.</p>
             {:else}
               <ul class="list">
                 {#each support.allTime as total (total.currency)}
                   {@const recent = support.last30Days.find((r) => r.currency === total.currency)}
-                  <li><span class="grow"><strong>{money(total.amount, total.currency)}</strong> from {total.count} {total.count === 1 ? 'payment' : 'payments'}</span><span class="muted">{recent ? `${money(recent.amount, recent.currency)} in the last 30 days` : 'none in the last 30 days'}</span></li>
+                  <li>
+                    <span class="grow">
+                      <strong>{money(total.amount, total.currency)}</strong> from {total.count}
+                      {total.count === 1 ? 'payment' : 'payments'}
+                    </span><span class="muted">
+                      {recent
+                        ? `${money(recent.amount, recent.currency)} in the last 30 days`
+                        : 'none in the last 30 days'}
+                    </span>
+                  </li>
                 {/each}
               </ul>
               <h3 class="sub">Latest</h3>
               <ul class="list">
                 {#each support.recent as p (p.paidAt + p.name)}
                   <li>
-                    <span class="grow"><strong>{p.name}</strong> · {money(Number(p.amount), p.currency)}{p.tier ? ` · ${p.tier}` : ''}{p.type !== 'Donation' ? ` · ${p.type}` : ''}{#if p.message}<br /><span class="muted">“{p.message}”</span>{/if}</span>
+                    <span class="grow">
+                      <strong>{p.name}</strong> · {money(Number(p.amount), p.currency)}{p.tier
+                        ? ` · ${p.tier}`
+                        : ''}{p.type !== 'Donation' ? ` · ${p.type}` : ''}{#if p.message}<br /><span class="muted">
+                          “{p.message}”
+                        </span>{/if}
+                    </span>
                     <span class="muted">{fmt(p.paidAt)}</span>
                   </li>
                 {/each}
@@ -415,7 +536,13 @@
       {#if tab === 'users'}
         <form class="card row-form" onsubmit={invite}>
           <h2>Invite someone</h2>
-          <input type="email" placeholder="name@example.com" required bind:value={inviteEmail} aria-label="Email address" />
+          <input
+            type="email"
+            placeholder="name@example.com"
+            required
+            bind:value={inviteEmail}
+            aria-label="Email address"
+          />
           <select bind:value={inviteRole} aria-label="Role">
             <option value="learner">Learner</option>
             <option value="admin">Administrator</option>
@@ -427,7 +554,11 @@
             <h2>Pending sign-in codes</h2>
             <ul class="list">
               {#each codes as c (c.email + c.code)}
-                <li><span>{c.email}</span><code class="code">{c.code}</code><span class="muted">until {fmt(c.expiresAt)}</span></li>
+                <li>
+                  <span>{c.email}</span><code class="code">{c.code}</code><span class="muted">
+                    until {fmt(c.expiresAt)}
+                  </span>
+                </li>
               {/each}
             </ul>
           </div>
@@ -441,17 +572,38 @@
               <option value="blocked">Blocked</option>
             </select>
           </div>
-          <input type="search" class="search" placeholder="Search by email" bind:value={peopleQuery} aria-label="Search people" />
+          <input
+            type="search"
+            class="search"
+            placeholder="Search by email"
+            bind:value={peopleQuery}
+            aria-label="Search people"
+          />
           {#if !people.length}<p class="muted">Nobody here.</p>{/if}
           <ul class="list">
             {#each people as u (u.id)}
               <li>
-                <span class="grow"><strong>{u.email}</strong><br /><span class="muted">{u.role === 'admin' ? 'Administrator' : 'Learner'} · {u.status === 'blocked' ? 'Blocked' : u.status === 'invited' ? 'Invited' : 'Active'} · joined {fmt(u.createdAt)}{u.country ? ` · ${u.country}` : ''} · last seen {fmt(u.lastSeenAt)}</span></span>
+                <span class="grow">
+                  <strong>{u.email}</strong><br /><span class="muted">
+                    {u.role === 'admin' ? 'Administrator' : 'Learner'} · {u.status === 'blocked'
+                      ? 'Blocked'
+                      : u.status === 'invited'
+                        ? 'Invited'
+                        : 'Active'} · joined {fmt(u.createdAt)}{u.country ? ` · ${u.country}` : ''} · last seen {fmt(
+                      u.lastSeenAt
+                    )}
+                  </span>
+                </span>
                 {#if u.id !== me.id}
                   {#if u.status === 'blocked'}
                     <button class="secondary" onclick={() => updateUser(u, { status: 'active' })}>Unblock</button>
                   {:else}
-                    <button class="secondary" onclick={() => updateUser(u, { role: u.role === 'admin' ? 'learner' : 'admin' })}>{u.role === 'admin' ? 'Make learner' : 'Make admin'}</button>
+                    <button
+                      class="secondary"
+                      onclick={() => updateUser(u, { role: u.role === 'admin' ? 'learner' : 'admin' })}
+                    >
+                      {u.role === 'admin' ? 'Make learner' : 'Make admin'}
+                    </button>
                     <button class="danger" onclick={() => updateUser(u, { status: 'blocked' })}>Block</button>
                   {/if}
                 {/if}
@@ -476,7 +628,11 @@
           <ul class="list">
             {#each submissions as s (s.id)}
               <li>
-                <span class="grow"><strong lang="en">{s.term}</strong><br /><span class="muted">{s.meaning || 'No meaning given'} · {s.email} · {fmt(s.createdAt)}</span></span>
+                <span class="grow">
+                  <strong lang="en">{s.term}</strong><br /><span class="muted">
+                    {s.meaning || 'No meaning given'} · {s.email} · {fmt(s.createdAt)}
+                  </span>
+                </span>
                 {#if s.status === 'with_editor'}
                   <button class="secondary" onclick={() => resolve(s, 'accepted')}>Accept</button>
                   <button class="danger" onclick={() => resolve(s, 'rejected')}>Reject</button>
@@ -491,9 +647,16 @@
         <div class="card">
           <div class="head-row">
             <h2>Published catalog</h2>
-            <span class="muted">{catalog.length} cards · {audioCount} audio clips{manifest ? ` · release ${manifest.releaseId}` : ''}</span>
+            <span class="muted">
+              {catalog.length} cards · {audioCount} audio clips{manifest ? ` · release ${manifest.releaseId}` : ''}
+            </span>
           </div>
-          <input type="search" placeholder="Search terms, meanings or IDs" bind:value={query} aria-label="Search catalog" />
+          <input
+            type="search"
+            placeholder="Search terms, meanings or IDs"
+            bind:value={query}
+            aria-label="Search catalog"
+          />
           <ul class="list">
             {#each filtered as c (c.i)}
               <li>
@@ -506,15 +669,24 @@
             {/each}
           </ul>
           {#if catalog.length > filtered.length}<p class="muted">Showing the first 200 matches.</p>{/if}
-          <p class="muted">The catalog is edited in <code>content/catalog/candidates-v8.1.0.csv</code> and published with <code>npm run deploy</code>.</p>
+          <p class="muted">
+            The catalog is edited in <code>content/catalog/candidates-v8.1.0.csv</code> and published with
+            <code>npm run deploy</code>.
+          </p>
         </div>
         {#if selected}
           <div class="card detail">
-            <div class="head-row"><h2 lang="en">{selected.t}</h2><button class="link" onclick={() => (selected = null)}>Close</button></div>
+            <div class="head-row">
+              <h2 lang="en">{selected.t}</h2>
+              <button class="link" onclick={() => (selected = null)}>Close</button>
+            </div>
             <p>{selected.m}</p>
             <p class="muted" lang="en">{selected.x}</p>
             {#if selected.n}<p class="muted">Note: {selected.n}</p>{/if}
-            <p class="muted">{categories[selected.c]} · priority {selected.p} · tier {selected.r === 1 ? 'C1/C2 core' : 'everyday'} · <code>{selected.i}</code></p>
+            <p class="muted">
+              {categories[selected.c]} · priority {selected.p} · tier {selected.r === 1 ? 'C1/C2 core' : 'everyday'} ·
+              <code>{selected.i}</code>
+            </p>
             {#if selected.u}<p class="muted">US IPA /{selected.u}/</p>{/if}
           </div>
         {/if}
@@ -523,11 +695,19 @@
       {#if tab === 'releases'}
         <div class="card">
           <h2>Publication history</h2>
-          <p class="muted">The live learner release is the highest generation. Republishing an earlier one creates a new generation with the same content, so installed apps never move backwards.</p>
+          <p class="muted">
+            The live learner release is the highest generation. Republishing an earlier one creates a new generation
+            with the same content, so installed apps never move backwards.
+          </p>
           <ul class="list">
             {#each publications as p (p.generation)}
               <li>
-                <span class="grow"><strong>Generation {p.generation}</strong>{#if p.current} <span class="pill live">live</span>{/if}<br /><span class="muted">release {p.releaseId} · {fmt(p.publishedAt)} · {p.publishedBy}{p.note ? ` · ${p.note}` : ''}</span></span>
+                <span class="grow">
+                  <strong>Generation {p.generation}</strong>{#if p.current}
+                    <span class="pill live">live</span>{/if}<br /><span class="muted">
+                    release {p.releaseId} · {fmt(p.publishedAt)} · {p.publishedBy}{p.note ? ` · ${p.note}` : ''}
+                  </span>
+                </span>
                 {#if !p.current}<button class="secondary" onclick={() => republish(p)}>Republish</button>{/if}
               </li>
             {/each}

@@ -1,6 +1,11 @@
 /** Display helpers shared by the console sections. */
 
-const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC', hourCycle: 'h23' });
+const dateTime = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'UTC',
+  hourCycle: 'h23'
+});
 
 /**
  * Medium date and 24-hour time in UTC, like every time the server keeps (decision 0015), or a dash when there is no

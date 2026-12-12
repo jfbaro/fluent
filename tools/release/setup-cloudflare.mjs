@@ -43,7 +43,12 @@ const deploymentFile = join(dir, 'deployment.json');
 const deployment = existsSync(deploymentFile) ? JSON.parse(readFileSync(deploymentFile, 'utf8')) : {};
 
 const wrangler = (args, opts = {}) =>
-  execFileSync('npx', ['wrangler', ...args], { cwd: root, encoding: 'utf8', stdio: opts.input ? ['pipe', 'pipe', 'inherit'] : ['inherit', 'pipe', 'inherit'], input: opts.input });
+  execFileSync('npx', ['wrangler', ...args], {
+    cwd: root,
+    encoding: 'utf8',
+    stdio: opts.input ? ['pipe', 'pipe', 'inherit'] : ['inherit', 'pipe', 'inherit'],
+    input: opts.input
+  });
 
 console.log(wrangler(['whoami']).trim());
 
@@ -80,9 +85,21 @@ const wranglerConfig = {
   workers_dev: true,
   assets: { directory: '../build/worker-assets', binding: 'ASSETS', run_worker_first: true },
   ...(domain ? { routes: [{ pattern: domain, custom_domain: true }] } : {}),
-  d1_databases: [{ binding: 'DB', database_name: 'fluent-core', database_id: deployment.d1Id, migrations_dir: '../worker/migrations' }],
+  d1_databases: [
+    {
+      binding: 'DB',
+      database_name: 'fluent-core',
+      database_id: deployment.d1Id,
+      migrations_dir: '../worker/migrations'
+    }
+  ],
   r2_buckets: [{ binding: 'OBJECTS', bucket_name: 'fluent-objects' }],
-  vars: { OTP_DELIVERY: delivery, SENDER_EMAIL: sender, OWNER_EMAIL: owner, ...(turnstileSiteKey ? { TURNSTILE_SITE_KEY: turnstileSiteKey } : {}) },
+  vars: {
+    OTP_DELIVERY: delivery,
+    SENDER_EMAIL: sender,
+    OWNER_EMAIL: owner,
+    ...(turnstileSiteKey ? { TURNSTILE_SITE_KEY: turnstileSiteKey } : {})
+  },
   // In-memory limits per network, in front of the limits kept in D1 (decision 0014)
   ratelimits: [
     { name: 'AUTH_LIMITER', namespace_id: '1401', simple: { limit: 20, period: 60 } },
@@ -99,7 +116,9 @@ wrangler(['d1', 'migrations', 'apply', 'DB', '--remote', '--config', config]);
 execFileSync('npm', ['run', 'build'], { cwd: root, stdio: 'inherit' });
 const deployOut = wrangler(['deploy', '--config', config]);
 console.log(deployOut);
-const url = domain ? `https://${domain}` : (/https:\/\/[a-z0-9.-]+\.workers\.dev/.exec(deployOut)?.[0] ?? deployment.url);
+const url = domain
+  ? `https://${domain}`
+  : (/https:\/\/[a-z0-9.-]+\.workers\.dev/.exec(deployOut)?.[0] ?? deployment.url);
 if (!url) throw new Error('Could not read the workers.dev URL from the deploy output.');
 deployment.url = url;
 
@@ -131,7 +150,13 @@ if (values.owner) {
   const email = values.owner.trim().toLowerCase().replace(/'/g, '');
   const now = Date.now();
   wrangler([
-    'd1', 'execute', 'DB', '--remote', '--config', config, '--command',
+    'd1',
+    'execute',
+    'DB',
+    '--remote',
+    '--config',
+    config,
+    '--command',
     `INSERT INTO users (id, email, role, status, created_at, updated_at) SELECT lower(hex(randomblob(16))), '${email}', 'admin', 'invited', ${now}, ${now} WHERE NOT EXISTS (SELECT 1 FROM users WHERE email = '${email}')`
   ]);
   deployment.owner = email;
@@ -142,5 +167,10 @@ deployment.otpDelivery = delivery;
 deployment.sender = sender;
 deployment.turnstileSiteKey = turnstileSiteKey;
 writeFileSync(deploymentFile, JSON.stringify(deployment, null, 2));
-execFileSync('node', ['tools/release/publish.mjs', '--url', url, '--note', 'Initial release'], { cwd: root, stdio: 'inherit' });
-console.log(`\nFluent is live at ${url}\nAdmin: ${url}/admin\nSign-in codes: ${delivery === 'email' ? `emailed from ${sender}` : 'shown to administrators in /admin (no email domain yet)'}`);
+execFileSync('node', ['tools/release/publish.mjs', '--url', url, '--note', 'Initial release'], {
+  cwd: root,
+  stdio: 'inherit'
+});
+console.log(
+  `\nFluent is live at ${url}\nAdmin: ${url}/admin\nSign-in codes: ${delivery === 'email' ? `emailed from ${sender}` : 'shown to administrators in /admin (no email domain yet)'}`
+);

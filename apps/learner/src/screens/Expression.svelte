@@ -60,7 +60,9 @@
       <button class="back" onclick={() => router.back()}><Icon name="back" size={28} />{t('library')}</button>
     {/snippet}
     {#snippet right()}
-      {#if c}<button class="icon-btn" aria-label={t('moreActions')} onclick={() => (menuOpen = true)}><Icon name="more" size={26} /></button>{/if}
+      {#if c}<button class="icon-btn" aria-label={t('moreActions')} onclick={() => (menuOpen = true)}>
+          <Icon name="more" size={26} />
+        </button>{/if}
     {/snippet}
   </TopBar>
   <div class="surface">
@@ -82,7 +84,9 @@
         {/if}
         {#if c.x}
           <div class="line">
-            <p class="example" lang="en">{#if parts}{parts.before}<strong>{parts.match}</strong>{parts.after}{:else}{c.x}{/if}</p>
+            <p class="example" lang="en">
+              {#if parts}{parts.before}<strong>{parts.match}</strong>{parts.after}{:else}{c.x}{/if}
+            </p>
             <MiniPlay cardId={c.i} slot="example" label={t('playExample')} />
           </div>
         {/if}
@@ -105,8 +109,10 @@
           </div>
         {/if}
         <p class="meta">
-          {#if !c.personal}{categoryName(c.c)} · {/if}{reviewLine}
-          {#if record} · {personalStatus(record.private ? 'private' : record.status)}{/if}
+          {#if !c.personal}{categoryName(c.c)} ·
+          {/if}{reviewLine}
+          {#if record}
+            · {personalStatus(record.private ? 'private' : record.status)}{/if}
         </p>
       </div>
       {#if hidden}
@@ -119,7 +125,17 @@
 <Sheet open={menuOpen} onclose={() => (menuOpen = false)} label={t('moreActions')}>
   <ul class="rows menu">
     {#if hidden}
-      <li><button class="row" onclick={() => { menuOpen = false; void restore(); }}><Icon name="undo" />{t('restoreToStudy')}</button></li>
+      <li>
+        <button
+          class="row"
+          onclick={() => {
+            menuOpen = false;
+            void restore();
+          }}
+        >
+          <Icon name="undo" />{t('restoreToStudy')}
+        </button>
+      </li>
     {:else}
       <li><button class="row" onclick={hide}><Icon name="eye-off" />{t('hideFromStudy')}</button></li>
     {/if}

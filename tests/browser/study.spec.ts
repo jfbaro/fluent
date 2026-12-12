@@ -40,7 +40,9 @@ test.describe('faces', () => {
     await expect(page.locator('article.card .meaning')).toHaveCount(0);
   });
 
-  test('Show meaning reveals meaning, example with the expression in bold, Translate and Review', async ({ learner: { page } }) => {
+  test('Show meaning reveals meaning, example with the expression in bold, Translate and Review', async ({
+    learner: { page }
+  }) => {
     const term = await heroText(page);
     await reveal(page);
     await expect(page.locator('article.card .example')).toBeVisible();
@@ -78,7 +80,11 @@ test.describe('faces', () => {
 
 test.describe('rating', () => {
   // Effortless finishes a new card for today; Recalled and Really hard start a learning step that comes back today.
-  for (const [dx, dy, label, done] of [[-260, 0, 'Effortless', 1], [260, 0, 'Recalled', 0], [0, -300, 'Really hard', 0]] as const) {
+  for (const [dx, dy, label, done] of [
+    [-260, 0, 'Effortless', 1],
+    [260, 0, 'Recalled', 0],
+    [0, -300, 'Really hard', 0]
+  ] as const) {
     test(`a ${label} swipe rates the card, moves on and offers Undo`, async ({ learner: { page } }) => {
       const term = await heroText(page);
       await reveal(page);
@@ -119,7 +125,9 @@ test.describe('rating', () => {
     await expect(count(page)).toHaveText(/^0 \//);
   });
 
-  test('up, left and right do nothing on the question face; a tap that reveals never rates', async ({ learner: { page } }) => {
+  test('up, left and right do nothing on the question face; a tap that reveals never rates', async ({
+    learner: { page }
+  }) => {
     const term = await heroText(page);
     await swipeCard(page, 0, -300);
     await swipeCard(page, -260, 0);
@@ -135,13 +143,22 @@ test.describe('rating', () => {
     await reveal(page);
     await page.getByRole('button', { name: /^Review/ }).click();
     const sheet = page.locator('dialog[open]');
-    await expect(sheet.locator('.row')).toHaveText([/Effortless\s*3/, /Recalled\s*2/, /Really hard\s*1/, /Hide card\s*H/]);
+    await expect(sheet.locator('.row')).toHaveText([
+      /Effortless\s*3/,
+      /Recalled\s*2/,
+      /Really hard\s*1/,
+      /Hide card\s*H/
+    ]);
     await sheet.getByText('Really hard').click();
     await expect(toast(page)).toContainText('Really hard');
   });
 
   test('the keyboard: Space reveals, 1 2 3 rate, H hides, Z undoes', async ({ learner: { page } }) => {
-    for (const [key, label] of [['1', 'Really hard'], ['2', 'Recalled'], ['3', 'Effortless']] as const) {
+    for (const [key, label] of [
+      ['1', 'Really hard'],
+      ['2', 'Recalled'],
+      ['3', 'Effortless']
+    ] as const) {
       const term = await heroText(page);
       await page.keyboard.press('Space');
       await expect(page.locator('article.card .meaning')).toBeVisible();
@@ -163,9 +180,13 @@ test.describe('rating', () => {
     await reveal(page);
     await page.evaluate(() => {
       const original = IDBDatabase.prototype.transaction;
-      IDBDatabase.prototype.transaction = function (this: IDBDatabase, ...args: Parameters<IDBDatabase['transaction']>) {
+      IDBDatabase.prototype.transaction = function (
+        this: IDBDatabase,
+        ...args: Parameters<IDBDatabase['transaction']>
+      ) {
         const [stores, mode] = args;
-        if (mode === 'readwrite' && [stores].flat().includes('reviews')) throw new DOMException('Disk full', 'QuotaExceededError');
+        if (mode === 'readwrite' && [stores].flat().includes('reviews'))
+          throw new DOMException('Disk full', 'QuotaExceededError');
         return original.apply(this, args);
       } as IDBDatabase['transaction'];
     });
@@ -212,7 +233,9 @@ test.describe('hiding', () => {
 });
 
 test.describe('end of a session', () => {
-  test('a learning step makes a short wait with Review now, and a finished plan says All done', async ({ learner: { page } }) => {
+  test('a learning step makes a short wait with Review now, and a finished plan says All done', async ({
+    learner: { page }
+  }) => {
     await setNewCardsPerDay(page, 5);
     await expect(count(page)).toHaveText(/^0 \/ 5$/);
     await reveal(page);
@@ -235,7 +258,9 @@ test.describe('end of a session', () => {
   test('an empty plan explains how to get cards', async ({ learner: { page } }) => {
     await setNewCardsPerDay(page, 0);
     await expect(page.getByText('Nothing to study yet')).toBeVisible();
-    await expect(page.getByText('Restore hidden cards in Library or raise your daily limit in Settings.')).toBeVisible();
+    await expect(
+      page.getByText('Restore hidden cards in Library or raise your daily limit in Settings.')
+    ).toBeVisible();
   });
 
   test('raising the daily limit adds new cards to today’s plan', async ({ learner: { page } }) => {

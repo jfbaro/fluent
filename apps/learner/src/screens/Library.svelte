@@ -4,7 +4,14 @@
   import Segmented from '../components/Segmented.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { app } from '../lib/app.svelte.ts';
-  import { alphabeticalCatalog, card as cardById, compareCards, mergeOrdered, search, type Card } from '../lib/content.ts';
+  import {
+    alphabeticalCatalog,
+    card as cardById,
+    compareCards,
+    mergeOrdered,
+    search,
+    type Card
+  } from '../lib/content.ts';
   import { personalStatus, t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
@@ -14,7 +21,11 @@
   const OVERSCAN = 6;
 
   // Remember the query and filter while browsing details within one visit.
-  const memo = (window as Window & { __fluentLibrary?: { q: string; f: Filter; top: number } }).__fluentLibrary ?? { q: '', f: 'all' as Filter, top: 0 };
+  const memo = (window as Window & { __fluentLibrary?: { q: string; f: Filter; top: number } }).__fluentLibrary ?? {
+    q: '',
+    f: 'all' as Filter,
+    top: 0
+  };
   let query = $state(memo.q);
   let filter = $state<Filter>(memo.f);
   let scroller: HTMLDivElement | undefined = $state();
@@ -23,10 +34,15 @@
 
   const sorted = $derived.by(() => {
     void study.revision;
-    const personal = app.personal.map((m) => cardById(m.id)).filter((c): c is Card => !!c).sort(compareCards);
+    const personal = app.personal
+      .map((m) => cardById(m.id))
+      .filter((c): c is Card => !!c)
+      .sort(compareCards);
     if (filter === 'mine') return personal;
     const all = mergeOrdered(personal, alphabeticalCatalog());
-    return filter === 'hidden' ? all.filter((c) => study.card(c.i)?.hidden) : all.filter((c) => !study.card(c.i)?.hidden);
+    return filter === 'hidden'
+      ? all.filter((c) => study.card(c.i)?.hidden)
+      : all.filter((c) => !study.card(c.i)?.hidden);
   });
   const results = $derived(query.trim() ? search(query, sorted) : sorted);
   const first = $derived(Math.max(0, Math.floor(scrollTop / ROW) - OVERSCAN));
@@ -73,15 +89,31 @@
 
 <div class="screen">
   <TopBar title={t('library')}>
-    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}><Icon name="back" size={28} /></button>{/snippet}
-    {#snippet right()}<button class="icon-btn add" aria-label={t('addExpression')} onclick={() => router.go('/library/new')}><Icon name="plus" size={28} /></button>{/snippet}
+    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}>
+        <Icon name="back" size={28} />
+      </button>{/snippet}
+    {#snippet right()}<button
+        class="icon-btn add"
+        aria-label={t('addExpression')}
+        onclick={() => router.go('/library/new')}
+      >
+        <Icon name="plus" size={28} />
+      </button>{/snippet}
   </TopBar>
   <div class="surface">
     <div class="controls">
       <label class="search">
         <Icon name="search" size={24} />
         <span class="visually-hidden">{t('searchExpressions')}</span>
-        <input type="search" placeholder={t('searchExpressions')} bind:value={query} autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="search" />
+        <input
+          type="search"
+          placeholder={t('searchExpressions')}
+          bind:value={query}
+          autocapitalize="off"
+          autocomplete="off"
+          spellcheck="false"
+          enterkeyhint="search"
+        />
       </label>
       <Segmented
         variant="accent"
@@ -98,7 +130,15 @@
     </div>
     <div class="list" bind:this={scroller} onscroll={onScroll}>
       {#if results.length === 0}
-        <p class="empty">{query.trim() ? t('noResults', { q: query.trim() }) : filter === 'mine' ? t('emptyMine') : filter === 'hidden' ? t('emptyHidden') : ''}</p>
+        <p class="empty">
+          {query.trim()
+            ? t('noResults', { q: query.trim() })
+            : filter === 'mine'
+              ? t('emptyMine')
+              : filter === 'hidden'
+                ? t('emptyHidden')
+                : ''}
+        </p>
       {:else}
         <ul class="vlist" style="height:{results.length * ROW}px" aria-label={t('library')}>
           {#each visible as c, i (c.i)}
@@ -107,7 +147,9 @@
                 <span class="text">
                   <span class="term" lang="en">{c.t}</span>
                   <span class="meaning">
-                    {#if c.personal}{@const m = app.personal.find((x) => x.id === c.i)}{#if m}<span class="status">{personalStatus(m.status)}</span>{/if}{/if}
+                    {#if c.personal}{@const m = app.personal.find((x) => x.id === c.i)}{#if m}<span class="status">
+                          {personalStatus(m.status)}
+                        </span>{/if}{/if}
                     {c.m || '·'}
                   </span>
                 </span>

@@ -39,7 +39,8 @@ interface UploadState {
   attempts: number;
 }
 
-export type UploadOutcome = 'sent' | 'nothing' | 'not-due' | 'disabled' | 'offline' | 'signed-out' | 'mismatch' | 'failed';
+export type UploadOutcome =
+  'sent' | 'nothing' | 'not-due' | 'disabled' | 'offline' | 'signed-out' | 'mismatch' | 'failed';
 
 const DB_NAME = 'fluent-usage';
 const DAYS = 'days';
@@ -54,7 +55,8 @@ function openDb(): Promise<IDBDatabase> {
     const r = indexedDB.open(DB_NAME, 1);
     r.onupgradeneeded = () => {
       const db = r.result;
-      if (!db.objectStoreNames.contains(DAYS)) db.createObjectStore(DAYS, { keyPath: 'key' }).createIndex('accountId', 'accountId');
+      if (!db.objectStoreNames.contains(DAYS))
+        db.createObjectStore(DAYS, { keyPath: 'key' }).createIndex('accountId', 'accountId');
       if (!db.objectStoreNames.contains(KV)) db.createObjectStore(KV);
     };
     r.onsuccess = () => {
@@ -189,7 +191,8 @@ async function markSent(accountId: string, accepted: UsageUploadResult['accepted
   const confirmed = new Map(accepted.map((a) => [a.day, a.revision]));
   await eachRecord(accountId, (r, store) => {
     const revision = confirmed.get(r.day);
-    if (revision !== undefined && revision > r.sentRevision) store.put({ ...r, sentRevision: Math.min(revision, r.revision) });
+    if (revision !== undefined && revision > r.sentRevision)
+      store.put({ ...r, sentRevision: Math.min(revision, r.revision) });
   });
 }
 
@@ -227,7 +230,11 @@ export async function uploadIfDue(options: UploadOptions = {}): Promise<UploadOu
     let batch = pending.slice(0, USAGE_MAX_DAYS_PER_UPLOAD);
     let body = '';
     for (;;) {
-      const upload: UsageUpload = { accountId, installId: install, days: batch.map((r) => ({ day: r.day, revision: r.revision, data: r.data })) };
+      const upload: UsageUpload = {
+        accountId,
+        installId: install,
+        days: batch.map((r) => ({ day: r.day, revision: r.revision, data: r.data }))
+      };
       body = JSON.stringify(upload);
       if (body.length <= USAGE_MAX_BODY_BYTES || batch.length === 1) break;
       batch = batch.slice(0, Math.ceil(batch.length / 2));
@@ -242,7 +249,11 @@ export async function uploadIfDue(options: UploadOptions = {}): Promise<UploadOu
         keepalive: body.length < 60_000
       });
     } catch {
-      await setKv(stateKey, { ...state, attempts: state.attempts + 1, nextAttemptAt: now + backoff(state.attempts + 1) });
+      await setKv(stateKey, {
+        ...state,
+        attempts: state.attempts + 1,
+        nextAttemptAt: now + backoff(state.attempts + 1)
+      });
       return sentAny ? 'sent' : 'failed';
     }
     if (res.status === 401) {
@@ -254,7 +265,11 @@ export async function uploadIfDue(options: UploadOptions = {}): Promise<UploadOu
       return 'mismatch';
     }
     if (!res.ok) {
-      await setKv(stateKey, { ...state, attempts: state.attempts + 1, nextAttemptAt: now + backoff(state.attempts + 1) });
+      await setKv(stateKey, {
+        ...state,
+        attempts: state.attempts + 1,
+        nextAttemptAt: now + backoff(state.attempts + 1)
+      });
       return sentAny ? 'sent' : 'failed';
     }
     const result = (await res.json().catch(() => ({ accepted: [] }))) as UsageUploadResult;
@@ -263,6 +278,10 @@ export async function uploadIfDue(options: UploadOptions = {}): Promise<UploadOu
     const sentDays = new Set(batch.map((r) => r.day));
     pending = pending.filter((r) => !sentDays.has(r.day));
   }
-  await setKv(stateKey, { lastUploadAt: now, nextAttemptAt: now + USAGE_UPLOAD_INTERVAL_MS, attempts: 0 } satisfies UploadState);
+  await setKv(stateKey, {
+    lastUploadAt: now,
+    nextAttemptAt: now + USAGE_UPLOAD_INTERVAL_MS,
+    attempts: 0
+  } satisfies UploadState);
   return 'sent';
 }

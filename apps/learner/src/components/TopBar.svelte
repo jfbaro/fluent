@@ -1,6 +1,11 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  let { title = '', left, right, center }: { title?: string; left?: Snippet; right?: Snippet; center?: Snippet } = $props();
+  let {
+    title = '',
+    left,
+    right,
+    center
+  }: { title?: string; left?: Snippet; right?: Snippet; center?: Snippet } = $props();
 </script>
 
 <header class="bar">

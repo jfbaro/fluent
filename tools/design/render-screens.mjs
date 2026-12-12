@@ -10,7 +10,17 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { seedDemoHistory, setEstimateGain } from '../../tests/support/demo-history.ts';
-import { BASE, PHONE, ROOT, chromiumLaunchOptions, codeCount, fakeHumanCheck, nextCode, signIn, wait } from '../../tests/support/fluent.ts';
+import {
+  BASE,
+  PHONE,
+  ROOT,
+  chromiumLaunchOptions,
+  codeCount,
+  fakeHumanCheck,
+  nextCode,
+  signIn,
+  wait
+} from '../../tests/support/fluent.ts';
 
 const OUT = process.env.OUT ?? `${ROOT}/docs/design/rendered`;
 const EMAIL = process.env.EMAIL || 'alex@example.com';

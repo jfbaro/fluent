@@ -12,7 +12,9 @@ import { expect, test } from './fixtures.ts';
 
 const MARK_FILE = join(ROOT, 'apps/learner/src/lib/build-mark.ts');
 const MARK_HEADER = '/** Changes only to prove partial updates in tests/browser/updates.spec.ts. */\n';
-const publishToken = () => process.env.FLUENT_PUBLISH_TOKEN ?? /PUBLISH_TOKEN=(\S+)/.exec(readFileSync(join(ROOT, 'worker/.dev.vars'), 'utf8'))?.[1];
+const publishToken = () =>
+  process.env.FLUENT_PUBLISH_TOKEN ??
+  /PUBLISH_TOKEN=(\S+)/.exec(readFileSync(join(ROOT, 'worker/.dev.vars'), 'utf8'))?.[1];
 
 function publish(mark: string): number {
   writeFileSync(MARK_FILE, `${MARK_HEADER}export const BUILD_MARK = '${mark}';\n`);
@@ -27,7 +29,8 @@ function publish(mark: string): number {
 }
 
 const logLines = () => readFileSync(LOG, 'utf8').split('\n');
-const publication = (page: Page) => page.evaluate(() => Number(document.querySelector<HTMLMetaElement>('meta[name="fluent-publication"]')!.content));
+const publication = (page: Page) =>
+  page.evaluate(() => Number(document.querySelector<HTMLMetaElement>('meta[name="fluent-publication"]')!.content));
 const checkForUpdate = (page: Page) =>
   page.evaluate(
     () =>
@@ -41,17 +44,25 @@ const checkForUpdate = (page: Page) =>
 async function adopt(page: Page, generation: number): Promise<void> {
   await offlineReady(page);
   await checkForUpdate(page);
-  await expect.poll(async () => {
-    const s = (await workerStatus(page)) as unknown as { updateReady?: boolean; activeGeneration: number };
-    return s.updateReady === true || s.activeGeneration === generation;
-  }, { timeout: 20_000 }).toBe(true);
+  await expect
+    .poll(
+      async () => {
+        const s = (await workerStatus(page)) as unknown as { updateReady?: boolean; activeGeneration: number };
+        return s.updateReady === true || s.activeGeneration === generation;
+      },
+      { timeout: 20_000 }
+    )
+    .toBe(true);
   await page.reload();
   await page.waitForSelector('article.card');
   expect(await publication(page)).toBe(generation);
   await wait(1500); // the release confirms it started
 }
 
-const scripts = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLScriptElement>('script[src]')].map((s) => new URL(s.src).pathname));
+const scripts = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLScriptElement>('script[src]')].map((s) => new URL(s.src).pathname)
+  );
 
 test.describe.configure({ mode: 'serial', timeout: 300_000 });
 
@@ -59,16 +70,26 @@ test.afterAll(() => {
   writeFileSync(MARK_FILE, `${MARK_HEADER}export const BUILD_MARK = 'release';\n`);
 });
 
-test('a new release downloads only what changed, waits for the next launch, and works offline', async ({ learner: { page }, context }) => {
+test('a new release downloads only what changed, waits for the next launch, and works offline', async ({
+  learner: { page },
+  context
+}) => {
   const genA = publish('A');
   await adopt(page, genA);
 
   const before = logLines().length;
   const genB = publish('B');
   await checkForUpdate(page);
-  await expect.poll(async () => (await workerStatus(page)) as unknown as { updateReady: boolean }, { timeout: 20_000 }).toMatchObject({ updateReady: true });
-  const fetched = logLines().slice(before).filter((l) => /GET \/(assets|content|releases|audio)\//.test(l));
-  expect(fetched.filter((l) => l.includes('/content/')), 'content shards are reused').toHaveLength(0);
+  await expect
+    .poll(async () => (await workerStatus(page)) as unknown as { updateReady: boolean }, { timeout: 20_000 })
+    .toMatchObject({ updateReady: true });
+  const fetched = logLines()
+    .slice(before)
+    .filter((l) => /GET \/(assets|content|releases|audio)\//.test(l));
+  expect(
+    fetched.filter((l) => l.includes('/content/')),
+    'content shards are reused'
+  ).toHaveLength(0);
   const assets = fetched.filter((l) => l.includes('/assets/')).length;
   expect(assets).toBeGreaterThanOrEqual(1);
   expect(assets).toBeLessThanOrEqual(3);
@@ -100,22 +121,29 @@ test('a release that fails to start twice rolls back by itself', async ({ learne
 
   const genB = publish('B2');
   await checkForUpdate(page);
-  await expect.poll(async () => (await workerStatus(page)) as unknown as { updateReady: boolean }, { timeout: 20_000 }).toMatchObject({ updateReady: true });
+  await expect
+    .poll(async () => (await workerStatus(page)) as unknown as { updateReady: boolean }, { timeout: 20_000 })
+    .toMatchObject({ updateReady: true });
 
   // Damage B on this phone before it ever starts: its own code disappears from the verified cache, and the
   // phone goes offline, so B cannot start and never confirms it did.
-  const onlyB = await page.evaluate(async ({ generation, keep }) => {
-    const html = await caches.open('fluent-html-v1');
-    let doc = '';
-    for (const req of await html.keys()) {
-      const res = await html.match(req);
-      if (res?.headers.get('X-Fluent-Publication') === String(generation)) doc = await res.text();
-    }
-    const paths = [...doc.matchAll(/<script[^>]+src="([^"]+)"/g)].map((m) => new URL(m[1]!, location.origin).pathname).filter((p) => !keep.includes(p));
-    const assets = await caches.open('fluent-assets-v1');
-    for (const req of await assets.keys()) if (paths.includes(new URL(req.url).pathname)) await assets.delete(req);
-    return paths;
-  }, { generation: genB, keep: [...scriptsOfA] });
+  const onlyB = await page.evaluate(
+    async ({ generation, keep }) => {
+      const html = await caches.open('fluent-html-v1');
+      let doc = '';
+      for (const req of await html.keys()) {
+        const res = await html.match(req);
+        if (res?.headers.get('X-Fluent-Publication') === String(generation)) doc = await res.text();
+      }
+      const paths = [...doc.matchAll(/<script[^>]+src="([^"]+)"/g)]
+        .map((m) => new URL(m[1]!, location.origin).pathname)
+        .filter((p) => !keep.includes(p));
+      const assets = await caches.open('fluent-assets-v1');
+      for (const req of await assets.keys()) if (paths.includes(new URL(req.url).pathname)) await assets.delete(req);
+      return paths;
+    },
+    { generation: genB, keep: [...scriptsOfA] }
+  );
   expect(onlyB.length).toBeGreaterThan(0);
   await context.setOffline(true);
   for (let attempt = 0; attempt < 2; attempt++) {

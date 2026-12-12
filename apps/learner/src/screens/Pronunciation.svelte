@@ -16,23 +16,52 @@
 
 <div class="screen">
   <TopBar title={t('pronunciation')}>
-    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}><Icon name="back" size={28} /></button>{/snippet}
+    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}>
+        <Icon name="back" size={28} />
+      </button>{/snippet}
   </TopBar>
   <div class="surface">
     <div class="scroll">
       <h2 class="group-title">{t('preferredAccent')}</h2>
-      <Segmented size="lg" label={t('preferredAccent')} value={settings.prefs.accent} onchange={(v) => settings.set('accent', v)} options={[{ value: 'us', label: 'US' }, { value: 'uk', label: 'UK' }]} />
+      <Segmented
+        size="lg"
+        label={t('preferredAccent')}
+        value={settings.prefs.accent}
+        onchange={(v) => settings.set('accent', v)}
+        options={[
+          { value: 'us', label: 'US' },
+          { value: 'uk', label: 'UK' }
+        ]}
+      />
       <p class="caption note">{t('ukNote')}</p>
       <h2 class="group-title">{t('playbackSpeed')}</h2>
-      <Segmented size="lg" label={t('playbackSpeed')} value={settings.prefs.speed} onchange={(v) => settings.set('speed', v)} options={[{ value: 0.5, label: '0.5×' }, { value: 0.75, label: '0.75×' }, { value: 1, label: '1×' }]} />
+      <Segmented
+        size="lg"
+        label={t('playbackSpeed')}
+        value={settings.prefs.speed}
+        onchange={(v) => settings.set('speed', v)}
+        options={[
+          { value: 0.5, label: '0.5×' },
+          { value: 0.75, label: '0.75×' },
+          { value: 1, label: '1×' }
+        ]}
+      />
       <hr class="divider sep" />
       {#if sample}
         <p class="caption">{t('preview')}</p>
         <h3 class="preview" lang="en">{sample.t}</h3>
         <AudioRow cardId={sample.i} />
         <hr class="divider sep" />
-        <div class="line"><p class="meaning">{sample.m}</p><MiniPlay cardId={sample.i} slot="meaning" label={t('playMeaning')} /></div>
-        <div class="line"><p class="example" lang="en">{#if parts}{parts.before}<strong>{parts.match}</strong>{parts.after}{:else}{sample.x}{/if}</p><MiniPlay cardId={sample.i} slot="example" label={t('playExample')} /></div>
+        <div class="line">
+          <p class="meaning">{sample.m}</p>
+          <MiniPlay cardId={sample.i} slot="meaning" label={t('playMeaning')} />
+        </div>
+        <div class="line">
+          <p class="example" lang="en">
+            {#if parts}{parts.before}<strong>{parts.match}</strong>{parts.after}{:else}{sample.x}{/if}
+          </p>
+          <MiniPlay cardId={sample.i} slot="example" label={t('playExample')} />
+        </div>
       {/if}
     </div>
   </div>

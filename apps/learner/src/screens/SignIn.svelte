@@ -57,7 +57,9 @@
     <form class="scroll form" onsubmit={submit} novalidate>
       <h1 class="title">{t('signInTitle')}</h1>
       <p class="lead">{t('signInLead')}</p>
-      {#if options?.signUp === 'paused'}<p class="note">{t('signUpPausedNote')}</p>{:else if options?.signUp === 'invite'}<p class="note">{t('invitationOnlyNote')}</p>{/if}
+      {#if options?.signUp === 'paused'}<p class="note">
+          {t('signUpPausedNote')}
+        </p>{:else if options?.signUp === 'invite'}<p class="note">{t('invitationOnlyNote')}</p>{/if}
       <label class="label" for="email">{t('emailLabel')}</label>
       <div class="field" class:invalid={!!error}>
         <Icon name="mail" size={24} />

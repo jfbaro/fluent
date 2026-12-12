@@ -40,17 +40,32 @@
 <div class="screen">
   <TopBar title={t('addExpression')}>
     {#snippet left()}<button class="btn-plain nav" onclick={() => router.back()}>{t('cancel')}</button>{/snippet}
-    {#snippet right()}<button class="btn-text nav save" disabled={!term.trim() || saving} onclick={save}>{t('save')}</button>{/snippet}
+    {#snippet right()}<button class="btn-text nav save" disabled={!term.trim() || saving} onclick={save}>
+        {t('save')}
+      </button>{/snippet}
   </TopBar>
   <div class="surface">
     <div class="scroll">
       <label class="label" for="term">{t('expression')}</label>
-      <input id="term" class="term" lang="en" bind:this={input} bind:value={term} autocapitalize="off" autocomplete="off" spellcheck="true" enterkeyhint="done" maxlength="120" />
+      <input
+        id="term"
+        class="term"
+        lang="en"
+        bind:this={input}
+        bind:value={term}
+        autocapitalize="off"
+        autocomplete="off"
+        spellcheck="true"
+        enterkeyhint="done"
+        maxlength="120"
+      />
       {#if matches.length}
         <div class="matches">
           <p class="caption">{t('alreadyInFluent')}</p>
           {#each matches as m (m.i)}
-            <button class="match" onclick={() => router.go(`/library/${m.i}`)}><span lang="en">{m.t}</span><Icon name="chevron" size={18} /></button>
+            <button class="match" onclick={() => router.go(`/library/${m.i}`)}>
+              <span lang="en">{m.t}</span><Icon name="chevron" size={18} />
+            </button>
           {/each}
         </div>
       {/if}
@@ -62,7 +77,9 @@
           <textarea rows="3" bind:value={meaning} maxlength="500"></textarea>
         </label>
       {:else}
-        <button class="row add-row" onclick={() => (showMeaning = true)}><span class="grow">{t('addMeaning')}</span><span class="plus"><Icon name="plus" size={26} /></span></button>
+        <button class="row add-row" onclick={() => (showMeaning = true)}>
+          <span class="grow">{t('addMeaning')}</span><span class="plus"><Icon name="plus" size={26} /></span>
+        </button>
       {/if}
 
       {#if showNote}
@@ -71,7 +88,9 @@
           <textarea rows="3" bind:value={note} maxlength="1000"></textarea>
         </label>
       {:else}
-        <button class="row add-row" onclick={() => (showNote = true)}><span class="grow">{t('privateNote')}</span><span class="plus"><Icon name="plus" size={26} /></span></button>
+        <button class="row add-row" onclick={() => (showNote = true)}>
+          <span class="grow">{t('privateNote')}</span><span class="plus"><Icon name="plus" size={26} /></span>
+        </button>
       {/if}
 
       <div class="row private">

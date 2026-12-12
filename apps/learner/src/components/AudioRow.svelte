@@ -9,7 +9,12 @@
 
 {#if player.available(cardId, 'term')}
   <div class="audio">
-    <button class="play" aria-label={t('playPronunciation')} aria-pressed={playing} onclick={() => player.play(cardId, 'term')}>
+    <button
+      class="play"
+      aria-label={t('playPronunciation')}
+      aria-pressed={playing}
+      onclick={() => player.play(cardId, 'term')}
+    >
       <Icon name={playing ? 'pause' : 'play'} size={22} />
     </button>
     <Waveform seed={cardId} active={playing} />

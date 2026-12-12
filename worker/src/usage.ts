@@ -35,10 +35,16 @@ export async function receiveUsage(request: Request, env: Env): Promise<Response
   const user = await requireUser(request, env);
   const limited = await exceededLimit(env, [{ bucket: `usage:${user.id}`, max: 48, windowMs: DAY_MS }]);
   if (limited) throw new HttpError(429, 'RATE_LIMITED', 'Too many uploads today.', limited.retryAfter);
-  const body = await readJson<{ accountId?: unknown; installId?: unknown; days?: unknown }>(request, USAGE_MAX_BODY_BYTES);
-  if (body.accountId !== user.id) throw new HttpError(409, 'ACCOUNT_MISMATCH', 'These statistics belong to another account.');
-  if (typeof body.installId !== 'string' || !INSTALL_RE.test(body.installId)) throw new HttpError(400, 'INVALID_INSTALL');
-  if (!Array.isArray(body.days) || !body.days.length || body.days.length > USAGE_MAX_DAYS_PER_UPLOAD) throw new HttpError(400, 'INVALID_DAYS');
+  const body = await readJson<{ accountId?: unknown; installId?: unknown; days?: unknown }>(
+    request,
+    USAGE_MAX_BODY_BYTES
+  );
+  if (body.accountId !== user.id)
+    throw new HttpError(409, 'ACCOUNT_MISMATCH', 'These statistics belong to another account.');
+  if (typeof body.installId !== 'string' || !INSTALL_RE.test(body.installId))
+    throw new HttpError(400, 'INVALID_INSTALL');
+  if (!Array.isArray(body.days) || !body.days.length || body.days.length > USAGE_MAX_DAYS_PER_UPLOAD)
+    throw new HttpError(400, 'INVALID_DAYS');
 
   const now = Date.now();
   // Days are UTC days (decision 0015). Device clocks drift; a day more than one day ahead of the server, or older
@@ -50,7 +56,8 @@ export async function receiveUsage(request: Request, env: Env): Promise<Response
   for (const entry of body.days as { day?: unknown; revision?: unknown; data?: unknown }[]) {
     const data = sanitizeDay(entry?.data);
     const revision = entry?.revision;
-    if (!data || data.day !== entry.day || typeof revision !== 'number' || !Number.isInteger(revision) || revision < 1) continue;
+    if (!data || data.day !== entry.day || typeof revision !== 'number' || !Number.isInteger(revision) || revision < 1)
+      continue;
     if (data.day > latest || data.day < earliest) {
       accepted.push({ day: data.day, revision }); // acknowledged so the device stops resending it
       continue;
@@ -109,7 +116,8 @@ function summary(day: UsageDay): UsageSummary {
   return { counters: day.counters, timings };
 }
 
-const reviews = (d: UsageDay) => (d.counters['rate.effortless'] ?? 0) + (d.counters['rate.recalled'] ?? 0) + (d.counters['rate.reallyHard'] ?? 0);
+const reviews = (d: UsageDay) =>
+  (d.counters['rate.effortless'] ?? 0) + (d.counters['rate.recalled'] ?? 0) + (d.counters['rate.reallyHard'] ?? 0);
 
 export async function usageReport(env: Env, url: URL): Promise<Response> {
   const { days, from } = periodOf(url);
@@ -117,7 +125,10 @@ export async function usageReport(env: Env, url: URL): Promise<Response> {
   const totals = emptyDay(from);
   const platforms = new Map<Platform, UsageDay>();
   const daily = new Map<string, { learners: Set<string>; sessions: number; activeMs: number; reviews: number }>();
-  const learners = new Map<string, { installs: Set<string>; days: Set<string>; data: UsageDay; lastUploadAt: number }>();
+  const learners = new Map<
+    string,
+    { installs: Set<string>; days: Set<string>; data: UsageDay; lastUploadAt: number }
+  >();
   const latestByInstall = new Map<string, UsageDay>();
   const errors = new Map<string, UsageError & { learners: Set<string> }>();
 
@@ -128,13 +139,19 @@ export async function usageReport(env: Env, url: URL): Promise<Response> {
     const platform = data.context.platform ?? 'other';
     mergeDay(platforms.get(platform) ?? platforms.set(platform, emptyDay(from)).get(platform)!, data);
 
-    const d = daily.get(row.day) ?? daily.set(row.day, { learners: new Set(), sessions: 0, activeMs: 0, reviews: 0 }).get(row.day)!;
+    const d =
+      daily.get(row.day) ??
+      daily.set(row.day, { learners: new Set(), sessions: 0, activeMs: 0, reviews: 0 }).get(row.day)!;
     d.learners.add(row.email);
     d.sessions += data.counters['session.count'] ?? 0;
     d.activeMs += data.counters['session.activeMs'] ?? 0;
     d.reviews += reviews(data);
 
-    const l = learners.get(row.email) ?? learners.set(row.email, { installs: new Set(), days: new Set(), data: emptyDay(from), lastUploadAt: 0 }).get(row.email)!;
+    const l =
+      learners.get(row.email) ??
+      learners
+        .set(row.email, { installs: new Set(), days: new Set(), data: emptyDay(from), lastUploadAt: 0 })
+        .get(row.email)!;
     l.installs.add(row.install_id);
     if ((data.counters['session.count'] ?? 0) > 0) l.days.add(row.day);
     mergeDay(l.data, data);
@@ -163,7 +180,13 @@ export async function usageReport(env: Env, url: URL): Promise<Response> {
     installs: latestByInstall.size,
     totals: summary(totals),
     platforms: Object.fromEntries([...platforms].map(([p, d]) => [p, summary(d)])) as UsageReport['platforms'],
-    daily: [...daily].map(([day, d]) => ({ day, learners: d.learners.size, sessions: d.sessions, activeMs: d.activeMs, reviews: d.reviews })),
+    daily: [...daily].map(([day, d]) => ({
+      day,
+      learners: d.learners.size,
+      sessions: d.sessions,
+      activeMs: d.activeMs,
+      reviews: d.reviews
+    })),
     learners: [...learners]
       .map(([email, l]) => ({
         email,
@@ -180,7 +203,9 @@ export async function usageReport(env: Env, url: URL): Promise<Response> {
     releases: tally((d) => d.context.release),
     gestures: tally((d) => d.context.gestures),
     explanations: tally((d) => d.context.explanations),
-    standalone: tally((d) => (d.context.standalone === undefined ? undefined : d.context.standalone ? 'installed' : 'browser tab')),
+    standalone: tally((d) =>
+      d.context.standalone === undefined ? undefined : d.context.standalone ? 'installed' : 'browser tab'
+    ),
     errors: [...errors.values()]
       .map(({ learners: who, ...e }) => ({ ...e, learners: who.size }))
       .sort((a, b) => b.count - a.count)
@@ -192,6 +217,12 @@ export async function usageReport(env: Env, url: URL): Promise<Response> {
 export async function usageExport(env: Env, url: URL): Promise<Response> {
   const { days, from } = periodOf(url);
   const rows = await rowsSince(env, from);
-  const out = rows.map((r) => ({ email: r.email, installId: r.install_id, day: r.day, receivedAt: r.received_at, data: parse(r) }));
+  const out = rows.map((r) => ({
+    email: r.email,
+    installId: r.install_id,
+    day: r.day,
+    receivedAt: r.received_at,
+    data: parse(r)
+  }));
   return json(out, 200, { 'Content-Disposition': `attachment; filename="fluent-usage-${from}-${days}d.json"` });
 }

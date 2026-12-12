@@ -19,7 +19,13 @@ export const LOG = process.env.WRANGLER_LOG ?? join(ROOT, 'build/dev-server.log'
 export const OWNER = process.env.OWNER ?? 'owner@example.com';
 
 /** The phone every test uses unless it says otherwise: iPhone-sized, touch, English */
-export const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'en-US' } as const;
+export const PHONE = {
+  viewport: { width: 390, height: 844 },
+  deviceScaleFactor: 2,
+  isMobile: true,
+  hasTouch: true,
+  locale: 'en-US'
+} as const;
 
 export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -30,7 +36,10 @@ export function chromiumLaunchOptions(): LaunchOptions {
 let counter = 0;
 /** A unique address, so every test starts with a fresh learner */
 export function uniqueEmail(name: string): string {
-  return `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30)}-${Date.now().toString(36)}${(counter++).toString(36)}@example.com`;
+  return `${name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 30)}-${Date.now().toString(36)}${(counter++).toString(36)}@example.com`;
 }
 
 // ---------- Human check (Cloudflare Turnstile, decision 0014) ----------
@@ -56,10 +65,15 @@ function humanCheckScript(fail: boolean): string {
 })();`;
 }
 
-export async function fakeHumanCheck(context: BrowserContext, { fail = false, unreachable = false } = {}): Promise<void> {
+export async function fakeHumanCheck(
+  context: BrowserContext,
+  { fail = false, unreachable = false } = {}
+): Promise<void> {
   await context.unroute('https://challenges.cloudflare.com/**').catch(() => undefined);
   await context.route('https://challenges.cloudflare.com/**', (route) =>
-    unreachable ? route.abort('internetdisconnected') : route.fulfill({ contentType: 'text/javascript', body: humanCheckScript(fail) })
+    unreachable
+      ? route.abort('internetdisconnected')
+      : route.fulfill({ contentType: 'text/javascript', body: humanCheckScript(fail) })
   );
 }
 
@@ -68,7 +82,9 @@ export async function fakeHumanCheck(context: BrowserContext, { fail = false, un
 function codesFor(email: string): string[] {
   if (!existsSync(LOG)) return [];
   const escaped = email.replace(/[.+]/g, '\\$&');
-  return [...readFileSync(LOG, 'utf8').matchAll(new RegExp(`sign-in code for ${escaped}: (\\d{6})`, 'g'))].map((m) => m[1]!);
+  return [...readFileSync(LOG, 'utf8').matchAll(new RegExp(`sign-in code for ${escaped}: (\\d{6})`, 'g'))].map(
+    (m) => m[1]!
+  );
 }
 
 /** Waits until the log shows a code for `email` beyond the `seen` codes already there */
@@ -86,7 +102,9 @@ export async function nextCode(email: string, seen = 0, timeoutMs = 8000): Promi
 export function codeLanguage(email: string): string | undefined {
   if (!existsSync(LOG)) return undefined;
   const escaped = email.replace(/[.+]/g, '\\$&');
-  return [...readFileSync(LOG, 'utf8').matchAll(new RegExp(`sign-in code for ${escaped}: \\d{6} \\(([^)]+)\\)`, 'g'))].at(-1)?.[1];
+  return [
+    ...readFileSync(LOG, 'utf8').matchAll(new RegExp(`sign-in code for ${escaped}: \\d{6} \\(([^)]+)\\)`, 'g'))
+  ].at(-1)?.[1];
 }
 
 export function codeCount(email: string): number {
@@ -97,11 +115,15 @@ export function codeCount(email: string): number {
 
 /** Runs SQL against the local D1 database through Wrangler (about a second; use sparingly) */
 export function d1(sql: string): unknown[] {
-  const out = execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--local', '--json', '--config', 'worker/wrangler.jsonc', '--command', sql], {
-    cwd: ROOT,
-    encoding: 'utf8',
-    env: { ...process.env, WRANGLER_SEND_METRICS: 'false' }
-  });
+  const out = execFileSync(
+    'npx',
+    ['wrangler', 'd1', 'execute', 'DB', '--local', '--json', '--config', 'worker/wrangler.jsonc', '--command', sql],
+    {
+      cwd: ROOT,
+      encoding: 'utf8',
+      env: { ...process.env, WRANGLER_SEND_METRICS: 'false' }
+    }
+  );
   const parsed = JSON.parse(out) as { results: unknown[] }[];
   return parsed[0]?.results ?? [];
 }
@@ -115,7 +137,12 @@ export interface ApiResult {
   json: () => any;
 }
 
-export type Call = (method: string, path: string, body?: unknown, headers?: Record<string, string>) => Promise<ApiResult>;
+export type Call = (
+  method: string,
+  path: string,
+  body?: unknown,
+  headers?: Record<string, string>
+) => Promise<ApiResult>;
 
 /** Same-origin API calls made by the page itself, so cookies and Origin are exactly what the apps send */
 export function apiCaller(page: Page): Call {
@@ -144,7 +171,10 @@ export async function signInByApi(call: Call, email: string): Promise<ApiResult>
 }
 
 /** An administrator in a desktop browser, signed in, on /admin/ */
-export async function adminSession(browser: Browser, email = OWNER): Promise<{ context: BrowserContext; page: Page; call: Call }> {
+export async function adminSession(
+  browser: Browser,
+  email = OWNER
+): Promise<{ context: BrowserContext; page: Page; call: Call }> {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-US' });
   await fakeHumanCheck(context);
   const page = await context.newPage();
@@ -196,7 +226,9 @@ export async function swipeCard(page: Page, dx: number, dy: number, { settle = 7
 export const heroText = async (page: Page) => (await page.locator('article.card .hero').textContent())?.trim() ?? '';
 
 /** Messages the learner service worker and returns its answer */
-export async function workerStatus(page: Page): Promise<{ activeGeneration: number; offlineReady: boolean; stagedGeneration?: number | null }> {
+export async function workerStatus(
+  page: Page
+): Promise<{ activeGeneration: number; offlineReady: boolean; stagedGeneration?: number | null }> {
   return page.evaluate(
     () =>
       new Promise((resolve) => {

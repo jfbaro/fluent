@@ -12,7 +12,12 @@ async function openLibrary(page: Page): Promise<void> {
   await expect(page.locator('.entry').first()).toBeVisible();
 }
 
-async function addExpression(page: Page, term: string, meaning: string, { keepPrivate = true, note = '' } = {}): Promise<void> {
+async function addExpression(
+  page: Page,
+  term: string,
+  meaning: string,
+  { keepPrivate = true, note = '' } = {}
+): Promise<void> {
   await page.goto('/library/new');
   await page.fill('#term', term);
   await page.getByText('Add a meaning').click();
@@ -26,16 +31,25 @@ async function addExpression(page: Page, term: string, meaning: string, { keepPr
   await page.waitForURL(/\/library\/u-/);
 }
 
-test('the list is alphabetical, ignoring accents, case and a leading “a”, “an” or “the”', async ({ learner: { page } }) => {
+test('the list is alphabetical, ignoring accents, case and a leading “a”, “an” or “the”', async ({
+  learner: { page }
+}) => {
   await openLibrary(page);
   const visible = await terms(page);
   expect(visible.length).toBeGreaterThan(5);
-  const key = (t: string) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/^(a|an|the)\s+/, '');
+  const key = (t: string) =>
+    t
+      .normalize('NFD')
+      .replace(/\p{Diacritic}/gu, '')
+      .toLowerCase()
+      .replace(/^(a|an|the)\s+/, '');
   const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
   expect([...visible].sort((a, b) => collator.compare(key(a), key(b)))).toEqual(visible);
 });
 
-test('search puts exact terms first, then terms that start with the query, then meanings', async ({ learner: { page } }) => {
+test('search puts exact terms first, then terms that start with the query, then meanings', async ({
+  learner: { page }
+}) => {
   await openLibrary(page);
   await page.fill('input[type=search]', 'circle back');
   await expect(page.locator('.entry .term').first()).toHaveText('circle back');
@@ -45,7 +59,9 @@ test('search puts exact terms first, then terms that start with the query, then 
   await expect(page.getByText('No expressions match', { exact: false })).toBeVisible();
 });
 
-test('an expression’s page shows meaning, example, translation, category and review state', async ({ learner: { page } }) => {
+test('an expression’s page shows meaning, example, translation, category and review state', async ({
+  learner: { page }
+}) => {
   await openLibrary(page);
   await page.fill('input[type=search]', 'circle back');
   await page.locator('.entry').first().click();
@@ -100,15 +116,29 @@ test('without a meaning, an expression is kept but not studied', async ({ learne
   await expect(page.getByText('Add a meaning to study this expression.')).toBeVisible();
 });
 
-test('sharing with the editor: queued, with editor, then the admin’s decision reaches the phone', async ({ learner: { page }, admin }) => {
+test('sharing with the editor: queued, with editor, then the admin’s decision reaches the phone', async ({
+  learner: { page },
+  admin
+}) => {
   const term = `touch base ${Date.now()}`;
   await addExpression(page, term, 'Make brief contact', { keepPrivate: false, note: 'never leaves the phone' });
   await expect(page.locator('.meta')).toContainText(/Queued|With editor/);
-  await expect.poll(async () => {
-    const list = (await admin.call('GET', '/api/v1/admin/submissions?status=with_editor')).json().submissions as { term: string }[];
-    return list.some((s) => s.term === term);
-  }, { timeout: 20_000 }).toBe(true);
-  const list = (await admin.call('GET', '/api/v1/admin/submissions?status=with_editor')).json().submissions as { id: string; term: string; meaning: string }[];
+  await expect
+    .poll(
+      async () => {
+        const list = (await admin.call('GET', '/api/v1/admin/submissions?status=with_editor')).json().submissions as {
+          term: string;
+        }[];
+        return list.some((s) => s.term === term);
+      },
+      { timeout: 20_000 }
+    )
+    .toBe(true);
+  const list = (await admin.call('GET', '/api/v1/admin/submissions?status=with_editor')).json().submissions as {
+    id: string;
+    term: string;
+    meaning: string;
+  }[];
   const mine = list.find((s) => s.term === term)!;
   expect(mine.meaning).toBe('Make brief contact');
   expect(JSON.stringify(list)).not.toContain('never leaves the phone');

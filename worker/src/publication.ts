@@ -31,7 +31,9 @@ let cached: { at: number; row: PublicationRow | null } | null = null;
 async function currentPublication(env: Env, fresh = false): Promise<PublicationRow | null> {
   const now = Date.now();
   if (!fresh && cached && now - cached.at < 2000) return cached.row;
-  const row = await env.DB.prepare(`SELECT * FROM publications ORDER BY generation DESC LIMIT 1`).first<PublicationRow>();
+  const row = await env.DB.prepare(
+    `SELECT * FROM publications ORDER BY generation DESC LIMIT 1`
+  ).first<PublicationRow>();
   cached = { at: now, row: row ?? null };
   return cached.row;
 }
@@ -41,7 +43,10 @@ export async function serveLearnerHtml(request: Request, env: Env): Promise<Resp
   if (!pub) {
     return new Response(
       '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Fluent</title><p style="font:17px system-ui;padding:40px">Fluent is being prepared. Try again in a few minutes.</p>',
-      { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '120' } }
+      {
+        status: 503,
+        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '120' }
+      }
     );
   }
   const etag = `"g${pub.generation}-${pub.html_sha256.slice(0, 16)}"`;
@@ -109,14 +114,19 @@ export async function putObject(request: Request, env: Env, key: string): Promis
   return json({ key, stored: true, bytes: bytes.byteLength }, 201);
 }
 
-async function verifyRelease(env: Env, htmlKey: string, manifestKey: string): Promise<{ manifest: ReleaseManifest; htmlSha: string }> {
+async function verifyRelease(
+  env: Env,
+  htmlKey: string,
+  manifestKey: string
+): Promise<{ manifest: ReleaseManifest; htmlSha: string }> {
   const [html, manifestObj] = await Promise.all([env.OBJECTS.get(htmlKey), env.OBJECTS.get(manifestKey)]);
   if (!html || !manifestObj) throw new HttpError(409, 'RELEASE_INCOMPLETE', 'HTML or manifest object is missing.');
   const htmlText = await html.text();
   if (!htmlText.includes(PLACEHOLDER)) throw new HttpError(422, 'HTML_TEMPLATE_INVALID');
   if (!htmlText.includes(`content="/${manifestKey}"`)) throw new HttpError(422, 'HTML_MANIFEST_MISMATCH');
   const manifestBytes = await manifestObj.arrayBuffer();
-  if (`releases/manifest.${(await sha256Hex(manifestBytes)).slice(0, 32)}.json` !== manifestKey) throw new HttpError(422, 'MANIFEST_DIGEST_MISMATCH');
+  if (`releases/manifest.${(await sha256Hex(manifestBytes)).slice(0, 32)}.json` !== manifestKey)
+    throw new HttpError(422, 'MANIFEST_DIGEST_MISMATCH');
   const manifest = validateManifest(JSON.parse(new TextDecoder().decode(manifestBytes)));
   const absent: string[] = [];
   const queue = manifest.assets.filter((a) => a.required).map((a) => a);
@@ -128,11 +138,16 @@ async function verifyRelease(env: Env, htmlKey: string, manifestKey: string): Pr
       }
     })
   );
-  if (absent.length) throw new HttpError(409, 'RELEASE_INCOMPLETE', `Missing or mismatched: ${absent.slice(0, 5).join(', ')}`);
+  if (absent.length)
+    throw new HttpError(409, 'RELEASE_INCOMPLETE', `Missing or mismatched: ${absent.slice(0, 5).join(', ')}`);
   return { manifest, htmlSha: await sha256Hex(htmlText) };
 }
 
-async function commit(env: Env, row: Omit<PublicationRow, 'generation' | 'published_at'>, expected: number | null): Promise<number> {
+async function commit(
+  env: Env,
+  row: Omit<PublicationRow, 'generation' | 'published_at'>,
+  expected: number | null
+): Promise<number> {
   const now = Date.now();
   // Serialized by D1: the generation is computed and inserted in one statement, guarded by the expected value.
   const result = await env.DB.prepare(
@@ -144,9 +159,18 @@ async function commit(env: Env, row: Omit<PublicationRow, 'generation' | 'publis
   )
     .bind(row.release_id, row.html_key, row.html_sha256, row.manifest_key, now, row.published_by, row.note, expected)
     .first<{ generation: number }>();
-  if (!result) throw new HttpError(409, 'GENERATION_CONFLICT', 'Another publication happened first. Re-run to publish on top of it.');
+  if (!result)
+    throw new HttpError(
+      409,
+      'GENERATION_CONFLICT',
+      'Another publication happened first. Re-run to publish on top of it.'
+    );
   await env.DB.prepare(`INSERT INTO audit_events (at, actor, action, detail) VALUES (?, ?, 'publish', ?)`)
-    .bind(now, row.published_by, JSON.stringify({ generation: result.generation, release: row.release_id, note: row.note }))
+    .bind(
+      now,
+      row.published_by,
+      JSON.stringify({ generation: result.generation, release: row.release_id, note: row.note })
+    )
     .run();
   cached = null;
   return result.generation;
@@ -158,7 +182,8 @@ export async function commitRelease(request: Request, env: Env): Promise<Respons
   const body = await readJson(request);
   const htmlKey = str(body.htmlKey, 200);
   const manifestKey = str(body.manifestKey, 200);
-  if (!htmlKey || !manifestKey || !OBJECT_KEY.test(htmlKey) || !OBJECT_KEY.test(manifestKey)) throw new HttpError(400, 'INVALID_REQUEST');
+  if (!htmlKey || !manifestKey || !OBJECT_KEY.test(htmlKey) || !OBJECT_KEY.test(manifestKey))
+    throw new HttpError(400, 'INVALID_REQUEST');
   const expected = typeof body.expectedGeneration === 'number' ? body.expectedGeneration : null;
   const { manifest, htmlSha } = await verifyRelease(env, htmlKey, manifestKey);
   const current = await currentPublication(env, true);
@@ -167,7 +192,14 @@ export async function commitRelease(request: Request, env: Env): Promise<Respons
   }
   const generation = await commit(
     env,
-    { release_id: manifest.releaseId, html_key: htmlKey, html_sha256: htmlSha, manifest_key: manifestKey, published_by: 'publisher', note: str(body.note, 200) },
+    {
+      release_id: manifest.releaseId,
+      html_key: htmlKey,
+      html_sha256: htmlSha,
+      manifest_key: manifestKey,
+      published_by: 'publisher',
+      note: str(body.note, 200)
+    },
     expected
   );
   return json({ generation, releaseId: manifest.releaseId, unchanged: false }, 201);
@@ -176,11 +208,17 @@ export async function commitRelease(request: Request, env: Env): Promise<Respons
 export async function publicationStatus(request: Request, env: Env): Promise<Response> {
   await requirePublisher(request, env);
   const pub = await currentPublication(env, true);
-  return json({ generation: pub?.generation ?? 0, releaseId: pub?.release_id ?? null, manifestKey: pub?.manifest_key ?? null });
+  return json({
+    generation: pub?.generation ?? 0,
+    releaseId: pub?.release_id ?? null,
+    manifestKey: pub?.manifest_key ?? null
+  });
 }
 
 export async function listPublications(env: Env): Promise<PublicationView[]> {
-  const { results } = await env.DB.prepare(`SELECT * FROM publications ORDER BY generation DESC LIMIT 50`).all<PublicationRow>();
+  const { results } = await env.DB.prepare(
+    `SELECT * FROM publications ORDER BY generation DESC LIMIT 50`
+  ).all<PublicationRow>();
   const top = results[0]?.generation;
   return results.map((r) => ({
     generation: r.generation,
@@ -196,13 +234,22 @@ export async function listPublications(env: Env): Promise<PublicationView[]> {
 
 /** Admin rollback: republish an earlier generation's HTML as a new, higher generation. */
 export async function republish(env: Env, generation: number, actor: string): Promise<number> {
-  const row = await env.DB.prepare(`SELECT * FROM publications WHERE generation = ?`).bind(generation).first<PublicationRow>();
+  const row = await env.DB.prepare(`SELECT * FROM publications WHERE generation = ?`)
+    .bind(generation)
+    .first<PublicationRow>();
   if (!row) throw new HttpError(404, 'NOT_FOUND');
   await verifyRelease(env, row.html_key, row.manifest_key);
   const current = await currentPublication(env, true);
   return commit(
     env,
-    { release_id: row.release_id, html_key: row.html_key, html_sha256: row.html_sha256, manifest_key: row.manifest_key, published_by: actor, note: `Republished generation ${generation}` },
+    {
+      release_id: row.release_id,
+      html_key: row.html_key,
+      html_sha256: row.html_sha256,
+      manifest_key: row.manifest_key,
+      published_by: actor,
+      note: `Republished generation ${generation}`
+    },
     current?.generation ?? 0
   );
 }

@@ -31,16 +31,24 @@ function payment(overrides: Record<string, unknown> = {}) {
   };
 }
 
-const post = (request: APIRequestContext, data: unknown) => request.post('/api/v1/webhooks/ko-fi', { form: { data: JSON.stringify(data) } });
+const post = (request: APIRequestContext, data: unknown) =>
+  request.post('/api/v1/webhooks/ko-fi', { form: { data: JSON.stringify(data) } });
 
-test('Ko-fi payments are verified, stored once, keep private messages private and never keep emails', async ({ request, admin }) => {
+test('Ko-fi payments are verified, stored once, keep private messages private and never keep emails', async ({
+  request,
+  admin
+}) => {
   expect(TOKEN, 'npm run dev writes a local Ko-fi token').toBeTruthy();
   expect((await post(request, payment({ verification_token: 'nope' }))).status()).toBe(401);
   expect((await post(request, payment({ amount: 'five' }))).status()).toBe(400);
   const first = payment();
   expect((await post(request, first)).status()).toBe(200);
   expect((await post(request, first)).status(), 'Ko-fi retries with the same message id').toBe(200);
-  expect((await post(request, payment({ from_name: `Bruno ${run}`, is_public: false, message: 'secret', amount: '3.50' }))).status()).toBe(200);
+  expect(
+    (
+      await post(request, payment({ from_name: `Bruno ${run}`, is_public: false, message: 'secret', amount: '3.50' }))
+    ).status()
+  ).toBe(200);
 
   const support = (await admin.call('GET', '/api/v1/admin/support')).json();
   expect(support.configured).toBe(true);
@@ -48,7 +56,9 @@ test('Ko-fi payments are verified, stored once, keep private messages private an
   expect(ana).toHaveLength(1);
   expect(ana[0].message).toBe('Obrigada pelo app!');
   expect(support.recent.find((p: { name: string }) => p.name === `Bruno ${run}`).message).toBeNull();
-  expect(support.allTime.some((t: { currency: string; amount: number }) => t.currency === 'USD' && t.amount >= 8.5)).toBe(true);
+  expect(
+    support.allTime.some((t: { currency: string; amount: number }) => t.currency === 'USD' && t.amount >= 8.5)
+  ).toBe(true);
   expect(JSON.stringify(support)).not.toContain('ana@example.com');
 
   await admin.page.goto('/admin/#overview');

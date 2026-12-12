@@ -19,7 +19,9 @@ test('Appearance: Day and Night apply at once and are kept', async ({ learner: {
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe(background);
 });
 
-test('Interface language changes every label, and the device language is the default', async ({ learner: { page } }) => {
+test('Interface language changes every label, and the device language is the default', async ({
+  learner: { page }
+}) => {
   await page.goto('/settings');
   await expect(page.locator('.title')).toHaveText('Settings');
   await choose(page, '/settings/interface', 'Português');
@@ -60,7 +62,9 @@ test('Pronunciation: accent and speed are kept, and the preview plays', async ({
   await expect(page.locator('.row', { hasText: 'Pronunciation' }).locator('.value')).toHaveText('US · 0.75×');
 });
 
-test('Advanced: retention and maximum interval are kept; update check and version are shown', async ({ learner: { page } }) => {
+test('Advanced: retention and maximum interval are kept; update check and version are shown', async ({
+  learner: { page }
+}) => {
   await page.goto('/settings/advanced');
   await page.getByRole('radio', { name: '95%' }).click();
   await page.getByRole('radio', { name: '180 days' }).click();
@@ -70,7 +74,9 @@ test('Advanced: retention and maximum interval are kept; update check and versio
   await page.getByRole('button', { name: 'Check for updates' }).click();
   await expect(page.locator('.toast')).toContainText(/Fluent is up to date\.|An update is ready/);
   await expect(page.locator('.row', { hasText: 'Version' }).locator('.value')).toHaveText(/^\d+ · [0-9a-f]{8}$/);
-  await expect(page.getByText(/Storage protected from automatic clearing|The browser may clear storage when space is low/)).toBeVisible();
+  await expect(
+    page.getByText(/Storage protected from automatic clearing|The browser may clear storage when space is low/)
+  ).toBeVisible();
 });
 
 test('Settings lists every section with its current value', async ({ learner: { page } }) => {
@@ -85,5 +91,6 @@ test('Settings lists every section with its current value', async ({ learner: { 
     await expect(page.locator('.row', { hasText: label }).first().locator('.value')).toHaveText(value);
   }
   await expect(page.getByRole('switch', { name: 'Confirm before hiding' })).toHaveAttribute('aria-checked', 'true');
-  for (const link of ['Swipe guide', 'Advanced', 'Offline downloads', 'Account & backup']) await expect(page.locator('.row', { hasText: link }).first()).toBeVisible();
+  for (const link of ['Swipe guide', 'Advanced', 'Offline downloads', 'Account & backup'])
+    await expect(page.locator('.row', { hasText: link }).first()).toBeVisible();
 });

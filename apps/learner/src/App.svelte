@@ -57,7 +57,12 @@
   let edgeFrom = 0;
 
   const edgeOptions = {
-    enabled: () => edgeEnabled && app.boot === 'ready' && route.name !== 'study' && !document.querySelector('dialog[open]') && router.backTarget() !== null,
+    enabled: () =>
+      edgeEnabled &&
+      app.boot === 'ready' &&
+      route.name !== 'study' &&
+      !document.querySelector('dialog[open]') &&
+      router.backTarget() !== null,
     reveal: async () => {
       under = parse(router.backTarget() ?? '/');
       await tick();
@@ -122,7 +127,9 @@
   {:else if r.name === 'account'}<Account />
   {:else if r.name === 'advanced'}<Advanced />
   {:else if r.name === 'swipe-guide'}<SwipeGuide />
-  {:else if r.name === 'appearance' || r.name === 'interface' || r.name === 'explanations' || r.name === 'new-cards'}<Choice kind={r.name} />
+  {:else if r.name === 'appearance' || r.name === 'interface' || r.name === 'explanations' || r.name === 'new-cards'}<Choice
+      kind={r.name}
+    />
   {/if}
 {/snippet}
 

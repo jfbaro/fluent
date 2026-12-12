@@ -6,7 +6,8 @@ import { expect, test } from './fixtures.ts';
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 
-const ghosts = async (page: Page) => (await page.locator('dialog.guide[open] .ghost').allTextContents()).map((g) => g.trim());
+const ghosts = async (page: Page) =>
+  (await page.locator('dialog.guide[open] .ghost').allTextContents()).map((g) => g.trim());
 
 async function reveal(page: Page): Promise<void> {
   await page.click('button.show');
@@ -37,7 +38,9 @@ test.describe('gesture guide', () => {
 });
 
 test.describe('swipe layout', () => {
-  test('choosing an action another swipe holds swaps the two, and the guide and study follow', async ({ learner: { page } }) => {
+  test('choosing an action another swipe holds swaps the two, and the guide and study follow', async ({
+    learner: { page }
+  }) => {
     await page.goto('/settings');
     await page.getByText('Swipe guide').click();
     await page.waitForURL('**/settings/swipe-guide');
@@ -130,14 +133,21 @@ test.describe('installed iPhone app', () => {
 test.describe('Android', () => {
   test.beforeEach(({ browserName }) => test.skip(browserName !== 'chromium', 'Android phones run Chrome'));
 
-  test('a light vibration marks the commit point, and there is no edge swipe (Android has its own back)', async ({ learner: { page } }) => {
+  test('a light vibration marks the commit point, and there is no edge swipe (Android has its own back)', async ({
+    learner: { page }
+  }) => {
     await page.evaluate(() => {
       (window as unknown as { __buzz: number[] }).__buzz = [];
-      navigator.vibrate = ((p: number) => ((window as unknown as { __buzz: number[] }).__buzz.push(p), true)) as Navigator['vibrate'];
+      navigator.vibrate = ((p: number) => (
+        (window as unknown as { __buzz: number[] }).__buzz.push(p),
+        true
+      )) as Navigator['vibrate'];
     });
     await reveal(page);
     await swipeCard(page, 260, 0);
-    expect(await page.evaluate(() => (window as unknown as { __buzz: number[] }).__buzz.length)).toBeGreaterThanOrEqual(1);
+    expect(await page.evaluate(() => (window as unknown as { __buzz: number[] }).__buzz.length)).toBeGreaterThanOrEqual(
+      1
+    );
     await page.goto('/settings');
     await page.mouse.move(6, 420);
     await page.mouse.down();

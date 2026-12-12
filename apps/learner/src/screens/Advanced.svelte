@@ -40,31 +40,60 @@
 
 <div class="screen">
   <TopBar title={t('advanced')}>
-    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}><Icon name="back" size={28} /></button>{/snippet}
+    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}>
+        <Icon name="back" size={28} />
+      </button>{/snippet}
   </TopBar>
   <div class="surface">
     <div class="scroll">
       <h2 class="group-title">{t('desiredRetention')}</h2>
-      <Segmented label={t('desiredRetention')} value={settings.prefs.retention} onchange={setRetention} options={[{ value: 0.85, label: '85%' }, { value: 0.9, label: '90%' }, { value: 0.95, label: '95%' }]} />
+      <Segmented
+        label={t('desiredRetention')}
+        value={settings.prefs.retention}
+        onchange={setRetention}
+        options={[
+          { value: 0.85, label: '85%' },
+          { value: 0.9, label: '90%' },
+          { value: 0.95, label: '95%' }
+        ]}
+      />
       <h2 class="group-title">{t('maximumInterval')}</h2>
       <Segmented
         label={t('maximumInterval')}
         value={settings.prefs.maxInterval}
         onchange={(v) => settings.set('maxInterval', v)}
-        options={[{ value: 180, label: t('nDays', { n: 180 }) }, { value: 365, label: t('nDays', { n: 365 }) }, { value: 36500, label: t('nDays', { n: '36,500' }) }]}
+        options={[
+          { value: 180, label: t('nDays', { n: 180 }) },
+          { value: 365, label: t('nDays', { n: 365 }) },
+          { value: 36500, label: t('nDays', { n: '36,500' }) }
+        ]}
       />
       <ul class="rows list">
         <li class="row">
           <span class="grow">{t('mobileData')}<span class="caption sub">{t('mobileDataBody')}</span></span>
-          <Toggle checked={settings.prefs.bulkOnMobileData} label={t('mobileData')} onchange={(v) => settings.set('bulkOnMobileData', v)} />
+          <Toggle
+            checked={settings.prefs.bulkOnMobileData}
+            label={t('mobileData')}
+            onchange={(v) => settings.set('bulkOnMobileData', v)}
+          />
         </li>
         <li class="row">
           <span class="grow">{t('shareUsage')}<span class="caption sub">{t('shareUsageBody')}</span></span>
           <Toggle checked={settings.prefs.shareUsage} label={t('shareUsage')} onchange={setShareUsage} />
         </li>
-        <li><button class="row" onclick={check} disabled={checking}><span class="grow">{checking ? t('checking') : t('checkForUpdates')}</span></button></li>
-        <li class="row"><span class="grow caption">{persisted ? t('storageProtected') : t('storageNotProtected')}</span></li>
-        <li class="row"><span class="grow">{t('version')}</span><span class="value">{release ? `${release.generation} · ${release.manifest.releaseId.slice(0, 8)}` : '–'}</span></li>
+        <li>
+          <button class="row" onclick={check} disabled={checking}>
+            <span class="grow">{checking ? t('checking') : t('checkForUpdates')}</span>
+          </button>
+        </li>
+        <li class="row">
+          <span class="grow caption">{persisted ? t('storageProtected') : t('storageNotProtected')}</span>
+        </li>
+        <li class="row">
+          <span class="grow">{t('version')}</span><span class="value">
+            {release ? `${release.generation} · ${release.manifest.releaseId.slice(0, 8)}` : '–'}
+          </span>
+        </li>
       </ul>
     </div>
   </div>

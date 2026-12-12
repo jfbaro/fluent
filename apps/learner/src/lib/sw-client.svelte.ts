@@ -26,7 +26,14 @@ class ServiceWorkerClient {
       await navigator.serviceWorker.ready;
       void this.request({ type: 'status' });
       // Ask the browser to look for a repaired worker script; never blocks rendering.
-      setTimeout(() => void navigator.serviceWorker.getRegistration().then((r) => r?.update()).catch(() => undefined), 5000);
+      setTimeout(
+        () =>
+          void navigator.serviceWorker
+            .getRegistration()
+            .then((r) => r?.update())
+            .catch(() => undefined),
+        5000
+      );
     } catch (err) {
       console.warn('service worker registration failed', err);
     }

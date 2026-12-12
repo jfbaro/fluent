@@ -15,7 +15,9 @@ const COMMIT_VELOCITY = 0.45; // px per ms
 export function edgeBackSupported(): boolean {
   const ua = navigator.userAgent;
   const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const standalone =
+    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+    matchMedia('(display-mode: standalone)').matches;
   return ios && standalone;
 }
 
@@ -126,8 +128,17 @@ export function edgeBack(node: HTMLElement, options: EdgeBackOptions) {
     // Spring back, then let the underlay go.
     const duration = reduceMotion() ? 1 : 260;
     const easing = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
-    const back = layer.animate([{ transform: layer.style.transform }, { transform: 'translate3d(0, 0, 0)' }], { duration, easing });
-    below?.animate([{ transform: below.style.transform, opacity: below.style.opacity }, { transform: 'translate3d(-28%, 0, 0)', opacity: 0.65 }], { duration, easing, fill: 'forwards' });
+    const back = layer.animate([{ transform: layer.style.transform }, { transform: 'translate3d(0, 0, 0)' }], {
+      duration,
+      easing
+    });
+    below?.animate(
+      [
+        { transform: below.style.transform, opacity: below.style.opacity },
+        { transform: 'translate3d(-28%, 0, 0)', opacity: 0.65 }
+      ],
+      { duration, easing, fill: 'forwards' }
+    );
     layer.style.transform = '';
     layer.style.boxShadow = '';
     layer.style.willChange = '';

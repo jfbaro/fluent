@@ -70,7 +70,8 @@ class Router {
   private paths: string[] = [];
 
   constructor() {
-    if (!history.state || typeof (history.state as { depth?: number }).depth !== 'number') history.replaceState({ depth: 0 }, '');
+    if (!history.state || typeof (history.state as { depth?: number }).depth !== 'number')
+      history.replaceState({ depth: 0 }, '');
     this.paths[this.depth] = location.pathname;
     addEventListener('popstate', (e) => {
       const depth = (e.state as { depth?: number } | null)?.depth ?? 0;

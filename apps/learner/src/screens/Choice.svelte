@@ -16,9 +16,22 @@
     if (kind === 'appearance')
       return {
         title: t('appearance'),
-        sections: [{ key: 'appearance', options: [{ value: 'auto', label: t('automatic') }, { value: 'day', label: t('day') }, { value: 'night', label: t('night') }] }]
+        sections: [
+          {
+            key: 'appearance',
+            options: [
+              { value: 'auto', label: t('automatic') },
+              { value: 'day', label: t('day') },
+              { value: 'night', label: t('night') }
+            ]
+          }
+        ]
       };
-    if (kind === 'interface') return { title: t('interface'), sections: [{ key: 'interface', options: [{ value: 'auto', label: t('deviceLanguage') }, ...langs] }] };
+    if (kind === 'interface')
+      return {
+        title: t('interface'),
+        sections: [{ key: 'interface', options: [{ value: 'auto', label: t('deviceLanguage') }, ...langs] }]
+      };
     if (kind === 'explanations')
       return {
         title: t('explanations'),
@@ -27,7 +40,10 @@
           { title: t('translateTo'), key: 'translateTo', options: langs.slice(1) }
         ]
       };
-    return { title: t('newCardsPerDay'), sections: [{ key: 'newPerDay', options: [0, 5, 10, 15, 20, 30].map((n) => ({ value: n, label: String(n) })) }] };
+    return {
+      title: t('newCardsPerDay'),
+      sections: [{ key: 'newPerDay', options: [0, 5, 10, 15, 20, 30].map((n) => ({ value: n, label: String(n) })) }]
+    };
   });
 
   async function pick(key: keyof Preferences, value: string | number) {
@@ -38,7 +54,9 @@
 
 <div class="screen">
   <TopBar title={sections.title}>
-    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}><Icon name="back" size={28} /></button>{/snippet}
+    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}>
+        <Icon name="back" size={28} />
+      </button>{/snippet}
   </TopBar>
   <div class="surface">
     <div class="scroll">

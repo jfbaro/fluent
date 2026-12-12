@@ -16,7 +16,7 @@ export const HTML_CSP = [
   "default-src 'self'",
   // Cloudflare Turnstile, the human check on the sign-in screens (decision 0014)
   "script-src 'self' https://challenges.cloudflare.com",
-  "frame-src https://challenges.cloudflare.com",
+  'frame-src https://challenges.cloudflare.com',
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "media-src 'self' blob:",

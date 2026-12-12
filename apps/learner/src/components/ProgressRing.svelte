@@ -5,11 +5,11 @@
 </script>
 
 <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-  <circle cx="12" cy="12" r={r} fill="none" stroke="var(--track)" stroke-width="2.6" />
+  <circle cx="12" cy="12" {r} fill="none" stroke="var(--track)" stroke-width="2.6" />
   <circle
     cx="12"
     cy="12"
-    r={r}
+    {r}
     fill="none"
     stroke="var(--accent)"
     stroke-width="2.6"

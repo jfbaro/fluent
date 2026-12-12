@@ -76,7 +76,9 @@
 
 <div class="screen">
   <TopBar title={t('accountBackup')}>
-    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}><Icon name="back" size={28} /></button>{/snippet}
+    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}>
+        <Icon name="back" size={28} />
+      </button>{/snippet}
   </TopBar>
   <div class="surface">
     <div class="scroll content">
@@ -85,7 +87,9 @@
         <div class="who-text">
           <p class="caption">{t('signedInAs')}</p>
           <!-- A long address breaks after the @, not inside the domain -->
-          <p class="email">{emailParts[0]}{#if emailParts[1]}@<wbr />{emailParts[1]}{/if}</p>
+          <p class="email">
+            {emailParts[0]}{#if emailParts[1]}@<wbr />{emailParts[1]}{/if}
+          </p>
         </div>
       </div>
       <hr class="divider" />
@@ -97,7 +101,9 @@
         <span class="value">{lastBackup ? formatDate(lastBackup) : t('never')}</span>
       </div>
       <button class="btn-primary" onclick={save}>{t('saveBackup')}</button>
-      <button class="btn-secondary restore" onclick={() => fileInput?.click()}><Icon name="document" size={26} />{t('restoreFromFile')}</button>
+      <button class="btn-secondary restore" onclick={() => fileInput?.click()}>
+        <Icon name="document" size={26} />{t('restoreFromFile')}
+      </button>
       <input bind:this={fileInput} type="file" accept="application/json,.json" hidden onchange={pickFile} />
       <div class="spacer"></div>
       <button class="btn-text signout" onclick={() => (signOutOpen = true)}>{t('signOut')}</button>
@@ -107,7 +113,9 @@
 
 <Sheet open={!!preview} onclose={() => (preview = null)} label={t('restore')}>
   <h2 class="sheet-title">{t('restore')}</h2>
-  <p class="sheet-body">{preview ? t('restorePreview', { cards: preview.cards, reviews: preview.reviews, personal: preview.personal }) : ''}</p>
+  <p class="sheet-body">
+    {preview ? t('restorePreview', { cards: preview.cards, reviews: preview.reviews, personal: preview.personal }) : ''}
+  </p>
   <button class="btn-primary" onclick={restore}>{t('restore')}</button>
   <button class="btn-plain cancel" onclick={() => (preview = null)}>{t('cancel')}</button>
 </Sheet>
@@ -115,7 +123,15 @@
 <Sheet open={signOutOpen} onclose={() => (signOutOpen = false)} label={t('signOutTitle')}>
   <h2 class="sheet-title">{t('signOutTitle')}</h2>
   <p class="sheet-body">{t('signOutBody')}</p>
-  <button class="btn-primary" onclick={() => { signOutOpen = false; void app.signOut(); }}>{t('signOut')}</button>
+  <button
+    class="btn-primary"
+    onclick={() => {
+      signOutOpen = false;
+      void app.signOut();
+    }}
+  >
+    {t('signOut')}
+  </button>
   <button class="btn-plain cancel" onclick={() => (signOutOpen = false)}>{t('cancel')}</button>
 </Sheet>
 

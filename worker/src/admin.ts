@@ -1,5 +1,11 @@
 /** Administrator API: people and sign-up, sign-in protection, submissions, publications, usage statistics and support payments. Every handler requires the admin role. */
-import { SECURITY_EVENTS, type SecurityEvent, type SecurityReport, type SubmissionView, type UserView } from '@fluent/shared/api';
+import {
+  SECURITY_EVENTS,
+  type SecurityEvent,
+  type SecurityReport,
+  type SubmissionView,
+  type UserView
+} from '@fluent/shared/api';
 import type { Env, User } from './env.ts';
 import { normalizeEmail, requireAdmin } from './auth.ts';
 import { utcDay } from '@fluent/shared/time';
@@ -26,7 +32,9 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
     const [users, pending, pub] = await Promise.all([
       env.DB.prepare(`SELECT status, COUNT(*) AS n FROM users GROUP BY status`).all<{ status: string; n: number }>(),
       env.DB.prepare(`SELECT COUNT(*) AS n FROM submissions WHERE status = 'with_editor'`).first<{ n: number }>(),
-      env.DB.prepare(`SELECT generation, release_id, published_at FROM publications ORDER BY generation DESC LIMIT 1`).first()
+      env.DB.prepare(
+        `SELECT generation, release_id, published_at FROM publications ORDER BY generation DESC LIMIT 1`
+      ).first()
     ]);
     return json({
       users: Object.fromEntries(users.results.map((r) => [r.status, r.n])),
@@ -49,9 +57,20 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
       const role = body.role === 'admin' ? 'admin' : 'learner';
       if (!email) throw new HttpError(400, 'INVALID_EMAIL', 'Enter a valid email address.');
       const now = Date.now();
-      const existing = await env.DB.prepare(`SELECT id, status FROM users WHERE email = ?`).bind(email).first<{ id: string; status: string }>();
-      if (existing) throw new HttpError(409, 'ALREADY_LISTED', existing.status === 'blocked' ? 'This address is blocked. Unblock it instead.' : 'This address already has an account.');
-      await env.DB.prepare(`INSERT INTO users (id, email, role, status, invited_by, created_at, updated_at) VALUES (?, ?, ?, 'invited', ?, ?, ?)`)
+      const existing = await env.DB.prepare(`SELECT id, status FROM users WHERE email = ?`)
+        .bind(email)
+        .first<{ id: string; status: string }>();
+      if (existing)
+        throw new HttpError(
+          409,
+          'ALREADY_LISTED',
+          existing.status === 'blocked'
+            ? 'This address is blocked. Unblock it instead.'
+            : 'This address already has an account.'
+        );
+      await env.DB.prepare(
+        `INSERT INTO users (id, email, role, status, invited_by, created_at, updated_at) VALUES (?, ?, ?, 'invited', ?, ?, ?)`
+      )
         .bind(randomId(), email, role, admin.id, now, now)
         .run();
       await audit(env, admin, 'user.invite', { email, role });
@@ -74,7 +93,9 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
         ]);
       } else if (body.status === 'active') {
         // Unblocking: the person signs in again with a new code.
-        await env.DB.prepare(`UPDATE users SET status = 'active', updated_at = ? WHERE id = ? AND status = 'blocked'`).bind(now, id).run();
+        await env.DB.prepare(`UPDATE users SET status = 'active', updated_at = ? WHERE id = ? AND status = 'blocked'`)
+          .bind(now, id)
+          .run();
       }
       await audit(env, admin, 'user.update', { id, role: body.role, status: body.status });
       return json({ updated: id });
@@ -88,7 +109,9 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
       env.DB.prepare(`SELECT day, event, count FROM security_days WHERE day >= ? ORDER BY day DESC`)
         .bind(utcDay(Date.now() - 13 * 86_400_000))
         .all<{ day: string; event: string; count: number }>(),
-      env.DB.prepare(`SELECT count FROM rate_limits WHERE bucket = ?`).bind(`code-new-day:${today}`).first<{ count: number }>()
+      env.DB.prepare(`SELECT count FROM rate_limits WHERE bucket = ?`)
+        .bind(`code-new-day:${today}`)
+        .first<{ count: number }>()
     ]);
     const byDay = new Map<string, Partial<Record<SecurityEvent, number>>>();
     for (const r of rows.results) {
@@ -114,12 +137,22 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
     const now = Date.now();
     const writes: D1PreparedStatement[] = [];
     if (body.signUp !== undefined) {
-      if (body.signUp !== 'open' && body.signUp !== 'paused' && body.signUp !== 'invite') throw new HttpError(400, 'INVALID_SETTING', 'Sign-up is open, paused or invite.');
-      writes.push(env.DB.prepare(`INSERT INTO app_settings (key, value, updated_at, updated_by) VALUES ('signUp', ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by`).bind(body.signUp, now, admin.email));
+      if (body.signUp !== 'open' && body.signUp !== 'paused' && body.signUp !== 'invite')
+        throw new HttpError(400, 'INVALID_SETTING', 'Sign-up is open, paused or invite.');
+      writes.push(
+        env.DB.prepare(
+          `INSERT INTO app_settings (key, value, updated_at, updated_by) VALUES ('signUp', ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by`
+        ).bind(body.signUp, now, admin.email)
+      );
     }
     if (body.dailyCap !== undefined) {
-      if (!Number.isInteger(body.dailyCap) || (body.dailyCap as number) < 0 || (body.dailyCap as number) > 100_000) throw new HttpError(400, 'INVALID_SETTING', 'The daily cap is a whole number from 0 to 100,000.');
-      writes.push(env.DB.prepare(`INSERT INTO app_settings (key, value, updated_at, updated_by) VALUES ('signUpDailyCap', ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by`).bind(String(body.dailyCap), now, admin.email));
+      if (!Number.isInteger(body.dailyCap) || (body.dailyCap as number) < 0 || (body.dailyCap as number) > 100_000)
+        throw new HttpError(400, 'INVALID_SETTING', 'The daily cap is a whole number from 0 to 100,000.');
+      writes.push(
+        env.DB.prepare(
+          `INSERT INTO app_settings (key, value, updated_at, updated_by) VALUES ('signUpDailyCap', ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by`
+        ).bind(String(body.dailyCap), now, admin.email)
+      );
     }
     if (writes.length === 0) throw new HttpError(400, 'INVALID_SETTING', 'Nothing to change.');
     await env.DB.batch(writes);
@@ -183,7 +216,9 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
   }
 
   if (section === 'audit' && method === 'GET') {
-    const { results } = await env.DB.prepare(`SELECT at, actor, action, detail FROM audit_events ORDER BY id DESC LIMIT 100`).all();
+    const { results } = await env.DB.prepare(
+      `SELECT at, actor, action, detail FROM audit_events ORDER BY id DESC LIMIT 100`
+    ).all();
     return json({ events: results });
   }
 

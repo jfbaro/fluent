@@ -57,7 +57,11 @@ export function when(target: number, now = Date.now()): string {
   if (diff < 60 * 60_000) return t('whenInMinutes', { n: Math.ceil(diff / 60_000) });
   const a = new Date(now);
   const b = new Date(target);
-  const days = Math.round((new Date(b.getFullYear(), b.getMonth(), b.getDate()).getTime() - new Date(a.getFullYear(), a.getMonth(), a.getDate()).getTime()) / 86_400_000);
+  const days = Math.round(
+    (new Date(b.getFullYear(), b.getMonth(), b.getDate()).getTime() -
+      new Date(a.getFullYear(), a.getMonth(), a.getDate()).getTime()) /
+      86_400_000
+  );
   if (days <= 0) return t('whenToday');
   if (days === 1) return t('whenTomorrow');
   return t('whenInDays', { n: days });

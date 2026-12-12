@@ -44,7 +44,8 @@ export function parseCsv(text) {
   const [header, ...rows] = records;
   if (!header) return [];
   return rows.map((cells, n) => {
-    if (cells.length !== header.length) throw new Error(`csv: row ${n + 2} has ${cells.length} fields, expected ${header.length}`);
+    if (cells.length !== header.length)
+      throw new Error(`csv: row ${n + 2} has ${cells.length} fields, expected ${header.length}`);
     return Object.fromEntries(header.map((h, k) => [h, cells[k]]));
   });
 }

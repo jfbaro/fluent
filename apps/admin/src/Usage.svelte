@@ -13,7 +13,12 @@
   const PERIODS = [7, 30, 90] as const;
   const PLATFORM_NAMES: Record<string, string> = { ios: 'iPhone and iPad', android: 'Android', other: 'Other' };
   const FRAME_NAMES: Record<FrameKind, string> = { swipe: 'Swipes', nav: 'Screen changes', scroll: 'Library scroll' };
-  const ACTION_NAMES: Record<string, string> = { effortless: 'Effortless', recalled: 'Recalled', reallyHard: 'Really hard', hide: 'Hide' };
+  const ACTION_NAMES: Record<string, string> = {
+    effortless: 'Effortless',
+    recalled: 'Recalled',
+    reallyHard: 'Really hard',
+    hide: 'Hide'
+  };
 
   let days = $state<(typeof PERIODS)[number]>(30);
   let report = $state<UsageReport | null>(null);
@@ -41,16 +46,31 @@
   const c = (s: UsageSummary | undefined, name: string) => s?.counters[name] ?? 0;
   const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : '–');
   const num = (n: number) => new Intl.NumberFormat().format(Math.round(n));
-  const hours = (ms: number) => (ms >= 3_600_000 ? `${(ms / 3_600_000).toFixed(1)} h` : ms >= 60_000 ? `${Math.round(ms / 60_000)} min` : ms > 0 ? `${Math.round(ms / 1000)} s` : '0');
-  const ms = (v: number | null) => (v === null ? '–' : v === Infinity ? 'slower than the last bucket' : v >= 1000 ? `≤ ${v / 1000} s` : `≤ ${v} ms`);
-  const timing = (t: UsageTiming | undefined) => (t?.p50 === null || !t ? '–' : `${ms(t.p50)} median, ${ms(t.p90)} for 9 in 10`);
-  const reviews = (s: UsageSummary | undefined) => c(s, 'rate.effortless') + c(s, 'rate.recalled') + c(s, 'rate.reallyHard');
+  const hours = (ms: number) =>
+    ms >= 3_600_000
+      ? `${(ms / 3_600_000).toFixed(1)} h`
+      : ms >= 60_000
+        ? `${Math.round(ms / 60_000)} min`
+        : ms > 0
+          ? `${Math.round(ms / 1000)} s`
+          : '0';
+  const ms = (v: number | null) =>
+    v === null ? '–' : v === Infinity ? 'slower than the last bucket' : v >= 1000 ? `≤ ${v / 1000} s` : `≤ ${v} ms`;
+  const timing = (t: UsageTiming | undefined) =>
+    t?.p50 === null || !t ? '–' : `${ms(t.p50)} median, ${ms(t.p90)} for 9 in 10`;
+  const reviews = (s: UsageSummary | undefined) =>
+    c(s, 'rate.effortless') + c(s, 'rate.recalled') + c(s, 'rate.reallyHard');
   const onTime = (s: UsageSummary | undefined, kind: FrameKind) => {
     const total = c(s, `frames.${kind}.total`);
     return total ? pct(total - c(s, `frames.${kind}.slow`), total) : '–';
   };
   const layout = (value: string) =>
-    value === 'unknown' ? 'Not reported yet' : value.split(',').map((a, i) => `${['Left', 'Right', 'Up', 'Down'][i]}: ${ACTION_NAMES[a] ?? a}`).join(' · ');
+    value === 'unknown'
+      ? 'Not reported yet'
+      : value
+          .split(',')
+          .map((a, i) => `${['Left', 'Right', 'Up', 'Down'][i]}: ${ACTION_NAMES[a] ?? a}`)
+          .join(' · ');
 
   const totals = $derived(report?.totals);
   const reviewCount = $derived(reviews(totals));
@@ -73,11 +93,41 @@
     return entries.map(([label, value]) => ({ label, value, share: total ? value / total : 0 }));
   }
 
-  const outcomes = $derived(bars([['Effortless', c(totals, 'rate.effortless')], ['Recalled', c(totals, 'rate.recalled')], ['Really hard', c(totals, 'rate.reallyHard')]]));
-  const inputs = $derived(bars([['Swipe', c(totals, 'via.swipe')], ['Review sheet', c(totals, 'via.menu')], ['Keyboard', c(totals, 'via.key')]]));
-  const directions = $derived(bars([['Left', c(totals, 'swipe.left')], ['Right', c(totals, 'swipe.right')], ['Up', c(totals, 'swipe.up')], ['Down', c(totals, 'swipe.down')]]));
-  const audioSources = $derived(bars([['Recorded clip', c(totals, 'audio.recorded')], ['Device voice', c(totals, 'audio.voice')]]));
-  const audioSlots = $derived(bars([['Expression', c(totals, 'audio.term')], ['Meaning', c(totals, 'audio.meaning')], ['Example', c(totals, 'audio.example')]]));
+  const outcomes = $derived(
+    bars([
+      ['Effortless', c(totals, 'rate.effortless')],
+      ['Recalled', c(totals, 'rate.recalled')],
+      ['Really hard', c(totals, 'rate.reallyHard')]
+    ])
+  );
+  const inputs = $derived(
+    bars([
+      ['Swipe', c(totals, 'via.swipe')],
+      ['Review sheet', c(totals, 'via.menu')],
+      ['Keyboard', c(totals, 'via.key')]
+    ])
+  );
+  const directions = $derived(
+    bars([
+      ['Left', c(totals, 'swipe.left')],
+      ['Right', c(totals, 'swipe.right')],
+      ['Up', c(totals, 'swipe.up')],
+      ['Down', c(totals, 'swipe.down')]
+    ])
+  );
+  const audioSources = $derived(
+    bars([
+      ['Recorded clip', c(totals, 'audio.recorded')],
+      ['Device voice', c(totals, 'audio.voice')]
+    ])
+  );
+  const audioSlots = $derived(
+    bars([
+      ['Expression', c(totals, 'audio.term')],
+      ['Meaning', c(totals, 'audio.meaning')],
+      ['Example', c(totals, 'audio.example')]
+    ])
+  );
   const screens = $derived(
     bars(
       Object.entries(totals?.counters ?? {})
@@ -105,8 +155,12 @@
         {#each rows as r (r.label)}
           <li>
             <span class="dist-label">{r.label}</span>
-            <span class="dist-track" aria-hidden="true"><span class="dist-bar" style:width="{Math.max(r.share * 100, r.value ? 1.5 : 0)}%"></span></span>
-            <span class="dist-value"><strong>{Math.round(r.share * 100)}%</strong> <span class="muted">{num(r.value)}</span></span>
+            <span class="dist-track" aria-hidden="true">
+              <span class="dist-bar" style:width="{Math.max(r.share * 100, r.value ? 1.5 : 0)}%"></span>
+            </span>
+            <span class="dist-value">
+              <strong>{Math.round(r.share * 100)}%</strong> <span class="muted">{num(r.value)}</span>
+            </span>
           </li>
         {/each}
       </ul>
@@ -116,7 +170,9 @@
 
 <div class="filters" role="group" aria-label="Period">
   {#each PERIODS as p (p)}
-    <button class="chip" class:active={days === p} aria-pressed={days === p} onclick={() => (days = p)}>Last {p} days</button>
+    <button class="chip" class:active={days === p} aria-pressed={days === p} onclick={() => (days = p)}>
+      Last {p} days
+    </button>
   {/each}
   <a class="chip" href="/api/v1/admin/usage/export?days={days}" download>Export JSON</a>
 </div>
@@ -128,27 +184,38 @@
     <section class="grid">
       <div class="card stat"><span class="muted">Active learners</span><strong>{activeLearners}</strong></div>
       <div class="card stat"><span class="muted">Sessions</span><strong>{num(c(totals, 'session.count'))}</strong></div>
-      <div class="card stat"><span class="muted">Time in use</span><strong>{hours(c(totals, 'session.activeMs'))}</strong></div>
+      <div class="card stat">
+        <span class="muted">Time in use</span><strong>{hours(c(totals, 'session.activeMs'))}</strong>
+      </div>
       <div class="card stat"><span class="muted">Reviews</span><strong>{num(reviewCount)}</strong></div>
     </section>
 
     {#if !report.daily.length}
       <div class="card">
         <h2>No statistics yet</h2>
-        <p class="muted">Phones upload about once a day, the first time at launch. Learners who switched statistics off in Settings › Advanced never appear here.</p>
+        <p class="muted">
+          Phones upload about once a day, the first time at launch. Learners who switched statistics off in Settings ›
+          Advanced never appear here.
+        </p>
       </div>
     {:else}
       <div class="card">
         <div class="head-row">
           <h2>Reviews per day</h2>
-          <button class="link" onclick={() => (showTable = !showTable)} aria-expanded={showTable}>{showTable ? 'Show chart' : 'Show as table'}</button>
+          <button class="link" onclick={() => (showTable = !showTable)} aria-expanded={showTable}>
+            {showTable ? 'Show chart' : 'Show as table'}
+          </button>
         </div>
         {#if showTable}
           <table class="table">
             <thead><tr><th>Day</th><th>Learners</th><th>Sessions</th><th>Time in use</th><th>Reviews</th></tr></thead>
             <tbody>
               {#each report.daily as d (d.day)}
-                <tr><td>{d.day}</td><td>{d.learners}</td><td>{d.sessions}</td><td>{hours(d.activeMs)}</td><td>{d.reviews}</td></tr>
+                <tr>
+                  <td>{d.day}</td><td>{d.learners}</td><td>{d.sessions}</td><td>{hours(d.activeMs)}</td><td>
+                    {d.reviews}
+                  </td>
+                </tr>
               {/each}
             </tbody>
           </table>
@@ -186,7 +253,12 @@
         </div>
         <ul class="facts">
           <li><strong>{pct(c(totals, 'rate.new'), reviewCount)}</strong> of ratings were for new cards</li>
-          <li><strong>{num(c(totals, 'undo.count'))}</strong> undos ({pct(c(totals, 'undo.count'), reviewCount + c(totals, 'hide.count'))} of ratings and hides)</li>
+          <li>
+            <strong>{num(c(totals, 'undo.count'))}</strong> undos ({pct(
+              c(totals, 'undo.count'),
+              reviewCount + c(totals, 'hide.count')
+            )} of ratings and hides)
+          </li>
           <li><strong>{num(c(totals, 'hide.count'))}</strong> cards hidden</li>
           <li><strong>{num(c(totals, 'swipe.cancelled'))}</strong> swipes released short and returned to rest</li>
           <li><strong>{num(c(totals, 'study.done'))}</strong> days with the plan finished</li>
@@ -197,13 +269,25 @@
       <div class="card">
         <h2>Gestures</h2>
         <ul class="facts">
-          <li>Guide shown on first use <strong>{num(c(totals, 'guide.shown'))}</strong> times, replayed <strong>{num(c(totals, 'guide.replayed'))}</strong> times, closed <strong>{num(c(totals, 'guide.dismissed'))}</strong> times</li>
-          <li><strong>{num(c(totals, 'gestures.changed'))}</strong> layout changes, <strong>{num(c(totals, 'gestures.reset'))}</strong> resets</li>
+          <li>
+            Guide shown on first use <strong>{num(c(totals, 'guide.shown'))}</strong> times, replayed
+            <strong>{num(c(totals, 'guide.replayed'))}</strong>
+            times, closed <strong>{num(c(totals, 'guide.dismissed'))}</strong> times
+          </li>
+          <li>
+            <strong>{num(c(totals, 'gestures.changed'))}</strong> layout changes,
+            <strong>{num(c(totals, 'gestures.reset'))}</strong> resets
+          </li>
         </ul>
         <h3>Layouts in use</h3>
         <ul class="list">
           {#each report.gestures as g (g.value)}
-            <li><span class="grow">{layout(g.value)}</span><span class="pill">{g.installs} {g.installs === 1 ? 'phone' : 'phones'}</span></li>
+            <li>
+              <span class="grow">{layout(g.value)}</span><span class="pill">
+                {g.installs}
+                {g.installs === 1 ? 'phone' : 'phones'}
+              </span>
+            </li>
           {/each}
         </ul>
       </div>
@@ -222,7 +306,10 @@
 
       <div class="card">
         <h2>Speed on learners’ phones</h2>
-        <p class="muted">“On time” is the share of frames drawn within one and a half refresh intervals while the motion runs. Above 99% feels smooth.</p>
+        <p class="muted">
+          “On time” is the share of frames drawn within one and a half refresh intervals while the motion runs. Above
+          99% feels smooth.
+        </p>
         <!-- A table that scrolls sideways must be reachable by keyboard (WCAG 2.1.1) -->
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <div class="table-wrap" tabindex="0" role="region" aria-label="Speed on learners’ phones">
@@ -245,17 +332,31 @@
                   {#each FRAME_KINDS as k (k)}<td>{onTime(s, k)}</td>{/each}
                   <td>{num(FRAME_KINDS.reduce((n, k) => n + c(s, `frames.${k}.severe`), 0))}</td>
                   <td>{timing(s.timings.saveMs)}</td>
-                  <td>{[60, 90, 120].filter((hz) => c(s, `display.hz${hz}`)).map((hz) => `${hz} Hz`).join(', ') || '–'}</td>
+                  <td>
+                    {[60, 90, 120]
+                      .filter((hz) => c(s, `display.hz${hz}`))
+                      .map((hz) => `${hz} Hz`)
+                      .join(', ') || '–'}
+                  </td>
                 </tr>
               {/each}
             </tbody>
           </table>
         </div>
         <ul class="facts">
-          <li><strong>{num(c(totals, 'launch.offline'))}</strong> of {num(c(totals, 'launch.count'))} launches had no connection</li>
+          <li>
+            <strong>{num(c(totals, 'launch.offline'))}</strong> of {num(c(totals, 'launch.count'))} launches had no connection
+          </li>
           <li><strong>{num(c(totals, 'update.adopted'))}</strong> launches moved to a newer release</li>
-          {#if c(totals, 'loaf.count')}<li><strong>{num(c(totals, 'loaf.count'))}</strong> long animation frames on Android ({hours(c(totals, 'loaf.ms'))} in total)</li>{/if}
-          {#if c(totals, 'usage.droppedDays')}<li><strong>{num(c(totals, 'usage.droppedDays'))}</strong> days of statistics were dropped after 45 days without a connection</li>{/if}
+          {#if c(totals, 'loaf.count')}<li>
+              <strong>{num(c(totals, 'loaf.count'))}</strong> long animation frames on Android ({hours(
+                c(totals, 'loaf.ms')
+              )} in total)
+            </li>{/if}
+          {#if c(totals, 'usage.droppedDays')}<li>
+              <strong>{num(c(totals, 'usage.droppedDays'))}</strong> days of statistics were dropped after 45 days without
+              a connection
+            </li>{/if}
         </ul>
       </div>
 
@@ -265,11 +366,20 @@
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <div class="table-wrap" tabindex="0" role="region" aria-label="Learners">
           <table class="table">
-            <thead><tr><th>Learner</th><th>Active days</th><th>Sessions</th><th>Time in use</th><th>Reviews</th><th>Phone</th><th>Release</th><th>Last upload</th></tr></thead>
+            <thead>
+              <tr>
+                <th>Learner</th><th>Active days</th><th>Sessions</th><th>Time in use</th><th>Reviews</th><th>
+                  Phone
+                </th><th>Release</th><th>Last upload</th>
+              </tr>
+            </thead>
             <tbody>
               {#each report.learners as l (l.email)}
                 <tr>
-                  <td>{l.email}{#if l.installs > 1} <span class="pill">{l.installs} phones</span>{/if}</td>
+                  <td>
+                    {l.email}{#if l.installs > 1}
+                      <span class="pill">{l.installs} phones</span>{/if}
+                  </td>
                   <td>{l.activeDays}</td>
                   <td>{l.sessions}</td>
                   <td>{hours(l.activeMs)}</td>
@@ -287,7 +397,10 @@
       <div class="card">
         <h2>Phones and settings</h2>
         <div class="dists">
-          {@render distribution('Installed or in a browser tab', bars(report.standalone.map((r) => [r.value, r.installs])))}
+          {@render distribution(
+            'Installed or in a browser tab',
+            bars(report.standalone.map((r) => [r.value, r.installs]))
+          )}
           {@render distribution('Meaning language', bars(report.explanations.map((r) => [r.value, r.installs])))}
           {@render distribution('Release in use', bars(report.releases.map((r) => [r.value, r.installs])))}
           {@render distribution('Screens opened', screens.slice(0, 8))}
@@ -301,7 +414,14 @@
         {:else}
           <ul class="list">
             {#each report.errors as e (e.message + e.source)}
-              <li><span class="grow"><strong>{e.message}</strong><br /><span class="muted">{e.source || 'unknown source'} · {e.learners} {e.learners === 1 ? 'learner' : 'learners'}</span></span><span class="pill">{num(e.count)}×</span></li>
+              <li>
+                <span class="grow">
+                  <strong>{e.message}</strong><br /><span class="muted">
+                    {e.source || 'unknown source'} · {e.learners}
+                    {e.learners === 1 ? 'learner' : 'learners'}
+                  </span>
+                </span><span class="pill">{num(e.count)}×</span>
+              </li>
             {/each}
           </ul>
         {/if}

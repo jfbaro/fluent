@@ -29,7 +29,8 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
     if (path === '/api/v1/publish/missing' && method === 'POST') return listMissing(request, env);
     if (path === '/api/v1/publish/commit' && method === 'POST') return commitRelease(request, env);
     if (path === '/api/v1/publish/status' && method === 'GET') return publicationStatus(request, env);
-    if (path.startsWith('/api/v1/publish/objects/') && method === 'PUT') return putObject(request, env, path.slice('/api/v1/publish/objects/'.length));
+    if (path.startsWith('/api/v1/publish/objects/') && method === 'PUT')
+      return putObject(request, env, path.slice('/api/v1/publish/objects/'.length));
     throw new HttpError(404, 'NOT_FOUND');
   }
 
@@ -43,7 +44,10 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
 
   if (path === '/api/v1/auth/options' && method === 'GET') {
     const settings = await signUpSettings(env);
-    const options: SignInOptions = { signUp: settings.mode, humanCheck: humanCheckEnabled(env) ? { siteKey: env.TURNSTILE_SITE_KEY! } : null };
+    const options: SignInOptions = {
+      signUp: settings.mode,
+      humanCheck: humanCheckEnabled(env) ? { siteKey: env.TURNSTILE_SITE_KEY! } : null
+    };
     return json(options);
   }
   if (path === '/api/v1/auth/request' && method === 'POST') return requestCode(request, env, ctx);
@@ -52,7 +56,9 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
   if (path === '/api/v1/auth/logout-all' && method === 'POST') return signOut(request, env, true);
   if (path === '/api/v1/me' && method === 'GET') {
     const user = await getUser(request, env);
-    return user ? json({ user: { id: user.id, email: user.email, role: user.role } }) : fail(401, 'SIGNED_OUT', 'Sign in to continue.');
+    return user
+      ? json({ user: { id: user.id, email: user.email, role: user.role } })
+      : fail(401, 'SIGNED_OUT', 'Sign in to continue.');
   }
   if (path.startsWith('/api/v1/submissions')) return handleSubmissions(request, env, path);
   if (path === '/api/v1/usage' && method === 'POST') return receiveUsage(request, env);
@@ -67,13 +73,19 @@ async function serveAdmin(request: Request, env: Env, url: URL): Promise<Respons
   const res = await env.ASSETS.fetch(new Request(target, request));
   if (res.status === 404) return fail(404, 'NOT_FOUND');
   const out = new Response(res.body, res);
-  out.headers.set('Cache-Control', url.pathname.startsWith('/admin/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache, max-age=0, must-revalidate');
+  out.headers.set(
+    'Cache-Control',
+    url.pathname.startsWith('/admin/assets/')
+      ? 'public, max-age=31536000, immutable'
+      : 'no-cache, max-age=0, must-revalidate'
+  );
   return out;
 }
 
 /** Requests that count against the per-network request limiter: the API (sign-in has its own) and the learner page */
 function limitedRequest(path: string): boolean {
-  if (path.startsWith('/api/v1/auth/') || path.startsWith('/api/v1/publish/') || path.startsWith('/api/v1/webhooks/')) return false;
+  if (path.startsWith('/api/v1/auth/') || path.startsWith('/api/v1/publish/') || path.startsWith('/api/v1/webhooks/'))
+    return false;
   return path.startsWith('/api/') || !/\.[a-z0-9]+$/i.test(path);
 }
 
@@ -81,7 +93,11 @@ async function route(request: Request, env: Env, ctx?: ExecutionContext): Promis
   const url = new URL(request.url);
   const path = url.pathname;
 
-  if (limitedRequest(path) && !isObjectPath(path) && !(await edgeAllows(env.REQUEST_LIMITER, limitedNetwork(request, env)))) {
+  if (
+    limitedRequest(path) &&
+    !isObjectPath(path) &&
+    !(await edgeAllows(env.REQUEST_LIMITER, limitedNetwork(request, env)))
+  ) {
     throw new HttpError(429, 'RATE_LIMITED', 'Too many requests. Try again in a minute.', 60);
   }
   if (path.startsWith('/api/')) return handleApi(request, env, url, ctx);
@@ -97,7 +113,9 @@ async function route(request: Request, env: Env, ctx?: ExecutionContext): Promis
   if (request.method !== 'GET' && request.method !== 'HEAD') return fail(405, 'METHOD_NOT_ALLOWED');
   if (/\.[a-z0-9]+$/i.test(path)) {
     const res = await env.ASSETS.fetch(request);
-    return res.status === 404 ? new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } }) : res;
+    return res.status === 404
+      ? new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } })
+      : res;
   }
   return serveLearnerHtml(request, env);
 }

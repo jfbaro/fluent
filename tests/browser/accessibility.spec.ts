@@ -9,7 +9,22 @@ import { expect, test } from './fixtures.ts';
 
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-const SCREENS = ['/', '/library', '/library/new', '/progress', '/settings', '/settings/pronunciation', '/settings/downloads', '/settings/account', '/settings/appearance', '/settings/interface', '/settings/explanations', '/settings/new-cards', '/settings/swipe-guide', '/settings/advanced'];
+const SCREENS = [
+  '/',
+  '/library',
+  '/library/new',
+  '/progress',
+  '/settings',
+  '/settings/pronunciation',
+  '/settings/downloads',
+  '/settings/account',
+  '/settings/appearance',
+  '/settings/interface',
+  '/settings/explanations',
+  '/settings/new-cards',
+  '/settings/swipe-guide',
+  '/settings/advanced'
+];
 
 /** Axe needs to inject its script; the app itself never runs inline script */
 test.use({ bypassCSP: true });
@@ -17,13 +32,29 @@ test.use({ bypassCSP: true });
 async function violations(page: Page): Promise<string[]> {
   await page.addScriptTag({ path: AXE });
   return page.evaluate(async (tags) => {
-    const axe = (window as unknown as { axe: { run: (d: Document, o: unknown) => Promise<{ violations: { id: string; nodes: { target: string[] }[] }[] }> } }).axe;
+    const axe = (
+      window as unknown as {
+        axe: {
+          run: (d: Document, o: unknown) => Promise<{ violations: { id: string; nodes: { target: string[] }[] }[] }>;
+        };
+      }
+    ).axe;
     const r = await axe.run(document, { runOnly: { type: 'tag', values: tags } });
-    return r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(', ')}`);
+    return r.violations.map(
+      (v) =>
+        `${v.id}: ${v.nodes
+          .slice(0, 3)
+          .map((n) => n.target.join(' '))
+          .join(', ')}`
+    );
   }, TAGS);
 }
 
-for (const [scheme, width] of [['light', 390], ['dark', 390], ['light', 320]] as const) {
+for (const [scheme, width] of [
+  ['light', 390],
+  ['dark', 390],
+  ['light', 320]
+] as const) {
   test(`learner screens, ${scheme === 'light' ? 'Day' : 'Night'} at ${width} pt`, async ({ page }) => {
     await page.setViewportSize({ width, height: 760 });
     await page.emulateMedia({ colorScheme: scheme });
@@ -71,9 +102,21 @@ test('admin console, signed out and every section', async ({ page, browser }) =>
     await wait(600);
     await admin.addScriptTag({ path: AXE });
     const found = await admin.evaluate(async (tags) => {
-      const axe = (window as unknown as { axe: { run: (d: Document, o: unknown) => Promise<{ violations: { id: string; nodes: { target: string[] }[] }[] }> } }).axe;
+      const axe = (
+        window as unknown as {
+          axe: {
+            run: (d: Document, o: unknown) => Promise<{ violations: { id: string; nodes: { target: string[] }[] }[] }>;
+          };
+        }
+      ).axe;
       const r = await axe.run(document, { runOnly: { type: 'tag', values: tags } });
-      return r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(', ')}`);
+      return r.violations.map(
+        (v) =>
+          `${v.id}: ${v.nodes
+            .slice(0, 3)
+            .map((n) => n.target.join(' '))
+            .join(', ')}`
+      );
     }, TAGS);
     expect(found, `admin ${tab}`).toEqual([]);
   }

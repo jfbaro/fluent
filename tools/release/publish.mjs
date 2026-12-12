@@ -16,8 +16,12 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const { values } = parseArgs({ options: { url: { type: 'string' }, note: { type: 'string' }, 'dry-run': { type: 'boolean' } } });
-const deployment = existsSync(join(root, '.fluent/deployment.json')) ? JSON.parse(readFileSync(join(root, '.fluent/deployment.json'), 'utf8')) : {};
+const { values } = parseArgs({
+  options: { url: { type: 'string' }, note: { type: 'string' }, 'dry-run': { type: 'boolean' } }
+});
+const deployment = existsSync(join(root, '.fluent/deployment.json'))
+  ? JSON.parse(readFileSync(join(root, '.fluent/deployment.json'), 'utf8'))
+  : {};
 const base = (values.url ?? deployment.url ?? '').replace(/\/$/, '');
 if (!base) throw new Error('Pass --url or run npm run setup:cloudflare first.');
 const tokenFile = join(root, '.fluent/publish-token');
@@ -59,12 +63,15 @@ for (let i = 0; i < objects.length; i += 2000) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ objects: chunk.map(({ key, sha256 }) => ({ key, sha256 })) })
   });
-  if (res.conflicts.length) throw new Error(`Refusing to publish: different bytes already stored under ${res.conflicts.join(', ')}`);
+  if (res.conflicts.length)
+    throw new Error(`Refusing to publish: different bytes already stored under ${res.conflicts.join(', ')}`);
   for (const k of res.missing) missing.add(k);
 }
 const todo = objects.filter((o) => missing.has(o.key));
 const bytes = todo.reduce((n, o) => n + o.bytes, 0);
-console.log(`release ${release.releaseId}: ${objects.length} objects, ${todo.length} to upload (${(bytes / 1e6).toFixed(2)} MB)`);
+console.log(
+  `release ${release.releaseId}: ${objects.length} objects, ${todo.length} to upload (${(bytes / 1e6).toFixed(2)} MB)`
+);
 if (values['dry-run']) process.exit(0);
 
 let done = 0;
@@ -74,7 +81,11 @@ await Promise.all(
     for (let o = queue.shift(); o; o = queue.shift()) {
       const body = readFileSync(o.path);
       if (createHash('sha256').update(body).digest('hex') !== o.sha256) throw new Error(`local file changed: ${o.key}`);
-      await call(`/api/v1/publish/objects/${o.key}`, { method: 'PUT', headers: { 'X-Content-SHA256': o.sha256, 'Content-Type': 'application/octet-stream' }, body });
+      await call(`/api/v1/publish/objects/${o.key}`, {
+        method: 'PUT',
+        headers: { 'X-Content-SHA256': o.sha256, 'Content-Type': 'application/octet-stream' },
+        body
+      });
       done++;
       if (done % 50 === 0 || done === todo.length) console.log(`  uploaded ${done}/${todo.length}`);
     }
@@ -85,9 +96,18 @@ const status = await call('/api/v1/publish/status');
 const result = await call('/api/v1/publish/commit', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ htmlKey: release.htmlKey, manifestKey: release.manifestKey, expectedGeneration: status.generation, note: values.note ?? null })
+  body: JSON.stringify({
+    htmlKey: release.htmlKey,
+    manifestKey: release.manifestKey,
+    expectedGeneration: status.generation,
+    note: values.note ?? null
+  })
 });
-console.log(result.unchanged ? `unchanged: generation ${result.generation} already serves this release` : `published generation ${result.generation} (release ${result.releaseId})`);
+console.log(
+  result.unchanged
+    ? `unchanged: generation ${result.generation} already serves this release`
+    : `published generation ${result.generation} (release ${result.releaseId})`
+);
 
 const check = await fetch(`${base}/`, { headers: { Accept: 'text/html' }, cache: 'no-store' });
 const html = await check.text();

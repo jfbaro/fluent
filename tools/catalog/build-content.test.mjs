@@ -21,14 +21,27 @@ describe('content build', () => {
     expect(a.cards).toBe(2551);
     expect(a.shards.map((s) => s.file)).toEqual(b.shards.map((s) => s.file));
     const catalog = JSON.parse(readFileSync(join(out1, a.shards[0].file), 'utf8'));
-    expect(catalog.cards[0]).toMatchObject({ i: expect.stringMatching(/^en-[0-9a-f]{16}$/), t: expect.any(String), m: expect.any(String) });
+    expect(catalog.cards[0]).toMatchObject({
+      i: expect.stringMatching(/^en-[0-9a-f]{16}$/),
+      t: expect.any(String),
+      m: expect.any(String)
+    });
   });
 
   it('maps audio clips to content-addressed URLs and ignores retired cards', () => {
     const dir = mkdtempSync(join(tmpdir(), 'fluent-'));
     const manifest = join(dir, 'audio.json');
     const sha = 'c'.repeat(64);
-    writeFileSync(manifest, JSON.stringify({ schema: 1, clips: [{ id: 'en-17d3a823224d656b', slot: 'term', sha256: sha, bytes: 1234 }, { id: 'en-0000000000000000', slot: 'term', sha256: sha, bytes: 1 }] }));
+    writeFileSync(
+      manifest,
+      JSON.stringify({
+        schema: 1,
+        clips: [
+          { id: 'en-17d3a823224d656b', slot: 'term', sha256: sha, bytes: 1234 },
+          { id: 'en-0000000000000000', slot: 'term', sha256: sha, bytes: 1 }
+        ]
+      })
+    );
     const idx = buildContent({ outDir: join(dir, 'out'), audioManifestPath: manifest });
     expect(idx.audioClips).toBe(1);
     const shard = idx.shards.find((s) => s.name === 'audio-index');

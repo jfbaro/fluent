@@ -8,7 +8,19 @@
   import Sheet from '../components/Sheet.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { t } from '../lib/i18n.svelte.ts';
-  import { ACTION_LABELS, ACTIONS, DEFAULT_LAYOUT, DIRECTION_ICONS, DIRECTION_LABELS, DIRECTIONS, assign, directionOf, guideReplay, isDefault, type GestureAction } from '../lib/gestures.ts';
+  import {
+    ACTION_LABELS,
+    ACTIONS,
+    DEFAULT_LAYOUT,
+    DIRECTION_ICONS,
+    DIRECTION_LABELS,
+    DIRECTIONS,
+    assign,
+    directionOf,
+    guideReplay,
+    isDefault,
+    type GestureAction
+  } from '../lib/gestures.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import type { SwipeDirection } from '../lib/swipe.ts';
@@ -37,7 +49,9 @@
 
 <div class="screen">
   <TopBar title={t('swipeGuide')}>
-    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}><Icon name="back" size={28} /></button>{/snippet}
+    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}>
+        <Icon name="back" size={28} />
+      </button>{/snippet}
   </TopBar>
   <div class="surface">
     <div class="scroll">
@@ -65,7 +79,11 @@
   </div>
 </div>
 
-<Sheet open={picking !== null} onclose={() => (picking = null)} label={picking ? t(DIRECTION_LABELS[picking]) : t('swipeGuide')}>
+<Sheet
+  open={picking !== null}
+  onclose={() => (picking = null)}
+  label={picking ? t(DIRECTION_LABELS[picking]) : t('swipeGuide')}
+>
   {#if picking}
     {@const dir = picking}
     <h2 class="sheet-title">{t(DIRECTION_LABELS[dir])}</h2>
@@ -77,7 +95,10 @@
           <button class="row" role="radio" aria-checked={selected} onclick={() => choose(dir, action)}>
             <span class="grow">
               {t(ACTION_LABELS[action])}
-              {#if !selected}<span class="caption sub"><Icon name={DIRECTION_ICONS[holder]} size={16} /> {t(DIRECTION_LABELS[holder])}</span>{/if}
+              {#if !selected}<span class="caption sub">
+                  <Icon name={DIRECTION_ICONS[holder]} size={16} />
+                  {t(DIRECTION_LABELS[holder])}
+                </span>{/if}
             </span>
             {#if selected}<span class="tick"><Icon name="check" size={24} stroke={2.4} /></span>{/if}
           </button>

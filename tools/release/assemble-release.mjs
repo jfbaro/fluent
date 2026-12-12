@@ -23,8 +23,24 @@ const OBJECTS = join(OUT, 'objects');
 const WORKER_ASSETS = join(root, 'build/worker-assets');
 
 const sha = (buf) => createHash('sha256').update(buf).digest('hex');
-const TYPES = { js: 'text/javascript', css: 'text/css', json: 'application/json', webmanifest: 'application/manifest+json', svg: 'image/svg+xml', png: 'image/png', woff2: 'font/woff2' };
-const KIND = { js: 'script', css: 'style', json: 'text', webmanifest: 'manifest', svg: 'image', png: 'image', woff2: 'font' };
+const TYPES = {
+  js: 'text/javascript',
+  css: 'text/css',
+  json: 'application/json',
+  webmanifest: 'application/manifest+json',
+  svg: 'image/svg+xml',
+  png: 'image/png',
+  woff2: 'font/woff2'
+};
+const KIND = {
+  js: 'script',
+  css: 'style',
+  json: 'text',
+  webmanifest: 'manifest',
+  svg: 'image',
+  png: 'image',
+  woff2: 'font'
+};
 const ext = (f) => f.slice(f.lastIndexOf('.') + 1);
 
 function walk(dir) {
@@ -42,13 +58,21 @@ const objects = [];
 function addObject(key, bytes, { required = true, kind } = {}) {
   const digest = sha(bytes);
   const target = join(OBJECTS, key);
-  if (existsSync(target) && sha(readFileSync(target)) !== digest) throw new Error(`URL collision with different bytes: ${key}`);
+  if (existsSync(target) && sha(readFileSync(target)) !== digest)
+    throw new Error(`URL collision with different bytes: ${key}`);
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, bytes);
   objects.push({ key, sha256: digest, bytes: bytes.length });
   const url = `/${key}`;
   if (!key.startsWith('html/') && !key.startsWith('releases/')) {
-    assets.push({ url, sha256: digest, bytes: bytes.length, kind: kind ?? KIND[ext(key)] ?? 'text', type: TYPES[ext(key)] ?? 'application/octet-stream', required });
+    assets.push({
+      url,
+      sha256: digest,
+      bytes: bytes.length,
+      kind: kind ?? KIND[ext(key)] ?? 'text',
+      type: TYPES[ext(key)] ?? 'application/octet-stream',
+      required
+    });
   }
   return { url, digest };
 }
@@ -117,7 +141,12 @@ const manifest = {
   apiContract: 1,
   assets,
   content,
-  stats: { cards: contentIndex.cards, audioClips: contentIndex.audioClips, audioBytes: contentIndex.audioBytes, requiredBytes }
+  stats: {
+    cards: contentIndex.cards,
+    audioClips: contentIndex.audioClips,
+    audioBytes: contentIndex.audioBytes,
+    requiredBytes
+  }
 };
 // builtAt would change the digest on every build; drop it so identical inputs produce identical releases.
 delete manifest.builtAt;
@@ -140,7 +169,10 @@ const htmlBytes = Buffer.from(html);
 const htmlKey = `html/learner.${sha(htmlBytes).slice(0, 32)}.html`;
 addObject(htmlKey, htmlBytes);
 
-writeFileSync(join(OUT, 'release.json'), JSON.stringify({ releaseId, htmlKey, manifestKey, manifestSha, requiredBytes, objects }, null, 2));
+writeFileSync(
+  join(OUT, 'release.json'),
+  JSON.stringify({ releaseId, htmlKey, manifestKey, manifestSha, requiredBytes, objects }, null, 2)
+);
 
 // 6. Worker static assets: stable service worker (built separately) and the admin app under /admin
 mkdirSync(WORKER_ASSETS, { recursive: true });
@@ -153,4 +185,6 @@ writeFileSync(join(WORKER_ASSETS, '.assetsignore'), '');
 
 const kb = (n) => `${(n / 1024).toFixed(0)} KiB`;
 const entryJs = assets.filter((a) => a.kind === 'script' || a.kind === 'style').reduce((n, a) => n + a.bytes, 0);
-console.log(`release ${releaseId}: ${assets.length} assets, required ${kb(requiredBytes)} (code and styles ${kb(entryJs)}), manifest ${basename(manifestKey)}`);
+console.log(
+  `release ${releaseId}: ${assets.length} assets, required ${kb(requiredBytes)} (code and styles ${kb(entryJs)}), manifest ${basename(manifestKey)}`
+);

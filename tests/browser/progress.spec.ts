@@ -8,7 +8,9 @@ test('a new learner sees what will appear once they study', async ({ learner: { 
   await expect(page.getByText('No scheduled recalls yet')).toBeVisible();
 });
 
-test('a month of history: estimate, its change, recall, reviews and new cards per period', async ({ learner: { page } }) => {
+test('a month of history: estimate, its change, recall, reviews and new cards per period', async ({
+  learner: { page }
+}) => {
   const seeded = await seedDemoHistory(page);
   await page.goto('/progress');
   const num = page.locator('.num').first();
@@ -38,7 +40,9 @@ test('a month of history: estimate, its change, recall, reviews and new cards pe
 
   await page.getByRole('radio', { name: '30 days' }).click();
   await expect(page.locator('.chart .col')).toHaveCount(30);
-  const month = Number((await page.locator('.metric', { hasText: 'Reviews' }).locator('.m-value').textContent())?.replace(/\D/g, ''));
+  const month = Number(
+    (await page.locator('.metric', { hasText: 'Reviews' }).locator('.m-value').textContent())?.replace(/\D/g, '')
+  );
   expect(month).toBeGreaterThan(72);
 });
 

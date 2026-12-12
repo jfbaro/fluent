@@ -4,9 +4,16 @@ import { readCookie, setCookie } from './http.ts';
 import { browserKey, limitedNetwork, limitsApply, networkKey, newBrowserKey, verifyHumanCheck } from './protection.ts';
 
 const env = (over: Partial<Env> = {}): Env =>
-  ({ OTP_DELIVERY: 'email', OTP_PEPPER: 'p'.repeat(64), TURNSTILE_SITE_KEY: 'site', TURNSTILE_SECRET_KEY: 'secret', ...over }) as Env;
+  ({
+    OTP_DELIVERY: 'email',
+    OTP_PEPPER: 'p'.repeat(64),
+    TURNSTILE_SITE_KEY: 'site',
+    TURNSTILE_SECRET_KEY: 'secret',
+    ...over
+  }) as Env;
 
-const reply = (status: number, body: unknown): typeof fetch => (async () => new Response(JSON.stringify(body), { status })) as typeof fetch;
+const reply = (status: number, body: unknown): typeof fetch =>
+  (async () => new Response(JSON.stringify(body), { status })) as typeof fetch;
 
 describe('networkKey', () => {
   it('keeps IPv4 addresses whole', () => {
@@ -34,7 +41,9 @@ describe('limits in local development', () => {
     expect(limitsApply(req({ 'X-Fluent-Test-Network': 'n1' }), dev)).toBe(true);
   });
   it('ignore the test header in production', () => {
-    expect(limitedNetwork(req({ 'X-Fluent-Test-Network': 'n1', 'CF-Connecting-IP': '198.51.100.4' }), env())).toBe('198.51.100.4');
+    expect(limitedNetwork(req({ 'X-Fluent-Test-Network': 'n1', 'CF-Connecting-IP': '198.51.100.4' }), env())).toBe(
+      '198.51.100.4'
+    );
   });
 });
 
@@ -50,15 +59,26 @@ describe('verifyHumanCheck', () => {
     expect(asked).toBe(false);
   });
   it('passes when siteverify says success for the sign-in action', async () => {
-    expect(await verifyHumanCheck(env(), 't', '1.2.3.4', reply(200, { success: true, action: 'sign-in' }))).toBe('passed');
+    expect(await verifyHumanCheck(env(), 't', '1.2.3.4', reply(200, { success: true, action: 'sign-in' }))).toBe(
+      'passed'
+    );
   });
   it('fails a token made for another action or refused by siteverify', async () => {
     expect(await verifyHumanCheck(env(), 't', null, reply(200, { success: true, action: 'other' }))).toBe('failed');
-    expect(await verifyHumanCheck(env(), 't', null, reply(200, { success: false, 'error-codes': ['invalid-input-response'] }))).toBe('failed');
+    expect(
+      await verifyHumanCheck(
+        env(),
+        't',
+        null,
+        reply(200, { success: false, 'error-codes': ['invalid-input-response'] })
+      )
+    ).toBe('failed');
   });
   it('reports Cloudflare being unreachable separately', async () => {
     expect(await verifyHumanCheck(env(), 't', null, reply(503, {}))).toBe('unavailable');
-    expect(await verifyHumanCheck(env(), 't', null, reply(200, { success: false, 'error-codes': ['internal-error'] }))).toBe('unavailable');
+    expect(
+      await verifyHumanCheck(env(), 't', null, reply(200, { success: false, 'error-codes': ['internal-error'] }))
+    ).toBe('unavailable');
     const down = (async () => {
       throw new TypeError('network');
     }) as unknown as typeof fetch;
@@ -75,13 +95,19 @@ describe('verifyHumanCheck', () => {
 
 describe('cookies', () => {
   it('are __Host-, Secure and HttpOnly in production', () => {
-    expect(setCookie(env(), 'fluent_session', 'v', { maxAgeS: 60, sameSite: 'Lax' })).toBe('__Host-fluent_session=v; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=60');
+    expect(setCookie(env(), 'fluent_session', 'v', { maxAgeS: 60, sameSite: 'Lax' })).toBe(
+      '__Host-fluent_session=v; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=60'
+    );
   });
   it('drop only the prefix and Secure on the plain-http dev server', () => {
-    expect(setCookie(env({ OTP_DELIVERY: 'dev-log' }), 'fluent_session', 'v', { maxAgeS: 60, sameSite: 'Lax' })).toBe('fluent_session=v; Path=/; HttpOnly; SameSite=Lax; Max-Age=60');
+    expect(setCookie(env({ OTP_DELIVERY: 'dev-log' }), 'fluent_session', 'v', { maxAgeS: 60, sameSite: 'Lax' })).toBe(
+      'fluent_session=v; Path=/; HttpOnly; SameSite=Lax; Max-Age=60'
+    );
   });
   it('are read under the name their mode uses', () => {
-    const request = new Request('http://x/', { headers: { Cookie: 'a=1; __Host-fluent_session=abc; fluent_session=dev' } });
+    const request = new Request('http://x/', {
+      headers: { Cookie: 'a=1; __Host-fluent_session=abc; fluent_session=dev' }
+    });
     expect(readCookie(request, env(), 'fluent_session')).toBe('abc');
     expect(readCookie(request, env({ OTP_DELIVERY: 'dev-log' }), 'fluent_session')).toBe('dev');
   });
@@ -91,7 +117,9 @@ describe('browser key', () => {
   it('round-trips a key the Worker signed', async () => {
     const e = env();
     const { id, cookie } = await newBrowserKey(e);
-    expect(cookie).toMatch(/^__Host-fluent_browser=[0-9a-f-]{36}\.[0-9a-f]{32}; Path=\/; HttpOnly; Secure; SameSite=Strict; Max-Age=34560000$/);
+    expect(cookie).toMatch(
+      /^__Host-fluent_browser=[0-9a-f-]{36}\.[0-9a-f]{32}; Path=\/; HttpOnly; Secure; SameSite=Strict; Max-Age=34560000$/
+    );
     const value = cookie.split(';')[0]!;
     expect(await browserKey(new Request('http://x/', { headers: { Cookie: value } }), e)).toBe(id);
   });
@@ -101,6 +129,8 @@ describe('browser key', () => {
     const forged = cookie.split(';')[0]!.replace(/\.[0-9a-f]{32}$/, '.' + '0'.repeat(32));
     expect(await browserKey(new Request('http://x/', { headers: { Cookie: forged } }), e)).toBeNull();
     const other = await newBrowserKey(env({ OTP_PEPPER: 'q'.repeat(64) }));
-    expect(await browserKey(new Request('http://x/', { headers: { Cookie: other.cookie.split(';')[0]! } }), e)).toBeNull();
+    expect(
+      await browserKey(new Request('http://x/', { headers: { Cookie: other.cookie.split(';')[0]! } }), e)
+    ).toBeNull();
   });
 });

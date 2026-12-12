@@ -48,7 +48,10 @@ test.describe('the phone’s own voice', () => {
   test('reads the expression, meaning and example in US English at the chosen speed', async ({ learner: { page } }) => {
     const clips = await audioIndex(page);
     const term = (await page.locator('article.card .hero').textContent())!.trim();
-    test.skip(Object.keys(clips).length > 0 && Object.values(clips).some((c) => Object.keys(c).length > 0), 'this release has recordings; the device voice is covered on a release without them');
+    test.skip(
+      Object.keys(clips).length > 0 && Object.values(clips).some((c) => Object.keys(c).length > 0),
+      'this release has recordings; the device voice is covered on a release without them'
+    );
     await recordSpeech(page);
     await page.reload();
     await page.waitForSelector('article.card .hero');
@@ -71,7 +74,10 @@ test.describe('the phone’s own voice', () => {
 });
 
 test.describe('recordings', () => {
-  test('a verified clip is served offline, whole or by byte range, and plays', async ({ learner: { page }, context }) => {
+  test('a verified clip is served offline, whole or by byte range, and plays', async ({
+    learner: { page },
+    context
+  }) => {
     const clips = await audioIndex(page);
     const first = Object.values(clips).flatMap((c) => Object.values(c))[0];
     test.skip(!first, 'this release has no recordings');

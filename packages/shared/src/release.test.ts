@@ -10,10 +10,21 @@ const base = () => ({
   apiContract: 1,
   assets: [
     { url: '/content/catalog.x.json', sha256: sha, bytes: 10, kind: 'text', type: 'application/json', required: true },
-    { url: '/content/audio-index.x.json', sha256: sha, bytes: 10, kind: 'index', type: 'application/json', required: true },
+    {
+      url: '/content/audio-index.x.json',
+      sha256: sha,
+      bytes: 10,
+      kind: 'index',
+      type: 'application/json',
+      required: true
+    },
     { url: '/content/pt-BR.x.json', sha256: sha, bytes: 10, kind: 'text', type: 'application/json', required: true }
   ],
-  content: { catalog: '/content/catalog.x.json', audioIndex: '/content/audio-index.x.json', locales: { 'pt-BR': '/content/pt-BR.x.json' } },
+  content: {
+    catalog: '/content/catalog.x.json',
+    audioIndex: '/content/audio-index.x.json',
+    locales: { 'pt-BR': '/content/pt-BR.x.json' }
+  },
   stats: { cards: 1, audioClips: 0, audioBytes: 0, requiredBytes: 30 }
 });
 

@@ -11,7 +11,9 @@
   import { usage } from '../lib/usage.ts';
 
   const p = $derived(settings.prefs);
-  const appearance = $derived(p.appearance === 'day' ? t('day') : p.appearance === 'night' ? t('night') : t('automatic'));
+  const appearance = $derived(
+    p.appearance === 'day' ? t('day') : p.appearance === 'night' ? t('night') : t('automatic')
+  );
   const iface = $derived(p.interface === 'auto' ? LANGUAGE_NAMES[uiLanguage()] : LANGUAGE_NAMES[p.interface]);
   $effect(() => void sw.request({ type: 'status' }));
 
@@ -37,12 +39,20 @@
 </script>
 
 {#snippet link(label: string, value: string, path: string)}
-  <li><button class="row" onclick={() => router.go(path)}><span class="grow">{label}</span><span class="value">{value}</span><span class="chev"><Icon name="chevron" size={22} stroke={2.1} /></span></button></li>
+  <li>
+    <button class="row" onclick={() => router.go(path)}>
+      <span class="grow">{label}</span><span class="value">{value}</span><span class="chev">
+        <Icon name="chevron" size={22} stroke={2.1} />
+      </span>
+    </button>
+  </li>
 {/snippet}
 
 <div class="screen">
   <TopBar title={t('settings')}>
-    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}><Icon name="back" size={28} /></button>{/snippet}
+    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}>
+        <Icon name="back" size={28} />
+      </button>{/snippet}
   </TopBar>
   <div class="surface">
     <div class="scroll">
@@ -58,14 +68,22 @@
         {@render link(t('newCardsPerDay'), String(p.newPerDay), '/settings/new-cards')}
         <li class="row">
           <span class="grow">{t('confirmBeforeHiding')}</span>
-          <Toggle checked={p.confirmHide} label={t('confirmBeforeHiding')} onchange={(v) => settings.set('confirmHide', v)} />
+          <Toggle
+            checked={p.confirmHide}
+            label={t('confirmBeforeHiding')}
+            onchange={(v) => settings.set('confirmHide', v)}
+          />
         </li>
         {@render link(t('swipeGuide'), '', '/settings/swipe-guide')}
         {@render link(t('advanced'), '', '/settings/advanced')}
       </ul>
       <h2 class="group-title">{t('yourData')}</h2>
       <ul class="rows">
-        {@render link(t('offlineDownloads'), sw.status.verifiedBytes ? formatBytes(sw.status.verifiedBytes) : '', '/settings/downloads')}
+        {@render link(
+          t('offlineDownloads'),
+          sw.status.verifiedBytes ? formatBytes(sw.status.verifiedBytes) : '',
+          '/settings/downloads'
+        )}
         {@render link(t('accountBackup'), '', '/settings/account')}
       </ul>
       {#if support}
@@ -80,7 +98,15 @@
     <h2 class="sheet-title">{t('supportTitle')}</h2>
     <p class="sheet-body">{t('supportBody', { name: SUPPORT.creator })}</p>
     {#if support.kofiUrl}
-      <a class="btn-primary" href={support.kofiUrl} target="_blank" rel="noopener noreferrer" onclick={() => usage.count('support.kofi')}>{t('tipOnKofi')}</a>
+      <a
+        class="btn-primary"
+        href={support.kofiUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        onclick={() => usage.count('support.kofi')}
+      >
+        {t('tipOnKofi')}
+      </a>
     {/if}
     {#if support.pixKey}
       <div class="pix" class:after={!!support.kofiUrl}>

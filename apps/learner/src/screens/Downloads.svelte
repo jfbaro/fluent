@@ -30,7 +30,9 @@
 
 <div class="screen">
   <TopBar title={t('offlineDownloads')}>
-    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}><Icon name="back" size={28} /></button>{/snippet}
+    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}>
+        <Icon name="back" size={28} />
+      </button>{/snippet}
   </TopBar>
   <div class="surface">
     <div class="scroll">
@@ -44,7 +46,14 @@
       <h2 class="title">{t('fullLibrary')}</h2>
       <p class="body">{t('fullBody')}</p>
       <p class="pct" aria-live="polite">{pct}%</p>
-      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct} aria-label={t('fullLibrary')}>
+      <div
+        class="bar"
+        role="progressbar"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow={pct}
+        aria-label={t('fullLibrary')}
+      >
         <span style="transform:scaleX({pct / 100})"></span>
       </div>
       <div class="sizes">
@@ -56,7 +65,11 @@
       {:else}
         <button class="btn-primary" onclick={toggle}>
           <Icon name={running ? 'pause' : 'download'} size={24} />
-          {running || s.bulk === 'waiting-wifi' || s.bulk === 'offline' ? t('pauseDownload') : s.verifiedBytes > 0 && settings.prefs.downloadAll === false && s.bulk === 'paused' ? t('resumeDownload') : t('downloadLibrary')}
+          {running || s.bulk === 'waiting-wifi' || s.bulk === 'offline'
+            ? t('pauseDownload')
+            : s.verifiedBytes > 0 && settings.prefs.downloadAll === false && s.bulk === 'paused'
+              ? t('resumeDownload')
+              : t('downloadLibrary')}
         </button>
         {#if s.bulk === 'waiting-wifi'}<p class="caption hint">{t('waitingWifi')}</p>
         {:else if s.bulk === 'offline'}<p class="caption hint">{t('offlinePaused')}</p>

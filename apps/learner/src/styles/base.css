@@ -197,7 +197,9 @@ button {
   font-weight: 680;
   letter-spacing: -0.016em;
   text-decoration: none;
-  transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    background var(--dur-fast);
 }
 
 .btn-primary:active {
@@ -250,7 +252,9 @@ button {
   height: var(--tap);
   border-radius: 50%;
   color: var(--ink);
-  transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    background var(--dur-fast);
 }
 
 .icon-btn:active {

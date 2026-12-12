@@ -29,12 +29,16 @@ export async function handleSubmissions(request: Request, env: Env, path: string
 
   if (request.method === 'POST' && !clientId) {
     const limited = await exceededLimit(env, [{ bucket: `submit:${user.id}`, max: 60, windowMs: DAY }]);
-    if (limited) throw new HttpError(429, 'RATE_LIMITED', 'Too many suggestions today. Try again tomorrow.', limited.retryAfter);
+    if (limited)
+      throw new HttpError(429, 'RATE_LIMITED', 'Too many suggestions today. Try again tomorrow.', limited.retryAfter);
     const body = await readJson(request);
     const id = str(body.clientId, 64);
     const term = str(body.term, 120);
     const meaning = str(body.meaning, 500) ?? '';
-    const lang = typeof body.explanationLanguage === 'string' && LANGS.has(body.explanationLanguage) ? body.explanationLanguage : 'en';
+    const lang =
+      typeof body.explanationLanguage === 'string' && LANGS.has(body.explanationLanguage)
+        ? body.explanationLanguage
+        : 'en';
     if (!id || !/^[A-Za-z0-9-]+$/.test(id) || !term) throw new HttpError(400, 'INVALID_REQUEST');
     // Idempotent: a retried outbox delivery returns the existing record.
     await env.DB.prepare(
@@ -43,12 +47,16 @@ export async function handleSubmissions(request: Request, env: Env, path: string
     )
       .bind(randomId(), user.id, id, term, meaning, lang, Date.now())
       .run();
-    const row = await env.DB.prepare(`SELECT id, status FROM submissions WHERE user_id = ? AND client_id = ?`).bind(user.id, id).first();
+    const row = await env.DB.prepare(`SELECT id, status FROM submissions WHERE user_id = ? AND client_id = ?`)
+      .bind(user.id, id)
+      .first();
     return json({ submission: row }, 201);
   }
 
   if (request.method === 'POST' && clientId && parts[4] === 'withdraw') {
-    await env.DB.prepare(`UPDATE submissions SET status = 'withdrawn', resolved_at = ? WHERE user_id = ? AND client_id = ? AND status = 'with_editor'`)
+    await env.DB.prepare(
+      `UPDATE submissions SET status = 'withdrawn', resolved_at = ? WHERE user_id = ? AND client_id = ? AND status = 'with_editor'`
+    )
       .bind(Date.now(), user.id, clientId)
       .run();
     return json({ withdrawn: clientId });

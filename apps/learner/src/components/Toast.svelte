@@ -24,8 +24,10 @@
             onclick={() => {
               message?.action?.run();
               message = null;
-            }}>{message.action.label}</button
+            }}
           >
+            {message.action.label}
+          </button>
         {/if}
       </div>
     {/key}

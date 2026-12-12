@@ -13,11 +13,14 @@
     "run_worker_first": true
   },
   "d1_databases": [
-    { "binding": "DB", "database_name": "fluent-core", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+    {
+      "binding": "DB",
+      "database_name": "fluent-core",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
   ],
-  "r2_buckets": [
-    { "binding": "OBJECTS", "bucket_name": "fluent-objects" }
-  ],
+  "r2_buckets": [{ "binding": "OBJECTS", "bucket_name": "fluent-objects" }],
   "vars": {
     "OTP_DELIVERY": "dev-log",
     "SENDER_EMAIL": "",

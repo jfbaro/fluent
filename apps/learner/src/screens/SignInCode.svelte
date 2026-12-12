@@ -18,7 +18,9 @@
   let now = $state(Date.now());
   let resending = $state(false);
   const refusedUntil = $derived(app.codeRefused?.email === app.pendingEmail ? app.codeRefused.until : 0);
-  const wait = $derived(Math.max(0, Math.ceil((Math.max(app.codeSentAt + RESEND_AFTER_S * 1000, refusedUntil) - now) / 1000)));
+  const wait = $derived(
+    Math.max(0, Math.ceil((Math.max(app.codeSentAt + RESEND_AFTER_S * 1000, refusedUntil) - now) / 1000))
+  );
 
   $effect(() => {
     if (wait === 0) return;
@@ -75,7 +77,9 @@
 
 <div class="screen">
   <TopBar>
-    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}><Icon name="back" size={28} /></button>{/snippet}
+    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}>
+        <Icon name="back" size={28} />
+      </button>{/snippet}
     {#snippet center()}<Brand />{/snippet}
   </TopBar>
   <div class="surface">
@@ -102,7 +106,9 @@
       {#if error}<p class="error" id="code-error" role="alert">{error}</p>{/if}
       <button class="btn-primary submit" type="submit" disabled={busy || code.length !== 6}>{t('signIn')}</button>
       <HumanCheck bind:this={check} siteKey={app.signInOptions?.humanCheck?.siteKey ?? null} />
-      <button type="button" class="btn-text link" onclick={resend} disabled={wait > 0 || resending} aria-live="polite">{wait > 0 ? resendLabel(wait) : t('resendCode')}</button>
+      <button type="button" class="btn-text link" onclick={resend} disabled={wait > 0 || resending} aria-live="polite">
+        {wait > 0 ? resendLabel(wait) : t('resendCode')}
+      </button>
       <button type="button" class="btn-plain link" onclick={() => router.back()}>{t('changeEmail')}</button>
     </form>
   </div>

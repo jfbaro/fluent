@@ -58,14 +58,17 @@ export function validateManifest(value: unknown): ReleaseManifest {
   const m = value as ReleaseManifest;
   if (!m || typeof m !== 'object') throw new Error('manifest: not an object');
   if (m.schema !== RELEASE_SCHEMA) throw new Error('manifest: unsupported schema');
-  if (typeof m.releaseId !== 'string' || !/^[0-9a-f]{12,64}$/.test(m.releaseId)) throw new Error('manifest: bad releaseId');
+  if (typeof m.releaseId !== 'string' || !/^[0-9a-f]{12,64}$/.test(m.releaseId))
+    throw new Error('manifest: bad releaseId');
   if (!Array.isArray(m.assets) || m.assets.length > LIMITS.maxAssets) throw new Error('manifest: bad assets');
   const seen = new Map<string, string>();
   let required = 0;
   for (const a of m.assets) {
-    if (typeof a.url !== 'string' || !a.url.startsWith('/') || a.url.includes('..') || a.url.includes('?')) throw new Error(`manifest: bad url ${a.url}`);
+    if (typeof a.url !== 'string' || !a.url.startsWith('/') || a.url.includes('..') || a.url.includes('?'))
+      throw new Error(`manifest: bad url ${a.url}`);
     if (!isHex64(a.sha256)) throw new Error(`manifest: bad digest for ${a.url}`);
-    if (!Number.isInteger(a.bytes) || a.bytes < 0 || a.bytes > LIMITS.maxAssetBytes) throw new Error(`manifest: bad size for ${a.url}`);
+    if (!Number.isInteger(a.bytes) || a.bytes < 0 || a.bytes > LIMITS.maxAssetBytes)
+      throw new Error(`manifest: bad size for ${a.url}`);
     const prior = seen.get(a.url);
     if (prior && prior !== a.sha256) throw new Error(`manifest: conflicting metadata for ${a.url}`);
     seen.set(a.url, a.sha256);

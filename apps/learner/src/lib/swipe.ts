@@ -109,11 +109,20 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     const w = innerWidth * 1.25;
     const h = innerHeight * 1.1;
     const target =
-      dir === 'left' ? `translate3d(${-w}px, ${dy * 0.3}px, 0) rotate(-14deg)` :
-      dir === 'right' ? `translate3d(${w}px, ${dy * 0.3}px, 0) rotate(14deg)` :
-      dir === 'up' ? `translate3d(0, ${-h}px, 0)` : `translate3d(0, ${h}px, 0)`;
+      dir === 'left'
+        ? `translate3d(${-w}px, ${dy * 0.3}px, 0) rotate(-14deg)`
+        : dir === 'right'
+          ? `translate3d(${w}px, ${dy * 0.3}px, 0) rotate(14deg)`
+          : dir === 'up'
+            ? `translate3d(0, ${-h}px, 0)`
+            : `translate3d(0, ${h}px, 0)`;
     const anim = node.animate(
-      reduceMotion() ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: from, opacity: 1 }, { transform: target, opacity: 0.6 }],
+      reduceMotion()
+        ? [{ opacity: 1 }, { opacity: 0 }]
+        : [
+            { transform: from, opacity: 1 },
+            { transform: target, opacity: 0.6 }
+          ],
       { duration: reduceMotion() ? 120 : 230, easing: 'cubic-bezier(0.4, 0, 0.9, 0.6)', fill: 'forwards' }
     );
     await anim.finished.catch(() => undefined);

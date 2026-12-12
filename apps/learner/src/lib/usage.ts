@@ -8,13 +8,32 @@
  * store. Days are uploaded about once every 24 hours. Without a connection the app keeps collecting; the store holds the days until
  * an upload succeeds. Switching statistics off in Advanced stops collection and deletes unsent days.
  */
-import { addCount, addError, addTiming, emptyDay, mergeDay, type FrameKind, type HistogramName, type Platform, type UsageContext, type UsageDay } from '@fluent/shared/usage';
+import {
+  addCount,
+  addError,
+  addTiming,
+  emptyDay,
+  mergeDay,
+  type FrameKind,
+  type HistogramName,
+  type Platform,
+  type UsageContext,
+  type UsageDay
+} from '@fluent/shared/usage';
 import { currentRelease } from './content.ts';
 import { encodeLayout } from './gestures.ts';
 import { settings } from './settings.svelte.ts';
 import { sw } from './sw-client.svelte.ts';
 import { utcDay } from '@fluent/shared/time';
-import { addDelta, clearAccount, getKv, setActiveAccount, setKv, uploadIfDue, type UploadOutcome } from './usage-store.ts';
+import {
+  addDelta,
+  clearAccount,
+  getKv,
+  setActiveAccount,
+  setKv,
+  uploadIfDue,
+  type UploadOutcome
+} from './usage-store.ts';
 
 /** Changes reach the local store within two seconds, so closing the app loses at most that much. */
 const FLUSH_MS = 2_000;
@@ -39,7 +58,10 @@ function platform(): Platform {
 }
 
 function standalone(): boolean {
-  return matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return (
+    matchMedia('(display-mode: standalone)').matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
 }
 
 function sourceOf(file: string | undefined, line?: number, col?: number): string {
@@ -75,7 +97,11 @@ class UsageCollector {
     addEventListener('unhandledrejection', (e: PromiseRejectionEvent) => {
       const reason = e.reason as { message?: string; stack?: string } | undefined;
       const frame = /\(?([^\s()]+):(\d+):(\d+)\)?/.exec(reason?.stack?.split('\n')[1] ?? '');
-      this.recordError('error.promise', reason?.message ?? String(e.reason), frame ? sourceOf(frame[1], Number(frame[2]), Number(frame[3])) : '');
+      this.recordError(
+        'error.promise',
+        reason?.message ?? String(e.reason),
+        frame ? sourceOf(frame[1], Number(frame[2]), Number(frame[3])) : ''
+      );
     });
   }
 
@@ -107,7 +133,8 @@ class UsageCollector {
     document.addEventListener('visibilitychange', this.onVisibility);
     addEventListener('pagehide', this.onPageHide);
     addEventListener('online', this.onOnline);
-    for (const type of ['pointerdown', 'keydown', 'wheel', 'scroll'] as const) addEventListener(type, this.onInput, { capture: true, passive: true });
+    for (const type of ['pointerdown', 'keydown', 'wheel', 'scroll'] as const)
+      addEventListener(type, this.onInput, { capture: true, passive: true });
     this.hourly = setInterval(() => void this.upload(), HOURLY);
     this.observeLongFrames();
     await setActiveAccount(accountId).catch(() => undefined);
@@ -120,7 +147,8 @@ class UsageCollector {
     document.removeEventListener('visibilitychange', this.onVisibility);
     removeEventListener('pagehide', this.onPageHide);
     removeEventListener('online', this.onOnline);
-    for (const type of ['pointerdown', 'keydown', 'wheel', 'scroll'] as const) removeEventListener(type, this.onInput, { capture: true });
+    for (const type of ['pointerdown', 'keydown', 'wheel', 'scroll'] as const)
+      removeEventListener(type, this.onInput, { capture: true });
     if (this.hourly) clearInterval(this.hourly);
     this.hourly = null;
     this.loaf?.disconnect();
@@ -216,7 +244,8 @@ class UsageCollector {
 
   private onInput = (e: Event): void => {
     const now = e.timeStamp || performance.now();
-    if (this.lastInput && now > this.lastInput && now - this.lastInput <= ACTIVE_GAP_MS) this.count('session.activeMs', Math.round(now - this.lastInput));
+    if (this.lastInput && now > this.lastInput && now - this.lastInput <= ACTIVE_GAP_MS)
+      this.count('session.activeMs', Math.round(now - this.lastInput));
     this.lastInput = now;
   };
 
@@ -295,7 +324,9 @@ class UsageCollector {
     const day = this.today();
     const release = currentRelease();
     const prefs = settings.prefs;
-    const night = document.documentElement.dataset.theme === 'night' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+    const night =
+      document.documentElement.dataset.theme === 'night' ||
+      (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
     const context: UsageContext = {
       platform: platform(),
       standalone: standalone(),
@@ -373,7 +404,9 @@ class UsageCollector {
    */
   private async registerBackgroundSync(): Promise<void> {
     try {
-      const reg = (await navigator.serviceWorker?.ready) as ServiceWorkerRegistration & { sync?: { register(tag: string): Promise<void> } };
+      const reg = (await navigator.serviceWorker?.ready) as ServiceWorkerRegistration & {
+        sync?: { register(tag: string): Promise<void> };
+      };
       await reg?.sync?.register(SYNC_TAG);
     } catch {
       /* not supported or not allowed */
@@ -387,7 +420,9 @@ class UsageCollector {
         periodicSync?: { register(tag: string, options: { minInterval: number }): Promise<void> };
       };
       if (!reg?.periodicSync) return;
-      const status = await navigator.permissions?.query({ name: 'periodic-background-sync' as PermissionName }).catch(() => null);
+      const status = await navigator.permissions
+        ?.query({ name: 'periodic-background-sync' as PermissionName })
+        .catch(() => null);
       if (status && status.state !== 'granted') return;
       await reg.periodicSync.register(SYNC_TAG, { minInterval: 12 * 60 * 60 * 1000 });
     } catch {

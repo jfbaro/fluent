@@ -22,13 +22,23 @@ export default defineConfig({
         // Third-party code lives in its own chunk so an app change does not cascade into the lazily
         // loaded scheduler models, which import shared helpers from it.
         manualChunks(id: string) {
-          if (id.includes('node_modules/ts-fsrs') || id.includes('node_modules/@open-spaced-repetition') || id.includes('node_modules/svelte')) return 'vendor';
+          if (
+            id.includes('node_modules/ts-fsrs') ||
+            id.includes('node_modules/@open-spaced-repetition') ||
+            id.includes('node_modules/svelte')
+          )
+            return 'vendor';
           return undefined;
         }
       }
     }
   },
   server: {
-    proxy: { '/api': 'http://127.0.0.1:8787', '/content': 'http://127.0.0.1:8787', '/releases': 'http://127.0.0.1:8787', '/audio': 'http://127.0.0.1:8787' }
+    proxy: {
+      '/api': 'http://127.0.0.1:8787',
+      '/content': 'http://127.0.0.1:8787',
+      '/releases': 'http://127.0.0.1:8787',
+      '/audio': 'http://127.0.0.1:8787'
+    }
   }
 });

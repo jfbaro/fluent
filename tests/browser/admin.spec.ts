@@ -43,7 +43,9 @@ test.describe('sign-up and protection', () => {
     await modes.getByRole('radio', { name: 'Paused' }).click();
     await expect(page.getByText('Sign-up is now paused.')).toBeVisible();
     await expect(modes.getByRole('radio', { name: 'Paused' })).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByText('New addresses get no code. Everyone with an account signs in as usual.')).toBeVisible();
+    await expect(
+      page.getByText('New addresses get no code. Everyone with an account signs in as usual.')
+    ).toBeVisible();
     await modes.getByRole('radio', { name: 'Invite only' }).click();
     await expect(page.getByText('Only people you invite under People can sign in.')).toBeVisible();
     await modes.getByRole('radio', { name: 'Open' }).click();
@@ -131,16 +133,25 @@ test('the catalog: search, audio coverage and a card’s details', async ({ admi
   await expect(page.locator('.detail')).toContainText('priority');
 });
 
-test('releases: the history, and republishing an earlier generation as a new one', async ({ admin: { page, call } }) => {
+test('releases: the history, and republishing an earlier generation as a new one', async ({
+  admin: { page, call }
+}) => {
   await page.goto('/admin/#releases');
   await page.reload();
   const items = page.locator('.list li');
   await expect(items.first()).toBeVisible();
-  const before = (await call('GET', '/api/v1/admin/publications')).json().publications as { generation: number; current: boolean }[];
+  const before = (await call('GET', '/api/v1/admin/publications')).json().publications as {
+    generation: number;
+    current: boolean;
+  }[];
   const latest = Math.max(...before.map((p) => p.generation));
   const target = before.find((p) => !p.current)!;
   page.once('dialog', (d) => d.accept());
-  await page.locator('.list li', { hasText: `${target.generation}` }).getByRole('button', { name: 'Republish' }).first().click();
+  await page
+    .locator('.list li', { hasText: `${target.generation}` })
+    .getByRole('button', { name: 'Republish' })
+    .first()
+    .click();
   await expect(page.getByText(`Generation ${latest + 1} is now live.`)).toBeVisible();
   // Put the newest build back on top so later tests run on it.
   const newest = before.find((p) => p.generation === latest)!;

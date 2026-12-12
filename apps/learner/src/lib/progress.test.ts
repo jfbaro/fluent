@@ -5,9 +5,25 @@ import { dayKey } from './scheduler.ts';
 
 const NOW = new Date('2026-12-12T18:00:00').getTime();
 const mem = (state: 0 | 1 | 2 | 3, dueAt: number): MemoryState => ({
-  stability: 3, difficulty: 5, dueAt: new Date(dueAt), lastReviewAt: new Date(dueAt - 86_400_000), state, scheduleStatus: '', cardId: 'x', reps: 1, lapses: 0, scheduledDays: 1, learningStep: 0
+  stability: 3,
+  difficulty: 5,
+  dueAt: new Date(dueAt),
+  lastReviewAt: new Date(dueAt - 86_400_000),
+  state,
+  scheduleStatus: '',
+  cardId: 'x',
+  reps: 1,
+  lapses: 0,
+  scheduledDays: 1,
+  learningStep: 0
 });
-const rev = (cardId: string, grade: 1 | 3 | 4, at: number, before: MemoryState | null, early = false): ReviewRecord => ({ cardId, grade, at, day: dayKey(at), before, early, durationMs: 1000 });
+const rev = (
+  cardId: string,
+  grade: 1 | 3 | 4,
+  at: number,
+  before: MemoryState | null,
+  early = false
+): ReviewRecord => ({ cardId, grade, at, day: dayKey(at), before, early, durationMs: 1000 });
 
 describe('progress', () => {
   it('counts the first due review per card per day for scheduled recall', () => {

@@ -18,7 +18,12 @@ function server(status = 200) {
   const fetchFn = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
     const body = JSON.parse(String(init?.body));
     bodies.push(body);
-    return new Response(JSON.stringify({ accepted: body.days.map((d: { day: string; revision: number }) => ({ day: d.day, revision: d.revision })) }), { status });
+    return new Response(
+      JSON.stringify({
+        accepted: body.days.map((d: { day: string; revision: number }) => ({ day: d.day, revision: d.revision }))
+      }),
+      { status }
+    );
   });
   return { fetchFn: fetchFn as unknown as typeof fetch, bodies, calls: fetchFn };
 }
@@ -62,8 +67,12 @@ describe('usage store', () => {
     await addDelta(ACCOUNT, delta(utcDay(now)));
     expect(await uploadIfDue({ accountId: ACCOUNT, now, fetchFn: api.fetchFn, online: true })).toBe('sent');
     await addDelta(ACCOUNT, delta(utcDay(now)));
-    expect(await uploadIfDue({ accountId: ACCOUNT, now: now + 3_600_000, fetchFn: api.fetchFn, online: true })).toBe('not-due');
-    expect(await uploadIfDue({ accountId: ACCOUNT, now: now + USAGE_UPLOAD_INTERVAL_MS, fetchFn: api.fetchFn, online: true })).toBe('sent');
+    expect(await uploadIfDue({ accountId: ACCOUNT, now: now + 3_600_000, fetchFn: api.fetchFn, online: true })).toBe(
+      'not-due'
+    );
+    expect(
+      await uploadIfDue({ accountId: ACCOUNT, now: now + USAGE_UPLOAD_INTERVAL_MS, fetchFn: api.fetchFn, online: true })
+    ).toBe('sent');
     expect(api.bodies).toHaveLength(2);
     expect(api.bodies[1]?.days).toHaveLength(1);
     expect(api.bodies[1]?.days[0]?.revision).toBe(2);
@@ -77,7 +86,9 @@ describe('usage store', () => {
     const state = await getKv<{ nextAttemptAt: number; attempts: number }>(`upload:${ACCOUNT}`);
     expect(state?.attempts).toBe(1);
     expect(state!.nextAttemptAt).toBeGreaterThan(now);
-    expect(await uploadIfDue({ accountId: ACCOUNT, now: now + 1000, fetchFn: failing.fetchFn, online: true })).toBe('not-due');
+    expect(await uploadIfDue({ accountId: ACCOUNT, now: now + 1000, fetchFn: failing.fetchFn, online: true })).toBe(
+      'not-due'
+    );
     const [r] = await records(ACCOUNT);
     expect(r!.revision).toBeGreaterThan(r!.sentRevision);
   });
@@ -89,7 +100,9 @@ describe('usage store', () => {
       throw new TypeError('offline');
     }) as unknown as typeof fetch;
     expect(await uploadIfDue({ accountId: ACCOUNT, now, fetchFn: throwing, online: true })).toBe('failed');
-    expect(await uploadIfDue({ accountId: ACCOUNT, now: now + 7 * DAY, fetchFn: server(401).fetchFn, online: true })).toBe('signed-out');
+    expect(
+      await uploadIfDue({ accountId: ACCOUNT, now: now + 7 * DAY, fetchFn: server(401).fetchFn, online: true })
+    ).toBe('signed-out');
   });
 
   it('drops days older than 45 days and records how many were unsent', async () => {

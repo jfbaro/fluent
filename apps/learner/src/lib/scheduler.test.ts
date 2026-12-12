@@ -38,7 +38,13 @@ describe('daily plan', () => {
 
   it('counts cards already introduced today against the limit and skips hidden cards', () => {
     const hidden: CardState = { id: 'n1', memory: null, hidden: true, updatedAt: 0 };
-    const plan = buildPlan({ states: new Map([['n1', hidden]]), newOrder: ['n1', 'n2', 'n3'], newPerDay: 3, introducedToday: 2, now: NOW });
+    const plan = buildPlan({
+      states: new Map([['n1', hidden]]),
+      newOrder: ['n1', 'n2', 'n3'],
+      newPerDay: 3,
+      introducedToday: 2,
+      now: NOW
+    });
     expect(plan).toEqual(['n2']);
   });
 

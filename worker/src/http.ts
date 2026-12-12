@@ -10,7 +10,12 @@ export function cookieName(env: Env, name: string): string {
   return env.OTP_DELIVERY === 'dev-log' ? name : `__Host-${name}`;
 }
 
-export function setCookie(env: Env, name: string, value: string, { maxAgeS, sameSite }: { maxAgeS: number; sameSite: 'Lax' | 'Strict' }): string {
+export function setCookie(
+  env: Env,
+  name: string,
+  value: string,
+  { maxAgeS, sameSite }: { maxAgeS: number; sameSite: 'Lax' | 'Strict' }
+): string {
   return `${cookieName(env, name)}=${value}; Path=/; HttpOnly;${env.OTP_DELIVERY === 'dev-log' ? '' : ' Secure;'} SameSite=${sameSite}; Max-Age=${maxAgeS}`;
 }
 
@@ -26,8 +31,10 @@ export function readCookie(request: Request, env: Env, name: string): string | n
 export function withSecurityHeaders(response: Response, extra: Record<string, string> = {}): Response {
   const res = new Response(response.body, response);
   for (const [k, v] of Object.entries({ ...BASE_HEADERS, ...extra })) res.headers.set(k, v);
-  if ((res.headers.get('Content-Type') ?? '').startsWith('text/html')) res.headers.set('Content-Security-Policy', HTML_CSP);
-  if (res.headers.get('Strict-Transport-Security') === null) res.headers.set('Strict-Transport-Security', 'max-age=31536000');
+  if ((res.headers.get('Content-Type') ?? '').startsWith('text/html'))
+    res.headers.set('Content-Security-Policy', HTML_CSP);
+  if (res.headers.get('Strict-Transport-Security') === null)
+    res.headers.set('Strict-Transport-Security', 'max-age=31536000');
   return res;
 }
 
@@ -39,7 +46,9 @@ export function json(data: unknown, status = 200, headers: Record<string, string
 }
 
 export function fail(status: number, error: string, message = error, retryAfter?: number): Response {
-  return retryAfter ? json({ error, message, retryAfter }, status, { 'Retry-After': String(retryAfter) }) : json({ error, message }, status);
+  return retryAfter
+    ? json({ error, message, retryAfter }, status, { 'Retry-After': String(retryAfter) })
+    : json({ error, message }, status);
 }
 
 export class HttpError extends Error {

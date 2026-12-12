@@ -17,11 +17,13 @@
   $effect(() => {
     const db = app.db;
     if (!db) return;
-    void Promise.all([db.all<ReviewRecord>('reviews'), db.all<Snapshot>('snapshots'), study.estimate()]).then(([r, s, e]) => {
-      reviews = r;
-      snapshots = s;
-      estimate = e;
-    });
+    void Promise.all([db.all<ReviewRecord>('reviews'), db.all<Snapshot>('snapshots'), study.estimate()]).then(
+      ([r, s, e]) => {
+        reviews = r;
+        snapshots = s;
+        estimate = e;
+      }
+    );
   });
 
   const stats = $derived(periodStats(reviews, period, Date.now(), weekdayShort));
@@ -32,17 +34,28 @@
 
 <div class="screen">
   <TopBar title={t('progress')}>
-    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}><Icon name="back" size={28} /></button>{/snippet}
-    {#snippet right()}<button class="icon-btn" aria-label={t('settings')} onclick={() => router.go('/settings')}><Icon name="sliders" size={26} /></button>{/snippet}
+    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}>
+        <Icon name="back" size={28} />
+      </button>{/snippet}
+    {#snippet right()}<button class="icon-btn" aria-label={t('settings')} onclick={() => router.go('/settings')}>
+        <Icon name="sliders" size={26} />
+      </button>{/snippet}
   </TopBar>
   <div class="surface">
     <div class="scroll">
       <p class="kicker">{t('estimatedRecall')}</p>
       {#if estimate && estimate.studied > 0}
-        <p class="big"><span class="num">{Math.round(estimate.estimate)}</span> <span class="of">{t('ofCards', { n: estimate.studied })}</span></p>
+        <p class="big">
+          <span class="num">{Math.round(estimate.estimate)}</span>
+          <span class="of">{t('ofCards', { n: estimate.studied })}</span>
+        </p>
         {#if change}
           <p class="change">
-            {change.delta > 0 ? t('upCards', { n: change.delta, days: change.days }) : change.delta < 0 ? t('downCards', { n: -change.delta, days: change.days }) : t('noChange', { days: change.days })}
+            {change.delta > 0
+              ? t('upCards', { n: change.delta, days: change.days })
+              : change.delta < 0
+                ? t('downCards', { n: -change.delta, days: change.days })
+                : t('noChange', { days: change.days })}
           </p>
         {/if}
       {:else}
@@ -66,7 +79,9 @@
       <div class="chart" class:dense={stats.bars.length > 7} aria-hidden="true">
         {#each stats.bars as b (b.date)}
           <div class="col">
-            <div class="track"><span class="fill" class:zero={b.value === 0} style="height:{(b.value / max) * 100}%"></span></div>
+            <div class="track">
+              <span class="fill" class:zero={b.value === 0} style="height:{(b.value / max) * 100}%"></span>
+            </div>
             <span class="axis-tick">{b.label}</span>
           </div>
         {/each}
@@ -82,13 +97,23 @@
         <div>
           <p class="m-title">{t('recallRetention')}</p>
           <p class="m-sub">
-            {#if stats.recallTotal}{t('scheduledRecalls', { a: stats.recallSuccess, b: stats.recallTotal })}{#if stats.recallTotal < 20} · {t('smallSample')}{/if}{:else}{t('noScheduledRecalls')}{/if}
+            {#if stats.recallTotal}{t('scheduledRecalls', {
+                a: stats.recallSuccess,
+                b: stats.recallTotal
+              })}{#if stats.recallTotal < 20}
+                · {t('smallSample')}{/if}{:else}{t('noScheduledRecalls')}{/if}
           </p>
         </div>
         <span class="m-value">{pct === null ? '–' : `${pct}%`}</span>
       </div>
-      <div class="metric plain"><p class="m-title">{t('reviews')}</p><span class="m-value">{stats.reviews}</span></div>
-      <div class="metric plain last"><p class="m-title">{t('newCards')}</p><span class="m-value">{stats.newCards}</span></div>
+      <div class="metric plain">
+        <p class="m-title">{t('reviews')}</p>
+        <span class="m-value">{stats.reviews}</span>
+      </div>
+      <div class="metric plain last">
+        <p class="m-title">{t('newCards')}</p>
+        <span class="m-value">{stats.newCards}</span>
+      </div>
     </div>
   </div>
 </div>

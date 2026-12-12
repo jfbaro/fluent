@@ -70,10 +70,13 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   const email = normalizeEmail(body.email);
   if (!email) throw new HttpError(400, 'INVALID_EMAIL', 'Enter a valid email address.');
   const now = Date.now();
-  const later = (work: Promise<unknown>) => (ctx ? ctx.waitUntil(work.catch(() => undefined)) : void work.catch(() => undefined));
+  const later = (work: Promise<unknown>) =>
+    ctx ? ctx.waitUntil(work.catch(() => undefined)) : void work.catch(() => undefined);
 
   const ip = request.headers.get('CF-Connecting-IP');
-  const user = await env.DB.prepare(`SELECT id, email, role, status FROM users WHERE email = ?`).bind(email).first<ExistingUser>();
+  const user = await env.DB.prepare(`SELECT id, email, role, status FROM users WHERE email = ?`)
+    .bind(email)
+    .first<ExistingUser>();
   // The human check applies to every request, so its answer never tells whether an address has an account.
   // When Cloudflare cannot be asked, people who already have an account still get their code.
   const check = await verifyHumanCheck(env, body.humanCheck, ip);
@@ -81,7 +84,8 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
     later(countEvent(env, 'code.refusedByCheck', now));
     throw new HttpError(403, 'HUMAN_CHECK_FAILED', 'We could not confirm this request. Try again.');
   }
-  if (check === 'unavailable' && !user) throw new HttpError(503, 'HUMAN_CHECK_UNAVAILABLE', 'Sign-up is briefly unavailable. Try again in a minute.');
+  if (check === 'unavailable' && !user)
+    throw new HttpError(503, 'HUMAN_CHECK_UNAVAILABLE', 'Sign-up is briefly unavailable. Try again in a minute.');
 
   const emailMac = await hmac(env.OTP_PEPPER, email);
   const isNew = !user;
@@ -101,7 +105,12 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
     if (network) {
       const net = await hmac(env.OTP_PEPPER, network);
       limits.push({ bucket: `code-network-hour:${net}`, max: CODE_LIMITS.perNetworkHour, windowMs: HOUR });
-      if (isNew) limits.push({ bucket: `code-new-network-hour:${net}`, max: CODE_LIMITS.newAddressesPerNetworkHour, windowMs: HOUR });
+      if (isNew)
+        limits.push({
+          bucket: `code-new-network-hour:${net}`,
+          max: CODE_LIMITS.newAddressesPerNetworkHour,
+          windowMs: HOUR
+        });
     }
   }
   const exceeded = await exceededLimit(env, limits, now);
@@ -111,11 +120,22 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   }
   // Counted only for requests that passed every other limit, so a refused request costs the browser nothing.
   const browserWait = limited
-    ? await browserAllows(env, browser, emailMac, { maxAddresses: CODE_LIMITS.addressesPerBrowser, waitMs: CODE_LIMITS.browserWaitMinutes * 60_000 }, now)
+    ? await browserAllows(
+        env,
+        browser,
+        emailMac,
+        { maxAddresses: CODE_LIMITS.addressesPerBrowser, waitMs: CODE_LIMITS.browserWaitMinutes * 60_000 },
+        now
+      )
     : null;
   if (browserWait) {
     later(countEvent(env, 'code.browserLimit', now));
-    throw new HttpError(429, 'BROWSER_LIMIT', 'This browser has asked for codes for two addresses. Use one of those, or try another address later.', browserWait.retryAfter);
+    throw new HttpError(
+      429,
+      'BROWSER_LIMIT',
+      'This browser has asked for codes for two addresses. Use one of those, or try another address later.',
+      browserWait.retryAfter
+    );
   }
   if (Math.random() < 0.02) later(tidy(env, now));
 
@@ -126,7 +146,11 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   else {
     const settings = await signUpSettings(env);
     if (settings.mode === 'open') {
-      const today = await exceededLimit(env, [{ bucket: `code-new-day:${utcDay(now)}`, max: settings.dailyCap, windowMs: 2 * DAY }], now);
+      const today = await exceededLimit(
+        env,
+        [{ bucket: `code-new-day:${utcDay(now)}`, max: settings.dailyCap, windowMs: 2 * DAY }],
+        now
+      );
       if (today) {
         later(countEvent(env, 'code.newAddressCapReached', now));
         later(alertOwner(env, now));
@@ -143,16 +167,13 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   const mac = await hmac(env.OTP_PEPPER, `${id}:${emailMac}:${code}`);
   const relay = env.OTP_DELIVERY === 'admin-relay' && user ? code : null;
   await env.DB.batch([
-    env.DB.prepare(`UPDATE otp_challenges SET consumed_at = ? WHERE email_mac = ? AND consumed_at IS NULL`).bind(now, emailMac),
-    env.DB.prepare(`INSERT INTO otp_challenges (id, email_mac, user_id, code_mac, relay_code, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(
-      id,
-      emailMac,
-      user?.id ?? null,
-      mac,
-      relay,
-      now + CODE_TTL_MS,
-      now
-    )
+    env.DB.prepare(`UPDATE otp_challenges SET consumed_at = ? WHERE email_mac = ? AND consumed_at IS NULL`).bind(
+      now,
+      emailMac
+    ),
+    env.DB.prepare(
+      `INSERT INTO otp_challenges (id, email_mac, user_id, code_mac, relay_code, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`
+    ).bind(id, emailMac, user?.id ?? null, mac, relay, now + CODE_TTL_MS, now)
   ]);
   try {
     await deliver(env, email, code, emailLanguage(body.language, request.headers.get('Accept-Language')));
@@ -196,16 +217,22 @@ async function alertOwner(env: Env, now: number): Promise<void> {
 
 export async function verifyCode(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
   const network = limitedNetwork(request, env);
-  if (!(await edgeAllows(env.AUTH_LIMITER, network))) throw new HttpError(429, 'RATE_LIMITED', 'Too many attempts. Try again later.', 60);
+  if (!(await edgeAllows(env.AUTH_LIMITER, network)))
+    throw new HttpError(429, 'RATE_LIMITED', 'Too many attempts. Try again later.', 60);
   const body = await readJson(request);
   const email = normalizeEmail(body.email);
   const code = typeof body.code === 'string' && /^\d{6}$/.test(body.code) ? body.code : null;
   if (!email || !code) throw new HttpError(400, 'INVALID_CODE', 'Enter the 6-digit code.');
   const now = Date.now();
-  const later = (work: Promise<unknown>) => (ctx ? ctx.waitUntil(work.catch(() => undefined)) : void work.catch(() => undefined));
+  const later = (work: Promise<unknown>) =>
+    ctx ? ctx.waitUntil(work.catch(() => undefined)) : void work.catch(() => undefined);
   if (network) {
     const net = await hmac(env.OTP_PEPPER, network);
-    const exceeded = await exceededLimit(env, [{ bucket: `verify-network-hour:${net}`, max: CODE_LIMITS.verificationsPerNetworkHour, windowMs: HOUR }], now);
+    const exceeded = await exceededLimit(
+      env,
+      [{ bucket: `verify-network-hour:${net}`, max: CODE_LIMITS.verificationsPerNetworkHour, windowMs: HOUR }],
+      now
+    );
     if (exceeded) throw new HttpError(429, 'RATE_LIMITED', 'Too many attempts. Try again later.', exceeded.retryAfter);
   }
   const emailMac = await hmac(env.OTP_PEPPER, email);
@@ -216,11 +243,14 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
     .first<{ id: string; code_mac: string; expires_at: number }>();
   // Every guess spends an attempt before it is checked, in one statement, so parallel guesses cannot
   // get past the limit.
-  const counted = row && row.expires_at >= now
-    ? await env.DB.prepare(`UPDATE otp_challenges SET attempts = attempts + 1 WHERE id = ? AND attempts < ? AND consumed_at IS NULL RETURNING attempts`)
-        .bind(row.id, MAX_ATTEMPTS)
-        .first<{ attempts: number }>()
-    : null;
+  const counted =
+    row && row.expires_at >= now
+      ? await env.DB.prepare(
+          `UPDATE otp_challenges SET attempts = attempts + 1 WHERE id = ? AND attempts < ? AND consumed_at IS NULL RETURNING attempts`
+        )
+          .bind(row.id, MAX_ATTEMPTS)
+          .first<{ attempts: number }>()
+      : null;
   if (!row || !counted) throw new HttpError(401, 'CODE_EXPIRED', 'This code has expired. Request a new one.');
   const expected = await hmac(env.OTP_PEPPER, `${row.id}:${emailMac}:${code}`);
   if (!safeEqual(expected, row.code_mac)) {
@@ -228,7 +258,11 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
     throw new HttpError(401, 'INVALID_CODE', 'That code is not right. Check it and try again.');
   }
   // A code signs in once: only the request that consumes it creates a session.
-  const consumed = await env.DB.prepare(`UPDATE otp_challenges SET consumed_at = ?, relay_code = NULL WHERE id = ? AND consumed_at IS NULL`).bind(now, row.id).run();
+  const consumed = await env.DB.prepare(
+    `UPDATE otp_challenges SET consumed_at = ?, relay_code = NULL WHERE id = ? AND consumed_at IS NULL`
+  )
+    .bind(now, row.id)
+    .run();
   if (!consumed.meta.changes) throw new HttpError(401, 'CODE_EXPIRED', 'This code has expired. Request a new one.');
 
   // The first verified code creates the account. A blocked address never gets here (it gets no code),
@@ -241,26 +275,27 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
     .bind(randomId(), email, country && /^[A-Z]{2}$/.test(country) ? country : null, now, now)
     .first<{ id: string }>();
   if (created) later(countEvent(env, 'account.created', now));
-  const user = await env.DB.prepare(`SELECT id, email, role, status FROM users WHERE email = ?`).bind(email).first<ExistingUser>();
-  if (!user || user.status === 'blocked') throw new HttpError(401, 'CODE_EXPIRED', 'This code has expired. Request a new one.');
+  const user = await env.DB.prepare(`SELECT id, email, role, status FROM users WHERE email = ?`)
+    .bind(email)
+    .first<ExistingUser>();
+  if (!user || user.status === 'blocked')
+    throw new HttpError(401, 'CODE_EXPIRED', 'This code has expired. Request a new one.');
 
   const token = randomToken();
   const tokenMac = await hmac(env.SESSION_PEPPER, token);
   await env.DB.batch([
-    env.DB.prepare(`UPDATE users SET status = 'active', last_seen_at = ?, updated_at = ? WHERE id = ?`).bind(now, now, user.id),
-    env.DB.prepare(`INSERT INTO sessions (token_mac, user_id, created_at, expires_at, last_seen_at) VALUES (?, ?, ?, ?, ?)`).bind(
-      tokenMac,
-      user.id,
+    env.DB.prepare(`UPDATE users SET status = 'active', last_seen_at = ?, updated_at = ? WHERE id = ?`).bind(
       now,
-      now + SESSION_TTL_MS,
-      now
-    )
+      now,
+      user.id
+    ),
+    env.DB.prepare(
+      `INSERT INTO sessions (token_mac, user_id, created_at, expires_at, last_seen_at) VALUES (?, ?, ?, ?, ?)`
+    ).bind(tokenMac, user.id, now, now + SESSION_TTL_MS, now)
   ]);
-  return json(
-    { user: { id: user.id, email: user.email, role: user.role } },
-    200,
-    { 'Set-Cookie': setCookie(env, SESSION_COOKIE, token, { maxAgeS: SESSION_TTL_MS / 1000, sameSite: 'Lax' }) }
-  );
+  return json({ user: { id: user.id, email: user.email, role: user.role } }, 200, {
+    'Set-Cookie': setCookie(env, SESSION_COOKIE, token, { maxAgeS: SESSION_TTL_MS / 1000, sameSite: 'Lax' })
+  });
 }
 
 export async function getUser(request: Request, env: Env): Promise<User | null> {
@@ -278,7 +313,11 @@ export async function getUser(request: Request, env: Env): Promise<User | null> 
   if (!row) return null;
   if (now - row.last_seen_at > TOUCH_INTERVAL_MS) {
     await env.DB.batch([
-      env.DB.prepare(`UPDATE sessions SET last_seen_at = ?, expires_at = ? WHERE token_mac = ?`).bind(now, now + SESSION_TTL_MS, tokenMac),
+      env.DB.prepare(`UPDATE sessions SET last_seen_at = ?, expires_at = ? WHERE token_mac = ?`).bind(
+        now,
+        now + SESSION_TTL_MS,
+        tokenMac
+      ),
       env.DB.prepare(`UPDATE users SET last_seen_at = ? WHERE id = ?`).bind(now, row.id)
     ]);
   }
@@ -312,5 +351,7 @@ export async function signOut(request: Request, env: Env, everywhere: boolean): 
       await env.DB.prepare(`UPDATE sessions SET revoked_at = ? WHERE token_mac = ?`).bind(now, tokenMac).run();
     }
   }
-  return json({ signedOut: true }, 200, { 'Set-Cookie': setCookie(env, SESSION_COOKIE, '', { maxAgeS: 0, sameSite: 'Lax' }) });
+  return json({ signedOut: true }, 200, {
+    'Set-Cookie': setCookie(env, SESSION_COOKIE, '', { maxAgeS: 0, sameSite: 'Lax' })
+  });
 }

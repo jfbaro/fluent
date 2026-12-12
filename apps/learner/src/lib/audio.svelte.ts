@@ -18,7 +18,11 @@ class Player {
     if ('speechSynthesis' in window) {
       const pick = () => {
         const voices = speechSynthesis.getVoices().filter((v) => v.lang.replace('_', '-').startsWith('en-US'));
-        this.voice = voices.find((v) => v.localService && /enhanced|premium|natural/i.test(v.name)) ?? voices.find((v) => v.localService) ?? voices[0] ?? null;
+        this.voice =
+          voices.find((v) => v.localService && /enhanced|premium|natural/i.test(v.name)) ??
+          voices.find((v) => v.localService) ??
+          voices[0] ??
+          null;
       };
       pick();
       speechSynthesis.addEventListener?.('voiceschanged', pick);

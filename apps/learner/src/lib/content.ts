@@ -52,7 +52,13 @@ export async function loadContent(): Promise<Release> {
     getJson<AudioIndexShard>(manifest.content.audioIndex)
   ]);
   categories = catalog.categories;
-  ordered = catalog.cards.map((c) => ({ ...c, t: typeset(c.t), m: typeset(c.m), x: typeset(c.x), n: c.n ? typeset(c.n) : c.n }));
+  ordered = catalog.cards.map((c) => ({
+    ...c,
+    t: typeset(c.t),
+    m: typeset(c.m),
+    x: typeset(c.x),
+    n: c.n ? typeset(c.n) : c.n
+  }));
   alphabetical = null;
   byId.clear();
   for (const c of ordered) byId.set(c.i, c);
@@ -89,7 +95,6 @@ export function clip(id: string, slot: ClipSlot): ClipRef | null {
   return audio[id]?.[SLOT_KEY[slot]] ?? null;
 }
 
-
 export function locale(code: LocaleCode): Promise<LocaleShard> {
   let p = locales.get(code);
   if (!p) {
@@ -97,7 +102,9 @@ export function locale(code: LocaleCode): Promise<LocaleShard> {
     if (!url) return Promise.reject(new Error(`no ${code} content`));
     p = getJson<LocaleShard>(url).then((shard) => ({
       ...shard,
-      entries: Object.fromEntries(Object.entries(shard.entries).map(([id, [m, x]]) => [id, [typeset(m), typeset(x)] as [string, string]]))
+      entries: Object.fromEntries(
+        Object.entries(shard.entries).map(([id, [m, x]]) => [id, [typeset(m), typeset(x)] as [string, string]])
+      )
     }));
     p.catch(() => locales.delete(code));
     locales.set(code, p);
@@ -124,7 +131,11 @@ const keyCache = new WeakMap<Card, CardKeys>();
 let alphabetical: Card[] | null = null;
 
 export function normalize(text: string): string {
-  return plainQuotes(text).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+  return plainQuotes(text)
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim();
 }
 
 function keysOf(c: Card): CardKeys {

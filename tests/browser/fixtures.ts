@@ -6,7 +6,8 @@ import { test as base, expect, type Page } from '@playwright/test';
 import { adminSession, fakeHumanCheck, signIn, uniqueEmail, type Call } from '../support/fluent.ts';
 
 /** Console noise that tests cause on purpose: refused requests they check for */
-const EXPECTED = /Failed to load resource.*\b(401|403|404|409|429|503)\b|net::ERR_INTERNET_DISCONNECTED|net::ERR_FAILED/;
+const EXPECTED =
+  /Failed to load resource.*\b(401|403|404|409|429|503)\b|net::ERR_INTERNET_DISCONNECTED|net::ERR_FAILED/;
 
 interface Fixtures {
   consoleErrors: string[];

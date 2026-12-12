@@ -48,7 +48,8 @@ const SIGN_IN: Record<InterfaceLanguage, SignInCopy> = {
  * (Accept-Language), else English.
  */
 export function emailLanguage(requested: unknown, acceptLanguage: string | null): InterfaceLanguage {
-  if (typeof requested === 'string' && (INTERFACE_LANGUAGES as readonly string[]).includes(requested)) return requested as InterfaceLanguage;
+  if (typeof requested === 'string' && (INTERFACE_LANGUAGES as readonly string[]).includes(requested))
+    return requested as InterfaceLanguage;
   for (const part of (acceptLanguage ?? '').split(',')) {
     const tag = part.split(';')[0]!.trim().toLowerCase();
     if (tag.startsWith('pt')) return 'pt-BR';
@@ -59,7 +60,10 @@ export function emailLanguage(requested: unknown, acceptLanguage: string | null)
   return 'en';
 }
 
-export function signInEmail(language: InterfaceLanguage, code: string): { subject: string; text: string; html: string } {
+export function signInEmail(
+  language: InterfaceLanguage,
+  code: string
+): { subject: string; text: string; html: string } {
   const c = SIGN_IN[language];
   const spaced = `${code.slice(0, 3)} ${code.slice(3)}`;
   const text = `${c.heading}: ${code}\n\n${c.body} ${c.expiry}\n\n${c.ignore}\n\nFluent`;

@@ -7,7 +7,10 @@ describe('support destinations', () => {
   });
 
   it('builds the Ko-fi page address from the page name', () => {
-    expect(supportDestinations({ creator: 'Jean', kofi: 'jeanbaro', pixKey: '' })).toEqual({ kofiUrl: 'https://ko-fi.com/jeanbaro', pixKey: null });
+    expect(supportDestinations({ creator: 'Jean', kofi: 'jeanbaro', pixKey: '' })).toEqual({
+      kofiUrl: 'https://ko-fi.com/jeanbaro',
+      pixKey: null
+    });
   });
 
   it('refuses anything that is not a plain Ko-fi page name', () => {
@@ -16,6 +19,9 @@ describe('support destinations', () => {
   });
 
   it('offers Pix alone or with Ko-fi', () => {
-    expect(supportDestinations({ creator: 'Jean', kofi: '', pixKey: ' jean@example.com ' })).toEqual({ kofiUrl: null, pixKey: 'jean@example.com' });
+    expect(supportDestinations({ creator: 'Jean', kofi: '', pixKey: ' jean@example.com ' })).toEqual({
+      kofiUrl: null,
+      pixKey: 'jean@example.com'
+    });
   });
 });

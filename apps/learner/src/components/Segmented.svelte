@@ -1,12 +1,38 @@
 <script lang="ts" generics="T extends string | number">
-  let { options, value, label, onchange, size = 'md', variant = 'plain' }: { options: { value: T; label: string }[]; value: T; label: string; onchange: (v: T) => void; size?: 'md' | 'lg'; variant?: 'plain' | 'accent' } = $props();
-  const index = $derived(Math.max(0, options.findIndex((o) => o.value === value)));
+  let {
+    options,
+    value,
+    label,
+    onchange,
+    size = 'md',
+    variant = 'plain'
+  }: {
+    options: { value: T; label: string }[];
+    value: T;
+    label: string;
+    onchange: (v: T) => void;
+    size?: 'md' | 'lg';
+    variant?: 'plain' | 'accent';
+  } = $props();
+  const index = $derived(
+    Math.max(
+      0,
+      options.findIndex((o) => o.value === value)
+    )
+  );
 </script>
 
 <div class="seg {size} {variant}" role="radiogroup" aria-label={label} style="--n:{options.length};--i:{index}">
   <span class="thumb" aria-hidden="true"></span>
   {#each options as o (o.value)}
-    <button role="radio" aria-checked={o.value === value} class:active={o.value === value} onclick={() => onchange(o.value)}>{o.label}</button>
+    <button
+      role="radio"
+      aria-checked={o.value === value}
+      class:active={o.value === value}
+      onclick={() => onchange(o.value)}
+    >
+      {o.label}
+    </button>
   {/each}
 </div>
 

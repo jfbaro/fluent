@@ -1,8 +1,32 @@
 <script lang="ts" module>
   export type IconName =
-    | 'back' | 'chevron' | 'plus' | 'more' | 'search' | 'play' | 'pause' | 'cards' | 'translate'
-    | 'eye-off' | 'lock' | 'download' | 'clock' | 'document' | 'person' | 'sliders' | 'check'
-    | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'arrow-down' | 'mail' | 'close' | 'trash' | 'undo' | 'chart' | 'gear';
+    | 'back'
+    | 'chevron'
+    | 'plus'
+    | 'more'
+    | 'search'
+    | 'play'
+    | 'pause'
+    | 'cards'
+    | 'translate'
+    | 'eye-off'
+    | 'lock'
+    | 'download'
+    | 'clock'
+    | 'document'
+    | 'person'
+    | 'sliders'
+    | 'check'
+    | 'arrow-left'
+    | 'arrow-right'
+    | 'arrow-up'
+    | 'arrow-down'
+    | 'mail'
+    | 'close'
+    | 'trash'
+    | 'undo'
+    | 'chart'
+    | 'gear';
 </script>
 
 <script lang="ts">
@@ -24,19 +48,53 @@
   {#if name === 'back'}<path d="M15 4.5 7.5 12l7.5 7.5" />
   {:else if name === 'chevron'}<path d="m9 5 7 7-7 7" />
   {:else if name === 'plus'}<path d="M12 4.5v15M4.5 12h15" />
-  {:else if name === 'more'}<circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" /><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none" />
+  {:else if name === 'more'}<circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none" /><circle
+      cx="12"
+      cy="12"
+      r="1.6"
+      fill="currentColor"
+      stroke="none"
+    /><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none" />
   {:else if name === 'search'}<circle cx="10.5" cy="10.5" r="6.5" /><path d="m20 20-4.6-4.6" />
-  {:else if name === 'play'}<path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8A.8.8 0 0 0 8 5.2Z" fill="currentColor" stroke="none" />
-  {:else if name === 'pause'}<rect x="6.5" y="5" width="3.6" height="14" rx="1" fill="currentColor" stroke="none" /><rect x="13.9" y="5" width="3.6" height="14" rx="1" fill="currentColor" stroke="none" />
-  {:else if name === 'cards'}<rect x="3.5" y="7.5" width="12" height="12" rx="3" /><path d="M8.5 7.5V6.5a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-2" />
-  {:else if name === 'translate'}<path d="M3 5.5h9M7.5 3.5v2M5.2 5.5c.7 3 2.9 5.4 5.6 6.6M10 5.5c-.8 3.4-3.2 6-6.5 7.4" /><path d="m12.5 21 4-9.5 4 9.5M14 17.5h5" />
-  {:else if name === 'eye-off'}<path d="M3 3l18 18" /><path d="M10.6 5.2A10.6 10.6 0 0 1 12 5c5 0 8.5 4.2 9.5 7-.4 1.1-1.2 2.5-2.4 3.8M6.6 6.6C4.6 7.9 3.2 9.9 2.5 12c1 2.8 4.5 7 9.5 7 1.8 0 3.4-.5 4.8-1.3" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
-  {:else if name === 'lock'}<rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
-  {:else if name === 'download'}<path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5" /><path d="M4.5 15.5v2a3 3 0 0 0 3 3h9a3 3 0 0 0 3-3v-2" />
+  {:else if name === 'play'}<path
+      d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8A.8.8 0 0 0 8 5.2Z"
+      fill="currentColor"
+      stroke="none"
+    />
+  {:else if name === 'pause'}<rect
+      x="6.5"
+      y="5"
+      width="3.6"
+      height="14"
+      rx="1"
+      fill="currentColor"
+      stroke="none"
+    /><rect x="13.9" y="5" width="3.6" height="14" rx="1" fill="currentColor" stroke="none" />
+  {:else if name === 'cards'}<rect x="3.5" y="7.5" width="12" height="12" rx="3" /><path
+      d="M8.5 7.5V6.5a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-2"
+    />
+  {:else if name === 'translate'}<path
+      d="M3 5.5h9M7.5 3.5v2M5.2 5.5c.7 3 2.9 5.4 5.6 6.6M10 5.5c-.8 3.4-3.2 6-6.5 7.4"
+    /><path d="m12.5 21 4-9.5 4 9.5M14 17.5h5" />
+  {:else if name === 'eye-off'}<path d="M3 3l18 18" /><path
+      d="M10.6 5.2A10.6 10.6 0 0 1 12 5c5 0 8.5 4.2 9.5 7-.4 1.1-1.2 2.5-2.4 3.8M6.6 6.6C4.6 7.9 3.2 9.9 2.5 12c1 2.8 4.5 7 9.5 7 1.8 0 3.4-.5 4.8-1.3"
+    /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+  {:else if name === 'lock'}<rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path
+      d="M8 10.5V8a4 4 0 0 1 8 0v2.5"
+    />
+  {:else if name === 'download'}<path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5" /><path
+      d="M4.5 15.5v2a3 3 0 0 0 3 3h9a3 3 0 0 0 3-3v-2"
+    />
   {:else if name === 'clock'}<circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" />
   {:else if name === 'document'}<path d="M6.5 3.5h7l4 4v13h-11z" /><path d="M13.5 3.5v4h4" />
-  {:else if name === 'person'}<circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c1.2-3.8 4.2-5.5 7.5-5.5s6.3 1.7 7.5 5.5" />
-  {:else if name === 'sliders'}<path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" />
+  {:else if name === 'person'}<circle cx="12" cy="8" r="4" /><path
+      d="M4.5 20.5c1.2-3.8 4.2-5.5 7.5-5.5s6.3 1.7 7.5 5.5"
+    />
+  {:else if name === 'sliders'}<path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle
+      cx="9"
+      cy="17"
+      r="2"
+    />
   {:else if name === 'check'}<path d="m4.5 12.5 4.5 4.5 10.5-10.5" />
   {:else if name === 'arrow-left'}<path d="M20 12H4.5M10.5 6l-6 6 6 6" />
   {:else if name === 'arrow-right'}<path d="M4 12h15.5M13.5 6l6 6-6 6" />
@@ -47,6 +105,8 @@
   {:else if name === 'trash'}<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" />
   {:else if name === 'undo'}<path d="M9 7 4.5 11.5 9 16" /><path d="M5 11.5h9.5a5 5 0 0 1 0 10H12" />
   {:else if name === 'chart'}<path d="M5 20V11M12 20V5M19 20v-7" />
-  {:else if name === 'gear'}<circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
+  {:else if name === 'gear'}<circle cx="12" cy="12" r="3" /><path
+      d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"
+    />
   {/if}
 </svg>

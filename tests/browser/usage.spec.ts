@@ -22,7 +22,8 @@ const makeUploadDue = (page: Page) =>
           const tx = r.result.transaction('kv', 'readwrite');
           const store = tx.objectStore('kv');
           const keys = store.getAllKeys();
-          keys.onsuccess = () => keys.result.filter((k) => String(k).startsWith('upload:')).forEach((k) => store.delete(k));
+          keys.onsuccess = () =>
+            keys.result.filter((k) => String(k).startsWith('upload:')).forEach((k) => store.delete(k));
           tx.oncomplete = () => resolve(true);
         };
       })
@@ -33,7 +34,11 @@ async function reveal(page: Page): Promise<void> {
   await expect(page.locator('article.card .meaning')).toBeVisible();
 }
 
-test('statistics are kept while offline, uploaded when back, and reported to the admin', async ({ learner: { page, email }, context, admin }) => {
+test('statistics are kept while offline, uploaded when back, and reported to the admin', async ({
+  learner: { page, email },
+  context,
+  admin
+}) => {
   await reveal(page);
   await swipeCard(page, -260, 0);
   await reveal(page);
@@ -53,10 +58,15 @@ test('statistics are kept while offline, uploaded when back, and reported to the
 
   await makeUploadDue(page);
   await context.setOffline(false);
-  await expect.poll(async () => {
-    const days = await localDays(page);
-    return days.length > 0 && days.every((d) => d.revision === d.sentRevision);
-  }, { timeout: 20_000 }).toBe(true);
+  await expect
+    .poll(
+      async () => {
+        const days = await localDays(page);
+        return days.length > 0 && days.every((d) => d.revision === d.sentRevision);
+      },
+      { timeout: 20_000 }
+    )
+    .toBe(true);
 
   const report = (await admin.call('GET', '/api/v1/admin/usage?days=7')).json();
   const me = report.learners.find((l: { email: string }) => l.email === email);
@@ -88,7 +98,9 @@ test('the gesture guide and layout changes are counted', async ({ learner: { pag
   await page.locator('dialog.guide[open]').getByText('Got it').click();
   await makeUploadDue(page);
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await expect.poll(async () => (await localDays(page)).every((d) => d.revision === d.sentRevision), { timeout: 20_000 }).toBe(true);
+  await expect
+    .poll(async () => (await localDays(page)).every((d) => d.revision === d.sentRevision), { timeout: 20_000 })
+    .toBe(true);
   const report = (await admin.call('GET', '/api/v1/admin/usage?days=7')).json();
   expect(report.totals.counters['gestures.changed']).toBeGreaterThanOrEqual(1);
   expect(report.totals.counters['guide.replayed']).toBeGreaterThanOrEqual(1);
@@ -96,7 +108,16 @@ test('the gesture guide and layout changes are counted', async ({ learner: { pag
 });
 
 test('uploads are tied to the signed-in account', async ({ learner: { page } }) => {
-  const res = await page.evaluate(async () => (await fetch('/api/v1/usage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accountId: 'someone-else', installId: crypto.randomUUID(), days: [] }) })).status);
+  const res = await page.evaluate(
+    async () =>
+      (
+        await fetch('/api/v1/usage', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ accountId: 'someone-else', installId: crypto.randomUUID(), days: [] })
+        })
+      ).status
+  );
   expect(res).toBe(409);
 });
 

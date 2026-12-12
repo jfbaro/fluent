@@ -18,7 +18,17 @@
   import { highlight, translations } from '../lib/translations.svelte.ts';
   import { frameProbe } from '../lib/frames.ts';
   import { whenIdle } from '../lib/idle.ts';
-  import { ACTION_KEYS, ACTION_LABELS, ACTIONS, DIRECTION_ICONS, DIRECTIONS, directionOf, dragIcon, guideReplay, type GestureAction } from '../lib/gestures.ts';
+  import {
+    ACTION_KEYS,
+    ACTION_LABELS,
+    ACTIONS,
+    DIRECTION_ICONS,
+    DIRECTIONS,
+    directionOf,
+    dragIcon,
+    guideReplay,
+    type GestureAction
+  } from '../lib/gestures.ts';
   import { usage } from '../lib/usage.ts';
 
   /** The learner's swipe layout (Settings › Swipe guide) */
@@ -49,7 +59,9 @@
     return translations.get(lang, current.i)?.[0] ?? current.m;
   });
   const parts = $derived(current ? highlight(current.x, current.t) : null);
-  const translation = $derived(translationOpen && current && !current.personal ? translations.get(settings.prefs.translateTo, current.i) : null);
+  const translation = $derived(
+    translationOpen && current && !current.personal ? translations.get(settings.prefs.translateTo, current.i) : null
+  );
   const ratio = $derived(study.progress.total ? study.progress.done / study.progress.total : 0);
 
   // Follow the session whenever no swipe animation owns the card.
@@ -85,7 +97,12 @@
   }
 
   function allowed(): Record<SwipeDirection, boolean> {
-    return { left: permitted(layout.left), right: permitted(layout.right), up: permitted(layout.up), down: permitted(layout.down) };
+    return {
+      left: permitted(layout.left),
+      right: permitted(layout.right),
+      up: permitted(layout.up),
+      down: permitted(layout.down)
+    };
   }
 
   const needsConfirm = (dir: SwipeDirection) => layout[dir] === 'hide' && settings.prefs.confirmHide;
@@ -160,7 +177,13 @@
     if (!kind) return;
     shownId = study.currentId;
     shownFace = study.face;
-    cardEl?.animate([{ opacity: 0, transform: 'scale(0.97)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(0.2,0.8,0.2,1)' });
+    cardEl?.animate(
+      [
+        { opacity: 0, transform: 'scale(0.97)' },
+        { opacity: 1, transform: 'none' }
+      ],
+      { duration: 220, easing: 'cubic-bezier(0.2,0.8,0.2,1)' }
+    );
   }
 
   /** Review sheet: the non-gesture equivalent of each swipe. */
@@ -199,7 +222,16 @@
     if (action) runAs('key', action);
   }
 
-  const swipeOptions = { allowed, commit, confirm, needsConfirm, flown, lockedUntil: () => lockedUntil, motionStart, motionEnd };
+  const swipeOptions = {
+    allowed,
+    commit,
+    confirm,
+    needsConfirm,
+    flown,
+    lockedUntil: () => lockedUntil,
+    motionStart,
+    motionEnd
+  };
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -207,23 +239,40 @@
 <div class="screen study">
   <TopBar>
     {#snippet left()}
-      <button class="icon-btn" aria-label={t('library')} onclick={() => router.go('/library')}><Icon name="cards" size={26} /></button>
+      <button class="icon-btn" aria-label={t('library')} onclick={() => router.go('/library')}>
+        <Icon name="cards" size={26} />
+      </button>
     {/snippet}
     {#snippet center()}
-      <div class="count" role="img" aria-label={t('progressCount', { done: study.progress.done, total: study.progress.total })}>
+      <div
+        class="count"
+        role="img"
+        aria-label={t('progressCount', { done: study.progress.done, total: study.progress.total })}
+      >
         <ProgressRing value={ratio} size={26} />
         <span>{study.progress.done} / {study.progress.total}</span>
       </div>
     {/snippet}
     {#snippet right()}
-      <button class="icon-btn" aria-label={t('moreActions')} onclick={() => (menuOpen = true)}><Icon name="more" size={26} /></button>
+      <button class="icon-btn" aria-label={t('moreActions')} onclick={() => (menuOpen = true)}>
+        <Icon name="more" size={26} />
+      </button>
     {/snippet}
   </TopBar>
 
   <div class="stage">
-    <article class="card" class:guiding={guideOpen} bind:this={cardEl} use:swipe={swipeOptions} data-face={shownFace} aria-live="polite">
+    <article
+      class="card"
+      class:guiding={guideOpen}
+      bind:this={cardEl}
+      use:swipe={swipeOptions}
+      data-face={shownFace}
+      aria-live="polite"
+    >
       {#each DIRECTIONS as dir (dir)}
-        <span class="label label-{dir}" aria-hidden="true"><Icon name={dragIcon(dir, layout[dir])} size={22} stroke={2.4} />{t(ACTION_LABELS[layout[dir]])}</span>
+        <span class="label label-{dir}" aria-hidden="true">
+          <Icon name={dragIcon(dir, layout[dir])} size={22} stroke={2.4} />{t(ACTION_LABELS[layout[dir]])}
+        </span>
       {/each}
 
       {#if study.status === 'card' && current}
@@ -237,7 +286,12 @@
             <hr class="divider" />
             {#if meaningText}
               <div class="line reveal-1">
-                <p class="meaning" lang={settings.prefs.explanations === 'en' || current.personal ? 'en' : settings.prefs.explanations}>{meaningText}</p>
+                <p
+                  class="meaning"
+                  lang={settings.prefs.explanations === 'en' || current.personal ? 'en' : settings.prefs.explanations}
+                >
+                  {meaningText}
+                </p>
                 <MiniPlay cardId={current.i} slot="meaning" label={t('playMeaning')} />
               </div>
             {/if}
@@ -253,7 +307,9 @@
               <div class="translation">
                 <p class="lang">{LANGUAGE_NAMES[settings.prefs.translateTo]}</p>
                 {#if translation}
-                  {#if settings.prefs.explanations !== settings.prefs.translateTo}<p class="tr">{translation[0]}</p>{/if}
+                  {#if settings.prefs.explanations !== settings.prefs.translateTo}<p class="tr">
+                      {translation[0]}
+                    </p>{/if}
                   <p class="tr muted">{translation[1]}</p>
                 {:else}
                   <p class="tr muted">…</p>
@@ -263,11 +319,27 @@
           </div>
           <div class="actions">
             {#if !current.personal}
-              <button class="translate" onclick={() => { translationOpen = !translationOpen; if (translationOpen) usage.count('study.translate'); }} aria-expanded={translationOpen}>
+              <button
+                class="translate"
+                onclick={() => {
+                  translationOpen = !translationOpen;
+                  if (translationOpen) usage.count('study.translate');
+                }}
+                aria-expanded={translationOpen}
+              >
                 <Icon name="translate" size={22} />{translationOpen ? t('hideTranslation') : t('translate')}
               </button>
             {:else}<span></span>{/if}
-            <button class="review" onclick={() => { reviewOpen = true; usage.count('study.reviewMenu'); }}>{t('review')} <Icon name="more" size={20} /></button>
+            <button
+              class="review"
+              onclick={() => {
+                reviewOpen = true;
+                usage.count('study.reviewMenu');
+              }}
+            >
+              {t('review')}
+              <Icon name="more" size={20} />
+            </button>
           </div>
         {:else}
           <div class="question-foot">
@@ -276,15 +348,23 @@
         {/if}
       {:else if study.status === 'wait'}
         <div class="state">
-          <h2 class="state-title">{t('waitTitle', { minutes: Math.max(1, Math.ceil(((study.waitUntil ?? Date.now()) - Date.now()) / 60_000)) })}</h2>
+          <h2 class="state-title">
+            {t('waitTitle', {
+              minutes: Math.max(1, Math.ceil(((study.waitUntil ?? Date.now()) - Date.now()) / 60_000))
+            })}
+          </h2>
           <p class="state-body">{t('waitBody')}</p>
-          {#if study.earlyId}<button class="btn-secondary" onclick={() => study.reviewEarly()}>{t('reviewNow')}</button>{/if}
+          {#if study.earlyId}<button class="btn-secondary" onclick={() => study.reviewEarly()}>
+              {t('reviewNow')}
+            </button>{/if}
         </div>
       {:else if study.status === 'done'}
         <div class="state">
           <span class="done-mark" aria-hidden="true"><Icon name="check" size={34} stroke={2.4} /></span>
           <h2 class="state-title">{t('allDoneTitle')}</h2>
-          <p class="state-body">{study.nextDueAt ? t('allDoneNext', { when: when(study.nextDueAt) }) : t('allDoneTomorrow')}</p>
+          <p class="state-body">
+            {study.nextDueAt ? t('allDoneNext', { when: when(study.nextDueAt) }) : t('allDoneTomorrow')}
+          </p>
         </div>
       {:else if study.status === 'empty'}
         <div class="state">
@@ -304,7 +384,9 @@
     {#each ACTIONS as action (action)}
       <li>
         <button class="row" onclick={() => act(action)}>
-          <span class="arrow"><Icon name={DIRECTION_ICONS[directionOf(layout, action)]} size={26} /></span>{t(ACTION_LABELS[action])}<kbd>{ACTION_KEYS[action]}</kbd>
+          <span class="arrow"><Icon name={DIRECTION_ICONS[directionOf(layout, action)]} size={26} /></span>{t(
+            ACTION_LABELS[action]
+          )}<kbd>{ACTION_KEYS[action]}</kbd>
         </button>
       </li>
     {/each}
@@ -325,11 +407,62 @@
 
 <Sheet open={menuOpen} onclose={() => (menuOpen = false)} label={t('moreActions')}>
   <ul class="rows menu">
-    <li><button class="row" onclick={() => { menuOpen = false; router.go('/library'); }}><Icon name="cards" />{t('library')}</button></li>
-    <li><button class="row" onclick={() => { menuOpen = false; router.go('/progress'); }}><Icon name="chart" />{t('progress')}</button></li>
-    <li><button class="row" onclick={() => { menuOpen = false; router.go('/settings'); }}><Icon name="gear" />{t('settings')}</button></li>
-    <li><button class="row" onclick={() => { menuOpen = false; openGuide(true); }}><Icon name="arrow-left" />{t('swipeGuide')}</button></li>
-    <li><button class="row" disabled={!study.canUndo} onclick={() => { menuOpen = false; void undo(); }}><Icon name="undo" />{t('undo')}</button></li>
+    <li>
+      <button
+        class="row"
+        onclick={() => {
+          menuOpen = false;
+          router.go('/library');
+        }}
+      >
+        <Icon name="cards" />{t('library')}
+      </button>
+    </li>
+    <li>
+      <button
+        class="row"
+        onclick={() => {
+          menuOpen = false;
+          router.go('/progress');
+        }}
+      >
+        <Icon name="chart" />{t('progress')}
+      </button>
+    </li>
+    <li>
+      <button
+        class="row"
+        onclick={() => {
+          menuOpen = false;
+          router.go('/settings');
+        }}
+      >
+        <Icon name="gear" />{t('settings')}
+      </button>
+    </li>
+    <li>
+      <button
+        class="row"
+        onclick={() => {
+          menuOpen = false;
+          openGuide(true);
+        }}
+      >
+        <Icon name="arrow-left" />{t('swipeGuide')}
+      </button>
+    </li>
+    <li>
+      <button
+        class="row"
+        disabled={!study.canUndo}
+        onclick={() => {
+          menuOpen = false;
+          void undo();
+        }}
+      >
+        <Icon name="undo" />{t('undo')}
+      </button>
+    </li>
   </ul>
 </Sheet>
 
@@ -610,7 +743,9 @@
     border-radius: 7px;
     border: 2px solid var(--ink-3);
     color: transparent;
-    transition: background var(--dur-fast), border-color var(--dur-fast);
+    transition:
+      background var(--dur-fast),
+      border-color var(--dur-fast);
   }
   .check input:checked + .box {
     background: var(--accent);

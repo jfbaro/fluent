@@ -32,7 +32,12 @@ function periodStart(period: Period, now: number): number {
   return d.getTime();
 }
 
-export function periodStats(reviews: readonly ReviewRecord[], period: Period, now: number, weekday: (d: Date) => string): PeriodStats {
+export function periodStats(
+  reviews: readonly ReviewRecord[],
+  period: Period,
+  now: number,
+  weekday: (d: Date) => string
+): PeriodStats {
   const from = periodStart(period, now);
   const inPeriod = reviews.filter((r) => r.at >= from && r.at <= now);
   const newCards = new Set(inPeriod.filter((r) => !r.before || r.before.state === 0).map((r) => r.cardId)).size;
@@ -50,7 +55,11 @@ export function periodStats(reviews: readonly ReviewRecord[], period: Period, no
 
   let bars: Bar[];
   if (period === 'today') {
-    const buckets = Array.from({ length: 24 }, (_, h) => ({ label: h % 6 === 0 ? String(h) : '', value: 0, date: from + h * 3_600_000 }));
+    const buckets = Array.from({ length: 24 }, (_, h) => ({
+      label: h % 6 === 0 ? String(h) : '',
+      value: 0,
+      date: from + h * 3_600_000
+    }));
     for (const r of inPeriod) buckets[new Date(r.at).getHours()]!.value++;
     bars = buckets;
   } else {
@@ -71,7 +80,12 @@ export function periodStats(reviews: readonly ReviewRecord[], period: Period, no
 }
 
 /** Change in estimated recall against the snapshot closest to `days` ago, or the earliest one. */
-export function estimateChange(snapshots: readonly Snapshot[], current: number, now: number, days = 30): { delta: number; days: number } | null {
+export function estimateChange(
+  snapshots: readonly Snapshot[],
+  current: number,
+  now: number,
+  days = 30
+): { delta: number; days: number } | null {
   if (snapshots.length === 0) return null;
   const target = dayKey(now - days * 86_400_000);
   const sorted = [...snapshots].sort((a, b) => a.day.localeCompare(b.day));

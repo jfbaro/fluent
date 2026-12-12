@@ -9,7 +9,8 @@
   import { t } from '../lib/i18n.svelte.ts';
   import { ACTION_LABELS, DIRECTION_ICONS, DIRECTION_LABELS, DIRECTIONS, type GestureLayout } from '../lib/gestures.ts';
 
-  let { layout, card, onclose }: { layout: GestureLayout; card: HTMLElement | undefined; onclose: () => void } = $props();
+  let { layout, card, onclose }: { layout: GestureLayout; card: HTMLElement | undefined; onclose: () => void } =
+    $props();
 
   let dialog: HTMLDialogElement | undefined = $state();
   let panelHeight = $state(260);
@@ -20,12 +21,20 @@
   const area = $derived.by(() => {
     const top = rect.top + 18;
     const bottom = Math.min(rect.top + rect.height, innerHeight - panelHeight) - 18;
-    return { left: rect.left + 14, right: rect.left + rect.width - 14, top, bottom: Math.max(top + 160, bottom), cx: rect.left + rect.width / 2 };
+    return {
+      left: rect.left + 14,
+      right: rect.left + rect.width - 14,
+      top,
+      bottom: Math.max(top + 160, bottom),
+      cx: rect.left + rect.width / 2
+    };
   });
 
   function measure() {
     const r = card?.getBoundingClientRect();
-    rect = r ? { left: r.left, top: r.top, width: r.width, height: r.height } : { left: 0, top: 0, width: innerWidth, height: innerHeight };
+    rect = r
+      ? { left: r.left, top: r.top, width: r.width, height: r.height }
+      : { left: 0, top: 0, width: innerWidth, height: innerHeight };
   }
 
   $effect(() => {

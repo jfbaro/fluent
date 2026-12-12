@@ -43,9 +43,17 @@ const stopFrames = () =>
     w.__frames = null;
     const sorted = [...d].sort((a, b) => a - b);
     const q = (p) => Math.round(sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] * 10) / 10;
-    return { frames: d.length, p50: q(0.5), p95: q(0.95), worst: Math.round(sorted.at(-1) * 10) / 10, over20: d.filter((x) => x > 20).length, over34: d.filter((x) => x > 34).length };
+    return {
+      frames: d.length,
+      p50: q(0.5),
+      p95: q(0.95),
+      worst: Math.round(sorted.at(-1) * 10) / 10,
+      over20: d.filter((x) => x > 20).length,
+      over34: d.filter((x) => x > 34).length
+    };
   });
-const metrics = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
+const metrics = async () =>
+  Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
 
 async function drag(dx, steps = 30) {
   const box = await page.locator('article.card').boundingBox();
@@ -63,7 +71,13 @@ async function measure(name, run) {
   await run();
   const f = await stopFrames();
   const after = await metrics();
-  rows.push({ name, ...f, layouts: after.LayoutCount - before.LayoutCount, styleRecalcs: after.RecalcStyleCount - before.RecalcStyleCount, scriptMs: Math.round((after.ScriptDuration - before.ScriptDuration) * 1000) });
+  rows.push({
+    name,
+    ...f,
+    layouts: after.LayoutCount - before.LayoutCount,
+    styleRecalcs: after.RecalcStyleCount - before.RecalcStyleCount,
+    scriptMs: Math.round((after.ScriptDuration - before.ScriptDuration) * 1000)
+  });
 }
 
 for (let i = 0; i < 3; i++) {

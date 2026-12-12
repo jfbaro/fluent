@@ -19,10 +19,35 @@ const memory = (reviewedAt: string) => ({
 
 async function seed(account: string): Promise<UserDb> {
   const db = await UserDb.open(account);
-  await db.put('cards', { id: 'c1', memory: memory('2026-12-10T10:00:00Z'), hidden: false, updatedAt: 1 } satisfies CardState);
-  await db.put('reviews', { cardId: 'c1', grade: 3, at: 1000, day: '2026-12-10', before: null, early: false, durationMs: 900 } satisfies ReviewRecord);
-  await db.put('personal', { id: 'u-1', term: 'move the needle', meaning: 'make a real difference', note: 'from a meeting', private: true, status: 'private', createdAt: 1, updatedAt: 1 });
-  await db.setMeta('settings', { appearance: 'night', gestures: { left: 'recalled', right: 'effortless', up: 'reallyHard', down: 'hide' } });
+  await db.put('cards', {
+    id: 'c1',
+    memory: memory('2026-12-10T10:00:00Z'),
+    hidden: false,
+    updatedAt: 1
+  } satisfies CardState);
+  await db.put('reviews', {
+    cardId: 'c1',
+    grade: 3,
+    at: 1000,
+    day: '2026-12-10',
+    before: null,
+    early: false,
+    durationMs: 900
+  } satisfies ReviewRecord);
+  await db.put('personal', {
+    id: 'u-1',
+    term: 'move the needle',
+    meaning: 'make a real difference',
+    note: 'from a meeting',
+    private: true,
+    status: 'private',
+    createdAt: 1,
+    updatedAt: 1
+  });
+  await db.setMeta('settings', {
+    appearance: 'night',
+    gestures: { left: 'recalled', right: 'effortless', up: 'reallyHard', down: 'hide' }
+  });
   return db;
 }
 
@@ -53,7 +78,12 @@ describe('study backup', () => {
     const source = await seed('backup-c');
     const { blob } = await createBackup(source, 'acct');
     const target = await UserDb.open('backup-d');
-    await target.put('cards', { id: 'c1', memory: memory('2026-12-11T10:00:00Z'), hidden: false, updatedAt: 2 } satisfies CardState);
+    await target.put('cards', {
+      id: 'c1',
+      memory: memory('2026-12-11T10:00:00Z'),
+      hidden: false,
+      updatedAt: 2
+    } satisfies CardState);
     const preview = await readBackup(await blob.text(), 'acct');
     if (!preview.ok) throw new Error('preview failed');
     await applyBackup(target, preview.file);
@@ -68,7 +98,14 @@ describe('study backup', () => {
     if (!preview.ok) throw new Error('preview failed');
     // Svelte state wraps objects in proxies, which IndexedDB cannot clone.
     const wrap = <T extends object>(o: T): T => new Proxy(o, {});
-    const reactive = wrap({ ...preview.file, data: wrap({ ...preview.file.data, snapshots: wrap([...preview.file.data.snapshots]), personal: preview.file.data.personal.map(wrap) }) });
+    const reactive = wrap({
+      ...preview.file,
+      data: wrap({
+        ...preview.file.data,
+        snapshots: wrap([...preview.file.data.snapshots]),
+        personal: preview.file.data.personal.map(wrap)
+      })
+    });
     const target = await UserDb.open('backup-f');
     await applyBackup(target, reactive);
     expect(await target.all('personal')).toHaveLength(1);
@@ -79,7 +116,10 @@ describe('study backup', () => {
     const source = await seed('backup-e');
     const text = await (await createBackup(source, 'acct')).blob.text();
     expect(await readBackup(text, 'someone-else')).toEqual({ ok: false, reason: 'account' });
-    expect(await readBackup(text.replace('move the needle', 'move the noodle'), 'acct')).toEqual({ ok: false, reason: 'invalid' });
+    expect(await readBackup(text.replace('move the needle', 'move the noodle'), 'acct')).toEqual({
+      ok: false,
+      reason: 'invalid'
+    });
     expect(await readBackup('not json', 'acct')).toEqual({ ok: false, reason: 'invalid' });
   });
 });

@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { addCount, addError, addTiming, bucketOf, emptyDay, mergeDay, quantile, sanitizeDay, MAX_ERRORS, USAGE_SCHEMA } from './usage.ts';
+import {
+  addCount,
+  addError,
+  addTiming,
+  bucketOf,
+  emptyDay,
+  mergeDay,
+  quantile,
+  sanitizeDay,
+  MAX_ERRORS,
+  USAGE_SCHEMA
+} from './usage.ts';
 
 describe('usage summaries', () => {
   it('buckets timings by inclusive upper bound, with an open last bucket', () => {
@@ -49,12 +60,22 @@ describe('usage summaries', () => {
     const raw = {
       ...d,
       counters: { ...d.counters, 'BAD NAME': 1, 'rate.recalled': -1 },
-      context: { platform: 'android', gestures: 'recalled,effortless,reallyHard,hide', viewport: 390, secret: 'x', theme: 'purple' },
+      context: {
+        platform: 'android',
+        gestures: 'recalled,effortless,reallyHard,hide',
+        viewport: 390,
+        secret: 'x',
+        theme: 'purple'
+      },
       extra: true
     };
     const clean = sanitizeDay(JSON.parse(JSON.stringify(raw)));
     expect(clean?.counters).toEqual({ 'screen.library': 4 });
-    expect(clean?.context).toEqual({ platform: 'android', gestures: 'recalled,effortless,reallyHard,hide', viewport: 390 });
+    expect(clean?.context).toEqual({
+      platform: 'android',
+      gestures: 'recalled,effortless,reallyHard,hide',
+      viewport: 390
+    });
     expect(clean?.timings.audioStartMs?.[2]).toBe(1);
   });
 
@@ -67,7 +88,12 @@ describe('usage summaries', () => {
   });
 
   it('refuses a gesture layout that is not one action per direction', () => {
-    expect(sanitizeDay({ ...emptyDay('2026-12-12'), context: { gestures: 'hide,hide,hide,hide' } })?.context.gestures).toBeUndefined();
-    expect(sanitizeDay({ ...emptyDay('2026-12-12'), context: { gestures: 'jump,recalled,reallyHard,hide' } })?.context.gestures).toBeUndefined();
+    expect(
+      sanitizeDay({ ...emptyDay('2026-12-12'), context: { gestures: 'hide,hide,hide,hide' } })?.context.gestures
+    ).toBeUndefined();
+    expect(
+      sanitizeDay({ ...emptyDay('2026-12-12'), context: { gestures: 'jump,recalled,reallyHard,hide' } })?.context
+        .gestures
+    ).toBeUndefined();
   });
 });

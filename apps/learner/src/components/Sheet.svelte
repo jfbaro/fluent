@@ -4,7 +4,8 @@
    * and it slides from the bottom over a dimmed backdrop.
    */
   import type { Snippet } from 'svelte';
-  let { open, onclose, label, children }: { open: boolean; onclose: () => void; label: string; children: Snippet } = $props();
+  let { open, onclose, label, children }: { open: boolean; onclose: () => void; label: string; children: Snippet } =
+    $props();
   let dialog: HTMLDialogElement | undefined = $state();
   let panel: HTMLDivElement | undefined = $state();
   let shown = $state(false);

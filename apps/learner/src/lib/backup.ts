@@ -65,10 +65,15 @@ export async function createBackup(db: UserDb, accountId: string): Promise<{ blo
   await db.setMeta('lastBackupAt', Date.now());
   // The learner's own date: the file is theirs, not the server's (decision 0015)
   const stamp = dayKey(Date.now());
-  return { blob: new Blob([JSON.stringify(file)], { type: 'application/json' }), filename: `fluent-backup-${stamp}.json` };
+  return {
+    blob: new Blob([JSON.stringify(file)], { type: 'application/json' }),
+    filename: `fluent-backup-${stamp}.json`
+  };
 }
 
-export type RestorePreview = { ok: true; file: BackupFile; cards: number; reviews: number; personal: number } | { ok: false; reason: 'invalid' | 'account' };
+export type RestorePreview =
+  | { ok: true; file: BackupFile; cards: number; reviews: number; personal: number }
+  | { ok: false; reason: 'invalid' | 'account' };
 
 export async function readBackup(text: string, accountId: string): Promise<RestorePreview> {
   let file: BackupFile;
@@ -77,7 +82,8 @@ export async function readBackup(text: string, accountId: string): Promise<Resto
   } catch {
     return { ok: false, reason: 'invalid' };
   }
-  if (file?.format !== FORMAT || file.version !== VERSION || file.scheduler !== 'FSRS-6' || !file.data) return { ok: false, reason: 'invalid' };
+  if (file?.format !== FORMAT || file.version !== VERSION || file.scheduler !== 'FSRS-6' || !file.data)
+    return { ok: false, reason: 'invalid' };
   if (file.accountId !== accountId) return { ok: false, reason: 'account' };
   if ((await sha256(canonical(file.data))) !== file.checksum) return { ok: false, reason: 'invalid' };
   const studied = file.data.cards.filter((c) => c.memory && c.memory.state !== 0).length;
@@ -87,7 +93,11 @@ export async function readBackup(text: string, accountId: string): Promise<Resto
 export async function applyBackup(db: UserDb, source: BackupFile): Promise<void> {
   // A plain copy: the file may arrive wrapped in reactive state, which IndexedDB cannot store.
   const file = JSON.parse(JSON.stringify(source)) as BackupFile;
-  const [cards, reviews, personal] = await Promise.all([db.all<CardState>('cards'), db.all<ReviewRecord>('reviews'), db.all<PersonalExpression>('personal')]);
+  const [cards, reviews, personal] = await Promise.all([
+    db.all<CardState>('cards'),
+    db.all<ReviewRecord>('reviews'),
+    db.all<PersonalExpression>('personal')
+  ]);
   const current = new Map(cards.map((c) => [c.id, c]));
   const seen = new Set(reviews.map((r) => `${r.cardId}:${r.at}`));
   const personalIds = new Set(personal.map((m) => m.id));
@@ -107,7 +117,8 @@ export async function applyBackup(db: UserDb, source: BackupFile): Promise<void>
     }
     for (const m of file.data.personal) if (!personalIds.has(m.id)) tx.objectStore('personal').put(m);
     for (const s of file.data.snapshots) tx.objectStore('snapshots').put(s);
-    if (file.data.settings && typeof file.data.settings === 'object') tx.objectStore('meta').put(file.data.settings, 'settings');
+    if (file.data.settings && typeof file.data.settings === 'object')
+      tx.objectStore('meta').put(file.data.settings, 'settings');
   } catch (err) {
     tx.abort();
     throw err;

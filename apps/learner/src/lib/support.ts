@@ -23,7 +23,9 @@ export const SUPPORT: SupportConfig = {
 const KOFI_NAME = /^[A-Za-z0-9_]{2,40}$/;
 
 /** Where a learner can leave a tip, or null when nothing is configured */
-export function supportDestinations(config: SupportConfig = SUPPORT): { kofiUrl: string | null; pixKey: string | null } | null {
+export function supportDestinations(
+  config: SupportConfig = SUPPORT
+): { kofiUrl: string | null; pixKey: string | null } | null {
   const kofiUrl = KOFI_NAME.test(config.kofi) ? `https://ko-fi.com/${config.kofi}` : null;
   const pixKey = config.pixKey.trim() || null;
   return kofiUrl || pixKey ? { kofiUrl, pixKey } : null;

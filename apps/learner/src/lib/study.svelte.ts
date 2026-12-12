@@ -84,7 +84,10 @@ class Study {
 
   /** New-card order: personal expressions with a meaning first, then editorial priority. */
   private newOrder(expressions: PersonalExpression[]): string[] {
-    const personal = expressions.filter((m) => m.meaning.trim()).sort((a, b) => a.createdAt - b.createdAt).map((m) => m.id);
+    const personal = expressions
+      .filter((m) => m.meaning.trim())
+      .sort((a, b) => a.createdAt - b.createdAt)
+      .map((m) => m.id);
     return [...personal, ...catalogCards().map((c) => c.i)];
   }
 
@@ -98,7 +101,13 @@ class Study {
       const expressions = await this.db.all<PersonalExpression>('personal');
       this.plan = {
         day,
-        ids: buildPlan({ states: this.states, newOrder: this.newOrder(expressions), newPerDay: settings.prefs.newPerDay, introducedToday: introduced, now })
+        ids: buildPlan({
+          states: this.states,
+          newOrder: this.newOrder(expressions),
+          newPerDay: settings.prefs.newPerDay,
+          introducedToday: introduced,
+          now
+        })
       };
     } else {
       this.plan = { day, ids: extendPlan(this.plan.ids, this.states, now) };
@@ -201,7 +210,14 @@ class Study {
       const now = Date.now();
       const before = this.states.get(id);
       const grade = OUTCOMES[outcome] as 1 | 3 | 4;
-      const memory = await review(before?.memory ?? null, id, grade, now, settings.prefs.retention, settings.prefs.maxInterval);
+      const memory = await review(
+        before?.memory ?? null,
+        id,
+        grade,
+        now,
+        settings.prefs.retention,
+        settings.prefs.maxInterval
+      );
       const after: CardState = { id, memory, hidden: false, updatedAt: now };
       const record: ReviewRecord = {
         cardId: id,
@@ -242,7 +258,13 @@ class Study {
     this.busy = true;
     try {
       const before = this.states.get(id);
-      const after: CardState = { id, memory: before?.memory ?? null, hidden: true, hiddenAt: Date.now(), updatedAt: Date.now() };
+      const after: CardState = {
+        id,
+        memory: before?.memory ?? null,
+        hidden: true,
+        hiddenAt: Date.now(),
+        updatedAt: Date.now()
+      };
       await this.db.put('cards', after);
       this.states.set(id, after);
       this.push({ kind: 'hide', cardId: id, before, face: this.face });

@@ -13,9 +13,22 @@
  *
  * The script URL /sw.js is stable; it changes only for worker fixes, never per content release.
  */
-import { validateManifest, WORKER_PROTOCOL, LOCAL_DATA_SCHEMA, type AssetEntry, type ReleaseManifest } from '@fluent/shared/release';
+import {
+  validateManifest,
+  WORKER_PROTOCOL,
+  LOCAL_DATA_SCHEMA,
+  type AssetEntry,
+  type ReleaseManifest
+} from '@fluent/shared/release';
 import type { AudioIndexShard } from '@fluent/shared/catalog';
-import { SW_PROTOCOL, type BulkState, type PageMessage, type SwStatus, type WantItem, type WorkerMessage } from '../lib/sw-protocol.ts';
+import {
+  SW_PROTOCOL,
+  type BulkState,
+  type PageMessage,
+  type SwStatus,
+  type WantItem,
+  type WorkerMessage
+} from '../lib/sw-protocol.ts';
 import { uploadIfDue } from '../lib/usage-store.ts';
 import { documentHeaders } from '@fluent/shared/security';
 
@@ -118,7 +131,13 @@ async function commitControl(next: Control, releases: ReleaseRecord[]): Promise<
   const tx = d.transaction(['kv', 'releases'], 'readwrite');
   tx.objectStore('kv').put(next, 'control');
   for (const r of releases) tx.objectStore('releases').put(r);
-  await new Promise<void>((res, rej) => ((tx.oncomplete = () => res()), (tx.onerror = () => rej(tx.error)), (tx.onabort = () => rej(tx.error))));
+  await new Promise<void>(
+    (res, rej) => (
+      (tx.oncomplete = () => res()),
+      (tx.onerror = () => rej(tx.error)),
+      (tx.onabort = () => rej(tx.error))
+    )
+  );
   indexCache = null;
 }
 
@@ -183,7 +202,10 @@ async function fetchAndStore(url: string, expectedSha: string, signal?: AbortSig
   const bytes = await res.arrayBuffer();
   const actual = await sha256(bytes);
   if (actual !== expectedSha) throw new IntegrityError(`${url}: digest mismatch`);
-  const stored = new Response(bytes, { status: 200, headers: { 'Content-Type': typeOf(url), 'Content-Length': String(bytes.byteLength), ETag: `"${actual}"` } });
+  const stored = new Response(bytes, {
+    status: 200,
+    headers: { 'Content-Type': typeOf(url), 'Content-Length': String(bytes.byteLength), ETag: `"${actual}"` }
+  });
   const cache = await caches.open(ASSET_CACHE);
   await cache.put(url, stored.clone());
   await markVerified({ url, sha256: actual, bytes: bytes.byteLength });
@@ -309,7 +331,9 @@ async function inventory(rec: ReleaseRecord | undefined): Promise<ReleaseInvento
         const manifest = validateManifest(await readJson<unknown>(rec.manifestUrl, rec.manifestSha));
         const audioEntry = manifest.assets.find((a) => a.url === manifest.content.audioIndex)!;
         const audio = await readJson<AudioIndexShard>(audioEntry.url, audioEntry.sha256);
-        const optional = Object.values(audio.clips).flatMap((slots) => Object.values(slots).map(([url, sha256, bytes]) => ({ url, sha256, bytes })));
+        const optional = Object.values(audio.clips).flatMap((slots) =>
+          Object.values(slots).map(([url, sha256, bytes]) => ({ url, sha256, bytes }))
+        );
         return { manifest, required: manifest.assets.filter((a) => a.required), optional };
       } catch {
         return null;
@@ -365,7 +389,8 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   const path = url.pathname;
   if (req.mode === 'navigate') {
-    if (path.startsWith('/admin') || path.startsWith('/api/') || path === '/sw.js' || /\.[a-z0-9]+$/i.test(path)) return;
+    if (path.startsWith('/admin') || path.startsWith('/api/') || path === '/sw.js' || /\.[a-z0-9]+$/i.test(path))
+      return;
     event.respondWith(navigate(event));
     return;
   }
@@ -399,7 +424,10 @@ async function navigate(event: FetchEvent): Promise<Response> {
       if (html && activeId) {
         if (event.resultingClientId) void pin(event.resultingClientId, activeId);
         // The snapshot keeps only its bytes; security headers are added on every navigation.
-        return new Response(html.body, { status: 200, headers: documentHeaders({ 'X-Fluent-Publication': html.headers.get('X-Fluent-Publication') ?? '' }) });
+        return new Response(html.body, {
+          status: 200,
+          headers: documentHeaders({ 'X-Fluent-Publication': html.headers.get('X-Fluent-Publication') ?? '' })
+        });
       }
     }
   } catch (err) {
@@ -503,14 +531,26 @@ function discover(force = false): Promise<void> {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 15_000);
       // A worker-initiated request is not intercepted by this worker's navigation handler.
-      const res = await fetch('/', { cache: 'no-cache', credentials: 'same-origin', signal: controller.signal, headers: { Accept: 'text/html' } });
+      const res = await fetch('/', {
+        cache: 'no-cache',
+        credentials: 'same-origin',
+        signal: controller.signal,
+        headers: { Accept: 'text/html' }
+      });
       clearTimeout(timer);
-      if (res.status !== 200 || !(res.headers.get('Content-Type') ?? '').startsWith('text/html') || res.redirected) return;
+      if (res.status !== 200 || !(res.headers.get('Content-Type') ?? '').startsWith('text/html') || res.redirected)
+        return;
       const html = await res.text();
       const generation = Number(meta(html, 'fluent-publication'));
       const manifestUrl = meta(html, 'fluent-release-manifest');
       const manifestSha = meta(html, 'fluent-release-manifest-sha256');
-      if (!Number.isSafeInteger(generation) || generation < 1 || !manifestUrl?.startsWith('/releases/') || !/^[0-9a-f]{64}$/.test(manifestSha ?? '')) return;
+      if (
+        !Number.isSafeInteger(generation) ||
+        generation < 1 ||
+        !manifestUrl?.startsWith('/releases/') ||
+        !/^[0-9a-f]{64}$/.test(manifestSha ?? '')
+      )
+        return;
       const ctl = await control();
       if (generation < ctl.highestGeneration) return; // stale edge response: never downgrade
       const snapshotId = await sha256(new TextEncoder().encode(html).buffer as ArrayBuffer);
@@ -520,9 +560,27 @@ function discover(force = false): Promise<void> {
       }
       const existing = await getRelease(snapshotId);
       if (existing?.state === 'quarantined') return;
-      await (await caches.open(HTML_CACHE)).put(SNAPSHOT_PREFIX + snapshotId, new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Fluent-Publication': String(generation) } }));
-      const rec: ReleaseRecord = { snapshotId, generation, manifestUrl, manifestSha: manifestSha!, state: 'staging', bootAttempts: 0, createdAt: Date.now() };
-      await commitControl({ ...ctl, candidate: snapshotId, highestGeneration: Math.max(ctl.highestGeneration, generation) }, [rec]);
+      await (
+        await caches.open(HTML_CACHE)
+      ).put(
+        SNAPSHOT_PREFIX + snapshotId,
+        new Response(html, {
+          headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Fluent-Publication': String(generation) }
+        })
+      );
+      const rec: ReleaseRecord = {
+        snapshotId,
+        generation,
+        manifestUrl,
+        manifestSha: manifestSha!,
+        state: 'staging',
+        bootAttempts: 0,
+        createdAt: Date.now()
+      };
+      await commitControl(
+        { ...ctl, candidate: snapshotId, highestGeneration: Math.max(ctl.highestGeneration, generation) },
+        [rec]
+      );
       await stage(snapshotId);
     } catch (err) {
       console.warn('discovery failed', err);
@@ -609,7 +667,9 @@ async function collectGarbage(): Promise<void> {
   collecting = true;
   try {
     const ctl = await control();
-    const roots = new Set([ctl.active, ctl.previous, ctl.candidate, ...(await livePinned())].filter((x): x is string => !!x));
+    const roots = new Set(
+      [ctl.active, ctl.previous, ctl.candidate, ...(await livePinned())].filter((x): x is string => !!x)
+    );
     const reachable = new Set<string>();
     for (const id of roots) {
       const rec = await getRelease(id);
@@ -756,7 +816,8 @@ self.addEventListener('message', (event) => {
         const known = await expectedIndex();
         for (const it of msg.items.slice(0, 12)) {
           const exp = known.get(it.url);
-          if (exp && exp.sha256 === it.sha256) void request({ url: it.url, sha256: exp.sha256, bytes: exp.bytes }, msg.priority);
+          if (exp && exp.sha256 === it.sha256)
+            void request({ url: it.url, sha256: exp.sha256, bytes: exp.bytes }, msg.priority);
         }
         return;
       }
@@ -765,12 +826,15 @@ self.addEventListener('message', (event) => {
         if (msg.action === 'start') void startBulk();
         else {
           setBulkState('paused');
-          for (let i = queue.length - 1; i >= 0; i--) if (queue[i]!.priority === 4) queue.splice(i, 1)[0]!.resolve(false);
+          for (let i = queue.length - 1; i >= 0; i--)
+            if (queue[i]!.priority === 4) queue.splice(i, 1)[0]!.resolve(false);
         }
         return reply();
     }
   })();
-  event.waitUntil(work.catch((err) => port?.postMessage({ type: 'error', message: String(err) } satisfies WorkerMessage)));
+  event.waitUntil(
+    work.catch((err) => port?.postMessage({ type: 'error', message: String(err) } satisfies WorkerMessage))
+  );
 });
 
 // Restore bulk state after the worker restarts.
@@ -779,7 +843,6 @@ void kvGet<{ state: BulkState; allowCellular: boolean }>('bulk').then((s) => {
   allowCellular = s.allowCellular;
   bulk = s.state === 'running' ? 'paused' : s.state;
 });
-
 
 // ---------------------------------------------------------------------------------------------
 // Usage statistics upload after the app closed (docs/decisions/0011). Chrome on Android only;
@@ -790,16 +853,22 @@ interface SyncEventLike extends ExtendableEvent {
   readonly tag: string;
 }
 
-self.addEventListener('sync' as keyof ServiceWorkerGlobalScopeEventMap, ((event: SyncEventLike) => {
-  if (event.tag !== 'fluent-usage') return;
-  // A rejected promise asks the browser to retry the sync later with its own backoff.
-  event.waitUntil(
-    uploadIfDue().then((outcome) => {
-      if (outcome === 'offline' || outcome === 'failed') throw new Error(`usage upload ${outcome}`);
-    })
-  );
-}) as EventListener);
+self.addEventListener(
+  'sync' as keyof ServiceWorkerGlobalScopeEventMap,
+  ((event: SyncEventLike) => {
+    if (event.tag !== 'fluent-usage') return;
+    // A rejected promise asks the browser to retry the sync later with its own backoff.
+    event.waitUntil(
+      uploadIfDue().then((outcome) => {
+        if (outcome === 'offline' || outcome === 'failed') throw new Error(`usage upload ${outcome}`);
+      })
+    );
+  }) as EventListener
+);
 
-self.addEventListener('periodicsync' as keyof ServiceWorkerGlobalScopeEventMap, ((event: SyncEventLike) => {
-  if (event.tag === 'fluent-usage') event.waitUntil(uploadIfDue().then(() => undefined));
-}) as EventListener);
+self.addEventListener(
+  'periodicsync' as keyof ServiceWorkerGlobalScopeEventMap,
+  ((event: SyncEventLike) => {
+    if (event.tag === 'fluent-usage') event.waitUntil(uploadIfDue().then(() => undefined));
+  }) as EventListener
+);

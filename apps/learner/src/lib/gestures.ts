@@ -14,11 +14,20 @@ export type GestureLayout = Record<SwipeDirection, GestureAction>;
 export const DIRECTIONS: readonly SwipeDirection[] = ['left', 'right', 'up', 'down'];
 export const ACTIONS: readonly GestureAction[] = ['effortless', 'recalled', 'reallyHard', 'hide'];
 
-export const DEFAULT_LAYOUT: Readonly<GestureLayout> = { left: 'effortless', right: 'recalled', up: 'reallyHard', down: 'hide' };
+export const DEFAULT_LAYOUT: Readonly<GestureLayout> = {
+  left: 'effortless',
+  right: 'recalled',
+  up: 'reallyHard',
+  down: 'hide'
+};
 
 /** Keyboard shortcuts belong to actions, not directions, so they never move with the layout. */
-export const ACTION_KEYS: Record<GestureAction, string> = { reallyHard: '1', recalled: '2', effortless: '3', hide: 'H' };
-
+export const ACTION_KEYS: Record<GestureAction, string> = {
+  reallyHard: '1',
+  recalled: '2',
+  effortless: '3',
+  hide: 'H'
+};
 
 /** Arrow icon of each direction */
 export const DIRECTION_ICONS: Record<SwipeDirection, 'arrow-left' | 'arrow-right' | 'arrow-up' | 'arrow-down'> = {
@@ -32,7 +41,10 @@ export const DIRECTION_ICONS: Record<SwipeDirection, 'arrow-left' | 'arrow-right
  * Icon beside the action label on a dragged card: a check for the two good ratings, the closed eye for
  * Hide, and for Really hard the arrow of its own direction (an up arrow in the default layout).
  */
-export function dragIcon(direction: SwipeDirection, action: GestureAction): 'check' | 'eye-off' | (typeof DIRECTION_ICONS)[SwipeDirection] {
+export function dragIcon(
+  direction: SwipeDirection,
+  action: GestureAction
+): 'check' | 'eye-off' | (typeof DIRECTION_ICONS)[SwipeDirection] {
   if (action === 'hide') return 'eye-off';
   if (action === 'reallyHard') return DIRECTION_ICONS[direction];
   return 'check';

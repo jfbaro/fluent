@@ -27,7 +27,14 @@ function scheduler(retention: number, maxInterval: number): Promise<Scheduler> {
   return s;
 }
 
-export async function review(memory: MemoryState | null, cardId: string, grade: 1 | 3 | 4, now: number, retention: number, maxInterval: number): Promise<MemoryState> {
+export async function review(
+  memory: MemoryState | null,
+  cardId: string,
+  grade: 1 | 3 | 4,
+  now: number,
+  retention: number,
+  maxInterval: number
+): Promise<MemoryState> {
   const s = await scheduler(retention, maxInterval);
   const current = memory ?? (s.newCard({ now: new Date(now), cardId }) as unknown as MemoryState);
   const result = s.review({ card: current as never, grade, now: new Date(now) });
@@ -35,7 +42,12 @@ export async function review(memory: MemoryState | null, cardId: string, grade: 
 }
 
 /** Probability of recall now. Zero for never-reviewed cards. */
-export async function retrievability(memory: MemoryState | null, now: number, retention: number, maxInterval: number): Promise<number> {
+export async function retrievability(
+  memory: MemoryState | null,
+  now: number,
+  retention: number,
+  maxInterval: number
+): Promise<number> {
   if (!memory || memory.state === 0 || !memory.lastReviewAt) return 0;
   const s = await scheduler(retention, maxInterval);
   const elapsed = Math.max(0, (now - memory.lastReviewAt.getTime()) / 86_400_000);
@@ -85,9 +97,22 @@ export interface PlanInput {
   cap?: number;
 }
 
-export function buildPlan({ states, newOrder, newPerDay, introducedToday, now, cap = SCHEDULER_DEFAULTS.dailyCap }: PlanInput): string[] {
+export function buildPlan({
+  states,
+  newOrder,
+  newPerDay,
+  introducedToday,
+  now,
+  cap = SCHEDULER_DEFAULTS.dailyCap
+}: PlanInput): string[] {
   const due = [...states.values()]
-    .filter((s) => !s.hidden && s.memory && s.memory.state !== 0 && (isDue(s, now) || (isLearning(s.memory) && s.memory.dueAt.getTime() <= endOfDay(now))))
+    .filter(
+      (s) =>
+        !s.hidden &&
+        s.memory &&
+        s.memory.state !== 0 &&
+        (isDue(s, now) || (isLearning(s.memory) && s.memory.dueAt.getTime() <= endOfDay(now)))
+    )
     .sort((a, b) => a.memory!.dueAt.getTime() - b.memory!.dueAt.getTime())
     .map((s) => s.id)
     .slice(0, cap);
@@ -109,13 +134,23 @@ export function extendPlan(plan: string[], states: Map<string, CardState>, now: 
   return extra.length ? [...plan, ...extra] : plan;
 }
 
-export type Next = { kind: 'card'; id: string; early: boolean } | { kind: 'wait'; until: number; early: string | null } | { kind: 'done' } | { kind: 'empty' };
+export type Next =
+  | { kind: 'card'; id: string; early: boolean }
+  | { kind: 'wait'; until: number; early: string | null }
+  | { kind: 'done' }
+  | { kind: 'empty' };
 
 /**
  * Chooses the next card: learning steps that are due, then due reviews, then new cards, in plan order.
  * When only future learning steps remain, returns a wait with an optional early review inside the window.
  */
-export function pickNext(plan: readonly string[], states: Map<string, CardState>, now: number, exclude: ReadonlySet<string> = new Set(), earlyWindowMs = SCHEDULER_DEFAULTS.earlyReviewWindowMinutes * 60_000): Next {
+export function pickNext(
+  plan: readonly string[],
+  states: Map<string, CardState>,
+  now: number,
+  exclude: ReadonlySet<string> = new Set(),
+  earlyWindowMs = SCHEDULER_DEFAULTS.earlyReviewWindowMinutes * 60_000
+): Next {
   const candidates = plan.filter((id) => !exclude.has(id) && !states.get(id)?.hidden);
   if (candidates.length === 0) return plan.length === 0 ? { kind: 'empty' } : { kind: 'done' };
   let learningDue: { id: string; due: number } | null = null;
@@ -144,11 +179,16 @@ export function pickNext(plan: readonly string[], states: Map<string, CardState>
   if (learningDue) return { kind: 'card', id: learningDue.id, early: false };
   if (reviewDue) return { kind: 'card', id: reviewDue, early: false };
   if (fresh) return { kind: 'card', id: fresh, early: false };
-  if (waiting) return { kind: 'wait', until: waiting.due, early: waiting.due - now <= earlyWindowMs ? waiting.id : null };
+  if (waiting)
+    return { kind: 'wait', until: waiting.due, early: waiting.due - now <= earlyWindowMs ? waiting.id : null };
   return { kind: 'done' };
 }
 
-export function countProgress(plan: readonly string[], states: Map<string, CardState>, now: number): { done: number; total: number } {
+export function countProgress(
+  plan: readonly string[],
+  states: Map<string, CardState>,
+  now: number
+): { done: number; total: number } {
   let total = 0;
   let done = 0;
   for (const id of plan) {

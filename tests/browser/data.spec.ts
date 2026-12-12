@@ -23,7 +23,10 @@ async function rateEffortless(page: Page, n: number): Promise<void> {
 async function saveBackup(page: Page): Promise<string> {
   await page.goto('/settings/account');
   await expect(page.locator('.last .value')).toHaveText('Never');
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save backup' }).click()]);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Save backup' }).click()
+  ]);
   expect(download.suggestedFilename()).toMatch(/^fluent-backup-.*\.json$/);
   const path = join(mkdtempSync(join(tmpdir(), 'fluent-backup-')), download.suggestedFilename());
   await download.saveAs(path);
@@ -32,7 +35,10 @@ async function saveBackup(page: Page): Promise<string> {
 }
 
 test.describe('offline', () => {
-  test('after the first sign-in, Fluent opens, studies and browses with no network', async ({ learner: { page }, context }) => {
+  test('after the first sign-in, Fluent opens, studies and browses with no network', async ({
+    learner: { page },
+    context
+  }) => {
     await offlineReady(page);
     await context.setOffline(true);
     const doc = await page.reload();
@@ -70,7 +76,12 @@ test.describe('backup', () => {
     await expect(page.locator('.count span')).toHaveText('2 / 10');
     const file = await saveBackup(page);
 
-    const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'en-US' });
+    const phone = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      locale: 'en-US'
+    });
     await fakeHumanCheck(phone);
     const other = await phone.newPage();
     await signIn(other, email);
@@ -92,7 +103,12 @@ test.describe('backup', () => {
     await rateEffortless(page, 1);
     const file = await saveBackup(page);
 
-    const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'en-US' });
+    const phone = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      locale: 'en-US'
+    });
     await fakeHumanCheck(phone);
     const other = await phone.newPage();
     await signIn(other, uniqueEmail('someone-else'));

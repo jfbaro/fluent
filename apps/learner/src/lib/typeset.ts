@@ -16,5 +16,8 @@ export function typeset(text: string): string {
 
 /** Folds typographic quotes back to plain ones, for matching */
 export function plainQuotes(text: string): string {
-  return text.replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/\u2026/g, '...');
+  return text
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/\u2026/g, '...');
 }

@@ -13,7 +13,10 @@ export class ApiFailure extends Error {
   }
 }
 
-export async function api<T>(path: string, init: { method?: string; body?: unknown; timeoutMs?: number } = {}): Promise<T> {
+export async function api<T>(
+  path: string,
+  init: { method?: string; body?: unknown; timeoutMs?: number } = {}
+): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), init.timeoutMs ?? 15_000);
   try {
@@ -25,7 +28,13 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
       signal: controller.signal
     });
     const data = (await res.json().catch(() => ({}))) as T & Partial<ApiError>;
-    if (!res.ok) throw new ApiFailure(res.status, data.error ?? 'HTTP_ERROR', data.message ?? `HTTP ${res.status}`, data.retryAfter);
+    if (!res.ok)
+      throw new ApiFailure(
+        res.status,
+        data.error ?? 'HTTP_ERROR',
+        data.message ?? `HTTP ${res.status}`,
+        data.retryAfter
+      );
     return data;
   } catch (err) {
     if (err instanceof ApiFailure) throw err;

@@ -10,9 +10,20 @@
 import type { Page } from '@playwright/test';
 
 /** Seeds the history; returns the IDs it used. Reload the page afterwards. */
-export async function seedDemoHistory(page: Page, { studied = 480, planTotal = 20, doneToday = 6 } = {}): Promise<{ accountId: string; star: string; hidden: string }> {
+export async function seedDemoHistory(
+  page: Page,
+  { studied = 480, planTotal = 20, doneToday = 6 } = {}
+): Promise<{ accountId: string; star: string; hidden: string }> {
   return page.evaluate(
-    async ({ studied, planTotal, doneToday }: { studied: number; planTotal: number; doneToday: number }): Promise<any> => {
+    async ({
+      studied,
+      planTotal,
+      doneToday
+    }: {
+      studied: number;
+      planTotal: number;
+      doneToday: number;
+    }): Promise<any> => {
       const DAY = 86_400_000;
       const open = (name) =>
         new Promise((resolve, reject) => {
@@ -73,7 +84,12 @@ export async function seedDemoHistory(page: Page, { studied = 480, planTotal = 2
           plan.push(c.i);
         } else if (i === 0 || i <= planTotal - 1) {
           const last = now - S * DAY - (i === 0 ? 2 : 1) * DAY;
-          states.push({ id: c.i, memory: memory(c.i, last, S, today + (i === 0 ? 1 : 2 + i) * 60_000), hidden: false, updatedAt: last });
+          states.push({
+            id: c.i,
+            memory: memory(c.i, last, S, today + (i === 0 ? 1 : 2 + i) * 60_000),
+            hidden: false,
+            updatedAt: last
+          });
           plan.push(c.i);
         } else {
           const elapsed = S * (0.15 + rand() * 0.7);
@@ -90,8 +106,15 @@ export async function seedDemoHistory(page: Page, { studied = 480, planTotal = 2
       const reviews = [];
       let n = 0;
       // Today's six are scheduled recalls; the other 66 mix 12 new cards, 44 recalls and 10 learning steps.
-      const shuffled = (list) => list.map((v) => [rand(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
-      const kinds = [...Array(doneToday).fill('recall'), ...shuffled([...Array(12).fill('new'), ...Array(50 - doneToday).fill('recall'), ...Array(10).fill('step')])];
+      const shuffled = (list) =>
+        list
+          .map((v) => [rand(), v])
+          .sort((a, b) => a[0] - b[0])
+          .map(([, v]) => v);
+      const kinds = [
+        ...Array(doneToday).fill('recall'),
+        ...shuffled([...Array(12).fill('new'), ...Array(50 - doneToday).fill('recall'), ...Array(10).fill('step')])
+      ];
       const recallGrades = shuffled([...Array(45).fill(3), ...Array(5).fill(1)]);
       let recallIndex = 0;
       perDay
@@ -101,12 +124,30 @@ export async function seedDemoHistory(page: Page, { studied = 480, planTotal = 2
           const dayStart = today - (6 - d) * DAY;
           const earlier = d === 6 ? Math.max(1, (now - today) / 3_600_000 - 1) : 12;
           for (let k = 0; k < count; k++) {
-            const at = d === 6 && k < doneToday ? now - (doneToday - k) * 9 * 60_000 : d === 6 ? today + rand() * earlier * 3_600_000 : dayStart + (9 + rand() * 12) * 3_600_000;
+            const at =
+              d === 6 && k < doneToday
+                ? now - (doneToday - k) * 9 * 60_000
+                : d === 6
+                  ? today + rand() * earlier * 3_600_000
+                  : dayStart + (9 + rand() * 12) * 3_600_000;
             const card = d === 6 && k < doneToday ? pool[k + 1] : pool[(n * 7 + 31) % pool.length];
             const kind = kinds[n];
-            const before = kind === 'new' ? null : kind === 'step' ? memory(card.i, at - 600_000, 0.1, at - 1_000, 1) : memory(card.i, at - 9 * DAY, 9, at - 3_600_000);
+            const before =
+              kind === 'new'
+                ? null
+                : kind === 'step'
+                  ? memory(card.i, at - 600_000, 0.1, at - 1_000, 1)
+                  : memory(card.i, at - 9 * DAY, 9, at - 3_600_000);
             const grade = kind === 'recall' ? recallGrades[recallIndex++] : 3;
-            reviews.push({ cardId: card.i, grade, at, day: dayKey(at), before, early: false, durationMs: 2500 + Math.round(rand() * 6000) });
+            reviews.push({
+              cardId: card.i,
+              grade,
+              at,
+              day: dayKey(at),
+              before,
+              early: false,
+              durationMs: 2500 + Math.round(rand() * 6000)
+            });
             n++;
           }
         });
@@ -116,7 +157,15 @@ export async function seedDemoHistory(page: Page, { studied = 480, planTotal = 2
         for (let k = 0; k < 6 + Math.floor(rand() * 8); k++) {
           const at = dayStart + (9 + rand() * 12) * 3_600_000;
           const card = pool[(n * 11 + 5) % pool.length];
-          reviews.push({ cardId: card.i, grade: rand() < 0.88 ? 3 : 1, at, day: dayKey(at), before: memory(card.i, at - 6 * DAY, 6, at - 3_600_000), early: false, durationMs: 3000 });
+          reviews.push({
+            cardId: card.i,
+            grade: rand() < 0.88 ? 3 : 1,
+            at,
+            day: dayKey(at),
+            before: memory(card.i, at - 6 * DAY, 6, at - 3_600_000),
+            early: false,
+            durationMs: 3000
+          });
           n++;
         }
       }

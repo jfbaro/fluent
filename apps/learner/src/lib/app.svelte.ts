@@ -6,8 +6,23 @@ import type { CodeRequest, MeResponse, SignInOptions } from '@fluent/shared/api'
 import { ApiFailure, api } from './api.ts';
 import { uiLanguage } from './i18n.svelte.ts';
 import { BUILD_MARK } from './build-mark.ts';
-import { readLocalAccount, writeLocalAccount, UserDb, type LocalAccount, type PersonalExpression, type OutboxRecord } from './db.ts';
-import { alphabeticalCatalog, clip, loadContent, registerPersonal, SignedOutError, unregisterPersonal, type Card } from './content.ts';
+import {
+  readLocalAccount,
+  writeLocalAccount,
+  UserDb,
+  type LocalAccount,
+  type PersonalExpression,
+  type OutboxRecord
+} from './db.ts';
+import {
+  alphabeticalCatalog,
+  clip,
+  loadContent,
+  registerPersonal,
+  SignedOutError,
+  unregisterPersonal,
+  type Card
+} from './content.ts';
 import { whenIdle } from './idle.ts';
 import { typeset } from './typeset.ts';
 import { router } from './router.svelte.ts';
@@ -110,7 +125,8 @@ class AppState {
       await api('/api/v1/auth/request', { body });
     } catch (err) {
       // BROWSER_LIMIT is about new addresses only: resending to an address already in use is still allowed.
-      if (err instanceof ApiFailure && err.status === 429 && err.code !== 'BROWSER_LIMIT') this.codeRefused = { email, until: Date.now() + (err.retryAfter ?? 60) * 1000 };
+      if (err instanceof ApiFailure && err.status === 429 && err.code !== 'BROWSER_LIMIT')
+        this.codeRefused = { email, until: Date.now() + (err.retryAfter ?? 60) * 1000 };
       throw err;
     }
     this.pendingEmail = email;
@@ -155,7 +171,12 @@ class AppState {
     registerPersonal(this.personal.map(toCard));
   }
 
-  async addPersonal(input: { term: string; meaning: string; note: string; private: boolean }): Promise<PersonalExpression> {
+  async addPersonal(input: {
+    term: string;
+    meaning: string;
+    note: string;
+    private: boolean;
+  }): Promise<PersonalExpression> {
     if (!this.db) throw new Error('not ready');
     const now = Date.now();
     const record: PersonalExpression = {
@@ -174,7 +195,12 @@ class AppState {
       const outbox: OutboxRecord = {
         id: record.id,
         kind: 'submission',
-        payload: { clientId: record.id, term: record.term, meaning: record.meaning, explanationLanguage: settings.prefs.explanations },
+        payload: {
+          clientId: record.id,
+          term: record.term,
+          meaning: record.meaning,
+          explanationLanguage: settings.prefs.explanations
+        },
         attempts: 0,
         nextAttemptAt: now
       };
@@ -204,7 +230,8 @@ class AppState {
     this.personal = this.personal.filter((m) => m.id !== id);
     unregisterPersonal(id);
     study.states.delete(id);
-    if (rec && rec.status === 'with_editor') void api(`/api/v1/submissions/${id}/withdraw`, { method: 'POST' }).catch(() => undefined);
+    if (rec && rec.status === 'with_editor')
+      void api(`/api/v1/submissions/${id}/withdraw`, { method: 'POST' }).catch(() => undefined);
     await study.replan();
   }
 
@@ -219,7 +246,11 @@ class AppState {
         await this.setPersonalStatus(item.id, 'with_editor');
       } catch (err) {
         const attempts = item.attempts + 1;
-        await this.db.put('outbox', { ...item, attempts, nextAttemptAt: Date.now() + Math.min(3_600_000, 2 ** attempts * 30_000) });
+        await this.db.put('outbox', {
+          ...item,
+          attempts,
+          nextAttemptAt: Date.now() + Math.min(3_600_000, 2 ** attempts * 30_000)
+        });
         if ((err as { status?: number }).status === 401) return;
       }
     }
@@ -228,7 +259,9 @@ class AppState {
   private async refreshSubmissions(): Promise<void> {
     if (!this.db || !navigator.onLine || !this.personal.some((m) => m.status === 'with_editor')) return;
     try {
-      const res = await api<{ submissions: { clientId: string; status: PersonalExpression['status'] }[] }>('/api/v1/submissions/mine');
+      const res = await api<{ submissions: { clientId: string; status: PersonalExpression['status'] }[] }>(
+        '/api/v1/submissions/mine'
+      );
       for (const s of res.submissions) {
         const m = this.personal.find((x) => x.id === s.clientId);
         if (m && m.status !== s.status) await this.setPersonalStatus(m.id, s.status);
@@ -263,7 +296,17 @@ class AppState {
 }
 
 function toCard(m: PersonalExpression): Card {
-  return { i: m.id, t: typeset(m.term), m: typeset(m.meaning), x: '', c: -1, p: 0, r: 1, n: m.note ? typeset(m.note) : undefined, personal: true };
+  return {
+    i: m.id,
+    t: typeset(m.term),
+    m: typeset(m.meaning),
+    x: '',
+    c: -1,
+    p: 0,
+    r: 1,
+    n: m.note ? typeset(m.note) : undefined,
+    personal: true
+  };
 }
 
 export const app = new AppState();

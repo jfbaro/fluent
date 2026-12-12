@@ -44,7 +44,11 @@ export interface HumanCheck {
   dispose(): void;
 }
 
-export function humanCheck(container: HTMLElement, siteKey: string, options: { theme?: 'light' | 'dark' | 'auto'; language?: string } = {}): HumanCheck {
+export function humanCheck(
+  container: HTMLElement,
+  siteKey: string,
+  options: { theme?: 'light' | 'dark' | 'auto'; language?: string } = {}
+): HumanCheck {
   let api: TurnstileApi | null = null;
   let widgetId: string | null = null;
   let ready: string | null = null;

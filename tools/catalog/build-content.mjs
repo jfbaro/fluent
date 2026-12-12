@@ -22,8 +22,21 @@ const AUDIO_MANIFEST = join(root, 'content/audio/audio-manifest.json');
 const OUT = join(root, 'build/content');
 
 const REQUIRED_COLUMNS = [
-  'id', 'term', 'meaning_en', 'meaning_pt', 'meaning_es', 'meaning_fr',
-  'example', 'example_pt', 'example_es', 'example_fr', 'category', 'priority', 'anki_tier', 'note', 'ipa_us'
+  'id',
+  'term',
+  'meaning_en',
+  'meaning_pt',
+  'meaning_es',
+  'meaning_fr',
+  'example',
+  'example_pt',
+  'example_es',
+  'example_fr',
+  'category',
+  'priority',
+  'anki_tier',
+  'note',
+  'ipa_us'
 ];
 
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
@@ -47,7 +60,17 @@ export function buildContent({ catalogPath = CATALOG, audioManifestPath = AUDIO_
     const key = clean(r.term).toLowerCase();
     if (terms.has(key)) problems.push(`line ${line}: duplicate term ${r.term}`);
     terms.add(key);
-    for (const c of ['term', 'meaning_en', 'example', 'meaning_pt', 'example_pt', 'meaning_es', 'example_es', 'meaning_fr', 'example_fr']) {
+    for (const c of [
+      'term',
+      'meaning_en',
+      'example',
+      'meaning_pt',
+      'example_pt',
+      'meaning_es',
+      'example_es',
+      'meaning_fr',
+      'example_fr'
+    ]) {
       if (!clean(r[c])) problems.push(`line ${line}: empty ${c}`);
     }
   });
@@ -117,7 +140,11 @@ export function buildContent({ catalogPath = CATALOG, audioManifestPath = AUDIO_
       audioBytes += clip.bytes;
     }
   }
-  const sortedClips = Object.fromEntries(Object.keys(clips).sort().map((k) => [k, clips[k]]));
+  const sortedClips = Object.fromEntries(
+    Object.keys(clips)
+      .sort()
+      .map((k) => [k, clips[k]])
+  );
   emit('audio-index', 'index', { schema: 1, accent: 'us', clips: sortedClips });
 
   const index = { schema: 1, cards: cards.length, audioClips, audioBytes, shards };
@@ -128,5 +155,7 @@ export function buildContent({ catalogPath = CATALOG, audioManifestPath = AUDIO_
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const index = buildContent();
   const total = index.shards.reduce((n, s) => n + s.bytes, 0);
-  console.log(`content: ${index.cards} cards, ${index.shards.length} shards, ${(total / 1024).toFixed(0)} KiB text, ${index.audioClips} audio clips`);
+  console.log(
+    `content: ${index.cards} cards, ${index.shards.length} shards, ${(total / 1024).toFixed(0)} KiB text, ${index.audioClips} audio clips`
+  );
 }

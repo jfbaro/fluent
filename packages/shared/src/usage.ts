@@ -273,7 +273,11 @@ export function sanitizeDay(input: unknown): UsageDay | null {
   const context = (raw.context && typeof raw.context === 'object' ? raw.context : {}) as Record<string, unknown>;
   const target = out.context as Record<string, unknown>;
   if (typeof context.release === 'string' && RELEASE_RE.test(context.release)) target.release = context.release;
-  if (typeof context.gestures === 'string' && GESTURES_RE.test(context.gestures) && new Set(context.gestures.split(',')).size === 4) {
+  if (
+    typeof context.gestures === 'string' &&
+    GESTURES_RE.test(context.gestures) &&
+    new Set(context.gestures.split(',')).size === 4
+  ) {
     target.gestures = context.gestures;
   }
   for (const [key, allowed] of Object.entries(ENUMS) as [keyof UsageContext, readonly unknown[]][]) {
@@ -288,7 +292,12 @@ export function sanitizeDay(input: unknown): UsageDay | null {
   if (Array.isArray(raw.errors)) {
     for (const e of raw.errors.slice(0, MAX_ERRORS)) {
       if (!e || typeof e !== 'object' || typeof e.message !== 'string' || typeof e.count !== 'number') continue;
-      addError(out, e.message, typeof e.source === 'string' ? e.source : '', Math.max(1, Math.min(MAX_COUNTER, Math.round(e.count))));
+      addError(
+        out,
+        e.message,
+        typeof e.source === 'string' ? e.source : '',
+        Math.max(1, Math.min(MAX_COUNTER, Math.round(e.count)))
+      );
     }
   }
   return out;
