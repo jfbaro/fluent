@@ -11,7 +11,14 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Browser, BrowserContext, LaunchOptions, Page, Response } from '@playwright/test';
+import {
+  expect,
+  type Browser,
+  type BrowserContext,
+  type LaunchOptions,
+  type Page,
+  type Response
+} from '@playwright/test';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const BASE = process.env.BASE ?? 'http://127.0.0.1:8787';
@@ -338,4 +345,44 @@ export async function idbAll<T = any>(page: Page, dbName: string, store: string)
       }),
     { dbName, store }
   );
+}
+
+/** The learner's settings as written to the account database on the phone (empty until the first change) */
+async function storedSettings(page: Page): Promise<Record<string, unknown>> {
+  return page.evaluate(async () => {
+    const names = (await indexedDB.databases()).map((d) => d.name ?? '').filter((n) => n.startsWith('fluent-user-'));
+    const found: Record<string, unknown> = {};
+    for (const name of names) {
+      const saved = await new Promise<Record<string, unknown> | undefined>((resolve, reject) => {
+        const r = indexedDB.open(name);
+        r.onerror = () => reject(r.error);
+        r.onsuccess = () => {
+          const db = r.result;
+          if (!db.objectStoreNames.contains('meta')) {
+            db.close();
+            return resolve(undefined);
+          }
+          const get = db.transaction('meta').objectStore('meta').get('settings');
+          get.onsuccess = () => {
+            db.close();
+            resolve(get.result);
+          };
+          get.onerror = () => {
+            db.close();
+            reject(get.error);
+          };
+        };
+      });
+      Object.assign(found, saved ?? {});
+    }
+    return found;
+  });
+}
+
+/**
+ * Waits until a settings change is written to the phone. A tap applies at once, but the write finishes a moment
+ * later; a reload or `page.goto` in that moment unloads the page and the browser drops the write.
+ */
+export async function settingsSaved(page: Page, expected: Record<string, unknown>): Promise<void> {
+  await expect.poll(() => storedSettings(page)).toMatchObject(expected);
 }
