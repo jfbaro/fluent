@@ -89,6 +89,13 @@ export async function fakeHumanCheck(
   context: BrowserContext,
   { fail = false, unreachable = false } = {}
 ): Promise<void> {
+  // The stand-in is in place before the app's own code runs, so the app never fetches api.js. Routing alone is
+  // not enough: once the service worker controls the page, Safari (WebKit) sends the page's requests past
+  // Playwright's routes, and the real Turnstile loaded instead. Init scripts run in the order they were added,
+  // so the latest call decides.
+  await context.addInitScript({
+    content: unreachable ? 'delete window.turnstile;' : humanCheckScript(fail)
+  });
   await context.unroute('https://challenges.cloudflare.com/**').catch(() => undefined);
   await context.route('https://challenges.cloudflare.com/**', (route) =>
     unreachable
