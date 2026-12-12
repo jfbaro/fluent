@@ -101,10 +101,11 @@ test.describe('installed iPhone app', () => {
     await page.getByRole('button', { name: 'More actions' }).click();
     await page.locator('dialog[open]').getByText('Settings').click();
     await page.waitForURL('**/settings');
-    await wait(450);
+    // The study screen, with its closing menu, leaves when the push motion ends
+    await expect(page.locator('.layer')).toHaveCount(1);
     await page.getByText('Swipe guide').click();
     await page.waitForURL('**/settings/swipe-guide');
-    await wait(450);
+    await expect(page.locator('.layer')).toHaveCount(1);
 
     await edgeDrag(page, 70);
     expect(page.url()).toMatch(/\/settings\/swipe-guide$/);

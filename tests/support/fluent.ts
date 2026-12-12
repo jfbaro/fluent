@@ -11,7 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Browser, BrowserContext, LaunchOptions, Page } from '@playwright/test';
+import type { Browser, BrowserContext, LaunchOptions, Page, Response } from '@playwright/test';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const BASE = process.env.BASE ?? 'http://127.0.0.1:8787';
@@ -28,6 +28,26 @@ export const PHONE = {
 } as const;
 
 export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Waits until every finite animation and transition on the page has finished (endless ones, like the gesture
+ * guide's drift, are left running). Slower machines finish a 400 ms motion later than 400 ms after it starts.
+ */
+export async function settled(page: Page, timeoutMs = 5000): Promise<void> {
+  await page.evaluate(
+    (timeoutMs) =>
+      Promise.race([
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+            .map((a) => a.finished.catch(() => undefined))
+        ),
+        new Promise((r) => setTimeout(r, timeoutMs))
+      ]),
+    timeoutMs
+  );
+}
 
 export function chromiumLaunchOptions(): LaunchOptions {
   return process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {};
@@ -189,6 +209,37 @@ export async function adminSession(
 
 // ---------- Learner screens ----------
 
+/**
+ * Waits for the code screen after Continue. Stops as soon as the sign-in screen shows an error, and otherwise
+ * after 20 s, saying what the screen showed, so a sign-in that goes wrong fails fast with the reason.
+ */
+async function codeScreenOrError(page: Page, email: string, answers: string[]): Promise<void> {
+  const until = Date.now() + 20_000;
+  for (;;) {
+    if (new URL(page.url()).pathname === '/sign-in/code') return;
+    const error = await page
+      .locator('#email-error')
+      .first()
+      .textContent({ timeout: 200 })
+      .catch(() => null);
+    if (error || Date.now() > until) {
+      const state = await page
+        .evaluate(() => ({
+          emailFields: [...document.querySelectorAll<HTMLInputElement>('#email')].map((i) => i.value),
+          busy: [...document.querySelectorAll<HTMLButtonElement>('button[type=submit]')].map((b) => b.disabled),
+          humanChecks: (window as unknown as { __humanChecks?: number }).__humanChecks ?? 0,
+          turnstile: 'turnstile' in window
+        }))
+        .catch((e: unknown) => String(e));
+      throw new Error(
+        `sign-in for ${email} did not reach the code screen: ${error ? `the screen says "${error.trim()}"` : 'no error after 20 s'}; ` +
+          `at ${page.url()}; screen ${JSON.stringify(state)}; answers [${answers.join(', ')}]`
+      );
+    }
+    await wait(100);
+  }
+}
+
 /** Signs a learner in through the real screens and waits for the first card */
 export async function signIn(page: Page, email: string, { closeGuide = true } = {}): Promise<void> {
   await fakeHumanCheck(page.context());
@@ -196,8 +247,17 @@ export async function signIn(page: Page, email: string, { closeGuide = true } = 
   await page.waitForURL('**/sign-in');
   await page.fill('#email', email);
   const seen = codeCount(email);
-  await page.click('button[type=submit]');
-  await page.waitForURL('**/sign-in/code');
+  const answers: string[] = [];
+  const noteAnswer = (res: Response) => {
+    if (res.url().includes('/api/v1/auth/')) answers.push(`${res.request().method()} ${res.url()} ${res.status()}`);
+  };
+  page.on('response', noteAnswer);
+  try {
+    await page.click('button[type=submit]');
+    await codeScreenOrError(page, email, answers);
+  } finally {
+    page.off('response', noteAnswer);
+  }
   await page.locator('.hidden-input').fill(await nextCode(email, seen));
   await page.waitForSelector('article.card', { timeout: 20_000 });
   if (closeGuide) {
