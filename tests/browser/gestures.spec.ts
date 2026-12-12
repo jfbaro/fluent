@@ -1,6 +1,6 @@
 /** Gestures (decision 0012): the first-use guide, the swipe layout, edge swipe back and haptics. */
 import type { Page } from '@playwright/test';
-import { signIn, swipeCard, uniqueEmail, wait } from '../support/fluent.ts';
+import { screenSettled, signIn, swipeCard, uniqueEmail, wait } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const IPHONE_UA =
@@ -102,10 +102,10 @@ test.describe('installed iPhone app', () => {
     await page.locator('dialog[open]').getByText('Settings').click();
     await page.waitForURL('**/settings');
     // The study screen, with its closing menu, leaves when the push motion ends
-    await expect(page.locator('.layer')).toHaveCount(1);
+    await screenSettled(page);
     await page.getByText('Swipe guide').click();
     await page.waitForURL('**/settings/swipe-guide');
-    await expect(page.locator('.layer')).toHaveCount(1);
+    await screenSettled(page);
 
     await edgeDrag(page, 70);
     expect(page.url()).toMatch(/\/settings\/swipe-guide$/);

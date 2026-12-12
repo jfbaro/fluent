@@ -56,6 +56,11 @@ export async function settled(page: Page, timeoutMs = 5000): Promise<void> {
   );
 }
 
+/** Waits until a push or pop between screens has ended and only the new screen is left in the page */
+export async function screenSettled(page: Page): Promise<void> {
+  await expect(page.locator('.layer')).toHaveCount(1);
+}
+
 export function chromiumLaunchOptions(): LaunchOptions {
   return process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {};
 }
@@ -92,6 +97,26 @@ function humanCheckScript(fail: boolean): string {
 })();`;
 }
 
+/**
+ * For a check that cannot load: no Turnstile, and api.js fails the way a blocked script does, without the
+ * network (Safari would fetch it past the routes once the service worker controls the page).
+ */
+const UNREACHABLE_SCRIPT = `(() => {
+  delete window.turnstile;
+  const src = Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype, 'src');
+  Object.defineProperty(HTMLScriptElement.prototype, 'src', {
+    configurable: true,
+    get() { return src.get.call(this); },
+    set(value) {
+      if (String(value).startsWith('https://challenges.cloudflare.com/')) {
+        setTimeout(() => this.dispatchEvent(new Event('error')), 40);
+        return;
+      }
+      src.set.call(this, value);
+    }
+  });
+})();`;
+
 export async function fakeHumanCheck(
   context: BrowserContext,
   { fail = false, unreachable = false } = {}
@@ -100,9 +125,7 @@ export async function fakeHumanCheck(
   // not enough: once the service worker controls the page, Safari (WebKit) sends the page's requests past
   // Playwright's routes, and the real Turnstile loaded instead. Init scripts run in the order they were added,
   // so the latest call decides.
-  await context.addInitScript({
-    content: unreachable ? 'delete window.turnstile;' : humanCheckScript(fail)
-  });
+  await context.addInitScript({ content: unreachable ? UNREACHABLE_SCRIPT : humanCheckScript(fail) });
   await context.unroute('https://challenges.cloudflare.com/**').catch(() => undefined);
   await context.route('https://challenges.cloudflare.com/**', (route) =>
     unreachable
