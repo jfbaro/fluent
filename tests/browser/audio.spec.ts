@@ -4,7 +4,7 @@
  * a release with audio (publish with the audio files present); without it they are skipped.
  */
 import type { Page } from '@playwright/test';
-import { offlineReady } from '../support/fluent.ts';
+import { offlineReady, settingsSaved } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 interface Spoken {
@@ -67,6 +67,7 @@ test.describe('the phone’s own voice', () => {
 
     await page.goto('/settings/pronunciation');
     await page.getByRole('radio', { name: '0.5×' }).click();
+    await settingsSaved(page, { speed: 0.5 });
     await page.goto('/');
     await page.getByRole('button', { name: 'Play pronunciation' }).click();
     await expect.poll(async () => (await said(page)).at(-1)?.rate).toBe(0.52);
