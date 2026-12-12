@@ -7,8 +7,9 @@
 | GET | `/assets/*` | Public | Immutable code, styles, icons, install manifest |
 | GET | `/content/*`, `/releases/*`, `/audio/*` | Signed in | Immutable text, manifests and clips (single byte ranges for audio) |
 | GET | `/admin/*` | Public shell | Admin PWA; every admin API call requires the admin role |
-| POST | `/api/v1/auth/request` | Public, rate limited | Send a sign-in code to an allowlisted address |
-| POST | `/api/v1/auth/verify` | Public, 5 attempts per code, rate limited | Exchange the code for a session cookie |
+| GET | `/api/v1/auth/options` | Public | Sign-up mode and the human check's site key (decision 0014) |
+| POST | `/api/v1/auth/request` | Public, human check, rate limited | Send a sign-in code: `{ email, humanCheck }`; always `{ accepted: true }` once checks pass |
+| POST | `/api/v1/auth/verify` | Public, 5 attempts per code, rate limited | Exchange the code for a session cookie; creates the account on its first code |
 | POST | `/api/v1/auth/logout`, `/api/v1/auth/logout-all` | Session | End this or every session |
 | GET | `/api/v1/me` | Session | Current account |
 | POST | `/api/v1/submissions` | Session | Share an expression with the editor (idempotent by client ID) |
@@ -17,7 +18,9 @@
 | POST | `/api/v1/usage` | Session, 48 a day | Upload daily usage statistics for the signed-in account (decision 0011) |
 | POST | `/api/v1/webhooks/ko-fi` | Ko-fi verification token | Record a Ko-fi payment once per `message_id` (decision 0013) |
 | GET | `/api/v1/admin/overview` | Admin | Counts and delivery mode |
-| GET, POST, PATCH | `/api/v1/admin/users[/:id]` | Admin | Allowlist, roles, revocation |
+| GET | `/api/v1/admin/security` | Admin | Sign-up mode, daily cap and today's use, sign-in events for 14 days |
+| PATCH | `/api/v1/admin/settings` | Admin | `{ signUp: 'open' \| 'paused' \| 'invite', dailyCap }` |
+| GET, POST, PATCH | `/api/v1/admin/users[/:id]` | Admin | People, invitations, roles, `status: 'blocked' \| 'active'` |
 | GET | `/api/v1/admin/sign-in-codes` | Admin | Live codes in admin-relay mode |
 | GET, POST | `/api/v1/admin/submissions[/:id/resolve]` | Admin | Review shared expressions |
 | GET, POST | `/api/v1/admin/publications[/:gen/republish]` | Admin | History and rollback |
@@ -30,6 +33,9 @@
 | POST | `/api/v1/publish/commit` | Publish token | Verify a release and make it the next generation |
 | GET | `/api/v1/publish/status` | Publish token | Current generation |
 
-Cookie-authenticated writes must carry the Worker's own `Origin` (the Ko-fi webhook is authenticated by its token instead). Every response carries `nosniff`, a
+Cookie-authenticated writes must carry the Worker's own `Origin` (the Ko-fi webhook is authenticated by its token instead).
+A refused request answers 429 with `Retry-After` and `retryAfter` (seconds) in the body. Sign-in errors are
+`HUMAN_CHECK_FAILED` (403), `HUMAN_CHECK_UNAVAILABLE` and `EMAIL_UNAVAILABLE` (503), `RATE_LIMITED` (429),
+`INVALID_CODE` and `CODE_EXPIRED` (401); the learner app shows each in the interface language. Every response carries `nosniff`, a
 `same-origin` referrer policy, `X-Frame-Options: DENY` and HSTS; HTML also carries the Content Security Policy.
 The learner service worker adds the same headers to the HTML it serves offline.

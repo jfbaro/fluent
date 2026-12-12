@@ -20,7 +20,16 @@
   ],
   "vars": {
     "OTP_DELIVERY": "dev-log",
-    "SENDER_EMAIL": ""
+    "SENDER_EMAIL": "",
+    // Cloudflare's test site key: an invisible widget that always passes (decision 0014). The matching test
+    // secret is in .dev.vars; dev-log reproduces its answers without the network.
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000BB"
   },
+  // In-memory limits per network at each Cloudflare location, before any D1 limit (decision 0014).
+  // Local development applies them only to requests that carry X-Fluent-Test-Network.
+  "ratelimits": [
+    { "name": "AUTH_LIMITER", "namespace_id": "1401", "simple": { "limit": 20, "period": 60 } },
+    { "name": "REQUEST_LIMITER", "namespace_id": "1402", "simple": { "limit": 600, "period": 60 } }
+  ],
   "observability": { "enabled": true, "head_sampling_rate": 0.1 }
 }

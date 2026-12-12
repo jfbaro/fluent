@@ -441,7 +441,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 8px 12px;
     padding: 10px var(--pad) 24px;
   }
   .translate {
@@ -454,6 +455,8 @@
     font-weight: 560;
   }
   .review {
+    /* With large text, Review moves under Translate and stays on the right */
+    margin-left: auto;
     display: inline-flex;
     align-items: center;
     gap: 10px;

@@ -23,7 +23,8 @@ import {
 } from '@fluent/shared/usage';
 import type { UsageReport, UsageSummary } from '@fluent/shared/api';
 import type { Env } from './env.ts';
-import { rateLimit, requireUser } from './auth.ts';
+import { requireUser } from './auth.ts';
+import { exceededLimit } from './protection.ts';
 import { HttpError, json, readJson } from './http.ts';
 
 const INSTALL_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -32,7 +33,8 @@ const REPORT_DAYS = [7, 30, 90];
 
 export async function receiveUsage(request: Request, env: Env): Promise<Response> {
   const user = await requireUser(request, env);
-  if (!(await rateLimit(env, `usage:${user.id}`, 48, DAY_MS))) throw new HttpError(429, 'RATE_LIMITED');
+  const limited = await exceededLimit(env, [{ bucket: `usage:${user.id}`, max: 48, windowMs: DAY_MS }]);
+  if (limited) throw new HttpError(429, 'RATE_LIMITED', 'Too many uploads today.', limited.retryAfter);
   const body = await readJson<{ accountId?: unknown; installId?: unknown; days?: unknown }>(request, USAGE_MAX_BODY_BYTES);
   if (body.accountId !== user.id) throw new HttpError(409, 'ACCOUNT_MISMATCH', 'These statistics belong to another account.');
   if (typeof body.installId !== 'string' || !INSTALL_RE.test(body.installId)) throw new HttpError(400, 'INVALID_INSTALL');

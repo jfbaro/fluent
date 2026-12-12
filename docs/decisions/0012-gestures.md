@@ -22,5 +22,5 @@ study screen itself; the guide is temporary and dismissed.
 choice measured. Installed iPhone apps have no back gesture without this. The haptic confirms a commit without
 looking.
 
-**Measured.** `npm run test:gestures` and `npm run test:edge-back` cover the guide, remapping, replay, the edge
-gesture and the haptic switch in Chromium with an iPhone user agent. Real-device feel is not yet verified.
+**Measured.** `tests/browser/gestures.spec.ts` covers the guide, remapping, replay, the edge gesture and both
+haptics, in Chrome and Safari. Real-device feel is not yet verified.

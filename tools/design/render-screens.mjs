@@ -4,19 +4,19 @@
  * the same way the mockups show the app, plus side-by-side sheets of each mockup next to its render.
  * Output: docs/design/rendered/{day,night}/NN-*.png, the two overviews and docs/design/rendered/compare/.
  *
- *   BASE=http://127.0.0.1:8787 WRANGLER_LOG=/tmp/wrangler.log node tests/e2e/render-screens.mjs
+ *   npm run render:screens          (local Worker running: npm run dev)
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
-import { BASE, PHONE, chromium, invite, latestCode, signIn, wait } from './helpers.mjs';
-import { seedDemoHistory, setEstimateGain } from './demo-history.mjs';
+import { chromium } from '@playwright/test';
+import { seedDemoHistory, setEstimateGain } from '../../tests/support/demo-history.ts';
+import { BASE, PHONE, ROOT, chromiumLaunchOptions, codeCount, fakeHumanCheck, nextCode, signIn, wait } from '../../tests/support/fluent.ts';
 
-const OUT = process.env.OUT ?? 'docs/design/rendered';
+const OUT = process.env.OUT ?? `${ROOT}/docs/design/rendered`;
 const EMAIL = process.env.EMAIL || 'alex@example.com';
-invite(EMAIL);
 for (const theme of ['day', 'night']) mkdirSync(`${OUT}/${theme}`, { recursive: true });
 
-const browser = await chromium.launch();
+const browser = await chromium.launch(chromiumLaunchOptions());
 const ctx = await browser.newContext({ ...PHONE, colorScheme: 'light' });
 const page = await ctx.newPage();
 await signIn(page, EMAIL);
@@ -120,21 +120,23 @@ await otherScreens();
 for (const scheme of ['light', 'dark']) {
   theme = scheme === 'light' ? 'day' : 'night';
   const signedOut = await browser.newContext({ ...PHONE, colorScheme: scheme });
+  await fakeHumanCheck(signedOut);
   const p = await signedOut.newPage();
   await p.goto(`${BASE}/sign-in`);
   await p.fill('#email', EMAIL);
   await p.locator('#email').blur();
   await wait(500);
   await p.screenshot({ path: `${OUT}/${theme}/01-email-sign-in.png` });
+  const seen = codeCount(EMAIL);
   await p.click('button[type=submit]');
   await p.waitForURL('**/sign-in/code');
   await wait(600);
-  await p.locator('.hidden-input').fill((latestCode(EMAIL) ?? '482916').slice(0, 5));
+  await p.locator('.hidden-input').fill((await nextCode(EMAIL, seen)).slice(0, 5));
   await wait(500);
   await p.screenshot({ path: `${OUT}/${theme}/02-one-time-code.png` });
   await signedOut.close();
 }
 await browser.close();
 
-execFileSync('python3', ['tools/design/compare-mockups.py', OUT], { stdio: 'inherit' });
+execFileSync('python3', ['tools/design/compare-mockups.py', OUT], { cwd: ROOT, stdio: 'inherit' });
 console.log(`rendered into ${OUT}`);

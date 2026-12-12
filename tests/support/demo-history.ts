@@ -1,3 +1,4 @@
+// @ts-nocheck  Browser-side seeding code passed to page.evaluate; the progress and layout tests exercise it.
 /**
  * A month of realistic study history for the signed-in learner, written straight into the phone's
  * account database so screenshots show the app as a learner sees it after weeks of use, the way the
@@ -6,10 +7,12 @@
  * For screenshots only; nothing here runs in the app.
  */
 
+import type { Page } from '@playwright/test';
+
 /** Seeds the history; returns the IDs it used. Reload the page afterwards. */
-export async function seedDemoHistory(page, { studied = 480, planTotal = 20, doneToday = 6 } = {}) {
+export async function seedDemoHistory(page: Page, { studied = 480, planTotal = 20, doneToday = 6 } = {}): Promise<{ accountId: string; star: string; hidden: string }> {
   return page.evaluate(
-    async ({ studied, planTotal, doneToday }) => {
+    async ({ studied, planTotal, doneToday }: { studied: number; planTotal: number; doneToday: number }): Promise<any> => {
       const DAY = 86_400_000;
       const open = (name) =>
         new Promise((resolve, reject) => {
@@ -139,9 +142,9 @@ export async function seedDemoHistory(page, { studied = 480, planTotal = 20, don
 }
 
 /** Sets the 30-days-ago snapshot so Progress reads "Up <gain> cards in 30 days" against the current estimate. */
-export async function setEstimateGain(page, accountId, current, gain = 18) {
+export async function setEstimateGain(page: Page, accountId: string, current: number, gain = 18): Promise<void> {
   await page.evaluate(
-    async ({ accountId, estimate }) => {
+    async ({ accountId, estimate }: { accountId: string; estimate: number }) => {
       const db = await new Promise((resolve) => {
         const r = indexedDB.open(`fluent-user-${accountId}`);
         r.onsuccess = () => resolve(r.result);

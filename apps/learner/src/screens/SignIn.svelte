@@ -1,16 +1,23 @@
 <script lang="ts">
   import Brand from '../components/Brand.svelte';
+  import HumanCheck from '../components/HumanCheck.svelte';
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { app } from '../lib/app.svelte.ts';
-  import { ApiFailure } from '../lib/api.ts';
   import { t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
+  import { signInError } from '../lib/sign-in.ts';
   import { EMAIL_RE } from '@fluent/shared/api';
 
   let email = $state(app.pendingEmail);
   let busy = $state(false);
   let error = $state('');
+  let check: HumanCheck | undefined = $state();
+  const options = $derived(app.signInOptions);
+
+  $effect(() => {
+    void app.loadSignInOptions();
+  });
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();
@@ -26,10 +33,16 @@
     }
     busy = true;
     try {
-      await app.requestCode(value);
+      const opts = options ?? (await app.loadSignInOptions());
+      const token = opts?.humanCheck ? await check?.token() : undefined;
+      if (token === null) {
+        error = t('errHumanCheck');
+        return;
+      }
+      await app.requestCode(value, token ?? null);
       router.go('/sign-in/code');
     } catch (err) {
-      error = err instanceof ApiFailure && err.status === 429 ? err.message : err instanceof ApiFailure && err.status === 0 ? t('offlineSignIn') : t('errGeneric');
+      error = signInError(err);
     } finally {
       busy = false;
     }
@@ -44,6 +57,7 @@
     <form class="scroll form" onsubmit={submit} novalidate>
       <h1 class="title">{t('signInTitle')}</h1>
       <p class="lead">{t('signInLead')}</p>
+      {#if options?.signUp === 'paused'}<p class="note">{t('signUpPausedNote')}</p>{:else if options?.signUp === 'invite'}<p class="note">{t('invitationOnlyNote')}</p>{/if}
       <label class="label" for="email">{t('emailLabel')}</label>
       <div class="field" class:invalid={!!error}>
         <Icon name="mail" size={24} />
@@ -61,6 +75,7 @@
         />
       </div>
       {#if error}<p class="error" id="email-error" role="alert">{error}</p>{/if}
+      <HumanCheck bind:this={check} siteKey={options?.humanCheck?.siteKey ?? null} />
       <button class="btn-primary submit" type="submit" disabled={busy}>{t('sendCode')}</button>
     </form>
   </div>
@@ -76,6 +91,15 @@
     font-weight: 800;
     letter-spacing: -0.035em;
     line-height: 1.04;
+  }
+  .note {
+    margin: -24px 0 32px;
+    padding: 14px 16px;
+    border-radius: var(--radius-field);
+    background: var(--field);
+    font-size: var(--fs-subhead);
+    line-height: 1.4;
+    color: var(--ink-2);
   }
   .lead {
     margin: 0 0 40px;

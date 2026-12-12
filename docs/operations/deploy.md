@@ -3,12 +3,13 @@
 ## Requirements
 
 - macOS with Node 22 or newer (`node -v`), npm, Python 3.9+ and `ffmpeg` (audio only).
-- A Cloudflare account. Workers Free, D1 and R2 are enough for an invitation-only audience.
+- A Cloudflare account. Workers Free, D1 and R2 are enough for an invitation-only audience. Open sign-up needs
+  emailed codes, so a domain and Workers Paid (decisions 0008 and 0014).
 
 ## Current state of the account (12 December 2026)
 
 - D1 `fluent-core` exists (id in `.fluent/deployment.json`) with migrations 0001 to 0003 applied and
-  jfbaro@gmail.com allowlisted as administrator. Setup reuses it; later migrations apply on deploy.
+  jfbaro@gmail.com added as administrator. Setup reuses it and applies 0004 and any later migration.
 - R2 is not enabled on the account yet: Cloudflare dashboard › R2 Object Storage › enable. Setup creates the
   bucket `fluent-objects` after that.
 - No Worker named `fluent` and no domain yet.
@@ -25,17 +26,34 @@ npm run setup:cloudflare -- --owner you@example.com   # your address becomes the
 `setup:cloudflare` creates the D1 database `fluent-core` and the R2 bucket `fluent-objects`, writes
 `.fluent/wrangler.production.jsonc` (git-ignored), applies migrations, builds, deploys the Worker named
 `fluent`, stores three generated secrets (`OTP_PEPPER`, `SESSION_PEPPER`, `PUBLISH_TOKEN`; a copy of the
-publish token is kept in `.fluent/publish-token`), allowlists the owner and publishes the first release.
+publish token is kept in `.fluent/publish-token`), adds the owner as the first administrator and publishes the first release.
 
 The address is `https://fluent.<your-subdomain>.workers.dev`, with the admin at `/admin`.
 
 Without a sending domain, sign-in runs in admin-relay mode (decision 0008): request a code on the phone, then
 read it in `/admin` > People. Your own first sign-in works the same way from a second tab.
 
-## Inviting learners
+## Learners
 
-`/admin` > People > Invite. The person opens the address on their phone, signs in, then uses Share > Add to
-Home Screen (iOS Safari) or Install app (Android Chrome). From then on Fluent opens offline.
+With email codes on, anyone can sign up: they open the address on their phone, confirm a code, then use
+Share > Add to Home Screen (iOS Safari) or Install app (Android Chrome). From then on Fluent opens offline.
+`/admin` > Overview sets sign-up to Open, Paused or Invite only; `/admin` > People invites, blocks and unblocks.
+In admin-relay mode, sign-up is invite only.
+
+## Protection against abuse (decision 0014)
+
+1. **Human check.** Cloudflare dashboard > Turnstile > Add widget: name `Fluent sign-in`, hostname your domain,
+   widget mode Managed. Copy the site key and secret key, then
+   `npm run setup:cloudflare -- --turnstile-site-key <site key> --turnstile-secret <secret key>`.
+   The secret goes straight into a Worker secret and is never written to disk.
+2. **Edge rule.** Security > WAF > Rate limiting rules > Create rule (the Free plan includes one, counted by IP
+   over 10 seconds with a 10-second block): when URI Path starts with `/api/v1/auth/`, more than 10 requests
+   in 10 seconds from one IP, Block. A person signing in makes three or four such requests; a script making
+   more is turned away before it reaches the Worker.
+3. **Owner alert.** Email Routing > Destination addresses: verify the owner address, so the daily-cap alert is
+   free. The owner address comes from `--owner`.
+4. Everything else (in-memory limits, limits in D1, the daily cap) is on as soon as the Worker is deployed.
+   Watch it under `/admin` > Overview > Sign-up and protection.
 
 ## Routine release
 
@@ -82,10 +100,10 @@ about once a day, so a new install shows up after its first launch with a connec
 
 ## Tests
 
-The full list is in [architecture](../architecture/README.md#checks). Browser checks need
-`npx playwright install chromium` once and a running `npm run dev`, with `WRANGLER_LOG` pointing at its output
-(for example `npm run dev 2>&1 | tee .fluent/dev.log`). The updates check also needs `FLUENT_PUBLISH_TOKEN`
-from `worker/.dev.vars`. `npm run test:audio` needs at least one published clip.
+The full list is in [architecture](../architecture/README.md#checks). Browser tests need
+`npx playwright install chromium webkit` once. `npm run test:browser` starts `npm run dev` itself (its output goes
+to `build/dev-server.log`, where the tests read sign-in codes), or reuses one already running; then set
+`WRANGLER_LOG` to that server's output. The recorded-audio tests run only when the release has recordings.
 
 ## What only a phone can prove
 

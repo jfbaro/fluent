@@ -1,0 +1,148 @@
+/** The admin console (requirements: Admin console; decision 0014): sign-in, sign-up controls, people, catalog, releases. */
+import type { Page } from '@playwright/test';
+import { OWNER, apiCaller, codeCount, fakeHumanCheck, nextCode, signInByApi, uniqueEmail } from '../support/fluent.ts';
+import { expect, test } from './fixtures.ts';
+
+test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false });
+
+async function openTab(page: Page, name: string): Promise<void> {
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name, exact: true }).click();
+}
+
+test('the owner signs in through the console form, with the human check', async ({ page }) => {
+  await page.goto('/admin/');
+  await page.getByLabel('Email address').fill(OWNER);
+  const seen = codeCount(OWNER);
+  await page.getByRole('button', { name: 'Send code' }).click();
+  await page.getByLabel('Code').fill(await nextCode(OWNER, seen));
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign-up and protection' })).toBeVisible();
+  await expect(page.getByText('Human check: on (Cloudflare Turnstile)')).toBeVisible();
+});
+
+test('a learner who opens the console is told it needs an administrator', async ({ page, context }) => {
+  await fakeHumanCheck(context);
+  await page.goto('/admin/');
+  const res = await signInByApi(apiCaller(page), uniqueEmail('not-admin'));
+  expect(res.status).toBe(200);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Administrator access required' })).toBeVisible();
+});
+
+test.describe('sign-up and protection', () => {
+  test.afterEach(async ({ admin }) => {
+    await admin.call('PATCH', '/api/v1/admin/settings', { signUp: 'open', dailyCap: 100_000 });
+  });
+
+  test('switching sign-up between open, paused and invite only', async ({ admin: { page } }) => {
+    await page.goto('/admin/#overview');
+    await page.reload();
+    const modes = page.getByRole('radiogroup', { name: 'Sign-up' });
+    await expect(modes.getByRole('radio', { name: 'Open' })).toHaveAttribute('aria-checked', 'true');
+    await modes.getByRole('radio', { name: 'Paused' }).click();
+    await expect(page.getByText('Sign-up is now paused.')).toBeVisible();
+    await expect(modes.getByRole('radio', { name: 'Paused' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByText('New addresses get no code. Everyone with an account signs in as usual.')).toBeVisible();
+    await modes.getByRole('radio', { name: 'Invite only' }).click();
+    await expect(page.getByText('Only people you invite under People can sign in.')).toBeVisible();
+    await modes.getByRole('radio', { name: 'Open' }).click();
+    await expect(modes.getByRole('radio', { name: 'Open' })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('setting the daily cap, and the sign-in activity table', async ({ admin: { page } }) => {
+    await page.goto('/admin/#overview');
+    await page.reload();
+    const cap = page.getByLabel('Daily cap on codes to new addresses');
+    await cap.fill('250');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Daily cap set to 250.')).toBeVisible();
+    await expect(page.getByText(/^Today \(UTC\): \d+ of 250\./)).toBeVisible();
+    const table = page.locator('table.table');
+    await expect(table.getByRole('columnheader', { name: 'Codes to new addresses' })).toBeVisible();
+    await expect(table.getByRole('rowheader', { name: new Date().toISOString().slice(0, 10) })).toBeVisible();
+  });
+});
+
+test.describe('people', () => {
+  test('search, the new-this-week filter, block and unblock', async ({ admin: { page }, browser }) => {
+    const email = uniqueEmail('person');
+    {
+      const ctx = await browser.newContext();
+      await fakeHumanCheck(ctx);
+      const p = await ctx.newPage();
+      await p.goto('/admin/');
+      expect((await signInByApi(apiCaller(p), email)).status).toBe(200);
+      await ctx.close();
+    }
+    await page.goto('/admin/#users');
+    await page.reload();
+    await page.getByLabel('Search people').fill(email);
+    const row = page.locator('.list li', { hasText: email });
+    await expect(row).toContainText('Learner · Active · joined');
+    await page.getByLabel('Show').selectOption('new');
+    await expect(row).toBeVisible();
+    page.once('dialog', (d) => d.accept());
+    await row.getByRole('button', { name: 'Block' }).click();
+    await expect(row).toContainText('Blocked');
+    await page.getByLabel('Show').selectOption('blocked');
+    await expect(row).toBeVisible();
+    await row.getByRole('button', { name: 'Unblock' }).click();
+    await page.getByLabel('Show').selectOption('all');
+    await expect(row).toContainText('Active');
+  });
+
+  test('Block asks first, and nothing changes when the admin cancels', async ({ admin: { page, call } }) => {
+    const email = uniqueEmail('kept');
+    await call('POST', '/api/v1/admin/users', { email, role: 'learner' });
+    await page.goto('/admin/#users');
+    await page.reload();
+    const row = page.locator('.list li', { hasText: email });
+    page.once('dialog', (d) => d.dismiss());
+    await row.getByRole('button', { name: 'Block' }).click();
+    await expect(row).toContainText('Invited');
+  });
+
+  test('inviting someone and changing their role', async ({ admin: { page } }) => {
+    const email = uniqueEmail('invitee');
+    await page.goto('/admin/#users');
+    await page.reload();
+    await page.getByRole('textbox', { name: 'Email address' }).fill(email);
+    await page.getByRole('button', { name: 'Invite' }).click();
+    await expect(page.getByText(`${email} can now sign in.`)).toBeVisible();
+    const row = page.locator('.list li', { hasText: email });
+    await expect(row).toContainText('Learner · Invited');
+    await row.getByRole('button', { name: 'Make admin' }).click();
+    await expect(row).toContainText('Administrator');
+    await row.getByRole('button', { name: 'Make learner' }).click();
+    await expect(row).toContainText('Learner');
+    await page.getByRole('textbox', { name: 'Email address' }).fill(email);
+    await page.getByRole('button', { name: 'Invite' }).click();
+    await expect(page.getByRole('alert')).toHaveText('This address already has an account.');
+  });
+});
+
+test('the catalog: search, audio coverage and a card’s details', async ({ admin: { page } }) => {
+  await page.goto('/admin/#catalog');
+  await page.reload();
+  await expect(page.getByText(/\d+ cards · \d+ audio clips · release/)).toBeVisible();
+  await page.getByLabel('Search catalog').fill('circle back');
+  await page.locator('.list li', { hasText: 'circle back' }).first().getByRole('button').click();
+  await expect(page.locator('.detail')).toContainText('priority');
+});
+
+test('releases: the history, and republishing an earlier generation as a new one', async ({ admin: { page, call } }) => {
+  await page.goto('/admin/#releases');
+  await page.reload();
+  const items = page.locator('.list li');
+  await expect(items.first()).toBeVisible();
+  const before = (await call('GET', '/api/v1/admin/publications')).json().publications as { generation: number; current: boolean }[];
+  const latest = Math.max(...before.map((p) => p.generation));
+  const target = before.find((p) => !p.current)!;
+  page.once('dialog', (d) => d.accept());
+  await page.locator('.list li', { hasText: `${target.generation}` }).getByRole('button', { name: 'Republish' }).first().click();
+  await expect(page.getByText(`Generation ${latest + 1} is now live.`)).toBeVisible();
+  // Put the newest build back on top so later tests run on it.
+  const newest = before.find((p) => p.generation === latest)!;
+  expect((await call('POST', `/api/v1/admin/publications/${newest.generation}/republish`)).status).toBe(201);
+});

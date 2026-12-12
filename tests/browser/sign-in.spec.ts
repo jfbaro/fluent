@@ -1,0 +1,343 @@
+/**
+ * Sign-in and open sign-up (decisions 0008 and 0014): codes, the human check, limits, sign-up modes,
+ * blocking, signing out.
+ */
+import type { BrowserContext, Page } from '@playwright/test';
+import { DUMMY_TOKEN, apiCaller, codeCount, d1, fakeHumanCheck, heroText, nextCode, signIn, swipeCard, uniqueEmail, wait } from '../support/fluent.ts';
+import { expect, test } from './fixtures.ts';
+
+/** A code request body; pass null for no human-check token */
+const request = (email: string, humanCheck: string | null = DUMMY_TOKEN) => ({ email, ...(humanCheck ? { humanCheck } : {}) });
+
+async function openSignIn(page: Page): Promise<void> {
+  await page.goto('/sign-in');
+  await expect(page.locator('#email')).toBeVisible();
+}
+
+async function sendCode(page: Page, email: string): Promise<void> {
+  await page.fill('#email', email);
+  await page.click('button[type=submit]');
+}
+
+/** Requests that carry a test network get the production limits on the local Worker (decision 0014) */
+async function limitedAs(context: BrowserContext, network: string): Promise<void> {
+  await context.setExtraHTTPHeaders({ 'X-Fluent-Test-Network': network });
+}
+
+async function setSignUp(call: ReturnType<typeof apiCaller>, patch: { signUp?: string; dailyCap?: number }): Promise<void> {
+  const res = await call('PATCH', '/api/v1/admin/settings', patch);
+  expect(res.status, res.body).toBe(200);
+}
+
+test.describe('open sign-up', () => {
+  test('a new address becomes an account by confirming its code', async ({ page }) => {
+    const email = uniqueEmail('new-learner');
+    await openSignIn(page);
+    await expect(page.getByText('New accounts are paused')).toHaveCount(0);
+    const seen = codeCount(email);
+    await sendCode(page, email);
+    await page.waitForURL('**/sign-in/code');
+    await expect(page.getByText(email)).toBeVisible();
+    await page.locator('.hidden-input').fill(await nextCode(email, seen));
+    await expect(page.locator('article.card .hero')).toBeVisible({ timeout: 20_000 });
+    const [row] = d1(`SELECT role, status FROM users WHERE email = '${email}'`) as { role: string; status: string }[];
+    expect(row).toEqual({ role: 'learner', status: 'active' });
+  });
+
+  test('asking for a code creates no account', async ({ page }) => {
+    const email = uniqueEmail('only-asked');
+    await openSignIn(page);
+    const call = apiCaller(page);
+    const seen = codeCount(email);
+    expect((await call('POST', '/api/v1/auth/request', request(email))).status).toBe(200);
+    await nextCode(email, seen);
+    expect(d1(`SELECT id FROM users WHERE email = '${email}'`)).toEqual([]);
+  });
+
+  test('a wrong code is refused, and the fifth wrong guess ends the code', async ({ page }) => {
+    const email = uniqueEmail('wrong-code');
+    await openSignIn(page);
+    const seen = codeCount(email);
+    await sendCode(page, email);
+    await page.waitForURL('**/sign-in/code');
+    const code = await nextCode(email, seen);
+    const wrong = code === '000000' ? '111111' : '000000';
+    await page.locator('.hidden-input').fill(wrong);
+    await expect(page.getByRole('alert')).toHaveText('That code isn’t right. Check it and try again.');
+    const call = apiCaller(page);
+    for (let i = 0; i < 4; i++) await call('POST', '/api/v1/auth/verify', { email, code: wrong });
+    const late = await call('POST', '/api/v1/auth/verify', { email, code });
+    expect(late.status).toBe(401);
+    expect(late.json().error).toBe('CODE_EXPIRED');
+  });
+
+  test('a code signs in once', async ({ page }) => {
+    const email = uniqueEmail('once');
+    await openSignIn(page);
+    const call = apiCaller(page);
+    const seen = codeCount(email);
+    await call('POST', '/api/v1/auth/request', request(email));
+    const code = await nextCode(email, seen);
+    expect((await call('POST', '/api/v1/auth/verify', { email, code })).status).toBe(200);
+    expect((await call('POST', '/api/v1/auth/verify', { email, code })).json().error).toBe('CODE_EXPIRED');
+  });
+
+  test('an expired code is refused with a clear message', async ({ page }) => {
+    const email = uniqueEmail('expired');
+    await openSignIn(page);
+    const seen = codeCount(email);
+    await sendCode(page, email);
+    await page.waitForURL('**/sign-in/code');
+    const code = await nextCode(email, seen);
+    d1(`UPDATE otp_challenges SET expires_at = 0 WHERE consumed_at IS NULL AND created_at > ${Date.now() - 60_000}`);
+    await page.locator('.hidden-input').fill(code);
+    await expect(page.getByRole('alert')).toHaveText('This code has expired. Request a new one.');
+  });
+
+  test('Resend waits a minute, then sends a new code that replaces the old one', async ({ page }) => {
+    await page.clock.install();
+    const email = uniqueEmail('resend');
+    await openSignIn(page);
+    const seen = codeCount(email);
+    await sendCode(page, email);
+    await page.waitForURL('**/sign-in/code');
+    const first = await nextCode(email, seen);
+    const resend = page.locator('button.link').first();
+    await expect(resend).toBeDisabled();
+    await expect(resend).toHaveText(/Resend code in \d+ s/);
+    await page.clock.fastForward(61_000);
+    await expect(resend).toHaveText('Resend code');
+    await resend.click();
+    await expect(page.locator('.toast')).toContainText('A new code is on its way.');
+    const second = await nextCode(email, seen + 1);
+    const call = apiCaller(page);
+    if (second !== first) expect((await call('POST', '/api/v1/auth/verify', { email, code: first })).status).toBe(401);
+    await page.locator('.hidden-input').fill(second);
+    await expect(page.locator('article.card .hero')).toBeVisible({ timeout: 20_000 });
+  });
+});
+
+test.describe('human check', () => {
+  test('runs invisibly and sends one token per code', async ({ page }) => {
+    const email = uniqueEmail('check-ok');
+    await openSignIn(page);
+    const tokens: string[] = [];
+    page.on('request', (r) => r.url().endsWith('/api/v1/auth/request') && tokens.push(JSON.parse(r.postData() ?? '{}').humanCheck));
+    await sendCode(page, email);
+    await page.waitForURL('**/sign-in/code');
+    expect(tokens).toEqual([DUMMY_TOKEN]);
+    expect(await page.evaluate(() => (window as unknown as { __humanChecks: number }).__humanChecks)).toBeGreaterThanOrEqual(1);
+  });
+
+  test('a failed check sends no code and says why', async ({ page, context }) => {
+    await fakeHumanCheck(context, { fail: true });
+    const email = uniqueEmail('check-fails');
+    await openSignIn(page);
+    await sendCode(page, email);
+    await expect(page.getByRole('alert')).toHaveText('We couldn’t confirm this request. Check your connection and try again.', { timeout: 40_000 });
+    expect(codeCount(email)).toBe(0);
+  });
+
+  test('a check that cannot load sends no code and says why', async ({ page, context }) => {
+    await fakeHumanCheck(context, { unreachable: true });
+    const email = uniqueEmail('check-blocked');
+    await openSignIn(page);
+    await sendCode(page, email);
+    await expect(page.getByRole('alert')).toHaveText('We couldn’t confirm this request. Check your connection and try again.');
+    expect(codeCount(email)).toBe(0);
+  });
+
+  test('the Worker refuses requests without a valid token, the same for every address', async ({ page, admin }) => {
+    await openSignIn(page);
+    const call = apiCaller(page);
+    for (const email of [uniqueEmail('no-token'), 'owner@example.com']) {
+      for (const token of [null, 'forged-token']) {
+        const res = await call('POST', '/api/v1/auth/request', request(email, token));
+        expect(res.status).toBe(403);
+        expect(res.json().error).toBe('HUMAN_CHECK_FAILED');
+      }
+    }
+    const report = (await admin.call('GET', '/api/v1/admin/security')).json();
+    expect(report.humanCheck).toBe(true);
+    expect(report.days[0].events['code.refusedByCheck']).toBeGreaterThanOrEqual(4);
+  });
+});
+
+test.describe('limits', () => {
+  test('one code a minute per address, shown with the wait', async ({ page, context }) => {
+    await limitedAs(context, `minute-${Date.now()}`);
+    const email = uniqueEmail('minute');
+    await openSignIn(page);
+    await sendCode(page, email);
+    await page.waitForURL('**/sign-in/code');
+    await page.getByText('Change email').click();
+    await page.waitForURL('**/sign-in');
+    await page.click('button[type=submit]');
+    await expect(page.getByRole('alert')).toHaveText(/^Too many codes for now\. Try again in \d+ s\.$/);
+    const res = await apiCaller(page)('POST', '/api/v1/auth/request', request(email));
+    expect(res.status).toBe(429);
+    expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
+  });
+
+  test('ten new addresses an hour from one network', async ({ page, context }) => {
+    await limitedAs(context, `new-${Date.now()}`);
+    await openSignIn(page);
+    const call = apiCaller(page);
+    const statuses: number[] = [];
+    for (let i = 0; i < 11; i++) statuses.push((await call('POST', '/api/v1/auth/request', request(uniqueEmail(`burst${i}`)))).status);
+    expect(statuses.slice(0, 10)).toEqual(Array(10).fill(200));
+    expect(statuses[10]).toBe(429);
+  });
+
+  test('sixty code checks an hour from one network, counted in the database', async ({ page, context }) => {
+    const started = Date.now();
+    await limitedAs(context, `verify-${started}`);
+    await openSignIn(page);
+    const call = apiCaller(page);
+    for (let i = 0; i < 3; i++) expect((await call('POST', '/api/v1/auth/verify', { email: uniqueEmail('guess'), code: '123456' })).status).toBe(401);
+    const rows = d1(`SELECT bucket, count FROM rate_limits WHERE bucket LIKE 'verify-network-hour:%' AND window_start >= ${started}`) as { bucket: string; count: number }[];
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.count).toBe(3);
+    // Fast-forward the hour's count instead of making sixty requests (the edge limiter would stop them first).
+    d1(`UPDATE rate_limits SET count = 60 WHERE bucket = '${rows[0]!.bucket}'`);
+    const refused = await call('POST', '/api/v1/auth/verify', { email: uniqueEmail('guess'), code: '123456' });
+    expect(refused.status).toBe(429);
+    expect(refused.json().retryAfter).toBeGreaterThan(3500);
+  });
+
+  test('a flood is turned away at the edge, before it reaches the database', async ({ context }) => {
+    await limitedAs(context, `flood-${Date.now()}`);
+    const statuses: number[] = [];
+    for (let i = 0; i < 30; i++) {
+      const res = await context.request.post('/api/v1/auth/request', { headers: { Origin: new URL(test.info().project.use.baseURL!).origin }, data: {} });
+      statuses.push(res.status());
+    }
+    // Malformed requests get 400 while the edge limiter lets them through (20 a minute), then 429.
+    expect(statuses.slice(0, 20)).toEqual(Array(20).fill(400));
+    expect(statuses.slice(20)).toEqual(Array(10).fill(429));
+  });
+});
+
+test.describe('sign-up modes', () => {
+  test.afterEach(async ({ admin }) => {
+    await setSignUp(admin.call, { signUp: 'open', dailyCap: 100_000 });
+  });
+
+  test('paused: new addresses get no code, accounts still sign in, and the screen says so', async ({ page, admin, browser }) => {
+    const existing = uniqueEmail('before-pause');
+    {
+      const ctx = await browser.newContext();
+      await fakeHumanCheck(ctx);
+      const p = await ctx.newPage();
+      await p.goto('/sign-in');
+      const call = apiCaller(p);
+      const seen = codeCount(existing);
+      await call('POST', '/api/v1/auth/request', request(existing));
+      await call('POST', '/api/v1/auth/verify', { email: existing, code: await nextCode(existing, seen) });
+      await ctx.close();
+    }
+    await setSignUp(admin.call, { signUp: 'paused' });
+    await openSignIn(page);
+    await expect(page.getByText('New accounts are paused for now. If you already use Fluent, sign in as usual.')).toBeVisible();
+    const fresh = uniqueEmail('while-paused');
+    await sendCode(page, fresh);
+    await page.waitForURL('**/sign-in/code');
+    await wait(1500);
+    expect(codeCount(fresh)).toBe(0);
+    const seen = codeCount(existing);
+    expect((await apiCaller(page)('POST', '/api/v1/auth/request', request(existing))).status).toBe(200);
+    await nextCode(existing, seen);
+  });
+
+  test('invite only: invited people sign in, others get no code', async ({ page, admin }) => {
+    const invited = uniqueEmail('invited');
+    expect((await admin.call('POST', '/api/v1/admin/users', { email: invited, role: 'learner' })).status).toBe(201);
+    await setSignUp(admin.call, { signUp: 'invite' });
+    await openSignIn(page);
+    await expect(page.getByText('Fluent is open by invitation for now.', { exact: false })).toBeVisible();
+    const stranger = uniqueEmail('stranger');
+    await apiCaller(page)('POST', '/api/v1/auth/request', request(stranger));
+    await signIn(page, invited);
+    expect(codeCount(stranger)).toBe(0);
+  });
+
+  test('daily cap: new addresses wait, accounts are not affected, the Overview counts it', async ({ page, admin }) => {
+    const before = (await admin.call('GET', '/api/v1/admin/security')).json();
+    await setSignUp(admin.call, { dailyCap: before.newAddressCodesToday });
+    await openSignIn(page);
+    const call = apiCaller(page);
+    const over = uniqueEmail('over-cap');
+    expect((await call('POST', '/api/v1/auth/request', request(over))).status).toBe(200);
+    await wait(1200);
+    expect(codeCount(over)).toBe(0);
+    const seen = codeCount('owner@example.com');
+    await call('POST', '/api/v1/auth/request', request('owner@example.com'));
+    await nextCode('owner@example.com', seen);
+    const after = (await admin.call('GET', '/api/v1/admin/security')).json();
+    expect(after.days[0].events['code.newAddressCapReached']).toBeGreaterThanOrEqual(1);
+  });
+});
+
+test.describe('blocking', () => {
+  test('a blocked learner is signed out everywhere, gets no codes, and can be unblocked', async ({ learner, admin }) => {
+    const { page, email } = learner;
+    const call = apiCaller(page);
+    expect((await call('GET', '/api/v1/me')).status).toBe(200);
+    const people = (await admin.call('GET', '/api/v1/admin/users')).json().users as { id: string; email: string }[];
+    const id = people.find((u) => u.email === email)!.id;
+    expect((await admin.call('PATCH', `/api/v1/admin/users/${id}`, { status: 'blocked' })).status).toBe(200);
+    expect((await call('GET', '/api/v1/me')).status).toBe(401);
+    // Studying keeps working on the phone: learning history never depended on the server.
+    await page.click('button.show');
+    await swipeCard(page, 260, 0);
+    await expect(page.locator('.toast')).toContainText('Recalled');
+    const seen = codeCount(email);
+    expect((await call('POST', '/api/v1/auth/request', request(email))).status).toBe(200);
+    await wait(1200);
+    expect(codeCount(email)).toBe(seen);
+    expect((await admin.call('PATCH', `/api/v1/admin/users/${id}`, { status: 'active' })).status).toBe(200);
+    await call('POST', '/api/v1/auth/request', request(email));
+    expect((await call('POST', '/api/v1/auth/verify', { email, code: await nextCode(email, seen) })).status).toBe(200);
+  });
+
+  test('an administrator cannot block themselves', async ({ admin }) => {
+    const me = (await admin.call('GET', '/api/v1/me')).json().user;
+    const res = await admin.call('PATCH', `/api/v1/admin/users/${me.id}`, { status: 'blocked' });
+    expect(res.status).toBe(409);
+  });
+});
+
+test.describe('signing out', () => {
+  test('sign out locks the profile on the phone; signing back in opens it as it was', async ({ learner }) => {
+    const { page, email } = learner;
+    await page.click('button.show');
+    await swipeCard(page, -260, 0);
+    await expect(page.locator('.count span')).toHaveText(/^1 \/ \d+$/);
+    const next = await heroText(page);
+    await page.goto('/settings/account');
+    await page.locator('button.signout').click();
+    await page.locator('dialog[open] .btn-primary').click();
+    await page.waitForURL('**/sign-in');
+    await expect(page.locator('#email')).toHaveValue(email);
+    expect((await apiCaller(page)('GET', '/api/v1/me')).status).toBe(401);
+    await signIn(page, email);
+    await expect(page.locator('.count span')).toHaveText(/^1 \/ \d+$/);
+    expect(await heroText(page)).toBe(next);
+  });
+
+  test('signing out everywhere ends every session of the account', async ({ learner, browser }) => {
+    const { page, email } = learner;
+    const other = await browser.newContext();
+    await fakeHumanCheck(other);
+    const second = await other.newPage();
+    await second.goto('/sign-in');
+    const call2 = apiCaller(second);
+    const seen = codeCount(email);
+    await call2('POST', '/api/v1/auth/request', request(email));
+    await call2('POST', '/api/v1/auth/verify', { email, code: await nextCode(email, seen) });
+    expect((await call2('GET', '/api/v1/me')).status).toBe(200);
+    expect((await apiCaller(page)('POST', '/api/v1/auth/logout-all')).status).toBe(200);
+    expect((await call2('GET', '/api/v1/me')).status).toBe(401);
+    await other.close();
+  });
+});

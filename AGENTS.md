@@ -33,12 +33,9 @@ npm run dev -- --owner you@example.com   # local Worker with D1 and R2 on http:/
 npm run check                            # must report 0 errors and 0 warnings
 npm run check:unused                     # must report nothing (knip)
 npm test                                 # unit tests
-npm run test:journey                     # full learner journey, offline relaunch, Day and Night
+npm run test:browser                     # every scenario in Chrome and Safari (tests/browser); starts npm run dev if needed
+npm run test:browser:safari              # one browser; also test:browser:chrome
 npm run render:screens                   # every screen with a month of history, beside its mockup
-npm run test:gestures                    # gesture guide, swipe layout, usage statistics end to end
-npm run test:edge-back                   # iPhone edge swipe back and haptics
-npm run test:a11y                        # WCAG 2.2 AA on every screen
-npm run test:updates                     # partial update, pinning, rollback
 npm run test:perf                        # frame pacing with a slowed CPU
 npm run deploy -- --note "..."           # production (after npm run setup:cloudflare)
 ```
@@ -71,7 +68,9 @@ npm run deploy -- --note "..."           # production (after npm run setup:cloud
 | Types and classes | PascalCase nouns | `PersonalExpression`, `UsageDay`, `GestureLayout` |
 | Constants | UPPER_SNAKE_CASE | `DEFAULT_LAYOUT`, `USAGE_UPLOAD_INTERVAL_MS` |
 | Units in names | suffix | `activeMs`, `storageMb`, `maxInterval` (days, documented) |
-| D1 tables and columns | plural snake_case tables, snake_case columns; indexes `<table>_by_<columns>` | `usage_days`, `otp_challenges_by_user` |
+| D1 tables and columns | plural snake_case tables, snake_case columns; indexes `<table>_by_<columns>` | `usage_days`, `otp_challenges_by_email` |
+| Sign-in events | `area.event`, lower camel inside, listed in `SECURITY_EVENTS` | `code.sentNew`, `code.refusedByCheck` |
+| Browser tests | `tests/browser/<area>.spec.ts`, one per section of the requirements; test names say what a person sees | `sign-in.spec.ts` |
 | Migrations | `NNNN_what_it_adds.sql`, never edited after release | `0002_usage_statistics.sql` |
 | API paths | `/api/v1/<resource>[/<id>][/<action>]`, kebab-case | `/api/v1/admin/sign-in-codes` |
 | Routes | path segments match the screen; route names match the path | `/settings/swipe-guide` is `swipe-guide` |
@@ -81,8 +80,10 @@ npm run deploy -- --note "..."           # production (after npm run setup:cloud
 
 Use the terms in `docs/product/requirements.md` (card, personal expression, rating, hide, daily plan, swipe
 layout, release, usage statistics) the same way in code, copy and docs. The Library filter label is "Mine".
+For accounts: sign up, block and unblock (status `blocked`), sign-up mode (open, paused, invite), human check
+(Cloudflare Turnstile), daily cap.
 
 ## Before you finish a change
 
-Run `npm run check`, `npm run check:unused` and `npm test`. For UI or service-worker changes also run the
-browser checks, run `npm run render:screens` and look at `docs/design/rendered/compare/` (mockup beside render).
+Run `npm run check`, `npm run check:unused` and `npm test`. For UI or service-worker changes also run
+`npm run test:browser`, run `npm run render:screens` and look at `docs/design/rendered/compare/` (mockup beside render).

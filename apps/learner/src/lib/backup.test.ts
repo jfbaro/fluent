@@ -61,6 +61,20 @@ describe('study backup', () => {
     expect(card?.memory?.lastReviewAt?.toISOString()).toBe('2026-12-11T10:00:00.000Z');
   });
 
+  it('restores a file held in reactive state, all or nothing', async () => {
+    const source = await seed('backup-e');
+    const { blob } = await createBackup(source, 'acct');
+    const preview = await readBackup(await blob.text(), 'acct');
+    if (!preview.ok) throw new Error('preview failed');
+    // Svelte state wraps objects in proxies, which IndexedDB cannot clone.
+    const wrap = <T extends object>(o: T): T => new Proxy(o, {});
+    const reactive = wrap({ ...preview.file, data: wrap({ ...preview.file.data, snapshots: wrap([...preview.file.data.snapshots]), personal: preview.file.data.personal.map(wrap) }) });
+    const target = await UserDb.open('backup-f');
+    await applyBackup(target, reactive);
+    expect(await target.all('personal')).toHaveLength(1);
+    expect(await target.all('reviews')).toHaveLength(1);
+  });
+
   it('refuses another account and any change to the file', async () => {
     const source = await seed('backup-e');
     const text = await (await createBackup(source, 'acct')).blob.text();

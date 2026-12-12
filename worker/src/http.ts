@@ -1,7 +1,6 @@
 /** Response helpers and the security headers applied to every Worker response. */
 import { BASE_HEADERS, HTML_CSP } from '@fluent/shared/security';
 
-
 export function withSecurityHeaders(response: Response, extra: Record<string, string> = {}): Response {
   const res = new Response(response.body, response);
   for (const [k, v] of Object.entries({ ...BASE_HEADERS, ...extra })) res.headers.set(k, v);
@@ -17,15 +16,17 @@ export function json(data: unknown, status = 200, headers: Record<string, string
   });
 }
 
-export function fail(status: number, error: string, message = error): Response {
-  return json({ error, message }, status);
+export function fail(status: number, error: string, message = error, retryAfter?: number): Response {
+  return retryAfter ? json({ error, message, retryAfter }, status, { 'Retry-After': String(retryAfter) }) : json({ error, message }, status);
 }
 
 export class HttpError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
-    message = code
+    message = code,
+    /** Seconds until the request may be repeated, sent as Retry-After */
+    readonly retryAfter?: number
   ) {
     super(message);
   }

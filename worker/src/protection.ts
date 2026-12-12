@@ -1,0 +1,164 @@
+/**
+ * Abuse protection for sign-in (docs/decisions/0014): network keys, the in-memory edge limiter, durable limits
+ * in D1, the human check (Cloudflare Turnstile), the sign-up settings and the daily security counters.
+ *
+ * Order on a code request: edge limiter (no storage) → human check (no storage) → D1 limits → send.
+ * A flood is turned away before it costs a database write or an email.
+ */
+import type { SignUpMode } from '@fluent/shared/api';
+import type { Env } from './env.ts';
+import { randomId } from './crypto.ts';
+
+const DAY_MS = 86_400_000;
+
+/**
+ * The network a request comes from: an IPv4 address, or the /64 prefix of an IPv6 address (one home or
+ * phone connection holds a whole /64, so limiting single IPv6 addresses would limit nothing).
+ */
+export function networkKey(ip: string): string {
+  if (!ip.includes(':')) return ip;
+  const [head = '', tail = ''] = ip.toLowerCase().split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = ip.includes('::') ? [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right] : left;
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
+
+/**
+ * Network key for limits, or null when no network limit applies. Local development (dev-log) limits only
+ * requests that name a test network in X-Fluent-Test-Network, so tests can exercise the limits and everyday
+ * local work is never slowed. dev-log is local only: setup-cloudflare.mjs never deploys it.
+ */
+export function limitedNetwork(request: Request, env: Env): string | null {
+  if (env.OTP_DELIVERY === 'dev-log') return request.headers.get('X-Fluent-Test-Network')?.slice(0, 64) || null;
+  return networkKey(request.headers.get('CF-Connecting-IP') ?? 'unknown');
+}
+
+/** Same rule for per-address limits: off in local development unless the request names a test network. */
+export function limitsApply(request: Request, env: Env): boolean {
+  return env.OTP_DELIVERY !== 'dev-log' || request.headers.has('X-Fluent-Test-Network');
+}
+
+/**
+ * First line: the Workers Rate Limiting binding, counted in memory at each Cloudflare location, so a flood
+ * is refused without touching D1. Approximate by design; the exact limits follow in D1.
+ */
+export async function edgeAllows(limiter: RateLimit | undefined, key: string | null): Promise<boolean> {
+  if (!limiter || !key) return true;
+  const { success } = await limiter.limit({ key });
+  return success;
+}
+
+export interface Limit {
+  bucket: string;
+  max: number;
+  windowMs: number;
+}
+
+/**
+ * Fixed-window limits stored in D1, all counted in one batch. A counter stops one above its maximum, so a
+ * refused flood cannot push a window further. Returns the first exceeded limit with seconds until it resets.
+ */
+export async function exceededLimit(env: Env, limits: Limit[], now = Date.now()): Promise<{ limit: Limit; retryAfter: number } | null> {
+  if (limits.length === 0) return null;
+  const rows = await env.DB.batch<{ count: number; window_start: number }>(
+    limits.map((l) =>
+      env.DB.prepare(
+        `INSERT INTO rate_limits (bucket, window_start, count) VALUES (?1, ?2, 1)
+         ON CONFLICT(bucket) DO UPDATE SET
+           count = CASE WHEN rate_limits.window_start <= ?2 - ?3 THEN 1 ELSE MIN(rate_limits.count + 1, ?4 + 1) END,
+           window_start = CASE WHEN rate_limits.window_start <= ?2 - ?3 THEN ?2 ELSE rate_limits.window_start END
+         RETURNING count, window_start`
+      ).bind(l.bucket, now, l.windowMs, l.max)
+    )
+  );
+  for (let i = 0; i < limits.length; i++) {
+    const row = rows[i]?.results[0];
+    const limit = limits[i]!;
+    if (row && row.count > limit.max) return { limit, retryAfter: Math.max(1, Math.ceil((row.window_start + limit.windowMs - now) / 1000)) };
+  }
+  return null;
+}
+
+export type HumanCheck = 'passed' | 'failed' | 'unavailable' | 'off';
+
+/** Cloudflare's published Turnstile test secrets and the token their test widgets produce */
+const TEST_SECRETS: Record<string, boolean | 'spent'> = {
+  '1x0000000000000000000000000000000AA': true,
+  '2x0000000000000000000000000000000AA': false,
+  '3x0000000000000000000000000000000AA': 'spent'
+};
+const DUMMY_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
+
+export function humanCheckEnabled(env: Env): boolean {
+  return !!(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY);
+}
+
+/**
+ * Validates a Turnstile token once with siteverify. 'unavailable' means Cloudflare could not be asked; the
+ * caller decides what that allows. In local development with a test secret, the documented test behaviour
+ * is reproduced without the network, so tests are the same everywhere.
+ */
+export async function verifyHumanCheck(env: Env, token: unknown, ip: string | null, fetchFn: typeof fetch = fetch): Promise<HumanCheck> {
+  if (!humanCheckEnabled(env)) return 'off';
+  if (typeof token !== 'string' || token.length === 0 || token.length > 2048) return 'failed';
+  const secret = env.TURNSTILE_SECRET_KEY!;
+  const test = TEST_SECRETS[secret];
+  if (env.OTP_DELIVERY === 'dev-log' && test !== undefined) return test === true && token === DUMMY_TOKEN ? 'passed' : 'failed';
+  const form = new FormData();
+  form.set('secret', secret);
+  form.set('response', token);
+  if (ip) form.set('remoteip', ip);
+  form.set('idempotency_key', randomId());
+  try {
+    const res = await fetchFn('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form, signal: AbortSignal.timeout(5000) });
+    if (res.status >= 500) return 'unavailable';
+    const out = (await res.json()) as { success?: boolean; action?: string; 'error-codes'?: string[] };
+    if (out['error-codes']?.includes('internal-error')) return 'unavailable';
+    return out.success === true && (!out.action || out.action === 'sign-in') ? 'passed' : 'failed';
+  } catch {
+    return 'unavailable';
+  }
+}
+
+export interface SignUpSettings {
+  /** What the admin chose */
+  chosen: SignUpMode;
+  /** What applies: sign-up needs emailed codes, so the admin-relay delivery mode is always invitation only */
+  mode: SignUpMode;
+  dailyCap: number;
+}
+
+export async function signUpSettings(env: Env): Promise<SignUpSettings> {
+  const { results } = await env.DB.prepare(`SELECT key, value FROM app_settings WHERE key IN ('signUp', 'signUpDailyCap')`).all<{ key: string; value: string }>();
+  const values = Object.fromEntries(results.map((r) => [r.key, r.value]));
+  const chosen: SignUpMode = values.signUp === 'paused' || values.signUp === 'invite' ? values.signUp : 'open';
+  const cap = Number(values.signUpDailyCap);
+  return {
+    chosen,
+    mode: env.OTP_DELIVERY === 'admin-relay' ? 'invite' : chosen,
+    dailyCap: Number.isInteger(cap) && cap >= 0 ? cap : 200
+  };
+}
+
+export function utcDay(now = Date.now()): string {
+  return new Date(now).toISOString().slice(0, 10);
+}
+
+/** Security events counted per UTC day for the admin Overview (names in SECURITY_EVENTS, packages/shared/src/api.ts) */
+export async function countEvent(env: Env, event: string, now = Date.now()): Promise<void> {
+  await env.DB.prepare(`INSERT INTO security_days (day, event, count) VALUES (?, ?, 1) ON CONFLICT(day, event) DO UPDATE SET count = count + 1`)
+    .bind(utcDay(now), event)
+    .run();
+}
+
+/** Removes expired limit windows, finished codes and old counters. Runs now and then, after a response. */
+export async function tidy(env: Env, now = Date.now()): Promise<void> {
+  await env.DB.batch([
+    env.DB.prepare(`DELETE FROM rate_limits WHERE window_start < ?`).bind(now - 3 * DAY_MS),
+    env.DB.prepare(`DELETE FROM otp_challenges WHERE expires_at < ?`).bind(now - DAY_MS),
+    env.DB.prepare(`DELETE FROM security_days WHERE day < ?`).bind(utcDay(now - 90 * DAY_MS))
+  ]);
+}
+
+export const DAY = DAY_MS;

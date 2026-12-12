@@ -9,13 +9,13 @@
  *
  *   BASE=http://127.0.0.1:8787 CPU_SLOWDOWN=4 node tests/perf/frame-timing.mjs
  */
-import { PHONE, chromium, freshEmail, invite, signIn, wait } from '../e2e/helpers.mjs';
+import { chromium } from '@playwright/test';
+import { PHONE, chromiumLaunchOptions, signIn, uniqueEmail, wait } from '../support/fluent.ts';
 
 const SLOWDOWN = Number(process.env.CPU_SLOWDOWN ?? 4);
-const email = freshEmail('perf');
-invite(email);
+const email = uniqueEmail('perf');
 
-const browser = await chromium.launch();
+const browser = await chromium.launch(chromiumLaunchOptions());
 const ctx = await browser.newContext(PHONE);
 const page = await ctx.newPage();
 await signIn(page, email);

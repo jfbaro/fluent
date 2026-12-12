@@ -1,0 +1,233 @@
+/**
+ * Shared by the browser tests (tests/browser), the screen renders (tools/design/render-screens.mjs) and the
+ * frame timing benchmark (tests/perf). Everything runs against a local Worker started by `npm run dev`;
+ * sign-in codes are read from its log.
+ *
+ *   BASE            Worker address, default http://127.0.0.1:8787
+ *   WRANGLER_LOG    file the dev server writes to, default build/dev-server.log
+ *   CHROMIUM_PATH   a Chromium to use instead of Playwright's own (for machines that cannot download it)
+ */
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { Browser, BrowserContext, LaunchOptions, Page } from '@playwright/test';
+
+export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+export const BASE = process.env.BASE ?? 'http://127.0.0.1:8787';
+export const LOG = process.env.WRANGLER_LOG ?? join(ROOT, 'build/dev-server.log');
+export const OWNER = process.env.OWNER ?? 'owner@example.com';
+
+/** The phone every test uses unless it says otherwise: iPhone-sized, touch, English */
+export const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'en-US' } as const;
+
+export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export function chromiumLaunchOptions(): LaunchOptions {
+  return process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {};
+}
+
+let counter = 0;
+/** A unique address, so every test starts with a fresh learner */
+export function uniqueEmail(name: string): string {
+  return `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30)}-${Date.now().toString(36)}${(counter++).toString(36)}@example.com`;
+}
+
+// ---------- Human check (Cloudflare Turnstile, decision 0014) ----------
+
+/** The token Cloudflare's test site keys produce; the local Worker accepts it with the test secret */
+export const DUMMY_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
+
+/**
+ * A stand-in for Turnstile's api.js with the same API, answering like Cloudflare's test site keys: the
+ * dummy token, or an error when `fail` is set. Tests never depend on reaching challenges.cloudflare.com.
+ */
+function humanCheckScript(fail: boolean): string {
+  return `(() => {
+  const widgets = new Map();
+  let n = 0;
+  const answer = (o) => setTimeout(() => ${fail ? "o['error-callback'] && o['error-callback']('600010')" : `o.callback && o.callback('${DUMMY_TOKEN}')`}, 40);
+  window.turnstile = {
+    render(el, o) { const id = 'fake-' + ++n; widgets.set(id, o); window.__humanChecks = (window.__humanChecks || 0) + 1; answer(o); return id; },
+    reset(id) { const o = widgets.get(id); if (o) answer(o); },
+    remove(id) { widgets.delete(id); },
+    getResponse() { return '${DUMMY_TOKEN}'; }
+  };
+})();`;
+}
+
+export async function fakeHumanCheck(context: BrowserContext, { fail = false, unreachable = false } = {}): Promise<void> {
+  await context.unroute('https://challenges.cloudflare.com/**').catch(() => undefined);
+  await context.route('https://challenges.cloudflare.com/**', (route) =>
+    unreachable ? route.abort('internetdisconnected') : route.fulfill({ contentType: 'text/javascript', body: humanCheckScript(fail) })
+  );
+}
+
+// ---------- Sign-in codes from the dev server log ----------
+
+function codesFor(email: string): string[] {
+  if (!existsSync(LOG)) return [];
+  const escaped = email.replace(/[.+]/g, '\\$&');
+  return [...readFileSync(LOG, 'utf8').matchAll(new RegExp(`sign-in code for ${escaped}: (\\d{6})`, 'g'))].map((m) => m[1]!);
+}
+
+/** Waits until the log shows a code for `email` beyond the `seen` codes already there */
+export async function nextCode(email: string, seen = 0, timeoutMs = 8000): Promise<string> {
+  const until = Date.now() + timeoutMs;
+  for (;;) {
+    const codes = codesFor(email);
+    if (codes.length > seen) return codes.at(-1)!;
+    if (Date.now() > until) throw new Error(`no sign-in code for ${email} in ${LOG}`);
+    await wait(100);
+  }
+}
+
+export function codeCount(email: string): number {
+  return codesFor(email).length;
+}
+
+// ---------- Local database ----------
+
+/** Runs SQL against the local D1 database through Wrangler (about a second; use sparingly) */
+export function d1(sql: string): unknown[] {
+  const out = execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--local', '--json', '--config', 'worker/wrangler.jsonc', '--command', sql], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    env: { ...process.env, WRANGLER_SEND_METRICS: 'false' }
+  });
+  const parsed = JSON.parse(out) as { results: unknown[] }[];
+  return parsed[0]?.results ?? [];
+}
+
+// ---------- API calls from inside a page ----------
+
+export interface ApiResult {
+  status: number;
+  headers: Record<string, string>;
+  body: string;
+  json: () => any;
+}
+
+export type Call = (method: string, path: string, body?: unknown, headers?: Record<string, string>) => Promise<ApiResult>;
+
+/** Same-origin API calls made by the page itself, so cookies and Origin are exactly what the apps send */
+export function apiCaller(page: Page): Call {
+  return async (method, path, body, headers = {}) => {
+    const out = await page.evaluate(
+      async ({ method, path, body, headers }) => {
+        const res = await fetch(path, {
+          method,
+          headers: body === undefined ? headers : { 'Content-Type': 'application/json', ...headers },
+          body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body)
+        });
+        return { status: res.status, headers: Object.fromEntries(res.headers), body: await res.text() };
+      },
+      { method, path, body, headers }
+    );
+    return { ...out, json: () => JSON.parse(out.body) };
+  };
+}
+
+/** Signs `email` in through the API from `page` (which must be on the app's origin) */
+export async function signInByApi(call: Call, email: string): Promise<ApiResult> {
+  const seen = codeCount(email);
+  const requested = await call('POST', '/api/v1/auth/request', { email, humanCheck: DUMMY_TOKEN });
+  if (requested.status !== 200) return requested;
+  return call('POST', '/api/v1/auth/verify', { email, code: await nextCode(email, seen) });
+}
+
+/** An administrator in a desktop browser, signed in, on /admin/ */
+export async function adminSession(browser: Browser, email = OWNER): Promise<{ context: BrowserContext; page: Page; call: Call }> {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-US' });
+  await fakeHumanCheck(context);
+  const page = await context.newPage();
+  await page.goto(`${BASE}/admin/`);
+  const call = apiCaller(page);
+  const res = await signInByApi(call, email);
+  if (res.status !== 200) throw new Error(`admin sign-in failed: ${res.status} ${res.body}`);
+  return { context, page, call };
+}
+
+// ---------- Learner screens ----------
+
+/** Signs a learner in through the real screens and waits for the first card */
+export async function signIn(page: Page, email: string, { closeGuide = true } = {}): Promise<void> {
+  await fakeHumanCheck(page.context());
+  await page.goto(`${BASE}/`);
+  await page.waitForURL('**/sign-in');
+  await page.fill('#email', email);
+  const seen = codeCount(email);
+  await page.click('button[type=submit]');
+  await page.waitForURL('**/sign-in/code');
+  await page.locator('.hidden-input').fill(await nextCode(email, seen));
+  await page.waitForSelector('article.card', { timeout: 20_000 });
+  if (closeGuide) {
+    const guide = page.locator('dialog.guide[open]');
+    await guide.waitFor({ timeout: 4000 }).catch(() => undefined);
+    if (await guide.count()) {
+      await guide.getByText('Got it').click();
+      await guide.waitFor({ state: 'detached', timeout: 4000 }).catch(() => undefined);
+    }
+  }
+}
+
+/** Drags the study card by (dx, dy) in twelve steps and waits for the motion to settle */
+export async function swipeCard(page: Page, dx: number, dy: number, { settle = 750, steps = 12 } = {}): Promise<void> {
+  const box = (await page.locator('article.card').boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height * 0.3;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let i = 1; i <= steps; i++) {
+    await page.mouse.move(x + (dx * i) / steps, y + (dy * i) / steps);
+    await wait(12);
+  }
+  await page.mouse.up();
+  await wait(settle);
+}
+
+export const heroText = async (page: Page) => (await page.locator('article.card .hero').textContent())?.trim() ?? '';
+
+/** Messages the learner service worker and returns its answer */
+export async function workerStatus(page: Page): Promise<{ activeGeneration: number; offlineReady: boolean; stagedGeneration?: number | null }> {
+  return page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const ch = new MessageChannel();
+        ch.port1.onmessage = (e) => resolve(e.data.status);
+        navigator.serviceWorker.controller!.postMessage({ type: 'status', protocol: 1 }, [ch.port2]);
+      })
+  );
+}
+
+/** Waits until the service worker controls the page and has committed an offline-ready release */
+export async function offlineReady(page: Page, timeoutMs = 30_000): Promise<void> {
+  await page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: timeoutMs });
+  const until = Date.now() + timeoutMs;
+  while (Date.now() < until) {
+    const s = await workerStatus(page);
+    if (s.activeGeneration >= 1 && s.offlineReady) return;
+    await wait(300);
+  }
+  throw new Error('the service worker did not become offline ready');
+}
+
+/** Reads records of an IndexedDB store in the page */
+export async function idbAll<T = any>(page: Page, dbName: string, store: string): Promise<T[]> {
+  return page.evaluate(
+    ({ dbName, store }) =>
+      new Promise<any[]>((resolve, reject) => {
+        const r = indexedDB.open(dbName);
+        r.onerror = () => reject(r.error);
+        r.onsuccess = () => {
+          if (!r.result.objectStoreNames.contains(store)) return resolve([]);
+          const all = r.result.transaction(store).objectStore(store).getAll();
+          all.onsuccess = () => {
+            resolve(all.result);
+            r.result.close();
+          };
+        };
+      }),
+    { dbName, store }
+  );
+}

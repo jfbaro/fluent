@@ -9,8 +9,10 @@
  */
 import type { Env } from './env.ts';
 import { getUser, requestCode, signOut, verifyCode } from './auth.ts';
+import { edgeAllows, humanCheckEnabled, limitedNetwork, signUpSettings } from './protection.ts';
 import { handleAdmin } from './admin.ts';
 import { HttpError, fail, json, withSecurityHeaders } from './http.ts';
+import type { SignInOptions } from '@fluent/shared/api';
 import { isObjectPath, serveObject } from './objects.ts';
 import { commitRelease, listMissing, publicationStatus, putObject, serveLearnerHtml } from './publication.ts';
 import { handleSubmissions } from './submissions.ts';
@@ -19,7 +21,7 @@ import { receiveUsage } from './usage.ts';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-async function handleApi(request: Request, env: Env, url: URL): Promise<Response> {
+async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionContext): Promise<Response> {
   const path = url.pathname;
   const method = request.method;
 
@@ -39,8 +41,13 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
     throw new HttpError(403, 'BAD_ORIGIN', 'Request origin not allowed.');
   }
 
-  if (path === '/api/v1/auth/request' && method === 'POST') return requestCode(request, env);
-  if (path === '/api/v1/auth/verify' && method === 'POST') return verifyCode(request, env);
+  if (path === '/api/v1/auth/options' && method === 'GET') {
+    const settings = await signUpSettings(env);
+    const options: SignInOptions = { signUp: settings.mode, humanCheck: humanCheckEnabled(env) ? { siteKey: env.TURNSTILE_SITE_KEY! } : null };
+    return json(options);
+  }
+  if (path === '/api/v1/auth/request' && method === 'POST') return requestCode(request, env, ctx);
+  if (path === '/api/v1/auth/verify' && method === 'POST') return verifyCode(request, env, ctx);
   if (path === '/api/v1/auth/logout' && method === 'POST') return signOut(request, env, false);
   if (path === '/api/v1/auth/logout-all' && method === 'POST') return signOut(request, env, true);
   if (path === '/api/v1/me' && method === 'GET') {
@@ -64,11 +71,20 @@ async function serveAdmin(request: Request, env: Env, url: URL): Promise<Respons
   return out;
 }
 
-async function route(request: Request, env: Env): Promise<Response> {
+/** Requests that count against the per-network request limiter: the API (sign-in has its own) and the learner page */
+function limitedRequest(path: string): boolean {
+  if (path.startsWith('/api/v1/auth/') || path.startsWith('/api/v1/publish/') || path.startsWith('/api/v1/webhooks/')) return false;
+  return path.startsWith('/api/') || !/\.[a-z0-9]+$/i.test(path);
+}
+
+async function route(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
 
-  if (path.startsWith('/api/')) return handleApi(request, env, url);
+  if (limitedRequest(path) && !isObjectPath(path) && !(await edgeAllows(env.REQUEST_LIMITER, limitedNetwork(request, env)))) {
+    throw new HttpError(429, 'RATE_LIMITED', 'Too many requests. Try again in a minute.', 60);
+  }
+  if (path.startsWith('/api/')) return handleApi(request, env, url, ctx);
   if (path === '/sw.js') {
     const res = await env.ASSETS.fetch(new Request(new URL('/sw.js', url.origin), request));
     const out = new Response(res.body, res);
@@ -87,11 +103,11 @@ async function route(request: Request, env: Env): Promise<Response> {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     try {
-      return withSecurityHeaders(await route(request, env));
+      return withSecurityHeaders(await route(request, env, ctx));
     } catch (err) {
-      if (err instanceof HttpError) return withSecurityHeaders(fail(err.status, err.code, err.message));
+      if (err instanceof HttpError) return withSecurityHeaders(fail(err.status, err.code, err.message, err.retryAfter));
       console.error('unhandled', err instanceof Error ? err.message : String(err));
       return withSecurityHeaders(fail(500, 'SERVER_ERROR', 'Something went wrong. Try again.'));
     }

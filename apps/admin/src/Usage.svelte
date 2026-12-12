@@ -222,7 +222,9 @@
       <div class="card">
         <h2>Speed on learners’ phones</h2>
         <p class="muted">“On time” is the share of frames drawn within one and a half refresh intervals while the motion runs. Above 99% feels smooth.</p>
-        <div class="table-wrap">
+        <!-- A table that scrolls sideways must be reachable by keyboard (WCAG 2.1.1) -->
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Speed on learners’ phones">
           <table class="table">
             <thead>
               <tr>
@@ -258,7 +260,9 @@
 
       <div class="card">
         <h2>Learners</h2>
-        <div class="table-wrap">
+        <!-- A table that scrolls sideways must be reachable by keyboard (WCAG 2.1.1) -->
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Learners">
           <table class="table">
             <thead><tr><th>Learner</th><th>Active days</th><th>Sessions</th><th>Time in use</th><th>Reviews</th><th>Phone</th><th>Release</th><th>Last upload</th></tr></thead>
             <tbody>
@@ -323,23 +327,6 @@
     flex-wrap: wrap;
     gap: 8px;
     margin-bottom: 14px;
-  }
-  .chip {
-    min-height: 40px;
-    padding: 0 14px;
-    border-radius: 999px;
-    border: 0;
-    background: var(--chip);
-    color: var(--ink);
-    font-size: 15px;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    text-decoration: none;
-  }
-  .chip.active {
-    background: var(--accent);
-    color: var(--accent-ink);
   }
   .usage.refreshing {
     opacity: 0.55;
@@ -448,27 +435,6 @@
   }
   .facts strong {
     color: var(--ink);
-  }
-  .table-wrap {
-    overflow-x: auto;
-    margin: 0 -4px;
-  }
-  .table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 14px;
-    font-variant-numeric: tabular-nums;
-  }
-  .table th,
-  .table td {
-    text-align: left;
-    padding: 10px 8px;
-    border-bottom: 1px solid var(--line);
-    white-space: nowrap;
-  }
-  .table th {
-    color: var(--ink-2);
-    font-weight: 600;
   }
   .notes summary {
     cursor: pointer;

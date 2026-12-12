@@ -15,11 +15,20 @@ export interface Env {
   PUBLISH_TOKEN: string;
   /** Verification token from the Ko-fi webhooks page; the webhook route is off while it is unset */
   KOFI_VERIFICATION_TOKEN?: string;
+  /** Cloudflare Turnstile widget keys; the human check on sign-in is on when both are set (decision 0014) */
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_SECRET_KEY?: string;
+  /** The owner's address, told once a day when the cap on codes to new addresses is reached */
+  OWNER_EMAIL?: string;
+  /** In-memory limiter at each Cloudflare location, in front of every D1 limit on /api/v1/auth */
+  AUTH_LIMITER?: RateLimit;
+  /** In-memory limiter for every other API call and the learner page */
+  REQUEST_LIMITER?: RateLimit;
 }
 
 export interface User {
   id: string;
   email: string;
   role: 'learner' | 'admin';
-  status: 'invited' | 'active' | 'revoked';
+  status: 'invited' | 'active' | 'blocked';
 }

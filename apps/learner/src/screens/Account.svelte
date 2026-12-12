@@ -11,8 +11,10 @@
   import { study } from '../lib/study.svelte.ts';
 
   let lastBackup = $state<number | null>(null);
-  let preview = $state<Extract<RestorePreview, { ok: true }> | null>(null);
+  // Raw: the parsed file is handed to IndexedDB as it is, never wrapped in reactive state.
+  let preview = $state.raw<Extract<RestorePreview, { ok: true }> | null>(null);
   let signOutOpen = $state(false);
+  const emailParts = $derived((app.account?.email ?? '').split('@'));
   let fileInput: HTMLInputElement | undefined = $state();
 
   $effect(() => {
@@ -56,9 +58,16 @@
 
   async function restore() {
     if (!preview || !app.db) return;
-    await applyBackup(app.db, preview.file);
-    usage.count('backup.import');
+    const file = preview.file;
     preview = null;
+    try {
+      await applyBackup(app.db, file);
+    } catch (err) {
+      console.warn('restore failed', err);
+      toast(t('restoreFailed'));
+      return;
+    }
+    usage.count('backup.import');
     study.dispose();
     await app.retry();
     toast(t('restoreDone'));
@@ -75,7 +84,8 @@
         <span class="avatar"><Icon name="person" size={46} stroke={1.5} /></span>
         <div class="who-text">
           <p class="caption">{t('signedInAs')}</p>
-          <p class="email">{app.account?.email}</p>
+          <!-- A long address breaks after the @, not inside the domain -->
+          <p class="email">{emailParts[0]}{#if emailParts[1]}@<wbr />{emailParts[1]}{/if}</p>
         </div>
       </div>
       <hr class="divider" />

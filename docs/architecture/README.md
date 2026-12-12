@@ -25,7 +25,7 @@ How the code implements the specifications. Normative behaviour is in the
 | Store | Holds | Never holds |
 | --- | --- | --- |
 | R2 `fluent-objects` | Learner HTML snapshots, release manifests, code, text shards, audio clips. Keys contain SHA-256 digests; bytes under a key never change. | Personal data |
-| D1 `fluent-core` | Users and roles, code challenges (HMAC), sessions (HMAC), shared submissions, publication generations, audit log, daily usage statistics (`usage_days`), Ko-fi payments (`support_payments`) | Learning history, private notes, card-level data, supporter emails |
+| D1 `fluent-core` | Users, roles and status, code challenges keyed by an HMAC of the address, sessions (HMAC), rate limit windows, sign-up settings (`app_settings`), sign-in events per day (`security_days`), shared submissions, publication generations, audit log, daily usage statistics (`usage_days`), Ko-fi payments (`support_payments`) | Learning history, private notes, card-level data, supporter emails, addresses that never confirmed a code |
 | Phone: Cache Storage | Verified immutable objects (`fluent-assets-v1`) and committed HTML snapshots (`fluent-html-v1`) | API responses |
 | Phone: IndexedDB `fluent-release` | Active, previous and candidate snapshot pointers, verification records, client pins | Study data |
 | Phone: IndexedDB `fluent-user-<account>` | Card memory states, review events, daily plan, snapshots, personal expressions, outbox, settings | Anything from other accounts |
@@ -121,13 +121,27 @@ requestAnimationFrame loop; the refresh rate is estimated per motion (60, 90 or 
 | `npm run check` | Type and Svelte checks with zero errors and zero warnings |
 | `npm run check:unused` | No unused files, exports or dependencies (knip) |
 | `npm test` | Unit tests: scheduler, progress, highlight, typography, release manifest, catalog build, usage format and store, swipe layout, frame pacing |
-| `npm run test:journey` | Sign-in to offline relaunch in Day and Night, CSP on the installed app |
+| `npm run test:browser` | Every scenario in the product requirements, in Chrome (Android phone) and Safari (iPhone): see the table below |
 | `npm run render:screens` | Every screen with a month of study history, Day and Night, beside its mockup in `docs/design/rendered/compare/` |
-| `npm run test:gestures` | Gesture guide, swipe layout, offline statistics and upload, admin report and Usage tab |
-| `npm run test:edge-back` | Edge swipe back and the iPhone haptic switch |
-| `npm run test:support` | Ko-fi webhook: token check, idempotent retries, privacy of messages and emails, admin Support card |
-| `npm run test:a11y` | axe-core WCAG 2.2 A and AA on every screen, Day, Night and 320 pt |
-| `npm run test:updates` | Partial update, pinning, next-launch adoption, rollback |
 | `npm run test:perf` | Frame pacing and layout counts with the CPU slowed four times |
 
-Browser checks need `npm run dev` running. Real iPhone and Android passes are still to be done (decision 0010).
+| Browser test file | Covers |
+| --- | --- |
+| `sign-in.spec.ts` | Open sign-up, codes (wrong, expired, used, resent), the human check, every limit, sign-up modes, blocking, signing out |
+| `study.spec.ts` | Both faces, every swipe and key, the Review sheet, Undo, hiding, failed saves, the two-minute return, end-of-session states |
+| `gestures.spec.ts` | The first-use guide, swipe layout and reset, edge swipe back on iPhone, haptics on iPhone and Android |
+| `library.spec.ts` | Order, filters, search, an expression's page, hiding and restoring, personal expressions, sharing with the editor |
+| `progress.spec.ts` | Estimate and its change, scheduled recall, reviews and new cards for Today, 7 and 30 days |
+| `settings.spec.ts` | Appearance, interface language, explanations and Translate, pronunciation, advanced, the Settings list |
+| `audio.spec.ts` | The phone's voice at each speed, recorded clips offline by byte range, offline downloads |
+| `data.spec.ts` | Offline study, library and progress; the offline sign-in message; backup across phones and its refusals |
+| `usage.spec.ts` | Usage statistics kept offline and uploaded, the admin report and export, switching statistics off |
+| `updates.spec.ts` | Partial updates, next-launch adoption, owner rollback, automatic rollback after two failed starts |
+| `admin.spec.ts` | Console sign-in, sign-up modes and daily cap, people (block, invite, roles), catalog, releases |
+| `support.spec.ts` | Ko-fi webhook checks and privacy, the Support card, the hidden Support line |
+| `accessibility.spec.ts` | axe-core WCAG 2.2 A and AA on every screen, sheet and guide, Day, Night and 320 pt, and the admin console |
+| `layout.spec.ts` | No sideways overflow on any screen at 320 pt or with 130% text |
+
+Not covered in a browser: waiting for Wi-Fi before a full download (the service worker reads the connection
+type, which a test cannot set), and how anything feels on a real phone. Real iPhone and Android passes are
+still to be done (decision 0010).

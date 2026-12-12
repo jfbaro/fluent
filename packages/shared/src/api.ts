@@ -1,7 +1,10 @@
 /** JSON contracts between the PWAs and the Worker under /api/v1. */
 
 export type Role = 'learner' | 'admin';
-export type UserStatus = 'invited' | 'active' | 'revoked';
+export type UserStatus = 'invited' | 'active' | 'blocked';
+
+/** Who can get an account by signing in (decision 0014) */
+export type SignUpMode = 'open' | 'paused' | 'invite';
 
 export interface MeResponse {
   user: { id: string; email: string; role: Role };
@@ -10,6 +13,22 @@ export interface MeResponse {
 export interface ApiError {
   error: string;
   message: string;
+  /** Seconds until a refused request may be repeated (429 responses) */
+  retryAfter?: number;
+}
+
+/** GET /api/v1/auth/options: what the sign-in screen needs before it asks for a code */
+export interface SignInOptions {
+  signUp: SignUpMode;
+  /** Cloudflare Turnstile site key when the human check is on */
+  humanCheck: { siteKey: string } | null;
+}
+
+/** POST /api/v1/auth/request */
+export interface CodeRequest {
+  email: string;
+  /** Turnstile token from the sign-in screen */
+  humanCheck?: string;
 }
 
 export interface SubmissionRequest {
@@ -39,8 +58,40 @@ export interface UserView {
   email: string;
   role: Role;
   status: UserStatus;
+  /** Country the account signed up from, when it was not invited */
+  country: string | null;
   createdAt: number;
   lastSeenAt: number | null;
+}
+
+/** Sign-in events counted per UTC day (worker/src/auth.ts) */
+export const SECURITY_EVENTS = [
+  'code.sentExisting',
+  'code.sentNew',
+  'account.created',
+  'code.refusedByCheck',
+  'code.limited',
+  'code.newAddressCapReached',
+  'code.signUpPaused',
+  'code.invitationOnly',
+  'code.blockedAccount',
+  'verify.wrongCode',
+  'email.failed'
+] as const;
+export type SecurityEvent = (typeof SECURITY_EVENTS)[number];
+
+/** GET /api/v1/admin/security */
+export interface SecurityReport {
+  /** Sign-up mode the admin chose, and the one in force (admin-relay delivery is always invitation only) */
+  signUp: SignUpMode;
+  signUpInForce: SignUpMode;
+  dailyCap: number;
+  /** Codes sent to new addresses so far today (UTC) */
+  newAddressCodesToday: number;
+  humanCheck: boolean;
+  delivery: 'email' | 'admin-relay' | 'dev-log';
+  /** Last 14 UTC days, newest first */
+  days: { day: string; events: Partial<Record<SecurityEvent, number>> }[];
 }
 
 export interface PublicationView {

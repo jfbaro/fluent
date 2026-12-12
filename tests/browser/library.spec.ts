@@ -1,0 +1,134 @@
+/** Library and personal expressions: order, filters, search, an expression's page, hiding, adding, sharing. */
+import type { Page } from '@playwright/test';
+import { wait } from '../support/fluent.ts';
+import { expect, test } from './fixtures.ts';
+
+const terms = async (page: Page) => (await page.locator('.entry .term').allTextContents()).map((t) => t.trim());
+const filter = (page: Page, name: 'All' | 'Mine' | 'Hidden') => page.getByRole('radio', { name, exact: true }).click();
+
+async function openLibrary(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Library' }).click();
+  await page.waitForURL('**/library');
+  await expect(page.locator('.entry').first()).toBeVisible();
+}
+
+async function addExpression(page: Page, term: string, meaning: string, { keepPrivate = true, note = '' } = {}): Promise<void> {
+  await page.goto('/library/new');
+  await page.fill('#term', term);
+  await page.getByText('Add a meaning').click();
+  await page.locator('textarea').first().fill(meaning);
+  if (note) {
+    await page.locator('button.add-row', { hasText: 'Private note' }).click();
+    await page.locator('textarea').last().fill(note);
+  }
+  if (!keepPrivate) await page.getByRole('switch', { name: 'Keep private' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.waitForURL(/\/library\/u-/);
+}
+
+test('the list is alphabetical, ignoring accents, case and a leading “a”, “an” or “the”', async ({ learner: { page } }) => {
+  await openLibrary(page);
+  const visible = await terms(page);
+  expect(visible.length).toBeGreaterThan(5);
+  const key = (t: string) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/^(a|an|the)\s+/, '');
+  const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+  expect([...visible].sort((a, b) => collator.compare(key(a), key(b)))).toEqual(visible);
+});
+
+test('search puts exact terms first, then terms that start with the query, then meanings', async ({ learner: { page } }) => {
+  await openLibrary(page);
+  await page.fill('input[type=search]', 'circle back');
+  await expect(page.locator('.entry .term').first()).toHaveText('circle back');
+  await page.fill('input[type=search]', 'Circle Báck');
+  await expect(page.locator('.entry .term').first()).toHaveText('circle back');
+  await page.fill('input[type=search]', 'zzzz-no-such-expression');
+  await expect(page.getByText('No expressions match', { exact: false })).toBeVisible();
+});
+
+test('an expression’s page shows meaning, example, translation, category and review state', async ({ learner: { page } }) => {
+  await openLibrary(page);
+  await page.fill('input[type=search]', 'circle back');
+  await page.locator('.entry').first().click();
+  await page.waitForURL(/\/library\/en-/);
+  await expect(page.locator('h1.hero')).toHaveText('circle back');
+  await expect(page.locator('.meaning').first()).not.toBeEmpty();
+  await expect(page.locator('.example strong')).toHaveText(/circle back/i);
+  await expect(page.locator('.translation .lang').first()).toHaveText('Português');
+  await expect(page.locator('.meta')).toContainText(/·\s*(Not studied yet|Next review)/);
+});
+
+test('hiding from the expression page, the Hidden filter, and restoring', async ({ learner: { page } }) => {
+  await openLibrary(page);
+  await page.locator('.entry').first().click();
+  await page.waitForURL(/\/library\/en-/);
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.locator('dialog[open]').getByText('Hide from study').click();
+  await expect(page.getByText('Hidden from study')).toBeVisible();
+  await page.goto('/library');
+  await filter(page, 'Hidden');
+  await expect(page.locator('.entry')).toHaveCount(1);
+  await page.locator('.entry').first().click();
+  await page.getByRole('button', { name: 'Restore to study' }).click();
+  await expect(page.getByText('Hidden from study')).toHaveCount(0);
+  await page.goto('/library');
+  await filter(page, 'Hidden');
+  await expect(page.locator('.entry')).toHaveCount(0);
+});
+
+test('adding a private expression: suggestions, Mine, a private note, studied first', async ({ learner: { page } }) => {
+  await page.goto('/library/new');
+  await page.fill('#term', 'circle back');
+  await expect(page.getByText('Already in Fluent')).toBeVisible();
+  await expect(page.locator('button.match').first()).toContainText('circle back');
+  await addExpression(page, 'off the cuff', 'Without preparation', { note: 'heard it at standup' });
+  await expect(page.getByText('heard it at standup')).toBeVisible();
+  await expect(page.locator('.meta')).toContainText('Private');
+  await page.goto('/library');
+  await filter(page, 'Mine');
+  await expect(page.locator('.entry .term')).toHaveText(['off the cuff']);
+  await expect(page.locator('.entry .status')).toHaveText('Private');
+  // Personal expressions with a meaning come before catalog cards in the plan
+  await page.goto('/');
+  await expect(page.locator('article.card .hero')).toHaveText('off the cuff');
+});
+
+test('without a meaning, an expression is kept but not studied', async ({ learner: { page } }) => {
+  await page.goto('/library/new');
+  await page.fill('#term', 'up in the air');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.waitForURL(/\/library\/u-/);
+  await expect(page.getByText('Add a meaning to study this expression.')).toBeVisible();
+});
+
+test('sharing with the editor: queued, with editor, then the admin’s decision reaches the phone', async ({ learner: { page }, admin }) => {
+  const term = `touch base ${Date.now()}`;
+  await addExpression(page, term, 'Make brief contact', { keepPrivate: false, note: 'never leaves the phone' });
+  await expect(page.locator('.meta')).toContainText(/Queued|With editor/);
+  await expect.poll(async () => {
+    const list = (await admin.call('GET', '/api/v1/admin/submissions?status=with_editor')).json().submissions as { term: string }[];
+    return list.some((s) => s.term === term);
+  }, { timeout: 20_000 }).toBe(true);
+  const list = (await admin.call('GET', '/api/v1/admin/submissions?status=with_editor')).json().submissions as { id: string; term: string; meaning: string }[];
+  const mine = list.find((s) => s.term === term)!;
+  expect(mine.meaning).toBe('Make brief contact');
+  expect(JSON.stringify(list)).not.toContain('never leaves the phone');
+  await admin.page.goto('/admin/#submissions');
+  await admin.page.reload();
+  await admin.page.locator('li', { hasText: term }).getByRole('button', { name: 'Accept' }).click();
+  await expect(admin.page.getByText(`“${term}” marked accepted.`)).toBeVisible();
+  await page.reload();
+  await page.waitForSelector('.meta');
+  await expect(page.locator('.meta')).toContainText('Accepted', { timeout: 15_000 });
+});
+
+test('deleting a personal expression removes it everywhere', async ({ learner: { page } }) => {
+  await addExpression(page, 'ballpark figure', 'A rough estimate');
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.locator('dialog[open]').getByText('Delete expression').click();
+  const confirm = page.locator('dialog[open] .btn-primary');
+  if (await confirm.count()) await confirm.click();
+  await wait(500);
+  await page.goto('/library');
+  await filter(page, 'Mine');
+  await expect(page.locator('.entry')).toHaveCount(0);
+});

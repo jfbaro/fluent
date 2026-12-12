@@ -2,7 +2,7 @@
  * Boot and account orchestration. A returning learner opens straight from local storage:
  * no authentication, sync or update request sits on the path to the first card.
  */
-import type { MeResponse } from '@fluent/shared/api';
+import type { CodeRequest, MeResponse, SignInOptions } from '@fluent/shared/api';
 import { api } from './api.ts';
 import { BUILD_MARK } from './build-mark.ts';
 import { readLocalAccount, writeLocalAccount, UserDb, type LocalAccount, type PersonalExpression, type OutboxRecord } from './db.ts';
@@ -22,6 +22,9 @@ class AppState {
   account = $state<LocalAccount | null>(null);
   personal = $state<PersonalExpression[]>([]);
   pendingEmail = $state('');
+  /** When the last code was requested, for the Resend countdown */
+  codeSentAt = $state(0);
+  signInOptions = $state<SignInOptions | null>(null);
   online = $state(navigator.onLine);
   db: UserDb | null = null;
 
@@ -88,9 +91,21 @@ class AppState {
     if (account) await this.open(account);
   }
 
-  async requestCode(email: string): Promise<void> {
-    await api('/api/v1/auth/request', { body: { email } });
+  /** Sign-up mode and human check for the sign-in screens; kept from the last answer when offline */
+  async loadSignInOptions(): Promise<SignInOptions | null> {
+    try {
+      this.signInOptions = await api<SignInOptions>('/api/v1/auth/options', { timeoutMs: 8000 });
+    } catch {
+      // Offline or unreachable: the screens keep what they had, and sending a code says why it failed.
+    }
+    return this.signInOptions;
+  }
+
+  async requestCode(email: string, humanCheck: string | null): Promise<void> {
+    const body: CodeRequest = humanCheck ? { email, humanCheck } : { email };
+    await api('/api/v1/auth/request', { body });
     this.pendingEmail = email;
+    this.codeSentAt = Date.now();
   }
 
   async verify(email: string, code: string): Promise<void> {

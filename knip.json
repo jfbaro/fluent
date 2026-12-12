@@ -2,18 +2,19 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreExportsUsedInFile": true,
   "ignoreDependencies": [
-    "playwright",
-    "sharp"
+    "sharp",
+    "axe-core"
   ],
   "workspaces": {
     ".": {
       "entry": [
         "tools/**/*.mjs",
-        "tests/**/*.mjs"
+        "tests/perf/*.mjs",
+        "tests/browser/**/*.spec.ts"
       ],
       "project": [
         "tools/**/*.mjs",
-        "tests/**/*.mjs"
+        "tests/**/*.{mjs,ts}"
       ]
     },
     "apps/learner": {

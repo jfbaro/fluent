@@ -1,6 +1,6 @@
 # Fluent product requirements
 
-Fluent is an invitation-only phone app for adults who already speak English well and want the advanced
+Fluent is a phone app for adults who already speak English well and want the advanced
 expressions, idioms and phrasal verbs that make them sound fluent. One card at a time, the learner recalls an
 expression, reveals its meaning and example, hears them, and rates the recall with a swipe. Spaced repetition
 brings each card back just before it would be forgotten.
@@ -10,10 +10,11 @@ This document says what Fluent does today and the bar it must meet. Choices made
 
 ## Audience and scope
 
-- **Learners**: invited adults, mostly Portuguese, Spanish or French speakers, on an iPhone or Android phone.
+- **Learners**: adults, mostly Portuguese, Spanish or French speakers, on an iPhone or Android phone. Anyone can
+  sign up by confirming a code sent to their email ([0014](../decisions/0014-open-sign-up-and-abuse-protection.md)).
   The learner app is phone-only and installs to the home screen.
-- **Administrators**: invite people, relay sign-in codes, review shared expressions, publish and roll back
-  releases, and read usage statistics, from `/admin` on a phone or a computer.
+- **Administrators**: control sign-up, block or invite people, relay sign-in codes, review shared expressions,
+  publish and roll back releases, and read usage statistics, from `/admin` on a phone or a computer.
 - **One address**: learner at `/`, admin at `/admin`, API at `/api/v1`, all on one Cloudflare Worker
   ([0001](../decisions/0001-one-worker-at-one-address.md)).
 
@@ -29,6 +30,14 @@ This document says what Fluent does today and the bar it must meet. Choices made
 | Swipe layout | Which action each of the four swipe directions performs |
 | Release | One published version of the app and its content, named by a generation number |
 | Usage statistics | Daily counts, timings and errors a phone uploads about once a day |
+
+## Sign-in
+
+Email, then a six-digit code ([0008](../decisions/0008-sign-in-code-delivery.md)). A new address becomes an account
+when its code is confirmed. An invisible human check runs on the email screens; Resend waits a minute; limits on
+codes per address and per network, and a daily cap on codes to new addresses, keep one person or script from
+flooding inboxes or the email quota ([0014](../decisions/0014-open-sign-up-and-abuse-protection.md)). A session lasts
+180 days, so learners rarely see these screens.
 
 ## Study
 
@@ -132,7 +141,8 @@ page on Ko-fi ([0013](../decisions/0013-support-the-creator.md)).
 
 ## Admin console
 
-Overview (with Ko-fi tips), Usage, People (invite, roles, revoke, sign-in codes in relay mode), Submissions (accept or reject),
+Overview (sign-up mode and daily cap, sign-in activity, Ko-fi tips), Usage, People (search, joined this week,
+block and unblock, invite, roles, sign-in codes in relay mode), Submissions (accept or reject),
 Catalog (read-only, with audio coverage) and Releases (history and rollback). Online only.
 
 ## Quality bar

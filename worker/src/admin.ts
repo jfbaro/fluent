@@ -1,7 +1,8 @@
-/** Administrator API: allowlist, submissions, publications, usage statistics and support payments. Every handler requires the admin role. */
-import type { SubmissionView, UserView } from '@fluent/shared/api';
+/** Administrator API: people and sign-up, sign-in protection, submissions, publications, usage statistics and support payments. Every handler requires the admin role. */
+import { SECURITY_EVENTS, type SecurityEvent, type SecurityReport, type SubmissionView, type UserView } from '@fluent/shared/api';
 import type { Env, User } from './env.ts';
 import { normalizeEmail, requireAdmin } from './auth.ts';
+import { signUpSettings, utcDay } from './protection.ts';
 import { randomId } from './crypto.ts';
 import { HttpError, json, readJson, str } from './http.ts';
 import { listPublications, republish } from './publication.ts';
@@ -37,7 +38,7 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
   if (section === 'users') {
     if (method === 'GET' && !id) {
       const { results } = await env.DB.prepare(
-        `SELECT id, email, role, status, created_at AS createdAt, last_seen_at AS lastSeenAt FROM users ORDER BY status, email`
+        `SELECT id, email, role, status, country, created_at AS createdAt, last_seen_at AS lastSeenAt FROM users ORDER BY created_at DESC LIMIT 1000`
       ).all<UserView>();
       return json({ users: results });
     }
@@ -48,37 +49,81 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
       if (!email) throw new HttpError(400, 'INVALID_EMAIL', 'Enter a valid email address.');
       const now = Date.now();
       const existing = await env.DB.prepare(`SELECT id, status FROM users WHERE email = ?`).bind(email).first<{ id: string; status: string }>();
-      if (existing && existing.status !== 'revoked') throw new HttpError(409, 'ALREADY_INVITED', 'This address is already on the list.');
-      if (existing) {
-        await env.DB.prepare(`UPDATE users SET status = 'invited', role = ?, updated_at = ? WHERE id = ?`).bind(role, now, existing.id).run();
-      } else {
-        await env.DB.prepare(`INSERT INTO users (id, email, role, status, invited_by, created_at, updated_at) VALUES (?, ?, ?, 'invited', ?, ?, ?)`)
-          .bind(randomId(), email, role, admin.id, now, now)
-          .run();
-      }
+      if (existing) throw new HttpError(409, 'ALREADY_LISTED', existing.status === 'blocked' ? 'This address is blocked. Unblock it instead.' : 'This address already has an account.');
+      await env.DB.prepare(`INSERT INTO users (id, email, role, status, invited_by, created_at, updated_at) VALUES (?, ?, ?, 'invited', ?, ?, ?)`)
+        .bind(randomId(), email, role, admin.id, now, now)
+        .run();
       await audit(env, admin, 'user.invite', { email, role });
       return json({ invited: email }, 201);
     }
     if (method === 'PATCH' && id) {
       const body = await readJson(request);
-      if (id === admin.id && (body.status === 'revoked' || body.role === 'learner')) {
+      if (id === admin.id && (body.status === 'blocked' || body.role === 'learner')) {
         throw new HttpError(409, 'SELF_LOCKOUT', 'You cannot remove your own administrator access.');
       }
       const now = Date.now();
       if (body.role === 'admin' || body.role === 'learner') {
         await env.DB.prepare(`UPDATE users SET role = ?, updated_at = ? WHERE id = ?`).bind(body.role, now, id).run();
       }
-      if (body.status === 'revoked') {
+      if (body.status === 'blocked') {
+        // Blocking ends every session at once; the address gets no more codes.
         await env.DB.batch([
-          env.DB.prepare(`UPDATE users SET status = 'revoked', updated_at = ? WHERE id = ?`).bind(now, id),
+          env.DB.prepare(`UPDATE users SET status = 'blocked', updated_at = ? WHERE id = ?`).bind(now, id),
           env.DB.prepare(`UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL`).bind(now, id)
         ]);
-      } else if (body.status === 'invited') {
-        await env.DB.prepare(`UPDATE users SET status = 'invited', updated_at = ? WHERE id = ? AND status = 'revoked'`).bind(now, id).run();
+      } else if (body.status === 'active') {
+        // Unblocking: the person signs in again with a new code.
+        await env.DB.prepare(`UPDATE users SET status = 'active', updated_at = ? WHERE id = ? AND status = 'blocked'`).bind(now, id).run();
       }
       await audit(env, admin, 'user.update', { id, role: body.role, status: body.status });
       return json({ updated: id });
     }
+  }
+
+  if (section === 'security' && method === 'GET') {
+    const settings = await signUpSettings(env);
+    const today = utcDay();
+    const [rows, cap] = await Promise.all([
+      env.DB.prepare(`SELECT day, event, count FROM security_days WHERE day >= ? ORDER BY day DESC`)
+        .bind(utcDay(Date.now() - 13 * 86_400_000))
+        .all<{ day: string; event: string; count: number }>(),
+      env.DB.prepare(`SELECT count FROM rate_limits WHERE bucket = ?`).bind(`code-new-day:${today}`).first<{ count: number }>()
+    ]);
+    const byDay = new Map<string, Partial<Record<SecurityEvent, number>>>();
+    for (const r of rows.results) {
+      if (!(SECURITY_EVENTS as readonly string[]).includes(r.event)) continue;
+      const events = byDay.get(r.day) ?? {};
+      events[r.event as SecurityEvent] = r.count;
+      byDay.set(r.day, events);
+    }
+    const report: SecurityReport = {
+      signUp: settings.chosen,
+      signUpInForce: settings.mode,
+      dailyCap: settings.dailyCap,
+      newAddressCodesToday: Math.min(cap?.count ?? 0, settings.dailyCap),
+      humanCheck: !!(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY),
+      delivery: env.OTP_DELIVERY,
+      days: [...byDay].map(([day, events]) => ({ day, events }))
+    };
+    return json(report);
+  }
+
+  if (section === 'settings' && method === 'PATCH') {
+    const body = await readJson(request);
+    const now = Date.now();
+    const writes: D1PreparedStatement[] = [];
+    if (body.signUp !== undefined) {
+      if (body.signUp !== 'open' && body.signUp !== 'paused' && body.signUp !== 'invite') throw new HttpError(400, 'INVALID_SETTING', 'Sign-up is open, paused or invite.');
+      writes.push(env.DB.prepare(`INSERT INTO app_settings (key, value, updated_at, updated_by) VALUES ('signUp', ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by`).bind(body.signUp, now, admin.email));
+    }
+    if (body.dailyCap !== undefined) {
+      if (!Number.isInteger(body.dailyCap) || (body.dailyCap as number) < 0 || (body.dailyCap as number) > 100_000) throw new HttpError(400, 'INVALID_SETTING', 'The daily cap is a whole number from 0 to 100,000.');
+      writes.push(env.DB.prepare(`INSERT INTO app_settings (key, value, updated_at, updated_by) VALUES ('signUpDailyCap', ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by`).bind(String(body.dailyCap), now, admin.email));
+    }
+    if (writes.length === 0) throw new HttpError(400, 'INVALID_SETTING', 'Nothing to change.');
+    await env.DB.batch(writes);
+    await audit(env, admin, 'settings.update', { signUp: body.signUp, dailyCap: body.dailyCap });
+    return json({ updated: true });
   }
 
   if (section === 'sign-in-codes' && method === 'GET') {

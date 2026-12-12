@@ -1,11 +1,12 @@
 <script lang="ts">
   /**
    * Fluent Admin: responsive, mobile-first, online-only.
-   * Allowlist and roles, sign-in codes (admin-relay mode), learner submissions, the published catalog
-   * publication history with rollback, and usage statistics. Learner progress is never visible here:
-   * it stays on devices.
+   * People (sign-up, invitations, roles, blocking), sign-in protection, sign-in codes (admin-relay mode),
+   * learner submissions, the published catalog, publication history with rollback, and usage statistics.
+   * Learner progress is never visible here: it stays on devices.
    */
-  import type { MeResponse, PublicationView, SubmissionView, SupportReport, UserView } from '@fluent/shared/api';
+  import { SECURITY_EVENTS, type MeResponse, type PublicationView, type SecurityEvent, type SecurityReport, type SignInOptions, type SignUpMode, type SubmissionView, type SupportReport, type UserView } from '@fluent/shared/api';
+  import { humanCheck, type HumanCheck } from '@fluent/shared/human-check';
   import type { CatalogShard, CardRecord, AudioIndexShard } from '@fluent/shared/catalog';
   import type { ReleaseManifest } from '@fluent/shared/release';
   import { api, ApiFailure } from './api.ts';
@@ -33,11 +34,18 @@
   let code = $state('');
   let step = $state<'email' | 'code'>('email');
   let busy = $state(false);
+  let signInOptions = $state<SignInOptions | null>(null);
+  let checkBox: HTMLDivElement | undefined = $state();
+  let check: HumanCheck | null = null;
 
   // Data
   let overview = $state<{ users: Record<string, number>; submissionsWithEditor: number; publication: { generation: number; release_id: string; published_at: number } | null; otpDelivery: string } | null>(null);
   let support = $state<SupportReport | null>(null);
+  let security = $state<SecurityReport | null>(null);
+  let capInput = $state('');
   let users = $state<UserView[]>([]);
+  let peopleQuery = $state('');
+  let peopleFilter = $state<'all' | 'new' | 'blocked'>('all');
   let codes = $state<{ email: string; code: string; expiresAt: number }[]>([]);
   let submissions = $state<SubmissionView[]>([]);
   let submissionFilter = $state('with_editor');
@@ -78,7 +86,9 @@
     busy = true;
     error = '';
     try {
-      await api('/api/v1/auth/request', { body: { email } });
+      const token = signInOptions?.humanCheck ? await check?.token() : undefined;
+      if (token === null) throw new ApiFailure(403, 'HUMAN_CHECK_FAILED', 'The human check could not run. Check your connection and try again.');
+      await api('/api/v1/auth/request', { body: token ? { email, humanCheck: token } : { email } });
       step = 'code';
     } catch (err) {
       fail(err);
@@ -111,7 +121,14 @@
   async function load(t: Tab) {
     error = '';
     try {
-      if (t === 'overview') [overview, support] = await Promise.all([api<typeof overview>('/api/v1/admin/overview'), api<SupportReport>('/api/v1/admin/support')]);
+      if (t === 'overview') {
+        [overview, support, security] = await Promise.all([
+          api<typeof overview>('/api/v1/admin/overview'),
+          api<SupportReport>('/api/v1/admin/support'),
+          api<SecurityReport>('/api/v1/admin/security')
+        ]);
+        capInput = String(security?.dailyCap ?? '');
+      }
       if (t === 'users') {
         users = (await api<{ users: UserView[] }>('/api/v1/admin/users')).users;
         codes = (await api<{ codes: typeof codes }>('/api/v1/admin/sign-in-codes')).codes;
@@ -153,6 +170,7 @@
   }
 
   async function updateUser(u: UserView, patch: { role?: string; status?: string }) {
+    if (patch.status === 'blocked' && !confirm(`Block ${u.email}? Their sessions end now and the address gets no more sign-in codes.`)) return;
     try {
       await api(`/api/v1/admin/users/${u.id}`, { method: 'PATCH', body: patch });
       await load('users');
@@ -160,6 +178,67 @@
       fail(err);
     }
   }
+
+  async function saveSettings(patch: { signUp?: SignUpMode; dailyCap?: number }) {
+    try {
+      await api('/api/v1/admin/settings', { method: 'PATCH', body: patch });
+      flash(patch.signUp ? `Sign-up is now ${SIGN_UP_LABELS[patch.signUp].toLowerCase()}.` : `Daily cap set to ${patch.dailyCap}.`);
+      await load('overview');
+    } catch (err) {
+      fail(err);
+    }
+  }
+
+  function saveCap(e: SubmitEvent) {
+    e.preventDefault();
+    const cap = Number(capInput);
+    if (!Number.isInteger(cap) || cap < 0) {
+      error = 'The daily cap is a whole number, 0 or more.';
+      return;
+    }
+    void saveSettings({ dailyCap: cap });
+  }
+
+  const SIGN_UP_LABELS: Record<SignUpMode, string> = { open: 'Open', paused: 'Paused', invite: 'Invite only' };
+  const EVENT_LABELS: Record<SecurityEvent, string> = {
+    'code.sentExisting': 'Codes to existing accounts',
+    'code.sentNew': 'Codes to new addresses',
+    'account.created': 'New accounts',
+    'code.refusedByCheck': 'Stopped by the human check',
+    'code.limited': 'Slowed by limits',
+    'code.newAddressCapReached': 'New addresses over the daily cap',
+    'code.signUpPaused': 'New addresses while paused',
+    'code.invitationOnly': 'New addresses while invite only',
+    'code.blockedAccount': 'Blocked addresses asking for codes',
+    'verify.wrongCode': 'Wrong codes entered',
+    'email.failed': 'Emails that failed to send'
+  };
+  const WEEK_MS = 7 * 86_400_000;
+
+  const people = $derived.by(() => {
+    const q = peopleQuery.trim().toLowerCase();
+    const since = Date.now() - WEEK_MS;
+    return users.filter(
+      (u) =>
+        (!q || u.email.includes(q)) &&
+        (peopleFilter === 'all' || (peopleFilter === 'blocked' ? u.status === 'blocked' : u.createdAt >= since))
+    );
+  });
+
+  $effect(() => {
+    if (me || checking || step !== 'email') return;
+    void api<SignInOptions>('/api/v1/auth/options').then((o) => (signInOptions = o)).catch(() => undefined);
+  });
+
+  $effect(() => {
+    const key = signInOptions?.humanCheck?.siteKey;
+    if (!checkBox || !key || check) return;
+    check = humanCheck(checkBox, key);
+    return () => {
+      check?.dispose();
+      check = null;
+    };
+  });
 
   async function resolve(s: SubmissionView, status: 'accepted' | 'rejected') {
     try {
@@ -211,6 +290,7 @@
         <h2>Sign in</h2>
         <p class="muted">We’ll send a one-time code to an administrator address.</p>
         <label>Email address <input type="email" autocomplete="email" required bind:value={email} /></label>
+        <div bind:this={checkBox}></div>
         <button class="primary" disabled={busy}>Send code</button>
       </form>
     {:else}
@@ -252,6 +332,7 @@
         <section class="grid">
           <div class="card stat"><span class="muted">Active learners</span><strong>{overview.users.active ?? 0}</strong></div>
           <div class="card stat"><span class="muted">Invited</span><strong>{overview.users.invited ?? 0}</strong></div>
+          <div class="card stat"><span class="muted">Blocked</span><strong>{overview.users.blocked ?? 0}</strong></div>
           <div class="card stat"><span class="muted">With editor</span><strong>{overview.submissionsWithEditor}</strong></div>
           <div class="card stat"><span class="muted">Live generation</span><strong>{overview.publication?.generation ?? '–'}</strong></div>
         </section>
@@ -264,6 +345,42 @@
           {/if}
           <p class="muted">Learning history never reaches this console. Progress stays on each learner’s device.</p>
         </div>
+        {#if security}
+          <div class="card">
+            <h2>Sign-up and protection</h2>
+            <div class="segmented" role="radiogroup" aria-label="Sign-up">
+              {#each Object.entries(SIGN_UP_LABELS) as [mode, label] (mode)}
+                <button role="radio" class="chip" aria-checked={security.signUp === mode} class:active={security.signUp === mode} onclick={() => saveSettings({ signUp: mode as SignUpMode })}>{label}</button>
+              {/each}
+            </div>
+            <p class="muted">
+              {#if security.signUpInForce !== security.signUp}Codes are relayed through this console, so only invited people can sign in until email delivery is on.
+              {:else if security.signUp === 'open'}Anyone can create an account by confirming a code sent to their address. Block someone under People.
+              {:else if security.signUp === 'paused'}New addresses get no code. Everyone with an account signs in as usual.
+              {:else}Only people you invite under People can sign in.{/if}
+            </p>
+            <form class="row-form inline" onsubmit={saveCap}>
+              <label>Daily cap on codes to new addresses <input type="number" min="0" max="100000" step="1" inputmode="numeric" bind:value={capInput} /></label>
+              <button class="secondary">Save</button>
+            </form>
+            <p class="muted">Today (UTC): {security.newAddressCodesToday} of {security.dailyCap}. When the cap is reached, new addresses wait until midnight UTC{security.delivery === 'email' ? ' and you get one email' : ''}; existing accounts are not affected.</p>
+            <p class="muted">Human check: {security.humanCheck ? 'on (Cloudflare Turnstile)' : 'off. Add a Turnstile widget and run setup with --turnstile-site-key and --turnstile-secret.'}</p>
+            {#if security.days.length}
+              <!-- A table that scrolls sideways must be reachable by keyboard (WCAG 2.1.1) -->
+              <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+              <div class="table-wrap" tabindex="0" role="region" aria-label="Sign-in activity by day">
+                <table class="table">
+                  <thead><tr><th scope="col">Day (UTC)</th>{#each SECURITY_EVENTS as e (e)}<th scope="col">{EVENT_LABELS[e]}</th>{/each}</tr></thead>
+                  <tbody>
+                    {#each security.days as d (d.day)}
+                      <tr><th scope="row">{d.day}</th>{#each SECURITY_EVENTS as e (e)}<td>{d.events[e] ?? 0}</td>{/each}</tr>
+                    {/each}
+                  </tbody>
+                </table>
+              </div>
+            {:else}<p class="muted">No sign-in activity in the last 14 days.</p>{/if}
+          </div>
+        {/if}
         {#if support}
           <div class="card">
             <h2>Support on Ko-fi</h2>
@@ -315,17 +432,26 @@
           </div>
         {/if}
         <div class="card">
-          <h2>People</h2>
+          <div class="head-row">
+            <h2>People</h2>
+            <select bind:value={peopleFilter} aria-label="Show">
+              <option value="all">Everyone</option>
+              <option value="new">Joined this week</option>
+              <option value="blocked">Blocked</option>
+            </select>
+          </div>
+          <input type="search" class="search" placeholder="Search by email" bind:value={peopleQuery} aria-label="Search people" />
+          {#if !people.length}<p class="muted">Nobody here.</p>{/if}
           <ul class="list">
-            {#each users as u (u.id)}
+            {#each people as u (u.id)}
               <li>
-                <span class="grow"><strong>{u.email}</strong><br /><span class="muted">{u.role} · {u.status} · last seen {fmt(u.lastSeenAt)}</span></span>
+                <span class="grow"><strong>{u.email}</strong><br /><span class="muted">{u.role === 'admin' ? 'Administrator' : 'Learner'} · {u.status === 'blocked' ? 'Blocked' : u.status === 'invited' ? 'Invited' : 'Active'} · joined {fmt(u.createdAt)}{u.country ? ` · ${u.country}` : ''} · last seen {fmt(u.lastSeenAt)}</span></span>
                 {#if u.id !== me.id}
-                  {#if u.status === 'revoked'}
-                    <button class="secondary" onclick={() => updateUser(u, { status: 'invited' })}>Restore</button>
+                  {#if u.status === 'blocked'}
+                    <button class="secondary" onclick={() => updateUser(u, { status: 'active' })}>Unblock</button>
                   {:else}
                     <button class="secondary" onclick={() => updateUser(u, { role: u.role === 'admin' ? 'learner' : 'admin' })}>{u.role === 'admin' ? 'Make learner' : 'Make admin'}</button>
-                    <button class="danger" onclick={() => updateUser(u, { status: 'revoked' })}>Revoke</button>
+                    <button class="danger" onclick={() => updateUser(u, { status: 'blocked' })}>Block</button>
                   {/if}
                 {/if}
               </li>

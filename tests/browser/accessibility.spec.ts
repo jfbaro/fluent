@@ -1,0 +1,81 @@
+/**
+ * Accessibility (requirements: Quality bar): axe-core WCAG 2.2 A and AA on every learner screen in Day and
+ * Night and at 320 pt, on the open sheets and the gesture guide, and on the admin console.
+ */
+import { createRequire } from 'node:module';
+import type { Page } from '@playwright/test';
+import { OWNER, adminSession, signIn, uniqueEmail, wait } from '../support/fluent.ts';
+import { expect, test } from './fixtures.ts';
+
+const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+const SCREENS = ['/', '/library', '/library/new', '/progress', '/settings', '/settings/pronunciation', '/settings/downloads', '/settings/account', '/settings/appearance', '/settings/interface', '/settings/explanations', '/settings/new-cards', '/settings/swipe-guide', '/settings/advanced'];
+
+/** Axe needs to inject its script; the app itself never runs inline script */
+test.use({ bypassCSP: true });
+
+async function violations(page: Page): Promise<string[]> {
+  await page.addScriptTag({ path: AXE });
+  return page.evaluate(async (tags) => {
+    const axe = (window as unknown as { axe: { run: (d: Document, o: unknown) => Promise<{ violations: { id: string; nodes: { target: string[] }[] }[] }> } }).axe;
+    const r = await axe.run(document, { runOnly: { type: 'tag', values: tags } });
+    return r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(', ')}`);
+  }, TAGS);
+}
+
+for (const [scheme, width] of [['light', 390], ['dark', 390], ['light', 320]] as const) {
+  test(`learner screens, ${scheme === 'light' ? 'Day' : 'Night'} at ${width} pt`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 760 });
+    await page.emulateMedia({ colorScheme: scheme });
+    await signIn(page, uniqueEmail(`a11y-${scheme}-${width}`));
+    for (const path of SCREENS) {
+      await page.goto(path);
+      await page.waitForSelector('.screen');
+      await wait(400);
+      expect(await violations(page), `${path}`).toEqual([]);
+    }
+    await page.goto('/');
+    await page.click('button.show');
+    await wait(300);
+    expect(await violations(page), 'answer face').toEqual([]);
+    await page.getByRole('button', { name: /^Review/ }).click();
+    await wait(300);
+    expect(await violations(page), 'Review sheet').toEqual([]);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.locator('dialog[open]').getByText('Swipe guide').click();
+    await wait(400);
+    expect(await violations(page), 'gesture guide').toEqual([]);
+  });
+}
+
+test('signed-out screens', async ({ page }) => {
+  await page.goto('/sign-in');
+  await page.waitForSelector('#email');
+  expect(await violations(page), 'email sign-in').toEqual([]);
+  await page.fill('#email', uniqueEmail('a11y-code'));
+  await page.click('button[type=submit]');
+  await page.waitForURL('**/sign-in/code');
+  expect(await violations(page), 'one-time code').toEqual([]);
+});
+
+test('admin console, signed out and every section', async ({ page, browser }) => {
+  await page.goto('/admin/');
+  await page.waitForSelector('form');
+  expect(await violations(page), 'admin sign-in').toEqual([]);
+  const { page: admin, context } = await adminSession(browser, OWNER);
+  for (const tab of ['overview', 'usage', 'users', 'submissions', 'catalog', 'releases']) {
+    await admin.goto(`/admin/#${tab}`);
+    await admin.reload();
+    await admin.waitForSelector('.content .card');
+    await wait(600);
+    await admin.addScriptTag({ path: AXE });
+    const found = await admin.evaluate(async (tags) => {
+      const axe = (window as unknown as { axe: { run: (d: Document, o: unknown) => Promise<{ violations: { id: string; nodes: { target: string[] }[] }[] }> } }).axe;
+      const r = await axe.run(document, { runOnly: { type: 'tag', values: tags } });
+      return r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(', ')}`);
+    }, TAGS);
+    expect(found, `admin ${tab}`).toEqual([]);
+  }
+  await context.close();
+});

@@ -14,6 +14,8 @@
  *   npm run setup:cloudflare -- --otp-delivery email --sender fluent@fluentenglish.app
  * Ko-fi tips in the admin (token from Ko-fi › More › API › Webhooks):
  *   npm run setup:cloudflare -- --kofi-token <verification token>
+ * Human check on sign-in (a Turnstile widget for your domain, Managed mode; docs/operations/deploy.md):
+ *   npm run setup:cloudflare -- --turnstile-site-key <site key> --turnstile-secret <secret key>
  */
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -24,7 +26,15 @@ import { parseArgs } from 'node:util';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const { values } = parseArgs({
-  options: { owner: { type: 'string' }, domain: { type: 'string' }, 'otp-delivery': { type: 'string' }, sender: { type: 'string' }, 'kofi-token': { type: 'string' } }
+  options: {
+    owner: { type: 'string' },
+    domain: { type: 'string' },
+    'otp-delivery': { type: 'string' },
+    sender: { type: 'string' },
+    'kofi-token': { type: 'string' },
+    'turnstile-site-key': { type: 'string' },
+    'turnstile-secret': { type: 'string' }
+  }
 });
 const dir = join(root, '.fluent');
 mkdirSync(dir, { recursive: true });
@@ -59,6 +69,9 @@ try {
 const domain = (values.domain ?? deployment.domain ?? '').trim().toLowerCase() || null;
 const delivery = values['otp-delivery'] ?? deployment.otpDelivery ?? (values.sender ? 'email' : 'admin-relay');
 const sender = values.sender ?? deployment.sender ?? '';
+const turnstileSiteKey = values['turnstile-site-key']?.trim() ?? deployment.turnstileSiteKey ?? '';
+const owner = values.owner?.trim().toLowerCase() ?? deployment.owner ?? '';
+if (delivery === 'dev-log') throw new Error('dev-log prints codes and is for local development only.');
 const wranglerConfig = {
   $schema: '../node_modules/wrangler/config-schema.json',
   name: 'fluent',
@@ -69,7 +82,12 @@ const wranglerConfig = {
   ...(domain ? { routes: [{ pattern: domain, custom_domain: true }] } : {}),
   d1_databases: [{ binding: 'DB', database_name: 'fluent-core', database_id: deployment.d1Id, migrations_dir: '../worker/migrations' }],
   r2_buckets: [{ binding: 'OBJECTS', bucket_name: 'fluent-objects' }],
-  vars: { OTP_DELIVERY: delivery, SENDER_EMAIL: sender },
+  vars: { OTP_DELIVERY: delivery, SENDER_EMAIL: sender, OWNER_EMAIL: owner, ...(turnstileSiteKey ? { TURNSTILE_SITE_KEY: turnstileSiteKey } : {}) },
+  // In-memory limits per network, in front of the limits kept in D1 (decision 0014)
+  ratelimits: [
+    { name: 'AUTH_LIMITER', namespace_id: '1401', simple: { limit: 20, period: 60 } },
+    { name: 'REQUEST_LIMITER', namespace_id: '1402', simple: { limit: 600, period: 60 } }
+  ],
   ...(delivery === 'email' ? { send_email: [{ name: 'EMAIL' }] } : {}),
   observability: { enabled: true, head_sampling_rate: 0.1 }
 };
@@ -103,6 +121,12 @@ if (values['kofi-token']) {
   deployment.kofi = true;
 }
 
+// Turnstile secret key for the human check. Never written to disk.
+if (values['turnstile-secret']) {
+  wrangler(['secret', 'put', 'TURNSTILE_SECRET_KEY', '--config', config], { input: values['turnstile-secret'].trim() });
+  deployment.turnstile = true;
+}
+
 if (values.owner) {
   const email = values.owner.trim().toLowerCase().replace(/'/g, '');
   const now = Date.now();
@@ -116,6 +140,7 @@ if (values.owner) {
 deployment.domain = domain;
 deployment.otpDelivery = delivery;
 deployment.sender = sender;
+deployment.turnstileSiteKey = turnstileSiteKey;
 writeFileSync(deploymentFile, JSON.stringify(deployment, null, 2));
 execFileSync('node', ['tools/release/publish.mjs', '--url', url, '--note', 'Initial release'], { cwd: root, stdio: 'inherit' });
 console.log(`\nFluent is live at ${url}\nAdmin: ${url}/admin\nSign-in codes: ${delivery === 'email' ? `emailed from ${sender}` : 'shown to administrators in /admin (no email domain yet)'}`);

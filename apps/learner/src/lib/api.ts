@@ -5,7 +5,9 @@ export class ApiFailure extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
-    message: string
+    message: string,
+    /** Seconds until a refused request may be repeated */
+    readonly retryAfter?: number
   ) {
     super(message);
   }
@@ -23,7 +25,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
       signal: controller.signal
     });
     const data = (await res.json().catch(() => ({}))) as T & Partial<ApiError>;
-    if (!res.ok) throw new ApiFailure(res.status, data.error ?? 'HTTP_ERROR', data.message ?? `HTTP ${res.status}`);
+    if (!res.ok) throw new ApiFailure(res.status, data.error ?? 'HTTP_ERROR', data.message ?? `HTTP ${res.status}`, data.retryAfter);
     return data;
   } catch (err) {
     if (err instanceof ApiFailure) throw err;

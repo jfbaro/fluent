@@ -1,0 +1,89 @@
+/** Settings (requirements: Settings, Scheduling): every choice applies at once and survives a relaunch. */
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
+
+async function choose(page: Page, path: string, option: string): Promise<void> {
+  await page.goto(path);
+  await page.getByRole('radio', { name: option, exact: true }).click();
+  await expect(page.getByRole('radio', { name: option, exact: true })).toHaveAttribute('aria-checked', 'true');
+}
+
+test('Appearance: Day and Night apply at once and are kept', async ({ learner: { page } }) => {
+  await choose(page, '/settings/appearance', 'Night');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
+  const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
+  await choose(page, '/settings/appearance', 'Day');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'day');
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe(background);
+});
+
+test('Interface language changes every label, and the device language is the default', async ({ learner: { page } }) => {
+  await page.goto('/settings');
+  await expect(page.locator('.title')).toHaveText('Settings');
+  await choose(page, '/settings/interface', 'Português');
+  await page.goto('/settings');
+  await expect(page.locator('.title')).toHaveText('Ajustes');
+  await expect(page.getByText('Preferências')).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Ver significado' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Ver significado' })).toBeVisible();
+});
+
+test('Explanations: the meaning in another language, and Translate to a third', async ({ learner: { page } }) => {
+  await page.click('button.show');
+  const english = (await page.locator('article.card .meaning').textContent())!.trim();
+  await page.goto('/settings/explanations');
+  await page.getByRole('radiogroup', { name: 'Meaning language' }).getByRole('radio', { name: 'Português' }).click();
+  await page.getByRole('radiogroup', { name: 'Translate to' }).getByRole('radio', { name: 'Español' }).click();
+  await page.goto('/');
+  await page.click('button.show');
+  const meaning = page.locator('article.card .meaning');
+  await expect(meaning).toHaveAttribute('lang', 'pt-BR');
+  await expect(meaning).not.toHaveText(english);
+  await expect(page.locator('article.card .example')).toHaveAttribute('lang', 'en');
+  await page.getByRole('button', { name: 'Translate' }).click();
+  await expect(page.locator('.translation .lang')).toHaveText('Español');
+});
+
+test('Pronunciation: accent and speed are kept, and the preview plays', async ({ learner: { page } }) => {
+  await page.goto('/settings/pronunciation');
+  await page.getByRole('radio', { name: '0.75×' }).click();
+  await page.reload();
+  await expect(page.getByRole('radio', { name: '0.75×' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('radio', { name: 'US' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByText('UK audio is available when pronunciation differs.')).toBeVisible();
+  await expect(page.locator('.preview')).not.toBeEmpty();
+  await page.goto('/settings');
+  await expect(page.locator('.row', { hasText: 'Pronunciation' }).locator('.value')).toHaveText('US · 0.75×');
+});
+
+test('Advanced: retention and maximum interval are kept; update check and version are shown', async ({ learner: { page } }) => {
+  await page.goto('/settings/advanced');
+  await page.getByRole('radio', { name: '95%' }).click();
+  await page.getByRole('radio', { name: '180 days' }).click();
+  await page.reload();
+  await expect(page.getByRole('radio', { name: '95%' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('radio', { name: '180 days' })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('button', { name: 'Check for updates' }).click();
+  await expect(page.locator('.toast')).toContainText(/Fluent is up to date\.|An update is ready/);
+  await expect(page.locator('.row', { hasText: 'Version' }).locator('.value')).toHaveText(/^\d+ · [0-9a-f]{8}$/);
+  await expect(page.getByText(/Storage protected from automatic clearing|The browser may clear storage when space is low/)).toBeVisible();
+});
+
+test('Settings lists every section with its current value', async ({ learner: { page } }) => {
+  await page.goto('/settings');
+  for (const [label, value] of [
+    ['Appearance', 'Automatic'],
+    ['Interface', 'English'],
+    ['Explanations', 'English'],
+    ['Pronunciation', 'US · 1×'],
+    ['New cards per day', '10']
+  ] as const) {
+    await expect(page.locator('.row', { hasText: label }).first().locator('.value')).toHaveText(value);
+  }
+  await expect(page.getByRole('switch', { name: 'Confirm before hiding' })).toHaveAttribute('aria-checked', 'true');
+  for (const link of ['Swipe guide', 'Advanced', 'Offline downloads', 'Account & backup']) await expect(page.locator('.row', { hasText: link }).first()).toBeVisible();
+});

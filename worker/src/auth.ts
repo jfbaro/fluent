@@ -1,77 +1,140 @@
 /**
- * Email one-time-code sign-in for an invitation-only audience.
- * Codes are 6 digits, expire in 10 minutes and allow 5 attempts. Only HMACs are stored,
- * except in admin-relay mode where the live code is kept until it expires so an admin can relay it.
+ * Email one-time-code sign-in with open sign-up (docs/decisions/0008, 0014).
+ * Codes are 6 digits, expire in 10 minutes and allow 5 attempts. An address without an account gets a code
+ * like any other; its account is created only when that code is verified, so a script that requests codes
+ * creates nothing. Only HMACs are stored, except in admin-relay mode where the live code is kept until it
+ * expires so an admin can relay it.
  */
 import { EMAIL_RE } from '@fluent/shared/api';
 import type { Env, User } from './env.ts';
 import { hmac, randomCode, randomId, randomToken, safeEqual } from './crypto.ts';
 import { HttpError, json, readJson, str } from './http.ts';
+import { DAY, countEvent, edgeAllows, exceededLimit, limitedNetwork, limitsApply, signUpSettings, tidy, utcDay, verifyHumanCheck, type Limit } from './protection.ts';
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
 const SESSION_TTL_MS = 180 * 24 * 60 * 60 * 1000;
 const TOUCH_INTERVAL_MS = 60 * 60 * 1000;
 const SESSION_COOKIE = '__Host-fluent_session';
+const HOUR = 60 * 60 * 1000;
+
+/** Limits on sign-in codes (decision 0014). The daily cap on codes to new addresses is an admin setting. */
+export const CODE_LIMITS = {
+  perAddressMinute: 1,
+  perAddressHour: 5,
+  perAddressDay: 10,
+  perNetworkHour: 30,
+  newAddressesPerNetworkHour: 10,
+  verificationsPerNetworkHour: 60
+} as const;
 
 export function normalizeEmail(value: unknown): string | null {
   const email = str(value, 254)?.toLowerCase() ?? null;
   return email && EMAIL_RE.test(email) ? email : null;
 }
 
-/** Fixed-window rate limit stored in D1. Returns false when the bucket is exhausted. */
-export async function rateLimit(env: Env, bucket: string, max: number, windowMs: number, now = Date.now()): Promise<boolean> {
-  const row = await env.DB.prepare(
-    `INSERT INTO rate_limits (bucket, window_start, count) VALUES (?1, ?2, 1)
-     ON CONFLICT(bucket) DO UPDATE SET
-       count = CASE WHEN rate_limits.window_start <= ?2 - ?3 THEN 1 ELSE rate_limits.count + 1 END,
-       window_start = CASE WHEN rate_limits.window_start <= ?2 - ?3 THEN ?2 ELSE rate_limits.window_start END
-     RETURNING count`
-  )
-    .bind(bucket, now, windowMs)
-    .first<{ count: number }>();
-  return (row?.count ?? 0) <= max;
+interface ExistingUser {
+  id: string;
+  email: string;
+  role: User['role'];
+  status: User['status'];
 }
 
-export async function requestCode(request: Request, env: Env): Promise<Response> {
+function tooMany(retryAfter: number): HttpError {
+  return new HttpError(429, 'RATE_LIMITED', 'Too many codes requested. Try again later.', retryAfter);
+}
+
+export async function requestCode(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
+  const network = limitedNetwork(request, env);
+  if (!(await edgeAllows(env.AUTH_LIMITER, network))) throw tooMany(60);
   const body = await readJson(request);
   const email = normalizeEmail(body.email);
   if (!email) throw new HttpError(400, 'INVALID_EMAIL', 'Enter a valid email address.');
   const now = Date.now();
-  const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
-  const [ipOk, emailOk] = await Promise.all([
-    // Local development signs many test sessions in from one address, so both limits are lifted there.
-    rateLimit(env, `otp-ip:${await hmac(env.OTP_PEPPER, ip)}`, env.OTP_DELIVERY === 'dev-log' ? 10_000 : 20, 60 * 60 * 1000, now),
-    rateLimit(env, `otp-email:${await hmac(env.OTP_PEPPER, email)}`, env.OTP_DELIVERY === 'dev-log' ? 10_000 : 5, 60 * 60 * 1000, now)
-  ]);
-  if (!ipOk || !emailOk) throw new HttpError(429, 'RATE_LIMITED', 'Too many codes requested. Try again later.');
+  const later = (work: Promise<unknown>) => (ctx ? ctx.waitUntil(work.catch(() => undefined)) : void work.catch(() => undefined));
 
-  const user = await env.DB.prepare(`SELECT id, email, role, status FROM users WHERE email = ? AND status != 'revoked'`).bind(email).first<User>();
-  // The response is identical whether or not the address is invited, so it cannot be used to probe the allowlist.
-  if (user) {
-    const id = randomId();
-    const code = randomCode();
-    const mac = await hmac(env.OTP_PEPPER, `${id}:${user.id}:${code}`);
-    const relay = env.OTP_DELIVERY === 'admin-relay' ? code : null;
-    await env.DB.batch([
-      env.DB.prepare(`UPDATE otp_challenges SET consumed_at = ? WHERE user_id = ? AND consumed_at IS NULL`).bind(now, user.id),
-      env.DB.prepare(`INSERT INTO otp_challenges (id, user_id, code_mac, relay_code, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)`).bind(
-        id,
-        user.id,
-        mac,
-        relay,
-        now + CODE_TTL_MS,
-        now
-      )
-    ]);
-    await deliver(env, user.email, code);
+  const ip = request.headers.get('CF-Connecting-IP');
+  const user = await env.DB.prepare(`SELECT id, email, role, status FROM users WHERE email = ?`).bind(email).first<ExistingUser>();
+  // The human check applies to every request, so its answer never tells whether an address has an account.
+  // When Cloudflare cannot be asked, people who already have an account still get their code.
+  const check = await verifyHumanCheck(env, body.humanCheck, ip);
+  if (check === 'failed') {
+    later(countEvent(env, 'code.refusedByCheck', now));
+    throw new HttpError(403, 'HUMAN_CHECK_FAILED', 'We could not confirm this request. Try again.');
   }
+  if (check === 'unavailable' && !user) throw new HttpError(503, 'HUMAN_CHECK_UNAVAILABLE', 'Sign-up is briefly unavailable. Try again in a minute.');
+
+  const emailMac = await hmac(env.OTP_PEPPER, email);
+  const isNew = !user;
+  const limits: Limit[] = [];
+  if (limitsApply(request, env)) {
+    limits.push(
+      { bucket: `code-address-minute:${emailMac}`, max: CODE_LIMITS.perAddressMinute, windowMs: 60_000 },
+      { bucket: `code-address-hour:${emailMac}`, max: CODE_LIMITS.perAddressHour, windowMs: HOUR },
+      { bucket: `code-address-day:${emailMac}`, max: CODE_LIMITS.perAddressDay, windowMs: DAY }
+    );
+    if (network) {
+      const net = await hmac(env.OTP_PEPPER, network);
+      limits.push({ bucket: `code-network-hour:${net}`, max: CODE_LIMITS.perNetworkHour, windowMs: HOUR });
+      if (isNew) limits.push({ bucket: `code-new-network-hour:${net}`, max: CODE_LIMITS.newAddressesPerNetworkHour, windowMs: HOUR });
+    }
+  }
+  const exceeded = await exceededLimit(env, limits, now);
+  if (exceeded) {
+    later(countEvent(env, 'code.limited', now));
+    throw tooMany(exceeded.retryAfter);
+  }
+  if (Math.random() < 0.02) later(tidy(env, now));
+
+  // Who gets a code. The answer to the browser is the same either way, so it cannot be used to learn
+  // whether an address has an account, is blocked, or arrived while sign-up was closed.
+  let send = false;
+  if (user) send = user.status !== 'blocked';
+  else {
+    const settings = await signUpSettings(env);
+    if (settings.mode === 'open') {
+      const today = await exceededLimit(env, [{ bucket: `code-new-day:${utcDay(now)}`, max: settings.dailyCap, windowMs: 2 * DAY }], now);
+      if (today) {
+        later(countEvent(env, 'code.newAddressCapReached', now));
+        later(alertOwner(env, now));
+      } else send = true;
+    } else later(countEvent(env, settings.mode === 'paused' ? 'code.signUpPaused' : 'code.invitationOnly', now));
+  }
+  if (!send) {
+    if (user?.status === 'blocked') later(countEvent(env, 'code.blockedAccount', now));
+    return json({ accepted: true });
+  }
+
+  const id = randomId();
+  const code = randomCode();
+  const mac = await hmac(env.OTP_PEPPER, `${id}:${emailMac}:${code}`);
+  const relay = env.OTP_DELIVERY === 'admin-relay' && user ? code : null;
+  await env.DB.batch([
+    env.DB.prepare(`UPDATE otp_challenges SET consumed_at = ? WHERE email_mac = ? AND consumed_at IS NULL`).bind(now, emailMac),
+    env.DB.prepare(`INSERT INTO otp_challenges (id, email_mac, user_id, code_mac, relay_code, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(
+      id,
+      emailMac,
+      user?.id ?? null,
+      mac,
+      relay,
+      now + CODE_TTL_MS,
+      now
+    )
+  ]);
+  try {
+    await deliver(env, email, code);
+  } catch (err) {
+    later(countEvent(env, 'email.failed', now));
+    console.error('code delivery failed', err instanceof Error ? err.message : String(err));
+    throw new HttpError(503, 'EMAIL_UNAVAILABLE', 'We cannot send codes right now. Try again later.');
+  }
+  later(countEvent(env, isNew ? 'code.sentNew' : 'code.sentExisting', now));
   return json({ accepted: true });
 }
 
 async function deliver(env: Env, to: string, code: string): Promise<void> {
   if (env.OTP_DELIVERY === 'email') {
-    if (!env.EMAIL || !env.SENDER_EMAIL) throw new HttpError(503, 'EMAIL_NOT_CONFIGURED', 'Email delivery is not configured.');
+    if (!env.EMAIL || !env.SENDER_EMAIL) throw new Error('email delivery is not configured');
     await env.EMAIL.send({
       from: env.SENDER_EMAIL,
       to,
@@ -84,24 +147,45 @@ async function deliver(env: Env, to: string, code: string): Promise<void> {
   // admin-relay: the code is visible to administrators in /admin until it expires.
 }
 
-export async function verifyCode(request: Request, env: Env): Promise<Response> {
+/**
+ * Tells the owner, once a UTC day, that the daily cap on codes to new addresses was reached. Sent to the
+ * owner's own address, which costs nothing when it is a verified destination in Email Routing.
+ */
+async function alertOwner(env: Env, now: number): Promise<void> {
+  if (env.OTP_DELIVERY !== 'email' || !env.EMAIL || !env.SENDER_EMAIL || !env.OWNER_EMAIL) return;
+  const once = await exceededLimit(env, [{ bucket: `alert-cap:${utcDay(now)}`, max: 1, windowMs: 2 * DAY }], now);
+  if (once) return;
+  await env.EMAIL.send({
+    from: env.SENDER_EMAIL,
+    to: env.OWNER_EMAIL,
+    subject: 'Fluent: new sign-ups paused for today',
+    text:
+      'Fluent reached its daily cap on sign-in codes to new addresses, so new sign-ups wait until midnight UTC.\n' +
+      'People who already have an account are not affected.\n\n' +
+      'If this is a real wave of new learners, raise the cap under Overview in /admin. If it looks like abuse, pause sign-ups there.'
+  });
+}
+
+export async function verifyCode(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
+  const network = limitedNetwork(request, env);
+  if (!(await edgeAllows(env.AUTH_LIMITER, network))) throw new HttpError(429, 'RATE_LIMITED', 'Too many attempts. Try again later.', 60);
   const body = await readJson(request);
   const email = normalizeEmail(body.email);
   const code = typeof body.code === 'string' && /^\d{6}$/.test(body.code) ? body.code : null;
   if (!email || !code) throw new HttpError(400, 'INVALID_CODE', 'Enter the 6-digit code.');
   const now = Date.now();
-  const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
-  if (!(await rateLimit(env, `verify-ip:${await hmac(env.OTP_PEPPER, ip)}`, env.OTP_DELIVERY === 'dev-log' ? 10_000 : 60, 60 * 60 * 1000, now))) {
-    throw new HttpError(429, 'RATE_LIMITED', 'Too many attempts. Try again later.');
+  const later = (work: Promise<unknown>) => (ctx ? ctx.waitUntil(work.catch(() => undefined)) : void work.catch(() => undefined));
+  if (network) {
+    const net = await hmac(env.OTP_PEPPER, network);
+    const exceeded = await exceededLimit(env, [{ bucket: `verify-network-hour:${net}`, max: CODE_LIMITS.verificationsPerNetworkHour, windowMs: HOUR }], now);
+    if (exceeded) throw new HttpError(429, 'RATE_LIMITED', 'Too many attempts. Try again later.', exceeded.retryAfter);
   }
+  const emailMac = await hmac(env.OTP_PEPPER, email);
   const row = await env.DB.prepare(
-    `SELECT c.id, c.code_mac, c.expires_at, u.id AS user_id, u.email, u.role
-       FROM otp_challenges c JOIN users u ON u.id = c.user_id
-      WHERE u.email = ? AND u.status != 'revoked' AND c.consumed_at IS NULL
-      ORDER BY c.created_at DESC LIMIT 1`
+    `SELECT id, code_mac, expires_at FROM otp_challenges WHERE email_mac = ? AND consumed_at IS NULL ORDER BY created_at DESC LIMIT 1`
   )
-    .bind(email)
-    .first<{ id: string; code_mac: string; expires_at: number; user_id: string; email: string; role: User['role'] }>();
+    .bind(emailMac)
+    .first<{ id: string; code_mac: string; expires_at: number }>();
   // Every guess spends an attempt before it is checked, in one statement, so parallel guesses cannot
   // get past the limit.
   const counted = row && row.expires_at >= now
@@ -110,25 +194,42 @@ export async function verifyCode(request: Request, env: Env): Promise<Response> 
         .first<{ attempts: number }>()
     : null;
   if (!row || !counted) throw new HttpError(401, 'CODE_EXPIRED', 'This code has expired. Request a new one.');
-  const expected = await hmac(env.OTP_PEPPER, `${row.id}:${row.user_id}:${code}`);
-  if (!safeEqual(expected, row.code_mac)) throw new HttpError(401, 'INVALID_CODE', 'That code is not right. Check it and try again.');
+  const expected = await hmac(env.OTP_PEPPER, `${row.id}:${emailMac}:${code}`);
+  if (!safeEqual(expected, row.code_mac)) {
+    later(countEvent(env, 'verify.wrongCode', now));
+    throw new HttpError(401, 'INVALID_CODE', 'That code is not right. Check it and try again.');
+  }
   // A code signs in once: only the request that consumes it creates a session.
   const consumed = await env.DB.prepare(`UPDATE otp_challenges SET consumed_at = ?, relay_code = NULL WHERE id = ? AND consumed_at IS NULL`).bind(now, row.id).run();
   if (!consumed.meta.changes) throw new HttpError(401, 'CODE_EXPIRED', 'This code has expired. Request a new one.');
+
+  // The first verified code creates the account. A blocked address never gets here (it gets no code),
+  // but the status is checked again in case it was blocked while the code was open.
+  const country = request.headers.get('CF-IPCountry');
+  const created = await env.DB.prepare(
+    `INSERT INTO users (id, email, role, status, country, created_at, updated_at) VALUES (?, ?, 'learner', 'active', ?, ?, ?)
+     ON CONFLICT(email) DO NOTHING RETURNING id`
+  )
+    .bind(randomId(), email, country && /^[A-Z]{2}$/.test(country) ? country : null, now, now)
+    .first<{ id: string }>();
+  if (created) later(countEvent(env, 'account.created', now));
+  const user = await env.DB.prepare(`SELECT id, email, role, status FROM users WHERE email = ?`).bind(email).first<ExistingUser>();
+  if (!user || user.status === 'blocked') throw new HttpError(401, 'CODE_EXPIRED', 'This code has expired. Request a new one.');
+
   const token = randomToken();
   const tokenMac = await hmac(env.SESSION_PEPPER, token);
   await env.DB.batch([
-    env.DB.prepare(`UPDATE users SET status = 'active', last_seen_at = ?, updated_at = ? WHERE id = ?`).bind(now, now, row.user_id),
+    env.DB.prepare(`UPDATE users SET status = 'active', last_seen_at = ?, updated_at = ? WHERE id = ?`).bind(now, now, user.id),
     env.DB.prepare(`INSERT INTO sessions (token_mac, user_id, created_at, expires_at, last_seen_at) VALUES (?, ?, ?, ?, ?)`).bind(
       tokenMac,
-      row.user_id,
+      user.id,
       now,
       now + SESSION_TTL_MS,
       now
     )
   ]);
   return json(
-    { user: { id: row.user_id, email: row.email, role: row.role } },
+    { user: { id: user.id, email: user.email, role: user.role } },
     200,
     { 'Set-Cookie': `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_TTL_MS / 1000}` }
   );

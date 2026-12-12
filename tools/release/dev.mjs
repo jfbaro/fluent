@@ -23,8 +23,10 @@ if (!existsSync(vars)) {
   const secret = () => randomBytes(32).toString('hex');
   writeFileSync(vars, `OTP_PEPPER=${secret()}\nSESSION_PEPPER=${secret()}\nPUBLISH_TOKEN=${secret()}\n`, { mode: 0o600 });
 }
-// A local Ko-fi token so the webhook can be exercised (tests/e2e/support.mjs).
+// A local Ko-fi token so the webhook can be exercised (tests/browser/support.spec.ts).
 if (!readFileSync(vars, 'utf8').includes('KOFI_VERIFICATION_TOKEN=')) appendFileSync(vars, `KOFI_VERIFICATION_TOKEN=${randomBytes(16).toString('hex')}\n`);
+// Cloudflare's published Turnstile test secret that always passes, paired with the test site key in wrangler.jsonc.
+if (!readFileSync(vars, 'utf8').includes('TURNSTILE_SECRET_KEY=')) appendFileSync(vars, 'TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA\n');
 const token = /PUBLISH_TOKEN=(\S+)/.exec(readFileSync(vars, 'utf8'))[1];
 
 run('npm', ['run', 'build']);
@@ -32,6 +34,9 @@ run('npx', ['wrangler', 'd1', 'migrations', 'apply', 'DB', '--local', '--config'
 const email = values.owner.toLowerCase().replace(/'/g, '');
 run('npx', ['wrangler', 'd1', 'execute', 'DB', '--local', '--config', 'worker/wrangler.jsonc', '--command',
   `INSERT INTO users (id, email, role, status, created_at, updated_at) SELECT lower(hex(randomblob(16))), '${email}', 'admin', 'invited', 0, 0 WHERE NOT EXISTS (SELECT 1 FROM users WHERE email = '${email}')`]);
+
+// Local work and the browser tests create many accounts a day; production keeps the migration's default of 200.
+run('npx', ['wrangler', 'd1', 'execute', 'DB', '--local', '--config', 'worker/wrangler.jsonc', '--command', `UPDATE app_settings SET value = '100000' WHERE key = 'signUpDailyCap'`]);
 
 const worker = spawn('npx', ['wrangler', 'dev', '--local', '--ip', '127.0.0.1', '--port', values.port, '--config', 'worker/wrangler.jsonc'], { cwd: root, env, stdio: ['inherit', 'pipe', 'inherit'] });
 let published = false;

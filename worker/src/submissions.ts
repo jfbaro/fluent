@@ -4,7 +4,8 @@
  */
 import type { SubmissionView } from '@fluent/shared/api';
 import type { Env } from './env.ts';
-import { requireUser, rateLimit } from './auth.ts';
+import { requireUser } from './auth.ts';
+import { DAY, exceededLimit } from './protection.ts';
 import { randomId } from './crypto.ts';
 import { HttpError, json, readJson, str } from './http.ts';
 
@@ -27,7 +28,8 @@ export async function handleSubmissions(request: Request, env: Env, path: string
   }
 
   if (request.method === 'POST' && !clientId) {
-    if (!(await rateLimit(env, `submit:${user.id}`, 60, 24 * 60 * 60 * 1000))) throw new HttpError(429, 'RATE_LIMITED');
+    const limited = await exceededLimit(env, [{ bucket: `submit:${user.id}`, max: 60, windowMs: DAY }]);
+    if (limited) throw new HttpError(429, 'RATE_LIMITED', 'Too many suggestions today. Try again tomorrow.', limited.retryAfter);
     const body = await readJson(request);
     const id = str(body.clientId, 64);
     const term = str(body.term, 120);

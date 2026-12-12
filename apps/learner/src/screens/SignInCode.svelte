@@ -1,18 +1,29 @@
 <script lang="ts">
   import Brand from '../components/Brand.svelte';
+  import HumanCheck from '../components/HumanCheck.svelte';
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
   import { app } from '../lib/app.svelte.ts';
-  import { ApiFailure } from '../lib/api.ts';
   import { t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
+  import { RESEND_AFTER_S, signInError } from '../lib/sign-in.ts';
 
   let code = $state('');
   let busy = $state(false);
   let error = $state('');
   let input: HTMLInputElement | undefined = $state();
   const digits = $derived(Array.from({ length: 6 }, (_, i) => code[i] ?? ''));
+  let check: HumanCheck | undefined = $state();
+  let now = $state(Date.now());
+  let resending = $state(false);
+  const wait = $derived(Math.max(0, Math.ceil((app.codeSentAt + RESEND_AFTER_S * 1000 - now) / 1000)));
+
+  $effect(() => {
+    if (wait === 0) return;
+    const timer = setInterval(() => (now = Date.now()), 1000);
+    return () => clearInterval(timer);
+  });
 
   $effect(() => {
     if (!app.pendingEmail) router.go('/sign-in', { replace: true, direction: 'back' });
@@ -32,7 +43,7 @@
     try {
       await app.verify(app.pendingEmail, code);
     } catch (err) {
-      error = err instanceof ApiFailure && err.status !== 0 ? err.message : t('offlineSignIn');
+      error = signInError(err);
       code = '';
       input?.focus();
     } finally {
@@ -41,11 +52,21 @@
   }
 
   async function resend() {
+    if (wait > 0 || resending) return;
+    resending = true;
     try {
-      await app.requestCode(app.pendingEmail);
+      const token = app.signInOptions?.humanCheck ? await check?.token() : undefined;
+      if (token === null) {
+        toast(t('errHumanCheck'));
+        return;
+      }
+      await app.requestCode(app.pendingEmail, token ?? null);
+      now = Date.now();
       toast(t('codeResent'));
-    } catch {
-      toast(t('errGeneric'));
+    } catch (err) {
+      toast(signInError(err));
+    } finally {
+      resending = false;
     }
   }
 </script>
@@ -78,7 +99,8 @@
       </label>
       {#if error}<p class="error" id="code-error" role="alert">{error}</p>{/if}
       <button class="btn-primary submit" type="submit" disabled={busy || code.length !== 6}>{t('signIn')}</button>
-      <button type="button" class="btn-text link" onclick={resend}>{t('resendCode')}</button>
+      <HumanCheck bind:this={check} siteKey={app.signInOptions?.humanCheck?.siteKey ?? null} />
+      <button type="button" class="btn-text link" onclick={resend} disabled={wait > 0 || resending} aria-live="polite">{wait > 0 ? t('resendIn', { n: wait }) : t('resendCode')}</button>
       <button type="button" class="btn-plain link" onclick={() => router.back()}>{t('changeEmail')}</button>
     </form>
   </div>
@@ -147,5 +169,9 @@
     align-self: center;
     margin-top: 18px;
     font-size: var(--fs-row);
+  }
+  .link:disabled {
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
   }
 </style>

@@ -1,0 +1,110 @@
+/**
+ * Audio (decisions 0005, 0006): the phone's own voice until a recording exists, speeds with the pitch kept,
+ * and recorded clips served from the verified cache with byte ranges, offline. The recorded-clip tests need
+ * a release with audio (publish with the audio files present); without it they are skipped.
+ */
+import type { Page } from '@playwright/test';
+import { offlineReady } from '../support/fluent.ts';
+import { expect, test } from './fixtures.ts';
+
+interface Spoken {
+  text: string;
+  lang: string;
+  rate: number;
+}
+
+/** Stands in for the phone's speech engine and records what it is asked to say */
+async function recordSpeech(page: Page): Promise<void> {
+  await page.context().addInitScript(() => {
+    const said: Spoken[] = [];
+    (window as unknown as { __said: Spoken[] }).__said = said;
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: {
+        speak: (u: SpeechSynthesisUtterance) => {
+          said.push({ text: u.text, lang: u.lang, rate: Math.round(u.rate * 100) / 100 });
+          setTimeout(() => u.onend?.(new Event('end') as SpeechSynthesisEvent), 50);
+        },
+        cancel: () => undefined,
+        getVoices: () => [],
+        addEventListener: () => undefined,
+        speaking: false
+      }
+    });
+  });
+}
+
+const said = (page: Page) => page.evaluate(() => (window as unknown as { __said: Spoken[] }).__said);
+
+async function audioIndex(page: Page): Promise<Record<string, Record<string, [string, string, number]>>> {
+  return page.evaluate(async () => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="fluent-release-manifest"]')!.content;
+    const manifest = await (await fetch(meta)).json();
+    return (await (await fetch(manifest.content.audioIndex)).json()).clips;
+  });
+}
+
+test.describe('the phone’s own voice', () => {
+  test('reads the expression, meaning and example in US English at the chosen speed', async ({ learner: { page } }) => {
+    const clips = await audioIndex(page);
+    const term = (await page.locator('article.card .hero').textContent())!.trim();
+    test.skip(Object.keys(clips).length > 0 && Object.values(clips).some((c) => Object.keys(c).length > 0), 'this release has recordings; the device voice is covered on a release without them');
+    await recordSpeech(page);
+    await page.reload();
+    await page.waitForSelector('article.card .hero');
+    await page.getByRole('button', { name: 'Play pronunciation' }).click();
+    await expect.poll(async () => (await said(page)).at(-1)).toEqual({ text: term, lang: 'en-US', rate: 0.95 });
+    await page.click('button.show');
+    const meaning = (await page.locator('article.card .meaning').textContent())!.trim();
+    await page.getByRole('button', { name: 'Play meaning' }).click();
+    await expect.poll(async () => (await said(page)).at(-1)?.text).toBe(meaning);
+    const example = (await page.locator('article.card .example').textContent())!.trim();
+    await page.getByRole('button', { name: 'Play example' }).click();
+    await expect.poll(async () => (await said(page)).at(-1)?.text).toBe(example);
+
+    await page.goto('/settings/pronunciation');
+    await page.getByRole('radio', { name: '0.5×' }).click();
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Play pronunciation' }).click();
+    await expect.poll(async () => (await said(page)).at(-1)?.rate).toBe(0.52);
+  });
+});
+
+test.describe('recordings', () => {
+  test('a verified clip is served offline, whole or by byte range, and plays', async ({ learner: { page }, context }) => {
+    const clips = await audioIndex(page);
+    const first = Object.values(clips).flatMap((c) => Object.values(c))[0];
+    test.skip(!first, 'this release has no recordings');
+    const [url, , bytes] = first!;
+    await offlineReady(page);
+    await page.evaluate((u) => fetch(u).then((r) => r.arrayBuffer()), url);
+    await context.setOffline(true);
+    const ranged = await page.evaluate(async (u) => {
+      const r = await fetch(u, { headers: { Range: 'bytes=0-99' } });
+      return { status: r.status, length: (await r.arrayBuffer()).byteLength };
+    }, url);
+    expect(ranged).toEqual({ status: 206, length: 100 });
+    expect(await page.evaluate(async (u) => (await (await fetch(u)).arrayBuffer()).byteLength, url)).toBe(bytes);
+    await context.setOffline(false);
+  });
+});
+
+test.describe('offline downloads', () => {
+  test('Smart download is on, and Full library shows its size and progress', async ({ learner: { page } }) => {
+    await page.goto('/settings/downloads');
+    await expect(page.locator('.smart-title')).toHaveText('Smart download');
+    await expect(page.getByText('On', { exact: true })).toBeVisible();
+    await expect(page.getByRole('progressbar', { name: 'Full library' })).toBeVisible();
+    await expect(page.getByText(/MB of [\d.,]+ MB/)).toBeVisible();
+    const clips = await audioIndex(page);
+    if (Object.values(clips).every((c) => Object.keys(c).length === 0)) {
+      // Text only: the library is complete once the release is installed.
+      await expect(page.getByText('Library downloaded')).toBeVisible({ timeout: 20_000 });
+      return;
+    }
+    await page.getByRole('button', { name: 'Download library' }).click();
+    await expect(page.getByRole('button', { name: 'Pause download' })).toBeVisible();
+    await page.getByRole('button', { name: 'Pause download' }).click();
+    await expect(page.getByRole('button', { name: /Resume download|Download library/ })).toBeVisible();
+  });
+});

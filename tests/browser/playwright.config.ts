@@ -1,0 +1,46 @@
+/**
+ * Browser tests for every scenario in docs/product/requirements.md, in Chrome and Safari (WebKit) on a
+ * phone-sized screen, against a local Worker. `npm run test:browser` starts `npm run dev` when nothing is
+ * running on BASE yet; tests run one at a time because they share that Worker and its database.
+ *
+ *   npm run test:browser                         both browsers
+ *   npm run test:browser -- --project=safari     one browser
+ *   npx playwright show-report build/test-report the HTML report, with a trace of every failure
+ */
+import { defineConfig, devices } from '@playwright/test';
+import { BASE, LOG, PHONE, ROOT, chromiumLaunchOptions } from '../support/fluent.ts';
+
+export default defineConfig({
+  testDir: '.',
+  timeout: 90_000,
+  expect: { timeout: 10_000 },
+  fullyParallel: false,
+  workers: 1,
+  retries: process.env.CI ? 1 : 0,
+  reporter: [['list'], ['html', { open: 'never', outputFolder: `${ROOT}/build/test-report` }]],
+  outputDir: `${ROOT}/build/test-results`,
+  use: {
+    baseURL: BASE,
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+    locale: 'en-US',
+    timezoneId: 'America/Sao_Paulo'
+  },
+  projects: [
+    {
+      name: 'chrome',
+      use: { ...devices['Pixel 7'], ...PHONE, browserName: 'chromium', launchOptions: chromiumLaunchOptions() }
+    },
+    {
+      name: 'safari',
+      use: { ...devices['iPhone 15'], locale: 'en-US' }
+    }
+  ],
+  webServer: {
+    command: `mkdir -p build && node tools/release/dev.mjs --owner owner@example.com > "${LOG}" 2>&1`,
+    cwd: ROOT,
+    url: `${BASE}/api/v1/auth/options`,
+    reuseExistingServer: true,
+    timeout: 300_000
+  }
+});

@@ -289,3 +289,59 @@ select:focus {
   margin: 18px 0 0;
   font-size: 16px;
 }
+
+/* Tables and chips, shared by Overview and Usage */
+.table-wrap {
+  overflow-x: auto;
+  margin: 0 -4px;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.table th,
+.table td {
+  text-align: left;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.table th {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.chip {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--chip);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.chip.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+.row-form.inline {
+  grid-template-columns: 1fr auto;
+  align-items: end;
+}
+.row-form.inline label {
+  margin: 8px 0 0;
+}
+.search {
+  margin-bottom: 4px;
+}

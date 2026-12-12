@@ -82,25 +82,33 @@ export async function readBackup(text: string, accountId: string): Promise<Resto
   return { ok: true, file, cards: studied, reviews: file.data.reviews.length, personal: file.data.personal.length };
 }
 
-export async function applyBackup(db: UserDb, file: BackupFile): Promise<void> {
+export async function applyBackup(db: UserDb, source: BackupFile): Promise<void> {
+  // A plain copy: the file may arrive wrapped in reactive state, which IndexedDB cannot store.
+  const file = JSON.parse(JSON.stringify(source)) as BackupFile;
   const [cards, reviews, personal] = await Promise.all([db.all<CardState>('cards'), db.all<ReviewRecord>('reviews'), db.all<PersonalExpression>('personal')]);
   const current = new Map(cards.map((c) => [c.id, c]));
   const seen = new Set(reviews.map((r) => `${r.cardId}:${r.at}`));
   const personalIds = new Set(personal.map((m) => m.id));
   const tx = db.tx(['cards', 'reviews', 'personal', 'snapshots', 'meta'], 'readwrite');
-  for (const raw of file.data.cards) {
-    const incoming: CardState = { ...raw, memory: reviveDates(raw.memory) };
-    const local = current.get(incoming.id);
-    const localAt = local?.memory?.lastReviewAt?.getTime() ?? 0;
-    const incomingAt = incoming.memory?.lastReviewAt?.getTime() ?? 0;
-    if (!local || incomingAt > localAt) tx.objectStore('cards').put(incoming);
+  // All or nothing: a record that cannot be written aborts the whole restore.
+  try {
+    for (const raw of file.data.cards) {
+      const incoming: CardState = { ...raw, memory: reviveDates(raw.memory) };
+      const local = current.get(incoming.id);
+      const localAt = local?.memory?.lastReviewAt?.getTime() ?? 0;
+      const incomingAt = incoming.memory?.lastReviewAt?.getTime() ?? 0;
+      if (!local || incomingAt > localAt) tx.objectStore('cards').put(incoming);
+    }
+    for (const r of file.data.reviews) {
+      if (seen.has(`${r.cardId}:${r.at}`)) continue;
+      tx.objectStore('reviews').add({ ...r, before: reviveDates(r.before) });
+    }
+    for (const m of file.data.personal) if (!personalIds.has(m.id)) tx.objectStore('personal').put(m);
+    for (const s of file.data.snapshots) tx.objectStore('snapshots').put(s);
+    if (file.data.settings && typeof file.data.settings === 'object') tx.objectStore('meta').put(file.data.settings, 'settings');
+  } catch (err) {
+    tx.abort();
+    throw err;
   }
-  for (const r of file.data.reviews) {
-    if (seen.has(`${r.cardId}:${r.at}`)) continue;
-    tx.objectStore('reviews').add({ ...r, before: reviveDates(r.before) });
-  }
-  for (const m of file.data.personal) if (!personalIds.has(m.id)) tx.objectStore('personal').put(m);
-  for (const s of file.data.snapshots) tx.objectStore('snapshots').put(s);
-  if (file.data.settings && typeof file.data.settings === 'object') tx.objectStore('meta').put(file.data.settings, 'settings');
   await done(tx);
 }
