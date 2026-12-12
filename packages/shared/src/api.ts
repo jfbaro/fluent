@@ -1,5 +1,7 @@
 /** JSON contracts between the PWAs and the Worker under /api/v1. */
 
+import type { HistogramName } from './usage.ts';
+
 export type Role = 'learner' | 'admin';
 
 /** Languages of the interface and of the emails Fluent sends */
@@ -123,7 +125,7 @@ export interface UsageTiming {
 
 export interface UsageSummary {
   counters: Record<string, number>;
-  timings: Record<'launchMs' | 'audioStartMs' | 'saveMs' | 'worstFrameMs', UsageTiming>;
+  timings: Record<HistogramName, UsageTiming>;
 }
 
 export interface UsageReport {
