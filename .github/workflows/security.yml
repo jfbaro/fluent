@@ -54,8 +54,9 @@ jobs:
           curl -fsSL -o gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
           echo "${SHA256}  gitleaks.tgz" | sha256sum -c -
           tar -xzf gitleaks.tgz -C "$RUNNER_TEMP" gitleaks
+      # Only the history of this commit: other branches are scanned in their own pull requests
       - name: Scan every commit
-        run: '"$RUNNER_TEMP/gitleaks" git --redact --verbose .'
+        run: '"$RUNNER_TEMP/gitleaks" git --redact --verbose --config .gitleaks.toml --log-opts=HEAD .'
 
   code:
     name: Code and workflow scan

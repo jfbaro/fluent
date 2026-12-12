@@ -13,7 +13,7 @@ place:
 | Instead of | Fluent uses | What it catches |
 | --- | --- | --- |
 | CodeQL | Semgrep Community Edition with the security rules of `semgrep/semgrep-rules` at a pinned commit | Injection, unsafe HTML, weak crypto, unsafe regular expressions and similar in JavaScript and TypeScript |
-| Secret scanning | gitleaks over the whole history | Keys and tokens in any commit |
+| Secret scanning | gitleaks over the whole history of the commit under test | Keys and tokens in any commit; published test values are allowed by name in `.gitleaks.toml` |
 | Dependency review | `npm audit` (high and critical fail) and `npm audit signatures` | Known vulnerable packages; packages whose registry signature or provenance does not verify |
 | (nothing) | zizmor | Workflow mistakes: script injection, over-broad tokens, unpinned third-party actions |
 
