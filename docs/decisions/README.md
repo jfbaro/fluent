@@ -24,3 +24,4 @@ record that names the one it supersedes.
 | [0016](0016-repository-ci-and-no-regressions.md) | Private GitHub repository, CI on every change, a test for every fixed bug | Accepted |
 | [0017](0017-metrics-and-alerts.md) | Metrics and alerts: phone, sign-in, Worker logs; alerts and server metrics next | Accepted, limits to confirm |
 | [0018](0018-staged-rollout.md) | Staged rollout: a candidate release for a share of installs, promoted after weeks | Accepted, to build at 1,000 weekly installs |
+| [0019](0019-cost-ceiling.md) | Cost ceiling: on Workers Free the account cannot be charged; a private bucket, two R2 reads per request at most | Accepted |

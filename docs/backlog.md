@@ -7,7 +7,8 @@ GitHub issue and a branch; when a choice inside it changes direction, it gets a 
 
 | # | Item | Notes |
 | --- | --- | --- |
-| 1 | Production on Cloudflare | Owner: Workers Paid, a sending domain, R2 on, the Turnstile widget, the WAF rule ([deploy](operations/deploy.md)) |
+| 1 | Production on Cloudflare | Owner: R2 on, a US$ 1 budget alert, the Turnstile widget, the WAF rule ([deploy](operations/deploy.md)); later Workers Paid and a sending domain |
+| 1a | Cost guard before Workers Paid | A US$ 10 Workers spending limit and an R2 meter in the Worker that stops audio before the free allowance ends ([0019](decisions/0019-cost-ceiling.md)) |
 | 2 | Recorded audio | Generate with ElevenLabs, master, `npm run deploy` uploads only new clips ([0005](decisions/0005-audio-scope-and-format.md)) |
 | 3 | Privacy notice and account deletion | What is kept and for how long (item 4), deletion from Settings, LGPD wording in four languages |
 | 4 | Nightly data cleanup | Sessions 30 days after they end, rate-limit counters 3 days, unused codes 1 day, sign-in activity 90 days, usage statistics 13 months, declined suggestions 1 year, admin log 2 years; payments kept |
