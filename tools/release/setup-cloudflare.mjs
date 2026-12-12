@@ -7,6 +7,11 @@
  * Creates the D1 database and R2 bucket, writes .fluent/wrangler.production.jsonc, applies migrations,
  * deploys the Worker, stores generated secrets, and allowlists the owner as the first administrator.
  * Safe to re-run: existing resources and secrets are reused.
+ *
+ * Own domain (the domain must already be in this Cloudflare account, for example bought in Registrar):
+ *   npm run setup:cloudflare -- --owner you@example.com --domain fluentenglish.app
+ * Email codes (domain onboarded in Email Service; sending to any address needs Workers Paid):
+ *   npm run setup:cloudflare -- --otp-delivery email --sender fluent@fluentenglish.app
  */
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -16,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const { values } = parseArgs({ options: { owner: { type: 'string' }, 'otp-delivery': { type: 'string' }, sender: { type: 'string' } } });
+const { values } = parseArgs({ options: { owner: { type: 'string' }, domain: { type: 'string' }, 'otp-delivery': { type: 'string' }, sender: { type: 'string' } } });
 const dir = join(root, '.fluent');
 mkdirSync(dir, { recursive: true });
 const config = join(dir, 'wrangler.production.jsonc');
@@ -47,6 +52,7 @@ try {
   console.log('R2 bucket fluent-objects already exists (or creation was refused; check the output above).');
 }
 
+const domain = (values.domain ?? deployment.domain ?? '').trim().toLowerCase() || null;
 const delivery = values['otp-delivery'] ?? deployment.otpDelivery ?? (values.sender ? 'email' : 'admin-relay');
 const sender = values.sender ?? deployment.sender ?? '';
 const wranglerConfig = {
@@ -56,6 +62,7 @@ const wranglerConfig = {
   compatibility_date: '2026-12-10',
   workers_dev: true,
   assets: { directory: '../build/worker-assets', binding: 'ASSETS', run_worker_first: true },
+  ...(domain ? { routes: [{ pattern: domain, custom_domain: true }] } : {}),
   d1_databases: [{ binding: 'DB', database_name: 'fluent-core', database_id: deployment.d1Id, migrations_dir: '../worker/migrations' }],
   r2_buckets: [{ binding: 'OBJECTS', bucket_name: 'fluent-objects' }],
   vars: { OTP_DELIVERY: delivery, SENDER_EMAIL: sender },
@@ -70,7 +77,7 @@ wrangler(['d1', 'migrations', 'apply', 'DB', '--remote', '--config', config]);
 execFileSync('npm', ['run', 'build'], { cwd: root, stdio: 'inherit' });
 const deployOut = wrangler(['deploy', '--config', config]);
 console.log(deployOut);
-const url = /https:\/\/[a-z0-9.-]+\.workers\.dev/.exec(deployOut)?.[0] ?? deployment.url;
+const url = domain ? `https://${domain}` : (/https:\/\/[a-z0-9.-]+\.workers\.dev/.exec(deployOut)?.[0] ?? deployment.url);
 if (!url) throw new Error('Could not read the workers.dev URL from the deploy output.');
 deployment.url = url;
 
@@ -96,6 +103,7 @@ if (values.owner) {
   deployment.owner = email;
 }
 
+deployment.domain = domain;
 deployment.otpDelivery = delivery;
 deployment.sender = sender;
 writeFileSync(deploymentFile, JSON.stringify(deployment, null, 2));

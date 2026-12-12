@@ -45,11 +45,12 @@ HTML pointer last) and verifies the live generation. Phones adopt it at their ne
 content; installed apps never move backwards and adopt it at their next launch. Worker code rollback:
 `npx wrangler rollback --config .fluent/wrangler.production.jsonc`.
 
-## Email codes (later)
+## Own domain and email codes
 
-1. Add a domain to the Cloudflare account and onboard it in Email Service.
-2. `npm run setup:cloudflare -- --otp-delivery email --sender fluent@yourdomain.com`
-3. Optionally attach the domain to the Worker (Workers > fluent > Domains & Routes).
+1. Buy the domain in Cloudflare Registrar (Domain Registration > Register Domains). It lands in the same account.
+2. `npm run setup:cloudflare -- --domain yourdomain.app` attaches it to the Worker as a custom domain.
+3. For emailed codes: upgrade to Workers Paid, onboard the domain in Email Service > Email Sending, then
+   `npm run setup:cloudflare -- --otp-delivery email --sender fluent@yourdomain.app`.
 
 ## Local development
 
