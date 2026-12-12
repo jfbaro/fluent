@@ -67,6 +67,8 @@ card has settled, and a tap that reveals the meaning cannot become a rating.
 - The card follows the finger and shows only the action it will commit. A short, reversed or interrupted drag
   returns to rest without recording anything. On Android and on iPhone (iOS 18 or later) a light haptic tick
   marks the point where releasing commits.
+- A rating swipe on the question face pulls the card a little and springs back, and Show meaning gives a small
+  bounce, so the card never looks frozen. Nothing is recorded.
 - **Gesture guide.** On the first card a learner ever sees, faint arrows over the card show what each swipe
   does, following the learner's layout. It can be replayed from the study menu or Settings › Swipe guide.
 - **Swipe layout.** Settings › Swipe guide lets the learner give any direction any action. Choosing an action

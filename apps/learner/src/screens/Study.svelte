@@ -90,10 +90,34 @@
     } else if (!settings.prefs.swipeGuideSeen) openGuide();
   });
 
+  const active = () => study.status === 'card' && !!shownId && !hideOpen && !reviewOpen && !menuOpen && !guideOpen;
+
   /** Ratings need the answer face; Hide works on either face, whichever direction carries it. */
   function permitted(action: GestureAction): boolean {
-    const active = study.status === 'card' && !!shownId && !hideOpen && !reviewOpen && !menuOpen && !guideOpen;
-    return active && (action === 'hide' || shownFace === 'answer');
+    return active() && (action === 'hide' || shownFace === 'answer');
+  }
+
+  /** On the question face a rating swipe pulls the card a little and springs back, so it never looks frozen. */
+  function resists(): Record<SwipeDirection, boolean> {
+    const waiting = active() && shownFace === 'question';
+    return { left: waiting, right: waiting, up: waiting, down: waiting };
+  }
+
+  let showButton: HTMLButtonElement | undefined = $state();
+
+  /** A rating swipe before the meaning is shown: Show meaning gives a small bounce to say it comes first. */
+  function refused(): void {
+    usage.count('swipe.beforeReveal');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    showButton?.animate(
+      [
+        { transform: 'scale(1)' },
+        { transform: 'scale(1.05)', offset: 0.35 },
+        { transform: 'scale(0.98)', offset: 0.7 },
+        { transform: 'scale(1)' }
+      ],
+      { duration: 420, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
+    );
   }
 
   function allowed(): Record<SwipeDirection, boolean> {
@@ -224,6 +248,8 @@
 
   const swipeOptions = {
     allowed,
+    resists,
+    refused,
     commit,
     confirm,
     needsConfirm,
@@ -343,7 +369,7 @@
           </div>
         {:else}
           <div class="question-foot">
-            <button class="btn-primary show" onclick={reveal}>{t('showMeaning')}</button>
+            <button class="btn-primary show" bind:this={showButton} onclick={reveal}>{t('showMeaning')}</button>
           </div>
         {/if}
       {:else if study.status === 'wait'}

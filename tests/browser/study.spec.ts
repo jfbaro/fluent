@@ -139,6 +139,61 @@ test.describe('rating', () => {
     await expect(count(page)).toHaveText(/^0 \//);
   });
 
+  test(
+    'a sideways swipe before Show meaning pulls the card a little, springs back and points to Show meaning (R8)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      const term = await heroText(page);
+      const box = (await page.locator('article.card').boundingBox())!;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height * 0.3;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      for (let i = 1; i <= 12; i++) {
+        await page.mouse.move(x + i * 22, y);
+        await wait(16);
+      }
+      await wait(50);
+      const pulled = await page
+        .locator('article.card')
+        .evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m41);
+      expect(pulled).toBeGreaterThan(8);
+      expect(pulled).toBeLessThan(80);
+      await page.mouse.up();
+      await expect
+        .poll(() => page.locator('button.show').evaluate((el) => el.getAnimations().length))
+        .toBeGreaterThan(0);
+      await wait(700);
+      expect(await heroText(page)).toBe(term);
+      await expect(count(page)).toHaveText(/^0 \//);
+      await expect(page.locator('.toast')).toHaveCount(0);
+    }
+  );
+
+  test('a sideways touch swipe that starts on the meaning rates the card', async ({
+    learner: { page },
+    browserName
+  }) => {
+    test.skip(browserName !== 'chromium', 'real touch input needs the Chrome DevTools protocol');
+    await reveal(page);
+    await settle();
+    const term = await heroText(page);
+    const meaning = (await page.locator('article.card .meaning').boundingBox())!;
+    const x = meaning.x + meaning.width / 2;
+    const y = meaning.y + meaning.height / 2;
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', px: number) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: px, y }] });
+    await touch('touchStart', x);
+    for (let i = 1; i <= 12; i++) {
+      await touch('touchMove', x - i * 20);
+      await wait(16);
+    }
+    await touch('touchEnd', x - 240);
+    await expect(toast(page)).toContainText('Effortless');
+    expect(await heroText(page)).not.toBe(term);
+  });
+
   test('the Review sheet offers every action with its key, and rates', async ({ learner: { page } }) => {
     await reveal(page);
     await page.getByRole('button', { name: /^Review/ }).click();
