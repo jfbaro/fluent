@@ -18,6 +18,7 @@ import {
   codeCount,
   fakeHumanCheck,
   nextCode,
+  quietPrompts,
   signIn,
   wait
 } from '../../tests/support/fluent.ts';
@@ -28,6 +29,7 @@ for (const theme of ['day', 'night']) mkdirSync(`${OUT}/${theme}`, { recursive: 
 
 const browser = await chromium.launch(chromiumLaunchOptions());
 const ctx = await browser.newContext({ ...PHONE, colorScheme: 'light' });
+await quietPrompts(ctx);
 const page = await ctx.newPage();
 await signIn(page, EMAIL);
 const ids = await seedDemoHistory(page);

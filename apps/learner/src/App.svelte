@@ -1,5 +1,6 @@
 <script lang="ts">
   import Brand from './components/Brand.svelte';
+  import DesktopNote from './components/DesktopNote.svelte';
   import Toast, { dismissToast } from './components/Toast.svelte';
   import Account from './screens/Account.svelte';
   import AddExpression from './screens/AddExpression.svelte';
@@ -10,6 +11,7 @@
   import Library from './screens/Library.svelte';
   import Progress from './screens/Progress.svelte';
   import Pronunciation from './screens/Pronunciation.svelte';
+  import Reminders from './screens/Reminders.svelte';
   import Settings from './screens/Settings.svelte';
   import SignIn from './screens/SignIn.svelte';
   import SignInCode from './screens/SignInCode.svelte';
@@ -22,8 +24,36 @@
   import { parse, router, type Route } from './lib/router.svelte.ts';
   import { tick } from 'svelte';
   import { usage } from './lib/usage.ts';
+  import { DESKTOP_QUERY } from './lib/platform.ts';
+  import { reminders } from './lib/reminders.svelte.ts';
 
   const route = $derived(router.route);
+
+  // On a computer, a note that Fluent is made for phones; the learner may continue for this visit.
+  const desktopQuery = matchMedia(DESKTOP_QUERY);
+  let onDesktop = $state(desktopQuery.matches && !continuedHere());
+  function continuedHere(): boolean {
+    try {
+      return sessionStorage.getItem('fluent.desktopOk') === '1';
+    } catch {
+      return false;
+    }
+  }
+  function continueHere() {
+    onDesktop = false;
+    try {
+      sessionStorage.setItem('fluent.desktopOk', '1');
+    } catch {
+      /* the note shows again next visit */
+    }
+  }
+
+  // The service worker writes reminder notifications in the interface language (decision 0019).
+  $effect(() => {
+    if (app.boot !== 'ready' || reminders.choice === 'off') return;
+    void t('reminderTitle');
+    void reminders.sendCopy();
+  });
 
   // Usage statistics: which screens open, and how smooth the push and pop motion is.
   $effect(() => {
@@ -127,6 +157,7 @@
   {:else if r.name === 'account'}<Account />
   {:else if r.name === 'advanced'}<Advanced />
   {:else if r.name === 'swipe-guide'}<SwipeGuide />
+  {:else if r.name === 'reminders'}<Reminders />
   {:else if r.name === 'appearance' || r.name === 'interface' || r.name === 'explanations' || r.name === 'new-cards'}<Choice
       kind={r.name}
     />
@@ -153,6 +184,7 @@
 {/if}
 
 <Toast />
+{#if onDesktop}<DesktopNote oncontinue={continueHere} />{/if}
 
 <style>
   .stack {

@@ -68,6 +68,11 @@ npm run deploy -- --note "what changed"
 `deploy` builds, applies new migrations, deploys the Worker, then publishes the learner release (objects first,
 HTML pointer last) and verifies the live generation. Phones adopt it at their next launch.
 
+The first `deploy` after study reminders arrived ([0019](../decisions/0019-home-screen-and-reminders.md)) also
+creates the Web Push keys once (secret `VAPID_PRIVATE_KEY`, public key in `.fluent/deployment.json`) and adds the
+10-minute cron trigger. Both are free on the Workers Free plan. Never create new keys after learners have turned
+reminders on: their phones would stop receiving them until they choose a frequency again.
+
 ## Rollback
 
 `/admin` > Releases > Republish on a known-good generation. It becomes a new, higher generation with the old

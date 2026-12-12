@@ -77,6 +77,21 @@ export async function fakeHumanCheck(
   );
 }
 
+/**
+ * Answers the Add to Home Screen note and the reminder offer as a learner who has seen both, so tests and
+ * renders show the screens as the mockups do. Tests of those prompts opt out (tests/browser/home-screen.spec.ts).
+ */
+export async function quietPrompts(context: BrowserContext): Promise<void> {
+  await context.addInitScript(() => {
+    try {
+      if (!localStorage.getItem('fluent.prompts'))
+        localStorage.setItem('fluent.prompts', JSON.stringify({ installSnoozes: 3, remindersAsked: true }));
+    } catch {
+      /* pages without storage */
+    }
+  });
+}
+
 // ---------- Sign-in codes from the dev server log ----------
 
 /**

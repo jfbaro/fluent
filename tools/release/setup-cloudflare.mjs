@@ -23,6 +23,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { newVapidKeys, REMINDER_CRON } from './vapid.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const { values } = parseArgs({
@@ -77,6 +78,9 @@ const sender = values.sender ?? deployment.sender ?? '';
 const turnstileSiteKey = values['turnstile-site-key']?.trim() ?? deployment.turnstileSiteKey ?? '';
 const owner = values.owner?.trim().toLowerCase() ?? deployment.owner ?? '';
 if (delivery === 'dev-log') throw new Error('dev-log prints codes and is for local development only.');
+// Web Push keys for study reminders (decision 0019): the public key is a plain variable, the private key a secret.
+const vapid = deployment.vapidPublicKey ? null : newVapidKeys();
+if (vapid) deployment.vapidPublicKey = vapid.publicKey;
 const wranglerConfig = {
   $schema: '../node_modules/wrangler/config-schema.json',
   name: 'fluent',
@@ -98,8 +102,11 @@ const wranglerConfig = {
     OTP_DELIVERY: delivery,
     SENDER_EMAIL: sender,
     OWNER_EMAIL: owner,
-    ...(turnstileSiteKey ? { TURNSTILE_SITE_KEY: turnstileSiteKey } : {})
+    ...(turnstileSiteKey ? { TURNSTILE_SITE_KEY: turnstileSiteKey } : {}),
+    VAPID_PUBLIC_KEY: deployment.vapidPublicKey
   },
+  // Study reminders that are due go out every 10 minutes (decision 0019).
+  triggers: { crons: [REMINDER_CRON] },
   // In-memory limits per network, in front of the limits kept in D1 (decision 0014)
   ratelimits: [
     { name: 'AUTH_LIMITER', namespace_id: '1401', simple: { limit: 20, period: 60 } },
@@ -133,6 +140,8 @@ if (!deployment.secretsSet) {
   writeFileSync(tokenFile, secrets.PUBLISH_TOKEN, { mode: 0o600 });
   deployment.secretsSet = true;
 }
+
+if (vapid) wrangler(['secret', 'put', 'VAPID_PRIVATE_KEY', '--config', config], { input: vapid.privateKey });
 
 // Ko-fi webhook verification token (Ko-fi › More › API › Webhooks › Advanced). Never written to disk.
 if (values['kofi-token']) {

@@ -16,12 +16,12 @@ import {
   mergeDay,
   type FrameKind,
   type HistogramName,
-  type Platform,
   type UsageContext,
   type UsageDay
 } from '@fluent/shared/usage';
 import { currentRelease } from './content.ts';
 import { encodeLayout } from './gestures.ts';
+import { platform, standalone } from './platform.ts';
 import { settings } from './settings.svelte.ts';
 import { sw } from './sw-client.svelte.ts';
 import { utcDay } from '@fluent/shared/time';
@@ -48,20 +48,6 @@ export interface FrameStats {
   severe: number;
   worst: number;
   hz: 60 | 90 | 120;
-}
-
-function platform(): Platform {
-  const ua = navigator.userAgent;
-  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
-  if (/Android/.test(ua)) return 'android';
-  return 'other';
-}
-
-function standalone(): boolean {
-  return (
-    matchMedia('(display-mode: standalone)').matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
-  );
 }
 
 function sourceOf(file: string | undefined, line?: number, col?: number): string {
