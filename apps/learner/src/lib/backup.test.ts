@@ -113,8 +113,10 @@ describe('study backup', () => {
   });
 
   it('names the file with the learner’s own date, not the UTC one (R7)', async () => {
-    const zone = process.env.TZ;
-    process.env.TZ = 'America/Sao_Paulo';
+    // The time zone Node uses for local dates; the learner app has no Node types, hence the cast
+    const env = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;
+    const zone = env.TZ;
+    env.TZ = 'America/Sao_Paulo';
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(Date.UTC(2026, 11, 13, 1, 0)); // 22:00 on 12 December in São Paulo
     try {
@@ -123,8 +125,8 @@ describe('study backup', () => {
       expect(filename).toBe('fluent-backup-2026-12-12.json');
     } finally {
       vi.useRealTimers();
-      if (zone === undefined) delete process.env.TZ;
-      else process.env.TZ = zone;
+      if (zone === undefined) delete env.TZ;
+      else env.TZ = zone;
     }
   });
 
