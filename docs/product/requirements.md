@@ -122,8 +122,8 @@ Appearance (Automatic, Day, Night), interface language (device, English, Portugu
 explanations (meaning language and Translate to, [0009](../decisions/0009-meaning-language-and-translation.md)),
 pronunciation (accent and speed), new cards per day, confirm before hiding, swipe guide, advanced (retention,
 maximum interval, mobile data for downloads, share usage statistics, check for updates, storage protection,
-version), this phone (reminders: Off, Every day, Every week, Every month; Add to Home Screen while in a browser
-tab), offline downloads, account and backup. At the very bottom, a quiet "Support Fluent" line opens a tip
+version), offline downloads, account and backup, and this phone (reminders: Off, Every day, Every week, Every
+month; Add to Home Screen while in a browser tab). At the very bottom, a quiet "Support Fluent" line opens a tip
 page on Ko-fi ([0013](../decisions/0013-support-the-creator.md)).
 
 ## Home Screen and reminders ([0019](../decisions/0019-home-screen-and-reminders.md))

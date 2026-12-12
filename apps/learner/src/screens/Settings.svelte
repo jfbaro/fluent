@@ -97,6 +97,15 @@
         {@render link(t('swipeGuide'), '', '/settings/swipe-guide')}
         {@render link(t('advanced'), '', '/settings/advanced')}
       </ul>
+      <h2 class="group-title">{t('yourData')}</h2>
+      <ul class="rows">
+        {@render link(
+          t('offlineDownloads'),
+          sw.status.verifiedBytes ? formatBytes(sw.status.verifiedBytes) : '',
+          '/settings/downloads'
+        )}
+        {@render link(t('accountBackup'), '', '/settings/account')}
+      </ul>
       <h2 class="group-title">{t('thisPhone')}</h2>
       <ul class="rows">
         {@render link(t('reminders'), reminderLabel, '/settings/reminders')}
@@ -109,15 +118,6 @@
             </button>
           </li>
         {/if}
-      </ul>
-      <h2 class="group-title">{t('yourData')}</h2>
-      <ul class="rows">
-        {@render link(
-          t('offlineDownloads'),
-          sw.status.verifiedBytes ? formatBytes(sw.status.verifiedBytes) : '',
-          '/settings/downloads'
-        )}
-        {@render link(t('accountBackup'), '', '/settings/account')}
       </ul>
       {#if support}
         <button class="support-line" onclick={openSupport}>{t('supportLine', { name: SUPPORT.creator })}</button>
