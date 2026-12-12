@@ -67,6 +67,7 @@ async function studyScreens() {
   await page.click('dialog.guide[open] >> text=Got it');
   await settle(300);
   await page.click('button.show');
+  await settle(); // the card finishes turning over
   await shot('05-study-answer');
   // Mid-swipe to the left: the card follows the finger and shows Effortless.
   const box = await page.locator('article.card').boundingBox();

@@ -42,7 +42,7 @@ script from flooding inboxes or the email quota ([0014](../decisions/0014-open-s
 ## Study
 
 1. **Question face.** The expression, a play button for its pronunciation and a progress count (cards done of
-   today's plan). Show meaning reveals the answer.
+   today's plan). Show meaning turns the card over to its answer face ([0021](../decisions/0021-card-turns-over.md)).
 2. **Answer face.** The meaning (with its own play button), an English example with the expression in bold
    (with a play button), Translate, and Review.
 3. **Rate.** A swipe rates the card in one local transaction, the next card slides in, and a toast offers

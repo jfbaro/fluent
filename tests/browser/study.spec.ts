@@ -55,6 +55,32 @@ test.describe('faces', () => {
     await expect(count(page)).toHaveText(/^0 \//);
   });
 
+  test('Show meaning turns the card over to its back, then leaves one card at rest', async ({ learner: { page } }) => {
+    await page.click('button.show');
+    const turning = await page.locator('article.card').evaluate((el) =>
+      el.getAnimations().some((a) => {
+        const frames = (a.effect as KeyframeEffect).getKeyframes();
+        return frames.some((f) => String(f.transform).includes('rotateY'));
+      })
+    );
+    expect(turning).toBe(true);
+    await expect(page.locator('.front-copy')).toHaveCount(1);
+    await expect(page.locator('.front-copy')).toHaveAttribute('aria-hidden', 'true');
+    await expect(page.locator('.front-copy')).toHaveCount(0);
+    await expect(page.locator('article.card')).toHaveCount(1);
+    await expect(page.locator('article.card .example')).toBeVisible();
+    await expect.poll(() => page.locator('article.card').evaluate((el) => getComputedStyle(el).transform)).toBe('none');
+  });
+
+  test('a rating key pressed mid-turn lands the turn and rates', async ({ learner: { page } }) => {
+    const term = await heroText(page);
+    await page.keyboard.press(' ');
+    await page.keyboard.press('3');
+    await expect(toast(page)).toContainText('Effortless');
+    await expect(page.locator('.front-copy')).toHaveCount(0);
+    expect(await heroText(page)).not.toBe(term);
+  });
+
   test('Translate shows the meaning and example in the chosen language', async ({ learner: { page } }) => {
     await reveal(page);
     await page.getByRole('button', { name: 'Translate' }).click();

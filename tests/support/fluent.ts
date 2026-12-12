@@ -212,6 +212,11 @@ export async function signIn(page: Page, email: string, { closeGuide = true } = 
 
 /** Drags the study card by (dx, dy) in twelve steps and waits for the motion to settle */
 export async function swipeCard(page: Page, dx: number, dy: number, { settle = 750, steps = 12 } = {}): Promise<void> {
+  // A finger lands where the card is seen: wait until Show meaning has finished turning it over.
+  await page.waitForFunction(() => {
+    const card = document.querySelector('article.card');
+    return !!card && !document.querySelector('.front-copy') && card.getAnimations().length === 0;
+  });
   const box = (await page.locator('article.card').boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height * 0.3;
