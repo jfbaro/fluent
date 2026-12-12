@@ -16,7 +16,21 @@
       "Bash(npx vitest *)",
       "Bash(git status)",
       "Bash(git diff *)",
-      "Bash(git log *)"
+      "Bash(git log *)",
+      "Bash(npm run format)",
+      "Bash(npm run format:check)",
+      "Bash(npm run check:unused)",
+      "Bash(git switch *)",
+      "Bash(git checkout -b *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git fetch *)",
+      "Bash(git pull --ff-only *)",
+      "Bash(gh pr view *)",
+      "Bash(gh pr checks *)",
+      "Bash(gh pr diff *)",
+      "Bash(gh run view *)",
+      "Bash(gh run list *)"
     ],
     "ask": [
       "Bash(npm run deploy *)",
@@ -25,7 +39,9 @@
       "Bash(npm run publish:release *)",
       "Bash(npx wrangler *)",
       "Bash(python3 tools/audio/generate_audio.py generate *)",
-      "Bash(git push *)"
+      "Bash(git push *)",
+      "Bash(gh pr create *)",
+      "Bash(gh pr merge *)"
     ],
     "deny": [
       "Read(./.fluent/**)",
@@ -34,6 +50,19 @@
       "Read(./.env.*)",
       "Read(./TRASH/**)",
       "Edit(./TRASH/**)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/format-edited.mjs\""
+          }
+        ]
+      }
     ]
   }
 }

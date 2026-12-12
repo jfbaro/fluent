@@ -1,0 +1,11 @@
+# Written by hand or generated; Prettier would reflow tables and lists
+*.md
+content/
+docs/
+package-lock.json
+build/
+dist/
+.wrangler/
+coverage/
+TRASH/
+.fluent/

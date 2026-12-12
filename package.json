@@ -21,6 +21,8 @@
     "build": "npm run content && npm run build:learner && npm run build:admin && npm run build:sw && node tools/release/assemble-release.mjs",
     "check": "npm run check -w @fluent/learner && npm run check -w @fluent/admin && npm run check -w @fluent/worker && tsc -p tests",
     "check:unused": "knip",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test": "vitest run",
     "test:browser": "playwright test -c tests/browser/playwright.config.ts",
     "test:browser:chrome": "playwright test -c tests/browser/playwright.config.ts --project=chrome",
@@ -32,7 +34,8 @@
     "setup:cloudflare": "node tools/release/setup-cloudflare.mjs",
     "deploy": "node tools/release/deploy.mjs",
     "publish:release": "node tools/release/publish.mjs",
-    "icons": "node tools/design/make-icons.mjs"
+    "icons": "node tools/design/make-icons.mjs",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
@@ -41,6 +44,8 @@
     "esbuild": "0.28.2",
     "fake-indexeddb": "6.2.9",
     "knip": "6.55.0",
+    "prettier": "3.10.2",
+    "prettier-plugin-svelte": "4.2.0",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   }
