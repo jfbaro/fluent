@@ -44,7 +44,9 @@ They are separate files from `ci.yml` so they can change without touching it. Ea
   deliberate.
 - SEO leaves out "page is blocked from indexing": `robots.txt` keeps search engines out on purpose.
 - Lab Web Vitals on every page: LCP at most 2.5 s and CLS at most 0.1 (Google's "good" thresholds), FCP at most
-  1.8 s, total blocking time at most 200 ms as the lab stand-in for interaction delay. Real phones report their own
+  1.8 s, total blocking time at most 400 ms as the lab stand-in for interaction delay. Each page runs three times
+  and the median run counts: on GitHub's runners blocking time on the signed-in screens measured 270 to 324 ms in a
+  single run (0 to 142 ms on a quieter machine), and the performance score 93 to 100. Real phones report their own
   timings through usage statistics ([0011](0011-usage-statistics.md)).
 - Download sizes, gzipped where they travel gzipped: learner scripts 105 KB (89 today), styles 10 KB (7.6), fonts
   80 KB (73), service worker 12 KB (8.6), admin scripts 40 KB (32.6), admin styles 5 KB (3.1), and the offline
