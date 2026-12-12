@@ -3,7 +3,7 @@
  * blocking, signing out.
  */
 import type { BrowserContext, Page } from '@playwright/test';
-import { DUMMY_TOKEN, apiCaller, codeCount, d1, fakeHumanCheck, heroText, nextCode, signIn, swipeCard, uniqueEmail, wait } from '../support/fluent.ts';
+import { DUMMY_TOKEN, apiCaller, codeCount, codeLanguage, d1, fakeHumanCheck, heroText, nextCode, signIn, swipeCard, uniqueEmail, wait } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 /** A code request body; pass null for no human-check token */
@@ -114,6 +114,29 @@ test.describe('open sign-up', () => {
     if (second !== first) expect((await call('POST', '/api/v1/auth/verify', { email, code: first })).status).toBe(401);
     await page.locator('.hidden-input').fill(second);
     await expect(page.locator('article.card .hero')).toBeVisible({ timeout: 20_000 });
+  });
+});
+
+test.describe('sign-in email language', () => {
+  test.use({ locale: 'pt-BR' });
+
+  test('follows the language the sign-in screen shows, which follows the browser', async ({ page }) => {
+    await openSignIn(page);
+    await expect(page.getByRole('button', { name: 'Enviar código' })).toBeVisible();
+    const email = uniqueEmail('portugues');
+    const seen = codeCount(email);
+    await sendCode(page, email);
+    await nextCode(email, seen);
+    expect(codeLanguage(email)).toBe('pt-BR');
+  });
+
+  test('without a language from the screen, the browser’s Accept-Language decides', async ({ page }) => {
+    await openSignIn(page);
+    const email = uniqueEmail('espanol');
+    const seen = codeCount(email);
+    await apiCaller(page)('POST', '/api/v1/auth/request', request(email), { 'Accept-Language': 'es-MX,es;q=0.9' });
+    await nextCode(email, seen);
+    expect(codeLanguage(email)).toBe('es');
   });
 });
 

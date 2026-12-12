@@ -5,9 +5,10 @@
  * creates nothing. Only HMACs are stored, except in admin-relay mode where the live code is kept until it
  * expires so an admin can relay it.
  */
-import { EMAIL_RE } from '@fluent/shared/api';
+import { EMAIL_RE, type InterfaceLanguage } from '@fluent/shared/api';
 import type { Env, User } from './env.ts';
 import { hmac, randomCode, randomId, randomToken, safeEqual } from './crypto.ts';
+import { emailLanguage, signInEmail } from './emails.ts';
 import { HttpError, json, readCookie, readJson, setCookie, str } from './http.ts';
 import {
   DAY,
@@ -154,7 +155,7 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
     )
   ]);
   try {
-    await deliver(env, email, code);
+    await deliver(env, email, code, emailLanguage(body.language, request.headers.get('Accept-Language')));
   } catch (err) {
     later(countEvent(env, 'email.failed', now));
     console.error('code delivery failed', err instanceof Error ? err.message : String(err));
@@ -164,17 +165,12 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   return json({ accepted: true }, 200, setBrowser);
 }
 
-async function deliver(env: Env, to: string, code: string): Promise<void> {
+async function deliver(env: Env, to: string, code: string, language: InterfaceLanguage): Promise<void> {
   if (env.OTP_DELIVERY === 'email') {
     if (!env.EMAIL || !env.SENDER_EMAIL) throw new Error('email delivery is not configured');
-    await env.EMAIL.send({
-      from: env.SENDER_EMAIL,
-      to,
-      subject: `${code} is your Fluent code`,
-      text: `Your Fluent sign-in code is ${code}.\n\nIt expires in 10 minutes. If you did not ask for it, you can ignore this email.`
-    });
+    await env.EMAIL.send({ from: env.SENDER_EMAIL, to, ...signInEmail(language, code) });
   } else if (env.OTP_DELIVERY === 'dev-log') {
-    console.log(`[fluent dev] sign-in code for ${to}: ${code}`);
+    console.log(`[fluent dev] sign-in code for ${to}: ${code} (${language})`);
   }
   // admin-relay: the code is visible to administrators in /admin until it expires.
 }

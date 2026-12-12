@@ -4,6 +4,7 @@
  */
 import type { CodeRequest, MeResponse, SignInOptions } from '@fluent/shared/api';
 import { ApiFailure, api } from './api.ts';
+import { uiLanguage } from './i18n.svelte.ts';
 import { BUILD_MARK } from './build-mark.ts';
 import { readLocalAccount, writeLocalAccount, UserDb, type LocalAccount, type PersonalExpression, type OutboxRecord } from './db.ts';
 import { alphabeticalCatalog, clip, loadContent, registerPersonal, SignedOutError, unregisterPersonal, type Card } from './content.ts';
@@ -103,7 +104,8 @@ class AppState {
   }
 
   async requestCode(email: string, humanCheck: string | null): Promise<void> {
-    const body: CodeRequest = humanCheck ? { email, humanCheck } : { email };
+    // The email is written in the language this screen is showing.
+    const body: CodeRequest = { email, language: uiLanguage(), ...(humanCheck ? { humanCheck } : {}) };
     try {
       await api('/api/v1/auth/request', { body });
     } catch (err) {

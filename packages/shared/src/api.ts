@@ -1,6 +1,10 @@
 /** JSON contracts between the PWAs and the Worker under /api/v1. */
 
 export type Role = 'learner' | 'admin';
+
+/** Languages of the interface and of the emails Fluent sends */
+export type InterfaceLanguage = 'en' | 'pt-BR' | 'es' | 'fr';
+export const INTERFACE_LANGUAGES: readonly InterfaceLanguage[] = ['en', 'pt-BR', 'es', 'fr'];
 export type UserStatus = 'invited' | 'active' | 'blocked';
 
 /** Who can get an account by signing in (decision 0014) */
@@ -29,6 +33,8 @@ export interface CodeRequest {
   email: string;
   /** Turnstile token from the sign-in screen */
   humanCheck?: string;
+  /** The sign-in screen's language; the email is written in it */
+  language?: InterfaceLanguage;
 }
 
 export interface SubmissionRequest {

@@ -82,6 +82,13 @@ export async function nextCode(email: string, seen = 0, timeoutMs = 8000): Promi
   }
 }
 
+/** The language the last sign-in email to `email` was written in, as the dev server logs it */
+export function codeLanguage(email: string): string | undefined {
+  if (!existsSync(LOG)) return undefined;
+  const escaped = email.replace(/[.+]/g, '\\$&');
+  return [...readFileSync(LOG, 'utf8').matchAll(new RegExp(`sign-in code for ${escaped}: \\d{6} \\(([^)]+)\\)`, 'g'))].at(-1)?.[1];
+}
+
 export function codeCount(email: string): number {
   return codesFor(email).length;
 }
