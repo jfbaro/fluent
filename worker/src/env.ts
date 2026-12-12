@@ -18,6 +18,9 @@ export interface Env {
   /** Cloudflare Turnstile widget keys; the human check on sign-in is on when both are set (decision 0014) */
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
+  /** Google OAuth client for Sign in with Google (decision 0019); the button shows when both are set */
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
   /** The owner's address, told once a day when the cap on codes to new addresses is reached */
   OWNER_EMAIL?: string;
   /** In-memory limiter at each Cloudflare location, in front of every D1 limit on /api/v1/auth */

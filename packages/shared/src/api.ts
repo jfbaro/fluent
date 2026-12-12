@@ -26,6 +26,19 @@ export interface SignInOptions {
   signUp: SignUpMode;
   /** Cloudflare Turnstile site key when the human check is on */
   humanCheck: { siteKey: string } | null;
+  /** Sign in with Google (decision 0019), with the sign-up mode that applies to it; null when not configured */
+  google: { signUp: SignUpMode } | null;
+}
+
+/** POST /api/v1/auth/google/start: the app goes to this address to sign in with Google */
+export interface GoogleStart {
+  url: string;
+}
+
+/** POST /api/v1/auth/google/start and /collect: the secret only the app that started the attempt knows */
+export interface GoogleHandoff {
+  handoff: string;
+  returnTo?: 'learner' | 'admin';
 }
 
 /** POST /api/v1/auth/request */
@@ -83,7 +96,13 @@ export const SECURITY_EVENTS = [
   'code.invitationOnly',
   'code.blockedAccount',
   'verify.wrongCode',
-  'email.failed'
+  'email.failed',
+  'google.signedIn',
+  'google.cancelled',
+  'google.unverified',
+  'google.signUpClosed',
+  'google.blocked',
+  'google.failed'
 ] as const;
 export type SecurityEvent = (typeof SECURITY_EVENTS)[number];
 
@@ -96,6 +115,8 @@ export interface SecurityReport {
   /** Codes sent to new addresses so far today (UTC) */
   newAddressCodesToday: number;
   humanCheck: boolean;
+  /** Sign in with Google is configured (decision 0019) */
+  google: boolean;
   delivery: 'email' | 'admin-relay' | 'dev-log';
   /** Last 14 UTC days, newest first */
   days: { day: string; events: Partial<Record<SecurityEvent, number>> }[];

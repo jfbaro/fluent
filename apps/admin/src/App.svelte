@@ -7,6 +7,8 @@
    */
   import {
     SECURITY_EVENTS,
+    type GoogleHandoff,
+    type GoogleStart,
     type MeResponse,
     type PublicationView,
     type SecurityEvent,
@@ -18,6 +20,7 @@
     type UserView
   } from '@fluent/shared/api';
   import { humanCheck, type HumanCheck } from '@fluent/shared/human-check';
+  import { beginHandoff, clearHandoff, pendingHandoff } from '@fluent/shared/google-sign-in';
   import type { CatalogShard, CardRecord, AudioIndexShard } from '@fluent/shared/catalog';
   import type { ReleaseManifest } from '@fluent/shared/release';
   import { api, ApiFailure } from './api.ts';
@@ -90,10 +93,46 @@
       const res = await api<MeResponse>('/api/v1/me');
       me = res.user;
     } catch {
-      me = null;
+      me = await finishGoogle();
     } finally {
       checking = false;
     }
+  }
+
+  /** Sign in with Google (decision 0019): leave for Google's account chooser; it sends the admin back here */
+  async function startGoogle() {
+    busy = true;
+    error = '';
+    try {
+      const body: GoogleHandoff = { handoff: beginHandoff('admin'), returnTo: 'admin' };
+      location.assign((await api<GoogleStart>('/api/v1/auth/google/start', { body })).url);
+    } catch (err) {
+      fail(err);
+      busy = false;
+    }
+  }
+
+  /** Collects the session of a Google sign-in this page started, back from Google */
+  async function finishGoogle(): Promise<MeResponse['user'] | null> {
+    const handoff = pendingHandoff('admin');
+    if (!handoff) return null;
+    history.replaceState(null, '', location.pathname + location.hash);
+    for (let n = 0; n < 20; n++) {
+      try {
+        const res = await api<MeResponse | { pending: true }>('/api/v1/auth/google/collect', { body: { handoff } });
+        if (!('pending' in res)) {
+          clearHandoff('admin');
+          return res.user;
+        }
+      } catch (err) {
+        clearHandoff('admin');
+        fail(err);
+        return null;
+      }
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    clearHandoff('admin');
+    return null;
   }
 
   async function requestCode(e: SubmitEvent) {
@@ -247,7 +286,13 @@
     'code.invitationOnly': 'New addresses while invite only',
     'code.blockedAccount': 'Blocked addresses asking for codes',
     'verify.wrongCode': 'Wrong codes entered',
-    'email.failed': 'Emails that failed to send'
+    'email.failed': 'Emails that failed to send',
+    'google.signedIn': 'Google sign-ins',
+    'google.cancelled': 'Google sign-ins cancelled',
+    'google.unverified': 'Google accounts without a confirmed address',
+    'google.signUpClosed': 'New Google accounts while sign-up is closed',
+    'google.blocked': 'Blocked accounts trying Google',
+    'google.failed': 'Google sign-ins that failed'
   };
   const WEEK_MS = 7 * 86_400_000;
 
@@ -334,6 +379,9 @@
         <label>Email address <input type="email" autocomplete="email" required bind:value={email} /></label>
         <div bind:this={checkBox}></div>
         <button class="primary" disabled={busy}>Send code</button>
+        {#if signInOptions?.google}
+          <button type="button" class="secondary" disabled={busy} onclick={startGoogle}>Continue with Google</button>
+        {/if}
       </form>
     {:else}
       <form onsubmit={verify} class="card">
@@ -429,7 +477,8 @@
             </div>
             <p class="muted">
               {#if security.signUpInForce !== security.signUp}Codes are relayed through this console, so only invited
-                people can sign in until email delivery is on.
+                people can sign in with a code until email delivery is on.{#if security.google && security.signUp === 'open'}
+                  Anyone can create an account with Google.{/if}
               {:else if security.signUp === 'open'}Anyone can create an account by confirming a code sent to their
                 address. Block someone under People.
               {:else if security.signUp === 'paused'}New addresses get no code. Everyone with an account signs in as

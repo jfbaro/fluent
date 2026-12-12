@@ -38,7 +38,12 @@ read it in `/admin` > People. Your own first sign-in works the same way from a s
 With email codes on, anyone can sign up: they open the address on their phone, confirm a code, then use
 Share > Add to Home Screen (iOS Safari) or Install app (Android Chrome). From then on Fluent opens offline.
 `/admin` > Overview sets sign-up to Open, Paused or Invite only; `/admin` > People invites, blocks and unblocks.
-In admin-relay mode, sign-up is invite only.
+In admin-relay mode, sign-up with a code is invite only.
+
+**Sign in with Google** (decision 0019) is free and needs no email: follow
+[google-sign-in.md](google-sign-in.md) to create the OAuth client, then
+`npm run setup:cloudflare -- --google-client-id <client ID> --google-secret <client secret>` and `npm run deploy`.
+With it on, the sign-up mode chosen under Overview applies to Google accounts even in admin-relay mode.
 
 ## Protection against abuse (decision 0014)
 
