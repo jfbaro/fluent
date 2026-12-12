@@ -1,0 +1,63 @@
+import { en, es, fr, ptBR, type Dictionary, type StringKey } from './strings.ts';
+import { settings } from './settings.svelte.ts';
+
+const dictionaries: Record<string, Dictionary> = { en, 'pt-BR': ptBR, es, fr };
+
+export const LANGUAGE_NAMES: Record<string, string> = {
+  en: 'English',
+  'pt-BR': 'Português',
+  es: 'Español',
+  fr: 'Français'
+};
+
+export function deviceInterface(): 'en' | 'pt-BR' | 'es' | 'fr' {
+  for (const lang of navigator.languages ?? []) {
+    const l = lang.toLowerCase();
+    if (l.startsWith('pt')) return 'pt-BR';
+    if (l.startsWith('es')) return 'es';
+    if (l.startsWith('fr')) return 'fr';
+    if (l.startsWith('en')) return 'en';
+  }
+  return 'en';
+}
+
+export function uiLanguage(): 'en' | 'pt-BR' | 'es' | 'fr' {
+  const v = settings.prefs.interface;
+  return v === 'auto' ? deviceInterface() : v;
+}
+
+/** Translate a key with {placeholders}. Reactive: reads settings.prefs.interface. */
+export function t(key: StringKey, params?: Record<string, string | number>): string {
+  const lang = uiLanguage();
+  let text = dictionaries[lang]?.[key] ?? en[key];
+  if (params) for (const [k, v] of Object.entries(params)) text = text.replaceAll(`{${k}}`, String(v));
+  return text;
+}
+
+export function formatBytes(bytes: number): string {
+  const lang = uiLanguage();
+  const mb = bytes / 1_000_000;
+  const fmt = new Intl.NumberFormat(lang, { maximumFractionDigits: mb < 10 ? 1 : 0 });
+  return `${fmt.format(mb)} MB`;
+}
+
+export function formatDate(ms: number): string {
+  return new Intl.DateTimeFormat(uiLanguage(), { month: 'short', day: 'numeric', year: 'numeric' }).format(ms);
+}
+
+export function weekdayShort(date: Date): string {
+  return new Intl.DateTimeFormat(uiLanguage(), { weekday: 'short' }).format(date).replace('.', '');
+}
+
+/** Human description of a future time relative to now: later today, tomorrow, in N days. */
+export function when(target: number, now = Date.now()): string {
+  const diff = target - now;
+  if (diff <= 60_000) return t('whenNow');
+  if (diff < 60 * 60_000) return t('whenInMinutes', { n: Math.ceil(diff / 60_000) });
+  const a = new Date(now);
+  const b = new Date(target);
+  const days = Math.round((new Date(b.getFullYear(), b.getMonth(), b.getDate()).getTime() - new Date(a.getFullYear(), a.getMonth(), a.getDate()).getTime()) / 86_400_000);
+  if (days <= 0) return t('whenToday');
+  if (days === 1) return t('whenTomorrow');
+  return t('whenInDays', { n: days });
+}

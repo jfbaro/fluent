@@ -1,0 +1,38 @@
+{
+  "name": "fluent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Fluent: native-feeling, offline-first PWA for advanced English expressions, served by one Cloudflare Worker.",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/shared",
+    "apps/learner",
+    "apps/admin",
+    "worker"
+  ],
+  "scripts": {
+    "content": "node tools/catalog/build-content.mjs",
+    "build:learner": "npm run build -w @fluent/learner",
+    "build:admin": "npm run build -w @fluent/admin",
+    "build:sw": "node tools/release/build-service-worker.mjs",
+    "build": "npm run content && npm run build:learner && npm run build:admin && npm run build:sw && node tools/release/assemble-release.mjs",
+    "check": "npm run check -w @fluent/learner && npm run check -w @fluent/admin && npm run check -w @fluent/worker",
+    "test": "vitest run",
+    "test:journey": "node tests/e2e/journey.mjs",
+    "test:updates": "node tests/e2e/updates.mjs",
+    "test:audio": "node tests/e2e/audio.mjs",
+    "dev": "node tools/release/dev.mjs",
+    "audio:plan": "python3 tools/audio/generate_audio.py plan",
+    "setup:cloudflare": "node tools/release/setup-cloudflare.mjs",
+    "deploy": "node tools/release/deploy.mjs",
+    "publish:release": "node tools/release/publish.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.66.0",
+    "vitest": "5.1.2"
+  }
+}

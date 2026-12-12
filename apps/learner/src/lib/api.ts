@@ -1,0 +1,34 @@
+/** Same-origin JSON calls to the Worker. Never used on the study critical path. */
+import type { ApiError } from '@fluent/shared/api';
+
+export class ApiFailure extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string
+  ) {
+    super(message);
+  }
+}
+
+export async function api<T>(path: string, init: { method?: string; body?: unknown; timeoutMs?: number } = {}): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), init.timeoutMs ?? 15_000);
+  try {
+    const res = await fetch(path, {
+      method: init.method ?? (init.body ? 'POST' : 'GET'),
+      credentials: 'same-origin',
+      headers: init.body ? { 'Content-Type': 'application/json' } : undefined,
+      body: init.body ? JSON.stringify(init.body) : undefined,
+      signal: controller.signal
+    });
+    const data = (await res.json().catch(() => ({}))) as T & Partial<ApiError>;
+    if (!res.ok) throw new ApiFailure(res.status, data.error ?? 'HTTP_ERROR', data.message ?? `HTTP ${res.status}`);
+    return data;
+  } catch (err) {
+    if (err instanceof ApiFailure) throw err;
+    throw new ApiFailure(0, 'NETWORK', err instanceof Error ? err.message : 'network error');
+  } finally {
+    clearTimeout(timer);
+  }
+}

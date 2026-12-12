@@ -1,0 +1,26 @@
+# 0003 The mockups are the visual and copy authority
+
+**Decision.** The 15 Day screens in `docs/design/mockups/` decide layout, hierarchy and wording. Night is the
+same design with the token mapping measured from the three paired study screens:
+
+| Token | Day | Night |
+| --- | --- | --- |
+| Page | `#EEF0F5` | `#0B0B10` |
+| Surface | `#FFFFFF` | `#171921` |
+| Text | `#141622` | `#FFFFFF` |
+| Secondary text | `#535A6C` | `#BEBEC6` |
+| Divider | `#E6E8EE` | `#34353C` |
+| Accent | `#4858CA` | `#A5B3FC` |
+| Text on accent | `#FFFFFF` | `#10131F` |
+| Secondary button | `#E8EAF0` | `#303136` |
+
+The tokens live in `packages/shared/src/tokens.css`. The rendered Night set is in `docs/design/rendered/night/`.
+
+**Wording settled by the mockups.** "Really hard" for the up swipe, the All / Mine / Hidden filter, "Restore to
+study", the compact "Review ···" control (its sheet is the non-gesture equivalent of every swipe),
+"Translate" as a link, playback speeds 0.5×, 0.75× and 1×, Smart download and Full library.
+
+**Assumptions to confirm.** Appearance offers Automatic, Day and Night (the five v7 palettes are dropped).
+Controls the Night screens never show (keyboard, toggle, segmented control, checkbox, search field, chart and
+download bars, sheet backdrop) follow the same mapping. The phone is the only learner target; there is no
+desktop learner layout.

@@ -1,0 +1,159 @@
+<script lang="ts">
+  import Icon from '../components/Icon.svelte';
+  import Toggle from '../components/Toggle.svelte';
+  import TopBar from '../components/TopBar.svelte';
+  import { toast } from '../components/Toast.svelte';
+  import { app } from '../lib/app.svelte.ts';
+  import { catalogCards, normalize, search } from '../lib/content.ts';
+  import { t } from '../lib/i18n.svelte.ts';
+  import { router } from '../lib/router.svelte.ts';
+
+  let term = $state('');
+  let meaning = $state('');
+  let note = $state('');
+  let keepPrivate = $state(true);
+  let showMeaning = $state(false);
+  let showNote = $state(false);
+  let saving = $state(false);
+  let input: HTMLInputElement | undefined = $state();
+
+  const matches = $derived(normalize(term).length >= 3 ? search(term, catalogCards()).slice(0, 3) : []);
+
+  $effect(() => {
+    input?.focus();
+  });
+
+  async function save() {
+    if (!term.trim() || saving) return;
+    saving = true;
+    try {
+      const rec = await app.addMine({ term, meaning, note, private: keepPrivate });
+      router.go(`/library/${rec.id}`, { replace: true });
+    } catch {
+      toast(t('errGeneric'));
+    } finally {
+      saving = false;
+    }
+  }
+</script>
+
+<div class="screen">
+  <TopBar title={t('addExpression')}>
+    {#snippet left()}<button class="btn-plain nav" onclick={() => router.back('/library')}>{t('cancel')}</button>{/snippet}
+    {#snippet right()}<button class="btn-text nav save" disabled={!term.trim() || saving} onclick={save}>{t('save')}</button>{/snippet}
+  </TopBar>
+  <div class="surface">
+    <div class="scroll">
+      <label class="label" for="term">{t('expression')}</label>
+      <input id="term" class="term" lang="en" bind:this={input} bind:value={term} autocapitalize="off" autocomplete="off" spellcheck="true" enterkeyhint="done" maxlength="120" />
+      {#if matches.length}
+        <div class="matches">
+          <p class="caption">{t('alreadyInFluent')}</p>
+          {#each matches as m (m.i)}
+            <button class="match" onclick={() => router.go(`/library/${m.i}`)}><span lang="en">{m.t}</span><Icon name="chevron" size={18} /></button>
+          {/each}
+        </div>
+      {/if}
+      <hr class="divider" />
+
+      {#if showMeaning}
+        <label class="field">
+          <span class="label">{t('meaning')}</span>
+          <textarea rows="3" bind:value={meaning} maxlength="500"></textarea>
+        </label>
+      {:else}
+        <button class="row add-row" onclick={() => (showMeaning = true)}><span class="grow">{t('addMeaning')}</span><span class="plus"><Icon name="plus" size={26} /></span></button>
+      {/if}
+
+      {#if showNote}
+        <label class="field">
+          <span class="label">{t('privateNote')}</span>
+          <textarea rows="3" bind:value={note} maxlength="1000"></textarea>
+        </label>
+      {:else}
+        <button class="row add-row" onclick={() => (showNote = true)}><span class="grow">{t('privateNote')}</span><span class="plus"><Icon name="plus" size={26} /></span></button>
+      {/if}
+
+      <div class="row private">
+        <Icon name="lock" size={26} />
+        <span class="grow">{t('keepPrivate')}</span>
+        <Toggle checked={keepPrivate} label={t('keepPrivate')} onchange={(v) => (keepPrivate = v)} />
+      </div>
+      <p class="caption note">{keepPrivate ? t('savedOnDevice') : t('sharedWithEditor')}</p>
+    </div>
+  </div>
+</div>
+
+<style>
+  .nav {
+    font-size: 19px;
+  }
+  .save {
+    font-weight: 600;
+  }
+  .save:disabled {
+    color: var(--ink-3);
+  }
+  .label {
+    display: block;
+    font-size: 17px;
+    color: var(--ink-2);
+    margin-bottom: 10px;
+  }
+  .term {
+    width: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font-size: 30px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    padding: 2px 0 20px;
+    caret-color: var(--accent);
+  }
+  .matches {
+    margin: -6px 0 14px;
+  }
+  .match {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 40px;
+    font-size: 17px;
+    color: var(--accent-text);
+  }
+  .add-row {
+    min-height: 76px;
+    font-size: 20px;
+  }
+  .plus {
+    color: var(--accent);
+  }
+  .field {
+    display: block;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .field textarea {
+    width: 100%;
+    border: 0;
+    outline: 0;
+    resize: none;
+    background: var(--field);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 18px;
+    line-height: 1.4;
+  }
+  .private {
+    min-height: 82px;
+    gap: 16px;
+    border-bottom: 0;
+    font-size: 20px;
+  }
+  .note {
+    margin: 0;
+    font-size: 17px;
+  }
+</style>

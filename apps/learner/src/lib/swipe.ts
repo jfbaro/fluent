@@ -1,0 +1,258 @@
+/**
+ * Four-way swipe gesture for the study card.
+ *
+ * Performance: pointer moves never touch Svelte state. The card follows the finger through a single
+ * requestAnimationFrame write of `transform` plus two CSS custom properties that drive the outcome
+ * label, so the browser only composites. Commit and return animations use the Web Animations API.
+ *
+ * Semantics (docs/product/swipe-gestures.md): follow the finger, show only the intended action, return
+ * an ambiguous, reversed or interrupted drag to rest without recording it, and commit once on release.
+ */
+
+export type SwipeDirection = 'left' | 'right' | 'up' | 'down';
+
+export interface SwipeOptions {
+  /** Which directions may commit right now */
+  allowed: () => Record<SwipeDirection, boolean>;
+  /** Called on release past the threshold. Resolve true to fly out, false to return to rest. */
+  commit: (dir: SwipeDirection) => Promise<boolean>;
+  /** Whether a release in this direction asks for confirmation first (for example the Hide sheet) */
+  needsConfirm?: (dir: SwipeDirection) => boolean;
+  /** Confirmation; the card returns to rest while it is open and flies out only if confirmed */
+  confirm?: (dir: SwipeDirection) => Promise<boolean>;
+  /** Called after a successful fly-out finished; swap the card content here */
+  flown?: (dir: SwipeDirection) => void;
+  /** Pointer commits are ignored until this performance.now() time (a reveal tap never becomes a rating) */
+  lockedUntil?: () => number;
+}
+
+const AXIS_SLOP = 10;
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export function swipe(node: HTMLElement, options: SwipeOptions) {
+  let opts = options;
+  let pointerId: number | null = null;
+  let startX = 0;
+  let startY = 0;
+  let dx = 0;
+  let dy = 0;
+  let axis: 'x' | 'y' | null = null;
+  let frame = 0;
+  let busy = false;
+  const samples: { x: number; y: number; t: number }[] = [];
+
+  const width = () => node.offsetWidth || innerWidth;
+  const height = () => node.offsetHeight || innerHeight;
+
+  function directionOf(x: number, y: number): SwipeDirection | null {
+    if (axis === 'x') return x < 0 ? 'left' : x > 0 ? 'right' : null;
+    if (axis === 'y') return y < 0 ? 'up' : y > 0 ? 'down' : null;
+    return null;
+  }
+
+  function progressOf(dir: SwipeDirection | null): number {
+    if (!dir) return 0;
+    const dist = dir === 'left' || dir === 'right' ? Math.abs(dx) / (width() * 0.28) : Math.abs(dy) / (height() * 0.2);
+    return Math.min(1, dist);
+  }
+
+  function transformFor(x: number, y: number): string {
+    if (reduceMotion()) return `translate3d(${x * 0.25}px, ${y * 0.25}px, 0)`;
+    const rot = axis === 'x' ? (x / width()) * 9 : 0;
+    return `translate3d(${x}px, ${y}px, 0) rotate(${rot}deg)`;
+  }
+
+  function paint(): void {
+    frame = 0;
+    const dir = directionOf(dx, dy);
+    const allowed = dir ? opts.allowed()[dir] : false;
+    node.style.transform = transformFor(dx, dy);
+    node.style.setProperty('--swipe', allowed ? String(progressOf(dir)) : '0');
+    node.dataset.swipe = allowed && dir ? dir : '';
+  }
+
+  function schedule(): void {
+    if (!frame) frame = requestAnimationFrame(paint);
+  }
+
+  function reset(): void {
+    node.style.transform = '';
+    node.style.removeProperty('--swipe');
+    node.dataset.swipe = '';
+    node.style.willChange = '';
+  }
+
+  async function settle(): Promise<void> {
+    const from = node.style.transform || 'none';
+    node.style.setProperty('--swipe', '0');
+    const anim = node.animate([{ transform: from }, { transform: 'translate3d(0,0,0) rotate(0deg)' }], {
+      duration: reduceMotion() ? 1 : 340,
+      easing: 'cubic-bezier(0.34, 1.32, 0.64, 1)'
+    });
+    reset();
+    await anim.finished.catch(() => undefined);
+  }
+
+  async function flyOut(dir: SwipeDirection): Promise<Animation> {
+    const from = node.style.transform || 'none';
+    const w = innerWidth * 1.25;
+    const h = innerHeight * 1.1;
+    const target =
+      dir === 'left' ? `translate3d(${-w}px, ${dy * 0.3}px, 0) rotate(-14deg)` :
+      dir === 'right' ? `translate3d(${w}px, ${dy * 0.3}px, 0) rotate(14deg)` :
+      dir === 'up' ? `translate3d(0, ${-h}px, 0)` : `translate3d(0, ${h}px, 0)`;
+    const anim = node.animate(
+      reduceMotion() ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: from, opacity: 1 }, { transform: target, opacity: 0.6 }],
+      { duration: reduceMotion() ? 120 : 230, easing: 'cubic-bezier(0.4, 0, 0.9, 0.6)', fill: 'forwards' }
+    );
+    await anim.finished.catch(() => undefined);
+    return anim;
+  }
+
+  /** Plays the next card's entrance. Exposed so keyboard and button ratings share the same motion. */
+  async function enter(previous?: Animation): Promise<void> {
+    // Let the new card content render before the outgoing animation is released.
+    await new Promise<void>((r) => requestAnimationFrame(() => r()));
+    reset();
+    if (reduceMotion()) {
+      previous?.cancel();
+      return;
+    }
+    const anim = node.animate(
+      [
+        { transform: 'translate3d(0, 14px, 0) scale(0.965)', opacity: 0 },
+        { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 }
+      ],
+      { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
+    );
+    previous?.cancel();
+    await anim.finished.catch(() => undefined);
+  }
+
+  /** Runs a full commit sequence without a gesture (buttons, keyboard, Review menu). */
+  async function run(dir: SwipeDirection): Promise<boolean> {
+    if (busy) return false;
+    busy = true;
+    try {
+      axis = dir === 'left' || dir === 'right' ? 'x' : 'y';
+      dx = dir === 'left' ? -1 : dir === 'right' ? 1 : 0;
+      dy = dir === 'up' ? -1 : dir === 'down' ? 1 : 0;
+      if (opts.confirm && opts.needsConfirm?.(dir) && !(await opts.confirm(dir))) return false;
+      const [ok, fly] = await Promise.all([opts.commit(dir), flyOut(dir)]);
+      if (ok) {
+        opts.flown?.(dir);
+        await enter(fly);
+      } else {
+        fly.cancel();
+        await settle();
+      }
+      return ok;
+    } finally {
+      axis = null;
+      dx = dy = 0;
+      busy = false;
+    }
+  }
+
+  function onDown(e: PointerEvent): void {
+    if (busy || pointerId !== null || !e.isPrimary || e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    if (target.closest('button, a, input, textarea, select, [data-no-swipe]')) return;
+    pointerId = e.pointerId;
+    startX = e.clientX;
+    startY = e.clientY;
+    dx = dy = 0;
+    axis = null;
+    samples.length = 0;
+    samples.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
+  }
+
+  function onMove(e: PointerEvent): void {
+    if (e.pointerId !== pointerId) return;
+    const x = e.clientX - startX;
+    const y = e.clientY - startY;
+    if (!axis) {
+      if (Math.hypot(x, y) < AXIS_SLOP) return;
+      axis = Math.abs(x) > Math.abs(y) * 1.1 ? 'x' : 'y';
+      const allowed = opts.allowed();
+      const axisAllowed = axis === 'x' ? allowed.left || allowed.right : allowed.up || allowed.down;
+      if (!axisAllowed) {
+        pointerId = null;
+        axis = null;
+        return;
+      }
+      node.setPointerCapture(e.pointerId);
+      node.style.willChange = 'transform';
+    }
+    // Lock to the chosen axis with a little give on the other one, like native card stacks.
+    dx = axis === 'x' ? x : x * 0.12;
+    dy = axis === 'y' ? y : y * 0.12;
+    samples.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
+    if (samples.length > 6) samples.shift();
+    e.preventDefault();
+    schedule();
+  }
+
+  async function onUp(e: PointerEvent): Promise<void> {
+    if (e.pointerId !== pointerId) return;
+    pointerId = null;
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    if (!axis) return;
+    const first = samples[0]!;
+    const last = samples[samples.length - 1]!;
+    const dt = Math.max(1, last.t - first.t);
+    const v = axis === 'x' ? (last.x - first.x) / dt : (last.y - first.y) / dt;
+    const dist = axis === 'x' ? dx : dy;
+    const dir = directionOf(dx, dy);
+    const threshold = axis === 'x' ? width() * 0.28 : height() * 0.2;
+    const sameWay = Math.sign(v) === Math.sign(dist) || Math.abs(v) < 0.05;
+    const passes = Math.abs(dist) > threshold || (Math.abs(v) > 0.55 && Math.abs(dist) > 44);
+    const locked = (opts.lockedUntil?.() ?? 0) > e.timeStamp;
+    if (e.type !== 'pointerup' || !dir || !opts.allowed()[dir] || !passes || !sameWay || locked) {
+      axis = null;
+      await settle();
+      return;
+    }
+    busy = true;
+    try {
+      if (opts.confirm && opts.needsConfirm?.(dir)) {
+        await settle();
+        if (!(await opts.confirm(dir))) return;
+      }
+      const [ok, fly] = await Promise.all([opts.commit(dir), flyOut(dir)]);
+      if (ok) {
+        opts.flown?.(dir);
+        await enter(fly);
+      } else {
+        fly.cancel();
+        await settle();
+      }
+    } finally {
+      axis = null;
+      dx = dy = 0;
+      busy = false;
+    }
+  }
+
+  node.addEventListener('pointerdown', onDown);
+  node.addEventListener('pointermove', onMove, { passive: false });
+  node.addEventListener('pointerup', onUp);
+  node.addEventListener('pointercancel', onUp);
+  (node as SwipeNode).swipeRun = run;
+
+  return {
+    update(next: SwipeOptions) {
+      opts = next;
+    },
+    destroy() {
+      node.removeEventListener('pointerdown', onDown);
+      node.removeEventListener('pointermove', onMove);
+      node.removeEventListener('pointerup', onUp);
+      node.removeEventListener('pointercancel', onUp);
+      if (frame) cancelAnimationFrame(frame);
+    }
+  };
+}
+
+export type SwipeNode = HTMLElement & { swipeRun?: (dir: SwipeDirection) => Promise<boolean> };

@@ -1,0 +1,10 @@
+{
+  "name": "@fluent/shared",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts",
+    "./tokens.css": "./src/tokens.css"
+  }
+}

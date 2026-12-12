@@ -1,0 +1,90 @@
+/**
+ * Pronunciation playback. Recorded clips (ElevenLabs, verified by hash and cached by the service worker)
+ * are always preferred. Until a clip is published for a card, the device's built-in English voice is
+ * used so every play button works offline (docs/decisions/0006). Pitch is preserved at 0.75x and 0.5x.
+ */
+import type { ClipSlot } from '@fluent/shared/catalog';
+import { card, clip } from './content.ts';
+import { settings } from './settings.svelte.ts';
+
+class Player {
+  /** `${cardId}:${slot}` while that clip is audible */
+  playing = $state<string | null>(null);
+  private el: HTMLAudioElement | null = null;
+  private voice: SpeechSynthesisVoice | null = null;
+
+  constructor() {
+    if ('speechSynthesis' in window) {
+      const pick = () => {
+        const voices = speechSynthesis.getVoices().filter((v) => v.lang.replace('_', '-').startsWith('en-US'));
+        this.voice = voices.find((v) => v.localService && /enhanced|premium|natural/i.test(v.name)) ?? voices.find((v) => v.localService) ?? voices[0] ?? null;
+      };
+      pick();
+      speechSynthesis.addEventListener?.('voiceschanged', pick);
+    }
+  }
+
+  available(id: string, slot: ClipSlot): boolean {
+    // Meaning audio is English; it is offered only when the meaning is shown in English.
+    if (slot === 'meaning' && settings.prefs.explanations !== 'en') return false;
+    if (clip(id, slot)) return true;
+    return 'speechSynthesis' in window;
+  }
+
+  /** Accent label shown beside the expression player. UK recordings are parked, so US is used. */
+  accentLabel(): string {
+    return 'US';
+  }
+
+  stop(): void {
+    if (this.el) {
+      this.el.pause();
+      this.el.removeAttribute('src');
+    }
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    this.playing = null;
+  }
+
+  async play(id: string, slot: ClipSlot): Promise<void> {
+    const key = `${id}:${slot}`;
+    const wasPlaying = this.playing === key;
+    this.stop();
+    if (wasPlaying) return;
+    const rate = settings.prefs.speed;
+    const ref = clip(id, slot);
+    if (ref) {
+      this.el ??= new Audio();
+      const el = this.el;
+      el.preload = 'auto';
+      el.src = ref[0];
+      el.playbackRate = rate;
+      (el as HTMLAudioElement & { preservesPitch?: boolean; webkitPreservesPitch?: boolean }).preservesPitch = true;
+      (el as HTMLAudioElement & { webkitPreservesPitch?: boolean }).webkitPreservesPitch = true;
+      el.onended = el.onerror = () => {
+        if (this.playing === key) this.playing = null;
+      };
+      this.playing = key;
+      try {
+        await el.play();
+      } catch {
+        this.playing = null;
+      }
+      return;
+    }
+    const c = card(id);
+    if (!c || !('speechSynthesis' in window)) return;
+    const text = slot === 'term' ? c.t : slot === 'meaning' ? c.m : c.x;
+    if (!text) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US';
+    if (this.voice) u.voice = this.voice;
+    u.rate = rate === 1 ? 0.95 : rate === 0.75 ? 0.72 : 0.52;
+    u.onend = u.onerror = () => {
+      if (this.playing === key) this.playing = null;
+    };
+    this.playing = key;
+    speechSynthesis.speak(u);
+  }
+}
+
+export const player = new Player();

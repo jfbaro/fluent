@@ -1,0 +1,71 @@
+<script lang="ts">
+  /** Generic single-choice settings page (appearance, interface, explanations, new cards per day). */
+  import Icon from '../components/Icon.svelte';
+  import TopBar from '../components/TopBar.svelte';
+  import { LANGUAGE_NAMES, t } from '../lib/i18n.svelte.ts';
+  import { router } from '../lib/router.svelte.ts';
+  import { settings, type Preferences } from '../lib/settings.svelte.ts';
+  import { study } from '../lib/study.svelte.ts';
+
+  let { kind }: { kind: 'appearance' | 'interface' | 'explanations' | 'new-cards' } = $props();
+
+  type Section = { title?: string; key: keyof Preferences; options: { value: string | number; label: string }[] };
+
+  const sections = $derived.by((): { title: string; sections: Section[] } => {
+    const langs = ['en', 'pt-BR', 'es', 'fr'].map((v) => ({ value: v, label: LANGUAGE_NAMES[v]! }));
+    if (kind === 'appearance')
+      return {
+        title: t('appearance'),
+        sections: [{ key: 'appearance', options: [{ value: 'auto', label: t('automatic') }, { value: 'day', label: t('day') }, { value: 'night', label: t('night') }] }]
+      };
+    if (kind === 'interface') return { title: t('interface'), sections: [{ key: 'interface', options: [{ value: 'auto', label: t('deviceLanguage') }, ...langs] }] };
+    if (kind === 'explanations')
+      return {
+        title: t('explanations'),
+        sections: [
+          { title: t('meaningLanguage'), key: 'explanations', options: langs },
+          { title: t('translateTo'), key: 'translateTo', options: langs.slice(1) }
+        ]
+      };
+    return { title: t('newCardsPerDay'), sections: [{ key: 'newPerDay', options: [0, 5, 10, 15, 20, 30].map((n) => ({ value: n, label: String(n) })) }] };
+  });
+
+  async function pick(key: keyof Preferences, value: string | number) {
+    await settings.set(key, value as never);
+    if (key === 'newPerDay') await study.replan();
+  }
+</script>
+
+<div class="screen">
+  <TopBar title={sections.title}>
+    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back('/settings')}><Icon name="back" size={28} /></button>{/snippet}
+  </TopBar>
+  <div class="surface">
+    <div class="scroll">
+      {#each sections.sections as s (s.key)}
+        {#if s.title}<h2 class="group-title">{s.title}</h2>{/if}
+        <ul class="rows" role="radiogroup" aria-label={s.title ?? sections.title}>
+          {#each s.options as o (o.value)}
+            {@const selected = settings.prefs[s.key] === o.value}
+            <li>
+              <button class="row" role="radio" aria-checked={selected} onclick={() => pick(s.key, o.value)}>
+                <span class="grow">{o.label}</span>
+                {#if selected}<span class="tick"><Icon name="check" size={24} stroke={2.4} /></span>{/if}
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {/each}
+    </div>
+  </div>
+</div>
+
+<style>
+  .row {
+    min-height: 60px;
+    font-size: 20px;
+  }
+  .tick {
+    color: var(--accent);
+  }
+</style>

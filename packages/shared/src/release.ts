@@ -1,0 +1,80 @@
+/**
+ * Release inventory contract shared by the build, the Worker and the learner service worker.
+ * See docs/architecture/cache-offline-release-spec.md sections 4 and 7.
+ */
+
+export const RELEASE_SCHEMA = 1;
+export const WORKER_PROTOCOL = 1;
+export const LOCAL_DATA_SCHEMA = { readMin: 1, readMax: 1, write: 1 } as const;
+export const API_CONTRACT = 1;
+
+export type AssetKind = 'script' | 'style' | 'font' | 'image' | 'manifest' | 'text' | 'audio' | 'index';
+
+export interface AssetEntry {
+  /** Canonical same-origin URL, for example /assets/app-3f2a....js */
+  url: string;
+  /** Full lowercase hex SHA-256 of the decoded bytes */
+  sha256: string;
+  bytes: number;
+  kind: AssetKind;
+  /** Expected MIME type without parameters */
+  type: string;
+  required: boolean;
+}
+
+export interface ReleaseManifest {
+  schema: typeof RELEASE_SCHEMA;
+  releaseId: string;
+  builtAt: string;
+  minWorkerProtocol: number;
+  localDataSchema: { readMin: number; readMax: number; write: number };
+  apiContract: number;
+  /** Every required and optional asset except audio clips, which live in the audio index */
+  assets: AssetEntry[];
+  content: {
+    catalog: string;
+    locales: Record<LocaleCode, string>;
+    audioIndex: string;
+  };
+  stats: { cards: number; audioClips: number; audioBytes: number; requiredBytes: number };
+}
+
+export type LocaleCode = 'pt-BR' | 'es' | 'fr';
+export const TRANSLATION_LOCALES: LocaleCode[] = ['pt-BR', 'es', 'fr'];
+
+export const LIMITS = {
+  maxManifestBytes: 2_000_000,
+  maxAssets: 500,
+  maxAssetBytes: 25_000_000,
+  maxRequiredBytes: 60_000_000
+} as const;
+
+export function isHex64(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
+}
+
+/** Validates the shape and bounds of a manifest before any of its contents are trusted. */
+export function validateManifest(value: unknown): ReleaseManifest {
+  const m = value as ReleaseManifest;
+  if (!m || typeof m !== 'object') throw new Error('manifest: not an object');
+  if (m.schema !== RELEASE_SCHEMA) throw new Error('manifest: unsupported schema');
+  if (typeof m.releaseId !== 'string' || !/^[0-9a-f]{12,64}$/.test(m.releaseId)) throw new Error('manifest: bad releaseId');
+  if (!Array.isArray(m.assets) || m.assets.length > LIMITS.maxAssets) throw new Error('manifest: bad assets');
+  const seen = new Map<string, string>();
+  let required = 0;
+  for (const a of m.assets) {
+    if (typeof a.url !== 'string' || !a.url.startsWith('/') || a.url.includes('..') || a.url.includes('?')) throw new Error(`manifest: bad url ${a.url}`);
+    if (!isHex64(a.sha256)) throw new Error(`manifest: bad digest for ${a.url}`);
+    if (!Number.isInteger(a.bytes) || a.bytes < 0 || a.bytes > LIMITS.maxAssetBytes) throw new Error(`manifest: bad size for ${a.url}`);
+    const prior = seen.get(a.url);
+    if (prior && prior !== a.sha256) throw new Error(`manifest: conflicting metadata for ${a.url}`);
+    seen.set(a.url, a.sha256);
+    if (a.required) required += a.bytes;
+  }
+  if (required > LIMITS.maxRequiredBytes) throw new Error('manifest: required bytes exceed limit');
+  const urls = new Set(m.assets.map((a) => a.url));
+  for (const url of [m.content?.catalog, m.content?.audioIndex, ...Object.values(m.content?.locales ?? {})]) {
+    if (!url || !urls.has(url)) throw new Error(`manifest: content ${url} not in assets`);
+  }
+  return m;
+}

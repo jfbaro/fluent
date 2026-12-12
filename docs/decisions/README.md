@@ -1,0 +1,18 @@
+# Decisions
+
+Each record states one decision, what it replaces and why. A decision here overrides any conflicting
+text in the specifications. Records are numbered and never renumbered; a changed decision gets a new
+record that names the one it supersedes.
+
+| No. | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-one-worker-at-one-address.md) | One Cloudflare Worker: learner at `/`, admin at `/admin`, API at `/api/v1` | Accepted |
+| [0002](0002-learning-history-stays-on-the-device.md) | Learning history stays on the device | Accepted |
+| [0003](0003-mockups-are-the-visual-authority.md) | The mockups decide visuals and copy; Night is derived from the paired study screens | Accepted |
+| [0004](0004-lookahead-and-update-discovery.md) | Two-card audio lookahead and background update discovery | Accepted |
+| [0005](0005-audio-scope-and-format.md) | US audio for expression, meaning and example; content-addressed 64 kbps MP3 | Accepted |
+| [0006](0006-device-voice-until-recordings-exist.md) | The device voice plays until a recorded clip exists | Accepted |
+| [0007](0007-catalog-v8-1-0-is-the-published-source.md) | `candidates-v8.1.0.csv` is the published catalog | Accepted |
+| [0008](0008-sign-in-code-delivery.md) | Email codes, with admin relay until a sending domain exists | Accepted |
+| [0009](0009-meaning-language-and-translation.md) | Meaning language and Translate language are separate settings | Accepted |
+| [0010](0010-parked-items.md) | Parked items | Open |

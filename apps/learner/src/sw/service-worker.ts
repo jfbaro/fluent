@@ -1,0 +1,779 @@
+/// <reference lib="webworker" />
+/**
+ * Fluent learner service worker (docs/architecture/cache-offline-release-spec.md).
+ *
+ *  - Navigation: serve the last committed HTML snapshot immediately. Never race the network.
+ *  - Immutable objects: verified local copy first; on a miss fetch the full object, check SHA-256, store.
+ *  - Updates: discover new public HTML in the background, stage its release, download only missing
+ *    required objects, and commit the new snapshot at the next navigation (a safe boundary).
+ *  - Health: a page that renders its first card acknowledges its snapshot; two unacknowledged boots
+ *    roll back to the previous healthy snapshot and quarantine the candidate.
+ *  - Downloads: one coordinator with priorities (current card, next two cards, update staging, bulk).
+ *  - Cleanup: reachability-based garbage collection, never age-based.
+ *
+ * The script URL /sw.js is stable; it changes only for worker fixes, never per content release.
+ */
+import { validateManifest, WORKER_PROTOCOL, LOCAL_DATA_SCHEMA, type AssetEntry, type ReleaseManifest } from '@fluent/shared/release';
+import type { AudioIndexShard } from '@fluent/shared/catalog';
+import { SW_PROTOCOL, type BulkState, type PageMessage, type SwStatus, type WantItem } from '../lib/sw-protocol.ts';
+
+declare const self: ServiceWorkerGlobalScope;
+
+const ASSET_CACHE = 'fluent-assets-v1';
+const HTML_CACHE = 'fluent-html-v1';
+const IMMUTABLE = ['/assets/', '/content/', '/releases/', '/audio/'];
+const SNAPSHOT_PREFIX = '/__fluent/snapshot/';
+const MAX_CONCURRENT = 3;
+const BULK_SLOTS = 2;
+const MAX_BOOT_ATTEMPTS = 2;
+
+type ReleaseState = 'staging' | 'ready' | 'active-unconfirmed' | 'healthy' | 'quarantined';
+
+interface ReleaseRecord {
+  snapshotId: string;
+  generation: number;
+  manifestUrl: string;
+  manifestSha: string;
+  state: ReleaseState;
+  bootAttempts: number;
+  createdAt: number;
+}
+
+interface Control {
+  active: string | null;
+  previous: string | null;
+  candidate: string | null;
+  highestGeneration: number;
+}
+
+interface Verified {
+  url: string;
+  sha256: string;
+  bytes: number;
+}
+
+// ---------------------------------------------------------------------------------------------
+// IndexedDB: release metadata. Bytes always live in Cache Storage and are written first.
+// ---------------------------------------------------------------------------------------------
+
+let dbPromise: Promise<IDBDatabase> | null = null;
+function db(): Promise<IDBDatabase> {
+  dbPromise ??= new Promise((resolve, reject) => {
+    const r = indexedDB.open('fluent-release', 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      d.createObjectStore('kv');
+      d.createObjectStore('releases', { keyPath: 'snapshotId' });
+      d.createObjectStore('verified', { keyPath: 'url' });
+      d.createObjectStore('pins');
+    };
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+  return dbPromise;
+}
+
+function wrap<T>(req: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function kvGet<T>(key: string): Promise<T | undefined> {
+  const d = await db();
+  return wrap(d.transaction('kv').objectStore('kv').get(key)) as Promise<T | undefined>;
+}
+
+async function kvSet(key: string, value: unknown): Promise<void> {
+  const d = await db();
+  const tx = d.transaction('kv', 'readwrite');
+  tx.objectStore('kv').put(value, key);
+  await new Promise<void>((res, rej) => ((tx.oncomplete = () => res()), (tx.onerror = () => rej(tx.error))));
+}
+
+async function getRelease(id: string | null): Promise<ReleaseRecord | undefined> {
+  if (!id) return undefined;
+  const d = await db();
+  return wrap(d.transaction('releases').objectStore('releases').get(id)) as Promise<ReleaseRecord | undefined>;
+}
+
+async function putRelease(rec: ReleaseRecord): Promise<void> {
+  const d = await db();
+  const tx = d.transaction('releases', 'readwrite');
+  tx.objectStore('releases').put(rec);
+  await new Promise<void>((res) => (tx.oncomplete = () => res()));
+}
+
+const EMPTY_CONTROL: Control = { active: null, previous: null, candidate: null, highestGeneration: 0 };
+async function control(): Promise<Control> {
+  return { ...EMPTY_CONTROL, ...((await kvGet<Control>('control')) ?? {}) };
+}
+
+/** Commits release control and release states in one transaction: the atomic pointer switch. */
+async function commitControl(next: Control, releases: ReleaseRecord[]): Promise<void> {
+  const d = await db();
+  const tx = d.transaction(['kv', 'releases'], 'readwrite');
+  tx.objectStore('kv').put(next, 'control');
+  for (const r of releases) tx.objectStore('releases').put(r);
+  await new Promise<void>((res, rej) => ((tx.oncomplete = () => res()), (tx.onerror = () => rej(tx.error)), (tx.onabort = () => rej(tx.error))));
+  indexCache = null;
+}
+
+const verified = new Map<string, Verified>();
+let verifiedLoaded: Promise<void> | null = null;
+function loadVerified(): Promise<void> {
+  verifiedLoaded ??= (async () => {
+    const d = await db();
+    const all = (await wrap(d.transaction('verified').objectStore('verified').getAll())) as Verified[];
+    for (const v of all) verified.set(v.url, v);
+  })();
+  return verifiedLoaded;
+}
+
+async function markVerified(v: Verified): Promise<void> {
+  verified.set(v.url, v);
+  const d = await db();
+  const tx = d.transaction('verified', 'readwrite');
+  tx.objectStore('verified').put(v);
+  await new Promise<void>((res) => (tx.oncomplete = () => res()));
+}
+
+async function forgetVerified(urls: string[]): Promise<void> {
+  if (!urls.length) return;
+  const d = await db();
+  const tx = d.transaction('verified', 'readwrite');
+  for (const u of urls) {
+    verified.delete(u);
+    tx.objectStore('verified').delete(u);
+  }
+  await new Promise<void>((res) => (tx.oncomplete = () => res()));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Hashing and verified storage
+// ---------------------------------------------------------------------------------------------
+
+async function sha256(bytes: ArrayBuffer): Promise<string> {
+  const h = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+const TYPES: Record<string, string> = {
+  js: 'text/javascript; charset=utf-8',
+  css: 'text/css; charset=utf-8',
+  json: 'application/json; charset=utf-8',
+  webmanifest: 'application/manifest+json',
+  svg: 'image/svg+xml',
+  png: 'image/png',
+  mp3: 'audio/mpeg'
+};
+const typeOf = (url: string) => TYPES[url.slice(url.lastIndexOf('.') + 1)] ?? 'application/octet-stream';
+
+class AuthRequired extends Error {}
+class IntegrityError extends Error {}
+
+/** Fetches a complete object, verifies its digest and stores it. Never stores unverified bytes. */
+async function fetchAndStore(url: string, expectedSha: string, signal?: AbortSignal): Promise<Response> {
+  const res = await fetch(url, { credentials: 'same-origin', signal, cache: 'no-cache' });
+  if (res.status === 401) throw new AuthRequired(url);
+  if (res.status !== 200 || res.redirected || res.type !== 'basic') throw new Error(`${url}: HTTP ${res.status}`);
+  const bytes = await res.arrayBuffer();
+  const actual = await sha256(bytes);
+  if (actual !== expectedSha) throw new IntegrityError(`${url}: digest mismatch`);
+  const stored = new Response(bytes, { status: 200, headers: { 'Content-Type': typeOf(url), 'Content-Length': String(bytes.byteLength), ETag: `"${actual}"` } });
+  const cache = await caches.open(ASSET_CACHE);
+  await cache.put(url, stored.clone());
+  await markVerified({ url, sha256: actual, bytes: bytes.byteLength });
+  return stored;
+}
+
+async function cachedResponse(url: string): Promise<Response | undefined> {
+  const cache = await caches.open(ASSET_CACHE);
+  return cache.match(url);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Download coordinator: one queue, deduplicated by URL, prioritized (spec 9.4)
+// P0 current card / user request, P1 next card, P2 second card, P3 update staging, P4 bulk
+// ---------------------------------------------------------------------------------------------
+
+interface Job {
+  url: string;
+  sha256: string;
+  bytes: number;
+  priority: number;
+  promise: Promise<boolean>;
+  resolve: (ok: boolean) => void;
+}
+
+const queue: Job[] = [];
+const inflight = new Map<string, Job>();
+let running = 0;
+let runningBulk = 0;
+let authBlocked = false;
+
+function request(item: WantItem, priority: number): Promise<boolean> {
+  const existing = inflight.get(item.url) ?? queue.find((j) => j.url === item.url);
+  if (existing) {
+    if (priority < existing.priority) existing.priority = priority;
+    pump();
+    return existing.promise;
+  }
+  let resolve!: (ok: boolean) => void;
+  const promise = new Promise<boolean>((r) => (resolve = r));
+  queue.push({ ...item, priority, promise, resolve });
+  pump();
+  return promise;
+}
+
+function pump(): void {
+  queue.sort((a, b) => a.priority - b.priority);
+  while (running < MAX_CONCURRENT && queue.length) {
+    const idx = queue.findIndex((j) => j.priority < 3 || (j.priority >= 3 && runningBulk < BULK_SLOTS));
+    if (idx < 0) break;
+    const job = queue.splice(idx, 1)[0]!;
+    if (job.priority === 4 && !bulkMayRun()) {
+      // Bulk is paused: drop the job; it is recomputed from the inventory on resume.
+      job.resolve(false);
+      continue;
+    }
+    running++;
+    if (job.priority >= 3) runningBulk++;
+    inflight.set(job.url, job);
+    void runJob(job).finally(() => {
+      running--;
+      if (job.priority >= 3) runningBulk--;
+      inflight.delete(job.url);
+      pump();
+    });
+  }
+}
+
+async function runJob(job: Job): Promise<void> {
+  await loadVerified();
+  const have = verified.get(job.url);
+  if (have?.sha256 === job.sha256 && (await cachedResponse(job.url))) {
+    job.resolve(true);
+    return;
+  }
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      await fetchAndStore(job.url, job.sha256);
+      job.resolve(true);
+      onProgress();
+      return;
+    } catch (err) {
+      if (err instanceof AuthRequired) {
+        authBlocked = true;
+        break;
+      }
+      if (err instanceof IntegrityError) break; // a deployment fault: never retry into a poisoned store
+      if (!navigator.onLine) {
+        if (job.priority === 4) setBulkState('offline');
+        break;
+      }
+      await new Promise((r) => setTimeout(r, Math.min(30_000, 1000 * 2 ** attempt) * (0.8 + Math.random() * 0.4)));
+    }
+  }
+  job.resolve(false);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Release inventory index: what each protected release needs
+// ---------------------------------------------------------------------------------------------
+
+interface ReleaseInventory {
+  manifest: ReleaseManifest;
+  required: AssetEntry[];
+  optional: { url: string; sha256: string; bytes: number }[];
+}
+
+const inventories = new Map<string, Promise<ReleaseInventory | null>>();
+let indexCache: Map<string, { sha256: string; bytes: number }> | null = null;
+
+async function readJson<T>(url: string, sha: string): Promise<T> {
+  let res = await cachedResponse(url);
+  if (!res) res = await fetchAndStore(url, sha);
+  return (await res.json()) as T;
+}
+
+async function inventory(rec: ReleaseRecord | undefined): Promise<ReleaseInventory | null> {
+  if (!rec) return null;
+  let p = inventories.get(rec.snapshotId);
+  if (!p) {
+    p = (async () => {
+      try {
+        const manifest = validateManifest(await readJson<unknown>(rec.manifestUrl, rec.manifestSha));
+        const audioEntry = manifest.assets.find((a) => a.url === manifest.content.audioIndex)!;
+        const audio = await readJson<AudioIndexShard>(audioEntry.url, audioEntry.sha256);
+        const optional = Object.values(audio.clips).flatMap((slots) => Object.values(slots).map(([url, sha256, bytes]) => ({ url, sha256, bytes })));
+        return { manifest, required: manifest.assets.filter((a) => a.required), optional };
+      } catch {
+        return null;
+      }
+    })();
+    inventories.set(rec.snapshotId, p);
+    void p.then((v) => v === null && inventories.delete(rec.snapshotId));
+  }
+  return p;
+}
+
+/** Expected digests for every URL reachable from a protected release. */
+async function expectedIndex(): Promise<Map<string, { sha256: string; bytes: number }>> {
+  if (indexCache) return indexCache;
+  const ctl = await control();
+  const map = new Map<string, { sha256: string; bytes: number }>();
+  for (const id of [ctl.active, ctl.candidate, ctl.previous, ...(await livePinned())]) {
+    const rec = await getRelease(id);
+    if (!rec) continue;
+    map.set(rec.manifestUrl, { sha256: rec.manifestSha, bytes: 0 });
+    const inv = await inventory(rec);
+    if (!inv) continue;
+    for (const a of inv.required) map.set(a.url, a);
+    for (const a of inv.manifest.assets) map.set(a.url, a);
+    for (const a of inv.optional) map.set(a.url, a);
+  }
+  indexCache = map;
+  return map;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Fetch routing (spec 6.1)
+// ---------------------------------------------------------------------------------------------
+
+self.addEventListener('install', () => {
+  // Worker code is backward compatible with stored metadata of the same protocol, so it may take over.
+  void self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      await self.clients.claim();
+      await loadVerified();
+      void discover();
+    })()
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  const path = url.pathname;
+  if (req.mode === 'navigate') {
+    if (path.startsWith('/admin') || path.startsWith('/api/') || path === '/sw.js' || /\.[a-z0-9]+$/i.test(path)) return;
+    event.respondWith(navigate(event));
+    return;
+  }
+  // The admin PWA is online-only and outside the learner's offline guarantees (spec 0, A25).
+  if (req.referrer && new URL(req.referrer).pathname.startsWith('/admin')) return;
+  if (req.method === 'GET' && IMMUTABLE.some((p) => path.startsWith(p)) && !url.search) {
+    event.respondWith(immutable(req, path));
+  }
+});
+
+async function navigate(event: FetchEvent): Promise<Response> {
+  try {
+    let ctl = await control();
+    // Safe boundary: a fresh navigation adopts a verified, staged release.
+    if (ctl.candidate && ctl.candidate !== ctl.active) {
+      const cand = await getRelease(ctl.candidate);
+      if (cand?.state === 'ready') ctl = await promote(ctl, cand);
+    }
+    if (ctl.active) {
+      const rec = await getRelease(ctl.active);
+      if (rec?.state === 'active-unconfirmed') {
+        rec.bootAttempts += 1;
+        if (rec.bootAttempts > MAX_BOOT_ATTEMPTS && ctl.previous) {
+          ctl = await rollback(ctl, rec);
+        } else {
+          await putRelease(rec);
+        }
+      }
+      const activeId = ctl.active;
+      const html = activeId ? await (await caches.open(HTML_CACHE)).match(SNAPSHOT_PREFIX + activeId) : undefined;
+      if (html && activeId) {
+        if (event.resultingClientId) void pin(event.resultingClientId, activeId);
+        return new Response(html.body, { status: 200, headers: html.headers });
+      }
+    }
+  } catch (err) {
+    console.warn('navigation fallback', err);
+  }
+  // No committed snapshot yet (first visit) or metadata damage: use the network.
+  try {
+    return await fetch(event.request);
+  } catch {
+    return new Response(
+      '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Fluent</title><body style="font:18px system-ui;padding:48px 28px;background:#eef0f5;color:#141622">Fluent needs a connection to finish setting up. Connect and open it again.</body>',
+      { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+    );
+  }
+}
+
+async function promote(ctl: Control, cand: ReleaseRecord): Promise<Control> {
+  const current = await getRelease(ctl.active);
+  const next: Control = {
+    ...ctl,
+    active: cand.snapshotId,
+    // Keep the last healthy release as the rollback target.
+    previous: current?.state === 'healthy' ? current.snapshotId : ctl.previous,
+    candidate: null
+  };
+  await commitControl(next, [{ ...cand, state: 'active-unconfirmed', bootAttempts: 0 }]);
+  return next;
+}
+
+async function rollback(ctl: Control, failed: ReleaseRecord): Promise<Control> {
+  const next: Control = { ...ctl, active: ctl.previous, previous: null, candidate: null };
+  await commitControl(next, [{ ...failed, state: 'quarantined' }]);
+  return next;
+}
+
+async function immutable(req: Request, path: string): Promise<Response> {
+  const range = req.headers.get('Range');
+  let full = await cachedResponse(path);
+  if (!full) {
+    const expected = (await expectedIndex()).get(path);
+    if (expected && expected.sha256) {
+      const ok = await request({ url: path, sha256: expected.sha256, bytes: expected.bytes }, 0);
+      if (ok) full = await cachedResponse(path);
+    }
+    if (!full) {
+      // Unknown or unverifiable object: pass through without storing it as a trusted dependency.
+      return fetch(req);
+    }
+  }
+  if (range && path.startsWith('/audio/')) return sliceRange(full, range);
+  return full;
+}
+
+/** Serves a single byte range from a complete cached object, as media elements expect (spec 6.2). */
+async function sliceRange(full: Response, header: string): Promise<Response> {
+  const bytes = await full.arrayBuffer();
+  const size = bytes.byteLength;
+  const m = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
+  let start = 0;
+  let end = size - 1;
+  if (m && (m[1] || m[2])) {
+    if (m[1] === '') {
+      start = Math.max(0, size - Number(m[2]));
+    } else {
+      start = Number(m[1]);
+      end = m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+    }
+  }
+  if (!m || start > end || start >= size) {
+    return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+  }
+  return new Response(bytes.slice(start, end + 1), {
+    status: 206,
+    headers: {
+      'Content-Type': full.headers.get('Content-Type') ?? 'audio/mpeg',
+      'Content-Range': `bytes ${start}-${end}/${size}`,
+      'Content-Length': String(end - start + 1),
+      'Accept-Ranges': 'bytes'
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Discovery and staging (spec 6, 7)
+// ---------------------------------------------------------------------------------------------
+
+let discovering: Promise<void> | null = null;
+let lastDiscovery = 0;
+
+function meta(html: string, name: string): string | null {
+  const re = new RegExp(`<meta\\s+name="${name}"\\s+content="([^"]*)"`, 'i');
+  return re.exec(html)?.[1] ?? null;
+}
+
+function discover(force = false): Promise<void> {
+  if (discovering) return discovering;
+  if (!force && Date.now() - lastDiscovery < 60_000) return Promise.resolve();
+  discovering = (async () => {
+    lastDiscovery = Date.now();
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15_000);
+      // A worker-initiated request is not intercepted by this worker's navigation handler.
+      const res = await fetch('/', { cache: 'no-cache', credentials: 'same-origin', signal: controller.signal, headers: { Accept: 'text/html' } });
+      clearTimeout(timer);
+      if (res.status !== 200 || !(res.headers.get('Content-Type') ?? '').startsWith('text/html') || res.redirected) return;
+      const html = await res.text();
+      const generation = Number(meta(html, 'fluent-publication'));
+      const manifestUrl = meta(html, 'fluent-release-manifest');
+      const manifestSha = meta(html, 'fluent-release-manifest-sha256');
+      if (!Number.isSafeInteger(generation) || generation < 1 || !manifestUrl?.startsWith('/releases/') || !/^[0-9a-f]{64}$/.test(manifestSha ?? '')) return;
+      const ctl = await control();
+      if (generation < ctl.highestGeneration) return; // stale edge response: never downgrade
+      const snapshotId = await sha256(new TextEncoder().encode(html).buffer as ArrayBuffer);
+      if (snapshotId === ctl.active || snapshotId === ctl.candidate) {
+        if (snapshotId === ctl.candidate) await stage(snapshotId);
+        return;
+      }
+      const existing = await getRelease(snapshotId);
+      if (existing?.state === 'quarantined') return;
+      await (await caches.open(HTML_CACHE)).put(SNAPSHOT_PREFIX + snapshotId, new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Fluent-Publication': String(generation) } }));
+      const rec: ReleaseRecord = { snapshotId, generation, manifestUrl, manifestSha: manifestSha!, state: 'staging', bootAttempts: 0, createdAt: Date.now() };
+      await commitControl({ ...ctl, candidate: snapshotId, highestGeneration: Math.max(ctl.highestGeneration, generation) }, [rec]);
+      await stage(snapshotId);
+    } catch (err) {
+      console.warn('discovery failed', err);
+    } finally {
+      discovering = null;
+      void broadcast();
+    }
+  })();
+  return discovering;
+}
+
+async function stage(snapshotId: string): Promise<void> {
+  const rec = await getRelease(snapshotId);
+  if (!rec || rec.state !== 'staging') return;
+  authBlocked = false;
+  const okManifest = await request({ url: rec.manifestUrl, sha256: rec.manifestSha, bytes: 0 }, 3);
+  if (!okManifest) return;
+  const inv = await inventory(rec);
+  if (!inv) {
+    await putRelease({ ...rec, state: 'quarantined' });
+    return;
+  }
+  const m = inv.manifest;
+  if (m.minWorkerProtocol > WORKER_PROTOCOL || m.localDataSchema.readMin > LOCAL_DATA_SCHEMA.write) {
+    await putRelease({ ...rec, state: 'quarantined' });
+    return;
+  }
+  const results = await Promise.all(inv.required.map((a) => request(a, 3)));
+  if (results.some((ok) => !ok)) return; // incomplete: keep the working release and resume later
+  const ctl = await control();
+  if (!ctl.active) {
+    // First installation: the running page already proved this release, so it starts healthy.
+    await commitControl({ ...ctl, active: snapshotId, candidate: null }, [{ ...rec, state: 'healthy' }]);
+  } else {
+    await putRelease({ ...rec, state: 'ready' });
+  }
+  void broadcast();
+}
+
+// ---------------------------------------------------------------------------------------------
+// Pins, health and garbage collection (spec 7, 10.2)
+// ---------------------------------------------------------------------------------------------
+
+async function pin(clientId: string, snapshotId: string): Promise<void> {
+  const d = await db();
+  const tx = d.transaction('pins', 'readwrite');
+  tx.objectStore('pins').put({ snapshotId, at: Date.now() }, clientId);
+}
+
+async function pinOf(clientId: string): Promise<string | null> {
+  const d = await db();
+  const v = (await wrap(d.transaction('pins').objectStore('pins').get(clientId))) as { snapshotId: string } | undefined;
+  return v?.snapshotId ?? null;
+}
+
+async function livePinned(): Promise<string[]> {
+  const d = await db();
+  const store = d.transaction('pins').objectStore('pins');
+  const [keys, values] = await Promise.all([wrap(store.getAllKeys()), wrap(store.getAll())]);
+  const live = new Set((await self.clients.matchAll({ includeUncontrolled: true })).map((c) => c.id));
+  const out = new Set<string>();
+  keys.forEach((k, i) => {
+    const v = values[i] as { snapshotId: string; at: number };
+    // Unknown liveness is treated conservatively for a day.
+    if (live.has(String(k)) || Date.now() - v.at < 24 * 3_600_000) out.add(v.snapshotId);
+  });
+  return [...out];
+}
+
+async function acknowledge(clientId: string): Promise<void> {
+  const snapshotId = await pinOf(clientId);
+  const ctl = await control();
+  if (!snapshotId || snapshotId !== ctl.active) return;
+  const rec = await getRelease(snapshotId);
+  if (rec && rec.state === 'active-unconfirmed') {
+    await putRelease({ ...rec, state: 'healthy', bootAttempts: 0 });
+    setTimeout(() => void collectGarbage(), 10_000);
+  }
+}
+
+let collecting = false;
+async function collectGarbage(): Promise<void> {
+  if (collecting || discovering) return;
+  collecting = true;
+  try {
+    const ctl = await control();
+    const roots = new Set([ctl.active, ctl.previous, ctl.candidate, ...(await livePinned())].filter((x): x is string => !!x));
+    const reachable = new Set<string>();
+    for (const id of roots) {
+      const rec = await getRelease(id);
+      const inv = await inventory(rec);
+      if (!rec || !inv) return; // uncertain ownership: repair first, never sweep blindly
+      reachable.add(rec.manifestUrl);
+      for (const a of inv.manifest.assets) reachable.add(a.url);
+      for (const a of inv.optional) reachable.add(a.url);
+    }
+    const cache = await caches.open(ASSET_CACHE);
+    const keys = await cache.keys();
+    const removed: string[] = [];
+    for (const req of keys) {
+      const path = new URL(req.url).pathname;
+      if (reachable.has(path) || inflight.has(path)) continue;
+      await cache.delete(req);
+      removed.push(path);
+    }
+    await forgetVerified(removed);
+    const htmlCache = await caches.open(HTML_CACHE);
+    for (const req of await htmlCache.keys()) {
+      const id = new URL(req.url).pathname.slice(SNAPSHOT_PREFIX.length);
+      if (!roots.has(id)) await htmlCache.delete(req);
+    }
+    indexCache = null;
+  } finally {
+    collecting = false;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Bulk download (spec 9.1, 9.2) and status
+// ---------------------------------------------------------------------------------------------
+
+let bulk: BulkState = 'idle';
+let allowCellular = false;
+
+function setBulkState(s: BulkState): void {
+  bulk = s;
+  void kvSet('bulk', { state: s, allowCellular });
+  void broadcast();
+}
+
+function onCellular(): boolean {
+  const c = (navigator as WorkerNavigator & { connection?: { type?: string } }).connection;
+  return c?.type === 'cellular';
+}
+
+function bulkMayRun(): boolean {
+  if (bulk !== 'running') return false;
+  if (onCellular() && !allowCellular) {
+    setBulkState('waiting-wifi');
+    return false;
+  }
+  return true;
+}
+
+async function startBulk(): Promise<void> {
+  const ctl = await control();
+  const inv = await inventory(await getRelease(ctl.active));
+  if (!inv) return;
+  if (onCellular() && !allowCellular) return setBulkState('waiting-wifi');
+  setBulkState('running');
+  await loadVerified();
+  const missing = [...inv.required, ...inv.optional].filter((a) => verified.get(a.url)?.sha256 !== a.sha256);
+  if (missing.length === 0) return setBulkState('complete');
+  const results = await Promise.all(missing.map((a) => request(a, 4)));
+  if (bulk === 'running') setBulkState(results.every(Boolean) ? 'complete' : navigator.onLine ? 'paused' : 'offline');
+}
+
+async function status(): Promise<SwStatus> {
+  await loadVerified();
+  const ctl = await control();
+  const active = await getRelease(ctl.active);
+  const inv = await inventory(active);
+  const cand = await getRelease(ctl.candidate);
+  let verifiedBytes = 0;
+  let totalBytes = 0;
+  let requiredOk = !!inv;
+  if (inv) {
+    for (const a of [...inv.required, ...inv.optional]) {
+      totalBytes += a.bytes;
+      if (verified.get(a.url)?.sha256 === a.sha256) verifiedBytes += a.bytes;
+      else if (inv.required.includes(a as AssetEntry)) requiredOk = false;
+    }
+  }
+  return {
+    protocol: SW_PROTOCOL,
+    activeGeneration: active?.generation ?? 0,
+    updateReady: cand?.state === 'ready',
+    offlineReady: requiredOk,
+    verifiedBytes,
+    totalBytes,
+    bulk
+  };
+}
+
+let lastBroadcast = 0;
+let broadcastTimer: ReturnType<typeof setTimeout> | null = null;
+async function broadcast(): Promise<void> {
+  const s = await status();
+  for (const c of await self.clients.matchAll()) c.postMessage({ type: 'status', status: s });
+  lastBroadcast = Date.now();
+}
+
+function onProgress(): void {
+  if (broadcastTimer) return;
+  const wait = Math.max(0, 700 - (Date.now() - lastBroadcast));
+  broadcastTimer = setTimeout(() => {
+    broadcastTimer = null;
+    void broadcast();
+  }, wait);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Messages from pages
+// ---------------------------------------------------------------------------------------------
+
+self.addEventListener('message', (event) => {
+  const msg = event.data as PageMessage & { protocol?: number };
+  if (!msg || msg.protocol !== SW_PROTOCOL || typeof msg.type !== 'string') return;
+  const port = event.ports[0];
+  const source = event.source as Client | null;
+  const reply = async () => port?.postMessage({ type: 'status', status: await status() });
+
+  const work = (async () => {
+    switch (msg.type) {
+      case 'status':
+        if (bulk === 'offline' && navigator.onLine) void startBulk();
+        if (bulk === 'waiting-wifi' && !onCellular()) void startBulk();
+        return reply();
+      case 'setup':
+        await discover(true);
+        return reply();
+      case 'check-update':
+        await discover(true);
+        return reply();
+      case 'booted':
+        if (source) await acknowledge(source.id);
+        void discover();
+        return;
+      case 'want': {
+        if (!Array.isArray(msg.items) || ![0, 1, 2].includes(msg.priority)) return;
+        const known = await expectedIndex();
+        for (const it of msg.items.slice(0, 12)) {
+          const exp = known.get(it.url);
+          if (exp && exp.sha256 === it.sha256) void request({ url: it.url, sha256: exp.sha256, bytes: exp.bytes }, msg.priority);
+        }
+        return;
+      }
+      case 'bulk':
+        allowCellular = !!msg.allowCellular;
+        if (msg.action === 'start') void startBulk();
+        else {
+          setBulkState('paused');
+          for (let i = queue.length - 1; i >= 0; i--) if (queue[i]!.priority === 4) queue.splice(i, 1)[0]!.resolve(false);
+        }
+        return reply();
+    }
+  })();
+  event.waitUntil(work.catch((err) => port?.postMessage({ type: 'error', message: String(err) })));
+});
+
+// Restore bulk state after the worker restarts.
+void kvGet<{ state: BulkState; allowCellular: boolean }>('bulk').then((s) => {
+  if (!s) return;
+  allowCellular = s.allowCellular;
+  bulk = s.state === 'running' ? 'paused' : s.state;
+});
+

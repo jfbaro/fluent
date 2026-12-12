@@ -1,0 +1,73 @@
+/** Page side of the service-worker protocol. Never awaited before the first card renders. */
+import { SW_PROTOCOL, type PageMessage, type SwStatus, type WantItem } from './sw-protocol.ts';
+
+const EMPTY: SwStatus = {
+  protocol: SW_PROTOCOL,
+  activeGeneration: 0,
+  updateReady: false,
+  offlineReady: false,
+  verifiedBytes: 0,
+  totalBytes: 0,
+  bulk: 'idle'
+};
+
+class ServiceWorkerClient {
+  status = $state<SwStatus>({ ...EMPTY });
+  supported = 'serviceWorker' in navigator;
+
+  async register(): Promise<void> {
+    if (!this.supported) return;
+    try {
+      await navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
+      navigator.serviceWorker.addEventListener('message', (e: MessageEvent) => {
+        const data = e.data as { type?: string; status?: SwStatus };
+        if (data?.type === 'status' && data.status?.protocol === SW_PROTOCOL) this.status = data.status;
+      });
+      await navigator.serviceWorker.ready;
+      void this.request({ type: 'status' });
+      // Ask the browser to look for a repaired worker script; never blocks rendering.
+      setTimeout(() => void navigator.serviceWorker.getRegistration().then((r) => r?.update()).catch(() => undefined), 5000);
+    } catch (err) {
+      console.warn('service worker registration failed', err);
+    }
+  }
+
+  async request(message: PageMessage, timeoutMs = 20_000): Promise<SwStatus | null> {
+    if (!this.supported) return null;
+    const reg = await navigator.serviceWorker.ready;
+    const target = navigator.serviceWorker.controller ?? reg.active;
+    if (!target) return null;
+    return new Promise((resolve) => {
+      const channel = new MessageChannel();
+      const timer = setTimeout(() => resolve(null), timeoutMs);
+      channel.port1.onmessage = (e: MessageEvent) => {
+        clearTimeout(timer);
+        const data = e.data as { status?: SwStatus };
+        if (data?.status) this.status = data.status;
+        resolve(data?.status ?? null);
+      };
+      target.postMessage({ ...message, protocol: SW_PROTOCOL }, [channel.port2]);
+    });
+  }
+
+  want(items: WantItem[], priority: 0 | 1 | 2): void {
+    if (items.length && navigator.serviceWorker?.controller) {
+      navigator.serviceWorker.controller.postMessage({ type: 'want', items, priority, protocol: SW_PROTOCOL });
+    }
+  }
+
+  booted(): void {
+    navigator.serviceWorker?.controller?.postMessage({ type: 'booted', protocol: SW_PROTOCOL });
+  }
+
+  async persist(): Promise<boolean> {
+    try {
+      if (await navigator.storage?.persisted?.()) return true;
+      return (await navigator.storage?.persist?.()) ?? false;
+    } catch {
+      return false;
+    }
+  }
+}
+
+export const sw = new ServiceWorkerClient();

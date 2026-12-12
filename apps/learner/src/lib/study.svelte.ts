@@ -1,0 +1,315 @@
+/**
+ * The study session: today's plan, the visible card and face, transactional ratings, hiding and Undo.
+ * Every rating writes the card state and the review event in one IndexedDB transaction before the
+ * session advances. A failed write keeps the answer on screen for retry.
+ */
+import { OUTCOMES, SCHEDULER_DEFAULTS, type Outcome } from '@fluent/shared/fsrs-settings';
+import { done as txDone, type CardState, type MineRecord, type ReviewRecord, type UserDb } from './db.ts';
+import { catalogCards } from './content.ts';
+import { buildPlan, countProgress, dayKey, extendPlan, pickNext, retrievability, review } from './scheduler.ts';
+import { settings } from './settings.svelte.ts';
+
+export type Face = 'question' | 'answer';
+export type StudyStatus = 'loading' | 'card' | 'wait' | 'done' | 'empty';
+
+type Action =
+  | { kind: 'rate'; cardId: string; before: CardState | undefined; reviewId: number; outcome: Outcome }
+  | { kind: 'hide'; cardId: string; before: CardState | undefined; face: Face };
+
+interface Plan {
+  day: string;
+  ids: string[];
+}
+
+class Study {
+  status = $state<StudyStatus>('loading');
+  currentId = $state<string | null>(null);
+  face = $state<Face>('question');
+  early = $state(false);
+  progress = $state({ done: 0, total: 0 });
+  waitUntil = $state<number | null>(null);
+  earlyId = $state<string | null>(null);
+  nextDueAt = $state<number | null>(null);
+  canUndo = $state(false);
+  /** Bumped on every state change so views can react to card-state edits */
+  revision = $state(0);
+
+  states = new Map<string, CardState>();
+  private db: UserDb | null = null;
+  private plan: Plan = { day: '', ids: [] };
+  private undoStack: Action[] = [];
+  private shownAt = 0;
+  private revealedAt = 0;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private snapshotTimer: ReturnType<typeof setTimeout> | null = null;
+  private busy = false;
+  private hiddenSince = 0;
+
+  async init(db: UserDb): Promise<void> {
+    this.db = db;
+    const states = await db.all<CardState>('cards');
+    this.states = new Map(states.map((s) => [s.id, s]));
+    this.plan = (await db.meta<Plan>('plan')) ?? { day: '', ids: [] };
+    await this.ensurePlan();
+    this.advance();
+    this.scheduleSnapshot(0);
+    document.addEventListener('visibilitychange', this.onVisibility);
+  }
+
+  dispose(): void {
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    if (this.timer) clearTimeout(this.timer);
+    this.db = null;
+    this.states.clear();
+    this.undoStack = [];
+    this.status = 'loading';
+    this.currentId = null;
+  }
+
+  private onVisibility = (): void => {
+    if (document.visibilityState === 'hidden') {
+      this.hiddenSince = Date.now();
+      return;
+    }
+    const away = this.hiddenSince ? Date.now() - this.hiddenSince : 0;
+    this.hiddenSince = 0;
+    void this.ensurePlan().then(() => {
+      // After a long interruption return to recall, as the product guide requires.
+      if (away > SCHEDULER_DEFAULTS.resumeToRecallAfterMs && this.face === 'answer') this.face = 'question';
+      if (this.status !== 'card') this.advance();
+    });
+  };
+
+  /** New-card order: personal expressions with a meaning first, then editorial priority. */
+  private newOrder(mine: MineRecord[]): string[] {
+    const personal = mine.filter((m) => m.meaning.trim()).sort((a, b) => a.createdAt - b.createdAt).map((m) => m.id);
+    return [...personal, ...catalogCards().map((c) => c.i)];
+  }
+
+  private async ensurePlan(): Promise<void> {
+    if (!this.db) return;
+    const now = Date.now();
+    const day = dayKey(now);
+    if (this.plan.day !== day) {
+      const todays = await this.db.all<ReviewRecord>('reviews').then((all) => all.filter((r) => r.day === day));
+      const introduced = new Set(todays.filter((r) => !r.before || r.before.state === 0).map((r) => r.cardId)).size;
+      const mine = await this.db.all<MineRecord>('mine');
+      this.plan = {
+        day,
+        ids: buildPlan({ states: this.states, newOrder: this.newOrder(mine), newPerDay: settings.prefs.newPerDay, introducedToday: introduced, now })
+      };
+    } else {
+      this.plan = { day, ids: extendPlan(this.plan.ids, this.states, now) };
+    }
+    await this.db.setMeta('plan', $state.snapshot(this.plan));
+  }
+
+  /** Rebuild today's plan, for example after the new-card limit changes. */
+  async replan(): Promise<void> {
+    this.plan.day = '';
+    await this.ensurePlan();
+    this.advance();
+  }
+
+  private advance(): void {
+    if (this.timer) clearTimeout(this.timer);
+    const now = Date.now();
+    this.progress = countProgress(this.plan.ids, this.states, now);
+    const next = pickNext(this.plan.ids, this.states, now);
+    this.early = false;
+    this.earlyId = null;
+    this.waitUntil = null;
+    if (next.kind === 'card') {
+      if (this.currentId !== next.id) {
+        this.currentId = next.id;
+        this.face = 'question';
+        this.shownAt = now;
+      }
+      this.status = 'card';
+    } else {
+      this.currentId = null;
+      this.status = next.kind;
+      if (next.kind === 'wait') {
+        this.waitUntil = next.until;
+        this.earlyId = next.early;
+        this.timer = setTimeout(() => this.advance(), Math.min(next.until - now + 50, 2 ** 31 - 1));
+      }
+      if (next.kind === 'done') this.nextDueAt = this.computeNextDue();
+    }
+    this.revision++;
+  }
+
+  private computeNextDue(): number | null {
+    let min: number | null = null;
+    for (const s of this.states.values()) {
+      if (s.hidden || !s.memory || s.memory.state === 0) continue;
+      const due = s.memory.dueAt.getTime();
+      if (due > Date.now() && (min === null || due < min)) min = due;
+    }
+    return min;
+  }
+
+  /** The current card plus the next two likely cards, for audio lookahead (spec section 9.3). */
+  lookahead(): string[] {
+    const now = Date.now();
+    const ids: string[] = [];
+    const exclude = new Set<string>();
+    if (this.currentId) {
+      ids.push(this.currentId);
+      exclude.add(this.currentId);
+    }
+    for (let i = 0; i < 2; i++) {
+      const n = pickNext(this.plan.ids, this.states, now + 11 * 60_000, exclude);
+      if (n.kind !== 'card') break;
+      ids.push(n.id);
+      exclude.add(n.id);
+    }
+    return ids;
+  }
+
+  reveal(): void {
+    if (this.status !== 'card' || this.face === 'answer') return;
+    this.face = 'answer';
+    this.revealedAt = Date.now();
+  }
+
+  reviewEarly(): void {
+    if (!this.earlyId) return;
+    this.currentId = this.earlyId;
+    this.face = 'question';
+    this.early = true;
+    this.status = 'card';
+    this.shownAt = Date.now();
+    this.revision++;
+  }
+
+  /** Records a rating for the visible card. Returns false if the write failed; nothing changes then. */
+  async rate(outcome: Outcome): Promise<boolean> {
+    const id = this.currentId;
+    if (!this.db || !id || this.face !== 'answer' || this.busy) return false;
+    this.busy = true;
+    try {
+      const now = Date.now();
+      const before = this.states.get(id);
+      const grade = OUTCOMES[outcome] as 1 | 3 | 4;
+      const memory = await review(before?.memory ?? null, id, grade, now, settings.prefs.retention, settings.prefs.maxInterval);
+      const after: CardState = { id, memory, hidden: false, updatedAt: now };
+      const record: ReviewRecord = {
+        cardId: id,
+        grade,
+        at: now,
+        day: dayKey(now),
+        before: before?.memory ?? null,
+        early: this.early,
+        durationMs: Math.min(120_000, Math.max(0, now - (this.revealedAt || this.shownAt)))
+      };
+      const tx = this.db.tx(['cards', 'reviews'], 'readwrite');
+      tx.objectStore('cards').put(after);
+      const keyReq = tx.objectStore('reviews').add(record);
+      await txDone(tx);
+      this.states.set(id, after);
+      this.push({ kind: 'rate', cardId: id, before, reviewId: keyReq.result as number, outcome });
+      this.currentId = null;
+      this.advance();
+      this.scheduleSnapshot();
+      return true;
+    } catch (err) {
+      console.error('rate failed', err);
+      return false;
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  /** Hides a card without grading it. Allowed on either face. */
+  async hide(id = this.currentId): Promise<boolean> {
+    if (!this.db || !id || this.busy) return false;
+    this.busy = true;
+    try {
+      const before = this.states.get(id);
+      const after: CardState = { id, memory: before?.memory ?? null, hidden: true, hiddenAt: Date.now(), updatedAt: Date.now() };
+      await this.db.put('cards', after);
+      this.states.set(id, after);
+      this.push({ kind: 'hide', cardId: id, before, face: this.face });
+      if (id === this.currentId) this.currentId = null;
+      this.advance();
+      return true;
+    } catch {
+      return false;
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  async restore(id: string): Promise<void> {
+    if (!this.db) return;
+    const before = this.states.get(id);
+    if (!before?.hidden) return;
+    const after: CardState = { ...before, hidden: false, hiddenAt: undefined, updatedAt: Date.now() };
+    await this.db.put('cards', after);
+    this.states.set(id, after);
+    this.plan.ids = extendPlan(this.plan.ids, this.states, Date.now());
+    if (this.status !== 'card') this.advance();
+    else this.revision++;
+  }
+
+  private push(action: Action): void {
+    this.undoStack.push(action);
+    if (this.undoStack.length > 20) this.undoStack.shift();
+    this.canUndo = true;
+  }
+
+  /** Restores the preceding face, schedule and reporting state. */
+  async undo(): Promise<Action['kind'] | null> {
+    const action = this.undoStack.pop();
+    this.canUndo = this.undoStack.length > 0;
+    if (!this.db || !action) return null;
+    const tx = this.db.tx(['cards', 'reviews'], 'readwrite');
+    if (action.before) tx.objectStore('cards').put(action.before);
+    else tx.objectStore('cards').delete(action.cardId);
+    if (action.kind === 'rate') tx.objectStore('reviews').delete(action.reviewId);
+    await txDone(tx);
+    if (action.before) this.states.set(action.cardId, action.before);
+    else this.states.delete(action.cardId);
+    if (!this.plan.ids.includes(action.cardId)) this.plan.ids.push(action.cardId);
+    this.progress = countProgress(this.plan.ids, this.states, Date.now());
+    this.currentId = action.cardId;
+    this.face = action.kind === 'rate' ? 'answer' : action.face;
+    this.status = 'card';
+    this.revealedAt = Date.now();
+    this.revision++;
+    this.scheduleSnapshot();
+    return action.kind;
+  }
+
+  card(id: string): CardState | undefined {
+    return this.states.get(id);
+  }
+
+  /** Persists today's recall estimate so Progress can show its change over time. */
+  scheduleSnapshot(delay = 3000): void {
+    if (this.snapshotTimer) clearTimeout(this.snapshotTimer);
+    this.snapshotTimer = setTimeout(() => void this.writeSnapshot(), delay);
+  }
+
+  async estimate(now = Date.now()): Promise<{ estimate: number; studied: number }> {
+    let estimate = 0;
+    let studied = 0;
+    for (const s of this.states.values()) {
+      if (s.hidden || !s.memory || s.memory.state === 0) continue;
+      studied++;
+      estimate += await retrievability(s.memory, now, settings.prefs.retention, settings.prefs.maxInterval);
+    }
+    return { estimate, studied };
+  }
+
+  private async writeSnapshot(): Promise<void> {
+    if (!this.db) return;
+    const now = Date.now();
+    const { estimate, studied } = await this.estimate(now);
+    if (studied === 0) return;
+    await this.db.put('snapshots', { day: dayKey(now), estimate, studied });
+  }
+}
+
+export const study = new Study();

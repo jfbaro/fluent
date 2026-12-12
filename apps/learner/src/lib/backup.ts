@@ -1,0 +1,104 @@
+/**
+ * Portable, checksummed study backup. The file holds readable personal material, so it is only ever
+ * saved where the learner chooses. Restore validates account, format and checksum, then merges:
+ * the newer memory state of each card wins and review events are de-duplicated.
+ */
+import type { CardState, MemoryState, MineRecord, ReviewRecord, Snapshot, UserDb } from './db.ts';
+import { done } from './db.ts';
+
+const FORMAT = 'fluent-study-backup';
+const VERSION = 1;
+
+interface BackupFile {
+  format: typeof FORMAT;
+  version: number;
+  accountId: string;
+  exportedAt: string;
+  scheduler: 'FSRS-6';
+  checksum: string;
+  data: {
+    cards: CardState[];
+    reviews: ReviewRecord[];
+    mine: MineRecord[];
+    snapshots: Snapshot[];
+    settings: unknown;
+  };
+}
+
+const DATE_KEYS = new Set(['dueAt', 'lastReviewAt']);
+
+function reviveDates(m: MemoryState | null): MemoryState | null {
+  if (!m) return null;
+  return { ...m, dueAt: new Date(m.dueAt), lastReviewAt: m.lastReviewAt ? new Date(m.lastReviewAt) : null };
+}
+
+async function sha256(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function canonical(value: unknown): string {
+  return JSON.stringify(value, (k, v) => (DATE_KEYS.has(k) && v ? new Date(v as string).toISOString() : v));
+}
+
+export async function createBackup(db: UserDb, accountId: string): Promise<{ blob: Blob; filename: string }> {
+  const [cards, reviews, mine, snapshots, settings] = await Promise.all([
+    db.all<CardState>('cards'),
+    db.all<ReviewRecord>('reviews'),
+    db.all<MineRecord>('mine'),
+    db.all<Snapshot>('snapshots'),
+    db.meta('settings')
+  ]);
+  const data = { cards, reviews: reviews.map(({ id: _id, ...r }) => r as ReviewRecord), mine, snapshots, settings };
+  const body = canonical(data);
+  const file: BackupFile = {
+    format: FORMAT,
+    version: VERSION,
+    accountId,
+    exportedAt: new Date().toISOString(),
+    scheduler: 'FSRS-6',
+    checksum: await sha256(body),
+    data: JSON.parse(body) as BackupFile['data']
+  };
+  await db.setMeta('lastBackupAt', Date.now());
+  const stamp = new Date().toISOString().slice(0, 10);
+  return { blob: new Blob([JSON.stringify(file)], { type: 'application/json' }), filename: `fluent-backup-${stamp}.json` };
+}
+
+export type RestorePreview = { ok: true; file: BackupFile; cards: number; reviews: number; mine: number } | { ok: false; reason: 'invalid' | 'account' };
+
+export async function readBackup(text: string, accountId: string): Promise<RestorePreview> {
+  let file: BackupFile;
+  try {
+    file = JSON.parse(text) as BackupFile;
+  } catch {
+    return { ok: false, reason: 'invalid' };
+  }
+  if (file?.format !== FORMAT || file.version !== VERSION || file.scheduler !== 'FSRS-6' || !file.data) return { ok: false, reason: 'invalid' };
+  if (file.accountId !== accountId) return { ok: false, reason: 'account' };
+  if ((await sha256(canonical(file.data))) !== file.checksum) return { ok: false, reason: 'invalid' };
+  const studied = file.data.cards.filter((c) => c.memory && c.memory.state !== 0).length;
+  return { ok: true, file, cards: studied, reviews: file.data.reviews.length, mine: file.data.mine.length };
+}
+
+export async function applyBackup(db: UserDb, file: BackupFile): Promise<void> {
+  const [cards, reviews, mine] = await Promise.all([db.all<CardState>('cards'), db.all<ReviewRecord>('reviews'), db.all<MineRecord>('mine')]);
+  const current = new Map(cards.map((c) => [c.id, c]));
+  const seen = new Set(reviews.map((r) => `${r.cardId}:${r.at}`));
+  const mineIds = new Set(mine.map((m) => m.id));
+  const tx = db.tx(['cards', 'reviews', 'mine', 'snapshots'], 'readwrite');
+  for (const raw of file.data.cards) {
+    const incoming: CardState = { ...raw, memory: reviveDates(raw.memory) };
+    const mine_ = current.get(incoming.id);
+    const a = mine_?.memory?.lastReviewAt?.getTime() ?? 0;
+    const b = incoming.memory?.lastReviewAt?.getTime() ?? 0;
+    if (!mine_ || b > a) tx.objectStore('cards').put(incoming);
+  }
+  for (const r of file.data.reviews) {
+    if (seen.has(`${r.cardId}:${r.at}`)) continue;
+    tx.objectStore('reviews').add({ ...r, before: reviveDates(r.before) });
+  }
+  for (const m of file.data.mine) if (!mineIds.has(m.id)) tx.objectStore('mine').put(m);
+  for (const s of file.data.snapshots) tx.objectStore('snapshots').put(s);
+  await done(tx);
+}

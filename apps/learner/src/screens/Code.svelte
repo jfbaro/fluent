@@ -1,0 +1,151 @@
+<script lang="ts">
+  import Brand from '../components/Brand.svelte';
+  import Icon from '../components/Icon.svelte';
+  import TopBar from '../components/TopBar.svelte';
+  import { toast } from '../components/Toast.svelte';
+  import { app } from '../lib/app.svelte.ts';
+  import { ApiFailure } from '../lib/api.ts';
+  import { t } from '../lib/i18n.svelte.ts';
+  import { router } from '../lib/router.svelte.ts';
+
+  let code = $state('');
+  let busy = $state(false);
+  let error = $state('');
+  let input: HTMLInputElement | undefined = $state();
+  const digits = $derived(Array.from({ length: 6 }, (_, i) => code[i] ?? ''));
+
+  $effect(() => {
+    if (!app.pendingEmail) router.go('/sign-in', { replace: true, direction: 'back' });
+    input?.focus();
+  });
+
+  function onInput() {
+    code = code.replace(/\D/g, '').slice(0, 6);
+    error = '';
+    if (code.length === 6) void submit();
+  }
+
+  async function submit(e?: SubmitEvent) {
+    e?.preventDefault();
+    if (code.length !== 6 || busy) return;
+    busy = true;
+    try {
+      await app.verify(app.pendingEmail, code);
+    } catch (err) {
+      error = err instanceof ApiFailure && err.status !== 0 ? err.message : t('offlineSignIn');
+      code = '';
+      input?.focus();
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function resend() {
+    try {
+      await app.requestCode(app.pendingEmail);
+      toast(t('codeResent'));
+    } catch {
+      toast(t('errGeneric'));
+    }
+  }
+</script>
+
+<div class="screen">
+  <TopBar>
+    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back('/sign-in')}><Icon name="back" size={28} /></button>{/snippet}
+    {#snippet center()}<Brand />{/snippet}
+  </TopBar>
+  <div class="surface">
+    <form class="scroll form" onsubmit={submit}>
+      <h1 class="title">{t('checkEmailTitle')}</h1>
+      <p class="lead">{t('codeLead')}<br /><strong>{app.pendingEmail}</strong></p>
+      <label class="boxes" aria-label={t('codeLabel')}>
+        <input
+          bind:this={input}
+          class="hidden-input"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          pattern="[0-9]*"
+          maxlength="6"
+          bind:value={code}
+          oninput={onInput}
+          aria-invalid={!!error}
+          aria-describedby={error ? 'code-error' : undefined}
+        />
+        {#each digits as d, i (i)}
+          <span class="box" class:filled={!!d} class:caret={i === code.length && !busy}>{d}</span>
+        {/each}
+      </label>
+      {#if error}<p class="error" id="code-error" role="alert">{error}</p>{/if}
+      <button class="btn-primary submit" type="submit" disabled={busy || code.length !== 6}>{t('signIn')}</button>
+      <button type="button" class="btn-text link" onclick={resend}>{t('resendCode')}</button>
+      <button type="button" class="btn-plain link" onclick={() => router.back('/sign-in')}>{t('changeEmail')}</button>
+    </form>
+  </div>
+</div>
+
+<style>
+  .form {
+    padding-top: clamp(48px, 12vh, 120px);
+    display: flex;
+    flex-direction: column;
+  }
+  .title {
+    margin: 0 0 16px;
+    font-size: clamp(40px, 11.5vw, 52px);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.04;
+  }
+  .lead {
+    margin: 0 0 34px;
+    font-size: 20px;
+    color: var(--ink-2);
+    line-height: 1.45;
+  }
+  .lead strong {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .boxes {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+  }
+  .hidden-input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    font-size: 16px;
+    caret-color: transparent;
+    z-index: 1;
+  }
+  .box {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1 / 1.12;
+    border-radius: 14px;
+    background: var(--field);
+    font-size: 30px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    border: 1.5px solid transparent;
+  }
+  .box.caret {
+    border-color: var(--accent);
+  }
+  .error {
+    margin: 12px 0 0;
+    color: var(--danger);
+    font-size: 16px;
+  }
+  .submit {
+    margin-top: 38px;
+  }
+  .link {
+    align-self: center;
+    margin-top: 18px;
+    font-size: 19px;
+  }
+</style>

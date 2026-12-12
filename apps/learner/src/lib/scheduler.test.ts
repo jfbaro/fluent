@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import type { CardState } from './db.ts';
+import { buildPlan, countProgress, endOfDay, isDoneToday, pickNext, review } from './scheduler.ts';
+
+const NOW = new Date('2026-12-12T10:00:00').getTime();
+const MIN = 60_000;
+
+async function rated(id: string, grades: (1 | 3 | 4)[], start = NOW): Promise<CardState> {
+  let memory = null;
+  let t = start;
+  for (const g of grades) {
+    memory = await review(memory, id, g, t, 0.9, 365);
+    t += 11 * MIN;
+  }
+  return { id, memory, hidden: false, updatedAt: t };
+}
+
+describe('grades', () => {
+  it('Effortless graduates a new card to review, Recalled enters learning, Really hard repeats soon', async () => {
+    const easy = await review(null, 'a', 4, NOW, 0.9, 365);
+    expect(easy.state).toBe(2);
+    expect(easy.dueAt.getTime()).toBeGreaterThan(endOfDay(NOW));
+    const good = await review(null, 'b', 3, NOW, 0.9, 365);
+    expect(good.state).toBe(1);
+    expect(good.dueAt.getTime() - NOW).toBe(10 * MIN);
+    const again = await review(null, 'c', 1, NOW, 0.9, 365);
+    expect(again.dueAt.getTime() - NOW).toBe(1 * MIN);
+  });
+});
+
+describe('daily plan', () => {
+  it('puts due work first, then new cards up to the daily limit', async () => {
+    const due = await rated('due', [4], NOW - 30 * 86_400_000);
+    const states = new Map([[due.id, due]]);
+    const plan = buildPlan({ states, newOrder: ['n1', 'n2', 'n3', 'due'], newPerDay: 2, introducedToday: 0, now: NOW });
+    expect(plan).toEqual(['due', 'n1', 'n2']);
+  });
+
+  it('counts cards already introduced today against the limit and skips hidden cards', () => {
+    const hidden: CardState = { id: 'n1', memory: null, hidden: true, updatedAt: 0 };
+    const plan = buildPlan({ states: new Map([['n1', hidden]]), newOrder: ['n1', 'n2', 'n3'], newPerDay: 3, introducedToday: 2, now: NOW });
+    expect(plan).toEqual(['n2']);
+  });
+
+  it('suppresses new cards when the due backlog reaches the cap', async () => {
+    const states = new Map<string, CardState>();
+    for (let i = 0; i < 5; i++) states.set(`d${i}`, await rated(`d${i}`, [4], NOW - 40 * 86_400_000));
+    const plan = buildPlan({ states, newOrder: ['n1'], newPerDay: 10, introducedToday: 0, now: NOW, cap: 5 });
+    expect(plan).toHaveLength(5);
+    expect(plan).not.toContain('n1');
+  });
+});
+
+describe('next card', () => {
+  it('waits for a learning step and offers early review inside the window', async () => {
+    const learning = await rated('l', [3]);
+    const states = new Map([[learning.id, learning]]);
+    const next = pickNext(['l'], states, NOW + 2 * MIN);
+    expect(next.kind).toBe('wait');
+    if (next.kind === 'wait') expect(next.early).toBe('l');
+  });
+
+  it('serves due learning steps before new cards and finishes graduated cards', async () => {
+    const learning = await rated('l', [3]);
+    const states = new Map([[learning.id, learning]]);
+    expect(pickNext(['n', 'l'], states, NOW + 11 * MIN)).toEqual({ kind: 'card', id: 'l', early: false });
+    const graduated = await rated('g', [4]);
+    states.set('g', graduated);
+    expect(isDoneToday(graduated, NOW + MIN)).toBe(true);
+    expect(countProgress(['g', 'l', 'n'], states, NOW + MIN)).toEqual({ done: 1, total: 3 });
+  });
+
+  it('reports done when everything planned is finished', async () => {
+    const g = await rated('g', [4]);
+    expect(pickNext(['g'], new Map([['g', g]]), NOW + MIN)).toEqual({ kind: 'done' });
+    expect(pickNext([], new Map(), NOW)).toEqual({ kind: 'empty' });
+  });
+});

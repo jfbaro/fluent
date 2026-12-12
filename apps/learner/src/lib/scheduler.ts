@@ -1,0 +1,161 @@
+/**
+ * FSRS-6 scheduling and the daily plan. Pure functions over card states so they can be unit tested.
+ * Grades: Effortless 4, Recalled 3, Really hard 1 (docs/product/swipe-gestures.md).
+ */
+import { DefaultScheduler } from 'ts-fsrs';
+import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
+import type { CardState, MemoryState } from './db.ts';
+
+type Scheduler = Awaited<ReturnType<typeof DefaultScheduler<'FSRS-6'>>>;
+const cache = new Map<string, Promise<Scheduler>>();
+
+export function scheduler(retention: number, maxInterval: number): Promise<Scheduler> {
+  const key = `${retention}:${maxInterval}`;
+  let s = cache.get(key);
+  if (!s) {
+    s = DefaultScheduler({
+      version: 'FSRS-6',
+      desiredRetention: retention,
+      maximumInterval: maxInterval,
+      enableFuzz: true,
+      enableShortTerm: true,
+      learningSteps: [...SCHEDULER_DEFAULTS.learningSteps],
+      relearningSteps: [...SCHEDULER_DEFAULTS.relearningSteps]
+    });
+    cache.set(key, s);
+  }
+  return s;
+}
+
+export async function review(memory: MemoryState | null, cardId: string, grade: 1 | 3 | 4, now: number, retention: number, maxInterval: number): Promise<MemoryState> {
+  const s = await scheduler(retention, maxInterval);
+  const current = memory ?? (s.newCard({ now: new Date(now), cardId }) as unknown as MemoryState);
+  const result = s.review({ card: current as never, grade, now: new Date(now) });
+  return { ...(result.card as unknown as MemoryState) };
+}
+
+/** Probability of recall now. Zero for never-reviewed cards. */
+export async function retrievability(memory: MemoryState | null, now: number, retention: number, maxInterval: number): Promise<number> {
+  if (!memory || memory.state === 0 || !memory.lastReviewAt) return 0;
+  const s = await scheduler(retention, maxInterval);
+  const elapsed = Math.max(0, (now - memory.lastReviewAt.getTime()) / 86_400_000);
+  return s.model.forgettingCurve({ stability: memory.stability, difficulty: memory.difficulty } as never, elapsed);
+}
+
+export function dayKey(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function startOfDay(ms: number): number {
+  const d = new Date(ms);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+}
+
+export function endOfDay(ms: number): number {
+  const d = new Date(ms);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() - 1;
+}
+
+const isLearning = (m: MemoryState) => m.state === 1 || m.state === 3;
+
+/** A planned card is finished for today once it was reviewed today and is not waiting on a learning step today. */
+export function isDoneToday(state: CardState | undefined, now: number): boolean {
+  const m = state?.memory;
+  if (!m || !m.lastReviewAt) return false;
+  if (m.lastReviewAt.getTime() < startOfDay(now)) return false;
+  return !isLearning(m) || m.dueAt.getTime() > endOfDay(now);
+}
+
+/** Due means: a review card due by the end of today, or a learning card due now. */
+export function isDue(state: CardState | undefined, now: number): boolean {
+  const m = state?.memory;
+  if (!m || state?.hidden) return false;
+  if (isLearning(m)) return m.dueAt.getTime() <= now;
+  return m.state === 2 && m.dueAt.getTime() <= endOfDay(now) && !isDoneToday(state, now);
+}
+
+export interface PlanInput {
+  states: Map<string, CardState>;
+  /** New-card candidates in introduction order (personal expressions first, then editorial priority) */
+  newOrder: readonly string[];
+  newPerDay: number;
+  introducedToday: number;
+  now: number;
+  cap?: number;
+}
+
+export function buildPlan({ states, newOrder, newPerDay, introducedToday, now, cap = SCHEDULER_DEFAULTS.dailyCap }: PlanInput): string[] {
+  const due = [...states.values()]
+    .filter((s) => !s.hidden && s.memory && s.memory.state !== 0 && (isDue(s, now) || (isLearning(s.memory) && s.memory.dueAt.getTime() <= endOfDay(now))))
+    .sort((a, b) => a.memory!.dueAt.getTime() - b.memory!.dueAt.getTime())
+    .map((s) => s.id)
+    .slice(0, cap);
+  const allowance = due.length >= cap ? 0 : Math.max(0, Math.min(newPerDay - introducedToday, cap - due.length));
+  const fresh: string[] = [];
+  for (const id of newOrder) {
+    if (fresh.length >= allowance) break;
+    const s = states.get(id);
+    if (s?.hidden || s?.memory) continue;
+    fresh.push(id);
+  }
+  return [...due, ...fresh];
+}
+
+/** Adds cards that became due after the plan was made (for example yesterday's learning steps). */
+export function extendPlan(plan: string[], states: Map<string, CardState>, now: number): string[] {
+  const inPlan = new Set(plan);
+  const extra = [...states.values()].filter((s) => !inPlan.has(s.id) && isDue(s, now)).map((s) => s.id);
+  return extra.length ? [...plan, ...extra] : plan;
+}
+
+export type Next = { kind: 'card'; id: string; early: boolean } | { kind: 'wait'; until: number; early: string | null } | { kind: 'done' } | { kind: 'empty' };
+
+/**
+ * Chooses the next card: learning steps that are due, then due reviews, then new cards, in plan order.
+ * When only future learning steps remain, returns a wait with an optional early review inside the window.
+ */
+export function pickNext(plan: readonly string[], states: Map<string, CardState>, now: number, exclude: ReadonlySet<string> = new Set(), earlyWindowMs = SCHEDULER_DEFAULTS.earlyReviewWindowMinutes * 60_000): Next {
+  const candidates = plan.filter((id) => !exclude.has(id) && !states.get(id)?.hidden);
+  if (candidates.length === 0) return plan.length === 0 ? { kind: 'empty' } : { kind: 'done' };
+  let learningDue: { id: string; due: number } | null = null;
+  let reviewDue: string | null = null;
+  let fresh: string | null = null;
+  let waiting: { id: string; due: number } | null = null;
+  for (const id of candidates) {
+    const s = states.get(id);
+    const m = s?.memory;
+    if (!m || m.state === 0) {
+      if (!m || !m.lastReviewAt) fresh ??= id;
+      continue;
+    }
+    if (isDoneToday(s, now)) continue;
+    const due = m.dueAt.getTime();
+    if (isLearning(m)) {
+      if (due <= now) {
+        if (!learningDue || due < learningDue.due) learningDue = { id, due };
+      } else if (due <= endOfDay(now) && (!waiting || due < waiting.due)) {
+        waiting = { id, due };
+      }
+    } else if (due <= endOfDay(now)) {
+      reviewDue ??= id;
+    }
+  }
+  if (learningDue) return { kind: 'card', id: learningDue.id, early: false };
+  if (reviewDue) return { kind: 'card', id: reviewDue, early: false };
+  if (fresh) return { kind: 'card', id: fresh, early: false };
+  if (waiting) return { kind: 'wait', until: waiting.due, early: waiting.due - now <= earlyWindowMs ? waiting.id : null };
+  return { kind: 'done' };
+}
+
+export function countProgress(plan: readonly string[], states: Map<string, CardState>, now: number): { done: number; total: number } {
+  let total = 0;
+  let done = 0;
+  for (const id of plan) {
+    const s = states.get(id);
+    if (s?.hidden) continue;
+    total++;
+    if (isDoneToday(s, now)) done++;
+  }
+  return { done, total };
+}

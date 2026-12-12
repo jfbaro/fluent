@@ -1,0 +1,26 @@
+{
+  // Fluent: one Worker serves the learner PWA at /, the admin PWA at /admin and the API at /api/v1.
+  // Local development values. tools/release/setup-cloudflare.mjs writes the real IDs into
+  // .fluent/wrangler.production.jsonc, which is git-ignored.
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "fluent",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-10",
+  "workers_dev": true,
+  "assets": {
+    "directory": "../build/worker-assets",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "fluent-core", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ],
+  "r2_buckets": [
+    { "binding": "OBJECTS", "bucket_name": "fluent-objects" }
+  ],
+  "vars": {
+    "OTP_DELIVERY": "dev-log",
+    "SENDER_EMAIL": ""
+  },
+  "observability": { "enabled": true, "head_sampling_rate": 0.1 }
+}

@@ -1,0 +1,29 @@
+# Fluent
+
+A native-feeling, offline-first PWA for adults learning advanced English expressions and phrasal verbs:
+one card at a time, four-way swipes, FSRS spaced repetition, and pronunciation audio for the expression, its
+meaning and its example. Learning history stays on the phone.
+
+| Part | Path | Address |
+| --- | --- | --- |
+| Learner app (phone only) | `apps/learner` | `/` |
+| Admin app (responsive, mobile first) | `apps/admin` | `/admin` |
+| Server (Cloudflare Worker, D1, R2) | `worker` | `/api/v1` |
+
+## Start
+
+```bash
+npm install
+npm run dev -- --owner you@example.com
+```
+
+Open http://127.0.0.1:8787 (sign-in codes print in the terminal) and http://127.0.0.1:8787/admin.
+
+## Deploy
+
+See [docs/operations/deploy.md](docs/operations/deploy.md). In short: `npx wrangler login`, then
+`npm run setup:cloudflare -- --owner you@example.com` once, and `npm run deploy` for every release.
+
+## Documentation
+
+Start at [docs/README.md](docs/README.md). Coding agents read [AGENTS.md](AGENTS.md).

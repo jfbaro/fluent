@@ -1,0 +1,98 @@
+#!/usr/bin/env node
+/**
+ * Publishes the assembled release to a Fluent Worker (spec section 8):
+ *   1. ask which immutable objects are missing (never overwrite: conflicting bytes abort),
+ *   2. upload only the missing objects (code, content, audio clips),
+ *   3. commit the new publication generation, which the Worker verifies before switching,
+ *   4. fetch the public entry point and confirm the generation and manifest.
+ *
+ * Usage: node tools/release/publish.mjs --url https://fluent.<subdomain>.workers.dev [--note "text"]
+ * The publish token comes from FLUENT_PUBLISH_TOKEN or .fluent/publish-token.
+ */
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const { values } = parseArgs({ options: { url: { type: 'string' }, note: { type: 'string' }, 'dry-run': { type: 'boolean' } } });
+const deployment = existsSync(join(root, '.fluent/deployment.json')) ? JSON.parse(readFileSync(join(root, '.fluent/deployment.json'), 'utf8')) : {};
+const base = (values.url ?? deployment.url ?? '').replace(/\/$/, '');
+if (!base) throw new Error('Pass --url or run npm run setup:cloudflare first.');
+const tokenFile = join(root, '.fluent/publish-token');
+const token = process.env.FLUENT_PUBLISH_TOKEN ?? (existsSync(tokenFile) ? readFileSync(tokenFile, 'utf8').trim() : '');
+if (token.length < 32) throw new Error('Missing publish token (.fluent/publish-token).');
+
+const release = JSON.parse(readFileSync(join(root, 'build/release/release.json'), 'utf8'));
+const objects = release.objects.map((o) => ({ ...o, path: join(root, 'build/release/objects', o.key) }));
+
+// Audio clips referenced by the audio index are uploaded from the local audio/app folder.
+const audioManifest = join(root, 'content/audio/audio-manifest.json');
+if (existsSync(audioManifest)) {
+  for (const clip of JSON.parse(readFileSync(audioManifest, 'utf8')).clips) {
+    const path = join(root, 'audio/app', `${clip.sha256}.mp3`);
+    if (!existsSync(path)) throw new Error(`audio clip missing locally: ${path}`);
+    objects.push({ key: `audio/${clip.sha256}.mp3`, sha256: clip.sha256, bytes: clip.bytes, path });
+  }
+}
+
+const auth = { Authorization: `Bearer ${token}` };
+async function call(path, init = {}) {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(`${base}${path}`, { ...init, headers: { ...auth, ...(init.headers ?? {}) } });
+    if (res.ok) return res.json();
+    const text = await res.text();
+    if (attempt < 4 && (res.status === 429 || res.status >= 500)) {
+      await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
+      continue;
+    }
+    throw new Error(`${init.method ?? 'GET'} ${path}: HTTP ${res.status} ${text}`);
+  }
+}
+
+const missing = new Set();
+for (let i = 0; i < objects.length; i += 2000) {
+  const chunk = objects.slice(i, i + 2000);
+  const res = await call('/api/v1/publish/missing', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ objects: chunk.map(({ key, sha256 }) => ({ key, sha256 })) })
+  });
+  if (res.conflicts.length) throw new Error(`Refusing to publish: different bytes already stored under ${res.conflicts.join(', ')}`);
+  for (const k of res.missing) missing.add(k);
+}
+const todo = objects.filter((o) => missing.has(o.key));
+const bytes = todo.reduce((n, o) => n + o.bytes, 0);
+console.log(`release ${release.releaseId}: ${objects.length} objects, ${todo.length} to upload (${(bytes / 1e6).toFixed(2)} MB)`);
+if (values['dry-run']) process.exit(0);
+
+let done = 0;
+const queue = [...todo];
+await Promise.all(
+  Array.from({ length: 6 }, async () => {
+    for (let o = queue.shift(); o; o = queue.shift()) {
+      const body = readFileSync(o.path);
+      if (createHash('sha256').update(body).digest('hex') !== o.sha256) throw new Error(`local file changed: ${o.key}`);
+      await call(`/api/v1/publish/objects/${o.key}`, { method: 'PUT', headers: { 'X-Content-SHA256': o.sha256, 'Content-Type': 'application/octet-stream' }, body });
+      done++;
+      if (done % 50 === 0 || done === todo.length) console.log(`  uploaded ${done}/${todo.length}`);
+    }
+  })
+);
+
+const status = await call('/api/v1/publish/status');
+const result = await call('/api/v1/publish/commit', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ htmlKey: release.htmlKey, manifestKey: release.manifestKey, expectedGeneration: status.generation, note: values.note ?? null })
+});
+console.log(result.unchanged ? `unchanged: generation ${result.generation} already serves this release` : `published generation ${result.generation} (release ${result.releaseId})`);
+
+const check = await fetch(`${base}/`, { headers: { Accept: 'text/html' }, cache: 'no-store' });
+const html = await check.text();
+const gen = check.headers.get('X-Fluent-Publication');
+if (check.status !== 200 || gen !== String(result.generation) || !html.includes(release.manifestKey)) {
+  throw new Error(`verification failed: status ${check.status}, generation ${gen}`);
+}
+console.log(`verified ${base}/ serves generation ${gen}`);

@@ -1,0 +1,49 @@
+<script lang="ts">
+  import Icon from './Icon.svelte';
+  import Waveform from './Waveform.svelte';
+  import { player } from '../lib/audio.svelte.ts';
+  import { t } from '../lib/i18n.svelte.ts';
+  let { cardId }: { cardId: string } = $props();
+  const playing = $derived(player.playing === `${cardId}:term`);
+</script>
+
+{#if player.available(cardId, 'term')}
+  <div class="audio">
+    <button class="play" aria-label={t('playPronunciation')} aria-pressed={playing} onclick={() => player.play(cardId, 'term')}>
+      <Icon name={playing ? 'pause' : 'play'} size={26} />
+    </button>
+    <Waveform seed={cardId} active={playing} />
+    <span class="accent-label">{player.accentLabel()}</span>
+  </div>
+{/if}
+
+<style>
+  .audio {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .play {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 66px;
+    height: 66px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-ink);
+    padding-left: 3px;
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+  .play[aria-pressed='true'] {
+    padding-left: 0;
+  }
+  .play:active {
+    transform: scale(0.93);
+  }
+  .accent-label {
+    font-size: 19px;
+    color: var(--ink-2);
+    letter-spacing: 0.02em;
+  }
+</style>

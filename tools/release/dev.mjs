@@ -1,0 +1,44 @@
+#!/usr/bin/env node
+/**
+ * Local development: one command for a working Fluent on http://127.0.0.1:8787
+ *   npm run dev -- --owner you@example.com
+ * Builds everything, creates local secrets, applies D1 migrations to the local database, allowlists the
+ * owner as administrator, starts the Worker with local D1 and R2, and publishes the release to it.
+ * Sign-in codes are printed in this terminal (OTP_DELIVERY=dev-log).
+ */
+import { execFileSync, spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const { values } = parseArgs({ options: { owner: { type: 'string', default: 'owner@example.com' }, port: { type: 'string', default: '8787' } } });
+const env = { ...process.env, WRANGLER_SEND_METRICS: 'false' };
+const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { cwd: root, stdio: 'inherit', env, ...opts });
+
+const vars = join(root, 'worker/.dev.vars');
+if (!existsSync(vars)) {
+  const secret = () => randomBytes(32).toString('hex');
+  writeFileSync(vars, `OTP_PEPPER=${secret()}\nSESSION_PEPPER=${secret()}\nPUBLISH_TOKEN=${secret()}\n`, { mode: 0o600 });
+}
+const token = /PUBLISH_TOKEN=(\S+)/.exec(readFileSync(vars, 'utf8'))[1];
+
+run('npm', ['run', 'build']);
+run('npx', ['wrangler', 'd1', 'migrations', 'apply', 'DB', '--local', '--config', 'worker/wrangler.jsonc']);
+const email = values.owner.toLowerCase().replace(/'/g, '');
+run('npx', ['wrangler', 'd1', 'execute', 'DB', '--local', '--config', 'worker/wrangler.jsonc', '--command',
+  `INSERT INTO users (id, email, role, status, created_at, updated_at) SELECT lower(hex(randomblob(16))), '${email}', 'admin', 'invited', 0, 0 WHERE NOT EXISTS (SELECT 1 FROM users WHERE email = '${email}')`]);
+
+const worker = spawn('npx', ['wrangler', 'dev', '--local', '--ip', '127.0.0.1', '--port', values.port, '--config', 'worker/wrangler.jsonc'], { cwd: root, env, stdio: ['inherit', 'pipe', 'inherit'] });
+let published = false;
+worker.stdout.on('data', (chunk) => {
+  process.stdout.write(chunk);
+  if (!published && String(chunk).includes('Ready on')) {
+    published = true;
+    run('node', ['tools/release/publish.mjs', '--url', `http://127.0.0.1:${values.port}`, '--note', 'local'], { env: { ...env, FLUENT_PUBLISH_TOKEN: token } });
+    console.log(`\nFluent: http://127.0.0.1:${values.port}/   Admin: http://127.0.0.1:${values.port}/admin/   Owner: ${email}`);
+  }
+});
+process.on('SIGINT', () => worker.kill('SIGINT'));

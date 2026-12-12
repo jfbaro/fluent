@@ -1,0 +1,30 @@
+# Never synced to GitHub
+TRASH/
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+.wrangler/
+coverage/
+*.tsbuildinfo
+
+# Local secrets and machine state
+.env
+.env.*
+.dev.vars
+.fluent/
+!.fluent/.gitkeep
+
+# Audio production (lives in Google Drive and R2, never in Git)
+audio/seed/
+audio/seed-flac/
+audio/app/
+content/audio/*.mp3
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

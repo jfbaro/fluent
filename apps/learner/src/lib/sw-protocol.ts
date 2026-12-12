@@ -1,0 +1,34 @@
+/** Messages between learner pages and the service worker. Versioned and validated on both sides. */
+
+export const SW_PROTOCOL = 1;
+
+export interface WantItem {
+  url: string;
+  sha256: string;
+  bytes: number;
+}
+
+export type BulkState = 'idle' | 'running' | 'paused' | 'waiting-wifi' | 'offline' | 'complete';
+
+export interface SwStatus {
+  protocol: number;
+  /** Generation of the committed release served on navigation, 0 before setup */
+  activeGeneration: number;
+  /** A newer release is staged and verified, and applies at the next launch */
+  updateReady: boolean;
+  /** Required app and text resources verified locally */
+  offlineReady: boolean;
+  verifiedBytes: number;
+  totalBytes: number;
+  bulk: BulkState;
+}
+
+export type PageMessage =
+  | { type: 'status' }
+  | { type: 'setup' }
+  | { type: 'check-update' }
+  | { type: 'booted' }
+  | { type: 'want'; items: WantItem[]; priority: 0 | 1 | 2 }
+  | { type: 'bulk'; action: 'start' | 'pause'; allowCellular: boolean };
+
+export type WorkerMessage = { type: 'status'; status: SwStatus } | { type: 'error'; message: string };

@@ -1,0 +1,74 @@
+<script lang="ts" module>
+  let message = $state<{ text: string; action?: { label: string; run: () => void }; id: number } | null>(null);
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let counter = 0;
+
+  export function toast(text: string, action?: { label: string; run: () => void }, ms = 4000): void {
+    if (timer) clearTimeout(timer);
+    message = { text, action, id: ++counter };
+    timer = setTimeout(() => (message = null), ms);
+  }
+
+  export function dismissToast(): void {
+    message = null;
+  }
+</script>
+
+<div class="host" aria-live="polite">
+  {#if message}
+    {#key message.id}
+      <div class="toast" role="status">
+        <span>{message.text}</span>
+        {#if message.action}
+          <button
+            onclick={() => {
+              message?.action?.run();
+              message = null;
+            }}>{message.action.label}</button
+          >
+        {/if}
+      </div>
+    {/key}
+  {/if}
+</div>
+
+<style>
+  .host {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: calc(env(safe-area-inset-top) + var(--topbar) + 6px);
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 50;
+  }
+  .toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 10px 10px 18px;
+    border-radius: 16px;
+    background: var(--ink);
+    color: var(--surface);
+    font-size: 16px;
+    font-weight: 500;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+    animation: drop var(--dur) var(--ease-out);
+  }
+  .toast button {
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 10px;
+    color: inherit;
+    background: rgba(127, 127, 127, 0.24);
+    font-weight: 700;
+  }
+  @keyframes drop {
+    from {
+      transform: translate3d(0, -12px, 0);
+      opacity: 0;
+    }
+  }
+</style>

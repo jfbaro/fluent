@@ -1,0 +1,156 @@
+#!/usr/bin/env node
+/**
+ * Assembles one learner release from the Vite output and the content shards:
+ *  - copies icons and writes the install manifest under content-addressed names,
+ *  - writes the release inventory (releases/manifest.<sha>.json) listing every object with its SHA-256,
+ *  - writes the HTML template (html/learner.<sha>.html) that points at that inventory,
+ *  - lays out every immutable object under build/release/objects/<key> for publishing,
+ *  - copies the admin build into the Worker static assets under /admin.
+ * The publication generation is assigned by the Worker when the release is committed.
+ */
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const LEARNER = join(root, 'build/learner');
+const CONTENT = join(root, 'build/content');
+const ADMIN = join(root, 'build/admin');
+const ICONS = join(root, 'apps/learner/src/assets/icons');
+const OUT = join(root, 'build/release');
+const OBJECTS = join(OUT, 'objects');
+const WORKER_ASSETS = join(root, 'build/worker-assets');
+
+const sha = (buf) => createHash('sha256').update(buf).digest('hex');
+const TYPES = { js: 'text/javascript', css: 'text/css', json: 'application/json', webmanifest: 'application/manifest+json', svg: 'image/svg+xml', png: 'image/png', woff2: 'font/woff2' };
+const KIND = { js: 'script', css: 'style', json: 'text', webmanifest: 'manifest', svg: 'image', png: 'image', woff2: 'font' };
+const ext = (f) => f.slice(f.lastIndexOf('.') + 1);
+
+function walk(dir) {
+  return readdirSync(dir).flatMap((name) => {
+    const p = join(dir, name);
+    return statSync(p).isDirectory() ? walk(p) : [p];
+  });
+}
+
+rmSync(OUT, { recursive: true, force: true });
+mkdirSync(OBJECTS, { recursive: true });
+
+const assets = [];
+const objects = [];
+function addObject(key, bytes, { required = true, kind } = {}) {
+  const digest = sha(bytes);
+  const target = join(OBJECTS, key);
+  if (existsSync(target) && sha(readFileSync(target)) !== digest) throw new Error(`URL collision with different bytes: ${key}`);
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, bytes);
+  objects.push({ key, sha256: digest, bytes: bytes.length });
+  const url = `/${key}`;
+  if (!key.startsWith('html/') && !key.startsWith('releases/')) {
+    assets.push({ url, sha256: digest, bytes: bytes.length, kind: kind ?? KIND[ext(key)] ?? 'text', type: TYPES[ext(key)] ?? 'application/octet-stream', required });
+  }
+  return { url, digest };
+}
+
+// 1. Vite learner output (index.html is the template, everything else is hashed already)
+if (!existsSync(join(LEARNER, 'index.html'))) throw new Error('build/learner is missing: run npm run build:learner');
+for (const file of walk(join(LEARNER, 'assets'))) {
+  addObject(relative(LEARNER, file).split('\\').join('/'), readFileSync(file));
+}
+
+// 2. Icons and install manifest, content-addressed
+const icon = (name) => {
+  const bytes = readFileSync(join(ICONS, name));
+  const [base, e] = [name.slice(0, name.lastIndexOf('.')), ext(name)];
+  return addObject(`assets/${base}.${sha(bytes).slice(0, 16)}.${e}`, bytes).url;
+};
+const icons = {
+  svg: icon('icon.svg'),
+  i192: icon('icon-192.png'),
+  i512: icon('icon-512.png'),
+  maskable: icon('icon-maskable-512.png'),
+  touch: icon('apple-touch-icon-180.png')
+};
+const install = {
+  id: '/',
+  name: 'Fluent',
+  short_name: 'Fluent',
+  description: 'Learn advanced English expressions with spaced repetition.',
+  start_url: '/',
+  scope: '/',
+  display: 'standalone',
+  orientation: 'portrait',
+  background_color: '#eef0f5',
+  theme_color: '#eef0f5',
+  lang: 'en',
+  icons: [
+    { src: icons.i192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+    { src: icons.i512, sizes: '512x512', type: 'image/png', purpose: 'any' },
+    { src: icons.maskable, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    { src: icons.svg, sizes: 'any', type: 'image/svg+xml', purpose: 'any' }
+  ]
+};
+const installBytes = Buffer.from(JSON.stringify(install));
+const installUrl = addObject(`assets/install.${sha(installBytes).slice(0, 16)}.webmanifest`, installBytes).url;
+
+// 3. Content shards (text is required offline; the audio index is required, clips are optional)
+const contentIndex = JSON.parse(readFileSync(join(CONTENT, 'content-index.json'), 'utf8'));
+const content = { locales: {} };
+for (const s of contentIndex.shards) {
+  const { url } = addObject(`content/${s.file}`, readFileSync(join(CONTENT, s.file)), { kind: s.kind });
+  if (s.name === 'catalog') content.catalog = url;
+  else if (s.name === 'audio-index') content.audioIndex = url;
+  else content.locales[s.name] = url;
+}
+
+// 4. Release inventory
+assets.sort((a, b) => a.url.localeCompare(b.url));
+const releaseId = sha(assets.map((a) => `${a.url}\n${a.sha256}`).join('\n')).slice(0, 16);
+const requiredBytes = assets.filter((a) => a.required).reduce((n, a) => n + a.bytes, 0);
+const manifest = {
+  schema: 1,
+  releaseId,
+  builtAt: new Date().toISOString(),
+  minWorkerProtocol: 1,
+  localDataSchema: { readMin: 1, readMax: 1, write: 1 },
+  apiContract: 1,
+  assets,
+  content,
+  stats: { cards: contentIndex.cards, audioClips: contentIndex.audioClips, audioBytes: contentIndex.audioBytes, requiredBytes }
+};
+// builtAt would change the digest on every build; drop it so identical inputs produce identical releases.
+delete manifest.builtAt;
+const manifestBytes = Buffer.from(JSON.stringify(manifest));
+const manifestSha = sha(manifestBytes);
+const manifestKey = `releases/manifest.${manifestSha.slice(0, 32)}.json`;
+addObject(manifestKey, manifestBytes);
+
+// 5. HTML template with the publication placeholder kept for the Worker
+let html = readFileSync(join(LEARNER, 'index.html'), 'utf8');
+html = html
+  .replace('__FLUENT_RELEASE_MANIFEST_SHA256__', manifestSha)
+  .replace('__FLUENT_RELEASE_MANIFEST__', `/${manifestKey}`)
+  .replace(
+    '</head>',
+    `  <link rel="manifest" href="${installUrl}" />\n    <link rel="icon" href="${icons.svg}" type="image/svg+xml" />\n    <link rel="apple-touch-icon" href="${icons.touch}" />\n  </head>`
+  );
+if (!html.includes('__FLUENT_PUBLICATION__')) throw new Error('HTML template lost its publication placeholder');
+const htmlBytes = Buffer.from(html);
+const htmlKey = `html/learner.${sha(htmlBytes).slice(0, 32)}.html`;
+addObject(htmlKey, htmlBytes);
+
+writeFileSync(join(OUT, 'release.json'), JSON.stringify({ releaseId, htmlKey, manifestKey, manifestSha, requiredBytes, objects }, null, 2));
+
+// 6. Worker static assets: stable service worker (built separately) and the admin app under /admin
+mkdirSync(WORKER_ASSETS, { recursive: true });
+if (existsSync(ADMIN)) {
+  rmSync(join(WORKER_ASSETS, 'admin'), { recursive: true, force: true });
+  cpSync(ADMIN, join(WORKER_ASSETS, 'admin'), { recursive: true });
+}
+writeFileSync(join(WORKER_ASSETS, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
+writeFileSync(join(WORKER_ASSETS, '.assetsignore'), '');
+
+const kb = (n) => `${(n / 1024).toFixed(0)} KiB`;
+const entryJs = assets.filter((a) => a.kind === 'script' || a.kind === 'style').reduce((n, a) => n + a.bytes, 0);
+console.log(`release ${releaseId}: ${assets.length} assets, required ${kb(requiredBytes)} (code and styles ${kb(entryJs)}), manifest ${basename(manifestKey)}`);

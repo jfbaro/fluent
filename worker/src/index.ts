@@ -1,0 +1,93 @@
+/**
+ * Fluent Worker: the only server-side component.
+ *
+ *   /                  learner PWA entry (current publication HTML from R2)
+ *   /sw.js             stable learner service worker (static asset, always revalidated)
+ *   /assets|content|releases|audio/*   immutable R2 objects
+ *   /admin/*           admin PWA (static assets, online only)
+ *   /api/v1/*          JSON API
+ */
+import type { Env } from './env.ts';
+import { getUser, requestCode, signOut, verifyCode } from './auth.ts';
+import { handleAdmin } from './admin.ts';
+import { HttpError, fail, json, withSecurityHeaders } from './http.ts';
+import { isObjectPath, serveObject } from './objects.ts';
+import { commitRelease, listMissing, publicationStatus, putObject, serveLearnerHtml } from './publication.ts';
+import { handleSubmissions } from './submissions.ts';
+
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+async function handleApi(request: Request, env: Env, url: URL): Promise<Response> {
+  const path = url.pathname;
+  const method = request.method;
+
+  if (path.startsWith('/api/v1/publish/')) {
+    if (path === '/api/v1/publish/missing' && method === 'POST') return listMissing(request, env);
+    if (path === '/api/v1/publish/commit' && method === 'POST') return commitRelease(request, env);
+    if (path === '/api/v1/publish/status' && method === 'GET') return publicationStatus(request, env);
+    if (path.startsWith('/api/v1/publish/objects/') && method === 'PUT') return putObject(request, env, path.slice('/api/v1/publish/objects/'.length));
+    throw new HttpError(404, 'NOT_FOUND');
+  }
+
+  // Cookie-authenticated writes must come from this origin.
+  if (!SAFE_METHODS.has(method) && request.headers.get('Origin') !== url.origin) {
+    throw new HttpError(403, 'BAD_ORIGIN', 'Request origin not allowed.');
+  }
+
+  if (path === '/api/v1/auth/request' && method === 'POST') return requestCode(request, env);
+  if (path === '/api/v1/auth/verify' && method === 'POST') return verifyCode(request, env);
+  if (path === '/api/v1/auth/logout' && method === 'POST') return signOut(request, env, false);
+  if (path === '/api/v1/auth/logout-all' && method === 'POST') return signOut(request, env, true);
+  if (path === '/api/v1/me' && method === 'GET') {
+    const user = await getUser(request, env);
+    return user ? json({ user: { id: user.id, email: user.email, role: user.role } }) : fail(401, 'SIGNED_OUT', 'Sign in to continue.');
+  }
+  if (path.startsWith('/api/v1/submissions')) return handleSubmissions(request, env, path);
+  if (path.startsWith('/api/v1/admin/')) return handleAdmin(request, env, path);
+  throw new HttpError(404, 'NOT_FOUND');
+}
+
+async function serveAdmin(request: Request, env: Env, url: URL): Promise<Response> {
+  if (url.pathname === '/admin') return Response.redirect(`${url.origin}/admin/`, 308);
+  const isFile = /\.[a-z0-9]+$/i.test(url.pathname);
+  const target = isFile ? url : new URL('/admin/', url.origin);
+  const res = await env.ASSETS.fetch(new Request(target, request));
+  if (res.status === 404) return fail(404, 'NOT_FOUND');
+  const out = new Response(res.body, res);
+  out.headers.set('Cache-Control', url.pathname.startsWith('/admin/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache, max-age=0, must-revalidate');
+  return out;
+}
+
+async function route(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+  const path = url.pathname;
+
+  if (path.startsWith('/api/')) return handleApi(request, env, url);
+  if (path === '/sw.js') {
+    const res = await env.ASSETS.fetch(new Request(new URL('/sw.js', url.origin), request));
+    const out = new Response(res.body, res);
+    out.headers.set('Cache-Control', 'no-cache, max-age=0, must-revalidate');
+    out.headers.set('Service-Worker-Allowed', '/');
+    return out;
+  }
+  if (path === '/admin' || path.startsWith('/admin/')) return serveAdmin(request, env, url);
+  if (isObjectPath(path)) return serveObject(request, env, path);
+  if (request.method !== 'GET' && request.method !== 'HEAD') return fail(405, 'METHOD_NOT_ALLOWED');
+  if (/\.[a-z0-9]+$/i.test(path)) {
+    const res = await env.ASSETS.fetch(request);
+    return res.status === 404 ? new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } }) : res;
+  }
+  return serveLearnerHtml(request, env);
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    try {
+      return withSecurityHeaders(await route(request, env));
+    } catch (err) {
+      if (err instanceof HttpError) return withSecurityHeaders(fail(err.status, err.code, err.message));
+      console.error('unhandled', err instanceof Error ? err.message : String(err));
+      return withSecurityHeaders(fail(500, 'SERVER_ERROR', 'Something went wrong. Try again.'));
+    }
+  }
+} satisfies ExportedHandler<Env>;

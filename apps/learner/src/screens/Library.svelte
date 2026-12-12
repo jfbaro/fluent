@@ -1,0 +1,228 @@
+<script lang="ts">
+  import Icon from '../components/Icon.svelte';
+  import Segmented from '../components/Segmented.svelte';
+  import TopBar from '../components/TopBar.svelte';
+  import { app } from '../lib/app.svelte.ts';
+  import { catalogCards, card as cardById, search, sortKey, type Card } from '../lib/content.ts';
+  import { t } from '../lib/i18n.svelte.ts';
+  import { router } from '../lib/router.svelte.ts';
+  import { study } from '../lib/study.svelte.ts';
+
+  type Filter = 'all' | 'mine' | 'hidden';
+  const ROW = 92;
+  const OVERSCAN = 6;
+
+  // Remember the query and filter while browsing details within one visit.
+  const memo = (window as Window & { __fluentLibrary?: { q: string; f: Filter; top: number } }).__fluentLibrary ?? { q: '', f: 'all' as Filter, top: 0 };
+  let query = $state(memo.q);
+  let filter = $state<Filter>(memo.f);
+  let scroller: HTMLDivElement | undefined = $state();
+  let scrollTop = $state(0);
+  let viewport = $state(600);
+
+  const sorted = $derived.by(() => {
+    void study.revision;
+    const mine = app.mine.map((m) => cardById(m.id)).filter((c): c is Card => !!c);
+    const all = [...mine, ...catalogCards()];
+    let pool: Card[];
+    if (filter === 'mine') pool = mine;
+    else if (filter === 'hidden') pool = all.filter((c) => study.card(c.i)?.hidden);
+    else pool = all.filter((c) => !study.card(c.i)?.hidden);
+    return [...pool].sort((a, b) => sortKey(a.t).localeCompare(sortKey(b.t)));
+  });
+  const results = $derived(query.trim() ? search(query, sorted) : sorted);
+  const first = $derived(Math.max(0, Math.floor(scrollTop / ROW) - OVERSCAN));
+  const last = $derived(Math.min(results.length, Math.ceil((scrollTop + viewport) / ROW) + OVERSCAN));
+  const visible = $derived(results.slice(first, last));
+  const statusLabel: Record<string, () => string> = {
+    private: () => t('statusPrivate'),
+    queued: () => t('statusQueued'),
+    with_editor: () => t('statusWithEditor'),
+    accepted: () => t('statusAccepted'),
+    rejected: () => t('statusRejected'),
+    withdrawn: () => t('statusWithdrawn')
+  };
+
+  $effect(() => {
+    if (!scroller) return;
+    viewport = scroller.clientHeight;
+    scroller.scrollTop = memo.top;
+    const ro = new ResizeObserver(() => scroller && (viewport = scroller.clientHeight));
+    ro.observe(scroller);
+    return () => ro.disconnect();
+  });
+
+  $effect(() => {
+    (window as Window & { __fluentLibrary?: unknown }).__fluentLibrary = { q: query, f: filter, top: scrollTop };
+  });
+
+  function setFilter(f: Filter) {
+    filter = f;
+    scrollTop = 0;
+    if (scroller) scroller.scrollTop = 0;
+  }
+</script>
+
+<div class="screen">
+  <TopBar title={t('library')}>
+    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back('/')}><Icon name="back" size={28} /></button>{/snippet}
+    {#snippet right()}<button class="icon-btn add" aria-label={t('addExpression')} onclick={() => router.go('/library/new')}><Icon name="plus" size={28} /></button>{/snippet}
+  </TopBar>
+  <div class="surface">
+    <div class="controls">
+      <label class="search">
+        <Icon name="search" size={24} />
+        <span class="visually-hidden">{t('searchExpressions')}</span>
+        <input type="search" placeholder={t('searchExpressions')} bind:value={query} autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="search" />
+      </label>
+      <Segmented
+        variant="accent"
+        size="lg"
+        label={t('library')}
+        value={filter}
+        onchange={setFilter}
+        options={[
+          { value: 'all', label: t('all') },
+          { value: 'mine', label: t('mine') },
+          { value: 'hidden', label: t('hidden') }
+        ]}
+      />
+    </div>
+    <div class="list" bind:this={scroller} onscroll={() => scroller && (scrollTop = scroller.scrollTop)}>
+      {#if results.length === 0}
+        <p class="empty">{query.trim() ? t('noResults', { q: query.trim() }) : filter === 'mine' ? t('emptyMine') : filter === 'hidden' ? t('emptyHidden') : ''}</p>
+      {:else}
+        <ul class="vlist" style="height:{results.length * ROW}px" aria-label={t('library')}>
+          {#each visible as c, i (c.i)}
+            <li style="transform:translate3d(0,{(first + i) * ROW}px,0)">
+              <button class="entry" onclick={() => router.go(`/library/${c.i}`)}>
+                <span class="text">
+                  <span class="term" lang="en">{c.t}</span>
+                  <span class="meaning">
+                    {#if c.mine}{@const m = app.mine.find((x) => x.id === c.i)}{#if m}<span class="status">{statusLabel[m.status]?.()}</span>{/if}{/if}
+                    {c.m || '·'}
+                  </span>
+                </span>
+                <span class="chev"><Icon name="chevron" size={22} /></span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </div>
+  </div>
+</div>
+
+<style>
+  .add {
+    color: var(--accent);
+  }
+  .controls {
+    flex: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding: 26px var(--pad) 8px;
+  }
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 58px;
+    padding: 0 18px;
+    border-radius: 16px;
+    background: var(--field);
+    color: var(--ink-2);
+  }
+  .search input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font-size: 19px;
+    color: var(--ink);
+  }
+  .search input::placeholder {
+    color: var(--ink-2);
+  }
+  .search input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+  }
+  .list {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 var(--pad);
+    contain: strict;
+  }
+  .vlist {
+    position: relative;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .vlist li {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 92px;
+    will-change: transform;
+  }
+  .entry {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    height: 100%;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+  }
+  .entry:active {
+    opacity: 0.6;
+  }
+  .text {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 4px;
+  }
+  .term {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .meaning {
+    font-size: 18px;
+    color: var(--ink-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .status {
+    color: var(--accent-text);
+    font-weight: 600;
+    margin-right: 6px;
+  }
+  .status::after {
+    content: ' ·';
+    color: var(--ink-3);
+  }
+  .chev {
+    color: var(--ink-2);
+    flex: none;
+  }
+  .empty {
+    margin: 40px 0;
+    text-align: center;
+    color: var(--ink-2);
+    font-size: 18px;
+  }
+</style>
