@@ -6,6 +6,7 @@
   import AudioRow from '../components/AudioRow.svelte';
   import MiniPlay from '../components/MiniPlay.svelte';
   import Sheet from '../components/Sheet.svelte';
+  import SwipeResult from '../components/SwipeResult.svelte';
   import { dismissToast, toast } from '../components/Toast.svelte';
   import { app } from '../lib/app.svelte.ts';
   import { player } from '../lib/audio.svelte.ts';
@@ -35,6 +36,7 @@
   const layout = $derived(settings.prefs.gestures);
 
   let cardEl: SwipeNode | undefined = $state();
+  let resultLayer: SwipeResult | undefined = $state();
   let shownId = $state<string | null>(study.currentId);
   let shownFace = $state<Face>(study.face);
   let translationOpen = $state(false);
@@ -161,6 +163,7 @@
     translationOpen = false;
     animating = false;
     const action = layout[dir];
+    if (settings.prefs.swipeFeedback) resultLayer?.show(dir, action);
     toast(action === 'hide' ? t('cardHidden') : t(ACTION_LABELS[action]), { label: t('undo'), run: undo });
   }
 
@@ -373,6 +376,7 @@
         </div>
       {/if}
     </article>
+    <SwipeResult bind:this={resultLayer} />
   </div>
 </div>
 

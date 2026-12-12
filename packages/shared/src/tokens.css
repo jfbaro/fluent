@@ -40,6 +40,14 @@
   --danger: #c2334d;
   /* Single-series chart marks (admin usage); validated for lightness and contrast on --surface */
   --chart-bar: #4858ca;
+  /*
+   * Action tones: the rising label after a swipe (decision 0020). Each reads at 4.5:1 or more on --surface and
+   * --page in its theme; the label text names the action too, so colour is never the only cue.
+   */
+  --act-effortless: #1a7a55;
+  --act-recalled: #4050c0;
+  --act-hard: #b4530b;
+  --act-hide: #535a6c;
   /* A hairline and a soft lift so the white surface reads as a sheet on the pale page */
   --surface-shadow:
     0 0 0 0.5px rgba(20, 22, 34, 0.04), 0 1px 2px rgba(20, 22, 34, 0.04), 0 10px 30px -12px rgba(20, 22, 34, 0.1);
@@ -66,6 +74,10 @@
   --key: #4a4b52;
   --danger: #ff7a8f;
   --chart-bar: #7f8ff0;
+  --act-effortless: #6fd6a6;
+  --act-recalled: #a9b6fd;
+  --act-hard: #ffb371;
+  --act-hide: #bebec6;
   --surface-shadow: none;
 }
 
@@ -92,6 +104,10 @@
     --key: #4a4b52;
     --danger: #ff7a8f;
     --chart-bar: #7f8ff0;
+    --act-effortless: #6fd6a6;
+    --act-recalled: #a9b6fd;
+    --act-hard: #ffb371;
+    --act-hide: #bebec6;
     --surface-shadow: none;
   }
 }

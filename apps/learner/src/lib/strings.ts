@@ -131,6 +131,7 @@ export const en = {
   study: 'Study',
   newCardsPerDay: 'New cards per day',
   confirmBeforeHiding: 'Confirm before hiding',
+  swipeFeedback: 'Show what each swipe did',
   swipeGuide: 'Swipe guide',
   guideBody:
     'Reveal the meaning, then swipe the card. Hide also works before you reveal. Change what each swipe does in Settings › Swipe guide.',
@@ -349,6 +350,7 @@ export const ptBR: Dictionary = {
   study: 'Estudo',
   newCardsPerDay: 'Cartões novos por dia',
   confirmBeforeHiding: 'Confirmar antes de ocultar',
+  swipeFeedback: 'Mostrar o que cada gesto fez',
   swipeGuide: 'Guia de gestos',
   guideBody:
     'Revele o significado e depois deslize o cartão. Ocultar também funciona antes de revelar. Mude o que cada gesto faz em Ajustes › Guia de gestos.',
@@ -559,6 +561,7 @@ export const es: Dictionary = {
   study: 'Estudio',
   newCardsPerDay: 'Tarjetas nuevas por día',
   confirmBeforeHiding: 'Confirmar antes de ocultar',
+  swipeFeedback: 'Mostrar lo que hizo cada gesto',
   swipeGuide: 'Guía de gestos',
   guideBody:
     'Revela el significado y luego desliza la tarjeta. Ocultar también funciona antes de revelar. Cambia lo que hace cada gesto en Ajustes › Guía de gestos.',
@@ -772,6 +775,7 @@ export const fr: Dictionary = {
   study: 'Étude',
   newCardsPerDay: 'Nouvelles cartes par jour',
   confirmBeforeHiding: 'Confirmer avant de masquer',
+  swipeFeedback: 'Montrer l’effet de chaque geste',
   swipeGuide: 'Guide des gestes',
   guideBody:
     'Affichez le sens, puis balayez la carte. Masquer fonctionne aussi avant d’afficher le sens. Modifiez l’action de chaque geste dans Réglages › Guide des gestes.',
