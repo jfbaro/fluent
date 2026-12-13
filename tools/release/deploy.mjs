@@ -5,17 +5,20 @@
  *   npm run deploy -- --staging --note "what changed"
  *   npm run deploy -- --note "what changed"
  *
- * Each builds, applies new migrations, deploys the Worker (stable /sw.js and /admin), publishes the learner release
- * and checks the site from outside (tools/release/check-site.mjs). Staging remembers the commit that passed.
- * Production refuses before building anything unless this checkout is main as GitHub has it, every check GitHub ran
- * on that commit is green with every journey in Chrome and Safari, and staging passed on the same commit; and it
- * publishes only the release staging serves.
+ * Each first refuses while staging differs from production in a setting, secret or admin switch
+ * (tools/release/parity.mjs, decision 0077). Then it builds, applies new migrations, deploys the Worker (stable
+ * /sw.js and /admin), publishes the learner release and checks the site from outside
+ * (tools/release/check-site.mjs). Staging remembers the commit that passed. Production refuses before building
+ * anything unless this checkout is main as GitHub has it, every check GitHub ran on that commit is green with every
+ * journey in Chrome and Safari, and staging passed on the same commit; and it publishes only the release staging
+ * serves.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { parityGaps } from './parity.mjs';
 import { checkoutCommit, productionProblems } from './release-gate.mjs';
 import { siteOf } from './sites.mjs';
 import { newVapidKeys, REMINDER_CRON } from './vapid.mjs';
@@ -62,6 +65,17 @@ const wranglerConfig = JSON.parse(readFileSync(config, 'utf8'));
 wranglerConfig.vars = { ...wranglerConfig.vars, VAPID_PUBLIC_KEY: deployment.vapidPublicKey };
 wranglerConfig.triggers = { crons: [REMINDER_CRON] };
 writeFileSync(config, JSON.stringify(wranglerConfig, null, 2));
+
+// Staging tests a release only if it runs like production (decision 0077): any difference stops both sites.
+const gaps = parityGaps(root);
+if (gaps.length) {
+  console.error(
+    `${site.name === 'staging' ? 'Staging' : 'Production'} refused: staging differs from production.\n` +
+      `${gaps.map((gap) => `  - ${gap}`).join('\n')}\n` +
+      'Make them match (npm run setup:cloudflare, with --staging for staging), then deploy again.'
+  );
+  process.exit(1);
+}
 
 run('npm', ['run', 'build']);
 const release = JSON.parse(readFileSync(join(root, 'build/release/release.json'), 'utf8'));

@@ -9,13 +9,13 @@
 ## Current state of the account (13 December 2026)
 
 - The Worker `fluent` is live at `https://fluent.jfbaro.workers.dev`, with the admin at `/admin`.
-- D1 `fluent-core` (id in `.fluent/deployment.json`) has migrations 0001 to 0005 applied, and the owner is an
-  administrator. The next `npm run setup:cloudflare` applies 0006 (push subscriptions) and 0007 (how a session
-  signed in), and adds the reminder keys and their 10-minute schedule (decision 0024).
+- D1 `fluent-core` (id in `.fluent/deployment.json`) has migrations 0001 to 0007 applied, and the owner is an
+  administrator. Study reminders have their keys and 10-minute schedule (decision 0024).
 - R2 is enabled and holds the bucket `fluent-objects`.
 - The Google OAuth client is set on the Worker; it is in Testing until `/privacy` is live (decision 0028).
 - No custom domain (decision 0027).
-- Staging (`fluent-staging`, decision 0063) is not set up yet: see Staging below.
+- Staging (`fluent-staging`, decision 0063) runs like production, Google sign-in included (decision 0077): see
+  Staging below.
 
 ## Cost ceiling (decision 0019)
 
@@ -62,10 +62,18 @@ It creates D1 `fluent-staging-core` and R2 `fluent-staging-objects`, writes `.fl
 the test learner `site-check@example.com`, pauses sign-ups there and publishes a first release with every
 recording. It runs in admin-relay mode with no human check.
 
-To sign in to staging with Google, add its address to the OAuth client: Google Cloud › Clients › Fluent Worker ›
-Authorized redirect URIs › Add URI `https://fluent-staging.jfbaro.workers.dev/api/v1/auth/google/callback`, then
-`npm run setup:cloudflare -- --staging --google-json <downloaded client_secret JSON>`. Until then
+Google sign-in on staging uses production's OAuth client, with staging's address added to it: Google Cloud ›
+Clients › Fluent web › Authorized redirect URIs ›
+`https://fluent-staging.jfbaro.workers.dev/api/v1/auth/google/callback` (done on 13 December 2026), then
+`npm run setup:cloudflare -- --staging --google-json <downloaded client_secret JSON>`. If Google ever fails,
 `npm run admin:break-glass -- --staging` opens staging's admin with an email code.
+
+**Staging runs like production** ([0077](../decisions/0077-staging-runs-like-production.md)): the same Worker
+settings, variables, cron, limits, secrets (by name) and admin switches. Only the names and ids, the address, each
+site's own keys, the people, the test learner and the paused sign-ups differ. Whatever you add to production with
+`setup:cloudflare` (Google, Turnstile, Ko-fi, a domain, email codes), add to staging with the same options and
+`--staging`. Every `deploy` compares the two sites first and refuses while they differ; `npm run check:parity`
+lists the differences on its own.
 
 ## Learners
 
@@ -103,11 +111,12 @@ A release goes to staging first, then to production ([0063](../decisions/0063-st
 git switch main && git pull --ff-only
 npm ci
 npm run deploy -- --staging --note "what changed"   # staging: deploy, then the outside check
-# recommended: open https://fluent-staging.jfbaro.workers.dev on the iPhone, sign in, study, go offline
+# recommended: open https://fluent-staging.jfbaro.workers.dev on the iPhone, sign in with Google, study, go offline
 npm run deploy -- --note "what changed"             # production
 ```
 
-Each `deploy` builds, applies new migrations, deploys the Worker, publishes the learner release (objects first,
+Each `deploy` first compares staging with production and refuses while they differ
+([0077](../decisions/0077-staging-runs-like-production.md)). Then it builds, applies new migrations, deploys the Worker, publishes the learner release (objects first,
 HTML pointer last), verifies the live generation and runs `tools/release/check-site.mjs` against the site. On
 staging that check also signs the test learner in, studies a card and studies again with no network; a pass is
 recorded with its commit. Phones adopt a release at their next launch.

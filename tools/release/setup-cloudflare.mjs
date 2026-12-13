@@ -33,6 +33,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { d1Rows } from './d1.mjs';
 import { googleClient } from './google-client.mjs';
+import { checkoutCommit } from './release-gate.mjs';
 import { siteOf } from './sites.mjs';
 import { newVapidKeys, REMINDER_CRON } from './vapid.mjs';
 
@@ -140,9 +141,19 @@ writeFileSync(config, JSON.stringify(wranglerConfig, null, 2));
 
 wrangler(['d1', 'migrations', 'apply', 'DB', '--remote', '--config', config]);
 
-// Build and deploy so the Worker exists before secrets are attached.
+// Build and deploy so the Worker exists before secrets are attached. The version carries the commit, as a release's
+// does, so a Worker set up from another commit than the other site's shows in `wrangler deployments list`.
 execFileSync('npm', ['run', 'build'], { cwd: root, stdio: 'inherit' });
-const deployOut = wrangler(['deploy', '--config', config]);
+const commit = checkoutCommit(root);
+const deployOut = wrangler([
+  'deploy',
+  '--config',
+  config,
+  '--tag',
+  commit.slice(0, 12),
+  '--message',
+  `setup:cloudflare${commit.endsWith('+changes') ? ' with uncommitted changes' : ''}`
+]);
 console.log(deployOut);
 const url = domain
   ? `https://${domain}`
