@@ -25,7 +25,7 @@
   import { parse, router, type Route } from './lib/router.svelte.ts';
   import { tick } from 'svelte';
   import { usage } from './lib/usage.ts';
-  import { DESKTOP_QUERY } from './lib/platform.ts';
+  import { DESKTOP_QUERY, prefersReducedMotion } from './lib/platform.ts';
   import { reminders } from './lib/reminders.svelte.ts';
 
   const route = $derived(router.route);
@@ -62,7 +62,7 @@
     void route.path;
     if (app.boot !== 'ready') return;
     usage.screen(name);
-    if (router.direction === 'none' || reduce()) return;
+    if (router.direction === 'none' || prefersReducedMotion()) return;
     const stop = frameProbe('nav');
     const timer = setTimeout(stop, 420);
     return () => clearTimeout(timer);
@@ -87,7 +87,6 @@
     else if (app.boot === 'ready' && authRoute) router.go('/', { replace: true, direction: 'none' });
   });
 
-  const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ease = (t: number) => 1 - Math.pow(1 - t, 3.2);
 
   // Edge swipe back (installed iPhone app): the previous screen is rendered under the current one while
@@ -129,7 +128,7 @@
   // Native push and pop. Only transform and opacity change, so the compositor does the work.
   function screenIn(_node: Element) {
     const dir = router.direction;
-    if (dir === 'none' || reduce()) return { duration: 0 };
+    if (dir === 'none' || prefersReducedMotion()) return { duration: 0 };
     const from = dir === 'back' ? edgeFrom : 0;
     return {
       duration: 360 * (1 - from * 0.6),
@@ -143,7 +142,7 @@
 
   function screenOut(_node: Element) {
     const dir = router.direction;
-    if (dir === 'none' || reduce()) return { duration: 0 };
+    if (dir === 'none' || prefersReducedMotion()) return { duration: 0 };
     const from = dir === 'back' ? edgeFrom : 0;
     return {
       duration: 360 * (1 - from * 0.6),

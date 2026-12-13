@@ -238,9 +238,6 @@ test(
     await page.waitForURL('**/sign-in/code');
     await page.locator('.hidden-input').fill(await nextCode(other, seen));
     await page.waitForSelector('article.card', { timeout: 20_000 });
-    const guide = page.locator('dialog.guide[open]');
-    await guide.waitFor({ timeout: 4000 }).catch(() => undefined);
-    if (await guide.count()) await guide.getByText('Got it').click();
     await wait(400);
     await openLibrary(page);
     await expect(page.locator('input[type=search]')).toHaveValue('');

@@ -1,23 +1,24 @@
 <!--
-  What a swipe did, rising from the side the card went to and fading, like the coins of a phone game
-  (docs/decisions/0020-swipe-result.md). The action comes from the learner's swipe layout, never from the direction.
-  Decorative: the Undo toast already announces the result, so this layer is hidden from assistive technology.
-  Only transform and opacity animate, on the compositor.
+  What a rating or Hide did, rising from the side the card went to and fading, like the coins of a phone game
+  (docs/decisions/0020-swipe-result.md). The rating comes from the learner's swipe layout, never from the side
+  (0030). Decorative: the Undo toast already announces the result, so this layer is hidden from assistive
+  technology. Only transform and opacity animate, on the compositor.
 -->
 <script lang="ts">
   import Icon from './Icon.svelte';
   import { t } from '../lib/i18n.svelte.ts';
-  import { ACTION_LABELS, dragIcon, type GestureAction } from '../lib/gestures.ts';
-  import type { SwipeDirection } from '../lib/swipe.ts';
+  import type { Outcome } from '@fluent/shared/fsrs-settings';
+  import { RATING_LABELS, SIDE_ICONS } from '../lib/gestures.ts';
+  import type { Exit } from '../lib/swipe.ts';
 
-  type Result = { id: number; direction: SwipeDirection; action: GestureAction };
+  type Result = { id: number; exit: Exit; action: Outcome | 'hide' };
 
   let results = $state<Result[]>([]);
   let next = 0;
 
-  /** Shows what a swipe did; quick swipes each get their own label, four at most on screen */
-  export function show(direction: SwipeDirection, action: GestureAction): void {
-    results = [...results.slice(-3), { id: next++, direction, action }];
+  /** Shows what a rating or Hide did; quick ones each get their own label, four at most on screen */
+  export function show(exit: Exit, action: Outcome | 'hide'): void {
+    results = [...results.slice(-3), { id: next++, exit, action }];
   }
 
   function finished(id: number): void {
@@ -27,10 +28,10 @@
 
 <div class="results" aria-hidden="true">
   {#each results as r (r.id)}
-    <div class="slot slot-{r.direction}">
-      <span class="result" data-direction={r.direction} data-action={r.action} onanimationend={() => finished(r.id)}>
-        <Icon name={dragIcon(r.direction, r.action)} size={20} stroke={2.5} />
-        {r.action === 'hide' ? t('cardHidden') : t(ACTION_LABELS[r.action])}
+    <div class="slot slot-{r.exit}">
+      <span class="result" data-exit={r.exit} data-action={r.action} onanimationend={() => finished(r.id)}>
+        <Icon name={r.exit === 'down' ? 'eye-off' : SIDE_ICONS[r.exit]} size={20} stroke={2.5} />
+        {r.action === 'hide' ? t('cardHidden') : t(RATING_LABELS[r.action])}
       </span>
     </div>
   {/each}
@@ -45,7 +46,7 @@
   }
 
   /*
-   * Each label starts on the side its swipe went to, inside the empty band of the next card's question face
+   * Each label starts on the side its card went to, inside the empty band of the next card's question face
    * (below the expression and its player, above Show meaning), so it never covers a control or the expression.
    */
   .slot {
@@ -60,12 +61,6 @@
     right: 14px;
     top: 60%;
   }
-  .slot-up {
-    left: 0;
-    right: 0;
-    top: 51%;
-    justify-content: center;
-  }
   .slot-down {
     left: 0;
     right: 0;
@@ -74,7 +69,7 @@
   }
 
   .result {
-    --tone: var(--act-recalled);
+    --tone: var(--act-knew);
     display: inline-flex;
     align-items: center;
     gap: 7px;
@@ -95,14 +90,8 @@
     will-change: transform, opacity;
     animation: result-rise 950ms var(--ease-out) forwards;
   }
-  .result[data-action='effortless'] {
-    --tone: var(--act-effortless);
-  }
-  .result[data-action='recalled'] {
-    --tone: var(--act-recalled);
-  }
-  .result[data-action='reallyHard'] {
-    --tone: var(--act-hard);
+  .result[data-action='missed'] {
+    --tone: var(--act-missed);
   }
   .result[data-action='hide'] {
     --tone: var(--act-hide);

@@ -1,36 +1,73 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LAYOUT, assign, directionOf, encodeLayout, isDefault, isLayout } from './gestures.ts';
+import {
+  DEFAULT_LAYOUT,
+  assign,
+  encodeLayout,
+  isDefault,
+  isLayout,
+  readSavedLayout,
+  sideOf,
+  type SwipeLayout
+} from './gestures.ts';
 
 describe('swipe layout', () => {
-  it('swaps when an action moves to a direction that held another one', () => {
-    const next = assign({ ...DEFAULT_LAYOUT }, 'up', 'hide');
-    expect(next).toEqual({ left: 'effortless', right: 'recalled', up: 'hide', down: 'reallyHard' });
-    expect(isLayout(next)).toBe(true);
-    expect(isDefault(next)).toBe(false);
+  it('puts Missed it on the left and Knew it on the right by default', () => {
+    expect(DEFAULT_LAYOUT).toEqual({ left: 'missed', right: 'knew' });
+    expect(sideOf(DEFAULT_LAYOUT, 'missed')).toBe('left');
+    expect(isDefault({ ...DEFAULT_LAYOUT })).toBe(true);
   });
 
-  it('keeps the layout when the action is already there', () => {
-    expect(assign({ ...DEFAULT_LAYOUT }, 'left', 'effortless')).toEqual(DEFAULT_LAYOUT);
+  it('swaps the sides when a rating moves to the side that held the other one', () => {
+    const swapped = assign({ ...DEFAULT_LAYOUT }, 'left', 'knew');
+    expect(swapped).toEqual({ left: 'knew', right: 'missed' });
+    expect(isLayout(swapped)).toBe(true);
+    expect(isDefault(swapped)).toBe(false);
+    expect(sideOf(swapped, 'missed')).toBe('right');
   });
 
-  it('never loses an action, whatever sequence of choices', () => {
-    let layout = { ...DEFAULT_LAYOUT };
-    const dirs = ['left', 'right', 'up', 'down'] as const;
-    const acts = ['effortless', 'recalled', 'reallyHard', 'hide'] as const;
-    for (let i = 0; i < 200; i++) {
-      layout = assign(layout, dirs[(i * 7) % 4]!, acts[(i * 5 + 1) % 4]!);
+  it('keeps the layout when the rating is already on that side', () => {
+    expect(assign({ ...DEFAULT_LAYOUT }, 'left', 'missed')).toEqual(DEFAULT_LAYOUT);
+  });
+
+  it('never loses a rating, whatever sequence of choices', () => {
+    let layout: SwipeLayout = { ...DEFAULT_LAYOUT };
+    for (let i = 0; i < 50; i++) {
+      layout = assign(layout, i % 3 ? 'left' : 'right', i % 2 ? 'knew' : 'missed');
       expect(isLayout(layout)).toBe(true);
     }
   });
 
-  it('rejects stored layouts that are not one action per direction', () => {
-    expect(isLayout({ left: 'hide', right: 'hide', up: 'reallyHard', down: 'recalled' })).toBe(false);
-    expect(isLayout({ left: 'effortless', right: 'recalled', up: 'reallyHard' })).toBe(false);
+  it('rejects stored layouts that are not one rating per side, including the four-way layout from before 0030', () => {
+    expect(isLayout({ left: 'effortless', right: 'recalled', up: 'reallyHard', down: 'hide' })).toBe(false);
+    expect(isLayout({ left: 'knew', right: 'knew' })).toBe(false);
+    expect(isLayout({ left: 'missed' })).toBe(false);
+    expect(isLayout({ left: 'missed', right: 'knew', up: 'hide' })).toBe(false);
     expect(isLayout(null)).toBe(false);
   });
 
-  it('finds directions and encodes the layout for statistics', () => {
-    expect(directionOf(DEFAULT_LAYOUT, 'hide')).toBe('down');
-    expect(encodeLayout(DEFAULT_LAYOUT)).toBe('effortless,recalled,reallyHard,hide');
+  it('encodes the layout for usage statistics', () => {
+    expect(encodeLayout(DEFAULT_LAYOUT)).toBe('missed,knew');
+    expect(encodeLayout({ left: 'knew', right: 'missed' })).toBe('knew,missed');
+  });
+
+  it('keeps a saved two-rating layout', () => {
+    expect(readSavedLayout({ left: 'knew', right: 'missed' })).toEqual({
+      layout: { left: 'knew', right: 'missed' },
+      fourWay: false,
+      leftWasEffortless: false
+    });
+  });
+
+  it('starts a four-way layout from before 0030 at the default, and says whether left was Effortless', () => {
+    const oldDefault = { left: 'effortless', right: 'recalled', up: 'reallyHard', down: 'hide' };
+    expect(readSavedLayout(oldDefault)).toEqual({ layout: DEFAULT_LAYOUT, fourWay: true, leftWasEffortless: true });
+    const custom = { left: 'recalled', right: 'effortless', up: 'reallyHard', down: 'hide' };
+    expect(readSavedLayout(custom)).toEqual({ layout: DEFAULT_LAYOUT, fourWay: true, leftWasEffortless: false });
+  });
+
+  it('gives the default for a missing or broken layout, with nothing to tell', () => {
+    for (const value of [undefined, null, 'missed,knew', { left: 'missed' }]) {
+      expect(readSavedLayout(value)).toEqual({ layout: DEFAULT_LAYOUT, fourWay: false, leftWasEffortless: false });
+    }
   });
 });

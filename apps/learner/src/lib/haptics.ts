@@ -6,13 +6,13 @@
  * respect the phone's own haptics and silent settings. Elsewhere this does nothing. Must run inside a
  * pointer event handler, because both platforms ignore it outside a user gesture.
  */
+import { platform } from './platform.ts';
 
 let iosSwitch: HTMLLabelElement | null = null;
 
 function iosLabel(): HTMLLabelElement | null {
   if (iosSwitch) return iosSwitch;
-  const ua = navigator.userAgent;
-  if (!/iPhone|iPad|iPod/.test(ua) && !(/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return null;
+  if (platform() !== 'ios') return null;
   const label = document.createElement('label');
   label.setAttribute('aria-hidden', 'true');
   label.className = 'visually-hidden';
