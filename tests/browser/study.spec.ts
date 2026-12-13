@@ -205,12 +205,11 @@ test.describe('rating', () => {
         await page.mouse.move(x + i * 22, y);
         await wait(16);
       }
-      await wait(50);
-      const pulled = await page
-        .locator('article.card')
-        .evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m41);
-      expect(pulled).toBeGreaterThan(8);
-      expect(pulled).toBeLessThan(80);
+      // The card is painted on the next animation frame, which a busy browser can run late.
+      const pulled = () =>
+        page.locator('article.card').evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m41);
+      await expect.poll(pulled).toBeGreaterThan(8);
+      expect(await pulled()).toBeLessThan(80);
       await page.mouse.up();
       await expect
         .poll(() => page.locator('button.show').evaluate((el) => el.getAnimations().length))
