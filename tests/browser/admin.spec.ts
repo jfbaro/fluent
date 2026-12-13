@@ -42,6 +42,27 @@ test('the owner signs in with Google; the console offers no email code @smoke', 
   await expect(fact(page, 'Human check').getByRole('definition')).toHaveText('On (Cloudflare Turnstile)');
 });
 
+test(
+  'a site without a Google client says so in plain words, never a bare error code (R74)',
+  { tag: '@regression' },
+  async ({ page, context }) => {
+    await context.route('**/api/v1/auth/options', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), google: null } });
+    });
+    await page.goto('/admin/');
+    await expect(page.getByText('Sign in with Google is not set up on this site yet.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continue with Google' })).toHaveCount(0);
+    await expect(page.getByText('NOT_FOUND')).toHaveCount(0);
+    // The learner app goes straight to the code way in, its only one.
+    await page.goto('/sign-in');
+    await page.waitForURL('**/sign-in/email');
+    await expect(page.locator('#email')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continue with Google' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Back' })).toHaveCount(0);
+  }
+);
+
 test.describe('break glass', () => {
   test.afterEach(() => {
     d1(`DELETE FROM app_settings WHERE key = 'adminCodesUntil'`);

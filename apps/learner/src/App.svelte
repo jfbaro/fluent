@@ -13,9 +13,6 @@
   import Pronunciation from './screens/Pronunciation.svelte';
   import Reminders from './screens/Reminders.svelte';
   import Settings from './screens/Settings.svelte';
-  import SignIn from './screens/SignIn.svelte';
-  import SignInCode from './screens/SignInCode.svelte';
-  import SignInGoogle from './screens/SignInGoogle.svelte';
   import Study from './screens/Study.svelte';
   import SwipeGuide from './screens/SwipeGuide.svelte';
   // After the screens on purpose: imported first, it pulls the strings and settings into the main script, and every
@@ -40,6 +37,18 @@
   const ListenSettings = () => import('./screens/ListenSettings.svelte');
 
   const route = $derived(router.route);
+
+  // The screens of someone signed out load only for them, so a signed-in learner's first card never waits for them
+  // (decision 0075). Account, where a learner signs out, fetches them ahead, so Sign in slides in at once.
+  let signedOut = $state.raw<typeof import('./screens/signed-out-screens.ts') | null>(null);
+  let signedOutFailed = $state(false);
+  $effect(() => {
+    if (signedOut || signedOutFailed || (app.boot !== 'signed-out' && route.name !== 'account')) return;
+    import('./screens/signed-out-screens.ts').then(
+      (screens) => (signedOut = screens),
+      () => (signedOutFailed = true)
+    );
+  });
 
   // On a computer, a note that Fluent is made for phones; the learner may continue for this visit.
   const desktopQuery = matchMedia(DESKTOP_QUERY);
@@ -179,9 +188,10 @@
 
 {#snippet screen(r: Route)}
   {#if r.name === 'study'}<Study />
-  {:else if r.name === 'sign-in'}<SignIn />
-  {:else if r.name === 'sign-in-code'}<SignInCode />
-  {:else if r.name === 'sign-in-google'}<SignInGoogle />
+  {:else if r.name === 'sign-in' && signedOut}<signedOut.SignIn />
+  {:else if r.name === 'sign-in-email' && signedOut}<signedOut.SignInEmail />
+  {:else if r.name === 'sign-in-code' && signedOut}<signedOut.SignInCode />
+  {:else if r.name === 'sign-in-google' && signedOut}<signedOut.SignInGoogle />
   {:else if r.name === 'library'}<Library />
   {:else if r.name === 'expression' && r.param}<Expression id={r.param} />
   {:else if r.name === 'add'}<AddExpression />
@@ -202,7 +212,7 @@
   {/if}
 {/snippet}
 
-{#if app.boot === 'ready' || (app.boot === 'signed-out' && authRoute)}
+{#if app.boot === 'ready' || (app.boot === 'signed-out' && authRoute && signedOut)}
   <div class="stack" bind:this={stackEl} use:edgeBack={edgeOptions}>
     {#if under}
       <div class="layer under" bind:this={underEl} aria-hidden="true" inert>{@render screen(under)}</div>
@@ -211,11 +221,13 @@
       <div class="layer" in:screenIn out:screenOut>{@render screen(route)}</div>
     {/key}
   </div>
-{:else if app.boot === 'failed'}
+{:else if app.boot === 'failed' || (app.boot === 'signed-out' && signedOutFailed)}
   <div class="splash">
     <Brand />
     <p>{t('preparingFailed')}</p>
-    <button class="btn-primary" onclick={() => app.retry()}>{t('tryAgain')}</button>
+    <button class="btn-primary" onclick={() => (app.boot === 'failed' ? app.retry() : location.reload())}>
+      {t('tryAgain')}
+    </button>
   </div>
 {:else}
   <div class="splash" aria-busy="true"><Brand /></div>

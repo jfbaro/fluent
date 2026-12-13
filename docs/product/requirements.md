@@ -33,11 +33,14 @@ This document says what Fluent does today and the bar it must meet. Choices made
 
 ## Sign-in
 
+Sign in leads with Continue with Google; a code is the text button under it, named after where the code comes from
+([0076](../decisions/0076-sign-in-says-where-the-code-comes-from.md)). Where an administrator relays codes, they are
+by invitation only: the screens say the person who invited you gives the code, and send everyone else back to Google.
 Email, then a six-digit code ([0008](../decisions/0008-sign-in-code-delivery.md)), sent in the language the sign-in screen shows. A new address becomes an account
 when its code is confirmed. An invisible human check runs on the email screens; Resend waits a minute; one browser can ask codes for two addresses,
 then waits 15 minutes before a third (resends never count); limits per address and per network, and a daily cap on codes to new addresses, keep one person or
-script from flooding inboxes or the email quota ([0014](../decisions/0014-open-sign-up-and-abuse-protection.md)). Continue with Google,
-below Send code, signs in to the account with the same address, or creates one when sign-up is open; it needs no email
+script from flooding inboxes or the email quota ([0014](../decisions/0014-open-sign-up-and-abuse-protection.md)). Continue with Google
+signs in to the account with the same address, or creates one when sign-up is open; it needs no email
 ([0022](../decisions/0022-sign-in-with-google.md)). A session lasts 180 days, so learners rarely see these screens.
 Blocking an account ends its sessions and takes precedence over a sign-in already under way.
 
@@ -197,7 +200,8 @@ Ko-fi ([0013](../decisions/0013-support-the-creator.md)).
 
 ## Home Screen and reminders ([0024](../decisions/0024-home-screen-and-reminders.md))
 
-- **Add to Home Screen.** In a browser tab, a quiet note under the study card: Install on Android (one tap,
+- **Add to Home Screen.** In a browser tab, after a finished session, the first offer on All done, never under the
+  card ([0075](../decisions/0075-first-open-like-a-finished-app.md)): Install on Android (one tap,
   Chrome's prompt), Show me on iPhone: the browser's own buttons in order (⋯, Share and View More in Safari 26,
   Share in earlier Safari, then Add to Home Screen) with an arrow at the first one, and Safari first for a page
   opened inside an app ([0074](../decisions/0074-home-screen-steps-point-at-the-button.md)).

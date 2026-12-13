@@ -149,6 +149,11 @@ for (const scheme of ['light', 'dark']) {
   await fakeHumanCheck(signedOut);
   const p = await signedOut.newPage();
   await p.goto(`${BASE}/sign-in`);
+  await p.locator('button.google').waitFor();
+  await wait(500);
+  await p.screenshot({ path: `${OUT}/${theme}/01-sign-in.png` });
+  await p.locator('button.to-email').click();
+  await p.waitForURL('**/sign-in/email');
   await p.fill('#email', EMAIL);
   await p.locator('#email').blur();
   await wait(500);
@@ -161,6 +166,22 @@ for (const scheme of ['light', 'dark']) {
   await wait(500);
   await p.screenshot({ path: `${OUT}/${theme}/02-one-time-code.png` });
   await signedOut.close();
+
+  // Production's code way in, where an administrator relays codes by invitation (decision 0076)
+  const relayed = await browser.newContext({ ...PHONE, colorScheme: scheme });
+  await fakeHumanCheck(relayed);
+  await relayed.route('**/api/v1/auth/options', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), signUp: 'invite' } });
+  });
+  const r = await relayed.newPage();
+  await r.goto(`${BASE}/sign-in`);
+  await r.locator('button.to-email').click();
+  await r.waitForURL('**/sign-in/email');
+  await r.getByRole('heading', { name: 'Invitation code' }).waitFor();
+  await wait(500);
+  await r.screenshot({ path: `${OUT}/${theme}/26-invitation-code.png` });
+  await relayed.close();
 }
 // Listen, for a learner whose misses are on the cards with test recordings (the local Worker publishes them:
 // npm run dev -- --audio-fixtures). Listen is only offered once recordings are published.

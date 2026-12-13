@@ -43,8 +43,8 @@ class HomeScreen {
     });
   }
 
-  /** The quiet note on the study screen */
-  get noteVisible(): boolean {
+  /** The offer on All done after a finished session (decision 0075): never beside the card, which keeps the screen */
+  get offerDue(): boolean {
     return (this.way === 'prompt' || this.way === 'ios') && !this.snoozed;
   }
 

@@ -6,7 +6,15 @@
  */
 import type { Page } from '@playwright/test';
 import { seedDemoHistory } from '../support/demo-history.ts';
-import { addExpression, showMeaning, signIn, uniqueEmail, useInterface, wait } from '../support/fluent.ts';
+import {
+  addExpression,
+  showMeaning,
+  signIn,
+  toCodeSignIn,
+  uniqueEmail,
+  useInterface,
+  wait
+} from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const SCREENS = [
@@ -368,6 +376,7 @@ test(
     await page.setViewportSize({ width: 320, height: 640 });
     const email = uniqueEmail('a much longer address than most people have');
     await page.goto('/sign-in');
+    await toCodeSignIn(page);
     await page.fill('#email', email);
     await page.click('button[type=submit]');
     await page.waitForURL('**/sign-in/code');

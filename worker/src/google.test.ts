@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Env } from './env.ts';
-import { googleEnabled, verifiedEmail } from './google.ts';
+import { googleEnabled, startGoogle, verifiedEmail } from './google.ts';
 
 const env = (over: Partial<Env> = {}): Env =>
   ({
@@ -41,6 +41,16 @@ describe('Google sign-in', () => {
     expect(googleEnabled(env({ GOOGLE_CLIENT_SECRET: undefined }))).toBe(false);
     expect(googleEnabled(env({ GOOGLE_CLIENT_ID: undefined, GOOGLE_CLIENT_SECRET: undefined }))).toBe(false);
     expect(googleEnabled(env({ OTP_DELIVERY: 'dev-log', GOOGLE_CLIENT_ID: undefined }))).toBe(true);
+  });
+
+  it('without a Google client, says so in plain words, never a bare error code', async () => {
+    const off = env({ GOOGLE_CLIENT_ID: undefined, GOOGLE_CLIENT_SECRET: undefined });
+    const start = new Request('https://fluent.example.workers.dev/api/v1/auth/google/start', { method: 'POST' });
+    await expect(startGoogle(start, off, new URL(start.url))).rejects.toMatchObject({
+      status: 404,
+      code: 'GOOGLE_NOT_SET_UP',
+      message: 'Sign in with Google is not set up on this site.'
+    });
   });
 
   it('exchanges the code with PKCE and returns the verified address, normalized', async () => {

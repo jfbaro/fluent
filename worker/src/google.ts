@@ -66,7 +66,9 @@ function validHandoff(value: unknown): string {
 }
 
 export async function startGoogle(request: Request, env: Env, url: URL): Promise<Response> {
-  if (!googleEnabled(env)) throw new HttpError(404, 'NOT_FOUND');
+  // The screens hide Google when the options say it is off; a screen that asks anyway says why in plain words (R74).
+  if (!googleEnabled(env))
+    throw new HttpError(404, 'GOOGLE_NOT_SET_UP', 'Sign in with Google is not set up on this site.');
   const network = limitedNetwork(request, env);
   if (!(await edgeAllows(env.AUTH_LIMITER, network)))
     throw new HttpError(429, 'RATE_LIMITED', 'Too many attempts. Try again later.', 60);

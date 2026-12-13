@@ -97,7 +97,15 @@
           Administrators sign in with their Google account.
         {/if}
       </p>
-      <button type="button" class="button primary wide" disabled={busy} onclick={google}>Continue with Google</button>
+      <!-- A site without a Google client says so, never a bare error code (R74) -->
+      {#if options && !options.google}
+        <p class="note">
+          Sign in with Google is not set up on this site yet. The steps are in
+          <code>docs/operations/google-sign-in.md</code>.
+        </p>
+      {:else}
+        <button type="button" class="button primary wide" disabled={busy} onclick={google}>Continue with Google</button>
+      {/if}
     </section>
     {#if options?.adminCodes}
       <form onsubmit={requestCode} class="panel">

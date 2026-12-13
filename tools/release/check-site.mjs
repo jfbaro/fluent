@@ -97,7 +97,7 @@ try {
 
   await step('learner sign-in on a phone, with no script error', async () => {
     await page.goto(`${base}/sign-in`);
-    await page.locator('#email').waitFor();
+    await page.locator('h1').waitFor();
     if (errors.length) throw new Error(errors.join('; '));
   });
   await step('service worker in control', () =>

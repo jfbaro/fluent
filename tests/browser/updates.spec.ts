@@ -123,10 +123,10 @@ test('a new release downloads only what changed, waits for the next launch, and 
     'content shards are reused'
   ).toHaveLength(0);
   const assets = fetched.filter((l) => l.includes('/assets/'));
-  // A change to the app's own code: its main script, plus the Listen scripts (loaded on demand) that import from it.
-  // Shared libraries, styles, fonts and icons are reused.
+  // A change to the app's own code: its main script, plus the scripts loaded on demand that import from it (Listen's
+  // four and the signed-out screens, decision 0075). Shared libraries, styles, fonts and icons are reused.
   expect(assets.length).toBeGreaterThanOrEqual(1);
-  expect(assets.length).toBeLessThanOrEqual(5);
+  expect(assets.length).toBeLessThanOrEqual(6);
   expect(
     assets.filter((l) => /vendor-|\.css|\.woff2|icon/.test(l)),
     'unchanged files are reused'
@@ -266,7 +266,7 @@ test(
     // Opening Fluent three times on Sign in: the new release starts every time.
     for (let open = 0; open < 3; open++) {
       await page.reload();
-      await page.locator('#email').waitFor();
+      await page.locator('button.google').waitFor();
       await wait(1500); // the release confirms it started
     }
     expect(await publication(page)).toBe(genB);
