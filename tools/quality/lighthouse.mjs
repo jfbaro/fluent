@@ -20,7 +20,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 import lighthouse, { desktopConfig } from 'lighthouse';
-import { BASE, ROOT, fakeHumanCheck, signIn, uniqueEmail } from '../../tests/support/fluent.ts';
+import { BASE, PHONE, ROOT, fakeHumanCheck, signIn, uniqueEmail } from '../../tests/support/fluent.ts';
 
 const PORT = 9333;
 const RUNS = Number(process.env.LIGHTHOUSE_RUNS ?? 3);
@@ -47,6 +47,8 @@ const PAGES = [
 
 mkdirSync(OUT, { recursive: true });
 const context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'fluent-lh-')), {
+  // Signing in happens on a phone, as a learner would (a computer gets the "made for phones" note first)
+  ...PHONE,
   args: [`--remote-debugging-port=${PORT}`],
   ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {})
 });
