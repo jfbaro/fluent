@@ -116,6 +116,8 @@ test(
 test('Advanced: retention and maximum interval are kept; update check and version are shown', async ({
   learner: { page }
 }) => {
+  // A check during the first setup answers once setup is done, which can take longer than a test waits in CI.
+  await offlineReady(page);
   await page.goto('/settings/advanced');
   await page.getByRole('radio', { name: '95%' }).click();
   await page.getByRole('radio', { name: '180 days' }).click();

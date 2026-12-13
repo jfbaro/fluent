@@ -267,11 +267,14 @@ function pump(): void {
       continue;
     }
     running++;
-    if (job.priority >= 3) runningBulk++;
+    // A job gives back the slot it took, even when the page asks for its file meanwhile and raises its priority;
+    // otherwise the background slots run out and the first setup or Download library stops for good (R54).
+    const backgroundSlot = job.priority >= 3;
+    if (backgroundSlot) runningBulk++;
     inflight.set(job.url, job);
     void runJob(job).finally(() => {
       running--;
-      if (job.priority >= 3) runningBulk--;
+      if (backgroundSlot) runningBulk--;
       inflight.delete(job.url);
       pump();
     });
