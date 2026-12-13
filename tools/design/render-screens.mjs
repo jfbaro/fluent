@@ -200,12 +200,16 @@ for (const scheme of ['light', 'dark']) {
   await p.locator('.example').waitFor();
   await snap('21-listen-meaning', 250);
   await p.getByRole('button', { name: 'Pause' }).click();
+  // Two expressions on, so the list shows the ones played in this pass.
+  await p.getByRole('button', { name: 'Next expression' }).click();
+  await p.getByRole('button', { name: 'Next expression' }).click();
+  await p.getByText(/^3 of \d+ expressions$/).waitFor();
   await p.getByRole('button', { name: 'Listening list' }).click();
   await snap('22-listening-list');
-  await p.getByRole('dialog').getByRole('listitem').last().getByRole('button').click();
-  await p.getByRole('button', { name: 'Play', exact: true }).click();
-  await p.getByRole('heading', { name: 'List complete' }).waitFor({ timeout: 40_000 });
-  await snap('23-listen-complete');
+  await p.keyboard.press('Escape');
+  await p.getByRole('button', { name: 'Back', exact: true }).click();
+  await p.getByRole('button', { name: 'Start from the beginning' }).waitFor();
+  await snap('23-listen-resume');
   await p.goto(`${BASE}/settings/listen`);
   await p.waitForSelector('.screen');
   await snap('24-listen-settings', 350);
