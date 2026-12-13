@@ -1,6 +1,6 @@
 /** Studying (requirements: Study, Gestures, Scheduling): faces, ratings, hiding, Undo, keyboard, end states. */
 import type { Page } from '@playwright/test';
-import { heroText, swipeCard, wait } from '../support/fluent.ts';
+import { heroText, screenSettled, swipeCard, wait } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const count = (page: Page) => page.locator('.count span');
@@ -18,15 +18,15 @@ async function setNewCardsPerDay(page: Page, n: number): Promise<void> {
   await page.getByRole('button', { name: 'More actions' }).click();
   await page.locator('dialog[open]').getByText('Settings').click();
   await page.waitForURL('**/settings');
-  await wait(450);
+  await screenSettled(page);
   await page.locator('.row', { hasText: 'New cards per day' }).click();
   await page.waitForURL('**/settings/new-cards');
   await page.getByRole('radio', { name: String(n), exact: true }).click();
   await expect(page.getByRole('radio', { name: String(n), exact: true })).toHaveAttribute('aria-checked', 'true');
-  await wait(450); // the push transition finishes
+  await screenSettled(page);
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.waitForURL('**/settings');
-  await wait(450);
+  await screenSettled(page);
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.waitForURL((url) => url.pathname === '/');
   await page.waitForSelector('article.card');
@@ -166,7 +166,7 @@ test.describe('rating', () => {
   });
 
   test(
-    'a sideways swipe before Show meaning pulls the card a little, springs back and points to Show meaning (R8)',
+    'a sideways swipe before Show meaning pulls the card a little, springs back and points to Show meaning (R9)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       const term = await heroText(page);
