@@ -15,6 +15,7 @@
   import Settings from './screens/Settings.svelte';
   import SignIn from './screens/SignIn.svelte';
   import SignInCode from './screens/SignInCode.svelte';
+  import SignInGoogle from './screens/SignInGoogle.svelte';
   import Study from './screens/Study.svelte';
   import SwipeGuide from './screens/SwipeGuide.svelte';
   import { app } from './lib/app.svelte.ts';
@@ -72,7 +73,7 @@
     void route.path;
     dismissToast();
   });
-  const authRoute = $derived(route.name === 'sign-in' || route.name === 'sign-in-code');
+  const authRoute = $derived(route.name.startsWith('sign-in'));
 
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ease = (t: number) => 1 - Math.pow(1 - t, 3.2);
@@ -147,6 +148,7 @@
   {#if r.name === 'study'}<Study />
   {:else if r.name === 'sign-in'}<SignIn />
   {:else if r.name === 'sign-in-code'}<SignInCode />
+  {:else if r.name === 'sign-in-google'}<SignInGoogle />
   {:else if r.name === 'library'}<Library />
   {:else if r.name === 'expression' && r.param}<Expression id={r.param} />
   {:else if r.name === 'add'}<AddExpression />

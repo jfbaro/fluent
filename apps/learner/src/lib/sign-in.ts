@@ -31,6 +31,17 @@ export function signInError(err: unknown): string {
       return t('errCodeExpired');
     case 'INVALID_EMAIL':
       return t('errInvalidEmail');
+    case 'GOOGLE_CANCELLED':
+      return t('errGoogleCancelled');
+    case 'GOOGLE_UNVERIFIED':
+      return t('errGoogleUnverified');
+    case 'GOOGLE_SIGN_UP_CLOSED':
+      return t('errGoogleSignUpClosed');
+    case 'GOOGLE_BLOCKED':
+      return t('errGoogleBlocked');
+    case 'GOOGLE_FAILED':
+    case 'GOOGLE_EXPIRED':
+      return t('errGoogleFailed');
     default:
       return t('errGeneric');
   }

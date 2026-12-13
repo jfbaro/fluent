@@ -1,0 +1,198 @@
+/**
+ * Sign in with Google (decision 0022). The local Worker has no Google client, so it serves a stand-in for
+ * Google's account chooser at /api/v1/auth/google/dev-account and treats the address typed there as the account
+ * Google confirmed. Everything on Fluent's side (the attempt, the handoff, the session) is the production code.
+ */
+import type { Page } from '@playwright/test';
+import { apiCaller, uniqueEmail, type Call } from '../support/fluent.ts';
+import { expect, test } from './fixtures.ts';
+
+const google = (page: Page) => page.getByRole('button', { name: 'Continue with Google' });
+
+/** On Google's (stand-in) account chooser, picks `email` */
+async function chooseAccount(page: Page, email: string): Promise<void> {
+  await page.waitForURL('**/api/v1/auth/google/dev-account**');
+  await page.fill('#google-email', email);
+  await page.getByRole('button', { name: 'Continue' }).click();
+}
+
+async function setSignUp(call: Call, signUp: string): Promise<void> {
+  const res = await call('PATCH', '/api/v1/admin/settings', { signUp });
+  expect(res.status, res.body).toBe(200);
+}
+
+async function userRow(email: string, admin: Call): Promise<{ id: string; status: string } | undefined> {
+  const people = (await admin('GET', '/api/v1/admin/users')).json().users as {
+    id: string;
+    email: string;
+    status: string;
+  }[];
+  return people.find((u) => u.email === email);
+}
+
+test.describe('sign in with Google', () => {
+  test.afterEach(async ({ admin }) => {
+    await setSignUp(admin.call, 'open');
+  });
+
+  test('a new person continues with Google and lands on their first card', async ({ page, admin }) => {
+    const email = uniqueEmail('google-new');
+    await page.goto('/sign-in');
+    await google(page).click();
+    await chooseAccount(page, email);
+    await page.waitForURL('**/sign-in/google');
+    await expect(page.locator('article.card .hero')).toBeVisible({ timeout: 20_000 });
+    expect((await apiCaller(page)('GET', '/api/v1/me')).json().user.email).toBe(email);
+    expect((await userRow(email, admin.call))?.status).toBe('active');
+  });
+
+  test('an existing account signs in with Google to the same account', async ({ learner, browser, admin }) => {
+    const before = await userRow(learner.email, admin.call);
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await page.goto('/sign-in');
+    await google(page).click();
+    await chooseAccount(page, learner.email);
+    await expect(page.locator('article.card .hero')).toBeVisible({ timeout: 20_000 });
+    expect((await apiCaller(page)('GET', '/api/v1/me')).json().user.id).toBe(before!.id);
+    await ctx.close();
+  });
+
+  test('cancelling at Google comes back to sign-in with a message', async ({ page }) => {
+    await page.goto('/sign-in');
+    await google(page).click();
+    await page.waitForURL('**/api/v1/auth/google/dev-account**');
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('alert')).toHaveText('Google sign-in was cancelled.');
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(google(page)).toBeVisible();
+  });
+
+  test('when Google finishes in another browser view, the app that started it is signed in', async ({
+    page,
+    browser
+  }) => {
+    // An installed iPhone app opens Google in a sheet that does not share the app's storage or cookies.
+    const email = uniqueEmail('google-sheet');
+    await page.goto('/sign-in');
+    let googleUrl = '';
+    await page.route('**/api/v1/auth/google/dev-account**', (route) => {
+      googleUrl = route.request().url();
+      return route.abort();
+    });
+    await google(page)
+      .click()
+      .catch(() => undefined);
+    await expect.poll(() => googleUrl).not.toBe('');
+    await page.unroute('**/api/v1/auth/google/dev-account**');
+    await page.goto('/sign-in');
+
+    const sheetContext = await browser.newContext();
+    const sheet = await sheetContext.newPage();
+    await sheet.goto(googleUrl);
+    await chooseAccount(sheet, email);
+    await sheet.waitForURL('**/sign-in/google');
+    await expect(sheet.getByText('You’re signed in with Google')).toBeVisible();
+    expect((await apiCaller(sheet)('GET', '/api/v1/me')).status).toBe(401);
+    await sheetContext.close();
+
+    // Back in the app: it collects the sign-in when it is shown again.
+    await page.evaluate(() => dispatchEvent(new Event('focus')));
+    await expect(page.locator('article.card .hero')).toBeVisible({ timeout: 20_000 });
+    expect((await apiCaller(page)('GET', '/api/v1/me')).json().user.email).toBe(email);
+  });
+
+  test('Google answering twice signs in once and breaks nothing', async ({ page }) => {
+    const email = uniqueEmail('google-twice');
+    await page.goto('/sign-in');
+    await google(page).click();
+    await page.waitForURL('**/api/v1/auth/google/dev-account**');
+    await page.fill('#google-email', email);
+    const answered = page.waitForRequest('**/api/v1/auth/google/callback**');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    const callback = (await answered).url();
+    await expect(page.locator('article.card .hero')).toBeVisible({ timeout: 20_000 });
+    const repeat = await page.request.get(callback, { maxRedirects: 0 });
+    expect(repeat.status()).toBe(303);
+    expect(repeat.headers().location).toMatch(/\/sign-in\/google$/);
+    expect((await apiCaller(page)('GET', '/api/v1/me')).json().user.email).toBe(email);
+  });
+
+  test('only the app that started a sign-in can collect it', async ({ page, browser }) => {
+    await page.goto('/sign-in');
+    const call = apiCaller(page);
+    const handoff = [...crypto.getRandomValues(new Uint8Array(32))]
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+    const started = await call('POST', '/api/v1/auth/google/start', { handoff });
+    expect(started.status).toBe(200);
+    const other = await browser.newContext();
+    const otherPage = await other.newPage();
+    await otherPage.goto('/sign-in');
+    const otherCall = apiCaller(otherPage);
+    expect((await otherCall('POST', '/api/v1/auth/google/collect', { handoff: 'b'.repeat(64) })).status).toBe(410);
+    await other.close();
+    // Not answered yet: the app that started it is told to wait.
+    expect((await call('POST', '/api/v1/auth/google/collect', { handoff })).status).toBe(202);
+  });
+
+  test('while sign-up is paused, a new Google account is told so and an existing one signs in', async ({
+    learner,
+    browser,
+    admin
+  }) => {
+    await setSignUp(admin.call, 'paused');
+    const fresh = uniqueEmail('google-paused');
+    for (const [email, signsIn] of [
+      [fresh, false],
+      [learner.email, true]
+    ] as const) {
+      const ctx = await browser.newContext();
+      const page = await ctx.newPage();
+      await page.goto('/sign-in');
+      await expect(page.getByText('New accounts are paused for now.', { exact: false })).toBeVisible();
+      await google(page).click();
+      await chooseAccount(page, email);
+      if (signsIn) await expect(page.locator('article.card .hero')).toBeVisible({ timeout: 20_000 });
+      else
+        await expect(page.getByRole('alert')).toHaveText(
+          'There is no Fluent account for this Google account, and new accounts aren’t open right now.'
+        );
+      await ctx.close();
+    }
+    expect(await userRow(fresh, admin.call)).toBeUndefined();
+  });
+
+  test('a blocked account cannot sign in with Google', async ({ learner, browser, admin }) => {
+    const { id } = (await userRow(learner.email, admin.call))!;
+    expect((await admin.call('PATCH', `/api/v1/admin/users/${id}`, { status: 'blocked' })).status).toBe(200);
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await page.goto('/sign-in');
+    await google(page).click();
+    await chooseAccount(page, learner.email);
+    await expect(page.getByRole('alert')).toHaveText('This account can’t sign in to Fluent.');
+    await ctx.close();
+    expect((await admin.call('PATCH', `/api/v1/admin/users/${id}`, { status: 'active' })).status).toBe(200);
+  });
+
+  test('an address Google has not confirmed is refused', async ({ page }) => {
+    await page.goto('/sign-in');
+    await google(page).click();
+    await chooseAccount(page, uniqueEmail('unverified'));
+    await expect(page.getByRole('alert')).toHaveText(
+      'Google hasn’t confirmed this account’s email address. Use a code by email instead.'
+    );
+  });
+
+  test('an administrator signs in to the admin with Google', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await ctx.newPage();
+    await page.goto('/admin/');
+    await page.getByRole('button', { name: 'Continue with Google' }).click();
+    await chooseAccount(page, 'owner@example.com');
+    await page.waitForURL('**/admin/**');
+    await expect(page.getByRole('heading', { name: 'Sign-up and protection' })).toBeVisible({ timeout: 15_000 });
+    await ctx.close();
+  });
+});
