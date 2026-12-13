@@ -5,9 +5,12 @@
  * account and UTC day (decision 0015) holds the merged summary and two revisions: `revision` grows with every
  * local write, `sentRevision` is the last one the server confirmed. A day is pending until they match.
  * Without a connection nothing is lost: records wait here (up to 45 days) until an upload succeeds.
+ * Collection never stops: while the learner has Share usage statistics off, days are still recorded but
+ * marked `localOnly`, and a local-only day is never uploaded, even after sharing is switched back on.
+ * Every day stays on the phone for 90 days so the learner profile (profile.ts) can read it.
  */
 import {
-  USAGE_KEEP_SENT_DAYS,
+  USAGE_KEEP_LOCAL_DAYS,
   USAGE_KEEP_UNSENT_DAYS,
   USAGE_MAX_BODY_BYTES,
   USAGE_MAX_DAYS_PER_UPLOAD,
@@ -30,6 +33,8 @@ export interface DayRecord {
   revision: number;
   /** Last revision the server confirmed; the day is pending while revision > sentRevision */
   sentRevision: number;
+  /** Recorded at least partly while sharing was off, or too old to send: never uploaded */
+  localOnly?: boolean;
   data: UsageDay;
 }
 
@@ -121,7 +126,7 @@ export async function setActiveAccount(accountId: string | null): Promise<void> 
  * Adds a delta to the stored summary of its day in one transaction, so tabs and the worker never lose
  * counts. Reads and writes happen in request callbacks so the transaction can never commit in between.
  */
-export async function addDelta(accountId: string, delta: UsageDay): Promise<void> {
+export async function addDelta(accountId: string, delta: UsageDay, localOnly = false): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(DAYS, 'readwrite');
   const store = tx.objectStore(DAYS);
@@ -132,6 +137,7 @@ export async function addDelta(accountId: string, delta: UsageDay): Promise<void
     const record: DayRecord = existing
       ? { ...existing, revision: existing.revision + 1, data: mergeDay(existing.data, delta) }
       : { key, accountId, day: delta.day, revision: 1, sentRevision: 0, data: mergeDay(emptyDay(delta.day), delta) };
+    if (localOnly) record.localOnly = true;
     store.put(record);
   };
   await finished(tx);
@@ -143,7 +149,17 @@ export async function records(accountId: string): Promise<DayRecord[]> {
   return all.sort((a, b) => a.day.localeCompare(b.day));
 }
 
-/** Deletes every stored summary of an account (the learner switched statistics off). */
+/** True while a day still has changes the server has not confirmed and may receive */
+export const isPending = (r: DayRecord): boolean => !r.localOnly && r.revision > r.sentRevision;
+
+/** Sharing was switched off: nothing recorded so far and not yet confirmed will ever be uploaded. */
+export async function keepLocal(accountId: string): Promise<void> {
+  await eachRecord(accountId, (r, store) => {
+    if (isPending(r)) store.put({ ...r, localOnly: true });
+  });
+}
+
+/** Deletes every stored summary of an account. */
 export async function clearAccount(accountId: string): Promise<void> {
   await eachRecord(accountId, (r, store) => store.delete(r.key));
 }
@@ -161,19 +177,20 @@ async function eachRecord(accountId: string, visit: (r: DayRecord, store: IDBObj
 }
 
 /**
- * Drops confirmed days older than a week and any day older than 45 days. Unsent days dropped that way
- * are counted in today's summary, so the console can show that data was lost to a long offline spell.
+ * Deletes days older than 90 days. A day still unsent after 45 days is no longer uploaded (it stays on
+ * the phone as local-only); those are counted in today's summary, so the console can show that data was
+ * lost to a long offline spell.
  */
 export async function prune(accountId: string, now = Date.now()): Promise<number> {
-  const sentCutoff = utcDay(now - USAGE_KEEP_SENT_DAYS * DAY_MS);
-  const hardCutoff = utcDay(now - USAGE_KEEP_UNSENT_DAYS * DAY_MS);
+  const localCutoff = utcDay(now - USAGE_KEEP_LOCAL_DAYS * DAY_MS);
+  const sendCutoff = utcDay(now - USAGE_KEEP_UNSENT_DAYS * DAY_MS);
   let dropped = 0;
   await eachRecord(accountId, (r, store) => {
-    const sent = r.sentRevision >= r.revision;
-    if (r.day < hardCutoff) {
-      store.delete(r.key);
-      if (!sent) dropped++;
-    } else if (sent && r.day < sentCutoff) store.delete(r.key);
+    if (r.day < localCutoff) store.delete(r.key);
+    else if (r.day < sendCutoff && isPending(r)) {
+      store.put({ ...r, localOnly: true });
+      dropped++;
+    }
   });
   if (dropped) {
     const marker = emptyDay(utcDay(now));
@@ -219,7 +236,7 @@ export async function uploadIfDue(options: UploadOptions = {}): Promise<UploadOu
   const state: UploadState = (await getKv<UploadState>(stateKey)) ?? { lastUploadAt: 0, nextAttemptAt: 0, attempts: 0 };
   if (!options.force && now < state.nextAttemptAt) return 'not-due';
   await prune(accountId, now);
-  let pending = (await records(accountId)).filter((r) => r.revision > r.sentRevision);
+  let pending = (await records(accountId)).filter(isPending);
   if (!pending.length) return 'nothing';
   if ((options.online ?? navigator.onLine) === false) return 'offline';
 
