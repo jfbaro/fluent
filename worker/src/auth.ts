@@ -59,6 +59,37 @@ interface ExistingUser {
   status: User['status'];
 }
 
+/** The account that uses this address, if there is one */
+export function accountByEmail(env: Env, email: string): Promise<ExistingUser | null> {
+  return env.DB.prepare(`SELECT id, email, role, status FROM users WHERE email = ?`).bind(email).first<ExistingUser>();
+}
+
+/**
+ * The account of an address whose owner just proved it, with a verified code or through Google. An address with no
+ * account becomes a learner account while sign-up is open, and gets 'paused' while the admin's switch has paused it
+ * (decisions 0014 and 0045). Google confirms the address itself, so the switch applies even while an admin relays
+ * email codes; the daily cap is about the email quota and does not apply here.
+ */
+export async function accountFor(
+  request: Request,
+  env: Env,
+  email: string,
+  now: number
+): Promise<ExistingUser | 'paused' | null> {
+  const existing = await accountByEmail(env, email);
+  if (existing) return existing;
+  if ((await signUpSettings(env)).chosen !== 'open') return 'paused';
+  const country = request.headers.get('CF-IPCountry');
+  const created = await env.DB.prepare(
+    `INSERT INTO users (id, email, role, status, country, created_at, updated_at) VALUES (?, ?, 'learner', 'active', ?, ?, ?)
+     ON CONFLICT(email) DO NOTHING RETURNING id`
+  )
+    .bind(randomId(), email, country && /^[A-Z]{2}$/.test(country) ? country : null, now, now)
+    .first<{ id: string }>();
+  if (created) await countEvent(env, 'account.created', now);
+  return accountByEmail(env, email);
+}
+
 function tooMany(retryAfter: number): HttpError {
   return new HttpError(429, 'RATE_LIMITED', 'Too many codes requested. Try again later.', retryAfter);
 }
@@ -74,9 +105,7 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
     ctx ? ctx.waitUntil(work.catch(() => undefined)) : void work.catch(() => undefined);
 
   const ip = request.headers.get('CF-Connecting-IP');
-  const user = await env.DB.prepare(`SELECT id, email, role, status FROM users WHERE email = ?`)
-    .bind(email)
-    .first<ExistingUser>();
+  const user = await accountByEmail(env, email);
   // The human check applies to every request, so its answer never tells whether an address has an account.
   // When Cloudflare cannot be asked, people who already have an account still get their code.
   const check = await verifyHumanCheck(env, body.humanCheck, ip);
@@ -265,19 +294,14 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
     .run();
   if (!consumed.meta.changes) throw new HttpError(401, 'CODE_EXPIRED', 'This code has expired. Request a new one.');
 
-  // The first verified code creates the account. A blocked address never gets here (it gets no code),
-  // but the status is checked again in case it was blocked while the code was open.
-  const country = request.headers.get('CF-IPCountry');
-  const created = await env.DB.prepare(
-    `INSERT INTO users (id, email, role, status, country, created_at, updated_at) VALUES (?, ?, 'learner', 'active', ?, ?, ?)
-     ON CONFLICT(email) DO NOTHING RETURNING id`
-  )
-    .bind(randomId(), email, country && /^[A-Z]{2}$/.test(country) ? country : null, now, now)
-    .first<{ id: string }>();
-  if (created) later(countEvent(env, 'account.created', now));
-  const user = await env.DB.prepare(`SELECT id, email, role, status FROM users WHERE email = ?`)
-    .bind(email)
-    .first<ExistingUser>();
+  // The first verified code creates the account, unless sign-up was paused after the code was sent (R32). This
+  // person proved the address, so saying sign-up is paused tells them nothing about anyone else's. A blocked address
+  // never gets here (it gets no code), but the status is checked again in case it was blocked while the code was open.
+  const user = await accountFor(request, env, email, now);
+  if (user === 'paused') {
+    later(countEvent(env, 'code.signUpPaused', now));
+    throw new HttpError(403, 'SIGN_UP_PAUSED', 'New sign-ups are paused. Try again later.');
+  }
   if (!user || user.status === 'blocked')
     throw new HttpError(401, 'CODE_EXPIRED', 'This code has expired. Request a new one.');
 

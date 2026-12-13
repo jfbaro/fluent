@@ -136,7 +136,7 @@ test.describe('sign in with Google', () => {
     expect((await call('POST', '/api/v1/auth/google/collect', { handoff })).status).toBe(202);
   });
 
-  test('while sign-up is paused, a new Google account is told so and an existing one signs in', async ({
+  test('while sign-up is paused, a new Google account gets a kind no and an existing one signs in', async ({
     learner,
     browser,
     admin
@@ -150,17 +150,46 @@ test.describe('sign in with Google', () => {
       const ctx = await browser.newContext();
       const page = await ctx.newPage();
       await page.goto('/sign-in');
-      await expect(page.getByText('New accounts are paused for now.', { exact: false })).toBeVisible();
+      await expect(page.getByText('New sign-ups are paused for now.', { exact: false })).toBeVisible();
       await google(page).click();
       await chooseAccount(page, email);
       if (signsIn) await expect(page.locator('article.card .hero')).toBeVisible({ timeout: 20_000 });
-      else
-        await expect(page.getByRole('alert')).toHaveText(
-          'There is no Fluent account for this Google account, and new accounts aren’t open right now.'
-        );
+      else {
+        await expect(page.getByRole('heading', { name: 'New sign-ups are paused' })).toBeVisible();
+        await expect(page).toHaveURL(/\/sign-in$/);
+        await expect(
+          page.getByText(
+            'Fluent isn’t opening new accounts for now, so we couldn’t create yours. Nothing went wrong on your side. Please try again later.'
+          )
+        ).toBeVisible();
+        await expect(
+          page.getByText('Call it a rain check: a polite “not now, but next time.”', { exact: false })
+        ).toBeVisible();
+        await page.getByRole('button', { name: 'Use another account' }).click();
+        await expect(google(page)).toBeVisible();
+      }
       await ctx.close();
     }
     expect(await userRow(fresh, admin.call)).toBeUndefined();
+  });
+
+  test('the kind no speaks the browser’s language, and English for any other', async ({ browser, admin }) => {
+    await setSignUp(admin.call, 'paused');
+    for (const [locale, title, rainCheck] of [
+      ['pt-BR', 'Novos cadastros estão pausados', 'Em inglês, isso se chama “rain check”'],
+      ['es-MX', 'Los registros nuevos están en pausa', 'En inglés, esto se llama «rain check»'],
+      ['fr-CA', 'Les inscriptions sont en pause', 'En anglais, on appelle ça un « rain check »'],
+      ['de-DE', 'New sign-ups are paused', 'Call it a rain check']
+    ] as const) {
+      const ctx = await browser.newContext({ locale });
+      const page = await ctx.newPage();
+      await page.goto('/sign-in');
+      await page.locator('button.google').click();
+      await chooseAccount(page, uniqueEmail(`google-paused-${locale}`));
+      await expect(page.getByRole('heading', { name: title })).toBeVisible();
+      await expect(page.getByText(rainCheck, { exact: false })).toBeVisible();
+      await ctx.close();
+    }
   });
 
   test('a blocked account cannot sign in with Google', async ({ learner, browser, admin }) => {
@@ -192,7 +221,7 @@ test.describe('sign in with Google', () => {
     await page.getByRole('button', { name: 'Continue with Google' }).click();
     await chooseAccount(page, 'owner@example.com');
     await page.waitForURL('**/admin/**');
-    await expect(page.getByRole('heading', { name: 'Sign-up and protection' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'Sign-ups' })).toBeVisible({ timeout: 15_000 });
     await ctx.close();
   });
 });

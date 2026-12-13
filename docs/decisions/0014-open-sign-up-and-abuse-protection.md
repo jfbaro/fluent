@@ -12,6 +12,8 @@ the server ([0002](0002-learning-history-stays-on-the-device.md)). Unblocking le
 
 **Sign-up modes** (Admin › Overview): Open, Paused (new addresses get no code; accounts sign in as usual) and
 Invite only (only addresses added under People). The sign-in screen says when sign-up is paused or invite only.
+Since [0045](0045-sign-up-red-button.md) the admin chooses only Open or Paused, with one red button; Invite only is
+what applies to email codes while an admin relays them.
 The answer to a code request is the same whether or not the address has an account, is blocked, or arrived while
 sign-up was closed. Admin relay delivery is always invite only, because a relayed code needs someone the owner knows.
 

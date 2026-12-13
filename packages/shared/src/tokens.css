@@ -38,6 +38,8 @@
   --sheet-shadow: 0 -1px 0 rgba(20, 22, 34, 0.04);
   --key: #ffffff;
   --danger: #c2334d;
+  /* Text on a --danger fill (the admin's red button), 4.5:1 or more in its theme */
+  --danger-ink: #ffffff;
   /* Single-series chart marks (admin usage); validated for lightness and contrast on --surface */
   --chart-bar: #4858ca;
   /*
@@ -72,6 +74,7 @@
   --sheet-shadow: 0 -1px 0 rgba(255, 255, 255, 0.04);
   --key: #4a4b52;
   --danger: #ff7a8f;
+  --danger-ink: #10131f;
   --chart-bar: #7f8ff0;
   --act-knew: #a9b6fd;
   --act-missed: #ffb371;
@@ -101,6 +104,7 @@
     --sheet-shadow: 0 -1px 0 rgba(255, 255, 255, 0.04);
     --key: #4a4b52;
     --danger: #ff7a8f;
+    --danger-ink: #10131f;
     --chart-bar: #7f8ff0;
     --act-knew: #a9b6fd;
     --act-missed: #ffb371;

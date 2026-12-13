@@ -34,6 +34,7 @@
     "test:perf": "node tests/perf/frame-timing.mjs",
     "test:lighthouse": "node tools/quality/lighthouse.mjs",
     "render:screens": "node tools/design/render-screens.mjs",
+    "render:link-preview": "node tools/design/render-link-preview.mjs",
     "dev": "node tools/release/dev.mjs",
     "admin:break-glass": "node tools/release/admin-break-glass.mjs",
     "audio:plan": "python3 tools/audio/generate_audio.py plan",

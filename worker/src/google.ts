@@ -12,10 +12,10 @@
  */
 import type { GoogleStart, MeResponse } from '@fluent/shared/api';
 import type { Env, User } from './env.ts';
-import { openSession, normalizeEmail } from './auth.ts';
-import { hmac, randomId, randomToken } from './crypto.ts';
+import { accountFor, openSession, normalizeEmail } from './auth.ts';
+import { hmac, randomToken } from './crypto.ts';
 import { HttpError, json, readJson } from './http.ts';
-import { countEvent, edgeAllows, exceededLimit, limitedNetwork, limitsApply, signUpSettings } from './protection.ts';
+import { countEvent, edgeAllows, exceededLimit, limitedNetwork, limitsApply } from './protection.ts';
 
 const ATTEMPT_TTL_MS = 10 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
@@ -182,33 +182,11 @@ export async function verifiedEmail(
   return email && claims.email_verified === true ? email : 'unverified';
 }
 
-/** Finds or creates the account for a verified address, under the same sign-up rules as email codes */
-async function accountFor(
-  request: Request,
-  env: Env,
-  email: string,
-  now: number
-): Promise<{ outcome: Outcome; userId?: string }> {
-  const user = await env.DB.prepare(`SELECT id, status FROM users WHERE email = ?`)
-    .bind(email)
-    .first<Pick<User, 'id' | 'status'>>();
-  if (user) return user.status === 'blocked' ? { outcome: 'blocked' } : { outcome: 'signedIn', userId: user.id };
-  // Google confirms the address itself, so the owner's chosen mode applies even while codes are relayed by
-  // an admin (which makes email sign-up invitation only). The daily cap is about the email quota and does not apply.
-  const settings = await signUpSettings(env);
-  if (settings.chosen !== 'open') return { outcome: 'signUpClosed' };
-  const country = request.headers.get('CF-IPCountry');
-  await env.DB.prepare(
-    `INSERT INTO users (id, email, role, status, country, created_at, updated_at) VALUES (?, ?, 'learner', 'active', ?, ?, ?)
-     ON CONFLICT(email) DO NOTHING`
-  )
-    .bind(randomId(), email, country && /^[A-Z]{2}$/.test(country) ? country : null, now, now)
-    .run();
-  await countEvent(env, 'account.created', now);
-  const created = await env.DB.prepare(`SELECT id, status FROM users WHERE email = ?`)
-    .bind(email)
-    .first<Pick<User, 'id' | 'status'>>();
-  return created && created.status !== 'blocked' ? { outcome: 'signedIn', userId: created.id } : { outcome: 'failed' };
+/** What a Google sign-in for this account comes to: blocked accounts and new people while sign-up is paused are refused */
+function outcomeFor(account: Awaited<ReturnType<typeof accountFor>>): { outcome: Outcome; userId?: string } {
+  if (account === 'paused') return { outcome: 'signUpClosed' };
+  if (!account) return { outcome: 'failed' };
+  return account.status === 'blocked' ? { outcome: 'blocked' } : { outcome: 'signedIn', userId: account.id };
 }
 
 function backTo(url: URL, returnTo: string | undefined): Response {
@@ -249,7 +227,8 @@ export async function googleCallback(request: Request, env: Env, url: URL, ctx?:
   else {
     try {
       const email = await verifiedEmail(env, url, code, attempt, now);
-      result = email === 'unverified' ? { outcome: 'unverified' } : await accountFor(request, env, email, now);
+      result =
+        email === 'unverified' ? { outcome: 'unverified' } : outcomeFor(await accountFor(request, env, email, now));
     } catch (err) {
       console.error('google sign-in failed', err instanceof Error ? err.message : String(err));
       result = { outcome: 'failed' };

@@ -28,6 +28,7 @@ import {
 } from './content.ts';
 import { whenIdle } from './idle.ts';
 import { watchForReleases } from './release-watch.ts';
+import { signUpPaused } from './sign-in.ts';
 import { typeset } from './typeset.ts';
 import { router } from './router.svelte.ts';
 import { settings } from './settings.svelte.ts';
@@ -53,6 +54,8 @@ class AppState {
   codeSentAt = $state(0);
   codeRefused = $state<{ email: string; until: number } | null>(null);
   signInOptions = $state<SignInOptions | null>(null);
+  /** The last sign-in was refused because sign-up is paused and the person has no account: Sign in says why (decision 0045) */
+  signUpRefused = $state(false);
   online = $state(navigator.onLine);
   db: UserDb | null = null;
 
@@ -184,7 +187,14 @@ class AppState {
   }
 
   async verify(email: string, code: string): Promise<void> {
-    await this.signedIn(await api<MeResponse>('/api/v1/auth/verify', { body: { email, code } }));
+    let res: MeResponse;
+    try {
+      res = await api<MeResponse>('/api/v1/auth/verify', { body: { email, code } });
+    } catch (err) {
+      this.signUpRefused = signUpPaused(err);
+      throw err;
+    }
+    await this.signedIn(res);
   }
 
   /** Leaves for Google's account chooser (decision 0022); Google sends the person back to /sign-in/google */
@@ -211,6 +221,7 @@ class AppState {
       res = await api<MeResponse | { pending: true }>('/api/v1/auth/google/collect', { body: { handoff } });
     } catch (err) {
       if (!(err instanceof ApiFailure) || err.status !== 0) clearHandoff('learner');
+      this.signUpRefused = signUpPaused(err);
       throw err;
     }
     if ('pending' in res) return 'pending';
