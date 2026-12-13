@@ -21,7 +21,7 @@ import {
   type UsageContext,
   type UsageDay
 } from '@fluent/shared/usage';
-import { currentRelease } from './content.ts';
+import { currentRelease, releaseName } from './content.ts';
 import { encodeLayout } from './gestures.ts';
 import { platform, standalone } from './platform.ts';
 import { settings } from './settings.svelte.ts';
@@ -368,7 +368,6 @@ class UsageCollector {
   refreshContext(): void {
     if (!this.active) return;
     const day = this.today();
-    const release = currentRelease();
     const prefs = settings.prefs;
     const night =
       document.documentElement.dataset.theme === 'night' ||
@@ -390,7 +389,8 @@ class UsageCollector {
       fullLibrary: sw.status.bulk === 'complete',
       gestures: encodeLayout(prefs.gestures)
     };
-    if (release) context.release = `${release.generation}·${release.manifest.releaseId.slice(0, 8)}`;
+    const release = releaseName('·');
+    if (release) context.release = release;
     day.context = { ...day.context, ...context };
     if (this.storageDay !== day.day) {
       this.storageDay = day.day;

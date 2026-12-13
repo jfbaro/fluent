@@ -3,7 +3,9 @@
 **Status.** Accepted. Recorded on 13 December 2026.
 
 **Context.** Fluent's repository is now public. The owner asked for a link to it at the end of Settings, near the
-support line ([0013](0013-support-the-creator.md)).
+support line ([0013](0013-support-the-creator.md)). Settings › About already reports an issue on GitHub
+([0044](0044-share-fluent.md)); the repository's address is written once, as `REPOSITORY_URL` in
+`apps/learner/src/lib/report.ts`.
 
 **Decision.**
 

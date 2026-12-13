@@ -1,0 +1,66 @@
+/**
+ * Share Fluent (docs/decisions/0044-share-fluent.md).
+ *
+ * Opens the phone's own share sheet with one line in the learner's interface language and Fluent's address, so
+ * the learner picks WhatsApp, Messages or any other app and one or several friends there. Where the phone has no
+ * share sheet, the address is copied instead. Fluent's server takes no part: the phone hands the link to the app
+ * the learner picks, and only daily counts of these taps are kept (usage statistics).
+ */
+import { t } from './i18n.svelte.ts';
+import { usage } from './usage.ts';
+
+/** Where the learner asked to share from */
+export type ShareSource = 'settings' | 'invitation';
+export type ShareOutcome = 'sent' | 'copied' | 'cancelled' | 'failed';
+
+/** The parts of `navigator` that sharing uses, so tests can stand in for the phone */
+export interface ShareTarget {
+  share?: (data: ShareData) => Promise<void>;
+  canShare?: (data: ShareData) => boolean;
+  clipboard?: Pick<Clipboard, 'writeText'>;
+}
+
+/** Fluent's address as the learner opened it, so a friend lands where the learner studies */
+export function fluentAddress(origin = location.origin): string {
+  return `${origin}/`;
+}
+
+/**
+ * Hands the link to the phone: its share sheet when there is one, the clipboard otherwise. Call it straight from
+ * a tap, before anything is awaited, because Safari opens the share sheet only from a tap.
+ */
+export async function sendLink(
+  data: ShareData & { url: string },
+  target: ShareTarget = navigator
+): Promise<ShareOutcome> {
+  if (target.share && (!target.canShare || target.canShare(data))) {
+    try {
+      await target.share(data);
+      return 'sent';
+    } catch (err) {
+      // The learner closed the sheet. Any other refusal falls back to copying the address.
+      if ((err as Error | undefined)?.name === 'AbortError') return 'cancelled';
+    }
+  }
+  try {
+    if (!target.clipboard) return 'failed';
+    await target.clipboard.writeText(data.url);
+    return 'copied';
+  } catch {
+    return 'failed';
+  }
+}
+
+/**
+ * Shares Fluent from a tap, counts the outcome, and tells the learner through `notify` when the address was copied
+ * or could not be handed over (then it shows the address itself, to copy by hand).
+ */
+export async function shareFluent(source: ShareSource, notify: (message: string) => void): Promise<ShareOutcome> {
+  const url = fluentAddress();
+  usage.count(`share.${source}`);
+  const outcome = await sendLink({ title: t('appName'), text: t('shareMessage'), url });
+  usage.count(`share.${outcome}`);
+  if (outcome === 'copied') notify(t('linkCopied'));
+  else if (outcome === 'failed') notify(t('shareFailed', { url }));
+  return outcome;
+}

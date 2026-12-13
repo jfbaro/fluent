@@ -13,10 +13,10 @@
   import InstallSteps from '../components/InstallSteps.svelte';
   import { homeScreen } from '../lib/home-screen.svelte.ts';
   import { reminders } from '../lib/reminders.svelte.ts';
+  import { reportIssueUrl, REPOSITORY_URL } from '../lib/report.ts';
+  import { shareFluent } from '../lib/share.ts';
+  import { toast } from '../components/Toast.svelte';
   import { joinMeta } from '../lib/typeset.ts';
-
-  /** Fluent's code is public; the last line of Settings links to it (decision 0049) */
-  const SOURCE_CODE_URL = 'https://github.com/jfbaro/fluent';
 
   const p = $derived(settings.prefs);
   const appearance = $derived(
@@ -137,11 +137,31 @@
           </li>
         {/if}
       </ul>
-      <footer class="about">
+      <h2 class="group-title">{t('about')}</h2>
+      <ul class="rows">
+        <li>
+          <a
+            class="row"
+            href={reportIssueUrl()}
+            target="_blank"
+            rel="noopener noreferrer"
+            onclick={() => usage.count('report.opened')}
+          >
+            <span class="grow">{t('reportIssue')}</span><span class="mark"><Icon name="alert" size={22} /></span>
+          </a>
+        </li>
+        <li>
+          <button class="row" onclick={() => void shareFluent('settings', toast)}>
+            <span class="grow">{t('shareFluent')}</span><span class="mark"><Icon name="share" size={22} /></span>
+          </button>
+        </li>
+      </ul>
+      <!-- The quiet last lines: who made Fluent and where its code is (decisions 0013 and 0049) -->
+      <footer class="colophon">
         {#if support}
           <button class="quiet" onclick={openSupport}>{t('supportLine', { name: SUPPORT.creator })}</button>
         {/if}
-        <a class="quiet" href={SOURCE_CODE_URL} target="_blank" rel="noopener noreferrer">{t('sourceCode')}</a>
+        <a class="quiet" href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">{t('sourceCode')}</a>
       </footer>
     </div>
   </div>
@@ -185,9 +205,21 @@
   .group-title:first-child {
     margin-top: 4px;
   }
+  /* Report an issue leaves the app for GitHub, so it is a link drawn as a row */
+  a.row {
+    text-decoration: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  /* What an About row does, drawn on the right where other rows have their chevron */
+  .mark {
+    display: grid;
+    flex: none;
+    color: var(--ink-2);
+  }
   /* Deliberately quiet: the last lines of Settings, small and centred, never during study. Secondary ink, not the
      fainter third, so small text still reads clearly (4.5:1) */
-  .about {
+  .colophon {
     display: grid;
     justify-items: center;
     margin: 30px 0 4px;
