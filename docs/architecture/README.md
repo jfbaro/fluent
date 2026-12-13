@@ -94,13 +94,20 @@ then does it insert the next generation. A rollback republishes an older HTML ob
 ## Learner study engine
 
 - `lib/scheduler.ts`: FSRS-6 with 90% retention, 365-day maximum, one learning and one relearning step of 10
-  minutes; the next card never waits for a step (decision 0057). Daily plan: due work first, then new cards up to the daily limit, capped at 100.
+  minutes; the next card never waits for a step (decision 0057). Daily plan: due work first, then new cards up to
+  the daily limit, capped at 100. `pickNext` serves the round first, then the cards missed today, spaced by
+  `returnGap`, shuffled and at most `maxShowsPerDay` times; `countProgress` counts answered cards and those coming
+  back (decision 0070). Both read today's ratings in order.
+- `lib/new-card-order.ts`: the learner's own order of catalog cards, shuffled by a hash of the account and card id,
+  priority first, categories spread, the hardest graded cards early (decision 0070).
 - `lib/study.svelte.ts`: one rating writes the card state and the review event in a single transaction.
-  Undo restores the previous state, face and counts. Hiding never creates a review event.
-- `lib/swipe.ts`: sideways pointer gesture with axis lock, velocity and distance thresholds, return to rest on an
-  ambiguous or reversed drag, act on release. On the front it turns the card, on the back it rates. Frames only
-  write `transform` and two CSS variables.
-- `lib/card-turn.ts`: the coin turn between the faces (decisions 0021 and 0030), and its Reduce Motion fade.
+  Undo restores the previous state, face and counts. Hiding never creates a review event. It keeps today's
+  ratings in order for the scheduler.
+- `lib/swipe.ts`: pointer gesture with axis lock, velocity and distance thresholds, return to rest on an ambiguous
+  or reversed drag, act on release: sideways and up rate, down hides, on either face; a release can turn the card
+  instead (Missed it on a front not turned yet). Frames only write `transform` and two CSS variables.
+- `lib/card-turn.ts`: the coin turn between the faces (decisions 0021 and 0059), the slide that takes a rated card
+  away, the next card rising in and Undo sliding it back (decision 0072), and their Reduce Motion fades.
 - `lib/gestures.ts`: the swipe layout (which side gives Knew it and which Missed it, swapped together) and the
   rating keys. `screens/SwipeGuide.svelte` explains both faces and swaps the sides (decision 0052).
 - `lib/motion.ts`: easing and duration for animations run from script, equal to the CSS motion tokens.

@@ -5,13 +5,15 @@
  */
 import { OUTCOMES, SCHEDULER_DEFAULTS, type Outcome } from '@fluent/shared/fsrs-settings';
 import { done as txDone, type CardState, type PersonalExpression, type ReviewRecord, type UserDb } from './db.ts';
-import { catalogCards } from './content.ts';
+import { catalogCards, type Card } from './content.ts';
+import { newCardOrder } from './new-card-order.ts';
 import {
+  answeredToday,
   buildPlan,
   countProgress,
   dayKey,
   extendPlan,
-  isDoneToday,
+  whenNextDue,
   nextNewCards,
   pickNext,
   retrievability,
@@ -26,7 +28,7 @@ export type StudyStatus = 'loading' | 'card' | 'done' | 'empty';
 
 /**
  * What Undo takes back, with what it restores: the card's state, the face it was on (a rating can come from either
- * face, decision 0059), and whether it was being reviewed early
+ * face, decision 0059), whether its back had been seen, and whether it was being reviewed early
  */
 type Action =
   | {
@@ -36,9 +38,10 @@ type Action =
       reviewId: number;
       outcome: Outcome;
       face: Face;
+      checked: boolean;
       early: boolean;
     }
-  | { kind: 'hide'; cardId: string; before: CardState | undefined; face: Face; early: boolean };
+  | { kind: 'hide'; cardId: string; before: CardState | undefined; face: Face; checked: boolean; early: boolean };
 
 interface Plan {
   day: string;
@@ -52,7 +55,10 @@ class Study {
   currentId = $state<string | null>(null);
   face = $state<Face>('question');
   early = $state(false);
-  progress = $state({ done: 0, total: 0 });
+  /** Whether the card on screen has shown its back since it came up */
+  checked = $state(false);
+  /** Cards of today's plan rated today, of them all, and how many of those come back today (decision 0070) */
+  progress = $state({ done: 0, total: 0, again: 0 });
   nextDueAt = $state<number | null>(null);
   /** Whether Learn more on All done has new cards left to add */
   canLearnMore = $state(false);
@@ -64,6 +70,12 @@ class Study {
   private db: UserDb | null = null;
   private plan: Plan = { day: '', ids: [] };
   private undoStack: Action[] = [];
+  /** Today's ratings, oldest first: which card came when, for the cards that come back (decision 0070) */
+  private rated: string[] = [];
+  private ratedDay = '';
+  /** Whose order new cards come in: the account (decision 0070) */
+  private orderSeed = '';
+  private catalogOrder: { cards: readonly Card[]; ids: string[] } | null = null;
   private shownAt = 0;
   private revealedAt = 0;
   private snapshotTimer: ReturnType<typeof setTimeout> | null = null;
@@ -71,8 +83,11 @@ class Study {
   private hiddenSince = 0;
   private doneCountedFor = '';
 
-  async init(db: UserDb): Promise<void> {
+  async init(db: UserDb, accountId: string): Promise<void> {
     this.db = db;
+    this.orderSeed = accountId;
+    this.catalogOrder = null;
+    this.ratedDay = '';
     const states = await db.all<CardState>('cards');
     this.states = new Map(states.map((s) => [s.id, s]));
     this.plan = (await db.meta<Plan>('plan')) ?? { day: '', ids: [] };
@@ -87,6 +102,8 @@ class Study {
     this.db = null;
     this.states.clear();
     this.undoStack = [];
+    this.rated = [];
+    this.ratedDay = '';
     this.status = 'loading';
     this.currentId = null;
   }
@@ -123,29 +140,37 @@ class Study {
     });
   };
 
-  /** New-card order: personal expressions with a meaning first, then editorial priority. */
+  /** New-card order: personal expressions with a meaning first, then the catalog in this learner's order. */
   private async newOrder(): Promise<string[]> {
     const expressions = this.db ? await this.db.all<PersonalExpression>('personal') : [];
     const personal = expressions
       .filter((m) => m.meaning.trim())
       .sort((a, b) => a.createdAt - b.createdAt)
       .map((m) => m.id);
-    return [...personal, ...catalogCards().map((c) => c.i)];
+    const cards = catalogCards();
+    if (this.catalogOrder?.cards !== cards) this.catalogOrder = { cards, ids: newCardOrder(cards, this.orderSeed) };
+    return [...personal, ...this.catalogOrder.ids];
   }
 
   /**
    * Makes today's plan on a new day, or again when `rebuild` asks (a setting changed). Made again on the same day, the
-   * plan keeps the cards already finished and the rounds of Learn more, so its count never goes back.
+   * plan keeps the cards already answered and the rounds of Learn more, so its count never goes back. Reads today's
+   * ratings once a day, for the cards that come back.
    */
   private async ensurePlan(rebuild = false): Promise<void> {
     if (!this.db) return;
     const now = Date.now();
     const day = dayKey(now);
-    if (rebuild || this.plan.day !== day) {
+    const todays = rebuild || this.plan.day !== day || this.ratedDay !== day ? await this.db.reviewsOn(day) : null;
+    if (todays) {
+      this.rated = todays.sort((a, b) => a.at - b.at).map((r) => r.cardId);
+      this.ratedDay = day;
+    }
+    if (todays && (rebuild || this.plan.day !== day)) {
       const sameDay = this.plan.day === day;
       const more = sameDay ? (this.plan.more ?? 0) : 0;
-      const finished = sameDay ? this.plan.ids.filter((id) => isDoneToday(this.states.get(id), now)) : [];
-      const todays = await this.db.all<ReviewRecord>('reviews').then((all) => all.filter((r) => r.day === day));
+      // Cards answered today stay in a plan made again, so its count never goes back
+      const finished = sameDay ? this.plan.ids.filter((id) => answeredToday(this.states.get(id), now)) : [];
       const introduced = new Set(todays.filter((r) => !r.before || r.before.state === 0).map((r) => r.cardId)).size;
       const planned = buildPlan({
         states: this.states,
@@ -198,14 +223,17 @@ class Study {
 
   private advance(): void {
     const now = Date.now();
-    this.progress = countProgress(this.plan.ids, this.states, now);
-    usage.studied({ planDone: this.progress.done, planTotal: this.progress.total });
-    const next = pickNext(this.plan.ids, this.states, now);
+    const progress = countProgress(this.plan.ids, this.states, now, this.rated);
+    usage.studied({ planDone: progress.done, planTotal: progress.total });
+    const next = pickNext(this.plan.ids, this.states, now, this.rated);
     this.early = next.kind === 'card' && next.early;
+    // A missed card that cannot come back yet waits for a later visit, so All done never shows cards to come back
+    this.progress = next.kind === 'card' ? progress : { ...progress, again: 0 };
     if (next.kind === 'card') {
       if (this.currentId !== next.id) {
         this.currentId = next.id;
         this.face = 'question';
+        this.checked = false;
         this.shownAt = now;
       }
       this.status = 'card';
@@ -213,7 +241,7 @@ class Study {
       this.currentId = null;
       this.status = next.kind;
       if (next.kind === 'done') {
-        this.nextDueAt = this.computeNextDue();
+        this.nextDueAt = whenNextDue(this.states, now, this.rated);
         void this.newOrder().then((order) => (this.canLearnMore = nextNewCards(order, this.states, 1).length > 0));
         if (this.progress.total > 0 && this.doneCountedFor !== this.plan.day) {
           this.doneCountedFor = this.plan.day;
@@ -222,16 +250,6 @@ class Study {
       }
     }
     this.revision++;
-  }
-
-  private computeNextDue(): number | null {
-    let min: number | null = null;
-    for (const s of this.states.values()) {
-      if (s.hidden || !s.memory || s.memory.state === 0) continue;
-      const due = s.memory.dueAt.getTime();
-      if (due > Date.now() && (min === null || due < min)) min = due;
-    }
-    return min;
   }
 
   /** The current card plus the next two likely cards, for audio lookahead (spec section 9.3). */
@@ -244,7 +262,7 @@ class Study {
       exclude.add(this.currentId);
     }
     for (let i = 0; i < 2; i++) {
-      const n = pickNext(this.plan.ids, this.states, now + 11 * 60_000, exclude);
+      const n = pickNext(this.plan.ids, this.states, now, [...this.rated, ...ids], exclude);
       if (n.kind !== 'card') break;
       ids.push(n.id);
       exclude.add(n.id);
@@ -252,16 +270,12 @@ class Study {
     return ids;
   }
 
-  /** Whether the card on screen has shown its back since it came up */
-  private get checked(): boolean {
-    return this.revealedAt > this.shownAt;
-  }
-
   /** Turns the card to its back. The first time for a card it counts as checking it, with its think time. */
   reveal(): void {
     if (this.status !== 'card' || this.face === 'answer') return;
     this.face = 'answer';
     if (this.checked) return;
+    this.checked = true;
     this.revealedAt = Date.now();
     usage.count('study.reveal');
     usage.thought(this.revealedAt - this.shownAt);
@@ -315,6 +329,7 @@ class Study {
       if (this.early) usage.count('rate.early');
       else if (before?.memory?.state === 2) usage.recalled(grade === 1);
       this.states.set(id, after);
+      this.rated.push(id);
       this.push({
         kind: 'rate',
         cardId: id,
@@ -322,6 +337,7 @@ class Study {
         reviewId: keyReq.result as number,
         outcome,
         face: this.face,
+        checked: this.checked,
         early: record.early
       });
       this.currentId = null;
@@ -352,7 +368,15 @@ class Study {
       };
       await this.db.put('cards', after);
       this.states.set(id, after);
-      this.push({ kind: 'hide', cardId: id, before, face: this.face, early: id === this.currentId && this.early });
+      const onScreen = id === this.currentId;
+      this.push({
+        kind: 'hide',
+        cardId: id,
+        before,
+        face: this.face,
+        checked: onScreen && this.checked,
+        early: onScreen && this.early
+      });
       usage.count('hide.count');
       if (id === this.currentId) this.currentId = null;
       this.advance();
@@ -413,14 +437,19 @@ class Study {
     usage.count('undo.count');
     if (action.before) this.states.set(action.cardId, action.before);
     else this.states.delete(action.cardId);
+    if (action.kind === 'rate') {
+      const at = this.rated.lastIndexOf(action.cardId);
+      if (at >= 0) this.rated.splice(at, 1);
+    }
     if (!this.plan.ids.includes(action.cardId)) this.plan.ids.push(action.cardId);
-    this.progress = countProgress(this.plan.ids, this.states, Date.now());
+    this.progress = countProgress(this.plan.ids, this.states, Date.now(), this.rated);
     this.currentId = action.cardId;
     this.face = action.face;
+    this.checked = action.checked;
     this.status = 'card';
     // The card stays on screen until it is rated, and a rating given again counts as early when the first one did.
     this.early = action.early;
-    this.revealedAt = Date.now();
+    this.shownAt = this.revealedAt = Date.now();
     this.revision++;
     this.scheduleSnapshot();
     return action.kind === 'rate' ? action.outcome : 'hide';

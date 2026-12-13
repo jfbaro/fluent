@@ -124,7 +124,7 @@ class AppState {
       void usage.start(account.id, settings.prefs.shareUsage);
       await loadContent();
       await this.loadPersonal();
-      await study.init(this.db);
+      await study.init(this.db, account.id);
       this.boot = 'ready';
       if (router.route.name.startsWith('sign-in')) router.go('/', { replace: true, direction: 'none' });
       this.started();

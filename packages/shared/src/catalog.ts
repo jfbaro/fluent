@@ -28,6 +28,8 @@ export interface CardRecord {
   r: 1 | 2;
   /** Usage note, optional */
   n?: string;
+  /** Difficulty when the catalog gives one: 1 medium, 2 hard, 3 very hard. A few hard ones come early (decision 0070). */
+  d?: 1 | 2 | 3;
   /** US IPA when it differs from UK */
   u?: string;
 }

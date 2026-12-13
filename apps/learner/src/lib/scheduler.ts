@@ -6,6 +6,7 @@
 import { DefaultScheduler } from 'ts-fsrs';
 import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
 import type { CardState, MemoryState } from './db.ts';
+import { hash32 } from './new-card-order.ts';
 
 type Scheduler = Awaited<ReturnType<typeof DefaultScheduler<'FSRS-6'>>>;
 const cache = new Map<string, Promise<Scheduler>>();
@@ -152,23 +153,81 @@ export function extendPlan(plan: string[], states: Map<string, CardState>, now: 
 /** The next card, marked early when it is a learning step shown before its time; or the end of the plan */
 export type Next = { kind: 'card'; id: string; early: boolean } | { kind: 'done' } | { kind: 'empty' };
 
+/** Whether the card was rated today, whatever the rating */
+export function answeredToday(state: CardState | undefined, now: number): boolean {
+  const at = state?.memory?.lastReviewAt;
+  return !!at && at.getTime() >= startOfDay(now);
+}
+
 /**
- * Chooses the next card: learning steps that are due, then due reviews, then new cards, in plan order. When only
- * learning steps that are not due yet remain today, the soonest comes at once, as an early review: studying never
- * stops to wait for a step (decision 0057).
+ * Cards rated today that come back today: missed, so still on a learning step today, and shown fewer times than
+ * the daily most (decision 0070). `rated` lists today's ratings, oldest first.
+ */
+function returningCards(
+  candidates: readonly string[],
+  states: Map<string, CardState>,
+  now: number,
+  rated: readonly string[]
+): string[] {
+  return candidates.filter((id) => {
+    const s = states.get(id);
+    const m = s?.memory;
+    if (!m || !isLearning(m) || !answeredToday(s, now) || isDoneToday(s, now)) return false;
+    return showsToday(id, rated) < SCHEDULER_DEFAULTS.maxShowsPerDay;
+  });
+}
+
+const showsToday = (id: string, rated: readonly string[]) => rated.reduce((n, r) => (r === id ? n + 1 : n), 0);
+
+/** How many other cards were rated since `id` was, counting every rating today when it was not rated today */
+function ratedSince(id: string, rated: readonly string[]): number {
+  const last = rated.lastIndexOf(id);
+  return last < 0 ? rated.length : rated.length - 1 - last;
+}
+
+/**
+ * The returning card to show now, or null when none may come yet. A card waits until `returnGap` other cards were
+ * shown since it was rated, or as many as can come between when fewer are left, and never comes twice in a row;
+ * its learning step falling due lets it come anyway. Among those that may come, the order is shuffled for the day
+ * (decision 0070).
+ */
+function nextReturning(
+  returning: readonly string[],
+  states: Map<string, CardState>,
+  now: number,
+  rated: readonly string[]
+): string | null {
+  const gap = Math.max(1, Math.min(SCHEDULER_DEFAULTS.returnGap, returning.length - 1));
+  const day = dayKey(now);
+  let best: { id: string; key: number } | null = null;
+  for (const id of returning) {
+    const due = states.get(id)!.memory!.dueAt.getTime() <= now;
+    if (!due && ratedSince(id, rated) < gap) continue;
+    const key = hash32(`${day}:${id}:${showsToday(id, rated)}`);
+    if (!best || key < best.key) best = { id, key };
+  }
+  return best?.id ?? null;
+}
+
+/**
+ * Chooses the next card (decision 0070). First every card of the round once: learning steps left from an earlier
+ * day, due reviews, then new cards, in plan order. Then the cards missed today, shuffled, each after other cards and
+ * at most `maxShowsPerDay` times a day. Studying never stops to wait (decision 0057): a missed card may come before its
+ * step is due, as an early review, and one that cannot come back yet waits for a later visit or the next day.
+ * `rated` lists today's ratings, oldest first.
  */
 export function pickNext(
   plan: readonly string[],
   states: Map<string, CardState>,
   now: number,
+  rated: readonly string[] = [],
   exclude: ReadonlySet<string> = new Set()
 ): Next {
   const candidates = plan.filter((id) => !exclude.has(id) && !states.get(id)?.hidden);
   if (candidates.length === 0) return plan.length === 0 ? { kind: 'empty' } : { kind: 'done' };
-  let learningDue: { id: string; due: number } | null = null;
+  let stepLeft: { id: string; due: number } | null = null;
   let reviewDue: string | null = null;
   let fresh: string | null = null;
-  let ahead: { id: string; due: number } | null = null;
   for (const id of candidates) {
     const s = states.get(id);
     const m = s?.memory;
@@ -176,39 +235,63 @@ export function pickNext(
       if (!m || !m.lastReviewAt) fresh ??= id;
       continue;
     }
-    if (isDoneToday(s, now)) continue;
+    if (answeredToday(s, now) || isDoneToday(s, now)) continue;
     const due = m.dueAt.getTime();
     if (isLearning(m)) {
-      if (due <= now) {
-        if (!learningDue || due < learningDue.due) learningDue = { id, due };
-      } else if (due <= endOfDay(now) && (!ahead || due < ahead.due)) {
-        ahead = { id, due };
-      }
+      if (due <= endOfDay(now) && (!stepLeft || due < stepLeft.due)) stepLeft = { id, due };
     } else if (due <= endOfDay(now)) {
       reviewDue ??= id;
     }
   }
-  if (learningDue) return { kind: 'card', id: learningDue.id, early: false };
+  if (stepLeft) return { kind: 'card', id: stepLeft.id, early: stepLeft.due > now };
   if (reviewDue) return { kind: 'card', id: reviewDue, early: false };
   if (fresh) return { kind: 'card', id: fresh, early: false };
-  if (ahead) return { kind: 'card', id: ahead.id, early: true };
+  const back = nextReturning(returningCards(candidates, states, now, rated), states, now, rated);
+  if (back) return { kind: 'card', id: back, early: states.get(back)!.memory!.dueAt.getTime() > now };
   return { kind: 'done' };
 }
 
+/**
+ * Today's count (decision 0070): every card of the plan rated today counts as done, whatever the rating, and
+ * `again` is how many of them come back today because they were missed. Hidden cards leave the count.
+ */
 export function countProgress(
   plan: readonly string[],
   states: Map<string, CardState>,
-  now: number
-): { done: number; total: number } {
+  now: number,
+  rated: readonly string[] = []
+): { done: number; total: number; again: number } {
   let total = 0;
   let done = 0;
+  const shown: string[] = [];
   for (const id of plan) {
     const s = states.get(id);
     if (s?.hidden) continue;
     total++;
-    if (isDoneToday(s, now)) done++;
+    if (answeredToday(s, now)) {
+      done++;
+      shown.push(id);
+    }
   }
-  return { done, total };
+  return { done, total, again: returningCards(shown, states, now, rated).length };
+}
+
+/**
+ * When the next card falls due after `now`, for All done. A card shown as often as a day allows comes back the next
+ * day, whatever its learning step says.
+ */
+export function whenNextDue(states: Map<string, CardState>, now: number, rated: readonly string[] = []): number | null {
+  let min: number | null = null;
+  for (const s of states.values()) {
+    const m = s.memory;
+    if (s.hidden || !m || m.state === 0) continue;
+    let due = m.dueAt.getTime();
+    const usedUp =
+      isLearning(m) && answeredToday(s, now) && showsToday(s.id, rated) >= SCHEDULER_DEFAULTS.maxShowsPerDay;
+    if (usedUp) due = Math.max(due, endOfDay(now) + 1);
+    if (due > now && (min === null || due < min)) min = due;
+  }
+  return min;
 }
 
 /** Numbers about the plan and the library for usage statistics; no card ids leave this function. */

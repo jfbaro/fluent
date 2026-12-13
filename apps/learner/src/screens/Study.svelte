@@ -31,9 +31,10 @@
   import { highlight, meaningOf, translations } from '../lib/translations.svelte.ts';
   import { frameProbe } from '../lib/frames.ts';
   import { whenIdle } from '../lib/idle.ts';
-  import { CardTurn, opposite, reachOf } from '../lib/card-turn.ts';
+  import { CardTurn, reachOf, type Flight, type TurnStart } from '../lib/card-turn.ts';
   import {
     HIDE_KEY,
+    HIDE_WAY,
     RATING_KEYS,
     RATING_LABELS,
     SIDES,
@@ -41,6 +42,7 @@
     UP_RATING,
     ratingOf,
     swipeOf,
+    turnsFirst,
     type Exit,
     type Swipe
   } from '../lib/gestures.ts';
@@ -107,6 +109,8 @@
     translationOpen && current && !current.personal ? translations.get(settings.prefs.translateTo, current.i) : null
   );
   const ratio = $derived(study.progress.total ? study.progress.done / study.progress.total : 0);
+  /** Whether a swipe or a press of Missed it now turns the card to its meaning instead of rating it (decision 0070) */
+  const missedTurns = $derived(turnsFirst('missed', shownFace, study.checked));
 
   // Follow the session whenever no swipe animation owns the card.
   $effect(() => {
@@ -205,16 +209,17 @@
 
   const active = () => study.status === 'card' && !!shownId && !hideOpen && !menuOpen && !noteOpen;
 
-  /** How the card moves: like a coin, or a slide when Coin animations is off (decision 0059) */
+  /** How the card moves: it turns like a coin between its faces and slides away when rated (decision 0072) */
   const turn = new CardTurn(() => settings.prefs.coinAnimations);
 
   /**
    * Turns the card to its other face (decisions 0021 and 0059): to the back toward the right, back to the front
-   * toward the left. An action that arrives mid-turn lands it.
+   * toward the left. An action that arrives mid-turn lands it. A swipe of Missed it on a front not turned yet turns it
+   * from where the finger left it (`from`, decision 0070), back to the middle as it turns.
    */
-  function turnOver(how: 'tap' | 'button' | 'key'): void {
+  function turnOver(how: 'tap' | 'button' | 'key' | 'swipe', from?: TurnStart): boolean {
     // Not while a rating or a hide is taking the card away, or a sheet is open
-    if (animating || !active() || !cardEl) return;
+    if (animating || !active() || !cardEl) return false;
     const toBack = shownFace === 'question';
     const copy = turn.cover(cardEl);
     if (toBack) {
@@ -227,7 +232,8 @@
     shownFace = toBack ? 'answer' : 'question';
     lockedUntil = performance.now() + DUR_TURN_MS;
     const way = toBack ? 'right' : 'left';
-    void turn.play(cardEl, copy, { way, from: 0, mode: turn.mode(), reach: reachOf(cardEl, way) });
+    void turn.play(cardEl, copy, from ?? { way, mode: turn.mode(), reach: reachOf(cardEl, way) });
+    return true;
   }
 
   /** A click from a finger or a mouse right after the card turned, rather than from the keyboard */
@@ -236,14 +242,19 @@
   async function commit(exit: Exit): Promise<boolean> {
     animating = true;
     player.stop();
-    const ok = exit === 'down' ? await study.hide() : await study.rate(ratingOf(layout, exit));
+    // A swipe down asks first, as Hide card does, while the card waits where it went
+    if (exit === HIDE_WAY && via === 'swipe' && !(await confirmHide())) {
+      animating = false;
+      return false;
+    }
+    const ok = exit === HIDE_WAY ? await study.hide() : await study.rate(ratingOf(layout, exit));
     if (!ok) {
       animating = false;
       toast(t('saveFailed'));
       return false;
     }
-    if (exit === 'down' && dontAsk) void settings.set('confirmHide', false);
-    if (exit !== 'down' && settings.prefs.tipsLeft > 0) void settings.set('tipsLeft', settings.prefs.tipsLeft - 1);
+    if (exit === HIDE_WAY && dontAsk) void settings.set('confirmHide', false);
+    if (exit !== HIDE_WAY && settings.prefs.tipsLeft > 0) void settings.set('tipsLeft', settings.prefs.tipsLeft - 1);
     usage.count(`via.${via}`);
     if (via === 'swipe') usage.count(`swipe.${exit}`);
     return true;
@@ -268,34 +279,51 @@
     shownFace = study.face;
     translationOpen = false;
     animating = false;
-    const result = exit === 'down' ? 'hide' : ratingOf(layout, exit);
+    const result = exit === HIDE_WAY ? 'hide' : ratingOf(layout, exit);
     if (settings.prefs.swipeFeedback) resultLayer?.show(exit, result);
     toast(result === 'hide' ? t('cardHidden') : t(RATING_LABELS[result]), { label: t('undo'), run: undo });
   }
 
-  /** Rates the card with a button or a key, on either face: the card leaves the way that rating's swipe goes */
+  /**
+   * Rates the card with a button or a key, on either face: the card leaves the way that rating's swipe goes. Missed it
+   * on a front not turned yet shows the meaning first (decision 0070).
+   */
   function rate(source: 'button' | 'key', outcome: Outcome): void {
     if (!cardEl?.swipeRun || !active()) return;
     turn.land();
+    if (turnsFirst(outcome, shownFace, study.checked)) {
+      turnOver(source);
+      return;
+    }
     via = source;
     void cardEl.swipeRun(swipeOf(layout, outcome));
   }
 
-  /** Hide card, on either face: asks first unless the learner chose "Don't ask me again" */
+  /** A swipe of Missed it on a front not turned yet turns the card on to its meaning instead of rating it */
+  function turnInstead(exit: Exit, held: Flight): boolean {
+    if (exit === HIDE_WAY || !turnsFirst(ratingOf(layout, exit), shownFace, study.checked)) return false;
+    return turnOver('swipe', { way: exit, mode: turn.mode(), reach: held.reach, held: held.offset });
+  }
+
+  /** Asks before a hide unless the learner chose "Don't ask me again"; resolves whether to hide */
+  async function confirmHide(): Promise<boolean> {
+    if (!settings.prefs.confirmHide) return true;
+    dismissToast();
+    dontAsk = false;
+    hideOpen = true;
+    return new Promise<boolean>((resolve) => (hideResolve = resolve));
+  }
+
+  /** Hide card, on either face, with its button or its key */
   async function hide(source: 'button' | 'key'): Promise<void> {
     if (!cardEl?.swipeRun || !active()) return;
     turn.land();
-    if (settings.prefs.confirmHide) {
-      dismissToast();
-      dontAsk = false;
-      hideOpen = true;
-      const ok = await new Promise<boolean>((resolve) => (hideResolve = resolve));
-      if (!ok) return;
-      // The card leaves once the sheet has gone, so it never departs under a half-closed sheet
-      await new Promise((r) => setTimeout(r, prefersReducedMotion() ? 0 : SHEET_CLOSE_MS));
-    }
+    const asks = settings.prefs.confirmHide;
+    if (!(await confirmHide())) return;
+    // The card leaves once the sheet has gone, so it never departs under a half-closed sheet
+    if (asks) await new Promise((r) => setTimeout(r, prefersReducedMotion() ? 0 : SHEET_CLOSE_MS));
     via = source;
-    await cardEl.swipeRun('down');
+    await cardEl.swipeRun(HIDE_WAY);
   }
 
   function answerHide(ok: boolean): void {
@@ -304,11 +332,11 @@
     hideResolve = null;
   }
 
-  /** Takes back the latest rating or hide: the card comes back the way it left, as if the motion ran backwards */
+  /** Takes back the latest rating or hide: the card slides back in from where it left, over the card it replaces */
   async function undo(): Promise<void> {
     if (animating || !study.canUndo || !cardEl) return;
     const card = cardEl;
-    const leaving = turn.cover(card);
+    const leaving = turn.cover(card, true);
     let restored: Awaited<ReturnType<typeof study.undo>> = null;
     undoing = true;
     try {
@@ -331,8 +359,9 @@
     shownFace = study.face;
     translationOpen = false;
     lockedUntil = performance.now() + DUR_TURN_MS;
-    const way = restored === 'hide' ? 'down' : opposite(swipeOf(layout, restored));
-    void turn.play(card, leaving, { way, from: 0, mode: turn.mode(restored === 'hide'), reach: reachOf(card, way) });
+    const way = restored === 'hide' ? HIDE_WAY : swipeOf(layout, restored);
+    const flight: Flight = { way, mode: turn.slideMode(), offset: 0, speed: 0, reach: reachOf(card, way) };
+    void turn.comeBack(card, leaving, flight);
   }
 
   function showTips(): void {
@@ -435,9 +464,10 @@
 
   const swipeOptions = {
     active,
-    upAllowed: () => !readingScrolls,
-    tap: () => turnOver('tap'),
+    verticalAllowed: () => !readingScrolls,
+    tap: () => void turnOver('tap'),
     turn,
+    turnInstead,
     commit,
     flown,
     lockedUntil: () => lockedUntil,
@@ -463,13 +493,19 @@
       </button>
     {/snippet}
     {#snippet center()}
+      <!-- Every card answered today counts; the small number is how many missed ones come back (decision 0070) -->
       <div
         class="count"
         role="img"
-        aria-label={t('progressCount', { done: study.progress.done, total: study.progress.total })}
+        aria-label={study.progress.again
+          ? `${t('progressCount', { done: study.progress.done, total: study.progress.total })}. ${t('comingBack', { n: study.progress.again })}`
+          : t('progressCount', { done: study.progress.done, total: study.progress.total })}
       >
         <ProgressRing value={ratio} size={26} />
         <span>{study.progress.done} / {study.progress.total}</span>
+        {#if study.progress.again}<span class="again">
+            <Icon name="repeat" size={16} stroke={2.2} />{study.progress.again}
+          </span>{/if}
       </div>
     {/snippet}
     {#snippet right()}
@@ -491,9 +527,15 @@
       {#each SWIPES as way (way)}
         <span class="label label-{way}" aria-hidden="true">
           <span class="label-name">{@render swipeRating(way, 2.4)}</span>
-          <span class="label-armed">{t('releaseToRate')}</span>
+          <span class="label-armed">
+            {missedTurns && ratingOf(layout, way) === 'missed' ? t('releaseToSeeMeaning') : t('releaseToRate')}
+          </span>
         </span>
       {/each}
+      <span class="label label-{HIDE_WAY}" aria-hidden="true">
+        <span class="label-name"><Icon name="eye-off" size={22} stroke={2.4} />{t('hideCard')}</span>
+        <span class="label-armed">{t('releaseToHide')}</span>
+      </span>
 
       {#if study.status === 'card' && current}
         <!-- A tap on the card turns it over; this button does the same for the keyboard and screen readers. -->
@@ -746,6 +788,13 @@
     letter-spacing: 0;
     font-variant-numeric: tabular-nums;
     color: var(--ink);
+  }
+  .again {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: var(--fs-subhead);
+    color: var(--ink-2);
   }
   .stage {
     position: relative;
@@ -1017,7 +1066,8 @@
     left: 24px;
     justify-items: start;
   }
-  .label-up {
+  .label-up,
+  .label-down {
     left: 24px;
     right: 24px;
     justify-items: center;
@@ -1037,7 +1087,8 @@
   }
   .card:global([data-swipe='left']) .label-left,
   .card:global([data-swipe='right']) .label-right,
-  .card:global([data-swipe='up']) .label-up {
+  .card:global([data-swipe='up']) .label-up,
+  .card:global([data-swipe='down']) .label-down {
     opacity: var(--swipe);
   }
   .card:global([data-armed='true']) .label-armed {
