@@ -14,7 +14,7 @@
   import { settings } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
   import { highlight, translations } from '../lib/translations.svelte.ts';
-  import { joinMeta } from '../lib/typeset.ts';
+  import { joinMeta } from '@fluent/shared/typeset';
 
   let { id }: { id: string } = $props();
   let menuOpen = $state(false);

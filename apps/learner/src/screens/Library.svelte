@@ -1,7 +1,7 @@
 <script lang="ts">
   import { frameProbe } from '../lib/frames.ts';
   import Icon from '../components/Icon.svelte';
-  import Segmented from '../components/Segmented.svelte';
+  import Segmented from '@fluent/shared/components/Segmented.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { app } from '../lib/app.svelte.ts';
   import {

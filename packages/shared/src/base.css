@@ -1,0 +1,86 @@
+/*
+ * What the learner app and the admin share before their own styles: the tokens, how text is drawn, plain controls,
+ * the focus ring and a few roles that read the same in both (decision 0062).
+ */
+@import './tokens.css';
+@import './line-breaks.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font);
+  letter-spacing: var(--track-text);
+  font-optical-sizing: auto;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+/* Paragraphs avoid a lone last word. Headings keep greedy breaks, as in the mockups ("Sign in to / Fluent"). */
+p {
+  text-wrap: pretty;
+}
+
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The large figures: the Progress estimate, the download percentage, the admin's counts */
+.numeral {
+  font-weight: 800;
+  letter-spacing: var(--track-numeral);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.divider {
+  height: 1px;
+  background: var(--line);
+  border: 0;
+  margin: 0;
+}
+
+.muted {
+  color: var(--ink-2);
+}

@@ -41,7 +41,7 @@
   import { shareFluent } from '../lib/share.ts';
   import { declineInvitation, invitationDue, markInvited } from '../lib/share-invitation.ts';
   import { DUR_MS, EASE_OUT } from '../lib/motion.ts';
-  import { fitText } from '../lib/fit-text.ts';
+  import { fitText } from '@fluent/shared/fit-text';
 
   /** The rating each side carries on the back (Settings › Swipe guide) */
   const layout = $derived(settings.prefs.gestures);

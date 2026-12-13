@@ -5,7 +5,7 @@
    * added hyphen. A word too long for the line makes the whole expression smaller, down to 65%; only past that does
    * the word break.
    */
-  import { fitText } from '../lib/fit-text.ts';
+  import { fitText } from '@fluent/shared/fit-text';
 
   let {
     text,
