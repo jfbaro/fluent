@@ -4,7 +4,7 @@
  * a release with audio: the browser tests publish short test recordings for twelve cards (tools/audio/fixture-recordings.mjs).
  */
 import type { Page } from '@playwright/test';
-import { offlineReady, settingsSaved } from '../support/fluent.ts';
+import { offlineReady, settingsSaved, signIn, uniqueEmail } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 interface Spoken {
@@ -133,4 +133,26 @@ test.describe('offline downloads', () => {
     )
       await expect(page.getByRole('button', { name: /Resume download|Download library/ }).or(done)).toBeVisible();
   });
+
+  test(
+    'Download library tapped while Fluent is still setting up starts once setup is done (R48)',
+    { tag: '@regression' },
+    async ({ page, context }) => {
+      // Holds one file of the first setup, so the tap comes before Fluent is set up. Only Chrome lets a test hold a
+      // request of the service worker; in Safari the tap can come after setup, which this test accepts too.
+      let finishSetup!: () => void;
+      const setupHeld = new Promise<void>((resolve) => (finishSetup = resolve));
+      await context.route('**/content/fr.*.json', async (route) => {
+        await setupHeld;
+        await route.continue();
+      });
+      await signIn(page, uniqueEmail('downloads-during-setup'));
+      await page.goto('/settings/downloads');
+      await page.getByRole('button', { name: 'Download library' }).click();
+      const done = page.getByText('Library downloaded');
+      await expect(page.getByRole('button', { name: 'Pause download' }).or(done)).toBeVisible();
+      finishSetup();
+      await expect(done).toBeVisible({ timeout: 20_000 });
+    }
+  );
 });

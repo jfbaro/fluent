@@ -636,6 +636,8 @@ async function stage(snapshotId: string): Promise<void> {
   if (!ctl.active) {
     // First installation: the running page already proved this release, so it starts healthy.
     await commitControl({ ...ctl, active: snapshotId, candidate: null }, [{ ...rec, state: 'healthy' }]);
+    // Download library was tapped during setup (R48).
+    if (bulk === 'running') void startBulk();
   } else {
     await putRelease({ ...rec, state: 'ready' });
   }
@@ -752,6 +754,8 @@ function bulkMayRun(): boolean {
 
 async function startBulk(): Promise<void> {
   const ctl = await control();
+  // Still setting up the first release: the download is on, and stage() starts it once the release is in (R48).
+  if (!ctl.active) return setBulkState(onCellular() && !allowCellular ? 'waiting-wifi' : 'running');
   const inv = await inventory(await getRelease(ctl.active));
   if (!inv) return;
   if (onCellular() && !allowCellular) return setBulkState('waiting-wifi');
