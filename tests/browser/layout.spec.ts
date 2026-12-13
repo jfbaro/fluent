@@ -6,7 +6,7 @@
  */
 import type { Page } from '@playwright/test';
 import { seedDemoHistory } from '../support/demo-history.ts';
-import { addExpression, signIn, uniqueEmail, useInterface, wait } from '../support/fluent.ts';
+import { addExpression, showMeaning, signIn, uniqueEmail, useInterface, wait } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const SCREENS = [
@@ -170,7 +170,7 @@ for (const [label, width, zoom, regression] of [
         if (zoom !== 1) await page.evaluate((z) => (document.documentElement.style.zoom = String(z)), zoom);
         await wait(350);
         if (path === '/') {
-          await page.click('button.show');
+          await showMeaning(page);
           await wait(300);
         }
         expect(await overflowing(page), path).toEqual([]);
@@ -217,7 +217,7 @@ async function tappable(page: Page, selector: string): Promise<boolean> {
 }
 
 test(
-  'a long expression on a short phone keeps Show meaning, the meaning, both ratings and Hide card within reach (R14)',
+  'a long expression on a short phone keeps the meaning, the ratings, Know it by heart and Hide card within reach on both faces (R14)',
   { tag: '@regression' },
   async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
@@ -229,12 +229,11 @@ test(
     );
     await page.goto('/');
     await expect(page.locator('article.card .hero')).toContainText('lead a horse');
-    for (const control of ['button.show', 'button.hide']) expect(await tappable(page, control), control).toBe(true);
-    await page.click('button.show');
-    await expect(page.locator('article.card .meaning')).toBeAttached();
-    await page.waitForFunction(() => !document.querySelector('.front-copy'));
-    for (const control of ['button.rating-left', 'button.rating-right', 'button.hide'])
-      expect(await tappable(page, control), control).toBe(true);
+    const controls = ['button.rating-left', 'button.rating-right', 'button.known', 'button.hide'];
+    for (const control of controls) expect(await tappable(page, control), `front: ${control}`).toBe(true);
+    await showMeaning(page);
+    await page.waitForFunction(() => !document.querySelector('.card-copy'));
+    for (const control of controls) expect(await tappable(page, control), `back: ${control}`).toBe(true);
     // The meaning can be brought into view inside the card, above the ratings
     await page.locator('article.card .meaning').scrollIntoViewIfNeeded();
     const meaning = (await page.locator('article.card .meaning').boundingBox())!;
@@ -408,8 +407,8 @@ for (const width of [320, 390])
     ] as const) {
       await useInterface(page, name, code);
       await page.goto('/');
-      await page.click('button.show');
-      await page.waitForFunction(() => !document.querySelector('.front-copy'));
+      await showMeaning(page);
+      await page.waitForFunction(() => !document.querySelector('.card-copy'));
       const names = await page.locator('.rating .rating-name').evaluateAll((els) =>
         els.map((el) => {
           const lineHeight = parseFloat(getComputedStyle(el).lineHeight);

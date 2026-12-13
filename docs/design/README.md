@@ -11,7 +11,11 @@
 | 19 to 21 | Listen: its list, the wait, the meaning | `mockups/day/19-listen.png`, `20-listen-player.png`, `21-listen-meaning.png` |
 
 Mockups 03, 05 and 06 come from ChatGPT's handoff of 13 December 2026 and show the two-grade card
-([0052](../decisions/0052-two-grade-card-as-built.md)); mockup 04, the old gesture guide, is gone. The PDF
+([0052](../decisions/0052-two-grade-card-as-built.md)); mockup 04, the old gesture guide, is gone. Since
+[0059](../decisions/0059-card-turns-both-ways.md) the owner's own choices decide the study card instead: the
+ratings, Know it by heart and Hide card on both faces, no expression heading on the back, and an up swipe. Renders
+03 to 06 show it (04 is the card mid-swipe up); for those screens the mockups only give the type, colours and
+spacing. The PDF
 (`mockups/fluent-mobile-day.pdf`), the comparison sheets (`mockups/sheets/`) and the only Night mockup
 (`mockups/night/study-night.png`) predate that change and still show the Review button and four swipes: for the
 study card, the Day PNGs win, and Night takes its colours from the tokens. Values shown in mockups (email,
@@ -91,11 +95,14 @@ address: the study card for "in the same breath", answer face, on the accent col
 - Rows in a list are separated by hairlines, including the last row of a group.
 - Large tight expression, graphite text, one indigo accent for actions, playback and selection. Colours come only
   from the tokens.
-- The card turns over like a coin in 380 ms: the front folds away to edge-on, then the answer face unfolds,
-  with the expression and its player in the same place and the ratings where Show meaning was
-  ([0021](../decisions/0021-card-turns-over.md)). Missed it and Knew it are pale indigo buttons with an arrow
-  toward their swipe; Hide card is a quiet text button under them.
+- The card turns over like a coin in 380 ms: the face being left folds away to edge-on, then the other face
+  unfolds; the buttons at the foot stay where they were, the same on both faces
+  ([0021](../decisions/0021-card-turns-over.md), [0059](../decisions/0059-card-turns-both-ways.md)). Missed it and
+  Knew it are pale indigo buttons with an arrow toward their swipe; Know it by heart (arrow up) and Hide card are
+  quiet text buttons under them. As it turns, the card moves back by as much as its near edge comes forward, so
+  it never grows past its place.
 - No tab bar, no permanent arrows around the card, no confetti or streaks.
 - Motion uses transform and opacity only, follows the finger, and respects Reduce Motion. Pushes slide in from
-  the right over 360 ms; the card flies out in 230 ms and the next one enters in 260 ms.
+  the right over 360 ms; a rated card turns away to edge-on and the next one turns in, 190 ms each (a short slide
+  and fade with Coin animations off, a fade with Reduce Motion).
 - Touch targets are at least 44 by 44 pt. Every screen works at 320 pt wide and with larger text.

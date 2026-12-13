@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { axisOf, COMMIT_SHARE, releaseActs, releaseVelocity, RELEASE_IDLE_MS, turnAngle } from './swipe.ts';
+import { axisOf, COMMIT_SHARE, releaseActs, releaseVelocity, RELEASE_IDLE_MS, turnAngle, wayOf } from './swipe.ts';
 
 /** A finger moving 69 px left in six quick steps, from t=0 to t=60 */
 const flick = Array.from({ length: 7 }, (_, i) => ({ x: 200 - i * 11.5, y: 300, t: i * 10 }));
@@ -86,5 +86,14 @@ describe('front turn under the finger', () => {
     expect(atThreshold).toBeGreaterThan(35);
     expect(atThreshold).toBeLessThan(50);
     expect(turnAngle(width * 3, width)).toBeLessThan(70);
+  });
+});
+
+describe('where a drag heads', () => {
+  it('rates toward a side sideways, Know it by heart up, and nothing down', () => {
+    expect(wayOf('x', -40)).toBe('left');
+    expect(wayOf('x', 40)).toBe('right');
+    expect(wayOf('y', -40)).toBe('up');
+    expect(wayOf('y', 40)).toBe('down');
   });
 });

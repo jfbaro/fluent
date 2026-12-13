@@ -1,6 +1,6 @@
 /** Settings (requirements: Settings, Scheduling): every choice applies at once and survives a relaunch. */
 import type { Page } from '@playwright/test';
-import { offlineReady, settingsSaved } from '../support/fluent.ts';
+import { offlineReady, settingsSaved, showMeaning } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 /** Chooses an option and waits until it is written, so the reload or navigation that follows keeps it */
@@ -53,14 +53,14 @@ test('Interface language changes every label, and the device language is the def
 });
 
 test('Explanations: the meaning in another language, and Translate to a third', async ({ learner: { page } }) => {
-  await page.click('button.show');
+  await showMeaning(page);
   const english = (await page.locator('article.card .meaning').textContent())!.trim();
   await page.goto('/settings/explanations');
   await page.getByRole('radiogroup', { name: 'Meaning language' }).getByRole('radio', { name: 'Português' }).click();
   await page.getByRole('radiogroup', { name: 'Translate to' }).getByRole('radio', { name: 'Español' }).click();
   await settingsSaved(page, { explanations: 'pt-BR', translateTo: 'es' });
   await page.goto('/');
-  await page.click('button.show');
+  await showMeaning(page);
   const meaning = page.locator('article.card .meaning');
   await expect(meaning).toHaveAttribute('lang', 'pt-BR');
   await expect(meaning).not.toHaveText(english);

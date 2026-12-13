@@ -6,8 +6,9 @@ import type { Page } from '@playwright/test';
 import {
   fakeHumanCheck,
   heroText,
-  quietPrompts,
   offlineReady,
+  quietPrompts,
+  showMeaning,
   signIn,
   swipeCard,
   uniqueEmail,
@@ -25,7 +26,7 @@ async function downloadsInsteadOfSharing(page: Page): Promise<void> {
 /** Rates the next n cards Knew it, which finishes each new card for today (decision 0057) */
 async function knewIt(page: Page, n: number): Promise<void> {
   for (let i = 0; i < n; i++) {
-    await page.click('button.show');
+    await showMeaning(page);
     await swipeCard(page, 260, 0);
   }
 }
@@ -56,7 +57,7 @@ test.describe('offline', () => {
     expect(doc?.headers()['content-security-policy']).toContain("script-src 'self'");
     await page.waitForSelector('article.card .hero', { timeout: 15_000 });
     const term = await heroText(page);
-    await page.click('button.show');
+    await showMeaning(page);
     await page.keyboard.press('2');
     await expect.poll(() => heroText(page)).not.toBe(term);
     await page.goto('/library');

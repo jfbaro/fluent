@@ -24,9 +24,20 @@ import { usage } from './usage.ts';
 export type Face = 'question' | 'answer';
 export type StudyStatus = 'loading' | 'card' | 'done' | 'empty';
 
-/** What Undo takes back, with what it restores: the card's state, its face, and whether it was being reviewed early */
+/**
+ * What Undo takes back, with what it restores: the card's state, the face it was on (a rating can come from either
+ * face, decision 0059), and whether it was being reviewed early
+ */
 type Action =
-  | { kind: 'rate'; cardId: string; before: CardState | undefined; reviewId: number; outcome: Outcome; early: boolean }
+  | {
+      kind: 'rate';
+      cardId: string;
+      before: CardState | undefined;
+      reviewId: number;
+      outcome: Outcome;
+      face: Face;
+      early: boolean;
+    }
   | { kind: 'hide'; cardId: string; before: CardState | undefined; face: Face; early: boolean };
 
 interface Plan {
@@ -234,18 +245,34 @@ class Study {
     return ids;
   }
 
+  /** Whether the card on screen has shown its back since it came up */
+  private get checked(): boolean {
+    return this.revealedAt > this.shownAt;
+  }
+
+  /** Turns the card to its back. The first time for a card it counts as checking it, with its think time. */
   reveal(): void {
     if (this.status !== 'card' || this.face === 'answer') return;
     this.face = 'answer';
+    if (this.checked) return;
     this.revealedAt = Date.now();
     usage.count('study.reveal');
     usage.thought(this.revealedAt - this.shownAt);
   }
 
-  /** Records a rating for the visible card. Returns false if the write failed; nothing changes then. */
+  /** Turns the card back to its front, the expression (decision 0059) */
+  showQuestion(): void {
+    if (this.status !== 'card' || this.face === 'question') return;
+    this.face = 'question';
+  }
+
+  /**
+   * Records a rating for the visible card, from either face (decision 0059). Returns false if the write failed;
+   * nothing changes then.
+   */
   async rate(outcome: Outcome): Promise<boolean> {
     const id = this.currentId;
-    if (!this.db || !id || this.face !== 'answer' || this.busy) return false;
+    if (!this.db || !id || this.busy) return false;
     this.busy = true;
     try {
       const now = Date.now();
@@ -267,7 +294,7 @@ class Study {
         day: dayKey(now),
         before: before?.memory ?? null,
         early: this.early,
-        durationMs: Math.min(120_000, Math.max(0, now - (this.revealedAt || this.shownAt)))
+        durationMs: Math.min(120_000, Math.max(0, now - (this.checked ? this.revealedAt : this.shownAt)))
       };
       const saveStarted = performance.now();
       const tx = this.db.tx(['cards', 'reviews'], 'readwrite');
@@ -277,10 +304,19 @@ class Study {
       usage.timing('saveMs', performance.now() - saveStarted);
       usage.count(`rate.${outcome}`);
       if (!before?.memory || before.memory.state === 0) usage.count('rate.new');
+      if (this.face === 'question') usage.count('rate.front');
       if (this.early) usage.count('rate.early');
       else if (before?.memory?.state === 2) usage.recalled(grade === 1);
       this.states.set(id, after);
-      this.push({ kind: 'rate', cardId: id, before, reviewId: keyReq.result as number, outcome, early: record.early });
+      this.push({
+        kind: 'rate',
+        cardId: id,
+        before,
+        reviewId: keyReq.result as number,
+        outcome,
+        face: this.face,
+        early: record.early
+      });
       this.currentId = null;
       this.advance();
       this.scheduleSnapshot();
@@ -345,9 +381,9 @@ class Study {
   /**
    * Restores the preceding face, schedule and reporting state. The action leaves the Undo history only once its
    * restoration is on disk, so a failed Undo can be tried again; a second Undo while one runs is ignored.
-   * Throws when the restoration could not be saved.
+   * Returns what it took back: the rating, or 'hide'. Throws when the restoration could not be saved.
    */
-  async undo(): Promise<Action['kind'] | null> {
+  async undo(): Promise<Outcome | 'hide' | null> {
     const action = this.undoStack.at(-1);
     if (!this.db || !action || this.undoing) return null;
     this.undoing = true;
@@ -373,14 +409,14 @@ class Study {
     if (!this.plan.ids.includes(action.cardId)) this.plan.ids.push(action.cardId);
     this.progress = countProgress(this.plan.ids, this.states, Date.now());
     this.currentId = action.cardId;
-    this.face = action.kind === 'rate' ? 'answer' : action.face;
+    this.face = action.face;
     this.status = 'card';
     // The card stays on screen until it is rated, and a rating given again counts as early when the first one did.
     this.early = action.early;
     this.revealedAt = Date.now();
     this.revision++;
     this.scheduleSnapshot();
-    return action.kind;
+    return action.kind === 'rate' ? action.outcome : 'hide';
   }
 
   /**
