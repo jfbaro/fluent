@@ -75,15 +75,20 @@ async function lineBreaks(page: Page, selector: string): Promise<{ broken: Broke
           range.setEnd(node, m.index + m[0].length);
           const rects = [...range.getClientRects()].filter((r) => r.width > 0);
           if (new Set(rects.map((r) => Math.round(r.top))).size < 2) continue;
-          // The line is as wide as the content box of the nearest block around the text (zoom and scale included)
+          // The line is the content box of the nearest block around the text. A flex item squeezed narrower than its
+          // words by its neighbours does not count: the line is then the whole row's. A grid track is a column the
+          // layout chose (the top bar's title between its buttons), so it is the line. Zoom and scale included.
+          const shrinks = (box: Element) => /^(inline-)?flex$/.test(getComputedStyle(box.parentElement!).display);
           let block = el;
           while (['inline', 'contents'].includes(getComputedStyle(block).display) && block.parentElement)
             block = block.parentElement;
+          const where = describe(block);
+          while (block.parentElement && shrinks(block)) block = block.parentElement;
           const box = getComputedStyle(block);
           const scale = block.getBoundingClientRect().width / (block.offsetWidth || 1);
           const line = (block.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight)) * scale;
           const width = rects.reduce((sum, r) => sum + r.width, 0);
-          broken.push({ word: m[0], fits: width <= line + 1, where: describe(block) });
+          broken.push({ word: m[0], fits: width < line - 1, where });
         }
       }
     }
@@ -302,6 +307,21 @@ test(
       await page.locator('dialog[open] .btn-primary').click();
     }
     expect(seen.sort()).toEqual([...terms].sort());
+  }
+);
+
+test(
+  'with 130% text in Portuguese the swipe guide puts the rating under the side instead of breaking “Deslizar” (R62)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 390, height: 640 });
+    await useInterface(page, 'Português', 'pt-BR');
+    await page.goto('/settings/swipe-guide');
+    await page.waitForSelector('.screen .rows .row');
+    await page.evaluate(() => (document.documentElement.style.zoom = '1.3'));
+    await wait(350);
+    await expect(page.locator('.rows .row .grow').first()).toContainText('Deslizar');
+    expect(await brokenWords(page)).toEqual([]);
   }
 );
 

@@ -62,8 +62,11 @@
           <li>
             <button class="row" onclick={() => (picking = side)}>
               <span class="arrow"><Icon name={SIDE_ICONS[side]} size={26} /></span>
-              <span class="grow">{t(SIDE_LABELS[side])}</span>
-              <span class="value">{t(RATING_LABELS[layout[side]])}</span>
+              <!-- With larger text the rating moves under the side, so no word of either is broken -->
+              <span class="pair">
+                <span class="grow">{t(SIDE_LABELS[side])}</span>
+                <span class="value">{t(RATING_LABELS[layout[side]])}</span>
+              </span>
               <span class="chev"><Icon name="chevron" size={22} stroke={2.1} /></span>
             </button>
           </li>
