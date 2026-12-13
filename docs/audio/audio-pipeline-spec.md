@@ -2,7 +2,7 @@
 
 **Version:** 3.0 · **Date:** 2026-12-13 · **Replaces:** version 2.0 (ElevenLabs `eleven_v4`, English only)
 **Catalog:** `content/catalog/candidates-v8.1.0.csv` (2,718 cards) · **Narration:** `content/audio/listen-prompts.csv`
-**Voice:** Google Cloud Text-to-Speech, Chirp 3 HD, one voice name in four languages ([0043](../decisions/0043-recorded-voice.md))
+**Voice:** Google Cloud Text-to-Speech, Chirp 3 HD, one voice name in four languages ([0046](../decisions/0046-recorded-voice.md))
 **Tool:** `tools/audio/` (Python 3.9+ standard library; `ffmpeg` to master; Whisper to check)
 
 ## 1. What changed from v2
@@ -82,7 +82,7 @@ the voice exists in every language. It records nothing.
    lines: the share of words Whisper gets wrong in each language, how alike the expressions sound, the median
    pitch, how much the pitch moves (standard deviation in semitones), how statements end (the last fifth of voiced
    speech against the median: below zero falls) and the pace. It writes `audio/samples/compare.json` and puts the
-   table on top of the sample page. The voice is chosen from these numbers (decision 0043): Charon.
+   table on top of the sample page. The voice is chosen from these numbers (decision 0046): Charon.
 2. **Check.** `check` measures every clip: length, silence before, after and inside the speech, clipping (listed when
    4 samples in a row, or 100 in all, sit at full scale; a peak that touches it now and then is not heard), peak
    level and pace against the median for its kind and language. It then transcribes the clip with Whisper (mlx-whisper
@@ -135,7 +135,7 @@ python3 tools/audio/generate_audio.py master --archive-flac
 npm run deploy                                             # uploads only clips R2 does not have yet
 ```
 
-`--voice NAME` picks a voice other than the chosen one (decision 0043). In January: the same commands with
+`--voice NAME` picks a voice other than the chosen one (decision 0046). In January: the same commands with
 `--languages fr`, then `master` and `npm run deploy` again.
 
 After deploy, the admin Catalog view shows clip coverage per card, and learners' phones replace the device voice

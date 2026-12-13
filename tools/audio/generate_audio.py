@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Fluent audio: record every line with one voice, check every clip, then master the app's MP3s.
-Specification: docs/audio/audio-pipeline-spec.md. Voice, presets and free tier: docs/decisions/0043-recorded-voice.md.
+Specification: docs/audio/audio-pipeline-spec.md. Voice, presets and free tier: docs/decisions/0046-recorded-voice.md.
 
 What is recorded, per language (--languages, default en,pt-BR,es,fr):
   en              each card's expression, English meaning and English example (Study and Listen), and Listen's
@@ -86,7 +86,7 @@ LISTEN_MANIFEST = ROOT / "content/audio/listen-manifest.json"
 FREE_TIER_MARGIN = 50_000
 MAX_TAKES = 3
 # Male voices Google describes as informative, firm, knowledgeable, clear, even or smooth: the brief is a confident
-# executive who is not arrogant (decision 0043)
+# executive who is not arrogant (decision 0046)
 SAMPLE_VOICES = {"google": "Charon,Rasalgethi,Orus,Alnilam,Sadaltager,Iapetus,Schedar,Algieba", "elevenlabs": None}
 
 

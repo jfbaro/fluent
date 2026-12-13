@@ -1,5 +1,5 @@
 """
-The automatic check of recorded clips (decision 0043): every clip is measured and transcribed back, and compared
+The automatic check of recorded clips (decision 0046): every clip is measured and transcribed back, and compared
 with the words it should say, so a person only listens to the few that look wrong.
 
 Measured, standard library only: length, silence before, after and inside the speech, clipping, loudness, and
