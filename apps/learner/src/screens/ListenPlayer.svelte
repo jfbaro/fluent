@@ -1,8 +1,8 @@
 <script lang="ts">
   /**
-   * Listen's player (decisions 0050 and 0051): the expression, a compact countdown while the learner recalls it, then
-   * its meaning and English example, with Previous, Play or Pause and Next always in the same place. The sound plays on
-   * with the screen locked; this screen only follows it.
+   * Listen's player (decisions 0050, 0051 and 0071): the expression, a compact countdown while the learner recalls it,
+   * then its meaning and English example, with Previous, Play or Pause and Next always in the same place. The sound
+   * plays on with the screen locked, pass after pass; this screen only follows it.
    */
   import ExpressionTitle from '../components/ExpressionTitle.svelte';
   import Icon from '../components/Icon.svelte';
@@ -26,7 +26,7 @@
   let cut = $state(false);
   const fade = (more: boolean) => (cut = more);
 
-  // Opened without a list (a reload, a link): the list's own screen.
+  // Opened without a pass playing (a reload, a link): Listen's first screen.
   $effect(() => {
     if (listen.stage === 'idle' || listen.stage === 'problem')
       router.go('/listen', { replace: true, direction: 'none' });
@@ -34,7 +34,6 @@
   // Back, or leaving by any other way, pauses; the list waits on Listen's first screen.
   $effect(() => () => listen.pause());
 
-  const finished = $derived(listen.stage === 'finished');
   const playing = $derived(listen.stage === 'playing');
   const intro = $derived(listen.track < 0);
   const current = $derived(listen.track >= 0 ? card(listen.list[listen.track]!) : undefined);
@@ -59,6 +58,16 @@
     listen.pause();
     router.back();
   }
+
+  /** The pass can be hundreds long: the sheet opens on the expression playing */
+  function showCurrent(list: HTMLElement, open: boolean) {
+    const reveal = (now: boolean) => {
+      if (now)
+        requestAnimationFrame(() => list.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'center' }));
+    };
+    reveal(open);
+    return { update: reveal };
+  }
 </script>
 
 <div class="screen">
@@ -71,104 +80,82 @@
       </button>{/snippet}
   </TopBar>
   <div class="surface">
-    {#if finished}
-      <div class="scroll done" class:fade-end={cut} use:overflows={fade}>
-        <span class="state-mark" aria-hidden="true"><Icon name="check" size={34} stroke={2.4} /></span>
-        <h2 class="state-title">{t('listComplete')}</h2>
-        {#if listen.heardCount === 1}<p class="lead">{t('heardOne')}</p>
-        {:else if listen.heardCount}<p class="lead">{t('heardMany', { n: listen.heardCount })}</p>{/if}
-      </div>
-      <div class="foot">
-        <button class="btn-primary" onclick={() => listen.playAgain()}>
-          <Icon name="play" size={24} />{t('playAgain')}
+    <div class="scroll now" class:fade-end={cut} use:overflows={fade}>
+      <p class="position">
+        {intro ? t('introduction') : t('expressionPosition', { i: listen.track + 1, n: count })}
+      </p>
+      {#if intro}
+        <h2 class="state-title">{t('yourListeningList')}</h2>
+        <p class="lead">
+          {joinMeta([
+            count === 1 ? t('oneExpression') : t('manyExpressions', { n: count }),
+            count === 1 ? t('listenSingle') : t('listenReady')
+          ])}
+        </p>
+        <button class="btn-text skip" onclick={() => listen.skipIntro()}>{t('skipIntro')}</button>
+      {:else if current}
+        <ExpressionTitle text={current.t} />
+        <div class="answer">
+          {#if listen.phase === 'think' && listen.countdown !== null}
+            <p class="wait">
+              <ProgressRing value={(listen.wait - listen.countdown) / listen.wait} size={44} />
+              <span>{t('meaningIn', { s: listen.countdown })}</span>
+            </p>
+            <button class="btn-text now" onclick={() => listen.hearMeaningNow()}>{t('hearMeaningNow')}</button>
+          {:else if revealed}
+            <hr class="divider" />
+            {#if meaning?.text}<p class="meaning" lang={meaning.lang}>{meaning.text}</p>{/if}
+            {#if current.x}
+              <p class="example" lang="en">
+                {#if parts}{parts.before}<strong>{parts.match}</strong>{parts.after}{:else}{current.x}{/if}
+              </p>
+            {/if}
+          {/if}
+        </div>
+      {/if}
+      <p class="visually-hidden" aria-live="polite">{announcement}</p>
+    </div>
+
+    <div class="controls">
+      {#if listen.interrupted || listen.needsTap || listen.waiting}
+        <div class="notice" role="status">
+          <p>
+            {listen.needsTap ? t('audioNeedsTap') : listen.waiting ? t('listenNeedsConnection') : t('audioInterrupted')}
+          </p>
+          {#if listen.interrupted && !intro}
+            <button class="btn-text" onclick={() => listen.restartExpression()}>{t('restartExpression')}</button>
+          {/if}
+        </div>
+      {/if}
+      <div class="transport">
+        <button class="side" aria-label={t('previousExpression')} disabled={intro} onclick={() => listen.previous()}>
+          <Icon name="skip-back" size={40} />
         </button>
         <button
-          class="btn-secondary"
-          onclick={async () => {
-            await listen.startOver();
-            router.go('/listen', { replace: true, direction: 'back' });
-          }}
+          class="main"
+          aria-label={playing ? t('pauseList') : listen.interrupted || listen.waiting ? t('resumeList') : t('playList')}
+          onclick={() => listen.toggle()}
         >
-          {t('newList')}
+          <Icon name={playing ? 'pause' : 'play'} size={38} />
         </button>
-        <button class="btn-plain back" onclick={() => router.go('/', { direction: 'back' })}>{t('backToStudy')}</button>
+        <button class="side" aria-label={t('nextExpression')} onclick={() => listen.next()}>
+          <Icon name="skip-forward" size={40} />
+        </button>
       </div>
-    {:else}
-      <div class="scroll now" class:fade-end={cut} use:overflows={fade}>
-        <p class="position">
-          {intro ? t('introduction') : t('expressionPosition', { i: listen.track + 1, n: count })}
-        </p>
-        {#if intro}
-          <h2 class="state-title">{t('yourListeningList')}</h2>
-          <p class="lead">
-            {joinMeta([
-              count === 1 ? t('oneExpression') : t('manyExpressions', { n: count }),
-              count === 1 ? t('listenSingle') : t('listenReady')
-            ])}
-          </p>
-          <button class="btn-text skip" onclick={() => listen.skipIntro()}>{t('skipIntro')}</button>
-        {:else if current}
-          <ExpressionTitle text={current.t} />
-          <div class="answer">
-            {#if listen.phase === 'think' && listen.countdown !== null}
-              <p class="wait">
-                <ProgressRing value={(listen.wait - listen.countdown) / listen.wait} size={44} />
-                <span>{t('meaningIn', { s: listen.countdown })}</span>
-              </p>
-              <button class="btn-text now" onclick={() => listen.hearMeaningNow()}>{t('hearMeaningNow')}</button>
-            {:else if revealed}
-              <hr class="divider" />
-              {#if meaning?.text}<p class="meaning" lang={meaning.lang}>{meaning.text}</p>{/if}
-              {#if current.x}
-                <p class="example" lang="en">
-                  {#if parts}{parts.before}<strong>{parts.match}</strong>{parts.after}{:else}{current.x}{/if}
-                </p>
-              {/if}
-            {/if}
-          </div>
-        {/if}
-        <p class="visually-hidden" aria-live="polite">{announcement}</p>
+      <div class="options" use:fitText={{ min: 0.85, parts: '.chip-text', text: `${thinkText}\n${speedText}` }}>
+        <button class="chip" aria-label={thinkText} onclick={() => (optionsOpen = true)}>
+          <Icon name="clock" size={22} />
+          <span class="chip-text">
+            <span class="long">{thinkText}</span><span class="short">{t('secondsShort', { n: think })}</span>
+          </span><span class="caret" aria-hidden="true">⌄</span>
+        </button>
+        <button class="chip" aria-label={speedText} onclick={() => (optionsOpen = true)}>
+          <span class="chip-text">
+            <span class="long">{speedText}</span><span class="short">{formatSpeed(speed)}</span>
+          </span><span class="caret" aria-hidden="true">⌄</span>
+        </button>
       </div>
-
-      <div class="controls">
-        {#if listen.interrupted || listen.needsTap}
-          <div class="notice" role="status">
-            <p>{listen.needsTap ? t('audioNeedsTap') : t('audioInterrupted')}</p>
-            {#if listen.interrupted && !intro}
-              <button class="btn-text" onclick={() => listen.restartExpression()}>{t('restartExpression')}</button>
-            {/if}
-          </div>
-        {/if}
-        <div class="transport">
-          <button class="side" aria-label={t('previousExpression')} disabled={intro} onclick={() => listen.previous()}>
-            <Icon name="skip-back" size={40} />
-          </button>
-          <button
-            class="main"
-            aria-label={playing ? t('pauseList') : listen.interrupted ? t('resumeList') : t('playList')}
-            onclick={() => listen.toggle()}
-          >
-            <Icon name={playing ? 'pause' : 'play'} size={38} />
-          </button>
-          <button class="side" aria-label={t('nextExpression')} onclick={() => listen.next()}>
-            <Icon name="skip-forward" size={40} />
-          </button>
-        </div>
-        <div class="options" use:fitText={{ min: 0.85, parts: '.chip-text', text: `${thinkText}\n${speedText}` }}>
-          <button class="chip" aria-label={thinkText} onclick={() => (optionsOpen = true)}>
-            <Icon name="clock" size={22} />
-            <span class="chip-text">
-              <span class="long">{thinkText}</span><span class="short">{t('secondsShort', { n: think })}</span>
-            </span><span class="caret" aria-hidden="true">⌄</span>
-          </button>
-          <button class="chip" aria-label={speedText} onclick={() => (optionsOpen = true)}>
-            <span class="chip-text">
-              <span class="long">{speedText}</span><span class="short">{formatSpeed(speed)}</span>
-            </span><span class="caret" aria-hidden="true">⌄</span>
-          </button>
-        </div>
-      </div>
-    {/if}
+    </div>
   </div>
 </div>
 
@@ -190,11 +177,12 @@
 
 <Sheet open={queueOpen} onclose={() => (queueOpen = false)} label={t('listeningList')}>
   <h2 class="sheet-title">{t('listeningList')}</h2>
-  <ol class="rows queue">
+  <ol class="rows queue" use:showCurrent={queueOpen}>
     {#each listen.list as id, i (id)}
       <li>
         <button
           class="row"
+          class:played={i < listen.furthest && i !== listen.track}
           aria-current={i === listen.track ? 'true' : undefined}
           onclick={() => {
             queueOpen = false;
@@ -202,7 +190,10 @@
           }}
         >
           <span class="n">{i + 1}</span><span class="grow" lang="en">{card(id)?.t}</span>
-          {#if i === listen.track}<Icon name={playing ? 'play' : 'pause'} size={18} />{/if}
+          {#if i === listen.track}<Icon name={playing ? 'play' : 'pause'} size={18} />
+          {:else if i < listen.furthest}<Icon name="check" size={18} /><span class="visually-hidden">
+              {t('listenPlayed')}
+            </span>{/if}
         </button>
       </li>
     {/each}
@@ -368,17 +359,6 @@
     line-height: 1;
     transform: translateY(-0.2em);
   }
-  .done {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .done .lead {
-    margin: 0;
-  }
-  .back {
-    min-height: 52px;
-  }
   .choices :global(.group-title:first-child) {
     margin-top: 0;
   }
@@ -396,5 +376,11 @@
   .queue [aria-current='true'] {
     color: var(--accent-text);
     font-weight: 600;
+  }
+  .queue .played {
+    color: var(--ink-2);
+  }
+  .queue .played :global(svg) {
+    color: var(--ink-3);
   }
 </style>

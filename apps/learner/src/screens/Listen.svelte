@@ -1,18 +1,19 @@
 <script lang="ts">
   /**
-   * Listen's first screen (decisions 0050 and 0051): the learner's listening list, how long it lasts and the three
-   * choices, or why it cannot play yet. Play my list prepares the list here, then opens the player.
+   * Listen's first screen (decisions 0050, 0051 and 0071): the learner's playlist, how long a pass lasts and the three
+   * choices, or why it cannot play yet. It prepares the first expression while it is open, so Play starts at once;
+   * Resume picks up the pass where it stopped, and Start from the beginning starts a new pass.
    */
   import ButtonLabel from '../components/ButtonLabel.svelte';
   import Icon from '../components/Icon.svelte';
   import ListenChoices from '../components/ListenChoices.svelte';
-  import ProgressBar from '../components/ProgressBar.svelte';
   import ProgressRing from '../components/ProgressRing.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { app } from '../lib/app.svelte.ts';
-  import { formatBytes, languageName, t } from '../lib/i18n.svelte.ts';
-  import { listenAccess, listenEligible, readListenList } from '../lib/listen-entry.ts';
+  import { languageName, t } from '../lib/i18n.svelte.ts';
+  import { listenAccess, readListenList } from '../lib/listen-entry.ts';
   import { ListenProblem, type ProblemKind } from '../lib/listen-media.ts';
+  import { passOrder, type PassOrder } from '../lib/listen-pass.ts';
   import { listen, type ListenPlan } from '../lib/listen-player.svelte.ts';
   import { UNLOCK_CARDS } from '../lib/listen-selection.ts';
   import type { Opening } from '../lib/listen-script.ts';
@@ -30,17 +31,24 @@
     | { kind: 'locked'; have: number }
     | { kind: 'empty' }
     | { kind: 'problem'; problem: ProblemKind; language: ListenLocale | null }
-    | { kind: 'ready'; ids: string[]; plan: ListenPlan };
+    | { kind: 'ready'; ids: string[]; plan: ListenPlan; order: PassOrder };
 
   let view = $state<View>({ kind: 'loading' });
-  /** An unfinished list saved before the app closed, ready to restart at its expression */
-  let saved = $state<{ plan: ListenPlan; from: number } | null>(null);
   /** The last start, for Try again */
-  let attempt: { plan: ListenPlan; opts: { from?: number; opening?: Opening; heardKnown?: boolean } } | null = null;
+  let attempt: { order: PassOrder; opening: Opening } | null = null;
 
   function problemOf(err: unknown): View {
     const p = err instanceof ListenProblem ? err : null;
     return { kind: 'problem', problem: p?.kind ?? 'failed', language: p?.language ?? null };
+  }
+
+  /** A new pass opens with the welcome; a pass that has played some picks up where it stopped */
+  const openingOf = (order: PassOrder): Opening => (order.fresh ? 'welcome' : 'resume.session');
+
+  /** The playlist of now, hardest first: what a pass plays, and what the next pass will */
+  async function ranked(): Promise<string[]> {
+    const db = app.db;
+    return db ? (await readListenList(db, study.states)).map((d) => d.cardId) : [];
   }
 
   async function load(): Promise<void> {
@@ -54,21 +62,18 @@
         usage.listen('locked');
         return;
       }
-      saved = listen.resumable ? null : await savedList();
       const ids = list.map((d) => d.cardId);
-      view = ids.length ? { kind: 'ready', ids, plan: await listen.plan(ids) } : { kind: 'empty' };
+      if (!ids.length) {
+        view = { kind: 'empty' };
+        return;
+      }
+      const plan = await listen.plan(ids);
+      const order = passOrder(plan.cards, await listen.savedPlace());
+      view = { kind: 'ready', ids, plan, order };
+      listen.preload(order, openingOf(order));
     } catch (err) {
       view = problemOf(err);
     }
-  }
-
-  /** The saved place as it stands now; its expression, or the next one that can still play */
-  async function savedList(): Promise<{ plan: ListenPlan; from: number } | null> {
-    const place = await listen.savedPlace(listenEligible(study.states));
-    if (!place) return null;
-    const plan = await listen.plan(place.cards);
-    const next = place.cards.slice(place.from).find((id) => plan.cards.includes(id));
-    return { plan, from: next ? plan.cards.indexOf(next) : 0 };
   }
 
   $effect(() => void load());
@@ -88,41 +93,45 @@
     );
   });
 
-  async function start(plan: ListenPlan, opts: { from?: number; opening?: Opening; heardKnown?: boolean } = {}) {
-    // Inside the tap, so the phone lets the list play once it is ready.
+  /** Call from the tap: the phone lets the pass play once its first expression is ready */
+  async function begin(order: PassOrder, opening: Opening) {
     listen.unlock();
-    attempt = { plan, opts };
-    if (await listen.start(plan, opts)) router.go('/listen/player');
+    attempt = { order, opening };
+    if (await listen.start(order, opening, ranked)) router.go('/listen/player');
   }
 
   function retry() {
     if (!attempt) return void load();
-    const { plan, opts } = attempt;
-    // A saved list that failed to prepare says, once ready, that it picks up again.
-    void start(plan, { ...opts, opening: opts.opening === 'resume.session' ? 'resume.retry' : opts.opening });
+    const { order, opening } = attempt;
+    // A saved place that failed to start says, once ready, that it picks up again.
+    void begin(order, opening === 'resume.session' ? 'resume.retry' : opening);
   }
 
-  function resume() {
+  function play(order: PassOrder) {
     if (listen.resumable) {
       void listen.play();
       router.go('/listen/player');
-    } else if (saved) {
-      void start(saved.plan, { from: saved.from, opening: 'resume.session', heardKnown: false });
-    }
+    } else void begin(order, openingOf(order));
   }
 
-  async function newList() {
-    await listen.startOver();
-    saved = null;
-    view = { kind: 'loading' };
-    await load();
+  function fromBeginning(plan: ListenPlan) {
+    void listen.forgetPlace();
+    void begin(passOrder(plan.cards, null), 'resume.restart');
   }
 
-  const length = (plan: ListenPlan) =>
-    joinMeta([
+  const length = (plan: ListenPlan) => {
+    const minutes = Math.round(plan.seconds / 60);
+    return joinMeta([
       plan.cards.length === 1 ? t('oneExpression') : t('manyExpressions', { n: plan.cards.length }),
-      plan.seconds < 60 ? t('underAMinute') : t('aboutMinutes', { n: Math.round(plan.seconds / 60) })
+      plan.seconds < 60
+        ? t('underAMinute')
+        : minutes < 60
+          ? t('aboutMinutes', { n: minutes })
+          : minutes % 60 === 0
+            ? t('aboutHours', { h: minutes / 60 })
+            : t('aboutHoursMinutes', { h: Math.floor(minutes / 60), m: minutes % 60 })
     ]);
+  };
 
   /** The surface's text runs past its bottom edge, under the buttons: it fades there */
   let cut = $state(false);
@@ -131,8 +140,8 @@
   const resumeAt = $derived(
     listen.resumable
       ? { i: Math.max(1, listen.track + 1), n: listen.list.length }
-      : saved
-        ? { i: saved.from + 1, n: saved.plan.cards.length }
+      : view.kind === 'ready' && !view.order.fresh
+        ? { i: view.order.from + 1, n: view.order.cards.length }
         : null
   );
 
@@ -147,7 +156,7 @@
             ? t('audioStorage')
             : t('listFailed');
 
-  const preparing = $derived(listen.stage === 'preparing');
+  const starting = $derived(listen.stage === 'starting');
   const failed = $derived(listen.stage === 'problem' && listen.problem ? listen.problem : null);
 </script>
 
@@ -162,23 +171,7 @@
       </button>{/snippet}
   </TopBar>
   <div class="surface">
-    {#if preparing}
-      <div class="scroll state" class:fade-end={cut} use:overflows={fade} aria-live="polite">
-        <h2 class="state-title">{t('yourListeningList')}</h2>
-        <p class="status">
-          {listen.prepared.total === 1 || listen.prepared.done === 0
-            ? t('preparingAudio')
-            : t('preparingList', { i: listen.prepared.done, n: listen.prepared.total })}
-        </p>
-        <ProgressBar
-          percent={Math.floor((listen.prepared.done / Math.max(1, listen.prepared.total)) * 100)}
-          label={t('preparingAudio')}
-        />
-      </div>
-      <div class="foot">
-        <button class="btn-secondary" onclick={() => listen.cancel()}>{t('cancel')}</button>
-      </div>
-    {:else if failed || view.kind === 'problem'}
+    {#if failed || view.kind === 'problem'}
       {@const p = failed
         ? { problem: failed.kind, language: failed.language }
         : (view as { problem: ProblemKind; language: ListenLocale | null })}
@@ -210,13 +203,8 @@
           <p class="meta"><Icon name="headphones" size={26} />{length(view.plan)}</p>
           <h2 class="state-title">{t('yourListeningList')}</h2>
           <p class="lead">{view.plan.cards.length === 1 ? t('listenSingle') : t('listenReady')}</p>
-          {#if !resumeAt}
-            {#if view.plan.leftOut === 1}<p class="fact">{t('listenLeftOutOne')}</p>
-            {:else if view.plan.leftOut > 1}<p class="fact">{t('listenLeftOutMany', { n: view.plan.leftOut })}</p>{/if}
-            {#if view.plan.download > 0}
-              <p class="fact">{t('listenDownload', { size: formatBytes(view.plan.download) })}</p>
-            {/if}
-          {/if}
+          {#if view.plan.leftOut === 1}<p class="fact">{t('listenLeftOutOne')}</p>
+          {:else if view.plan.leftOut > 1}<p class="fact">{t('listenLeftOutMany', { n: view.plan.leftOut })}</p>{/if}
         {:else}
           <h2 class="state-title">{t('yourListeningList')}</h2>
           <p class="lead">{t('noRecentMisses')}</p>
@@ -227,16 +215,18 @@
       </div>
       <div class="foot">
         {#if view.kind === 'ready'}
+          {@const { plan, order } = view}
           <p class="note">{t('noStudyChange')}</p>
-        {/if}
-        {#if resumeAt}
-          <button class="btn-primary" onclick={resume}><Icon name="play" size={24} />{t('resumeList')}</button>
-          {#if view.kind === 'ready'}<button class="btn-secondary" onclick={newList}>{t('newList')}</button>{/if}
-        {:else if view.kind === 'ready'}
-          {@const plan = view.plan}
-          <button class="btn-primary" onclick={() => start(plan)}>
-            <Icon name="play" size={24} /><ButtonLabel text={t('playMyList')} />
+          <button class="btn-primary" disabled={starting} aria-busy={starting} onclick={() => play(order)}>
+            <Icon name="play" size={24} /><ButtonLabel
+              text={starting ? t('preparingAudio') : resumeAt ? t('resumeList') : t('playMyList')}
+            />
           </button>
+          {#if resumeAt}
+            <button class="btn-secondary" disabled={starting} onclick={() => fromBeginning(plan)}>
+              <ButtonLabel text={t('startFromBeginning')} />
+            </button>
+          {/if}
         {:else}
           {@render backToStudy()}
         {/if}
@@ -282,12 +272,6 @@
     font-size: var(--fs-callout);
     font-weight: 600;
     color: var(--accent-text);
-  }
-  .status {
-    margin: 0;
-    font-size: var(--fs-callout);
-    color: var(--ink-2);
-    font-variant-numeric: tabular-nums;
   }
   .sep {
     margin: 24px 0 4px;
