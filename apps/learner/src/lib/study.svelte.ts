@@ -342,7 +342,7 @@ class Study {
    * restoration is on disk, so a failed Undo can be tried again; a second Undo while one runs is ignored.
    * Throws when the restoration could not be saved.
    */
-  async undo(): Promise<Action['kind'] | null> {
+  async undo(): Promise<Outcome | 'hide' | null> {
     const action = this.undoStack.at(-1);
     if (!this.db || !action || this.undoing) return null;
     this.undoing = true;
@@ -377,7 +377,7 @@ class Study {
     this.revealedAt = Date.now();
     this.revision++;
     this.scheduleSnapshot();
-    return action.kind;
+    return action.kind === 'rate' ? action.outcome : 'hide';
   }
 
   /**

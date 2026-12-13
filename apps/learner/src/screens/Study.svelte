@@ -17,11 +17,11 @@
   import { router } from '../lib/router.svelte.ts';
   import { settings, TIPS_SHOWN, type TwoRatingsNote } from '../lib/settings.svelte.ts';
   import { study, type Face } from '../lib/study.svelte.ts';
-  import { swipe, type Exit, type MotionResult, type SwipeNode } from '../lib/swipe.ts';
+  import { swipe, type MotionResult, type SwipeNode } from '../lib/swipe.ts';
   import { highlight, meaningOf, translations } from '../lib/translations.svelte.ts';
   import { frameProbe } from '../lib/frames.ts';
   import { whenIdle } from '../lib/idle.ts';
-  import { CardTurn, TURN_MS, type TurnStart } from '../lib/card-turn.ts';
+  import { CardTurn, type Exit, type TurnStart } from '../lib/card-turn.ts';
   import {
     HIDE_KEY,
     RATING_KEYS,
@@ -39,7 +39,7 @@
   import { listenAccess, listenPublished, readListenList, type ListenAccess } from '../lib/listen-entry.ts';
   import { shareFluent } from '../lib/share.ts';
   import { declineInvitation, invitationDue, markInvited } from '../lib/share-invitation.ts';
-  import { DUR_MS, EASE_OUT } from '../lib/motion.ts';
+  import { DUR_TURN_MS } from '../lib/motion.ts';
   import { fitText } from '../lib/fit-text.ts';
 
   /** The rating each side carries on the back (Settings › Swipe guide) */
@@ -164,7 +164,7 @@
   const active = () => study.status === 'card' && !!shownId && !hideOpen && !menuOpen && !noteOpen;
 
   /** The card turns over from front to back (decisions 0021 and 0030); an action that arrives mid-turn lands it. */
-  const turn = new CardTurn();
+  const turn = new CardTurn(() => settings.prefs.coinAnimations);
 
   function reveal(how: 'tap' | 'swipe' | 'button' | 'key', start?: TurnStart): void {
     if (study.status !== 'card' || shownFace === 'answer') return;
@@ -172,16 +172,12 @@
     study.reveal();
     usage.count(`reveal.${how}`);
     shownFace = 'answer';
-    lockedUntil = performance.now() + TURN_MS;
-    if (front && cardEl) void turn.play(cardEl, front, start);
+    lockedUntil = performance.now() + DUR_TURN_MS;
+    if (front && cardEl) void turn.play(cardEl, front, start ?? { side: 'right', from: 0, mode: turn.mode() });
   }
 
   function tap(): void {
     if (shownFace === 'question') reveal('tap');
-  }
-
-  function turnOver(side: Side, fromDeg: number): void {
-    reveal('swipe', { side, fromDeg });
   }
 
   /** A click from a finger or a mouse right after the card turned, rather than from the keyboard */
@@ -258,30 +254,24 @@
 
   async function undo(): Promise<void> {
     if (animating || !study.canUndo) return;
-    let kind: Awaited<ReturnType<typeof study.undo>>;
+    const previous = cardEl && turn.cover(cardEl);
+    let restored: Awaited<ReturnType<typeof study.undo>> = null;
     try {
-      kind = await study.undo();
+      restored = await study.undo();
     } catch {
-      // Still in the Undo history: offer it again.
       toast(t('undoFailed'), { label: t('undo'), run: () => void undo() });
+    }
+    if (!restored || !cardEl || !previous) {
+      previous?.remove();
       return;
     }
-    if (!kind) return;
-    // Whichever way Undo came (toast, Z, More actions), the toast for the action it took back goes with it.
     dismissToast();
     shownId = study.currentId;
     shownFace = study.face;
-    lockedUntil = performance.now() + TURN_MS;
-    const still = prefersReducedMotion();
-    cardEl?.animate(
-      still
-        ? [{ opacity: 0 }, { opacity: 1 }]
-        : [
-            { opacity: 0, transform: 'scale(0.97)' },
-            { opacity: 1, transform: 'none' }
-          ],
-      { duration: still ? 120 : DUR_MS, easing: EASE_OUT }
-    );
+    lockedUntil = performance.now() + DUR_TURN_MS;
+    // Undo runs the turn backwards. Hide has no rating side.
+    const side = restored === 'hide' ? 'down' : sideOf(layout, restored) === 'left' ? 'right' : 'left';
+    void turn.play(cardEl, previous, { side, from: 0, mode: turn.mode(side) });
   }
 
   function showTips(): void {
@@ -386,7 +376,8 @@
     face: () => shownFace,
     active,
     tap,
-    turn: turnOver,
+    turn,
+    reveal: (start: TurnStart) => reveal('swipe', start),
     commit,
     flown,
     lockedUntil: () => lockedUntil,
@@ -707,7 +698,6 @@
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
-    transform-origin: 50% 85%;
     --swipe: 0;
   }
   .reading {

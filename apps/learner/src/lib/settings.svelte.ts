@@ -18,6 +18,7 @@ export interface Preferences {
   speed: 1 | 0.75 | 0.5;
   newPerDay: number;
   confirmHide: boolean;
+  coinAnimations: boolean;
   /** What each swipe did rises from its side and fades (docs/decisions/0020) */
   swipeFeedback: boolean;
   /** The rating each side carries on the back of the study card (docs/decisions/0030) */
@@ -70,6 +71,7 @@ const DEFAULTS: Preferences = {
   speed: 1,
   newPerDay: SCHEDULER_DEFAULTS.newCardsPerDay,
   confirmHide: true,
+  coinAnimations: true,
   swipeFeedback: true,
   gestures: { ...DEFAULT_LAYOUT },
   tipsLeft: TIPS_SHOWN,

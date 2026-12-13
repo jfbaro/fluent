@@ -19,6 +19,11 @@
   import { toast } from '../components/Toast.svelte';
   import { joinMeta } from '../lib/typeset.ts';
 
+  const studySwitches = [
+    ['confirmHide', 'confirmBeforeHiding'],
+    ['coinAnimations', 'coinAnimations'],
+    ['swipeFeedback', 'swipeFeedback']
+  ] as const;
   const p = $derived(settings.prefs);
   const appearance = $derived(
     p.appearance === 'day' ? t('day') : p.appearance === 'night' ? t('night') : t('automatic')
@@ -94,25 +99,19 @@
       <h2 class="group-title">{t('study')}</h2>
       <ul class="rows">
         {@render link(t('newCardsPerDay'), String(p.newPerDay), '/settings/new-cards')}
-        <li class="row">
-          <span class="grow">{t('confirmBeforeHiding')}</span>
-          <Toggle
-            checked={p.confirmHide}
-            label={t('confirmBeforeHiding')}
-            onchange={(v) => settings.set('confirmHide', v)}
-          />
-        </li>
-        <li class="row">
-          <span class="grow">{t('swipeFeedback')}</span>
-          <Toggle
-            checked={p.swipeFeedback}
-            label={t('swipeFeedback')}
-            onchange={(v) => {
-              usage.count(v ? 'feedback.turnedOn' : 'feedback.turnedOff');
-              void settings.set('swipeFeedback', v);
-            }}
-          />
-        </li>
+        {#each studySwitches as [key, label] (key)}
+          <li class="row">
+            <span class="grow">{t(label)}</span>
+            <Toggle
+              checked={p[key]}
+              label={t(label)}
+              onchange={(v) => {
+                if (key === 'swipeFeedback') usage.count(v ? 'feedback.turnedOn' : 'feedback.turnedOff');
+                void settings.set(key, v);
+              }}
+            />
+          </li>
+        {/each}
         {@render link(t('swipeGuide'), '', '/settings/swipe-guide')}
         {#if listenPublished()}
           {@render link(
