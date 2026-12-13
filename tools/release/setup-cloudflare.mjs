@@ -8,6 +8,11 @@
  * deploys the Worker, stores generated secrets, and allowlists the owner as the first administrator.
  * Safe to re-run: existing resources and secrets are reused.
  *
+ * Staging (decision 0063), a second Worker with its own database, bucket and secrets, where every release is
+ * deployed and checked before production. Sign-ups start paused there, and an invited test learner lets
+ * `deploy -- --staging` sign in and study (tools/release/check-site.mjs). Every option below takes --staging too:
+ *   npm run setup:cloudflare -- --staging
+ *
  * Own domain (the domain must already be in this Cloudflare account, for example bought in Registrar):
  *   npm run setup:cloudflare -- --owner you@example.com --domain fluentenglish.app
  * Email codes (domain onboarded in Email Service; sending to any address needs Workers Paid):
@@ -26,7 +31,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { d1Rows } from './d1.mjs';
 import { googleClient } from './google-client.mjs';
+import { siteOf } from './sites.mjs';
 import { newVapidKeys, REMINDER_CRON } from './vapid.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -41,14 +48,18 @@ const { values } = parseArgs({
     'turnstile-secret': { type: 'string' },
     'google-client-id': { type: 'string' },
     'google-secret': { type: 'string' },
-    'google-json': { type: 'string' }
+    'google-json': { type: 'string' },
+    staging: { type: 'boolean' }
   }
 });
-const dir = join(root, '.fluent');
-mkdirSync(dir, { recursive: true });
-const config = join(dir, 'wrangler.production.jsonc');
-const deploymentFile = join(dir, 'deployment.json');
-const deployment = existsSync(deploymentFile) ? JSON.parse(readFileSync(deploymentFile, 'utf8')) : {};
+const site = siteOf(values);
+mkdirSync(join(root, '.fluent'), { recursive: true });
+const config = site.config(root);
+const deploymentFile = site.deploymentFile(root);
+const read = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {});
+const deployment = read(deploymentFile);
+// Staging is set up after production, for the same owner
+deployment.owner ??= site.name === 'staging' ? read(siteOf({}).deploymentFile(root)).owner : undefined;
 
 const wrangler = (args, opts = {}) =>
   execFileSync('npx', ['wrangler', ...args], {
@@ -63,10 +74,10 @@ console.log(wrangler(['whoami']).trim());
 // D1
 if (!deployment.d1Id) {
   const list = JSON.parse(wrangler(['d1', 'list', '--json']));
-  const existing = list.find((d) => d.name === 'fluent-core');
+  const existing = list.find((d) => d.name === site.database);
   if (existing) deployment.d1Id = existing.uuid;
   else {
-    const out = wrangler(['d1', 'create', 'fluent-core']);
+    const out = wrangler(['d1', 'create', site.database]);
     deployment.d1Id = /"?database_id"?\s*[:=]\s*"([0-9a-f-]{36})"/.exec(out)?.[1];
   }
   if (!deployment.d1Id) throw new Error('Could not determine the D1 database id.');
@@ -74,9 +85,9 @@ if (!deployment.d1Id) {
 
 // R2
 try {
-  wrangler(['r2', 'bucket', 'create', 'fluent-objects']);
+  wrangler(['r2', 'bucket', 'create', site.bucket]);
 } catch {
-  console.log('R2 bucket fluent-objects already exists (or creation was refused; check the output above).');
+  console.log(`R2 bucket ${site.bucket} already exists (or creation was refused; check the output above).`);
 }
 
 const domain = (values.domain ?? deployment.domain ?? '').trim().toLowerCase() || null;
@@ -92,7 +103,7 @@ const vapid = deployment.vapidPublicKey ? null : newVapidKeys();
 if (vapid) deployment.vapidPublicKey = vapid.publicKey;
 const wranglerConfig = {
   $schema: '../node_modules/wrangler/config-schema.json',
-  name: 'fluent',
+  name: site.worker,
   main: '../worker/src/index.ts',
   compatibility_date: '2026-12-10',
   workers_dev: true,
@@ -101,12 +112,12 @@ const wranglerConfig = {
   d1_databases: [
     {
       binding: 'DB',
-      database_name: 'fluent-core',
+      database_name: site.database,
       database_id: deployment.d1Id,
       migrations_dir: '../worker/migrations'
     }
   ],
-  r2_buckets: [{ binding: 'OBJECTS', bucket_name: 'fluent-objects' }],
+  r2_buckets: [{ binding: 'OBJECTS', bucket_name: site.bucket }],
   vars: {
     OTP_DELIVERY: delivery,
     SENDER_EMAIL: sender,
@@ -117,10 +128,10 @@ const wranglerConfig = {
   },
   // Study reminders that are due go out every 10 minutes (decision 0024).
   triggers: { crons: [REMINDER_CRON] },
-  // In-memory limits per network, in front of the limits kept in D1 (decision 0014)
+  // In-memory limits per network, in front of the limits kept in D1 (decision 0014); each site counts its own
   ratelimits: [
-    { name: 'AUTH_LIMITER', namespace_id: '1401', simple: { limit: 20, period: 60 } },
-    { name: 'REQUEST_LIMITER', namespace_id: '1402', simple: { limit: 600, period: 60 } }
+    { name: 'AUTH_LIMITER', namespace_id: site.limiters.auth, simple: { limit: 20, period: 60 } },
+    { name: 'REQUEST_LIMITER', namespace_id: site.limiters.requests, simple: { limit: 600, period: 60 } }
   ],
   ...(delivery === 'email' ? { send_email: [{ name: 'EMAIL' }] } : {}),
   observability: { enabled: true, head_sampling_rate: 0.1 }
@@ -139,7 +150,7 @@ const url = domain
 if (!url) throw new Error('Could not read the workers.dev URL from the deploy output.');
 deployment.url = url;
 
-const tokenFile = join(dir, 'publish-token');
+const tokenFile = site.tokenFile(root);
 if (!deployment.secretsSet) {
   const secrets = {
     OTP_PEPPER: randomBytes(32).toString('hex'),
@@ -171,20 +182,28 @@ if (google.secret) {
   deployment.google = true;
 }
 
-if (values.owner) {
-  const email = values.owner.trim().toLowerCase().replace(/'/g, '');
+const d1 = (sql) => d1Rows({ root, config }, sql);
+/** Adds an account as People › Invite does, unless the address already has one */
+const invite = (email, role) => {
   const now = Date.now();
-  wrangler([
-    'd1',
-    'execute',
-    'DB',
-    '--remote',
-    '--config',
-    config,
-    '--command',
-    `INSERT INTO users (id, email, role, status, created_at, updated_at) SELECT lower(hex(randomblob(16))), '${email}', 'admin', 'invited', ${now}, ${now} WHERE NOT EXISTS (SELECT 1 FROM users WHERE email = '${email}')`
-  ]);
+  d1(
+    `INSERT INTO users (id, email, role, status, created_at, updated_at) SELECT lower(hex(randomblob(16))), '${email}', '${role}', 'invited', ${now}, ${now} WHERE NOT EXISTS (SELECT 1 FROM users WHERE email = '${email}')`
+  );
+};
+
+if (values.owner || (site.name === 'staging' && deployment.owner)) {
+  const email = (values.owner ?? deployment.owner).trim().toLowerCase().replace(/'/g, '');
+  invite(email, 'admin');
   deployment.owner = email;
+}
+
+// Staging takes no sign-ups from strangers, only the people invited there, the test learner included. A choice
+// made later in its admin stands.
+if (site.checkAccount) {
+  invite(site.checkAccount, 'learner');
+  d1(
+    `UPDATE app_settings SET value = 'paused', updated_at = ${Date.now()}, updated_by = 'setup:cloudflare' WHERE key = 'signUp' AND updated_at = 0`
+  );
 }
 
 deployment.domain = domain;
@@ -193,10 +212,11 @@ deployment.sender = sender;
 deployment.turnstileSiteKey = turnstileSiteKey;
 deployment.googleClientId = googleClientId;
 writeFileSync(deploymentFile, JSON.stringify(deployment, null, 2));
-execFileSync('node', ['tools/release/publish.mjs', '--url', url, '--note', 'Initial release'], {
-  cwd: root,
-  stdio: 'inherit'
-});
+execFileSync(
+  'node',
+  ['tools/release/publish.mjs', ...(site.name === 'staging' ? ['--staging'] : []), '--note', 'Initial release'],
+  { cwd: root, stdio: 'inherit' }
+);
 console.log(
-  `\nFluent is live at ${url}\nAdmin: ${url}/admin\nSign-in codes: ${delivery === 'email' ? `emailed from ${sender}` : 'shown to administrators in /admin (no email domain yet)'}`
+  `\nFluent ${site.name} is live at ${url}\nAdmin: ${url}/admin\nSign-in codes: ${delivery === 'email' ? `emailed from ${sender}` : 'shown to administrators in /admin (no email domain yet)'}`
 );
