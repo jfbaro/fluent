@@ -5,6 +5,7 @@
 import type { GoogleHandoff, GoogleStart, MeResponse } from '@fluent/shared/api';
 import { beginHandoff, clearHandoff, pendingHandoff } from '@fluent/shared/google-sign-in';
 import { api, ApiFailure } from './api.ts';
+import { errorMessage } from './errors.ts';
 import { feedback } from './feedback.svelte.ts';
 
 export const session = $state<{ me: MeResponse['user'] | null; access: boolean; checking: boolean }>({
@@ -15,7 +16,7 @@ export const session = $state<{ me: MeResponse['user'] | null; access: boolean; 
 
 /** Says why a request failed; an expired session, or one the admin does not take, goes back to sign in */
 export function fail(err: unknown): void {
-  feedback.error = err instanceof ApiFailure ? err.message : 'Something went wrong.';
+  feedback.error = err instanceof ApiFailure ? err.message : 'Something went wrong. Reload the page and try again.';
   if (err instanceof ApiFailure && err.status === 401) session.me = null;
   if (err instanceof ApiFailure && err.code === 'ADMIN_NEEDS_GOOGLE') session.access = false;
 }
@@ -48,7 +49,16 @@ export async function startSession(): Promise<void> {
 /** Sign in with Google (decision 0022): leave for Google's account chooser; it sends the admin back here */
 export async function startGoogle(): Promise<void> {
   const body: GoogleHandoff = { handoff: beginHandoff('admin'), returnTo: 'admin' };
-  location.assign((await api<GoogleStart>('/api/v1/auth/google/start', { body })).url);
+  try {
+    location.assign((await api<GoogleStart>('/api/v1/auth/google/start', { body })).url);
+  } catch (err) {
+    // Nothing to collect when the page comes back: an attempt left pending would fail with 410 on the next visit
+    clearHandoff('admin');
+    // The Worker answers 404 when this server has no Google client (a new staging, say)
+    if (err instanceof ApiFailure && err.status === 404)
+      throw new ApiFailure(404, 'GOOGLE_OFF', errorMessage(404, 'GOOGLE_OFF'));
+    throw err;
+  }
 }
 
 /** Collects the session of a Google sign-in this page started, back from Google */

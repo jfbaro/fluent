@@ -9,7 +9,8 @@ import {
   shares,
   sharesKeeping,
   timing,
-  timingPair
+  timingCell,
+  releaseName
 } from './usage-view.ts';
 
 describe('usage page', () => {
@@ -47,10 +48,20 @@ describe('usage page', () => {
   it('says timings and layouts in words', () => {
     expect(timing({ counts: null, p50: null, p90: null })).toBe('–');
     expect(timing({ counts: [1], p50: 250, p90: 1000 })).toBe('≤\u00a0250\u00a0ms median, ≤\u00a01\u00a0s for 9 in 10');
-    expect(timingPair({ counts: [1], p50: 250, p90: 1000 })).toBe('≤\u00a0250\u00a0ms, ≤\u00a01\u00a0s');
-    expect(timingPair(undefined)).toBe('–');
-    expect(layoutName('missed,knew')).toBe('Left: Missed it\u00a0· Right: Knew it');
+    expect(timing({ counts: [1], p50: 600_000, p90: null })).toBe('≤\u00a010\u00a0min median');
+    expect(timingCell({ counts: [1], p50: 250, p90: 1000 })).toEqual({
+      median: '≤\u00a0250\u00a0ms',
+      most: '9 in 10 ≤\u00a01\u00a0s'
+    });
+    expect(timingCell({ counts: [1], p50: 250, p90: null })).toEqual({ median: '≤\u00a0250\u00a0ms', most: null });
+    expect(timingCell(undefined)).toEqual({ median: '–', most: null });
+    expect(layoutName('missed,knew')).toBe('Left:\u00a0Missed\u00a0it\u00a0· Right:\u00a0Knew\u00a0it');
     expect(layoutName('unknown')).toBe('Not reported yet');
+  });
+
+  it('names a release by its generation', () => {
+    expect(releaseName('8·09fbd17a')).toBe('Generation 8');
+    expect(releaseName('unknown')).toBe('unknown');
   });
 
   it('rounds the scale of a chart up to a top whose half is whole too', () => {

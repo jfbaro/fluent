@@ -3,7 +3,7 @@
    * Usage statistics (decision 0011): what learners do, how fast the app is on their phones and what goes wrong.
    * Counts and timings only; no card, note or answer is ever uploaded, so none can appear here.
    */
-  import type { UsageReport, UsageSummary } from '@fluent/shared/api';
+  import type { UsageReport, UsageSummary, UsageTiming } from '@fluent/shared/api';
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import { joinMeta } from '@fluent/shared/typeset';
@@ -35,10 +35,11 @@
     dailySeries,
     layoutName,
     planShares,
+    releaseName,
     shares,
     sharesKeeping,
     timing,
-    timingPair
+    timingCell
   } from '../lib/usage-view.ts';
 
   const PERIODS = [7, 30, 90] as const;
@@ -147,6 +148,13 @@
     )
   );
 </script>
+
+{#snippet time(t: UsageTiming | undefined)}
+  {@const cell = timingCell(t)}
+  <td class="num">
+    {cell.median}{#if cell.most}<span class="meta sub">{cell.most}</span>{/if}
+  </td>
+{/snippet}
 
 <PageHeader title="Usage" lead="What learners do, and how fast Fluent runs on their phones. Counts and timings only.">
   {#snippet actions()}
@@ -413,67 +421,89 @@
 
       <Panel
         title="Speed on learners’ phones"
-        note="“On time” is the share of frames drawn within one and a half refresh intervals while the motion runs. Above 99% feels smooth."
+        note="Times are medians, with the time 9 in 10 stay under beneath. “On time” is the share of frames drawn within one and a half refresh intervals while the motion runs; above 99% feels smooth."
       >
-        <ScrollTable label="Speed on learners’ phones">
-          <thead>
-            <tr>
-              <th scope="col">Platform</th>
-              <th scope="col">Launch to first card<span class="meta sub">median, 9 in 10</span></th>
-              {#each FRAME_KINDS as k (k)}<th scope="col" class="num">{FRAME_NAMES[k]} on time</th>{/each}
-              <th scope="col" class="num">Frames over 50 ms</th>
-              <th scope="col">Saving a rating<span class="meta sub">median, 9 in 10</span></th>
-              <th scope="col">Tap to next frame<span class="meta sub">median, 9 in 10</span></th>
-              <th scope="col">Displays</th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each platforms as [name, s] (name)}
-              <tr>
-                <th scope="row" class="nowrap">{PLATFORM_NAMES[name] ?? name}</th>
-                <td class="nowrap">{timingPair(s.timings.launchMs)}</td>
-                {#each FRAME_KINDS as k (k)}<td class="num">{onTime(s, k)}</td>{/each}
-                <td class="num">{formatCount(FRAME_KINDS.reduce((n, k) => n + c(s, `frames.${k}.severe`), 0))}</td>
-                <td class="nowrap">{timingPair(s.timings.saveMs)}</td>
-                <td class="nowrap">{timingPair(s.timings.tapMs)}</td>
-                <td class="nowrap">
-                  {[60, 90, 120]
-                    .filter((hz) => c(s, `display.hz${hz}`))
-                    .map((hz) => `${hz} Hz`)
-                    .join(', ') || '–'}
-                </td>
-              </tr>
-            {/each}
-          </tbody>
-        </ScrollTable>
-        <div class="group">
-          <Facts
-            items={[
-              {
-                label: 'Launches without a connection',
-                value: `${formatCount(c(totals, 'launch.offline'))} of ${formatCount(c(totals, 'launch.count'))}`
-              },
-              { label: 'Launches that moved to a newer release', value: formatCount(c(totals, 'update.adopted')) },
-              ...(c(totals, 'loaf.count')
-                ? [
-                    {
-                      label: 'Long animation frames on Android',
-                      value: formatCount(c(totals, 'loaf.count')),
-                      note: `${formatDuration(c(totals, 'loaf.ms'))} in total`
-                    }
-                  ]
-                : []),
-              ...(c(totals, 'usage.droppedDays')
-                ? [
-                    {
-                      label: 'Days of statistics dropped',
-                      value: formatCount(c(totals, 'usage.droppedDays')),
-                      note: 'After 45 days without a connection'
-                    }
-                  ]
-                : [])
-            ]}
-          />
+        <div class="split">
+          {#if !platforms.length}
+            <p class="empty">No phone has reported its speed yet.</p>
+          {:else}
+            <ScrollTable label="Speed on learners’ phones" class="speed">
+              <thead>
+                <tr>
+                  <th scope="col">Measure</th>
+                  {#each platforms as [name] (name)}<th scope="col" class="num">
+                      {PLATFORM_NAMES[name] ?? name}
+                    </th>{/each}
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Launch to first card</th>
+                  {#each platforms as [name, s] (name)}{@render time(s.timings.launchMs)}{/each}
+                </tr>
+                {#each FRAME_KINDS as k (k)}
+                  <tr>
+                    <th scope="row">{FRAME_NAMES[k]} on time</th>
+                    {#each platforms as [name, s] (name)}<td class="num">{onTime(s, k)}</td>{/each}
+                  </tr>
+                {/each}
+                <tr>
+                  <th scope="row">Frames over 50&nbsp;ms</th>
+                  {#each platforms as [name, s] (name)}
+                    <td class="num">{formatCount(FRAME_KINDS.reduce((n, k) => n + c(s, `frames.${k}.severe`), 0))}</td>
+                  {/each}
+                </tr>
+                <tr>
+                  <th scope="row">Saving a rating</th>
+                  {#each platforms as [name, s] (name)}{@render time(s.timings.saveMs)}{/each}
+                </tr>
+                <tr>
+                  <th scope="row">Tap to next frame</th>
+                  {#each platforms as [name, s] (name)}{@render time(s.timings.tapMs)}{/each}
+                </tr>
+                <tr>
+                  <th scope="row">Displays</th>
+                  {#each platforms as [name, s] (name)}
+                    <td class="num">
+                      {[60, 90, 120]
+                        .filter((hz) => c(s, `display.hz${hz}`))
+                        .map((hz) => `${hz}\u00a0Hz`)
+                        .join(', ') || '–'}
+                    </td>
+                  {/each}
+                </tr>
+              </tbody>
+            </ScrollTable>
+          {/if}
+          <div class="group">
+            <Facts
+              items={[
+                {
+                  label: 'Launches without a connection',
+                  value: `${formatCount(c(totals, 'launch.offline'))} of ${formatCount(c(totals, 'launch.count'))}`
+                },
+                { label: 'Launches that moved to a newer release', value: formatCount(c(totals, 'update.adopted')) },
+                ...(c(totals, 'loaf.count')
+                  ? [
+                      {
+                        label: 'Long animation frames on Android',
+                        value: formatCount(c(totals, 'loaf.count')),
+                        note: `${formatDuration(c(totals, 'loaf.ms'))} in total`
+                      }
+                    ]
+                  : []),
+                ...(c(totals, 'usage.droppedDays')
+                  ? [
+                      {
+                        label: 'Days of statistics dropped',
+                        value: formatCount(c(totals, 'usage.droppedDays')),
+                        note: 'After 45 days without a connection'
+                      }
+                    ]
+                  : [])
+              ]}
+            />
+          </div>
         </div>
       </Panel>
 
@@ -503,7 +533,7 @@
                 <td class="num">{formatDuration(l.activeMs)}</td>
                 <td class="num">{formatCount(l.reviews)}</td>
                 <td class="nowrap">{PLATFORM_NAMES[l.platform ?? ''] ?? '–'}</td>
-                <td class="nowrap">{l.release ?? '–'}</td>
+                <td class="nowrap">{l.release ? releaseName(l.release) : '–'}</td>
                 <td class="nowrap">{formatDate(l.lastUploadAt)}</td>
               </tr>
             {/each}
@@ -521,7 +551,10 @@
             title="Meaning language"
             rows={shares(report.explanations.map((r) => [formatLanguage(r.value), r.installs]))}
           />
-          <Shares title="Release in use" rows={shares(report.releases.map((r) => [r.value, r.installs]))} />
+          <Shares
+            title="Release in use"
+            rows={shares(report.releases.map((r) => [releaseName(r.value), r.installs]))}
+          />
           <Shares title="Screens opened" rows={screens} />
           <Shares title="Choices changed" rows={choices} />
         </div>
@@ -573,17 +606,40 @@
     opacity: 0.55;
     transition: opacity var(--dur-fast);
   }
+  /* Bar groups flow down two columns in a wide panel, each group whole, so a short group leaves no hole beside a
+     long one */
   .share-grid {
-    display: grid;
-    gap: 28px 48px;
-    margin-bottom: 24px;
+    column-gap: 48px;
   }
-  .share-grid :global(.group + .group) {
+  .share-grid :global(.group) {
+    break-inside: avoid;
+    margin: 0 0 28px;
+  }
+  @container (min-width: 50rem) {
+    .share-grid {
+      columns: 2;
+    }
+  }
+  .share-grid + :global(.group) {
     margin-top: 0;
   }
-  @media (min-width: 1100px) {
-    .share-grid {
+  /* Speed: the table and the facts side by side in a wide panel, so the two platform columns stay near their rows */
+  .split > :global(*) {
+    min-width: 0;
+    container-type: inline-size;
+  }
+  .split > :global(.group) {
+    margin-top: 24px;
+  }
+  @container (min-width: 56rem) {
+    .split {
+      display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 48px;
+      align-items: start;
+    }
+    .split > :global(.group) {
+      margin-top: 0;
     }
   }
   .pair {
@@ -602,6 +658,7 @@
     flex: 1 1 0;
     min-width: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2px;
   }
   .sub {

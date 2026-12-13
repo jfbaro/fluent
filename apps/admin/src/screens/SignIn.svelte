@@ -7,6 +7,7 @@
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import { humanCheck, type HumanCheck } from '@fluent/shared/human-check';
   import { api, ApiFailure } from '../lib/api.ts';
+  import { errorMessage } from '../lib/errors.ts';
   import { feedback } from '../lib/feedback.svelte.ts';
   import { fail, session, startGoogle, startSession } from '../lib/session.svelte.ts';
 
@@ -17,14 +18,24 @@
   let options = $state<SignInOptions | null>(null);
   let checkBox: HTMLDivElement | undefined = $state();
   let check: HumanCheck | null = null;
+  /** Which panel the last error belongs to, so it shows inside that panel */
+  let failedIn = $state<'google' | 'code'>('google');
+  /** This server has no Google client: a new staging, say. Nothing to press until it is set up */
+  let googleOff = $state(false);
+
+  $effect(() => {
+    if (options && !options.google) googleOff = true;
+  });
 
   async function google() {
     busy = true;
+    failedIn = 'google';
     feedback.error = '';
     try {
       await startGoogle();
     } catch (err) {
-      fail(err);
+      if (err instanceof ApiFailure && err.code === 'GOOGLE_OFF') googleOff = true;
+      else fail(err);
       busy = false;
     }
   }
@@ -32,6 +43,7 @@
   async function requestCode(e: SubmitEvent) {
     e.preventDefault();
     busy = true;
+    failedIn = 'code';
     feedback.error = '';
     try {
       const token = options?.humanCheck ? await check?.token() : undefined;
@@ -39,7 +51,7 @@
         throw new ApiFailure(
           403,
           'HUMAN_CHECK_FAILED',
-          'The human check could not run. Check your connection and try again.'
+          errorMessage(403, 'HUMAN_CHECK_FAILED', 'The human check could not run. Check your connection and try again.')
         );
       await api('/api/v1/auth/request', { body: token ? { email, humanCheck: token } : { email } });
       step = 'code';
@@ -53,6 +65,7 @@
   async function verify(e: SubmitEvent) {
     e.preventDefault();
     busy = true;
+    failedIn = 'code';
     feedback.error = '';
     try {
       await api<MeResponse>('/api/v1/auth/verify', { body: { email, code } });
@@ -82,22 +95,34 @@
   });
 </script>
 
+{#snippet error(here: boolean)}
+  {#if here && feedback.error}<p class="error" role="alert">{feedback.error}</p>{/if}
+{/snippet}
+
 <main class="sign-in">
   <div class="brand">
-    <img src="./icon.svg" alt="" width="56" height="56" />
+    <img src="./icon.svg" alt="" width="64" height="64" />
     <h1 class="page-title">Fluent Admin</h1>
   </div>
   {#if step === 'email'}
     <section class="panel">
       <h2 class="panel-title">Sign in</h2>
-      <p class="note">
-        {#if session.me}
-          The admin takes Google sign-in only. Continue with Google as {session.me.email}.
-        {:else}
-          Administrators sign in with their Google account.
-        {/if}
-      </p>
-      <button type="button" class="button primary wide" disabled={busy} onclick={google}>Continue with Google</button>
+      {#if googleOff}
+        <p class="note">
+          Google sign-in is not set up on this server yet, so nobody can open the admin here. Set it up with
+          <code>npm run setup:cloudflare</code> and <code>--google-json</code>, then reload this page.
+        </p>
+      {:else}
+        <p class="note">
+          {#if session.me}
+            The admin takes Google sign-in only. Continue with Google as <EmailAddress address={session.me.email} />.
+          {:else}
+            Administrators sign in with their Google account.
+          {/if}
+        </p>
+        <button type="button" class="button primary wide" disabled={busy} onclick={google}>Continue with Google</button>
+      {/if}
+      {@render error(failedIn === 'google' || !options?.adminCodes)}
     </section>
     {#if options?.adminCodes}
       <form onsubmit={requestCode} class="panel">
@@ -109,6 +134,7 @@
         </label>
         <div bind:this={checkBox}></div>
         <button class="button primary wide" disabled={busy}>Send code</button>
+        {@render error(failedIn === 'code')}
       </form>
     {/if}
   {:else}
@@ -129,16 +155,17 @@
       </label>
       <button class="button primary wide" disabled={busy}>Sign in</button>
       <button type="button" class="link" onclick={() => (step = 'email')}>Change email</button>
+      {@render error(true)}
     </form>
   {/if}
-  {#if feedback.error}<p class="alert" role="alert">{feedback.error}</p>{/if}
 </main>
 
 <style>
+  /* One centred column: the icon, the name and a panel whose words are centred under them */
   .sign-in {
-    max-width: 440px;
+    max-width: 420px;
     margin: 0 auto;
-    padding: calc(clamp(48px, 14vh, 128px) + env(safe-area-inset-top)) var(--inset) 48px;
+    padding: calc(clamp(48px, 14vh, 128px) + env(safe-area-inset-top)) var(--gutter) 48px;
     display: grid;
     gap: 16px;
   }
@@ -146,21 +173,35 @@
     display: grid;
     justify-items: center;
     gap: 16px;
-    margin-bottom: 16px;
+    margin-bottom: 12px;
     text-align: center;
   }
   .brand img {
-    border-radius: 14px;
+    border-radius: 15px;
   }
   .panel {
     display: grid;
     gap: 16px;
+    text-align: center;
   }
   .panel .note {
-    margin-top: -8px;
+    margin: -8px auto 0;
+    max-width: 32ch;
+  }
+  .labelled {
+    text-align: left;
   }
   .wide {
     width: 100%;
+  }
+  .link {
+    justify-self: center;
+  }
+  .error {
+    margin: 0;
+    color: var(--danger);
+    font-size: var(--fs-footnote);
+    font-weight: 600;
   }
   .code {
     font-size: var(--fs-row);

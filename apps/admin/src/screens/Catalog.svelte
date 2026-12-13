@@ -8,15 +8,23 @@
   import Facts from '../components/Facts.svelte';
   import PageHeader from '../components/PageHeader.svelte';
   import Panel from '../components/Panel.svelte';
-  import { clipCount, loadCatalog, searchCards, SHOWN_MAX, type PublishedCatalog } from '../lib/catalog.ts';
-  import { plural } from '../lib/format.ts';
+  import { clipCount, loadCatalog, PAGE_SIZE, searchCards, type PublishedCatalog } from '../lib/catalog.ts';
+  import { formatCount, plural } from '../lib/format.ts';
   import { fail } from '../lib/session.svelte.ts';
 
   let catalog = $state<PublishedCatalog | null>(null);
   let query = $state('');
   let selected = $state<CardRecord | null>(null);
+  let limit = $state(PAGE_SIZE);
 
-  const shown = $derived(catalog ? searchCards(catalog.cards, query) : []);
+  const found = $derived(catalog ? searchCards(catalog.cards, query) : []);
+  const shown = $derived(found.slice(0, limit));
+
+  /** A new search starts again from the first page */
+  function search(text: string) {
+    query = text;
+    limit = PAGE_SIZE;
+  }
   const clips = $derived(
     catalog ? Object.values(catalog.audio).reduce((n, slots) => n + Object.keys(slots).length, 0) : 0
   );
@@ -28,28 +36,23 @@
   });
 </script>
 
-<PageHeader title="Catalog">
-  {#snippet actions()}
-    {#if catalog}
-      <p class="meta summary">
-        {joinMeta([
-          plural(catalog.cards.length, 'card', 'cards'),
-          plural(clips, 'audio clip', 'audio clips'),
-          `release ${catalog.releaseId}`
-        ])}
-      </p>
-    {/if}
-  {/snippet}
-</PageHeader>
+<PageHeader
+  title="Catalog"
+  lead="The cards phones get from the live release. Edit them in content/catalog and publish with npm run deploy."
+/>
 
 {#if catalog}
   <div class="layout" class:open={selected}>
-    <Panel title="Published cards" note="Edited in content/catalog and published with npm run deploy.">
+    <Panel
+      title="Published cards"
+      note={joinMeta([plural(catalog.cards.length, 'card', 'cards'), plural(clips, 'audio clip', 'audio clips')])}
+    >
       <input
         type="search"
         class="field search"
         placeholder="Search expressions, meanings or IDs"
-        bind:value={query}
+        value={query}
+        oninput={(e) => search(e.currentTarget.value)}
         aria-label="Search catalog"
       />
       {#if !shown.length}
@@ -67,8 +70,11 @@
             </li>
           {/each}
         </ul>
-        {#if catalog.cards.length > shown.length && shown.length === SHOWN_MAX}
-          <p class="note more">Showing the first {SHOWN_MAX} matches.</p>
+        {#if found.length > shown.length}
+          <div class="more">
+            <p class="note">Showing {formatCount(shown.length)} of {formatCount(found.length)}</p>
+            <button class="button" onclick={() => (limit += PAGE_SIZE)}>Show {PAGE_SIZE} more</button>
+          </div>
         {/if}
       {/if}
     </Panel>
@@ -98,9 +104,6 @@
 {/if}
 
 <style>
-  .summary {
-    margin: 0;
-  }
   .search {
     margin-bottom: 12px;
   }
@@ -126,6 +129,7 @@
     flex: 1;
     min-width: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2px;
     padding: 12px 0;
     text-align: left;
@@ -133,13 +137,13 @@
   .entry strong {
     font-weight: 600;
   }
-  .entry .meta {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
   .more {
-    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    margin-top: 16px;
   }
   .meaning {
     margin: 0 0 8px;
@@ -157,9 +161,9 @@
   /* A phone: the details rise over the foot of the screen */
   .detail {
     position: fixed;
-    left: var(--inset);
-    right: var(--inset);
-    bottom: calc(var(--inset) + env(safe-area-inset-bottom));
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: calc(var(--gutter) + env(safe-area-inset-bottom));
     z-index: 10;
     max-height: 60vh;
     overflow-y: auto;
