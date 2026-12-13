@@ -60,4 +60,6 @@ Kornell (2009) found spacing within one large stack better than small stacks for
 gets one more look in the session, with other cards between, and its next day does the rest. Learners who already
 studied keep their history; only the order of cards never seen changes. A card hidden by mistake with a swipe down is one
 Undo away. The gap and the daily most are settings in `SCHEDULER_DEFAULTS`, so they can change
-without touching the code that uses them.
+without touching the code that uses them. The scheduling, the shuffled order and the new swipe add about 2 KB gzipped to the scripts
+a launch loads (117 to 119.1 KB with decision 0072), all needed before the first card, so that budget goes from 118
+to 120 KB (`tools/quality/budgets.json`).

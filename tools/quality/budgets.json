@@ -18,7 +18,7 @@
   "bundle": {
     "learner launch scripts": {
       "page": "build/learner/index.html",
-      "gzipKb": 118
+      "gzipKb": 120
     },
     "learner scripts": {
       "files": "build/learner/assets/*.js",
