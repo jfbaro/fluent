@@ -8,7 +8,8 @@ requirements and about forty decision records. Each tool read a different part, 
 appear in more than one place (the Reduce Motion check is written out in six files).
 
 **Decision.** [`docs/commandments.md`](../commandments.md) is the one short list of rules every change follows:
-write it once, names, structure, security, offline first, performance, design and UX, accessibility, tests, and how
+write it once, shape (cohesion, single responsibility, separation of concerns, bounded contexts, loose coupling,
+refactoring fearlessly), names, structure, security, offline first, performance, design and UX, accessibility, tests, and how
 changes land. Each rule says why. The owner's first rule: behaviour used in two or more places becomes one
 well-named function, module or component with a single job.
 
