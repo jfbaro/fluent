@@ -13,6 +13,9 @@
   import InstallSteps from '../components/InstallSteps.svelte';
   import { homeScreen } from '../lib/home-screen.svelte.ts';
   import { reminders } from '../lib/reminders.svelte.ts';
+  import { reportIssueUrl } from '../lib/report.ts';
+  import { shareFluent } from '../lib/share.ts';
+  import { toast } from '../components/Toast.svelte';
 
   const p = $derived(settings.prefs);
   const appearance = $derived(
@@ -131,6 +134,25 @@
           </li>
         {/if}
       </ul>
+      <h2 class="group-title">{t('about')}</h2>
+      <ul class="rows">
+        <li>
+          <a
+            class="row"
+            href={reportIssueUrl()}
+            target="_blank"
+            rel="noopener noreferrer"
+            onclick={() => usage.count('report.opened')}
+          >
+            <span class="grow">{t('reportIssue')}</span><span class="mark"><Icon name="alert" size={22} /></span>
+          </a>
+        </li>
+        <li>
+          <button class="row" onclick={() => void shareFluent('settings', toast)}>
+            <span class="grow">{t('shareFluent')}</span><span class="mark"><Icon name="share" size={22} /></span>
+          </button>
+        </li>
+      </ul>
       {#if support}
         <button class="support-line" onclick={openSupport}>{t('supportLine', { name: SUPPORT.creator })}</button>
       {/if}
@@ -175,6 +197,18 @@
   }
   .group-title:first-child {
     margin-top: 4px;
+  }
+  /* Report an issue leaves the app for GitHub, so it is a link drawn as a row */
+  a.row {
+    text-decoration: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  /* What an About row does, drawn on the right where other rows have their chevron */
+  .mark {
+    display: grid;
+    flex: none;
+    color: var(--ink-2);
   }
   /* Deliberately quiet: the last thing in Settings, in caption ink, never during study. */
   .support-line {

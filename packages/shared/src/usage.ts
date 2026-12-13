@@ -170,7 +170,16 @@ export const COUNTER_NOTES: Record<string, string> = {
   'reminders.off': 'Reminders turned off in Settings, or by signing out',
   'reminders.notNow': 'Reminder offer put off with Not now',
   'reminders.denied': 'Notification permission refused by the learner or the phone',
-  'reminders.failed': 'Reminders that could not be turned on (no connection or push service error)'
+  'reminders.failed': 'Reminders that could not be turned on (no connection or push service error)',
+  'share.settings': 'Share Fluent tapped in Settings › About',
+  'share.invitation': 'Share Fluent tapped on the invitation after a strong day',
+  'share.offered': 'Invitation to share Fluent shown on the All done card (once per phone)',
+  'share.notNow': 'Invitation to share Fluent put off with Not now (it never shows again)',
+  'share.sent': 'Share sheet closed after handing the link to an app',
+  'share.cancelled': 'Share sheet closed without sharing',
+  'share.copied': 'Link copied where the phone has no share sheet',
+  'share.failed': 'Neither the share sheet nor copying worked; the address was shown to copy by hand',
+  'report.opened': 'Report an issue opened from Settings › About (a new GitHub issue)'
 };
 
 for (const kind of FRAME_KINDS) {
