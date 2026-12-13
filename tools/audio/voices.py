@@ -97,7 +97,7 @@ GOOGLE_ENDPOINT = "https://texttospeech.googleapis.com/v1"
 GOOGLE_KEY_FILE = Path.home() / ".config/fluent/google-tts-key"
 # The locale each language is recorded in. Spanish is Latin American (es-US), as most learners who read Spanish are.
 GOOGLE_LOCALES = {"en": "en-US", "pt-BR": "pt-BR", "es": "es-US", "fr": "fr-FR"}
-GOOGLE_DEFAULT_VOICE = "Charon"
+GOOGLE_DEFAULT_VOICE = "Charon"  # chosen by the sample measures (decision 0043)
 GOOGLE_SAMPLE_RATE = 24000  # Chirp 3 HD's own rate; asking for more only resamples
 # One preset per kind of line (decision 0043): the expression a little slower, so each sound is clear.
 GOOGLE_PRESETS = {

@@ -82,12 +82,13 @@ the voice exists in every language. It records nothing.
    lines: the share of words Whisper gets wrong in each language, how alike the expressions sound, the median
    pitch, how much the pitch moves (standard deviation in semitones), how statements end (the last fifth of voiced
    speech against the median: below zero falls) and the pace. It writes `audio/samples/compare.json` and puts the
-   table on top of the sample page. The voice is chosen from these numbers (decision 0043).
+   table on top of the sample page. The voice is chosen from these numbers (decision 0043): Charon.
 2. **Check.** `check` measures every clip: length, silence before, after and inside the speech, clipping, peak level
    and pace against the median for its kind and language. It then transcribes the clip with Whisper (mlx-whisper
    `whisper-large-v3-turbo` on Apple silicon, faster-whisper `small` elsewhere) and compares it with the text: word
    error rate for sentences (pass up to 12%, fail above 30%), letter similarity for expressions (pass from 80%, fail
-   under 55%). Results go to `audio/seed/<voice>/check.json`.
+   under 55%). Both sides are written one way first: numbers up to 99 as digits (Whisper writes "5" for "cinco"),
+   and "à" as "a" in Portuguese and French. Results go to `audio/seed/<voice>/check.json`.
 3. **Retakes.** `generate --retake` records the failed clips again at 0.95, then 1.05 times the preset's speed (and
    a new seed with ElevenLabs), three takes at most. Then `check` again.
 4. **Listening.** `audio/seed/<voice>/review.html` lists every clip still marked fail or review, worst first, with

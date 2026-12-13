@@ -534,6 +534,43 @@ class CheckTest(unittest.TestCase):
         pt = {"text": "Retomar este assunto mais tarde.", "kind": "meaning", "lang": "pt-BR"}
         self.assertEqual(clip_check.compare(pt, "Retomar esse assunto mais tarde.")[0], "review")
 
+    def test_numbers_said_as_words_and_words_that_sound_alike_compare_as_the_same(self):
+        for lang, text, heard in [
+            ("es", "Tendrás cinco segundos para pensar.", "Tendrás 5 segundos para pensar."),
+            ("fr", "Vous aurez cinq secondes pour réfléchir.", "Vous aurez 5 secondes pour réfléchir."),
+            ("fr", "Il reste dix-sept jours.", "Il reste 17 jours."),
+            ("pt-BR", "Você terá cinco segundos para pensar.", "Você terá 5 segundos para pensar."),
+            ("pt-BR", "Ritmo de produção necessário para atender à demanda.",
+             "Ritmo de produção necessário para atender a demanda."),
+            ("en", "You’ll have five seconds to think.", "You'll have 5 seconds to think."),
+            ("en", "A twenty-five-year-old led forty people.", "A 25-year-old led 40 people."),
+            ("pt-BR", "Em vinte e cinco dias.", "Em 25 dias."),
+        ]:
+            line = {"text": text, "kind": "prompt", "lang": lang}
+            self.assertEqual(clip_check.compare(line, heard), ("pass", [], 0.0), f"{lang}: {heard}")
+        # A different number or a different word is still a difference
+        five = {"text": "Você terá cinco segundos para pensar.", "kind": "prompt", "lang": "pt-BR"}
+        self.assertNotEqual(clip_check.compare(five, "Você terá 6 segundos para pensar.")[0], "pass")
+        you = {"text": "You’ll have five seconds to think.", "kind": "prompt", "lang": "en"}
+        self.assertNotEqual(clip_check.compare(you, "We'll have 5 seconds to think.")[0], "pass")
+        # Spanish has no "à": the mark stays a difference there
+        self.assertEqual(clip_check.words("à", "es"), ["à"])
+
+    @unittest.skipUnless(has_numpy(), "needs numpy")
+    def test_a_period_is_refined_only_at_a_true_peak_and_never_leaves_the_range(self):
+        import numpy as np
+
+        lo, hi = 60, 400
+        r = np.full(hi + 2, 0.1)
+        # The best repeat sits on the edge of the range, still rising beyond it, with a nearly flat curve: a parabola
+        # through it would land 30 samples away, outside the range (a negative pitch once it passed zero)
+        r[59], r[60], r[61] = 0.9, 0.6, 0.29
+        self.assertEqual(clip_check.period(r, lo, hi), 60)
+        r = np.full(hi + 2, 0.1)
+        r[99], r[100], r[101] = 0.85, 0.9, 0.75
+        self.assertAlmostEqual(clip_check.period(r, lo, hi), 99.75)
+        self.assertIsNone(clip_check.period(np.full(hi + 2, 0.2), lo, hi))
+
     def test_billing_month_is_pacific_time(self):
         from datetime import datetime, timezone
 

@@ -22,6 +22,12 @@ voice that each learner can choose.
   languages (fewest words wrong); a low to middle pitch; pitch that moves enough to sound engaged but not excited;
   statements that end falling, as settled statements do; a moderate pace. Every sample is kept, so the owner can
   listen and change the voice later.
+- **Chosen: Charon** (`google-charon`). On the same 68 lines per voice (544 clips, measured on 13 December 2026),
+  Charon, Orus and Sadaltager had the fewest words wrong (2.4%, 2.2% and 2.2%; the other five 2.6% to 3.2%), and
+  nothing flagged beyond the lines every voice shared. Of those three, Charon has the lowest pitch in English (107 Hz;
+  Orus 130, Sadaltager 124), statements that end lower (-1.5 semitones; -1.4 and -1.1), pitch that moves 4.3
+  semitones (3.2 and 3.8) and a moderate pace (17.3 characters a second; 18.0 and 17.4). It sounds higher in
+  Portuguese and Spanish (131 and 133 Hz).
 - **What is recorded.** For Study, the three US English lines of every card: expression, meaning and example (0005).
   For Listen, every card's meaning in Portuguese, Spanish and French, and Listen's narration in the four languages
   (`content/audio/listen-prompts.csv`). With 2,718 cards: about 1,028,000 characters in all, 454,000 for English,
@@ -42,8 +48,9 @@ voice that each learner can choose.
   Spanish in December 2026, French from 1 January 2027. Listen works without the French clips until then.
 - **Quality.** Before the full run, the sample of each voice is measured, and the page puts the voices side by side
   for listening. After it, every clip is transcribed back with Whisper on the Mac (free, offline) and compared with
-  its text, and measured for silence, clipping and pace. A clip
-  that fails is recorded again, slightly slower or faster, up to three takes. Doubtful clips are listed on a page for
+  its text, and measured for silence, clipping and pace. A number said in words and written by Whisper in digits, and
+  two spellings that sound the same ("à" and "a"), count as the same word. A clip that fails is recorded again,
+  slightly slower or faster, up to three takes. Doubtful clips are listed on a page for
   listening. Mastering leaves out clips that failed.
 - **Formats.** The seed is 16-bit WAV at the voice's own rate (24 kHz for Chirp 3 HD). The app's MP3s stay as in
   0005 (mono, constant 64 kbps, two-pass loudness to -16 LUFS, named by their SHA-256), at the seed's rate, with

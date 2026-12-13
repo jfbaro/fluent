@@ -28,6 +28,46 @@ from pathlib import Path
 WHISPER_LANGUAGES = {"en": "en", "pt-BR": "pt", "es": "es", "fr": "fr"}
 AND_WORDS = {"en": "and", "pt-BR": "e", "es": "y", "fr": "et"}
 PERCENT_WORDS = {"en": "percent", "pt-BR": "por cento", "es": "por ciento", "fr": "pour cent"}
+# Whisper writes a number it hears as digits, and picks one of two spellings that sound the same ("à" or "a").
+# Both the text and the transcript get one spelling, so neither counts as a word said wrong.
+NUMBER_WORDS = {  # 0 to 19
+    "en": "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen"
+          " seventeen eighteen nineteen",
+    "pt-BR": "zero um dois três quatro cinco seis sete oito nove dez onze doze treze catorze quinze dezesseis"
+             " dezessete dezoito dezenove",
+    "es": "cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis"
+          " diecisiete dieciocho diecinueve",
+    "fr": "zéro un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize dix-sept"
+          " dix-huit dix-neuf",
+}
+TENS_WORDS = {  # 20, 30 and on; French says 70, 80 and 90 as sums, which are left as they are
+    "en": "twenty thirty forty fifty sixty seventy eighty ninety",
+    "pt-BR": "vinte trinta quarenta cinquenta sessenta setenta oitenta noventa",
+    "es": "veinte treinta cuarenta cincuenta sesenta setenta ochenta noventa",
+    "fr": "vingt trente quarante cinquante soixante",
+}
+TENS_JOIN = {"en": "-", "pt-BR": " e ", "es": " y ", "fr": "-"}  # twenty-five, vinte e cinco, treinta y cinco
+SAME_SOUND = {
+    "pt-BR": {"uma": "1", "duas": "2", "quatorze": "14", "à": "a", "às": "as"},
+    "es": {"una": "1", "un": "1"},
+    "fr": {"une": "1", "à": "a", "où": "ou"},
+}
+
+
+def _one_spelling(lang: str):
+    """Rewrites a lower-case text with numbers up to 99 as digits and one spelling for words that sound the same"""
+    small = {word: n for n, word in enumerate(NUMBER_WORDS[lang].split())}
+    small |= {word: int(v) for word, v in SAME_SOUND.get(lang, {}).items() if v.isdigit()}
+    tens = {word: 20 + 10 * n for n, word in enumerate(TENS_WORDS[lang].split())}
+    forms = {word: str(n) for word, n in (small | tens).items()}
+    forms |= {f"{t}{TENS_JOIN[lang]}{u}": str(tn + un) for t, tn in tens.items() for u, un in small.items() if un < 10}
+    forms |= {word: v for word, v in SAME_SOUND.get(lang, {}).items() if not v.isdigit()}
+    alternatives = "|".join(sorted(map(re.escape, forms), key=len, reverse=True))
+    pattern = re.compile(rf"(?<!\w)({alternatives})(?!\w)")
+    return lambda text: pattern.sub(lambda m: forms[m.group(1)], text)
+
+
+ONE_SPELLING = {lang: _one_spelling(lang) for lang in NUMBER_WORDS}
 
 FRAME_MS = 20
 SILENCE_DBFS = -45.0  # a 20 ms frame whose peak stays below this is silence
@@ -92,11 +132,13 @@ def measure(path: Path) -> dict:
 
 
 def words(text: str, lang: str) -> list[str]:
-    """Lower-case words with punctuation, dashes and quotes removed, so a transcript compares with its text"""
+    """Lower-case words with punctuation, dashes and quotes removed and one spelling for words that sound the same,
+    so a transcript compares with its text"""
     t = unicodedata.normalize("NFKC", text).lower()
     t = t.replace("’", "'").replace("‘", "'").replace("&", f" {AND_WORDS[lang]} ")
     t = t.replace("%", f" {PERCENT_WORDS[lang]} ")
     t = re.sub(r"(?<=\d)[,.](?=\d{3}\b)", "", t)
+    t = ONE_SPELLING[lang](t)
     t = re.sub(r"[-‐‑–—/]", " ", t)
     t = re.sub(r"[^\w\s']", " ", t)
     t = re.sub(r"(?<!\w)'|'(?!\w)", " ", t)
@@ -190,6 +232,24 @@ def read_mono(path: Path):
     return (x.reshape(-1, channels).mean(axis=1) if channels > 1 else x), rate
 
 
+def period(r, lo: int, hi: int) -> float | None:
+    """One frame's period in samples, from its normalised autocorrelation r (lags lo to hi, with one more on each
+    side), or None when the frame is not voiced"""
+    region = r[lo:hi + 1]
+    peak = region.max()
+    if peak < VOICED_CORRELATION:
+        return None
+    # The shortest period that repeats almost as strongly as the best, so a pitch is never read an octave low
+    tops = [k for k in range(1, len(region) - 1)
+            if region[k] >= region[k - 1] and region[k] >= region[k + 1] and region[k] >= 0.9 * peak]
+    lag = lo + (tops[0] if tops else int(region.argmax()))
+    a, b, c = r[lag - 1], r[lag], r[lag + 1]
+    bend = a - 2 * b + c
+    # A parabola through a true peak moves it by half a sample at most. Through the edge of the range, where the
+    # curve still rises beyond it, it can move it anywhere, even below zero.
+    return lag + (0.5 * (a - c) / bend if bend < 0 and b >= a and b >= c else 0.0)
+
+
 def pitch(path: Path) -> dict | None:
     """The voice's median pitch (Hz), how much it moves (standard deviation in semitones), and how the line ends
     (its last fifth of voiced speech against its median, in semitones: below zero falls, as a settled statement
@@ -216,18 +276,9 @@ def pitch(path: Path) -> dict | None:
     ac = ac / np.maximum(ac[:, :1], 1e-12) / (wac / wac[0])
     f0 = []
     for i in np.flatnonzero(loud):
-        r = ac[i]
-        region = r[lo:hi + 1]
-        peak = region.max()
-        if peak < VOICED_CORRELATION:
-            continue
-        # The shortest period that repeats almost as strongly as the best, so a pitch is never read an octave low
-        tops = [k for k in range(1, len(region) - 1)
-                if region[k] >= region[k - 1] and region[k] >= region[k + 1] and region[k] >= 0.9 * peak]
-        lag = lo + (tops[0] if tops else int(region.argmax()))
-        a, b, c = r[lag - 1], r[lag], r[lag + 1]
-        bend = a - 2 * b + c
-        f0.append(rate / (lag + (0.5 * (a - c) / bend if bend < 0 else 0.0)))
+        lag = period(ac[i], lo, hi)
+        if lag is not None and PITCH_RANGE_HZ[0] <= rate / lag <= PITCH_RANGE_HZ[1]:
+            f0.append(rate / lag)
     if len(f0) < 10:
         return None
     f0 = np.array(f0)
