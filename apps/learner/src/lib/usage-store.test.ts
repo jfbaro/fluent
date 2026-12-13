@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { addCount, emptyDay, USAGE_UPLOAD_INTERVAL_MS } from '@fluent/shared/usage';
+import { addCount, emptyDay, sanitizeDay, USAGE_UPLOAD_INTERVAL_MS } from '@fluent/shared/usage';
 import { utcDay } from '@fluent/shared/time';
 import { addDelta, clearAccount, getKv, keepLocal, prune, records, uploadIfDue } from './usage-store.ts';
 
@@ -150,4 +150,24 @@ describe('usage store', () => {
   it('does nothing without an active account', async () => {
     expect(await uploadIfDue({ fetchFn: server().fetchFn })).toBe('disabled');
   });
+});
+
+it('shares only error counts, even for a day already queued offline (R67)', async () => {
+  const day = delta(utcDay(), 'error.promise', 2);
+  day.errors.push({
+    message: 'person@example.com code=123456 note-private card-123',
+    source: 'personal/secret?token=private',
+    count: 2
+  });
+  await addDelta(ACCOUNT, day);
+  const api = server();
+  expect(await uploadIfDue({ accountId: ACCOUNT, online: true, fetchFn: api.fetchFn })).toBe('sent');
+  expect(sanitizeDay(day)?.errors).toEqual([
+    { message: 'Unhandled promise rejection', source: 'error.promise', count: 2 }
+  ]);
+  for (const result of [api.bodies, sanitizeDay(day)]) {
+    const text = JSON.stringify(result);
+    expect(text).toContain('"error.promise":2');
+    expect(text).not.toMatch(/person@|123456|note-private|card-123|personal|secret|token=private/);
+  }
 });

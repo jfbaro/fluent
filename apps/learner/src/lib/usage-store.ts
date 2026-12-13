@@ -250,7 +250,8 @@ export async function uploadIfDue(options: UploadOptions = {}): Promise<UploadOu
       const upload: UsageUpload = {
         accountId,
         installId: install,
-        days: batch.map((r) => ({ day: r.day, revision: r.revision, data: r.data }))
+        // An older install may have queued raw exception text. Send only the counters.
+        days: batch.map((r) => ({ day: r.day, revision: r.revision, data: { ...r.data, errors: [] } }))
       };
       body = JSON.stringify(upload);
       if (body.length <= USAGE_MAX_BODY_BYTES || batch.length === 1) break;

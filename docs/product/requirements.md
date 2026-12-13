@@ -29,7 +29,7 @@ This document says what Fluent does today and the bar it must meet. Choices made
 | Daily plan | The cards set for today: due cards first, then new ones |
 | Swipe layout | Which of Missed it and Knew it each sideways swipe gives, on both faces |
 | Release | One published version of the app and its content, named by a generation number |
-| Usage statistics | Daily counts, timings and errors a phone uploads about once a day |
+| Usage statistics | Daily counts, timings and error counts a phone uploads about once a day |
 
 ## Sign-in
 
@@ -202,7 +202,7 @@ Ko-fi ([0013](../decisions/0013-support-the-creator.md)).
 - **Usage statistics** ([0011](../decisions/0011-usage-statistics.md),
   [0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)): daily counts of sessions, ratings,
   gestures, audio, screens, choices changed in Settings, how far the day's plan got, Listen use, speed, tap response
-  and errors, stored on the phone while offline and uploaded about once every 24 hours. Never which card, card text, notes or answers. Settings › Advanced switches them off.
+  and error counts, stored on the phone while offline and uploaded about once every 24 hours. Never which card, card text, notes or answers. Settings › Advanced switches them off.
 
 ## Link previews ([0047](../decisions/0047-link-previews.md))
 

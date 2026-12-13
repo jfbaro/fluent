@@ -75,3 +75,4 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R64 | A sign-in already under way could reopen a blocked account | S03 | `tools/quality/session-block.test.mjs` |
 | R65 | JSON limits counted decoded characters after buffering the entire body | #54 | `worker/src/http.test.ts` |
 | R66 | The payment form limit depended on the sender declaring its length | #54 | `worker/src/http.test.ts` |
+| R67 | Uncaught exceptions could include private text in a usage report, even after a phone went offline | S09 | `apps/learner/src/lib/usage-store.test.ts` |
