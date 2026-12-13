@@ -1,3 +1,4 @@
+import { OUTCOMES } from '@fluent/shared/fsrs-settings';
 import { describe, expect, it } from 'vitest';
 import type { CardState } from './db.ts';
 import { buildPlan, countProgress, endOfDay, isDoneToday, pickNext, review, studyContext } from './scheduler.ts';
@@ -16,15 +17,19 @@ async function rated(id: string, grades: (1 | 3 | 4)[], start = NOW): Promise<Ca
 }
 
 describe('grades', () => {
-  it('Effortless graduates a new card to review, Recalled enters learning, Really hard repeats soon', async () => {
+  it('Knew it (3) starts the 10-minute step on a new card and Missed it (1) the 1-minute one', async () => {
+    expect(OUTCOMES).toEqual({ knew: 3, missed: 1 });
+    const knew = await review(null, 'b', OUTCOMES.knew, NOW, 0.9, 365);
+    expect(knew.state).toBe(1);
+    expect(knew.dueAt.getTime() - NOW).toBe(10 * MIN);
+    const missed = await review(null, 'c', OUTCOMES.missed, NOW, 0.9, 365);
+    expect(missed.dueAt.getTime() - NOW).toBe(1 * MIN);
+  });
+
+  it('still schedules an Effortless (4) saved before two ratings: it graduates a new card', async () => {
     const easy = await review(null, 'a', 4, NOW, 0.9, 365);
     expect(easy.state).toBe(2);
     expect(easy.dueAt.getTime()).toBeGreaterThan(endOfDay(NOW));
-    const good = await review(null, 'b', 3, NOW, 0.9, 365);
-    expect(good.state).toBe(1);
-    expect(good.dueAt.getTime() - NOW).toBe(10 * MIN);
-    const again = await review(null, 'c', 1, NOW, 0.9, 365);
-    expect(again.dueAt.getTime() - NOW).toBe(1 * MIN);
   });
 });
 
