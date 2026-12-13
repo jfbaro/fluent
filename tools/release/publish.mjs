@@ -14,6 +14,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { CHECK_BATCH, inBatches } from './batches.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const { values } = parseArgs({
@@ -56,8 +57,7 @@ async function call(path, init = {}) {
 }
 
 const missing = new Set();
-for (let i = 0; i < objects.length; i += 2000) {
-  const chunk = objects.slice(i, i + 2000);
+for (const chunk of inBatches(objects, CHECK_BATCH)) {
   const res = await call('/api/v1/publish/missing', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

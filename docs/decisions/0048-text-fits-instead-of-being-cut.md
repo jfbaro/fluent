@@ -34,6 +34,6 @@ was hard-coded in many places.
   text. The small play buttons sit in the middle of the paragraph they read, as in the mockups.
 - Leads under screen titles are balanced; left-aligned headings keep greedy breaks, as in the mockups.
 
-**Consequences.** Long translations stay whole at 320 pt and with 130% text. Browser tests R25 to R30 check this in
+**Consequences.** Long translations stay whole at 320 pt and with 130% text. Browser tests R26 to R31 check this in
 English, Portuguese and French. In French or Portuguese a title or a segmented control can be a little smaller than
 in English. Fitting costs a few layout passes of one element when a screen opens.

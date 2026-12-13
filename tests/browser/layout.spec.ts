@@ -90,7 +90,7 @@ async function cutOff(page: Page): Promise<string[]> {
 }
 
 for (const [label, width, zoom, regression] of [
-  ['320 pt', 320, 1, ' (R25)'],
+  ['320 pt', 320, 1, ' (R26)'],
   ['130% text', 390, 1.3, ' (R4)']
 ] as const) {
   for (const [language, code] of LANGUAGES) {
@@ -115,7 +115,7 @@ for (const [label, width, zoom, regression] of [
 }
 
 test(
-  'titles and segmented labels shrink to fit instead of being cut off, in French and Portuguese at 320 pt (R26)',
+  'titles and segmented labels shrink to fit instead of being cut off, in French and Portuguese at 320 pt (R27)',
   { tag: '@regression' },
   async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
@@ -207,7 +207,7 @@ async function splitWords(page: Page, selector: string): Promise<string[]> {
 }
 
 test(
-  'an expression on its page keeps every word whole: no hyphen is ever added, a long word makes the title smaller (R27)',
+  'an expression on its page keeps every word whole: no hyphen is ever added, a long word makes the title smaller (R28)',
   { tag: '@regression' },
   async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
@@ -240,7 +240,7 @@ async function offCentre(page: Page, icon: string, text: string): Promise<number
 }
 
 test(
-  'checkmarks and plus signs sit in the middle of the row text beside them (R28)',
+  'checkmarks and plus signs sit in the middle of the row text beside them (R29)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {
     await page.goto('/settings/appearance');
@@ -253,7 +253,7 @@ test(
 );
 
 test(
-  'a dot between facts has a space on each side and never starts a line (R29)',
+  'a dot between facts has a space on each side and never starts a line (R30)',
   { tag: '@regression' },
   async ({ page }) => {
     await signIn(page, uniqueEmail('layout-dots'));
@@ -270,7 +270,7 @@ test(
 );
 
 test(
-  'a long email address breaks after its @, never inside the domain (R30)',
+  'a long email address breaks after its @, never inside the domain (R31)',
   { tag: '@regression' },
   async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });

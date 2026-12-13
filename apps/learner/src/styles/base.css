@@ -258,7 +258,7 @@ button {
 }
 
 /* Check mark of the selected option in a single-choice list. A grid, so the icon has no line box around it and
-   sits in the middle of the row's text instead of on its baseline (R28) */
+   sits in the middle of the row's text instead of on its baseline (R29) */
 .tick {
   display: grid;
   color: var(--accent);

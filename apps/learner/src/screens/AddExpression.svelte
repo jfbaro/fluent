@@ -164,7 +164,7 @@
     min-height: 76px;
     font-size: var(--fs-row);
   }
-  /* A grid, so the plus sits in the middle of the row's text (R28) */
+  /* A grid, so the plus sits in the middle of the row's text (R29) */
   .plus {
     display: grid;
     color: var(--accent);

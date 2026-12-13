@@ -46,7 +46,12 @@ export const LIMITS = {
   maxManifestBytes: 2_000_000,
   maxAssets: 500,
   maxAssetBytes: 25_000_000,
-  maxRequiredBytes: 60_000_000
+  maxRequiredBytes: 60_000_000,
+  /**
+   * Objects in one "which are missing?" check while publishing. Each is one R2 call, and Workers Free allows 1,000
+   * calls to Cloudflare services in one request; half leaves room. tools/release/batches.mjs sends batches this size.
+   */
+  maxObjectsPerCheck: 500
 } as const;
 
 export function isHex64(value: unknown): value is string {
