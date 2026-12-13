@@ -1,6 +1,6 @@
 <script lang="ts">
   import Brand from '../components/Brand.svelte';
-  import EmailAddress from '../components/EmailAddress.svelte';
+  import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import HumanCheck from '../components/HumanCheck.svelte';
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';

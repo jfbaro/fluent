@@ -38,11 +38,11 @@
     },
     "admin scripts": {
       "files": "build/admin/assets/*.js",
-      "gzipKb": 40
+      "gzipKb": 44
     },
     "admin styles": {
       "files": "build/admin/assets/*.css",
-      "gzipKb": 5
+      "gzipKb": 7
     },
     "offline release": {
       "release": "build/release/release.json",

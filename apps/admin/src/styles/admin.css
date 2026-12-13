@@ -1,0 +1,411 @@
+/*
+ * The admin's look (decision 0062): the learner's tokens and type, set one step denser for a desk. Every section is
+ * a page title over white panels; inside a panel, rows and tables share one left edge, numbers sit right in tabular
+ * figures, and every control is one height. Roles have one class each, so a role looks the same on every page.
+ */
+@import '@fluent/shared/base.css';
+
+html,
+body {
+  min-height: 100%;
+  font-size: var(--fs-subhead);
+  line-height: 1.45;
+}
+
+/* ---------- Type roles ---------- */
+
+.page-title {
+  margin: 0;
+  font-size: var(--fs-title);
+  font-weight: 800;
+  letter-spacing: var(--track-title);
+  line-height: 1.1;
+}
+
+.page-lead {
+  margin: 6px 0 0;
+  max-width: 64ch;
+  color: var(--ink-2);
+}
+
+.panel-title {
+  margin: 0;
+  font-size: var(--fs-row);
+  font-weight: 720;
+  letter-spacing: var(--track-list);
+  line-height: 1.25;
+}
+
+/* A heading inside a panel, over a group of rows or bars */
+.group-title {
+  margin: 0 0 8px;
+  font-size: var(--fs-footnote);
+  font-weight: 650;
+  color: var(--ink-2);
+}
+
+/* Explanations under a panel title and notes at a panel's foot */
+.note {
+  margin: 0;
+  max-width: 72ch;
+  font-size: var(--fs-footnote);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.meta {
+  font-size: var(--fs-footnote);
+  color: var(--ink-2);
+}
+
+code {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.88em;
+  letter-spacing: 0;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--field);
+  overflow-wrap: break-word;
+}
+
+/* ---------- Panels ---------- */
+
+.panel {
+  min-width: 0;
+  container-type: inline-size;
+  padding: var(--pad);
+  background: var(--surface);
+  border-radius: var(--radius-surface);
+  box-shadow: var(--surface-shadow);
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+  min-height: var(--tap);
+  margin: -6px 0 10px;
+}
+
+.panel-head > :first-child {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.panel-head .note {
+  margin-top: 2px;
+}
+
+.panel > * + .group,
+.group + .group {
+  margin-top: 24px;
+}
+
+/* Panels stack with one gap; a pair shares a row on a wide screen */
+.stack {
+  display: grid;
+  gap: 16px;
+}
+
+.pair {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (min-width: 1100px) {
+  .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Rows: a label and its value, separated by hairlines ---------- */
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rows > li,
+.facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 24px;
+  flex-wrap: wrap;
+  min-height: 52px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+/* A fact keeps its value on the right. The label keeps at least half the row, so a long value takes two lines rather
+   than squeezing its label to a word a line */
+.facts > div {
+  display: grid;
+  grid-template-columns: minmax(50%, 1fr) auto;
+}
+
+.rows > li:first-child,
+.facts > div:first-child {
+  border-top: 1px solid var(--line);
+}
+
+.facts {
+  margin: 0;
+}
+
+.facts dd {
+  max-width: 24ch;
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  text-wrap: balance;
+}
+
+.facts .meta {
+  display: block;
+}
+
+/* ---------- Tables ---------- */
+
+.table-wrap {
+  position: relative;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--fs-footnote);
+}
+
+.table th,
+.table td {
+  padding: 11px 12px;
+  text-align: left;
+  vertical-align: baseline;
+  border-bottom: 1px solid var(--line);
+}
+
+.table thead th {
+  padding-top: 0;
+  vertical-align: bottom;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+/* Figures in columns line up digit under digit. Only figures and dates: Inter's tabular forms also widen the hyphen,
+   so a whole table set this way spaces out "sign-ins" */
+.table :is(.num, time, .nowrap) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hairlines stop at the panel's margins, as rows do; the outer columns sit on those margins */
+.table :is(th, td):first-child {
+  padding-left: 0;
+}
+
+.table :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.table tbody th {
+  font-weight: 500;
+}
+
+/* The first column stays in view while a wide table scrolls sideways */
+.table.sticky :is(th, td):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+
+.table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table .zero {
+  color: var(--ink-3);
+}
+
+.table .nowrap {
+  white-space: nowrap;
+}
+
+/* Columns and details for a wide panel, and their short form for a narrow one */
+.when-wide {
+  display: none;
+}
+
+@container (min-width: 56rem) {
+  .when-wide {
+    display: revert;
+  }
+  .when-narrow {
+    display: none;
+  }
+}
+
+/* ---------- Controls: one height, one radius ---------- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--tap);
+  padding: 0 18px;
+  border-radius: var(--radius-control);
+  background: var(--chip);
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.button:active {
+  transform: scale(0.98);
+}
+
+.button:disabled {
+  opacity: 0.45;
+}
+
+.button.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.button.primary:active {
+  background: var(--accent-pressed);
+}
+
+.button.danger {
+  color: var(--danger);
+}
+
+/* The red button: pauses sign-ups, after a confirmation (decision 0045) */
+.button.red {
+  min-height: 56px;
+  padding: 0 28px;
+  background: var(--danger);
+  color: var(--danger-ink);
+  font-size: var(--fs-row);
+  font-weight: 700;
+}
+
+.link {
+  min-height: var(--tap);
+  padding: 0;
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.field {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 14px;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-field);
+  background: var(--field);
+}
+
+.field:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.field::placeholder {
+  color: var(--ink-3);
+}
+
+/* A label over its field */
+.labelled {
+  display: grid;
+  gap: 6px;
+  font-size: var(--fs-footnote);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.labelled .field {
+  font-size: var(--fs-subhead);
+  font-weight: 400;
+  color: var(--ink);
+}
+
+/* Fields and buttons on one line on a wide screen, stacked on a phone */
+.inline-form {
+  display: grid;
+  gap: 12px;
+  align-items: end;
+}
+
+@media (min-width: 768px) {
+  .inline-form {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+/* ---------- Small pieces ---------- */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--ink-2);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.badge.accent {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.badge.danger {
+  color: var(--danger);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+.alert {
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow:
+    inset 4px 0 0 var(--danger),
+    var(--surface-shadow);
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.empty {
+  margin: 0;
+  padding: 20px 0 4px;
+  color: var(--ink-2);
+}

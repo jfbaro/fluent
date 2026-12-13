@@ -1,6 +1,6 @@
 <script lang="ts">
   import { usage } from '../lib/usage.ts';
-  import EmailAddress from '../components/EmailAddress.svelte';
+  import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import Icon from '../components/Icon.svelte';
   import Sheet from '../components/Sheet.svelte';
   import TopBar from '../components/TopBar.svelte';

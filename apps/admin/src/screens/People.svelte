@@ -1,0 +1,253 @@
+<script lang="ts">
+  /**
+   * People: invite someone, pass on sign-in codes while the admin relays them (decision 0008), and find, block,
+   * unblock or change the role of anyone with an account (decision 0014).
+   */
+  import type { UserView } from '@fluent/shared/api';
+  import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
+  import Segmented from '@fluent/shared/components/Segmented.svelte';
+  import { joinMeta } from '@fluent/shared/typeset';
+  import PageHeader from '../components/PageHeader.svelte';
+  import Panel from '../components/Panel.svelte';
+  import ScrollTable from '../components/ScrollTable.svelte';
+  import { api } from '../lib/api.ts';
+  import { flash } from '../lib/feedback.svelte.ts';
+  import { formatDate, formatDateInUtc, formatDay, plural } from '../lib/format.ts';
+  import { peopleShown, type PeopleFilter } from '../lib/people.ts';
+  import { fail } from '../lib/session.svelte.ts';
+
+  /** The signed-in administrator, who cannot block or demote themselves */
+  let { self }: { self: string } = $props();
+
+  let users = $state<UserView[]>([]);
+  let codes = $state<{ email: string; code: string; expiresAt: number }[]>([]);
+  let query = $state('');
+  let filter = $state<PeopleFilter>('all');
+  let inviteEmail = $state('');
+  let inviteRole = $state<'learner' | 'admin'>('learner');
+
+  const STATUS: Record<UserView['status'], string> = { active: 'Active', invited: 'Invited', blocked: 'Blocked' };
+  const ROLE: Record<UserView['role'], string> = { learner: 'Learner', admin: 'Administrator' };
+
+  async function load() {
+    try {
+      users = (await api<{ users: UserView[] }>('/api/v1/admin/users')).users;
+      codes = (await api<{ codes: typeof codes }>('/api/v1/admin/sign-in-codes')).codes;
+    } catch (err) {
+      fail(err);
+    }
+  }
+
+  async function invite(e: SubmitEvent) {
+    e.preventDefault();
+    try {
+      await api('/api/v1/admin/users', { body: { email: inviteEmail, role: inviteRole } });
+      flash(`${inviteEmail} can now sign in.`);
+      inviteEmail = '';
+      await load();
+    } catch (err) {
+      fail(err);
+    }
+  }
+
+  async function update(u: UserView, patch: { role?: string; status?: string }) {
+    if (
+      patch.status === 'blocked' &&
+      !confirm(`Block ${u.email}? Their sessions end now and the address gets no more sign-in codes.`)
+    )
+      return;
+    try {
+      await api(`/api/v1/admin/users/${u.id}`, { method: 'PATCH', body: patch });
+      await load();
+    } catch (err) {
+      fail(err);
+    }
+  }
+
+  const shown = $derived(peopleShown(users, query, filter, Date.now()));
+
+  $effect(() => {
+    void load();
+  });
+</script>
+
+{#snippet actions(u: UserView)}
+  {#if u.id !== self}
+    <div class="buttons">
+      {#if u.status === 'blocked'}
+        <button class="button only" onclick={() => update(u, { status: 'active' })}>Unblock</button>
+      {:else}
+        <button class="button" onclick={() => update(u, { role: u.role === 'admin' ? 'learner' : 'admin' })}>
+          {u.role === 'admin' ? 'Make learner' : 'Make admin'}
+        </button>
+        <button class="button danger" onclick={() => update(u, { status: 'blocked' })}>Block</button>
+      {/if}
+    </div>
+  {/if}
+{/snippet}
+
+{#snippet status(u: UserView)}
+  <span class="badge" class:accent={u.status === 'active'} class:danger={u.status === 'blocked'}>
+    {STATUS[u.status]}
+  </span>
+{/snippet}
+
+<PageHeader title="People" lead="Everyone with an account. Learning history stays on their phones." />
+
+<div class="stack">
+  <Panel title="Invite someone" note="They can sign in at once, even while sign-ups are paused.">
+    <form class="invite" onsubmit={invite}>
+      <input
+        class="field"
+        type="email"
+        placeholder="name@example.com"
+        required
+        bind:value={inviteEmail}
+        aria-label="Email address"
+      />
+      <Segmented
+        size="sm"
+        label="Role"
+        value={inviteRole}
+        onchange={(v) => (inviteRole = v)}
+        options={[
+          { value: 'learner', label: 'Learner' },
+          { value: 'admin', label: 'Administrator' }
+        ]}
+      />
+      <button class="button primary">Invite</button>
+    </form>
+  </Panel>
+
+  {#if codes.length}
+    <Panel title="Pending sign-in codes" note="Pass each code on to its person. Codes expire after a few minutes.">
+      <table class="table codes">
+        <thead><tr><th scope="col">Email</th><th scope="col">Code</th><th scope="col">Until</th></tr></thead>
+        <tbody>
+          {#each codes as c (c.email + c.code)}
+            <tr>
+              <td><EmailAddress address={c.email} /></td>
+              <td class="code">{c.code}</td>
+              <td class="nowrap">{formatDate(c.expiresAt)}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </Panel>
+  {/if}
+
+  <Panel title="Everyone" note={plural(users.length, 'account', 'accounts')}>
+    {#snippet action()}
+      <Segmented
+        size="sm"
+        label="Show"
+        value={filter}
+        onchange={(v) => (filter = v)}
+        options={[
+          { value: 'all', label: 'Everyone' },
+          { value: 'new', label: 'Joined this week' },
+          { value: 'blocked', label: 'Blocked' }
+        ]}
+      />
+    {/snippet}
+    <input
+      type="search"
+      class="field search"
+      placeholder="Search by email"
+      bind:value={query}
+      aria-label="Search people"
+    />
+    {#if !shown.length}
+      <p class="empty">Nobody here.</p>
+    {:else}
+      <ScrollTable label="People" class="people">
+        <thead>
+          <tr>
+            <th scope="col">Person</th>
+            <th scope="col" class="when-wide">Status</th>
+            <th scope="col" class="when-wide">Joined</th>
+            <th scope="col" class="when-wide">Last seen (UTC)</th>
+            <th scope="col" class="actions when-wide"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each shown as u (u.id)}
+            <tr>
+              <td class="person">
+                <span class="email"><EmailAddress address={u.email} /></span>
+                <div class="meta when-wide">{joinMeta([ROLE[u.role], u.country])}</div>
+                <div class="meta when-narrow">
+                  {@render status(u)}{' '}{joinMeta([
+                    ROLE[u.role],
+                    u.country,
+                    u.lastSeenAt ? `seen ${formatDay(u.lastSeenAt)}` : null
+                  ])}
+                </div>
+                <div class="when-narrow">{@render actions(u)}</div>
+              </td>
+              <td class="when-wide">{@render status(u)}</td>
+              <td class="when-wide nowrap">{formatDay(u.createdAt)}</td>
+              <td class="when-wide nowrap">{formatDateInUtc(u.lastSeenAt)}</td>
+              <td class="actions when-wide">{@render actions(u)}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </ScrollTable>
+    {/if}
+  </Panel>
+</div>
+
+<style>
+  .invite {
+    display: grid;
+    gap: 12px;
+  }
+  @media (min-width: 768px) {
+    .invite {
+      grid-template-columns: minmax(0, 1fr) 17rem auto;
+      align-items: center;
+    }
+  }
+  .search {
+    margin-bottom: 12px;
+  }
+  .code {
+    font-size: var(--fs-row);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+  }
+  :global(.people) td {
+    vertical-align: middle;
+  }
+  .email {
+    display: block;
+    font-size: var(--fs-subhead);
+    font-weight: 600;
+  }
+  .person .meta {
+    margin-top: 2px;
+  }
+  .person .meta .badge {
+    margin-right: 2px;
+  }
+  /* Two columns of one width in every row, so each button lines up with the same button above it; Unblock takes
+     the place of Block. In a narrow panel the buttons sit under the person instead of in a column of their own. */
+  .actions {
+    width: 1%;
+  }
+  .buttons {
+    display: grid;
+    grid-template-columns: 9rem 7rem;
+    gap: 8px;
+  }
+  .buttons .button {
+    padding: 0 12px;
+  }
+  .actions .only {
+    grid-column: 2;
+  }
+  .when-narrow .buttons {
+    margin-top: 12px;
+    grid-template-columns: repeat(2, minmax(0, 9rem));
+  }
+</style>

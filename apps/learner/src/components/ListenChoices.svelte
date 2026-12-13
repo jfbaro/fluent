@@ -3,7 +3,7 @@
    * Listen's three choices (decision 0050): time to think, playback speed and guidance. The same controls on the
    * setup screen, in Settings › Listen and in the player's options; each change is saved at once.
    */
-  import Segmented from './Segmented.svelte';
+  import Segmented from '@fluent/shared/components/Segmented.svelte';
   import { t } from '../lib/i18n.svelte.ts';
   import { guidanceFor, SPEED_CHOICES, THINK_CHOICES, type Guidance } from '../lib/listen-choices.ts';
   import { settings, type Preferences } from '../lib/settings.svelte.ts';
