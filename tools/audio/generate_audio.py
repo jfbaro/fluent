@@ -558,11 +558,12 @@ def cmd_check(args):
     model = getattr(transcriber, "model", None)
     for (x, m), (_, entry, path) in zip(measured, items):
         old = results.get(x["name"], {})
-        made_by = old.get("model", clip_check.EARLIER_MODEL)
-        # A transcript of the same take is kept when the same model made it, or when the clip passed: a quick first
-        # pass with a small model (--model) leaves only the doubtful clips to the large one.
+        made_by = old.get("model", clip_check.LARGE_MODEL)
+        # A transcript of the same take is kept when the same model made it, when the clip passed, or when the large
+        # model made it: a quick first pass with a small model (--model) leaves only the doubtful clips to the large
+        # one, and never overrules it.
         heard_before = old.get("hash") == entry["hash"] and "heard" in old and (
-            made_by == model or old.get("status") == "pass")
+            made_by in (model, clip_check.LARGE_MODEL) or old.get("status") == "pass")
         median_pace = paces.get((x["lang"], x["kind"]))
         pace = clip_check.pace_of(x, m)
         status, reasons = clip_check.judge_signal(m, x["kind"], pace / median_pace if pace and median_pace else None)

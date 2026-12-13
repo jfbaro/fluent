@@ -379,7 +379,7 @@ class RecordingRunTest(unittest.TestCase):
                 return text.rsplit(" ", 2)[0] if path.name == self.slip else text
 
         small = Whisper("small", slip="en-c-example-us.wav")
-        large = Whisper("large")
+        large = Whisper(clip_check.LARGE_MODEL)
         original = clip_check.make_transcriber
         try:
             clip_check.make_transcriber = lambda *a: small
@@ -393,8 +393,16 @@ class RecordingRunTest(unittest.TestCase):
         self.assertEqual(large.heard, ["en-c-example-us.wav"])
         results = self.checks()
         self.assertEqual((results["en-c-example-us.wav"]["status"], results["en-c-example-us.wav"]["model"]),
-                         ("pass", "large"))
+                         ("pass", clip_check.LARGE_MODEL))
         self.assertEqual(results["en-a-term-us.wav"]["model"], "small")
+        # The large model's judgement stands: another quick pass does not hear that clip again
+        small.heard.clear()
+        clip_check.make_transcriber = lambda *a: small
+        try:
+            run("check", "--languages", "en")
+        finally:
+            clip_check.make_transcriber = original
+        self.assertEqual(small.heard, [])
 
     def test_the_sample_page_puts_each_voice_side_by_side(self):
         code, out = run("sample", "--voices", "Charon,Iapetus", "--cards", "2", "--prompts", "1", "--languages", "en,pt-BR")
@@ -633,6 +641,9 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(clip_check.compare(meaning, "Postpone it, U.S. usage, opposite of U.K. use.")[0], "pass")
         es = {"text": "Posponerlo (uso de EE. UU.).", "kind": "meaning", "lang": "es"}
         self.assertEqual(clip_check.compare(es, "Posponerlo, uso de Estados Unidos.")[0], "pass")
+        sop = {"text": "Procedimiento operativo estándar (SOP).", "kind": "meaning", "lang": "es"}
+        self.assertEqual(clip_check.compare(sop, "Procedimiento operativo estándar, S o P.")[0], "pass")
+        self.assertEqual(clip_check.words("Il y a un client e o b.", "fr"), ["il", "ya", "1", "client", "eob"])
 
     def test_billing_month_is_pacific_time(self):
         from datetime import datetime, timezone

@@ -178,7 +178,22 @@ def words(text: str, lang: str) -> list[str]:
     t = re.sub(r"[-‐‑–—/]", " ", t)
     t = re.sub(r"[^\w\s']", " ", t)
     t = re.sub(r"(?<!\w)'|'(?!\w)", " ", t)
-    return t.split()
+    return _letters_joined(t.split())
+
+
+def _letters_joined(tokens: list[str]) -> list[str]:
+    """Letters said one by one are one word, as Whisper may write an acronym (S o P for SOP)"""
+    out: list[str] = []
+    run: list[str] = []
+    for token in [*tokens, ""]:
+        if len(token) == 1 and token.isalpha():
+            run.append(token)
+            continue
+        out.extend(["".join(run)] if len(run) > 1 else run)
+        run = []
+        if token:
+            out.append(token)
+    return out
 
 
 def edit_distance(a, b) -> int:
@@ -386,8 +401,9 @@ class FasterTranscriber:
 
 
 TRANSCRIBERS = {"mlx": MlxTranscriber, "faster": FasterTranscriber}
-# The model that made transcripts kept from before the check recorded which model it used
-EARLIER_MODEL = MlxTranscriber.default_model
+# The large model's transcript is final for a take: kept from before the check recorded models, and never replaced
+# by a smaller model's
+LARGE_MODEL = MlxTranscriber.default_model
 
 
 def make_transcriber(choice: str = "auto", model: str | None = None):
