@@ -10,7 +10,7 @@
   import Sheet, { SHEET_CLOSE_MS } from '../components/Sheet.svelte';
   import SwipeResult from '../components/SwipeResult.svelte';
   import { dismissToast, toast } from '../components/Toast.svelte';
-  import type { Outcome } from '@fluent/shared/fsrs-settings';
+  import { SCHEDULER_DEFAULTS, type Outcome } from '@fluent/shared/fsrs-settings';
   import { app } from '../lib/app.svelte.ts';
   import { player } from '../lib/audio.svelte.ts';
   import { card as cardById } from '../lib/content.ts';
@@ -527,18 +527,6 @@
             <Icon name="eye-off" size={22} />{t('hideCard')}
           </button>
         </div>
-      {:else if study.status === 'wait'}
-        <div class="state">
-          <h2 class="state-title">
-            {t('waitTitle', {
-              minutes: Math.max(1, Math.ceil(((study.waitUntil ?? Date.now()) - Date.now()) / 60_000))
-            })}
-          </h2>
-          <p class="state-body">{t('waitBody')}</p>
-          {#if study.earlyId}<button class="btn-secondary" onclick={() => study.reviewEarly()}>
-              {t('reviewNow')}
-            </button>{/if}
-        </div>
       {:else if study.status === 'done'}
         <div class="state">
           <span class="state-mark" aria-hidden="true"><Icon name="check" size={34} stroke={2.4} /></span>
@@ -546,6 +534,11 @@
           <p class="state-body">
             {study.nextDueAt ? t('allDoneNext', { when: when(study.nextDueAt) }) : t('allDoneTomorrow')}
           </p>
+          {#if study.canLearnMore}
+            <button class="btn-secondary" onclick={() => void study.learnMore()}>
+              {t('learnMore', { n: SCHEDULER_DEFAULTS.moreNewCards })}
+            </button>
+          {/if}
           {#if offer === 'reminders' && !offerAnswered}
             <Offer
               icon="bell"
