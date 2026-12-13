@@ -31,3 +31,5 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R19 | Browser Back after signing out showed a blank Fluent splash instead of Sign in | this PR | `tests/browser/sign-in.spec.ts` › Back after signing out shows Sign in, not a blank screen |
 | R20 | Opening a suggested match from Add expression and coming back erased the draft | this PR | `tests/browser/library.spec.ts` › looking at a suggested match and coming back keeps the draft |
 | R21 | On iPhone and iPad, after a swipe the hidden haptic switch kept the focus, so keyboard shortcuts such as Z stopped working | this PR | `tests/browser/study.spec.ts` › after a swipe, Z still undoes and takes that rating’s toast away |
+| R22 | Choosing UK accent changed the Settings summary to UK while US audio kept playing, and the note promised UK audio | this PR | `tests/browser/settings.spec.ts` › choosing UK says US English plays for now, and Settings shows the accent that plays |
+| R23 | Check for updates said “Fluent is up to date” when offline or when the check got no answer | this PR | `tests/browser/settings.spec.ts` › checking for updates offline says so instead of “up to date” |

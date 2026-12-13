@@ -27,7 +27,10 @@
   let filter = $state<Filter>(memo.f);
   let scroller: HTMLDivElement | undefined = $state();
   let searchInput: HTMLInputElement | undefined = $state();
-  let scrollTop = $state(0);
+  /** Exact scroll offset, kept for coming back; not reactive, so scrolling within a row re-renders nothing */
+  let scrollTop = 0;
+  /** First row at the top of the list: the rendered window changes only when this does */
+  let topRow = $state(0);
   let viewport = $state(600);
 
   const sorted = $derived.by(() => {
@@ -43,26 +46,30 @@
       : all.filter((c) => !study.card(c.i)?.hidden);
   });
   const results = $derived(query.trim() ? search(query, sorted) : sorted);
-  const first = $derived(Math.max(0, Math.floor(scrollTop / ROW) - OVERSCAN));
-  const last = $derived(Math.min(results.length, Math.ceil((scrollTop + viewport) / ROW) + OVERSCAN));
+  const first = $derived(Math.max(0, topRow - OVERSCAN));
+  const last = $derived(Math.min(results.length, topRow + Math.ceil(viewport / ROW) + 1 + OVERSCAN));
   const visible = $derived(results.slice(first, last));
 
   $effect(() => {
     if (!scroller) return;
     viewport = scroller.clientHeight;
     scroller.scrollTop = memo.top;
+    scrollTop = memo.top;
+    topRow = Math.floor(memo.top / ROW);
     const ro = new ResizeObserver(() => scroller && (viewport = scroller.clientHeight));
     ro.observe(scroller);
     return () => ro.disconnect();
   });
 
   $effect(() => {
+    void topRow;
     rememberLibrary(app.account?.id, { q: query, f: filter, top: scrollTop });
   });
 
   /** A new search starts at the top of its results */
   function onQuery(): void {
     scrollTop = 0;
+    topRow = 0;
     if (scroller) scroller.scrollTop = 0;
   }
 
@@ -78,6 +85,8 @@
   function onScroll() {
     if (!scroller) return;
     scrollTop = scroller.scrollTop;
+    const row = Math.floor(scrollTop / ROW);
+    if (row !== topRow) topRow = row;
     stopScrollProbe ??= frameProbe('scroll');
     clearTimeout(scrollIdle);
     scrollIdle = setTimeout(() => {
@@ -93,6 +102,7 @@
   function setFilter(f: Filter) {
     filter = f;
     scrollTop = 0;
+    topRow = 0;
     if (scroller) scroller.scrollTop = 0;
   }
 </script>
@@ -259,7 +269,8 @@
     right: 0;
     top: 0;
     height: 92px;
-    will-change: transform;
+    /* Each row is laid out and painted on its own; no permanent layer per row */
+    contain: layout paint;
   }
   .entry {
     display: flex;

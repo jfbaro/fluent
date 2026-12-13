@@ -76,11 +76,40 @@ test('Pronunciation: accent and speed are kept, and the preview plays', async ({
   await page.reload();
   await expect(page.getByRole('radio', { name: '0.75×' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByRole('radio', { name: 'US' })).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByText('UK audio is available when pronunciation differs.')).toBeVisible();
+  await expect(page.getByText('Fluent plays US English for now', { exact: false })).toBeVisible();
   await expect(page.locator('.preview')).not.toBeEmpty();
   await page.goto('/settings');
   await expect(page.locator('.row', { hasText: 'Pronunciation' }).locator('.value')).toHaveText('US · 0.75×');
 });
+
+test(
+  'choosing UK says US English plays for now, and Settings shows the accent that plays (R22)',
+  {
+    tag: '@regression'
+  },
+  async ({ learner: { page } }) => {
+    await page.goto('/settings/pronunciation');
+    await page.getByRole('radio', { name: 'UK' }).click();
+    await settingsSaved(page, { accent: 'uk' });
+    await expect(page.getByText('Fluent plays US English for now', { exact: false })).toBeVisible();
+    await expect(page.locator('.accent-label').first()).toHaveText('US');
+    await page.goto('/settings');
+    await expect(page.locator('.row', { hasText: 'Pronunciation' }).locator('.value')).toHaveText('US · 1×');
+  }
+);
+
+test(
+  'checking for updates offline says so instead of “up to date” (R23)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.goto('/settings/advanced');
+    await page.context().setOffline(true);
+    await page.getByRole('button', { name: 'Check for updates' }).click();
+    await expect(page.locator('.toast')).toContainText('offline');
+    await expect(page.locator('.toast')).not.toContainText('up to date');
+    await page.context().setOffline(false);
+  }
+);
 
 test('Advanced: retention and maximum interval are kept; update check and version are shown', async ({
   learner: { page }
