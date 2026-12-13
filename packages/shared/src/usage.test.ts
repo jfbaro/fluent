@@ -10,11 +10,11 @@ import {
   quantile,
   ratingsIn,
   sanitizeDay,
-  COUNTER_NOTES,
+  COUNTED_CHOICES,
   MAX_ERRORS,
-  SETTING_NOTES,
   USAGE_SCHEMA
 } from './usage.ts';
+import { COUNTER_NOTES } from './usage-notes.ts';
 
 describe('usage summaries', () => {
   it('buckets timings by inclusive upper bound, with an open last bucket', () => {
@@ -160,7 +160,7 @@ describe('statistics from decision 0064', () => {
   });
 
   it('explains every setting and Listen counter, and names no expression or list', () => {
-    for (const key of Object.keys(SETTING_NOTES)) expect(COUNTER_NOTES[`setting.${key}`]).toBeTruthy();
+    for (const key of COUNTED_CHOICES) expect(COUNTER_NOTES[`setting.${key}`]).toBeTruthy();
     const listen = Object.keys(COUNTER_NOTES).filter((name) => name.startsWith('listen.'));
     expect(listen.sort()).toEqual(
       ['listen.finished', 'listen.locked', 'listen.opened', 'listen.playMs', 'listen.resumed', 'listen.started'].sort()

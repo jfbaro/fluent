@@ -66,7 +66,7 @@ npm run deploy -- --note "..."           # production (after npm run setup:cloud
   check or update check before the first card renders.
 - Learning history never leaves the device (decision 0002). No endpoint may accept ratings of a card, memory
   states, progress or private notes. Usage statistics are daily counts with no card or text (decision 0011);
-  add a counter to `COUNTER_NOTES` with its meaning when you add one.
+  add a counter to `COUNTER_NOTES` (`packages/shared/src/usage-notes.ts`) with its meaning when you add one.
 - Published objects are immutable and content-addressed. Never overwrite bytes under an existing key; a
   change gets a new digest and a new URL. The learner HTML is the only mutable pointer.
 - A new release becomes active only after every required object is verified, and only at a navigation.

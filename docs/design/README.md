@@ -9,6 +9,7 @@
 | 8 to 11 | Library, hidden expression, add expression, Progress | `mockups/day/08` to `11` |
 | 12 to 15 | Settings, pronunciation, offline downloads, account and backup | `mockups/day/12` to `15` |
 | 19 to 21 | Listen: its list, the wait, the meaning | `mockups/day/19-listen.png`, `20-listen-player.png`, `21-listen-meaning.png` |
+| 25 | Progress as one long page: target, time and days studied, the new-cards suggestion, Coming up, Hardest for you | `mockups/day/25-progress-whole.png` |
 
 Mockups 03, 05 and 06 come from ChatGPT's handoff of 13 December 2026 and show the two-grade card
 ([0052](../decisions/0052-two-grade-card-as-built.md)); mockup 04, the old gesture guide, is gone. The PDF
@@ -23,6 +24,9 @@ Study, a compact 44 pt ring beside "Meaning in 7s", the countdown as the only ti
 ([0051](../decisions/0051-listen-plays-one-recording.md)). Renders 17 to 24 show Listen locked, ready, playing,
 revealed, its list, complete and its settings, for a second learner whose misses are on the cards with test
 recordings (the Worker must run with `--audio-fixtures`).
+
+Mockup 25 extends mockup 11 with what [0065](../decisions/0065-progress-shows-the-learner-their-own-use.md) adds.
+It was drawn on the real screen and approved on 13 December 2026; render 25 shows the whole page at once.
 
 Built without a mockup, in the same language: Settings › Swipe guide ([0052](../decisions/0052-two-grade-card-as-built.md)),
 the one-time note about two ratings, the usage statistics switch (0011) and the Support Fluent line and sheet (0013).

@@ -60,6 +60,15 @@ export function formatBytes(bytes: number): string {
   return `${fmt.format(mb)}\u00a0MB`;
 }
 
+/** A length of time in whole minutes, or hours and minutes from an hour on; a moment of study reads 1 min, not 0 */
+export function formatDuration(ms: number): string {
+  const minutes = ms > 0 ? Math.max(1, Math.round(ms / 60_000)) : 0;
+  if (minutes < 60) return t('minutes', { n: minutes });
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m ? t('hoursMinutes', { h, m }) : t('hours', { n: h });
+}
+
 export function formatDate(ms: number): string {
   return new Intl.DateTimeFormat(uiLanguage(), { month: 'short', day: 'numeric', year: 'numeric' }).format(ms);
 }

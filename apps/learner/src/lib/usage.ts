@@ -13,10 +13,10 @@ import {
   addCount,
   addError,
   addTiming,
+  COUNTED_CHOICES,
   daypart,
   emptyDay,
   mergeDay,
-  SETTING_NOTES,
   type FrameKind,
   type HistogramName,
   type ListenCounter,
@@ -32,6 +32,8 @@ import { startsNewSession } from './session.ts';
 import { sw } from './sw-client.svelte.ts';
 import { utcDay } from '@fluent/shared/time';
 import { addDelta, getKv, keepLocal, setActiveAccount, setKv, uploadIfDue, type UploadOutcome } from './usage-store.ts';
+
+const COUNTED = new Set<string>(COUNTED_CHOICES);
 
 /** Changes reach the local store within two seconds, so closing the app loses at most that much. */
 const FLUSH_MS = 2_000;
@@ -75,6 +77,10 @@ class UsageCollector {
   private interactions = new Interactions();
   /** When Listen opened, while it is open (quiet); else 0 */
   private quietSince = 0;
+
+  constructor() {
+    settings.onChange((key) => this.choiceChanged(key));
+  }
 
   /** True while statistics are being collected, which is whenever an account is open */
   get active(): boolean {
@@ -269,11 +275,11 @@ class UsageCollector {
   }
 
   /**
-   * A learner's choice changed value in Settings (settings.svelte.ts). Counted when the preference has a note in
-   * SETTING_NOTES; Listen's own choices are counted inside Listen too.
+   * A learner's choice changed value (settings.onChange). Counted when the preference is one of COUNTED_CHOICES;
+   * Listen's own choices are counted inside Listen too.
    */
-  choiceChanged(key: string): void {
-    if (!Object.hasOwn(SETTING_NOTES, key)) return;
+  private choiceChanged(key: string): void {
+    if (!COUNTED.has(key)) return;
     if (this.recording || (this.active && key.startsWith('listen'))) addCount(this.today(), `setting.${key}`);
   }
 

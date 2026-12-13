@@ -7,7 +7,8 @@
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import { joinMeta } from '@fluent/shared/typeset';
-  import { COUNTER_NOTES, FRAME_KINDS, ratingsIn, type FrameKind } from '@fluent/shared/usage';
+  import { FRAME_KINDS, ratingsIn, type FrameKind } from '@fluent/shared/usage';
+  import { COUNTER_NOTES } from '@fluent/shared/usage-notes';
   import DailyChart from '../components/DailyChart.svelte';
   import Facts from '../components/Facts.svelte';
   import Figures from '../components/Figures.svelte';

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { difficulties, listenList, listenUnlock } from './listen-selection.ts';
+import { difficulties } from './difficulty.ts';
+import { listenList, listenUnlock } from './listen-selection.ts';
 
 type Grade = 1 | 3 | 4;
 interface R {

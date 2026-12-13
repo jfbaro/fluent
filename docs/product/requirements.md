@@ -123,7 +123,13 @@ All computed on the phone from local history:
   against the snapshot nearest to 30 days ago.
 - **Scheduled recall**: of the first rating per card per day given when a review card was due (not early, not a
   new card), the share rated Knew it (Recalled or Effortless before 0030).
-- **Activity** for Today, 7 days and 30 days: ratings, new cards and a bar chart per hour or day.
+- **Activity** for Today, 7 days and 30 days: ratings, new cards, time studied, days studied (7 and 30 days) and a
+  bar chart per hour or day. Scheduled recall shows the retention target beside it.
+- **New-cards suggestion** (decision 0065): when the learner profile suggests a different number of new cards per
+  day, one sentence says why, with Try N a day (changes the setting and today's plan at once) and Not now (quiet for
+  14 days).
+- **Coming up**: reviews due on each of the next 7 days, overdue cards counted today.
+- **Hardest for you**: the five expressions missed most lately, by the measure Listen uses; each opens its card.
 
 ## Audio
 

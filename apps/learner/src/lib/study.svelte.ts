@@ -152,6 +152,12 @@ class Study {
     usage.studied(studyContext(this.plan.ids, this.states, now));
   }
 
+  /** Changes the new-card limit and rebuilds today's plan with it */
+  async setNewPerDay(n: number): Promise<void> {
+    await settings.set('newPerDay', n);
+    await this.replan();
+  }
+
   /** Rebuild today's plan, for example after the new-card limit changes. */
   async replan(): Promise<void> {
     await this.ensurePlan(true);

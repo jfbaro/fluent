@@ -14,7 +14,7 @@ anyone uses Listen, which recorded nothing at all. The owner chose to record all
 - **Choices changed.** `setting.<preference>` counts each change of a learner's choice to a new value: appearance,
   languages, accent, speed, new cards per day, Ask before hiding, retention, maximum interval, downloads, Share usage
   statistics and Listen's three choices. Choosing the value already chosen is not counted. A preference is counted
-  once it has a note in `SETTING_NOTES` (`packages/shared/src/usage.ts`); choices with their own counters (swipe
+  once it is listed in `COUNTED_CHOICES` (`packages/shared/src/usage.ts`) with a note in `usage-notes.ts`; choices with their own counters (swipe
   layout, the rising label) keep them, and Fluent's own records (hints left, notes already shown) are not choices.
 - **How far the plan got.** The day's context gains `planDone` and `planTotal`: the progress ring's two numbers,
   the last time they changed that day. With `study.done`, they show how far learners get on days they stop early.

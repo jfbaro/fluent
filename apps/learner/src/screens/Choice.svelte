@@ -1,5 +1,6 @@
 <script lang="ts">
   /** Generic single-choice settings page (appearance, interface, explanations, new cards per day). */
+  import { NEW_PER_DAY_CHOICES } from '@fluent/shared/fsrs-settings';
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { LANGUAGE_NAMES, t } from '../lib/i18n.svelte.ts';
@@ -42,13 +43,13 @@
       };
     return {
       title: t('newCardsPerDay'),
-      sections: [{ key: 'newPerDay', options: [0, 5, 10, 15, 20, 30].map((n) => ({ value: n, label: String(n) })) }]
+      sections: [{ key: 'newPerDay', options: NEW_PER_DAY_CHOICES.map((n) => ({ value: n, label: String(n) })) }]
     };
   });
 
   async function pick(key: keyof Preferences, value: string | number) {
-    await settings.set(key, value as never);
-    if (key === 'newPerDay') await study.replan();
+    if (key === 'newPerDay') await study.setNewPerDay(value as number);
+    else await settings.set(key, value as never);
   }
 </script>
 

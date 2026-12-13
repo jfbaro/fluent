@@ -10,7 +10,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
-import { seedDemoHistory, setEstimateGain } from '../../tests/support/demo-history.ts';
+import { seedDemoHistory, seedUsageDays, setEstimateGain } from '../../tests/support/demo-history.ts';
 import {
   BASE,
   PHONE,
@@ -35,6 +35,8 @@ await quietPrompts(ctx);
 const page = await ctx.newPage();
 await signIn(page, EMAIL);
 const ids = await seedDemoHistory(page);
+// Days in the app, the plan finished on most, so Progress shows the learner profile's suggestion (decision 0065)
+await seedUsageDays(page, ids.accountId, { used: 10, finished: 9 });
 await page.reload();
 await page.waitForSelector('article.card');
 await page.goto(`${BASE}/progress`);
@@ -47,6 +49,15 @@ let theme = 'day';
 const shot = async (name) => {
   await settle();
   await page.screenshot({ path: `${OUT}/${theme}/${name}.png` });
+};
+/** The whole of a screen that scrolls, in one tall picture */
+const shotWhole = async (name) => {
+  await settle();
+  const height = await page.locator('.screen .scroll').evaluate((el) => el.scrollHeight);
+  await page.setViewportSize({ width: PHONE.viewport.width, height: height + 120 });
+  await settle();
+  await page.screenshot({ path: `${OUT}/${theme}/${name}.png` });
+  await page.setViewportSize(PHONE.viewport);
 };
 const open = async (path) => {
   await page.goto(`${BASE}${path}`);
@@ -98,6 +109,7 @@ async function otherScreens() {
   await shot('10-add-an-expression');
   await open('/progress');
   await shot('11-progress');
+  await shotWhole('25-progress-whole');
   await open('/settings');
   await shot('12-settings');
   await open('/settings/pronunciation');
