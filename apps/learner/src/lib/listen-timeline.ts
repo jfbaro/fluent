@@ -1,5 +1,5 @@
 /**
- * Where every piece of a Listen script falls in its recording (decision 0045). Pure: takes the length of each
+ * Where every piece of a Listen script falls in its recording (decision 0047). Pure: takes the length of each
  * recording in samples and returns exact sample offsets, so the screen, Previous and Next, the countdown and the
  * count of heard expressions all read one table.
  *

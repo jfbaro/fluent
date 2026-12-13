@@ -31,6 +31,7 @@ import {
   type WorkerMessage
 } from '../lib/sw-protocol.ts';
 import { uploadIfDue } from '../lib/usage-store.ts';
+import { sha256Hex } from '@fluent/shared/digest';
 import { documentHeaders } from '@fluent/shared/security';
 
 declare const self: ServiceWorkerGlobalScope;
@@ -177,11 +178,6 @@ async function forgetVerified(urls: string[]): Promise<void> {
 // Hashing and verified storage
 // ---------------------------------------------------------------------------------------------
 
-async function sha256(bytes: ArrayBuffer): Promise<string> {
-  const h = await crypto.subtle.digest('SHA-256', bytes);
-  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
 const TYPES: Record<string, string> = {
   js: 'text/javascript; charset=utf-8',
   css: 'text/css; charset=utf-8',
@@ -202,7 +198,7 @@ async function fetchAndStore(url: string, expectedSha: string, signal?: AbortSig
   if (res.status === 401) throw new AuthRequired(url);
   if (res.status !== 200 || res.redirected || res.type !== 'basic') throw new Error(`${url}: HTTP ${res.status}`);
   const bytes = await res.arrayBuffer();
-  const actual = await sha256(bytes);
+  const actual = await sha256Hex(bytes);
   if (actual !== expectedSha) throw new IntegrityError(`${url}: digest mismatch`);
   const stored = new Response(bytes, {
     status: 200,
@@ -321,7 +317,7 @@ interface ReleaseInventory {
   optional: { url: string; sha256: string; bytes: number }[];
   /**
    * Listen's clips in the languages whose index this phone holds (it fetched them when Listen opened): verified on
-   * download and kept by cleanup, never part of Full library (decision 0043).
+   * download and kept by cleanup, never part of Full library (decision 0047).
    */
   listen: { url: string; sha256: string; bytes: number }[];
 }
@@ -579,7 +575,7 @@ function discover(force = false): Promise<void> {
         return;
       const ctl = await control();
       if (generation < ctl.highestGeneration) return; // stale edge response: never downgrade
-      const snapshotId = await sha256(new TextEncoder().encode(html).buffer as ArrayBuffer);
+      const snapshotId = await sha256Hex(html);
       if (snapshotId === ctl.active || snapshotId === ctl.candidate) {
         if (snapshotId === ctl.candidate) await stage(snapshotId);
         return;

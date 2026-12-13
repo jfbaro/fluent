@@ -1,10 +1,11 @@
 /**
- * Listen's recordings on the phone (decision 0045): fetch each clip through the service worker, check its SHA-256,
+ * Listen's recordings on the phone (decision 0047): fetch each clip through the service worker, check its SHA-256,
  * decode it, trim it to its audible start and end, and assemble a whole session into one WAV file that a single
  * audio element plays. One continuous file keeps playing with the screen locked, when no script may run between
  * clips; the timeline (listen-timeline.ts) says where everything is in it.
  */
 import type { ClipRef } from '@fluent/shared/catalog';
+import { sha256Hex } from '@fluent/shared/digest';
 import type { ListenLocale } from '@fluent/shared/release';
 import type { Piece } from './listen-script.ts';
 import type { Timeline } from './listen-timeline.ts';
@@ -27,11 +28,6 @@ export class ListenProblem extends Error {
   }
 }
 
-async function sha256(bytes: ArrayBuffer): Promise<string> {
-  const h = await crypto.subtle.digest('SHA-256', bytes);
-  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
 /** A complete object whose bytes match their digest. The service worker verifies and keeps it; so does this. */
 export async function fetchVerified(url: string, expected: string, signal?: AbortSignal): Promise<ArrayBuffer> {
   let res: Response;
@@ -44,7 +40,7 @@ export async function fetchVerified(url: string, expected: string, signal?: Abor
   if (res.status === 404) throw new ListenProblem('missing');
   if (res.status !== 200) throw new ListenProblem(navigator.onLine ? 'failed' : 'offline');
   const bytes = await res.arrayBuffer();
-  if ((await sha256(bytes)) !== expected) throw new ListenProblem('invalid');
+  if ((await sha256Hex(bytes)) !== expected) throw new ListenProblem('invalid');
   return bytes;
 }
 

@@ -8,10 +8,18 @@
 | 3 to 7 | Question, swipe guide, answer, left swipe, hide confirmation | `mockups/day/03` to `07` |
 | 8 to 11 | Library, hidden expression, add expression, Progress | `mockups/day/08` to `11` |
 | 12 to 15 | Settings, pronunciation, offline downloads, account and backup | `mockups/day/12` to `15` |
+| 19 to 21 | Listen: its list, the wait, the meaning | `mockups/day/19-listen.png`, `20-listen-player.png`, `21-listen-meaning.png` |
 
 All 15 in one file: `mockups/fluent-mobile-day.pdf`. Comparison sheets: `mockups/sheets/`. The only Night mockup:
 `mockups/night/study-night.png` (question, answer, left swipe). Values shown in mockups (email, counts, sizes,
 dates) are illustrative.
+
+The Listen mockups come from the ChatGPT handoff (12 December 2026); its player is "option 2", which shows a large
+dial and two times. The app follows the handoff's refinements of it instead: the same left-aligned expression as
+Study, a compact 44 pt ring beside "Meaning in 7s", the countdown as the only time on screen, no waveform
+([0047](../decisions/0047-listen-plays-one-recording.md)). Renders 17 to 24 show Listen locked, ready, playing,
+revealed, its list, complete and its settings, for a second learner whose misses are on the cards with test
+recordings (the Worker must run with `--audio-fixtures`).
 
 Built without a mockup, in the same language: the gesture guide overlay and Settings › Swipe guide (decision
 0012), the usage statistics switch (0011) and the Support Fluent line and sheet (0013).

@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Listen's three choices (decision 0044): time to think, playback speed and guidance. The same controls on the
+   * Listen's three choices (decision 0046): time to think, playback speed and guidance. The same controls on the
    * setup screen, in Settings › Listen and in the player's options; each change is saved at once.
    */
   import Segmented from './Segmented.svelte';

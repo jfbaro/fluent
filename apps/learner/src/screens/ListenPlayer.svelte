@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Listen's player (decisions 0044 and 0045): the expression, a compact countdown while the learner recalls it, then
+   * Listen's player (decisions 0046 and 0047): the expression, a compact countdown while the learner recalls it, then
    * its meaning and English example, with Previous, Play or Pause and Next always in the same place. The sound plays on
    * with the screen locked; this screen only follows it.
    */
@@ -62,8 +62,8 @@
   <div class="surface">
     {#if finished}
       <div class="scroll done">
-        <span class="badge" aria-hidden="true"><Icon name="check" size={30} stroke={2.4} /></span>
-        <h2 class="title">{t('listComplete')}</h2>
+        <span class="state-mark" aria-hidden="true"><Icon name="check" size={34} stroke={2.4} /></span>
+        <h2 class="state-title">{t('listComplete')}</h2>
         {#if listen.heardCount === 1}<p class="lead">{t('heardOne')}</p>
         {:else if listen.heardCount}<p class="lead">{t('heardMany', { n: listen.heardCount })}</p>{/if}
       </div>
@@ -88,7 +88,7 @@
           {intro ? t('introduction') : t('expressionPosition', { i: listen.track + 1, n: count })}
         </p>
         {#if intro}
-          <h2 class="title">{t('yourListeningList')}</h2>
+          <h2 class="state-title">{t('yourListeningList')}</h2>
           <p class="lead">
             {count === 1 ? t('oneExpression') : t('manyExpressions', { n: count })} ·
             {count === 1 ? t('listenSingle') : t('listenReady')}
@@ -128,7 +128,7 @@
         {/if}
         <div class="transport">
           <button class="side" aria-label={t('previousExpression')} disabled={intro} onclick={() => listen.previous()}>
-            <Icon name="skip-back" size={30} />
+            <Icon name="skip-back" size={40} />
           </button>
           <button
             class="main"
@@ -138,7 +138,7 @@
             <Icon name={playing ? 'pause' : 'play'} size={38} />
           </button>
           <button class="side" aria-label={t('nextExpression')} onclick={() => listen.next()}>
-            <Icon name="skip-forward" size={30} />
+            <Icon name="skip-forward" size={40} />
           </button>
         </div>
         <div class="options">
@@ -201,13 +201,6 @@
     font-size: var(--fs-callout);
     color: var(--ink-2);
     font-variant-numeric: tabular-nums;
-  }
-  .title {
-    margin: 0;
-    font-size: var(--fs-title);
-    font-weight: 800;
-    letter-spacing: var(--track-title);
-    line-height: 1.1;
   }
   .lead {
     margin: 12px 0 0;
@@ -332,21 +325,6 @@
   }
   .done .lead {
     margin: 0;
-  }
-  .badge {
-    display: grid;
-    place-items: center;
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-  .foot {
-    flex: none;
-    display: grid;
-    gap: 10px;
-    padding: 12px var(--pad) 24px;
   }
   .back {
     min-height: 52px;

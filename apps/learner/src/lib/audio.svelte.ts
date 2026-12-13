@@ -1,5 +1,5 @@
 /**
- * Pronunciation playback. Recorded clips (decision 0043, verified by hash and cached by the service worker)
+ * Pronunciation playback. Recorded clips (ElevenLabs, verified by hash and cached by the service worker)
  * are always preferred. Until a clip is published for a card, the device's built-in English voice is
  * used so every play button works offline (docs/decisions/0006). Pitch is preserved at 0.75x and 0.5x.
  */

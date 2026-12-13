@@ -1,7 +1,7 @@
 /**
  * Where recorded audio lives on the machine that builds and publishes a release.
  *
- * FLUENT_AUDIO_DIR is the audio work folder of tools/audio/generate_audio.py (decision 0043); its app/ folder holds
+ * FLUENT_AUDIO_DIR is the audio work folder of tools/audio/generate_audio.py; its app/ folder holds
  * the mastered clips, each named by the SHA-256 of its bytes. FLUENT_AUDIO_MANIFESTS is the folder holding
  * audio-manifest.json (Study) and listen-manifest.json (Listen); it defaults to content/audio. The browser tests point
  * both at the fixture recordings in tests/fixtures/audio (tools/audio/fixture-recordings.mjs).

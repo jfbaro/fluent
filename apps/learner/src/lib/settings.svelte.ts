@@ -29,7 +29,7 @@ export interface Preferences {
   downloadAll: boolean;
   /** Usage statistics: counts, speed and errors uploaded about once a day (docs/decisions/0011) */
   shareUsage: boolean;
-  /** Listen (decision 0044): seconds to recall each meaning, and its own playback speed */
+  /** Listen (decision 0046): seconds to recall each meaning, and its own playback speed */
   listenThink: ThinkSeconds;
   listenSpeed: ListenSpeed;
   /** Narration; 'auto' is Guided until the first introduction has been heard or skipped, then Minimal */

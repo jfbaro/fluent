@@ -111,6 +111,34 @@ button {
   padding: 26px var(--pad) 28px;
 }
 
+/* A screen's state in a few words: all done, list complete, locked */
+.state-title {
+  margin: 0;
+  font-size: var(--fs-title);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+}
+
+/* The round mark above a state title, with its icon in the accent colour */
+.state-mark {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* The buttons that stay in place under a .scroll area, at the foot of the surface */
+.foot {
+  flex: none;
+  display: grid;
+  gap: 10px;
+  padding: 12px var(--pad) 24px;
+}
+
 .section-title {
   font-size: var(--fs-heading);
   font-weight: 750;

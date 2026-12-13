@@ -1,5 +1,5 @@
 /**
- * Listen's player (decisions 0044 and 0045). Prepares a frozen list on the phone, then plays it hands-free as one
+ * Listen's player (decisions 0046 and 0047). Prepares a frozen list on the phone, then plays it hands-free as one
  * continuous recording in one long-lived audio element, so it keeps going with the screen locked.
  *
  * Preparing: the language indexes are checked against the release, every narration line of the interface language

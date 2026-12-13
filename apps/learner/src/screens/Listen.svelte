@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Listen's first screen (decisions 0044 and 0045): the learner's listening list, how long it lasts and the three
+   * Listen's first screen (decisions 0046 and 0047): the learner's listening list, how long it lasts and the three
    * choices, or why it cannot play yet. Play my list prepares the list here, then opens the player.
    */
   import Icon from '../components/Icon.svelte';
@@ -9,9 +9,8 @@
   import ProgressRing from '../components/ProgressRing.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { app } from '../lib/app.svelte.ts';
-  import { card } from '../lib/content.ts';
   import { formatBytes, languageName, t } from '../lib/i18n.svelte.ts';
-  import { listenAccess, readListenList } from '../lib/listen-entry.ts';
+  import { listenAccess, listenEligible, readListenList } from '../lib/listen-entry.ts';
   import { ListenProblem, type ProblemKind } from '../lib/listen-media.ts';
   import { listen, type ListenPlan } from '../lib/listen-player.svelte.ts';
   import { UNLOCK_CARDS } from '../lib/listen-selection.ts';
@@ -34,11 +33,6 @@
   let saved = $state<{ plan: ListenPlan; from: number } | null>(null);
   /** The last start, for Try again */
   let attempt: { plan: ListenPlan; opts: { from?: number; opening?: Opening; heardKnown?: boolean } } | null = null;
-
-  const eligible = (id: string) => {
-    const c = card(id);
-    return !!c && !c.personal && !study.states.get(id)?.hidden;
-  };
 
   function problemOf(err: unknown): View {
     const p = err instanceof ListenProblem ? err : null;
@@ -65,7 +59,7 @@
 
   /** The saved place as it stands now; its expression, or the next one that can still play */
   async function savedList(): Promise<{ plan: ListenPlan; from: number } | null> {
-    const place = await listen.savedPlace(eligible);
+    const place = await listen.savedPlace(listenEligible(study.states));
     if (!place) return null;
     const plan = await listen.plan(place.cards);
     const next = place.cards.slice(place.from).find((id) => plan.cards.includes(id));
@@ -160,7 +154,7 @@
   <div class="surface">
     {#if preparing}
       <div class="scroll state" aria-live="polite">
-        <h2 class="title">{t('yourListeningList')}</h2>
+        <h2 class="state-title">{t('yourListeningList')}</h2>
         <p class="status">
           {listen.prepared.total === 1 || listen.prepared.done === 0
             ? t('preparingAudio')
@@ -179,7 +173,7 @@
         ? { problem: failed.kind, language: failed.language }
         : (view as { problem: ProblemKind; language: ListenLocale | null })}
       <div class="scroll state">
-        <h2 class="title">{t('yourListeningList')}</h2>
+        <h2 class="state-title">{t('yourListeningList')}</h2>
         <p class="body" role="alert">{problemText(p.problem, p.language)}</p>
         {#if p.problem === 'missing'}<p class="body muted">{t('audioMissingHint')}</p>{/if}
       </div>
@@ -191,7 +185,8 @@
       </div>
     {:else if view.kind === 'locked'}
       <div class="scroll state">
-        <span class="badge" aria-hidden="true"><Icon name="headphones" size={30} /></span>
+        <span class="state-mark" aria-hidden="true"><Icon name="headphones" size={34} /></span>
+        <h2 class="state-title">{t('yourListeningList')}</h2>
         <p class="body">{t('listenLockedBody', { label: t('reallyHard') })}</p>
         <p class="count">
           <ProgressRing value={view.have / UNLOCK_CARDS} size={26} />
@@ -203,7 +198,7 @@
       <div class="scroll">
         {#if view.kind === 'ready'}
           <p class="meta"><Icon name="headphones" size={26} />{length(view.plan)}</p>
-          <h2 class="title">{t('yourListeningList')}</h2>
+          <h2 class="state-title">{t('yourListeningList')}</h2>
           <p class="lead">{view.plan.cards.length === 1 ? t('listenSingle') : t('listenReady')}</p>
           {#if !resumeAt}
             {#if view.plan.leftOut === 1}<p class="fact">{t('listenLeftOutOne')}</p>
@@ -213,7 +208,7 @@
             {/if}
           {/if}
         {:else}
-          <h2 class="title">{t('yourListeningList')}</h2>
+          <h2 class="state-title">{t('yourListeningList')}</h2>
           <p class="lead">{t('noRecentMisses')}</p>
         {/if}
         {#if resumeAt}<p class="paused">{t('listenPausedAt', resumeAt)}</p>{/if}
@@ -245,13 +240,6 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-  }
-  .title {
-    margin: 0;
-    font-size: var(--fs-title);
-    font-weight: 800;
-    letter-spacing: var(--track-title);
-    line-height: 1.1;
   }
   .meta {
     display: flex;
@@ -294,15 +282,6 @@
   .sep {
     margin: 24px 0 4px;
   }
-  .badge {
-    display: grid;
-    place-items: center;
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
   .count {
     display: flex;
     align-items: center;
@@ -311,12 +290,6 @@
     font-size: var(--fs-row);
     font-weight: 500;
     font-variant-numeric: tabular-nums;
-  }
-  .foot {
-    flex: none;
-    display: grid;
-    gap: 10px;
-    padding: 12px var(--pad) 24px;
   }
   .note {
     margin: 0;

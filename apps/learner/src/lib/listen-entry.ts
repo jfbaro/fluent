@@ -1,5 +1,5 @@
 /**
- * Listen's entry in the rest of the app (decision 0044). Study's menu asks here whether Listen is open for this learner
+ * Listen's entry in the rest of the app (decision 0046). Study's menu asks here whether Listen is open for this learner
  * and how close it is; that reads the reviews on the phone when the menu opens, never at launch. The ending hook lets
  * the app stop a Listen session (leaving Listen, signing out) without loading Listen's own code.
  */
@@ -13,14 +13,17 @@ export function listenPublished(): boolean {
   return !!currentRelease()?.manifest.content.listen;
 }
 
-/** The learner's listening list as of now: up to ten catalog cards with a recent miss, hardest last */
-export async function readListenList(db: UserDb, states: ReadonlyMap<string, CardState>): Promise<Difficulty[]> {
-  const reviews = await db.all<ReviewRecord>('reviews');
-  const eligible = (id: string) => {
+/** Cards Listen may play: catalog cards in this release (they have recordings), not personal, not hidden */
+export function listenEligible(states: ReadonlyMap<string, CardState>): (id: string) => boolean {
+  return (id) => {
     const c = card(id);
     return !!c && !c.personal && !states.get(id)?.hidden;
   };
-  return listenList(reviews, eligible);
+}
+
+/** The learner's listening list as of now: up to ten catalog cards with a recent miss, hardest last */
+export async function readListenList(db: UserDb, states: ReadonlyMap<string, CardState>): Promise<Difficulty[]> {
+  return listenList(await db.all<ReviewRecord>('reviews'), listenEligible(states));
 }
 
 export interface ListenAccess {

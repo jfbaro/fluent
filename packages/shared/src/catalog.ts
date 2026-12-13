@@ -54,7 +54,7 @@ export interface AudioIndexShard {
 export const SLOT_KEY: Record<ClipSlot, 't' | 'm' | 'x'> = { term: 't', meaning: 'm', example: 'x' };
 
 /**
- * Listen's recordings in one language for one voice (decision 0043): the narration prompts, by cue ID from
+ * Listen's recordings in one language for one voice (decision 0047): the narration prompts, by cue ID from
  * content/audio/listen-prompts.csv, and every card's meaning read in that language. The English index has no
  * meanings: Listen reads Study's English clips for the expression, its English meaning and the example.
  * Optional: a learner's phone loads the shards of its languages only when Listen opens.

@@ -54,7 +54,7 @@
   let guideOpen = $state(false);
   let reviewOpen = $state(false);
   let menuOpen = $state(false);
-  /** Whether Listen is open for this learner, read when the menu opens (decision 0044) */
+  /** Whether Listen is open for this learner, read when the menu opens (decision 0046) */
   let listenState = $state<ListenAccess | null>(null);
   const listenShown = listenPublished();
   $effect(() => {
@@ -555,7 +555,7 @@
         </div>
       {:else if study.status === 'done'}
         <div class="state">
-          <span class="done-mark" aria-hidden="true"><Icon name="check" size={34} stroke={2.4} /></span>
+          <span class="state-mark" aria-hidden="true"><Icon name="check" size={34} stroke={2.4} /></span>
           <h2 class="state-title">{t('allDoneTitle')}</h2>
           <p class="state-body">
             {study.nextDueAt ? t('allDoneNext', { when: when(study.nextDueAt) }) : t('allDoneTomorrow')}
@@ -965,27 +965,11 @@
     gap: 14px;
     justify-items: start;
   }
-  .state-title {
-    margin: 0;
-    font-size: var(--fs-title);
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    line-height: 1.08;
-  }
   .state-body {
     margin: 0 0 10px;
     font-size: var(--fs-row);
     line-height: 1.4;
     color: var(--ink-2);
-  }
-  .done-mark {
-    display: grid;
-    place-items: center;
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    background: var(--accent-soft);
-    color: var(--accent);
   }
 
   .guide .row {

@@ -86,7 +86,7 @@ class UsageCollector {
   }
 
   /**
-   * Listen keeps no statistics (decision 0044). While it is open nothing is counted, timed or recorded as an error,
+   * Listen keeps no statistics (decision 0046). While it is open nothing is counted, timed or recorded as an error,
    * its time is left out of the session's length and active time, and returning from it never starts a new session.
    * Every other screen is measured as before, and days recorded earlier are uploaded as usual.
    */

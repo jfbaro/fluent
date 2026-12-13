@@ -1,10 +1,10 @@
 /**
- * Listen (decisions 0044 and 0045): locked until five expressions were not remembered, then a hands-free list of the
+ * Listen (decisions 0046 and 0047): locked until five expressions were not remembered, then a hands-free list of the
  * hardest ones, played as one recording. The tests publish short tones as recordings for twelve cards
  * (tools/audio/fixture-recordings.mjs), with narration in English, Portuguese and Spanish and none in French.
  */
 import type { Page } from '@playwright/test';
-import { idbAll, settingsSaved } from '../support/fluent.ts';
+import { idbAll, offlineReady, settingsSaved } from '../support/fluent.ts';
 import { listenRow, recordedCards, saveMisses } from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
 
@@ -186,6 +186,33 @@ test.describe('languages and recordings', () => {
     await (await listenRow(page)).click();
     await expect(page.getByText(/^5 expressions · /)).toBeVisible();
     await expect(page.getByText('1 expression has no recording yet and is left out.')).toBeVisible();
+  });
+});
+
+test.describe('offline', () => {
+  test('a list prepared once resumes with no network, after the app was closed', async ({
+    learner: { page },
+    context
+  }) => {
+    await offlineReady(page);
+    await openListen(page);
+    await page.getByRole('button', { name: 'Play my list' }).click();
+    await page.getByRole('button', { name: 'Skip intro' }).click();
+    await page.getByRole('button', { name: 'Next expression' }).click();
+    await expect(page.getByText('2 of 5 expressions')).toBeVisible();
+    await page.getByRole('button', { name: 'Pause' }).click();
+
+    // Opened again from the Home Screen, with no network.
+    await context.setOffline(true);
+    await page.goto('/');
+    await page.waitForSelector('article.card .hero', { timeout: 15_000 });
+    await (await listenRow(page)).click();
+    await expect(page.getByText('Paused at expression 2 of 5')).toBeVisible();
+    await page.getByRole('button', { name: 'Resume' }).click();
+    await expect(page).toHaveURL(/\/listen\/player$/);
+    await expect(page.getByText('2 of 5 expressions')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await context.setOffline(false);
   });
 });
 

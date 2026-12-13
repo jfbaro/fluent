@@ -1,10 +1,11 @@
 /**
  * Accessibility (requirements: Quality bar): axe-core WCAG 2.2 A and AA on every learner screen in Day and
- * Night and at 320 pt, on the open sheets and the gesture guide, and on the admin console.
+ * Night and at 320 pt, on the open sheets and the gesture guide, on every state of Listen, and on the admin console.
  */
 import { createRequire } from 'node:module';
 import type { Page } from '@playwright/test';
 import { OWNER, adminSession, settled, signIn, uniqueEmail, wait } from '../support/fluent.ts';
+import { listenRow, recordedCards, saveMisses } from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
 
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
@@ -24,7 +25,9 @@ const SCREENS = [
   '/settings/new-cards',
   '/settings/swipe-guide',
   '/settings/advanced',
-  '/settings/reminders'
+  '/settings/reminders',
+  '/settings/listen',
+  '/listen'
 ];
 
 /** Axe needs to inject its script; the app itself never runs inline script */
@@ -80,6 +83,44 @@ for (const [scheme, width] of [
     await page.locator('dialog[open]').getByText('Swipe guide').click();
     await wait(400);
     expect(await violations(page), 'gesture guide').toEqual([]);
+  });
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`Listen, locked, ready, playing, revealed, its sheets and complete, ${scheme === 'light' ? 'Day' : 'Night'}`, async ({
+    page
+  }) => {
+    await page.setViewportSize({ width: 390, height: 760 });
+    await page.emulateMedia({ colorScheme: scheme });
+    await signIn(page, uniqueEmail(`a11y-listen-${scheme}`));
+    await listenRow(page);
+    await wait(400);
+    expect(await violations(page), 'Study menu with Listen locked').toEqual([]);
+    await page.keyboard.press('Escape');
+    await saveMisses(page, (await recordedCards(page)).slice(0, 5));
+    await page.goto('/listen');
+    await page.getByRole('button', { name: 'Play my list' }).waitFor();
+    expect(await violations(page), 'Listen ready').toEqual([]);
+    await page.getByRole('button', { name: 'Play my list' }).click();
+    await page.getByRole('button', { name: 'Skip intro' }).click();
+    await page.getByText(/^Meaning in \d+s$/).waitFor();
+    await page.getByRole('button', { name: 'Pause' }).click();
+    expect(await violations(page), 'Listen waiting').toEqual([]);
+    // Paused, Hear meaning now shows the meaning and stays paused.
+    await page.getByRole('button', { name: 'Hear meaning now' }).click();
+    await page.locator('.example').waitFor();
+    expect(await violations(page), 'Listen revealed').toEqual([]);
+    await page.getByRole('button', { name: 'Time to think' }).click();
+    await wait(400);
+    expect(await violations(page), 'Listen options sheet').toEqual([]);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Listening list' }).click();
+    await wait(400);
+    expect(await violations(page), 'Listening list sheet').toEqual([]);
+    await page.getByRole('dialog').getByRole('listitem').last().getByRole('button').click();
+    await page.getByRole('button', { name: 'Next expression' }).click();
+    await page.getByRole('heading', { name: 'List complete' }).waitFor();
+    expect(await violations(page), 'Listen complete').toEqual([]);
   });
 }
 
