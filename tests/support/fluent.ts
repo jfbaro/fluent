@@ -384,9 +384,8 @@ export async function swipeCard(page: Page, dx: number, dy: number, { settle = 7
 
 /**
  * Finishes today's plan: sets new cards per day to `cards`, then shows each card's meaning and rates it Knew it (key 2)
- * until "All done for today" shows. Knew it on a new card starts a 10-minute learning step, which Review now takes
- * early, so each card is rated twice. The rating key is in this one place, so a change to the ratings changes only
- * this helper.
+ * until "All done for today" shows. Knew it finishes a new card for today (decision 0057), so each card is rated
+ * once. The rating key is in this one place, so a change to the ratings changes only this helper.
  */
 export async function finishSession(page: Page, cards = 5): Promise<void> {
   await page.goto(`${BASE}/settings/new-cards`);
@@ -396,15 +395,9 @@ export async function finishSession(page: Page, cards = 5): Promise<void> {
   await settingsSaved(page, { newPerDay: cards });
   await page.goto(`${BASE}/`);
   const allDone = page.getByText('All done for today');
-  for (let ratings = 0; ratings < cards * 3; ratings++) {
-    const next = page
-      .locator('button.show')
-      .or(allDone)
-      .or(page.getByRole('button', { name: 'Review now' }));
-    await expect(next.first()).toBeVisible();
+  for (let ratings = 0; ratings < cards; ratings++) {
+    await expect(page.locator('button.show').or(allDone).first()).toBeVisible();
     if (await allDone.isVisible()) return;
-    const early = page.getByRole('button', { name: 'Review now' });
-    if (await early.isVisible()) await early.click();
     await page.click('button.show');
     await expect(page.locator('article.card .meaning')).toBeVisible();
     await wait(600);

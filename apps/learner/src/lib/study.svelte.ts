@@ -20,7 +20,7 @@ import { settings } from './settings.svelte.ts';
 import { usage } from './usage.ts';
 
 export type Face = 'question' | 'answer';
-export type StudyStatus = 'loading' | 'card' | 'wait' | 'done' | 'empty';
+export type StudyStatus = 'loading' | 'card' | 'done' | 'empty';
 
 /** What Undo takes back, with what it restores: the card's state, its face, and whether it was being reviewed early */
 type Action =
@@ -38,8 +38,6 @@ class Study {
   face = $state<Face>('question');
   early = $state(false);
   progress = $state({ done: 0, total: 0 });
-  waitUntil = $state<number | null>(null);
-  earlyId = $state<string | null>(null);
   nextDueAt = $state<number | null>(null);
   canUndo = $state(false);
   /** Bumped on every state change so views can react to card-state edits */
@@ -51,7 +49,6 @@ class Study {
   private undoStack: Action[] = [];
   private shownAt = 0;
   private revealedAt = 0;
-  private timer: ReturnType<typeof setTimeout> | null = null;
   private snapshotTimer: ReturnType<typeof setTimeout> | null = null;
   private busy = false;
   private hiddenSince = 0;
@@ -70,7 +67,6 @@ class Study {
 
   dispose(): void {
     document.removeEventListener('visibilitychange', this.onVisibility);
-    if (this.timer) clearTimeout(this.timer);
     this.db = null;
     this.states.clear();
     this.undoStack = [];
@@ -151,20 +147,11 @@ class Study {
     this.advance();
   }
 
-  /** Ends a wait for a learning step, if one is running: its timer, its end time and its early review */
-  private endWait(): void {
-    if (this.timer) clearTimeout(this.timer);
-    this.timer = null;
-    this.waitUntil = null;
-    this.earlyId = null;
-  }
-
   private advance(): void {
-    this.endWait();
     const now = Date.now();
     this.progress = countProgress(this.plan.ids, this.states, now);
     const next = pickNext(this.plan.ids, this.states, now);
-    this.early = false;
+    this.early = next.kind === 'card' && next.early;
     if (next.kind === 'card') {
       if (this.currentId !== next.id) {
         this.currentId = next.id;
@@ -175,11 +162,6 @@ class Study {
     } else {
       this.currentId = null;
       this.status = next.kind;
-      if (next.kind === 'wait') {
-        this.waitUntil = next.until;
-        this.earlyId = next.early;
-        this.timer = setTimeout(() => this.advance(), Math.min(next.until - now + 50, 2 ** 31 - 1));
-      }
       if (next.kind === 'done') {
         this.nextDueAt = this.computeNextDue();
         if (this.progress.total > 0 && this.doneCountedFor !== this.plan.day) {
@@ -225,16 +207,6 @@ class Study {
     this.revealedAt = Date.now();
     usage.count('study.reveal');
     usage.thought(this.revealedAt - this.shownAt);
-  }
-
-  reviewEarly(): void {
-    if (!this.earlyId) return;
-    this.currentId = this.earlyId;
-    this.face = 'question';
-    this.early = true;
-    this.status = 'card';
-    this.shownAt = Date.now();
-    this.revision++;
   }
 
   /** Records a rating for the visible card. Returns false if the write failed; nothing changes then. */
@@ -370,9 +342,7 @@ class Study {
     this.currentId = action.cardId;
     this.face = action.kind === 'rate' ? 'answer' : action.face;
     this.status = 'card';
-    // The card stays on screen until it is rated, even if a wait it interrupted comes to its end, and a rating given
-    // again counts as early when the first one did.
-    this.endWait();
+    // The card stays on screen until it is rated, and a rating given again counts as early when the first one did.
     this.early = action.early;
     this.revealedAt = Date.now();
     this.revision++;

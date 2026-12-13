@@ -91,8 +91,8 @@ then does it insert the next generation. A rollback republishes an older HTML ob
 
 ## Learner study engine
 
-- `lib/scheduler.ts`: FSRS-6 with 90% retention, 365-day maximum, learning steps 1 and 10 minutes,
-  relearning 10 minutes. Daily plan: due work first, then new cards up to the daily limit, capped at 100.
+- `lib/scheduler.ts`: FSRS-6 with 90% retention, 365-day maximum, one learning and one relearning step of 10
+  minutes; the next card never waits for a step (decision 0057). Daily plan: due work first, then new cards up to the daily limit, capped at 100.
 - `lib/study.svelte.ts`: one rating writes the card state and the review event in a single transaction.
   Undo restores the previous state, face and counts. Hiding never creates a review event.
 - `lib/swipe.ts`: sideways pointer gesture with axis lock, velocity and distance thresholds, return to rest on an

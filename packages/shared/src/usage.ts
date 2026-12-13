@@ -123,7 +123,7 @@ export const COUNTER_NOTES: Record<string, string> = {
   'rate.recalled': 'Rated Recalled (before decision 0030)',
   'rate.reallyHard': 'Rated Really hard (before decision 0030)',
   'rate.new': 'Ratings of a card seen for the first time',
-  'rate.early': 'Ratings given with Review now, before the card was due',
+  'rate.early': 'Learning steps rated before they were due (with Review now before decision 0057)',
   'via.swipe': 'Ratings and hides made with a swipe',
   'via.button': 'Ratings and hides made with the buttons on the card',
   'via.menu': 'Ratings and hides made from the Review sheet (before decision 0030)',

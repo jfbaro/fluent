@@ -526,18 +526,6 @@
             <Icon name="eye-off" size={22} />{t('hideCard')}
           </button>
         </div>
-      {:else if study.status === 'wait'}
-        <div class="state">
-          <h2 class="state-title">
-            {t('waitTitle', {
-              minutes: Math.max(1, Math.ceil(((study.waitUntil ?? Date.now()) - Date.now()) / 60_000))
-            })}
-          </h2>
-          <p class="state-body">{t('waitBody')}</p>
-          {#if study.earlyId}<button class="btn-secondary" onclick={() => study.reviewEarly()}>
-              {t('reviewNow')}
-            </button>{/if}
-        </div>
       {:else if study.status === 'done'}
         <div class="state">
           <span class="state-mark" aria-hidden="true"><Icon name="check" size={34} stroke={2.4} /></span>

@@ -55,8 +55,9 @@ below Send code, signs in to the account with the same address, or creates one w
    fades ([0020](../decisions/0020-swipe-result.md)); Settings can turn this off.
 4. **Hide.** A button on either face. It asks first unless the learner chose "Don't ask me again", and Undo
    restores the card.
-5. **End of a session.** The app tells apart a finished plan ("All done for today", with the next review time),
-   a short wait for a learning step (with Review now when it is close), and an empty plan. All done makes at most
+5. **End of a session.** The app tells apart a finished plan ("All done for today", with the next review time)
+   and an empty plan. It never stops to wait for a learning step
+   ([0057](../decisions/0057-studying-never-stops-to-wait.md)). All done makes at most
    one offer per visit: study reminders once per phone ([0024](../decisions/0024-home-screen-and-reminders.md)), or,
    once per phone after a strong day, an invitation to share Fluent ([0044](../decisions/0044-share-fluent.md)).
 
@@ -88,13 +89,16 @@ Up and down do nothing on the card, so they never clash with scrolling. Hide car
 
 ## Scheduling
 
-- FSRS-6 through `ts-fsrs` on the phone: 90% desired retention, 365-day maximum interval, learning steps of 1
-  and 10 minutes, relearning step of 10 minutes. Advanced settings offer 85, 90 or 95% and 180, 365 or 36,500
+- FSRS-6 through `ts-fsrs` on the phone: 90% desired retention, 365-day maximum interval, one learning step and
+  one relearning step, both of 10 minutes ([0057](../decisions/0057-studying-never-stops-to-wait.md)). Knew it on a
+  new card finishes it for today. Advanced settings offer 85, 90 or 95% and 180, 365 or 36,500
   days.
 - Daily plan: due cards first, then new cards in editorial priority up to the daily limit (10 by default; 0 to
   30), capped at 100 distinct cards. Personal expressions with a meaning come before catalog cards.
-- Review now offers a learning step due within 10 minutes; such early ratings are marked and left out of
-  scheduled recall.
+- No waiting: when only learning steps that are not due yet are left today, the one due soonest comes at once.
+  Such early ratings are marked and left out of scheduled recall.
+- The plan count shows the cards finished today: Knew it finishes a card; a missed card is finished when it is
+  later rated Knew it.
 - After 2 minutes in the background, a revealed card returns to its question face.
 
 ## Library and personal expressions
