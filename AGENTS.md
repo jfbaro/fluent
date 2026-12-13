@@ -5,11 +5,14 @@ repetition and pronunciation audio, plus an online-only admin at `/admin`, all s
 
 ## Read first
 
-1. `docs/README.md` for which document wins when they disagree.
-2. `docs/decisions/` for choices that override the specifications.
-3. `docs/product/requirements.md` for what the app does and the quality bar.
-4. `docs/design/mockups/` (Day) and `docs/design/rendered/night/`: the UI must match these.
-5. `docs/architecture/README.md` for how the code is organised and how it is checked.
+1. [`docs/commandments.md`](docs/commandments.md): the rules every change follows. Above all: look for existing
+   code before writing new code, and turn behaviour used in two or more places into one well-named function,
+   module or component with a single job.
+2. `docs/README.md` for which document wins when they disagree.
+3. `docs/decisions/` for choices that override the specifications.
+4. `docs/product/requirements.md` for what the app does and the quality bar.
+5. `docs/design/mockups/` (Day) and `docs/design/rendered/night/`: the UI must match these.
+6. `docs/architecture/README.md` for how the code is organised and how it is checked.
 
 ## Layout
 

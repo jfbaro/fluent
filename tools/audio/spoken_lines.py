@@ -1,7 +1,7 @@
 """
 What Fluent's recordings say: every line to record, with its file name, its kind and the exact words a voice reads.
 
-The words are decided here, once, so every voice reads the same text (decision 0042). Nothing here calls the network
+The words are decided here, once, so every voice reads the same text (decision 0043). Nothing here calls the network
 or needs a key.
 
 Kinds of line:

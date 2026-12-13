@@ -2,7 +2,7 @@
 
 **Version:** 3.0 · **Date:** 2026-12-13 · **Replaces:** version 2.0 (ElevenLabs `eleven_v4`, English only)
 **Catalog:** `content/catalog/candidates-v8.1.0.csv` (2,551 cards) · **Narration:** `content/audio/listen-prompts.csv`
-**Voice:** Google Cloud Text-to-Speech, Chirp 3 HD, one voice name in four languages ([0042](../decisions/0042-recorded-voice.md))
+**Voice:** Google Cloud Text-to-Speech, Chirp 3 HD, one voice name in four languages ([0043](../decisions/0043-recorded-voice.md))
 **Tool:** `tools/audio/` (Python 3.9+ standard library; `ffmpeg` to master; Whisper to check)
 
 ## 1. What changed from v2

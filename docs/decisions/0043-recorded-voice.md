@@ -1,4 +1,4 @@
-# 0042 Recorded voice: Google Chirp 3 HD on its free tier
+# 0043 Recorded voice: Google Chirp 3 HD on its free tier
 
 **Status.** Accepted. Amends [0005](0005-audio-scope-and-format.md) (voice, seed and delivery rate) and
 [0026](0026-free-tiers-only.md) (a Google Cloud billing account, and recorded audio).

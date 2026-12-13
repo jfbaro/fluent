@@ -10,7 +10,7 @@ GitHub issue and a branch; when a choice inside it changes direction, it gets a 
 | 0 | Safari journeys green in CI | The first WebKit run (12 December 2026) timed out in about 20 journeys that had never run in WebKit; read the traces and fix the app or the tests ([0016](decisions/0016-repository-ci-and-no-regressions.md)) |
 | 1 | Production on Cloudflare | Owner: R2 on, a US$ 1 budget alert, the Turnstile widget, the WAF rule ([deploy](operations/deploy.md)); later Workers Paid and a sending domain |
 | 1a | Cost guard before Workers Paid | A US$ 10 Workers spending limit and an R2 meter in the Worker that stops audio before the free allowance ends ([0019](decisions/0019-cost-ceiling.md)) |
-| 2 | Recorded audio | Pick the voice from the sample, record English and Portuguese, check, master, `npm run deploy`; Spanish and French the next month ([0042](decisions/0042-recorded-voice.md)) |
+| 2 | Recorded audio | Pick the voice from the sample, record English and Portuguese, check, master, `npm run deploy`; Spanish and French the next month ([0043](decisions/0043-recorded-voice.md)) |
 | 3 | Privacy notice and account deletion | What is kept and for how long (item 4), deletion from Settings, LGPD wording in four languages |
 | 4 | Nightly data cleanup | Sessions 30 days after they end, rate-limit counters 3 days, unused codes 1 day, sign-in activity 90 days, usage statistics 13 months, declined suggestions 1 year, admin log 2 years; payments kept |
 | 5 | Alerts and a daily summary | [0017](decisions/0017-metrics-and-alerts.md) step 1 |

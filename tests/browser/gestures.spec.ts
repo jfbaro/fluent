@@ -159,3 +159,92 @@ test.describe('Android', () => {
     expect(new URL(page.url()).pathname).toBe('/settings');
   });
 });
+
+test.describe('what each swipe did (decision 0020)', () => {
+  const results = (page: Page) => page.locator('.results .result');
+
+  /** The computed colour of a design token, as getComputedStyle reports colours */
+  async function tone(page: Page, token: string): Promise<string> {
+    return page.evaluate((name) => {
+      const probe = document.createElement('span');
+      probe.style.color = `var(${name})`;
+      document.body.append(probe);
+      const colour = getComputedStyle(probe).color;
+      probe.remove();
+      return colour;
+    }, token);
+  }
+
+  test('the action rises from the side of the swipe, in its own colour, and fades', async ({ learner: { page } }) => {
+    await reveal(page);
+    await swipeCard(page, 260, 0, { settle: 0 });
+    const result = results(page);
+    await expect(result).toHaveCount(1);
+    await expect(result).toHaveText('Recalled');
+    await expect(result).toHaveAttribute('data-direction', 'right');
+    const box = (await result.boundingBox())!;
+    const card = (await page.locator('article.card').boundingBox())!;
+    expect(box.x + box.width / 2, 'starts on the right of the card').toBeGreaterThan(card.x + card.width / 2);
+    expect(await result.evaluate((el) => getComputedStyle(el).color)).toBe(await tone(page, '--act-recalled'));
+    expect(await result.evaluate((el) => getComputedStyle(el).animationName)).toMatch(/result-rise$/);
+    await expect(result, 'gone after about a second').toHaveCount(0, { timeout: 3000 });
+
+    await wait(500);
+    await reveal(page);
+    await swipeCard(page, -260, 0, { settle: 0 });
+    await expect(results(page)).toHaveText('Effortless');
+    expect(await results(page).evaluate((el) => getComputedStyle(el).color)).toBe(await tone(page, '--act-effortless'));
+  });
+
+  test('it follows the swipe layout, for the keyboard too', async ({ learner: { page } }) => {
+    await page.goto('/settings/swipe-guide');
+    await page.locator('button.row', { hasText: 'Swipe right' }).click();
+    await page.locator('dialog[open] button[role=radio]', { hasText: 'Effortless' }).click();
+    await expect(page.locator('.rows .value')).toHaveText(['Recalled', 'Effortless', 'Really hard', 'Hide card']);
+    await page.getByText('Show the guide on the study card').click();
+    await page.locator('dialog.guide[open]').getByText('Got it').click();
+    await wait(500);
+
+    await reveal(page);
+    await swipeCard(page, 260, 0, { settle: 0 });
+    await expect(results(page)).toHaveText('Effortless');
+    await expect(results(page)).toHaveAttribute('data-direction', 'right');
+    await expect(results(page)).toHaveCount(0, { timeout: 3000 });
+
+    await wait(500);
+    await reveal(page);
+    await page.keyboard.press('2');
+    await expect(results(page), 'Recalled now lives on the left').toHaveAttribute('data-direction', 'left');
+    await expect(results(page)).toHaveText('Recalled');
+  });
+
+  test('Settings turns it off, and the choice is kept', async ({ learner: { page } }) => {
+    await page.goto('/settings');
+    const toggle = page.getByRole('switch', { name: 'Show what each swipe did' });
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
+    await settingsSaved(page, { swipeFeedback: false });
+    await page.reload();
+    await expect(page.getByRole('switch', { name: 'Show what each swipe did' })).toHaveAttribute(
+      'aria-checked',
+      'false'
+    );
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.waitForSelector('article.card');
+    await wait(500);
+    await reveal(page);
+    await swipeCard(page, 260, 0, { settle: 0 });
+    await expect(page.locator('.toast')).toContainText('Recalled');
+    await wait(300);
+    await expect(results(page)).toHaveCount(0);
+  });
+
+  test('with reduced motion it fades where it appears, without moving', async ({ learner: { page } }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await reveal(page);
+    await swipeCard(page, 260, 0, { settle: 0 });
+    await expect(results(page)).toHaveText('Recalled');
+    expect(await results(page).evaluate((el) => getComputedStyle(el).animationName)).toMatch(/result-fade$/);
+  });
+});

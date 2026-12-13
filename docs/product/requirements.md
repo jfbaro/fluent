@@ -48,7 +48,8 @@ below Send code, signs in to the account with the same address, or creates one w
    (with a play button), Translate, and Review.
 3. **Rate.** A swipe rates the card in one local transaction, the next card slides in, and a toast offers
    Undo. The Review sheet and the keyboard offer the same actions: Space reveals, 1 Really hard, 2 Recalled,
-   3 Effortless, H hides, Z undoes.
+   3 Effortless, H hides, Z undoes. What the swipe did rises from its side in the action's colour and fades
+   ([0020](../decisions/0020-swipe-result.md)); Settings can turn this off.
 4. **Hide.** Works on either face and asks first unless the learner chose "Don't ask me again". Undo restores it.
 5. **End of a session.** The app tells apart a finished plan ("All done for today", with the next review time),
    a short wait for a learning step (with Review now when it is close), and an empty plan.
@@ -123,7 +124,7 @@ All computed on the phone from local history:
 
 Appearance (Automatic, Day, Night), interface language (device, English, Português, Español, Français),
 explanations (meaning language and Translate to, [0009](../decisions/0009-meaning-language-and-translation.md)),
-pronunciation (accent and speed), new cards per day, confirm before hiding, swipe guide, advanced (retention,
+pronunciation (accent and speed), new cards per day, confirm before hiding, show what each swipe did, swipe guide, advanced (retention,
 maximum interval, mobile data for downloads, share usage statistics, check for updates, storage protection,
 version), offline downloads, account and backup, and this phone (reminders: Off, Every day, Every week, Every
 month; Add to Home Screen while in a browser tab). At the very bottom, a quiet "Support Fluent" line opens a tip

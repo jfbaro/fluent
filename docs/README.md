@@ -14,6 +14,7 @@ When two documents disagree, the higher one decides:
 
 | Folder | Contents |
 | --- | --- |
+| [`commandments.md`](commandments.md) | The rules every change follows: reuse, shape, names, structure, security, performance, design, accessibility, tests |
 | `decisions/` | Decision records, numbered from 0001 |
 | `product/` | Product requirements |
 | `design/` | Mockups (Day PDF, 15 screens, sheets, Night study) and the built app rendered in Day and Night |

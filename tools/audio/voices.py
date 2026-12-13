@@ -1,6 +1,6 @@
 """
 The voices that can record Fluent's lines, behind one small interface, so every line can be recorded again with
-another voice by changing one argument (decision 0042).
+another voice by changing one argument (decision 0043).
 
   google      Google Cloud Text-to-Speech, Chirp 3 HD. The default: 1 million characters free each month.
               One voice name (for example Charon) speaks all four languages.
@@ -99,7 +99,7 @@ GOOGLE_KEY_FILE = Path.home() / ".config/fluent/google-tts-key"
 GOOGLE_LOCALES = {"en": "en-US", "pt-BR": "pt-BR", "es": "es-US", "fr": "fr-FR"}
 GOOGLE_DEFAULT_VOICE = "Charon"
 GOOGLE_SAMPLE_RATE = 24000  # Chirp 3 HD's own rate; asking for more only resamples
-# One preset per kind of line (decision 0042): the expression a little slower, so each sound is clear.
+# One preset per kind of line (decision 0043): the expression a little slower, so each sound is clear.
 GOOGLE_PRESETS = {
     "term": {"speakingRate": 0.9},
     "meaning": {"speakingRate": 1.0},

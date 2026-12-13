@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Fluent audio: record every line with one voice, check every clip, then master the app's MP3s.
-Specification: docs/audio/audio-pipeline-spec.md. Voice, presets and free tier: docs/decisions/0042-recorded-voice.md.
+Specification: docs/audio/audio-pipeline-spec.md. Voice, presets and free tier: docs/decisions/0043-recorded-voice.md.
 
 What is recorded, per language (--languages, default en,pt-BR,es,fr):
   en              each card's expression, English meaning and English example (Study and Listen), and Listen's
