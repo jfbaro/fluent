@@ -12,7 +12,7 @@
  * makes production wait for the next staging deploy.
  *
  * Staging (decision 0063), a second Worker with its own database, bucket and secrets, where every release is
- * deployed and checked before production. Sign-ups start paused there, and an invited test learner lets
+ * deployed and checked before production. Sign-ups are open there as in production, and an invited test learner lets
  * `deploy -- --staging` sign in and study (tools/release/check-site.mjs). Every option below takes --staging too:
  *   npm run setup:cloudflare -- --staging
  *
@@ -232,14 +232,9 @@ if (values.owner || (site.name === 'staging' && deployment.owner)) {
   deployment.owner = email;
 }
 
-// Staging takes no sign-ups from strangers, only the people invited there, the test learner included. A choice
-// made later in its admin stands.
-if (site.checkAccount) {
-  invite(site.checkAccount, 'learner');
-  d1(
-    `UPDATE app_settings SET value = 'paused', updated_at = ${Date.now()}, updated_by = 'setup:cloudflare' WHERE key = 'signUp' AND updated_at = 0`
-  );
-}
+// Staging's outside check signs in as an invited test learner. Its sign-ups stay as the migration opens them, like
+// production's (decision 0077).
+if (site.checkAccount) invite(site.checkAccount, 'learner');
 
 deployment.domain = domain;
 deployment.otpDelivery = delivery;

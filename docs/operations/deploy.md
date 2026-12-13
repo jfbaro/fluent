@@ -59,8 +59,8 @@ npm run setup:cloudflare -- --staging
 
 It creates D1 `fluent-staging-core` and R2 `fluent-staging-objects`, writes `.fluent/wrangler.staging.jsonc`,
 `.fluent/staging-deployment.json` and `.fluent/staging-publish-token`, deploys, invites the owner (production's) and
-the test learner `site-check@example.com`, pauses sign-ups there and publishes a first release with every
-recording. It runs in admin-relay mode with no human check.
+the test learner `site-check@example.com` and publishes a first release with every recording. Sign-ups are
+open there, as in production (decision 0077). It runs in admin-relay mode with no human check.
 
 Google sign-in on staging uses production's OAuth client, with staging's address added to it: Google Cloud ›
 Clients › Fluent web › Authorized redirect URIs ›
@@ -70,7 +70,7 @@ Clients › Fluent web › Authorized redirect URIs ›
 
 **Staging runs like production** ([0077](../decisions/0077-staging-runs-like-production.md)): the same Worker
 settings, variables, cron, limits, secrets (by name) and admin switches. Only the names and ids, the address, each
-site's own keys, the people, the test learner and the paused sign-ups differ. A new setting (Google, Turnstile,
+site's own keys, the people and the test learner differ; sign-ups are open on both. A new setting (Google, Turnstile,
 Ko-fi, a domain, email codes) goes to staging first, `npm run setup:cloudflare -- --staging` with its option, then
 to production with the same option. Setup on staging makes production wait for the next staging deploy, and
 production setup asks what a production deploy asks (main, green, passed on staging). Removing a setting goes the
