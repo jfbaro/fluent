@@ -72,7 +72,7 @@ With it on, the sign-up switch under Overview applies to Google accounts even in
 3. **Owner alert.** Email Routing > Destination addresses: verify the owner address, so the daily-cap alert is
    free. The owner address comes from `--owner`.
 4. Everything else (in-memory limits, limits in D1, the daily cap) is on as soon as the Worker is deployed.
-   Watch it under `/admin` > Overview > Sign-up and protection.
+   Watch it under `/admin` > Overview > Sign-in protection.
 
 ## Routine release
 

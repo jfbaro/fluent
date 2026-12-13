@@ -66,6 +66,6 @@ with Google (Pause sign-ups keeps new Google accounts out; existing accounts alw
 ## Check it
 
 On the phone, open Fluent, tap **Continue with Google**, pick your account. You land on your cards. Under
-`/admin` > Overview > Sign-up and protection, "Google sign-ins" counts it.
+`/admin` > Overview > Sign-in protection, "Google sign-ins" counts it.
 
 If Google says `redirect_uri_mismatch`, the address in step 4 differs from Fluent's by a character: copy it again.
