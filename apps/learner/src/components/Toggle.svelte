@@ -42,7 +42,7 @@
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background: #fff;
+    background: var(--knob);
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
     transition: transform var(--dur) var(--ease-spring);
   }

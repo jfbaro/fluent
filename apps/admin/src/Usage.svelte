@@ -510,7 +510,7 @@
   }
   .usage.refreshing {
     opacity: 0.55;
-    transition: opacity 120ms;
+    transition: opacity var(--dur-fast);
   }
   h3 {
     margin: 14px 0 8px;

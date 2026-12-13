@@ -49,6 +49,11 @@ export function formatNumber(n: number): string {
   return new Intl.NumberFormat(uiLanguage()).format(n);
 }
 
+/** A playback speed as the interface language writes it: 0.75× in English, 0,75× in Portuguese */
+export function formatSpeed(rate: number): string {
+  return `${formatNumber(rate)}×`;
+}
+
 /** A size in megabytes; a few kilobytes read 0.1 MB rather than 0 MB, which would say there is nothing */
 export function formatBytes(bytes: number): string {
   const lang = uiLanguage();

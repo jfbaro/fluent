@@ -1,5 +1,6 @@
 <script lang="ts" generics="T extends string | number">
   import { fitText } from '../lib/fit-text.ts';
+  import { stackable } from '../lib/typeset.ts';
 
   let {
     options,
@@ -36,6 +37,7 @@
 >
   <span class="thumb" aria-hidden="true"></span>
   {#each options as o (o.value)}
+    {@const words = stackable(o.label)}
     <button
       role="radio"
       aria-checked={o.value === value}
@@ -43,7 +45,7 @@
       onclick={() => onchange(o.value)}
     >
       <!-- The hidden bold copy keeps room for the label's selected weight, so choosing it never makes it too wide -->
-      <span class="label">{o.label}<span class="bold" aria-hidden="true">{o.label}</span></span>
+      <span class="label">{words}<span class="bold" aria-hidden="true">{words}</span></span>
     </button>
   {/each}
 </div>

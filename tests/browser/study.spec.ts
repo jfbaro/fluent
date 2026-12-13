@@ -112,7 +112,7 @@ async function setNewCardsPerDay(page: Page, n: number): Promise<void> {
 }
 
 test.describe('faces', () => {
-  test('the front shows the expression, its player, Show meaning, Hide card and the plan count, and no rating', async ({
+  test('the front shows the expression, its player, Show meaning, Hide card and the plan count, and no rating @smoke', async ({
     learner: { page }
   }) => {
     await expect(page.locator('article.card .hero')).not.toBeEmpty();
@@ -124,7 +124,7 @@ test.describe('faces', () => {
     await expect(page.locator('button.rating')).toHaveCount(0);
   });
 
-  test('Show meaning reveals meaning, example with the expression in bold, Translate, both ratings and Hide card', async ({
+  test('Show meaning reveals meaning, example with the expression in bold, Translate, both ratings and Hide card @smoke', async ({
     learner: { page }
   }) => {
     const term = await heroText(page);
@@ -255,7 +255,9 @@ test.describe('rating', () => {
     await expect(count(page)).toHaveText(/^0 \//);
   });
 
-  test('Undo brings the card back on its answer face and takes the rating back', async ({ learner: { page } }) => {
+  test('Undo brings the card back on its answer face and takes the rating back @smoke', async ({
+    learner: { page }
+  }) => {
     const term = await heroText(page);
     await reveal(page);
     await swipeCard(page, -260, 0);
@@ -420,7 +422,7 @@ test.describe('rating', () => {
     expect(await heroText(page)).not.toBe(term);
   });
 
-  test('the keyboard: Space reveals, 1 and 2 rate, 3 does nothing, H hides, Z undoes', async ({
+  test('the keyboard: Space reveals, 1 and 2 rate, 3 does nothing, H hides, Z undoes @smoke', async ({
     learner: { page }
   }) => {
     const before = await heroText(page);
