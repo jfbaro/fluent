@@ -1,7 +1,7 @@
 # Recorded Audio Specification
 
 **Version:** 3.0 · **Date:** 2026-12-13 · **Replaces:** version 2.0 (ElevenLabs `eleven_v4`, English only)
-**Catalog:** `content/catalog/candidates-v8.1.0.csv` (2,718 cards) · **Narration:** `content/audio/listen-prompts.csv`
+**Catalog:** `content/catalog/candidates-v8.1.0.csv` (2,719 cards) · **Narration:** `content/audio/listen-prompts.csv`
 **Voice:** Google Cloud Text-to-Speech, Chirp 3 HD, one voice name in four languages ([0046](../decisions/0046-recorded-voice.md))
 **Tool:** `tools/audio/` (Python 3.9+ standard library; `ffmpeg` to master; Whisper to check)
 

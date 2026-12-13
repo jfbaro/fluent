@@ -1,7 +1,7 @@
 # Prompt for an independent review of Fluent
 
 Paste everything below the line into another AI (ChatGPT, Codex, Gemini) that can read the GitHub repository
-`jfbaro/fluent`. The repository is private: connect GitHub in that tool first and give it access to this repository.
+`jfbaro/fluent`. The repository is public, so the tool needs no access of its own to read it.
 
 ---
 

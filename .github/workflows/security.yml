@@ -1,5 +1,5 @@
-# Security checks that cost nothing on a private repository on GitHub's free plan (decision 0025). CodeQL, secret
-# scanning and dependency review need GitHub Advanced Security there, so free tools that run here stand in for them.
+# Security checks that cost nothing (decision 0025), written when the repository was private and CodeQL, secret
+# scanning and dependency review needed a paid plan. They stay now that it is public (decision 0054).
 # Runs on every pull request (drafts too: it is quick), on main, and every Monday for advisories published since.
 name: Security
 
