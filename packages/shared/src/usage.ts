@@ -109,6 +109,7 @@ export const COUNTER_NOTES: Record<string, string> = {
   'hide.count': 'Cards hidden',
   'undo.count': 'Undos',
   'swipe.cancelled': 'Swipes released short of a rating, returned to rest',
+  'swipe.beforeReveal': 'Rating swipes tried before Show meaning; the card pulled a little and sprang back',
   'swipe.left': 'Committed swipes to the left',
   'swipe.right': 'Committed swipes to the right',
   'swipe.up': 'Committed swipes up',
