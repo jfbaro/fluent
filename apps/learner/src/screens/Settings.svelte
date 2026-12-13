@@ -10,7 +10,6 @@
   import { sw } from '../lib/sw-client.svelte.ts';
   import { SUPPORT, supportDestinations } from '../lib/support.ts';
   import { usage } from '../lib/usage.ts';
-  import InstallSteps from '../components/InstallSteps.svelte';
   import { homeScreen } from '../lib/home-screen.svelte.ts';
   import { reminders } from '../lib/reminders.svelte.ts';
   import { listenPublished } from '../lib/listen-entry.ts';
@@ -35,14 +34,6 @@
           ? t('remindersMonthly')
           : t('remindersOff')
   );
-  let stepsOpen = $state(false);
-
-  async function addToHomeScreen() {
-    if (await homeScreen.install()) return;
-    stepsOpen = true;
-    usage.count('install.guide');
-  }
-
   const support = supportDestinations();
   let supportOpen = $state(false);
   let copied = $state(false);
@@ -143,7 +134,7 @@
         {@render link(t('reminders'), reminderLabel, '/settings/reminders')}
         {#if homeScreen.offered}
           <li>
-            <button class="row" onclick={addToHomeScreen}>
+            <button class="row" onclick={() => homeScreen.add()}>
               <span class="grow">{t('addToHomeScreen')}</span><span class="chev">
                 <Icon name="chevron" size={22} stroke={2.1} />
               </span>
@@ -180,8 +171,6 @@
     </div>
   </div>
 </div>
-
-<InstallSteps open={stepsOpen} onclose={() => (stepsOpen = false)} />
 
 {#if support}
   <Sheet open={supportOpen} onclose={() => (supportOpen = false)} label={t('supportTitle')}>

@@ -1,7 +1,8 @@
 /**
- * Add to Home Screen (decision 0024). Chrome on Android installs in one step through its own prompt, which
+ * Add to Home Screen (decisions 0024, 0074). Chrome on Android installs in one step through its own prompt, which
  * fires `beforeinstallprompt` early, so main.ts calls listen() before anything renders. iPhone has no such
- * prompt: the learner is shown Share, then Add to Home Screen. Nothing shows once Fluent runs installed.
+ * prompt: the learner is shown the browser's own buttons, Share, then Add to Home Screen, with an arrow at the
+ * first one. Nothing shows once Fluent runs installed.
  */
 import { platform, readPrompts, standalone, writePrompts } from './platform.ts';
 import { usage } from './usage.ts';
@@ -20,6 +21,8 @@ export type InstallWay = 'installed' | 'prompt' | 'ios' | 'none';
 class HomeScreen {
   /** How this phone can add Fluent to its home screen */
   way = $state<InstallWay>('none');
+  /** The steps for iPhone are open. One sheet serves the note, Settings and Reminders. */
+  guideOpen = $state(false);
   private snoozed = $state(false);
   private deferred: InstallPromptEvent | null = null;
 
@@ -50,17 +53,27 @@ class HomeScreen {
     return this.way === 'prompt' || this.way === 'ios';
   }
 
-  /** Android: the browser's own install prompt. Returns false where the steps must be shown instead. */
-  async install(): Promise<boolean> {
+  /** One tap: the browser's own install prompt where there is one (Android), the steps on iPhone */
+  async add(): Promise<void> {
     const event = this.deferred;
-    if (!event) return false;
+    if (!event) {
+      if (this.way === 'ios') this.showGuide();
+      return;
+    }
     usage.count('install.prompted');
     this.deferred = null;
     await event.prompt();
     const { outcome } = await event.userChoice;
-    if (outcome === 'accepted') this.way = 'installed';
-    else this.way = 'none';
-    return true;
+    this.way = outcome === 'accepted' ? 'installed' : 'none';
+  }
+
+  showGuide(): void {
+    this.guideOpen = true;
+    usage.count('install.guide');
+  }
+
+  closeGuide(): void {
+    this.guideOpen = false;
   }
 
   notNow(): void {

@@ -47,6 +47,20 @@ and energy benefit remain unknown. Record them with the next device pass.
 | `apps/learner/src/lib/edge-back.ts` (0fcf3ce) supplies the missing installed iOS back gesture | `tests/browser/gestures.spec.ts` checks return and cancellation. The Back button works without it. Remove when the installed shell provides equivalent navigation. |
 | `apps/learner/src/lib/swipe.ts` (19369fc) cancels touch scrolling only during a captured drag | `tests/browser/study.spec.ts` checks touch and long text. Preserve scrolling, buttons and keys. Remove the non-passive listener when touch-action alone passes nested scroll and swipe checks on both phones. |
 
+## Browser guidance
+
+Added 13 December 2026 with [decision 0074](../decisions/0074-home-screen-steps-point-at-the-button.md). Owner: the
+release reviewer. Sources, read 13 December 2026: Apple's
+[Safari on iPhone guide for iOS 26](https://support.apple.com/en-ae/guide/iphone/iph42ab2f3a7/26/ios) (More, then
+Share; Share directly in the Bottom and Top layouts), the View More step used by
+[pwa-install 0.7.0](https://github.com/khmyznikov/pwa-install/releases/tag/v0.7.0) and
+[Safari 26's user agent](https://nielsleenheer.com/articles/2025/the-user-agent-string-of-safari-on-ios-26-and-macos-26/)
+(reports iOS 18.6, `Version/26`). Not yet checked on a real iPhone: do that in the next device pass.
+
+| Change and reason | Evidence, fallback and removal |
+| --- | --- |
+| `homeScreenPath()` in `apps/learner/src/lib/platform.ts` reads Safari's `Version/` to place the Add to Home Screen arrow (⋯ at the bottom right from Safari 26, Share in the middle before it) and add the View More step, and knows in-app views by name | `platform.test.ts` and `tests/browser/home-screen.spec.ts` check each browser. Fallback: any other browser, an iPad or an unknown string gets the steps without an arrow. Revalidate with each iOS release; remove the arrow if Safari moves its buttons again, or the whole guide if Safari gains an install prompt. |
+
 ## Record each adoption
 
 Record the source URL, introduction date, code and owner, exact affected versions, reason, baseline
