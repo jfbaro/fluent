@@ -30,3 +30,4 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R18 | Hiding from an expression's page said "Card hidden" with Undo even when the save failed | this PR | `tests/browser/study.spec.ts` › a failed hide on an expression’s page says so instead of “Card hidden” |
 | R19 | Browser Back after signing out showed a blank Fluent splash instead of Sign in | this PR | `tests/browser/sign-in.spec.ts` › Back after signing out shows Sign in, not a blank screen |
 | R20 | Opening a suggested match from Add expression and coming back erased the draft | this PR | `tests/browser/library.spec.ts` › looking at a suggested match and coming back keeps the draft |
+| R21 | On iPhone and iPad, after a swipe the hidden haptic switch kept the focus, so keyboard shortcuts such as Z stopped working | this PR | `tests/browser/study.spec.ts` › after a swipe, Z still undoes and takes that rating’s toast away |

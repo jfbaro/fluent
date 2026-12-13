@@ -323,16 +323,18 @@ test.describe('keyboard and Undo', () => {
     }
   );
 
-  test('Z takes the toast for that rating away with it, so it cannot undo a second time', async ({
-    learner: { page }
-  }) => {
-    await reveal(page);
-    await swipeCard(page, -260, 0);
-    await expect(toast(page)).toContainText('Effortless');
-    await page.keyboard.press('z');
-    await expect(count(page)).toHaveText(/^0 \//);
-    await expect(toast(page)).toHaveCount(0);
-  });
+  test(
+    'after a swipe, Z still undoes and takes that rating’s toast away (R21)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await reveal(page);
+      await swipeCard(page, -260, 0);
+      await expect(toast(page)).toContainText('Effortless');
+      await page.keyboard.press('z');
+      await expect(count(page)).toHaveText(/^0 \//);
+      await expect(toast(page)).toHaveCount(0);
+    }
+  );
 
   test(
     'a failed hide on an expression’s page says so instead of “Card hidden” (R18)',

@@ -30,6 +30,7 @@ test(
       await page.goto('/settings/new-cards');
       await page.getByRole('radio', { name: n, exact: true }).click();
       await page.reload(); // no wait: a learner can close the app right after tapping
+      await page.waitForSelector('.screen'); // the reloaded app has started, so the next navigation cuts nothing short
       await page.goto('/settings/new-cards');
       await expect(page.getByRole('radio', { name: n, exact: true })).toHaveAttribute('aria-checked', 'true');
     }
