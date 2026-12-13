@@ -138,9 +138,9 @@ for (const [key, note] of Object.entries(SETTING_NOTES)) COUNTER_NOTES[`setting.
 const LISTEN_NOTES: Record<ListenCounter, string> = {
   opened: 'Listen opened, from Study’s menu or Settings',
   locked: 'Listen opened while still locked (fewer than 5 recently missed expressions)',
-  started: 'Listening lists started from the beginning, including Play again',
-  resumed: 'Listening lists resumed from a saved place',
-  finished: 'Listening lists played to the end',
+  started: 'Listening passes the learner started from the first expression (a new pass, or Start from the beginning)',
+  resumed: 'Listening sessions that continued a pass from its saved place',
+  finished: 'Listening passes played to their last expression (the next pass then starts by itself)',
   playMs: 'Time Listen was playing (paused time not counted)'
 };
 for (const [name, note] of Object.entries(LISTEN_NOTES)) COUNTER_NOTES[`listen.${name}`] = note;

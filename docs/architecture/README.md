@@ -66,12 +66,14 @@ then does it insert the next generation. A rollback republishes an older HTML ob
    0, 1 and 2. Full library downloads use priority 4 and pause on cellular unless allowed.
 6. **Cleanup.** After a healthy boot, objects not reachable from the active, previous, candidate or
    live-pinned releases are deleted.
-7. **Listen** ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md)).
-   Study's menu reads the reviews when it opens to show whether Listen is open (`lib/listen-entry.ts`). Listen's
-   screens and player load on demand. Pure modules choose the list (`listen-selection.ts`), write the script
-   (`listen-script.ts`) and place it in time (`listen-timeline.ts`); `listen-media.ts` fetches, verifies and decodes
-   clips and joins them into one WAV; `listen-player.svelte.ts` plays it through one `<audio>` element and the
-   Media Session. Listen indexes and clips are optional release objects, kept by cleanup while their release is.
+7. **Listen** ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md),
+   [0071](../decisions/0071-listen-plays-one-long-playlist.md)). Study's menu reads the reviews when it opens to show
+   whether Listen is open (`lib/listen-entry.ts`). Listen's screens and player load on demand. Pure modules choose
+   the playlist (`listen-selection.ts`), rebuild a pass from its saved place (`listen-pass.ts`), write the script of
+   a block (`listen-script.ts`) and place it in time (`listen-timeline.ts`); `listen-media.ts` fetches, verifies and
+   decodes clips and joins them into one WAV; `listen-recordings.ts` keeps the indexes, decodes what the blocks
+   around the playing one need and downloads ahead; `listen-player.svelte.ts` plays block after block through one
+   `<audio>` element and the Media Session. Listen indexes and clips are optional release objects, kept by cleanup while their release is.
 
 ## Spec coverage
 
@@ -164,7 +166,7 @@ into four parts per browser, and for a pull request that changes the offline or 
 | `progress.spec.ts` | Estimate and its change, scheduled recall, reviews and new cards for Today, 7 and 30 days |
 | `settings.spec.ts` | Appearance, interface language, explanations and Translate, pronunciation, advanced, the Settings list |
 | `audio.spec.ts` | The phone's voice at each speed, recorded clips offline by byte range, offline downloads |
-| `listen.spec.ts` | Listen locked until five expressions were missed, the hands-free list, moving between expressions, the wait, languages without recordings, refused recordings, offline |
+| `listen.spec.ts` | Listen locked until five expressions were missed, the hands-free playlist hardest first, moving between expressions, passes that start again, Resume and Start from the beginning, new misses joining, the wait, languages without recordings, refused recordings, offline |
 | `data.spec.ts` | Offline study, library and progress; the offline sign-in message; backup across phones and its refusals |
 | `usage.spec.ts` | Usage statistics kept offline and uploaded, the admin report and export, switching statistics off |
 | `home-screen.spec.ts` | The Add to Home Screen note on iPhone, Install on Android, weekly reminders by Web Push, the note on computers |
