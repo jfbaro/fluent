@@ -76,10 +76,10 @@ export function qrSvg(text) {
       d += `M${start + QUIET_ZONE} ${y + QUIET_ZONE}h${run}v1h-${run}z`;
     }
   });
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${side} ${side}" shape-rendering="crispEdges">` +
-    `<rect width="${side}" height="${side}" fill="#fff"/><path fill="#000" d="${d}"/></svg>\n`
-  );
+  // nosemgrep: javascript.lang.security.html-in-template-string -- only numbers go in
+  const open = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${side} ${side}" shape-rendering="crispEdges">`;
+  // nosemgrep: javascript.lang.security.html-in-template-string -- only numbers and the letters M, h, v and z go in
+  return `${open}<rect width="${side}" height="${side}" fill="#fff"/><path fill="#000" d="${d}"/></svg>\n`;
 }
 
 /** The drawing for the Pix key in support.ts */
