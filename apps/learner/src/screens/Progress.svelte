@@ -8,6 +8,7 @@
   import { estimateChange, periodStats, type Period } from '../lib/progress.ts';
   import { router } from '../lib/router.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
+  import { joinMeta } from '../lib/typeset.ts';
 
   let period = $state<Period>('7');
   let reviews = $state<ReviewRecord[]>([]);
@@ -30,6 +31,14 @@
   const change = $derived(estimate ? estimateChange(snapshots, estimate.estimate, Date.now(), 30) : null);
   const max = $derived(Math.max(4, ...stats.bars.map((b) => b.value)));
   const pct = $derived(stats.recallTotal ? Math.round((stats.recallSuccess / stats.recallTotal) * 100) : null);
+  const recallLine = $derived(
+    stats.recallTotal
+      ? joinMeta([
+          t('scheduledRecalls', { a: stats.recallSuccess, b: stats.recallTotal }),
+          stats.recallTotal < 20 && t('smallSample')
+        ])
+      : t('noScheduledRecalls')
+  );
 </script>
 
 <div class="screen">
@@ -46,7 +55,7 @@
       <p class="kicker">{t('estimatedRecall')}</p>
       {#if estimate && estimate.studied > 0}
         <p class="big">
-          <span class="num">{Math.round(estimate.estimate)}</span>
+          <span class="numeral num">{Math.round(estimate.estimate)}</span>
           <span class="of">{t('ofCards', { n: estimate.studied })}</span>
         </p>
         {#if change}
@@ -75,7 +84,7 @@
         />
       </div>
 
-      <h2 class="group">{period === 'today' ? t('hourlyReviews') : t('dailyReviews')}</h2>
+      <h2 class="group-title group">{period === 'today' ? t('hourlyReviews') : t('dailyReviews')}</h2>
       <div class="chart" class:dense={stats.bars.length > 7} aria-hidden="true">
         {#each stats.bars as b (b.date)}
           <div class="col">
@@ -96,13 +105,7 @@
       <div class="metric">
         <div>
           <p class="m-title">{t('recallRetention')}</p>
-          <p class="m-sub">
-            {#if stats.recallTotal}{t('scheduledRecalls', {
-                a: stats.recallSuccess,
-                b: stats.recallTotal
-              })}{#if stats.recallTotal < 20}
-                · {t('smallSample')}{/if}{:else}{t('noScheduledRecalls')}{/if}
-          </p>
+          <p class="m-sub">{recallLine}</p>
         </div>
         <span class="m-value">{pct === null ? '–' : `${pct}%`}</span>
       </div>
@@ -124,22 +127,21 @@
     font-size: var(--fs-row);
     color: var(--ink-2);
   }
+  /* "of 480 cards" stays in one piece: beside the figure while it fits, under it when it does not */
   .big {
     margin: 4px 0 2px;
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: 12px;
+    column-gap: 12px;
   }
   .num {
     font-size: var(--fs-numeral);
-    font-weight: 800;
-    letter-spacing: -0.04em;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
   }
   .of {
     font-size: var(--fs-list-title);
     color: var(--ink-2);
+    white-space: nowrap;
   }
   .change {
     margin: 4px 0 0;
@@ -157,9 +159,6 @@
   }
   .group {
     margin: 0 0 18px;
-    font-size: var(--fs-heading);
-    font-weight: 700;
-    letter-spacing: -0.02em;
   }
   .chart {
     display: grid;
@@ -229,7 +228,7 @@
     margin: 0;
     font-size: var(--fs-list-title);
     font-weight: 700;
-    letter-spacing: -0.015em;
+    letter-spacing: var(--track-list);
   }
   .m-sub {
     margin: 4px 0 0;

@@ -1,12 +1,9 @@
 const encoder = new TextEncoder();
 
+export { sha256Hex } from '@fluent/shared/digest';
+
 function toHex(buffer: ArrayBuffer): string {
   return [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-export async function sha256Hex(data: ArrayBuffer | Uint8Array | string): Promise<string> {
-  const bytes = typeof data === 'string' ? encoder.encode(data) : data;
-  return toHex(await crypto.subtle.digest('SHA-256', bytes));
 }
 
 const keyCache = new Map<string, Promise<CryptoKey>>();

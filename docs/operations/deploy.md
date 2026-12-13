@@ -87,6 +87,10 @@ npm run deploy -- --note "what changed"
 `deploy` builds, applies new migrations, deploys the Worker, then publishes the learner release (objects first,
 HTML pointer last) and verifies the live generation. Phones adopt it at their next launch.
 
+Recorded audio is not in git: `deploy` uploads every clip the audio manifests name from `audio/app/` (or
+`$FLUENT_AUDIO_DIR/app`), only those R2 does not have yet, and stops if one is missing
+([listen-recordings](../audio/listen-recordings.md)). Deploy from the machine that holds the clips.
+
 The first `deploy` after study reminders arrived ([0024](../decisions/0024-home-screen-and-reminders.md)) also
 creates the Web Push keys once (secret `VAPID_PRIVATE_KEY`, public key in `.fluent/deployment.json`) and adds the
 10-minute cron trigger. Both are free on the Workers Free plan. Never create new keys after learners have turned

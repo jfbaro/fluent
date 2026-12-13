@@ -1,5 +1,6 @@
 <script lang="ts">
   import Brand from '../components/Brand.svelte';
+  import EmailAddress from '../components/EmailAddress.svelte';
   import HumanCheck from '../components/HumanCheck.svelte';
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
@@ -91,9 +92,9 @@
     {#snippet center()}<Brand />{/snippet}
   </TopBar>
   <div class="surface">
-    <form class="scroll form" onsubmit={submit}>
-      <h1 class="title">{t('checkEmailTitle')}</h1>
-      <p class="lead">{t('codeLead')}<br /><strong>{app.pendingEmail}</strong></p>
+    <form class="scroll screen-intro form" onsubmit={submit}>
+      <h1 class="screen-title">{t('checkEmailTitle')}</h1>
+      <p class="screen-lead">{t('codeLead')}<br /><strong><EmailAddress address={app.pendingEmail} /></strong></p>
       <label class="boxes" aria-label={t('codeLabel')}>
         <input
           bind:this={input}
@@ -132,27 +133,15 @@
 
 <style>
   .form {
-    padding-top: clamp(48px, 12vh, 120px);
     display: flex;
     flex-direction: column;
   }
-  .title {
-    margin: 0 0 16px;
-    font-size: var(--fs-screen);
-    font-weight: 800;
-    letter-spacing: -0.035em;
-    line-height: 1.04;
+  .screen-lead {
+    margin-bottom: 34px;
   }
-  .lead {
-    margin: 0 0 34px;
-    font-size: var(--fs-reading);
-    color: var(--ink-2);
-    line-height: 1.45;
-  }
-  .lead strong {
+  .screen-lead strong {
     color: var(--ink);
     font-weight: 700;
-    overflow-wrap: anywhere;
   }
   .boxes {
     position: relative;
@@ -201,6 +190,7 @@
     line-height: 1.4;
     color: var(--ink-2);
     text-align: center;
+    text-wrap: balance;
   }
   .link:disabled {
     color: var(--ink-2);

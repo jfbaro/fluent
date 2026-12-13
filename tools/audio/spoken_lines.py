@@ -109,13 +109,18 @@ TERM_HINTS = {
 
 # Slashes that belong to a name, read as a pause; any other slash between words is read as "or"
 SLASH_NAMES = {"PR/FAQ": "PR FAQ", "lockout/tagout": "lockout, tagout"}
+# Abbreviations a voice reads as some other word, said in full instead. In December 2026, Whisper heard Google's
+# Portuguese voice read "EUA" as "eu há"; its Spanish voices already say "EE. UU." as "Estados Unidos".
+SAID_IN_FULL = {"pt-BR": {"EUA": "Estados Unidos"}}
 SENTENCE_END = re.compile(r"[.!?…][\"”’»)]*$")
 
 
 def speakable(text: str, lang: str) -> str:
-    """A sentence as a voice should read it: single spaces, a slash between words read as "or", and a full stop at
-    the end so it ends on a falling tone"""
+    """A sentence as a voice should read it: single spaces, abbreviations a voice gets wrong said in full, a slash
+    between words read as "or", and a full stop at the end so it ends on a falling tone"""
     t = " ".join(text.split())
+    for written, said in SAID_IN_FULL.get(lang, {}).items():
+        t = re.sub(rf"(?<!\w){re.escape(written)}(?!\w)", said, t)
     for written, said in SLASH_NAMES.items():
         t = t.replace(written, said)
     t = re.sub(r"(?<=\w)\s*/\s*(?=\w)", f" {OR_WORDS[lang]} ", t)

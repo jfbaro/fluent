@@ -54,11 +54,14 @@
   }
 </script>
 
+<!-- A sheet that is sliding away takes no more input: a quick second tap would land on whichever row passes under
+     the finger, and a focused row would still answer the keyboard. -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
 <dialog
   bind:this={dialog}
   class:shown
   data-closing={!open || undefined}
+  inert={!open}
   aria-label={label}
   oncancel={cancel}
   onclick={backdrop}

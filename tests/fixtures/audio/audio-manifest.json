@@ -1,0 +1,260 @@
+{
+  "schema": 1,
+  "voice": "fixture-tones",
+  "accent": "us",
+  "format": "mp3 mono 64 kbps 24 kHz",
+  "clips": [
+    {
+      "id": "en-3d5099d630dc6df2",
+      "slot": "term",
+      "sha256": "5e29761ba936fcd87ffe68da4ca36015c17151f75d090146628ffc41b86e393a",
+      "bytes": 4608,
+      "text": "be head over heels (term)"
+    },
+    {
+      "id": "en-3d5099d630dc6df2",
+      "slot": "meaning",
+      "sha256": "394719c705b5881b9c01f8c7a7260da457d9385e7bfbcedf8d4579858034256b",
+      "bytes": 7104,
+      "text": "be head over heels (meaning)"
+    },
+    {
+      "id": "en-3d5099d630dc6df2",
+      "slot": "example",
+      "sha256": "98e2b8838fee3fe598b15aaff569baf04934af3d9c3315d2ba73e5302cf48c6f",
+      "bytes": 7872,
+      "text": "be head over heels (example)"
+    },
+    {
+      "id": "en-4602f215dbca1bd2",
+      "slot": "term",
+      "sha256": "5e29761ba936fcd87ffe68da4ca36015c17151f75d090146628ffc41b86e393a",
+      "bytes": 4608,
+      "text": "a cash cow (term)"
+    },
+    {
+      "id": "en-4602f215dbca1bd2",
+      "slot": "meaning",
+      "sha256": "394719c705b5881b9c01f8c7a7260da457d9385e7bfbcedf8d4579858034256b",
+      "bytes": 7104,
+      "text": "a cash cow (meaning)"
+    },
+    {
+      "id": "en-4602f215dbca1bd2",
+      "slot": "example",
+      "sha256": "98e2b8838fee3fe598b15aaff569baf04934af3d9c3315d2ba73e5302cf48c6f",
+      "bytes": 7872,
+      "text": "a cash cow (example)"
+    },
+    {
+      "id": "en-5e3cbdd877a1ab65",
+      "slot": "term",
+      "sha256": "5e29761ba936fcd87ffe68da4ca36015c17151f75d090146628ffc41b86e393a",
+      "bytes": 4608,
+      "text": "stab someone in the back (term)"
+    },
+    {
+      "id": "en-5e3cbdd877a1ab65",
+      "slot": "meaning",
+      "sha256": "394719c705b5881b9c01f8c7a7260da457d9385e7bfbcedf8d4579858034256b",
+      "bytes": 7104,
+      "text": "stab someone in the back (meaning)"
+    },
+    {
+      "id": "en-5e3cbdd877a1ab65",
+      "slot": "example",
+      "sha256": "98e2b8838fee3fe598b15aaff569baf04934af3d9c3315d2ba73e5302cf48c6f",
+      "bytes": 7872,
+      "text": "stab someone in the back (example)"
+    },
+    {
+      "id": "en-6f371404434e2430",
+      "slot": "term",
+      "sha256": "5e29761ba936fcd87ffe68da4ca36015c17151f75d090146628ffc41b86e393a",
+      "bytes": 4608,
+      "text": "the coast is clear (term)"
+    },
+    {
+      "id": "en-6f371404434e2430",
+      "slot": "meaning",
+      "sha256": "394719c705b5881b9c01f8c7a7260da457d9385e7bfbcedf8d4579858034256b",
+      "bytes": 7104,
+      "text": "the coast is clear (meaning)"
+    },
+    {
+      "id": "en-6f371404434e2430",
+      "slot": "example",
+      "sha256": "98e2b8838fee3fe598b15aaff569baf04934af3d9c3315d2ba73e5302cf48c6f",
+      "bytes": 7872,
+      "text": "the coast is clear (example)"
+    },
+    {
+      "id": "en-79232e017df56516",
+      "slot": "term",
+      "sha256": "5e29761ba936fcd87ffe68da4ca36015c17151f75d090146628ffc41b86e393a",
+      "bytes": 4608,
+      "text": "lose face (term)"
+    },
+    {
+      "id": "en-79232e017df56516",
+      "slot": "meaning",
+      "sha256": "394719c705b5881b9c01f8c7a7260da457d9385e7bfbcedf8d4579858034256b",
+      "bytes": 7104,
+      "text": "lose face (meaning)"
+    },
+    {
+      "id": "en-79232e017df56516",
+      "slot": "example",
+      "sha256": "98e2b8838fee3fe598b15aaff569baf04934af3d9c3315d2ba73e5302cf48c6f",
+      "bytes": 7872,
+      "text": "lose face (example)"
+    },
+    {
+      "id": "en-802d4ef7a7bce76f",
+      "slot": "term",
+      "sha256": "5e29761ba936fcd87ffe68da4ca36015c17151f75d090146628ffc41b86e393a",
+      "bytes": 4608,
+      "text": "fair and square (term)"
+    },
+    {
+      "id": "en-802d4ef7a7bce76f",
+      "slot": "meaning",
+      "sha256": "394719c705b5881b9c01f8c7a7260da457d9385e7bfbcedf8d4579858034256b",
+      "bytes": 7104,
+      "text": "fair and square (meaning)"
+    },
+    {
+      "id": "en-802d4ef7a7bce76f",
+      "slot": "example",
+      "sha256": "98e2b8838fee3fe598b15aaff569baf04934af3d9c3315d2ba73e5302cf48c6f",
+      "bytes": 7872,
+      "text": "fair and square (example)"
+    },
+    {
+      "id": "en-834b992b5cb9dcf6",
+      "slot": "term",
+      "sha256": "5e29761ba936fcd87ffe68da4ca36015c17151f75d090146628ffc41b86e393a",
+      "bytes": 4608,
+      "text": "give it a shot (term)"
+    },
+    {
+      "id": "en-834b992b5cb9dcf6",
+      "slot": "meaning",
+      "sha256": "394719c705b5881b9c01f8c7a7260da457d9385e7bfbcedf8d4579858034256b",
+      "bytes": 7104,
+      "text": "give it a shot (meaning)"
+    },
+    {
+      "id": "en-834b992b5cb9dcf6",
+      "slot": "example",
+      "sha256": "98e2b8838fee3fe598b15aaff569baf04934af3d9c3315d2ba73e5302cf48c6f",
+      "bytes": 7872,
+      "text": "give it a shot (example)"
+    },
+    {
+      "id": "en-86a21173338e5cb6",
+      "slot": "term",
+      "sha256": "5e29761ba936fcd87ffe68da4ca36015c17151f75d090146628ffc41b86e393a",
+      "bytes": 4608,
+      "text": "back to basics (term)"
+    },
+    {
+      "id": "en-86a21173338e5cb6",
+      "slot": "meaning",
+      "sha256": "394719c705b5881b9c01f8c7a7260da457d9385e7bfbcedf8d4579858034256b",
+      "bytes": 7104,
+      "text": "back to basics (meaning)"
+    },
+    {
+      "id": "en-86a21173338e5cb6",
+      "slot": "example",
+      "sha256": "98e2b8838fee3fe598b15aaff569baf04934af3d9c3315d2ba73e5302cf48c6f",
+      "bytes": 7872,
+      "text": "back to basics (example)"
+    },
+    {
+      "id": "en-9b2215ae461e2bba",
+      "slot": "term",
+      "sha256": "5e29761ba936fcd87ffe68da4ca36015c17151f75d090146628ffc41b86e393a",
+      "bytes": 4608,
+      "text": "see red (term)"
+    },
+    {
+      "id": "en-9b2215ae461e2bba",
+      "slot": "meaning",
+      "sha256": "394719c705b5881b9c01f8c7a7260da457d9385e7bfbcedf8d4579858034256b",
+      "bytes": 7104,
+      "text": "see red (meaning)"
+    },
+    {
+      "id": "en-9b2215ae461e2bba",
+      "slot": "example",
+      "sha256": "98e2b8838fee3fe598b15aaff569baf04934af3d9c3315d2ba73e5302cf48c6f",
+      "bytes": 7872,
+      "text": "see red (example)"
+    },
+    {
+      "id": "en-b0754f11d918e444",
+      "slot": "term",
+      "sha256": "5e29761ba936fcd87ffe68da4ca36015c17151f75d090146628ffc41b86e393a",
+      "bytes": 4608,
+      "text": "cutting-edge (term)"
+    },
+    {
+      "id": "en-b0754f11d918e444",
+      "slot": "meaning",
+      "sha256": "394719c705b5881b9c01f8c7a7260da457d9385e7bfbcedf8d4579858034256b",
+      "bytes": 7104,
+      "text": "cutting-edge (meaning)"
+    },
+    {
+      "id": "en-b0754f11d918e444",
+      "slot": "example",
+      "sha256": "98e2b8838fee3fe598b15aaff569baf04934af3d9c3315d2ba73e5302cf48c6f",
+      "bytes": 7872,
+      "text": "cutting-edge (example)"
+    },
+    {
+      "id": "en-d43a62f481073984",
+      "slot": "term",
+      "sha256": "5e29761ba936fcd87ffe68da4ca36015c17151f75d090146628ffc41b86e393a",
+      "bytes": 4608,
+      "text": "be on the mend (term)"
+    },
+    {
+      "id": "en-d43a62f481073984",
+      "slot": "meaning",
+      "sha256": "394719c705b5881b9c01f8c7a7260da457d9385e7bfbcedf8d4579858034256b",
+      "bytes": 7104,
+      "text": "be on the mend (meaning)"
+    },
+    {
+      "id": "en-d43a62f481073984",
+      "slot": "example",
+      "sha256": "98e2b8838fee3fe598b15aaff569baf04934af3d9c3315d2ba73e5302cf48c6f",
+      "bytes": 7872,
+      "text": "be on the mend (example)"
+    },
+    {
+      "id": "en-f0627a1ddce0ddff",
+      "slot": "term",
+      "sha256": "5e29761ba936fcd87ffe68da4ca36015c17151f75d090146628ffc41b86e393a",
+      "bytes": 4608,
+      "text": "on the dot (term)"
+    },
+    {
+      "id": "en-f0627a1ddce0ddff",
+      "slot": "meaning",
+      "sha256": "394719c705b5881b9c01f8c7a7260da457d9385e7bfbcedf8d4579858034256b",
+      "bytes": 7104,
+      "text": "on the dot (meaning)"
+    },
+    {
+      "id": "en-f0627a1ddce0ddff",
+      "slot": "example",
+      "sha256": "98e2b8838fee3fe598b15aaff569baf04934af3d9c3315d2ba73e5302cf48c6f",
+      "bytes": 7872,
+      "text": "on the dot (example)"
+    }
+  ]
+}

@@ -18,6 +18,16 @@ describe('interface strings', () => {
     });
   }
 
+  it('keeps French punctuation with its word: a no-break space before : ; ? ! » and after «', () => {
+    for (const [key, text] of Object.entries(fr)) expect(text, key).not.toMatch(/ [:;?!»]|« /);
+  });
+
+  it('keeps a dot between facts on the line of the fact before it, in every language', () => {
+    for (const dictionary of [en, ...Object.values(LANGUAGES)]) {
+      for (const [key, text] of Object.entries(dictionary)) expect(text, key).not.toMatch(/ ·/);
+    }
+  });
+
   it('uses no em dashes in any language', () => {
     for (const dictionary of [en, ...Object.values(LANGUAGES)]) {
       for (const [key, text] of Object.entries(dictionary)) expect(text, key).not.toContain('—');

@@ -97,9 +97,9 @@
   <div class="surface">
     {#if app.signUpRefused}
       <!-- Sign-up is paused and this person has no account (decision 0045) -->
-      <div class="scroll form">
-        <h1 class="title" tabindex="-1" bind:this={refusedTitle}>{t('signUpPausedTitle')}</h1>
-        <p class="lead">{t('signUpPausedBody')}</p>
+      <div class="scroll screen-intro">
+        <h1 class="screen-title" tabindex="-1" bind:this={refusedTitle}>{t('signUpPausedTitle')}</h1>
+        <p class="screen-lead">{t('signUpPausedBody')}</p>
         <p class="note">{t('signUpPausedRainCheck')}</p>
         <p class="existing">{t('signUpPausedExisting')}</p>
         <button class="btn-secondary" type="button" onclick={() => (app.signUpRefused = false)}>
@@ -107,9 +107,9 @@
         </button>
       </div>
     {:else}
-      <form class="scroll form" onsubmit={submit} novalidate>
-        <h1 class="title">{t('signInTitle')}</h1>
-        <p class="lead">{t('signInLead')}</p>
+      <form class="scroll screen-intro" onsubmit={submit} novalidate>
+        <h1 class="screen-title">{t('signInTitle')}</h1>
+        <p class="screen-lead">{t('signInLead')}</p>
         {#if signUp === 'paused'}<p class="note">
             {t('signUpPausedNote')}
           </p>{:else if signUp === 'invite'}<p class="note">{t('invitationOnlyNote')}</p>{/if}
@@ -164,15 +164,14 @@
 </div>
 
 <style>
-  .form {
-    padding-top: clamp(48px, 12vh, 120px);
+  .screen-title:focus {
+    outline: none;
   }
-  .title {
+  .existing {
     margin: 0 0 16px;
-    font-size: var(--fs-screen);
-    font-weight: 800;
-    letter-spacing: -0.035em;
-    line-height: 1.04;
+    font-size: var(--fs-subhead);
+    line-height: 1.4;
+    color: var(--ink-2);
   }
   .note {
     margin: -24px 0 32px;
@@ -182,21 +181,6 @@
     font-size: var(--fs-subhead);
     line-height: 1.4;
     color: var(--ink-2);
-  }
-  .title:focus {
-    outline: none;
-  }
-  .existing {
-    margin: 0 0 16px;
-    font-size: var(--fs-subhead);
-    line-height: 1.4;
-    color: var(--ink-2);
-  }
-  .lead {
-    margin: 0 0 40px;
-    font-size: var(--fs-reading);
-    color: var(--ink-2);
-    line-height: 1.4;
   }
   .label {
     display: block;

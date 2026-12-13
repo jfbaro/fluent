@@ -2,6 +2,7 @@
  * Boot and account orchestration. A returning learner opens straight from local storage:
  * no authentication, sync or update request sits on the path to the first card.
  */
+import { endListen } from './listen-entry.ts';
 import type { CodeRequest, GoogleHandoff, GoogleStart, MeResponse, SignInOptions } from '@fluent/shared/api';
 import { beginHandoff, clearHandoff, pendingHandoff } from '@fluent/shared/google-sign-in';
 import { ApiFailure, api } from './api.ts';
@@ -220,6 +221,7 @@ class AppState {
     const account: LocalAccount = { ...res.user, signedInAt: Date.now(), locked: false };
     if (previous && previous.id !== account.id) {
       // Another account signs in on this device: close the previous profile without deleting it.
+      endListen();
       study.dispose();
       this.db?.close();
       this.db = null;
@@ -234,6 +236,7 @@ class AppState {
     if (reminders.choice !== 'off') await reminders.turnOff();
     await api('/api/v1/auth/logout', { method: 'POST' }).catch(() => undefined);
     if (this.account) await writeLocalAccount({ ...this.account, locked: true });
+    endListen();
     await usage.stop();
     this.pendingEmail = this.account?.email ?? '';
     forgetLibrary();

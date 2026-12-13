@@ -7,11 +7,13 @@
   import { toast } from '../components/Toast.svelte';
   import { app } from '../lib/app.svelte.ts';
   import { card as cardById, categoryName } from '../lib/content.ts';
+  import { fitText } from '../lib/fit-text.ts';
   import { LANGUAGE_NAMES, personalStatus, t, when } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
   import { highlight, translations } from '../lib/translations.svelte.ts';
+  import { joinMeta } from '../lib/typeset.ts';
 
   let { id }: { id: string } = $props();
   let menuOpen = $state(false);
@@ -35,6 +37,15 @@
     if (!m || m.state === 0) return t('notStudied');
     return t('nextReview', { when: when(m.dueAt.getTime()) });
   });
+  const meta = $derived(
+    c
+      ? joinMeta([
+          !c.personal && categoryName(c.c),
+          reviewLine,
+          record && personalStatus(record.private ? 'private' : record.status)
+        ])
+      : ''
+  );
 
   async function restore() {
     try {
@@ -96,15 +107,15 @@
   </TopBar>
   <div class="surface">
     {#if c}
-      <div class="scroll">
+      <div class="scroll" class:fade-end={hidden}>
         {#if hidden}
           <p class="badge"><Icon name="eye-off" size={24} />{t('hiddenFromStudy')}</p>
         {/if}
-        <h1 class="hero title" lang="en">{c.t}</h1>
+        <h1 class="hero whole-words title" lang="en" use:fitText={{ min: 0.65, text: c.t }}>{c.t}</h1>
         <div class="player"><AudioRow cardId={c.i} /></div>
         <hr class="divider" />
         {#if meaning}
-          <div class="line">
+          <div class="playable">
             <p class="meaning">{meaning}</p>
             <MiniPlay cardId={c.i} slot="meaning" label={t('playMeaning')} />
           </div>
@@ -112,7 +123,7 @@
           <p class="caption">{t('meaningNeeded')}</p>
         {/if}
         {#if c.x}
-          <div class="line">
+          <div class="playable">
             <p class="example" lang="en">
               {#if parts}{parts.before}<strong>{parts.match}</strong>{parts.after}{:else}{c.x}{/if}
             </p>
@@ -137,12 +148,7 @@
             <p class="tr muted">{c.n}</p>
           </div>
         {/if}
-        <p class="meta">
-          {#if !c.personal}{categoryName(c.c)} ·
-          {/if}{reviewLine}
-          {#if record}
-            · {personalStatus(record.private ? 'private' : record.status)}{/if}
-        </p>
+        <p class="meta">{meta}</p>
       </div>
       {#if hidden}
         <div class="foot"><button class="btn-primary" onclick={restore}>{t('restoreToStudy')}</button></div>
@@ -207,27 +213,15 @@
     font-size: var(--fs-callout);
     color: var(--ink-2);
   }
+  /* The expression stays whole: a word too long for the line makes the title smaller, down to about 26 pt */
   .title {
-    font-size: var(--fs-screen);
+    font-size: calc(var(--fs-screen) * var(--fit, 1));
   }
   .player {
     margin: 28px 0 28px;
   }
   .divider {
     margin-bottom: 26px;
-  }
-  .line {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 24px;
-  }
-  .meaning,
-  .example {
-    margin: 0;
-    font-size: var(--fs-reading);
-    line-height: 1.38;
   }
   .example {
     color: var(--ink-2);
@@ -253,10 +247,6 @@
     margin: 26px 0 0;
     font-size: var(--fs-footnote);
     color: var(--ink-2);
-  }
-  .foot {
-    flex: none;
-    padding: 12px var(--pad) 24px;
   }
   .menu .row {
     gap: 18px;

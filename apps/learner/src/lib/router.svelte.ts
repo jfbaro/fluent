@@ -22,7 +22,10 @@ export type RouteName =
   | 'new-cards'
   | 'swipe-guide'
   | 'advanced'
-  | 'reminders';
+  | 'reminders'
+  | 'listen'
+  | 'listen-player'
+  | 'settings-listen';
 
 export interface Route {
   name: RouteName;
@@ -49,7 +52,10 @@ const TABLE: [RegExp, RouteName][] = [
   [/^\/settings\/new-cards$/, 'new-cards'],
   [/^\/settings\/swipe-guide$/, 'swipe-guide'],
   [/^\/settings\/advanced$/, 'advanced'],
-  [/^\/settings\/reminders$/, 'reminders']
+  [/^\/settings\/reminders$/, 'reminders'],
+  [/^\/settings\/listen$/, 'settings-listen'],
+  [/^\/listen$/, 'listen'],
+  [/^\/listen\/player$/, 'listen-player']
 ];
 
 /** The screen a Back button returns to when there is no history entry: the path one level up */

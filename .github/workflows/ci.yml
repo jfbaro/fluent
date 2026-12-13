@@ -1,6 +1,6 @@
 # Every pull request and every push to main runs the same checks a change needs before it can ship.
-# The repository is private on GitHub's free plan (2,000 runner minutes a month, no enforced branch protection),
-# so: drafts run only the fast job, superseded runs are cancelled, and nothing is merged while CI is red.
+# Drafts run only the fast job and superseded runs are cancelled, so feedback stays quick. Nothing is merged while CI
+# is red: GitHub does not block a merge until the owner turns on enforced checks (decision 0054).
 name: CI
 
 on:

@@ -11,6 +11,15 @@ export const LANGUAGE_NAMES: Record<string, string> = {
   fr: 'Français'
 };
 
+/** A language's name in the interface language ("Brazilian Portuguese", "portugais (Brésil)") */
+export function languageName(code: string): string {
+  try {
+    return new Intl.DisplayNames([uiLanguage()], { type: 'language' }).of(code) ?? LANGUAGE_NAMES[code] ?? code;
+  } catch {
+    return LANGUAGE_NAMES[code] ?? code;
+  }
+}
+
 function deviceInterface(): 'en' | 'pt-BR' | 'es' | 'fr' {
   for (const lang of navigator.languages ?? []) {
     const l = lang.toLowerCase();
@@ -40,11 +49,13 @@ export function formatNumber(n: number): string {
   return new Intl.NumberFormat(uiLanguage()).format(n);
 }
 
+/** A size in megabytes; a few kilobytes read 0.1 MB rather than 0 MB, which would say there is nothing */
 export function formatBytes(bytes: number): string {
   const lang = uiLanguage();
-  const mb = bytes / 1_000_000;
+  const mb = bytes > 0 ? Math.max(0.1, bytes / 1_000_000) : 0;
   const fmt = new Intl.NumberFormat(lang, { maximumFractionDigits: mb < 10 ? 1 : 0 });
-  return `${fmt.format(mb)} MB`;
+  // A size never wraps between its number and its unit
+  return `${fmt.format(mb)}\u00a0MB`;
 }
 
 export function formatDate(ms: number): string {

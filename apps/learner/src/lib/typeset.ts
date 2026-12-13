@@ -21,3 +21,11 @@ export function plainQuotes(text: string): string {
     .replace(/[\u201C\u201D]/g, '"')
     .replace(/\u2026/g, '...');
 }
+
+/** A middle dot between facts, with a space on each side; the one before it never breaks, so a dot never starts a line */
+export const META_SEPARATOR = '\u00a0\u00b7 ';
+
+/** Facts on one line joined by a middle dot: “Phrasal verbs · Next review in 3 days”. Empty facts are left out (R30) */
+export function joinMeta(parts: readonly (string | false | null | undefined)[]): string {
+  return parts.filter((part): part is string => typeof part === 'string' && part.trim() !== '').join(META_SEPARATOR);
+}

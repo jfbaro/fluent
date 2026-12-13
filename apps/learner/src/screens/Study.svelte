@@ -18,7 +18,7 @@
   import { settings, TIPS_SHOWN, type TwoRatingsNote } from '../lib/settings.svelte.ts';
   import { study, type Face } from '../lib/study.svelte.ts';
   import { swipe, type Exit, type MotionResult, type SwipeNode } from '../lib/swipe.ts';
-  import { highlight, translations } from '../lib/translations.svelte.ts';
+  import { highlight, meaningOf, translations } from '../lib/translations.svelte.ts';
   import { frameProbe } from '../lib/frames.ts';
   import { whenIdle } from '../lib/idle.ts';
   import { CardTurn, TURN_MS, type TurnStart } from '../lib/card-turn.ts';
@@ -36,6 +36,7 @@
   import { homeScreen } from '../lib/home-screen.svelte.ts';
   import { prefersReducedMotion, readPrompts } from '../lib/platform.ts';
   import { reminders } from '../lib/reminders.svelte.ts';
+  import { listenAccess, listenPublished, readListenList, type ListenAccess } from '../lib/listen-entry.ts';
   import { shareFluent } from '../lib/share.ts';
   import { declineInvitation, invitationDue, markInvited } from '../lib/share-invitation.ts';
   import { DUR_MS, EASE_OUT } from '../lib/motion.ts';
@@ -52,13 +53,27 @@
   let shownFace = $state<Face>(study.face);
   let translationOpen = $state(false);
   let animating = false;
-  /** Taps and releases right after the card turns are ignored, so a double tap never becomes a rating */
+  /**
+   * Taps and releases right after the card turns, or comes back with Undo, are ignored: a double tap never becomes a
+   * rating, and the second tap of a double tap on Undo never turns over the card it brought back.
+   */
   let lockedUntil = 0;
   /** How the next exit was asked for, for usage statistics */
   let via: 'swipe' | 'button' | 'key' = 'swipe';
   let stopProbe: (() => void) | null = null;
 
   let menuOpen = $state(false);
+  /** Whether Listen is open for this learner, read when the menu opens (decision 0050) */
+  let listenState = $state<ListenAccess | null>(null);
+  const listenShown = listenPublished();
+  $effect(() => {
+    if (!menuOpen || !listenShown || !app.db) return;
+    let current = true;
+    void readListenList(app.db, study.states).then((list) => {
+      if (current) listenState = listenAccess(list);
+    });
+    return () => (current = false);
+  });
   let hideOpen = $state(false);
   let dontAsk = $state(false);
   let hideResolve: ((ok: boolean) => void) | null = null;
@@ -67,18 +82,7 @@
   let noteKind = $state<TwoRatingsNote>('none');
 
   const current = $derived(shownId ? cardById(shownId) : undefined);
-  const meaningText = $derived.by(() => {
-    if (!current) return '';
-    const lang = settings.prefs.explanations;
-    if (lang === 'en' || current.personal) return current.m;
-    return translations.get(lang, current.i)?.[0] ?? current.m;
-  });
-  /** The language the meaning is really in: English when no translation is loaded yet */
-  const meaningLang = $derived.by(() => {
-    const lang = settings.prefs.explanations;
-    if (!current || lang === 'en' || current.personal) return 'en';
-    return translations.get(lang, current.i) ? lang : 'en';
-  });
+  const meaning = $derived(current ? meaningOf(current, settings.prefs.explanations) : null);
   const parts = $derived(current ? highlight(current.x, current.t) : null);
   const translation = $derived(
     translationOpen && current && !current.personal ? translations.get(settings.prefs.translateTo, current.i) : null
@@ -267,6 +271,7 @@
     dismissToast();
     shownId = study.currentId;
     shownFace = study.face;
+    lockedUntil = performance.now() + TURN_MS;
     const still = prefersReducedMotion();
     cardEl?.animate(
       still
@@ -444,10 +449,10 @@
             {#if shownFace === 'answer'}
               <div class="body">
                 <hr class="divider" />
-                {#if meaningText}
+                {#if meaning?.text}
                   <div class="line">
-                    <p class="meaning" lang={meaningLang}>
-                      {meaningText}
+                    <p class="meaning" lang={meaning.lang}>
+                      {meaning.text}
                     </p>
                     <MiniPlay cardId={current.i} slot="meaning" label={t('playMeaning')} />
                   </div>
@@ -535,7 +540,7 @@
         </div>
       {:else if study.status === 'done'}
         <div class="state">
-          <span class="done-mark" aria-hidden="true"><Icon name="check" size={34} stroke={2.4} /></span>
+          <span class="state-mark" aria-hidden="true"><Icon name="check" size={34} stroke={2.4} /></span>
           <h2 class="state-title">{t('allDoneTitle')}</h2>
           <p class="state-body">
             {study.nextDueAt ? t('allDoneNext', { when: when(study.nextDueAt) }) : t('allDoneTomorrow')}
@@ -605,6 +610,27 @@
         <Icon name="cards" />{t('library')}
       </button>
     </li>
+    {#if listenShown}
+      <li>
+        <!-- Locked, it stays focusable so its explanation can be read; it does nothing until open. -->
+        <button
+          class="row"
+          aria-disabled={!listenState?.open}
+          onclick={() => {
+            if (!listenState?.open) return;
+            menuOpen = false;
+            router.go('/listen');
+          }}
+        >
+          <Icon name="headphones" /><span class="grow">
+            <span class="title">{t('listen')}</span>
+            {#if listenState && !listenState.open}<span class="locked">
+                {t('listenLockedRow', { n: listenState.have })}
+              </span>{/if}
+          </span>
+        </button>
+      </li>
+    {/if}
     <li>
       <button
         class="row"
@@ -919,35 +945,30 @@
     gap: 14px;
     justify-items: start;
   }
-  .state-title {
-    margin: 0;
-    font-size: var(--fs-title);
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    line-height: 1.08;
-  }
   .state-body {
     margin: 0 0 10px;
     font-size: var(--fs-row);
     line-height: 1.4;
     color: var(--ink-2);
   }
-  .done-mark {
-    display: grid;
-    place-items: center;
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
 
   .menu .row {
     gap: 18px;
     font-size: var(--fs-row);
   }
-  .menu .row:disabled {
+  .menu .row:disabled,
+  .menu .row[aria-disabled='true'] {
     color: var(--ink-3);
+  }
+  .menu .title {
+    display: block;
+  }
+  .menu .locked {
+    display: block;
+    margin-top: 2px;
+    font-size: var(--fs-subhead);
+    line-height: 1.35;
+    color: var(--ink-2);
   }
   .check {
     position: relative;
