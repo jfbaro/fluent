@@ -166,3 +166,37 @@ test('with statistics off the phone keeps counting but uploads nothing, even aft
   const sent = uploads.map((b) => JSON.parse(b) as { days: unknown[] });
   expect(sent.every((b) => b.days.length === 0)).toBe(true);
 });
+
+test('a changed choice, how much of the plan is done and how fast taps answer are counted (decision 0064)', async ({
+  learner: { page }
+}) => {
+  await reveal(page);
+  await page.keyboard.press('2');
+  await wait(800);
+  // The progress ring's numbers go with the day: how much of the plan is done, out of how many.
+  const ring = await page.getByRole('img', { name: /cards done today/ }).getAttribute('aria-label');
+  const [done, total] = (ring?.match(/\d+/g) ?? []).map(Number);
+  expect(total).toBeGreaterThan(1);
+  await expect
+    .poll(async () => (await localUsageDays(page)).map((d) => [d.data.context.planDone, d.data.context.planTotal]))
+    .toContainEqual([done, total]);
+
+  await page.goto('/settings/appearance');
+  await page.getByRole('radio', { name: 'Night', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
+  // Choosing what is already chosen changes nothing, so it is not counted again.
+  await page.getByRole('radio', { name: 'Night', exact: true }).click();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect.poll(() => localCount(page, 'setting.appearance')).toBe(1);
+  // Fluent's own records, such as the hints left on the card, are not choices.
+  expect(await localCount(page, 'setting.tipsLeft')).toBe(0);
+
+  // Each tap, click and key counts once in tap response, where the browser can time it (Event Timing).
+  if (await page.evaluate(() => PerformanceObserver.supportedEntryTypes.includes('event'))) {
+    await expect
+      .poll(async () =>
+        (await localUsageDays(page)).reduce((n, d) => n + (d.data.timings.tapMs ?? []).reduce((a, b) => a + b, 0), 0)
+      )
+      .toBeGreaterThanOrEqual(1);
+  }
+});

@@ -16,7 +16,7 @@ record that names the one it supersedes.
 | [0008](0008-sign-in-code-delivery.md) | Email codes in the learner's language, with admin relay until a sending domain exists | Accepted, amended by 0014 |
 | [0009](0009-meaning-language-and-translation.md) | Meaning language and Translate language are separate settings | Accepted |
 | [0010](0010-parked-items.md) | Parked items | Open |
-| [0011](0011-usage-statistics.md) | Usage statistics: daily aggregates on the phone, uploaded about once a day | Accepted, amended by 0015 and 0023 |
+| [0011](0011-usage-statistics.md) | Usage statistics: daily aggregates on the phone, uploaded about once a day | Accepted, amended by 0015, 0023 and 0064 |
 | [0012](0012-gestures.md) | Gesture guide overlay, swipe layout, edge swipe back and haptics | Accepted, amended by 0020; ratings and swipes superseded by 0030, guide removed by 0052 |
 | [0013](0013-support-the-creator.md) | Support Fluent through Ko-fi: a quiet line in Settings, tips listed in the admin | Accepted, Ko-fi page to confirm |
 | [0014](0014-open-sign-up-and-abuse-protection.md) | Open sign-up with blocking; layered protection against abuse | Accepted, limits to confirm, amended by 0022 and 0045 |
@@ -55,9 +55,10 @@ record that names the one it supersedes.
 | [0047](0047-link-previews.md) | A shared link shows a close-up of a study card, in every app that builds link previews | Accepted, built |
 | [0048](0048-text-fits-instead-of-being-cut.md) | Text fits the screen instead of being cut: titles and labels get smaller, expressions are never hyphenated | Accepted |
 | [0049](0049-source-code-link.md) | A link to Fluent's source code at the end of Settings | Accepted |
-| [0050](0050-listen-on-the-phone.md) | Listen: the 10 expressions a learner misses most, hands-free, chosen on the phone; opens after 5 recent misses | Accepted |
+| [0050](0050-listen-on-the-phone.md) | Listen: the 10 expressions a learner misses most, hands-free, chosen on the phone; opens after 5 recent misses | Accepted, amended by 0064 |
 | [0051](0051-listen-plays-one-recording.md) | Listen plays one recording assembled on the phone, narrated in short recorded lines; its code loads on demand | Accepted |
 | [0052](0052-two-grade-card-as-built.md) | The two-grade study card as built: buttons and hints on the card, no Review sheet or gesture guide | Accepted |
 | [0053](0053-a-person-decides-a-doubtful-clip.md) | A person who listens decides a doubtful recording: kept if it sounds right, recorded again if not | Accepted |
 | [0054](0054-the-repository-is-public.md) | The repository is public: free runner minutes, and GitHub can enforce the checks once the owner turns it on | Accepted |
 | [0055](0055-updates-reach-an-app-left-open.md) | Updates reach an app left open: it looks when it comes back, opens a ready release on the study card after five minutes away, and retries a release it could not stage | Accepted |
+| [0064](0064-more-usage-statistics-and-listen-counts.md) | More usage statistics: choices changed, how far the day's plan got, tap response, and Listen's own counts | Accepted |

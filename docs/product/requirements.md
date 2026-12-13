@@ -137,8 +137,9 @@ All computed on the phone from local history:
 - Previous, Play or Pause and Next, the list in a sheet, Hear meaning now, Skip intro, Replay instructions; the lock
   screen controls the same list. Speed 1×, 0.75× or 0.5× with the pitch kept; waits stay exact at every speed.
   Guided narration on the first list, Minimal afterwards unless chosen. Changes apply from the next expression.
-- Plays with no network once prepared. Saves no rating, leaves the daily plan, Progress and usage statistics
-  unchanged, and sends nothing about the list. The place in the list survives closing the app.
+- Plays with no network once prepared. Saves no rating, leaves the daily plan and Progress unchanged, and sends
+  nothing about the list. Usage statistics count only how Listen is used: opened, lists started, resumed and
+  finished, time playing ([0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)). The place in the list survives closing the app.
 
 ## Settings
 
@@ -171,9 +172,10 @@ Ko-fi ([0013](../decisions/0013-support-the-creator.md)).
 - Learning history, progress, personal notes and settings stay on the phone
   ([0002](../decisions/0002-learning-history-stays-on-the-device.md)). Account & backup saves a checksummed file
   and restores it on another phone. Signing out locks the profile without deleting it.
-- **Usage statistics** ([0011](../decisions/0011-usage-statistics.md)): daily counts of sessions, ratings,
-  gestures, audio, screens, speed and errors, stored on the phone while offline and uploaded about once every
-  24 hours. Never which card, card text, notes or answers. Settings › Advanced switches them off.
+- **Usage statistics** ([0011](../decisions/0011-usage-statistics.md),
+  [0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)): daily counts of sessions, ratings,
+  gestures, audio, screens, choices changed in Settings, how far the day's plan got, Listen use, speed, tap response
+  and errors, stored on the phone while offline and uploaded about once every 24 hours. Never which card, card text, notes or answers. Settings › Advanced switches them off.
 
 ## Link previews ([0047](../decisions/0047-link-previews.md))
 

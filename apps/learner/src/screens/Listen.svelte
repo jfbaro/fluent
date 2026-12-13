@@ -19,6 +19,7 @@
   import { settings } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
   import { joinMeta } from '../lib/typeset.ts';
+  import { usage } from '../lib/usage.ts';
   import type { ListenLocale } from '@fluent/shared/release';
   import { untrack } from 'svelte';
 
@@ -48,6 +49,7 @@
       const access = listenAccess(list);
       if (!access.open) {
         view = { kind: 'locked', have: access.have };
+        usage.listen('locked');
         return;
       }
       saved = listen.resumable ? null : await savedList();

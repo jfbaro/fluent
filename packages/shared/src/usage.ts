@@ -34,7 +34,12 @@ export const HISTOGRAMS = {
   /** Card on screen to Show meaning: how long the learner tried to recall (capped at 2 minutes) */
   thinkMs: [1000, 2000, 3000, 5000, 8000, 12000, 20000, 30000, 60000],
   /** First to last moment in the app of one session (see session.count) */
-  sessionMs: [30_000, 60_000, 120_000, 300_000, 600_000, 1_200_000, 1_800_000, 3_600_000]
+  sessionMs: [30_000, 60_000, 120_000, 300_000, 600_000, 1_200_000, 1_800_000, 3_600_000],
+  /**
+   * Tap, click or key to the next frame painted, the slowest part of each interaction (Event Timing: Chrome, Android
+   * and Safari 26.2 or later). Under 200 ms feels immediate.
+   */
+  tapMs: [50, 100, 150, 200, 300, 500, 1000, 2000]
 } as const satisfies Record<string, readonly number[]>;
 
 export type HistogramName = keyof typeof HISTOGRAMS;
@@ -80,6 +85,10 @@ export interface UsageContext {
   overdue?: number;
   /** Cards past learning (FSRS review state), not hidden */
   learned?: number;
+  /** Cards of today's plan done, as the progress ring counts them, the last time the plan changed that day */
+  planDone?: number;
+  /** Cards in today's plan as the progress ring counts them at that moment (hidden left out, Learn 10 more added) */
+  planTotal?: number;
 }
 
 export interface UsageError {
@@ -195,6 +204,45 @@ export const COUNTER_NOTES: Record<string, string> = {
   'report.opened': 'Report an issue opened from Settings › About (a new GitHub issue)'
 };
 
+/**
+ * The learner's choices that are counted when they change, as `setting.<preference>` (decision 0064). A preference is
+ * counted once it has a note here. The swipe layout and the rising label have their own counters (gestures.changed,
+ * feedback.turnedOn); Fluent's own records, such as how many hints are left, are not choices and are not counted.
+ */
+export const SETTING_NOTES = {
+  appearance: 'Appearance changed (Automatic, Day or Night)',
+  interface: 'Interface language changed',
+  explanations: 'Meaning language changed',
+  translateTo: 'Translate to language changed',
+  accent: 'Preferred accent changed',
+  speed: 'Playback speed changed',
+  newPerDay: 'New cards per day changed',
+  confirmHide: 'Ask before hiding switched, in Settings or with Don’t ask again',
+  retention: 'Desired retention changed',
+  maxInterval: 'Maximum interval changed',
+  bulkOnMobileData: 'Download on mobile data switched',
+  downloadAll: 'Download library started or stopped',
+  shareUsage: 'Share usage statistics switched on (a switch to off stays on the phone, like the days after it)',
+  listenThink: 'Listen: time to think changed',
+  listenSpeed: 'Listen: playback speed changed',
+  listenGuidance: 'Listen: guidance changed'
+} as const satisfies Record<string, string>;
+
+for (const [key, note] of Object.entries(SETTING_NOTES)) COUNTER_NOTES[`setting.${key}`] = note;
+
+/** Listen's counters, the only ones kept while Listen is open; no list, expression, position or size (decision 0064) */
+export type ListenCounter = 'opened' | 'locked' | 'started' | 'resumed' | 'finished' | 'playMs';
+
+const LISTEN_NOTES: Record<ListenCounter, string> = {
+  opened: 'Listen opened, from Study’s menu or Settings',
+  locked: 'Listen opened while still locked (fewer than 5 recently missed expressions)',
+  started: 'Listening lists started from the beginning, including Play again',
+  resumed: 'Listening lists resumed from a saved place',
+  finished: 'Listening lists played to the end',
+  playMs: 'Time Listen was playing (paused time not counted)'
+};
+for (const [name, note] of Object.entries(LISTEN_NOTES)) COUNTER_NOTES[`listen.${name}`] = note;
+
 for (const kind of FRAME_KINDS) {
   COUNTER_NOTES[`frames.${kind}.measured`] = `Measured ${kind} animations`;
   COUNTER_NOTES[`frames.${kind}.total`] = `Frames drawn during ${kind} animations`;
@@ -224,7 +272,8 @@ export const RATING_COUNTERS = ['rate.knew', 'rate.missed', 'rate.effortless', '
 export function ratingsIn(counters: Readonly<Record<string, number>>): number {
   return RATING_COUNTERS.reduce((n, name) => n + (counters[name] ?? 0), 0);
 }
-const MAX_COUNTERS = 160;
+/** Distinct counters a day may hold; well above all that are defined, so a busy day is never rejected */
+const MAX_COUNTERS = 256;
 const MAX_COUNTER = 1e10;
 export const MAX_ERRORS = 10;
 
@@ -323,7 +372,9 @@ const NUMBERS: Partial<Record<keyof UsageContext, [number, number]>> = {
   quotaMb: [0, 1e9],
   planSize: [0, 100_000],
   overdue: [0, 100_000],
-  learned: [0, 100_000]
+  learned: [0, 100_000],
+  planDone: [0, 100_000],
+  planTotal: [0, 100_000]
 };
 
 /**

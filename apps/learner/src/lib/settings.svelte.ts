@@ -4,6 +4,7 @@ import type { LocaleCode } from '@fluent/shared/release';
 import type { UserDb } from './db.ts';
 import { DEFAULT_LAYOUT, readSavedLayout, type SwipeLayout } from './gestures.ts';
 import { SPEED_CHOICES, THINK_CHOICES, type Guidance, type ListenSpeed, type ThinkSeconds } from './listen-choices.ts';
+import { usage } from './usage.ts';
 
 export type Appearance = 'auto' | 'day' | 'night';
 export type InterfaceLanguage = 'auto' | 'en' | 'pt-BR' | 'es' | 'fr';
@@ -162,6 +163,7 @@ class Settings {
   }
 
   async set<K extends keyof Preferences>(key: K, value: Preferences[K]): Promise<void> {
+    if (this.prefs[key] !== value) usage.choiceChanged(key);
     this.prefs[key] = value;
     if (key === 'appearance') applyAppearance(value as Appearance);
     await this.persist();

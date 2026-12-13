@@ -16,13 +16,16 @@ import {
   daypart,
   emptyDay,
   mergeDay,
+  SETTING_NOTES,
   type FrameKind,
   type HistogramName,
+  type ListenCounter,
   type UsageContext,
   type UsageDay
 } from '@fluent/shared/usage';
 import { currentRelease, releaseName } from './content.ts';
 import { encodeLayout } from './gestures.ts';
+import { Interactions } from './interactions.ts';
 import { platform, prefersReducedMotion, standalone } from './platform.ts';
 import { settings } from './settings.svelte.ts';
 import { startsNewSession } from './session.ts';
@@ -38,11 +41,7 @@ const SYNC_TAG = 'fluent-usage';
 const MAX_THINK_MS = 120_000;
 
 /** Learner state reported with the day, numbers only (no card) */
-interface StudyContext {
-  planSize: number;
-  overdue: number;
-  learned: number;
-}
+type StudyContext = Pick<UsageContext, 'planSize' | 'overdue' | 'learned' | 'planDone' | 'planTotal'>;
 
 export interface FrameStats {
   frames: number;
@@ -72,6 +71,8 @@ class UsageCollector {
   private uploading: Promise<UploadOutcome> | null = null;
   private early: { message: string; source: string; kind: 'error.js' | 'error.promise' }[] = [];
   private loaf: PerformanceObserver | null = null;
+  private taps: PerformanceObserver | null = null;
+  private interactions = new Interactions();
   /** When Listen opened, while it is open (quiet); else 0 */
   private quietSince = 0;
 
@@ -86,16 +87,19 @@ class UsageCollector {
   }
 
   /**
-   * Listen keeps no statistics (decision 0050). While it is open nothing is counted, timed or recorded as an error,
-   * its time is left out of the session's length and active time, and returning from it never starts a new session.
-   * Every other screen is measured as before, and days recorded earlier are uploaded as usual.
+   * Listen keeps only its own few counters (decision 0050, amended by 0064). While it is open nothing else is counted,
+   * timed or recorded as an error, its time is left out of the session's length and active time, and returning from
+   * it never starts a new session. Every other screen is measured as before, and days recorded earlier are uploaded
+   * as usual.
    */
   quiet(on: boolean): void {
     if (on === !!this.quietSince) return;
     const now = Date.now();
     if (on) {
+      this.recordTap(this.interactions.finish());
       this.saveSessionSpan(now);
       this.quietSince = now;
+      this.listen('opened');
     } else {
       if (this.sessionStartedAt) this.sessionStartedAt += now - this.quietSince;
       this.quietSince = 0;
@@ -147,6 +151,8 @@ class UsageCollector {
     await this.recover();
     for (const e of this.early.splice(0)) this.recordError(e.kind, e.message, e.source);
     this.newSession();
+    // The app opened straight into Listen, before there was an account to count it for.
+    if (this.quietSince) this.listen('opened');
     this.refreshContext();
     document.addEventListener('visibilitychange', this.onVisibility);
     addEventListener('pagehide', this.onPageHide);
@@ -155,6 +161,7 @@ class UsageCollector {
       addEventListener(type, this.onInput, { capture: true, passive: true });
     this.hourly = setInterval(() => void this.upload(), HOURLY);
     this.observeLongFrames();
+    this.observeTaps();
     await setActiveAccount(sharing ? accountId : null).catch(() => undefined);
   }
 
@@ -172,6 +179,9 @@ class UsageCollector {
     this.hourly = null;
     this.loaf?.disconnect();
     this.loaf = null;
+    this.taps?.disconnect();
+    this.taps = null;
+    this.interactions = new Interactions();
     this.accountId = null;
     this.sharing = false;
     this.delta = null;
@@ -250,7 +260,24 @@ class UsageCollector {
     if (forgotten) this.count('recall.forgotten');
   }
 
-  /** Size of today's plan and of the learner's library, when the plan is built */
+  /**
+   * Listen's own counters (decision 0064). They are kept while Listen is open, when nothing else is, and say nothing
+   * about the list: no expression, position or number of expressions.
+   */
+  listen(name: ListenCounter, n = 1): void {
+    if (this.active) addCount(this.today(), `listen.${name}`, n);
+  }
+
+  /**
+   * A learner's choice changed value in Settings (settings.svelte.ts). Counted when the preference has a note in
+   * SETTING_NOTES; Listen's own choices are counted inside Listen too.
+   */
+  choiceChanged(key: string): void {
+    if (!Object.hasOwn(SETTING_NOTES, key)) return;
+    if (this.recording || (this.active && key.startsWith('listen'))) addCount(this.today(), `setting.${key}`);
+  }
+
+  /** Size of today's plan and of the learner's library when the plan is built, and how much of it is done */
   studied(context: StudyContext): void {
     if (!this.recording) return;
     const day = this.today();
@@ -324,6 +351,7 @@ class UsageCollector {
 
   private onVisibility = (): void => {
     if (document.visibilityState === 'hidden') {
+      this.recordTap(this.interactions.finish());
       this.hiddenAt = Date.now();
       this.saveSessionSpan(this.hiddenAt);
       this.lastInput = 0;
@@ -393,6 +421,27 @@ class UsageCollector {
     } catch {
       this.loaf = null;
     }
+  }
+
+  /**
+   * Tap response (histogram tapMs): each tap, click or key to the next frame painted, at its slowest entry. Event Timing
+   * reports only entries of 16 ms or more, which is nearly every interaction, as a frame alone takes that long.
+   */
+  private observeTaps(): void {
+    if (!PerformanceObserver.supportedEntryTypes?.includes('event')) return;
+    try {
+      this.taps = new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as PerformanceEventTiming[])
+          this.recordTap(this.interactions.add(entry.interactionId ?? 0, entry.duration));
+      });
+      this.taps.observe({ type: 'event', durationThreshold: 16, buffered: false } as PerformanceObserverInit);
+    } catch {
+      this.taps = null;
+    }
+  }
+
+  private recordTap(ms: number | null): void {
+    if (ms !== null) this.timing('tapMs', ms);
   }
 
   /** Device and settings snapshot; the newest one of a day is kept. */

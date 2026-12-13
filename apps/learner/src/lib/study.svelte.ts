@@ -163,6 +163,7 @@ class Study {
     this.endWait();
     const now = Date.now();
     this.progress = countProgress(this.plan.ids, this.states, now);
+    usage.studied({ planDone: this.progress.done, planTotal: this.progress.total });
     const next = pickNext(this.plan.ids, this.states, now);
     this.early = false;
     if (next.kind === 'card') {
