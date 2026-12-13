@@ -4,7 +4,7 @@
  * a release with audio: the browser tests publish short test recordings for twelve cards (tools/audio/fixture-recordings.mjs).
  */
 import type { Page } from '@playwright/test';
-import { cardAtRest, offlineReady, settingsSaved, showMeaning, signIn, uniqueEmail } from '../support/fluent.ts';
+import { cardAtRest, offlineReady, settingsSaved, showMeaning, signIn, uniqueEmail, wait } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 interface Spoken {
@@ -237,6 +237,38 @@ test.describe('offline downloads', () => {
       await expect(page.getByRole('button', { name: 'Pause download' }).or(done)).toBeVisible();
       finishSetup();
       await expect(done).toBeVisible({ timeout: 20_000 });
+    }
+  );
+
+  test(
+    'Download library finishes when the app asks for recordings that it is still downloading (R54)',
+    { tag: '@regression' },
+    async ({ learner: { page }, context, browserName }) => {
+      test.skip(browserName !== 'chromium', 'only Chrome lets a test hold a request of the service worker');
+      await offlineReady(page);
+      // Holds the first two recordings Download library fetches until the app has asked for them too, as it does when
+      // the learner plays an expression whose recording the download is still fetching.
+      const held: string[] = [];
+      let holding = false;
+      let release!: () => void;
+      const released = new Promise<void>((resolve) => (release = resolve));
+      await context.route(/\/audio\/[0-9a-f]{64}\.mp3$/, async (route) => {
+        if (holding && route.request().serviceWorker() && held.length < 2) {
+          held.push(new URL(route.request().url()).pathname);
+          await released;
+        }
+        await route.continue();
+      });
+      await page.goto('/settings/downloads');
+      holding = true;
+      await page.getByRole('button', { name: 'Download library' }).click();
+      await expect.poll(() => held.length).toBe(2);
+      const asked = page.evaluate((paths) => Promise.all(paths.map((p) => fetch(p).then((r) => r.status))), held);
+      // Nothing outside the service worker shows when it has taken the app's requests, so give it a moment.
+      await wait(1000);
+      release();
+      expect(await asked).toEqual([200, 200]);
+      await expect(page.getByText('Library downloaded')).toBeVisible({ timeout: 20_000 });
     }
   );
 });
