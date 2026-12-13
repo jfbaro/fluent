@@ -2,6 +2,7 @@
 /**
  * Assembles one learner release from the Vite output and the content shards:
  *  - copies icons and writes the install manifest under content-addressed names,
+ *  - adds the link preview image and its head tags (link-preview.mjs); phones never download the image,
  *  - writes the release inventory (releases/manifest.<sha>.json) listing every object with its SHA-256,
  *  - writes the HTML template (html/learner.<sha>.html) that points at that inventory,
  *  - lays out every immutable object under build/release/objects/<key> for publishing,
@@ -12,6 +13,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LINK_PREVIEW, ROBOTS_TXT, linkPreviewTags } from './link-preview.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const LEARNER = join(root, 'build/learner');
@@ -55,7 +57,8 @@ mkdirSync(OBJECTS, { recursive: true });
 
 const assets = [];
 const objects = [];
-function addObject(key, bytes, { required = true, kind } = {}) {
+/** Publishes bytes under key; the inventory (what a phone downloads) lists them unless forPhones is false */
+function addObject(key, bytes, { required = true, kind, forPhones = true } = {}) {
   const digest = sha(bytes);
   const target = join(OBJECTS, key);
   if (existsSync(target) && sha(readFileSync(target)) !== digest)
@@ -64,7 +67,7 @@ function addObject(key, bytes, { required = true, kind } = {}) {
   writeFileSync(target, bytes);
   objects.push({ key, sha256: digest, bytes: bytes.length });
   const url = `/${key}`;
-  if (!key.startsWith('html/') && !key.startsWith('releases/')) {
+  if (forPhones && !key.startsWith('html/') && !key.startsWith('releases/')) {
     assets.push({
       url,
       sha256: digest,
@@ -83,12 +86,14 @@ for (const file of walk(join(LEARNER, 'assets'))) {
   addObject(relative(LEARNER, file).split('\\').join('/'), readFileSync(file));
 }
 
-// 2. Icons and install manifest, content-addressed
-const icon = (name) => {
-  const bytes = readFileSync(join(ICONS, name));
+// 2. Icons, install manifest and link preview image, content-addressed
+const addFile = (path, options) => {
+  const bytes = readFileSync(path);
+  const name = basename(path);
   const [base, e] = [name.slice(0, name.lastIndexOf('.')), ext(name)];
-  return addObject(`assets/${base}.${sha(bytes).slice(0, 16)}.${e}`, bytes).url;
+  return addObject(`assets/${base}.${sha(bytes).slice(0, 16)}.${e}`, bytes, options).url;
 };
+const icon = (name) => addFile(join(ICONS, name));
 const icons = {
   svg: icon('icon.svg'),
   i192: icon('icon-192.png'),
@@ -100,7 +105,7 @@ const install = {
   id: '/',
   name: 'Fluent',
   short_name: 'Fluent',
-  description: 'Learn advanced English expressions with spaced repetition.',
+  description: LINK_PREVIEW.description,
   start_url: '/',
   scope: '/',
   display: 'standalone',
@@ -117,6 +122,8 @@ const install = {
 };
 const installBytes = Buffer.from(JSON.stringify(install));
 const installUrl = addObject(`assets/install.${sha(installBytes).slice(0, 16)}.webmanifest`, installBytes).url;
+// Read by link previews on other services, never by the app, so phones do not download it (decision 0047).
+const previewUrl = addFile(join(root, LINK_PREVIEW.image.source), { forPhones: false });
 
 // 3. Content shards (text is required offline; the audio index is required, clips are optional; Listen's indexes
 //    are optional and load only when Listen opens)
@@ -164,14 +171,20 @@ const manifestKey = `releases/manifest.${manifestSha.slice(0, 32)}.json`;
 addObject(manifestKey, manifestBytes);
 
 // 5. HTML template with the publication placeholder kept for the Worker
+// nosemgrep: javascript.lang.security.html-in-template-string -- build-time, content-addressed paths we made
+const link = (rel, href, type) => `<link rel="${rel}" href="${href}"${type ? ` type="${type}"` : ''} />`;
+const headLinks = [
+  link('manifest', installUrl),
+  link('icon', icons.svg, 'image/svg+xml'),
+  link('apple-touch-icon', icons.touch)
+];
 let html = readFileSync(join(LEARNER, 'index.html'), 'utf8');
 html = html
   .replace('__FLUENT_RELEASE_MANIFEST_SHA256__', manifestSha)
   .replace('__FLUENT_RELEASE_MANIFEST__', `/${manifestKey}`)
   .replace(
     '</head>',
-    // nosemgrep: javascript.lang.security.html-in-template-string -- build-time, content-addressed paths we made
-    `  <link rel="manifest" href="${installUrl}" />\n    <link rel="icon" href="${icons.svg}" type="image/svg+xml" />\n    <link rel="apple-touch-icon" href="${icons.touch}" />\n  </head>`
+    () => [...headLinks, ...linkPreviewTags(previewUrl)].map((tag) => `  ${tag}\n  `).join('') + '</head>'
   );
 if (!html.includes('__FLUENT_PUBLICATION__')) throw new Error('HTML template lost its publication placeholder');
 const htmlBytes = Buffer.from(html);
@@ -189,7 +202,7 @@ if (existsSync(ADMIN)) {
   rmSync(join(WORKER_ASSETS, 'admin'), { recursive: true, force: true });
   cpSync(ADMIN, join(WORKER_ASSETS, 'admin'), { recursive: true });
 }
-writeFileSync(join(WORKER_ASSETS, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
+writeFileSync(join(WORKER_ASSETS, 'robots.txt'), ROBOTS_TXT);
 writeFileSync(join(WORKER_ASSETS, '.assetsignore'), '');
 
 const kb = (n) => `${(n / 1024).toFixed(0)} KiB`;
