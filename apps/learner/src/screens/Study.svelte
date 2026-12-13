@@ -68,6 +68,8 @@
   /** Counts each card that arrives, the same card coming back included, so Play automatically plays it again */
   let arrivals = $state(0);
   let animating = false;
+  /** Undo is bringing a card back: the session may show it before undo() goes on */
+  let undoing = false;
   /**
    * Taps and releases right after the card turns, or comes back with Undo, are ignored: a double tap never turns the
    * card over and straight back or becomes a rating, and the second tap of a double tap on Undo never turns over the
@@ -164,7 +166,8 @@
     void arrivals;
     if (!id || study.status !== 'card') return;
     untrack(() => {
-      if (autoPlayed.id !== id) Object.assign(autoPlayed, { id, term: false, meaning: false });
+      // A card that Undo brings back has been heard already
+      if (autoPlayed.id !== id) Object.assign(autoPlayed, { id, term: undoing, meaning: undoing });
       const slot = face === 'question' ? 'term' : 'meaning';
       if (autoPlayed[slot]) return;
       autoPlayed[slot] = true;
@@ -306,11 +309,14 @@
     const card = cardEl;
     const leaving = turn.cover(card);
     let restored: Awaited<ReturnType<typeof study.undo>> = null;
+    undoing = true;
     try {
       restored = await study.undo();
     } catch {
       // Still in the Undo history: offer it again.
       toast(t('undoFailed'), { label: t('undo'), run: () => void undo() });
+    } finally {
+      undoing = false;
     }
     if (!restored) {
       leaving.remove();

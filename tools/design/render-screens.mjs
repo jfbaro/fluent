@@ -94,7 +94,7 @@ async function studyScreens() {
   await shot('06-left-swipe-missed-it');
   await release();
   // Hide card asks first
-  await page.click('button.hide');
+  await page.click('article.card button.hide');
   await page.waitForSelector('dialog[open] >> text=Hide this card?');
   await shot('07-hide-confirmation');
   await page.click('dialog[open] >> text=Cancel');

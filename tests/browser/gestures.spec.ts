@@ -22,7 +22,7 @@ test.describe('hints on the card', () => {
     for (let i = 0; i < 3; i++) {
       await showMeaning(page);
       await expect(tip(page)).toHaveText('Did you remember it?');
-      await page.locator('button.rating-right').click();
+      await page.locator('article.card button.rating-right').click();
       await expect(page.locator('.toast')).toContainText('Knew it');
       await settle();
     }
@@ -56,7 +56,7 @@ test.describe('swipe layout', () => {
     await page.goto('/');
     await page.waitForSelector('article.card');
     await showMeaning(page);
-    await expect(page.locator('button.rating'), 'the buttons sit on the side of their swipe').toHaveText([
+    await expect(page.locator('article.card button.rating'), 'the buttons sit on the side of their swipe').toHaveText([
       'Knew it',
       'Missed it'
     ]);
@@ -102,7 +102,7 @@ test.describe('learners who used the four swipes', () => {
     await expect(note).toHaveCount(0);
     await settingsSaved(page, { twoRatingsNote: 'none', gestures: { left: 'missed', right: 'knew' } });
     await showMeaning(page);
-    await expect(page.locator('button.rating')).toHaveText(['Missed it', 'Knew it']);
+    await expect(page.locator('article.card button.rating')).toHaveText(['Missed it', 'Knew it']);
     await page.reload();
     await page.waitForSelector('article.card');
     await wait(800);
@@ -273,7 +273,7 @@ test.describe('what each swipe did (decision 0020)', () => {
 
     await wait(500);
     await showMeaning(page);
-    await page.locator('button.rating-right').click();
+    await page.locator('article.card button.rating-right').click();
     await expect(results(page)).toHaveAttribute('data-exit', 'right');
     await expect(results(page)).toHaveText('Missed it');
   });

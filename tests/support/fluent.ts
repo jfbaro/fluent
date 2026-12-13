@@ -370,11 +370,15 @@ export async function cardAtRest(page: Page): Promise<void> {
   });
 }
 
-/** Taps the study card to turn it to its back, as a learner checks the meaning, and waits for the meaning */
+/**
+ * Taps the study card to turn it to its back, as a learner checks the meaning, and waits until it has finished
+ * turning: until then a still copy of the front, buttons and all, lies over it and a tap on a button is ignored.
+ */
 export async function showMeaning(page: Page): Promise<void> {
   await cardAtRest(page);
   await page.locator('article.card .hero').click();
   await expect(page.locator('article.card .meaning')).toBeVisible();
+  await cardAtRest(page);
 }
 
 /** Drags the study card by (dx, dy) in twelve steps and waits for the motion to settle */

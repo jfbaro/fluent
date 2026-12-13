@@ -113,7 +113,7 @@ test.describe('faces', () => {
     await expect(page.locator('article.card .hero')).not.toBeEmpty();
     expect(await heroOutOfSight(page)).toBe(false);
     await expect(page.getByRole('button', { name: 'Play pronunciation' })).toBeVisible();
-    await expect(page.locator('button.rating')).toHaveText(['Missed it', 'Knew it']);
+    await expect(page.locator('article.card button.rating')).toHaveText(['Missed it', 'Knew it']);
     await expect(page.getByRole('button', { name: 'Know it by heart' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Know it by heart' })).toHaveAttribute('aria-keyshortcuts', '3');
     await expect(page.getByRole('button', { name: 'Hide card' })).toBeVisible();
@@ -134,9 +134,9 @@ test.describe('faces', () => {
     await expect(page.getByRole('button', { name: 'Play meaning' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Play example' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Translate' })).toBeVisible();
-    await expect(page.locator('button.rating')).toHaveText(['Missed it', 'Knew it']);
-    await expect(page.locator('button.rating-left')).toHaveAttribute('aria-keyshortcuts', '1');
-    await expect(page.locator('button.rating-right')).toHaveAttribute('aria-keyshortcuts', '2');
+    await expect(page.locator('article.card button.rating')).toHaveText(['Missed it', 'Knew it']);
+    await expect(page.locator('article.card button.rating-left')).toHaveAttribute('aria-keyshortcuts', '1');
+    await expect(page.locator('article.card button.rating-right')).toHaveAttribute('aria-keyshortcuts', '2');
     await expect(page.getByRole('button', { name: 'Know it by heart' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Hide card' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Show expression' })).toHaveCount(1);
