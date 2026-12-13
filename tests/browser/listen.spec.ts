@@ -4,7 +4,7 @@
  * (tools/audio/fixture-recordings.mjs), with narration in English, Portuguese and Spanish and none in French.
  */
 import type { Page } from '@playwright/test';
-import { idbAll, offlineReady, settingsSaved } from '../support/fluent.ts';
+import { idbAll, offlineReady, settingsSaved, settled } from '../support/fluent.ts';
 import {
   listenRow,
   mediaTrace,
@@ -47,8 +47,11 @@ test.describe('unlocking', () => {
     let row = await listenRow(page);
     await expect(row).toHaveAttribute('aria-disabled', 'true');
     await expect(row).toContainText('Unlocks after 5 expressions you didn’t remember · 0 of 5');
-    // Playwright waits for an enabled control, so the tap is forced: a locked row does nothing.
+    // Playwright waits for an enabled control, so the tap is forced: a locked row does nothing. A forced tap also
+    // skips the wait for a still target, so let the sheet finish sliding in first; 50 ms into the slide, a tap
+    // aimed at Listen can land on Progress below it.
     await expect(row).toBeInViewport({ ratio: 1 });
+    await settled(page);
     await row.click({ force: true });
     await expect(page).toHaveURL(/\/$/);
     await expect(row).toBeVisible();
