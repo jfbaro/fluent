@@ -7,7 +7,8 @@ function site(...generations) {
   const fetch = async (url) => {
     calls.push(url);
     const generation = generations[Math.min(calls.length, generations.length) - 1];
-    return new Response(`<html><link rel="manifest" href="/r/manifest-${generation}.json"></html>`, {
+    // The page names its release's manifest; only that name matters here
+    return new Response(`manifest-${generation}`, {
       headers: { 'X-Fluent-Publication': String(generation) }
     });
   };
