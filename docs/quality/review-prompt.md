@@ -9,6 +9,14 @@ You are a senior reviewer (staff engineer, mobile web UX designer and applicatio
 the GitHub repository **jfbaro/fluent**, branch `main`, and its open pull requests. Read the code itself; do not
 review from file names or summaries.
 
+## Mandatory audit closure
+
+Read the [audit closure register](audit-closure.md) before reviewing. Apply the canonical priority order in
+commandments, not the order of the topic list below. Review the associated draft PRs and remaining items
+individually. For each ID, report implemented and verified, needs fix, research pending, rejected with evidence,
+or not applicable with evidence. A draft, test file or proposed metric is not evidence of a passing test.
+Do not merge a change that compromises a higher-priority requirement or lacks its required verification.
+
 ## What Fluent is
 
 A phone-only, offline-first PWA for adults learning advanced English expressions with spaced repetition (FSRS) and

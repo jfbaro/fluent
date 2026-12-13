@@ -40,3 +40,7 @@ GitHub issue and a branch; when a choice inside it changes direction, it gets a 
 | 18 | Scale changes | Each starts at its trigger in [scale](operations/scale.md) section 6 ([0043](decisions/0043-scale-measure-before-changing.md)); Admin › Usage is the first, at about 15 daily learners |
 
 Parked on purpose: [0010](decisions/0010-parked-items.md).
+
+## Engineering audit follow-up
+
+The [audit closure register](quality/audit-closure.md) tracks the deep audit and all associated PRs. It is not a replacement for this product backlog. Each unresolved item needs a verified outcome or an explicit, evidence-backed decision to defer or reject it. Security and correctness findings precede performance work on the same path.

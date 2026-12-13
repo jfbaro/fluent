@@ -47,6 +47,14 @@ The admin itself takes **Sign in with Google only** (decision 0022), so set up G
 "Break-glass sign-in" form on `/admin`, and prints the relayed code once you press Send code there.
 `npm run admin:break-glass -- --close` ends the window early.
 
+## Platform-specific optimisation release review
+
+Before releasing, apply the dated platform review requirement in [commandments](../commandments.md) and review
+the [audit closure register](../quality/audit-closure.md). Record current browser, OS, Cloudflare and tooling
+versions, relevant test evidence, and retain/simplify/remove/disable decisions. Revisit the evidence after
+relevant platform updates. Do not release an unvalidated new workaround. No production configuration change,
+paid subscription or domain migration is implied by a research entry.
+
 ## Staging (decision 0063)
 
 Staging is a second copy of Fluent where every release is deployed and checked before production: the Worker
