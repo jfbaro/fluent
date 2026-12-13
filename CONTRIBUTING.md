@@ -35,6 +35,7 @@ branch, so CI checks them too. A finding that is a real bug also gets a regressi
 
 ## Releases
 
-`npm run deploy` from an up-to-date `main` whose full CI run (every journey, Chrome and Safari) is green on that
-commit ([docs/operations/deploy.md](docs/operations/deploy.md), decision 0061).
+`npm run deploy -- --staging`, then `npm run deploy`, from an up-to-date `main` whose full CI run (every journey,
+Chrome and Safari) is green on that commit ([docs/operations/deploy.md](docs/operations/deploy.md), decisions 0061
+and 0063). Production refuses anything else.
 Only the owner deploys.
