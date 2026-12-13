@@ -14,6 +14,8 @@ export type SignUpMode = 'open' | 'paused' | 'invite';
 
 export interface MeResponse {
   user: { id: string; email: string; role: Role };
+  /** GET /api/v1/me only: whether this session may use the admin (administrators signed in with Google, decision 0022) */
+  adminAccess?: boolean;
 }
 
 export interface ApiError {
@@ -30,6 +32,8 @@ export interface SignInOptions {
   humanCheck: { siteKey: string } | null;
   /** Sign in with Google (decision 0022), with the sign-up mode that applies to it; null when not configured */
   google: { signUp: SignUpMode } | null;
+  /** The owner opened the break-glass window: the admin accepts email codes for now (decision 0022) */
+  adminCodes: boolean;
 }
 
 /** POST /api/v1/auth/google/start: the app goes to this address to sign in with Google */

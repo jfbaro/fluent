@@ -38,6 +38,9 @@
   ];
 
   let me = $state<MeResponse['user'] | null>(null);
+  /** The admin takes only sessions signed in with Google, or email codes in the break-glass window (decision 0022) */
+  let access = $state(false);
+  const needsSignIn = $derived(!me || (me.role === 'admin' && !access));
   let checking = $state(true);
   let tab = $state<Tab>((location.hash.slice(1) as Tab) || 'overview');
   let notice = $state('');
@@ -81,6 +84,7 @@
   function fail(err: unknown) {
     error = err instanceof ApiFailure ? err.message : 'Something went wrong.';
     if (err instanceof ApiFailure && err.status === 401) me = null;
+    if (err instanceof ApiFailure && err.code === 'ADMIN_NEEDS_GOOGLE') access = false;
   }
 
   function flash(text: string) {
@@ -92,11 +96,19 @@
     try {
       const res = await api<MeResponse>('/api/v1/me');
       me = res.user;
+      access = !!res.adminAccess;
     } catch {
-      me = await finishGoogle();
-    } finally {
-      checking = false;
+      me = null;
+      access = false;
     }
+    if (needsSignIn) {
+      const user = await finishGoogle();
+      if (user) {
+        me = user;
+        access = user.role === 'admin';
+      }
+    }
+    checking = false;
   }
 
   /** Sign in with Google (decision 0022): leave for Google's account chooser; it sends the admin back here */
@@ -161,8 +173,8 @@
     busy = true;
     error = '';
     try {
-      const res = await api<MeResponse>('/api/v1/auth/verify', { body: { email, code } });
-      me = res.user;
+      await api<MeResponse>('/api/v1/auth/verify', { body: { email, code } });
+      await init();
     } catch (err) {
       fail(err);
     } finally {
@@ -173,6 +185,7 @@
   async function signOut() {
     await api('/api/v1/auth/logout', { method: 'POST' }).catch(() => undefined);
     me = null;
+    access = false;
     step = 'email';
     code = '';
   }
@@ -307,7 +320,7 @@
   });
 
   $effect(() => {
-    if (me || checking || step !== 'email') return;
+    if (!needsSignIn || checking || step !== 'email') return;
     void api<SignInOptions>('/api/v1/auth/options')
       .then((o) => (signInOptions = o))
       .catch(() => undefined);
@@ -360,7 +373,7 @@
   });
 
   $effect(() => {
-    if (me?.role === 'admin') {
+    if (me?.role === 'admin' && access) {
       history.replaceState(null, '', `#${tab}`);
       void load(tab);
     }
@@ -369,20 +382,24 @@
 
 {#if checking}
   <div class="center muted">Loading…</div>
-{:else if !me}
+{:else if !me || (me.role === 'admin' && !access)}
   <main class="signin">
     <h1 class="brand"><img src="./icon.svg" alt="" width="40" height="40" /> Fluent Admin</h1>
     {#if step === 'email'}
-      <form onsubmit={requestCode} class="card">
+      <div class="card">
         <h2>Sign in</h2>
-        <p class="muted">We’ll send a one-time code to an administrator address.</p>
-        <label>Email address <input type="email" autocomplete="email" required bind:value={email} /></label>
-        <div bind:this={checkBox}></div>
-        <button class="primary" disabled={busy}>Send code</button>
-        {#if signInOptions?.google}
-          <button type="button" class="secondary" disabled={busy} onclick={startGoogle}>Continue with Google</button>
-        {/if}
-      </form>
+        {#if me}<p class="muted">The admin takes Google sign-in only. Continue with Google as {me.email}.</p>{/if}
+        <button type="button" class="primary" disabled={busy} onclick={startGoogle}>Continue with Google</button>
+      </div>
+      {#if signInOptions?.adminCodes}
+        <form onsubmit={requestCode} class="card">
+          <h2>Break-glass sign-in</h2>
+          <p class="muted">Email codes are open for the admin for a short time. Get the code on the Mac.</p>
+          <label>Email address <input type="email" autocomplete="email" required bind:value={email} /></label>
+          <div bind:this={checkBox}></div>
+          <button class="primary" disabled={busy}>Send code</button>
+        </form>
+      {/if}
     {:else}
       <form onsubmit={verify} class="card">
         <h2>Check your email</h2>

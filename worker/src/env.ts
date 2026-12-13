@@ -39,4 +39,6 @@ export interface User {
   email: string;
   role: 'learner' | 'admin';
   status: 'invited' | 'active' | 'blocked';
+  /** How this session was signed in (decision 0022) */
+  via?: 'code' | 'google';
 }

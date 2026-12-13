@@ -6,13 +6,15 @@
 - A Cloudflare account. Workers Free, D1 and R2 are enough for an invitation-only audience. Open sign-up needs
   emailed codes, so a domain and Workers Paid (decisions 0008 and 0014).
 
-## Current state of the account (12 December 2026)
+## Current state of the account (13 December 2026)
 
-- D1 `fluent-core` exists (id in `.fluent/deployment.json`) with migrations 0001 to 0003 applied and
-  jfbaro@gmail.com added as administrator. Setup reuses it and applies 0004 and any later migration.
-- R2 is not enabled on the account yet: Cloudflare dashboard › R2 Object Storage › enable. Setup creates the
-  bucket `fluent-objects` after that.
-- No Worker named `fluent` and no domain yet.
+- The Worker `fluent` is live at `https://fluent.jfbaro.workers.dev`, with the admin at `/admin`.
+- D1 `fluent-core` (id in `.fluent/deployment.json`) has migrations 0001 to 0005 applied, and the owner is an
+  administrator. The next `npm run setup:cloudflare` applies 0006 (push subscriptions) and 0007 (how a session
+  signed in), and adds the reminder keys and their 10-minute schedule (decision 0024).
+- R2 is enabled and holds the bucket `fluent-objects`.
+- The Google OAuth client is set on the Worker; it is in Testing until `/privacy` is live (decision 0028).
+- No custom domain (decision 0027).
 
 ## Cost ceiling (decision 0019)
 
@@ -36,7 +38,13 @@ publish token is kept in `.fluent/publish-token`), adds the owner as the first a
 The address is `https://fluent.<your-subdomain>.workers.dev`, with the admin at `/admin`.
 
 Without a sending domain, sign-in runs in admin-relay mode (decision 0008): request a code on the phone, then
-read it in `/admin` > People. Your own first sign-in works the same way from a second tab.
+read it in `/admin` > People.
+
+The admin itself takes **Sign in with Google only** (decision 0022), so set up Google first
+([google-sign-in.md](google-sign-in.md)). If Google sign-in ever fails, break glass from the Mac:
+`npm run admin:break-glass` lets the admin take an email code for one hour (`-- --minutes 30` for less), shows a
+"Break-glass sign-in" form on `/admin`, and prints the relayed code once you press Send code there.
+`npm run admin:break-glass -- --close` ends the window early.
 
 ## Learners
 

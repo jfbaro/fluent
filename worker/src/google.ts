@@ -300,7 +300,7 @@ export async function collectGoogle(request: Request, env: Env): Promise<Respons
     .first<User>();
   if (!user || user.status === 'blocked') throw new HttpError(403, REFUSALS.blocked.code, REFUSALS.blocked.message);
   const answer: MeResponse = { user: { id: user.id, email: user.email, role: user.role } };
-  return json(answer, 200, { 'Set-Cookie': await openSession(env, user.id, now) });
+  return json(answer, 200, { 'Set-Cookie': await openSession(env, user.id, now, 'google') });
 }
 
 /** Local development only: a stand-in for Google's account chooser, so journeys can be tested with no network */

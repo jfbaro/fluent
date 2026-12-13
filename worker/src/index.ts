@@ -10,13 +10,13 @@
  * A cron trigger sends the study reminders that are due (reminders.ts).
  */
 import type { Env } from './env.ts';
-import { getUser, requestCode, signOut, verifyCode } from './auth.ts';
+import { adminAccess, adminCodesAllowed, getUser, requestCode, signOut, verifyCode } from './auth.ts';
 import { collectGoogle, devAccountPage, googleCallback, googleEnabled, startGoogle } from './google.ts';
 import { edgeAllows, humanCheckEnabled, limitedNetwork, signUpSettings } from './protection.ts';
 import { handleAdmin } from './admin.ts';
 import { privacyPage } from './privacy.ts';
 import { HttpError, fail, json, withSecurityHeaders } from './http.ts';
-import type { SignInOptions } from '@fluent/shared/api';
+import type { MeResponse, SignInOptions } from '@fluent/shared/api';
 import { isObjectPath, serveObject } from './objects.ts';
 import { commitRelease, listMissing, publicationStatus, putObject, serveLearnerHtml } from './publication.ts';
 import { handleSubmissions } from './submissions.ts';
@@ -56,7 +56,8 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
     const options: SignInOptions = {
       signUp: settings.mode,
       humanCheck: humanCheckEnabled(env) ? { siteKey: env.TURNSTILE_SITE_KEY! } : null,
-      google: googleEnabled(env) ? { signUp: settings.chosen } : null
+      google: googleEnabled(env) ? { signUp: settings.chosen } : null,
+      adminCodes: await adminCodesAllowed(env)
     };
     return json(options);
   }
@@ -68,9 +69,10 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
   if (path === '/api/v1/auth/logout-all' && method === 'POST') return signOut(request, env, true);
   if (path === '/api/v1/me' && method === 'GET') {
     const user = await getUser(request, env);
-    return user
-      ? json({ user: { id: user.id, email: user.email, role: user.role } })
-      : fail(401, 'SIGNED_OUT', 'Sign in to continue.');
+    if (!user) return fail(401, 'SIGNED_OUT', 'Sign in to continue.');
+    const me: MeResponse = { user: { id: user.id, email: user.email, role: user.role } };
+    if (user.role === 'admin') me.adminAccess = await adminAccess(env, user);
+    return json(me);
   }
   if (path.startsWith('/api/v1/submissions')) return handleSubmissions(request, env, path);
   if (path === '/api/v1/usage' && method === 'POST') return receiveUsage(request, env);
