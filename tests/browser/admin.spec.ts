@@ -338,6 +338,46 @@ test('on a phone the brand, the first tab, the page title and the panels start o
 });
 
 test(
+  'a long address keeps its domain whole: it moves to the next line, never breaks at a hyphen of its own (R76)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    // People on a phone, with an address whose domain has hyphens (universidade-federal.edu.br, say)
+    const local = uniqueEmail('maria').split('@')[0];
+    const email = `${local}@a-longer-domain.example.com`;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/admin/#users');
+    await page.reload();
+    await page.getByRole('textbox', { name: 'Email address' }).fill(email);
+    await page.getByRole('button', { name: 'Invite' }).click();
+    const address = personRow(page, email).locator('.email');
+    await expect(address).toHaveText(email);
+    const lines = await address.evaluate((el) => {
+      const lineOf = (node: Text, i: number) => {
+        const range = document.createRange();
+        range.setStart(node, i);
+        range.setEnd(node, i + 1);
+        return Math.round(range.getClientRects()[0]?.top ?? -1);
+      };
+      const tops = { local: new Set<number>(), domain: new Set<number>() };
+      let seenAt = false;
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null)
+        for (let i = 0; i < node.length; i++) {
+          if (node.data[i] === '@') seenAt = true;
+          else tops[seenAt ? 'domain' : 'local'].add(lineOf(node, i));
+        }
+      return {
+        local: tops.local.size,
+        domain: tops.domain.size,
+        apart: Math.min(...tops.domain) > Math.max(...tops.local)
+      };
+    });
+    // The address is too long for one line, so it breaks after its @ and the domain sits whole on the next line
+    expect(lines).toEqual({ local: 1, domain: 1, apart: true });
+  }
+);
+
+test(
   'the sign-in screen says in words that Google sign-in is not set up on this server, never a code such as NOT_FOUND (R75)',
   { tag: '@regression' },
   async ({ page, consoleErrors }) => {
