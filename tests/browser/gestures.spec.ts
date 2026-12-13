@@ -370,9 +370,23 @@ test.describe('card motion: a coin turn between the faces, a slide for every rat
             const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
             return { x: Math.round(m.m41), y: Math.round(m.m42), flat: m.is2D };
           });
+        // Sideways and down the card is where the finger is; up it slows near the top, so its label stays in sight
+        const toward = (moved: number, finger: number) =>
+          finger > 0
+            ? moved === finger
+            : finger < 0
+              ? moved < 0 && Math.abs(moved) >= Math.abs(finger) / 4
+              : moved === 0;
         await expect
-          .poll(held, 'the card is where the finger is, flat on the screen')
-          .toEqual({ x: dx, y: dy, flat: true });
+          .poll(async () => {
+            const at = await held();
+            return { sideways: dx ? at.x === dx : at.x === 0, vertical: toward(at.y, dy), flat: at.flat };
+          }, 'the card moves with the finger, flat on the screen')
+          .toEqual({ sideways: true, vertical: true, flat: true });
+        if (dy < 0) {
+          const label = (await card.locator('.label-up').boundingBox())!;
+          expect(label.y, 'the label of a swipe up stays on the screen').toBeGreaterThanOrEqual(0);
+        }
         await page.mouse.up();
         if (action === 'Card hidden') await page.locator('dialog[open] .btn-primary').click();
         await expect(page.locator('.toast')).toContainText(action);

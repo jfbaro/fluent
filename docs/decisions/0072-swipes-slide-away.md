@@ -11,8 +11,9 @@ be a natural motion that slides the card away, and for only the tap turn to be a
 **Decision.**
 
 - **A rating or a hide slides the card away**, the way its swipe goes: left, right, up or down. Under the finger the
-  card follows it one to one, flat on the screen. Sideways it tilts a little toward the finger, at most 7 degrees, as
-  a card held in the hand does; up and down it stays level. Let go far or fast enough, it carries on off the screen
+  card stays flat on the screen. Sideways it follows the finger one to one and tilts a little toward it, at most 7
+  degrees, as a card held in the hand does. Up and down it stays level; dragged up, it slows as its top nears the top
+  of the screen, so the label at its top (Know it by heart, Release to rate) never leaves it. Let go far or fast enough, it carries on off the screen
   at the speed the finger left it (between 140 and 320 ms), while the rating is saved. The next card then rises in
   from beneath: from 95% of its size and transparent to full size, in 220 ms. A failed save brings the same card
   back. A short, reversed or interrupted drag springs back to rest.

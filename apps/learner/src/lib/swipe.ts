@@ -72,6 +72,8 @@ const FLICK_SPEED = 0.55;
 const FLICK_MIN_PX = 44;
 /** A touch lifted within this time, without moving, is a tap */
 const TAP_MS = 500;
+/** The closest the top of a card dragged up comes to the top of the screen, in px, so its label stays in sight */
+const TOP_GAP = 8;
 /** With Reduce Motion, the card fades at most this much under the finger, so it never looks frozen */
 const MAX_FADE = 0.18;
 
@@ -132,6 +134,8 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
   let width = 0;
   /** Half the card's size along the drag, read with the width */
   let reach = 0;
+  /** How far the card can rise before its top reaches TOP_GAP from the top of the screen, read with the width */
+  let headroom = 0;
   let mode: SlideMotion = 'slide';
   let dragging = false;
   let frame = 0;
@@ -149,9 +153,14 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     if (a !== labelArmed) node.dataset.armed = labelArmed = a;
   }
 
-  /** How far the card has gone under the finger: all the way it moved, or the share faded with Reduce Motion */
+  /**
+   * How far the card has gone under the finger: pixels, or the share faded with Reduce Motion. Dragged up, it follows
+   * the finger and then slows as its top nears the top of the screen, so the label at its top never leaves it.
+   */
   function progress(): number {
-    return mode === 'fade' ? Math.min(MAX_FADE, Math.abs(travel) / width) : travel;
+    if (mode === 'fade') return Math.min(MAX_FADE, Math.abs(travel) / width);
+    if (axis === 'x' || travel >= 0 || headroom <= 0) return travel;
+    return -headroom * Math.tanh(-travel / headroom);
   }
 
   function paint(): void {
@@ -275,6 +284,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
       dragging = true;
       width = node.offsetWidth || innerWidth;
       reach = axis === 'x' ? width / 2 : (node.offsetHeight || innerHeight) / 2;
+      headroom = axis === 'y' ? node.getBoundingClientRect().top - TOP_GAP : 0;
       mode = opts.turn.slideMode();
       node.setPointerCapture(e.pointerId);
       node.style.willChange = mode === 'fade' ? 'opacity' : 'transform';

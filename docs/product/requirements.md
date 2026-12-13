@@ -84,7 +84,8 @@ Up and down act only while the face's text fits the card; when it needs to scrol
 the Know it by heart and Hide card buttons act. Left for Missed it on a front not turned yet turns the card to its
 meaning, carrying on the turn the finger started.
 
-- The card follows the finger, flat on the screen, tilting a little sideways as a card held in the hand does.
+- The card follows the finger, flat on the screen, tilting a little sideways as a card held in the hand does (dragged
+  up, it slows near the top of the screen, so its label stays in sight).
   Released far or fast enough it slides off the screen at the finger's speed while the rating is saved, and the
   next card rises in from beneath; a button or key sends it the way its swipe goes. Undo slides the card back in
   from where it left. Only a turn between the faces (a tap, Space or Enter) turns like a coin. A short, reversed or
