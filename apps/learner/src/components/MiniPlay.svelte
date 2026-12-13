@@ -18,9 +18,10 @@
     display: grid;
     place-items: center;
     flex: none;
-    width: 44px;
-    height: 44px;
-    margin: -4px -4px 0 0;
+    width: var(--tap);
+    height: var(--tap);
+    /* The disc, not its touch target, lines up with the text's right edge and middle */
+    margin: -4px -4px -4px 0;
     border-radius: 50%;
     color: var(--accent);
   }

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { usage } from '../lib/usage.ts';
+  import EmailAddress from '../components/EmailAddress.svelte';
   import Icon from '../components/Icon.svelte';
   import Sheet from '../components/Sheet.svelte';
   import TopBar from '../components/TopBar.svelte';
@@ -14,7 +15,6 @@
   // Raw: the parsed file is handed to IndexedDB as it is, never wrapped in reactive state.
   let preview = $state.raw<Extract<RestorePreview, { ok: true }> | null>(null);
   let signOutOpen = $state(false);
-  const emailParts = $derived((app.account?.email ?? '').split('@'));
   let fileInput: HTMLInputElement | undefined = $state();
 
   $effect(() => {
@@ -103,19 +103,18 @@
         <span class="avatar"><Icon name="person" size={46} stroke={1.5} /></span>
         <div class="who-text">
           <p class="caption">{t('signedInAs')}</p>
-          <!-- A long address breaks after the @, not inside the domain -->
-          <p class="email">
-            {emailParts[0]}{#if emailParts[1]}@<wbr />{emailParts[1]}{/if}
-          </p>
+          <p class="email"><EmailAddress address={app.account?.email ?? ''} /></p>
         </div>
       </div>
       <hr class="divider" />
-      <h2 class="title">{t('studyBackup')}</h2>
+      <h2 class="group-title section">{t('studyBackup')}</h2>
       <p class="body">{t('backupBody')}</p>
-      <div class="last">
+      <div class="row last">
         <Icon name="clock" size={26} />
-        <span class="grow">{t('lastBackup')}</span>
-        <span class="value">{lastBackup ? formatDate(lastBackup) : t('never')}</span>
+        <span class="pair">
+          <span class="grow">{t('lastBackup')}</span>
+          <span class="value">{lastBackup ? formatDate(lastBackup) : t('never')}</span>
+        </span>
       </div>
       <button class="btn-primary" disabled={saving} aria-busy={saving} onclick={save}>{t('saveBackup')}</button>
       <button class="btn-secondary restore" onclick={() => fileInput?.click()}>
@@ -164,7 +163,12 @@
     padding-bottom: 26px;
   }
   .avatar {
+    display: grid;
     color: var(--ink);
+  }
+  .who-text {
+    flex: 1;
+    min-width: 0;
   }
   .who-text .caption {
     margin: 0;
@@ -174,13 +178,9 @@
     margin: 2px 0 0;
     font-size: var(--fs-list-title);
     font-weight: 500;
-    overflow-wrap: anywhere;
   }
-  .title {
+  .section {
     margin: 30px 0 10px;
-    font-size: var(--fs-heading);
-    font-weight: 800;
-    letter-spacing: -0.025em;
   }
   .body {
     margin: 0 0 26px;
@@ -188,18 +188,14 @@
     line-height: 1.42;
     color: var(--ink-2);
   }
+  /* A row without its rule; the date moves under its label when both do not fit on one line */
   .last {
-    display: flex;
-    align-items: center;
+    flex: none;
     gap: 14px;
+    min-height: 0;
     margin-bottom: 26px;
-    font-size: var(--fs-row);
-  }
-  .grow {
-    flex: 1;
-  }
-  .value {
-    color: var(--ink-2);
+    padding: 0;
+    border-bottom: 0;
   }
   .restore {
     margin-top: 16px;
@@ -210,8 +206,8 @@
   }
   .signout {
     align-self: flex-start;
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--tap);
+    min-height: var(--tap);
     font-size: var(--fs-row);
     font-weight: 600;
   }

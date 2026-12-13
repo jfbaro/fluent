@@ -221,6 +221,11 @@
     font-size: var(--fs-row);
     color: var(--ink);
   }
+  /* A translation longer than the field ends with an ellipsis instead of a letter cut in half */
+  .search input,
+  .search input::placeholder {
+    text-overflow: ellipsis;
+  }
   .search input::placeholder {
     color: var(--ink-2);
   }
@@ -235,14 +240,14 @@
     flex: none;
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    width: var(--tap);
+    height: var(--tap);
     margin-right: -12px;
     border-radius: 50%;
     color: var(--ink-2);
   }
   .clear-text {
-    min-height: 44px;
+    min-height: var(--tap);
     margin-top: 8px;
     padding: 0 12px;
     color: var(--accent-text);
@@ -315,6 +320,7 @@
     color: var(--ink-3);
   }
   .chev {
+    display: grid;
     color: var(--ink-2);
     flex: none;
   }

@@ -10,6 +10,7 @@
   import { settings } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
   import { sw } from '../lib/sw-client.svelte.ts';
+  import { joinMeta } from '../lib/typeset.ts';
   import { usage } from '../lib/usage.ts';
 
   let persisted = $state<boolean | null>(null);
@@ -104,7 +105,7 @@
         </li>
         <li class="row">
           <span class="grow">{t('version')}</span><span class="value">
-            {release ? `${release.generation} · ${release.manifest.releaseId.slice(0, 8)}` : '–'}
+            {release ? joinMeta([String(release.generation), release.manifest.releaseId.slice(0, 8)]) : '–'}
           </span>
         </li>
       </ul>

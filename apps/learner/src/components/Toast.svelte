@@ -60,8 +60,8 @@
     animation: drop var(--dur) var(--ease-out);
   }
   .toast button {
-    min-height: 44px;
-    min-width: 44px;
+    min-height: var(--tap);
+    min-width: var(--tap);
     padding: 0 14px;
     border-radius: 10px;
     color: inherit;

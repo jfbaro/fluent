@@ -38,14 +38,16 @@
     <div class="scroll">
       <div class="smart">
         <span class="dl"><Icon name="download" size={30} /></span>
-        <h2 class="smart-title">{t('smartDownload')}</h2>
-        <span class="on">{t('on')}</span>
+        <div class="smart-head">
+          <h2 class="smart-title">{t('smartDownload')}</h2>
+          <span class="on">{t('on')}</span>
+        </div>
       </div>
       <p class="body">{t('smartBody')}</p>
       <hr class="divider sep" />
-      <h2 class="title">{t('fullLibrary')}</h2>
+      <h2 class="group-title section">{t('fullLibrary')}</h2>
       <p class="body">{t('fullBody')}</p>
-      <p class="pct" aria-live="polite">{pct}%</p>
+      <p class="numeral pct" aria-live="polite">{pct}%</p>
       <div
         class="bar"
         role="progressbar"
@@ -82,18 +84,33 @@
 <style>
   .smart {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 16px;
   }
+  /* The icon sits in the middle of the title's first line, however many lines a translation takes */
   .dl {
+    flex: none;
+    display: grid;
+    place-items: center;
+    height: calc(var(--fs-list-title) * 1.2);
     color: var(--accent);
   }
-  .smart-title {
+  /* "On" stays beside the title while both fit, and moves under it when they do not (Téléchargement intelligent) */
+  .smart-head {
     flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: 12px;
+  }
+  .smart-title {
     margin: 0;
     font-size: var(--fs-list-title);
     font-weight: 700;
-    letter-spacing: -0.015em;
+    letter-spacing: var(--track-list);
+    line-height: 1.2;
   }
   .on {
     font-size: var(--fs-row);
@@ -108,19 +125,12 @@
   .sep {
     margin: 30px 0 34px;
   }
-  .title {
+  .section {
     margin: 0;
-    font-size: var(--fs-heading);
-    font-weight: 800;
-    letter-spacing: -0.025em;
   }
   .pct {
     margin: 30px 0 14px;
     font-size: var(--fs-numeral-sm);
-    font-weight: 800;
-    letter-spacing: -0.04em;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
   }
   .bar {
     height: 20px;
@@ -138,7 +148,9 @@
   }
   .sizes {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
+    column-gap: 16px;
     margin: 14px 0 34px;
     font-size: var(--fs-callout);
     color: var(--ink-2);

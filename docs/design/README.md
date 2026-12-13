@@ -36,15 +36,30 @@ change. The renders use Inter; an iPhone shows the same layout in SF Pro.
   the mockups: 58 to 60 pt expressions on the card, 50 pt screen titles, 23 pt top bar titles at weight 780,
   22 pt buttons, 21 pt reading text, 20 pt rows, 17 pt secondary lines. Large text tightens (-0.036 em),
   body text stays near zero.
-- Headings break greedily, as in the mockups ("Sign in to / Fluent"); paragraphs avoid a lone last word.
+- Each role has one class in `apps/learner/src/styles/base.css`: `.screen-title`, `.lead`, `.section-title` and
+  `.group-title`, `.hero`, `.numeral`, `.playable` (reading text with its play button), `.sheet-title`, `.caption`.
+  A screen adds only margins to them (and the size of a `.numeral`).
+- Left-aligned headings break greedily, as in the mockups ("Sign in to / Fluent"); paragraphs avoid a lone last
+  word; leads, centred titles and row values are balanced.
+- Text is never cut off ([0048](../decisions/0048-text-fits-instead-of-being-cut.md)). A top bar title or a
+  segmented label that does not fit gets smaller (`lib/fit-text.ts`), then wraps; an ellipsis is the last resort.
+  Library rows are the exception: each keeps one line for the expression and one for its meaning.
+- An expression is never split with an added hyphen (`.whole-words`): a word too long for the line makes the
+  title smaller instead.
+- A row's value sits beside its label while both fit and moves under the label when they do not (`.pair`), as iOS
+  does with larger text. A number keeps its unit on the same line, facts are joined by
+  " · " with a space that does not break before the dot (`joinMeta`), and an email address breaks only after its @
+  (`EmailAddress.svelte`). French copy has a no-break space before : ; ? ! » and after «.
+- An icon beside text sits in the middle of the text's line; the element holding it is a grid, never an inline
+  line of text.
 - Published text is shown with typographic apostrophes, quotes and ellipses (`lib/typeset.ts`, applied when
   content loads); search folds them back, so a straight apostrophe still finds a curly one.
 - Numbers that change in place (counts, percentages, sizes) use tabular figures.
 
 ## Rules
 
-- Pale page around one white surface with 28 pt corners, 8 pt outside insets and 24 pt inner margins; a faint
-  shadow lifts it in Day, none in Night.
+- Pale page around one white surface with 28 pt corners, 8 pt outside insets and 24 pt inner margins (20 pt on a
+  phone narrower than 360 pt); a faint shadow lifts it in Day, none in Night.
 - Rows in a list are separated by hairlines, including the last row of a group.
 - Large tight expression, graphite text, one indigo accent for actions, playback and selection. Colours come only
   from the tokens.

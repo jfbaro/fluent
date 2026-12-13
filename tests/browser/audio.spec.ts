@@ -102,7 +102,7 @@ test.describe('offline downloads', () => {
     await expect(page.locator('.smart-title')).toHaveText('Smart download');
     await expect(page.getByText('On', { exact: true })).toBeVisible();
     await expect(page.getByRole('progressbar', { name: 'Full library' })).toBeVisible();
-    await expect(page.getByText(/MB of [\d.,]+ MB/)).toBeVisible();
+    await expect(page.getByText(/MB of [\d.,]+\sMB/)).toBeVisible();
     const clips = await audioIndex(page);
     if (Object.values(clips).every((c) => Object.keys(c).length === 0)) {
       // Text only: the library is complete once the release is installed.

@@ -89,8 +89,8 @@
     {#snippet center()}<Brand />{/snippet}
   </TopBar>
   <div class="surface">
-    <form class="scroll form" onsubmit={submit} novalidate>
-      <h1 class="title">{t('signInTitle')}</h1>
+    <form class="scroll intro" onsubmit={submit} novalidate>
+      <h1 class="screen-title">{t('signInTitle')}</h1>
       <p class="lead">{t('signInLead')}</p>
       {#if signUp === 'paused'}<p class="note">
           {t('signUpPausedNote')}
@@ -145,16 +145,6 @@
 </div>
 
 <style>
-  .form {
-    padding-top: clamp(48px, 12vh, 120px);
-  }
-  .title {
-    margin: 0 0 16px;
-    font-size: var(--fs-screen);
-    font-weight: 800;
-    letter-spacing: -0.035em;
-    line-height: 1.04;
-  }
   .note {
     margin: -24px 0 32px;
     padding: 14px 16px;
@@ -163,12 +153,6 @@
     font-size: var(--fs-subhead);
     line-height: 1.4;
     color: var(--ink-2);
-  }
-  .lead {
-    margin: 0 0 40px;
-    font-size: var(--fs-reading);
-    color: var(--ink-2);
-    line-height: 1.4;
   }
   .label {
     display: block;
