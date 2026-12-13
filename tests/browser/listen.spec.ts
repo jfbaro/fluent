@@ -5,8 +5,15 @@
  */
 import type { Page } from '@playwright/test';
 import { idbAll, offlineReady, settingsSaved } from '../support/fluent.ts';
-import { listenRow, recordedCards, saveMisses } from '../support/listen.ts';
+import { listenRow, mediaTrace, recordedCards, saveMisses, traceMedia } from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
+
+test.beforeEach(async ({ learner: { page } }) => traceMedia(page));
+
+// A failed test prints what the audio element did: Safari's audio runs only in CI.
+test.afterEach(async ({ learner: { page } }, testInfo) => {
+  if (testInfo.status !== testInfo.expectedStatus) console.log(`Audio trace:\n${await mediaTrace(page)}`);
+});
 
 /** Saves misses on the first `n` recorded cards and opens Listen from Study's menu */
 async function openListen(page: Page, n = 5): Promise<string[]> {

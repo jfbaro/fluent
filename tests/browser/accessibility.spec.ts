@@ -5,7 +5,7 @@
 import { createRequire } from 'node:module';
 import type { Page } from '@playwright/test';
 import { OWNER, adminSession, settled, signIn, uniqueEmail, wait } from '../support/fluent.ts';
-import { listenRow, recordedCards, saveMisses } from '../support/listen.ts';
+import { listenRow, mediaTrace, recordedCards, saveMisses, traceMedia } from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
 
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
@@ -86,12 +86,19 @@ for (const [scheme, width] of [
   });
 }
 
+// A failed Listen test prints what the audio element did: Safari's audio runs only in CI.
+test.afterEach(async ({ page }, testInfo) => {
+  if (testInfo.title.startsWith('Listen') && testInfo.status !== testInfo.expectedStatus)
+    console.log(`Audio trace:\n${await mediaTrace(page)}`);
+});
+
 for (const scheme of ['light', 'dark'] as const) {
   test(`Listen, locked, ready, playing, revealed, its sheets and complete, ${scheme === 'light' ? 'Day' : 'Night'}`, async ({
     page
   }) => {
     await page.setViewportSize({ width: 390, height: 760 });
     await page.emulateMedia({ colorScheme: scheme });
+    await traceMedia(page);
     await signIn(page, uniqueEmail(`a11y-listen-${scheme}`));
     await listenRow(page);
     await wait(400);

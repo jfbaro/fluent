@@ -87,10 +87,8 @@ export function toInt16(samples: Float32Array): Samples {
   return out;
 }
 
-const HEADER_BYTES = 44;
-
 function wavHeader(samples: number, sampleRate: number): ArrayBuffer {
-  const h = new DataView(new ArrayBuffer(HEADER_BYTES));
+  const h = new DataView(new ArrayBuffer(44));
   const text = (at: number, s: string) => [...s].forEach((c, i) => h.setUint8(at + i, c.charCodeAt(0)));
   text(0, 'RIFF');
   h.setUint32(4, 36 + samples * 2, true);
@@ -111,35 +109,30 @@ function wavHeader(samples: number, sampleRate: number): ArrayBuffer {
 const SILENCE = new Int16Array(SAMPLE_RATE);
 
 /**
- * One WAV file for a timeline: each recording at its offset, real zero samples between them. The parts are
- * handed to a Blob as they are, so the session is never copied into one large array first.
+ * One WAV file for a timeline, from a sample on: each recording at its offset, real zero samples between them. A
+ * later start is a shorter file that begins there, built from the same samples; playing it from its beginning
+ * replaces a seek, which some engines do late or not at all (decision 0051). The parts are handed to a Blob as
+ * they are, so the session is never copied into one large array first.
  */
-export function assemble(timeline: Timeline, samplesOf: (piece: Piece) => Samples): Blob {
-  const parts: BlobPart[] = [wavHeader(timeline.length, timeline.sampleRate)];
+export function assemble(timeline: Timeline, samplesOf: (piece: Piece) => Samples, from = 0): Blob {
+  const parts: BlobPart[] = [wavHeader(timeline.length - from, timeline.sampleRate)];
   for (const p of timeline.placed) {
+    if (p.end <= from) continue;
+    const skip = Math.max(0, from - p.start);
     const n = p.end - p.start;
     if (p.piece.kind === 'beat' || p.piece.kind === 'think') {
-      for (let left = n; left > 0; left -= SILENCE.length)
+      for (let left = n - skip; left > 0; left -= SILENCE.length)
         parts.push(SILENCE.subarray(0, Math.min(left, SILENCE.length)));
     } else {
       const s = samplesOf(p.piece);
       if (s.length !== n) throw new Error('listen: a recording changed length after layout');
-      parts.push(s);
+      parts.push(skip ? s.subarray(skip) : s);
     }
   }
   return new Blob(parts, { type: 'audio/wav' });
 }
 
 /** A tenth of a second of silence: played on the tap that starts preparing, so the phone lets the session play later */
-/**
- * The same recording from a sample on, as its own WAV file: a new header in front of the original bytes, which a Blob
- * shares rather than copies. Playing this from its start replaces a seek, which some engines do late or not at all.
- */
-export function wavFrom(wav: Blob, from: number, total: number): Blob {
-  if (from <= 0) return wav;
-  return new Blob([wavHeader(total - from, SAMPLE_RATE), wav.slice(HEADER_BYTES + from * 2)], { type: 'audio/wav' });
-}
-
 export function silentWav(): Blob {
   const n = SAMPLE_RATE / 10;
   return new Blob([wavHeader(n, SAMPLE_RATE), new Int16Array(n)], { type: 'audio/wav' });

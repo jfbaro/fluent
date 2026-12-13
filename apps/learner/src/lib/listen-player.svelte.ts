@@ -31,7 +31,6 @@ import {
   SAMPLE_RATE,
   silentWav,
   toInt16,
-  wavFrom,
   type ProblemKind,
   type Samples
 } from './listen-media.ts';
@@ -78,7 +77,6 @@ interface Choices {
 interface Source extends Choices {
   script: Script;
   timeline: Timeline;
-  blob: Blob;
   /** Index of the first track */
   from: number;
   opening: Opening;
@@ -133,6 +131,7 @@ class ListenPlayer {
   private source: Source | null = null;
   private returnTo: { source: Source; at: number; play: boolean } | null = null;
   private loadGeneration = 0;
+  /** The next pause event is one this player asked for. A new source cancels a pause event still queued. */
   private pausing = false;
   private swapping = false;
   private frame = 0;
@@ -258,6 +257,8 @@ class ListenPlayer {
     el.src = url;
     el.play().then(
       () => {
+        // The session may already be loading in its place: then this pause would stop it.
+        if (el.src !== url) return;
         this.pausing = true;
         el.pause();
       },
@@ -421,13 +422,12 @@ class ListenPlayer {
 
   private assembled(script: Script, c: Choices, from: number, opening: Opening, interlude: boolean): Source {
     const timeline = layout(script, this.lengthOf, c.speed, SAMPLE_RATE);
-    const blob = assemble(timeline, this.samplesOf);
-    return { ...c, script, timeline, blob, from, opening, spans: new HeardSpans(), interlude };
+    return { ...c, script, timeline, from, opening, spans: new HeardSpans(), interlude };
   }
 
   /**
    * Plays a source from a sample offset, or holds it there paused. The element always starts at its own beginning:
-   * a later offset is a shorter file that starts there (wavFrom), so playback never depends on a media seek.
+   * the recording is assembled from that offset (listen-media.ts), so playback never depends on a media seek.
    */
   private async load(next: Source, at: number, play: boolean): Promise<void> {
     const generation = ++this.loadGeneration;
@@ -441,7 +441,7 @@ class ListenPlayer {
     const previous = this.url;
     const from = Math.max(0, Math.min(at, next.timeline.length - 1));
     this.source = next;
-    this.url = URL.createObjectURL(wavFrom(next.blob, from, next.timeline.length));
+    this.url = URL.createObjectURL(assemble(next.timeline, this.samplesOf, from));
     el.defaultPlaybackRate = next.speed;
     el.src = this.url;
     this.base = from;
@@ -468,6 +468,8 @@ class ListenPlayer {
   private async playMedia(): Promise<void> {
     const el = this.media();
     this.needsTap = false;
+    // A pause event this player asked for before loading a source never arrives: the new load cancelled it.
+    this.pausing = false;
     try {
       await el.play();
       this.interrupted = false;
@@ -508,6 +510,8 @@ class ListenPlayer {
 
   private onPause = (): void => {
     const el = this.el!;
+    // A late event from before the element played again says nothing about now.
+    if (!el.paused) return;
     if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
     if (this.pausing) {
       this.pausing = false;

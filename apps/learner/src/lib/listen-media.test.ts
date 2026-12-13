@@ -1,6 +1,8 @@
 import { sha256Hex } from '@fluent/shared/digest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ListenProblem, SAMPLE_RATE, fetchVerified, silentWav, wavFrom } from './listen-media.ts';
+import { ListenProblem, SAMPLE_RATE, assemble, fetchVerified } from './listen-media.ts';
+import type { Piece } from './listen-script.ts';
+import type { Timeline } from './listen-timeline.ts';
 
 const bytes = new TextEncoder().encode('a recording').buffer as ArrayBuffer;
 
@@ -48,16 +50,41 @@ describe('a recording is used only when its bytes match their digest (A11)', () 
   });
 });
 
-describe('a recording from a later sample', () => {
-  it('is the same samples behind a header that counts only them', async () => {
-    const whole = silentWav();
-    const total = (whole.size - 44) / 2;
-    expect(total).toBe(SAMPLE_RATE / 10);
-    const part = wavFrom(whole, 1000, total);
-    expect(part.size).toBe(44 + (total - 1000) * 2);
-    const header = new DataView(await part.slice(0, 44).arrayBuffer());
-    expect(header.getUint32(4, true)).toBe(36 + (total - 1000) * 2);
-    expect(header.getUint32(40, true)).toBe((total - 1000) * 2);
-    expect(wavFrom(whole, 0, total)).toBe(whole);
+describe('a session from a later sample', () => {
+  const cue: Piece = { kind: 'cue', cue: 'a', phase: 'opening' };
+  const clipPiece: Piece = { kind: 'clip', slot: 'term', card: 'c1', phase: 'term' };
+  const words = Int16Array.from({ length: 100 }, (_, i) => i + 1);
+  const term = Int16Array.from({ length: 50 }, (_, i) => -(i + 1));
+  const timeline: Timeline = {
+    sampleRate: SAMPLE_RATE,
+    rate: 1,
+    placed: [
+      { piece: cue, start: 0, end: 100 },
+      { piece: { kind: 'beat', ms: 10, phase: 'opening' }, start: 100, end: 340 },
+      { piece: clipPiece, start: 340, end: 390 }
+    ],
+    tracks: [],
+    openingEnd: 340,
+    closingStart: 390,
+    length: 390
+  };
+  const samplesOf = (piece: Piece) => (piece === cue ? words : term);
+  const samples = async (wav: Blob) => new Int16Array(await wav.slice(44).arrayBuffer());
+
+  it('is the same samples from there, behind a header that counts only them', async () => {
+    const whole = await samples(assemble(timeline, samplesOf));
+    expect(whole.length).toBe(390);
+    for (const from of [0, 1, 99, 100, 150, 339, 340, 389]) {
+      const wav = assemble(timeline, samplesOf, from);
+      expect(wav.size).toBe(44 + (390 - from) * 2);
+      const header = new DataView(await wav.slice(0, 44).arrayBuffer());
+      expect(header.getUint32(4, true)).toBe(36 + (390 - from) * 2);
+      expect(header.getUint32(40, true)).toBe((390 - from) * 2);
+      expect([...(await samples(wav))]).toEqual([...whole.subarray(from)]);
+    }
+  });
+
+  it('refuses a recording whose length changed after layout', () => {
+    expect(() => assemble(timeline, (piece) => (piece === cue ? words.subarray(1) : term))).toThrow(/changed length/);
   });
 });

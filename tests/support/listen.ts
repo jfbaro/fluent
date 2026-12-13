@@ -69,3 +69,56 @@ export async function listenRow(page: Page) {
   await page.getByRole('button', { name: 'More actions' }).click();
   return page.getByRole('dialog').getByRole('button', { name: /^Listen/ });
 }
+
+/**
+ * Records what the page's audio elements are asked to do and what they report, with times, from the next page load.
+ * Safari's audio runs only in CI, where the printed trace of a failed test is the quickest way to see what happened.
+ */
+export async function traceMedia(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const lines: string[] = [];
+    (window as unknown as { fluentMediaTrace: string[] }).fluentMediaTrace = lines;
+    const start = performance.now();
+    const ids = new WeakMap<HTMLMediaElement, number>();
+    let count = 0;
+    const note = (el: HTMLMediaElement, what: string) => {
+      if (!ids.has(el)) {
+        ids.set(el, ++count);
+        for (const e of ['loadedmetadata', 'canplay', 'play', 'playing', 'waiting', 'pause', 'ended', 'error', 'abort'])
+          el.addEventListener(e, () => note(el, `event ${e}`));
+      }
+      const state = `t=${el.currentTime.toFixed(2)} paused=${el.paused} ready=${el.readyState} error=${el.error?.code ?? '-'}`;
+      lines.push(`${Math.round(performance.now() - start)}ms audio ${ids.get(el)} ${what} ${state}`);
+    };
+    const proto = HTMLMediaElement.prototype;
+    const { play, pause } = proto;
+    proto.play = function (this: HTMLMediaElement) {
+      note(this, 'play()');
+      const p = play.call(this);
+      p.then(
+        () => note(this, 'play() resolved'),
+        (err: DOMException) => note(this, `play() rejected ${err.name}`)
+      );
+      return p;
+    };
+    proto.pause = function (this: HTMLMediaElement) {
+      note(this, 'pause()');
+      pause.call(this);
+    };
+    const src = Object.getOwnPropertyDescriptor(proto, 'src')!;
+    Object.defineProperty(proto, 'src', {
+      ...src,
+      set(this: HTMLMediaElement, value: string) {
+        src.set!.call(this, value);
+        note(this, 'src set');
+      }
+    });
+  });
+}
+
+/** The trace traceMedia recorded on this page */
+export async function mediaTrace(page: Page): Promise<string> {
+  return page
+    .evaluate(() => (window as unknown as { fluentMediaTrace?: string[] }).fluentMediaTrace?.join('\n') ?? '')
+    .catch((err: Error) => `no trace: ${err.message}`);
+}

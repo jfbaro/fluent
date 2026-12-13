@@ -13,10 +13,11 @@ immutable, content-addressed files.
 - **One recording.** On Play my list the phone fetches the list's clips and every narration line of the interface
   language through the service worker, checks each file's SHA-256, decodes it to 24 kHz mono and joins
   everything into one WAV in memory: sounds, speech and real silence. One `<audio>` element plays it, so the
-  system sees one long recording that keeps going when the screen locks. Moving within it (Skip intro, Hear meaning
-  now) loads it again from that sample, a new header in front of the same bytes, instead of a media seek, which some
-  engines apply late or not at all. Media Session gives the lock screen Play,
-  Pause, Previous and Next, with neutral text ("Listen", "Fluent"), and is cleared when Listen ends.
+  system sees one long recording that keeps going when the screen locks. The WAV is built when it starts playing,
+  from the sample it starts at: moving within it (Skip intro, Hear meaning now) builds it again from that sample
+  instead of a media seek, which some engines apply late or not at all. Only the playing recording is held in
+  memory. Media Session gives the lock screen Play, Pause, Previous and Next, with neutral text ("Listen",
+  "Fluent"), and is cleared when Listen ends.
 - **Speed.** 0.5×, 0.75× or 1× with the browser's pitch-preserving playback rate. The silence is written longer by
   the same factor, so the wait is exact at every speed.
 - **Choices.** Time to think (5, 10 or 15 s, default 10), speed and guidance are stored per account. A change while
