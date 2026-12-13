@@ -3,30 +3,21 @@ import type { Page } from '@playwright/test';
 import { cardAtRest, settingsSaved, showMeaning } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
-/** audio.spec's recorder, plus the same calls seen on the prototypes */
+/** audio.spec's recorder, fixed: speech recorded on the prototype */
 async function recordPlays(page: Page): Promise<void> {
   await page.context().addInitScript(() => {
-    const w = window as unknown as { __asked: string[]; __proto: string[] };
-    const proto: string[] = [];
-    w.__proto = proto;
-    const protoSpeak = SpeechSynthesis.prototype.speak;
-    SpeechSynthesis.prototype.speak = function (this: SpeechSynthesis, u: SpeechSynthesisUtterance) {
-      if (u.text) proto.push(`say:${u.text.slice(0, 20)}`);
-      return protoSpeak.call(this, u);
-    };
-    // As in audio.spec.ts
     const asked: string[] = [];
-    w.__asked = asked;
+    (window as unknown as { __asked: string[] }).__asked = asked;
     const play = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
       if (!this.src.startsWith('blob:')) asked.push(this.src);
       return play.call(this);
     };
     if ('speechSynthesis' in window) {
-      const speak = speechSynthesis.speak.bind(speechSynthesis);
-      speechSynthesis.speak = (u: SpeechSynthesisUtterance) => {
+      const speak = SpeechSynthesis.prototype.speak;
+      SpeechSynthesis.prototype.speak = function (this: SpeechSynthesis, u: SpeechSynthesisUtterance) {
         if (u.text) asked.push(`say:${u.text}`);
-        speak(u);
+        speak.call(this, u);
       };
     }
   });
@@ -36,11 +27,10 @@ const asked = (page: Page) => page.evaluate(() => (window as unknown as { __aske
 const report = (page: Page) =>
   page.evaluate(() => ({
     asked: (window as unknown as { __asked: string[] }).__asked.map((a) => a.slice(0, 30)),
-    proto: (window as unknown as { __proto: string[] }).__proto,
     own: Object.prototype.hasOwnProperty.call(speechSynthesis, 'speak')
   }));
 
-for (let round = 0; round < 4; round++) {
+for (let round = 0; round < 6; round++) {
   test.describe(`zzdiag round ${round}`, () => {
     const expressionSwitch = (page: Page) => page.getByRole('switch', { name: 'The expression, when a card appears' });
     const meaningSwitch = (page: Page) =>
