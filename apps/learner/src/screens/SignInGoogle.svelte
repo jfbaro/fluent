@@ -51,7 +51,7 @@
     {#snippet center()}<Brand />{/snippet}
   </TopBar>
   <div class="surface">
-    <div class="scroll intro">
+    <div class="scroll screen-intro">
       {#if phase === 'finishing'}
         <p class="lead" role="status">{t('googleFinishing')}</p>
       {:else if phase === 'elsewhere'}

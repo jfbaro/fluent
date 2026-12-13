@@ -151,7 +151,7 @@ async function tappable(page: Page, selector: string): Promise<boolean> {
 }
 
 test(
-  'a long expression on a short phone keeps Show meaning, the meaning and Review within reach (R14)',
+  'a long expression on a short phone keeps Show meaning, the meaning, both ratings and Hide card within reach (R14)',
   { tag: '@regression' },
   async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
@@ -167,22 +167,17 @@ test(
     await page.waitForURL(/\/library\/u-/);
     await page.goto('/');
     await expect(page.locator('article.card .hero')).toContainText('lead a horse');
-    const guide = page.locator('dialog.guide[open]');
-    await guide.waitFor({ timeout: 2000 }).catch(() => undefined);
-    if (await guide.count()) {
-      await guide.getByText('Got it').click();
-      await guide.waitFor({ state: 'detached' });
-    }
-    expect(await tappable(page, 'button.show')).toBe(true);
+    for (const control of ['button.show', 'button.hide']) expect(await tappable(page, control), control).toBe(true);
     await page.click('button.show');
     await expect(page.locator('article.card .meaning')).toBeAttached();
     await page.waitForFunction(() => !document.querySelector('.front-copy'));
-    expect(await tappable(page, 'button.review')).toBe(true);
-    // The meaning can be brought into view inside the card, above the actions
+    for (const control of ['button.rating-left', 'button.rating-right', 'button.hide'])
+      expect(await tappable(page, control), control).toBe(true);
+    // The meaning can be brought into view inside the card, above the ratings
     await page.locator('article.card .meaning').scrollIntoViewIfNeeded();
     const meaning = (await page.locator('article.card .meaning').boundingBox())!;
-    const actions = (await page.locator('article.card .actions').boundingBox())!;
-    expect(meaning.y).toBeLessThan(actions.y);
+    const foot = (await page.locator('article.card .foot').boundingBox())!;
+    expect(meaning.y).toBeLessThan(foot.y);
     expect(meaning.y).toBeGreaterThanOrEqual(0);
   }
 );
@@ -303,3 +298,38 @@ test(
     expect(domainTops).toBe(1);
   }
 );
+
+for (const width of [320, 390])
+  test(`at ${width} pt both ratings keep their names on one line in every language`, async ({ learner: { page } }) => {
+    await page.setViewportSize({ width, height: 700 });
+    for (const [name, code] of [
+      ['English', 'en'],
+      ['Português', 'pt-BR'],
+      ['Español', 'es'],
+      ['Français', 'fr']
+    ] as const) {
+      await useInterface(page, name, code);
+      await page.goto('/');
+      await page.click('button.show');
+      await page.waitForFunction(() => !document.querySelector('.front-copy'));
+      const names = await page.locator('.rating .rating-name').evaluateAll((els) =>
+        els.map((el) => {
+          const lineHeight = parseFloat(getComputedStyle(el).lineHeight);
+          return {
+            text: el.textContent,
+            whole: el.scrollWidth <= el.clientWidth,
+            oneLine: el.getBoundingClientRect().height < lineHeight * 1.5,
+            sizePx: parseFloat(getComputedStyle(el).fontSize)
+          };
+        })
+      );
+      expect(names, code).toHaveLength(2);
+      for (const n of names) {
+        expect(n.whole && n.oneLine, `${code} "${n.text}"`).toBe(true);
+        // Never smaller than 80% of the 20 px names, so they stay easy to read
+        expect(n.sizePx, `${code} "${n.text}"`).toBeGreaterThanOrEqual(16);
+      }
+      // Both names share one size
+      expect(new Set(names.map((n) => n.sizePx)).size, code).toBe(1);
+    }
+  });

@@ -90,7 +90,7 @@
     {#snippet center()}<Brand />{/snippet}
   </TopBar>
   <div class="surface">
-    <form class="scroll intro form" onsubmit={submit}>
+    <form class="scroll screen-intro form" onsubmit={submit}>
       <h1 class="screen-title">{t('checkEmailTitle')}</h1>
       <p class="lead">{t('codeLead')}<br /><strong><EmailAddress address={app.pendingEmail} /></strong></p>
       <label class="boxes" aria-label={t('codeLabel')}>

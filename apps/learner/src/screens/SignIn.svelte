@@ -89,7 +89,7 @@
     {#snippet center()}<Brand />{/snippet}
   </TopBar>
   <div class="surface">
-    <form class="scroll intro" onsubmit={submit} novalidate>
+    <form class="scroll screen-intro" onsubmit={submit} novalidate>
       <h1 class="screen-title">{t('signInTitle')}</h1>
       <p class="lead">{t('signInLead')}</p>
       {#if signUp === 'paused'}<p class="note">

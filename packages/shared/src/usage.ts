@@ -69,7 +69,10 @@ export interface UsageContext {
   persisted?: boolean;
   offlineReady?: boolean;
   fullLibrary?: boolean;
-  /** Action of the left, right, up and down swipes, comma separated */
+  /**
+   * Swipe layout: the ratings of the left and right swipes on the back of the card, comma separated, for example
+   * "missed,knew" (decision 0030). Days from before 0030 hold the four-way layout of left, right, up and down.
+   */
   gestures?: string;
   /** Cards in today's plan when it was built */
   planSize?: number;
@@ -107,32 +110,41 @@ export const COUNTER_NOTES: Record<string, string> = {
   'launch.count': 'Launches that reached the first card',
   'launch.offline': 'Launches without a connection',
   'study.reveal': 'Meanings revealed',
+  'reveal.tap': 'Cards turned over with a tap on the card',
+  'reveal.swipe': 'Cards turned over with a sideways swipe on the front',
+  'reveal.button': 'Cards turned over with Show meaning',
+  'reveal.key': 'Cards turned over with Space or Enter',
   'study.done': 'Days the plan was finished',
   'study.translate': 'Translations opened',
-  'study.reviewMenu': 'Review sheet opened',
-  'rate.effortless': 'Rated Effortless',
-  'rate.recalled': 'Rated Recalled',
-  'rate.reallyHard': 'Rated Really hard',
+  'study.reviewMenu': 'Review sheet opened (before decision 0030)',
+  'rate.knew': 'Rated Knew it',
+  'rate.missed': 'Rated Missed it',
+  'rate.effortless': 'Rated Effortless (before decision 0030)',
+  'rate.recalled': 'Rated Recalled (before decision 0030)',
+  'rate.reallyHard': 'Rated Really hard (before decision 0030)',
   'rate.new': 'Ratings of a card seen for the first time',
   'rate.early': 'Ratings given with Review now, before the card was due',
   'via.swipe': 'Ratings and hides made with a swipe',
-  'via.menu': 'Ratings and hides made from the Review sheet',
+  'via.button': 'Ratings and hides made with the buttons on the card',
+  'via.menu': 'Ratings and hides made from the Review sheet (before decision 0030)',
   'via.key': 'Ratings and hides made with the keyboard',
   'hide.count': 'Cards hidden',
   'undo.count': 'Undos',
-  'swipe.cancelled': 'Swipes released short of a rating, returned to rest',
-  'swipe.beforeReveal': 'Rating swipes tried before Show meaning; the card pulled a little and sprang back',
-  'swipe.left': 'Committed swipes to the left',
-  'swipe.right': 'Committed swipes to the right',
-  'swipe.up': 'Committed swipes up',
-  'swipe.down': 'Committed swipes down',
-  'guide.shown': 'Gesture guide shown over the first study card',
-  'guide.dismissed': 'Gesture guide closed',
-  'guide.replayed': 'Gesture guide replayed from the study menu or Settings',
-  'gestures.changed': 'Gesture layout changes in Settings',
-  'gestures.reset': 'Gesture layout reset to the default',
-  'feedback.turnedOff': 'The label that rises after each swipe switched off in Settings',
-  'feedback.turnedOn': 'The label that rises after each swipe switched back on in Settings',
+  'swipe.cancelled': 'Swipes released short of turning the card or rating it, returned to rest',
+  'swipe.beforeReveal': 'Rating swipes tried before Show meaning (before decision 0030)',
+  'swipe.left': 'Ratings made with a swipe to the left',
+  'swipe.right': 'Ratings made with a swipe to the right',
+  'swipe.up': 'Committed swipes up (before decision 0030)',
+  'swipe.down': 'Committed swipes down (before decision 0030)',
+  'guide.shown': 'Gesture guide shown over the first study card (before decision 0030)',
+  'guide.dismissed': 'Gesture guide closed (before decision 0030)',
+  'guide.replayed': 'Gesture guide replayed from the study menu or Settings (before decision 0030)',
+  'tips.replayed': 'Hints on the study card shown again with Show tips',
+  'note.twoRatings': 'One-time note about the two ratings shown to a learner who used the four swipes',
+  'gestures.changed': 'Swipe layout changes in Settings',
+  'gestures.reset': 'Swipe layout reset to the default',
+  'feedback.turnedOff': 'The label that rises after each rating switched off in Settings',
+  'feedback.turnedOn': 'The label that rises after each rating switched back on in Settings',
   'support.opened': 'Support the creator opened',
   'support.kofi': 'Ko-fi page opened from the support sheet',
   'support.pix': 'Pix key copied',
@@ -155,7 +167,8 @@ export const COUNTER_NOTES: Record<string, string> = {
   'loaf.ms': 'Total time in long animation frames',
   'usage.droppedDays': 'Days of statistics dropped unsent after 45 days offline',
   'recall.reviewed': 'Ratings of a learned card that was due (not new, not in learning, not Review now)',
-  'recall.forgotten': 'Of those, rated Really hard: actual recall is 1 minus forgotten over reviewed',
+  'recall.forgotten':
+    'Of those, rated Missed it (Really hard before 0030): actual recall is 1 minus forgotten over reviewed',
   'daypart.morning': 'Sessions started between 05:00 and 11:59 local time',
   'daypart.afternoon': 'Sessions started between 12:00 and 17:59 local time',
   'daypart.evening': 'Sessions started between 18:00 and 22:59 local time',
@@ -193,8 +206,24 @@ for (const hz of [60, 90, 120]) COUNTER_NOTES[`display.hz${hz}`] = `Measured ani
 const COUNTER_RE = /^(screen\.[a-z-]{1,24}|[a-z]{2,12}\.[a-zA-Z0-9.]{1,32})$/;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const RELEASE_RE = /^\d{1,9}·[a-f0-9]{1,16}$/;
-/** Gesture layout: the action of left, right, up and down, for example "effortless,recalled,reallyHard,hide" */
-const GESTURES_RE = /^(effortless|recalled|reallyHard|hide)(,(effortless|recalled|reallyHard|hide)){3}$/;
+/** Swipe layout: the ratings of the left and right swipes on the back of the card (decision 0030) */
+const LAYOUT_RE = /^(missed,knew|knew,missed)$/;
+/** The four-way layout from before 0030: the action of left, right, up and down, each once */
+const FOUR_WAY_LAYOUT_RE = /^(effortless|recalled|reallyHard|hide)(,(effortless|recalled|reallyHard|hide)){3}$/;
+
+/** A swipe layout as usage statistics report it, today's or one from before decision 0030 */
+function isReportedLayout(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  return LAYOUT_RE.test(value) || (FOUR_WAY_LAYOUT_RE.test(value) && new Set(value.split(',')).size === 4);
+}
+
+/** Counters of every rating, today's two and the three from before decision 0030 */
+export const RATING_COUNTERS = ['rate.knew', 'rate.missed', 'rate.effortless', 'rate.recalled', 'rate.reallyHard'];
+
+/** How many ratings a day's counters hold, whichever ratings the app offered that day */
+export function ratingsIn(counters: Readonly<Record<string, number>>): number {
+  return RATING_COUNTERS.reduce((n, name) => n + (counters[name] ?? 0), 0);
+}
 const MAX_COUNTERS = 160;
 const MAX_COUNTER = 1e10;
 export const MAX_ERRORS = 10;
@@ -325,13 +354,7 @@ export function sanitizeDay(input: unknown): UsageDay | null {
   const context = (raw.context && typeof raw.context === 'object' ? raw.context : {}) as Record<string, unknown>;
   const target = out.context as Record<string, unknown>;
   if (typeof context.release === 'string' && RELEASE_RE.test(context.release)) target.release = context.release;
-  if (
-    typeof context.gestures === 'string' &&
-    GESTURES_RE.test(context.gestures) &&
-    new Set(context.gestures.split(',')).size === 4
-  ) {
-    target.gestures = context.gestures;
-  }
+  if (isReportedLayout(context.gestures)) target.gestures = context.gestures;
   for (const [key, allowed] of Object.entries(ENUMS) as [keyof UsageContext, readonly unknown[]][]) {
     if (allowed.includes(context[key])) target[key] = context[key];
   }

@@ -1,38 +1,37 @@
 <script lang="ts">
   /**
-   * Settings › Swipe guide (docs/decisions/0012-gestures.md): choose the action of each swipe and
-   * replay the gesture guide. Every action always keeps exactly one swipe; picking an action that
-   * another direction holds swaps the two.
+   * Settings › Swipe guide (docs/decisions/0030-two-grade-study-card.md): which rating each side carries on the back
+   * of the study card, how to choose a rating, and the hints on the card again. Both ratings always keep a side;
+   * picking the rating the other side carries swaps the two.
    */
   import Icon from '../components/Icon.svelte';
   import Sheet from '../components/Sheet.svelte';
   import TopBar from '../components/TopBar.svelte';
+  import type { Outcome } from '@fluent/shared/fsrs-settings';
   import { t } from '../lib/i18n.svelte.ts';
   import {
-    ACTION_LABELS,
-    ACTIONS,
     DEFAULT_LAYOUT,
-    DIRECTION_ICONS,
-    DIRECTION_LABELS,
-    DIRECTIONS,
+    RATING_LABELS,
+    RATINGS,
+    SIDE_ICONS,
+    SIDE_LABELS,
+    SIDES,
     assign,
-    directionOf,
-    guideReplay,
     isDefault,
-    type GestureAction
+    sideOf,
+    type Side
   } from '../lib/gestures.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { settings } from '../lib/settings.svelte.ts';
-  import type { SwipeDirection } from '../lib/swipe.ts';
+  import { settings, TIPS_SHOWN } from '../lib/settings.svelte.ts';
   import { usage } from '../lib/usage.ts';
 
   const layout = $derived(settings.prefs.gestures);
-  let picking = $state<SwipeDirection | null>(null);
+  let picking = $state<Side | null>(null);
 
-  async function choose(direction: SwipeDirection, action: GestureAction) {
+  async function choose(side: Side, outcome: Outcome) {
     picking = null;
-    if (layout[direction] === action) return;
-    await settings.set('gestures', assign(layout, direction, action));
+    if (layout[side] === outcome) return;
+    await settings.set('gestures', assign(layout, side, outcome));
     usage.count('gestures.changed');
   }
 
@@ -41,8 +40,9 @@
     usage.count('gestures.reset');
   }
 
-  function showGuide() {
-    guideReplay.pending = true;
+  function showTips() {
+    usage.count('tips.replayed');
+    void settings.set('tipsLeft', TIPS_SHOWN);
     router.go('/', { direction: 'back' });
   }
 </script>
@@ -55,22 +55,24 @@
   </TopBar>
   <div class="surface">
     <div class="scroll">
-      <h2 class="group-title">{t('swipeDirections')}</h2>
+      <p class="caption intro">{t('frontSwipes')}</p>
+      <h2 class="group-title">{t('backSwipes')}</h2>
       <ul class="rows">
-        {#each DIRECTIONS as dir (dir)}
+        {#each SIDES as side (side)}
           <li>
-            <button class="row" onclick={() => (picking = dir)}>
-              <span class="arrow"><Icon name={DIRECTION_ICONS[dir]} size={26} /></span>
-              <span class="grow">{t(DIRECTION_LABELS[dir])}</span>
-              <span class="value">{t(ACTION_LABELS[layout[dir]])}</span>
+            <button class="row" onclick={() => (picking = side)}>
+              <span class="arrow"><Icon name={SIDE_ICONS[side]} size={26} /></span>
+              <span class="grow">{t(SIDE_LABELS[side])}</span>
+              <span class="value">{t(RATING_LABELS[layout[side]])}</span>
               <span class="chev"><Icon name="chevron" size={22} stroke={2.1} /></span>
             </button>
           </li>
         {/each}
       </ul>
       <p class="caption note">{t('swipeSwapNote')}</p>
+      <p class="caption note">{t('recallTip')} {t('recognitionTip')}</p>
       <ul class="rows more">
-        <li><button class="row" onclick={showGuide}><span class="grow">{t('showGuide')}</span></button></li>
+        <li><button class="row" onclick={showTips}><span class="grow">{t('showTips')}</span></button></li>
         {#if !isDefault(layout)}
           <li><button class="row" onclick={reset}><span class="grow">{t('resetLayout')}</span></button></li>
         {/if}
@@ -82,22 +84,22 @@
 <Sheet
   open={picking !== null}
   onclose={() => (picking = null)}
-  label={picking ? t(DIRECTION_LABELS[picking]) : t('swipeGuide')}
+  label={picking ? t(SIDE_LABELS[picking]) : t('swipeGuide')}
 >
   {#if picking}
-    {@const dir = picking}
-    <h2 class="sheet-title">{t(DIRECTION_LABELS[dir])}</h2>
-    <ul class="rows" role="radiogroup" aria-label={t(DIRECTION_LABELS[dir])}>
-      {#each ACTIONS as action (action)}
-        {@const selected = layout[dir] === action}
-        {@const holder = directionOf(layout, action)}
+    {@const side = picking}
+    <h2 class="sheet-title">{t(SIDE_LABELS[side])}</h2>
+    <ul class="rows" role="radiogroup" aria-label={t(SIDE_LABELS[side])}>
+      {#each RATINGS as outcome (outcome)}
+        {@const selected = layout[side] === outcome}
+        {@const holder = sideOf(layout, outcome)}
         <li role="none">
-          <button class="row" role="radio" aria-checked={selected} onclick={() => choose(dir, action)}>
+          <button class="row" role="radio" aria-checked={selected} onclick={() => choose(side, outcome)}>
             <span class="grow">
-              {t(ACTION_LABELS[action])}
+              {t(RATING_LABELS[outcome])}
               {#if !selected}<span class="caption sub">
-                  <Icon name={DIRECTION_ICONS[holder]} size={16} />
-                  {t(DIRECTION_LABELS[holder])}
+                  <Icon name={SIDE_ICONS[holder]} size={16} />
+                  {t(SIDE_LABELS[holder])}
                 </span>{/if}
             </span>
             {#if selected}<span class="tick"><Icon name="check" size={24} stroke={2.4} /></span>{/if}
@@ -119,6 +121,10 @@
     place-items: center;
     width: 32px;
     color: var(--accent);
+  }
+  .intro {
+    margin: 0 0 22px;
+    line-height: 1.4;
   }
   .note {
     margin: 14px 0 0;

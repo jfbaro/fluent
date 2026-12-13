@@ -8,6 +8,7 @@ import {
   emptyDay,
   mergeDay,
   quantile,
+  ratingsIn,
   sanitizeDay,
   MAX_ERRORS,
   USAGE_SCHEMA
@@ -96,6 +97,21 @@ describe('usage summaries', () => {
       sanitizeDay({ ...emptyDay('2026-12-12'), context: { gestures: 'jump,recalled,reallyHard,hide' } })?.context
         .gestures
     ).toBeUndefined();
+  });
+
+  it('keeps a two-rating layout and refuses one that gives a rating both sides', () => {
+    const layoutOf = (gestures: string) =>
+      sanitizeDay({ ...emptyDay('2026-12-13'), context: { gestures } })?.context.gestures;
+    expect(layoutOf('missed,knew')).toBe('missed,knew');
+    expect(layoutOf('knew,missed')).toBe('knew,missed');
+    expect(layoutOf('knew,knew')).toBeUndefined();
+    expect(layoutOf('missed,knew,hide')).toBeUndefined();
+  });
+
+  it('counts the ratings of a day, today’s two and the three from before two ratings', () => {
+    expect(ratingsIn({ 'rate.knew': 4, 'rate.missed': 2, 'rate.new': 3 })).toBe(6);
+    expect(ratingsIn({ 'rate.effortless': 1, 'rate.recalled': 2, 'rate.reallyHard': 3, 'rate.knew': 1 })).toBe(7);
+    expect(ratingsIn({})).toBe(0);
   });
 });
 

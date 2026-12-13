@@ -3,7 +3,15 @@
   let timer: ReturnType<typeof setTimeout> | null = null;
   let counter = 0;
 
-  export function toast(text: string, action?: { label: string; run: () => void }, ms = 4000): void {
+  /** How long a message stays, and a message with an action such as Undo (decision 0030) */
+  const MESSAGE_MS = 4000;
+  const ACTION_MS = 5000;
+
+  export function toast(
+    text: string,
+    action?: { label: string; run: () => void },
+    ms = action ? ACTION_MS : MESSAGE_MS
+  ): void {
     if (timer) clearTimeout(timer);
     message = { text, action, id: ++counter };
     timer = setTimeout(() => (message = null), ms);
