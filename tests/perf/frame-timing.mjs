@@ -4,8 +4,8 @@
  * (CPU_SLOWDOWN, default 4: roughly a mid-range Android phone against a laptop). Also reports layout and
  * style recalculation counts during a drag, which should stay near zero because a drag only composites.
  *
- * Headless Chromium paints in software, so absolute numbers are a floor for real phones, not a promise.
- * Real-device numbers come from usage statistics (Admin › Usage › Speed on learners' phones).
+ * Headless Chromium and mouse input are proxies, not physical touch, compositor presentation or display refresh.
+ * Real-device rAF timing is another proxy; use platform traces or high-speed video for presented frames.
  *
  *   BASE=http://127.0.0.1:8787 CPU_SLOWDOWN=4 node tests/perf/frame-timing.mjs
  */
@@ -42,12 +42,15 @@ const stopFrames = () =>
     const d = w.__frames;
     w.__frames = null;
     const sorted = [...d].sort((a, b) => a - b);
-    const q = (p) => Math.round(sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] * 10) / 10;
+    const q = (p) =>
+      sorted.length
+        ? Math.round(sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] * 10) / 10
+        : null;
     return {
       frames: d.length,
       p50: q(0.5),
       p95: q(0.95),
-      worst: Math.round(sorted.at(-1) * 10) / 10,
+      worst: sorted.length ? Math.round(sorted.at(-1) * 10) / 10 : null,
       over20: d.filter((x) => x > 20).length,
       over34: d.filter((x) => x > 34).length
     };
@@ -55,13 +58,22 @@ const stopFrames = () =>
 const metrics = async () =>
   Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
 
-async function drag(dx, steps = 30) {
+async function beginDrag() {
   const box = await page.locator('article.card').boundingBox();
+  if (!box) throw new Error('study card is not visible');
   const x = box.x + box.width / 2;
   const y = box.y + box.height * 0.3;
   await page.mouse.move(x, y);
   await page.mouse.down();
-  for (let i = 1; i <= steps; i++) await page.mouse.move(x + (dx * i) / steps, y + i * 0.3);
+  return { x, y };
+}
+
+// Continue the SAME pointer gesture from its original coordinates. Measuring a second mouse.down
+// while the pointer is already held is not a valid release benchmark.
+async function moveDrag(origin, from, to, steps) {
+  for (let i = 1; i <= steps; i++) {
+    await page.mouse.move(origin.x + from + ((to - from) * i) / steps, origin.y);
+  }
 }
 
 const rows = [];
@@ -84,14 +96,22 @@ for (let i = 0; i < 3; i++) {
   // A tap on the card turns it to its back, whose meaning and example make the heavier face to move
   await page.click('article.card .hero');
   await wait(400);
-  await measure(`drag only (card follows finger) #${i + 1}`, async () => {
-    await drag(i % 2 ? 140 : -140);
-  });
-  await measure(`release, fly out, next card enters #${i + 1}`, async () => {
-    await drag(i % 2 ? 260 : -260, 6);
-    await page.mouse.up();
-    await wait(700);
-  });
+  const direction = i % 2 ? 1 : -1;
+  const origin = await beginDrag();
+  let released = false;
+  try {
+    await measure(`drag only (card follows finger) #${i + 1}`, async () => {
+      await moveDrag(origin, 0, direction * 140, 30);
+    });
+    await measure(`release, fly out, next card enters #${i + 1}`, async () => {
+      await moveDrag(origin, direction * 140, direction * 260, 6);
+      await page.mouse.up();
+      released = true;
+      await wait(700);
+    });
+  } finally {
+    if (!released) await page.mouse.up();
+  }
 }
 await measure('turn the card over (tap)', async () => {
   await page.click('article.card .hero');
