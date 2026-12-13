@@ -91,7 +91,7 @@ then does it insert the next generation. A rollback republishes an older HTML ob
   write `transform` and two CSS variables.
 - `lib/card-turn.ts`: the coin turn between the faces (decisions 0021 and 0030), and its Reduce Motion fade.
 - `lib/gestures.ts`: the swipe layout (which side gives Knew it and which Missed it, swapped together) and the
-  rating keys. `screens/SwipeGuide.svelte` explains both faces and swaps the sides (decision 0047).
+  rating keys. `screens/SwipeGuide.svelte` explains both faces and swaps the sides (decision 0052).
 - `lib/motion.ts`: easing and duration for animations run from script, equal to the CSS motion tokens.
 - `lib/edge-back.ts`: edge swipe back in the installed iPhone app. `App.svelte` renders the previous screen under
   the dragged one and finishes the normal pop transition from the release point.

@@ -10,13 +10,13 @@
 | 12 to 15 | Settings, pronunciation, offline downloads, account and backup | `mockups/day/12` to `15` |
 
 Mockups 03, 05 and 06 come from ChatGPT's handoff of 13 December 2026 and show the two-grade card
-([0047](../decisions/0047-two-grade-card-as-built.md)); mockup 04, the old gesture guide, is gone. The PDF
+([0052](../decisions/0052-two-grade-card-as-built.md)); mockup 04, the old gesture guide, is gone. The PDF
 (`mockups/fluent-mobile-day.pdf`), the comparison sheets (`mockups/sheets/`) and the only Night mockup
 (`mockups/night/study-night.png`) predate that change and still show the Review button and four swipes: for the
 study card, the Day PNGs win, and Night takes its colours from the tokens. Values shown in mockups (email,
 counts, sizes, dates) are illustrative.
 
-Built without a mockup, in the same language: Settings › Swipe guide ([0047](../decisions/0047-two-grade-card-as-built.md)),
+Built without a mockup, in the same language: Settings › Swipe guide ([0052](../decisions/0052-two-grade-card-as-built.md)),
 the one-time note about two ratings, the usage statistics switch (0011) and the Support Fluent line and sheet (0013).
 
 ## Night

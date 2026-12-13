@@ -1,4 +1,4 @@
-# 0047 The two-grade study card as built
+# 0052 The two-grade study card as built
 
 **Status.** Accepted. Builds [0030](0030-two-grade-study-card.md). Amends commandment 32 of
 [0040](0040-engineering-commandments.md) (there is no Review sheet: every swipe has a button on the card and a key),

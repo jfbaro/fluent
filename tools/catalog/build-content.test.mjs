@@ -63,7 +63,7 @@ describe('catalog coverage', () => {
     expect(missing).toEqual([]);
   });
 
-  // Decision 0047: the study card mockups show "sensible default", so the card they show is a real card, with its
+  // Decision 0052: the study card mockups show "sensible default", so the card they show is a real card, with its
   // expression inside its example for the highlight.
   it('has the card the study mockups show, in all four languages', () => {
     const card = catalogRows().find((r) => r.id === 'en-dfcb79d744e19246');

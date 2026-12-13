@@ -45,7 +45,7 @@ below Send code, signs in to the account with the same address, or creates one w
 1. **Question face.** The expression, a play button for its pronunciation, Show meaning, Hide card and a progress
    count (cards done of today's plan). A tap on the card, Show meaning, Space or Enter, or a swipe to either side
    turns the card over to its answer face ([0021](../decisions/0021-card-turns-over.md),
-   [0047](../decisions/0047-two-grade-card-as-built.md)). The question face never rates.
+   [0052](../decisions/0052-two-grade-card-as-built.md)). The question face never rates.
 2. **Answer face.** The meaning (with its own play button), an English example with the expression in bold
    (with a play button), Translate, then Missed it and Knew it side by side as the swipe layout places them, and
    Hide card.
@@ -63,7 +63,7 @@ below Send code, signs in to the account with the same address, or creates one w
 A failed save keeps the card on screen and says so. A rating never appears under the learner's finger before the
 card has settled, and a tap that reveals the meaning cannot become a rating.
 
-## Gestures ([0030](../decisions/0030-two-grade-study-card.md), [0047](../decisions/0047-two-grade-card-as-built.md))
+## Gestures ([0030](../decisions/0030-two-grade-study-card.md), [0052](../decisions/0052-two-grade-card-as-built.md))
 
 | Default | Question face | Answer face | FSRS grade |
 | --- | --- | --- | --- |
