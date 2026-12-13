@@ -1,6 +1,15 @@
 /** The admin console (requirements: Admin console; decision 0014): sign-in, sign-up controls, people, catalog, releases. */
 import type { Page } from '@playwright/test';
-import { OWNER, apiCaller, codeCount, fakeHumanCheck, nextCode, signInByApi, uniqueEmail } from '../support/fluent.ts';
+import {
+  OWNER,
+  apiCaller,
+  codeCount,
+  d1,
+  fakeHumanCheck,
+  nextCode,
+  signInByApi,
+  uniqueEmail
+} from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false });
@@ -9,16 +18,53 @@ async function openTab(page: Page, name: string): Promise<void> {
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name, exact: true }).click();
 }
 
-test('the owner signs in through the console form, with the human check', async ({ page }) => {
+test('the owner signs in with Google; the console offers no email code', async ({ page }) => {
   await page.goto('/admin/');
-  await page.getByLabel('Email address').fill(OWNER);
-  const seen = codeCount(OWNER);
-  await page.getByRole('button', { name: 'Send code' }).click();
-  await page.getByLabel('Code').fill(await nextCode(OWNER, seen));
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByLabel('Email address')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Continue with Google' }).click();
+  await page.waitForURL('**/api/v1/auth/google/dev-account**');
+  await page.fill('#google-email', OWNER);
+  await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Sign-up and protection' })).toBeVisible();
   await expect(page.getByText('Human check: on (Cloudflare Turnstile)')).toBeVisible();
+});
+
+test.describe('break glass', () => {
+  test.afterEach(() => {
+    d1(`DELETE FROM app_settings WHERE key = 'adminCodesUntil'`);
+  });
+
+  test('an administrator signed in with a code is sent to Google, unless the window is open', async ({
+    page,
+    context
+  }) => {
+    await fakeHumanCheck(context);
+    await page.goto('/admin/');
+    const call = apiCaller(page);
+    expect((await signInByApi(call, OWNER)).status).toBe(200);
+    expect((await call('GET', '/api/v1/admin/security')).json().error).toBe('ADMIN_NEEDS_GOOGLE');
+    await page.reload();
+    await expect(
+      page.getByText(`The admin takes Google sign-in only. Continue with Google as ${OWNER}.`)
+    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Break-glass sign-in' })).toHaveCount(0);
+
+    // npm run admin:break-glass sets this on the production database.
+    d1(
+      `INSERT INTO app_settings (key, value, updated_at) VALUES ('adminCodesUntil', '${Date.now() + 3_600_000}', ${Date.now()})
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`
+    );
+    await page.reload();
+    await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.getByLabel('Email address').fill(OWNER);
+    const seen = codeCount(OWNER);
+    await page.getByRole('button', { name: 'Send code' }).click();
+    await page.getByLabel('Code').fill(await nextCode(OWNER, seen));
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByRole('heading', { name: 'Sign-up and protection' })).toBeVisible();
+  });
 });
 
 test('a learner who opens the console is told it needs an administrator', async ({ page, context }) => {

@@ -244,7 +244,21 @@ export async function signInByApi(call: Call, email: string): Promise<ApiResult>
   return call('POST', '/api/v1/auth/verify', { email, code: await nextCode(email, seen) });
 }
 
-/** An administrator in a desktop browser, signed in, on /admin/ */
+/**
+ * Signs `email` in with Google through the API from `page`, using the local Worker's stand-in for Google's
+ * account chooser (decision 0022). The admin takes only Google sessions.
+ */
+export async function googleSignInByApi(call: Call, email: string): Promise<ApiResult> {
+  const handoff = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const started = await call('POST', '/api/v1/auth/google/start', { handoff, returnTo: 'admin' });
+  if (started.status !== 200) return started;
+  const state = new URL(started.json().url).searchParams.get('state')!;
+  const query = new URLSearchParams({ state, email }).toString();
+  await call('GET', `/api/v1/auth/google/callback?${query}`);
+  return call('POST', '/api/v1/auth/google/collect', { handoff });
+}
+
+/** An administrator in a desktop browser, signed in with Google, on /admin/ */
 export async function adminSession(
   browser: Browser,
   email = OWNER
@@ -254,7 +268,7 @@ export async function adminSession(
   const page = await context.newPage();
   await page.goto(`${BASE}/admin/`);
   const call = apiCaller(page);
-  const res = await signInByApi(call, email);
+  const res = await googleSignInByApi(call, email);
   if (res.status !== 200) throw new Error(`admin sign-in failed: ${res.status} ${res.body}`);
   return { context, page, call };
 }

@@ -36,7 +36,13 @@ publish token is kept in `.fluent/publish-token`), adds the owner as the first a
 The address is `https://fluent.<your-subdomain>.workers.dev`, with the admin at `/admin`.
 
 Without a sending domain, sign-in runs in admin-relay mode (decision 0008): request a code on the phone, then
-read it in `/admin` > People. Your own first sign-in works the same way from a second tab.
+read it in `/admin` > People.
+
+The admin itself takes **Sign in with Google only** (decision 0022), so set up Google first
+([google-sign-in.md](google-sign-in.md)). If Google sign-in ever fails, break glass from the Mac:
+`npm run admin:break-glass` lets the admin take an email code for one hour (`-- --minutes 30` for less), shows a
+"Break-glass sign-in" form on `/admin`, and prints the relayed code once you press Send code there.
+`npm run admin:break-glass -- --close` ends the window early.
 
 ## Learners
 

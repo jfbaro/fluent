@@ -95,7 +95,8 @@ test('signed-out screens', async ({ page }) => {
 
 test('admin console, signed out and every section (R5)', { tag: '@regression' }, async ({ page, browser }) => {
   await page.goto('/admin/');
-  await page.waitForSelector('form');
+  // The admin's sign-in is a Continue with Google button, with no form (decision 0022).
+  await page.getByRole('button', { name: 'Continue with Google' }).waitFor();
   expect(await violations(page), 'admin sign-in').toEqual([]);
   const { page: admin, context } = await adminSession(browser, OWNER);
   for (const tab of ['overview', 'usage', 'users', 'submissions', 'catalog', 'releases']) {
