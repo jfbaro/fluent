@@ -41,6 +41,8 @@ functional invariants. No lower-priority gain may compromise higher priorities.
 4. Listen memory, repeated decode and assembly, bounded caches; preserve one-recording background playback.
 5. Service-worker healthy navigation, retry lifetime, verified assets and foreground scheduling; preserve rollback.
 6. HTTP/3, static delivery, priority and compression only when they respect current cost and authorisation ADRs.
+   Measure them with `npm run test:network` (decision 0073): requests, compressed bytes and waits behind a stand-in
+   for Cloudflare's edge. It models multiplexing, compression and weak ETags, not QUIC or a phone's radio.
 
 For each proposal include source location, why, before/after evidence, security/correctness/UX/maintenance checks,
 tests, docs, risks and removal plan. Reject unmeasured complexity. Keep security/correctness investigations ahead

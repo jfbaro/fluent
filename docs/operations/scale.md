@@ -28,7 +28,7 @@ received was counted from its log.
 
 | Moment | Worker requests | What they are |
 | --- | ---: | --- |
-| First install on a phone (once) | 36 | Sign-in, the release manifest, 15 objects of about 2.5 MB, the first usage upload. Code and the catalog are fetched twice (by the page before the service worker takes over, then by the service worker to keep a verified copy) |
+| First install on a phone (once) | 36 | Sign-in, the release manifest, 15 objects of about 2.5 MB, the first usage upload. Code and the catalog are fetched by the page before the service worker takes over, then checked again by the service worker to keep a verified copy; since [0073](../decisions/0073-getting-the-most-from-http3.md) that second request is a `304` with no body |
 | Each later launch | 3 | `GET /` (the update check) and `GET /sw.js` twice (the browser's own check when the app opens, and the app's `update()` call 5 seconds later) |
 | Once a day | 1 | `POST /api/v1/usage` |
 | First launch after a code release | +2 | The new manifest and the one changed script (about 210 KB) |
@@ -44,7 +44,7 @@ Behind those requests:
 | D1 rows written | about 7 | Session touch (2, at most once an hour), the upload's rate-limit counter (1), today's usage row (1 plus 2 index entries) and yesterday's final revision (1) |
 | D1 rows read | about 10 | One for each update check (the current publication), the rest during the upload |
 | D1 storage | about 2 KB | One `usage_days` row per learner per day: about 0.7 to 1.6 KB of JSON, about 2.2 KB on disk with its keys and index (measured in SQLite with the same table) |
-| R2 reads | about 4 | The update check reads the learner HTML from R2. Locally it answered `200` every time, not `304`, so every launch reads R2 once |
+| R2 reads | about 4 | The update check read the learner HTML from R2 at every launch, because Cloudflare's weakened ETag never matched (R71). Since [0073](../decisions/0073-getting-the-most-from-http3.md) it answers `304` without reading R2, and a whole file takes one read instead of two, so this is now lower |
 
 ## 3. Updates
 
@@ -107,7 +107,7 @@ uploads and reminders wait for the next UTC day.
 **Recorded audio will change this order.** No recordings are published yet (the phone's voice reads cards,
 [0006](../decisions/0006-device-voice-until-recordings-exist.md)). When they are:
 
-- Each clip is one Worker request, one D1 session lookup and two R2 reads. Studying 10 new cards a day fetches
+- Each clip is one Worker request, one D1 session lookup and one R2 read (two before [0073](../decisions/0073-getting-the-most-from-http3.md)). Studying 10 new cards a day fetches
   about 30 clips, so a learner costs about 43 requests a day: **about 2,300 learners**.
 - Offline downloads › Full library fetches every clip: about 8,000 requests for English alone (three clips for each
   of about 2,700 cards), more with Listen. **About 12 full downloads use up the whole day** for everyone.
