@@ -1,5 +1,5 @@
 /**
- * Listen's player (decisions 0046 and 0047). Prepares a frozen list on the phone, then plays it hands-free as one
+ * Listen's player (decisions 0050 and 0051). Prepares a frozen list on the phone, then plays it hands-free as one
  * continuous recording in one long-lived audio element, so it keeps going with the screen locked.
  *
  * Preparing: the language indexes are checked against the release, every narration line of the interface language
@@ -31,6 +31,7 @@ import {
   SAMPLE_RATE,
   silentWav,
   toInt16,
+  wavFrom,
   type ProblemKind,
   type Samples
 } from './listen-media.ts';
@@ -127,6 +128,8 @@ class ListenPlayer {
 
   private el: HTMLAudioElement | null = null;
   private url: string | null = null;
+  /** The sample of the source where the element's own time 0 is (see load) */
+  private base = 0;
   private source: Source | null = null;
   private returnTo: { source: Source; at: number; play: boolean } | null = null;
   private loadGeneration = 0;
@@ -422,22 +425,30 @@ class ListenPlayer {
     return { ...c, script, timeline, blob, from, opening, spans: new HeardSpans(), interlude };
   }
 
-  /** Plays a source from a sample offset, or holds it there paused */
+  /**
+   * Plays a source from a sample offset, or holds it there paused. The element always starts at its own beginning:
+   * a later offset is a shorter file that starts there (wavFrom), so playback never depends on a media seek.
+   */
   private async load(next: Source, at: number, play: boolean): Promise<void> {
     const generation = ++this.loadGeneration;
     const el = this.media();
+    const current = this.source;
+    if (current && !el.paused) current.spans.reach(this.at());
     this.collect();
     this.holdStill();
+    // Within the same recording this is a jump: what plays next is a new span.
+    if (next === current) next.spans.cut();
     const previous = this.url;
+    const from = Math.max(0, Math.min(at, next.timeline.length - 1));
     this.source = next;
-    this.url = URL.createObjectURL(next.blob);
+    this.url = URL.createObjectURL(wavFrom(next.blob, from, next.timeline.length));
     el.defaultPlaybackRate = next.speed;
     el.src = this.url;
+    this.base = from;
     await loaded(el);
     if (previous) URL.revokeObjectURL(previous);
     if (generation !== this.loadGeneration) return;
     el.playbackRate = next.speed;
-    el.currentTime = at / SAMPLE_RATE;
     if (!next.interlude) this.wait = next.think;
     this.position(at);
     this.refreshPending();
@@ -482,7 +493,7 @@ class ListenPlayer {
   private at(): number {
     const s = this.source;
     if (!s || !this.el) return 0;
-    return Math.min(s.timeline.length, Math.round(this.el.currentTime * SAMPLE_RATE));
+    return Math.min(s.timeline.length, this.base + Math.round(this.el.currentTime * SAMPLE_RATE));
   }
 
   private onPlaying = (): void => {
@@ -675,19 +686,17 @@ class ListenPlayer {
   /** During the wait: the meaning now. Future waits stay as chosen. */
   hearMeaningNow(): void {
     const s = this.source;
-    const el = this.el;
-    if (!s || !el || this.phase !== 'think') return;
+    if (!s || this.phase !== 'think') return;
     const t = s.timeline.tracks.find((x) => x.index === this.track);
-    if (t) el.currentTime = t.reveal / SAMPLE_RATE;
+    if (t) void this.load(s, t.reveal, this.stage === 'playing');
   }
 
   /** From the introduction straight to the first expression */
   skipIntro(): void {
     const s = this.source;
-    const el = this.el;
-    if (!s || !el || this.track >= 0) return;
+    if (!s || this.track >= 0) return;
     if (s.opening === 'welcome' && s.guidance === 'guided') this.introDone();
-    el.currentTime = s.timeline.openingEnd / SAMPLE_RATE;
+    void this.load(s, s.timeline.openingEnd, this.stage === 'playing');
   }
 
   /** How it works and the current wait, then back to the same moment, playing or paused as before */

@@ -1,5 +1,5 @@
 /**
- * Listen's recordings on the phone (decision 0047): fetch each clip through the service worker, check its SHA-256,
+ * Listen's recordings on the phone (decision 0051): fetch each clip through the service worker, check its SHA-256,
  * decode it, trim it to its audible start and end, and assemble a whole session into one WAV file that a single
  * audio element plays. One continuous file keeps playing with the screen locked, when no script may run between
  * clips; the timeline (listen-timeline.ts) says where everything is in it.
@@ -87,8 +87,10 @@ export function toInt16(samples: Float32Array): Samples {
   return out;
 }
 
+const HEADER_BYTES = 44;
+
 function wavHeader(samples: number, sampleRate: number): ArrayBuffer {
-  const h = new DataView(new ArrayBuffer(44));
+  const h = new DataView(new ArrayBuffer(HEADER_BYTES));
   const text = (at: number, s: string) => [...s].forEach((c, i) => h.setUint8(at + i, c.charCodeAt(0)));
   text(0, 'RIFF');
   h.setUint32(4, 36 + samples * 2, true);
@@ -129,6 +131,15 @@ export function assemble(timeline: Timeline, samplesOf: (piece: Piece) => Sample
 }
 
 /** A tenth of a second of silence: played on the tap that starts preparing, so the phone lets the session play later */
+/**
+ * The same recording from a sample on, as its own WAV file: a new header in front of the original bytes, which a Blob
+ * shares rather than copies. Playing this from its start replaces a seek, which some engines do late or not at all.
+ */
+export function wavFrom(wav: Blob, from: number, total: number): Blob {
+  if (from <= 0) return wav;
+  return new Blob([wavHeader(total - from, SAMPLE_RATE), wav.slice(HEADER_BYTES + from * 2)], { type: 'audio/wav' });
+}
+
 export function silentWav(): Blob {
   const n = SAMPLE_RATE / 10;
   return new Blob([wavHeader(n, SAMPLE_RATE), new Int16Array(n)], { type: 'audio/wav' });

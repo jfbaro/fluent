@@ -1,5 +1,5 @@
 /**
- * Listen's entry in the rest of the app (decision 0046). Study's menu asks here whether Listen is open for this learner
+ * Listen's entry in the rest of the app (decision 0050). Study's menu asks here whether Listen is open for this learner
  * and how close it is; that reads the reviews on the phone when the menu opens, never at launch. The ending hook lets
  * the app stop a Listen session (leaving Listen, signing out) without loading Listen's own code.
  */

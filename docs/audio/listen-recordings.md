@@ -1,9 +1,9 @@
 # Listen recordings: how they reach a release
 
-Listen ([0046](../decisions/0046-listen-on-the-phone.md), [0047](../decisions/0047-listen-plays-one-recording.md))
+Listen ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md))
 plays three kinds of recording: the card's English expression and example (the same clips as Study), the meaning
 in each Meaning language, and short narration lines in each interface language. They are made by the audio tools
-in `tools/audio` and published with the release like every other clip.
+in `tools/audio` ([0046](../decisions/0046-recorded-voice.md)) and published with the release like every other clip.
 
 ## The manifest
 

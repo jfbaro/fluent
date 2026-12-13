@@ -317,7 +317,7 @@ interface ReleaseInventory {
   optional: { url: string; sha256: string; bytes: number }[];
   /**
    * Listen's clips in the languages whose index this phone holds (it fetched them when Listen opened): verified on
-   * download and kept by cleanup, never part of Full library (decision 0047).
+   * download and kept by cleanup, never part of Full library (decision 0051).
    */
   listen: { url: string; sha256: string; bytes: number }[];
 }

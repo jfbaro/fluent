@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Listen's first screen (decisions 0046 and 0047): the learner's listening list, how long it lasts and the three
+   * Listen's first screen (decisions 0050 and 0051): the learner's listening list, how long it lasts and the three
    * choices, or why it cannot play yet. Play my list prepares the list here, then opens the player.
    */
   import Icon from '../components/Icon.svelte';

@@ -1,5 +1,5 @@
 /**
- * What Listen says and plays, in order (decision 0047). Pure: the same list, settings and position always give the
+ * What Listen says and plays, in order (decision 0051). Pure: the same list, settings and position always give the
  * same script, so a test can read it like a transcript. The cue IDs are those of content/audio/listen-prompts.csv.
  *
  * A track is one expression: a soft cue, the English expression, a silent wait to recall its meaning, a reveal cue,

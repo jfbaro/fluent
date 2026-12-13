@@ -7,7 +7,7 @@ When two documents disagree, the higher one decides:
 1. [Decisions](decisions/README.md): choices made while building, numbered and never rewritten.
 2. [Mockups](design/README.md): layout, hierarchy and wording of every screen, Day and Night.
 3. [Cache, offline-first and release specification](architecture/cache-offline-release-spec.md).
-4. [Pronunciation audio specification](audio/audio-pipeline-spec.md).
+4. [Recorded audio specification](audio/audio-pipeline-spec.md).
 5. [Product requirements](product/requirements.md): what Fluent does and the quality bar.
 
 ## Map

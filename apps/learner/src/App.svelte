@@ -30,7 +30,7 @@
   import { endListen } from './lib/listen-entry.ts';
   import { study } from './lib/study.svelte.ts';
 
-  // Listen and its settings load only when the learner opens them (decision 0047).
+  // Listen and its settings load only when the learner opens them (decision 0051).
   const ListenSetup = () => import('./screens/Listen.svelte');
   const ListenPlayer = () => import('./screens/ListenPlayer.svelte');
   const ListenSettings = () => import('./screens/ListenSettings.svelte');
@@ -63,7 +63,7 @@
     void reminders.sendCopy();
   });
 
-  // Listen keeps no statistics and holds Study's card clock; leaving it stops its sound (decision 0046).
+  // Listen keeps no statistics and holds Study's card clock; leaving it stops its sound (decision 0050).
   const listening = $derived(route.name === 'listen' || route.name === 'listen-player');
   $effect(() => {
     usage.quiet(listening);

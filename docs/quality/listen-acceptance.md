@@ -1,8 +1,8 @@
 # Listen against the handoff's acceptance plan
 
 The ChatGPT handoff of 12 December 2026 came with a test plan (`ACCEPTANCE.md`). This is each of its Listen rows,
-walked one by one when Listen was built ([0046](../decisions/0046-listen-on-the-phone.md),
-[0047](../decisions/0047-listen-plays-one-recording.md)). **Met** names the test that shows it. **Different** names
+walked one by one when Listen was built ([0050](../decisions/0050-listen-on-the-phone.md),
+[0051](../decisions/0051-listen-plays-one-recording.md)). **Met** names the test that shows it. **Different** names
 the decision that chose otherwise. **Open** says what is still needed; most open rows need a physical phone, which
 no automated run can stand in for.
 
@@ -13,7 +13,7 @@ the app, checked on physical phones, released.
 
 | Row | Result | Evidence |
 | --- | --- | --- |
-| L01 unlock | Different | The owner's rule (0046): 5 different expressions with a recent miss, not "10 ratings on 5 cards". Unit: `listen-selection.test.ts` › Listen unlock; browser: `listen.spec.ts` › unlocking (0 of 5, 4 of 5, open). Personal cards never count. |
+| L01 unlock | Different | The owner's rule (0050): 5 different expressions with a recent miss, not "10 ratings on 5 cards". Unit: `listen-selection.test.ts` › Listen unlock; browser: `listen.spec.ts` › unlocking (0 of 5, 4 of 5, open). Personal cards never count. |
 | L02 no recent misses | Met | Unit: drops cards without a recent miss, even with an old one. The empty state says so with no filler (`noRecentMisses`). |
 | L03 first rating of the day | Met | Unit: samples the first rating of each day, by time then by the order it was saved. |
 | L04 days | Met | Unit: uses the latest five rated days, whatever the gaps. Days are the recorded study day. |
@@ -38,7 +38,7 @@ the app, checked on physical phones, released.
 | A09 interruptions | Open | Implemented: one source at a time (a generation counter drops stale loads), a refused play asks for a tap, an unexpected pause shows Restart expression. Needs a phone: calls, Bluetooth, long hidden playback. |
 | A10 offline | Met, phone open | Browser: a list prepared once resumes after the app was reloaded with no network. Locked-screen playback needs a phone. |
 | A11 failures | Met, partly automated | Unit: wrong bytes are refused (invalid), unpublished (missing), network down (offline), Cancel ends quietly. Browser: missing language. Full storage shows its own message (not automated). Study is untouched by any Listen failure. |
-| A12 recording plan | Elsewhere | The recording tools (Google Chirp 3 HD) are the recorded voice work, not Listen's code. Listen's side: the 71 cue IDs (unit test), and a missing A or B guide line falls back to its sibling. |
+| A12 recording plan | Elsewhere | The recording tools (Google Chirp 3 HD, decision 0046) are the recorded voice work, not Listen's code. Listen's side: the 71 cue IDs (unit test), and a missing A or B guide line falls back to its sibling. |
 | A13 optional audio | Met | Unit (`release.test.ts`, `build-content.test.mjs`): a release without Listen is valid, and Listen indexes are optional objects (assembled with `required: false`), so they never block a release. Listen fetches whole files, each checked against its digest; Study's range requests are unchanged. |
 
 ## Privacy and offline (section 5)

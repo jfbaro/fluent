@@ -286,7 +286,7 @@ export const en = {
   whenInDays: 'in {n} days',
   whenInMinutes: 'in {n} min',
   whenNow: 'now',
-  // Listen (decisions 0046 and 0047)
+  // Listen (decisions 0050 and 0051)
   listen: 'Listen',
   listenLockedRow: 'Unlocks after 5 expressions you didn’t remember · {n} of 5',
   listenLockedBody:
@@ -626,7 +626,7 @@ export const ptBR: Dictionary = {
   whenInDays: 'em {n} dias',
   whenInMinutes: 'em {n} min',
   whenNow: 'agora',
-  // Listen (decisions 0046 and 0047)
+  // Listen (decisions 0050 and 0051)
   listen: 'Ouvir',
   listenLockedRow: 'Libera após 5 expressões que você não lembrou · {n} de 5',
   listenLockedBody:
@@ -964,7 +964,7 @@ export const es: Dictionary = {
   whenInDays: 'en {n} días',
   whenInMinutes: 'en {n} min',
   whenNow: 'ahora',
-  // Listen (decisions 0046 and 0047)
+  // Listen (decisions 0050 and 0051)
   listen: 'Escuchar',
   listenLockedRow: 'Se activa tras 5 expresiones que no recordaste · {n} de 5',
   listenLockedBody:
@@ -1307,7 +1307,7 @@ export const fr: Dictionary = {
   whenInDays: 'dans {n} jours',
   whenInMinutes: 'dans {n} min',
   whenNow: 'maintenant',
-  // Listen (decisions 0046 and 0047)
+  // Listen (decisions 0050 and 0051)
   listen: 'Écouter',
   listenLockedRow: 'Se débloque après 5 expressions oubliées · {n} sur 5',
   listenLockedBody:

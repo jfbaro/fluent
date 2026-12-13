@@ -16,7 +16,7 @@ How the code implements the specifications. Normative behaviour is in the
 | `packages/shared` | Contracts shared by all three: release manifest, content shards, API types, usage statistics format, security headers, design tokens | Build time |
 | `tools/catalog` | Catalog CSV to content-addressed text shards | Developer machine |
 | `tools/release` | Release assembly, publishing, deployment, local development | Developer machine |
-| `tools/audio` | ElevenLabs seed generation and app audio mastering | Developer machine |
+| `tools/audio` | Recording (Google Chirp 3 HD, or ElevenLabs later), the Whisper check of every clip, app audio mastering | Owner's Mac |
 | `tools/design` | App icon PNGs from the SVG sources | Developer machine |
 | `tests` | Browser tests (`browser/`), shared helpers (`support/`) and frame timing (`perf/`) against a local Worker | Developer machine and CI |
 
@@ -63,7 +63,7 @@ then does it insert the next generation. A rollback republishes an older HTML ob
    0, 1 and 2. Full library downloads use priority 4 and pause on cellular unless allowed.
 6. **Cleanup.** After a healthy boot, objects not reachable from the active, previous, candidate or
    live-pinned releases are deleted.
-7. **Listen** ([0046](../decisions/0046-listen-on-the-phone.md), [0047](../decisions/0047-listen-plays-one-recording.md)).
+7. **Listen** ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md)).
    Study's menu reads the reviews when it opens to show whether Listen is open (`lib/listen-entry.ts`). Listen's
    screens and player load on demand. Pure modules choose the list (`listen-selection.ts`), write the script
    (`listen-script.ts`) and place it in time (`listen-timeline.ts`); `listen-media.ts` fetches, verifies and decodes

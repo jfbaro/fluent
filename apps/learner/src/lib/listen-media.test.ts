@@ -1,6 +1,6 @@
 import { sha256Hex } from '@fluent/shared/digest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ListenProblem, fetchVerified } from './listen-media.ts';
+import { ListenProblem, SAMPLE_RATE, fetchVerified, silentWav, wavFrom } from './listen-media.ts';
 
 const bytes = new TextEncoder().encode('a recording').buffer as ArrayBuffer;
 
@@ -45,5 +45,19 @@ describe('a recording is used only when its bytes match their digest (A11)', () 
   it('lets a cancelled download end quietly, not as a problem', async () => {
     answer(new DOMException('cancelled', 'AbortError'));
     expect(await problemOf(fetchVerified('/audio/x.mp3', 'abc'))).toContain('AbortError');
+  });
+});
+
+describe('a recording from a later sample', () => {
+  it('is the same samples behind a header that counts only them', async () => {
+    const whole = silentWav();
+    const total = (whole.size - 44) / 2;
+    expect(total).toBe(SAMPLE_RATE / 10);
+    const part = wavFrom(whole, 1000, total);
+    expect(part.size).toBe(44 + (total - 1000) * 2);
+    const header = new DataView(await part.slice(0, 44).arrayBuffer());
+    expect(header.getUint32(4, true)).toBe(36 + (total - 1000) * 2);
+    expect(header.getUint32(40, true)).toBe((total - 1000) * 2);
+    expect(wavFrom(whole, 0, total)).toBe(whole);
   });
 });

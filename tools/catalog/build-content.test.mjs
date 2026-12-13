@@ -126,6 +126,12 @@ describe('Listen indexes', () => {
     expect(shards.map((s) => s.locale)).toEqual(['en', 'pt-BR', 'es']);
     for (const s of shards) expect(Object.keys(s.prompts).sort()).toEqual([...allCues()].sort());
   });
+
+  it('says exactly the cues of the recording script, content/audio/listen-prompts.csv', () => {
+    const csv = readFileSync(new URL('../../content/audio/listen-prompts.csv', import.meta.url), 'utf8');
+    const recorded = new Set(parseCsv(csv).map((row) => row.cue_id));
+    expect([...new Set(allCues())].sort()).toEqual([...recorded].sort());
+  });
 });
 
 describe('catalog coverage', () => {

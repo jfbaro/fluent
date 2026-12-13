@@ -1,11 +1,11 @@
-# 0047 Listen plays one recording assembled on the phone, narrated in short recorded lines
+# 0051 Listen plays one recording assembled on the phone, narrated in short recorded lines
 
 **Status.** Accepted, 13 December 2026. Adopts, with the changes below, the handoff's proposed 0028 (Listen
 narration) and the playback part of its 0026.
 
-**Context.** Listen (0046) must keep playing with the screen locked and the app in the background, where timers
+**Context.** Listen (0050) must keep playing with the screen locked and the app in the background, where timers
 stop and a page cannot start a new sound on its own. A wait of 10 seconds must stay 10 seconds at any speed. The
-recordings are made once, outside the app (the recorded voice decision and `tools/audio`), and published as
+recordings are made once, outside the app ([0046](0046-recorded-voice.md) and `tools/audio`), and published as
 immutable, content-addressed files.
 
 **Decision.**

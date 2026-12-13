@@ -80,7 +80,7 @@ class Study {
   private heldAt = 0;
 
   /**
-   * Listen is open (decision 0046): time spent there is not time spent on the card waiting in Study, so the card's
+   * Listen is open (decision 0050): time spent there is not time spent on the card waiting in Study, so the card's
    * think time and rating duration continue from where they were when the learner comes back.
    */
   holdClock(on: boolean): void {

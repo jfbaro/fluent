@@ -1,5 +1,5 @@
 /**
- * Which expressions a learner actually heard in full this session (decision 0046). Kept in memory only and never
+ * Which expressions a learner actually heard in full this session (decision 0050). Kept in memory only and never
  * saved, uploaded or turned into a rating: it exists so the spoken summary at the end tells the truth.
  *
  * Playback is followed as spans of continuous media time, closed at every jump. An expression counts when each of

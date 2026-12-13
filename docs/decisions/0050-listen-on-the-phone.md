@@ -1,4 +1,4 @@
-# 0046 Listen: the expressions a learner misses most, hands-free, chosen on the phone
+# 0050 Listen: the expressions a learner misses most, hands-free, chosen on the phone
 
 **Status.** Accepted, 13 December 2026. Adopts, with the changes below, the handoff's proposed 0026 (Listen on the
 device) from `docs/listen-and-study-gestures` (ChatGPT, 12 December 2026).

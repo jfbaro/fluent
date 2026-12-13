@@ -1,5 +1,5 @@
 /**
- * Listen (decisions 0046 and 0047): locked until five expressions were not remembered, then a hands-free list of the
+ * Listen (decisions 0050 and 0051): locked until five expressions were not remembered, then a hands-free list of the
  * hardest ones, played as one recording. The tests publish short tones as recordings for twelve cards
  * (tools/audio/fixture-recordings.mjs), with narration in English, Portuguese and Spanish and none in French.
  */

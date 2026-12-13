@@ -122,7 +122,7 @@ All computed on the phone from local history:
 - Smart download keeps audio for the current card and the next two ready. Full library downloads everything,
   waits for Wi-Fi unless mobile data is allowed, and can pause and resume.
 
-## Listen ([0046](../decisions/0046-listen-on-the-phone.md), [0047](../decisions/0047-listen-plays-one-recording.md))
+## Listen ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md))
 
 - Study › More actions › Listen plays, hands-free, up to 10 expressions the learner missed recently, easiest first
   so the hardest come last: a soft cue, the English expression, a silent wait to recall its meaning (5, 10 or 15 s),

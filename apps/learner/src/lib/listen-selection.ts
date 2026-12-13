@@ -1,5 +1,5 @@
 /**
- * Which expressions Listen plays (decision 0046). Pure: reads the learner's saved ratings and returns the list, so
+ * Which expressions Listen plays (decision 0050). Pure: reads the learner's saved ratings and returns the list, so
  * the same history always gives the same list. Nothing here touches storage, the network or the scheduler.
  *
  * For each visible catalog card, take the first rating of each of its five most recent rated days; a card with no
@@ -8,7 +8,7 @@
  */
 import type { ReviewRecord } from './db.ts';
 
-/** Expressions a learner must have missed recently before Listen opens (the owner's rule, decision 0046) */
+/** Expressions a learner must have missed recently before Listen opens (the owner's rule, decision 0050) */
 export const UNLOCK_CARDS = 5;
 export const LIST_SIZE = 10;
 /** Rated days sampled per card */

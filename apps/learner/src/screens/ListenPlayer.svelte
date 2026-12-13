@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Listen's player (decisions 0046 and 0047): the expression, a compact countdown while the learner recalls it, then
+   * Listen's player (decisions 0050 and 0051): the expression, a compact countdown while the learner recalls it, then
    * its meaning and English example, with Previous, Play or Pause and Next always in the same place. The sound plays on
    * with the screen locked; this screen only follows it.
    */

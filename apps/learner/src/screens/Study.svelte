@@ -57,7 +57,7 @@
   let guideOpen = $state(false);
   let reviewOpen = $state(false);
   let menuOpen = $state(false);
-  /** Whether Listen is open for this learner, read when the menu opens (decision 0046) */
+  /** Whether Listen is open for this learner, read when the menu opens (decision 0050) */
   let listenState = $state<ListenAccess | null>(null);
   const listenShown = listenPublished();
   $effect(() => {
