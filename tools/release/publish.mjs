@@ -4,7 +4,7 @@
  *   1. ask which immutable objects are missing (never overwrite: conflicting bytes abort),
  *   2. upload only the missing objects (code, content, audio clips),
  *   3. commit the new publication generation, which the Worker verifies before switching,
- *   4. fetch the public entry point and confirm the generation and manifest.
+ *   4. fetch the public entry point until it serves that generation and manifest (every instance within seconds).
  *
  * Usage: node tools/release/publish.mjs [--staging | --url https://fluent.<subdomain>.workers.dev] [--note "text"]
  * Without --url it publishes to the site's own address (production, or staging with --staging). The publish
@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { audioFolders } from '../audio/audio-folders.mjs';
 import { CHECK_BATCH, inBatches } from './batches.mjs';
+import { waitUntilServing } from './serving.mjs';
 import { siteOf } from './sites.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -129,10 +130,5 @@ console.log(
     : `published generation ${result.generation} (release ${result.releaseId})`
 );
 
-const check = await fetch(`${base}/`, { headers: { Accept: 'text/html' }, cache: 'no-store' });
-const html = await check.text();
-const gen = check.headers.get('X-Fluent-Publication');
-if (check.status !== 200 || gen !== String(result.generation) || !html.includes(release.manifestKey)) {
-  throw new Error(`verification failed: status ${check.status}, generation ${gen}`);
-}
+const gen = await waitUntilServing(base, result.generation, release.manifestKey);
 console.log(`verified ${base}/ serves generation ${gen}`);
