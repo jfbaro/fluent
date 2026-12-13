@@ -7,14 +7,14 @@
   import { toast } from '../components/Toast.svelte';
   import { app } from '../lib/app.svelte.ts';
   import { card as cardById, categoryName } from '../lib/content.ts';
-  import { fitText } from '../lib/fit-text.ts';
+  import { fitText } from '@fluent/shared/fit-text';
   import { LANGUAGE_NAMES, personalStatus, t, when } from '../lib/i18n.svelte.ts';
   import { overflows } from '../lib/overflow.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
   import { highlight, translations } from '../lib/translations.svelte.ts';
-  import { joinMeta } from '../lib/typeset.ts';
+  import { joinMeta } from '@fluent/shared/typeset';
 
   let { id }: { id: string } = $props();
   let menuOpen = $state(false);

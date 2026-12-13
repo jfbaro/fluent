@@ -20,7 +20,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
-  import { joinMeta } from '../lib/typeset.ts';
+  import { joinMeta } from '@fluent/shared/typeset';
   import type { ListenLocale } from '@fluent/shared/release';
   import { untrack } from 'svelte';
 

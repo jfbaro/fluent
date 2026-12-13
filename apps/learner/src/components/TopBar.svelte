@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { fitText } from '../lib/fit-text.ts';
+  import { fitText } from '@fluent/shared/fit-text';
   let {
     title = '',
     left,
