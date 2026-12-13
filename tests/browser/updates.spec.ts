@@ -104,7 +104,7 @@ test.afterAll(() => {
   writeFileSync(MARK_FILE, `${MARK_HEADER}export const BUILD_MARK = 'release';\n`);
 });
 
-test('a new release downloads only what changed, waits for the next launch, and works offline', async ({
+test('a new release downloads only what changed, waits for the next launch, and works offline @smoke', async ({
   learner: { page },
   context
 }) => {

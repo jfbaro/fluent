@@ -7,7 +7,3 @@ rules:
         # pinned to a full commit hash.
         actions/*: ref-pin
         '*': hash-pin
-  artipacked:
-    ignore:
-      # ci.yml keeps the checkout token for now; set persist-credentials: false there once its open edits merge.
-      - ci.yml

@@ -2,7 +2,7 @@
 // the motion tokens it needs. This keeps each copy equal to its token in packages/shared/src/tokens.css.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DUR_MS, EASE_OUT } from '../../apps/learner/src/lib/motion.ts';
+import { DUR_MS, DUR_SLOW_MS, EASE_OUT } from '../../apps/learner/src/lib/motion.ts';
 
 const tokens = readFileSync(new URL('../../packages/shared/src/tokens.css', import.meta.url), 'utf8');
 
@@ -19,5 +19,8 @@ describe('script animations use the motion tokens', () => {
   });
   it('DUR_MS is --dur', () => {
     expect(`${DUR_MS}ms`).toBe(token('--dur'));
+  });
+  it('DUR_SLOW_MS is --dur-slow', () => {
+    expect(`${DUR_SLOW_MS}ms`).toBe(token('--dur-slow'));
   });
 });

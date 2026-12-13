@@ -132,7 +132,7 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-test('signed-out screens', async ({ page }) => {
+test('signed-out screens @smoke', async ({ page }) => {
   await page.goto('/sign-in');
   await page.waitForSelector('#email');
   expect(await violations(page), 'email sign-in').toEqual([]);

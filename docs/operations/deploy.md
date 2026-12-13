@@ -76,7 +76,10 @@ With it on, the sign-up switch under Overview applies to Google accounts even in
 
 ## Routine release
 
-Release from an up-to-date `main` whose last CI run is green (both browser jobs included):
+Release only a commit of `main` whose CI run shows every journey green in Chrome and Safari
+([0061](../decisions/0061-quick-pull-requests-full-tests-before-a-release.md)). That run starts after each merge
+and takes about 7 minutes; `gh run list --workflow ci.yml --branch main --limit 3` shows it. If it is still going,
+wait; if it is red, fix it with a pull request first.
 
 ```bash
 git switch main && git pull --ff-only
@@ -131,7 +134,9 @@ about once a day, so a new install shows up after its first launch with a connec
 
 ## Tests
 
-CI runs everything on each pull request ([0016](../decisions/0016-repository-ci-and-no-regressions.md)). The full
+A pull request runs the quick checks and the smoke journeys; every journey runs on `main` after each merge, for a
+pull request that changes the offline or release code, and on request
+([0061](../decisions/0061-quick-pull-requests-full-tests-before-a-release.md)). The full
 list is in [architecture](../architecture/README.md#checks). Browser tests on your Mac need
 `npx playwright install chromium webkit` once. `npm run test:browser` starts `npm run dev` itself (its output goes
 to `build/dev-server.log`, where the tests read sign-in codes), or reuses one already running; then set

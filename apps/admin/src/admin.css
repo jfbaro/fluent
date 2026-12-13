@@ -124,7 +124,7 @@ select:focus {
   border: 0;
   color: var(--accent-text);
   font-weight: 600;
-  min-height: 44px;
+  min-height: var(--tap);
 }
 .error {
   color: var(--danger);

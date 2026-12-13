@@ -9,7 +9,7 @@
 ## Checklist
 
 - [ ] Follows `docs/commandments.md`: nothing is written twice, tokens only, plain names
-- [ ] CI is green (format, types, unused code, unit tests, build, browser tests in Chrome and Safari)
+- [ ] CI is green (checks, quality, security and the smoke journeys in Chrome and Safari; every journey too when the offline or release code changed)
 - [ ] A bug fix starts with a test that fails without the fix, tagged `@regression` and listed in `docs/quality/regressions.md`
 - [ ] A new journey or screen has a browser test in `tests/browser/`
 - [ ] A choice that changes direction has a decision record in `docs/decisions/` (or amends one)

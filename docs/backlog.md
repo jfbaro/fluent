@@ -7,7 +7,7 @@ GitHub issue and a branch; when a choice inside it changes direction, it gets a 
 
 | # | Item | Notes |
 | --- | --- | --- |
-| 0 | Safari journeys green in CI | Done: the journeys run in WebKit on every pull request, green since 13 December 2026 (#28, #30); the few that need real touch input or are about Android run in Chrome only ([0016](decisions/0016-repository-ci-and-no-regressions.md)) |
+| 0 | Safari journeys green in CI | Done: the journeys run in WebKit, green since 13 December 2026 (#28, #30): the smoke journeys on every pull request, every journey on `main` and before a release (0061); the few that need real touch input or are about Android run in Chrome only ([0016](decisions/0016-repository-ci-and-no-regressions.md)) |
 | 1 | Production on Cloudflare | Owner: R2 on, a US$ 1 budget alert, the Turnstile widget, the WAF rule ([deploy](operations/deploy.md)); later Workers Paid and a sending domain |
 | 1a | Cost guard before Workers Paid | A US$ 10 Workers spending limit and an R2 meter in the Worker that stops audio before the free allowance ends ([0019](decisions/0019-cost-ceiling.md)) |
 | 2 | Recorded audio | Record English, Portuguese and Spanish with the chosen voice, check, master, `npm run deploy`; French from 1 January 2027; later, a similar female voice as a learner's choice ([0046](decisions/0046-recorded-voice.md)) |

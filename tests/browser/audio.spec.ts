@@ -86,7 +86,7 @@ test.describe('the phone’s own voice', () => {
 });
 
 test.describe('recordings', () => {
-  test('a verified clip is served offline, whole or by byte range, and plays', async ({
+  test('a verified clip is served offline, whole or by byte range, and plays @smoke', async ({
     learner: { page },
     context
   }) => {
