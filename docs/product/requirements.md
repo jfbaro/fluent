@@ -198,8 +198,10 @@ Ko-fi ([0013](../decisions/0013-support-the-creator.md)).
 ## Home Screen and reminders ([0024](../decisions/0024-home-screen-and-reminders.md))
 
 - **Add to Home Screen.** In a browser tab, a quiet note under the study card: Install on Android (one tap,
-  Chrome's prompt), Show me on iPhone (Share, then Add to Home Screen). Not now waits two weeks, at most three
-  times. Never shown once installed.
+  Chrome's prompt), Show me on iPhone: the browser's own buttons in order (⋯, Share and View More in Safari 26,
+  Share in earlier Safari, then Add to Home Screen) with an arrow at the first one, and Safari first for a page
+  opened inside an app ([0074](../decisions/0074-home-screen-steps-point-at-the-button.md)).
+  Not now waits two weeks, at most three times. Never shown once installed.
 - **Reminders.** After a finished session, once per phone: Remind me weekly or Not now. On iPhone only in the
   Home Screen app. Notifications carry no card or progress.
 - **Computers.** A wide window with a mouse shows "Fluent is made for phones", with Continue in this browser.

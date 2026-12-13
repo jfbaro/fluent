@@ -19,11 +19,26 @@ test.use({ prompts: true });
 
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+/** Safari 26 reports iOS 18.6 whatever the system is; its own Version says 26 */
+const IPHONE_SAFARI_26_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
+const IPHONE_INSTAGRAM_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22F76 Instagram 385.0.0.25.84 (iPhone15,3; iOS 18_5; en_US; en; scale=3.00; 1290x2796)';
+const IPHONE_CHROME_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/138.0.7204.119 Mobile/15E148 Safari/604.1';
 const ANDROID_UA =
   'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 const DESKTOP_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15';
 const note = (page: Page) => page.locator('aside.install-note');
+const steps = (page: Page) => page.locator('dialog[open] .steps li');
+
+/** Where the arrow under the steps points: its middle, from the left of the screen, and its gap to the bottom */
+async function arrowAt(page: Page): Promise<{ x: number; gap: number; width: number }> {
+  const box = (await page.locator('dialog[open] .pointer svg').boundingBox())!;
+  const { width, height } = page.viewportSize()!;
+  return { x: box.x + box.width / 2, gap: height - (box.y + box.height), width };
+}
 
 /**
  * A stand-in push service: notification permission is granted and pushManager returns a subscription at a
@@ -84,7 +99,12 @@ test.describe('iPhone in a browser tab', () => {
     await note(page).getByRole('button', { name: 'Show me' }).click();
     const sheet = page.locator('dialog[open]');
     await expect(sheet.getByText('Add Fluent to your Home Screen')).toBeVisible();
-    await expect(sheet.getByText('Scroll down and choose Add to Home Screen.')).toBeVisible();
+    // Safari before 26 keeps Share in the middle of its toolbar, right under the page (decision 0074).
+    await expect(steps(page)).toHaveText(['Tap Share below.', 'Scroll down and tap Add to Home Screen.']);
+    await expect(sheet.getByText('Then open Fluent from your Home Screen and sign in.')).toBeVisible();
+    const arrow = await arrowAt(page);
+    expect(Math.abs(arrow.x - arrow.width / 2), 'the arrow points at the middle').toBeLessThan(4);
+    expect(arrow.gap, 'the arrow sits at the bottom edge, next to Safari’s toolbar').toBeLessThan(24);
     await sheet.getByRole('button', { name: 'Got it' }).click();
 
     await note(page).getByRole('button', { name: 'Not now' }).click();
@@ -100,6 +120,45 @@ test.describe('iPhone in a browser tab', () => {
     await page.locator('dialog[open]').getByRole('button', { name: 'Got it' }).click();
     await page.goto('/settings/reminders');
     await expect(page.getByText('Add Fluent to your Home Screen to get reminders.')).toBeVisible();
+    await page.getByRole('button', { name: 'Show me' }).click();
+    await expect(page.locator('dialog[open]').getByText('Add Fluent to your Home Screen')).toBeVisible();
+  });
+});
+
+test.describe('iPhone with Safari 26', () => {
+  test.use({ userAgent: IPHONE_SAFARI_26_UA });
+
+  test('the steps start at ⋯ under the page, with an arrow pointing at it, then Share, then Add to Home Screen', async ({
+    learner: { page }
+  }) => {
+    await note(page).getByRole('button', { name: 'Show me' }).click();
+    await expect(steps(page)).toHaveText(['Tap ⋯ below.', 'Tap Share.', 'Tap View More, then Add to Home Screen.']);
+    // ⋯ sits at the right end of Safari's bar, about 40 pt from the edge of the screen.
+    const arrow = await arrowAt(page);
+    expect(Math.abs(arrow.width - arrow.x - 40), 'the arrow points at ⋯').toBeLessThan(6);
+    expect(arrow.gap, 'the arrow sits at the bottom edge, next to Safari’s bar').toBeLessThan(24);
+  });
+});
+
+test.describe('Chrome on iPhone', () => {
+  test.use({ userAgent: IPHONE_CHROME_UA });
+
+  test('the steps name Share in the browser, without an arrow, since its place differs', async ({
+    learner: { page }
+  }) => {
+    await note(page).getByRole('button', { name: 'Show me' }).click();
+    await expect(steps(page)).toHaveText(['Tap Share in your browser.', 'Scroll down and tap Add to Home Screen.']);
+    await expect(page.locator('dialog[open] .pointer')).toHaveCount(0);
+  });
+});
+
+test.describe('a page opened inside Instagram on an iPhone', () => {
+  test.use({ userAgent: IPHONE_INSTAGRAM_UA });
+
+  test('the steps send the learner to Safari first, since the app cannot add pages', async ({ learner: { page } }) => {
+    await note(page).getByRole('button', { name: 'Show me' }).click();
+    await expect(steps(page)).toHaveText(['Open this page in Safari.', 'Tap Share, then Add to Home Screen.']);
+    await expect(page.locator('dialog[open] .pointer')).toHaveCount(0);
   });
 });
 

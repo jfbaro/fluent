@@ -18,6 +18,9 @@
   import SignInGoogle from './screens/SignInGoogle.svelte';
   import Study from './screens/Study.svelte';
   import SwipeGuide from './screens/SwipeGuide.svelte';
+  // After the screens on purpose: imported first, it pulls the strings and settings into the main script, and every
+  // release would download them again with it (updates.spec.ts counts the files a new release fetches).
+  import InstallSteps from './components/InstallSteps.svelte';
   import { app } from './lib/app.svelte.ts';
   import { t, uiLanguage } from './lib/i18n.svelte.ts';
   import { edgeBack, edgeBackSupported } from './lib/edge-back.ts';
@@ -27,6 +30,7 @@
   import { usage } from './lib/usage.ts';
   import { DESKTOP_QUERY, prefersReducedMotion } from './lib/platform.ts';
   import { reminders } from './lib/reminders.svelte.ts';
+  import { homeScreen } from './lib/home-screen.svelte.ts';
   import { endListen } from './lib/listen-entry.ts';
   import { study } from './lib/study.svelte.ts';
 
@@ -88,10 +92,11 @@
     document.documentElement.lang = uiLanguage();
   });
 
-  // A toast belongs to the screen that raised it.
+  // A toast, and the Home Screen steps, belong to the screen that raised them.
   $effect(() => {
     void route.path;
     dismissToast();
+    homeScreen.closeGuide();
   });
   const authRoute = $derived(route.name.startsWith('sign-in'));
 
@@ -217,6 +222,8 @@
 {/if}
 
 <Toast />
+<!-- One sheet of steps for iPhone, opened from the study note, Settings and Reminders (decision 0074) -->
+{#if homeScreen.way === 'ios'}<InstallSteps />{/if}
 {#if onDesktop}<DesktopNote oncontinue={continueHere} />{/if}
 
 <style>
