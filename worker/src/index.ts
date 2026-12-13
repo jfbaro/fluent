@@ -18,6 +18,7 @@ import { privacyPage } from './privacy.ts';
 import { HttpError, fail, json, withSecurityHeaders } from './http.ts';
 import type { MeResponse, SignInOptions } from '@fluent/shared/api';
 import { isObjectPath, serveObject } from './objects.ts';
+import { withEdgeCachePolicy } from './edge-cache.ts';
 import { commitRelease, listMissing, publicationStatus, putObject, serveLearnerHtml } from './publication.ts';
 import { handleSubmissions } from './submissions.ts';
 import { receiveKofi } from './support.ts';
@@ -139,11 +140,15 @@ async function route(request: Request, env: Env, ctx?: ExecutionContext): Promis
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     try {
-      return withSecurityHeaders(await route(request, env, ctx));
+      return withEdgeCachePolicy(request, withSecurityHeaders(await route(request, env, ctx)));
     } catch (err) {
-      if (err instanceof HttpError) return withSecurityHeaders(fail(err.status, err.code, err.message, err.retryAfter));
+      if (err instanceof HttpError)
+        return withEdgeCachePolicy(request, withSecurityHeaders(fail(err.status, err.code, err.message, err.retryAfter)));
       console.error('unhandled', err instanceof Error ? err.message : String(err));
-      return withSecurityHeaders(fail(500, 'SERVER_ERROR', 'Something went wrong. Try again.'));
+      return withEdgeCachePolicy(
+        request,
+        withSecurityHeaders(fail(500, 'SERVER_ERROR', 'Something went wrong. Try again.'))
+      );
     }
   },
 
