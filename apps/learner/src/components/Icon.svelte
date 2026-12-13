@@ -20,6 +20,8 @@
     | 'arrow-left'
     | 'arrow-right'
     | 'arrow-up'
+    | 'arrow-down'
+    | 'repeat'
     | 'help'
     | 'mail'
     | 'close'
@@ -107,6 +109,8 @@
   {:else if name === 'arrow-left'}<path d="M20 12H4.5M10.5 6l-6 6 6 6" />
   {:else if name === 'arrow-right'}<path d="M4 12h15.5M13.5 6l6 6-6 6" />
   {:else if name === 'arrow-up'}<path d="M12 20V4.5M6 10.5l6-6 6 6" />
+  {:else if name === 'arrow-down'}<path d="M12 4v15.5M6 13.5l6 6 6-6" />
+  {:else if name === 'repeat'}<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" /><path d="M19.5 3.5v4.2h-4.2" />
   {:else if name === 'help'}<circle cx="12" cy="12" r="8.5" /><path
       d="M9.6 9.6a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1.1.9-1.1 1.6v.4"
     /><circle cx="12" cy="16.9" r="1" fill="currentColor" stroke="none" />

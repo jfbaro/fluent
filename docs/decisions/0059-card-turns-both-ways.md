@@ -1,6 +1,6 @@
 # 0059 The card turns both ways and rates from either face
 
-**Status.** Accepted. Supersedes the front-face rules of [0030](0030-two-grade-study-card.md) and
+**Status.** Accepted, amended by [0070](0070-a-round-then-the-missed-cards.md) (down hides the card; Missed it on a front not turned yet shows the meaning first). Supersedes the front-face rules of [0030](0030-two-grade-study-card.md) and
 [0052](0052-two-grade-card-as-built.md) (the front never rated, no vertical gestures). Keeps
 [0021](0021-card-turns-over.md) (the card turns over like a coin) and two grades on the sides. Takes in Codex's
 proposal 0056 from pull request 38 (one coin turn for every motion, and the Coin animations switch), which never got

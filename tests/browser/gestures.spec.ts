@@ -44,14 +44,16 @@ test.describe('swipe layout', () => {
     await expect(
       page.getByText('Tap the card to turn it over, and again to turn it back.', { exact: false })
     ).toBeVisible();
-    await expect(page.locator('.rows .value')).toHaveText(['Missed it', 'Knew it', 'Know it by heart']);
+    await expect(page.locator('.rows .value')).toHaveText(['Missed it', 'Knew it', 'Know it by heart', 'Hide card']);
     await expect(page.locator('li.row', { hasText: 'Swipe up' }).locator('button'), 'up is not a choice').toHaveCount(
       0
     );
+    await expect(page.locator('li.row', { hasText: 'Swipe down' }), 'down hides the card').toContainText('Hide card');
+    await expect(page.locator('li.row', { hasText: 'Swipe down' }).locator('button'), 'nor is down').toHaveCount(0);
     await expect(page.getByText('Reset to the default layout')).toHaveCount(0);
     await page.locator('button.row', { hasText: 'Swipe left' }).click();
     await page.locator('dialog[open] button[role=radio]', { hasText: 'Knew it' }).click();
-    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it', 'Know it by heart']);
+    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it', 'Know it by heart', 'Hide card']);
     await settingsSaved(page, { gestures: { left: 'knew', right: 'missed' } });
     await page.goto('/');
     await page.waitForSelector('article.card');
@@ -73,9 +75,9 @@ test.describe('swipe layout', () => {
     await page.goto('/settings/swipe-guide');
     await page.locator('button.row', { hasText: 'Swipe right' }).click();
     await page.locator('dialog[open] button[role=radio]', { hasText: 'Missed it' }).click();
-    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it', 'Know it by heart']);
+    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it', 'Know it by heart', 'Hide card']);
     await page.getByText('Reset to the default layout').click();
-    await expect(page.locator('.rows .value')).toHaveText(['Missed it', 'Knew it', 'Know it by heart']);
+    await expect(page.locator('.rows .value')).toHaveText(['Missed it', 'Knew it', 'Know it by heart', 'Hide card']);
     await expect(page.getByText('Reset to the default layout')).toHaveCount(0);
   });
 });
@@ -253,7 +255,7 @@ test.describe('what each swipe did (decision 0020)', () => {
     await page.goto('/settings/swipe-guide');
     await page.locator('button.row', { hasText: 'Swipe right' }).click();
     await page.locator('dialog[open] button[role=radio]', { hasText: 'Missed it' }).click();
-    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it', 'Know it by heart']);
+    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it', 'Know it by heart', 'Hide card']);
     await settingsSaved(page, { gestures: { left: 'knew', right: 'missed' } });
     await page.goto('/');
     await page.waitForSelector('article.card');
@@ -334,15 +336,17 @@ test.describe('coin animations (decision 0059)', () => {
       });
   }
 
-  for (const [rating, dx] of [
-    ['Missed it', -120],
-    ['Knew it', 120]
+  // Missed it is swiped from the back: on a front not turned yet it turns the card over instead (decision 0070)
+  for (const [rating, dx, face] of [
+    ['Missed it', -120, 'answer'],
+    ['Knew it', 120, 'question']
   ] as const) {
     test(`the card turns under the finger for ${rating} without growing past its place, and Undo turns it back from that side`, async ({
       learner: { page }
     }) => {
       const term = await heroText(page);
       const card = page.locator('article.card');
+      if (face === 'answer') await showMeaning(page);
       await cardAtRest(page);
       const read = await watchCard(page);
       const box = (await card.boundingBox())!;
@@ -368,11 +372,37 @@ test.describe('coin animations (decision 0059)', () => {
       await cardAtRest(page);
       await page.keyboard.press('z');
       await expect(card.locator('.hero')).toHaveText(term);
-      await expect(card).toHaveAttribute('data-face', 'question');
+      await expect(card).toHaveAttribute('data-face', face);
       expect(await read(), 'Undo brings it back from the side it left by').toContain(out);
       await expect(page.locator('.card-copy')).toHaveCount(0);
     });
   }
+
+  test('Missed it swiped on a front not turned yet says so, and the card turns on to its meaning from under the finger', async ({
+    learner: { page }
+  }) => {
+    const term = await heroText(page);
+    const card = page.locator('article.card');
+    await cardAtRest(page);
+    const read = await watchCard(page);
+    const box = (await card.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 3;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 200, y, { steps: 10 });
+    await expect(card).toHaveAttribute('data-armed', 'true');
+    await expect(card.locator('.label-left .label-armed')).toHaveText('Release to see the meaning');
+    await page.mouse.up();
+    await expect(card).toHaveAttribute('data-face', 'answer');
+    await expect(page.locator('.toast')).toHaveCount(0);
+    expect(await read(), 'the face turns away toward the swipe').toContain('rotateY(-90deg)');
+    await cardAtRest(page);
+    expect(await heroText(page), 'the same card, now on its back').toBe(term);
+    await expect(card.locator('.label-left .label-armed'), 'from the back, the swipe rates').toHaveText(
+      'Release to rate'
+    );
+  });
 
   for (const reduced of [false, true]) {
     test(

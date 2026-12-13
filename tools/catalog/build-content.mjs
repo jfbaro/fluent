@@ -47,6 +47,21 @@ const REQUIRED_COLUMNS = [
   'ipa_us'
 ];
 
+/**
+ * The optional difficulty column, named `difficulty` or `dificuldade`, grades how uncommon an expression is: a few
+ * of the hardest come early in every learner's new cards (decision 0070). Its values are read without case or accents.
+ */
+const DIFFICULTY_COLUMNS = ['difficulty', 'dificuldade'];
+const DIFFICULTY_LEVELS = { medio: 1, medium: 1, dificil: 2, hard: 2, 'muito dificil': 3, 'very hard': 3 };
+const plain = (s) => clean(s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** A row's difficulty: 1 to 3, 0 when it has none, undefined when its value is not one of the levels */
+function difficultyOf(row) {
+  const column = Object.keys(row).find((c) => DIFFICULTY_COLUMNS.includes(plain(c)));
+  const value = column ? plain(row[column]) : '';
+  return value ? DIFFICULTY_LEVELS[value] : 0;
+}
+
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 const clean = (s) => (s ?? '').replace(/\s+/g, ' ').trim();
 
@@ -86,6 +101,9 @@ export function buildContent({
     ]) {
       if (!clean(r[c])) problems.push(`line ${line}: empty ${c}`);
     }
+    if (difficultyOf(r) === undefined) {
+      problems.push(`line ${line}: difficulty must be ${Object.keys(DIFFICULTY_LEVELS).join(', ')} or empty`);
+    }
   });
   if (problems.length) throw new Error(`catalog validation failed:\n${problems.slice(0, 20).join('\n')}`);
 
@@ -110,6 +128,8 @@ export function buildContent({
     if (note) card.n = note;
     const ipa = clean(r.ipa_us);
     if (ipa) card.u = ipa;
+    const difficulty = difficultyOf(r);
+    if (difficulty) card.d = difficulty;
     return card;
   });
 

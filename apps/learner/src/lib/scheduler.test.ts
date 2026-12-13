@@ -1,4 +1,4 @@
-import { OUTCOMES } from '@fluent/shared/fsrs-settings';
+import { OUTCOMES, SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
 import { describe, expect, it } from 'vitest';
 import type { CardState } from './db.ts';
 import {
@@ -9,7 +9,8 @@ import {
   nextNewCards,
   pickNext,
   review,
-  studyContext
+  studyContext,
+  whenNextDue
 } from './scheduler.ts';
 
 const NOW = new Date('2026-12-12T10:00:00').getTime();
@@ -102,40 +103,126 @@ describe('daily plan', () => {
 });
 
 describe('next card', () => {
-  it('never waits: with nothing else left, the learning step due soonest comes at once, marked early', async () => {
-    const first = await rated('first', [1]);
-    const second = await rated('second', [1], NOW + MIN);
-    const states = new Map([first, second].map((s) => [s.id, s]));
-    expect(pickNext(['first', 'second'], states, NOW + 2 * MIN)).toEqual({ kind: 'card', id: 'first', early: true });
+  const GAP = SCHEDULER_DEFAULTS.returnGap;
+  const MAX = SCHEDULER_DEFAULTS.maxShowsPerDay;
+
+  it('shows every card of the round once before a missed card comes back', async () => {
+    const missed = await rated('m', [1]);
+    const states = new Map([[missed.id, missed]]);
+    expect(pickNext(['m', 'a', 'b'], states, NOW + MIN, ['m'])).toEqual({ kind: 'card', id: 'a', early: false });
   });
 
-  it('serves new cards before a learning step that is not due yet, and a due step before new cards', async () => {
-    const learning = await rated('l', [1]);
-    const states = new Map([[learning.id, learning]]);
-    expect(pickNext(['l', 'n'], states, NOW + 2 * MIN)).toEqual({ kind: 'card', id: 'n', early: false });
-    expect(pickNext(['n', 'l'], states, NOW + 11 * MIN)).toEqual({ kind: 'card', id: 'l', early: false });
+  it('brings a missed card back only after other cards, and never twice in a row', async () => {
+    const states = new Map<string, CardState>();
+    const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
+    for (const id of ids) states.set(id, await rated(id, [1]));
+    // All six were missed in order: only those with GAP others after them may come
+    const next = pickNext(ids, states, NOW + 2 * MIN, ids);
+    expect(next).toMatchObject({ kind: 'card', early: true });
+    expect(ids.slice(0, ids.length - GAP)).toContain((next as { id: string }).id);
+    // Two left: they take turns
+    const two = new Map([...states].filter(([id]) => id === 'a' || id === 'b'));
+    expect(pickNext(['a', 'b'], two, NOW + 2 * MIN, ['a', 'b'])).toMatchObject({ id: 'a' });
+    expect(pickNext(['a', 'b'], two, NOW + 2 * MIN, ['a', 'b', 'a'])).toMatchObject({ id: 'b' });
   });
 
-  it('counts a new card rated Knew it as done at once, and a missed one only once it is known', async () => {
+  it('lets a missed card that is the only one left wait for a later visit, when its step is due', async () => {
+    const missed = await rated('m', [1]);
+    const states = new Map([[missed.id, missed]]);
+    expect(pickNext(['m'], states, NOW + MIN, ['m'])).toEqual({ kind: 'done' });
+    expect(pickNext(['m'], states, NOW + 10 * MIN, ['m'])).toEqual({ kind: 'card', id: 'm', early: false });
+    expect(whenNextDue(states, NOW + MIN, ['m'])).toBe(NOW + 10 * MIN);
+  });
+
+  it('shows a card at most the daily most, then leaves it to the next day', async () => {
+    const thrice = await rated('m', Array(MAX).fill(1));
+    const other = await rated('o', [1]);
+    const states = new Map([thrice, other].map((s) => [s.id, s]));
+    const today = [...Array(MAX).fill('m'), 'o'];
+    const at = NOW + (MAX * 11 + 20) * MIN;
+    expect(pickNext(['m', 'o'], states, at, today), 'the other missed card still comes').toMatchObject({ id: 'o' });
+    expect(pickNext(['m'], states, at, today)).toEqual({ kind: 'done' });
+    expect(whenNextDue(new Map([[thrice.id, thrice]]), at, today)).toBe(endOfDay(at) + 1);
+    const tomorrow = endOfDay(NOW) + 9 * 3_600_000;
+    expect(pickNext(['m'], states, tomorrow, [])).toEqual({ kind: 'card', id: 'm', early: false });
+  });
+
+  it('brings the missed cards back in a shuffled order, not the order they were missed in', async () => {
+    const ids = Array.from({ length: 12 }, (_, n) => `c${n}`);
+    const states = new Map<string, CardState>();
+    for (const id of ids) states.set(id, await rated(id, [1]));
+    const today = [...ids];
+    const back: string[] = [];
+    for (let n = 0; n < ids.length; n++) {
+      const next = pickNext(ids, states, NOW + 2 * MIN, today);
+      if (next.kind !== 'card') break;
+      back.push(next.id);
+      today.push(next.id);
+    }
+    expect(back.slice(0, 6)).not.toEqual(ids.slice(0, 6));
+  });
+
+  it('serves a learning step left from yesterday before reviews and new cards, early when not due yet', async () => {
+    const late = new Date(NOW).setHours(23, 58, 0, 0);
+    const missed = await rated('m', [1], late);
+    const states = new Map([[missed.id, missed]]);
+    const justAfterMidnight = endOfDay(NOW) + 2 * MIN;
+    expect(pickNext(['n', 'm'], states, justAfterMidnight)).toEqual({ kind: 'card', id: 'm', early: true });
+  });
+
+  it('counts every card answered today whatever the rating, and how many of them come back', async () => {
     const knew = await rated('k', [3]);
     const missed = await rated('m', [1]);
     const states = new Map([knew, missed].map((s) => [s.id, s]));
     expect(isDoneToday(knew, NOW + MIN)).toBe(true);
-    expect(countProgress(['k', 'm', 'n'], states, NOW + MIN)).toEqual({ done: 1, total: 3 });
+    expect(countProgress(['k', 'm', 'n'], states, NOW + MIN, ['k', 'm'])).toEqual({ done: 2, total: 3, again: 1 });
     states.set('m', await rated('m', [1, 3]));
-    expect(countProgress(['k', 'm', 'n'], states, NOW + 12 * MIN)).toEqual({ done: 2, total: 3 });
+    expect(countProgress(['k', 'm', 'n'], states, NOW + 12 * MIN, ['k', 'm', 'm'])).toEqual({
+      done: 2,
+      total: 3,
+      again: 0
+    });
   });
 
   it('reports done when everything planned is finished', async () => {
     const g = await rated('g', [4]);
-    expect(pickNext(['g'], new Map([['g', g]]), NOW + MIN)).toEqual({ kind: 'done' });
+    expect(pickNext(['g'], new Map([['g', g]]), NOW + MIN, ['g'])).toEqual({ kind: 'done' });
     expect(pickNext([], new Map(), NOW)).toEqual({ kind: 'empty' });
   });
 
   it('leaves a learning step due after midnight to tomorrow', async () => {
     const late = new Date(NOW).setHours(23, 55, 0, 0);
     const missed = await rated('m', [1], late);
-    expect(pickNext(['m'], new Map([['m', missed]]), late + MIN)).toEqual({ kind: 'done' });
+    expect(pickNext(['m'], new Map([['m', missed]]), late + MIN, ['m'])).toEqual({ kind: 'done' });
+  });
+
+  it('a session where most cards are missed: each card once per round, gaps between, a few shows a day, then done', async () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      let x = seed;
+      const random = () => (x = (x * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+      const plan = Array.from({ length: 10 }, (_, n) => `n${n}`);
+      const states = new Map<string, CardState>();
+      const today: string[] = [];
+      let now = NOW;
+      for (let shown = 0; shown < 100; shown++) {
+        const next = pickNext(plan, states, now, today);
+        if (next.kind !== 'card') break;
+        const seen = today.filter((id) => id === next.id).length;
+        const grade = random() < (seen === 0 ? 0.7 : 0.5) ? 1 : 3;
+        const memory = await review(states.get(next.id)?.memory ?? null, next.id, grade, now, 0.9, 365);
+        states.set(next.id, { id: next.id, memory, hidden: false, updatedAt: now });
+        today.push(next.id);
+        now += 12_000;
+      }
+      expect(pickNext(plan, states, now, today), `seed ${seed} ends`).toEqual({ kind: 'done' });
+      expect(today.slice(0, plan.length), 'the first round shows each card once').toEqual(plan);
+      for (const id of plan) {
+        const at = today.flatMap((r, n) => (r === id ? [n] : []));
+        expect(at.length).toBeLessThanOrEqual(MAX);
+        for (let k = 1; k < at.length; k++) expect(at[k]! - at[k - 1]!, `${id} came back too soon`).toBeGreaterThan(1);
+      }
+      expect(countProgress(plan, states, now, today)).toMatchObject({ done: 10, total: 10 });
+    }
   });
 });
 

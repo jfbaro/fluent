@@ -53,6 +53,35 @@ describe('content build', () => {
     const audio = JSON.parse(readFileSync(join(dir, 'out', shard.file), 'utf8'));
     expect(audio.clips['en-17d3a823224d656b'].t).toEqual([`/audio/${sha}.mp3`, sha, 1234]);
   });
+
+  it('reads the optional difficulty column without case or accents, and refuses any other value', () => {
+    const rows = catalogRows();
+    const csv = (column, mark) => {
+      const cols = [...Object.keys(rows[0]), column];
+      const quote = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
+      const lines = rows.map((r, n) => cols.map((c) => quote(c === column ? mark(n) : r[c])).join(','));
+      return [cols.map(quote).join(','), ...lines].join('\n');
+    };
+    const dir = mkdtempSync(join(tmpdir(), 'fluent-'));
+    const graded = join(dir, 'graded.csv');
+    const levels = ['Médio', 'DIFÍCIL', 'Muito difícil', 'muito dificil'];
+    writeFileSync(
+      graded,
+      csv('Dificuldade', (n) => levels[n] ?? '')
+    );
+    const out = buildContent({ catalogPath: graded, outDir: join(dir, 'out'), audioManifestPath: '/nonexistent' });
+    const catalog = JSON.parse(readFileSync(join(dir, 'out', out.shards[0].file), 'utf8'));
+    const byId = new Map(catalog.cards.map((c) => [c.i, c.d]));
+    expect(rows.slice(0, 5).map((r) => byId.get(r.id))).toEqual([1, 2, 3, 3, undefined]);
+    const wrong = join(dir, 'wrong.csv');
+    writeFileSync(
+      wrong,
+      csv('difficulty', (n) => (n === 0 ? 'impossible' : ''))
+    );
+    expect(() =>
+      buildContent({ catalogPath: wrong, outDir: join(dir, 'out2'), audioManifestPath: '/nonexistent' })
+    ).toThrow(/difficulty must be/);
+  });
 });
 
 describe('Listen indexes', () => {

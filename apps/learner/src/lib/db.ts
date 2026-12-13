@@ -125,6 +125,11 @@ export class UserDb {
     return req(this.tx([store]).objectStore(store).getAll()) as Promise<T[]>;
   }
 
+  /** Only the reviews on this local study day, in primary-key order. The index already exists in schema v1. */
+  async reviewsOn(day: string): Promise<ReviewRecord[]> {
+    return req(this.tx(['reviews']).objectStore('reviews').index('day').getAll(day)) as Promise<ReviewRecord[]>;
+  }
+
   async get<T>(store: StoreName, key: IDBValidKey): Promise<T | undefined> {
     return req(this.tx([store]).objectStore(store).get(key)) as Promise<T | undefined>;
   }

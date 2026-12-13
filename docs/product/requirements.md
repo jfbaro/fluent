@@ -54,10 +54,12 @@ Blocking an account ends its sessions and takes precedence over a sign-in alread
    swipe layout places them, then Know it by heart and Hide card. A button, a swipe or a key rates the card in one
    local transaction, the card turns away to its side, the next card turns in, and a toast offers Undo for five
    seconds. Keys: Space or Enter turns the card, 1 Missed it, 2 Knew it, 3 Know it by heart, H hides, Z undoes.
+   Missed it on a front not turned yet, by swipe, button or key, turns the card to its meaning instead; the next
+   Missed it rates ([0070](../decisions/0070-a-round-then-the-missed-cards.md)).
    What the swipe did rises from its side in the rating's colour and fades
    ([0020](../decisions/0020-swipe-result.md)); Settings can turn this off.
-4. **Hide.** A button on either face. It asks first unless the learner chose "Don't ask me again", and Undo
-   restores the card.
+4. **Hide.** A button or a swipe down, on either face. It asks first unless the learner chose "Don't ask me again",
+   and Undo restores the card.
 5. **End of a session.** The app tells apart a finished plan ("All done for today", with the next review time)
    and an empty plan. It never stops to wait for a learning step
    ([0057](../decisions/0057-studying-never-stops-to-wait.md)). All done offers Learn 10 more for a learner who
@@ -68,7 +70,7 @@ Blocking an account ends its sessions and takes precedence over a sign-in alread
 A failed save keeps the card on screen and says so. A rating never appears under the learner's finger before the
 card has settled, and a tap that turns the card cannot become a rating.
 
-## Gestures ([0030](../decisions/0030-two-grade-study-card.md), [0059](../decisions/0059-card-turns-both-ways.md))
+## Gestures ([0030](../decisions/0030-two-grade-study-card.md), [0059](../decisions/0059-card-turns-both-ways.md), [0070](../decisions/0070-a-round-then-the-missed-cards.md))
 
 | Default | Either face | FSRS grade |
 | --- | --- | --- |
@@ -76,9 +78,11 @@ card has settled, and a tap that turns the card cannot become a rating.
 | Left | Missed it | 1 (Again) |
 | Right | Knew it | 3 (Good) |
 | Up | Know it by heart: the card comes back much later | 4 (Easy) |
+| Down | Hide card, asking first as its button does | none |
 
-Down does nothing. Hide card is a button, never a swipe. Up rates only while the face's text fits the card; when
-it needs to scroll, up and down are the text's and the Know it by heart button rates.
+Up and down act only while the face's text fits the card; when it needs to scroll, up and down are the text's and
+the Know it by heart and Hide card buttons act. Left for Missed it on a front not turned yet turns the card to its
+meaning, carrying on the turn the finger started.
 
 - The card follows the finger: it turns like a coin around its middle, sideways for left and right, tipping back
   for up, and its near edge never grows past where the card was. Released far or fast enough it finishes turning
@@ -92,8 +96,8 @@ it needs to scroll, up and down are the text's and the Know it by heart button r
 - **Hints.** For a learner's first three ratings the question face says "Tap the card to check." and the answer
   face asks "Did you remember it?". Show tips in the study menu shows them for three more ratings. A learner who
   used the four swipes from before 0030 sees a short note about the ratings once.
-- **Swipe layout.** Settings › Swipe guide explains the three swipes and lets the learner swap the sides of Knew
-  it and Missed it; up always means Know it by heart. The buttons follow the swipes. Keyboard keys belong to
+- **Swipe layout.** Settings › Swipe guide explains the four swipes and lets the learner swap the sides of Knew
+  it and Missed it; up always means Know it by heart and down Hide card. The buttons follow the swipes. Keyboard keys belong to
   ratings and never move.
 - **Back.** In the installed iPhone app, a drag from the left edge pulls the screen back and reveals the
   previous one, as in native apps. Android uses its system back gesture.
@@ -104,14 +108,20 @@ it needs to scroll, up and down are the text's and the Know it by heart button r
   one relearning step, both of 10 minutes ([0057](../decisions/0057-studying-never-stops-to-wait.md)). Knew it on a
   new card finishes it for today. Advanced settings offer 85, 90 or 95% and 180, 365 or 36,500
   days.
-- Daily plan: due cards first, then new cards in editorial priority up to the daily limit (10 by default; 0 to
-  30), capped at 100 distinct cards. Personal expressions with a meaning come before catalog cards. The limit is a
-  goal: All done offers Learn 10 more, which adds the next 10 new cards to today's plan. A plan made again during
-  the day (after a setting changes) keeps the cards already finished.
-- No waiting: when only learning steps that are not due yet are left today, the one due soonest comes at once.
-  Such early ratings are marked and left out of scheduled recall.
-- The plan count shows the cards finished today: Knew it finishes a card; a missed card is finished when it is
-  later rated Knew it.
+- Daily plan: due cards first, then new cards up to the daily limit (10 by default; 0 to 30), capped at 100
+  distinct cards. Personal expressions with a meaning come before catalog cards. Catalog cards come in the
+  learner's own shuffled order: the same on every visit and device, each card once, priority 1 before priority 2,
+  never two of one category in a row while another can go between, and every third of the first 30 a very hard
+  (or hard) one when the catalog grades difficulty ([0070](../decisions/0070-a-round-then-the-missed-cards.md)).
+  The limit is a goal: All done offers Learn 10 more, which adds the next 10 new cards to today's plan. A plan made
+  again during the day (after a setting changes) keeps the cards already answered.
+- A round first: every card of the day comes once before a card missed today comes back. A missed card then comes
+  after 4 other cards (or as many as are left), never twice in a row, in a shuffled order, at most 3 times a day;
+  still missed, it comes back the next day. One left alone waits until its 10-minute step is due. Studying never
+  stops to wait ([0057](../decisions/0057-studying-never-stops-to-wait.md)): ratings given before a step is due are
+  marked early and left out of scheduled recall.
+- The plan count shows the cards of today's plan answered today, whatever the rating, and a small number beside it
+  says how many missed cards come back today.
 - After 2 minutes in the background, a revealed card returns to its question face.
 
 ## Library and personal expressions

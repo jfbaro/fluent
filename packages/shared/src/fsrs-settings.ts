@@ -1,6 +1,7 @@
 /**
  * Scheduling defaults (docs/product/requirements.md, Scheduling). One learning step: Knew it finishes a new card for
- * today, and a missed card comes back after 10 minutes, or at once when nothing else is left (decision 0057).
+ * today (decision 0057). A missed card comes back once every card of the round has had its turn, with other cards
+ * between, and at most a few times a day (decision 0070).
  */
 export const SCHEDULER_DEFAULTS = {
   desiredRetention: 0.9,
@@ -11,6 +12,10 @@ export const SCHEDULER_DEFAULTS = {
   dailyCap: 100,
   learningSteps: ['10m'] as const,
   relearningSteps: ['10m'] as const,
+  /** Other cards shown before a missed card comes back, or as many as are left when fewer (decision 0070) */
+  returnGap: 4,
+  /** The most times a card shows in a day; a card still missed then comes back the next day (decision 0070) */
+  maxShowsPerDay: 3,
   resumeToRecallAfterMs: 2 * 60 * 1000
 };
 

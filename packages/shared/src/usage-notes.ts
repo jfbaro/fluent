@@ -13,10 +13,11 @@ export const COUNTER_NOTES: Record<string, string> = {
   'launch.offline': 'Launches without a connection',
   'study.reveal': 'Meanings revealed',
   'reveal.tap': 'Cards turned over to the back with a tap on the card',
-  'reveal.swipe': 'Cards turned over with a sideways swipe on the front (before decision 0059)',
+  'reveal.swipe':
+    'Cards turned over with a sideways swipe on the front: any side before decision 0059, Missed it on a front not turned yet since decision 0070',
   'reveal.button':
-    'Cards turned over with Show meaning (a visible button before decision 0059, then for keyboards and screen readers)',
-  'reveal.key': 'Cards turned over with Space or Enter',
+    'Cards turned over with Show meaning (a visible button before decision 0059, then for keyboards and screen readers), or with Missed it on a front not turned yet (decision 0070)',
+  'reveal.key': 'Cards turned over with Space or Enter, or with key 1 on a front not turned yet (decision 0070)',
   'turn.front': 'Cards turned from the back to the front again, to see the expression',
   'study.done': 'Days the plan was finished',
   'study.more': 'Rounds of new cards added with Learn more after All done',
@@ -42,7 +43,7 @@ export const COUNTER_NOTES: Record<string, string> = {
   'swipe.left': 'Ratings made with a swipe to the left',
   'swipe.right': 'Ratings made with a swipe to the right',
   'swipe.up': 'Committed swipes up: Know it by heart since decision 0059, one of four actions before decision 0030',
-  'swipe.down': 'Committed swipes down (before decision 0030)',
+  'swipe.down': 'Cards hidden with a swipe down since decision 0070; one of four actions before decision 0030',
   'guide.shown': 'Gesture guide shown over the first study card (before decision 0030)',
   'guide.dismissed': 'Gesture guide closed (before decision 0030)',
   'guide.replayed': 'Gesture guide replayed from the study menu or Settings (before decision 0030)',
