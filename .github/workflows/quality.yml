@@ -1,5 +1,6 @@
 # What a learner's phone gets: Lighthouse scores and Core Web Vitals on a phone, installability of both apps,
-# security headers and download sizes, all against a local Worker built from this commit. Budgets live in
+# security headers, download sizes and the outside check a deploy runs on staging and production (decision 0063),
+# all against a local Worker built from this commit. Budgets live in
 # tools/quality/budgets.json (decision 0025). Kept apart from ci.yml so the two can change independently.
 name: Quality
 
@@ -49,6 +50,8 @@ jobs:
         run: npm run check:size
       - name: Security headers
         run: npm run check:headers
+      - name: The outside check every deploy runs, with a learner who signs in and studies offline
+        run: npm run check:site -- --url http://127.0.0.1:8787 --learner
       - name: Lighthouse and installability
         run: npm run test:lighthouse
       - name: Frame pacing with a 4x slower CPU (report only)

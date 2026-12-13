@@ -15,7 +15,7 @@ How the code implements the specifications. Normative behaviour is in the
 | `worker/migrations` | D1 schema: accounts, sessions, codes, submissions, publications, audit, usage statistics | Cloudflare D1 |
 | `packages/shared` | Contracts shared by all three: release manifest, content shards, API types, usage statistics format, security headers, design tokens; base styles, text fitting, punctuation and the components both apps use | Build time |
 | `tools/catalog` | Catalog CSV to content-addressed text shards | Developer machine |
-| `tools/release` | Release assembly, publishing, deployment, local development | Developer machine |
+| `tools/release` | Release assembly, publishing, deployment to staging and production with its gate and outside check, local development | Developer machine |
 | `tools/audio` | Recording (Google Chirp 3 HD, or ElevenLabs later), the Whisper check of every clip, app audio mastering | Owner's Mac |
 | `tools/design` | App icon PNGs from the SVG sources | Developer machine |
 | `tests` | Browser tests (`browser/`), shared helpers (`support/`) and frame timing (`perf/`) against a local Worker | Developer machine and CI |
@@ -84,7 +84,7 @@ then does it insert the next generation. A rollback republishes an older HTML ob
 | 6 Startup and routing | `sw/service-worker.ts` (`navigate`, `immutable`) |
 | 6.2 Range requests | `sw/service-worker.ts` (`sliceRange`), `worker/src/objects.ts` |
 | 7 Atomic promotion, health, rollback | `sw/service-worker.ts` (`discover`, `stage`, `promote`, `rollback`, `acknowledge`) |
-| 8 Publish and rollback | `tools/release/publish.mjs`, `worker/src/publication.ts` |
+| 8 Publish and rollback | `tools/release/publish.mjs`, `worker/src/publication.ts`; staging first: `tools/release/deploy.mjs`, `release-gate.mjs`, `check-site.mjs` ([0063](../decisions/0063-staging-before-production.md)) |
 | 9 Smart and full downloads | `sw/service-worker.ts` (coordinator, `startBulk`), `apps/learner/src/lib/app.svelte.ts` (`prefetch`) |
 | 10 Storage and GC | `sw/service-worker.ts` (`collectGarbage`) |
 | 11 Recovery, privacy | stable `/sw.js`, `apps/learner/src/lib/backup.ts`, decision 0002 |
@@ -150,6 +150,7 @@ into four parts per browser, and for a pull request that changes the offline or 
 | `npm run test:lighthouse` | Lighthouse scores and lab Web Vitals on a phone within budget, and both apps installable ([0025](../decisions/0025-quality-and-security-checks.md)) |
 | `npm run check:size` | Scripts, styles, fonts, service worker, the offline release and the link preview image within their size budgets |
 | `npm run check:headers` | Content Security Policy and the other security headers on documents, assets, the service worker and the API |
+| `npm run check:site` | What every deploy checks on staging and production from outside: headers, sign-in, the service worker, the release refused when signed out, the admin; on staging and in CI also a learner who signs in and studies offline ([0063](../decisions/0063-staging-before-production.md)) |
 | `npm run check:code-scan` | No Semgrep security finding; in CI also gitleaks, `npm audit`, `npm audit signatures` and zizmor |
 
 | Browser test file | Covers |

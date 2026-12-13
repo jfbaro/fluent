@@ -6,8 +6,9 @@
  *   3. commit the new publication generation, which the Worker verifies before switching,
  *   4. fetch the public entry point and confirm the generation and manifest.
  *
- * Usage: node tools/release/publish.mjs --url https://fluent.<subdomain>.workers.dev [--note "text"]
- * The publish token comes from FLUENT_PUBLISH_TOKEN or .fluent/publish-token.
+ * Usage: node tools/release/publish.mjs [--staging | --url https://fluent.<subdomain>.workers.dev] [--note "text"]
+ * Without --url it publishes to the site's own address (production, or staging with --staging). The publish
+ * token comes from FLUENT_PUBLISH_TOKEN or the site's token file in .fluent/.
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -16,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { audioFolders } from '../audio/audio-folders.mjs';
 import { CHECK_BATCH, inBatches } from './batches.mjs';
+import { siteOf } from './sites.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const { values } = parseArgs({
@@ -23,19 +25,20 @@ const { values } = parseArgs({
     url: { type: 'string' },
     note: { type: 'string' },
     'dry-run': { type: 'boolean' },
+    staging: { type: 'boolean' },
     // Local Worker only (npm run dev): publish without the clips this computer lacks
     'allow-missing-clips': { type: 'boolean' }
   }
 });
 let missingClips = 0;
-const deployment = existsSync(join(root, '.fluent/deployment.json'))
-  ? JSON.parse(readFileSync(join(root, '.fluent/deployment.json'), 'utf8'))
-  : {};
+const site = siteOf(values);
+const deploymentFile = site.deploymentFile(root);
+const deployment = existsSync(deploymentFile) ? JSON.parse(readFileSync(deploymentFile, 'utf8')) : {};
 const base = (values.url ?? deployment.url ?? '').replace(/\/$/, '');
-if (!base) throw new Error('Pass --url or run npm run setup:cloudflare first.');
-const tokenFile = join(root, '.fluent/publish-token');
+if (!base) throw new Error(`Pass --url or set up ${site.name} first (npm run setup:cloudflare).`);
+const tokenFile = site.tokenFile(root);
 const token = process.env.FLUENT_PUBLISH_TOKEN ?? (existsSync(tokenFile) ? readFileSync(tokenFile, 'utf8').trim() : '');
-if (token.length < 32) throw new Error('Missing publish token (.fluent/publish-token).');
+if (token.length < 32) throw new Error(`Missing publish token (${tokenFile}).`);
 
 const release = JSON.parse(readFileSync(join(root, 'build/release/release.json'), 'utf8'));
 const objects = release.objects.map((o) => ({ ...o, path: join(root, 'build/release/objects', o.key) }));

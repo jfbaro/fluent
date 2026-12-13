@@ -3,6 +3,9 @@
 **Amended by** [0055](0055-updates-reach-an-app-left-open.md): the app also looks when it comes back to the front or
 online, and opens a ready release when the learner comes back to study after five minutes away.
 
+**Amended by** [0063](0063-staging-before-production.md): every release is published to staging and checked there
+before production takes it.
+
 **Status.** Accepted. Recorded on 13 December 2026; the details are in the
 [cache, offline and release specification](../architecture/cache-offline-release-spec.md).
 
