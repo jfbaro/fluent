@@ -1,5 +1,6 @@
 <script lang="ts">
   import AudioRow from '../components/AudioRow.svelte';
+  import ExpressionTitle from '../components/ExpressionTitle.svelte';
   import Icon from '../components/Icon.svelte';
   import MiniPlay from '../components/MiniPlay.svelte';
   import Sheet from '../components/Sheet.svelte';
@@ -7,7 +8,6 @@
   import { toast } from '../components/Toast.svelte';
   import { app } from '../lib/app.svelte.ts';
   import { card as cardById, categoryName } from '../lib/content.ts';
-  import { fitText } from '../lib/fit-text.ts';
   import { LANGUAGE_NAMES, personalStatus, t, when } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
@@ -111,7 +111,7 @@
         {#if hidden}
           <p class="badge"><Icon name="eye-off" size={24} />{t('hiddenFromStudy')}</p>
         {/if}
-        <h1 class="hero whole-words title" lang="en" use:fitText={{ min: 0.65, text: c.t }}>{c.t}</h1>
+        <ExpressionTitle text={c.t} place="page" />
         <div class="player"><AudioRow cardId={c.i} /></div>
         <hr class="divider" />
         {#if meaning}
@@ -194,9 +194,6 @@
   .prominent {
     font-weight: 600;
   }
-  .sheet-title {
-    overflow-wrap: anywhere;
-  }
   .back {
     display: inline-flex;
     align-items: center;
@@ -212,10 +209,6 @@
     margin: 2px 0 26px;
     font-size: var(--fs-callout);
     color: var(--ink-2);
-  }
-  /* The expression stays whole: a word too long for the line makes the title smaller, down to about 26 pt */
-  .title {
-    font-size: calc(var(--fs-screen) * var(--fit, 1));
   }
   .player {
     margin: 28px 0 28px;

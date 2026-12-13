@@ -326,7 +326,6 @@
   }
   .empty {
     margin: 40px 0;
-    overflow-wrap: anywhere;
     text-align: center;
     color: var(--ink-2);
     font-size: var(--fs-callout);

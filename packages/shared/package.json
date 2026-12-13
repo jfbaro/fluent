@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./*": "./src/*.ts",
-    "./tokens.css": "./src/tokens.css"
+    "./tokens.css": "./src/tokens.css",
+    "./line-breaks.css": "./src/line-breaks.css"
   }
 }

@@ -255,10 +255,11 @@
     gap: 2px;
     min-width: 0;
   }
+  /* A key longer than the sheet is wide breaks where it must (line-breaks.css): its cell may be narrower than it */
   .key {
+    min-width: 0;
     font-size: var(--fs-subhead);
     font-weight: 600;
-    overflow-wrap: anywhere;
     user-select: all;
   }
   .copy {

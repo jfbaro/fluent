@@ -53,7 +53,7 @@ address: the study card for "in the same breath", answer face, on the accent col
   22 pt buttons, 21 pt reading text, 20 pt rows, 17 pt secondary lines. Large text tightens (-0.036 em),
   body text stays near zero.
 - Each role has one class in `apps/learner/src/styles/base.css`: `.screen-title`, `.screen-lead`, `.section-title` and
-  `.group-title`, `.hero`, `.numeral`, `.playable` (reading text with its play button), `.sheet-title`, `.caption`,
+  `.group-title`, `.numeral`, `.playable` (reading text with its play button), `.sheet-title`, `.caption`,
   and `.screen-intro` (a screen with no top bar starts lower). A screen adds only margins to them (and the size of a
   `.numeral`). These names are global: a screen's own class must never reuse one, or it picks up the role's style.
 - Left-aligned headings break greedily, as in the mockups ("Sign in to / Fluent"); paragraphs avoid a lone last
@@ -61,8 +61,11 @@ address: the study card for "in the same breath", answer face, on the accent col
 - Text is never cut off ([0048](../decisions/0048-text-fits-instead-of-being-cut.md)). A top bar title or a
   segmented label that does not fit gets smaller (`lib/fit-text.ts`), then wraps; an ellipsis is the last resort.
   Library rows are the exception: each keeps one line for the expression and one for its meaning.
-- An expression is never split with an added hyphen (`.whole-words`): a word too long for the line makes the
-  title smaller instead.
+- Words stay whole everywhere, in the learner and the admin
+  ([0060](../decisions/0060-words-stay-whole.md), `packages/shared/src/line-breaks.css`): a word that does not fit
+  moves to the next line, no hyphen is ever added, and only a word wider than a whole line breaks. An expression set
+  large is `ExpressionTitle.svelte` (study card, Listen, its own page): a word too long for the line makes the whole
+  expression smaller, down to 65%, before it breaks.
 - A row's value sits beside its label while both fit and moves under the label when they do not (`.pair`), as iOS
   does with larger text. A number keeps its unit on the same line, facts are joined by
   " · " with a space that does not break before the dot (`joinMeta`), and an email address breaks only after its @

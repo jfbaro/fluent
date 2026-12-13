@@ -1,0 +1,13 @@
+/*
+ * Words stay whole (decision 0060), in the learner and the admin, in every language. A line breaks between words or
+ * after a hyphen the text already has. A word that does not fit at the end of a line moves whole to the next one,
+ * and no hyphen is ever added ("some-one"). Only a word wider than a whole line breaks inside, so it never runs off
+ * the screen.
+ *
+ * Text never sets `hyphens: auto`, or `overflow-wrap: anywhere` (that one lets a flex or grid item shrink until its
+ * words split). An expression set large gets smaller before any word breaks (`.whole-words` with fitText).
+ */
+:root {
+  hyphens: manual;
+  overflow-wrap: break-word;
+}

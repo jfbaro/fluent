@@ -66,6 +66,5 @@
     text-wrap: balance;
     text-align: center;
     line-height: 1.1;
-    overflow-wrap: break-word;
   }
 </style>

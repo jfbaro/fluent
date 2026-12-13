@@ -1,6 +1,6 @@
 /** Library and personal expressions: order, filters, search, an expression's page, hiding, adding, sharing. */
 import type { Page } from '@playwright/test';
-import { codeCount, nextCode, signOutInApp, uniqueEmail, wait } from '../support/fluent.ts';
+import { addExpression, codeCount, nextCode, signOutInApp, uniqueEmail, wait } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const terms = async (page: Page) => (await page.locator('.entry .term').allTextContents()).map((t) => t.trim());
@@ -10,25 +10,6 @@ async function openLibrary(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Library' }).click();
   await page.waitForURL('**/library');
   await expect(page.locator('.entry').first()).toBeVisible();
-}
-
-async function addExpression(
-  page: Page,
-  term: string,
-  meaning: string,
-  { keepPrivate = true, note = '' } = {}
-): Promise<void> {
-  await page.goto('/library/new');
-  await page.fill('#term', term);
-  await page.getByText('Add a meaning').click();
-  await page.locator('textarea').first().fill(meaning);
-  if (note) {
-    await page.locator('button.add-row', { hasText: 'Private note' }).click();
-    await page.locator('textarea').last().fill(note);
-  }
-  if (!keepPrivate) await page.getByRole('switch', { name: 'Keep private' }).click();
-  await page.getByRole('button', { name: 'Save' }).click();
-  await page.waitForURL(/\/library\/u-/);
 }
 
 test('the list is alphabetical, ignoring accents, case and a leading “a”, “an” or “the”', async ({

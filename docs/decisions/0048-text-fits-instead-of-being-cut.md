@@ -1,6 +1,7 @@
 # 0048 Text fits the screen instead of being cut
 
-**Status.** Accepted. Recorded on 13 December 2026.
+**Status.** Accepted. Recorded on 13 December 2026. Extended by [0060](0060-words-stay-whole.md): the study card and
+Listen follow it, and no text anywhere adds hyphens.
 
 **Context.** The owner asked for a careful pass on text alignment and typography. Every learner screen was rendered
 at 320, 375, 390 and 430 pt in English, Portuguese and French. Translations ran past their space: top bar titles

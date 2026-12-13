@@ -1,4 +1,5 @@
 @import '@fluent/shared/tokens.css';
+@import '@fluent/shared/line-breaks.css';
 
 *,
 *::before,
@@ -185,28 +186,14 @@ button {
   padding-top: clamp(48px, 12vh, 120px);
 }
 
-.hero {
-  font-size: var(--fs-display);
-  font-weight: 800;
-  letter-spacing: var(--track-display);
-  line-height: 1.01;
-  margin: 0;
-  overflow-wrap: anywhere;
-  hyphens: auto;
-}
-
 /*
- * An expression set large: lines break only between words or after a hyphen it already has, never with an added
- * hyphen. A word too long for the line makes the whole title smaller (fitText, lib/fit-text.ts); only past the
- * smallest size does a word break. Comes after .hero, which it overrides.
+ * An expression set large (ExpressionTitle and the pronunciation preview). Its words stay whole, as all text's do
+ * (line-breaks.css), and a word too long for the line does not break at first: it reaches past the edge, so fitText
+ * (lib/fit-text.ts) sees it and makes the whole expression smaller. Only past the smallest size (data-overfull)
+ * does that word break, as a last resort.
  */
-.whole-words {
-  hyphens: manual;
+.whole-words:not([data-overfull]) {
   overflow-wrap: normal;
-}
-
-.whole-words[data-overfull] {
-  overflow-wrap: anywhere;
 }
 
 /* The large figures: the Progress estimate and the download percentage */
@@ -402,14 +389,12 @@ button {
 .row .grow {
   flex: 1 1 auto;
   min-width: 0;
-  overflow-wrap: break-word;
 }
 
 .row .value {
   flex: 0 1000 auto;
   text-align: right;
   text-wrap: balance;
-  overflow-wrap: break-word;
   color: var(--ink-2);
   font-size: var(--fs-row);
   font-variant-numeric: tabular-nums;

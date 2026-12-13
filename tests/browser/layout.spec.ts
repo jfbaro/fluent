@@ -1,12 +1,12 @@
 /**
- * Every screen fits a 320 pt phone and 130% text, in English and in the languages whose words run longest, without
- * sideways scrolling, cut-off controls or cut-off titles; and the type keeps its rules (docs/design/README.md,
- * Typography): an expression is never split by an inserted hyphen, icons centre on their text, a dot between facts
- * has a space each side, and an email address breaks after its @.
+ * Every screen fits a 320 pt phone and 130% text, in every interface language, without sideways scrolling, cut-off
+ * controls, cut-off titles or words broken although they fit on a line; and the type keeps its rules
+ * (docs/design/README.md, Typography): an expression is never split by an inserted hyphen, icons centre on their text,
+ * a dot between facts has a space each side, and an email address breaks after its @.
  */
 import type { Page } from '@playwright/test';
 import { seedDemoHistory } from '../support/demo-history.ts';
-import { settingsSaved, signIn, uniqueEmail, wait } from '../support/fluent.ts';
+import { addExpression, settingsSaved, signIn, uniqueEmail, wait } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const SCREENS = [
@@ -27,10 +27,11 @@ const SCREENS = [
   '/settings/reminders'
 ];
 
-/** English, and the two interface languages with the longest labels */
+/** Every interface language */
 const LANGUAGES = [
   ['English', 'en'],
   ['Português', 'pt-BR'],
+  ['Español', 'es'],
   ['Français', 'fr']
 ] as const;
 
@@ -39,6 +40,72 @@ async function useInterface(page: Page, name: string, code: string): Promise<voi
   await page.goto('/settings/interface');
   await page.getByRole('radio', { name, exact: true }).click();
   await settingsSaved(page, { interface: code });
+}
+
+/** A word the browser broke across two lines, and whether it would have fit on a line of its own */
+interface BrokenWord {
+  word: string;
+  fits: boolean;
+  where: string;
+}
+
+/**
+ * How the browser broke the text inside `selector`, other than in the swipe labels that wait off the card: every word
+ * (split at spaces and real hyphens) that it broke across two lines, and the text it is allowed to hyphenate.
+ */
+async function lineBreaks(page: Page, selector: string): Promise<{ broken: BrokenWord[]; hyphenated: string[] }> {
+  return page.evaluate((sel) => {
+    const broken: BrokenWord[] = [];
+    const hyphenated = new Set<string>();
+    const describe = (el: Element) =>
+      `${el.tagName.toLowerCase()}.${[...el.classList].join('.')} "${el.textContent?.trim().slice(0, 30)}"`;
+    for (const root of document.querySelectorAll(sel)) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const el = node.parentElement!;
+        if (el.closest('.label, .layer.under, [inert], .visually-hidden')) continue;
+        const text = node.textContent ?? '';
+        if (!text.trim()) continue;
+        const style = getComputedStyle(el);
+        if ((style.getPropertyValue('hyphens') || style.getPropertyValue('-webkit-hyphens')) === 'auto')
+          hyphenated.add(describe(el));
+        for (const m of text.matchAll(/[^\s\-‐‑]+/g)) {
+          const range = document.createRange();
+          range.setStart(node, m.index);
+          range.setEnd(node, m.index + m[0].length);
+          const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+          if (new Set(rects.map((r) => Math.round(r.top))).size < 2) continue;
+          // The line is as wide as the content box of the nearest block around the text (zoom and scale included)
+          let block = el;
+          while (['inline', 'contents'].includes(getComputedStyle(block).display) && block.parentElement)
+            block = block.parentElement;
+          const box = getComputedStyle(block);
+          const scale = block.getBoundingClientRect().width / (block.offsetWidth || 1);
+          const line = (block.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight)) * scale;
+          const width = rects.reduce((sum, r) => sum + r.width, 0);
+          broken.push({ word: m[0], fits: width <= line + 1, where: describe(block) });
+        }
+      }
+    }
+    return { broken, hyphenated: [...hyphenated] };
+  }, selector);
+}
+
+/** Pieces of the text of `selector` (split at spaces and real hyphens) that the browser broke across two lines */
+async function splitWords(page: Page, selector: string): Promise<string[]> {
+  return (await lineBreaks(page, selector)).broken.map((b) => b.word);
+}
+
+/**
+ * Words on screen broken across two lines although they fit on a line of their own, and text that may be hyphenated
+ * (decision 0060). Only a word wider than a whole line may break.
+ */
+async function brokenWords(page: Page): Promise<string[]> {
+  const { broken, hyphenated } = await lineBreaks(page, '.screen');
+  return [
+    ...broken.filter((b) => b.fits).map((b) => `"${b.word}" is broken in ${b.where}`),
+    ...hyphenated.map((where) => `${where} may add hyphens`)
+  ];
 }
 
 /** Elements that reach past the screen edge, other than the swipe labels that wait off the card */
@@ -109,6 +176,7 @@ for (const [label, width, zoom, regression] of [
           await wait(300);
         }
         expect(await overflowing(page), path).toEqual([]);
+        expect(await brokenWords(page), path).toEqual([]);
       }
     });
   }
@@ -156,15 +224,11 @@ test(
   async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await signIn(page, uniqueEmail('layout-long'));
-    await page.goto('/library/new');
-    await page.fill('#term', 'you can lead a horse to water but you can’t make it drink');
-    await page.getByText('Add a meaning').click();
-    await page
-      .locator('textarea')
-      .first()
-      .fill('You can give someone an opportunity, but you cannot force them to take it, however good it is for them.');
-    await page.getByRole('button', { name: 'Save' }).click();
-    await page.waitForURL(/\/library\/u-/);
+    await addExpression(
+      page,
+      'you can lead a horse to water but you can’t make it drink',
+      'You can give someone an opportunity, but you cannot force them to take it, however good it is for them.'
+    );
     await page.goto('/');
     await expect(page.locator('article.card .hero')).toContainText('lead a horse');
     for (const control of ['button.show', 'button.hide']) expect(await tappable(page, control), control).toBe(true);
@@ -182,25 +246,6 @@ test(
   }
 );
 
-/** Pieces of the text of `selector` (split at spaces and real hyphens) that the browser broke across two lines */
-async function splitWords(page: Page, selector: string): Promise<string[]> {
-  return page.locator(selector).evaluate((el) => {
-    const out: string[] = [];
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const text = node.textContent ?? '';
-      for (const m of text.matchAll(/[^\s\-‑]+/g)) {
-        const range = document.createRange();
-        range.setStart(node, m.index);
-        range.setEnd(node, m.index + m[0].length);
-        const tops = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)));
-        if (tops.size > 1) out.push(m[0]);
-      }
-    }
-    return out;
-  });
-}
-
 test(
   'an expression on its page keeps every word whole: no hyphen is ever added, a long word makes the title smaller (R28)',
   { tag: '@regression' },
@@ -208,15 +253,55 @@ test(
     await page.setViewportSize({ width: 320, height: 568 });
     await signIn(page, uniqueEmail('layout-whole-words'));
     for (const term of ['throw the baby out with the bathwater when restructuring', 'undifferentiated heavy lifting']) {
-      await page.goto('/library/new');
-      await page.fill('#term', term);
-      await page.getByRole('button', { name: 'Save' }).click();
-      await page.waitForURL(/\/library\/u-/);
+      await addExpression(page, term);
       await expect(page.locator('h1.hero')).toHaveText(term);
       await wait(300);
       expect(await splitWords(page, 'h1.hero'), term).toEqual([]);
       expect(await overflowing(page), term).toEqual([]);
     }
+  }
+);
+
+test(
+  'on the study card a word that does not fit moves whole to the next line, and a long word makes the expression smaller (R61)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    await signIn(page, uniqueEmail('layout-card-words'));
+    // The first four were split on an iPhone as "some-one", "com-ing", "dif-fer" and "dev-il’s"
+    const terms = [
+      'give someone a heads-up',
+      'I see where you’re coming from',
+      'I beg to differ',
+      'to play devil’s advocate',
+      'an unprecedented situation'
+    ];
+    const long = 'an unprecedented situation';
+    for (const term of terms) await addExpression(page, term, 'A meaning for the back of the card');
+    await page.goto('/');
+    const hero = page.locator('article.card .hero');
+    const seen: string[] = [];
+    for (let shown = 0; shown < terms.length; shown++) {
+      if (seen.length) await expect(hero).not.toHaveText(seen.at(-1)!);
+      const term = (await hero.textContent())!.trim();
+      expect(terms).toContain(term);
+      // 320 pt is the smallest phone; 393 pt is the iPhone the hyphens were seen on
+      for (const width of [320, 393]) {
+        await page.setViewportSize({ width, height: 700 });
+        await wait(300);
+        const where = `"${term}" at ${width} pt`;
+        expect(await splitWords(page, 'article.card .hero'), where).toEqual([]);
+        expect((await lineBreaks(page, 'article.card')).hyphenated, where).toEqual([]);
+        expect(await hero.evaluate((el) => el.scrollWidth <= el.clientWidth), where).toBe(true);
+        const fit = await hero.evaluate((el) => Number(el.style.getPropertyValue('--fit') || 1));
+        if (term === long) expect(fit, where).toBeLessThan(1);
+        else if (width === 393) expect(fit, where).toBe(1);
+      }
+      seen.push(term);
+      // Hiding is the quickest way to the next card: it asks first, and gives no rating
+      await page.getByRole('button', { name: 'Hide card' }).click();
+      await page.locator('dialog[open] .btn-primary').click();
+    }
+    expect(seen.sort()).toEqual([...terms].sort());
   }
 );
 
