@@ -10,7 +10,12 @@ const config = (own, extra = {}) => ({
   workers_dev: true,
   d1_databases: [{ binding: 'DB', database_name: own.database, database_id: own.id }],
   r2_buckets: [{ binding: 'OBJECTS', bucket_name: own.bucket }],
-  vars: { OTP_DELIVERY: 'admin-relay', GOOGLE_CLIENT_ID: 'client', VAPID_PUBLIC_KEY: own.vapid },
+  vars: {
+    OTP_DELIVERY: 'admin-relay',
+    OWNER_EMAIL: 'owner@example.com',
+    GOOGLE_CLIENT_ID: 'client',
+    VAPID_PUBLIC_KEY: own.vapid
+  },
   triggers: { crons: ['*/10 * * * *'] },
   ratelimits: [{ name: 'AUTH_LIMITER', namespace_id: own.limiter, simple: { limit: 20, period: 60 } }],
   observability: { enabled: true, head_sampling_rate: 0.1 },
@@ -32,57 +37,72 @@ const staging = {
   vapid: 'S',
   limiter: '2401'
 };
+const lacks = (text) => ({ text, stagingLacks: true });
+const differs = (text) => ({ text, stagingLacks: false });
 
-describe('staging is as close to production as it can be', () => {
+describe('staging is as close to production as it can be (decision 0077)', () => {
   it('lets only each site’s own names, ids, limiter counters and keys differ', () => {
     expect(configGaps(config(production), config(staging))).toEqual([]);
   });
 
-  it('finds a variable, a cron or a setting production has and staging lacks', () => {
+  it('stops staging when it lacks a variable, a cron or a setting production has (Google on 13 Dec)', () => {
     const lacking = config(staging, { triggers: { crons: [] }, observability: { enabled: true } });
     delete lacking.vars.GOOGLE_CLIENT_ID;
     expect(configGaps(config(production), lacking)).toEqual([
-      'observability.head_sampling_rate: production has 0.1, staging has nothing',
-      'triggers.crons: staging has [], production has nothing',
-      'triggers.crons.0: production has "*/10 * * * *", staging has nothing',
-      'vars.GOOGLE_CLIENT_ID: production has "client", staging has nothing'
+      lacks('observability.head_sampling_rate: production has 0.1, staging has nothing'),
+      differs('triggers.crons: staging has [], production has nothing'),
+      lacks('triggers.crons.0: production has "*/10 * * * *", staging has nothing'),
+      lacks('vars.GOOGLE_CLIENT_ID: production has "client", staging has nothing')
     ]);
   });
 
-  it('finds a value that differs, such as another way of sending codes or an older runtime date', () => {
-    const other = config(staging, { compatibility_date: '2026-11-01' });
-    other.vars.OTP_DELIVERY = 'email';
-    expect(configGaps(config(production), other)).toEqual([
-      'compatibility_date: production has "2026-12-10", staging has "2026-11-01"',
-      'vars.OTP_DELIVERY: production has "admin-relay", staging has "email"'
+  it('lets staging try a new value or setting first: only production stops for it', () => {
+    const trying = config(staging, { compatibility_date: '2026-12-20', send_email: [{ name: 'EMAIL' }] });
+    trying.vars.OTP_DELIVERY = 'email';
+    expect(configGaps(config(production), trying)).toEqual([
+      differs('compatibility_date: production has "2026-12-10", staging has "2026-12-20"'),
+      differs('send_email.0.name: staging has "EMAIL", production has nothing'),
+      differs('vars.OTP_DELIVERY: production has "admin-relay", staging has "email"')
     ]);
   });
 
-  it('needs an own name on both sites: a custom domain on production alone is a difference', () => {
+  it('needs an own name on both sites: a custom domain on production alone is missing on staging', () => {
     const withDomain = config(production, { routes: [{ pattern: 'fluent.app', custom_domain: true }] });
     expect(configGaps(withDomain, config(staging))).toEqual([
-      'routes.0.custom_domain: production has true, staging has nothing',
-      'routes.0.pattern: production has "fluent.app", staging has nothing'
+      lacks('routes.0.custom_domain: production has true, staging has nothing'),
+      lacks('routes.0.pattern: production has "fluent.app", staging has nothing')
+    ]);
+  });
+
+  it('shortens email addresses in what it prints', () => {
+    const other = config(staging);
+    other.vars.OWNER_EMAIL = 'someone@example.org';
+    expect(configGaps(config(production), other)).toEqual([
+      differs('vars.OWNER_EMAIL: production has "o…@example.com", staging has "s…@example.org"')
     ]);
   });
 
   it('compares secrets by name, both ways', () => {
-    expect(secretGaps(['OTP_PEPPER', 'GOOGLE_CLIENT_SECRET'], ['OTP_PEPPER', 'GOOGLE_CLIENT_SECRET'])).toEqual([]);
+    expect(secretGaps(['OTP_PEPPER', 'GOOGLE_CLIENT_SECRET'], ['GOOGLE_CLIENT_SECRET', 'OTP_PEPPER'])).toEqual([]);
     expect(secretGaps(['OTP_PEPPER', 'TURNSTILE_SECRET_KEY'], ['OTP_PEPPER', 'KOFI_VERIFICATION_TOKEN'])).toEqual([
-      'secret KOFI_VERIFICATION_TOKEN: only staging has it',
-      'secret TURNSTILE_SECRET_KEY: only production has it'
+      differs('secret KOFI_VERIFICATION_TOKEN: only staging has it'),
+      lacks('secret TURNSTILE_SECRET_KEY: only production has it')
     ]);
   });
 
-  it('keeps staging’s sign-ups paused and every other admin switch the same as production', () => {
+  it('keeps every admin switch the same, but lets staging’s sign-ups be paused', () => {
     const settings = (signUp, cap) => [
       { key: 'signUp', value: signUp },
       { key: 'signUpDailyCap', value: cap }
     ];
     expect(settingGaps(settings('open', '200'), settings('paused', '200'))).toEqual([]);
-    expect(settingGaps(settings('open', '200'), settings('open', '20'))).toEqual([
-      'setting signUp: staging must stay paused, it is open',
-      'setting signUpDailyCap: production has 200, staging has 20'
+    expect(settingGaps(settings('open', '200'), settings('open', '200'))).toEqual([]);
+    expect(settingGaps(settings('paused', '200'), settings('open', '20'))).toEqual([
+      differs('setting signUp: production has paused, staging has open'),
+      differs('setting signUpDailyCap: production has 200, staging has 20')
+    ]);
+    expect(settingGaps(settings('open', '200'), [{ key: 'signUp', value: 'paused' }])).toEqual([
+      lacks('setting signUpDailyCap: production has 200, staging has nothing')
     ]);
   });
 });

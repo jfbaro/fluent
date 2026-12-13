@@ -5,20 +5,20 @@
  *   npm run deploy -- --staging --note "what changed"
  *   npm run deploy -- --note "what changed"
  *
- * Each first refuses while staging differs from production in a setting, secret or admin switch
- * (tools/release/parity.mjs, decision 0077). Then it builds, applies new migrations, deploys the Worker (stable
- * /sw.js and /admin), publishes the learner release and checks the site from outside
- * (tools/release/check-site.mjs). Staging remembers the commit that passed. Production refuses before building
- * anything unless this checkout is main as GitHub has it, every check GitHub ran on that commit is green with every
- * journey in Chrome and Safari, and staging passed on the same commit; and it publishes only the release staging
- * serves.
+ * Each first compares staging with production (tools/release/parity.mjs, decision 0077): staging refuses while it
+ * lacks a setting, secret or admin switch production has, production at any difference. Then it builds, applies
+ * new migrations, deploys the Worker (stable /sw.js and /admin), publishes the learner release and checks the site
+ * from outside (tools/release/check-site.mjs). Staging remembers the commit that passed. Production refuses before
+ * building anything unless this checkout is main as GitHub has it, every check GitHub ran on that commit is green
+ * with every journey in Chrome and Safari, and staging passed on the same commit; and it publishes only the release
+ * staging serves.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { parityGaps } from './parity.mjs';
+import { listed, parityGaps } from './parity.mjs';
 import { checkoutCommit, productionProblems } from './release-gate.mjs';
 import { siteOf } from './sites.mjs';
 import { newVapidKeys, REMINDER_CRON } from './vapid.mjs';
@@ -36,11 +36,7 @@ const deployment = read(deploymentFile);
 const staging = values.staging ? deployment : read(siteOf({ staging: true }).deploymentFile(root));
 
 const commit = checkoutCommit(root);
-if (site.name === 'staging') {
-  // A failed check must not leave an earlier pass of the same commit standing
-  delete deployment.checked;
-  writeFileSync(deploymentFile, JSON.stringify(deployment, null, 2));
-} else {
+if (site.name === 'production') {
   const gate = await productionProblems(root, staging);
   if (gate.problems.length) {
     console.error(
@@ -66,15 +62,25 @@ wranglerConfig.vars = { ...wranglerConfig.vars, VAPID_PUBLIC_KEY: deployment.vap
 wranglerConfig.triggers = { crons: [REMINDER_CRON] };
 writeFileSync(config, JSON.stringify(wranglerConfig, null, 2));
 
-// Staging tests a release only if it runs like production (decision 0077): any difference stops both sites.
+// Staging tests a release only if it runs like production (decision 0077). Staging stops while it lacks something
+// production has; production stops at any difference, so a setting tried on staging first reaches both or neither.
 const gaps = parityGaps(root);
-if (gaps.length) {
-  console.error(
-    `${site.name === 'staging' ? 'Staging' : 'Production'} refused: staging differs from production.\n` +
-      `${gaps.map((gap) => `  - ${gap}`).join('\n')}\n` +
-      'Make them match (npm run setup:cloudflare, with --staging for staging), then deploy again.'
-  );
+const stopping = site.name === 'staging' ? gaps.filter((gap) => gap.stagingLacks) : gaps;
+if (stopping.length) {
+  const fix =
+    site.name === 'staging'
+      ? 'Give staging the same: npm run setup:cloudflare -- --staging, with the option production was set up with.'
+      : 'Give production the same with npm run setup:cloudflare (it asks what a production deploy asks), or undo ' +
+        'the change on staging.';
+  const who = site.name === 'staging' ? 'Staging' : 'Production';
+  console.error(`${who} refused: staging differs from production.\n${listed(stopping)}\n${fix}`);
   process.exit(1);
+}
+if (gaps.length) console.warn(`Staging differs from production, which production will refuse:\n${listed(gaps)}`);
+if (site.name === 'staging') {
+  // A failed check must not leave an earlier pass of the same commit standing
+  delete deployment.checked;
+  writeFileSync(deploymentFile, JSON.stringify(deployment, null, 2));
 }
 
 run('npm', ['run', 'build']);

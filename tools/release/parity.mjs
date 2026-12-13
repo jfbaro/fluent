@@ -1,18 +1,22 @@
 #!/usr/bin/env node
 /**
  * Staging is as close to production as it can be (decision 0077), so a release that passes there behaves the same
- * for learners. A deploy to either site stops while staging differs from production in anything but what two
- * copies must keep apart: the names and ids of the Worker, database, bucket and limiter counters, the address, the
- * keys each site makes for itself, and the paused sign-ups that keep strangers out of staging. Compared:
+ * for learners. The two sites may differ only in what two copies must keep apart: the names and ids of the Worker,
+ * database, bucket and limiter counters, the address, the keys each site makes for itself, and sign-ups, which may
+ * be paused on staging to keep strangers out. Compared:
  *
- *   1. the Wrangler configuration each site deploys with (settings, bindings, variables, cron, limits);
+ *   1. the Wrangler configuration each site deploys with (settings, bindings, variables, cron, limits); a deploy
+ *      replaces anything changed by hand in the Cloudflare dashboard, so this is what runs after it;
  *   2. the names of the secrets each Worker holds (never their values);
  *   3. the admin's switches in app_settings.
+ *
+ * `deploy` runs it first. A staging deploy stops while staging lacks something production has; any other
+ * difference (a setting tried on staging first) only warns there. A production deploy stops at any difference.
  *
  *   npm run check:parity        lists every difference, and exits 1 when there is one
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { d1Rows } from './d1.mjs';
@@ -28,6 +32,16 @@ const OWN_VALUES = [
   /^vars\.VAPID_PUBLIC_KEY$/
 ];
 
+/**
+ * One difference between the sites. `stagingLacks` marks what production has and staging does not: staging then
+ * tests less than learners get, so even a staging deploy stops. Anything else (a value tried on staging first, a
+ * secret only staging has) stops only production.
+ * @typedef {{ text: string, stagingLacks: boolean }} Gap
+ */
+
+/** A value as it reads in a difference, with email addresses shortened (the owner's is a variable) */
+const show = (value) => value.replace(/([\w.%+-])[\w.%+-]*@/g, '$1…@');
+
 /** Every value in a configuration by its dotted path: vars.OTP_DELIVERY, triggers.crons.0, ... */
 function leaves(value, path = '', out = new Map()) {
   if (value !== null && typeof value === 'object') {
@@ -37,53 +51,60 @@ function leaves(value, path = '', out = new Map()) {
   return out;
 }
 
-/** How staging's Wrangler configuration differs from production's, beyond each site's own names and keys */
+/** @returns {Gap[]} how staging's Wrangler configuration differs from production's, beyond each site's own names */
 export function configGaps(production, staging) {
   const [ours, theirs] = [leaves(production), leaves(staging)];
   const gaps = [];
   for (const path of [...new Set([...ours.keys(), ...theirs.keys()])].sort()) {
     if (path === '$schema') continue;
     const [a, b] = [ours.get(path), theirs.get(path)];
-    if (a === undefined) gaps.push(`${path}: staging has ${b}, production has nothing`);
-    else if (b === undefined) gaps.push(`${path}: production has ${a}, staging has nothing`);
+    if (a === undefined)
+      gaps.push({ text: `${path}: staging has ${show(b)}, production has nothing`, stagingLacks: false });
+    else if (b === undefined)
+      gaps.push({ text: `${path}: production has ${show(a)}, staging has nothing`, stagingLacks: true });
     else if (a !== b && !OWN_VALUES.some((own) => own.test(path)))
-      gaps.push(`${path}: production has ${a}, staging has ${b}`);
+      gaps.push({ text: `${path}: production has ${show(a)}, staging has ${show(b)}`, stagingLacks: false });
   }
   return gaps;
 }
 
-/** Secrets one Worker holds and the other does not, by name */
+/** @returns {Gap[]} secrets one Worker holds and the other does not, by name */
 export function secretGaps(production, staging) {
   return [
-    ...production.filter((name) => !staging.includes(name)).map((name) => `secret ${name}: only production has it`),
-    ...staging.filter((name) => !production.includes(name)).map((name) => `secret ${name}: only staging has it`)
-  ].sort();
+    ...production
+      .filter((name) => !staging.includes(name))
+      .map((name) => ({ text: `secret ${name}: only production has it`, stagingLacks: true })),
+    ...staging
+      .filter((name) => !production.includes(name))
+      .map((name) => ({ text: `secret ${name}: only staging has it`, stagingLacks: false }))
+  ].sort((a, b) => a.text.localeCompare(b.text));
 }
 
 /**
- * How the admin's switches differ. Sign-ups are the one switch kept apart, and only one way: staging takes no
- * sign-ups from strangers, so a release is never tested by someone who wandered in.
+ * @returns {Gap[]} how the admin's switches differ. Sign-ups may also be paused on staging, so strangers who find
+ *   its address cannot sign up there; open, they must match production.
  */
 export function settingGaps(production, staging) {
   const byKey = (rows) => new Map(rows.map((row) => [String(row.key), String(row.value)]));
   const [ours, theirs] = [byKey(production), byKey(staging)];
   const gaps = [];
   for (const key of [...new Set([...ours.keys(), ...theirs.keys()])].sort()) {
-    if (key === 'signUp') {
-      if (theirs.get(key) !== 'paused') gaps.push(`setting signUp: staging must stay paused, it is ${theirs.get(key)}`);
-    } else if (ours.get(key) !== theirs.get(key))
-      gaps.push(
-        `setting ${key}: production has ${ours.get(key) ?? 'nothing'}, staging has ${theirs.get(key) ?? 'nothing'}`
-      );
+    const [a, b] = [ours.get(key), theirs.get(key)];
+    if (a === b || (key === 'signUp' && b === 'paused')) continue;
+    gaps.push({
+      text: `setting ${key}: production has ${show(a ?? 'nothing')}, staging has ${show(b ?? 'nothing')}`,
+      stagingLacks: b === undefined
+    });
   }
   return gaps;
 }
 
-/** Every difference between the two sites as they stand on Cloudflare, read through Wrangler from this computer */
+/** @returns {Gap[]} every difference between the two sites, read through Wrangler from this computer */
 export function parityGaps(root) {
   const sites = [siteOf({}), siteOf({ staging: true })];
   const missing = sites.filter((site) => !existsSync(site.config(root)));
-  if (missing.length) return missing.map((site) => `${site.name} is not set up on this computer`);
+  if (missing.length)
+    return missing.map((site) => ({ text: `${site.name} is not set up on this computer`, stagingLacks: true }));
   const [production, staging] = sites.map((site) => {
     const config = site.config(root);
     const wrangler = (...args) =>
@@ -106,10 +127,14 @@ export function parityGaps(root) {
   ];
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const gaps = parityGaps(resolve(dirname(fileURLToPath(import.meta.url)), '../..'));
+/** The differences as a list to print */
+export const listed = (gaps) => gaps.map((gap) => `  - ${gap.text}`).join('\n');
+
+const self = fileURLToPath(import.meta.url);
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(self)) {
+  const gaps = parityGaps(resolve(dirname(self), '../..'));
   if (gaps.length) {
-    console.error(`Staging differs from production:\n${gaps.map((gap) => `  - ${gap}`).join('\n')}`);
+    console.error(`Staging differs from production:\n${listed(gaps)}`);
     process.exit(1);
   }
   console.log('Staging matches production in every setting, secret and switch it can.');

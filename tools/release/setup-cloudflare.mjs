@@ -33,7 +33,8 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { d1Rows } from './d1.mjs';
 import { googleClient } from './google-client.mjs';
-import { checkoutCommit } from './release-gate.mjs';
+import { listed, parityGaps } from './parity.mjs';
+import { checkoutCommit, productionProblems } from './release-gate.mjs';
 import { siteOf } from './sites.mjs';
 import { newVapidKeys, REMINDER_CRON } from './vapid.mjs';
 
@@ -71,6 +72,18 @@ const wrangler = (args, opts = {}) =>
   });
 
 console.log(wrangler(['whoami']).trim());
+
+// Once production exists, setup deploys and publishes there like a release, so it asks what a release asks
+// (decisions 0063 and 0077): main as GitHub has it, green with every journey, and passed on staging.
+if (site.name === 'production' && deployment.url) {
+  const gate = await productionProblems(root, read(siteOf({ staging: true }).deploymentFile(root)));
+  if (gate.problems.length) {
+    console.error(
+      `Production setup refused for ${gate.commit.slice(0, 7)}:\n${gate.problems.map((p) => `  - ${p}`).join('\n')}`
+    );
+    process.exit(1);
+  }
+}
 
 // D1
 if (!deployment.d1Id) {
@@ -231,3 +244,7 @@ execFileSync(
 console.log(
   `\nFluent ${site.name} is live at ${url}\nAdmin: ${url}/admin\nSign-in codes: ${delivery === 'email' ? `emailed from ${sender}` : 'shown to administrators in /admin (no email domain yet)'}`
 );
+
+// What the other site still needs, so the two stay alike (decision 0077)
+const gaps = parityGaps(root);
+if (gaps.length) console.log(`\nStaging differs from production; set up the other site the same way:\n${listed(gaps)}`);
