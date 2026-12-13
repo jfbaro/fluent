@@ -2,9 +2,7 @@
 
 ## Which document wins
 
-When two documents disagree, the higher one decides:
-
-All changes obey the priority order in [commandments](commandments.md). Within those constraints:
+Apply the priority order in [commandments](commandments.md). When two documents disagree, the higher one decides.
 
 1. [Decisions](decisions/README.md): choices made while building, numbered and never rewritten.
 2. [Mockups](design/README.md): layout, hierarchy and wording of every screen, Day and Night.

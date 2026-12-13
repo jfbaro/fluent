@@ -17,8 +17,12 @@ failures and missing measurements. Link raw results. Do not claim physical valid
 | Offline and updates | Required network requests, changed bytes, integrity, safe activation and rollback |
 | Long sessions | Memory trend, CPU/GPU, battery and thermal behaviour |
 
-Run existing `npm run test:perf` with the same runner and browser; JSON evidence is saved to
-`build/quality/frame-timing.json` and retained by the existing quality workflow. Chromium mouse/rAF measurements
+Run `npm run test:perf` with the same runner and browser; JSON evidence is saved to
+`build/quality/frame-timing.json` and retained by the quality workflow for 14 days on ready PRs and main. Save a copy with the review.
+One press moves 43% of the card width over 30 steps. Release ends at a different settled card.
+Quantiles use nearest rank. Elapsed time includes driver overhead and waits. Empty intervals fail
+the run. Keep the app revision alongside the harness revision when testing another build.
+Never compare pre-R63 release times with the corrected stroke. Chromium mouse/rAF measurements
 are proxies, not touch-to-photon or presented-frame measurements. Playwright WebKit checks behaviour; physical
 installed iOS/Android are needed to validate native feel. Measure actual frames with high-speed video or
 platform traces when feasible. Keep noisy CI timing report-only until a stable regression threshold is established.

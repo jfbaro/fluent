@@ -33,11 +33,23 @@ authors own the evidence; release reviewers own revalidation. Exact affected ver
 | PWA-07 | [Navigation preload](https://developer.mozilla.org/en-US/docs/Web/API/NavigationPreloadManager): may help network fallback. | Existing healthy offline snapshot path; no unnecessary network request. Retire if no net benefit. |
 | PWA-08 | [Compression Dictionary Transport](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Compression_dictionary_transport): potential incremental transfer gains. | Ordinary compression and immutable delta downloads; verify CDN/browser support and cache correctness. Reject if savings do not justify complexity. |
 
-Existing code observations at main commit 66ccbe9bb97682168e668499373e9bb2f20fb026: learner base CSS prevents
-root overscroll, shared CSS suppresses tap highlight and button selection, viewport permits pinch zoom, study
-uses Pointer Events and WAAPI. Installed iOS edge-back (`apps/learner/src/lib/edge-back.ts`, ADR 0012) and
-non-passive touchmove in `swipe.ts` are existing platform-dependent paths: recover original dates from history,
-test on supported physical versions and record adoption/retirement details before any change. Do not remove
-without evidence. The first release review should complete these entries.
+## Existing input adaptations
 
-Review log: 13 December 2026, initial research register. Physical validation pending.
+Added 12 December 2026. Source review on 13 December 2026. The release reviewer owns both.
+[Pointer Events](https://www.w3.org/TR/pointerevents3/) and [decision 0012](../decisions/0012-gestures.md)
+describe input and the intended interactions. Run the named tests again before each release and when
+iOS, Android, WebKit, Chromium, Svelte or Playwright changes. Playwright 1.66.0 with WebKit 27.2
+and Chromium 160.0.8195.19 emulates the browser paths. Exact affected phone builds, physical latency
+and energy benefit remain unknown. Record them with the next device pass.
+
+| Change and reason | Evidence, fallback and removal |
+| --- | --- |
+| `apps/learner/src/lib/edge-back.ts` (0fcf3ce) supplies the missing installed iOS back gesture | `tests/browser/gestures.spec.ts` checks return and cancellation. The Back button works without it. Remove when the installed shell provides equivalent navigation. |
+| `apps/learner/src/lib/swipe.ts` (19369fc) cancels touch scrolling only during a captured drag | `tests/browser/study.spec.ts` checks touch and long text. Preserve scrolling, buttons and keys. Remove the non-passive listener when touch-action alone passes nested scroll and swipe checks on both phones. |
+
+## Record each adoption
+
+Record the source URL, introduction date, code and owner, exact affected versions, reason, baseline
+and measured change, fallback, regression tests, last validation, next review triggers and removal
+condition. On review, record retain, simplify, disable or remove and link the evidence. Keep a
+candidate out of production until its benefits and safety have been demonstrated.

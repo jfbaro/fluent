@@ -8,7 +8,7 @@ fits, change it with a decision record, not by ignoring it ([0040](decisions/004
 
 ## Order of priorities
 
-Added 13 December 2026 ([proposed decision 0068](decisions/0068-engineering-priorities-and-performance.md)).
+Added 13 December 2026 ([decision 0068](decisions/0068-engineering-priorities-and-performance.md)).
 Every change must satisfy these priorities, in this order:
 
 1. Security and privacy.
@@ -20,7 +20,7 @@ Every change must satisfy these priorities, in this order:
 7. Ultra performance: startup, responsiveness, frame pacing, memory, CPU, energy and network efficiency.
 
 Never improve a lower priority at the expense of a higher one. All seven are mandatory. Prefer solutions that
-improve several together. Resolve conflicts explicitly in the pull request; if no solution satisfies the higher
+improve several together. Resolve conflicts explicitly in the pull request. If no solution satisfies the higher
 priorities, do not ship it. A decision record may refine a rule but cannot silently waive the priority order.
 
 ## 1. Write it once
@@ -193,14 +193,14 @@ Each rule here answers the same question: when this needs to change, how much el
     Use workers only when measured gains outweigh transfer, lifetime and maintenance costs.
 48. **Prepare speculatively, commit authoritatively.** Prepare likely visual states and content within memory
     and energy limits. Predictions never change ratings, authorisation, releases or durable state. Discard stale
-    predictions; preserve transactions and Undo.
+    predictions and preserve transactions and Undo.
 49. **Use the platform, not its accidents.** Prefer native scrolling and compositor-eligible animations when
     equivalent. Verify actual presentation, not just callback rate. Do not globally disable zoom, selection,
     context menus or scrolling for cosmetic gains. Respect assistive technology, Reduce Motion and power saving.
-50. **Date every platform-dependent optimisation.** Record date added, browser/OS versions, evidence, owner,
+50. **Date every platform-dependent optimisation.** Record date added, exact platform and tool versions, sources, measured benefit, code, owner,
     fallback, tests, last validation and retirement condition in the
     [platform optimisation register](quality/platform-optimisations.md). Link from the smallest relevant code
-    boundary. Revalidate active entries before every Fluent release and on relevant browser, OS, framework or
+    boundary. Revalidate active entries before every Fluent release and each relevant browser, OS, Cloudflare, framework or
     toolchain releases. Remove obsolete workarounds. Never turn an unverified workaround into a permanent rule.
 51. **Keep exceptional code replaceable.** Browser-specific fast paths need a small named boundary and tested
     standard fallback. No scattered version checks, new dependency or parallel implementation without measured
