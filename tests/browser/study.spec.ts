@@ -1,6 +1,6 @@
 /** Studying (requirements: Study, Gestures, Scheduling): faces, ratings, hiding, Undo, keyboard, end states. */
 import type { Page } from '@playwright/test';
-import { heroText, screenSettled, swipeCard, wait } from '../support/fluent.ts';
+import { heroText, runFromAfternoon, screenSettled, swipeCard, wait } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const count = (page: Page) => page.locator('.count span');
@@ -112,6 +112,8 @@ test.describe('rating', () => {
     [0, -300, 'Really hard', 0]
   ] as const) {
     test(`a ${label} swipe rates the card, moves on and offers Undo`, async ({ learner: { page } }) => {
+      await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
+      await page.waitForSelector('article.card');
       const term = await heroText(page);
       await reveal(page);
       await swipeCard(page, dx, dy);
@@ -400,6 +402,7 @@ test.describe('end of a session', () => {
   test('a learning step makes a short wait with Review now, and a finished plan says All done', async ({
     learner: { page }
   }) => {
+    await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
     await setNewCardsPerDay(page, 5);
     await expect(count(page)).toHaveText(/^0 \/ 5$/);
     await reveal(page);

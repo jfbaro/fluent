@@ -431,3 +431,15 @@ async function storedSettings(page: Page): Promise<Record<string, unknown>> {
 export async function settingsSaved(page: Page, expected: Record<string, unknown>): Promise<void> {
   await expect.poll(() => storedSettings(page)).toMatchObject(expected);
 }
+
+/**
+ * Moves the page's clock to 15:00 local time today and lets it run on from there, then reloads. For tests whose
+ * outcome depends on the time of day: the browsers run in São Paulo time, and near local midnight a 10-minute
+ * learning step or a review "earlier today" falls on another day (R24).
+ */
+export async function runFromAfternoon(page: Page): Promise<void> {
+  const afternoon = await page.evaluate(() => new Date().setHours(15, 0, 0, 0));
+  await page.clock.install({ time: afternoon });
+  await page.clock.resume();
+  await page.reload();
+}
