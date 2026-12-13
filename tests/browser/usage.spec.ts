@@ -25,27 +25,38 @@ async function reveal(page: Page): Promise<void> {
   await expect(page.locator('article.card .meaning')).toBeVisible();
 }
 
+/** The card turns over in TURN_MS and ignores ratings until it has landed */
+const landed = async (page: Page) => {
+  await expect(page.locator('article.card .meaning')).toBeVisible();
+  await wait(500);
+};
+
 test('statistics are kept while offline, uploaded when back, and reported to the admin', async ({
   learner: { page, email },
   context,
   admin
 }) => {
+  // Each card turns over a different way and is rated a different way, so every route is counted once at least.
   await reveal(page);
   await swipeCard(page, -260, 0);
-  await reveal(page);
+  await wait(800);
+  await page.keyboard.press(' ');
+  await landed(page);
   await page.keyboard.press('2');
   await wait(800);
-  await reveal(page);
-  await page.getByRole('button', { name: /^Review/ }).click();
-  await page.locator('dialog[open]').getByText('Really hard').click();
+  await page.locator('article.card .hero').click();
+  await landed(page);
+  await page.locator('button.rating-right').click();
   await wait(800);
 
   await context.setOffline(true);
-  await reveal(page);
+  await swipeCard(page, 260, 0);
+  await landed(page);
   await swipeCard(page, 260, 0);
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect.poll(async () => (await localUsageDays(page)).some((d) => d.revision > d.sentRevision)).toBe(true);
-  expect((await localUsageDays(page)).some((d) => (d.data.counters['rate.recalled'] ?? 0) >= 2)).toBe(true);
+  await expect.poll(() => localCount(page, 'rate.knew')).toBe(3);
+  expect(await localCount(page, 'rate.missed')).toBe(1);
 
   await makeUploadDue(page);
   await context.setOffline(false);
@@ -63,9 +74,12 @@ test('statistics are kept while offline, uploaded when back, and reported to the
   const me = report.learners.find((l: { email: string }) => l.email === email);
   expect(me.reviews).toBeGreaterThanOrEqual(4);
   const c = report.totals.counters;
+  expect(c['rate.knew']).toBeGreaterThanOrEqual(3);
+  expect(c['rate.missed']).toBeGreaterThanOrEqual(1);
   expect(c['via.swipe']).toBeGreaterThanOrEqual(2);
   expect(c['via.key']).toBeGreaterThanOrEqual(1);
-  expect(c['via.menu']).toBeGreaterThanOrEqual(1);
+  expect(c['via.button']).toBeGreaterThanOrEqual(1);
+  for (const how of ['button', 'key', 'tap', 'swipe']) expect(c[`reveal.${how}`]).toBeGreaterThanOrEqual(1);
   expect(c['frames.swipe.measured']).toBeGreaterThanOrEqual(1);
   expect(report.totals.timings.launchMs.p50).not.toBeNull();
   expect(report.totals.timings.saveMs.p50).not.toBeNull();
@@ -84,12 +98,16 @@ test('statistics are kept while offline, uploaded when back, and reported to the
   await expect(admin.page.locator(`td:has-text("${email}")`)).toHaveCount(1);
 });
 
-test('the gesture guide and layout changes are counted', async ({ learner: { page }, admin }) => {
+test('a swipe layout change and Show tips are counted, and the layout is reported', async ({
+  learner: { page },
+  admin
+}) => {
   await page.goto('/settings/swipe-guide');
-  await page.locator('button.row', { hasText: 'Swipe up' }).click();
-  await page.locator('dialog[open] button[role=radio]', { hasText: 'Hide card' }).click();
-  await page.getByText('Show the guide on the study card').click();
-  await page.locator('dialog.guide[open]').getByText('Got it').click();
+  await page.locator('button.row', { hasText: 'Swipe left' }).click();
+  await page.locator('dialog[open] button[role=radio]', { hasText: 'Knew it' }).click();
+  await expect(page.locator('button.row', { hasText: 'Swipe left' })).toContainText('Knew it');
+  await page.getByRole('button', { name: 'Show tips' }).click();
+  await page.waitForURL((url) => url.pathname === '/');
   await makeUploadDue(page);
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect
@@ -97,8 +115,8 @@ test('the gesture guide and layout changes are counted', async ({ learner: { pag
     .toBe(true);
   const report = (await admin.call('GET', '/api/v1/admin/usage?days=7')).json();
   expect(report.totals.counters['gestures.changed']).toBeGreaterThanOrEqual(1);
-  expect(report.totals.counters['guide.replayed']).toBeGreaterThanOrEqual(1);
-  expect(report.gestures.some((g: { value: string }) => g.value === 'effortless,recalled,hide,reallyHard')).toBe(true);
+  expect(report.totals.counters['tips.replayed']).toBeGreaterThanOrEqual(1);
+  expect(report.gestures.some((g: { value: string }) => g.value === 'knew,missed')).toBe(true);
 });
 
 test('uploads are tied to the signed-in account', async ({ learner: { page } }) => {
@@ -137,7 +155,7 @@ test('with statistics off the phone keeps counting but uploads nothing, even aft
   await reveal(page);
   await page.keyboard.press('2');
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await expect.poll(() => localCount(page, 'rate.recalled')).toBeGreaterThanOrEqual(1);
+  await expect.poll(() => localCount(page, 'rate.knew')).toBeGreaterThanOrEqual(1);
   expect((await localUsageDays(page)).every((d) => d.localOnly)).toBe(true);
 
   await page.goto('/settings/advanced');

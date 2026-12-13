@@ -50,7 +50,7 @@ test(
 
 test('rating a card updates Progress straight away', async ({ learner: { page } }) => {
   await page.click('button.show');
-  await page.keyboard.press('3');
+  await page.keyboard.press('2');
   await page.waitForTimeout(800);
   await page.goto('/progress');
   await page.getByRole('radio', { name: 'Today' }).click();

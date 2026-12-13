@@ -1,6 +1,6 @@
 /** Settings (requirements: Settings, Scheduling): every choice applies at once and survives a relaunch. */
 import type { Page } from '@playwright/test';
-import { settingsSaved } from '../support/fluent.ts';
+import { offlineReady, settingsSaved } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 /** Chooses an option and waits until it is written, so the reload or navigation that follows keeps it */
@@ -102,6 +102,8 @@ test(
   'checking for updates offline says so instead of “up to date” (R23)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {
+    // The phone is ready offline first, as after any first sign-in; then only the check itself meets no network.
+    await offlineReady(page);
     await page.goto('/settings/advanced');
     await page.context().setOffline(true);
     await page.getByRole('button', { name: 'Check for updates' }).click();

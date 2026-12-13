@@ -19,8 +19,7 @@
     | 'check'
     | 'arrow-left'
     | 'arrow-right'
-    | 'arrow-up'
-    | 'arrow-down'
+    | 'help'
     | 'mail'
     | 'close'
     | 'trash'
@@ -102,8 +101,9 @@
   {:else if name === 'check'}<path d="m4.5 12.5 4.5 4.5 10.5-10.5" />
   {:else if name === 'arrow-left'}<path d="M20 12H4.5M10.5 6l-6 6 6 6" />
   {:else if name === 'arrow-right'}<path d="M4 12h15.5M13.5 6l6 6-6 6" />
-  {:else if name === 'arrow-up'}<path d="M12 20V4.5M6 10.5l6-6 6 6" />
-  {:else if name === 'arrow-down'}<path d="M12 4v15.5M6 13.5l6 6 6-6" />
+  {:else if name === 'help'}<circle cx="12" cy="12" r="8.5" /><path
+      d="M9.6 9.6a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1.1.9-1.1 1.6v.4"
+    /><circle cx="12" cy="16.9" r="1" fill="currentColor" stroke="none" />
   {:else if name === 'mail'}<rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="m3.5 7 8.5 6 8.5-6" />
   {:else if name === 'close'}<path d="M6 6l12 12M18 6 6 18" />
   {:else if name === 'trash'}<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" />

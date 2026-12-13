@@ -499,7 +499,7 @@ test.describe('blocking', () => {
     // Studying keeps working on the phone: learning history never depended on the server.
     await page.click('button.show');
     await swipeCard(page, 260, 0);
-    await expect(page.locator('.toast')).toContainText('Recalled');
+    await expect(page.locator('.toast')).toContainText('Knew it');
     const seen = codeCount(email);
     expect((await call('POST', '/api/v1/auth/request', request(email))).status).toBe(200);
     await wait(1200);
@@ -519,10 +519,13 @@ test.describe('blocking', () => {
 test.describe('signing out', () => {
   test('sign out locks the profile on the phone; signing back in opens it as it was', async ({ learner }) => {
     const { page, email } = learner;
+    const first = await heroText(page);
     await page.click('button.show');
-    await swipeCard(page, -260, 0);
-    await expect(page.locator('.count span')).toHaveText(/^1 \/ \d+$/);
+    await swipeCard(page, 260, 0);
+    // Knew it puts a new card in its 10-minute learning step, so the next card shows and the plan count waits.
+    await expect.poll(() => heroText(page)).not.toBe(first);
     const next = await heroText(page);
+    const count = (await page.locator('.count span').textContent())!;
     await page.goto('/settings/account');
     await page.locator('button.signout').click();
     await page.locator('dialog[open] .btn-primary').click();
@@ -530,7 +533,7 @@ test.describe('signing out', () => {
     await expect(page.locator('#email')).toHaveValue(email);
     expect((await apiCaller(page)('GET', '/api/v1/me')).status).toBe(401);
     await signIn(page, email);
-    await expect(page.locator('.count span')).toHaveText(/^1 \/ \d+$/);
+    await expect(page.locator('.count span')).toHaveText(count);
     expect(await heroText(page)).toBe(next);
   });
 

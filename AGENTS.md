@@ -73,7 +73,7 @@ npm run deploy -- --note "..."           # production (after npm run setup:cloud
   `utcDay` in `@fluent/shared/time`, schedules are UTC, and the admin shows UTC. Only the learner app uses local
   time, for the learner's study day and the dates it shows.
 - Swipe motion writes only `transform`, `opacity` and CSS variables during a drag. No layout work per frame.
-- Every swipe has an equivalent in the Review sheet and on the keyboard; Undo always works. Swipes go through
+- Every swipe has an equivalent button on the card and a key; Undo always works. Swipes go through
   the learner's swipe layout (`lib/gestures.ts`); never hard-code a direction to an action.
 - User-facing copy lives in `apps/learner/src/lib/strings.ts` in English, Brazilian Portuguese, Spanish and
   French. Keep terms consistent across screens.

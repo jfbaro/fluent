@@ -15,6 +15,7 @@ import {
   emptyDay,
   mergeDay,
   quantile,
+  ratingsIn,
   sanitizeDay,
   type Platform,
   type UsageError,
@@ -116,8 +117,7 @@ function summary(day: UsageDay): UsageSummary {
   return { counters: day.counters, timings };
 }
 
-const reviews = (d: UsageDay) =>
-  (d.counters['rate.effortless'] ?? 0) + (d.counters['rate.recalled'] ?? 0) + (d.counters['rate.reallyHard'] ?? 0);
+const reviews = (d: UsageDay) => ratingsIn(d.counters);
 
 export async function usageReport(env: Env, url: URL): Promise<Response> {
   const { days, from } = periodOf(url);

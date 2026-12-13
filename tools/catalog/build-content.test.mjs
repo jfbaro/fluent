@@ -62,4 +62,20 @@ describe('catalog coverage', () => {
     const missing = audit.filter((r) => !terms.has(r.catalog_term.trim().toLowerCase())).map((r) => r.idiom);
     expect(missing).toEqual([]);
   });
+
+  // Decision 0052: the study card mockups show "sensible default", so the card they show is a real card, with its
+  // expression inside its example for the highlight.
+  it('has the card the study mockups show, in all four languages', () => {
+    const card = catalogRows().find((r) => r.id === 'en-dfcb79d744e19246');
+    expect(card).toMatchObject({
+      term: 'sensible default',
+      category: 'Technology & Operations',
+      meaning_en: 'A preset choice that works well for most people.',
+      example: 'A ten-second pause is a sensible default.'
+    });
+    for (const field of ['meaning_pt', 'meaning_es', 'meaning_fr', 'example_pt', 'example_es', 'example_fr']) {
+      expect(card?.[field]).toBeTruthy();
+    }
+    expect(card?.example).toContain(card?.term);
+  });
 });
