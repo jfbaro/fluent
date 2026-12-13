@@ -19,7 +19,7 @@ record that names the one it supersedes.
 | [0011](0011-usage-statistics.md) | Usage statistics: daily aggregates on the phone, uploaded about once a day | Accepted, amended by 0015 and 0023 |
 | [0012](0012-gestures.md) | Gesture guide overlay, swipe layout, edge swipe back and haptics | Accepted, amended by 0020; ratings and swipes superseded by 0030, guide removed by 0052 |
 | [0013](0013-support-the-creator.md) | Support Fluent through Ko-fi: a quiet line in Settings, tips listed in the admin | Accepted, Ko-fi page to confirm |
-| [0014](0014-open-sign-up-and-abuse-protection.md) | Open sign-up with blocking; layered protection against abuse | Accepted, limits to confirm, amended by 0022 |
+| [0014](0014-open-sign-up-and-abuse-protection.md) | Open sign-up with blocking; layered protection against abuse | Accepted, limits to confirm, amended by 0022 and 0045 |
 | [0015](0015-server-time-is-utc.md) | Server time is UTC; only the learner app shows local time | Accepted |
 | [0016](0016-repository-ci-and-no-regressions.md) | Private GitHub repository, CI on every change, a test for every fixed bug | Accepted, amended by 0054 |
 | [0017](0017-metrics-and-alerts.md) | Metrics and alerts: phone, sign-in, Worker logs; alerts and server metrics next | Accepted, limits to confirm |
@@ -50,6 +50,7 @@ record that names the one it supersedes.
 | [0042](0042-common-idioms-are-covered.md) | The catalog covers the common English idioms; a test keeps the audit list covered | Accepted |
 | [0043](0043-scale-measure-before-changing.md) | Scale: measure now, change when a trigger is reached; the numbers live in `operations/scale.md` | Accepted |
 | [0044](0044-share-fluent.md) | Settings › About: Report an issue (GitHub) and Share Fluent; once per phone after a strong day, All done invites the learner to share | Accepted |
+| [0045](0045-sign-up-red-button.md) | A red button pauses sign-ups; the person turned away is told kindly, in their language | Accepted |
 | [0046](0046-recorded-voice.md) | Recorded audio from Google Chirp 3 HD on its free tier, one voice in four languages, every clip checked | Accepted, amended by 0053 |
 | [0048](0048-text-fits-instead-of-being-cut.md) | Text fits the screen instead of being cut: titles and labels get smaller, expressions are never hyphenated | Accepted |
 | [0049](0049-source-code-link.md) | A link to Fluent's source code at the end of Settings | Accepted |

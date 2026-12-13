@@ -10,6 +10,14 @@ export function resendLabel(seconds: number): string {
   return seconds > 90 ? t('resendInMinutes', { n: Math.ceil(seconds / 60) }) : t('resendIn', { n: seconds });
 }
 
+/** Error codes of a sign-in refused because the admin paused sign-up and this person has no account (decision 0045) */
+const SIGN_UP_PAUSED = new Set(['SIGN_UP_PAUSED', 'GOOGLE_SIGN_UP_CLOSED']);
+
+/** True when the Worker refused to create an account because sign-up is paused; Sign in then says why */
+export function signUpPaused(err: unknown): boolean {
+  return err instanceof ApiFailure && SIGN_UP_PAUSED.has(err.code);
+}
+
 export function signInError(err: unknown): string {
   if (!(err instanceof ApiFailure)) return t('errGeneric');
   if (err.status === 0) return t('offlineSignIn');
@@ -35,8 +43,6 @@ export function signInError(err: unknown): string {
       return t('errGoogleCancelled');
     case 'GOOGLE_UNVERIFIED':
       return t('errGoogleUnverified');
-    case 'GOOGLE_SIGN_UP_CLOSED':
-      return t('errGoogleSignUpClosed');
     case 'GOOGLE_BLOCKED':
       return t('errGoogleBlocked');
     case 'GOOGLE_FAILED':

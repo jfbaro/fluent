@@ -34,6 +34,8 @@
         }
       } catch (err) {
         if (stopped) return;
+        // Sign-up is paused and this Google account has none: Sign in says so (decision 0045).
+        if (app.signUpRefused) return router.go('/sign-in', { replace: true, direction: 'back' });
         phase = 'failed';
         error = signInError(err);
       }

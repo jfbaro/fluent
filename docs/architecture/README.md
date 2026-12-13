@@ -160,7 +160,7 @@ table ([0025](../decisions/0025-quality-and-security-checks.md)).
 | `usage.spec.ts` | Usage statistics kept offline and uploaded, the admin report and export, switching statistics off |
 | `home-screen.spec.ts` | The Add to Home Screen note on iPhone, Install on Android, weekly reminders by Web Push, the note on computers |
 | `updates.spec.ts` | Partial updates, next-launch adoption, owner rollback, automatic rollback after two failed starts |
-| `admin.spec.ts` | Console sign-in, sign-up modes and daily cap, people (block, invite, roles), catalog, releases |
+| `admin.spec.ts` | Console sign-in, the sign-up red button and daily cap, people (block, invite, roles), catalog, releases |
 | `support.spec.ts` | Ko-fi webhook checks and privacy, the Support card, the hidden Support line |
 | `share.spec.ts` | Settings › About: Share Fluent and its copy fallback, Report an issue on GitHub; the one-time invitation after a strong day |
 | `accessibility.spec.ts` | axe-core WCAG 2.2 A and AA on every screen, sheet and guide, Day, Night and 320 pt, and the admin console |

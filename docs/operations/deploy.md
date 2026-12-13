@@ -50,13 +50,14 @@ The admin itself takes **Sign in with Google only** (decision 0022), so set up G
 
 With email codes on, anyone can sign up: they open the address on their phone, confirm a code, then use
 Share > Add to Home Screen (iOS Safari) or Install app (Android Chrome). From then on Fluent opens offline.
-`/admin` > Overview sets sign-up to Open, Paused or Invite only; `/admin` > People invites, blocks and unblocks.
+`/admin` > Overview has the red button: Pause sign-ups turns new people away kindly while everyone with an account
+keeps signing in; Resume sign-ups opens them again. `/admin` > People invites, blocks and unblocks.
 In admin-relay mode, sign-up with a code is invite only.
 
 **Sign in with Google** (decision 0022) is free and needs no email: follow
 [google-sign-in.md](google-sign-in.md) to create the OAuth client, then
 `npm run setup:cloudflare -- --google-json <downloaded client_secret JSON>` and `npm run deploy`.
-With it on, the sign-up mode chosen under Overview applies to Google accounts even in admin-relay mode.
+With it on, the sign-up switch under Overview applies to Google accounts even in admin-relay mode.
 
 ## Protection against abuse (decision 0014)
 
@@ -71,7 +72,7 @@ With it on, the sign-up mode chosen under Overview applies to Google accounts ev
 3. **Owner alert.** Email Routing > Destination addresses: verify the owner address, so the daily-cap alert is
    free. The owner address comes from `--owner`.
 4. Everything else (in-memory limits, limits in D1, the daily cap) is on as soon as the Worker is deployed.
-   Watch it under `/admin` > Overview > Sign-up and protection.
+   Watch it under `/admin` > Overview > Sign-in protection.
 
 ## Routine release
 

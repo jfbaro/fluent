@@ -101,8 +101,8 @@ npm run deploy -- --note "..."           # production (after npm run setup:cloud
 
 Use the terms in `docs/product/requirements.md` (card, personal expression, rating, hide, daily plan, swipe
 layout, release, usage statistics) the same way in code, copy and docs. The Library filter label is "Mine".
-For accounts: sign up, block and unblock (status `blocked`), sign-up mode (open, paused, invite), human check
-(Cloudflare Turnstile), daily cap.
+For accounts: sign up, block and unblock (status `blocked`), sign-up (open or paused: the red button under
+Overview), human check (Cloudflare Turnstile), daily cap.
 
 ## Before you finish a change
 
