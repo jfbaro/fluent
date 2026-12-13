@@ -14,6 +14,11 @@
   bucket `fluent-objects` after that.
 - No Worker named `fluent` and no domain yet.
 
+## Cost ceiling (decision 0019)
+
+On Workers Free the account cannot be charged: past the free limits the Worker stops until midnight UTC. Keep the
+R2 bucket private. As a second line, Manage Account › Billing › Billable Usage › Create budget alert at US$ 1.
+
 ## First deployment
 
 ```bash
