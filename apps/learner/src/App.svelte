@@ -17,7 +17,7 @@
   import Study from './screens/Study.svelte';
   import SwipeGuide from './screens/SwipeGuide.svelte';
   import { app } from './lib/app.svelte.ts';
-  import { t } from './lib/i18n.svelte.ts';
+  import { t, uiLanguage } from './lib/i18n.svelte.ts';
   import { edgeBack, edgeBackSupported } from './lib/edge-back.ts';
   import { frameProbe } from './lib/frames.ts';
   import { parse, router, type Route } from './lib/router.svelte.ts';
@@ -38,12 +38,24 @@
     return () => clearTimeout(timer);
   });
 
+  // The page's language follows the interface, so screen readers and line breaking use the right one.
+  $effect(() => {
+    document.documentElement.lang = uiLanguage();
+  });
+
   // A toast belongs to the screen that raised it.
   $effect(() => {
     void route.path;
     dismissToast();
   });
   const authRoute = $derived(route.name.startsWith('sign-in'));
+
+  // History can lead anywhere (Back after signing out, Back after signing in). A locked profile always lands on
+  // Sign in, never on a blank protected screen, and a signed-in learner never lands on the sign-in screens.
+  $effect(() => {
+    if (app.boot === 'signed-out' && !authRoute) router.go('/sign-in', { replace: true, direction: 'none' });
+    else if (app.boot === 'ready' && authRoute) router.go('/', { replace: true, direction: 'none' });
+  });
 
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ease = (t: number) => 1 - Math.pow(1 - t, 3.2);
@@ -94,7 +106,7 @@
       easing: ease,
       css: (t: number) =>
         dir === 'forward'
-          ? `z-index:2;transform:translate3d(${(1 - t) * 100}%,0,0);box-shadow:-12px 0 32px rgba(0,0,0,${0.08 * t})`
+          ? `z-index:2;transform:translate3d(${(1 - t) * 100}%,0,0);--edge-shade:${t}`
           : `z-index:1;transform:translate3d(${-(1 - from) * (1 - t) * 28}%,0,0);opacity:${0.65 + 0.35 * (from + (1 - from) * t)}`
     };
   }
@@ -109,7 +121,7 @@
       css: (t: number) =>
         dir === 'forward'
           ? `z-index:1;transform:translate3d(${-(1 - t) * 28}%,0,0);opacity:${0.65 + 0.35 * t}`
-          : `z-index:2;transform:translate3d(${(from + (1 - from) * (1 - t)) * 100}%,0,0);box-shadow:-12px 0 32px rgba(0,0,0,${0.08 * t})`
+          : `z-index:2;transform:translate3d(${(from + (1 - from) * (1 - t)) * 100}%,0,0);--edge-shade:${t}`
     };
   }
 </script>
@@ -176,6 +188,18 @@
     inset: 0;
     background: var(--page);
   }
+  /* The shade along the left edge of a moving screen: painted once, faded by opacity, never a moving box-shadow */
+  .layer::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 100%;
+    width: 32px;
+    background: linear-gradient(to left, rgba(0, 0, 0, 0.1), transparent);
+    opacity: var(--edge-shade, 0);
+    pointer-events: none;
+  }
   .splash {
     position: absolute;
     inset: 0;
@@ -188,6 +212,11 @@
     color: var(--ink-2);
     font-size: var(--fs-callout);
     animation: fade-in 400ms 300ms both;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .splash {
+      animation: none;
+    }
   }
   .splash :global(.btn-primary) {
     width: auto;

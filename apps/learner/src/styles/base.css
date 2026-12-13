@@ -289,6 +289,11 @@ button {
 }
 
 .row .value {
+  /* Long translated values wrap beside their label instead of running into it */
+  flex: 0 1 auto;
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: break-word;
   color: var(--ink-2);
   font-size: var(--fs-row);
   font-variant-numeric: tabular-nums;

@@ -15,20 +15,18 @@
   import { personalStatus, t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
+  import { recallLibrary, rememberLibrary, type LibraryFilter } from '../lib/library-memo.ts';
 
-  type Filter = 'all' | 'mine' | 'hidden';
+  type Filter = LibraryFilter;
   const ROW = 92;
   const OVERSCAN = 6;
 
-  // Remember the query and filter while browsing details within one visit.
-  const memo = (window as Window & { __fluentLibrary?: { q: string; f: Filter; top: number } }).__fluentLibrary ?? {
-    q: '',
-    f: 'all' as Filter,
-    top: 0
-  };
+  // The query, filter and place come back only on Back from an expression, for the same account.
+  const memo = recallLibrary(app.account?.id, router.direction === 'back');
   let query = $state(memo.q);
   let filter = $state<Filter>(memo.f);
   let scroller: HTMLDivElement | undefined = $state();
+  let searchInput: HTMLInputElement | undefined = $state();
   let scrollTop = $state(0);
   let viewport = $state(600);
 
@@ -59,8 +57,20 @@
   });
 
   $effect(() => {
-    (window as Window & { __fluentLibrary?: unknown }).__fluentLibrary = { q: query, f: filter, top: scrollTop };
+    rememberLibrary(app.account?.id, { q: query, f: filter, top: scrollTop });
   });
+
+  /** A new search starts at the top of its results */
+  function onQuery(): void {
+    scrollTop = 0;
+    if (scroller) scroller.scrollTop = 0;
+  }
+
+  function clearQuery(): void {
+    query = '';
+    onQuery();
+    searchInput?.focus();
+  }
 
   // Usage statistics: frame pacing while the list scrolls.
   let stopScrollProbe: (() => void) | null = null;
@@ -109,11 +119,18 @@
           type="search"
           placeholder={t('searchExpressions')}
           bind:value={query}
+          bind:this={searchInput}
+          oninput={onQuery}
           autocapitalize="off"
           autocomplete="off"
           spellcheck="false"
           enterkeyhint="search"
         />
+        {#if query}
+          <button type="button" class="clear" aria-label={t('clearSearch')} onclick={clearQuery}>
+            <Icon name="close" size={20} stroke={2.2} />
+          </button>
+        {/if}
       </label>
       <Segmented
         variant="accent"
@@ -131,13 +148,13 @@
     <div class="list" bind:this={scroller} onscroll={onScroll}>
       {#if results.length === 0}
         <p class="empty">
-          {query.trim()
-            ? t('noResults', { q: query.trim() })
-            : filter === 'mine'
-              ? t('emptyMine')
-              : filter === 'hidden'
-                ? t('emptyHidden')
-                : ''}
+          {#if query.trim()}{t('noResults', { q: query.trim() })}<br /><button
+              type="button"
+              class="clear-text"
+              onclick={clearQuery}
+            >
+              {t('clearSearch')}
+            </button>{:else}{filter === 'mine' ? t('emptyMine') : filter === 'hidden' ? t('emptyHidden') : ''}{/if}
         </p>
       {:else}
         <ul class="vlist" style="height:{results.length * ROW}px" aria-label={t('library')}>
@@ -199,6 +216,27 @@
   }
   .search input::-webkit-search-cancel-button {
     -webkit-appearance: none;
+  }
+  .search:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .clear {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-right: -12px;
+    border-radius: 50%;
+    color: var(--ink-2);
+  }
+  .clear-text {
+    min-height: 44px;
+    margin-top: 8px;
+    padding: 0 12px;
+    color: var(--accent-text);
+    font-weight: 600;
   }
   .list {
     position: relative;
@@ -271,6 +309,7 @@
   }
   .empty {
     margin: 40px 0;
+    overflow-wrap: anywhere;
     text-align: center;
     color: var(--ink-2);
     font-size: var(--fs-callout);

@@ -62,7 +62,6 @@ export async function createBackup(db: UserDb, accountId: string): Promise<{ blo
     checksum: await sha256(body),
     data: JSON.parse(body) as BackupFile['data']
   };
-  await db.setMeta('lastBackupAt', Date.now());
   // The learner's own date: the file is theirs, not the server's (decision 0015)
   const stamp = dayKey(Date.now());
   return {

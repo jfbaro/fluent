@@ -29,6 +29,8 @@ import { typeset } from './typeset.ts';
 import { router } from './router.svelte.ts';
 import { settings } from './settings.svelte.ts';
 import { study } from './study.svelte.ts';
+import { forgetLibrary } from './library-memo.ts';
+import { forgetDraft } from './add-draft.ts';
 import { sw } from './sw-client.svelte.ts';
 import { usage } from './usage.ts';
 
@@ -66,6 +68,10 @@ class AppState {
   }
 
   private async open(account: LocalAccount): Promise<void> {
+    if (this.account?.id !== account.id) {
+      forgetLibrary();
+      forgetDraft();
+    }
     this.boot = 'booting';
     try {
       this.account = account;
@@ -189,6 +195,8 @@ class AppState {
     if (this.account) await writeLocalAccount({ ...this.account, locked: true });
     await usage.stop();
     this.pendingEmail = this.account?.email ?? '';
+    forgetLibrary();
+    forgetDraft();
     study.dispose();
     settings.reset();
     this.db?.close();
@@ -261,7 +269,12 @@ class AppState {
     tx.objectStore('personal').delete(id);
     tx.objectStore('outbox').delete(id);
     tx.objectStore('cards').delete(id);
-    await new Promise<void>((resolve) => (tx.oncomplete = () => resolve()));
+    // Nothing on screen changes until the deletion is on disk; an aborted transaction rejects.
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error ?? new Error('aborted'));
+    });
     const rec = this.personal.find((m) => m.id === id);
     this.personal = this.personal.filter((m) => m.id !== id);
     unregisterPersonal(id);
