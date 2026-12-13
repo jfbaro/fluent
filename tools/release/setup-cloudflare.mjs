@@ -5,8 +5,11 @@
  *   npm run setup:cloudflare -- --owner you@example.com
  *
  * Creates the D1 database and R2 bucket, writes .fluent/wrangler.production.jsonc, applies migrations,
- * deploys the Worker, stores generated secrets, and allowlists the owner as the first administrator.
- * Safe to re-run: existing resources and secrets are reused.
+ * deploys the Worker, stores generated secrets, allowlists the owner as the first administrator, publishes and
+ * checks the site from outside. Safe to re-run: existing resources and secrets are reused. Staging runs like
+ * production (decision 0077): give a new setting to staging first, then to production; once production exists, a
+ * run there asks what a production deploy asks (main, green on GitHub, passed on staging), and a run on staging
+ * makes production wait for the next staging deploy.
  *
  * Staging (decision 0063), a second Worker with its own database, bucket and secrets, where every release is
  * deployed and checked before production. Sign-ups start paused there, and an invited test learner lets
@@ -83,6 +86,14 @@ if (site.name === 'production' && deployment.url) {
     );
     process.exit(1);
   }
+}
+
+// A setting changed on staging was not there when staging last passed, so that pass no longer counts: production
+// waits until a staging deploy has checked the new setting (decision 0077).
+const firstSetup = !deployment.url;
+if (site.name === 'staging' && deployment.checked) {
+  delete deployment.checked;
+  writeFileSync(deploymentFile, JSON.stringify(deployment, null, 2));
 }
 
 // D1
@@ -236,11 +247,11 @@ deployment.sender = sender;
 deployment.turnstileSiteKey = turnstileSiteKey;
 deployment.googleClientId = googleClientId;
 writeFileSync(deploymentFile, JSON.stringify(deployment, null, 2));
-execFileSync(
-  'node',
-  ['tools/release/publish.mjs', ...(site.name === 'staging' ? ['--staging'] : []), '--note', 'Initial release'],
-  { cwd: root, stdio: 'inherit' }
-);
+const siteFlag = site.name === 'staging' ? ['--staging'] : [];
+const note = firstSetup ? 'Initial release' : `Setup on ${commit.slice(0, 7)}`;
+execFileSync('node', ['tools/release/publish.mjs', ...siteFlag, '--note', note], { cwd: root, stdio: 'inherit' });
+// The same outside check a deploy runs (decision 0063); on staging it does not record a pass, a deploy does.
+execFileSync('node', ['tools/release/check-site.mjs', ...siteFlag], { cwd: root, stdio: 'inherit' });
 console.log(
   `\nFluent ${site.name} is live at ${url}\nAdmin: ${url}/admin\nSign-in codes: ${delivery === 'email' ? `emailed from ${sender}` : 'shown to administrators in /admin (no email domain yet)'}`
 );

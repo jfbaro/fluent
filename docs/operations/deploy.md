@@ -72,10 +72,11 @@ Clients › Fluent web › Authorized redirect URIs ›
 settings, variables, cron, limits, secrets (by name) and admin switches. Only the names and ids, the address, each
 site's own keys, the people, the test learner and the paused sign-ups differ. A new setting (Google, Turnstile,
 Ko-fi, a domain, email codes) goes to staging first, `npm run setup:cloudflare -- --staging` with its option, then
-to production with the same option. Production setup asks what a production deploy asks (main, green, passed on
-staging). Every `deploy` compares the two sites first: staging refuses while it lacks something production has
-and warns about anything else; production refuses at any difference. `npm run check:parity` lists the
-differences on its own.
+to production with the same option. Setup on staging makes production wait for the next staging deploy, and
+production setup asks what a production deploy asks (main, green, passed on staging). Removing a setting goes the
+other way, production first. Each site keeps its own red button for sign-ups and its own break glass. Every `deploy`
+compares the two sites first: staging refuses while it lacks something production has and warns about anything else;
+production refuses at any difference. `npm run check:parity` lists the differences on its own.
 
 ## Learners
 
@@ -117,12 +118,12 @@ npm run deploy -- --staging --note "what changed"   # staging: deploy, then the 
 npm run deploy -- --note "what changed"             # production
 ```
 
-Each `deploy` first compares staging with production
-([0077](../decisions/0077-staging-runs-like-production.md)): staging refuses while it lacks something production
-has, production at any difference. Then it builds, applies new migrations, deploys the Worker, publishes the learner release (objects first,
-HTML pointer last), verifies the live generation and runs `tools/release/check-site.mjs` against the site. On
-staging that check also signs the test learner in, studies a card and studies again with no network; a pass is
-recorded with its commit. Phones adopt a release at their next launch.
+Each `deploy` first compares staging with production ([0077](../decisions/0077-staging-runs-like-production.md)):
+staging refuses while it lacks something production has, production at any difference. Then it builds, applies new
+migrations, deploys the Worker, publishes the learner release (objects first, HTML pointer last), verifies the live
+generation and runs `tools/release/check-site.mjs` against the site. On staging that check also signs the test
+learner in, studies a card and studies again with no network; a pass is recorded with its commit. Phones adopt a
+release at their next launch.
 
 Production refuses, before building, and says why, unless:
 

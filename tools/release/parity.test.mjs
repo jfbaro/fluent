@@ -90,19 +90,20 @@ describe('staging is as close to production as it can be (decision 0077)', () =>
     ]);
   });
 
-  it('keeps every admin switch the same, but lets staging’s sign-ups be paused', () => {
-    const settings = (signUp, cap) => [
+  it('keeps the shared admin switches the same, but each site its own sign-up button and break glass', () => {
+    const settings = (signUp, cap, glass) => [
       { key: 'signUp', value: signUp },
-      { key: 'signUpDailyCap', value: cap }
+      { key: 'signUpDailyCap', value: cap },
+      ...(glass ? [{ key: 'adminCodesUntil', value: glass }] : [])
     ];
     expect(settingGaps(settings('open', '200'), settings('paused', '200'))).toEqual([]);
-    expect(settingGaps(settings('open', '200'), settings('open', '200'))).toEqual([]);
-    expect(settingGaps(settings('paused', '200'), settings('open', '20'))).toEqual([
-      differs('setting signUp: production has paused, staging has open'),
-      differs('setting signUpDailyCap: production has 200, staging has 20')
+    expect(settingGaps(settings('paused', '200', '0'), settings('open', '200', '1797201526999'))).toEqual([]);
+    expect(settingGaps(settings('open', '200', '0'), settings('paused', '200'))).toEqual([]);
+    expect(settingGaps(settings('open', '200'), settings('paused', '20'))).toEqual([
+      differs('setting signUpDailyCap: production has 200, staging has 20 (set it in /admin)')
     ]);
     expect(settingGaps(settings('open', '200'), [{ key: 'signUp', value: 'paused' }])).toEqual([
-      lacks('setting signUpDailyCap: production has 200, staging has nothing')
+      lacks('setting signUpDailyCap: production has 200, staging has nothing (set it in /admin)')
     ]);
   });
 });

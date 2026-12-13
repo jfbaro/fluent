@@ -2,13 +2,13 @@
 /**
  * Staging is as close to production as it can be (decision 0077), so a release that passes there behaves the same
  * for learners. The two sites may differ only in what two copies must keep apart: the names and ids of the Worker,
- * database, bucket and limiter counters, the address, the keys each site makes for itself, and sign-ups, which may
- * be paused on staging to keep strangers out. Compared:
+ * database, bucket and limiter counters, the address, the keys each site makes for itself, and each site's own
+ * red button for sign-ups (paused on staging, to keep strangers out). Compared:
  *
  *   1. the Wrangler configuration each site deploys with (settings, bindings, variables, cron, limits); a deploy
  *      replaces anything changed by hand in the Cloudflare dashboard, so this is what runs after it;
  *   2. the names of the secrets each Worker holds (never their values);
- *   3. the admin's switches in app_settings.
+ *   3. the admin's switches both sites share (SHARED_SWITCHES in app_settings).
  *
  * `deploy` runs it first. A staging deploy stops while staging lacks something production has; any other
  * difference (a setting tried on staging first) only warns there. A production deploy stops at any difference.
@@ -81,18 +81,21 @@ export function secretGaps(production, staging) {
 }
 
 /**
- * @returns {Gap[]} how the admin's switches differ. Sign-ups may also be paused on staging, so strangers who find
- *   its address cannot sign up there; open, they must match production.
+ * The admin's switches both sites must share (app_settings keys). Each site keeps its own red button for sign-ups
+ * (`signUp`: staging stays paused, and production may pause in a hurry without blocking a deploy) and its own
+ * break-glass window (`adminCodesUntil`). A new switch is added here.
  */
+const SHARED_SWITCHES = ['signUpDailyCap'];
+
+/** @returns {Gap[]} how the switches both sites share differ, set in each site's /admin */
 export function settingGaps(production, staging) {
-  const byKey = (rows) => new Map(rows.map((row) => [String(row.key), String(row.value)]));
-  const [ours, theirs] = [byKey(production), byKey(staging)];
+  const value = (rows, key) => rows.find((row) => row.key === key)?.value;
   const gaps = [];
-  for (const key of [...new Set([...ours.keys(), ...theirs.keys()])].sort()) {
-    const [a, b] = [ours.get(key), theirs.get(key)];
-    if (a === b || (key === 'signUp' && b === 'paused')) continue;
+  for (const key of SHARED_SWITCHES) {
+    const [a, b] = [value(production, key), value(staging, key)];
+    if (a === b) continue;
     gaps.push({
-      text: `setting ${key}: production has ${show(a ?? 'nothing')}, staging has ${show(b ?? 'nothing')}`,
+      text: `setting ${key}: production has ${a ?? 'nothing'}, staging has ${b ?? 'nothing'} (set it in /admin)`,
       stagingLacks: b === undefined
     });
   }
@@ -117,7 +120,10 @@ export function parityGaps(root) {
     return {
       config: JSON.parse(readFileSync(config, 'utf8')),
       secrets: JSON.parse(wrangler('secret', 'list', '--format', 'json')).map((secret) => secret.name),
-      settings: d1Rows({ root, config }, 'SELECT key, value FROM app_settings')
+      settings: d1Rows(
+        { root, config },
+        `SELECT key, value FROM app_settings WHERE key IN (${SHARED_SWITCHES.map((key) => `'${key}'`).join(', ')})`
+      )
     };
   });
   return [
