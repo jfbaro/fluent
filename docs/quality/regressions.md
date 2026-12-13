@@ -75,3 +75,4 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R64 | A sign-in already under way could reopen a blocked account | S03 | `tools/quality/session-block.test.mjs` |
 | R65 | JSON limits counted decoded characters after buffering the entire body | #54 | `worker/src/http.test.ts` |
 | R66 | The payment form limit depended on the sender declaring its length | #54 | `worker/src/http.test.ts` |
+| R71 | Behind Cloudflare a 304 never happened: the Worker compared `If-None-Match` exactly, but Cloudflare hands out a weakened ETag (`W/"..."`), so every update check downloaded the page again and a first install downloaded the code and the catalog twice | this PR | `worker/src/objects.test.ts` |

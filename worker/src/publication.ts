@@ -10,7 +10,7 @@ import { LIMITS, validateManifest, type ReleaseManifest } from '@fluent/shared/r
 import type { PublicationView } from '@fluent/shared/api';
 import type { Env } from './env.ts';
 import { hmac, safeEqual, sha256Hex } from './crypto.ts';
-import { HttpError, fail, json, readJson, str } from './http.ts';
+import { HttpError, fail, json, notModified, readJson, str } from './http.ts';
 import { contentTypeFor } from './objects.ts';
 
 interface PublicationRow {
@@ -60,7 +60,7 @@ export async function serveLearnerHtml(request: Request, env: Env): Promise<Resp
     'X-Fluent-Publication': String(pub.generation),
     Vary: 'Accept-Encoding'
   };
-  if (request.headers.get('If-None-Match') === etag) return new Response(null, { status: 304, headers });
+  if (notModified(request, etag)) return new Response(null, { status: 304, headers });
   const obj = await env.OBJECTS.get(pub.html_key);
   if (!obj) return fail(503, 'PUBLICATION_MISSING', 'The current release is unavailable.');
   const origin = inAttribute(new URL(request.url).origin);

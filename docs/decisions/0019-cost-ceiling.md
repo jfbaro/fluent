@@ -1,5 +1,8 @@
 # 0019 Cost ceiling: Fluent cannot run up a Cloudflare bill
 
+**Status.** Accepted, refined by [0073](0073-getting-the-most-from-http3.md): a whole file now takes one R2 read
+(`get`); a HEAD request or a byte range still takes two.
+
 **Decision.** While Fluent runs on Workers Free, its design keeps every Cloudflare product inside the free allowance,
 so the account cannot be charged; when traffic passes the free limits, the service stops for the rest of the UTC
 day instead. Two rules protect that, and nothing may break them:
