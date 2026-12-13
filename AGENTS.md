@@ -40,7 +40,8 @@ npm run check                            # must report 0 errors and 0 warnings
 npm run check:unused                     # must report nothing (knip)
 npm test                                 # unit tests
 npm run test:browser                     # every scenario in Chrome and Safari (tests/browser); starts npm run dev if needed
-npm run test:browser:safari              # one browser; also test:browser:chrome
+npm run test:browser -- tests/browser/study.spec.ts   # one area; add --project=chrome for one browser
+npm run test:smoke                       # the journeys tagged @smoke, as a pull request runs them (about 2 minutes)
 npm run test:regressions                 # only the tests that keep fixed bugs fixed
 npm run render:screens                   # every screen with a month of history, beside its mockup
 npm run render:link-preview              # the link preview image, after a change to the study card's look
@@ -55,7 +56,9 @@ npm run deploy -- --note "..."           # production (after npm run setup:cloud
 ## Rules that must not be broken
 
 - Changes reach `main` only through a pull request with green CI (decision 0016). Agents work on a branch
-  (`fix/…`, `feat/…`, `docs/…`, `chore/…`), never push to `main` and never merge while CI is red.
+  (`fix/…`, `feat/…`, `docs/…`, `chore/…`), never push to `main` and never merge while CI is red. A pull request
+  runs the quick checks and the smoke journeys; every journey runs on `main` after the merge and must be green on
+  a commit before it is released (decision 0061). A red full run on `main` is fixed by the next pull request.
 - A bug fix starts with a test that reproduces the bug and fails without the fix. Its name ends with the next ID
   from `docs/quality/regressions.md` as `(Rn)`, browser tests also get `{ tag: '@regression' }`, and the bug is
   added to that register. Never delete or weaken a regression test to make a change pass.
@@ -92,7 +95,7 @@ npm run deploy -- --note "..."           # production (after npm run setup:cloud
 | Units in names | suffix | `activeMs`, `storageMb`, `maxInterval` (days, documented) |
 | D1 tables and columns | plural snake_case tables, snake_case columns; indexes `<table>_by_<columns>` | `usage_days`, `otp_challenges_by_email` |
 | Sign-in events | `area.event`, lower camel inside, listed in `SECURITY_EVENTS` | `code.sentNew`, `code.refusedByCheck` |
-| Browser tests | `tests/browser/<area>.spec.ts`, one per section of the requirements; test names say what a person sees | `sign-in.spec.ts` |
+| Browser tests | `tests/browser/<area>.spec.ts`, one per section of the requirements; test names say what a person sees; a core path a pull request must prove ends its title in `@smoke` | `sign-in.spec.ts` |
 | Migrations | `NNNN_what_it_adds.sql`, never edited after release | `0002_usage_statistics.sql` |
 | API paths | `/api/v1/<resource>[/<id>][/<action>]`, kebab-case | `/api/v1/admin/sign-in-codes` |
 | Routes | path segments match the screen; route names match the path | `/settings/swipe-guide` is `swipe-guide` |
@@ -109,7 +112,7 @@ Overview), human check (Cloudflare Turnstile), daily cap.
 
 Run `npm run format`, `npm run check`, `npm run check:unused` and `npm test` (the pre-push hook runs them too).
 New behaviour needs a test: a browser test for a journey, a unit test for logic. A choice that changes direction
-needs a decision record. For UI or service-worker changes also run `npm run test:browser`, run
-`npm run render:screens` and look at `docs/design/rendered/compare/` (mockup beside render); after a change to the
-study card's look, run `npm run render:link-preview` and commit the image. Open a pull request with the template
+needs a decision record. For UI or service-worker changes also run the browser tests of the area you changed and
+`npm run test:smoke` (not the whole suite), run `npm run render:screens` and look at
+`docs/design/rendered/compare/` (mockup beside render); after a change to the study card's look, run `npm run render:link-preview` and commit the image. Open a pull request with the template
 filled in and say what you ran and what you could not run.

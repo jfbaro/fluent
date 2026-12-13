@@ -128,9 +128,11 @@ requestAnimationFrame loop; the refresh rate is estimated per motion (60, 90 or 
 
 ## Checks
 
-CI runs the first five on every pull request and every push to `main`, the browser tests in Chrome and Safari (WebKit)
-([0016](../decisions/0016-repository-ci-and-no-regressions.md)), and the quality and security checks at the end of the
-table ([0025](../decisions/0025-quality-and-security-checks.md)).
+CI runs the first five on every pull request and every push to `main`, and the quality and security checks at the
+end of the table ([0025](../decisions/0025-quality-and-security-checks.md)). A pull request runs the smoke journeys
+(`npm run test:smoke`) in Chrome and Safari (WebKit); every browser test runs on `main` after each merge, split
+into four parts per browser, and for a pull request that changes the offline or release code
+([0061](../decisions/0061-quick-pull-requests-full-tests-before-a-release.md)).
 
 | Command | What it proves |
 | --- | --- |
@@ -140,6 +142,7 @@ table ([0025](../decisions/0025-quality-and-security-checks.md)).
 | `npm test` | Unit tests: scheduler, progress, highlight, typography, release manifest, catalog build, usage format and store, swipe layout, frame pacing, backup, sign-in emails, protection, UTC days, the regression register |
 | `npm run build` | A full production build |
 | `npm run test:browser` | Every scenario in the product requirements, in Chrome (Android phone) and Safari (iPhone): see the table below |
+| `npm run test:smoke` | The browser tests tagged `@smoke`: the core paths a pull request must prove, in about 2 minutes |
 | `npm run test:regressions` | Only the tests that keep fixed bugs fixed ([register](../quality/regressions.md)) |
 | `npm run render:screens` | Every screen with a month of study history, Day and Night, beside its mockup in `docs/design/rendered/compare/` |
 | `npm run render:link-preview` | The link preview image, a close-up of the real study card ([0047](../decisions/0047-link-previews.md)) |

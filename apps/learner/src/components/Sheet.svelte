@@ -1,6 +1,8 @@
 <script lang="ts" module>
+  import { DUR_SLOW_MS } from '../lib/motion.ts';
+
   /** How long a sheet takes to slide away (--dur-slow) */
-  export const SHEET_CLOSE_MS = 320;
+  export const SHEET_CLOSE_MS = DUR_SLOW_MS;
 </script>
 
 <script lang="ts">

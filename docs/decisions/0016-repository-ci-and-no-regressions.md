@@ -1,6 +1,8 @@
 # 0016 Repository, continuous integration and no regressions
 
-**Status.** Accepted, amended by [0054](0054-the-repository-is-public.md): the repository is public now.
+**Status.** Accepted, amended by [0054](0054-the-repository-is-public.md): the repository is public now, and by
+[0061](0061-quick-pull-requests-full-tests-before-a-release.md): a pull request runs the smoke journeys, every
+journey runs on `main` and before a release.
 
 **Decision.** Fluent is a long-lived product, built by the owner together with coding agents (Claude Code, Codex
 and others). The code lives in the private GitHub repository `jfbaro/fluent`. Every change reaches `main` through a

@@ -103,6 +103,11 @@ const SAME_MOMENT = Math.round(0.06 * SAMPLE_RATE);
  */
 const LOAD_ATTEMPTS = 4;
 const LOAD_RETRY_MS = 100;
+/**
+ * How far before its end a recording may stop and still count as played to the end (half a second). Safari sometimes
+ * ends a recording made a moment ago long before that, even at its very start (R49).
+ */
+const END_SLACK = Math.round(0.5 * SAMPLE_RATE);
 
 const SOUND_IDS = ['open', 'new', 'reveal', 'example', 'finish'] as const;
 
@@ -142,6 +147,8 @@ class ListenPlayer {
   /** A source is loading: its errors are retried there, not shown */
   private loading = false;
   private swapping = false;
+  /** Where the element last ended a recording before its end, and how many times in a row there (R49) */
+  private shortEnd: { at: number; times: number } | null = null;
   private frame = 0;
   private abort: AbortController | null = null;
 
@@ -406,6 +413,7 @@ class ListenPlayer {
     this.skipped = false;
     this.seed = Math.floor(Math.random() * 1_000);
     this.heardCount = null;
+    this.shortEnd = null;
   }
 
   /** The session from one expression to the end of the list, with the choices as they are now */
@@ -488,6 +496,8 @@ class ListenPlayer {
     this.pausing = false;
     try {
       await el.play();
+      // Ended or paused before playing began: what stopped it has set the stage already (R49).
+      if (el.paused) return;
       this.interrupted = false;
       this.stage = 'playing';
     } catch (err) {
@@ -516,7 +526,8 @@ class ListenPlayer {
 
   private onPlaying = (): void => {
     const s = this.source;
-    if (!s) return;
+    // A late event from before the element stopped again says nothing about now (R49).
+    if (!s || this.el!.paused) return;
     s.spans.begin(this.at());
     this.stage = 'playing';
     this.interrupted = false;
@@ -554,6 +565,8 @@ class ListenPlayer {
   private onEnded = (): void => {
     const s = this.source;
     if (!s) return;
+    const at = this.at();
+    if (s.timeline.length - at > END_SLACK) return this.endedEarly(s, at);
     if (s.interlude) {
       const back = this.returnTo;
       this.returnTo = null;
@@ -563,6 +576,25 @@ class ListenPlayer {
     s.spans.reach(s.timeline.length);
     this.finish();
   };
+
+  /**
+   * The element ended its recording long before the recording does (R49). That is not the end of the list: the
+   * recording is loaded again from that moment and plays on. Ended again at the same moment every time, the learner is
+   * told, the recording waits there, and Resume plays it.
+   */
+  private endedEarly(s: Source, at: number): void {
+    const again = !!this.shortEnd && Math.abs(at - this.shortEnd.at) < SAMPLE_RATE;
+    this.shortEnd = { at, times: again ? this.shortEnd!.times + 1 : 1 };
+    s.spans.reach(at);
+    if (this.shortEnd.times < LOAD_ATTEMPTS) {
+      void this.load(s, at, true);
+      return;
+    }
+    this.stage = 'paused';
+    this.interrupted = true;
+    void this.saveCheckpoint();
+    void this.load(s, at, false);
+  }
 
   private onError = (): void => {
     if (!this.source || this.stage === 'idle' || this.loading) return;

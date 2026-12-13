@@ -48,7 +48,7 @@ test(
   }
 );
 
-test('rating a card updates Progress straight away', async ({ learner: { page } }) => {
+test('rating a card updates Progress straight away @smoke', async ({ learner: { page } }) => {
   await page.click('button.show');
   await page.keyboard.press('2');
   await page.waitForTimeout(800);

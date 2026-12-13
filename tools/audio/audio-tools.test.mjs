@@ -28,4 +28,7 @@ describe('audio tools', () => {
   it.skipIf(!python)('have Portuguese lines say "EUA" in full, as "Estados Unidos" (R40)', () =>
     unittest('test_audio_tools.SpokenLinesTest.test_abbreviations_a_voice_misreads_are_said_in_full_r40')
   );
+  it.skipIf(!python)('plan a clip recorded again as recorded, as generate does (R50)', () =>
+    unittest('test_audio_tools.RecordingRunTest.test_plan_counts_a_clip_recorded_again_as_recorded_r50')
+  );
 });

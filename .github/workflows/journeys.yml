@@ -1,0 +1,34 @@
+# Every journey, in Chrome and Safari, for a pull request that changes the code carrying Fluent's offline and update
+# guarantees, the database, or how the tests themselves run (decision 0061). Other pull requests run the smoke
+# journeys only (ci.yml). The paths match .claude/rules/service-worker.md, plus migrations and the test setup.
+name: Every journey
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'apps/learner/src/sw/**'
+      - 'packages/shared/src/release.ts'
+      - 'worker/src/publication.ts'
+      - 'worker/src/objects.ts'
+      - 'worker/migrations/**'
+      - 'tools/release/**'
+      - 'tests/browser/playwright.config.ts'
+      - 'tests/browser/fixtures.ts'
+      - 'tests/support/**'
+      - '.github/workflows/browser.yml'
+      - '.github/workflows/journeys.yml'
+
+concurrency:
+  group: journeys-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  every-journey:
+    name: Every journey
+    uses: $/.github/workflows/browser.yml
+    with:
+      parts: '[1, 2, 3, 4]'

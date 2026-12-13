@@ -30,7 +30,7 @@ async function show(page: Page, choice: 'Everyone' | 'Joined this week' | 'Block
   await page.getByRole('radiogroup', { name: 'Show' }).getByRole('radio', { name: choice }).click();
 }
 
-test('the owner signs in with Google; the console offers no email code', async ({ page }) => {
+test('the owner signs in with Google; the console offers no email code @smoke', async ({ page }) => {
   await page.goto('/admin/');
   await expect(page.getByLabel('Email address')).toHaveCount(0);
   await page.getByRole('button', { name: 'Continue with Google' }).click();
@@ -216,7 +216,7 @@ test('the catalog: search, audio coverage and a card’s details', async ({ admi
   await expect(page.locator('.detail')).toContainText('Priority');
 });
 
-test('releases: the history, and republishing an earlier generation as a new one', async ({
+test('releases: the history, and republishing an earlier generation as a new one @smoke', async ({
   admin: { page, call }
 }) => {
   await page.goto('/admin/#releases');

@@ -4,15 +4,8 @@
  * (tools/audio/fixture-recordings.mjs), with narration in English, Portuguese and Spanish and none in French.
  */
 import type { Page } from '@playwright/test';
-import { idbAll, offlineReady, settingsSaved } from '../support/fluent.ts';
-import {
-  listenRow,
-  mediaTrace,
-  recordedCards,
-  refusableRecordings,
-  saveMisses,
-  traceMedia
-} from '../support/listen.ts';
+import { idbAll, offlineReady, settingsSaved, settled } from '../support/fluent.ts';
+import { failingRecordings, listenRow, mediaTrace, recordedCards, saveMisses, traceMedia } from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
 
 test.beforeEach(async ({ learner: { page } }) => traceMedia(page));
@@ -47,8 +40,11 @@ test.describe('unlocking', () => {
     let row = await listenRow(page);
     await expect(row).toHaveAttribute('aria-disabled', 'true');
     await expect(row).toContainText('Unlocks after 5 expressions you didn’t remember · 0 of 5');
-    // Playwright waits for an enabled control, so the tap is forced: a locked row does nothing.
+    // Playwright waits for an enabled control, so the tap is forced: a locked row does nothing. A forced tap also
+    // skips the wait for a still target, so let the sheet finish sliding in first; 50 ms into the slide, a tap
+    // aimed at Listen can land on Progress below it.
     await expect(row).toBeInViewport({ ratio: 1 });
+    await settled(page);
     await row.click({ force: true });
     await expect(page).toHaveURL(/\/$/);
     await expect(row).toBeVisible();
@@ -82,7 +78,9 @@ test.describe('unlocking', () => {
 });
 
 test.describe('playing', () => {
-  test('plays the list hands-free: expression, a wait, the meaning, then the next', async ({ learner: { page } }) => {
+  test('plays the list hands-free: expression, a wait, the meaning, then the next @smoke', async ({
+    learner: { page }
+  }) => {
     await openListen(page);
     await shortWait(page);
     await page.getByRole('button', { name: 'Play my list' }).click();
@@ -208,7 +206,7 @@ test.describe('a recording the phone refuses', () => {
     'is loaded again by itself, so the list starts and Skip intro plays on (R33)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
-      const refuse = await refusableRecordings(page);
+      const refuse = await failingRecordings(page);
       await openListen(page);
       await shortWait(page);
       await refuse(1);
@@ -226,7 +224,7 @@ test.describe('a recording the phone refuses', () => {
     'refused every time, it says so, and Resume loads it again (R34)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
-      const refuse = await refusableRecordings(page);
+      const refuse = await failingRecordings(page);
       await openListen(page);
       await refuse(4);
       await page.getByRole('button', { name: 'Play my list' }).click();
@@ -236,6 +234,38 @@ test.describe('a recording the phone refuses', () => {
       await expect(page.getByText('Playback was interrupted.')).toHaveCount(0);
     }
   );
+});
+
+test.describe('a recording the phone ends at once', () => {
+  test(
+    'is loaded again from where it stopped, and the list plays on instead of ending (R49)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      const fail = await failingRecordings(page);
+      await openListen(page);
+      await fail(1, 'end');
+      await page.getByRole('button', { name: 'Play my list' }).click();
+      await page.getByRole('button', { name: 'Skip intro' }).click();
+      await expect(page.getByText('1 of 5 expressions')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Hear meaning now' })).toBeVisible({ timeout: 10_000 });
+      await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+      await expect(page.getByText('List complete')).toHaveCount(0);
+    }
+  );
+
+  test('ended at once every time, it says so, and Resume plays on from there', async ({ learner: { page } }) => {
+    const fail = await failingRecordings(page);
+    await openListen(page);
+    await fail(4, 'end');
+    await page.getByRole('button', { name: 'Play my list' }).click();
+    await expect(page.getByText('Playback was interrupted.')).toBeVisible();
+    await expect(page.getByText('Introduction')).toBeVisible();
+    await page.getByRole('button', { name: 'Resume' }).click();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await expect(page.getByText('Playback was interrupted.')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Skip intro' }).click();
+    await expect(page.getByRole('button', { name: 'Hear meaning now' })).toBeVisible({ timeout: 10_000 });
+  });
 });
 
 test.describe('offline', () => {
