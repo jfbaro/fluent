@@ -43,6 +43,43 @@ export interface SwipeOptions {
 }
 
 const AXIS_SLOP = 10;
+/** One axis must lead the other by this much before a drag locks to it */
+const AXIS_LEAD = 1.15;
+/** Past this distance a drag with no clear lead takes the larger axis, so it never hangs */
+const AXIS_FORCE = 28;
+/** Moves this recent, counted back from the last one, say how fast the finger was going */
+const VELOCITY_WINDOW_MS = 100;
+/**
+ * A finger that stayed still this long before lifting has no speed left, so a flick followed by a pause
+ * returns to rest instead of rating. A quick flick released at once keeps its speed.
+ */
+export const RELEASE_IDLE_MS = 80;
+
+export interface PointerSample {
+  x: number;
+  y: number;
+  t: number;
+}
+
+/** Speed along one axis at release, in px/ms, from the latest moves up to where the finger actually lifted */
+export function releaseVelocity(samples: readonly PointerSample[], release: PointerSample, axis: 'x' | 'y'): number {
+  const last = samples.at(-1);
+  if (!last || release.t - last.t > RELEASE_IDLE_MS) return 0;
+  const first = samples.find((s) => last.t - s.t <= VELOCITY_WINDOW_MS) ?? last;
+  const dt = Math.max(16, last.t - first.t);
+  return axis === 'x' ? (release.x - first.x) / dt : (release.y - first.y) / dt;
+}
+
+/** The axis a drag of (x, y) locks to, or null while it is still too short or too diagonal to say */
+export function axisOf(x: number, y: number): 'x' | 'y' | null {
+  const ax = Math.abs(x);
+  const ay = Math.abs(y);
+  if (Math.hypot(x, y) < AXIS_SLOP) return null;
+  if (ax > ay * AXIS_LEAD) return 'x';
+  if (ay > ax * AXIS_LEAD) return 'y';
+  if (Math.hypot(x, y) < AXIS_FORCE) return null;
+  return ax >= ay ? 'x' : 'y';
+}
 /** Farthest a resisting drag can pull the card, in CSS pixels */
 const RESIST_MAX = 44;
 /** A resisting drag released past this distance counts as an attempt */
@@ -61,7 +98,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
   let busy = false;
   /** Whether the drag is past the commit distance, for one haptic tick per crossing */
   let armed = false;
-  const samples: { x: number; y: number; t: number }[] = [];
+  const samples: PointerSample[] = [];
 
   const width = () => node.offsetWidth || innerWidth;
   const height = () => node.offsetHeight || innerHeight;
@@ -124,7 +161,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     await anim.finished.catch(() => undefined);
   }
 
-  async function flyOut(dir: SwipeDirection): Promise<Animation> {
+  function flyOut(dir: SwipeDirection): Animation {
     const from = node.style.transform || 'none';
     const w = innerWidth * 1.25;
     const h = innerHeight * 1.1;
@@ -145,8 +182,26 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
           ],
       { duration: reduceMotion() ? 120 : 230, easing: 'cubic-bezier(0.4, 0, 0.9, 0.6)', fill: 'forwards' }
     );
-    await anim.finished.catch(() => undefined);
     return anim;
+  }
+
+  /**
+   * The card starts leaving at once while the commit is saved. A commit that fails stops the flight where it is
+   * and brings the card back from there, so a rating that did not count never looks as if it left.
+   */
+  async function commitAndFly(dir: SwipeDirection): Promise<Animation | null> {
+    const flight = flyOut(dir);
+    const ok = await opts.commit(dir).catch(() => false);
+    if (!ok) {
+      flight.pause();
+      const pose = getComputedStyle(node).transform;
+      flight.cancel();
+      node.style.transform = pose === 'none' ? '' : pose;
+      await settle();
+      return null;
+    }
+    await flight.finished.catch(() => undefined);
+    return flight;
   }
 
   /** Plays the next card's entrance. Exposed so keyboard and button ratings share the same motion. */
@@ -180,16 +235,13 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
       dx = dir === 'left' ? -1 : dir === 'right' ? 1 : 0;
       dy = dir === 'up' ? -1 : dir === 'down' ? 1 : 0;
       if (opts.confirm && opts.needsConfirm?.(dir) && !(await opts.confirm(dir))) return false;
-      const [ok, fly] = await Promise.all([opts.commit(dir), flyOut(dir)]);
-      if (ok) {
+      const fly = await commitAndFly(dir);
+      if (fly) {
         opts.flown?.(dir);
         await enter(fly);
         result = 'committed';
-      } else {
-        fly.cancel();
-        await settle();
       }
-      return ok;
+      return !!fly;
     } finally {
       axis = null;
       dx = dy = 0;
@@ -225,8 +277,8 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     const x = e.clientX - startX;
     const y = e.clientY - startY;
     if (!axis) {
-      if (Math.hypot(x, y) < AXIS_SLOP) return;
-      axis = Math.abs(x) > Math.abs(y) * 1.1 ? 'x' : 'y';
+      axis = axisOf(x, y);
+      if (!axis) return;
       const allowed = opts.allowed();
       const resists = opts.resists?.() ?? { left: false, right: false, up: false, down: false };
       const axisAllowed =
@@ -246,7 +298,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     dx = axis === 'x' ? x : x * 0.12;
     dy = axis === 'y' ? y : y * 0.12;
     samples.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
-    if (samples.length > 6) samples.shift();
+    while (samples.length > 2 && e.timeStamp - samples[0]!.t > VELOCITY_WINDOW_MS) samples.shift();
     e.preventDefault();
     const dir = directionOf(dx, dy);
     const past = !!dir && opts.allowed()[dir] && progressOf(dir) >= 1;
@@ -263,10 +315,14 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     if (!axis) return;
-    const first = samples[0]!;
-    const last = samples[samples.length - 1]!;
-    const dt = Math.max(1, last.t - first.t);
-    const v = axis === 'x' ? (last.x - first.x) / dt : (last.y - first.y) / dt;
+    if (e.type === 'pointerup') {
+      // Where and when the finger actually lifted, not the last move it reported
+      const x = e.clientX - startX;
+      const y = e.clientY - startY;
+      dx = axis === 'x' ? x : x * 0.12;
+      dy = axis === 'y' ? y : y * 0.12;
+    }
+    const v = releaseVelocity(samples, { x: e.clientX, y: e.clientY, t: e.timeStamp }, axis);
     const dist = axis === 'x' ? dx : dy;
     const dir = directionOf(dx, dy);
     const threshold = axis === 'x' ? width() * 0.28 : height() * 0.2;
@@ -294,14 +350,11 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
         await settle();
         if (!(await opts.confirm(dir))) return;
       }
-      const [ok, fly] = await Promise.all([opts.commit(dir), flyOut(dir)]);
-      if (ok) {
+      const fly = await commitAndFly(dir);
+      if (fly) {
         opts.flown?.(dir);
         await enter(fly);
         result = 'committed';
-      } else {
-        fly.cancel();
-        await settle();
       }
     } finally {
       axis = null;

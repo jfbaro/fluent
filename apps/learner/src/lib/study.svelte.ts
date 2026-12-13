@@ -310,16 +310,33 @@ class Study {
     this.canUndo = true;
   }
 
-  /** Restores the preceding face, schedule and reporting state. */
+  private undoing = false;
+
+  /**
+   * Restores the preceding face, schedule and reporting state. The action leaves the Undo history only once its
+   * restoration is on disk, so a failed Undo can be tried again; a second Undo while one runs is ignored.
+   * Throws when the restoration could not be saved.
+   */
   async undo(): Promise<Action['kind'] | null> {
-    const action = this.undoStack.pop();
-    this.canUndo = this.undoStack.length > 0;
-    if (!this.db || !action) return null;
-    const tx = this.db.tx(['cards', 'reviews'], 'readwrite');
-    if (action.before) tx.objectStore('cards').put(action.before);
-    else tx.objectStore('cards').delete(action.cardId);
-    if (action.kind === 'rate') tx.objectStore('reviews').delete(action.reviewId);
-    await txDone(tx);
+    const action = this.undoStack.at(-1);
+    if (!this.db || !action || this.undoing) return null;
+    this.undoing = true;
+    try {
+      const tx = this.db.tx(['cards', 'reviews'], 'readwrite');
+      if (action.before) tx.objectStore('cards').put(action.before);
+      else tx.objectStore('cards').delete(action.cardId);
+      if (action.kind === 'rate') tx.objectStore('reviews').delete(action.reviewId);
+      try {
+        await txDone(tx);
+      } catch (err) {
+        usage.count('error.save');
+        throw err;
+      }
+      this.undoStack.pop();
+      this.canUndo = this.undoStack.length > 0;
+    } finally {
+      this.undoing = false;
+    }
     usage.count('undo.count');
     if (action.before) this.states.set(action.cardId, action.before);
     else this.states.delete(action.cardId);
@@ -332,6 +349,20 @@ class Study {
     this.revision++;
     this.scheduleSnapshot();
     return action.kind;
+  }
+
+  /**
+   * Undo for a hide made outside Study (an expression's page). When that hide is still the latest action it is
+   * taken back through the Undo history, so Study's Undo cannot offer it a second time; otherwise the card is
+   * simply restored. Throws when the change could not be saved.
+   */
+  async undoHide(id: string): Promise<void> {
+    const top = this.undoStack.at(-1);
+    if (top?.kind === 'hide' && top.cardId === id) {
+      await this.undo();
+      return;
+    }
+    await this.restore(id);
   }
 
   card(id: string): CardState | undefined {

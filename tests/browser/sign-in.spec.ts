@@ -512,6 +512,27 @@ test.describe('signing out', () => {
     expect(await heroText(page)).toBe(next);
   });
 
+  test(
+    'Back after signing out shows Sign in, not a blank screen (R19)',
+    { tag: '@regression' },
+    async ({ learner }) => {
+      const { page } = learner;
+      await page.getByRole('button', { name: 'More actions' }).click();
+      await page.locator('dialog[open]').getByText('Settings').click();
+      await page.waitForURL('**/settings');
+      await wait(450);
+      await page.locator('.row', { hasText: 'Account' }).first().click();
+      await page.waitForURL('**/settings/account');
+      await wait(450);
+      await page.locator('button.signout').click();
+      await page.locator('dialog[open] .btn-primary').click();
+      await page.waitForURL('**/sign-in');
+      await page.goBack();
+      await expect(page.locator('#email')).toBeVisible();
+      expect(new URL(page.url()).pathname).toBe('/sign-in');
+    }
+  );
+
   test('signing out everywhere ends every session of the account', async ({ learner, browser }) => {
     const { page, email } = learner;
     const other = await browser.newContext();
