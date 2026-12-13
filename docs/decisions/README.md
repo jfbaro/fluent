@@ -49,5 +49,6 @@ record that names the one it supersedes.
 | [0041](0041-trunk-based-development.md) | Trunk-based development: small branches that live for hours and merge when green; unfinished work behind a flag | Accepted |
 | [0042](0042-common-idioms-are-covered.md) | The catalog covers the common English idioms; a test keeps the audit list covered | Accepted |
 | [0043](0043-scale-measure-before-changing.md) | Scale: measure now, change when a trigger is reached; the numbers live in `operations/scale.md` | Accepted |
+| [0044](0044-share-fluent.md) | Settings › About: Report an issue (GitHub) and Share Fluent; once per phone after a strong day, All done invites the learner to share | Accepted |
 | [0046](0046-listen-on-the-phone.md) | Listen: the 10 expressions a learner misses most, hands-free, chosen on the phone; opens after 5 recent misses | Accepted |
 | [0047](0047-listen-plays-one-recording.md) | Listen plays one recording assembled on the phone, narrated in short recorded lines; its code loads on demand | Accepted |

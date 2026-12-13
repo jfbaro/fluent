@@ -135,14 +135,18 @@ export async function fakeHumanCheck(
 }
 
 /**
- * Answers the Add to Home Screen note and the reminder offer as a learner who has seen both, so tests and
- * renders show the screens as the mockups do. Tests of those prompts opt out (tests/browser/home-screen.spec.ts).
+ * Answers the Add to Home Screen note, the reminder offer and the invitation to share as a learner who has seen them,
+ * so tests and renders show the screens as the mockups do. Tests of those prompts opt out
+ * (tests/browser/home-screen.spec.ts, tests/browser/share.spec.ts).
  */
 export async function quietPrompts(context: BrowserContext): Promise<void> {
   await context.addInitScript(() => {
     try {
       if (!localStorage.getItem('fluent.prompts'))
-        localStorage.setItem('fluent.prompts', JSON.stringify({ installSnoozes: 3, remindersAsked: true }));
+        localStorage.setItem(
+          'fluent.prompts',
+          JSON.stringify({ installSnoozes: 3, remindersAsked: true, shareInvited: true })
+        );
     } catch {
       /* pages without storage */
     }
@@ -358,6 +362,37 @@ export async function swipeCard(page: Page, dx: number, dy: number, { settle = 7
   await wait(settle);
 }
 
+/**
+ * Finishes today's plan: sets new cards per day to `cards`, then shows each card's meaning and rates it as known until
+ * "All done for today" shows. A card waiting for a learning step is taken at once with Review now. The rating key is
+ * in this one place, so a change to the ratings changes only this helper.
+ */
+export async function finishSession(page: Page, cards = 5): Promise<void> {
+  await page.goto(`${BASE}/settings/new-cards`);
+  const option = page.getByRole('radio', { name: String(cards), exact: true });
+  await option.click();
+  await expect(option).toHaveAttribute('aria-checked', 'true');
+  await settingsSaved(page, { newPerDay: cards });
+  await page.goto(`${BASE}/`);
+  const allDone = page.getByText('All done for today');
+  for (let ratings = 0; ratings < cards * 3; ratings++) {
+    const next = page
+      .locator('button.show')
+      .or(allDone)
+      .or(page.getByRole('button', { name: 'Review now' }));
+    await expect(next.first()).toBeVisible();
+    if (await allDone.isVisible()) return;
+    const early = page.getByRole('button', { name: 'Review now' });
+    if (await early.isVisible()) await early.click();
+    await page.click('button.show');
+    await expect(page.locator('article.card .meaning')).toBeVisible();
+    await wait(600);
+    await page.keyboard.press('3');
+    await wait(500);
+  }
+  await expect(allDone).toBeVisible();
+}
+
 export const heroText = async (page: Page) => (await page.locator('article.card .hero').textContent())?.trim() ?? '';
 
 /** Messages the learner service worker and returns its answer */
@@ -404,6 +439,23 @@ export async function idbAll<T = any>(page: Page, dbName: string, store: string)
       }),
     { dbName, store }
   );
+}
+
+/** A day of usage statistics as the phone stores it (apps/learner/src/lib/usage-store.ts) */
+export interface StoredUsageDay {
+  day: string;
+  revision: number;
+  sentRevision: number;
+  localOnly?: boolean;
+  data: { counters: Record<string, number> };
+}
+
+/** Every day of usage statistics stored on the phone */
+export const localUsageDays = (page: Page) => idbAll<StoredUsageDay>(page, 'fluent-usage', 'days');
+
+/** One usage counter summed over every day stored on the phone */
+export async function localCount(page: Page, name: string): Promise<number> {
+  return (await localUsageDays(page)).reduce((n, d) => n + (d.data.counters[name] ?? 0), 0);
 }
 
 /** The learner's settings as written to the account database on the phone (empty until the first change) */

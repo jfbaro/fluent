@@ -71,6 +71,11 @@ export function currentRelease(): Release | null {
   return release;
 }
 
+/** The release this phone runs, short enough to read out: its generation and the first 8 characters of its id */
+export function releaseName(separator = ' · '): string | null {
+  return release ? `${release.generation}${separator}${release.manifest.releaseId.slice(0, 8)}` : null;
+}
+
 export function catalogCards(): readonly Card[] {
   return ordered;
 }

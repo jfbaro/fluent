@@ -1,6 +1,7 @@
 <script lang="ts">
   import GestureGuide from '../components/GestureGuide.svelte';
   import InstallNote from '../components/InstallNote.svelte';
+  import Offer from '../components/Offer.svelte';
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
   import ProgressRing from '../components/ProgressRing.svelte';
@@ -36,6 +37,8 @@
   import { readPrompts } from '../lib/platform.ts';
   import { reminders } from '../lib/reminders.svelte.ts';
   import { listenAccess, listenPublished, readListenList, type ListenAccess } from '../lib/listen-entry.ts';
+  import { shareFluent } from '../lib/share.ts';
+  import { declineInvitation, invitationDue, markInvited } from '../lib/share-invitation.ts';
 
   /** The learner's swipe layout (Settings › Swipe guide) */
   const layout = $derived(settings.prefs.gestures);
@@ -382,16 +385,38 @@
     if (action) runAs('key', action);
   }
 
-  // After a finished session, once per phone: offer a weekly reminder (decision 0024).
-  let offerReminder = $state(false);
+  // After a finished session, the All done card makes at most one offer in a visit: a weekly reminder, once per phone
+  // (decision 0024); otherwise, once per phone and right after a strong day, an invitation to share Fluent (decision
+  // 0044), which never shows beside the Add to Home Screen note.
+  let offer = $state<'reminders' | 'share' | null>(null);
+  let offerAnswered = $state(false);
   let turningOn = $state(false);
+  /** A card was on screen during this visit, so All done means the learner has just finished */
+  let finishedHere = false;
+  /** The invitation was considered for this All done; it is considered again only after another card */
+  let invitationChecked = false;
   $effect(() => {
-    if (study.status !== 'done' || study.progress.total === 0 || offerReminder) return;
-    if (reminders.choice !== 'off' || readPrompts().remindersAsked || !reminders.askable) return;
-    void reminders.prepare().then((ready) => {
-      if (!ready || study.status !== 'done') return;
-      offerReminder = true;
-      usage.count('reminders.asked');
+    if (study.status !== 'card') return;
+    finishedHere = true;
+    invitationChecked = false;
+  });
+  $effect(() => {
+    if (study.status !== 'done' || study.progress.total === 0 || offer) return;
+    if (reminders.choice === 'off' && !readPrompts().remindersAsked && reminders.askable) {
+      void reminders.prepare().then((ready) => {
+        if (!ready || study.status !== 'done' || offer) return;
+        offer = 'reminders';
+        usage.count('reminders.asked');
+      });
+      return;
+    }
+    const db = app.db;
+    if (!db || invitationChecked) return;
+    invitationChecked = true;
+    void invitationDue(db, { finishedHere, otherOffer: homeScreen.noteVisible }).then((due) => {
+      if (!due || study.status !== 'done' || offer) return;
+      offer = 'share';
+      markInvited();
     });
   });
 
@@ -400,13 +425,23 @@
     const result = await reminders.turnOn('weekly');
     turningOn = false;
     if (result === 'failed') return toast(t('remindersFailed'));
-    offerReminder = false;
+    offerAnswered = true;
     toast(result === 'on' ? t('remindersOnToast') : t('remindersDenied'));
   }
 
   function noReminder(): void {
     reminders.notNow();
-    offerReminder = false;
+    offerAnswered = true;
+  }
+
+  function shareFromInvitation(): void {
+    offerAnswered = true;
+    void shareFluent('invitation', toast);
+  }
+
+  function noShare(): void {
+    declineInvitation();
+    offerAnswered = true;
   }
 
   const swipeOptions = {
@@ -560,14 +595,25 @@
           <p class="state-body">
             {study.nextDueAt ? t('allDoneNext', { when: when(study.nextDueAt) }) : t('allDoneTomorrow')}
           </p>
-          {#if offerReminder}
-            <div class="offer">
-              <span class="offer-mark" aria-hidden="true"><Icon name="bell" size={24} /></span>
-              <h3 class="offer-title">{t('reminderOfferTitle')}</h3>
-              <p class="offer-body">{t('reminderOfferBody')}</p>
-              <button class="btn-primary" disabled={turningOn} onclick={remindWeekly}>{t('remindWeekly')}</button>
-              <button class="btn-plain" onclick={noReminder}>{t('notNow')}</button>
-            </div>
+          {#if offer === 'reminders' && !offerAnswered}
+            <Offer
+              icon="bell"
+              title={t('reminderOfferTitle')}
+              body={t('reminderOfferBody')}
+              action={t('remindWeekly')}
+              busy={turningOn}
+              onaction={remindWeekly}
+              onnotnow={noReminder}
+            />
+          {:else if offer === 'share' && !offerAnswered}
+            <Offer
+              icon="share"
+              title={t('shareOfferTitle')}
+              body={t('shareOfferBody')}
+              action={t('shareFluent')}
+              onaction={shareFromInvitation}
+              onnotnow={noShare}
+            />
           {/if}
         </div>
       {:else if study.status === 'empty'}
@@ -712,26 +758,6 @@
   }
   .stage.with-note {
     margin-bottom: 12px;
-  }
-  .offer {
-    display: grid;
-    justify-items: start;
-    gap: 6px;
-    margin-top: 18px;
-    width: 100%;
-  }
-  .offer-mark {
-    color: var(--accent-text);
-  }
-  .offer-title {
-    margin: 4px 0 0;
-    font-size: var(--fs-row);
-    font-weight: 600;
-  }
-  .offer-body {
-    margin: 0 0 10px;
-    font-size: var(--fs-footnote);
-    color: var(--ink-2);
   }
   .card {
     position: absolute;
