@@ -53,7 +53,10 @@
   let shownFace = $state<Face>(study.face);
   let translationOpen = $state(false);
   let animating = false;
-  /** Taps and releases right after the card turns are ignored, so a double tap never becomes a rating */
+  /**
+   * Taps and releases right after the card turns, or comes back with Undo, are ignored: a double tap never becomes a
+   * rating, and the second tap of a double tap on Undo never turns over the card it brought back.
+   */
   let lockedUntil = 0;
   /** How the next exit was asked for, for usage statistics */
   let via: 'swipe' | 'button' | 'key' = 'swipe';
@@ -268,6 +271,7 @@
     dismissToast();
     shownId = study.currentId;
     shownFace = study.face;
+    lockedUntil = performance.now() + TURN_MS;
     const still = prefersReducedMotion();
     cardEl?.animate(
       still

@@ -26,7 +26,10 @@ export interface LearnerProfile {
   studyDays: number;
   /** Ratings per study day, rounded to one decimal */
   ratingsPerStudyDay: number;
-  /** Ratings of learned cards that were due, and the share not rated Really hard; null below the minimum */
+  /**
+   * Ratings of learned cards that were due, and the share not rated Missed it (Really hard before 0030); null below
+   * the minimum
+   */
   recall: { reviewed: number; rate: number } | null;
   /** Median seconds from the card on screen (or the meaning shown) to the rating */
   secondsPerCard: number | null;
