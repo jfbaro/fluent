@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
+import { fixtureEnv } from '../../tools/audio/audio-folders.mjs';
 import {
   BASE,
   ROOT,
@@ -48,9 +49,10 @@ async function publish(mark: string): Promise<number> {
   execFileSync('npm', ['run', 'build:learner'], { cwd: ROOT, stdio: 'ignore' });
   execFileSync('node', ['tools/release/assemble-release.mjs'], { cwd: ROOT, stdio: 'ignore' });
   await settled(logFrom);
+  // The test recordings the local Worker was started with (--audio-fixtures), not the recorded ones in content/audio
   const out = execFileSync('node', ['tools/release/publish.mjs', '--url', BASE, '--note', `test ${mark}`], {
     cwd: ROOT,
-    env: { ...process.env, FLUENT_PUBLISH_TOKEN: publishToken() },
+    env: { ...process.env, ...fixtureEnv(ROOT), FLUENT_PUBLISH_TOKEN: publishToken() },
     encoding: 'utf8'
   });
   return Number(/generation (\d+)/.exec(out)?.[1]);

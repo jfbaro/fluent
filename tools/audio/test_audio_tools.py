@@ -375,6 +375,17 @@ class RecordingRunTest(unittest.TestCase):
         code, out = run("generate", "--languages", "en")
         self.assertEqual((code, self.fake.requests), (0, []), out)
 
+    def test_plan_counts_a_clip_recorded_again_as_recorded_r50(self):
+        run("generate", "--languages", "en")
+        run("check", "--languages", "en", "--transcriber", "none")
+        results = self.checks()
+        results["en-c-example-us.wav"]["status"] = "fail"
+        generate_audio.write_json(self.store().checks, results)
+        run("generate", "--languages", "en", "--retake")
+        code, out = run("plan", "--languages", "en")
+        self.assertEqual(code, 0, out)
+        self.assertIn("; 0 characters still to record.", out)
+
     def heard(self):
         """Records English, checks it, fails one clip as the check might, then keeps what a person heard: that clip
         sounds right, and another sounds wrong"""
