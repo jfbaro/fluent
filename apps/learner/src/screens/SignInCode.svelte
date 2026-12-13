@@ -53,6 +53,8 @@
     try {
       await app.verify(app.pendingEmail, code);
     } catch (err) {
+      // Sign-up was paused after this code was sent: Sign in says so (decision 0045).
+      if (app.signUpRefused) return router.go('/sign-in', { replace: true, direction: 'back' });
       error = signInError(err);
       code = '';
       input?.focus();
@@ -123,6 +125,8 @@
       <!-- Said once when a new code can be asked for, not every second of the countdown -->
       <span class="visually-hidden" aria-live="polite">{resendReady ? t('resendCode') : ''}</span>
       <button type="button" class="btn-plain link" onclick={() => router.back()}>{t('changeEmail')}</button>
+      <!-- A new address gets no code while sign-up is paused, and the answer cannot say so (decision 0014) -->
+      {#if app.signInOptions?.signUp === 'paused'}<p class="note">{t('signUpPausedCodeNote')}</p>{/if}
     </form>
   </div>
 </div>
@@ -179,6 +183,14 @@
     align-self: center;
     margin-top: 18px;
     font-size: var(--fs-row);
+  }
+  .note {
+    margin: 28px 0 0;
+    font-size: var(--fs-subhead);
+    line-height: 1.4;
+    color: var(--ink-2);
+    text-align: center;
+    text-wrap: balance;
   }
   .link:disabled {
     color: var(--ink-2);

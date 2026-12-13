@@ -361,11 +361,46 @@ select:focus {
   background: var(--accent);
   color: var(--accent-ink);
 }
-.segmented {
+.sign-ups-state {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 4px 0 12px;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.sign-ups-state .dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.sign-ups.paused .sign-ups-state {
+  color: var(--danger);
+}
+.sign-ups.paused .dot {
+  background: var(--danger);
+}
+.sign-ups .primary,
+.red-button {
+  max-width: 420px;
+  margin-top: 8px;
+}
+/* The red button: pauses sign-ups, after a confirmation (decision 0045) */
+.red-button {
+  width: 100%;
+  min-height: 56px;
+  padding: 0 18px;
+  border-radius: 14px;
+  border: 0;
+  background: var(--danger);
+  color: var(--danger-ink);
+  font-size: 18px;
+  font-weight: 700;
+}
+.red-button:active {
+  transform: scale(0.98);
 }
 .row-form.inline {
   grid-template-columns: 1fr auto;

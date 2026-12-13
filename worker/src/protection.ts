@@ -5,7 +5,7 @@
  * Order on a code request: edge limiter (no storage) → human check (no storage) → D1 limits → send.
  * A flood is turned away before it costs a database write or an email.
  */
-import type { SignUpMode } from '@fluent/shared/api';
+import type { SignUpChoice, SignUpMode } from '@fluent/shared/api';
 import { DAY_MS, utcDay } from '@fluent/shared/time';
 import type { Env } from './env.ts';
 import { hmac, randomId, safeEqual } from './crypto.ts';
@@ -215,9 +215,9 @@ export async function verifyHumanCheck(
 }
 
 export interface SignUpSettings {
-  /** What the admin chose */
-  chosen: SignUpMode;
-  /** What applies: sign-up needs emailed codes, so the admin-relay delivery mode is always invitation only */
+  /** The admin's sign-up switch (decision 0045) */
+  chosen: SignUpChoice;
+  /** What applies to email codes: sign-up needs emailed codes, so the admin-relay delivery mode is always invitation only */
   mode: SignUpMode;
   dailyCap: number;
 }
@@ -227,7 +227,8 @@ export async function signUpSettings(env: Env): Promise<SignUpSettings> {
     `SELECT key, value FROM app_settings WHERE key IN ('signUp', 'signUpDailyCap')`
   ).all<{ key: string; value: string }>();
   const values = Object.fromEntries(results.map((r) => [r.key, r.value]));
-  const chosen: SignUpMode = values.signUp === 'paused' || values.signUp === 'invite' ? values.signUp : 'open';
+  // Before decision 0045 the admin could also choose 'invite', which turned new people away exactly like 'paused'.
+  const chosen: SignUpChoice = values.signUp === 'paused' || values.signUp === 'invite' ? 'paused' : 'open';
   const cap = Number(values.signUpDailyCap);
   return {
     chosen,
