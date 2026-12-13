@@ -1,18 +1,13 @@
 /**
- * Gestures (decision 0030): hints on the card instead of a tour, the swipe layout of the back, the note for learners
+ * Gestures (decisions 0030 and 0059): hints on the card instead of a tour, the swipe layout, the note for learners
  * who used the four swipes, edge swipe back, haptics, and what each rating did (decision 0020).
  */
 import type { Page } from '@playwright/test';
-import { screenSettled, settingsSaved, swipeCard, wait } from '../support/fluent.ts';
+import { cardAtRest, heroText, screenSettled, settingsSaved, showMeaning, swipeCard, wait } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
-
-async function reveal(page: Page): Promise<void> {
-  await page.click('button.show');
-  await expect(page.locator('article.card .meaning')).toBeVisible();
-}
 
 /** A new card ignores input for a moment after it arrives */
 const settle = () => wait(600);
@@ -23,9 +18,9 @@ test.describe('hints on the card', () => {
     learner: { page }
   }) => {
     await expect(page.locator('dialog[open]'), 'no tour to close first').toHaveCount(0);
-    await expect(tip(page)).toHaveText('Tap or swipe sideways to check.');
+    await expect(tip(page)).toHaveText('Tap the card to check.');
     for (let i = 0; i < 3; i++) {
-      await reveal(page);
+      await showMeaning(page);
       await expect(tip(page)).toHaveText('Did you remember it?');
       await page.locator('button.rating-right').click();
       await expect(page.locator('.toast')).toContainText('Knew it');
@@ -35,26 +30,32 @@ test.describe('hints on the card', () => {
     await settingsSaved(page, { tipsLeft: 0 });
     await page.getByRole('button', { name: 'More actions' }).click();
     await page.locator('dialog[open]').getByText('Show tips').click();
-    await expect(tip(page)).toHaveText('Tap or swipe sideways to check.');
+    await expect(tip(page)).toHaveText('Tap the card to check.');
   });
 });
 
 test.describe('swipe layout', () => {
-  test('the Swipe guide shows the two sides of the back; choosing the other rating swaps them, and study follows', async ({
+  test('the Swipe guide shows the three swipes; choosing the other rating swaps the sides, up stays, and study follows', async ({
     learner: { page }
   }) => {
     await page.goto('/settings');
     await page.getByText('Swipe guide').click();
     await page.waitForURL('**/settings/swipe-guide');
-    await expect(page.locator('.rows .value')).toHaveText(['Missed it', 'Knew it']);
+    await expect(
+      page.getByText('Tap the card to turn it over, and again to turn it back.', { exact: false })
+    ).toBeVisible();
+    await expect(page.locator('.rows .value')).toHaveText(['Missed it', 'Knew it', 'Know it by heart']);
+    await expect(page.locator('li.row', { hasText: 'Swipe up' }).locator('button'), 'up is not a choice').toHaveCount(
+      0
+    );
     await expect(page.getByText('Reset to the default layout')).toHaveCount(0);
     await page.locator('button.row', { hasText: 'Swipe left' }).click();
     await page.locator('dialog[open] button[role=radio]', { hasText: 'Knew it' }).click();
-    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it']);
+    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it', 'Know it by heart']);
     await settingsSaved(page, { gestures: { left: 'knew', right: 'missed' } });
     await page.goto('/');
     await page.waitForSelector('article.card');
-    await reveal(page);
+    await showMeaning(page);
     await expect(page.locator('button.rating'), 'the buttons sit on the side of their swipe').toHaveText([
       'Knew it',
       'Missed it'
@@ -63,7 +64,7 @@ test.describe('swipe layout', () => {
     await expect(page.locator('.toast')).toContainText('Knew it');
     await settle();
     // Keys belong to ratings, wherever they live: 1 is Missed it
-    await reveal(page);
+    await showMeaning(page);
     await page.keyboard.press('1');
     await expect(page.locator('.toast')).toContainText('Missed it');
   });
@@ -72,9 +73,9 @@ test.describe('swipe layout', () => {
     await page.goto('/settings/swipe-guide');
     await page.locator('button.row', { hasText: 'Swipe right' }).click();
     await page.locator('dialog[open] button[role=radio]', { hasText: 'Missed it' }).click();
-    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it']);
+    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it', 'Know it by heart']);
     await page.getByText('Reset to the default layout').click();
-    await expect(page.locator('.rows .value')).toHaveText(['Missed it', 'Knew it']);
+    await expect(page.locator('.rows .value')).toHaveText(['Missed it', 'Knew it', 'Know it by heart']);
     await expect(page.getByText('Reset to the default layout')).toHaveCount(0);
   });
 });
@@ -100,7 +101,7 @@ test.describe('learners who used the four swipes', () => {
     await note.getByRole('button', { name: 'Got it' }).click();
     await expect(note).toHaveCount(0);
     await settingsSaved(page, { twoRatingsNote: 'none', gestures: { left: 'missed', right: 'knew' } });
-    await reveal(page);
+    await showMeaning(page);
     await expect(page.locator('button.rating')).toHaveText(['Missed it', 'Knew it']);
     await page.reload();
     await page.waitForSelector('article.card');
@@ -167,7 +168,7 @@ test.describe('installed iPhone app', () => {
   });
 
   test('crossing the commit distance ticks the iPhone haptic switch', async ({ learner: { page } }) => {
-    await reveal(page);
+    await showMeaning(page);
     await swipeCard(page, 260, 0);
     await expect(page.locator('input[switch]')).toHaveCount(1);
   });
@@ -186,7 +187,7 @@ test.describe('Android', () => {
         true
       )) as Navigator['vibrate'];
     });
-    await reveal(page);
+    await showMeaning(page);
     await swipeCard(page, 260, 0);
     expect(await page.evaluate(() => (window as unknown as { __buzz: number[] }).__buzz.length)).toBeGreaterThanOrEqual(
       1
@@ -217,7 +218,7 @@ test.describe('what each swipe did (decision 0020)', () => {
   }
 
   test('the action rises from the side of the swipe, in its own colour, and fades', async ({ learner: { page } }) => {
-    await reveal(page);
+    await showMeaning(page);
     await swipeCard(page, 260, 0, { settle: 0 });
     const result = results(page);
     await expect(result).toHaveCount(1);
@@ -231,37 +232,47 @@ test.describe('what each swipe did (decision 0020)', () => {
     await expect(result, 'gone after about a second').toHaveCount(0, { timeout: 3000 });
 
     await wait(500);
-    await reveal(page);
+    await showMeaning(page);
     await swipeCard(page, -260, 0, { settle: 0 });
     await expect(results(page)).toHaveText('Missed it');
     await expect(results(page)).toHaveAttribute('data-exit', 'left');
     expect(await results(page).evaluate((el) => getComputedStyle(el).color)).toBe(await tone(page, '--act-missed'));
   });
 
+  test('a swipe up rises from the middle as Know it by heart, in the tone of a rating you knew', async ({
+    learner: { page }
+  }) => {
+    await swipeCard(page, 0, -240, { settle: 0 });
+    await expect(results(page)).toHaveText('Know it by heart');
+    await expect(results(page)).toHaveAttribute('data-exit', 'up');
+    expect(await results(page).evaluate((el) => getComputedStyle(el).color)).toBe(await tone(page, '--act-knew'));
+    await expect(page.locator('.toast')).toContainText('Know it by heart');
+  });
+
   test('it follows the swipe layout, for the buttons and the keyboard too', async ({ learner: { page } }) => {
     await page.goto('/settings/swipe-guide');
     await page.locator('button.row', { hasText: 'Swipe right' }).click();
     await page.locator('dialog[open] button[role=radio]', { hasText: 'Missed it' }).click();
-    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it']);
+    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it', 'Know it by heart']);
     await settingsSaved(page, { gestures: { left: 'knew', right: 'missed' } });
     await page.goto('/');
     await page.waitForSelector('article.card');
 
-    await reveal(page);
+    await showMeaning(page);
     await swipeCard(page, 260, 0, { settle: 0 });
     await expect(results(page)).toHaveText('Missed it');
     await expect(results(page)).toHaveAttribute('data-exit', 'right');
     await expect(results(page)).toHaveCount(0, { timeout: 3000 });
 
     await wait(500);
-    await reveal(page);
+    await showMeaning(page);
     await page.keyboard.press('2');
     await expect(results(page), 'Knew it now lives on the left').toHaveAttribute('data-exit', 'left');
     await expect(results(page)).toHaveText('Knew it');
     await expect(results(page)).toHaveCount(0, { timeout: 3000 });
 
     await wait(500);
-    await reveal(page);
+    await showMeaning(page);
     await page.locator('button.rating-right').click();
     await expect(results(page)).toHaveAttribute('data-exit', 'right');
     await expect(results(page)).toHaveText('Missed it');
@@ -282,7 +293,7 @@ test.describe('what each swipe did (decision 0020)', () => {
     await page.getByRole('button', { name: 'Back', exact: true }).click();
     await page.waitForSelector('article.card');
     await wait(500);
-    await reveal(page);
+    await showMeaning(page);
     await swipeCard(page, 260, 0, { settle: 0 });
     await expect(page.locator('.toast')).toContainText('Knew it');
     await wait(300);
@@ -291,9 +302,137 @@ test.describe('what each swipe did (decision 0020)', () => {
 
   test('with reduced motion it fades where it appears, without moving', async ({ learner: { page } }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await reveal(page);
+    await showMeaning(page);
     await swipeCard(page, 260, 0, { settle: 0 });
     await expect(results(page)).toHaveText('Knew it');
     expect(await results(page).evaluate((el) => getComputedStyle(el).animationName)).toMatch(/result-fade$/);
+  });
+});
+
+test.describe('coin animations (decision 0059)', () => {
+  /**
+   * Records the keyframes of every motion of the study card and its turning copy, as `transform` or `fade` per frame,
+   * so a release too fast to sample is still seen.
+   */
+  async function watchCard(page: Page): Promise<() => Promise<string>> {
+    await page.evaluate(() => {
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
+        if (this.matches('.stage .card')) {
+          const frames = args[0] as Keyframe[];
+          const log = document.body.dataset.turns ?? '';
+          document.body.dataset.turns = log + frames.map((f) => f.transform ?? 'fade').join(' > ') + '\n';
+        }
+        return animate.apply(this, args);
+      };
+    });
+    return () =>
+      page.evaluate(() => {
+        const log = document.body.dataset.turns ?? '';
+        delete document.body.dataset.turns;
+        return log;
+      });
+  }
+
+  for (const [rating, dx] of [
+    ['Missed it', -120],
+    ['Knew it', 120]
+  ] as const) {
+    test(`the card turns under the finger for ${rating} without growing past its place, and Undo turns it back from that side`, async ({
+      learner: { page }
+    }) => {
+      const term = await heroText(page);
+      const card = page.locator('article.card');
+      await cardAtRest(page);
+      const read = await watchCard(page);
+      const box = (await card.boundingBox())!;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 3;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx, y, { steps: 8 });
+      const held = () => card.evaluate((el) => (el as HTMLElement).style.transform);
+      await expect.poll(held).toContain('rotateY(');
+      const angle = parseFloat((await held()).split('rotateY(')[1]!);
+      expect(angle * Math.sign(dx), 'turned toward the finger').toBeGreaterThan(20);
+      const moving = (await card.boundingBox())!;
+      expect(moving.y, 'the near edge never grows above the card').toBeGreaterThanOrEqual(box.y - 1);
+      expect(moving.y + moving.height, 'nor below it').toBeLessThanOrEqual(box.y + box.height + 1);
+      await page.mouse.up();
+      await expect(page.locator('.toast')).toContainText(rating);
+      const out = `rotateY(${Math.sign(dx) * 90}deg)`;
+      const into = `rotateY(${-Math.sign(dx) * 90}deg)`;
+      const frames = await read();
+      expect(frames, 'leaves edge-on toward the swipe').toContain(out);
+      expect(frames, 'the next card turns in from the other edge').toContain(into);
+      await cardAtRest(page);
+      await page.keyboard.press('z');
+      await expect(card.locator('.hero')).toHaveText(term);
+      await expect(card).toHaveAttribute('data-face', 'question');
+      expect(await read(), 'Undo brings it back from the side it left by').toContain(out);
+      await expect(page.locator('.card-copy')).toHaveCount(0);
+    });
+  }
+
+  for (const reduced of [false, true]) {
+    test(
+      reduced
+        ? 'Reduce Motion fades every turn and leaves the Coin animations switch as it was'
+        : 'turning Coin animations off slides instead of turning, keeps every action, and is kept',
+      async ({ learner: { page } }) => {
+        await page.goto('/settings');
+        const toggle = page.getByRole('switch', { name: 'Coin animations' });
+        await expect(toggle).toHaveAttribute('aria-checked', 'true');
+        if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
+        else {
+          await toggle.click();
+          await settingsSaved(page, { coinAnimations: false });
+        }
+        await page.reload();
+        await expect(page.getByRole('switch', { name: 'Coin animations' })).toHaveAttribute(
+          'aria-checked',
+          String(reduced)
+        );
+        await page.goto('/');
+        await page.waitForSelector('article.card');
+        const term = await heroText(page);
+        const read = await watchCard(page);
+        await showMeaning(page);
+        await swipeCard(page, 210, 0);
+        await expect(page.locator('.toast')).toContainText('Knew it');
+        await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
+        await expect(page.locator('article.card .hero')).toHaveText(term);
+        await expect(page.locator('article.card .meaning')).toBeVisible();
+        const frames = await read();
+        expect(frames).not.toContain('rotate');
+        if (reduced)
+          expect(
+            frames
+              .trim()
+              .split(/\s+>\s+|\n/)
+              .every((f) => f === 'fade'),
+            'opacity only'
+          ).toBe(true);
+        else expect(frames).toContain('translate');
+      }
+    );
+  }
+
+  test('after scrolling a long answer, the next card and Undo start at the top', async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 480 });
+    await showMeaning(page);
+    const reading = page.locator('article.card .reading');
+    await reading.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    const top = () => reading.evaluate((el) => el.scrollTop);
+    await expect.poll(top).toBeGreaterThan(0);
+    await page.keyboard.press('2');
+    await expect(page.locator('article.card')).toHaveAttribute('data-face', 'question');
+    await expect.poll(top).toBe(0);
+    await page.keyboard.press('z');
+    await expect(page.locator('article.card .meaning')).toBeVisible();
+    await expect(page.locator('.card-copy')).toHaveCount(0);
+    await expect.poll(top).toBe(0);
   });
 });

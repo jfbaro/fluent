@@ -110,15 +110,19 @@ export const COUNTER_NOTES: Record<string, string> = {
   'launch.count': 'Launches that reached the first card',
   'launch.offline': 'Launches without a connection',
   'study.reveal': 'Meanings revealed',
-  'reveal.tap': 'Cards turned over with a tap on the card',
-  'reveal.swipe': 'Cards turned over with a sideways swipe on the front',
-  'reveal.button': 'Cards turned over with Show meaning',
+  'reveal.tap': 'Cards turned over to the back with a tap on the card',
+  'reveal.swipe': 'Cards turned over with a sideways swipe on the front (before decision 0059)',
+  'reveal.button':
+    'Cards turned over with Show meaning (a visible button before decision 0059, then for keyboards and screen readers)',
   'reveal.key': 'Cards turned over with Space or Enter',
+  'turn.front': 'Cards turned from the back to the front again, to see the expression',
   'study.done': 'Days the plan was finished',
   'study.translate': 'Translations opened',
   'study.reviewMenu': 'Review sheet opened (before decision 0030)',
   'rate.knew': 'Rated Knew it',
   'rate.missed': 'Rated Missed it',
+  'rate.known': 'Rated Know it by heart (FSRS Easy), with a swipe up, its button or key 3',
+  'rate.front': 'Ratings given on the front, without turning the card over first',
   'rate.effortless': 'Rated Effortless (before decision 0030)',
   'rate.recalled': 'Rated Recalled (before decision 0030)',
   'rate.reallyHard': 'Rated Really hard (before decision 0030)',
@@ -130,11 +134,11 @@ export const COUNTER_NOTES: Record<string, string> = {
   'via.key': 'Ratings and hides made with the keyboard',
   'hide.count': 'Cards hidden',
   'undo.count': 'Undos',
-  'swipe.cancelled': 'Swipes released short of turning the card or rating it, returned to rest',
+  'swipe.cancelled': 'Swipes released short of rating, returned to rest',
   'swipe.beforeReveal': 'Rating swipes tried before Show meaning (before decision 0030)',
   'swipe.left': 'Ratings made with a swipe to the left',
   'swipe.right': 'Ratings made with a swipe to the right',
-  'swipe.up': 'Committed swipes up (before decision 0030)',
+  'swipe.up': 'Committed swipes up: Know it by heart since decision 0059, one of four actions before decision 0030',
   'swipe.down': 'Committed swipes down (before decision 0030)',
   'guide.shown': 'Gesture guide shown over the first study card (before decision 0030)',
   'guide.dismissed': 'Gesture guide closed (before decision 0030)',
@@ -145,12 +149,20 @@ export const COUNTER_NOTES: Record<string, string> = {
   'gestures.reset': 'Swipe layout reset to the default',
   'feedback.turnedOff': 'The label that rises after each rating switched off in Settings',
   'feedback.turnedOn': 'The label that rises after each rating switched back on in Settings',
+  'coin.turnedOff': 'Coin animations switched off in Settings: the card slides and fades instead',
+  'coin.turnedOn': 'Coin animations switched back on in Settings',
   'support.opened': 'Support the creator opened',
   'support.kofi': 'Ko-fi page opened from the support sheet',
   'support.pix': 'Pix key copied',
   'audio.recorded': 'Recorded clips played',
   'audio.voice': 'Device voice played',
   'audio.failed': 'Plays that failed to start',
+  'audio.auto': 'Clips played on their own (Settings › Pronunciation › Play automatically)',
+  'audio.autoRefused': 'Clips the phone would not play on their own, before the learner’s first tap',
+  'autoPlay.expressionOn': 'Play automatically: the expression turned on',
+  'autoPlay.expressionOff': 'Play automatically: the expression turned off',
+  'autoPlay.meaningOn': 'Play automatically: the meaning turned on',
+  'autoPlay.meaningOff': 'Play automatically: the meaning turned off',
   'audio.term': 'Expression audio played',
   'audio.meaning': 'Meaning audio played',
   'audio.example': 'Example audio played',
@@ -217,8 +229,15 @@ function isReportedLayout(value: unknown): value is string {
   return LAYOUT_RE.test(value) || (FOUR_WAY_LAYOUT_RE.test(value) && new Set(value.split(',')).size === 4);
 }
 
-/** Counters of every rating, today's two and the three from before decision 0030 */
-export const RATING_COUNTERS = ['rate.knew', 'rate.missed', 'rate.effortless', 'rate.recalled', 'rate.reallyHard'];
+/** Counters of every rating, today's three and the three from before decision 0030 */
+export const RATING_COUNTERS = [
+  'rate.knew',
+  'rate.missed',
+  'rate.known',
+  'rate.effortless',
+  'rate.recalled',
+  'rate.reallyHard'
+];
 
 /** How many ratings a day's counters hold, whichever ratings the app offered that day */
 export function ratingsIn(counters: Readonly<Record<string, number>>): number {

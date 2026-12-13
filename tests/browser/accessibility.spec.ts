@@ -5,7 +5,7 @@
  */
 import { createRequire } from 'node:module';
 import type { Page } from '@playwright/test';
-import { OWNER, adminSession, settled, signIn, uniqueEmail, wait } from '../support/fluent.ts';
+import { adminSession, OWNER, settled, showMeaning, signIn, uniqueEmail, wait } from '../support/fluent.ts';
 import { listenRow, mediaTrace, recordedCards, saveMisses, traceMedia } from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
 
@@ -73,7 +73,7 @@ for (const [scheme, width] of [
       expect(await violations(page), `${path}`).toEqual([]);
     }
     await page.goto('/');
-    await page.click('button.show');
+    await showMeaning(page);
     await wait(300);
     expect(await violations(page), 'answer face with its tips').toEqual([]);
     await page.getByRole('button', { name: 'Hide card' }).click();

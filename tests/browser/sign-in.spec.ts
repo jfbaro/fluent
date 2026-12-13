@@ -4,14 +4,15 @@
  */
 import type { BrowserContext, Page } from '@playwright/test';
 import {
-  DUMMY_TOKEN,
   apiCaller,
   codeCount,
   codeLanguage,
   d1,
+  DUMMY_TOKEN,
   fakeHumanCheck,
   heroText,
   nextCode,
+  showMeaning,
   signIn,
   swipeCard,
   uniqueEmail,
@@ -497,7 +498,7 @@ test.describe('blocking', () => {
     expect((await admin.call('PATCH', `/api/v1/admin/users/${id}`, { status: 'blocked' })).status).toBe(200);
     expect((await call('GET', '/api/v1/me')).status).toBe(401);
     // Studying keeps working on the phone: learning history never depended on the server.
-    await page.click('button.show');
+    await showMeaning(page);
     await swipeCard(page, 260, 0);
     await expect(page.locator('.toast')).toContainText('Knew it');
     const seen = codeCount(email);
@@ -520,7 +521,7 @@ test.describe('signing out', () => {
   test('sign out locks the profile on the phone; signing back in opens it as it was', async ({ learner }) => {
     const { page, email } = learner;
     const first = await heroText(page);
-    await page.click('button.show');
+    await showMeaning(page);
     await swipeCard(page, 260, 0);
     // Knew it puts a new card in its 10-minute learning step, so the next card shows and the plan count waits.
     await expect.poll(() => heroText(page)).not.toBe(first);

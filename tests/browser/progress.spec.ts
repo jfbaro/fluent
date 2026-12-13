@@ -1,5 +1,6 @@
 /** Progress, computed on the phone from local history (requirements: Progress). */
 import { seedDemoHistory, setEstimateGain } from '../support/demo-history.ts';
+import { showMeaning } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 test('a new learner sees what will appear once they study', async ({ learner: { page } }) => {
@@ -49,7 +50,7 @@ test(
 );
 
 test('rating a card updates Progress straight away', async ({ learner: { page } }) => {
-  await page.click('button.show');
+  await showMeaning(page);
   await page.keyboard.press('2');
   await page.waitForTimeout(800);
   await page.goto('/progress');

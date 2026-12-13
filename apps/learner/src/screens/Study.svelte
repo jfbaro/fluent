@@ -1,4 +1,13 @@
+<script lang="ts" module>
+  /**
+   * What Play automatically has played for the card on screen. It outlives the screen, so a visit to Library or
+   * Settings never plays the same card again.
+   */
+  const autoPlayed = { id: '', term: false, meaning: false };
+</script>
+
 <script lang="ts">
+  import { untrack } from 'svelte';
   import InstallNote from '../components/InstallNote.svelte';
   import Offer from '../components/Offer.svelte';
   import Icon from '../components/Icon.svelte';
@@ -17,20 +26,22 @@
   import { router } from '../lib/router.svelte.ts';
   import { settings, TIPS_SHOWN, type TwoRatingsNote } from '../lib/settings.svelte.ts';
   import { study, type Face } from '../lib/study.svelte.ts';
-  import { swipe, type Exit, type MotionResult, type SwipeNode } from '../lib/swipe.ts';
+  import { swipe, type MotionResult, type SwipeNode } from '../lib/swipe.ts';
   import { highlight, meaningOf, translations } from '../lib/translations.svelte.ts';
   import { frameProbe } from '../lib/frames.ts';
   import { whenIdle } from '../lib/idle.ts';
-  import { CardTurn, TURN_MS, type TurnStart } from '../lib/card-turn.ts';
+  import { CardTurn, opposite, reachOf } from '../lib/card-turn.ts';
   import {
     HIDE_KEY,
     RATING_KEYS,
     RATING_LABELS,
-    RATINGS,
-    SIDE_ICONS,
     SIDES,
-    sideOf,
-    type Side
+    SWIPE_ICONS,
+    UP_RATING,
+    ratingOf,
+    swipeOf,
+    type Exit,
+    type Swipe
   } from '../lib/gestures.ts';
   import { usage } from '../lib/usage.ts';
   import { homeScreen } from '../lib/home-screen.svelte.ts';
@@ -39,11 +50,13 @@
   import { listenAccess, listenPublished, readListenList, type ListenAccess } from '../lib/listen-entry.ts';
   import { shareFluent } from '../lib/share.ts';
   import { declineInvitation, invitationDue, markInvited } from '../lib/share-invitation.ts';
-  import { DUR_MS, EASE_OUT } from '../lib/motion.ts';
+  import { DUR_TURN_MS } from '../lib/motion.ts';
   import { fitText } from '../lib/fit-text.ts';
 
-  /** The rating each side carries on the back (Settings › Swipe guide) */
+  /** The rating each side carries (Settings › Swipe guide) */
   const layout = $derived(settings.prefs.gestures);
+  /** The swipes that rate, each with its label on the card, in the order they are read */
+  const SWIPES: readonly Swipe[] = [...SIDES, 'up'];
   /** The hints on the card, for a learner's first ratings and after Show tips (decision 0030) */
   const tips = $derived(settings.prefs.tipsLeft > 0);
 
@@ -52,10 +65,13 @@
   let shownId = $state<string | null>(study.currentId);
   let shownFace = $state<Face>(study.face);
   let translationOpen = $state(false);
+  /** Counts each card that arrives, the same card coming back included, so Play automatically plays it again */
+  let arrivals = $state(0);
   let animating = false;
   /**
-   * Taps and releases right after the card turns, or comes back with Undo, are ignored: a double tap never becomes a
-   * rating, and the second tap of a double tap on Undo never turns over the card it brought back.
+   * Taps and releases right after the card turns, or comes back with Undo, are ignored: a double tap never turns the
+   * card over and straight back or becomes a rating, and the second tap of a double tap on Undo never turns over the
+   * card it brought back.
    */
   let lockedUntil = 0;
   /** How the next exit was asked for, for usage statistics */
@@ -140,6 +156,28 @@
     readingEl?.scrollTo({ top: 0 });
   });
 
+  // Settings › Pronunciation › Play automatically (decision 0059): the expression once when a card arrives, the
+  // meaning once when its back first shows. Turning the card back and forth, or Undo, never plays them again.
+  $effect(() => {
+    const id = shownId;
+    const face = shownFace;
+    void arrivals;
+    if (!id || study.status !== 'card') return;
+    untrack(() => {
+      if (autoPlayed.id !== id) Object.assign(autoPlayed, { id, term: false, meaning: false });
+      const slot = face === 'question' ? 'term' : 'meaning';
+      if (autoPlayed[slot]) return;
+      autoPlayed[slot] = true;
+      const { autoPlayExpression, autoPlayMeaning } = settings.prefs;
+      if (slot === 'term' ? autoPlayExpression : autoPlayMeaning) player.autoPlay(id, slot);
+    });
+  });
+
+  /** A phone plays sound on its own only after a tap has played some: the learner's first tap lets it (iOS Safari) */
+  function allowSound(): void {
+    if (settings.prefs.autoPlayExpression || settings.prefs.autoPlayMeaning) player.unlock();
+  }
+
   // Keep the next two cards' audio ready (spec 9.3), off the critical path.
   $effect(() => {
     void shownId;
@@ -163,25 +201,29 @@
 
   const active = () => study.status === 'card' && !!shownId && !hideOpen && !menuOpen && !noteOpen;
 
-  /** The card turns over from front to back (decisions 0021 and 0030); an action that arrives mid-turn lands it. */
-  const turn = new CardTurn();
+  /** How the card moves: like a coin, or a slide when Coin animations is off (decision 0059) */
+  const turn = new CardTurn(() => settings.prefs.coinAnimations);
 
-  function reveal(how: 'tap' | 'swipe' | 'button' | 'key', start?: TurnStart): void {
-    if (study.status !== 'card' || shownFace === 'answer') return;
-    const front = cardEl ? turn.cover(cardEl) : null;
-    study.reveal();
-    usage.count(`reveal.${how}`);
-    shownFace = 'answer';
-    lockedUntil = performance.now() + TURN_MS;
-    if (front && cardEl) void turn.play(cardEl, front, start);
-  }
-
-  function tap(): void {
-    if (shownFace === 'question') reveal('tap');
-  }
-
-  function turnOver(side: Side, fromDeg: number): void {
-    reveal('swipe', { side, fromDeg });
+  /**
+   * Turns the card to its other face (decisions 0021 and 0059): to the back toward the right, back to the front
+   * toward the left. An action that arrives mid-turn lands it.
+   */
+  function turnOver(how: 'tap' | 'button' | 'key'): void {
+    // Not while a rating or a hide is taking the card away, or a sheet is open
+    if (animating || !active() || !cardEl) return;
+    const toBack = shownFace === 'question';
+    const copy = turn.cover(cardEl);
+    if (toBack) {
+      study.reveal();
+      usage.count(`reveal.${how}`);
+    } else {
+      study.showQuestion();
+      usage.count('turn.front');
+    }
+    shownFace = toBack ? 'answer' : 'question';
+    lockedUntil = performance.now() + DUR_TURN_MS;
+    const way = toBack ? 'right' : 'left';
+    void turn.play(cardEl, copy, { way, from: 0, mode: turn.mode(), reach: reachOf(cardEl, way) });
   }
 
   /** A click from a finger or a mouse right after the card turned, rather than from the keyboard */
@@ -190,7 +232,7 @@
   async function commit(exit: Exit): Promise<boolean> {
     animating = true;
     player.stop();
-    const ok = exit === 'down' ? await study.hide() : await study.rate(layout[exit]);
+    const ok = exit === 'down' ? await study.hide() : await study.rate(ratingOf(layout, exit));
     if (!ok) {
       animating = false;
       toast(t('saveFailed'));
@@ -216,21 +258,23 @@
   }
 
   function flown(exit: Exit): void {
+    autoPlayed.id = '';
+    arrivals++;
     shownId = study.currentId;
     shownFace = study.face;
     translationOpen = false;
     animating = false;
-    const result = exit === 'down' ? 'hide' : layout[exit];
+    const result = exit === 'down' ? 'hide' : ratingOf(layout, exit);
     if (settings.prefs.swipeFeedback) resultLayer?.show(exit, result);
     toast(result === 'hide' ? t('cardHidden') : t(RATING_LABELS[result]), { label: t('undo'), run: undo });
   }
 
-  /** Rates the card with a button or a key: the card leaves toward the side that rating lives on */
+  /** Rates the card with a button or a key, on either face: the card leaves the way that rating's swipe goes */
   function rate(source: 'button' | 'key', outcome: Outcome): void {
-    if (!cardEl?.swipeRun || !active() || shownFace !== 'answer') return;
+    if (!cardEl?.swipeRun || !active()) return;
     turn.land();
     via = source;
-    void cardEl.swipeRun(sideOf(layout, outcome));
+    void cardEl.swipeRun(swipeOf(layout, outcome));
   }
 
   /** Hide card, on either face: asks first unless the learner chose "Don't ask me again" */
@@ -256,32 +300,32 @@
     hideResolve = null;
   }
 
+  /** Takes back the latest rating or hide: the card comes back the way it left, as if the motion ran backwards */
   async function undo(): Promise<void> {
-    if (animating || !study.canUndo) return;
-    let kind: Awaited<ReturnType<typeof study.undo>>;
+    if (animating || !study.canUndo || !cardEl) return;
+    const card = cardEl;
+    const leaving = turn.cover(card);
+    let restored: Awaited<ReturnType<typeof study.undo>> = null;
     try {
-      kind = await study.undo();
+      restored = await study.undo();
     } catch {
       // Still in the Undo history: offer it again.
       toast(t('undoFailed'), { label: t('undo'), run: () => void undo() });
+    }
+    if (!restored) {
+      leaving.remove();
       return;
     }
-    if (!kind) return;
     // Whichever way Undo came (toast, Z, More actions), the toast for the action it took back goes with it.
     dismissToast();
+    // The learner has already heard this card
+    Object.assign(autoPlayed, { id: study.currentId ?? '', term: true, meaning: true });
     shownId = study.currentId;
     shownFace = study.face;
-    lockedUntil = performance.now() + TURN_MS;
-    const still = prefersReducedMotion();
-    cardEl?.animate(
-      still
-        ? [{ opacity: 0 }, { opacity: 1 }]
-        : [
-            { opacity: 0, transform: 'scale(0.97)' },
-            { opacity: 1, transform: 'none' }
-          ],
-      { duration: still ? 120 : DUR_MS, easing: EASE_OUT }
-    );
+    translationOpen = false;
+    lockedUntil = performance.now() + DUR_TURN_MS;
+    const way = restored === 'hide' ? 'down' : opposite(swipeOf(layout, restored));
+    void turn.play(card, leaving, { way, from: 0, mode: turn.mode(restored === 'hide'), reach: reachOf(card, way) });
   }
 
   function showTips(): void {
@@ -312,14 +356,14 @@
       return;
     }
     if (e.repeat || study.status !== 'card') return;
-    if (activation && shownFace === 'question') {
+    if (activation) {
       e.preventDefault();
-      reveal('key');
+      turnOver('key');
       return;
     }
     const key = e.key.toUpperCase();
     if (key === HIDE_KEY) return void hide('key');
-    const outcome = RATINGS.find((r) => RATING_KEYS[r] === key);
+    const outcome = (Object.keys(RATING_KEYS) as Outcome[]).find((r) => RATING_KEYS[r] === key);
     if (outcome) rate('key', outcome);
   }
 
@@ -383,10 +427,10 @@
   }
 
   const swipeOptions = {
-    face: () => shownFace,
     active,
-    tap,
-    turn: turnOver,
+    upAllowed: () => !readingScrolls,
+    tap: () => turnOver('tap'),
+    turn,
     commit,
     flown,
     lockedUntil: () => lockedUntil,
@@ -395,13 +439,13 @@
   };
 </script>
 
-<svelte:window onkeydown={onKey} />
+<svelte:window onkeydown={onKey} onpointerup={allowSound} ontouchend={allowSound} onclick={allowSound} />
 
-<!-- A rating's name with the arrow of its swipe on the outer side, on its button and on its swipe label -->
-{#snippet sideRating(side: Side, stroke: number)}
-  {#if side === 'left'}<Icon name={SIDE_ICONS[side]} size={22} {stroke} />{/if}
-  <span class="rating-name">{t(RATING_LABELS[layout[side]])}</span>
-  {#if side === 'right'}<Icon name={SIDE_ICONS[side]} size={22} {stroke} />{/if}
+<!-- A rating's name with the arrow of its swipe on the outer side (before it for up), on its button and its label -->
+{#snippet swipeRating(way: Swipe, stroke: number)}
+  {#if way !== 'right'}<Icon name={SWIPE_ICONS[way]} size={22} {stroke} />{/if}
+  <span class="rating-name">{t(RATING_LABELS[ratingOf(layout, way)])}</span>
+  {#if way === 'right'}<Icon name={SWIPE_ICONS[way]} size={22} {stroke} />{/if}
 {/snippet}
 
 <div class="screen study">
@@ -429,26 +473,38 @@
   </TopBar>
 
   <div class="stage" class:with-note={homeScreen.noteVisible}>
-    <article class="card" bind:this={cardEl} use:swipe={swipeOptions} data-face={shownFace} aria-live="polite">
-      {#each SIDES as side (side)}
-        <span class="label label-{side}" aria-hidden="true">
-          <span class="label-name">{@render sideRating(side, 2.4)}</span>
+    <article
+      class="card"
+      class:text-scrolls={readingScrolls}
+      bind:this={cardEl}
+      use:swipe={swipeOptions}
+      data-face={shownFace}
+      aria-live="polite"
+    >
+      {#each SWIPES as way (way)}
+        <span class="label label-{way}" aria-hidden="true">
+          <span class="label-name">{@render swipeRating(way, 2.4)}</span>
           <span class="label-armed">{t('releaseToRate')}</span>
         </span>
       {/each}
 
       {#if study.status === 'card' && current}
-        <!-- Heading and answer scroll together when they need more room than the card has; the buttons stay pinned. -->
+        <!-- A tap on the card turns it over; this button does the same for the keyboard and screen readers. -->
+        <button class="turn" onclick={() => turnOver('button')}>
+          {shownFace === 'question' ? t('showMeaning') : t('showExpression')}
+        </button>
+        <!-- A face scrolls when it needs more room than the card has; the buttons stay pinned. -->
         <div class="reading" class:scrolls={readingScrolls} bind:this={readingEl}>
           <div class="reading-inner">
-            <div class="head">
-              <h2 class="hero" lang="en">{current.t}</h2>
-              <div class="player"><AudioRow cardId={current.i} /></div>
-            </div>
-
-            {#if shownFace === 'answer'}
+            {#if shownFace === 'question'}
+              <div class="head">
+                <h2 class="hero" lang="en">{current.t}</h2>
+                <div class="player"><AudioRow cardId={current.i} /></div>
+              </div>
+            {:else}
+              <!-- The back leaves the expression to the front (decision 0059); a screen reader still hears it first. -->
               <div class="body">
-                <hr class="divider" />
+                <h2 class="hero visually-hidden" lang="en">{current.t}</h2>
                 {#if meaning?.text}
                   <div class="line">
                     <p class="meaning" lang={meaning.lang}>
@@ -494,37 +550,44 @@
             {/if}
           </div>
         </div>
+        <!-- The same buttons on both faces, as the swipes are the same on both (decision 0059) -->
         <div class="foot">
-          {#if shownFace === 'answer'}
-            {#if tips}<p class="tip">{t('rememberedIt')}</p>{/if}
-            <div
-              class="ratings"
-              use:fitText={{
-                min: 0.8,
-                parts: '.rating-name',
-                text: SIDES.map((side) => t(RATING_LABELS[layout[side]])).join(' ')
+          {#if tips}<p class="tip">{shownFace === 'question' ? t('checkHint') : t('rememberedIt')}</p>{/if}
+          <div
+            class="ratings"
+            use:fitText={{
+              min: 0.8,
+              parts: '.rating-name',
+              text: SIDES.map((side) => t(RATING_LABELS[layout[side]])).join(' ')
+            }}
+          >
+            {#each SIDES as side (side)}
+              {@const outcome = layout[side]}
+              <button
+                class="rating rating-{side}"
+                aria-keyshortcuts={RATING_KEYS[outcome]}
+                onclick={(e) => {
+                  if (!tooSoon(e)) rate('button', outcome);
+                }}
+              >
+                {@render swipeRating(side, 2.2)}
+              </button>
+            {/each}
+          </div>
+          <div class="extras">
+            <button
+              class="known"
+              aria-keyshortcuts={RATING_KEYS[UP_RATING]}
+              onclick={(e) => {
+                if (!tooSoon(e)) rate('button', UP_RATING);
               }}
             >
-              {#each SIDES as side (side)}
-                {@const outcome = layout[side]}
-                <button
-                  class="rating rating-{side}"
-                  aria-keyshortcuts={RATING_KEYS[outcome]}
-                  onclick={(e) => {
-                    if (!tooSoon(e)) rate('button', outcome);
-                  }}
-                >
-                  {@render sideRating(side, 2.2)}
-                </button>
-              {/each}
-            </div>
-          {:else}
-            {#if tips}<p class="tip">{t('checkHint')}</p>{/if}
-            <button class="btn-primary show" onclick={() => reveal('button')}>{t('showMeaning')}</button>
-          {/if}
-          <button class="hide" aria-keyshortcuts={HIDE_KEY} onclick={() => void hide('button')}>
-            <Icon name="eye-off" size={22} />{t('hideCard')}
-          </button>
+              <Icon name={SWIPE_ICONS.up} size={22} stroke={2.2} />{t(RATING_LABELS[UP_RATING])}
+            </button>
+            <button class="hide" aria-keyshortcuts={HIDE_KEY} onclick={() => void hide('button')}>
+              <Icon name="eye-off" size={22} />{t('hideCard')}
+            </button>
+          </div>
         </div>
       {:else if study.status === 'wait'}
         <div class="state">
@@ -702,21 +765,29 @@
     border-radius: var(--radius-surface);
     box-shadow: var(--surface-shadow);
     overflow: hidden;
-    /* Sideways drags are the card's; up and down scroll the answer (decision 0030: no vertical gestures) */
-    touch-action: pan-y;
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
-    transform-origin: 50% 85%;
     --swipe: 0;
+  }
+  /*
+   * Every drag is the card's while its text fits: sideways rates, up is Know it by heart (decision 0059). A scroll
+   * container decides touches on its own text, so the reading area says the same.
+   */
+  .card,
+  .reading {
+    touch-action: none;
+  }
+  /* Text that needs more room keeps up and down for scrolling; Know it by heart is then its button */
+  .card.text-scrolls,
+  .card.text-scrolls .reading {
+    touch-action: pan-y;
   }
   .reading {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    /* A scroll container decides touches on its own text, so it gives sideways drags to the card here too */
-    touch-action: pan-y;
   }
   /* A reading area that overflows fades out at its bottom edge, so the cut never looks like the end */
   .reading.scrolls {
@@ -727,9 +798,13 @@
     flex-direction: column;
     min-height: 100%;
   }
+  /* The back's text starts where the expression stood on the front, so the eye finds it after the turn */
+  .head,
+  .body {
+    padding: clamp(36px, 13.6vh, 124px) var(--pad) 0;
+  }
   .head {
     flex: none;
-    padding: clamp(36px, 13.6vh, 124px) var(--pad) 0;
   }
   .head .hero {
     font-size: var(--fs-display);
@@ -740,10 +815,7 @@
   .body {
     flex: 1;
     /* Clears the fade at the bottom of a scrolling reading area, so the last line is never under it */
-    padding: 28px var(--pad) 28px;
-  }
-  .body .divider {
-    margin-bottom: 26px;
+    padding-bottom: 28px;
   }
   .line {
     display: flex;
@@ -809,9 +881,28 @@
     color: var(--ink-2);
     animation: rise var(--dur) var(--ease-out) both;
   }
-  .show {
-    min-height: 64px;
-    font-size: var(--fs-reading);
+  /* Out of sight until the keyboard reaches it; a screen reader finds it before the card's text */
+  .turn {
+    position: absolute;
+    z-index: 3;
+    top: 12px;
+    left: 12px;
+    min-height: var(--tap);
+    padding: 0 16px;
+    border-radius: var(--radius-control);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-size: var(--fs-subhead);
+    font-weight: 600;
+  }
+  .turn:not(:focus-visible) {
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
   .ratings {
     display: grid;
@@ -852,18 +943,31 @@
     white-space: normal;
     text-wrap: balance;
   }
+  /* Know it by heart and Hide card side by side, and one above the other when they do not fit */
+  .extras {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 8px;
+  }
+  .known,
   .hide {
-    justify-self: center;
     display: inline-flex;
     align-items: center;
     gap: 10px;
     min-height: var(--tap);
     padding: 0 12px;
-    color: var(--ink-2);
     font-size: var(--fs-subhead);
     font-weight: 500;
   }
-  .stage :global(.front-copy) {
+  .known {
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  .hide {
+    color: var(--ink-2);
+  }
+  .stage :global(.card-copy) {
     pointer-events: none;
     backface-visibility: hidden;
   }
@@ -877,10 +981,7 @@
       margin-top: 20px;
     }
     .body {
-      padding-top: 20px;
-    }
-    .body .divider {
-      margin-bottom: 20px;
+      padding-top: clamp(20px, 5vh, 40px);
     }
     .line {
       margin-bottom: 16px;
@@ -889,16 +990,15 @@
       gap: 6px;
       padding-bottom: 4px;
     }
-    .show,
     .rating {
       min-height: 56px;
     }
   }
 
   /*
-   * The rating a drag on the back is heading for, in the corner the card leaves from, with "Release to rate" once
-   * the drag has gone far enough. Both follow --swipe and data-armed, written by the gesture engine without
-   * re-rendering.
+   * The rating a drag is heading for, at the top edge the card leaves from (its corner sideways, its middle going
+   * up), with "Release to rate" once the drag has gone far enough. Both follow --swipe and data-armed, written by the
+   * gesture engine without re-rendering.
    */
   .label {
     position: absolute;
@@ -917,6 +1017,11 @@
     left: 24px;
     justify-items: start;
   }
+  .label-up {
+    left: 24px;
+    right: 24px;
+    justify-items: center;
+  }
   .label-name {
     display: inline-flex;
     align-items: center;
@@ -931,7 +1036,8 @@
     opacity: 0;
   }
   .card:global([data-swipe='left']) .label-left,
-  .card:global([data-swipe='right']) .label-right {
+  .card:global([data-swipe='right']) .label-right,
+  .card:global([data-swipe='up']) .label-up {
     opacity: var(--swipe);
   }
   .card:global([data-armed='true']) .label-armed {

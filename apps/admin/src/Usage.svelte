@@ -110,11 +110,12 @@
         [
           ['Knew it', c(totals, 'rate.knew')],
           ['Missed it', c(totals, 'rate.missed')],
+          ['Know it by heart', c(totals, 'rate.known')],
           ['Effortless (before two ratings)', c(totals, 'rate.effortless')],
           ['Recalled (before two ratings)', c(totals, 'rate.recalled')],
           ['Really hard (before two ratings)', c(totals, 'rate.reallyHard')]
         ] as [string, number][]
-      ).filter(([, n], i) => i < 2 || n > 0)
+      ).filter(([, n], i) => i < 3 || n > 0)
     )
   );
   const inputs = $derived(
@@ -132,7 +133,7 @@
   const reveals = $derived(
     bars([
       ['Tap on the card', c(totals, 'reveal.tap')],
-      ['Swipe on the front', c(totals, 'reveal.swipe')],
+      ['Swipe on the front (before front swipes rated)', c(totals, 'reveal.swipe')],
       ['Show meaning', c(totals, 'reveal.button')],
       ['Keyboard', c(totals, 'reveal.key')]
     ])
@@ -145,17 +146,17 @@
       ['Night (23 to 5)', c(totals, 'daypart.night')]
     ])
   );
-  /** Up and down swipes existed only before decision 0030; they show while the period still holds some */
+  /** Up is Know it by heart since decision 0059; down existed only before 0030 and shows while the period holds some */
   const directions = $derived(
     bars(
       (
         [
           ['Left', c(totals, 'swipe.left')],
           ['Right', c(totals, 'swipe.right')],
-          ['Up (before two ratings)', c(totals, 'swipe.up')],
+          ['Up', c(totals, 'swipe.up')],
           ['Down (before two ratings)', c(totals, 'swipe.down')]
         ] as [string, number][]
-      ).filter(([, n], i) => i < 2 || n > 0)
+      ).filter(([, n], i) => i < 3 || n > 0)
     )
   );
   const audioSources = $derived(

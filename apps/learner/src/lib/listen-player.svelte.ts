@@ -29,7 +29,6 @@ import {
   fetchVerified,
   ListenProblem,
   SAMPLE_RATE,
-  silentWav,
   toInt16,
   type ProblemKind,
   type Samples
@@ -47,6 +46,7 @@ import { synthesize } from './listen-sounds.ts';
 import { layout, phaseAt, seconds, secondsToMeaning, trackAt, type Timeline } from './listen-timeline.ts';
 import { settings } from './settings.svelte.ts';
 import { ASSET_CACHE } from './sw-protocol.ts';
+import { unlockAudio } from './wav.ts';
 
 /** A list ready to play: what the setup screen shows before Play */
 export interface ListenPlan {
@@ -261,18 +261,12 @@ class ListenPlayer {
   unlock(): void {
     this.stopSource();
     const el = this.media();
-    const url = URL.createObjectURL(silentWav());
-    el.src = url;
-    el.play().then(
-      () => {
-        // The session may already be loading in its place: then this pause would stop it.
-        if (el.src !== url) return;
-        this.pausing = true;
-        el.pause();
-      },
-      () => undefined
-    );
-    setTimeout(() => URL.revokeObjectURL(url), 1_000);
+    // The session may already be loading in its place: then the pause would stop it.
+    unlockAudio(el, (url) => {
+      if (el.src !== url) return false;
+      this.pausing = true;
+      return true;
+    });
   }
 
   /**

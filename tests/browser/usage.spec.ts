@@ -1,6 +1,6 @@
 /** Usage statistics (decision 0011): counted on the phone, kept while offline, uploaded, reported to the admin. */
 import type { Page } from '@playwright/test';
-import { localCount, localUsageDays, swipeCard, wait } from '../support/fluent.ts';
+import { localCount, localUsageDays, showMeaning, swipeCard, wait } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 /** Forgets when the last upload happened, so the next chance to upload takes it */
@@ -20,12 +20,7 @@ const makeUploadDue = (page: Page) =>
       })
   );
 
-async function reveal(page: Page): Promise<void> {
-  await page.click('button.show');
-  await expect(page.locator('article.card .meaning')).toBeVisible();
-}
-
-/** The card turns over in TURN_MS and ignores ratings until it has landed */
+/** The card turns over in DUR_TURN_MS and ignores taps on its buttons until it has landed */
 const landed = async (page: Page) => {
   await expect(page.locator('article.card .meaning')).toBeVisible();
   await wait(500);
@@ -37,26 +32,33 @@ test('statistics are kept while offline, uploaded when back, and reported to the
   admin
 }) => {
   // Each card turns over a different way and is rated a different way, so every route is counted once at least.
-  await reveal(page);
+  await showMeaning(page);
   await swipeCard(page, -260, 0);
   await wait(800);
   await page.keyboard.press(' ');
   await landed(page);
   await page.keyboard.press('2');
   await wait(800);
-  await page.locator('article.card .hero').click();
+  // The turn button is there for keyboards and screen readers; a tap on the back turns the card back
+  await page.getByRole('button', { name: 'Show meaning' }).focus();
+  await page.keyboard.press('Enter');
   await landed(page);
+  await page.locator('article.card .meaning').click();
+  await expect(page.locator('article.card .meaning')).toHaveCount(0);
+  await wait(500);
   await page.locator('button.rating-right').click();
   await wait(800);
 
+  // A swipe on the front rates without turning the card over: up is Know it by heart
   await context.setOffline(true);
-  await swipeCard(page, 260, 0);
-  await landed(page);
+  await swipeCard(page, 0, -240);
   await swipeCard(page, 260, 0);
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect.poll(async () => (await localUsageDays(page)).some((d) => d.revision > d.sentRevision)).toBe(true);
   await expect.poll(() => localCount(page, 'rate.knew')).toBe(3);
   expect(await localCount(page, 'rate.missed')).toBe(1);
+  expect(await localCount(page, 'rate.known')).toBe(1);
+  expect(await localCount(page, 'rate.front'), 'three cards rated from the front').toBe(3);
 
   await makeUploadDue(page);
   await context.setOffline(false);
@@ -79,7 +81,9 @@ test('statistics are kept while offline, uploaded when back, and reported to the
   expect(c['via.swipe']).toBeGreaterThanOrEqual(2);
   expect(c['via.key']).toBeGreaterThanOrEqual(1);
   expect(c['via.button']).toBeGreaterThanOrEqual(1);
-  for (const how of ['button', 'key', 'tap', 'swipe']) expect(c[`reveal.${how}`]).toBeGreaterThanOrEqual(1);
+  for (const how of ['button', 'key', 'tap']) expect(c[`reveal.${how}`]).toBeGreaterThanOrEqual(1);
+  for (const name of ['turn.front', 'rate.known', 'rate.front', 'swipe.up'])
+    expect(c[name], name).toBeGreaterThanOrEqual(1);
   expect(c['frames.swipe.measured']).toBeGreaterThanOrEqual(1);
   expect(report.totals.timings.launchMs.p50).not.toBeNull();
   expect(report.totals.timings.saveMs.p50).not.toBeNull();
@@ -141,7 +145,7 @@ test('with statistics off the phone keeps counting but uploads nothing, even aft
     uploads.push(route.request().postData() ?? '');
     await route.continue();
   });
-  await page.click('button.show');
+  await showMeaning(page);
   await page.goto('/settings/advanced');
   await page.getByRole('switch', { name: 'Share usage statistics' }).click();
   await expect
@@ -152,7 +156,7 @@ test('with statistics off the phone keeps counting but uploads nothing, even aft
     .toBe(true);
 
   await page.goto('/');
-  await reveal(page);
+  await showMeaning(page);
   await page.keyboard.press('2');
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect.poll(() => localCount(page, 'rate.knew')).toBeGreaterThanOrEqual(1);

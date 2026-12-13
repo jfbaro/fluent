@@ -1,16 +1,19 @@
 /**
- * Studying (requirements: Study, Gestures, Scheduling; decision 0030): the front turns over and never rates, the back
- * rates Missed it or Knew it, Hide card works on both faces, Undo, the keyboard and the end states.
+ * Studying (requirements: Study, Gestures, Scheduling; decision 0059): a tap turns the card either way, left and right
+ * rate Missed it or Knew it from either face, up is Know it by heart, Hide card works on both faces, Undo, the
+ * keyboard and the end states.
  */
 import type { Page } from '@playwright/test';
 import {
   accountRecords,
+  cardAtRest,
   comeBackAfter,
   finishSession,
   heroText,
   runFromAfternoon,
   screenSettled,
   settled,
+  showMeaning,
   swipeCard,
   wait
 } from '../support/fluent.ts';
@@ -20,11 +23,6 @@ const count = (page: Page) => page.locator('.count span');
 /** A new card ignores input for a moment after it arrives, so a rating never lands under a finger still moving */
 const settle = () => wait(600);
 const toast = (page: Page) => page.locator('.toast');
-
-async function reveal(page: Page): Promise<void> {
-  await page.click('button.show');
-  await expect(page.locator('article.card .meaning')).toBeVisible();
-}
 
 /** A rating as the phone saves it (apps/learner/src/lib/db.ts) */
 interface SavedReview {
@@ -45,7 +43,7 @@ const termOnScreen = async (page: Page) =>
 async function rateWithKeys(page: Page, keys: string[]): Promise<void> {
   for (const key of keys) {
     const term = await heroText(page);
-    await reveal(page);
+    await showMeaning(page);
     await page.keyboard.press(key);
     await expect.poll(() => termOnScreen(page)).not.toBe(term);
     await settle();
@@ -100,24 +98,37 @@ async function setNewCardsPerDay(page: Page, n: number): Promise<void> {
   await page.waitForSelector('article.card');
 }
 
-test.describe('faces', () => {
-  test('the front shows the expression, its player, Show meaning, Hide card and the plan count, and no rating', async ({
-    learner: { page }
-  }) => {
-    await expect(page.locator('article.card .hero')).not.toBeEmpty();
-    await expect(page.getByRole('button', { name: 'Play pronunciation' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Show meaning' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Hide card' })).toBeVisible();
-    await expect(count(page)).toHaveText(/^0 \/ 10$/);
-    await expect(page.locator('article.card .meaning')).toHaveCount(0);
-    await expect(page.locator('button.rating')).toHaveCount(0);
+/** Whether the expression's heading takes no room on screen: on the back only a screen reader reads it */
+const heroOutOfSight = (page: Page) =>
+  page.locator('article.card .hero').evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width <= 1 && r.height <= 1;
   });
 
-  test('Show meaning reveals meaning, example with the expression in bold, Translate, both ratings and Hide card', async ({
+test.describe('faces', () => {
+  test('the front shows the expression, its player, both ratings, Know it by heart, Hide card and the plan count', async ({
+    learner: { page }
+  }) => {
+    await expect(page.locator('article.card')).toHaveAttribute('data-face', 'question');
+    await expect(page.locator('article.card .hero')).not.toBeEmpty();
+    expect(await heroOutOfSight(page)).toBe(false);
+    await expect(page.getByRole('button', { name: 'Play pronunciation' })).toBeVisible();
+    await expect(page.locator('button.rating')).toHaveText(['Missed it', 'Knew it']);
+    await expect(page.getByRole('button', { name: 'Know it by heart' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Know it by heart' })).toHaveAttribute('aria-keyshortcuts', '3');
+    await expect(page.getByRole('button', { name: 'Hide card' })).toBeVisible();
+    // A tap on the card turns it; the keyboard and screen readers have a button that does the same
+    await expect(page.getByRole('button', { name: 'Show meaning' })).toHaveCount(1);
+    await expect(count(page)).toHaveText(/^0 \/ 10$/);
+    await expect(page.locator('article.card .meaning')).toHaveCount(0);
+  });
+
+  test('a tap turns the card to its back: meaning, example with the expression in bold, Translate and the same buttons, with no heading for the expression', async ({
     learner: { page }
   }) => {
     const term = await heroText(page);
-    await reveal(page);
+    await showMeaning(page);
+    await expect(page.locator('article.card')).toHaveAttribute('data-face', 'answer');
     await expect(page.locator('article.card .example')).toBeVisible();
     await expect(page.locator('article.card .example strong')).not.toBeEmpty();
     await expect(page.getByRole('button', { name: 'Play meaning' })).toBeVisible();
@@ -126,40 +137,70 @@ test.describe('faces', () => {
     await expect(page.locator('button.rating')).toHaveText(['Missed it', 'Knew it']);
     await expect(page.locator('button.rating-left')).toHaveAttribute('aria-keyshortcuts', '1');
     await expect(page.locator('button.rating-right')).toHaveAttribute('aria-keyshortcuts', '2');
+    await expect(page.getByRole('button', { name: 'Know it by heart' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Hide card' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Show expression' })).toHaveCount(1);
     await expect(page.getByRole('button', { name: /^Review/ })).toHaveCount(0);
-    expect(await heroText(page)).toBe(term);
+    expect(await heroOutOfSight(page), 'the back leaves the expression to the front').toBe(true);
+    expect(await heroText(page), 'a screen reader still hears which card it is').toBe(term);
     await expect(count(page)).toHaveText(/^0 \//);
   });
 
-  test('Show meaning turns the card over to its back, then leaves one card at rest', async ({ learner: { page } }) => {
-    await page.click('button.show');
-    const turning = await page.locator('article.card').evaluate((el) =>
-      el.getAnimations().some((a) => {
-        const frames = (a.effect as KeyframeEffect).getKeyframes();
-        return frames.some((f) => String(f.transform).includes('rotateY'));
-      })
-    );
-    expect(turning).toBe(true);
-    await expect(page.locator('.front-copy')).toHaveCount(1);
-    await expect(page.locator('.front-copy')).toHaveAttribute('aria-hidden', 'true');
-    await expect(page.locator('.front-copy')).toHaveCount(0);
-    await expect(page.locator('article.card')).toHaveCount(1);
-    await expect(page.locator('article.card .example')).toBeVisible();
-    await expect.poll(() => page.locator('article.card').evaluate((el) => getComputedStyle(el).transform)).toBe('none');
+  test('a tap on the back turns it back to the front, and another tap shows the meaning again, without rating', async ({
+    learner: { page }
+  }) => {
+    const term = await heroText(page);
+    await showMeaning(page);
+    await cardAtRest(page);
+    await page.locator('article.card .meaning').click();
+    await expect(page.locator('article.card')).toHaveAttribute('data-face', 'question');
+    await expect(page.locator('article.card .meaning')).toHaveCount(0);
+    expect(await heroOutOfSight(page)).toBe(false);
+    await showMeaning(page);
+    expect(await heroText(page)).toBe(term);
+    await expect(toast(page)).toHaveCount(0);
+    expect(await savedGrades(page)).toEqual([]);
   });
+
+  for (const [from, to] of [
+    ['front', 'back'],
+    ['back', 'front']
+  ] as const) {
+    test(`a tap turns the card like a coin from its ${from} to its ${to}, then leaves one card at rest`, async ({
+      learner: { page }
+    }) => {
+      if (from === 'back') await showMeaning(page);
+      await cardAtRest(page);
+      await page.locator(from === 'front' ? 'article.card .hero' : 'article.card .meaning').click();
+      const turning = await page.locator('article.card').evaluate((el) =>
+        el.getAnimations().some((a) => {
+          const frames = (a.effect as KeyframeEffect).getKeyframes();
+          return frames.some((f) => String(f.transform).includes('rotateY'));
+        })
+      );
+      expect(turning).toBe(true);
+      await expect(page.locator('.card-copy')).toHaveCount(1);
+      await expect(page.locator('.card-copy')).toHaveAttribute('aria-hidden', 'true');
+      await expect(page.locator('.card-copy')).toHaveCount(0);
+      await expect(page.locator('article.card')).toHaveCount(1);
+      await expect(page.locator('article.card')).toHaveAttribute('data-face', to === 'back' ? 'answer' : 'question');
+      await expect
+        .poll(() => page.locator('article.card').evaluate((el) => getComputedStyle(el).transform))
+        .toBe('none');
+    });
+  }
 
   test('a rating key pressed mid-turn lands the turn and rates', async ({ learner: { page } }) => {
     const term = await heroText(page);
     await page.keyboard.press(' ');
     await page.keyboard.press('2');
     await expect(toast(page)).toContainText('Knew it');
-    await expect(page.locator('.front-copy')).toHaveCount(0);
+    await expect(page.locator('.card-copy')).toHaveCount(0);
     expect(await heroText(page)).not.toBe(term);
   });
 
   test('Translate shows the meaning and example in the chosen language', async ({ learner: { page } }) => {
-    await reveal(page);
+    await showMeaning(page);
     await page.getByRole('button', { name: 'Translate' }).click();
     await expect(page.locator('.translation .lang')).toHaveText('Português');
     await expect(page.locator('.translation .tr').first()).not.toHaveText('…');
@@ -168,9 +209,10 @@ test.describe('faces', () => {
   });
 
   test('a revealed card returns to its question after two minutes away', async ({ learner: { page } }) => {
-    await reveal(page);
+    await showMeaning(page);
     await comeBackAfter(page, 121_000);
-    await expect(page.locator('button.show')).toBeVisible();
+    await expect(page.locator('article.card')).toHaveAttribute('data-face', 'question');
+    await expect(page.locator('article.card .meaning')).toHaveCount(0);
   });
 });
 
@@ -180,33 +222,42 @@ test.describe('rating', () => {
     [-260, 'Missed it', 1],
     [260, 'Knew it', 3]
   ] as const) {
-    test(`a ${label} swipe on the back rates the card, moves on and offers Undo`, async ({ learner: { page } }) => {
-      await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
-      await page.waitForSelector('article.card');
-      const term = await heroText(page);
-      await reveal(page);
-      await swipeCard(page, dx, 0);
-      await expect(toast(page)).toContainText(label);
-      await expect(toast(page).getByRole('button', { name: 'Undo' })).toBeVisible();
-      expect(await heroText(page)).not.toBe(term);
-      await expect(count(page)).toHaveText('0 / 10');
-      expect(await savedGrades(page), 'one saved rating, with the FSRS grade of the one chosen').toEqual([grade]);
-    });
+    for (const face of ['front', 'back'] as const) {
+      test(`a ${label} swipe on the ${face} rates the card, moves on and offers Undo`, async ({
+        learner: { page }
+      }) => {
+        await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
+        await page.waitForSelector('article.card');
+        const term = await heroText(page);
+        if (face === 'back') await showMeaning(page);
+        await swipeCard(page, dx, 0);
+        await expect(toast(page)).toContainText(label);
+        await expect(toast(page).getByRole('button', { name: 'Undo' })).toBeVisible();
+        expect(await heroText(page)).not.toBe(term);
+        await expect(count(page)).toHaveText('0 / 10');
+        expect(await savedGrades(page), 'one saved rating, with the FSRS grade of the one chosen').toEqual([grade]);
+      });
+    }
   }
 
-  test('the buttons on the back rate: Missed it on the left, Knew it on the right', async ({ learner: { page } }) => {
-    for (const [side, label] of [
-      ['left', 'Missed it'],
-      ['right', 'Knew it']
+  test('the buttons rate on either face: Missed it on the left, Knew it on the right, Know it by heart below', async ({
+    learner: { page }
+  }) => {
+    for (const [face, button, label] of [
+      ['front', 'button.rating-left', 'Missed it'],
+      ['back', 'button.rating-right', 'Knew it'],
+      ['front', 'button.known', 'Know it by heart'],
+      ['back', 'button.known', 'Know it by heart']
     ] as const) {
       const term = await heroText(page);
-      await reveal(page);
-      await page.locator(`button.rating-${side}`).click();
+      if (face === 'back') await showMeaning(page);
+      await cardAtRest(page);
+      await page.locator(`article.card ${button}`).click();
       await expect(toast(page)).toContainText(label);
       await expect.poll(() => heroText(page)).not.toBe(term);
       await settle();
     }
-    expect(await savedGrades(page)).toEqual([1, 3]);
+    expect(await savedGrades(page), 'Know it by heart is the FSRS grade Easy').toEqual([1, 3, 4, 4]);
   });
 
   test('a tap that lands on a rating button while the card is still turning does not rate', async ({
@@ -226,20 +277,27 @@ test.describe('rating', () => {
     await expect(count(page)).toHaveText(/^0 \//);
   });
 
-  test('Undo brings the card back on its answer face and takes the rating back', async ({ learner: { page } }) => {
-    const term = await heroText(page);
-    await reveal(page);
-    await swipeCard(page, -260, 0);
-    await expect(toast(page)).toContainText('Missed it');
-    await toast(page).getByRole('button', { name: 'Undo' }).click();
-    await expect(page.locator('article.card .hero')).toHaveText(term);
-    await expect(page.locator('article.card .meaning')).toBeVisible();
-    await expect(count(page)).toHaveText(/^0 \/ 10$/);
+  test('Undo brings the card back on the face it was rated from and takes the rating back', async ({
+    learner: { page }
+  }) => {
+    for (const face of ['question', 'answer'] as const) {
+      const term = await heroText(page);
+      if (face === 'answer') await showMeaning(page);
+      await swipeCard(page, -260, 0);
+      await expect(toast(page)).toContainText('Missed it');
+      await toast(page).getByRole('button', { name: 'Undo' }).click();
+      await expect(page.locator('article.card .hero')).toHaveText(term);
+      await expect(page.locator('article.card')).toHaveAttribute('data-face', face);
+      await expect(page.locator('article.card .meaning')).toHaveCount(face === 'answer' ? 1 : 0);
+      await expect(count(page)).toHaveText(/^0 \/ 10$/);
+      expect(await savedGrades(page)).toEqual([]);
+      await settle();
+    }
   });
 
   test('a short or reversed drag returns to rest and records nothing', async ({ learner: { page } }) => {
     const term = await heroText(page);
-    await reveal(page);
+    await showMeaning(page);
     await swipeCard(page, 40, 0);
     expect(await heroText(page)).toBe(term);
     // Out past the commit distance and back again before letting go
@@ -261,8 +319,8 @@ test.describe('rating', () => {
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       const term = await heroText(page);
-      await reveal(page);
-      await page.waitForFunction(() => !document.querySelector('.front-copy'));
+      await showMeaning(page);
+      await page.waitForFunction(() => !document.querySelector('.card-copy'));
       await wait(300);
       const box = (await page.locator('article.card').boundingBox())!;
       const x = box.x + box.width / 2;
@@ -282,46 +340,60 @@ test.describe('rating', () => {
     }
   );
 
-  test('on the front up and down do nothing, and a sideways swipe or a tap turns the card without rating', async ({
+  test('a swipe up rates Know it by heart from either face, and a swipe down does nothing', async ({
     learner: { page }
   }) => {
-    const term = await heroText(page);
-    await swipeCard(page, 0, -300);
-    await swipeCard(page, 0, 300);
-    await expect(page.locator('button.show')).toBeVisible();
-    await expect(page.locator('dialog[open]')).toHaveCount(0);
-    for (const dx of [-260, 260]) {
-      await swipeCard(page, dx, 0);
-      await expect(page.locator('article.card .meaning')).toBeVisible();
-      expect(await heroText(page)).toBe(term);
-      await expect(toast(page)).toHaveCount(0);
-      await page.reload();
-      await page.waitForSelector('article.card button.show');
+    for (const [face, rated] of [
+      ['front', 0],
+      ['back', 1]
+    ] as const) {
+      const term = await heroText(page);
+      if (face === 'back') await showMeaning(page);
+      await swipeCard(page, 0, 260);
+      expect(await heroText(page), 'down does nothing').toBe(term);
+      await expect(page.locator('dialog[open]')).toHaveCount(0);
+      expect(await savedGrades(page)).toHaveLength(rated);
+      await swipeCard(page, 0, -220);
+      await expect(toast(page)).toContainText('Know it by heart');
+      await expect.poll(() => heroText(page)).not.toBe(term);
+      await settle();
     }
-    await page.locator('article.card .hero').click();
-    await expect(page.locator('article.card .meaning')).toBeVisible();
+    expect(await savedGrades(page), 'Know it by heart is the FSRS grade Easy').toEqual([4, 4]);
+  });
+
+  test('while the back has more text than fits, up and down are the text’s, and the button still rates', async ({
+    learner: { page }
+  }) => {
+    await page.setViewportSize({ width: 320, height: 480 });
+    const term = await heroText(page);
+    await showMeaning(page);
+    await expect(page.locator('article.card.text-scrolls')).toHaveCount(1);
+    await swipeCard(page, 0, -220);
+    expect(await heroText(page)).toBe(term);
+    await expect(toast(page)).toHaveCount(0);
+    expect(await savedGrades(page)).toEqual([]);
+    await page.getByRole('button', { name: 'Know it by heart' }).click();
+    await expect(toast(page)).toContainText('Know it by heart');
+    expect(await savedGrades(page)).toEqual([4]);
+  });
+
+  test('a double tap on the card never rates it', async ({ learner: { page } }) => {
+    const term = await heroText(page);
+    await cardAtRest(page);
     await page.locator('article.card .hero').dblclick();
-    await wait(500);
+    await wait(600);
     expect(await heroText(page)).toBe(term);
     await expect(toast(page)).toHaveCount(0);
     await expect(count(page)).toHaveText(/^0 \//);
-  });
-
-  test('up and down do nothing on the back either: no vertical gestures', async ({ learner: { page } }) => {
-    const term = await heroText(page);
-    await reveal(page);
-    await swipeCard(page, 0, -300);
-    await swipeCard(page, 0, 300);
-    expect(await heroText(page)).toBe(term);
-    await expect(page.locator('dialog[open]')).toHaveCount(0);
-    await expect(toast(page)).toHaveCount(0);
+    expect(await savedGrades(page)).toEqual([]);
   });
 
   test(
-    'a sideways swipe before Show meaning turns the card with the finger and shows the answer, never a rating (R9)',
+    'a sideways swipe on the front turns the card with the finger and rates it, so a swipe never does nothing (R9)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       const term = await heroText(page);
+      await cardAtRest(page);
       const box = (await page.locator('article.card').boundingBox())!;
       const x = box.x + box.width / 2;
       const y = box.y + box.height * 0.3;
@@ -340,12 +412,11 @@ test.describe('rating', () => {
         });
       await expect.poll(turned).toBeGreaterThan(15);
       expect(await turned()).toBeLessThan(75);
+      await expect(page.locator('article.card')).toHaveAttribute('data-swipe', 'right');
       await page.mouse.up();
-      await expect(page.locator('article.card .meaning')).toBeVisible();
-      await wait(700);
-      expect(await heroText(page)).toBe(term);
-      await expect(count(page)).toHaveText(/^0 \//);
-      await expect(page.locator('.toast')).toHaveCount(0);
+      await expect(toast(page)).toContainText('Knew it');
+      await expect.poll(() => heroText(page)).not.toBe(term);
+      expect(await savedGrades(page)).toEqual([3]);
     }
   );
 
@@ -365,17 +436,17 @@ test.describe('rating', () => {
     await touch('touchEnd', x + dx);
   }
 
-  test('a sideways touch swipe that starts on the expression turns the card over, without rating', async ({
+  test('a sideways touch swipe that starts on the expression rates the card', async ({
     learner: { page },
     browserName
   }) => {
     test.skip(browserName !== 'chromium', 'real touch input needs the Chrome DevTools protocol');
+    await cardAtRest(page);
     const term = await heroText(page);
     await touchSwipe(page, 'article.card .hero', 240);
-    await expect(page.locator('article.card .meaning')).toBeVisible();
-    await wait(600);
-    expect(await heroText(page)).toBe(term);
-    await expect(toast(page)).toHaveCount(0);
+    await expect(toast(page)).toContainText('Knew it');
+    expect(await heroText(page)).not.toBe(term);
+    await expect(page.locator('article.card .meaning')).toHaveCount(0);
   });
 
   test('a sideways touch swipe that starts on the meaning rates the card', async ({
@@ -383,7 +454,7 @@ test.describe('rating', () => {
     browserName
   }) => {
     test.skip(browserName !== 'chromium', 'real touch input needs the Chrome DevTools protocol');
-    await reveal(page);
+    await showMeaning(page);
     await settle();
     const term = await heroText(page);
     await touchSwipe(page, 'article.card .meaning', -240);
@@ -391,26 +462,32 @@ test.describe('rating', () => {
     expect(await heroText(page)).not.toBe(term);
   });
 
-  test('the keyboard: Space reveals, 1 and 2 rate, 3 does nothing, H hides, Z undoes', async ({
+  test('the keyboard: Space turns the card either way, 1, 2 and 3 rate from either face, H hides, Z undoes', async ({
     learner: { page }
   }) => {
     const before = await heroText(page);
     await page.keyboard.press('Space');
     await expect(page.locator('article.card .meaning')).toBeVisible();
-    await page.keyboard.press('3');
+    await cardAtRest(page);
+    await page.keyboard.press('Space');
+    await expect(page.locator('article.card')).toHaveAttribute('data-face', 'question');
+    await expect(page.locator('article.card .meaning')).toHaveCount(0);
     await page.keyboard.press('4');
     await wait(400);
     expect(await heroText(page)).toBe(before);
     await expect(toast(page)).toHaveCount(0);
-    await page.reload();
-    await page.waitForSelector('article.card button.show');
-    for (const [key, label] of [
-      ['1', 'Missed it'],
-      ['2', 'Knew it']
+    for (const [key, label, face] of [
+      ['1', 'Missed it', 'question'],
+      ['2', 'Knew it', 'answer'],
+      ['3', 'Know it by heart', 'question'],
+      ['3', 'Know it by heart', 'answer']
     ] as const) {
       const term = await heroText(page);
-      await page.keyboard.press('Space');
-      await expect(page.locator('article.card .meaning')).toBeVisible();
+      await cardAtRest(page);
+      if (face === 'answer') {
+        await page.keyboard.press('Space');
+        await expect(page.locator('article.card .meaning')).toBeVisible();
+      }
       await page.keyboard.press(key);
       await expect(toast(page)).toContainText(label);
       await expect.poll(() => heroText(page)).not.toBe(term);
@@ -422,12 +499,12 @@ test.describe('rating', () => {
     await expect(toast(page)).toContainText('Card hidden');
     await page.keyboard.press('z');
     await expect(page.locator('article.card .hero')).toHaveText(term);
-    expect(await savedGrades(page), '3 and 4 saved nothing; hiding is not a rating').toEqual([1, 3]);
+    expect(await savedGrades(page), '4 saved nothing; hiding is not a rating').toEqual([1, 3, 4, 4]);
   });
 
   test('a save that fails keeps the card on screen and says so', async ({ learner: { page }, consoleErrors }) => {
     const term = await heroText(page);
-    await reveal(page);
+    await showMeaning(page);
     await refuseWrites(page, 'reviews');
     await swipeCard(page, -260, 0);
     await expect(toast(page)).toContainText('Couldn’t save that review. Try again.');
@@ -441,7 +518,7 @@ test.describe('rating', () => {
     consoleErrors
   }) => {
     const term = await heroText(page);
-    await reveal(page);
+    await showMeaning(page);
     await refuseWrites(page, 'reviews', 1);
     await page.keyboard.press('1');
     await expect(toast(page)).toContainText('Couldn’t save that review. Try again.');
@@ -463,7 +540,7 @@ test.describe('rating', () => {
     learner: { page }
   }) => {
     const term = await heroText(page);
-    await reveal(page);
+    await showMeaning(page);
     await settle();
     const box = (await page.locator('article.card').boundingBox())!;
     const x = box.x + box.width / 2;
@@ -487,7 +564,7 @@ test.describe('rating', () => {
   }) => {
     test.skip(browserName !== 'chromium', 'real touch input needs the Chrome DevTools protocol');
     const term = await heroText(page);
-    await reveal(page);
+    await showMeaning(page);
     await settle();
     const box = (await page.locator('article.card .meaning').boundingBox())!;
     const x = box.x + box.width / 2;
@@ -517,9 +594,10 @@ test.describe('rating', () => {
       await page.mouse.up();
       await wait(500);
     }
+    await cardAtRest(page);
     await hold('article.card .hero');
     await expect(page.locator('article.card .meaning'), 'a long press is not a tap').toHaveCount(0);
-    await reveal(page);
+    await showMeaning(page);
     await settle();
     await hold('article.card .meaning');
     expect(await heroText(page)).toBe(term);
@@ -549,7 +627,7 @@ test.describe('keyboard and Undo', () => {
     'after a swipe, Z still undoes and takes that rating’s toast away (R21)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
-      await reveal(page);
+      await showMeaning(page);
       await swipeCard(page, -260, 0);
       await expect(toast(page)).toContainText('Missed it');
       await page.keyboard.press('z');
@@ -710,7 +788,7 @@ test.describe('hiding', () => {
     await sheet.getByRole('button', { name: 'Cancel' }).click();
     await expect(sheet).toHaveCount(0);
     expect(await heroText(page)).toBe(term);
-    await reveal(page);
+    await showMeaning(page);
     await page.getByRole('button', { name: 'Hide card' }).click();
     await page.locator('dialog[open] .btn-primary').click();
     await expect(toast(page)).toContainText('Card hidden');
@@ -722,7 +800,7 @@ test.describe('hiding', () => {
   test('Undo after hiding brings the card back on the face it was hidden from', async ({ learner: { page } }) => {
     for (const face of ['question', 'answer'] as const) {
       const term = await heroText(page);
-      if (face === 'answer') await reveal(page);
+      if (face === 'answer') await showMeaning(page);
       await page.getByRole('button', { name: 'Hide card' }).click();
       await page.locator('dialog[open] .btn-primary').click();
       await expect(toast(page)).toContainText('Card hidden');
@@ -754,7 +832,7 @@ test.describe('hiding', () => {
     await runFromAfternoon(page);
     await page.waitForSelector('article.card');
     const term = await heroText(page);
-    await reveal(page);
+    await showMeaning(page);
     await page.getByRole('button', { name: 'Hide card' }).click();
     await page.locator('dialog[open] .btn-primary').click();
     await expect(toast(page)).toContainText('Card hidden');
@@ -796,8 +874,8 @@ test.describe('end of a session', () => {
     await expect(count(page)).toHaveText(/^0 \/ 5$/);
     // Knew it on a new card starts a 10-minute learning step, so every card comes back once
     for (let i = 0; i < 5; i++) {
-      await expect(page.locator('button.show')).toBeVisible();
-      await reveal(page);
+      await expect(page.locator('article.card')).toHaveAttribute('data-face', 'question');
+      await showMeaning(page);
       await page.keyboard.press('2');
       await wait(500);
     }
@@ -805,7 +883,7 @@ test.describe('end of a session', () => {
       await expect(page.getByText(/^Next card in \d+ min$/)).toBeVisible();
       await expect(page.getByText('A short learning step is coming up.')).toBeVisible();
       await page.getByRole('button', { name: 'Review now' }).click();
-      await reveal(page);
+      await showMeaning(page);
       await page.keyboard.press('2');
       await expect(count(page)).toHaveText(`${done} / 5`);
     }

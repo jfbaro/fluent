@@ -362,13 +362,25 @@ export async function comeBackAfter(page: Page, awayMs: number): Promise<void> {
   }, awayMs);
 }
 
-/** Drags the study card by (dx, dy) in twelve steps and waits for the motion to settle */
-export async function swipeCard(page: Page, dx: number, dy: number, { settle = 750, steps = 12 } = {}): Promise<void> {
-  // A finger lands where the card is seen: wait until Show meaning has finished turning it over.
+/** Waits until the study card is at rest: no turn, arrival or return still moving it, so it takes a finger again */
+export async function cardAtRest(page: Page): Promise<void> {
   await page.waitForFunction(() => {
     const card = document.querySelector('article.card');
-    return !!card && !document.querySelector('.front-copy') && card.getAnimations().length === 0;
+    return !!card && !document.querySelector('.card-copy') && card.getAnimations().length === 0;
   });
+}
+
+/** Taps the study card to turn it to its back, as a learner checks the meaning, and waits for the meaning */
+export async function showMeaning(page: Page): Promise<void> {
+  await cardAtRest(page);
+  await page.locator('article.card .hero').click();
+  await expect(page.locator('article.card .meaning')).toBeVisible();
+}
+
+/** Drags the study card by (dx, dy) in twelve steps and waits for the motion to settle */
+export async function swipeCard(page: Page, dx: number, dy: number, { settle = 750, steps = 12 } = {}): Promise<void> {
+  // A finger lands where the card is seen: wait until it has finished turning or arriving.
+  await cardAtRest(page);
   const box = (await page.locator('article.card').boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height * 0.3;
@@ -398,15 +410,14 @@ export async function finishSession(page: Page, cards = 5): Promise<void> {
   const allDone = page.getByText('All done for today');
   for (let ratings = 0; ratings < cards * 3; ratings++) {
     const next = page
-      .locator('button.show')
+      .locator('article.card[data-face="question"] .hero')
       .or(allDone)
       .or(page.getByRole('button', { name: 'Review now' }));
     await expect(next.first()).toBeVisible();
     if (await allDone.isVisible()) return;
     const early = page.getByRole('button', { name: 'Review now' });
     if (await early.isVisible()) await early.click();
-    await page.click('button.show');
-    await expect(page.locator('article.card .meaning')).toBeVisible();
+    await showMeaning(page);
     await wait(600);
     await page.keyboard.press('2');
     await wait(500);

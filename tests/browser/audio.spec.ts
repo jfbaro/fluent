@@ -4,7 +4,7 @@
  * a release with audio: the browser tests publish short test recordings for twelve cards (tools/audio/fixture-recordings.mjs).
  */
 import type { Page } from '@playwright/test';
-import { offlineReady, settingsSaved, signIn, uniqueEmail } from '../support/fluent.ts';
+import { cardAtRest, offlineReady, settingsSaved, showMeaning, signIn, uniqueEmail } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 interface Spoken {
@@ -68,7 +68,7 @@ test.describe('the phone’s own voice', () => {
     await page.waitForSelector('article.card .hero');
     await page.getByRole('button', { name: 'Play pronunciation' }).click();
     await expect.poll(async () => (await said(page)).at(-1)).toEqual({ text: term, lang: 'en-US', rate: 0.95 });
-    await page.click('button.show');
+    await showMeaning(page);
     const meaning = (await page.locator('article.card .meaning').textContent())!.trim();
     await page.getByRole('button', { name: 'Play meaning' }).click();
     await expect.poll(async () => (await said(page)).at(-1)?.text).toBe(meaning);
@@ -82,6 +82,90 @@ test.describe('the phone’s own voice', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Play pronunciation' }).click();
     await expect.poll(async () => (await said(page)).at(-1)?.rate).toBe(0.52);
+  });
+});
+
+/**
+ * Records what the app asks to play, as clip URLs and `say:` text for the phone's voice. The moment of silence a
+ * first tap plays to let the phone make sound later is left out.
+ */
+async function recordPlays(page: Page): Promise<void> {
+  await page.context().addInitScript(() => {
+    const asked: string[] = [];
+    (window as unknown as { __asked: string[] }).__asked = asked;
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      if (!this.src.startsWith('blob:')) asked.push(this.src);
+      return play.call(this);
+    };
+    if ('speechSynthesis' in window) {
+      const speak = speechSynthesis.speak.bind(speechSynthesis);
+      speechSynthesis.speak = (u: SpeechSynthesisUtterance) => {
+        if (u.text) asked.push(`say:${u.text}`);
+        speak(u);
+      };
+    }
+  });
+}
+
+const asked = (page: Page) => page.evaluate(() => (window as unknown as { __asked: string[] }).__asked.length);
+
+test.describe('Play automatically (decision 0059)', () => {
+  const expressionSwitch = (page: Page) => page.getByRole('switch', { name: 'The expression, when a card appears' });
+  const meaningSwitch = (page: Page) => page.getByRole('switch', { name: 'The meaning, when you turn the card over' });
+
+  test('is off at first; on, the expression plays once as a card arrives and the meaning once as its back first shows', async ({
+    learner: { page }
+  }) => {
+    await recordPlays(page);
+    await page.reload();
+    await page.waitForSelector('article.card .hero');
+    await showMeaning(page);
+    await page.waitForTimeout(500);
+    expect(await asked(page), 'nothing plays on its own until the learner asks').toBe(0);
+
+    await page.goto('/settings/pronunciation');
+    await expect(expressionSwitch(page)).toHaveAttribute('aria-checked', 'false');
+    await expect(meaningSwitch(page)).toHaveAttribute('aria-checked', 'false');
+    await expressionSwitch(page).click();
+    await meaningSwitch(page).click();
+    await settingsSaved(page, { autoPlayExpression: true, autoPlayMeaning: true });
+    await page.goto('/');
+    await page.waitForSelector('article.card .hero');
+    await expect.poll(() => asked(page), 'the expression, as the card arrives').toBe(1);
+    await showMeaning(page);
+    await expect.poll(() => asked(page), 'the meaning, as the back first shows').toBe(2);
+    // Back to the front and over again: nothing plays a second time
+    await cardAtRest(page);
+    await page.locator('article.card .meaning').click();
+    await expect(page.locator('article.card')).toHaveAttribute('data-face', 'question');
+    await showMeaning(page);
+    await page.waitForTimeout(500);
+    expect(await asked(page)).toBe(2);
+    await cardAtRest(page);
+    await page.keyboard.press('2');
+    await expect.poll(() => asked(page), 'the next card’s expression').toBe(3);
+    await cardAtRest(page);
+    await page.keyboard.press('z');
+    await expect(page.locator('article.card .meaning')).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(await asked(page), 'a card brought back by Undo was heard already').toBe(3);
+    await expect(page.getByRole('button', { name: 'Play meaning' }), 'the play buttons stay').toBeVisible();
+  });
+
+  test('each switch works on its own: with only the meaning on, the card stays quiet until it turns over', async ({
+    learner: { page }
+  }) => {
+    await page.goto('/settings/pronunciation');
+    await meaningSwitch(page).click();
+    await settingsSaved(page, { autoPlayExpression: false, autoPlayMeaning: true });
+    await recordPlays(page);
+    await page.goto('/');
+    await page.waitForSelector('article.card .hero');
+    await page.waitForTimeout(500);
+    expect(await asked(page)).toBe(0);
+    await showMeaning(page);
+    await expect.poll(() => asked(page)).toBe(1);
   });
 });
 

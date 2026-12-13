@@ -9,6 +9,7 @@ import { sha256Hex } from '@fluent/shared/digest';
 import type { ListenLocale } from '@fluent/shared/release';
 import type { Piece } from './listen-script.ts';
 import type { Timeline } from './listen-timeline.ts';
+import { wavHeader } from './wav.ts';
 
 /** Google's voices record at 24 kHz; everything is decoded and assembled at that rate */
 export const SAMPLE_RATE = 24_000;
@@ -87,25 +88,6 @@ export function toInt16(samples: Float32Array): Samples {
   return out;
 }
 
-function wavHeader(samples: number, sampleRate: number): ArrayBuffer {
-  const h = new DataView(new ArrayBuffer(44));
-  const text = (at: number, s: string) => [...s].forEach((c, i) => h.setUint8(at + i, c.charCodeAt(0)));
-  text(0, 'RIFF');
-  h.setUint32(4, 36 + samples * 2, true);
-  text(8, 'WAVE');
-  text(12, 'fmt ');
-  h.setUint32(16, 16, true);
-  h.setUint16(20, 1, true); // PCM
-  h.setUint16(22, 1, true); // mono
-  h.setUint32(24, sampleRate, true);
-  h.setUint32(28, sampleRate * 2, true);
-  h.setUint16(32, 2, true);
-  h.setUint16(34, 16, true);
-  text(36, 'data');
-  h.setUint32(40, samples * 2, true);
-  return h.buffer;
-}
-
 const SILENCE = new Int16Array(SAMPLE_RATE);
 
 /**
@@ -130,12 +112,6 @@ export function assemble(timeline: Timeline, samplesOf: (piece: Piece) => Sample
     }
   }
   return new Blob(parts, { type: 'audio/wav' });
-}
-
-/** A tenth of a second of silence: played on the tap that starts preparing, so the phone lets the session play later */
-export function silentWav(): Blob {
-  const n = SAMPLE_RATE / 10;
-  return new Blob([wavHeader(n, SAMPLE_RATE), new Int16Array(n)], { type: 'audio/wav' });
 }
 
 /** Rough length of an MP3 clip before it is downloaded: the recordings are 64 kbps (decision 0005) */
