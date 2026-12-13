@@ -63,10 +63,30 @@ export class HttpError extends Error {
   }
 }
 
-/** Reads a JSON body with a size cap. Throws HttpError on malformed input. */
+/** Reads a JSON object, limiting actual UTF-8 bytes before retaining or parsing the full body. */
 export async function readJson<T = Record<string, unknown>>(request: Request, maxBytes = 16_384): Promise<T> {
-  const text = await request.text();
-  if (text.length > maxBytes) throw new HttpError(413, 'BODY_TOO_LARGE');
+  const reader = request.body?.getReader();
+  const decoder = new TextDecoder();
+  let text = '';
+  let bytes = 0;
+  if (reader) {
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        bytes += value.byteLength;
+        if (bytes > maxBytes) {
+          // Stop consuming an oversized stream. Cancellation failure must not mask the 413.
+          void reader.cancel().catch(() => undefined);
+          throw new HttpError(413, 'BODY_TOO_LARGE');
+        }
+        text += decoder.decode(value, { stream: true });
+      }
+      text += decoder.decode();
+    } finally {
+      reader.releaseLock();
+    }
+  }
   try {
     const value = JSON.parse(text) as unknown;
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('not an object');
