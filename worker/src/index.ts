@@ -12,6 +12,7 @@ import { getUser, requestCode, signOut, verifyCode } from './auth.ts';
 import { collectGoogle, devAccountPage, googleCallback, googleEnabled, startGoogle } from './google.ts';
 import { edgeAllows, humanCheckEnabled, limitedNetwork, signUpSettings } from './protection.ts';
 import { handleAdmin } from './admin.ts';
+import { privacyPage } from './privacy.ts';
 import { HttpError, fail, json, withSecurityHeaders } from './http.ts';
 import type { SignInOptions } from '@fluent/shared/api';
 import { isObjectPath, serveObject } from './objects.ts';
@@ -116,6 +117,7 @@ async function route(request: Request, env: Env, ctx?: ExecutionContext): Promis
     out.headers.set('Service-Worker-Allowed', '/');
     return out;
   }
+  if (path === '/privacy' && (request.method === 'GET' || request.method === 'HEAD')) return privacyPage();
   if (path === '/admin' || path.startsWith('/admin/')) return serveAdmin(request, env, url);
   if (isObjectPath(path)) return serveObject(request, env, path);
   if (request.method !== 'GET' && request.method !== 'HEAD') return fail(405, 'METHOD_NOT_ALLOWED');
