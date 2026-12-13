@@ -1,0 +1,81 @@
+/**
+ * Who is signed in to the admin, and whether that session may use it: administrators signed in with Google, or with
+ * an email code while the break-glass window is open (decisions 0022 and 0029).
+ */
+import type { GoogleHandoff, GoogleStart, MeResponse } from '@fluent/shared/api';
+import { beginHandoff, clearHandoff, pendingHandoff } from '@fluent/shared/google-sign-in';
+import { api, ApiFailure } from './api.ts';
+import { feedback } from './feedback.svelte.ts';
+
+export const session = $state<{ me: MeResponse['user'] | null; access: boolean; checking: boolean }>({
+  me: null,
+  access: false,
+  checking: true
+});
+
+/** Says why a request failed; an expired session, or one the admin does not take, goes back to sign in */
+export function fail(err: unknown): void {
+  feedback.error = err instanceof ApiFailure ? err.message : 'Something went wrong.';
+  if (err instanceof ApiFailure && err.status === 401) session.me = null;
+  if (err instanceof ApiFailure && err.code === 'ADMIN_NEEDS_GOOGLE') session.access = false;
+}
+
+/** Signed out, or an administrator whose session the admin does not take */
+export function needsSignIn(): boolean {
+  return !session.me || (session.me.role === 'admin' && !session.access);
+}
+
+/** Reads the session, and collects a Google sign-in this page started when the browser comes back from Google */
+export async function startSession(): Promise<void> {
+  try {
+    const res = await api<MeResponse>('/api/v1/me');
+    session.me = res.user;
+    session.access = !!res.adminAccess;
+  } catch {
+    session.me = null;
+    session.access = false;
+  }
+  if (needsSignIn()) {
+    const user = await finishGoogle();
+    if (user) {
+      session.me = user;
+      session.access = user.role === 'admin';
+    }
+  }
+  session.checking = false;
+}
+
+/** Sign in with Google (decision 0022): leave for Google's account chooser; it sends the admin back here */
+export async function startGoogle(): Promise<void> {
+  const body: GoogleHandoff = { handoff: beginHandoff('admin'), returnTo: 'admin' };
+  location.assign((await api<GoogleStart>('/api/v1/auth/google/start', { body })).url);
+}
+
+/** Collects the session of a Google sign-in this page started, back from Google */
+async function finishGoogle(): Promise<MeResponse['user'] | null> {
+  const handoff = pendingHandoff('admin');
+  if (!handoff) return null;
+  history.replaceState(null, '', location.pathname + location.hash);
+  for (let n = 0; n < 20; n++) {
+    try {
+      const res = await api<MeResponse | { pending: true }>('/api/v1/auth/google/collect', { body: { handoff } });
+      if (!('pending' in res)) {
+        clearHandoff('admin');
+        return res.user;
+      }
+    } catch (err) {
+      clearHandoff('admin');
+      fail(err);
+      return null;
+    }
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  clearHandoff('admin');
+  return null;
+}
+
+export async function signOut(): Promise<void> {
+  await api('/api/v1/auth/logout', { method: 'POST' }).catch(() => undefined);
+  session.me = null;
+  session.access = false;
+}

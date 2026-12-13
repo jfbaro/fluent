@@ -10,14 +10,14 @@
   import Sheet from '../components/Sheet.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { card } from '../lib/content.ts';
-  import { fitText } from '../lib/fit-text.ts';
+  import { fitText } from '@fluent/shared/fit-text';
   import { formatSpeed, t } from '../lib/i18n.svelte.ts';
   import { listen } from '../lib/listen-player.svelte.ts';
   import { overflows } from '../lib/overflow.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import { highlight, meaningOf } from '../lib/translations.svelte.ts';
-  import { joinMeta } from '../lib/typeset.ts';
+  import { joinMeta } from '@fluent/shared/typeset';
 
   let optionsOpen = $state(false);
   let queueOpen = $state(false);

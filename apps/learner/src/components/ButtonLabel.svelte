@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fitText } from '../lib/fit-text.ts';
+  import { fitText } from '@fluent/shared/fit-text';
 
   /**
    * The words of a wide button whose translation can run long. They keep one line and get smaller, down to 80% (as a

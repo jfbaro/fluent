@@ -1,0 +1,18 @@
+/** The admin's sections, in the order of its navigation; the address keeps the open one after #, as in /admin/#users */
+
+export type Section = 'overview' | 'usage' | 'users' | 'submissions' | 'catalog' | 'releases';
+
+export const SECTIONS: { id: Section; label: string }[] = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'usage', label: 'Usage' },
+  { id: 'users', label: 'People' },
+  { id: 'submissions', label: 'Submissions' },
+  { id: 'catalog', label: 'Catalog' },
+  { id: 'releases', label: 'Releases' }
+];
+
+/** The section an address fragment names, Overview for anything else */
+export function sectionOf(hash: string): Section {
+  const id = hash.replace(/^#/, '');
+  return SECTIONS.find((s) => s.id === id)?.id ?? 'overview';
+}

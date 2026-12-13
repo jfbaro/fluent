@@ -1,3 +1,4 @@
+import { languageNameIn } from '@fluent/shared/languages';
 import { en, es, fr, ptBR, type Dictionary, type StringKey } from './strings.ts';
 import type { PersonalStatus } from './db.ts';
 import { settings } from './settings.svelte.ts';
@@ -13,11 +14,7 @@ export const LANGUAGE_NAMES: Record<string, string> = {
 
 /** A language's name in the interface language ("Brazilian Portuguese", "portugais (Brésil)") */
 export function languageName(code: string): string {
-  try {
-    return new Intl.DisplayNames([uiLanguage()], { type: 'language' }).of(code) ?? LANGUAGE_NAMES[code] ?? code;
-  } catch {
-    return LANGUAGE_NAMES[code] ?? code;
-  }
+  return languageNameIn(code, uiLanguage()) ?? LANGUAGE_NAMES[code] ?? code;
 }
 
 function deviceInterface(): 'en' | 'pt-BR' | 'es' | 'fr' {

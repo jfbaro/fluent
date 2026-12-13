@@ -17,7 +17,7 @@
   import { reportIssueUrl, REPOSITORY_URL } from '../lib/report.ts';
   import { shareFluent } from '../lib/share.ts';
   import { toast } from '../components/Toast.svelte';
-  import { joinMeta } from '../lib/typeset.ts';
+  import { joinMeta } from '@fluent/shared/typeset';
 
   const p = $derived(settings.prefs);
   const appearance = $derived(
