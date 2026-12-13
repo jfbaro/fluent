@@ -8,6 +8,7 @@ import {
   fadesAtEnd,
   footShowsEdge,
   idbAll,
+  localCount,
   offlineReady,
   screenSettled,
   settled,
@@ -84,6 +85,9 @@ test.describe('unlocking', () => {
     await expect(page.getByText(/It unlocks once you’ve chosen Missed it for 5 different expressions/)).toBeVisible();
     await expect(page.getByText('0 of 5 expressions')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Play my list' })).toHaveCount(0);
+    // Counted (decision 0064): Listen was opened while still locked.
+    await expect.poll(() => localCount(page, 'listen.locked')).toBe(1);
+    expect(await localCount(page, 'listen.opened')).toBe(1);
   });
 });
 
@@ -138,6 +142,9 @@ test.describe('playing', () => {
     await page.getByRole('button', { name: 'Next expression' }).click();
     await expect(page.getByRole('heading', { name: 'List complete' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Play again' })).toBeVisible();
+    // Counted (decision 0064): one list started and played to its end.
+    await expect.poll(() => localCount(page, 'listen.finished')).toBe(1);
+    expect(await localCount(page, 'listen.started')).toBe(1);
   });
 
   test('a list played to its end says how many expressions were heard in full', async ({ learner: { page } }) => {
@@ -444,11 +451,13 @@ test.describe('offline', () => {
     await expect(page.getByText('2 of 5 expressions')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
     await context.setOffline(false);
+    // Counted (decision 0064): the list resumed from its saved place.
+    await expect.poll(() => localCount(page, 'listen.resumed')).toBe(1);
   });
 });
 
 test.describe('privacy', () => {
-  test('Listen saves no rating, counts no statistics and sends nothing about the list', async ({
+  test('Listen saves no rating, counts only its own use and sends nothing about the list', async ({
     learner: { page }
   }) => {
     const ids = await openListen(page);
@@ -470,17 +479,24 @@ test.describe('privacy', () => {
     await page.waitForSelector('article.card');
 
     expect((await idbAll(page, await userDb(page), 'reviews')).length).toBe(reviewsBefore);
-    // No request names a card, and the only thing sent is the daily usage summary, which says nothing about Listen.
+    // No request names a card, and the only thing sent is the daily usage summary, which names Listen only in its
+    // own counters (decision 0064): never an expression, a position or the size of the list.
     expect(requests.filter((r) => ids.some((id) => r.line.includes(id) || r.body.includes(id)))).toEqual([]);
     const posts = requests.filter((r) => !r.line.startsWith('GET '));
     expect(posts.map((r) => r.line).filter((l) => l !== 'POST /api/v1/usage')).toEqual([]);
-    expect(posts.filter((r) => /listen/i.test(r.body))).toEqual([]);
+    const ownCounters = /"(listen\.[a-zA-Z]+|setting\.listen[a-zA-Z]+)"/g;
+    expect(posts.filter((r) => /listen/i.test(r.body.replace(ownCounters, '')))).toEqual([]);
     // Counts reach the phone's usage store within two seconds.
     await page.waitForTimeout(2_500);
     const days = await idbAll<{ data: { counters: Record<string, number> } }>(page, 'fluent-usage', 'days');
-    const counted = days.flatMap((d) => Object.keys(d.data.counters));
+    const counted = [...new Set(days.flatMap((d) => Object.keys(d.data.counters)))];
     expect(counted).toContain('screen.study');
-    expect(counted.filter((k) => k.includes('listen'))).toEqual([]);
+    expect(counted.filter((k) => /listen/i.test(k)).sort()).toEqual([
+      'listen.opened',
+      'listen.playMs',
+      'listen.started',
+      'setting.listenThink'
+    ]);
   });
 });
 

@@ -16,7 +16,7 @@ record that names the one it supersedes.
 | [0008](0008-sign-in-code-delivery.md) | Email codes in the learner's language, with admin relay until a sending domain exists | Accepted, amended by 0014 |
 | [0009](0009-meaning-language-and-translation.md) | Meaning language and Translate language are separate settings | Accepted |
 | [0010](0010-parked-items.md) | Parked items | Open |
-| [0011](0011-usage-statistics.md) | Usage statistics: daily aggregates on the phone, uploaded about once a day | Accepted, amended by 0015 and 0023 |
+| [0011](0011-usage-statistics.md) | Usage statistics: daily aggregates on the phone, uploaded about once a day | Accepted, amended by 0015, 0023, 0064 and 0066 |
 | [0012](0012-gestures.md) | Gesture guide overlay, swipe layout, edge swipe back and haptics | Accepted, amended by 0020; ratings and swipes superseded by 0030, guide removed by 0052 |
 | [0013](0013-support-the-creator.md) | Support Fluent through Ko-fi: a quiet line in Settings, tips listed in the admin | Accepted, Ko-fi page to confirm |
 | [0014](0014-open-sign-up-and-abuse-protection.md) | Open sign-up with blocking; layered protection against abuse | Accepted, limits to confirm, amended by 0022 and 0045 |
@@ -28,7 +28,7 @@ record that names the one it supersedes.
 | [0020](0020-swipe-result.md) | What each swipe did rises from its side in the action's tone and fades; on by default, a Settings switch | Accepted, timing to confirm on phones; amended by 0052 |
 | [0021](0021-card-turns-over.md) | Show meaning turns the card over to its answer face | Accepted, extended by 0059 (a tap turns it back) |
 | [0022](0022-sign-in-with-google.md) | Sign in with Google next to email codes, collected by the app that started it | Accepted, amended by 0028 and 0029 |
-| [0023](0023-learner-profile-on-the-phone.md) | Collection never stops; a learner profile stays on the phone; more study statistics uploaded | Accepted |
+| [0023](0023-learner-profile-on-the-phone.md) | Collection never stops; a learner profile stays on the phone; more study statistics uploaded | Accepted, amended by 0065 |
 | [0024](0024-home-screen-and-reminders.md) | Add to Home Screen note, study reminders by free Web Push, and a note on computers | Accepted |
 | [0025](0025-quality-and-security-checks.md) | Lighthouse, installability, security headers, size budgets and free security scans in CI | Accepted, amended by 0054 |
 | [0026](0026-free-tiers-only.md) | Free tiers only: no paid service while Fluent grows | Accepted, amended by 0046 |
@@ -55,7 +55,7 @@ record that names the one it supersedes.
 | [0047](0047-link-previews.md) | A shared link shows a close-up of a study card, in every app that builds link previews | Accepted, built |
 | [0048](0048-text-fits-instead-of-being-cut.md) | Text fits the screen instead of being cut: titles and labels get smaller, expressions are never hyphenated | Accepted, extended by 0060 |
 | [0049](0049-source-code-link.md) | A link to Fluent's source code at the end of Settings | Accepted |
-| [0050](0050-listen-on-the-phone.md) | Listen: the 10 expressions a learner misses most, hands-free, chosen on the phone; opens after 5 recent misses | Accepted |
+| [0050](0050-listen-on-the-phone.md) | Listen: the 10 expressions a learner misses most, hands-free, chosen on the phone; opens after 5 recent misses | Accepted, amended by 0064 |
 | [0051](0051-listen-plays-one-recording.md) | Listen plays one recording assembled on the phone, narrated in short recorded lines; its code loads on demand | Accepted |
 | [0052](0052-two-grade-card-as-built.md) | The two-grade study card as built: buttons and hints on the card, no Review sheet or gesture guide | Accepted, amended by 0057, front rules superseded by 0059 |
 | [0053](0053-a-person-decides-a-doubtful-clip.md) | A person who listens decides a doubtful recording: kept if it sounds right, recorded again if not | Accepted |
@@ -68,4 +68,7 @@ record that names the one it supersedes.
 | [0061](0061-quick-pull-requests-full-tests-before-a-release.md) | A pull request runs quick checks and the smoke journeys (about 5 minutes); every journey runs on `main`, for offline and release code, and must be green before a release | Accepted, amended by 0063 |
 | [0062](0062-the-admin-looks-like-fluent.md) | The admin looks like Fluent: the learner's type and tokens, panels, rows and tables that line up, shared code in `packages/shared` | Accepted |
 | [0063](0063-staging-before-production.md) | Every release goes to staging (`fluent-staging`) first and passes an outside check there; production takes only that commit, once GitHub's checks are green | Accepted |
+| [0064](0064-more-usage-statistics-and-listen-counts.md) | More usage statistics: choices changed, how far the day's plan got, tap response, and Listen's own counts | Accepted |
+| [0065](0065-progress-shows-the-learner-their-own-use.md) | Progress shows the learner their own use: recall against the target, time and days studied, a new-cards suggestion, what comes up, the hardest five | Accepted |
+| [0066](0066-admin-shows-who-comes-back.md) | The admin shows who comes back by sign-up week, who stopped, how far plans get, Listen, choices changed and tap response | Accepted |
 | [0067](0067-the-app-icon.md) | The app icon is three stacked cards with a check, on the Home Screen, the browser tab, Sign in and the admin alike | Accepted |

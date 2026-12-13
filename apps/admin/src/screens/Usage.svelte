@@ -7,7 +7,8 @@
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import { joinMeta } from '@fluent/shared/typeset';
-  import { COUNTER_NOTES, FRAME_KINDS, ratingsIn, type FrameKind } from '@fluent/shared/usage';
+  import { FRAME_KINDS, ratingsIn, type FrameKind } from '@fluent/shared/usage';
+  import { COUNTER_NOTES } from '@fluent/shared/usage-notes';
   import DailyChart from '../components/DailyChart.svelte';
   import Facts from '../components/Facts.svelte';
   import Figures from '../components/Figures.svelte';
@@ -19,6 +20,7 @@
   import {
     formatCount,
     formatDate,
+    formatDay,
     formatDayShort,
     formatDuration,
     formatLabel,
@@ -28,9 +30,11 @@
   } from '../lib/format.ts';
   import {
     PLATFORM_NAMES,
+    choicesChanged,
     counter as c,
     dailySeries,
     layoutName,
+    planShares,
     shares,
     sharesKeeping,
     timing,
@@ -74,6 +78,8 @@
   const activeLearners = $derived(report?.learners.filter((l) => l.activeDays > 0).length ?? 0);
   const series = $derived(report ? dailySeries(report) : []);
   const platforms = $derived(Object.entries(report?.platforms ?? {}) as [string, UsageSummary][]);
+  const plans = $derived(planShares(report?.plans));
+  const choices = $derived(choicesChanged(totals));
 
   /** Ratings, inputs and swipes the app no longer offers show only while the period still holds some */
   const outcomes = $derived(
@@ -213,6 +219,81 @@
         {/if}
       </Panel>
 
+      <Panel
+        title="Coming back"
+        note="Learners by the week they signed up (UTC), all time. Of those whose phones share statistics: who studied again on a later day, a week or more after signing up, and a month or more after. A dash means too soon to tell."
+      >
+        {#if !report.cohorts.length}
+          <p class="empty">No one has signed up yet.</p>
+        {:else}
+          <ScrollTable label="Coming back">
+            <thead>
+              <tr>
+                <th scope="col" class="nowrap">Week of</th>
+                <th scope="col" class="num when-wide">Signed up</th>
+                <th scope="col" class="num when-wide">Sharing statistics</th>
+                <th scope="col" class="num">Came back</th>
+                <th scope="col" class="num">After a week</th>
+                <th scope="col" class="num">After a month</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each report.cohorts as w (w.week)}
+                <tr>
+                  <th scope="row">
+                    <time datetime={w.week}>{formatDayShort(w.week)}</time>
+                    <div class="meta when-narrow nowrap">{w.signedUp} signed up</div>
+                    <div class="meta when-narrow nowrap">{w.reporting} sharing</div>
+                  </th>
+                  <td class="num when-wide">{w.signedUp}</td>
+                  <td class="num when-wide">{w.reporting}</td>
+                  {#each w.returned as r (r.afterDays)}
+                    <td class="num">
+                      {formatShare(r.learners, r.of)}{#if r.of}<span class="meta sub">{r.learners} of {r.of}</span>{/if}
+                    </td>
+                  {/each}
+                </tr>
+              {/each}
+            </tbody>
+          </ScrollTable>
+        {/if}
+      </Panel>
+
+      <Panel title="Who stopped" note="Learners neither seen nor studying for 7 days or more, the most recent first.">
+        {#if !report.stopped.length}
+          <p class="empty">Every learner was seen in the last 7 days.</p>
+        {:else}
+          <ScrollTable label="Who stopped">
+            <thead>
+              <tr>
+                <th scope="col">Learner</th>
+                <th scope="col" class="when-wide">Signed up</th>
+                <th scope="col" class="when-wide">Last active</th>
+                <th scope="col" class="num when-wide">Days studied</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each report.stopped as l (l.email)}
+                <tr>
+                  <td class="learner">
+                    <EmailAddress address={l.email} />
+                    <div class="meta when-narrow">
+                      {joinMeta([
+                        `Last active ${formatDayShort(l.lastActive)}`,
+                        plural(l.studyDays, 'day studied', 'days studied')
+                      ])}
+                    </div>
+                  </td>
+                  <td class="when-wide nowrap">{formatDay(l.signedUpAt)}</td>
+                  <td class="when-wide nowrap"><time datetime={l.lastActive}>{formatDayShort(l.lastActive)}</time></td>
+                  <td class="num when-wide">{l.studyDays}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </ScrollTable>
+        {/if}
+      </Panel>
+
       <Panel title="Study">
         <div class="share-grid">
           <Shares title="Ratings" rows={outcomes} />
@@ -220,6 +301,7 @@
           <Shares title="Swipes by direction" rows={directions} />
           <Shares title="How cards were turned over" rows={reveals} />
           <Shares title="When sessions start (local time)" rows={dayparts} />
+          <Shares title="How far the day’s plan got (days, per phone)" rows={plans} />
         </div>
         <div class="group">
           <Facts
@@ -237,6 +319,14 @@
                 note: 'The card returned to rest'
               },
               { label: 'Days with the plan finished', value: formatCount(c(totals, 'study.done')) },
+              {
+                label: 'New-cards suggestion shown on Progress',
+                value: formatCount(c(totals, 'suggestion.shown')),
+                note: joinMeta([
+                  `${formatCount(c(totals, 'suggestion.accepted'))} taken`,
+                  `${formatCount(c(totals, 'suggestion.dismissed'))} put off`
+                ])
+              },
               { label: 'Translations opened', value: formatCount(c(totals, 'study.translate')) },
               {
                 label: 'Actual recall on due learned cards',
@@ -302,6 +392,25 @@
         </Panel>
       </div>
 
+      <Panel title="Listen" note="Listen counts only these while it is open (decisions 0050 and 0064).">
+        <Facts
+          items={[
+            {
+              label: 'Opened',
+              value: formatCount(c(totals, 'listen.opened')),
+              note: `${plural(c(totals, 'listen.locked'), 'time', 'times')} while still locked`
+            },
+            {
+              label: 'Lists started',
+              value: formatCount(c(totals, 'listen.started')),
+              note: `${formatCount(c(totals, 'listen.resumed'))} resumed from a saved place`
+            },
+            { label: 'Lists played to the end', value: formatCount(c(totals, 'listen.finished')) },
+            { label: 'Time playing', value: formatDuration(c(totals, 'listen.playMs')) }
+          ]}
+        />
+      </Panel>
+
       <Panel
         title="Speed on learners’ phones"
         note="“On time” is the share of frames drawn within one and a half refresh intervals while the motion runs. Above 99% feels smooth."
@@ -314,6 +423,7 @@
               {#each FRAME_KINDS as k (k)}<th scope="col" class="num">{FRAME_NAMES[k]} on time</th>{/each}
               <th scope="col" class="num">Frames over 50 ms</th>
               <th scope="col">Saving a rating<span class="meta sub">median, 9 in 10</span></th>
+              <th scope="col">Tap to next frame<span class="meta sub">median, 9 in 10</span></th>
               <th scope="col">Displays</th>
             </tr>
           </thead>
@@ -325,6 +435,7 @@
                 {#each FRAME_KINDS as k (k)}<td class="num">{onTime(s, k)}</td>{/each}
                 <td class="num">{formatCount(FRAME_KINDS.reduce((n, k) => n + c(s, `frames.${k}.severe`), 0))}</td>
                 <td class="nowrap">{timingPair(s.timings.saveMs)}</td>
+                <td class="nowrap">{timingPair(s.timings.tapMs)}</td>
                 <td class="nowrap">
                   {[60, 90, 120]
                     .filter((hz) => c(s, `display.hz${hz}`))
@@ -412,6 +523,7 @@
           />
           <Shares title="Release in use" rows={shares(report.releases.map((r) => [r.value, r.installs]))} />
           <Shares title="Screens opened" rows={screens} />
+          <Shares title="Choices changed" rows={choices} />
         </div>
       </Panel>
 

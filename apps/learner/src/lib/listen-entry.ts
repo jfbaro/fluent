@@ -5,7 +5,8 @@
  */
 import { card, currentRelease } from './content.ts';
 import type { CardState, ReviewRecord, UserDb } from './db.ts';
-import { listenList, listenUnlock, type Difficulty } from './listen-selection.ts';
+import type { Difficulty } from './difficulty.ts';
+import { listenList, listenUnlock } from './listen-selection.ts';
 import { settings } from './settings.svelte.ts';
 
 /** Listen is offered once its recordings are published in the release this page runs */

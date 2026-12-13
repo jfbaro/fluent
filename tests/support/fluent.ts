@@ -510,7 +510,7 @@ export interface StoredUsageDay {
   revision: number;
   sentRevision: number;
   localOnly?: boolean;
-  data: { counters: Record<string, number> };
+  data: { counters: Record<string, number>; timings: Record<string, number[]>; context: Record<string, unknown> };
 }
 
 /** Every day of usage statistics stored on the phone */

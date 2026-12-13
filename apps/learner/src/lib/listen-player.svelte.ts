@@ -46,6 +46,7 @@ import { synthesize } from './listen-sounds.ts';
 import { layout, phaseAt, seconds, secondsToMeaning, trackAt, type Timeline } from './listen-timeline.ts';
 import { settings } from './settings.svelte.ts';
 import { ASSET_CACHE } from './sw-protocol.ts';
+import { usage } from './usage.ts';
 import { unlockAudio } from './wav.ts';
 
 /** A list ready to play: what the setup screen shows before Play */
@@ -112,7 +113,23 @@ const END_SLACK = Math.round(0.5 * SAMPLE_RATE);
 const SOUND_IDS = ['open', 'new', 'reveal', 'example', 'finish'] as const;
 
 class ListenPlayer {
-  stage = $state<Stage>('idle');
+  private current = $state<Stage>('idle');
+  /** When the player last began to play, while it plays */
+  private playingSince = 0;
+
+  /** Where the player is. Every change passes here, so the time spent playing is counted once (decision 0064). */
+  get stage(): Stage {
+    return this.current;
+  }
+
+  set stage(next: Stage) {
+    if (next === this.current) return;
+    const now = Date.now();
+    if (this.current === 'playing') usage.listen('playMs', now - this.playingSince);
+    else if (next === 'playing') this.playingSince = now;
+    this.current = next;
+  }
+
   /** Why preparation failed, while stage is 'problem' */
   problem = $state<{ kind: ProblemKind; language: ListenLocale | null } | null>(null);
   /** Preparation progress: expressions ready of all */
@@ -307,6 +324,7 @@ class ListenPlayer {
     this.introHeardAtStart = settings.prefs.listenIntroHeard;
     this.resetPlaythrough(heardKnown);
     if (!settings.prefs.listenStarted) void settings.set('listenStarted', true);
+    usage.listen(heardKnown ? 'started' : 'resumed');
     this.setUpMediaSession();
     await this.load(this.build(from, opening, false), 0, true);
     return true;
@@ -776,6 +794,7 @@ class ListenPlayer {
     if (!this.list.length || !this.cardClips.size) return;
     this.resetPlaythrough(true);
     this.introHeardAtStart = settings.prefs.listenIntroHeard;
+    usage.listen('started');
     whenListenEnds(() => this.dispose());
     this.setUpMediaSession();
     await this.load(this.build(0, 'resume.replay', false), 0, true);
@@ -787,6 +806,7 @@ class ListenPlayer {
     this.collect();
     this.heardCount = this.heardKnown ? this.heard.size : null;
     this.stage = 'finished';
+    usage.listen('finished');
     this.pending = false;
     this.countdown = null;
     cancelAnimationFrame(this.frame);

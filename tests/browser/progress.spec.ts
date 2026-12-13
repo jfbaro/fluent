@@ -1,6 +1,6 @@
 /** Progress, computed on the phone from local history (requirements: Progress). */
-import { seedDemoHistory, setEstimateGain } from '../support/demo-history.ts';
-import { showMeaning } from '../support/fluent.ts';
+import { seedDemoHistory, seedUsageDays, setEstimateGain } from '../support/demo-history.ts';
+import { localCount, settingsSaved, showMeaning } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 test('a new learner sees what will appear once they study', async ({ learner: { page } }) => {
@@ -27,13 +27,14 @@ test(
 
     // 7 days (the default period)
     await expect(page.getByRole('radio', { name: '7 days' })).toHaveAttribute('aria-checked', 'true');
-    await expect(page.locator('.axis-tick')).toHaveCount(7);
+    const reviewsChart = page.locator('.chart').first();
+    await expect(reviewsChart.locator('.axis-tick')).toHaveCount(7);
     await expect(page.locator('.metric').first()).toContainText('90%');
     await expect(page.locator('.metric').first()).toContainText('45 of 50 scheduled recalls');
     await expect(page.locator('.metric', { hasText: 'Reviews' })).toContainText('72');
     await expect(page.locator('.metric', { hasText: 'New cards' })).toContainText('12');
     // Every bar is drawn in proportion to the busiest day, and the table holds the same numbers
-    const values = (await page.locator('table.visually-hidden td').allTextContents()).map(Number);
+    const values = (await page.locator('table.visually-hidden').first().locator('td').allTextContents()).map(Number);
     expect(values).toEqual([6, 10, 15, 10, 6, 11, 14]);
 
     await page.getByRole('radio', { name: 'Today' }).click();
@@ -41,7 +42,7 @@ test(
     await expect(page.locator('.metric', { hasText: 'Reviews' })).toContainText('14');
 
     await page.getByRole('radio', { name: '30 days' }).click();
-    await expect(page.locator('.chart .col')).toHaveCount(30);
+    await expect(reviewsChart.locator('.col')).toHaveCount(30);
     const month = Number(
       (await page.locator('.metric', { hasText: 'Reviews' }).locator('.m-value').textContent())?.replace(/\D/g, '')
     );
@@ -57,4 +58,71 @@ test('rating a card updates Progress straight away @smoke', async ({ learner: { 
   await page.getByRole('radio', { name: 'Today' }).click();
   await expect(page.locator('.metric', { hasText: 'Reviews' })).toContainText('1');
   await expect(page.locator('.metric', { hasText: 'New cards' })).toContainText('1');
+});
+
+test('Progress shows the target, time and days studied, what comes up and the hardest expressions (decision 0065)', async ({
+  learner: { page }
+}) => {
+  await seedDemoHistory(page);
+  await page.goto('/progress');
+  await expect(page.locator('.metric').first()).toContainText('Your target: 90%');
+  await expect(page.locator('.metric', { hasText: 'Days studied' })).toContainText('7 of 7');
+  await expect(page.locator('.metric', { hasText: 'Time studied' }).locator('.m-value')).toHaveText(/^\d+\smin$/);
+  await page.getByRole('radio', { name: 'Today' }).click();
+  await expect(page.locator('.metric', { hasText: 'Days studied' })).toHaveCount(0);
+  await expect(page.locator('.metric', { hasText: 'Time studied' })).toBeVisible();
+
+  // Coming up: seven days from today, today's 14 cards still due in the plan among them.
+  const coming = page.locator('.chart').nth(1);
+  await expect(coming.locator('.col')).toHaveCount(7);
+  const due = (await page.locator('table.visually-hidden').nth(1).locator('td').allTextContents()).map(Number);
+  expect(due[0]).toBeGreaterThanOrEqual(14);
+  const total = due.reduce((a, b) => a + b, 0);
+  await expect(page.getByText(`${total} reviews due in the next 7 days`)).toBeVisible();
+
+  // The expressions missed most lately, hardest first; one opens its page.
+  const hardest = page.locator('ul.hardest li');
+  await expect(hardest).toHaveCount(5);
+  await expect(hardest.first()).toContainText(
+    /Missed (on \d of the last \d\u00a0days you studied it|the one day you studied it)/
+  );
+  const term = (await hardest.first().locator('.term').textContent())?.trim() ?? '';
+  await hardest.first().getByRole('button').click();
+  await expect(page).toHaveURL(/\/library\/[^/]+$/);
+  await expect(page.getByText(term, { exact: true }).first()).toBeVisible();
+});
+
+test('a learner who rarely finishes the plan is offered fewer new cards, and Not now keeps it away', async ({
+  learner: { page }
+}) => {
+  const { accountId } = await seedDemoHistory(page);
+  await seedUsageDays(page, accountId, { used: 10, finished: 2 });
+  await page.reload();
+  await page.waitForSelector('article.card');
+  await page.goto('/progress');
+  await expect(page.getByText('Make your plan lighter?')).toBeVisible();
+  // The ten seeded days, and today's, on which the plan is not finished yet.
+  await expect(
+    page.getByText(/^You finished your plan on 2 of the last 11\u00a0days you opened Fluent\./)
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Not now' }).click();
+  await expect(page.getByText('Make your plan lighter?')).toHaveCount(0);
+  await expect.poll(() => localCount(page, 'suggestion.dismissed')).toBe(1);
+  await page.reload();
+  await expect(page.locator('.metric').first()).toBeVisible();
+  await expect(page.getByText('Make your plan lighter?')).toHaveCount(0);
+});
+
+test('taking the suggestion changes new cards per day at once', async ({ learner: { page } }) => {
+  const { accountId } = await seedDemoHistory(page);
+  await seedUsageDays(page, accountId, { used: 10, finished: 2 });
+  await page.reload();
+  await page.waitForSelector('article.card');
+  await page.goto('/progress');
+  await page.getByRole('button', { name: 'Try 5 a day' }).click();
+  await expect(page.getByText('Make your plan lighter?')).toHaveCount(0);
+  await settingsSaved(page, { newPerDay: 5 });
+  await page.goto('/settings');
+  await expect(page.locator('button.row', { hasText: 'New cards per day' })).toContainText('5');
+  await expect.poll(() => localCount(page, 'suggestion.accepted')).toBe(1);
 });

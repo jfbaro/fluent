@@ -132,7 +132,13 @@ All computed on the phone from local history:
   against the snapshot nearest to 30 days ago.
 - **Scheduled recall**: of the first rating per card per day given when a review card was due (not early, not a
   new card), the share rated Knew it (Recalled or Effortless before 0030).
-- **Activity** for Today, 7 days and 30 days: ratings, new cards and a bar chart per hour or day.
+- **Activity** for Today, 7 days and 30 days: ratings, new cards, time studied, days studied (7 and 30 days) and a
+  bar chart per hour or day. Scheduled recall shows the retention target beside it.
+- **New-cards suggestion** (decision 0065): when the learner profile suggests a different number of new cards per
+  day, one sentence says why, with Try N a day (changes the setting and today's plan at once) and Not now (quiet for
+  14 days).
+- **Coming up**: reviews due on each of the next 7 days, overdue cards counted today.
+- **Hardest for you**: the five expressions missed most lately, by the measure Listen uses; each opens its card.
 
 ## Audio
 
@@ -157,8 +163,9 @@ All computed on the phone from local history:
 - Previous, Play or Pause and Next, the list in a sheet, Hear meaning now, Skip intro, Replay instructions; the lock
   screen controls the same list. Speed 1×, 0.75× or 0.5× with the pitch kept; waits stay exact at every speed.
   Guided narration on the first list, Minimal afterwards unless chosen. Changes apply from the next expression.
-- Plays with no network once prepared. Saves no rating, leaves the daily plan, Progress and usage statistics
-  unchanged, and sends nothing about the list. The place in the list survives closing the app.
+- Plays with no network once prepared. Saves no rating, leaves the daily plan and Progress unchanged, and sends
+  nothing about the list. Usage statistics count only how Listen is used: opened, lists started, resumed and
+  finished, time playing ([0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)). The place in the list survives closing the app.
 
 ## Settings
 
@@ -191,9 +198,10 @@ Ko-fi ([0013](../decisions/0013-support-the-creator.md)).
 - Learning history, progress, personal notes and settings stay on the phone
   ([0002](../decisions/0002-learning-history-stays-on-the-device.md)). Account & backup saves a checksummed file
   and restores it on another phone. Signing out locks the profile without deleting it.
-- **Usage statistics** ([0011](../decisions/0011-usage-statistics.md)): daily counts of sessions, ratings,
-  gestures, audio, screens, speed and errors, stored on the phone while offline and uploaded about once every
-  24 hours. Never which card, card text, notes or answers. Settings › Advanced switches them off.
+- **Usage statistics** ([0011](../decisions/0011-usage-statistics.md),
+  [0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)): daily counts of sessions, ratings,
+  gestures, audio, screens, choices changed in Settings, how far the day's plan got, Listen use, speed, tap response
+  and errors, stored on the phone while offline and uploaded about once every 24 hours. Never which card, card text, notes or answers. Settings › Advanced switches them off.
 
 ## Link previews ([0047](../decisions/0047-link-previews.md))
 
@@ -203,7 +211,8 @@ phones never download. Search engines can read the page but do not list it.
 
 ## Admin console
 
-Overview (the red button that pauses sign-ups, the daily cap, sign-in activity, Ko-fi tips), Usage, People (search, joined this week,
+Overview (the red button that pauses sign-ups, the daily cap, sign-in activity, Ko-fi tips), Usage (with who comes back by
+sign-up week and who stopped, decision 0066), People (search, joined this week,
 block and unblock, invite, roles, sign-in codes in relay mode), Submissions (accept or reject),
 Catalog (read-only, with audio coverage) and Releases (history and rollback). Online only.
 

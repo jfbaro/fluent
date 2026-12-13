@@ -145,6 +145,11 @@ class Settings {
   /** Writes run one after another, so an older one never lands after a newer one */
   private writes: Promise<void> = Promise.resolve();
   private revision = 0;
+  /**
+   * Told of each preference set to a new value. Usage statistics listen here (decision 0064), so this module never
+   * imports them: Listen's choices load on demand with settings and must not pull the whole app in with them.
+   */
+  private changed: ((key: keyof Preferences) => void)[] = [];
 
   private pendingKey(db: UserDb): string {
     return PENDING_PREFIX + db.db.name;
@@ -174,7 +179,13 @@ class Settings {
     if (pending || swipes.fourWay) await this.persist();
   }
 
+  /** Calls `listener` with the key of each preference set to a new value */
+  onChange(listener: (key: keyof Preferences) => void): void {
+    this.changed.push(listener);
+  }
+
   async set<K extends keyof Preferences>(key: K, value: Preferences[K]): Promise<void> {
+    if (this.prefs[key] !== value) for (const listener of this.changed) listener(key);
     this.prefs[key] = value;
     if (key === 'appearance') applyAppearance(value as Appearance);
     await this.persist();

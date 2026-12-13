@@ -1,6 +1,6 @@
 # 0050 Listen: the expressions a learner misses most, hands-free, chosen on the phone
 
-**Status.** Accepted, 13 December 2026. Adopts, with the changes below, the handoff's proposed 0026 (Listen on the
+**Status.** Accepted, 13 December 2026, amended by [0064](0064-more-usage-statistics-and-listen-counts.md). Adopts, with the changes below, the handoff's proposed 0026 (Listen on the
 device) from `docs/listen-and-study-gestures` (ChatGPT, 12 December 2026).
 
 **Context.** A learner wants to hear the expressions they struggle with while their hands are busy: walking, driving,
@@ -28,8 +28,8 @@ but only open after enough misses to make a list worth playing, with a precise, 
   language in Settings; it never mixes languages or falls back to the device voice.
 - **Privacy.** Listening saves no rating, does not change the daily plan or Progress, and sends nothing: no list,
   order, position or count leaves the phone. The only requests are for immutable recording files. Usage statistics
-  (0011) pause while Listen is open, so no Listen counter exists, and Study's card timer is held, so time in Listen
-  is not counted as thinking time on a card.
+  (0011) pause while Listen is open, except Listen's own counts of how it is used ([0064](0064-more-usage-statistics-and-listen-counts.md)),
+  and Study's card timer is held, so time in Listen is not counted as thinking time on a card.
 - **Resume.** The place in the list is kept on the phone (meta `listenCheckpoint`: release, card IDs, position) when
   the learner pauses or leaves, and removed when the list ends or a new list starts. Listen offers Resume on its
   first screen. Leaving Listen, switching account or signing out stops it at once.

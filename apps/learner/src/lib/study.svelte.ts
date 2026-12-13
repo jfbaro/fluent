@@ -163,6 +163,12 @@ class Study {
     usage.studied(studyContext(this.plan.ids, this.states, now));
   }
 
+  /** Changes the new-card limit and rebuilds today's plan with it */
+  async setNewPerDay(n: number): Promise<void> {
+    await settings.set('newPerDay', n);
+    await this.replan();
+  }
+
   /** Rebuild today's plan, for example after the new-card limit changes. */
   async replan(): Promise<void> {
     await this.ensurePlan(true);
@@ -193,6 +199,7 @@ class Study {
   private advance(): void {
     const now = Date.now();
     this.progress = countProgress(this.plan.ids, this.states, now);
+    usage.studied({ planDone: this.progress.done, planTotal: this.progress.total });
     const next = pickNext(this.plan.ids, this.states, now);
     this.early = next.kind === 'card' && next.early;
     if (next.kind === 'card') {

@@ -87,7 +87,9 @@ test.describe('the phone’s own voice', () => {
 
 /**
  * Records what the app asks to play, as clip URLs and `say:` text for the phone's voice. The moment of silence a
- * first tap plays to let the phone make sound later is left out.
+ * first tap plays to let the phone make sound later is left out. Both are recorded on the prototypes: Safari may
+ * collect the object behind `speechSynthesis` as garbage and hand the page a new one, which loses a `speak` set on
+ * the old one, so the app spoke but the test heard nothing (seen in CI, PR 45).
  */
 async function recordPlays(page: Page): Promise<void> {
   await page.context().addInitScript(() => {
@@ -99,10 +101,10 @@ async function recordPlays(page: Page): Promise<void> {
       return play.call(this);
     };
     if ('speechSynthesis' in window) {
-      const speak = speechSynthesis.speak.bind(speechSynthesis);
-      speechSynthesis.speak = (u: SpeechSynthesisUtterance) => {
+      const speak = SpeechSynthesis.prototype.speak;
+      SpeechSynthesis.prototype.speak = function (this: SpeechSynthesis, u: SpeechSynthesisUtterance) {
         if (u.text) asked.push(`say:${u.text}`);
-        speak(u);
+        speak.call(this, u);
       };
     }
   });

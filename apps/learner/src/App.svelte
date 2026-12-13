@@ -63,7 +63,7 @@
     void reminders.sendCopy();
   });
 
-  // Listen keeps no statistics and holds Study's card clock; leaving it stops its sound (decision 0050).
+  // Listen keeps only its own counts and holds Study's card clock; leaving it stops its sound (decisions 0050, 0064).
   const listening = $derived(route.name === 'listen' || route.name === 'listen-player');
   $effect(() => {
     usage.quiet(listening);

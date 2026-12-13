@@ -34,7 +34,12 @@ export const HISTOGRAMS = {
   /** Card on screen to Show meaning: how long the learner tried to recall (capped at 2 minutes) */
   thinkMs: [1000, 2000, 3000, 5000, 8000, 12000, 20000, 30000, 60000],
   /** First to last moment in the app of one session (see session.count) */
-  sessionMs: [30_000, 60_000, 120_000, 300_000, 600_000, 1_200_000, 1_800_000, 3_600_000]
+  sessionMs: [30_000, 60_000, 120_000, 300_000, 600_000, 1_200_000, 1_800_000, 3_600_000],
+  /**
+   * Tap, click or key to the next frame painted, the slowest part of each interaction (Event Timing: Chrome, Android
+   * and Safari 26.2 or later). Under 200 ms feels immediate.
+   */
+  tapMs: [50, 100, 150, 200, 300, 500, 1000, 2000]
 } as const satisfies Record<string, readonly number[]>;
 
 export type HistogramName = keyof typeof HISTOGRAMS;
@@ -80,6 +85,10 @@ export interface UsageContext {
   overdue?: number;
   /** Cards past learning (FSRS review state), not hidden */
   learned?: number;
+  /** Cards of today's plan done, as the progress ring counts them, the last time the plan changed that day */
+  planDone?: number;
+  /** Cards in today's plan as the progress ring counts them at that moment (hidden left out, Learn 10 more added) */
+  planTotal?: number;
 }
 
 export interface UsageError {
@@ -94,7 +103,7 @@ export interface UsageDay {
   schema: typeof USAGE_SCHEMA;
   /** Local calendar day on the device, YYYY-MM-DD */
   day: string;
-  /** Counter name to value; every name is explained in COUNTER_NOTES */
+  /** Counter name to value; every name is explained in COUNTER_NOTES (usage-notes.ts) */
   counters: Record<string, number>;
   /** Histogram name to bucket counts */
   timings: Partial<Record<HistogramName, number[]>>;
@@ -102,119 +111,33 @@ export interface UsageDay {
   errors: UsageError[];
 }
 
-/** What each counter means. Shown in the admin and kept here so the app and the console agree. */
-export const COUNTER_NOTES: Record<string, string> = {
-  'session.count': 'Sessions: the app opened, or came back after at least 5 minutes away',
-  'session.activeMs': 'Time in use: gaps of more than 30 seconds without a touch or key are not counted',
-  'session.offline': 'Sessions that started without a connection',
-  'launch.count': 'Launches that reached the first card',
-  'launch.offline': 'Launches without a connection',
-  'study.reveal': 'Meanings revealed',
-  'reveal.tap': 'Cards turned over to the back with a tap on the card',
-  'reveal.swipe': 'Cards turned over with a sideways swipe on the front (before decision 0059)',
-  'reveal.button':
-    'Cards turned over with Show meaning (a visible button before decision 0059, then for keyboards and screen readers)',
-  'reveal.key': 'Cards turned over with Space or Enter',
-  'turn.front': 'Cards turned from the back to the front again, to see the expression',
-  'study.done': 'Days the plan was finished',
-  'study.more': 'Rounds of new cards added with Learn more after All done',
-  'study.translate': 'Translations opened',
-  'study.reviewMenu': 'Review sheet opened (before decision 0030)',
-  'rate.knew': 'Rated Knew it',
-  'rate.missed': 'Rated Missed it',
-  'rate.known': 'Rated Know it by heart (FSRS Easy), with a swipe up, its button or key 3',
-  'rate.front': 'Ratings given on the front, without turning the card over first',
-  'rate.effortless': 'Rated Effortless (before decision 0030)',
-  'rate.recalled': 'Rated Recalled (before decision 0030)',
-  'rate.reallyHard': 'Rated Really hard (before decision 0030)',
-  'rate.new': 'Ratings of a card seen for the first time',
-  'rate.early': 'Learning steps rated before they were due (with Review now before decision 0057)',
-  'via.swipe': 'Ratings and hides made with a swipe',
-  'via.button': 'Ratings and hides made with the buttons on the card',
-  'via.menu': 'Ratings and hides made from the Review sheet (before decision 0030)',
-  'via.key': 'Ratings and hides made with the keyboard',
-  'hide.count': 'Cards hidden',
-  'undo.count': 'Undos',
-  'swipe.cancelled': 'Swipes released short of rating, returned to rest',
-  'swipe.beforeReveal': 'Rating swipes tried before Show meaning (before decision 0030)',
-  'swipe.left': 'Ratings made with a swipe to the left',
-  'swipe.right': 'Ratings made with a swipe to the right',
-  'swipe.up': 'Committed swipes up: Know it by heart since decision 0059, one of four actions before decision 0030',
-  'swipe.down': 'Committed swipes down (before decision 0030)',
-  'guide.shown': 'Gesture guide shown over the first study card (before decision 0030)',
-  'guide.dismissed': 'Gesture guide closed (before decision 0030)',
-  'guide.replayed': 'Gesture guide replayed from the study menu or Settings (before decision 0030)',
-  'tips.replayed': 'Hints on the study card shown again with Show tips',
-  'note.twoRatings': 'One-time note about the two ratings shown to a learner who used the four swipes',
-  'gestures.changed': 'Swipe layout changes in Settings',
-  'gestures.reset': 'Swipe layout reset to the default',
-  'feedback.turnedOff': 'The label that rises after each rating switched off in Settings',
-  'feedback.turnedOn': 'The label that rises after each rating switched back on in Settings',
-  'coin.turnedOff': 'Coin animations switched off in Settings: the card slides and fades instead',
-  'coin.turnedOn': 'Coin animations switched back on in Settings',
-  'support.opened': 'Support the creator opened',
-  'support.kofi': 'Ko-fi page opened from the support sheet',
-  'support.pix': 'Pix key copied',
-  'audio.recorded': 'Recorded clips played',
-  'audio.voice': 'Device voice played',
-  'audio.failed': 'Plays that failed to start',
-  'audio.auto': 'Clips played on their own (Settings › Pronunciation › Play automatically)',
-  'audio.autoRefused': 'Clips the phone would not play on their own, before the learner’s first tap',
-  'autoPlay.expressionOn': 'Play automatically: the expression turned on',
-  'autoPlay.expressionOff': 'Play automatically: the expression turned off',
-  'autoPlay.meaningOn': 'Play automatically: the meaning turned on',
-  'autoPlay.meaningOff': 'Play automatically: the meaning turned off',
-  'audio.term': 'Expression audio played',
-  'audio.meaning': 'Meaning audio played',
-  'audio.example': 'Example audio played',
-  'expression.added': 'Expressions added',
-  'expression.shared': 'Expressions shared with the editor',
-  'backup.export': 'Backups saved',
-  'backup.import': 'Backups restored',
-  'update.adopted': 'Launches that moved to a newer release',
-  'error.js': 'Uncaught script errors',
-  'error.promise': 'Unhandled promise rejections',
-  'error.save': 'Ratings or hides that failed to save',
-  'error.boot': 'Launches that failed to load the library',
-  'loaf.count': 'Long animation frames (50 ms or more; Chrome and Android only)',
-  'loaf.ms': 'Total time in long animation frames',
-  'usage.droppedDays': 'Days of statistics dropped unsent after 45 days offline',
-  'recall.reviewed': 'Ratings of a learned card that was due (not new, not in learning, not Review now)',
-  'recall.forgotten':
-    'Of those, rated Missed it (Really hard before 0030): actual recall is 1 minus forgotten over reviewed',
-  'daypart.morning': 'Sessions started between 05:00 and 11:59 local time',
-  'daypart.afternoon': 'Sessions started between 12:00 and 17:59 local time',
-  'daypart.evening': 'Sessions started between 18:00 and 22:59 local time',
-  'daypart.night': 'Sessions started between 23:00 and 04:59 local time',
-  'install.shown': 'Add to Home Screen note shown in a browser tab',
-  'install.prompted': 'Install tapped where the browser installs in one step (Android)',
-  'install.guide': 'Steps to add to the Home Screen opened (iPhone)',
-  'install.notNow': 'Add to Home Screen note put off with Not now',
-  'install.done': 'Installs completed from the browser prompt',
-  'reminders.asked': 'Reminder offer shown after a finished session',
-  'reminders.on': 'Reminders turned on, or their frequency changed',
-  'reminders.off': 'Reminders turned off in Settings, or by signing out',
-  'reminders.notNow': 'Reminder offer put off with Not now',
-  'reminders.denied': 'Notification permission refused by the learner or the phone',
-  'reminders.failed': 'Reminders that could not be turned on (no connection or push service error)',
-  'share.settings': 'Share Fluent tapped in Settings › About',
-  'share.invitation': 'Share Fluent tapped on the invitation after a strong day',
-  'share.offered': 'Invitation to share Fluent shown on the All done card (once per phone)',
-  'share.notNow': 'Invitation to share Fluent put off with Not now (it never shows again)',
-  'share.sent': 'Share sheet closed after handing the link to an app',
-  'share.cancelled': 'Share sheet closed without sharing',
-  'share.copied': 'Link copied where the phone has no share sheet',
-  'share.failed': 'Neither the share sheet nor copying worked; the address was shown to copy by hand',
-  'report.opened': 'Report an issue opened from Settings › About (a new GitHub issue)'
-};
+/**
+ * The learner's choices that are counted when they change, as `setting.<preference>` (decision 0064). The swipe
+ * layout and the rising label have their own counters (gestures.changed, feedback.turnedOn); Fluent's own records,
+ * such as how many hints are left, are not choices and are not counted. Each has a note in `usage-notes.ts`.
+ */
+export const COUNTED_CHOICES = [
+  'appearance',
+  'interface',
+  'explanations',
+  'translateTo',
+  'accent',
+  'speed',
+  'newPerDay',
+  'confirmHide',
+  'retention',
+  'maxInterval',
+  'bulkOnMobileData',
+  'downloadAll',
+  'shareUsage',
+  'listenThink',
+  'listenSpeed',
+  'listenGuidance'
+] as const;
+export type CountedChoice = (typeof COUNTED_CHOICES)[number];
 
-for (const kind of FRAME_KINDS) {
-  COUNTER_NOTES[`frames.${kind}.measured`] = `Measured ${kind} animations`;
-  COUNTER_NOTES[`frames.${kind}.total`] = `Frames drawn during ${kind} animations`;
-  COUNTER_NOTES[`frames.${kind}.slow`] = `Frames late by at least half a refresh during ${kind} animations`;
-  COUNTER_NOTES[`frames.${kind}.severe`] = `Frames longer than 50 ms during ${kind} animations`;
-}
-for (const hz of [60, 90, 120]) COUNTER_NOTES[`display.hz${hz}`] = `Measured animations on a ${hz} Hz display`;
+/** Listen's counters, the only ones kept while Listen is open; no list, expression, position or size (decision 0064) */
+export type ListenCounter = 'opened' | 'locked' | 'started' | 'resumed' | 'finished' | 'playMs';
 
 const COUNTER_RE = /^(screen\.[a-z-]{1,24}|[a-z]{2,12}\.[a-zA-Z0-9.]{1,32})$/;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -244,7 +167,8 @@ export const RATING_COUNTERS = [
 export function ratingsIn(counters: Readonly<Record<string, number>>): number {
   return RATING_COUNTERS.reduce((n, name) => n + (counters[name] ?? 0), 0);
 }
-const MAX_COUNTERS = 160;
+/** Distinct counters a day may hold; well above all that are defined, so a busy day is never rejected */
+const MAX_COUNTERS = 256;
 const MAX_COUNTER = 1e10;
 export const MAX_ERRORS = 10;
 
@@ -343,7 +267,9 @@ const NUMBERS: Partial<Record<keyof UsageContext, [number, number]>> = {
   quotaMb: [0, 1e9],
   planSize: [0, 100_000],
   overdue: [0, 100_000],
-  learned: [0, 100_000]
+  learned: [0, 100_000],
+  planDone: [0, 100_000],
+  planTotal: [0, 100_000]
 };
 
 /**
