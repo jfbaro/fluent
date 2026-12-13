@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  daypart,
   addCount,
   addError,
   addTiming,
@@ -95,5 +96,36 @@ describe('usage summaries', () => {
       sanitizeDay({ ...emptyDay('2026-12-12'), context: { gestures: 'jump,recalled,reallyHard,hide' } })?.context
         .gestures
     ).toBeUndefined();
+  });
+});
+
+describe('part of day', () => {
+  it('splits the local day into morning, afternoon, evening and night', () => {
+    expect([0, 4, 5, 11, 12, 17, 18, 22, 23].map(daypart)).toEqual([
+      'night',
+      'night',
+      'morning',
+      'morning',
+      'afternoon',
+      'afternoon',
+      'evening',
+      'evening',
+      'night'
+    ]);
+  });
+});
+
+describe('study statistics', () => {
+  it('keeps the plan numbers and the new histograms, and drops values out of range', () => {
+    const day = emptyDay('2026-12-12');
+    addTiming(day, 'thinkMs', 4200);
+    addTiming(day, 'sessionMs', 400_000);
+    day.context = { planSize: 25, overdue: 3, learned: 140 };
+    const clean = sanitizeDay(JSON.parse(JSON.stringify(day)));
+    expect(clean?.context).toEqual({ planSize: 25, overdue: 3, learned: 140 });
+    expect(clean?.timings.thinkMs?.[bucketOf('thinkMs', 4200)]).toBe(1);
+    expect(clean?.timings.sessionMs?.[bucketOf('sessionMs', 400_000)]).toBe(1);
+    const bad = sanitizeDay({ ...JSON.parse(JSON.stringify(day)), context: { planSize: -1, learned: 1e9 } });
+    expect(bad?.context).toEqual({});
   });
 });

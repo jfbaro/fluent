@@ -16,10 +16,29 @@ const publishToken = () =>
   process.env.FLUENT_PUBLISH_TOKEN ??
   /PUBLISH_TOKEN=(\S+)/.exec(readFileSync(join(ROOT, 'worker/.dev.vars'), 'utf8'))?.[1];
 
-function publish(mark: string): number {
+/**
+ * The local Worker reloads a moment after a build changes its files, and a request in flight during the
+ * reload is cut off. Waits for a reload that starts within a few seconds of the build to finish.
+ */
+async function settled(logFrom: number): Promise<void> {
+  const startBy = Date.now() + 4000;
+  const deadline = Date.now() + 30_000;
+  for (;;) {
+    const log = readLog().slice(logFrom);
+    const reloading = log.lastIndexOf('Reloading local server');
+    if (reloading === -1 && Date.now() > startBy) return;
+    if (reloading !== -1 && log.lastIndexOf('Local server updated and ready') > reloading) return;
+    if (Date.now() > deadline) throw new Error('the local Worker did not finish reloading');
+    await wait(100);
+  }
+}
+
+async function publish(mark: string): Promise<number> {
+  const logFrom = readLog().length;
   writeFileSync(MARK_FILE, `${MARK_HEADER}export const BUILD_MARK = '${mark}';\n`);
   execFileSync('npm', ['run', 'build:learner'], { cwd: ROOT, stdio: 'ignore' });
   execFileSync('node', ['tools/release/assemble-release.mjs'], { cwd: ROOT, stdio: 'ignore' });
+  await settled(logFrom);
   const out = execFileSync('node', ['tools/release/publish.mjs', '--url', BASE, '--note', `test ${mark}`], {
     cwd: ROOT,
     env: { ...process.env, FLUENT_PUBLISH_TOKEN: publishToken() },
@@ -74,11 +93,11 @@ test('a new release downloads only what changed, waits for the next launch, and 
   learner: { page },
   context
 }) => {
-  const genA = publish('A');
+  const genA = await publish('A');
   await adopt(page, genA);
 
   const before = logLines().length;
-  const genB = publish('B');
+  const genB = await publish('B');
   await checkForUpdate(page);
   await expect
     .poll(async () => (await workerStatus(page)) as unknown as { updateReady: boolean }, { timeout: 20_000 })
@@ -105,7 +124,7 @@ test('a new release downloads only what changed, waits for the next launch, and 
   await context.setOffline(false);
 
   // The owner rolls back by republishing A's content as a newer generation.
-  const genC = publish('A');
+  const genC = await publish('A');
   expect(genC).toBeGreaterThan(genB);
   await checkForUpdate(page);
   await wait(2000);
@@ -119,11 +138,11 @@ test('a release that fails to start twice rolls back by itself', async ({
   context,
   consoleErrors
 }) => {
-  const genA = publish('A2');
+  const genA = await publish('A2');
   await adopt(page, genA);
   const scriptsOfA = new Set(await scripts(page));
 
-  const genB = publish('B2');
+  const genB = await publish('B2');
   await checkForUpdate(page);
   await expect
     .poll(async () => (await workerStatus(page)) as unknown as { updateReady: boolean }, { timeout: 20_000 })

@@ -6,7 +6,16 @@
 import { OUTCOMES, SCHEDULER_DEFAULTS, type Outcome } from '@fluent/shared/fsrs-settings';
 import { done as txDone, type CardState, type PersonalExpression, type ReviewRecord, type UserDb } from './db.ts';
 import { catalogCards } from './content.ts';
-import { buildPlan, countProgress, dayKey, extendPlan, pickNext, retrievability, review } from './scheduler.ts';
+import {
+  buildPlan,
+  countProgress,
+  dayKey,
+  extendPlan,
+  pickNext,
+  retrievability,
+  review,
+  studyContext
+} from './scheduler.ts';
 import { settings } from './settings.svelte.ts';
 import { usage } from './usage.ts';
 
@@ -113,6 +122,7 @@ class Study {
       this.plan = { day, ids: extendPlan(this.plan.ids, this.states, now) };
     }
     await this.db.setMeta('plan', $state.snapshot(this.plan));
+    usage.studied(studyContext(this.plan.ids, this.states, now));
   }
 
   /** Rebuild today's plan, for example after the new-card limit changes. */
@@ -189,6 +199,7 @@ class Study {
     this.face = 'answer';
     this.revealedAt = Date.now();
     usage.count('study.reveal');
+    usage.thought(this.revealedAt - this.shownAt);
   }
 
   reviewEarly(): void {
@@ -237,6 +248,7 @@ class Study {
       usage.count(`rate.${outcome}`);
       if (!before?.memory || before.memory.state === 0) usage.count('rate.new');
       if (this.early) usage.count('rate.early');
+      else if (before?.memory?.state === 2) usage.recalled(grade === 1);
       this.states.set(id, after);
       this.push({ kind: 'rate', cardId: id, before, reviewId: keyReq.result as number, outcome });
       this.currentId = null;

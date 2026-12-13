@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardState } from './db.ts';
-import { buildPlan, countProgress, endOfDay, isDoneToday, pickNext, review } from './scheduler.ts';
+import { buildPlan, countProgress, endOfDay, isDoneToday, pickNext, review, studyContext } from './scheduler.ts';
 
 const NOW = new Date('2026-12-12T10:00:00').getTime();
 const MIN = 60_000;
@@ -80,5 +80,16 @@ describe('next card', () => {
     const g = await rated('g', [4]);
     expect(pickNext(['g'], new Map([['g', g]]), NOW + MIN)).toEqual({ kind: 'done' });
     expect(pickNext([], new Map(), NOW)).toEqual({ kind: 'empty' });
+  });
+});
+
+describe('study context for usage statistics', () => {
+  it('counts the plan, overdue and learned cards without naming any card', async () => {
+    const overdue = await rated('old', [4], NOW - 60 * 86_400_000);
+    const fresh = await rated('new', [4]);
+    const learning = await rated('learning', [3]);
+    const hidden: CardState = { ...(await rated('hidden', [4], NOW - 60 * 86_400_000)), hidden: true };
+    const states = new Map([overdue, fresh, learning, hidden].map((s) => [s.id, s]));
+    expect(studyContext(['old', 'n1'], states, NOW)).toEqual({ planSize: 2, overdue: 1, learned: 2 });
   });
 });
