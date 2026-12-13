@@ -21,6 +21,6 @@ When two documents disagree, the higher one decides:
 | `architecture/` | How the code is organised, the cache and release specification, Worker routes |
 | `audio/` | Audio specification |
 | `catalog/` | The published catalog and how to change it |
-| `operations/` | Deploy, invite, release, roll back, test |
+| `operations/` | Deploy, invite, release, roll back, test, and how many learners the free plans hold ([`scale.md`](operations/scale.md)) |
 | `quality/` | The register of fixed bugs and the tests that keep them fixed; a prompt for an independent review |
 | [`backlog.md`](backlog.md) | What is planned, in order |
