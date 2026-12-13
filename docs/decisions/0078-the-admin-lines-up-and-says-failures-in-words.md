@@ -29,7 +29,8 @@ catalog drew 200 cards at once and cut every meaning, and dates and language nam
 - **Facts sit in two columns** once a panel is wide enough (44rem), so a label is never far from its value.
 - **Words, not codes.** Countries are named (`Intl.DisplayNames`), a release is "Generation 8", a missing figure is
   left out instead of shown as a dash. Dates, times, languages and swipe layouts keep their words together with
-  no-break spaces.
+  no-break spaces. An email address breaks only after its @, and each side moves whole to the next line, hyphens
+  and all (`EmailAddress`, shared with the learner).
 - **Quiet buttons for row actions.** Block, Unblock and similar actions in a list are text buttons in the accent
   colour (red for a block), so a row reads as data first. The only solid button on a page is its main action.
 - **The catalog shows 50 cards at a time**, with "Show 50 more", and meanings are never cut.
