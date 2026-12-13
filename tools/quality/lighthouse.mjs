@@ -130,6 +130,14 @@ try {
   for (const p of PAGES.filter((p) => !p.signedIn)) await audit(p);
 
   const page = await context.newPage();
+  // This setup page is a desktop window: continue past the note that the learner app is made for phones
+  await page.addInitScript(() => {
+    try {
+      sessionStorage.setItem('fluent.desktopOk', '1');
+    } catch {
+      // about:blank has no storage
+    }
+  });
   await signIn(page, uniqueEmail('lighthouse'));
   // The service worker has the release cached before the signed-in screens are measured
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 30_000 });
