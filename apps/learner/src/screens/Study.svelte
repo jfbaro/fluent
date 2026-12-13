@@ -14,6 +14,7 @@
   import TopBar from '../components/TopBar.svelte';
   import ProgressRing from '../components/ProgressRing.svelte';
   import AudioRow from '../components/AudioRow.svelte';
+  import ExpressionTitle from '../components/ExpressionTitle.svelte';
   import MiniPlay from '../components/MiniPlay.svelte';
   import Sheet, { SHEET_CLOSE_MS } from '../components/Sheet.svelte';
   import SwipeResult from '../components/SwipeResult.svelte';
@@ -504,7 +505,7 @@
           <div class="reading-inner">
             {#if shownFace === 'question'}
               <div class="head">
-                <h2 class="hero" lang="en">{current.t}</h2>
+                <ExpressionTitle text={current.t} />
                 <div class="player"><AudioRow cardId={current.i} /></div>
               </div>
             {:else}
@@ -807,9 +808,6 @@
   }
   .head {
     flex: none;
-  }
-  .head .hero {
-    font-size: var(--fs-display);
   }
   .player {
     margin-top: 32px;

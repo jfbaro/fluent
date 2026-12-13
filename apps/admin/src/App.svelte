@@ -223,7 +223,6 @@
     }
     .account .meta {
       display: block;
-      overflow-wrap: break-word;
       max-width: 100%;
     }
     .main {

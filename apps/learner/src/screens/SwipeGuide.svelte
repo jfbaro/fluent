@@ -64,8 +64,11 @@
           <li>
             <button class="row" onclick={() => (picking = side)}>
               <span class="arrow"><Icon name={SWIPE_ICONS[side]} size={26} /></span>
-              <span class="grow">{t(SWIPE_LABELS[side])}</span>
-              <span class="value">{t(RATING_LABELS[layout[side]])}</span>
+              <!-- With larger text the rating moves under the side, so no word of either is broken -->
+              <span class="pair">
+                <span class="grow">{t(SWIPE_LABELS[side])}</span>
+                <span class="value">{t(RATING_LABELS[layout[side]])}</span>
+              </span>
               <span class="chev"><Icon name="chevron" size={22} stroke={2.1} /></span>
             </button>
           </li>
@@ -73,8 +76,10 @@
         <!-- Up always gives Know it by heart, so its row is not a choice -->
         <li class="row">
           <span class="arrow"><Icon name={SWIPE_ICONS.up} size={26} /></span>
-          <span class="grow">{t(SWIPE_LABELS.up)}</span>
-          <span class="value">{t(RATING_LABELS[UP_RATING])}</span>
+          <span class="pair">
+            <span class="grow">{t(SWIPE_LABELS.up)}</span>
+            <span class="value">{t(RATING_LABELS[UP_RATING])}</span>
+          </span>
         </li>
       </ul>
       <p class="caption note">{t('swipeSwapNote')}</p>

@@ -491,7 +491,6 @@
     min-width: 0;
     display: grid;
     gap: 2px;
-    overflow-wrap: break-word;
   }
   .sub {
     display: block;

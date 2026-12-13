@@ -3,6 +3,7 @@
  * the focus ring and a few roles that read the same in both (decision 0062).
  */
 @import './tokens.css';
+@import './line-breaks.css';
 
 *,
 *::before,
