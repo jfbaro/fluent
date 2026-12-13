@@ -49,7 +49,7 @@ async function setSignUp(
 }
 
 test.describe('open sign-up', () => {
-  test('a new address becomes an account by confirming its code', async ({ page }) => {
+  test('a new address becomes an account by confirming its code @smoke', async ({ page }) => {
     const email = uniqueEmail('new-learner');
     await openSignIn(page);
     await expect(page.getByText('New sign-ups are paused')).toHaveCount(0);
@@ -123,7 +123,7 @@ test.describe('open sign-up', () => {
     const first = await nextCode(email, seen);
     const resend = page.locator('button.link').first();
     await expect(resend).toBeDisabled();
-    await expect(resend).toHaveText(/Resend code in \d+ s/);
+    await expect(resend).toHaveText(/Resend code in \d+\u00a0s/);
     await page.clock.fastForward(61_000);
     await expect(resend).toHaveText('Resend code');
     await resend.click();
@@ -246,7 +246,7 @@ test.describe('limits', () => {
     await page.getByText('Change email').click();
     await page.waitForURL('**/sign-in');
     await page.click('button[type=submit]');
-    await expect(page.getByRole('alert')).toHaveText(/^Too many codes for now\. Try again in \d+ s\.$/);
+    await expect(page.getByRole('alert')).toHaveText(/^Too many codes for now\. Try again in \d+\u00a0s\.$/);
     const res = await apiCaller(page)('POST', '/api/v1/auth/request', request(email));
     expect(res.status).toBe(429);
     expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
@@ -291,7 +291,7 @@ test.describe('limits', () => {
       // Forward to the code screen of the second address: its Resend keeps the usual one-minute countdown.
       await page.goForward();
       await page.waitForURL('**/sign-in/code');
-      await expect(page.locator('button.link').first()).toHaveText(/^Resend code( in \d+ s)?$/);
+      await expect(page.locator('button.link').first()).toHaveText(/^Resend code( in \d+\u00a0s)?$/);
       // A minute later, resending to an address this browser already used is allowed; a third address is not.
       d1(
         `UPDATE rate_limits SET window_start = window_start - 61000 WHERE bucket LIKE 'code-address-minute:%' AND window_start >= ${started}`
@@ -522,7 +522,7 @@ test.describe('signing out', () => {
     const first = await heroText(page);
     await page.click('button.show');
     await swipeCard(page, 260, 0);
-    // Knew it puts a new card in its 10-minute learning step, so the next card shows and the plan count waits.
+    // Knew it finishes a new card for today, so the next card shows and the plan count goes up.
     await expect.poll(() => heroText(page)).not.toBe(first);
     const next = await heroText(page);
     const count = (await page.locator('.count span').textContent())!;

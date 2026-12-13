@@ -1,6 +1,7 @@
 <script lang="ts">
   import { usage } from '../lib/usage.ts';
-  import EmailAddress from '../components/EmailAddress.svelte';
+  import ButtonLabel from '../components/ButtonLabel.svelte';
+  import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import Icon from '../components/Icon.svelte';
   import Sheet from '../components/Sheet.svelte';
   import TopBar from '../components/TopBar.svelte';
@@ -118,7 +119,7 @@
       </div>
       <button class="btn-primary" disabled={saving} aria-busy={saving} onclick={save}>{t('saveBackup')}</button>
       <button class="btn-secondary restore" onclick={() => fileInput?.click()}>
-        <Icon name="document" size={26} />{t('restoreFromFile')}
+        <Icon name="document" size={26} /><ButtonLabel text={t('restoreFromFile')} />
       </button>
       <input bind:this={fileInput} type="file" accept="application/json,.json" hidden onchange={pickFile} />
       <div class="spacer"></div>

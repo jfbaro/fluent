@@ -1,3 +1,4 @@
+import { languageNameIn } from '@fluent/shared/languages';
 import { en, es, fr, ptBR, type Dictionary, type StringKey } from './strings.ts';
 import type { PersonalStatus } from './db.ts';
 import { settings } from './settings.svelte.ts';
@@ -13,11 +14,7 @@ export const LANGUAGE_NAMES: Record<string, string> = {
 
 /** A language's name in the interface language ("Brazilian Portuguese", "portugais (Brésil)") */
 export function languageName(code: string): string {
-  try {
-    return new Intl.DisplayNames([uiLanguage()], { type: 'language' }).of(code) ?? LANGUAGE_NAMES[code] ?? code;
-  } catch {
-    return LANGUAGE_NAMES[code] ?? code;
-  }
+  return languageNameIn(code, uiLanguage()) ?? LANGUAGE_NAMES[code] ?? code;
 }
 
 function deviceInterface(): 'en' | 'pt-BR' | 'es' | 'fr' {
@@ -47,6 +44,11 @@ export function t(key: StringKey, params?: Record<string, string | number>): str
 /** A number written the way the interface language writes it (36,500 in English, 36.500 in Portuguese) */
 export function formatNumber(n: number): string {
   return new Intl.NumberFormat(uiLanguage()).format(n);
+}
+
+/** A playback speed as the interface language writes it: 0.75× in English, 0,75× in Portuguese */
+export function formatSpeed(rate: number): string {
+  return `${formatNumber(rate)}×`;
 }
 
 /** A size in megabytes; a few kilobytes read 0.1 MB rather than 0 MB, which would say there is nothing */

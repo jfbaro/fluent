@@ -3,6 +3,7 @@
    * Listen's first screen (decisions 0050 and 0051): the learner's listening list, how long it lasts and the three
    * choices, or why it cannot play yet. Play my list prepares the list here, then opens the player.
    */
+  import ButtonLabel from '../components/ButtonLabel.svelte';
   import Icon from '../components/Icon.svelte';
   import ListenChoices from '../components/ListenChoices.svelte';
   import ProgressBar from '../components/ProgressBar.svelte';
@@ -15,10 +16,11 @@
   import { listen, type ListenPlan } from '../lib/listen-player.svelte.ts';
   import { UNLOCK_CARDS } from '../lib/listen-selection.ts';
   import type { Opening } from '../lib/listen-script.ts';
+  import { overflows } from '../lib/overflow.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
-  import { joinMeta } from '../lib/typeset.ts';
+  import { joinMeta } from '@fluent/shared/typeset';
   import { usage } from '../lib/usage.ts';
   import type { ListenLocale } from '@fluent/shared/release';
   import { untrack } from 'svelte';
@@ -122,6 +124,10 @@
       plan.seconds < 60 ? t('underAMinute') : t('aboutMinutes', { n: Math.round(plan.seconds / 60) })
     ]);
 
+  /** The surface's text runs past its bottom edge, under the buttons: it fades there */
+  let cut = $state(false);
+  const fade = (more: boolean) => (cut = more);
+
   const resumeAt = $derived(
     listen.resumable
       ? { i: Math.max(1, listen.track + 1), n: listen.list.length }
@@ -157,7 +163,7 @@
   </TopBar>
   <div class="surface">
     {#if preparing}
-      <div class="scroll state" aria-live="polite">
+      <div class="scroll state" class:fade-end={cut} use:overflows={fade} aria-live="polite">
         <h2 class="state-title">{t('yourListeningList')}</h2>
         <p class="status">
           {listen.prepared.total === 1 || listen.prepared.done === 0
@@ -176,7 +182,7 @@
       {@const p = failed
         ? { problem: failed.kind, language: failed.language }
         : (view as { problem: ProblemKind; language: ListenLocale | null })}
-      <div class="scroll state">
+      <div class="scroll state" class:fade-end={cut} use:overflows={fade}>
         <h2 class="state-title">{t('yourListeningList')}</h2>
         <p class="body" role="alert">{problemText(p.problem, p.language)}</p>
         {#if p.problem === 'missing'}<p class="body muted">{t('audioMissingHint')}</p>{/if}
@@ -188,7 +194,7 @@
         {@render backToStudy()}
       </div>
     {:else if view.kind === 'locked'}
-      <div class="scroll state">
+      <div class="scroll state" class:fade-end={cut} use:overflows={fade}>
         <span class="state-mark" aria-hidden="true"><Icon name="headphones" size={34} /></span>
         <h2 class="state-title">{t('yourListeningList')}</h2>
         <p class="body">{t('listenLockedBody', { label: t('missedIt') })}</p>
@@ -199,7 +205,7 @@
       </div>
       <div class="foot">{@render backToStudy()}</div>
     {:else if view.kind === 'ready' || view.kind === 'empty'}
-      <div class="scroll">
+      <div class="scroll" class:fade-end={cut} use:overflows={fade}>
         {#if view.kind === 'ready'}
           <p class="meta"><Icon name="headphones" size={26} />{length(view.plan)}</p>
           <h2 class="state-title">{t('yourListeningList')}</h2>
@@ -229,7 +235,7 @@
         {:else if view.kind === 'ready'}
           {@const plan = view.plan}
           <button class="btn-primary" onclick={() => start(plan)}>
-            <Icon name="play" size={24} />{t('playMyList')}
+            <Icon name="play" size={24} /><ButtonLabel text={t('playMyList')} />
           </button>
         {:else}
           {@render backToStudy()}

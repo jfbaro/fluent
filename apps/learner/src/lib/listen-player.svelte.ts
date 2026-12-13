@@ -465,6 +465,7 @@ class ListenPlayer {
    */
   private async load(next: Source, at: number, play: boolean): Promise<void> {
     const generation = ++this.loadGeneration;
+    const stageAtStart = this.stage;
     const el = this.media();
     const current = this.source;
     if (current && !el.paused) current.spans.reach(this.at());
@@ -494,7 +495,9 @@ class ListenPlayer {
     if (!next.interlude) this.wait = next.think;
     this.position(at);
     this.refreshPending();
-    if (play) await this.playMedia();
+    // A Pause pressed while the recording was loading (or loaded again after a refusal) wins over this load's play.
+    const pausedMeanwhile = stageAtStart !== 'paused' && this.stage === 'paused';
+    if (play && !pausedMeanwhile) await this.playMedia();
     else this.stage = 'paused';
   }
 

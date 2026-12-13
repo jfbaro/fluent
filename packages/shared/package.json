@@ -5,6 +5,8 @@
   "type": "module",
   "exports": {
     "./*": "./src/*.ts",
-    "./tokens.css": "./src/tokens.css"
+    "./components/*": "./src/components/*",
+    "./tokens.css": "./src/tokens.css",
+    "./base.css": "./src/base.css"
   }
 }

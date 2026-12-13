@@ -1,5 +1,6 @@
 <script lang="ts" generics="T extends string | number">
-  import { fitText } from '../lib/fit-text.ts';
+  import { fitText } from '../fit-text.ts';
+  import { stackable } from '../typeset.ts';
 
   let {
     options,
@@ -13,7 +14,8 @@
     value: T;
     label: string;
     onchange: (v: T) => void;
-    size?: 'md' | 'lg';
+    /** sm: the admin's size, as tall as its fields and buttons where a mouse points; still 44 pt under a finger */
+    size?: 'sm' | 'md' | 'lg';
     variant?: 'plain' | 'accent';
   } = $props();
   const index = $derived(
@@ -23,7 +25,7 @@
     )
   );
   /** Labels never go below 13 px, the size of Apple's own segmented controls */
-  const min = $derived(size === 'lg' ? 0.65 : 0.72);
+  const min = $derived(size === 'lg' ? 0.65 : size === 'sm' ? 0.77 : 0.72);
 </script>
 
 <div
@@ -36,6 +38,7 @@
 >
   <span class="thumb" aria-hidden="true"></span>
   {#each options as o (o.value)}
+    {@const words = stackable(o.label)}
     <button
       role="radio"
       aria-checked={o.value === value}
@@ -43,7 +46,7 @@
       onclick={() => onchange(o.value)}
     >
       <!-- The hidden bold copy keeps room for the label's selected weight, so choosing it never makes it too wide -->
-      <span class="label">{o.label}<span class="bold" aria-hidden="true">{o.label}</span></span>
+      <span class="label">{words}<span class="bold" aria-hidden="true">{words}</span></span>
     </button>
   {/each}
 </div>
@@ -116,6 +119,14 @@
   }
   .accent button.active {
     color: var(--accent-ink);
+  }
+  .sm button {
+    font-size: calc(var(--fs-subhead) * var(--fit, 1));
+  }
+  @media (pointer: fine) {
+    .sm button {
+      min-height: calc(var(--tap) - 8px);
+    }
   }
   .lg button {
     min-height: 50px;

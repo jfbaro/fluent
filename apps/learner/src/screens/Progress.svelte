@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from '../components/Icon.svelte';
-  import Segmented from '../components/Segmented.svelte';
+  import Segmented from '@fluent/shared/components/Segmented.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { app } from '../lib/app.svelte.ts';
   import type { ReviewRecord, Snapshot } from '../lib/db.ts';
@@ -8,7 +8,7 @@
   import { estimateChange, periodStats, type Period } from '../lib/progress.ts';
   import { router } from '../lib/router.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
-  import { joinMeta } from '../lib/typeset.ts';
+  import { joinMeta } from '@fluent/shared/typeset';
 
   let period = $state<Period>('7');
   let reviews = $state<ReviewRecord[]>([]);

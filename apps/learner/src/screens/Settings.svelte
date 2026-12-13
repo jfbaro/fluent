@@ -4,7 +4,7 @@
   import Sheet from '../components/Sheet.svelte';
   import Toggle from '../components/Toggle.svelte';
   import TopBar from '../components/TopBar.svelte';
-  import { formatBytes, LANGUAGE_NAMES, t, uiLanguage } from '../lib/i18n.svelte.ts';
+  import { formatBytes, formatSpeed, LANGUAGE_NAMES, t, uiLanguage } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import { sw } from '../lib/sw-client.svelte.ts';
@@ -17,7 +17,7 @@
   import { reportIssueUrl, REPOSITORY_URL } from '../lib/report.ts';
   import { shareFluent } from '../lib/share.ts';
   import { toast } from '../components/Toast.svelte';
-  import { joinMeta } from '../lib/typeset.ts';
+  import { joinMeta } from '@fluent/shared/typeset';
 
   const p = $derived(settings.prefs);
   const appearance = $derived(
@@ -89,7 +89,11 @@
         {@render link(t('appearance'), appearance, '/settings/appearance')}
         {@render link(t('interface'), iface ?? '', '/settings/interface')}
         {@render link(t('explanations'), LANGUAGE_NAMES[p.explanations] ?? '', '/settings/explanations')}
-        {@render link(t('pronunciation'), joinMeta([player.accentLabel(), `${p.speed}×`]), '/settings/pronunciation')}
+        {@render link(
+          t('pronunciation'),
+          joinMeta([player.accentLabel(), formatSpeed(p.speed)]),
+          '/settings/pronunciation'
+        )}
       </ul>
       <h2 class="group-title">{t('study')}</h2>
       <ul class="rows">
@@ -117,7 +121,7 @@
         {#if listenPublished()}
           {@render link(
             t('listen'),
-            joinMeta([t('secondsShort', { n: p.listenThink }), `${p.listenSpeed}×`]),
+            joinMeta([t('secondsShort', { n: p.listenThink }), formatSpeed(p.listenSpeed)]),
             '/settings/listen'
           )}
         {/if}

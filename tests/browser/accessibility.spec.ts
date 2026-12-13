@@ -111,14 +111,14 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(await violations(page), 'Listen ready').toEqual([]);
     await page.getByRole('button', { name: 'Play my list' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
-    await page.getByText(/^Meaning in \d+s$/).waitFor();
+    await page.getByText(/^Meaning in \d+\u00a0s$/).waitFor();
     await page.getByRole('button', { name: 'Pause' }).click();
     expect(await violations(page), 'Listen waiting').toEqual([]);
     // Paused, Hear meaning now shows the meaning and stays paused.
     await page.getByRole('button', { name: 'Hear meaning now' }).click();
     await page.locator('.example').waitFor();
     expect(await violations(page), 'Listen revealed').toEqual([]);
-    await page.getByRole('button', { name: 'Time to think' }).click();
+    await page.getByRole('button', { name: '10 s to think' }).click();
     await wait(400);
     expect(await violations(page), 'Listen options sheet').toEqual([]);
     await page.keyboard.press('Escape');
@@ -132,7 +132,7 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-test('signed-out screens', async ({ page }) => {
+test('signed-out screens @smoke', async ({ page }) => {
   await page.goto('/sign-in');
   await page.waitForSelector('#email');
   expect(await violations(page), 'email sign-in').toEqual([]);
@@ -170,7 +170,7 @@ test('admin console, signed out and every section (R5)', { tag: '@regression' },
   for (const tab of ['overview', 'usage', 'users', 'submissions', 'catalog', 'releases']) {
     await admin.goto(`/admin/#${tab}`);
     await admin.reload();
-    await admin.waitForSelector('.content .card');
+    await admin.waitForSelector('.main .panel');
     await wait(600);
     await admin.addScriptTag({ path: AXE });
     const found = await admin.evaluate(async (tags) => {
