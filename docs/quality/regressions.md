@@ -73,3 +73,5 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R62 | With 130% text in Portuguese, Settings › Swipe guide broke “Deslizar” inside the word: the rating beside it kept its width and squeezed the side’s name | this PR | `tests/browser/layout.spec.ts` › with 130% text in Portuguese the swipe guide puts the rating under the side instead of breaking “Deslizar” |
 | R63 | The frame benchmark pressed twice in one stroke and moved outside the phone | #48, #56 | `tools/quality/study-drag.test.mjs` |
 | R64 | A sign-in already under way could reopen a blocked account | S03 | `tools/quality/session-block.test.mjs` |
+| R65 | JSON limits counted decoded characters after buffering the entire body | #54 | `worker/src/http.test.ts` |
+| R66 | The payment form limit depended on the sender declaring its length | #54 | `worker/src/http.test.ts` |
