@@ -516,7 +516,8 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(clip_check.judge_signal(clip_check.measure(path), "term", None)[0], "fail")
 
     def test_pace_far_from_the_usual_fails(self):
-        m = {"speech_seconds": 2.0, "lead_ms": 0, "trail_ms": 0, "gap_ms": 0, "clipped": 0, "peak_dbfs": -3.0}
+        m = {"speech_seconds": 2.0, "lead_ms": 0, "trail_ms": 0, "gap_ms": 0, "clipped": 0, "clipped_run": 0,
+             "peak_dbfs": -3.0}
         self.assertEqual(clip_check.judge_signal(m, "meaning", 3.0)[0], "fail")
         self.assertEqual(clip_check.judge_signal(m, "meaning", 2.0)[0], "review")
         self.assertEqual(clip_check.judge_signal(m, "meaning", 1.1)[0], "pass")
@@ -570,6 +571,37 @@ class CheckTest(unittest.TestCase):
         r[99], r[100], r[101] = 0.85, 0.9, 0.75
         self.assertAlmostEqual(clip_check.period(r, lo, hi), 99.75)
         self.assertIsNone(clip_check.period(np.full(hi + 2, 0.2), lo, hi))
+
+    def test_a_peak_touching_full_scale_passes_and_a_flattened_run_is_listed(self):
+        from array import array
+
+        top, bottom = clip_check.FULL_SCALE, -clip_check.FULL_SCALE - 1
+        wave_ = array("h", [0, 9000, top, 9000, 0, -9000, bottom, -9000] * 6)
+        self.assertEqual(clip_check.clipping(wave_), (12, 1))
+        flat = array("h", [0, 9000, top, top, top, top, top, 9000, 0])
+        self.assertEqual(clip_check.clipping(flat), (5, 5))
+        m = {"speech_seconds": 2.0, "lead_ms": 0, "trail_ms": 0, "gap_ms": 0, "peak_dbfs": -1.0}
+        self.assertEqual(clip_check.judge_signal({**m, "clipped": 43, "clipped_run": 2}, "term", None)[0], "pass")
+        self.assertEqual(clip_check.judge_signal({**m, "clipped": 5, "clipped_run": 5}, "term", None),
+                         ("review", ["5 clipped samples, 5 in a row"]))
+        self.assertEqual(clip_check.judge_signal({**m, "clipped": 120, "clipped_run": 1}, "term", None)[0], "review")
+
+    def test_measurements_are_kept_only_for_the_same_take_measured_the_current_way(self):
+        path = WORK / "kept.wav"
+        path.write_bytes(wav_bytes(1.0))
+        current = clip_check.measure(path)
+        self.assertEqual(current["version"], clip_check.MEASURE_VERSION)
+        kept = {**current, "seconds": 99}
+        self.assertEqual(clip_check.measure_of({"hash": "a", "measure": kept}, "a", path)["seconds"], 99)
+        self.assertEqual(clip_check.measure_of({"hash": "b", "measure": kept}, "a", path), current)
+        older = {k: v for k, v in kept.items() if k != "version"}
+        self.assertEqual(clip_check.measure_of({"hash": "a", "measure": older}, "a", path), current)
+
+    def test_dotted_acronyms_and_spelled_out_country_names_compare_as_the_same(self):
+        meaning = {"text": "Postpone it (US usage; opposite of UK use).", "kind": "meaning", "lang": "en"}
+        self.assertEqual(clip_check.compare(meaning, "Postpone it, U.S. usage, opposite of U.K. use.")[0], "pass")
+        es = {"text": "Posponerlo (uso de EE. UU.).", "kind": "meaning", "lang": "es"}
+        self.assertEqual(clip_check.compare(es, "Posponerlo, uso de Estados Unidos.")[0], "pass")
 
     def test_billing_month_is_pacific_time(self):
         from datetime import datetime, timezone

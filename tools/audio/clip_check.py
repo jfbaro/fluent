@@ -49,7 +49,8 @@ TENS_WORDS = {  # 20, 30 and on; French says 70, 80 and 90 as sums, which are le
 TENS_JOIN = {"en": "-", "pt-BR": " e ", "es": " y ", "fr": "-"}  # twenty-five, vinte e cinco, treinta y cinco
 SAME_SOUND = {
     "pt-BR": {"uma": "1", "duas": "2", "quatorze": "14", "à": "a", "às": "as"},
-    "es": {"una": "1", "un": "1"},
+    "es": {"una": "1", "un": "1",
+           "ee. uu.": "estados unidos", "ee.uu.": "estados unidos", "eeuu": "estados unidos"},
     "fr": {"une": "1", "à": "a", "où": "ou"},
 }
 
@@ -76,7 +77,10 @@ FULL_SCALE = 32767
 # Limits. A clip outside a "review" limit is listed for listening; outside a "fail" limit it is recorded again.
 MIN_SECONDS = 0.3
 LEAD_REVIEW_MS, TRAIL_REVIEW_MS, GAP_REVIEW_MS = 1000, 1500, 1200
-CLIPPED_SAMPLES_REVIEW = 3
+# A sample at full scale now and then is a peak touching the ceiling, and is not heard. A run of them flattens the
+# wave (heard as a click or a crackle), and so do many of them.
+CLIPPED_RUN_REVIEW = 4
+CLIPPED_SAMPLES_REVIEW = 100
 QUIET_PEAK_DBFS = -30.0
 PACE_REVIEW = (0.5, 1.9)  # characters a second, as a share of the median for the same kind and language
 PACE_FAIL = (0.33, 2.6)
@@ -88,6 +92,34 @@ def dbfs(peak: float) -> float:
     import math
 
     return 20 * math.log10(max(peak, 1) / 32768)
+
+
+MEASURE_VERSION = 2  # 2: clipping also measured as its longest run
+
+
+def clipping(samples: array) -> tuple[int, int]:
+    """How many samples sit at full scale, and the longest run of them in a row"""
+    at = sorted(i for value in (FULL_SCALE, -FULL_SCALE - 1) for i in _positions(samples, value))
+    longest = run = 0
+    for k, i in enumerate(at):
+        run = run + 1 if k and i == at[k - 1] + 1 else 1
+        longest = max(longest, run)
+    return len(at), longest
+
+
+def _positions(samples: array, value: int):
+    data, needle = samples.tobytes(), array("h", [value]).tobytes()
+    i = data.find(needle)
+    while i != -1:
+        if i % 2 == 0:
+            yield i // 2
+        i = data.find(needle, i + 1)
+
+
+def measure_of(old: dict, digest: str, path: Path) -> dict:
+    """A clip's measurements: kept from an earlier check of the same take while they are current, else measured"""
+    m = old.get("measure") if old.get("hash") == digest else None
+    return m if m and m.get("version") == MEASURE_VERSION else measure(path)
 
 
 def measure(path: Path) -> dict:
@@ -111,9 +143,10 @@ def measure(path: Path) -> dict:
     threshold = 32768 * 10 ** (SILENCE_DBFS / 20)
     voiced = [p > threshold for p in peaks]
     seconds = len(samples) / rate
+    clipped, clipped_run = clipping(samples)
     if not any(voiced):
-        return {"seconds": seconds, "speech_seconds": 0.0, "lead_ms": 0, "trail_ms": 0, "gap_ms": 0,
-                "clipped": 0, "peak_dbfs": dbfs(max(peaks, default=0))}
+        return {"version": MEASURE_VERSION, "seconds": seconds, "speech_seconds": 0.0, "lead_ms": 0, "trail_ms": 0,
+                "gap_ms": 0, "clipped": clipped, "clipped_run": clipped_run, "peak_dbfs": dbfs(max(peaks, default=0))}
     first = voiced.index(True)
     last = len(voiced) - 1 - voiced[::-1].index(True)
     gap = run = 0
@@ -121,12 +154,14 @@ def measure(path: Path) -> dict:
         run = 0 if v else run + 1
         gap = max(gap, run)
     return {
+        "version": MEASURE_VERSION,
         "seconds": round(seconds, 3),
         "speech_seconds": round((last - first + 1) * FRAME_MS / 1000, 3),
         "lead_ms": first * FRAME_MS,
         "trail_ms": (len(voiced) - 1 - last) * FRAME_MS,
         "gap_ms": gap * FRAME_MS,
-        "clipped": samples.count(FULL_SCALE) + samples.count(-FULL_SCALE - 1),
+        "clipped": clipped,
+        "clipped_run": clipped_run,
         "peak_dbfs": round(dbfs(max(peaks)), 1),
     }
 
@@ -138,6 +173,7 @@ def words(text: str, lang: str) -> list[str]:
     t = t.replace("’", "'").replace("‘", "'").replace("&", f" {AND_WORDS[lang]} ")
     t = t.replace("%", f" {PERCENT_WORDS[lang]} ")
     t = re.sub(r"(?<=\d)[,.](?=\d{3}\b)", "", t)
+    t = re.sub(r"\b(?:\w\.){2,}", lambda m: m.group(0).replace(".", ""), t)  # U.S. is US
     t = ONE_SPELLING[lang](t)
     t = re.sub(r"[-‐‑–—/]", " ", t)
     t = re.sub(r"[^\w\s']", " ", t)
@@ -195,8 +231,8 @@ def judge_signal(m: dict, kind: str, pace_ratio: float | None) -> tuple[str, lis
         reviews.append(f"{m['trail_ms']} ms of silence after the speech")
     if m["gap_ms"] > GAP_REVIEW_MS:
         reviews.append(f"a pause of {m['gap_ms']} ms inside the speech")
-    if m["clipped"] >= CLIPPED_SAMPLES_REVIEW:
-        reviews.append(f"{m['clipped']} clipped samples")
+    if m["clipped_run"] >= CLIPPED_RUN_REVIEW or m["clipped"] >= CLIPPED_SAMPLES_REVIEW:
+        reviews.append(f"{m['clipped']} clipped samples, {m['clipped_run']} in a row")
     if m["peak_dbfs"] < QUIET_PEAK_DBFS:
         reviews.append(f"very quiet (peak {m['peak_dbfs']} dBFS)")
     if pace_ratio is not None and kind != "term":

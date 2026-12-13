@@ -489,7 +489,7 @@ def cmd_compare(args):
             old = results.get(name, {})
             fresh = old.get("hash") == entry["hash"]
             r = {"hash": entry["hash"],
-                 "measure": old["measure"] if fresh and "measure" in old else clip_check.measure(path),
+                 "measure": clip_check.measure_of(old, entry["hash"], path),
                  "pitch": old["pitch"] if fresh and "pitch" in old else clip_check.pitch(path)}
             heard = old.get("heard") if fresh else None
             if heard is None and transcriber is not None:
@@ -551,11 +551,7 @@ def cmd_check(args):
               " ~/.venvs/fluent-audio/bin/python (pip install mlx-whisper, or faster-whisper).")
     measured = []
     for x, entry, path in items:
-        old = results.get(x["name"])
-        if old and old.get("hash") == entry["hash"] and "measure" in old:
-            measured.append((x, old["measure"]))
-        else:
-            measured.append((x, clip_check.measure(path)))
+        measured.append((x, clip_check.measure_of(results.get(x["name"], {}), entry["hash"], path)))
     paces = clip_check.median_paces(measured)
     done = 0
     started = time.time()
