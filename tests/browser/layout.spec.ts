@@ -1,7 +1,7 @@
 /** Every screen fits a 320 pt phone and 130% text without sideways scrolling or cut-off controls. */
 import type { Page } from '@playwright/test';
 import { seedDemoHistory } from '../support/demo-history.ts';
-import { signIn, uniqueEmail, wait } from '../support/fluent.ts';
+import { settingsSaved, signIn, uniqueEmail, wait } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const SCREENS = [
@@ -104,3 +104,40 @@ test(
     expect(meaning.y).toBeGreaterThanOrEqual(0);
   }
 );
+
+for (const width of [320, 390])
+  test(`at ${width} pt both ratings keep their names on one line in every language`, async ({ learner: { page } }) => {
+    await page.setViewportSize({ width, height: 700 });
+    for (const [name, code] of [
+      ['English', 'en'],
+      ['Português', 'pt-BR'],
+      ['Español', 'es'],
+      ['Français', 'fr']
+    ] as const) {
+      await page.goto('/settings/interface');
+      await page.getByRole('radio', { name, exact: true }).click();
+      await settingsSaved(page, { interface: code });
+      await page.goto('/');
+      await page.click('button.show');
+      await page.waitForFunction(() => !document.querySelector('.front-copy'));
+      const names = await page.locator('.rating .rating-name').evaluateAll((els) =>
+        els.map((el) => {
+          const lineHeight = parseFloat(getComputedStyle(el).lineHeight);
+          return {
+            text: el.textContent,
+            whole: el.scrollWidth <= el.clientWidth,
+            oneLine: el.getBoundingClientRect().height < lineHeight * 1.5,
+            sizePx: parseFloat(getComputedStyle(el).fontSize)
+          };
+        })
+      );
+      expect(names, code).toHaveLength(2);
+      for (const n of names) {
+        expect(n.whole && n.oneLine, `${code} "${n.text}"`).toBe(true);
+        // Never smaller than 80% of the 20 px names, so they stay easy to read
+        expect(n.sizePx, `${code} "${n.text}"`).toBeGreaterThanOrEqual(16);
+      }
+      // Both names share one size
+      expect(new Set(names.map((n) => n.sizePx)).size, code).toBe(1);
+    }
+  });

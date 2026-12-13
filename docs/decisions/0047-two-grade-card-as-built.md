@@ -23,6 +23,9 @@ beside the old layout. Fluent keeps one layout, so the handoff's screens replace
   Settings › Swipe guide explains both faces and swaps the two sides.
 - **Learners who used the four swipes** see a short note once, on their next card. If their left swipe was
   Effortless, it says that left now means Missed it. Their saved four-way layout gives way to the default.
+- **Names that fit.** Missed it and Knew it share one size that keeps both on one line, from 20 px down to 16 px
+  ("No lo recordé" is the longest), with the fit-to-width action of the typography work (`lib/fit-text.ts`,
+  [0048](0048-text-fits-instead-of-being-cut.md)). On the narrowest phones the arrows give way before a name wraps.
 - **A swipe that starts on text** still moves the card. The scrolling part of the card leaves sideways drags to
   the card (`touch-action: pan-y`), and the card ignores the lost pointer capture that a child reports when the
   card takes over the touch.

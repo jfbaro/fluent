@@ -39,6 +39,7 @@
   import { shareFluent } from '../lib/share.ts';
   import { declineInvitation, invitationDue, markInvited } from '../lib/share-invitation.ts';
   import { DUR_MS, EASE_OUT } from '../lib/motion.ts';
+  import { fitText } from '../lib/fit-text.ts';
 
   /** The rating each side carries on the back (Settings › Swipe guide) */
   const layout = $derived(settings.prefs.gestures);
@@ -394,7 +395,7 @@
 <!-- A rating's name with the arrow of its swipe on the outer side, on its button and on its swipe label -->
 {#snippet sideRating(side: Side, stroke: number)}
   {#if side === 'left'}<Icon name={SIDE_ICONS[side]} size={22} {stroke} />{/if}
-  {t(RATING_LABELS[layout[side]])}
+  <span class="rating-name">{t(RATING_LABELS[layout[side]])}</span>
   {#if side === 'right'}<Icon name={SIDE_ICONS[side]} size={22} {stroke} />{/if}
 {/snippet}
 
@@ -491,7 +492,14 @@
         <div class="foot">
           {#if shownFace === 'answer'}
             {#if tips}<p class="tip">{t('rememberedIt')}</p>{/if}
-            <div class="ratings">
+            <div
+              class="ratings"
+              use:fitText={{
+                min: 0.8,
+                parts: '.rating-name',
+                text: SIDES.map((side) => t(RATING_LABELS[layout[side]])).join(' ')
+              }}
+            >
               {#each SIDES as side (side)}
                 {@const outcome = layout[side]}
                 <button
@@ -781,20 +789,20 @@
   }
   .ratings {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
   }
   .rating {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 10px;
+    gap: 8px;
     min-height: 64px;
-    padding: 0 12px;
+    padding: 0 10px;
     border-radius: var(--radius-control);
     background: var(--accent-soft);
     color: var(--accent-text);
-    font-size: var(--fs-row);
+    font-size: calc(var(--fs-row) * var(--fit, 1));
     font-weight: 680;
     letter-spacing: -0.016em;
     line-height: 1.15;
@@ -803,6 +811,20 @@
   }
   .rating:active {
     transform: scale(0.97);
+  }
+  /* Both names share one size that fits on one line (fitText, decision 0048) */
+  .rating .rating-name {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  /* Below the smallest size, on the narrowest phones, the arrows give way and a name may wrap */
+  .ratings:global([data-overfull]) .rating :global(svg) {
+    display: none;
+  }
+  .ratings:global([data-overfull]) .rating .rating-name {
+    white-space: normal;
+    text-wrap: balance;
   }
   .hide {
     justify-self: center;
