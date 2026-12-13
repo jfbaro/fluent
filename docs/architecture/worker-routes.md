@@ -1,5 +1,10 @@
 # Worker routes
 
+The Worker counts actual bytes before parsing request bodies, including chunked uploads.
+JSON defaults to 16 KiB. Reminders use 4 KiB, usage statistics 256 KiB, the missing-object
+list 200,000 bytes and payment forms 64 KiB. An oversized body returns 413. Invalid JSON
+or invalid UTF-8 in JSON returns 400.
+
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |
 | GET | `/`, any learner path | Public | Current publication HTML |
