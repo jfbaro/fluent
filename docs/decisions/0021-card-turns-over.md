@@ -8,7 +8,7 @@ waits for the animation. A swipe, key or Review action that arrives during the t
 ahead. With Reduce Motion the front fades out in 160 ms instead.
 
 **Amends.** [0003](0003-mockups-are-the-visual-authority.md): mockups 03 and 05 still decide both faces; only the
-change between them is new. Numbers 0019 and 0020 are taken by open pull requests.
+change between them is new.
 
 **Why.** The owner asked for the answer to appear with a flip. Two layouts were offered: the meaning on the front
 with a flip to the examples, or the front kept to the expression with a flip to meaning and example. The owner
