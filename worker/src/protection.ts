@@ -250,6 +250,7 @@ export async function tidy(env: Env, now = Date.now()): Promise<void> {
   await env.DB.batch([
     env.DB.prepare(`DELETE FROM rate_limits WHERE window_start < ?`).bind(now - 3 * DAY_MS),
     env.DB.prepare(`DELETE FROM otp_challenges WHERE expires_at < ?`).bind(now - DAY_MS),
+    env.DB.prepare(`DELETE FROM google_sign_ins WHERE expires_at < ?`).bind(now - DAY_MS),
     env.DB.prepare(`DELETE FROM security_days WHERE day < ?`).bind(utcDay(now - 90 * DAY_MS))
   ]);
 }

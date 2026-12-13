@@ -281,21 +281,26 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
   if (!user || user.status === 'blocked')
     throw new HttpError(401, 'CODE_EXPIRED', 'This code has expired. Request a new one.');
 
+  return json({ user: { id: user.id, email: user.email, role: user.role } }, 200, {
+    'Set-Cookie': await openSession(env, user.id, now)
+  });
+}
+
+/** Starts a 180-day session for an account that just proved its address, and returns its cookie. */
+export async function openSession(env: Env, userId: string, now = Date.now()): Promise<string> {
   const token = randomToken();
   const tokenMac = await hmac(env.SESSION_PEPPER, token);
   await env.DB.batch([
     env.DB.prepare(`UPDATE users SET status = 'active', last_seen_at = ?, updated_at = ? WHERE id = ?`).bind(
       now,
       now,
-      user.id
+      userId
     ),
     env.DB.prepare(
       `INSERT INTO sessions (token_mac, user_id, created_at, expires_at, last_seen_at) VALUES (?, ?, ?, ?, ?)`
-    ).bind(tokenMac, user.id, now, now + SESSION_TTL_MS, now)
+    ).bind(tokenMac, userId, now, now + SESSION_TTL_MS, now)
   ]);
-  return json({ user: { id: user.id, email: user.email, role: user.role } }, 200, {
-    'Set-Cookie': setCookie(env, SESSION_COOKIE, token, { maxAgeS: SESSION_TTL_MS / 1000, sameSite: 'Lax' })
-  });
+  return setCookie(env, SESSION_COOKIE, token, { maxAgeS: SESSION_TTL_MS / 1000, sameSite: 'Lax' });
 }
 
 export async function getUser(request: Request, env: Env): Promise<User | null> {

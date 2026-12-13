@@ -9,6 +9,7 @@
  */
 import type { Env } from './env.ts';
 import { getUser, requestCode, signOut, verifyCode } from './auth.ts';
+import { collectGoogle, devAccountPage, googleCallback, googleEnabled, startGoogle } from './google.ts';
 import { edgeAllows, humanCheckEnabled, limitedNetwork, signUpSettings } from './protection.ts';
 import { handleAdmin } from './admin.ts';
 import { HttpError, fail, json, withSecurityHeaders } from './http.ts';
@@ -34,6 +35,10 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
     throw new HttpError(404, 'NOT_FOUND');
   }
 
+  // Google's answer arrives as a top-level navigation; it carries no cookie-authenticated write.
+  if (path === '/api/v1/auth/google/callback' && method === 'GET') return googleCallback(request, env, url, ctx);
+  if (path === '/api/v1/auth/google/dev-account' && method === 'GET') return devAccountPage(env, url);
+
   // Server-to-server: authenticated by Ko-fi's verification token, not by a cookie, so no Origin check.
   if (path === '/api/v1/webhooks/ko-fi' && method === 'POST') return receiveKofi(request, env);
 
@@ -46,12 +51,15 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
     const settings = await signUpSettings(env);
     const options: SignInOptions = {
       signUp: settings.mode,
-      humanCheck: humanCheckEnabled(env) ? { siteKey: env.TURNSTILE_SITE_KEY! } : null
+      humanCheck: humanCheckEnabled(env) ? { siteKey: env.TURNSTILE_SITE_KEY! } : null,
+      google: googleEnabled(env) ? { signUp: settings.chosen } : null
     };
     return json(options);
   }
   if (path === '/api/v1/auth/request' && method === 'POST') return requestCode(request, env, ctx);
   if (path === '/api/v1/auth/verify' && method === 'POST') return verifyCode(request, env, ctx);
+  if (path === '/api/v1/auth/google/start' && method === 'POST') return startGoogle(request, env, url);
+  if (path === '/api/v1/auth/google/collect' && method === 'POST') return collectGoogle(request, env);
   if (path === '/api/v1/auth/logout' && method === 'POST') return signOut(request, env, false);
   if (path === '/api/v1/auth/logout-all' && method === 'POST') return signOut(request, env, true);
   if (path === '/api/v1/me' && method === 'GET') {
