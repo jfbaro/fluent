@@ -114,7 +114,11 @@ test('a new release downloads only what changed, waits for the next launch, and 
   expect(await publication(page)).toBe(genC);
 });
 
-test('a release that fails to start twice rolls back by itself', async ({ learner: { page }, context }) => {
+test('a release that fails to start twice rolls back by itself', async ({
+  learner: { page },
+  context,
+  consoleErrors
+}) => {
   const genA = publish('A2');
   await adopt(page, genA);
   const scriptsOfA = new Set(await scripts(page));
@@ -154,4 +158,10 @@ test('a release that fails to start twice rolls back by itself', async ({ learne
   await expect(page.locator('article.card .hero')).toBeVisible({ timeout: 15_000 });
   expect(await publication(page)).toBe(genA);
   await context.setOffline(false);
+  // B's missing code fails to load on purpose. Chrome reports it as a network error (expected by the fixture);
+  // Safari words it differently and names the script.
+  const damaged = (e: string) =>
+    e.includes('FetchEvent.respondWith received an error: TypeError: Load failed') ||
+    onlyB.some((path) => e === `Cannot load ${new URL(path, page.url()).href}.`);
+  consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter((e) => !damaged(e)));
 });
