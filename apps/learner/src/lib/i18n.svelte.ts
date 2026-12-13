@@ -54,7 +54,8 @@ export function formatBytes(bytes: number): string {
   const lang = uiLanguage();
   const mb = bytes > 0 ? Math.max(0.1, bytes / 1_000_000) : 0;
   const fmt = new Intl.NumberFormat(lang, { maximumFractionDigits: mb < 10 ? 1 : 0 });
-  return `${fmt.format(mb)} MB`;
+  // A size never wraps between its number and its unit
+  return `${fmt.format(mb)}\u00a0MB`;
 }
 
 export function formatDate(ms: number): string {

@@ -69,7 +69,7 @@ test.describe('unlocking', () => {
     await expect(row).not.toContainText('of 5');
     await row.click();
     await expect(page.getByRole('heading', { name: 'Your listening list' })).toBeVisible();
-    await expect(page.getByText(/^5 expressions · /)).toBeVisible();
+    await expect(page.getByText(/^5 expressions\s· /)).toBeVisible();
     await expect(page.getByText('Practice expressions you’ve found difficult. The hardest come last.')).toBeVisible();
   });
 
@@ -198,7 +198,7 @@ test.describe('languages and recordings', () => {
     await page.reload();
     await page.waitForSelector('article.card');
     await (await listenRow(page)).click();
-    await expect(page.getByText(/^5 expressions · /)).toBeVisible();
+    await expect(page.getByText(/^5 expressions\s· /)).toBeVisible();
     await expect(page.getByText('1 expression has no recording yet and is left out.')).toBeVisible();
   });
 });

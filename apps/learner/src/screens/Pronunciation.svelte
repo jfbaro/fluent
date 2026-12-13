@@ -5,6 +5,7 @@
   import Segmented from '../components/Segmented.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { catalogCards } from '../lib/content.ts';
+  import { fitText } from '../lib/fit-text.ts';
   import { t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
@@ -49,15 +50,15 @@
       />
       <hr class="divider sep" />
       {#if sample}
-        <p class="caption">{t('preview')}</p>
-        <h3 class="preview" lang="en">{sample.t}</h3>
+        <p class="caption kicker">{t('preview')}</p>
+        <h3 class="preview whole-words" lang="en" use:fitText={{ min: 0.7, text: sample.t }}>{sample.t}</h3>
         <AudioRow cardId={sample.i} />
         <hr class="divider sep" />
-        <div class="line">
+        <div class="playable">
           <p class="meaning">{sample.m}</p>
           <MiniPlay cardId={sample.i} slot="meaning" label={t('playMeaning')} />
         </div>
-        <div class="line">
+        <div class="playable">
           <p class="example" lang="en">
             {#if parts}{parts.before}<strong>{parts.match}</strong>{parts.after}{:else}{sample.x}{/if}
           </p>
@@ -75,25 +76,15 @@
   .sep {
     margin: 30px 0 22px;
   }
+  .kicker {
+    margin: 0;
+  }
   .preview {
     margin: 4px 0 20px;
-    font-size: var(--fs-display-sm);
+    font-size: calc(var(--fs-display-sm) * var(--fit, 1));
     font-weight: 800;
-    letter-spacing: -0.03em;
+    letter-spacing: var(--track-display);
     line-height: 1.05;
-  }
-  .line {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 16px;
-    margin-bottom: 22px;
-  }
-  .meaning,
-  .example {
-    margin: 0;
-    font-size: var(--fs-reading);
-    line-height: 1.38;
   }
   .example {
     color: var(--ink-2);

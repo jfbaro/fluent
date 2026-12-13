@@ -144,7 +144,7 @@
     background: transparent;
     font-size: var(--fs-heading);
     font-weight: 500;
-    letter-spacing: -0.02em;
+    letter-spacing: var(--track-heading);
     padding: 2px 0 20px;
     caret-color: var(--accent);
   }
@@ -156,7 +156,7 @@
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     font-size: var(--fs-subhead);
     color: var(--accent-text);
   }
@@ -164,7 +164,9 @@
     min-height: 76px;
     font-size: var(--fs-row);
   }
+  /* A grid, so the plus sits in the middle of the row's text (R29) */
   .plus {
+    display: grid;
     color: var(--accent);
   }
   .field {
@@ -185,6 +187,7 @@
   }
   /* The fields drop the browser outline for their own look, so the keyboard needs this one */
   .term:focus-visible {
+    border-radius: 0;
     box-shadow: inset 0 -2px 0 var(--accent);
   }
   .field textarea:focus-visible {

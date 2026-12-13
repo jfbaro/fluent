@@ -15,6 +15,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import { highlight, meaningOf } from '../lib/translations.svelte.ts';
+  import { joinMeta } from '../lib/typeset.ts';
 
   let optionsOpen = $state(false);
   let queueOpen = $state(false);
@@ -90,8 +91,10 @@
         {#if intro}
           <h2 class="state-title">{t('yourListeningList')}</h2>
           <p class="lead">
-            {count === 1 ? t('oneExpression') : t('manyExpressions', { n: count })} ·
-            {count === 1 ? t('listenSingle') : t('listenReady')}
+            {joinMeta([
+              count === 1 ? t('oneExpression') : t('manyExpressions', { n: count }),
+              count === 1 ? t('listenSingle') : t('listenReady')
+            ])}
           </p>
           <button class="btn-text skip" onclick={() => listen.skipIntro()}>{t('skipIntro')}</button>
         {:else if current}

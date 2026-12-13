@@ -10,6 +10,7 @@
   import { settings } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
   import { sw } from '../lib/sw-client.svelte.ts';
+  import { META_SEPARATOR } from '../lib/typeset.ts';
   import { usage } from '../lib/usage.ts';
 
   let persisted = $state<boolean | null>(null);
@@ -103,7 +104,7 @@
         </li>
         <li class="row">
           <span class="grow">{t('version')}</span><span class="value">
-            {releaseName() ?? '–'}
+            {releaseName(META_SEPARATOR) ?? '–'}
           </span>
         </li>
       </ul>

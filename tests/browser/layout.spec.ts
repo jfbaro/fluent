@@ -1,4 +1,9 @@
-/** Every screen fits a 320 pt phone and 130% text without sideways scrolling or cut-off controls. */
+/**
+ * Every screen fits a 320 pt phone and 130% text, in English and in the languages whose words run longest, without
+ * sideways scrolling, cut-off controls or cut-off titles; and the type keeps its rules (docs/design/README.md,
+ * Typography): an expression is never split by an inserted hyphen, icons centre on their text, a dot between facts
+ * has a space each side, and an email address breaks after its @.
+ */
 import type { Page } from '@playwright/test';
 import { seedDemoHistory } from '../support/demo-history.ts';
 import { settingsSaved, signIn, uniqueEmail, wait } from '../support/fluent.ts';
@@ -14,10 +19,27 @@ const SCREENS = [
   '/settings/downloads',
   '/settings/account',
   '/settings/appearance',
+  '/settings/interface',
   '/settings/explanations',
+  '/settings/new-cards',
   '/settings/swipe-guide',
-  '/settings/advanced'
+  '/settings/advanced',
+  '/settings/reminders'
 ];
+
+/** English, and the two interface languages with the longest labels */
+const LANGUAGES = [
+  ['English', 'en'],
+  ['Português', 'pt-BR'],
+  ['Français', 'fr']
+] as const;
+
+/** Switches the interface language the way a learner does, and waits until it is saved */
+async function useInterface(page: Page, name: string, code: string): Promise<void> {
+  await page.goto('/settings/interface');
+  await page.getByRole('radio', { name, exact: true }).click();
+  await settingsSaved(page, { interface: code });
+}
 
 /** Elements that reach past the screen edge, other than the swipe labels that wait off the card */
 async function overflowing(page: Page): Promise<string[]> {
@@ -26,9 +48,9 @@ async function overflowing(page: Page): Promise<string[]> {
     if (document.scrollingElement!.scrollWidth > innerWidth + 1)
       out.push(`page scrolls sideways (${document.scrollingElement!.scrollWidth} > ${innerWidth})`);
     for (const el of document.querySelectorAll<HTMLElement>(
-      '.screen button, .screen a, .screen input, .screen p, .screen h1, .screen h2, .screen .value, .screen .term'
+      '.screen button, .screen a, .screen input, .screen p, .screen h1, .screen h2, .screen span, .screen .value, .screen .term'
     )) {
-      if (el.closest('.label, .layer.under, [inert]')) continue;
+      if (el.closest('.label, .layer.under, [inert], .visually-hidden')) continue;
       const r = el.getBoundingClientRect();
       if (r.width && (r.right > innerWidth + 1 || r.left < -1))
         out.push(
@@ -39,28 +61,83 @@ async function overflowing(page: Page): Promise<string[]> {
   });
 }
 
-for (const [label, width, zoom, regression] of [
-  ['320 pt', 320, 1, ''],
-  ['130% text', 390, 1.3, ' (R4)']
-] as const) {
-  test(`every screen fits at ${label}${regression}`, regression ? { tag: '@regression' } : {}, async ({ page }) => {
-    await page.setViewportSize({ width, height: 640 });
-    await signIn(page, uniqueEmail(`layout-${width}`));
-    await seedDemoHistory(page);
-    for (const path of SCREENS) {
-      await page.goto(path);
-      await page.waitForSelector('.screen');
-      if (zoom !== 1) await page.evaluate((z) => (document.documentElement.style.zoom = String(z)), zoom);
-      await wait(350);
-      if (path === '/') {
-        await page.click('button.show');
-        await wait(300);
-      }
-      expect(await overflowing(page), path).toEqual([]);
+/**
+ * Words that do not fit where they are shown: a top bar title cut short, or a segmented control label wider than
+ * its segment. Both shrink to fit instead, as on iOS, and a title takes a second line before anything is cut.
+ */
+async function cutOff(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    const layer = (el: Element) => !el.closest('.layer.under, [inert]');
+    for (const title of [...document.querySelectorAll<HTMLElement>('.screen .bar .title')].filter(layer))
+      if (title.scrollWidth > title.clientWidth + 1 || title.scrollHeight > title.clientHeight + 1)
+        out.push(`title "${title.textContent?.trim()}" is cut off`);
+    for (const button of [...document.querySelectorAll<HTMLElement>('.screen [role=radiogroup] button')].filter(
+      layer
+    )) {
+      if (!button.closest('.seg')) continue;
+      const range = document.createRange();
+      range.selectNodeContents(button);
+      const text = range.getBoundingClientRect();
+      const box = button.getBoundingClientRect();
+      // Spilling out, or cut short with an ellipsis inside the segment
+      const clipped = [...button.querySelectorAll<HTMLElement>('*')].some((el) => el.scrollWidth > el.clientWidth + 1);
+      if (clipped || text.width > box.width + 1 || text.height > box.height + 1 || text.left < box.left - 1)
+        out.push(`segment "${button.getAttribute('aria-label') ?? button.innerText.trim()}" is cut off`);
     }
+    return out;
   });
 }
 
+for (const [label, width, zoom, regression] of [
+  ['320 pt', 320, 1, ' (R26)'],
+  ['130% text', 390, 1.3, ' (R4)']
+] as const) {
+  for (const [language, code] of LANGUAGES) {
+    test(`every screen fits at ${label} in ${language}${regression}`, { tag: '@regression' }, async ({ page }) => {
+      await page.setViewportSize({ width, height: 640 });
+      await signIn(page, uniqueEmail(`layout-${width}-${code}`));
+      const ids = await seedDemoHistory(page);
+      if (code !== 'en') await useInterface(page, language, code);
+      for (const path of [...SCREENS, `/library/${ids.hidden}`]) {
+        await page.goto(path);
+        await page.waitForSelector('.screen');
+        if (zoom !== 1) await page.evaluate((z) => (document.documentElement.style.zoom = String(z)), zoom);
+        await wait(350);
+        if (path === '/') {
+          await page.click('button.show');
+          await wait(300);
+        }
+        expect(await overflowing(page), path).toEqual([]);
+      }
+    });
+  }
+}
+
+test(
+  'titles and segmented labels shrink to fit instead of being cut off, in French and Portuguese at 320 pt (R27)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await signIn(page, uniqueEmail('layout-cut-off'));
+    await seedDemoHistory(page);
+    for (const [language, code] of LANGUAGES) {
+      await useInterface(page, language, code);
+      for (const path of SCREENS) {
+        await page.goto(path);
+        await page.waitForSelector('.screen');
+        await wait(350);
+        expect(await cutOff(page), `${code} ${path}`).toEqual([]);
+        // The selected label is set bolder: choosing any segment must not cut it either
+        for (const segment of await page.locator('.screen .seg [role=radio]').all()) {
+          await segment.click();
+          await wait(250);
+          expect(await cutOff(page), `${code} ${path} after choosing ${await segment.innerText()}`).toEqual([]);
+        }
+      }
+    }
+  }
+);
 /** Whether a tap at the centre and near both ends of the control lands on it, inside the visible screen */
 async function tappable(page: Page, selector: string): Promise<boolean> {
   return page.evaluate((sel) => {
@@ -105,6 +182,123 @@ test(
   }
 );
 
+/** Pieces of the text of `selector` (split at spaces and real hyphens) that the browser broke across two lines */
+async function splitWords(page: Page, selector: string): Promise<string[]> {
+  return page.locator(selector).evaluate((el) => {
+    const out: string[] = [];
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent ?? '';
+      for (const m of text.matchAll(/[^\s\-‑]+/g)) {
+        const range = document.createRange();
+        range.setStart(node, m.index);
+        range.setEnd(node, m.index + m[0].length);
+        const tops = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)));
+        if (tops.size > 1) out.push(m[0]);
+      }
+    }
+    return out;
+  });
+}
+
+test(
+  'an expression on its page keeps every word whole: no hyphen is ever added, a long word makes the title smaller (R28)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await signIn(page, uniqueEmail('layout-whole-words'));
+    for (const term of ['throw the baby out with the bathwater when restructuring', 'undifferentiated heavy lifting']) {
+      await page.goto('/library/new');
+      await page.fill('#term', term);
+      await page.getByRole('button', { name: 'Save' }).click();
+      await page.waitForURL(/\/library\/u-/);
+      await expect(page.locator('h1.hero')).toHaveText(term);
+      await wait(300);
+      expect(await splitWords(page, 'h1.hero'), term).toEqual([]);
+      expect(await overflowing(page), term).toEqual([]);
+    }
+  }
+);
+
+/** Vertical distance between the middle of an icon and the middle of the text beside it, in CSS pixels */
+async function offCentre(page: Page, icon: string, text: string): Promise<number> {
+  return page.evaluate(
+    ({ iconSel, textSel }) => {
+      const svg = document.querySelector(iconSel)!.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(document.querySelector(textSel)!);
+      const line = range.getClientRects()[0]!;
+      return Math.abs(svg.top + svg.height / 2 - (line.top + line.height / 2));
+    },
+    { iconSel: icon, textSel: text }
+  );
+}
+
+test(
+  'checkmarks and plus signs sit in the middle of the row text beside them (R29)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.goto('/settings/appearance');
+    await page.waitForSelector('[aria-checked=true] .tick svg');
+    expect(await offCentre(page, '[aria-checked=true] .tick svg', '[aria-checked=true] .grow')).toBeLessThan(1);
+    await page.goto('/library/new');
+    await page.waitForSelector('.add-row .plus svg');
+    expect(await offCentre(page, '.add-row .plus svg', '.add-row .grow')).toBeLessThan(1);
+  }
+);
+
+test(
+  'a dot between facts has a space on each side and never starts a line (R30)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    await signIn(page, uniqueEmail('layout-dots'));
+    const ids = await seedDemoHistory(page);
+    const spaced = /^[^·]*(\S · \S[^·]*)*$/;
+    await page.goto(`/library/${ids.star}`);
+    await expect(page.locator('.meta')).toContainText('·');
+    expect(await page.locator('.meta').textContent()).toMatch(spaced);
+    await page.goto('/progress');
+    await page.getByRole('radio', { name: 'Today' }).click();
+    await expect(page.locator('.m-sub').first()).toContainText('·');
+    expect(await page.locator('.m-sub').first().textContent()).toMatch(spaced);
+  }
+);
+
+test(
+  'a long email address breaks after its @, never inside the domain (R31)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const email = uniqueEmail('a much longer address than most people have');
+    await page.goto('/sign-in');
+    await page.fill('#email', email);
+    await page.click('button[type=submit]');
+    await page.waitForURL('**/sign-in/code');
+    await expect(page.locator('.screen-lead strong')).toHaveText(email);
+    const domainTops = await page.locator('.screen-lead strong').evaluate((el) => {
+      const text = el.textContent ?? '';
+      const tops = new Set<number>();
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let offset = 0;
+      const at = text.lastIndexOf('@');
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const value = node.textContent ?? '';
+        for (let i = 0; i < value.length; i++) {
+          if (offset + i <= at) continue;
+          const range = document.createRange();
+          range.setStart(node, i);
+          range.setEnd(node, i + 1);
+          const r = range.getClientRects()[0];
+          if (r) tops.add(Math.round(r.top));
+        }
+        offset += value.length;
+      }
+      return tops.size;
+    });
+    expect(domainTops).toBe(1);
+  }
+);
+
 for (const width of [320, 390])
   test(`at ${width} pt both ratings keep their names on one line in every language`, async ({ learner: { page } }) => {
     await page.setViewportSize({ width, height: 700 });
@@ -114,9 +308,7 @@ for (const width of [320, 390])
       ['Español', 'es'],
       ['Français', 'fr']
     ] as const) {
-      await page.goto('/settings/interface');
-      await page.getByRole('radio', { name, exact: true }).click();
-      await settingsSaved(page, { interface: code });
+      await useInterface(page, name, code);
       await page.goto('/');
       await page.click('button.show');
       await page.waitForFunction(() => !document.querySelector('.front-copy'));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { plainQuotes, typeset } from './typeset.ts';
+import { joinMeta, plainQuotes, typeset } from './typeset.ts';
 
 describe('typeset', () => {
   it('curls apostrophes inside and at the end of words', () => {
@@ -18,5 +18,16 @@ describe('typeset', () => {
   });
   it('folds back for search', () => {
     expect(plainQuotes(typeset(`don't "say"...`))).toBe(`don't "say"...`);
+  });
+});
+
+describe('joinMeta', () => {
+  it('puts a space on each side of the dot, and the one before it never breaks', () => {
+    expect(joinMeta(['Verbs', 'Next review now'])).toBe('Verbs\u00a0· Next review now');
+    expect(joinMeta(['US', '1×', 'beta'])).toBe('US\u00a0· 1×\u00a0· beta');
+  });
+  it('leaves out facts that are missing, so no dot is left dangling', () => {
+    expect(joinMeta([false, 'Not studied yet', undefined, ' '])).toBe('Not studied yet');
+    expect(joinMeta([])).toBe('');
   });
 });
