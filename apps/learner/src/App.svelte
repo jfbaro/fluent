@@ -49,6 +49,13 @@
   });
   const authRoute = $derived(route.name === 'sign-in' || route.name === 'sign-in-code');
 
+  // History can lead anywhere (Back after signing out, Back after signing in). A locked profile always lands on
+  // Sign in, never on a blank protected screen, and a signed-in learner never lands on the sign-in screens.
+  $effect(() => {
+    if (app.boot === 'signed-out' && !authRoute) router.go('/sign-in', { replace: true, direction: 'none' });
+    else if (app.boot === 'ready' && authRoute) router.go('/', { replace: true, direction: 'none' });
+  });
+
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ease = (t: number) => 1 - Math.pow(1 - t, 3.2);
 

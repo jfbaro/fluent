@@ -27,3 +27,4 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R16 | Enter or Space on a focused control in Study revealed the card instead of activating the control | this PR | `tests/browser/study.spec.ts` › Enter on a focused control does what the control says, not Show meaning |
 | R17 | Cancelling the share sheet still recorded today as the last backup | this PR | `apps/learner/src/lib/backup.test.ts` › making the file does not count as a backup; only a completed save does |
 | R18 | Hiding from an expression's page said "Card hidden" with Undo even when the save failed | this PR | `tests/browser/study.spec.ts` › a failed hide on an expression’s page says so instead of “Card hidden” |
+| R19 | Browser Back after signing out showed a blank Fluent splash instead of Sign in | this PR | `tests/browser/sign-in.spec.ts` › Back after signing out shows Sign in, not a blank screen |

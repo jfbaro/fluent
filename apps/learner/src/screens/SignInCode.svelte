@@ -11,6 +11,7 @@
 
   let code = $state('');
   let busy = $state(false);
+  let focused = $state(false);
   let error = $state('');
   let input: HTMLInputElement | undefined = $state();
   const digits = $derived(Array.from({ length: 6 }, (_, i) => code[i] ?? ''));
@@ -22,8 +23,13 @@
     Math.max(0, Math.ceil((Math.max(app.codeSentAt + RESEND_AFTER_S * 1000, refusedUntil) - now) / 1000))
   );
 
+  /** The countdown ran here, so its end is worth saying once */
+  let counted = $state(false);
+  const resendReady = $derived(counted && wait === 0);
+
   $effect(() => {
     if (wait === 0) return;
+    counted = true;
     const timer = setInterval(() => (now = Date.now()), 1000);
     return () => clearInterval(timer);
   });
@@ -96,19 +102,25 @@
           maxlength="6"
           bind:value={code}
           oninput={onInput}
+          onfocus={() => (focused = true)}
+          onblur={() => (focused = false)}
           aria-invalid={!!error}
           aria-describedby={error ? 'code-error' : undefined}
         />
         {#each digits as d, i (i)}
-          <span class="box" class:filled={!!d} class:caret={i === code.length && !busy}>{d}</span>
+          <span class="box" class:filled={!!d} class:caret={focused && i === code.length && !busy}>{d}</span>
         {/each}
       </label>
       {#if error}<p class="error" id="code-error" role="alert">{error}</p>{/if}
-      <button class="btn-primary submit" type="submit" disabled={busy || code.length !== 6}>{t('signIn')}</button>
+      <button class="btn-primary submit" type="submit" disabled={busy || code.length !== 6} aria-busy={busy}>
+        {busy ? t('checkingCode') : t('signIn')}
+      </button>
       <HumanCheck bind:this={check} siteKey={app.signInOptions?.humanCheck?.siteKey ?? null} />
-      <button type="button" class="btn-text link" onclick={resend} disabled={wait > 0 || resending} aria-live="polite">
+      <button type="button" class="btn-text link" onclick={resend} disabled={wait > 0 || resending}>
         {wait > 0 ? resendLabel(wait) : t('resendCode')}
       </button>
+      <!-- Said once when a new code can be asked for, not every second of the countdown -->
+      <span class="visually-hidden" aria-live="polite">{resendReady ? t('resendCode') : ''}</span>
       <button type="button" class="btn-plain link" onclick={() => router.back()}>{t('changeEmail')}</button>
     </form>
   </div>

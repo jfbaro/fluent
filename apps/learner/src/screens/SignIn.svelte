@@ -78,7 +78,9 @@
       </div>
       {#if error}<p class="error" id="email-error" role="alert">{error}</p>{/if}
       <HumanCheck bind:this={check} siteKey={options?.humanCheck?.siteKey ?? null} />
-      <button class="btn-primary submit" type="submit" disabled={busy}>{t('sendCode')}</button>
+      <button class="btn-primary submit" type="submit" disabled={busy} aria-busy={busy}>
+        {busy ? t('sendingCode') : t('sendCode')}
+      </button>
     </form>
   </div>
 </div>
