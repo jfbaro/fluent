@@ -20,7 +20,8 @@ pull request whose CI run is green, and every bug fix brings a test that keeps t
 | Browser tests, Chrome | Every journey in the requirements on a phone-sized screen, against a local Worker with D1 and R2 |
 | Browser tests, Safari | The same journeys in WebKit with an iPhone profile |
 
-Draft pull requests run only the first job. A newer push cancels the run it replaces. The HTML report, traces of any
+A browser job stops after 5 failures, so a broken run still fails but ends in time to keep its traces; Run
+workflow on the Actions tab takes a name filter to rerun single journeys. Draft pull requests run only the first job. A newer push cancels the run it replaces. The HTML report, traces of any
 failure and the local Worker's log are kept for 14 days.
 
 **Safety net on the free plan.** GitHub enforces required checks on private repositories only on paid plans, so the

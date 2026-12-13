@@ -21,5 +21,5 @@ When two documents disagree, the higher one decides:
 | `audio/` | Audio specification |
 | `catalog/` | The published catalog and how to change it |
 | `operations/` | Deploy, invite, release, roll back, test |
-| `quality/` | The register of fixed bugs and the tests that keep them fixed |
+| `quality/` | The register of fixed bugs and the tests that keep them fixed; a prompt for an independent review |
 | [`backlog.md`](backlog.md) | What is planned, in order |

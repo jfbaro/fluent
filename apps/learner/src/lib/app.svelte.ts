@@ -29,6 +29,7 @@ import { whenIdle } from './idle.ts';
 import { typeset } from './typeset.ts';
 import { router } from './router.svelte.ts';
 import { settings } from './settings.svelte.ts';
+import { reminders } from './reminders.svelte.ts';
 import { study } from './study.svelte.ts';
 import { forgetLibrary } from './library-memo.ts';
 import { forgetDraft } from './add-draft.ts';
@@ -218,6 +219,8 @@ class AppState {
 
   /** Locks the local profile; study data stays on the device for the next sign-in with the same email. */
   async signOut(): Promise<void> {
+    // Reminders belong to the account that turned them on; the next one on this phone chooses again.
+    if (reminders.choice !== 'off') await reminders.turnOff();
     await api('/api/v1/auth/logout', { method: 'POST' }).catch(() => undefined);
     if (this.account) await writeLocalAccount({ ...this.account, locked: true });
     await usage.stop();

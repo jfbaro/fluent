@@ -1,5 +1,6 @@
 <script lang="ts">
   import GestureGuide from '../components/GestureGuide.svelte';
+  import InstallNote from '../components/InstallNote.svelte';
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
   import ProgressRing from '../components/ProgressRing.svelte';
@@ -30,6 +31,9 @@
     type GestureAction
   } from '../lib/gestures.ts';
   import { usage } from '../lib/usage.ts';
+  import { homeScreen } from '../lib/home-screen.svelte.ts';
+  import { readPrompts } from '../lib/platform.ts';
+  import { reminders } from '../lib/reminders.svelte.ts';
 
   /** The learner's swipe layout (Settings › Swipe guide) */
   const layout = $derived(settings.prefs.gestures);
@@ -374,6 +378,33 @@
     if (action) runAs('key', action);
   }
 
+  // After a finished session, once per phone: offer a weekly reminder (decision 0024).
+  let offerReminder = $state(false);
+  let turningOn = $state(false);
+  $effect(() => {
+    if (study.status !== 'done' || study.progress.total === 0 || offerReminder) return;
+    if (reminders.choice !== 'off' || readPrompts().remindersAsked || !reminders.askable) return;
+    void reminders.prepare().then((ready) => {
+      if (!ready || study.status !== 'done') return;
+      offerReminder = true;
+      usage.count('reminders.asked');
+    });
+  });
+
+  async function remindWeekly(): Promise<void> {
+    turningOn = true;
+    const result = await reminders.turnOn('weekly');
+    turningOn = false;
+    if (result === 'failed') return toast(t('remindersFailed'));
+    offerReminder = false;
+    toast(result === 'on' ? t('remindersOnToast') : t('remindersDenied'));
+  }
+
+  function noReminder(): void {
+    reminders.notNow();
+    offerReminder = false;
+  }
+
   const swipeOptions = {
     allowed,
     resists,
@@ -414,7 +445,7 @@
     {/snippet}
   </TopBar>
 
-  <div class="stage">
+  <div class="stage" class:with-note={homeScreen.noteVisible}>
     <article
       class="card"
       class:guiding={guideOpen}
@@ -525,6 +556,15 @@
           <p class="state-body">
             {study.nextDueAt ? t('allDoneNext', { when: when(study.nextDueAt) }) : t('allDoneTomorrow')}
           </p>
+          {#if offerReminder}
+            <div class="offer">
+              <span class="offer-mark" aria-hidden="true"><Icon name="bell" size={24} /></span>
+              <h3 class="offer-title">{t('reminderOfferTitle')}</h3>
+              <p class="offer-body">{t('reminderOfferBody')}</p>
+              <button class="btn-primary" disabled={turningOn} onclick={remindWeekly}>{t('remindWeekly')}</button>
+              <button class="btn-plain" onclick={noReminder}>{t('notNow')}</button>
+            </div>
+          {/if}
         </div>
       {:else if study.status === 'empty'}
         <div class="state">
@@ -534,6 +574,7 @@
       {/if}
     </article>
   </div>
+  <InstallNote />
 </div>
 
 {#if guideOpen}<GestureGuide {layout} card={cardEl} onclose={closeGuide} />{/if}
@@ -642,6 +683,29 @@
     flex: 1;
     min-height: 0;
     margin: 0 var(--inset) calc(var(--inset) + env(safe-area-inset-bottom));
+  }
+  .stage.with-note {
+    margin-bottom: 12px;
+  }
+  .offer {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+    margin-top: 18px;
+    width: 100%;
+  }
+  .offer-mark {
+    color: var(--accent-text);
+  }
+  .offer-title {
+    margin: 4px 0 0;
+    font-size: var(--fs-row);
+    font-weight: 600;
+  }
+  .offer-body {
+    margin: 0 0 10px;
+    font-size: var(--fs-footnote);
+    color: var(--ink-2);
   }
   .card {
     position: absolute;

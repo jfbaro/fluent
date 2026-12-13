@@ -9,6 +9,10 @@ updates:
       time: '09:00'
       timezone: Etc/UTC
     open-pull-requests-limit: 5
+    # Major versions are deliberate work on their own branch (TypeScript 7, for one, is not yet supported by svelte-check)
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     groups:
       development:
         dependency-type: development
