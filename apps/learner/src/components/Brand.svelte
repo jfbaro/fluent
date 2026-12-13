@@ -1,8 +1,9 @@
 <script lang="ts">
-  import Icon from '../components/Icon.svelte';
+  /** The app icon beside the name: the same artwork as the Home Screen and the browser tab (decision 0064) */
+  import appIcon from '../assets/icons/icon.svg';
 </script>
 
-<span class="brand"><span class="mark"><Icon name="cards" size={36} stroke={1.9} /></span>Fluent</span>
+<span class="brand"><img class="mark" src={appIcon} alt="" width="36" height="36" />Fluent</span>
 
 <style>
   .brand {
@@ -12,9 +13,5 @@
     font-size: var(--fs-heading);
     font-weight: 780;
     letter-spacing: -0.026em;
-  }
-  .mark {
-    color: var(--accent);
-    display: inline-grid;
   }
 </style>

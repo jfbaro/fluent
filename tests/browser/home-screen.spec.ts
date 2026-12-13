@@ -234,3 +234,49 @@ test('on a computer, the learner app says it is made for phones; the admin does 
   await expect(page.getByText('Fluent is made for phones')).toHaveCount(0);
   await desktop.close();
 });
+
+test('the Home Screen, the browser tab, Sign in and the admin show the same app icon (decision 0064)', async ({
+  page,
+  request
+}) => {
+  const html = await (await request.get('/')).text();
+  const link = (rel: string): string => new RegExp(`<link rel="${rel}" href="([^"]+)"`).exec(html)![1]!;
+  const install = await (await request.get(link('manifest'))).json();
+  expect([install.id, install.start_url, install.scope], 'the installed app keeps its identity').toEqual([
+    '/',
+    '/',
+    '/'
+  ]);
+
+  const pngs: { src: string; sizes: string; purpose: string }[] = [
+    ...install.icons.filter((icon: { type: string }) => icon.type === 'image/png'),
+    { src: link('apple-touch-icon'), sizes: '180x180', purpose: 'iPhone' }
+  ];
+  expect(pngs.map((icon) => `${icon.sizes} ${icon.purpose}`)).toEqual([
+    '192x192 any',
+    '512x512 any',
+    '512x512 maskable',
+    '180x180 iPhone'
+  ]);
+  for (const icon of pngs) {
+    const res = await request.get(icon.src);
+    expect(res.headers()['content-type']).toBe('image/png');
+    expect(res.headers()['cache-control']).toContain('immutable');
+    const png = await res.body();
+    expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`).toBe(icon.sizes);
+  }
+
+  const tabIcon = await request.get(link('icon'));
+  expect(tabIcon.headers()['content-type']).toBe('image/svg+xml');
+  expect(install.icons.map((icon: { src: string }) => icon.src)).toContain(link('icon'));
+  const artwork = await tabIcon.text();
+
+  await page.goto('/sign-in');
+  const mark = page.locator('.brand img');
+  await expect(mark).toBeVisible();
+  expect(await mark.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  expect(await (await request.get((await mark.getAttribute('src'))!)).text(), 'Sign in shows the tab icon').toBe(
+    artwork
+  );
+  expect(await (await request.get('/admin/icon.svg')).text(), 'the admin shows the same icon').toBe(artwork);
+});
