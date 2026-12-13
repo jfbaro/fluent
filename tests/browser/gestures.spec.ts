@@ -1,6 +1,6 @@
 /** Gestures (decision 0012): the first-use guide, the swipe layout, edge swipe back and haptics. */
 import type { Page } from '@playwright/test';
-import { screenSettled, signIn, swipeCard, uniqueEmail, wait } from '../support/fluent.ts';
+import { screenSettled, settingsSaved, signIn, swipeCard, uniqueEmail, wait } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const IPHONE_UA =
@@ -23,6 +23,7 @@ test.describe('gesture guide', () => {
     await expect(page.locator('dialog.guide[open]')).toContainText('Swipe to review');
     await page.locator('dialog.guide[open]').getByText('Got it').click();
     await expect(page.locator('dialog.guide[open]')).toHaveCount(0);
+    await settingsSaved(page, { swipeGuideSeen: true });
     await page.reload();
     await page.waitForSelector('article.card');
     await wait(800);
