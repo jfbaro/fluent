@@ -376,7 +376,8 @@ class FasterTranscriber:
     def __init__(self, model: str | None = None):
         from faster_whisper import WhisperModel
 
-        self.whisper = WhisperModel(model or self.default_model, device="cpu", compute_type="int8")
+        self.model = model or self.default_model
+        self.whisper = WhisperModel(self.model, device="cpu", compute_type="int8")
 
     def __call__(self, path: Path, lang: str) -> str:
         segments, _ = self.whisper.transcribe(str(path), language=WHISPER_LANGUAGES[lang], beam_size=5,
@@ -385,6 +386,8 @@ class FasterTranscriber:
 
 
 TRANSCRIBERS = {"mlx": MlxTranscriber, "faster": FasterTranscriber}
+# The model that made transcripts kept from before the check recorded which model it used
+EARLIER_MODEL = MlxTranscriber.default_model
 
 
 def make_transcriber(choice: str = "auto", model: str | None = None):

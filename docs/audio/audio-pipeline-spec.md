@@ -89,7 +89,10 @@ the voice exists in every language. It records nothing.
    `whisper-large-v3-turbo` on Apple silicon, faster-whisper `small` elsewhere) and compares it with the text: word
    error rate for sentences (pass up to 12%, fail above 30%), letter similarity for expressions (pass from 80%, fail
    under 55%). Both sides are written one way first: numbers up to 99 as digits (Whisper writes "5" for "cinco"),
-   "U.S." as "US", "EE. UU." as "Estados Unidos", and "à" as "a" in Portuguese and French. Results go to `audio/seed/<voice>/check.json`.
+   "U.S." as "US", "EE. UU." as "Estados Unidos", and "à" as "a" in Portuguese and French. A transcript is kept
+   for the same take when the same model made it or when the clip passed, so a quick first pass with a small model
+   (`--model mlx-community/whisper-small-mlx`, about a fifth of the time) leaves only the clips in doubt to the
+   large one. Results go to `audio/seed/<voice>/check.json`.
 3. **Retakes.** `generate --retake` records the failed clips again at 0.95, then 1.05 times the preset's speed (and
    a new seed with ElevenLabs), three takes at most. Then `check` again.
 4. **Listening.** `audio/seed/<voice>/review.html` lists every clip still marked fail or review, worst first, with
@@ -125,7 +128,8 @@ python3 tools/audio/generate_audio.py sample               # the candidate voice
 ~/.venvs/fluent-audio/bin/python tools/audio/generate_audio.py compare   # numbers per voice; open the sample page
 python3 tools/audio/generate_audio.py generate --languages en,pt-BR,es --dry-run
 python3 tools/audio/generate_audio.py generate --languages en,pt-BR,es
-~/.venvs/fluent-audio/bin/python tools/audio/generate_audio.py check --languages en,pt-BR,es
+~/.venvs/fluent-audio/bin/python tools/audio/generate_audio.py check --languages en,pt-BR,es --model mlx-community/whisper-small-mlx
+~/.venvs/fluent-audio/bin/python tools/audio/generate_audio.py check --languages en,pt-BR,es   # large model: only clips in doubt
 python3 tools/audio/generate_audio.py generate --languages en,pt-BR,es --retake   # then check again
 python3 tools/audio/generate_audio.py master --archive-flac
 npm run deploy                                             # uploads only clips R2 does not have yet

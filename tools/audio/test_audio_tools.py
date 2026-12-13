@@ -365,6 +365,37 @@ class RecordingRunTest(unittest.TestCase):
         code, out = run("generate", "--languages", "en")
         self.assertEqual((code, self.fake.requests), (0, []), out)
 
+    def test_a_quick_first_check_leaves_only_the_doubtful_clips_to_the_large_model(self):
+        run("generate", "--languages", "en")
+        said = {name: entry["text"] for name, entry in self.manifest().items()}
+
+        class Whisper:
+            def __init__(self, model, slip=None):
+                self.model, self.slip, self.heard = model, slip, []
+
+            def __call__(self, path, lang):
+                self.heard.append(path.name)
+                text = said[path.name]
+                return text.rsplit(" ", 2)[0] if path.name == self.slip else text
+
+        small = Whisper("small", slip="en-c-example-us.wav")
+        large = Whisper("large")
+        original = clip_check.make_transcriber
+        try:
+            clip_check.make_transcriber = lambda *a: small
+            run("check", "--languages", "en")
+            self.assertEqual(self.checks()["en-c-example-us.wav"]["status"], "fail")
+            clip_check.make_transcriber = lambda *a: large
+            code, out = run("check", "--languages", "en")
+        finally:
+            clip_check.make_transcriber = original
+        self.assertEqual(code, 0, out)
+        self.assertEqual(large.heard, ["en-c-example-us.wav"])
+        results = self.checks()
+        self.assertEqual((results["en-c-example-us.wav"]["status"], results["en-c-example-us.wav"]["model"]),
+                         ("pass", "large"))
+        self.assertEqual(results["en-a-term-us.wav"]["model"], "small")
+
     def test_the_sample_page_puts_each_voice_side_by_side(self):
         code, out = run("sample", "--voices", "Charon,Iapetus", "--cards", "2", "--prompts", "1", "--languages", "en,pt-BR")
         self.assertEqual(code, 0, out)

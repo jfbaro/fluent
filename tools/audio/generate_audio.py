@@ -555,9 +555,14 @@ def cmd_check(args):
     paces = clip_check.median_paces(measured)
     done = 0
     started = time.time()
+    model = getattr(transcriber, "model", None)
     for (x, m), (_, entry, path) in zip(measured, items):
         old = results.get(x["name"], {})
-        heard_before = old.get("hash") == entry["hash"] and "heard" in old
+        made_by = old.get("model", clip_check.EARLIER_MODEL)
+        # A transcript of the same take is kept when the same model made it, or when the clip passed: a quick first
+        # pass with a small model (--model) leaves only the doubtful clips to the large one.
+        heard_before = old.get("hash") == entry["hash"] and "heard" in old and (
+            made_by == model or old.get("status") == "pass")
         median_pace = paces.get((x["lang"], x["kind"]))
         pace = clip_check.pace_of(x, m)
         status, reasons = clip_check.judge_signal(m, x["kind"], pace / median_pace if pace and median_pace else None)
@@ -566,7 +571,7 @@ def cmd_check(args):
             heard = old["heard"] if heard_before else transcriber(path, x["lang"])
             said, why, score = clip_check.compare(x, heard)
             status, reasons = clip_check.worst(status, said), reasons + why
-            result.update({"heard": heard, "score": score})
+            result.update({"heard": heard, "score": score, "model": made_by if heard_before else model})
             if not heard_before:
                 done += 1
                 if done % 100 == 0:
