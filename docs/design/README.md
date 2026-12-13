@@ -8,6 +8,7 @@
 | 3, 5 to 7 | Question, answer, left swipe (Missed it), hide confirmation | `mockups/day/03`, `05` to `07` |
 | 8 to 11 | Library, hidden expression, add expression, Progress | `mockups/day/08` to `11` |
 | 12 to 15 | Settings, pronunciation, offline downloads, account and backup | `mockups/day/12` to `15` |
+| 19 to 21 | Listen: its list, the wait, the meaning | `mockups/day/19-listen.png`, `20-listen-player.png`, `21-listen-meaning.png` |
 
 Mockups 03, 05 and 06 come from ChatGPT's handoff of 13 December 2026 and show the two-grade card
 ([0052](../decisions/0052-two-grade-card-as-built.md)); mockup 04, the old gesture guide, is gone. The PDF
@@ -15,6 +16,13 @@ Mockups 03, 05 and 06 come from ChatGPT's handoff of 13 December 2026 and show t
 (`mockups/night/study-night.png`) predate that change and still show the Review button and four swipes: for the
 study card, the Day PNGs win, and Night takes its colours from the tokens. Values shown in mockups (email,
 counts, sizes, dates) are illustrative.
+
+The Listen mockups come from the ChatGPT handoff (12 December 2026); its player is "option 2", which shows a large
+dial and two times. The app follows the handoff's refinements of it instead: the same left-aligned expression as
+Study, a compact 44 pt ring beside "Meaning in 7s", the countdown as the only time on screen, no waveform
+([0051](../decisions/0051-listen-plays-one-recording.md)). Renders 17 to 24 show Listen locked, ready, playing,
+revealed, its list, complete and its settings, for a second learner whose misses are on the cards with test
+recordings (the Worker must run with `--audio-fixtures`).
 
 Built without a mockup, in the same language: Settings › Swipe guide ([0052](../decisions/0052-two-grade-card-as-built.md)),
 the one-time note about two ratings, the usage statistics switch (0011) and the Support Fluent line and sheet (0013).

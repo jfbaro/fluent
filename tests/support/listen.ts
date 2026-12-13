@@ -1,0 +1,160 @@
+/**
+ * Helpers for Listen's browser tests and renders. The tests publish short test recordings for twelve catalog cards
+ * (tools/audio/fixture-recordings.mjs); a learner's listening list is made by saving missed ratings for some of them
+ * straight into the account database on the phone.
+ */
+import type { Page } from '@playwright/test';
+
+/** Catalog cards that have test recordings, in catalog order */
+export async function recordedCards(page: Page): Promise<string[]> {
+  return page.evaluate(async () => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="fluent-release-manifest"]')!.content;
+    const manifest = await (await fetch(meta)).json();
+    const catalog = await (await fetch(manifest.content.catalog)).json();
+    const audio = await (await fetch(manifest.content.audioIndex)).json();
+    return (catalog.cards as { i: string }[]).map((c) => c.i).filter((id) => audio.clips[id]);
+  });
+}
+
+/**
+ * Saves one missed rating (Missed it, grade 1) for each card, `daysAgo` days back (one per card, oldest first
+ * so the first card is the least recent miss). Reload the page afterwards.
+ */
+export async function saveMisses(page: Page, ids: readonly string[], daysAgo = 1): Promise<void> {
+  await page.evaluate(
+    async ({ ids, daysAgo }) => {
+      const open = (name: string) =>
+        new Promise<IDBDatabase>((resolve, reject) => {
+          const r = indexedDB.open(name);
+          r.onsuccess = () => resolve(r.result);
+          r.onerror = () => reject(r.error);
+        });
+      const shell = await open('fluent-shell');
+      const account = await new Promise<{ id: string }>((resolve) => {
+        const r = shell.transaction('kv').objectStore('kv').get('account');
+        r.onsuccess = () => resolve(r.result);
+      });
+      shell.close();
+      const db = await open(`fluent-user-${account.id}`);
+      const dayKey = (ms: number) => {
+        const d = new Date(ms);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      };
+      const base = Date.now() - daysAgo * 86_400_000;
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction('reviews', 'readwrite');
+        ids.forEach((cardId, k) => {
+          const at = base + k * 60_000;
+          tx.objectStore('reviews').add({
+            cardId,
+            grade: 1,
+            at,
+            day: dayKey(at),
+            before: null,
+            early: false,
+            durationMs: 4000
+          });
+        });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+    },
+    { ids: [...ids], daysAgo }
+  );
+}
+
+/** Opens Study › More actions and returns Listen's row */
+export async function listenRow(page: Page) {
+  await page.getByRole('button', { name: 'More actions' }).click();
+  return page.getByRole('dialog').getByRole('button', { name: /^Listen/ });
+}
+
+/**
+ * Records what the page's audio elements are asked to do and what they report, with times, from the next page load.
+ * Safari's audio runs only in CI, where the printed trace of a failed test is the quickest way to see what happened.
+ */
+export async function traceMedia(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const lines: string[] = [];
+    (window as unknown as { fluentMediaTrace: string[] }).fluentMediaTrace = lines;
+    const start = performance.now();
+    const ids = new WeakMap<HTMLMediaElement, number>();
+    let count = 0;
+    const note = (el: HTMLMediaElement, what: string) => {
+      if (!ids.has(el)) {
+        ids.set(el, ++count);
+        for (const e of ['loadedmetadata', 'canplay', 'play', 'playing', 'waiting', 'pause', 'ended', 'error', 'abort'])
+          el.addEventListener(e, () => note(el, `event ${e}`));
+      }
+      const state = `t=${el.currentTime.toFixed(2)} paused=${el.paused} ready=${el.readyState} error=${el.error?.code ?? '-'}`;
+      lines.push(`${Math.round(performance.now() - start)}ms audio ${ids.get(el)} ${what} ${state}`);
+    };
+    const proto = HTMLMediaElement.prototype;
+    const { play, pause } = proto;
+    proto.play = function (this: HTMLMediaElement) {
+      note(this, 'play()');
+      const p = play.call(this);
+      p.then(
+        () => note(this, 'play() resolved'),
+        (err: DOMException) => note(this, `play() rejected ${err.name}`)
+      );
+      return p;
+    };
+    proto.pause = function (this: HTMLMediaElement) {
+      note(this, 'pause()');
+      pause.call(this);
+    };
+    const src = Object.getOwnPropertyDescriptor(proto, 'src')!;
+    Object.defineProperty(proto, 'src', {
+      ...src,
+      set(this: HTMLMediaElement, value: string) {
+        src.set!.call(this, value);
+        note(this, 'src set');
+      }
+    });
+  });
+}
+
+/** The trace traceMedia recorded on this page */
+export async function mediaTrace(page: Page): Promise<string> {
+  return page
+    .evaluate(() => (window as unknown as { fluentMediaTrace?: string[] }).fluentMediaTrace?.join('\n') ?? '')
+    .catch((err: Error) => `no trace: ${err.message}`);
+}
+
+/**
+ * From the next page load, lets the test make the audio element refuse its next `n` session recordings, as Safari
+ * sometimes does with one made a moment ago: it is given a few bytes that are not audio instead. The short silence
+ * that unlocks audio on the tap is never refused.
+ */
+export async function refusableRecordings(page: Page): Promise<(n: number) => Promise<void>> {
+  await page.addInitScript(() => {
+    const w = window as unknown as { fluentRefuse: number };
+    w.fluentRefuse = 0;
+    const sizes = new Map<string, number>();
+    const create = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = (obj: Blob | MediaSource) => {
+      const url = create(obj);
+      if (obj instanceof Blob) sizes.set(url, obj.size);
+      return url;
+    };
+    const proto = HTMLMediaElement.prototype;
+    const src = Object.getOwnPropertyDescriptor(proto, 'src')!;
+    Object.defineProperty(proto, 'src', {
+      ...src,
+      set(this: HTMLMediaElement, value: string) {
+        const session = (sizes.get(value) ?? 0) > 10_000;
+        if (session && w.fluentRefuse > 0) {
+          w.fluentRefuse--;
+          value = create(new Blob(['not a recording'], { type: 'audio/wav' }));
+        }
+        src.set!.call(this, value);
+      }
+    });
+  });
+  return (n) =>
+    page.evaluate((count) => {
+      (window as unknown as { fluentRefuse: number }).fluentRefuse = count;
+    }, n);
+}

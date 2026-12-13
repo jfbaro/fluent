@@ -1,6 +1,7 @@
 /** Reactive access to translation shards, loaded on demand and cached for the page lifetime. */
 import type { LocaleCode } from '@fluent/shared/release';
-import { locale } from './content.ts';
+import { locale, type Card } from './content.ts';
+import type { ContentLanguage } from './settings.svelte.ts';
 
 class Translations {
   loaded = $state<Partial<Record<LocaleCode, Record<string, [string, string]>>>>({});
@@ -22,5 +23,14 @@ class Translations {
 }
 
 export const translations = new Translations();
+
+/**
+ * A card's meaning in the learner's Meaning language, with the language it is really in: English for personal
+ * expressions and until the translation has loaded.
+ */
+export function meaningOf(c: Card, lang: ContentLanguage): { text: string; lang: ContentLanguage } {
+  const translated = lang === 'en' || c.personal ? null : translations.get(lang, c.i);
+  return translated && lang !== 'en' ? { text: translated[0], lang } : { text: c.m, lang: 'en' };
+}
 
 export { highlight } from './highlight.ts';

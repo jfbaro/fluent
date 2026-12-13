@@ -37,7 +37,7 @@ export default defineConfig({
     }
   ],
   webServer: {
-    command: `mkdir -p build && node tools/release/dev.mjs --owner owner@example.com > "${LOG}" 2>&1`,
+    command: `mkdir -p build && node tools/release/dev.mjs --owner owner@example.com --audio-fixtures > "${LOG}" 2>&1`,
     cwd: ROOT,
     url: `${BASE}/api/v1/auth/options`,
     reuseExistingServer: true,

@@ -63,6 +63,12 @@ then does it insert the next generation. A rollback republishes an older HTML ob
    0, 1 and 2. Full library downloads use priority 4 and pause on cellular unless allowed.
 6. **Cleanup.** After a healthy boot, objects not reachable from the active, previous, candidate or
    live-pinned releases are deleted.
+7. **Listen** ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md)).
+   Study's menu reads the reviews when it opens to show whether Listen is open (`lib/listen-entry.ts`). Listen's
+   screens and player load on demand. Pure modules choose the list (`listen-selection.ts`), write the script
+   (`listen-script.ts`) and place it in time (`listen-timeline.ts`); `listen-media.ts` fetches, verifies and decodes
+   clips and joins them into one WAV; `listen-player.svelte.ts` plays it through one `<audio>` element and the
+   Media Session. Listen indexes and clips are optional release objects, kept by cleanup while their release is.
 
 ## Spec coverage
 
