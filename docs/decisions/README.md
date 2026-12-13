@@ -10,7 +10,7 @@ record that names the one it supersedes.
 | [0002](0002-learning-history-stays-on-the-device.md) | Learning history stays on the device | Accepted, amended by 0011 |
 | [0003](0003-mockups-are-the-visual-authority.md) | The mockups decide visuals and copy; Night is derived from the paired study screens | Accepted, amended by 0012 |
 | [0004](0004-lookahead-and-update-discovery.md) | Two-card audio lookahead and background update discovery | Accepted |
-| [0005](0005-audio-scope-and-format.md) | US audio for expression, meaning and example; content-addressed 64 kbps MP3 | Accepted |
+| [0005](0005-audio-scope-and-format.md) | US audio for expression, meaning and example; content-addressed 64 kbps MP3 | Accepted, amended by 0042 |
 | [0006](0006-device-voice-until-recordings-exist.md) | The device voice plays until a recorded clip exists | Accepted |
 | [0007](0007-catalog-v8-1-0-is-the-published-source.md) | `candidates-v8.1.0.csv` is the published catalog | Accepted |
 | [0008](0008-sign-in-code-delivery.md) | Email codes in the learner's language, with admin relay until a sending domain exists | Accepted, amended by 0014 |
@@ -30,7 +30,7 @@ record that names the one it supersedes.
 | [0023](0023-learner-profile-on-the-phone.md) | Collection never stops; a learner profile stays on the phone; more study statistics uploaded | Accepted |
 | [0024](0024-home-screen-and-reminders.md) | Add to Home Screen note, study reminders by free Web Push, and a note on computers | Accepted |
 | [0025](0025-quality-and-security-checks.md) | Lighthouse, installability, security headers, size budgets and free security scans in CI | Accepted |
-| [0026](0026-free-tiers-only.md) | Free tiers only: no paid service while Fluent grows | Accepted |
+| [0026](0026-free-tiers-only.md) | Free tiers only: no paid service while Fluent grows | Accepted, amended by 0042 |
 | [0027](0027-workers-dev-address.md) | Fluent lives at fluent.jfbaro.workers.dev, no custom domain for now | Accepted |
 | [0028](0028-google-testing-until-privacy-page.md) | Google sign-in stays in Testing until the privacy page at `/privacy` is live | Accepted |
 | [0029](0029-sign-in-methods.md) | Learners sign in with Google or an email code; the admin with Google only | Accepted, admin part not built |
@@ -44,3 +44,4 @@ record that names the one it supersedes.
 | [0037](0037-what-fluent-does-not-do.md) | No social features, streaks, ads, runtime AI or cloud sync | Accepted |
 | [0038](0038-backup-file-not-sync.md) | A backup file instead of sync; 180-day sessions | Accepted |
 | [0039](0039-immutable-releases.md) | Releases are immutable and switch at launch, with automatic rollback | Accepted |
+| [0042](0042-recorded-voice.md) | Recorded audio from Google Chirp 3 HD on its free tier, one voice in four languages, every clip checked | Accepted |
