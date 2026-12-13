@@ -4,7 +4,7 @@
  * (tools/audio/fixture-recordings.mjs), with narration in English, Portuguese and Spanish and none in French.
  */
 import type { Page } from '@playwright/test';
-import { idbAll, offlineReady, settingsSaved } from '../support/fluent.ts';
+import { idbAll, offlineReady, settingsSaved, wait } from '../support/fluent.ts';
 import { failingRecordings, listenRow, mediaTrace, recordedCards, saveMisses, traceMedia } from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
 
@@ -212,6 +212,30 @@ test.describe('a recording the phone refuses', () => {
       await expect(page.getByText(/^Meaning in [1-5]s$/)).toBeVisible({ timeout: 10_000 });
       await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
       await expect(page.getByText('Playback was interrupted.')).toHaveCount(0);
+    }
+  );
+
+  test(
+    'Pause pressed while a refused recording is loaded again stays paused, also after Next (R58)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      const refuse = await failingRecordings(page);
+      await openListen(page);
+      await page.getByRole('button', { name: 'Play my list' }).click();
+      await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+      // The phone refuses the first expression's recording three times; it is loaded again after 100, 200 and 400 ms
+      await refuse(3);
+      await page.getByRole('button', { name: 'Skip intro' }).click();
+      await page.getByRole('button', { name: 'Pause' }).click();
+      await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+      await wait(1500);
+      await expect(
+        page.getByRole('button', { name: 'Play', exact: true }),
+        'still paused once it loaded'
+      ).toBeVisible();
+      await page.getByRole('button', { name: 'Next expression' }).click();
+      await expect(page.getByText('2 of 5 expressions')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
     }
   );
 
