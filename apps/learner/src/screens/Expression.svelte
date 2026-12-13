@@ -9,6 +9,7 @@
   import { app } from '../lib/app.svelte.ts';
   import { card as cardById, categoryName } from '../lib/content.ts';
   import { LANGUAGE_NAMES, personalStatus, t, when } from '../lib/i18n.svelte.ts';
+  import { overflows } from '../lib/overflow.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
@@ -17,6 +18,9 @@
 
   let { id }: { id: string } = $props();
   let menuOpen = $state(false);
+  /** The words run under Restore to study: they fade there, and the button's area shows its top edge (0058) */
+  let cut = $state(false);
+  const fade = (more: boolean) => (cut = more);
 
   const c = $derived(cardById(id));
   const cardState = $derived.by(() => {
@@ -107,7 +111,7 @@
   </TopBar>
   <div class="surface">
     {#if c}
-      <div class="scroll" class:fade-end={hidden}>
+      <div class="scroll" class:fade-end={hidden && cut} use:overflows={fade}>
         {#if hidden}
           <p class="badge"><Icon name="eye-off" size={24} />{t('hiddenFromStudy')}</p>
         {/if}
