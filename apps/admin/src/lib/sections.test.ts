@@ -1,0 +1,11 @@
+import { describe, expect, it } from 'vitest';
+import { sectionOf } from './sections.ts';
+
+describe('admin sections', () => {
+  it('opens the section the address names, and Overview for anything else', () => {
+    expect(sectionOf('#users')).toBe('users');
+    expect(sectionOf('releases')).toBe('releases');
+    expect(sectionOf('')).toBe('overview');
+    expect(sectionOf('#nonsense')).toBe('overview');
+  });
+});

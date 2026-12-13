@@ -11,6 +11,8 @@ import {
   countProgress,
   dayKey,
   extendPlan,
+  isDoneToday,
+  nextNewCards,
   pickNext,
   retrievability,
   review,
@@ -20,7 +22,7 @@ import { settings } from './settings.svelte.ts';
 import { usage } from './usage.ts';
 
 export type Face = 'question' | 'answer';
-export type StudyStatus = 'loading' | 'card' | 'wait' | 'done' | 'empty';
+export type StudyStatus = 'loading' | 'card' | 'done' | 'empty';
 
 /** What Undo takes back, with what it restores: the card's state, its face, and whether it was being reviewed early */
 type Action =
@@ -30,6 +32,8 @@ type Action =
 interface Plan {
   day: string;
   ids: string[];
+  /** New cards added today with Learn more, beyond the daily limit */
+  more?: number;
 }
 
 class Study {
@@ -38,9 +42,9 @@ class Study {
   face = $state<Face>('question');
   early = $state(false);
   progress = $state({ done: 0, total: 0 });
-  waitUntil = $state<number | null>(null);
-  earlyId = $state<string | null>(null);
   nextDueAt = $state<number | null>(null);
+  /** Whether Learn more on All done has new cards left to add */
+  canLearnMore = $state(false);
   canUndo = $state(false);
   /** Bumped on every state change so views can react to card-state edits */
   revision = $state(0);
@@ -51,7 +55,6 @@ class Study {
   private undoStack: Action[] = [];
   private shownAt = 0;
   private revealedAt = 0;
-  private timer: ReturnType<typeof setTimeout> | null = null;
   private snapshotTimer: ReturnType<typeof setTimeout> | null = null;
   private busy = false;
   private hiddenSince = 0;
@@ -70,7 +73,6 @@ class Study {
 
   dispose(): void {
     document.removeEventListener('visibilitychange', this.onVisibility);
-    if (this.timer) clearTimeout(this.timer);
     this.db = null;
     this.states.clear();
     this.undoStack = [];
@@ -111,7 +113,8 @@ class Study {
   };
 
   /** New-card order: personal expressions with a meaning first, then editorial priority. */
-  private newOrder(expressions: PersonalExpression[]): string[] {
+  private async newOrder(): Promise<string[]> {
+    const expressions = this.db ? await this.db.all<PersonalExpression>('personal') : [];
     const personal = expressions
       .filter((m) => m.meaning.trim())
       .sort((a, b) => a.createdAt - b.createdAt)
@@ -119,26 +122,31 @@ class Study {
     return [...personal, ...catalogCards().map((c) => c.i)];
   }
 
-  private async ensurePlan(): Promise<void> {
+  /**
+   * Makes today's plan on a new day, or again when `rebuild` asks (a setting changed). Made again on the same day, the
+   * plan keeps the cards already finished and the rounds of Learn more, so its count never goes back.
+   */
+  private async ensurePlan(rebuild = false): Promise<void> {
     if (!this.db) return;
     const now = Date.now();
     const day = dayKey(now);
-    if (this.plan.day !== day) {
+    if (rebuild || this.plan.day !== day) {
+      const sameDay = this.plan.day === day;
+      const more = sameDay ? (this.plan.more ?? 0) : 0;
+      const finished = sameDay ? this.plan.ids.filter((id) => isDoneToday(this.states.get(id), now)) : [];
       const todays = await this.db.all<ReviewRecord>('reviews').then((all) => all.filter((r) => r.day === day));
       const introduced = new Set(todays.filter((r) => !r.before || r.before.state === 0).map((r) => r.cardId)).size;
-      const expressions = await this.db.all<PersonalExpression>('personal');
-      this.plan = {
-        day,
-        ids: buildPlan({
-          states: this.states,
-          newOrder: this.newOrder(expressions),
-          newPerDay: settings.prefs.newPerDay,
-          introducedToday: introduced,
-          now
-        })
-      };
+      const planned = buildPlan({
+        states: this.states,
+        newOrder: await this.newOrder(),
+        newPerDay: settings.prefs.newPerDay,
+        introducedToday: introduced,
+        now,
+        more
+      });
+      this.plan = { day, ids: [...new Set([...finished, ...planned])], more };
     } else {
-      this.plan = { day, ids: extendPlan(this.plan.ids, this.states, now) };
+      this.plan = { ...this.plan, ids: extendPlan(this.plan.ids, this.states, now) };
     }
     await this.db.setMeta('plan', $state.snapshot(this.plan));
     usage.studied(studyContext(this.plan.ids, this.states, now));
@@ -146,25 +154,36 @@ class Study {
 
   /** Rebuild today's plan, for example after the new-card limit changes. */
   async replan(): Promise<void> {
-    this.plan.day = '';
-    await this.ensurePlan();
+    await this.ensurePlan(true);
     this.advance();
   }
 
-  /** Ends a wait for a learning step, if one is running: its timer, its end time and its early review */
-  private endWait(): void {
-    if (this.timer) clearTimeout(this.timer);
-    this.timer = null;
-    this.waitUntil = null;
-    this.earlyId = null;
+  /**
+   * Learn more on All done: another round of new cards for today, for a learner who wants to keep going. The daily
+   * limit is a goal, not a wall (decision 0057).
+   */
+  async learnMore(): Promise<void> {
+    if (!this.db || this.status !== 'done') return;
+    const day = this.plan.day;
+    await this.ensurePlan();
+    // Past midnight the new day's plan is the next round
+    const fresh =
+      this.plan.day !== day
+        ? []
+        : nextNewCards(await this.newOrder(), this.states, SCHEDULER_DEFAULTS.moreNewCards, new Set(this.plan.ids));
+    if (fresh.length) {
+      this.plan = { ...this.plan, ids: [...this.plan.ids, ...fresh], more: (this.plan.more ?? 0) + fresh.length };
+      await this.db.setMeta('plan', $state.snapshot(this.plan));
+      usage.count('study.more');
+    }
+    this.advance();
   }
 
   private advance(): void {
-    this.endWait();
     const now = Date.now();
     this.progress = countProgress(this.plan.ids, this.states, now);
     const next = pickNext(this.plan.ids, this.states, now);
-    this.early = false;
+    this.early = next.kind === 'card' && next.early;
     if (next.kind === 'card') {
       if (this.currentId !== next.id) {
         this.currentId = next.id;
@@ -175,13 +194,9 @@ class Study {
     } else {
       this.currentId = null;
       this.status = next.kind;
-      if (next.kind === 'wait') {
-        this.waitUntil = next.until;
-        this.earlyId = next.early;
-        this.timer = setTimeout(() => this.advance(), Math.min(next.until - now + 50, 2 ** 31 - 1));
-      }
       if (next.kind === 'done') {
         this.nextDueAt = this.computeNextDue();
+        void this.newOrder().then((order) => (this.canLearnMore = nextNewCards(order, this.states, 1).length > 0));
         if (this.progress.total > 0 && this.doneCountedFor !== this.plan.day) {
           this.doneCountedFor = this.plan.day;
           usage.count('study.done');
@@ -225,16 +240,6 @@ class Study {
     this.revealedAt = Date.now();
     usage.count('study.reveal');
     usage.thought(this.revealedAt - this.shownAt);
-  }
-
-  reviewEarly(): void {
-    if (!this.earlyId) return;
-    this.currentId = this.earlyId;
-    this.face = 'question';
-    this.early = true;
-    this.status = 'card';
-    this.shownAt = Date.now();
-    this.revision++;
   }
 
   /** Records a rating for the visible card. Returns false if the write failed; nothing changes then. */
@@ -370,9 +375,7 @@ class Study {
     this.currentId = action.cardId;
     this.face = action.kind === 'rate' ? 'answer' : action.face;
     this.status = 'card';
-    // The card stays on screen until it is rated, even if a wait it interrupted comes to its end, and a rating given
-    // again counts as early when the first one did.
-    this.endWait();
+    // The card stays on screen until it is rated, and a rating given again counts as early when the first one did.
     this.early = action.early;
     this.revealedAt = Date.now();
     this.revision++;

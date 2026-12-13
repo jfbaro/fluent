@@ -8,14 +8,26 @@ import {
   fakeHumanCheck,
   nextCode,
   signInByApi,
-  uniqueEmail
+  uniqueEmail,
+  wait
 } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false });
 
-async function openTab(page: Page, name: string): Promise<void> {
-  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name, exact: true }).click();
+/** A fact on Overview: its label on the left and its value on the right */
+function fact(page: Page, label: string) {
+  return page.locator('.facts > div', { has: page.getByRole('term').filter({ hasText: label }) });
+}
+
+/** One person's row under People › Everyone */
+function personRow(page: Page, email: string) {
+  return page.locator('table.people tbody tr', { hasText: email });
+}
+
+/** Chooses which people People › Everyone shows */
+async function show(page: Page, choice: 'Everyone' | 'Joined this week' | 'Blocked'): Promise<void> {
+  await page.getByRole('radiogroup', { name: 'Show' }).getByRole('radio', { name: choice }).click();
 }
 
 test('the owner signs in with Google; the console offers no email code @smoke', async ({ page }) => {
@@ -27,7 +39,7 @@ test('the owner signs in with Google; the console offers no email code @smoke', 
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Sign-ups' })).toBeVisible();
-  await expect(page.getByText('Human check: on (Cloudflare Turnstile)')).toBeVisible();
+  await expect(fact(page, 'Human check').getByRole('definition')).toHaveText('On (Cloudflare Turnstile)');
 });
 
 test.describe('break glass', () => {
@@ -126,10 +138,12 @@ test.describe('sign-up and protection', () => {
     await cap.fill('250');
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText('Daily cap set to 250.')).toBeVisible();
-    await expect(page.getByText(/^Today \(UTC\): \d+ of 250\./)).toBeVisible();
-    const table = page.locator('table.table');
-    await expect(table.getByRole('columnheader', { name: 'Codes to new addresses' })).toBeVisible();
-    await expect(table.getByRole('rowheader', { name: new Date().toISOString().slice(0, 10) })).toBeVisible();
+    await expect(fact(page, 'Codes to new addresses today').getByRole('definition')).toHaveText(/^\d+ of 250$/);
+    // One row per event, one column per UTC day, today last
+    const table = page.locator('table.activity');
+    await expect(table.getByRole('rowheader', { name: 'Codes to new addresses', exact: true })).toBeVisible();
+    await expect(table.locator(`thead time[datetime="${new Date().toISOString().slice(0, 10)}"]`)).toBeVisible();
+    await expect(table.locator('thead').getByRole('columnheader').last()).toHaveText('Total');
   });
 });
 
@@ -147,18 +161,19 @@ test.describe('people', () => {
     await page.goto('/admin/#users');
     await page.reload();
     await page.getByLabel('Search people').fill(email);
-    const row = page.locator('.list li', { hasText: email });
-    await expect(row).toContainText('Learner · Active · joined');
-    await page.getByLabel('Show').selectOption('new');
+    const row = personRow(page, email);
+    await expect(row).toContainText('Learner');
+    await expect(row.locator('.badge').first()).toHaveText('Active');
+    await show(page, 'Joined this week');
     await expect(row).toBeVisible();
     page.once('dialog', (d) => d.accept());
     await row.getByRole('button', { name: 'Block' }).click();
-    await expect(row).toContainText('Blocked');
-    await page.getByLabel('Show').selectOption('blocked');
+    await expect(row.locator('.badge').first()).toHaveText('Blocked');
+    await show(page, 'Blocked');
     await expect(row).toBeVisible();
     await row.getByRole('button', { name: 'Unblock' }).click();
-    await page.getByLabel('Show').selectOption('all');
-    await expect(row).toContainText('Active');
+    await show(page, 'Everyone');
+    await expect(row.locator('.badge').first()).toHaveText('Active');
   });
 
   test('Block asks first, and nothing changes when the admin cancels', async ({ admin: { page, call } }) => {
@@ -166,10 +181,10 @@ test.describe('people', () => {
     await call('POST', '/api/v1/admin/users', { email, role: 'learner' });
     await page.goto('/admin/#users');
     await page.reload();
-    const row = page.locator('.list li', { hasText: email });
+    const row = personRow(page, email);
     page.once('dialog', (d) => d.dismiss());
     await row.getByRole('button', { name: 'Block' }).click();
-    await expect(row).toContainText('Invited');
+    await expect(row.locator('.badge').first()).toHaveText('Invited');
   });
 
   test('inviting someone and changing their role', async ({ admin: { page } }) => {
@@ -179,12 +194,13 @@ test.describe('people', () => {
     await page.getByRole('textbox', { name: 'Email address' }).fill(email);
     await page.getByRole('button', { name: 'Invite' }).click();
     await expect(page.getByText(`${email} can now sign in.`)).toBeVisible();
-    const row = page.locator('.list li', { hasText: email });
-    await expect(row).toContainText('Learner · Invited');
+    const row = personRow(page, email);
+    await expect(row.locator('.badge').first()).toHaveText('Invited');
+    await expect(row).toContainText('Learner');
     await row.getByRole('button', { name: 'Make admin' }).click();
     await expect(row).toContainText('Administrator');
     await row.getByRole('button', { name: 'Make learner' }).click();
-    await expect(row).toContainText('Learner');
+    await expect(row).not.toContainText('Administrator');
     await page.getByRole('textbox', { name: 'Email address' }).fill(email);
     await page.getByRole('button', { name: 'Invite' }).click();
     await expect(page.getByRole('alert')).toHaveText('This address already has an account.');
@@ -194,10 +210,10 @@ test.describe('people', () => {
 test('the catalog: search, audio coverage and a card’s details', async ({ admin: { page } }) => {
   await page.goto('/admin/#catalog');
   await page.reload();
-  await expect(page.getByText(/\d+ cards · \d+ audio clips · release/)).toBeVisible();
+  await expect(page.getByText(/\d+\scards?\s·\s[\d,]+\saudio clips?\s·\srelease/)).toBeVisible();
   await page.getByLabel('Search catalog').fill('circle back');
-  await page.locator('.list li', { hasText: 'circle back' }).first().getByRole('button').click();
-  await expect(page.locator('.detail')).toContainText('priority');
+  await page.locator('.cards li', { hasText: 'circle back' }).first().getByRole('button').click();
+  await expect(page.locator('.detail')).toContainText('Priority');
 });
 
 test('releases: the history, and republishing an earlier generation as a new one @smoke', async ({
@@ -205,8 +221,8 @@ test('releases: the history, and republishing an earlier generation as a new one
 }) => {
   await page.goto('/admin/#releases');
   await page.reload();
-  const items = page.locator('.list li');
-  await expect(items.first()).toBeVisible();
+  const rows = page.locator('table.releases tbody tr');
+  await expect(rows.first()).toBeVisible();
   type Publication = { generation: number; current: boolean };
   const publications = async () =>
     (await call('GET', '/api/v1/admin/publications')).json().publications as Publication[];
@@ -221,13 +237,38 @@ test('releases: the history, and republishing an earlier generation as a new one
   const latest = Math.max(...before.map((p) => p.generation));
   const target = before.find((p) => !p.current)!;
   page.once('dialog', (d) => d.accept());
-  await page
-    .locator('.list li', { hasText: `${target.generation}` })
+  await rows
+    .filter({ has: page.locator('td.generation', { hasText: new RegExp(`^${target.generation}$`) }) })
     .getByRole('button', { name: 'Republish' })
-    .first()
     .click();
   await expect(page.getByText(`Generation ${latest + 1} is now live.`)).toBeVisible();
   // Put the newest build back on top so later tests run on it.
   const newest = before.find((p) => p.generation === latest)!;
   expect((await call('POST', `/api/v1/admin/publications/${newest.generation}/republish`)).status).toBe(201);
+});
+
+test('every section fits a 320 pt phone: nothing runs off the side and no label is cut', async ({
+  admin: { page }
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  for (const tab of ['overview', 'usage', 'users', 'submissions', 'catalog', 'releases']) {
+    await page.goto(`/admin/#${tab}`);
+    await page.reload();
+    await page.locator('.main .panel').first().waitFor();
+    await wait(400);
+    const found = await page.evaluate(() => {
+      const problems: string[] = [];
+      if (document.documentElement.scrollWidth > innerWidth)
+        problems.push(`page ${document.documentElement.scrollWidth} wide`);
+      // A wide table scrolls inside its panel; anything else wider than its box is cut
+      for (const el of document.querySelectorAll<HTMLElement>(
+        'button, [role=radio] .label, .badge, h1, h2, h3, dt, dd'
+      )) {
+        if (el.closest('.table-wrap') || !el.offsetParent) continue;
+        if (el.scrollWidth > el.clientWidth + 1) problems.push(`${el.tagName} “${el.textContent?.trim()}” is cut`);
+      }
+      return problems;
+    });
+    expect(found, tab).toEqual([]);
+  }
 });

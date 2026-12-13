@@ -10,10 +10,10 @@ How the code implements the specifications. Normative behaviour is in the
 | --- | --- | --- |
 | `apps/learner` | Learner PWA, phone only. Svelte 5, TypeScript, Vite. FSRS-6 via `ts-fsrs`. IndexedDB for all study data. | The learner's phone |
 | `apps/learner/src/sw` | Learner service worker, served at the stable URL `/sw.js` | The learner's phone |
-| `apps/admin` | Admin PWA at `/admin`, responsive and mobile first, online only | Any browser |
+| `apps/admin` | Admin PWA at `/admin`, for a computer first and fine on a phone, online only ([0062](../decisions/0062-the-admin-looks-like-fluent.md)) | Any browser |
 | `worker` | The only server code: routing, sign-in, admin API, publication, immutable objects | Cloudflare Workers |
 | `worker/migrations` | D1 schema: accounts, sessions, codes, submissions, publications, audit, usage statistics | Cloudflare D1 |
-| `packages/shared` | Contracts shared by all three: release manifest, content shards, API types, usage statistics format, security headers, design tokens | Build time |
+| `packages/shared` | Contracts shared by all three: release manifest, content shards, API types, usage statistics format, security headers, design tokens; base styles, text fitting, punctuation and the components both apps use | Build time |
 | `tools/catalog` | Catalog CSV to content-addressed text shards | Developer machine |
 | `tools/release` | Release assembly, publishing, deployment to staging and production with its gate and outside check, local development | Developer machine |
 | `tools/audio` | Recording (Google Chirp 3 HD, or ElevenLabs later), the Whisper check of every clip, app audio mastering | Owner's Mac |
@@ -91,8 +91,8 @@ then does it insert the next generation. A rollback republishes an older HTML ob
 
 ## Learner study engine
 
-- `lib/scheduler.ts`: FSRS-6 with 90% retention, 365-day maximum, learning steps 1 and 10 minutes,
-  relearning 10 minutes. Daily plan: due work first, then new cards up to the daily limit, capped at 100.
+- `lib/scheduler.ts`: FSRS-6 with 90% retention, 365-day maximum, one learning and one relearning step of 10
+  minutes; the next card never waits for a step (decision 0057). Daily plan: due work first, then new cards up to the daily limit, capped at 100.
 - `lib/study.svelte.ts`: one rating writes the card state and the review event in a single transaction.
   Undo restores the previous state, face and counts. Hiding never creates a review event.
 - `lib/swipe.ts`: sideways pointer gesture with axis lock, velocity and distance thresholds, return to rest on an
