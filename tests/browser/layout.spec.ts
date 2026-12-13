@@ -274,8 +274,8 @@ test(
     await page.fill('#email', email);
     await page.click('button[type=submit]');
     await page.waitForURL('**/sign-in/code');
-    await expect(page.locator('.lead strong')).toHaveText(email);
-    const domainTops = await page.locator('.lead strong').evaluate((el) => {
+    await expect(page.locator('.screen-lead strong')).toHaveText(email);
+    const domainTops = await page.locator('.screen-lead strong').evaluate((el) => {
       const text = el.textContent ?? '';
       const tops = new Set<number>();
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);

@@ -13,6 +13,7 @@
   import InstallSteps from '../components/InstallSteps.svelte';
   import { homeScreen } from '../lib/home-screen.svelte.ts';
   import { reminders } from '../lib/reminders.svelte.ts';
+  import { listenPublished } from '../lib/listen-entry.ts';
   import { reportIssueUrl, REPOSITORY_URL } from '../lib/report.ts';
   import { shareFluent } from '../lib/share.ts';
   import { toast } from '../components/Toast.svelte';
@@ -113,6 +114,13 @@
           />
         </li>
         {@render link(t('swipeGuide'), '', '/settings/swipe-guide')}
+        {#if listenPublished()}
+          {@render link(
+            t('listen'),
+            joinMeta([t('secondsShort', { n: p.listenThink }), `${p.listenSpeed}×`]),
+            '/settings/listen'
+          )}
+        {/if}
         {@render link(t('advanced'), '', '/settings/advanced')}
       </ul>
       <h2 class="group-title">{t('yourData')}</h2>

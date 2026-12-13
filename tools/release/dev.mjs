@@ -5,6 +5,10 @@
  * Builds everything, creates local secrets, applies D1 migrations to the local database, allowlists the
  * owner as administrator, starts the Worker with local D1 and R2, and publishes the release to it.
  * Sign-in codes are printed in this terminal (OTP_DELIVERY=dev-log).
+ *
+ * --audio-fixtures publishes the short test recordings in tests/fixtures/audio instead of content/audio (the browser
+ * tests use them). Without it, clips this computer does not have are left out, and phones read those cards with the
+ * device voice.
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -12,13 +16,22 @@ import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { fixtureEnv } from '../audio/audio-folders.mjs';
 import { newVapidKeys } from './vapid.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const { values } = parseArgs({
-  options: { owner: { type: 'string', default: 'owner@example.com' }, port: { type: 'string', default: '8787' } }
+  options: {
+    owner: { type: 'string', default: 'owner@example.com' },
+    port: { type: 'string', default: '8787' },
+    'audio-fixtures': { type: 'boolean' }
+  }
 });
-const env = { ...process.env, WRANGLER_SEND_METRICS: 'false' };
+const env = {
+  ...process.env,
+  WRANGLER_SEND_METRICS: 'false',
+  ...(values['audio-fixtures'] ? fixtureEnv(root) : {})
+};
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { cwd: root, stdio: 'inherit', env, ...opts });
 
 const vars = join(root, 'worker/.dev.vars');
@@ -82,7 +95,8 @@ worker.stdout.on('data', (chunk) => {
   process.stdout.write(chunk);
   if (!published && String(chunk).includes('Ready on')) {
     published = true;
-    run('node', ['tools/release/publish.mjs', '--url', `http://127.0.0.1:${values.port}`, '--note', 'local'], {
+    const url = `http://127.0.0.1:${values.port}`;
+    run('node', ['tools/release/publish.mjs', '--url', url, '--note', 'local', '--allow-missing-clips'], {
       env: { ...env, FLUENT_PUBLISH_TOKEN: token }
     });
     console.log(

@@ -8,6 +8,12 @@ import { card, clip } from './content.ts';
 import { settings } from './settings.svelte.ts';
 import { usage } from './usage.ts';
 
+/** Slower playback keeps the voice's pitch, in every browser (Safari still reads the prefixed name) */
+export function keepPitch(el: HTMLAudioElement): void {
+  el.preservesPitch = true;
+  (el as HTMLAudioElement & { webkitPreservesPitch?: boolean }).webkitPreservesPitch = true;
+}
+
 class Player {
   /** `${cardId}:${slot}` while that clip is audible */
   playing = $state<string | null>(null);
@@ -69,8 +75,7 @@ class Player {
       el.preload = 'auto';
       el.src = ref[0];
       el.playbackRate = rate;
-      (el as HTMLAudioElement & { preservesPitch?: boolean; webkitPreservesPitch?: boolean }).preservesPitch = true;
-      (el as HTMLAudioElement & { webkitPreservesPitch?: boolean }).webkitPreservesPitch = true;
+      keepPitch(el);
       el.onended = el.onerror = () => {
         if (this.playing === key) this.playing = null;
       };

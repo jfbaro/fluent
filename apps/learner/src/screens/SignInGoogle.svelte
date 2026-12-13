@@ -53,10 +53,10 @@
   <div class="surface">
     <div class="scroll screen-intro">
       {#if phase === 'finishing'}
-        <p class="lead" role="status">{t('googleFinishing')}</p>
+        <p class="screen-lead" role="status">{t('googleFinishing')}</p>
       {:else if phase === 'elsewhere'}
         <h1 class="screen-title">{t('googleReturnTitle')}</h1>
-        <p class="lead">{t('googleReturnBody')}</p>
+        <p class="screen-lead">{t('googleReturnBody')}</p>
       {:else}
         <h1 class="screen-title">{t('signInTitle')}</h1>
         <p class="error" role="alert">{error}</p>

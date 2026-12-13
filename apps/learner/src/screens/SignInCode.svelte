@@ -92,7 +92,7 @@
   <div class="surface">
     <form class="scroll screen-intro form" onsubmit={submit}>
       <h1 class="screen-title">{t('checkEmailTitle')}</h1>
-      <p class="lead">{t('codeLead')}<br /><strong><EmailAddress address={app.pendingEmail} /></strong></p>
+      <p class="screen-lead">{t('codeLead')}<br /><strong><EmailAddress address={app.pendingEmail} /></strong></p>
       <label class="boxes" aria-label={t('codeLabel')}>
         <input
           bind:this={input}
@@ -132,10 +132,10 @@
     display: flex;
     flex-direction: column;
   }
-  .lead {
+  .screen-lead {
     margin-bottom: 34px;
   }
-  .lead strong {
+  .screen-lead strong {
     color: var(--ink);
     font-weight: 700;
   }

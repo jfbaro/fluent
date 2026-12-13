@@ -2,7 +2,8 @@
  * Progress metrics computed locally (docs/product/requirements.md, Progress).
  * - Estimated recall: sum of current recall probabilities over studied, active cards.
  * - Change: against the snapshot nearest to N days ago, when one exists.
- * - Scheduled recall: first eligible due review per card per local day; Recalled and Effortless succeed.
+ * - Scheduled recall: first eligible due review per card per local day; a grade of 3 or more succeeds (Knew it, and
+ *   Recalled or Effortless before decision 0030).
  */
 import type { ReviewRecord, Snapshot } from './db.ts';
 import { dayKey, endOfDay, startOfDay } from './scheduler.ts';

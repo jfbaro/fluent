@@ -4,6 +4,7 @@
  * transaction: the newer memory state of each card wins, review events are de-duplicated, personal
  * expressions and progress snapshots are added, and the backup's settings replace the phone's.
  */
+import { sha256Hex } from '@fluent/shared/digest';
 import type { CardState, MemoryState, PersonalExpression, ReviewRecord, Snapshot, UserDb } from './db.ts';
 import { done } from './db.ts';
 import { dayKey } from './scheduler.ts';
@@ -34,11 +35,6 @@ function reviveDates(m: MemoryState | null): MemoryState | null {
   return { ...m, dueAt: new Date(m.dueAt), lastReviewAt: m.lastReviewAt ? new Date(m.lastReviewAt) : null };
 }
 
-async function sha256(text: string): Promise<string> {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
 function canonical(value: unknown): string {
   return JSON.stringify(value, (k, v) => (DATE_KEYS.has(k) && v ? new Date(v as string).toISOString() : v));
 }
@@ -59,7 +55,7 @@ export async function createBackup(db: UserDb, accountId: string): Promise<{ blo
     accountId,
     exportedAt: new Date().toISOString(),
     scheduler: 'FSRS-6',
-    checksum: await sha256(body),
+    checksum: await sha256Hex(body),
     data: JSON.parse(body) as BackupFile['data']
   };
   // The learner's own date: the file is theirs, not the server's (decision 0015)
@@ -84,7 +80,7 @@ export async function readBackup(text: string, accountId: string): Promise<Resto
   if (file?.format !== FORMAT || file.version !== VERSION || file.scheduler !== 'FSRS-6' || !file.data)
     return { ok: false, reason: 'invalid' };
   if (file.accountId !== accountId) return { ok: false, reason: 'account' };
-  if ((await sha256(canonical(file.data))) !== file.checksum) return { ok: false, reason: 'invalid' };
+  if ((await sha256Hex(canonical(file.data))) !== file.checksum) return { ok: false, reason: 'invalid' };
   const studied = file.data.cards.filter((c) => c.memory && c.memory.state !== 0).length;
   return { ok: true, file, cards: studied, reviews: file.data.reviews.length, personal: file.data.personal.length };
 }

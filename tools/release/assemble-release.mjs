@@ -118,13 +118,21 @@ const install = {
 const installBytes = Buffer.from(JSON.stringify(install));
 const installUrl = addObject(`assets/install.${sha(installBytes).slice(0, 16)}.webmanifest`, installBytes).url;
 
-// 3. Content shards (text is required offline; the audio index is required, clips are optional)
+// 3. Content shards (text is required offline; the audio index is required, clips are optional; Listen's indexes
+//    are optional and load only when Listen opens)
 const contentIndex = JSON.parse(readFileSync(join(CONTENT, 'content-index.json'), 'utf8'));
 const content = { locales: {} };
+const listenNames = new Map(Object.entries(contentIndex.listen?.locales ?? {}).map(([locale, name]) => [name, locale]));
+if (contentIndex.listen) content.listen = { voice: contentIndex.listen.voice, locales: {} };
 for (const s of contentIndex.shards) {
-  const { url } = addObject(`content/${s.file}`, readFileSync(join(CONTENT, s.file)), { kind: s.kind });
+  const listenLocale = listenNames.get(s.name);
+  const { url } = addObject(`content/${s.file}`, readFileSync(join(CONTENT, s.file)), {
+    kind: s.kind,
+    required: !listenLocale
+  });
   if (s.name === 'catalog') content.catalog = url;
   else if (s.name === 'audio-index') content.audioIndex = url;
+  else if (listenLocale) content.listen.locales[listenLocale] = url;
   else content.locales[s.name] = url;
 }
 

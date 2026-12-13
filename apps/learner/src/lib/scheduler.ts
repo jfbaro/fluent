@@ -1,6 +1,7 @@
 /**
  * FSRS-6 scheduling and the daily plan. Pure functions over card states so they can be unit tested.
- * Grades: Effortless 4, Recalled 3, Really hard 1 (docs/product/requirements.md, Gestures).
+ * Grades: Knew it 3 and Missed it 1 (decision 0030, `OUTCOMES` in @fluent/shared/fsrs-settings); a 4 (Effortless)
+ * comes only from history saved before 0030.
  */
 import { DefaultScheduler } from 'ts-fsrs';
 import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';

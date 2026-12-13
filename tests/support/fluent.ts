@@ -507,4 +507,7 @@ export async function runFromAfternoon(page: Page): Promise<void> {
   await page.clock.install({ time: afternoon });
   await page.clock.resume();
   await page.reload();
+  // The app has started again once its screens are on: leaving sooner cuts its content requests short, which Safari
+  // reports as "boot failed TypeError: Load failed"
+  await page.locator('.stack').waitFor();
 }

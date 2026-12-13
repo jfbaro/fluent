@@ -36,6 +36,5 @@ was hard-coded in many places.
 
 **Consequences.** Long translations stay whole at 320 pt and with 130% text. Browser tests R26 to R31 check this in
 English, Portuguese and French. In French or Portuguese a title or a segmented control can be a little smaller than
-in English. Fitting costs a few layout passes of one element when a screen opens. The learner scripts were already
-at 99.5% of their 105 KB budget; this adds about 0.5 KB gzipped, so the budget goes to 107 KB
-([0025](0025-quality-and-security-checks.md) allows raising a budget for a change that is worth it).
+in English. Fitting costs a few layout passes of one element when a screen opens. It adds about 0.5 KB gzipped to the
+learner scripts.

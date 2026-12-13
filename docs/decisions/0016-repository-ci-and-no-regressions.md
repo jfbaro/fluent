@@ -1,5 +1,7 @@
 # 0016 Repository, continuous integration and no regressions
 
+**Status.** Accepted, amended by [0054](0054-the-repository-is-public.md): the repository is public now.
+
 **Decision.** Fluent is a long-lived product, built by the owner together with coding agents (Claude Code, Codex
 and others). The code lives in the private GitHub repository `jfbaro/fluent`. Every change reaches `main` through a
 pull request whose CI run is green, and every bug fix brings a test that keeps the bug from returning.

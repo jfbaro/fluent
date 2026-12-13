@@ -248,10 +248,6 @@
     font-size: var(--fs-footnote);
     color: var(--ink-2);
   }
-  .foot {
-    flex: none;
-    padding: 12px var(--pad) 24px;
-  }
   .menu .row {
     gap: 18px;
   }

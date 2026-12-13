@@ -2,7 +2,9 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { buildContent } from './build-content.mjs';
+import { LISTEN_LOCALES as SHARED_LOCALES, VOICE_ID as SHARED_VOICE } from '../../packages/shared/src/release.ts';
+import { allCues } from '../../apps/learner/src/lib/listen-script.ts';
+import { buildContent, LISTEN_LOCALES, listenShards, VOICE_ID } from './build-content.mjs';
 import { parseCsv } from './csv.mjs';
 
 const catalogRows = () =>
@@ -50,6 +52,85 @@ describe('content build', () => {
     const shard = idx.shards.find((s) => s.name === 'audio-index');
     const audio = JSON.parse(readFileSync(join(dir, 'out', shard.file), 'utf8'));
     expect(audio.clips['en-17d3a823224d656b'].t).toEqual([`/audio/${sha}.mp3`, sha, 1234]);
+  });
+});
+
+describe('Listen indexes', () => {
+  const sha = (c) => c.repeat(64);
+  const known = new Set(['en-17d3a823224d656b', 'en-aaaaaaaaaaaaaaaa']);
+  const manifest = (extra = {}) => ({
+    schema: 1,
+    voice: 'google-charon',
+    clips: [
+      { id: 'en-aaaaaaaaaaaaaaaa', slot: 'meaning', lang: 'pt-BR', sha256: sha('a'), bytes: 300 },
+      { id: 'en-17d3a823224d656b', slot: 'meaning', lang: 'pt-BR', sha256: sha('b'), bytes: 200 },
+      { id: 'en-0000000000000000', slot: 'meaning', lang: 'es', sha256: sha('c'), bytes: 100 }
+    ],
+    prompts: [
+      { cue: 'wait.10', locale: 'en', sha256: sha('d'), bytes: 50 },
+      { cue: 'intro.focus', locale: 'pt-BR', sha256: sha('e'), bytes: 60 }
+    ],
+    ...extra
+  });
+
+  it('splits the manifest into one sorted index per language and leaves out retired cards', () => {
+    const { voice, shards } = listenShards(manifest(), known);
+    expect(voice).toBe('google-charon');
+    // Spanish only had a retired card's meaning, and French nothing: neither gets an index.
+    expect(shards.map((s) => s.locale)).toEqual(['en', 'pt-BR']);
+    const pt = shards[1];
+    expect(Object.keys(pt.meanings)).toEqual(['en-17d3a823224d656b', 'en-aaaaaaaaaaaaaaaa']);
+    expect(pt.meanings['en-aaaaaaaaaaaaaaaa']).toEqual([`/audio/${sha('a')}.mp3`, sha('a'), 300]);
+    expect(pt.prompts).toEqual({ 'intro.focus': [`/audio/${sha('e')}.mp3`, sha('e'), 60] });
+    expect(shards[0]).toMatchObject({ schema: 1, voice: 'google-charon', locale: 'en', meanings: {} });
+  });
+
+  it('stops the build on anything malformed', () => {
+    const bad = (extra) => () => listenShards(manifest(extra), known);
+    expect(bad({ schema: 2 })).toThrow(/schema/);
+    expect(bad({ voice: 'Google Charon' })).toThrow(/voice/);
+    expect(bad({ prompts: [{ cue: 'wait 10', locale: 'en', sha256: sha('d'), bytes: 1 }] })).toThrow(/cue/);
+    expect(bad({ prompts: [{ cue: 'wait.10', locale: 'de', sha256: sha('d'), bytes: 1 }] })).toThrow(/locale/);
+    expect(bad({ prompts: [{ cue: 'wait.10', locale: 'en', sha256: 'x', bytes: 1 }] })).toThrow(/digest/);
+    expect(bad({ prompts: [{ cue: 'wait.10', locale: 'en', sha256: sha('d'), bytes: 0 }] })).toThrow(/size/);
+    const twice = { cue: 'wait.10', locale: 'en', sha256: sha('d'), bytes: 1 };
+    expect(bad({ prompts: [twice, twice] })).toThrow(/duplicate/);
+    const english = { id: 'en-aaaaaaaaaaaaaaaa', slot: 'meaning', lang: 'en', sha256: sha('a'), bytes: 1 };
+    expect(bad({ clips: [english] })).toThrow(/unexpected/);
+  });
+
+  it('builds the indexes into the release content and names them in the content index', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'fluent-'));
+    const path = join(dir, 'listen.json');
+    writeFileSync(path, JSON.stringify(manifest({ clips: [] })));
+    const idx = buildContent({ outDir: join(dir, 'out'), audioManifestPath: '/nonexistent', listenManifestPath: path });
+    expect(idx.listen).toEqual({
+      voice: 'google-charon',
+      locales: { en: 'listen-google-charon-en', 'pt-BR': 'listen-google-charon-pt-BR' }
+    });
+    const shard = idx.shards.find((s) => s.name === 'listen-google-charon-en');
+    expect(shard.kind).toBe('index');
+  });
+
+  it('uses the same languages and voice names as the release contract', () => {
+    expect(LISTEN_LOCALES).toEqual(SHARED_LOCALES);
+    expect(VOICE_ID.source).toBe(SHARED_VOICE.source);
+  });
+
+  it('has fixture recordings for every cue in English, Portuguese and Spanish, and none in French', () => {
+    const fixture = JSON.parse(
+      readFileSync(new URL('../../tests/fixtures/audio/listen-manifest.json', import.meta.url), 'utf8')
+    );
+    const ids = new Set(catalogRows().map((r) => r.id));
+    const { shards } = listenShards(fixture, ids);
+    expect(shards.map((s) => s.locale)).toEqual(['en', 'pt-BR', 'es']);
+    for (const s of shards) expect(Object.keys(s.prompts).sort()).toEqual([...allCues()].sort());
+  });
+
+  it('says exactly the cues of the recording script, content/audio/listen-prompts.csv', () => {
+    const csv = readFileSync(new URL('../../content/audio/listen-prompts.csv', import.meta.url), 'utf8');
+    const recorded = new Set(parseCsv(csv).map((row) => row.cue_id));
+    expect([...new Set(allCues())].sort()).toEqual([...recorded].sort());
   });
 });
 

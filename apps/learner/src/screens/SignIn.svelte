@@ -91,7 +91,7 @@
   <div class="surface">
     <form class="scroll screen-intro" onsubmit={submit} novalidate>
       <h1 class="screen-title">{t('signInTitle')}</h1>
-      <p class="lead">{t('signInLead')}</p>
+      <p class="screen-lead">{t('signInLead')}</p>
       {#if signUp === 'paused'}<p class="note">
           {t('signUpPausedNote')}
         </p>{:else if signUp === 'invite'}<p class="note">{t('invitationOnlyNote')}</p>{/if}
