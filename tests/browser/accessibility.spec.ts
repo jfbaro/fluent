@@ -4,7 +4,7 @@
  */
 import { createRequire } from 'node:module';
 import type { Page } from '@playwright/test';
-import { OWNER, adminSession, signIn, uniqueEmail, wait } from '../support/fluent.ts';
+import { OWNER, adminSession, settled, signIn, uniqueEmail, wait } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
@@ -30,6 +30,8 @@ const SCREENS = [
 test.use({ bypassCSP: true });
 
 async function violations(page: Page): Promise<string[]> {
+  // Contrast is measured on the screen at rest, not halfway through a fade
+  await settled(page);
   await page.addScriptTag({ path: AXE });
   return page.evaluate(async (tags) => {
     const axe = (
