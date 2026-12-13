@@ -29,6 +29,7 @@ import { router } from './router.svelte.ts';
 import { settings } from './settings.svelte.ts';
 import { study } from './study.svelte.ts';
 import { forgetLibrary } from './library-memo.ts';
+import { forgetDraft } from './add-draft.ts';
 import { sw } from './sw-client.svelte.ts';
 import { usage } from './usage.ts';
 
@@ -66,7 +67,10 @@ class AppState {
   }
 
   private async open(account: LocalAccount): Promise<void> {
-    if (this.account?.id !== account.id) forgetLibrary();
+    if (this.account?.id !== account.id) {
+      forgetLibrary();
+      forgetDraft();
+    }
     this.boot = 'booting';
     try {
       this.account = account;
@@ -156,6 +160,7 @@ class AppState {
     await usage.stop();
     this.pendingEmail = this.account?.email ?? '';
     forgetLibrary();
+    forgetDraft();
     study.dispose();
     settings.reset();
     this.db?.close();

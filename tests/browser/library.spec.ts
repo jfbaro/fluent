@@ -108,6 +108,29 @@ test('adding a private expression: suggestions, Mine, a private note, studied fi
   await expect(page.locator('article.card .hero')).toHaveText('off the cuff');
 });
 
+test(
+  'looking at a suggested match and coming back keeps the draft (R20)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.goto('/library/new');
+    await page.fill('#term', 'circle back');
+    await page.getByText('Add a meaning').click();
+    await expect(page.locator('textarea').first()).toBeFocused();
+    await page.locator('textarea').first().fill('my own words');
+    await page.locator('button.match').first().click();
+    await page.waitForURL(/\/library\/en-/);
+    await wait(450);
+    await page.locator('button.back').click();
+    await page.waitForURL('**/library/new');
+    await expect(page.locator('#term')).toHaveValue('circle back');
+    await expect(page.locator('textarea').first()).toHaveValue('my own words');
+    // Cancel drops it
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await page.goto('/library/new');
+    await expect(page.locator('#term')).toHaveValue('');
+  }
+);
+
 test('without a meaning, an expression is kept but not studied', async ({ learner: { page } }) => {
   await page.goto('/library/new');
   await page.fill('#term', 'up in the air');
