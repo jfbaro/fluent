@@ -30,6 +30,8 @@ export type PageMessage =
   | { type: 'status' }
   | { type: 'setup' }
   | { type: 'check-update' }
+  /** Look for a new release unless the worker looked a moment ago: the app came back to the front or online */
+  | { type: 'discover' }
   | { type: 'booted' }
   | { type: 'want'; items: WantItem[]; priority: 0 | 1 | 2 }
   | { type: 'bulk'; action: 'start' | 'pause'; allowCellular: boolean }

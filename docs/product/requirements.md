@@ -164,8 +164,9 @@ Ko-fi ([0013](../decisions/0013-support-the-creator.md)).
 
 - After the first sign-in, Fluent opens and studies with no network. Nothing waits on the network before the
   first card.
-- New releases download in the background, only the files that changed, and take effect at the next launch.
-  A release that fails to start twice rolls back by itself
+- New releases download in the background, only the files that changed, and take effect at the next launch, or
+  when the learner comes back to study after five minutes away
+  ([0055](../decisions/0055-updates-reach-an-app-left-open.md)). A release that fails to start twice rolls back by itself
   ([cache specification](../architecture/cache-offline-release-spec.md)).
 - Learning history, progress, personal notes and settings stay on the phone
   ([0002](../decisions/0002-learning-history-stays-on-the-device.md)). Account & backup saves a checksummed file

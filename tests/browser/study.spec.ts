@@ -5,6 +5,7 @@
 import type { Page } from '@playwright/test';
 import {
   accountRecords,
+  comeBackAfter,
   finishSession,
   heroText,
   runFromAfternoon,
@@ -168,14 +169,7 @@ test.describe('faces', () => {
 
   test('a revealed card returns to its question after two minutes away', async ({ learner: { page } }) => {
     await reveal(page);
-    await page.evaluate(() => {
-      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
-      document.dispatchEvent(new Event('visibilitychange'));
-      const real = Date.now;
-      Date.now = () => real() + 121_000;
-      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
-      document.dispatchEvent(new Event('visibilitychange'));
-    });
+    await comeBackAfter(page, 121_000);
     await expect(page.locator('button.show')).toBeVisible();
   });
 });

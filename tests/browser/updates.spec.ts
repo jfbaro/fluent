@@ -7,7 +7,16 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { BASE, ROOT, offlineReady, readLog, wait, workerStatus } from '../support/fluent.ts';
+import {
+  BASE,
+  ROOT,
+  comeBackAfter,
+  offlineReady,
+  readLog,
+  signOutInApp,
+  wait,
+  workerStatus
+} from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const MARK_FILE = join(ROOT, 'apps/learner/src/lib/build-mark.ts');
@@ -66,8 +75,8 @@ async function adopt(page: Page, generation: number): Promise<void> {
   await expect
     .poll(
       async () => {
-        const s = (await workerStatus(page)) as unknown as { updateReady?: boolean; activeGeneration: number };
-        return s.updateReady === true || s.activeGeneration === generation;
+        const s = await workerStatus(page);
+        return s.updateReady || s.activeGeneration === generation;
       },
       { timeout: 20_000 }
     )
@@ -77,6 +86,10 @@ async function adopt(page: Page, generation: number): Promise<void> {
   expect(await publication(page)).toBe(generation);
   await wait(1500); // the release confirms it started
 }
+
+/** Waits until the service worker has a new release staged and verified, ready for the next launch */
+const updateReady = (page: Page) =>
+  expect.poll(async () => (await workerStatus(page)).updateReady, { timeout: 20_000 }).toBe(true);
 
 const scripts = (page: Page) =>
   page.evaluate(() =>
@@ -99,9 +112,7 @@ test('a new release downloads only what changed, waits for the next launch, and 
   const before = logLines().length;
   const genB = await publish('B');
   await checkForUpdate(page);
-  await expect
-    .poll(async () => (await workerStatus(page)) as unknown as { updateReady: boolean }, { timeout: 20_000 })
-    .toMatchObject({ updateReady: true });
+  await updateReady(page);
   const fetched = logLines()
     .slice(before)
     .filter((l) => /GET \/(assets|content|releases|audio)\//.test(l));
@@ -150,9 +161,7 @@ test('a release that fails to start twice rolls back by itself', async ({
 
   const genB = await publish('B2');
   await checkForUpdate(page);
-  await expect
-    .poll(async () => (await workerStatus(page)) as unknown as { updateReady: boolean }, { timeout: 20_000 })
-    .toMatchObject({ updateReady: true });
+  await updateReady(page);
 
   // Damage B on this phone before it ever starts: its own code disappears from the verified cache, and the
   // phone goes offline, so B cannot start and never confirms it did.
@@ -190,3 +199,74 @@ test('a release that fails to start twice rolls back by itself', async ({
     onlyB.some((path) => e === `Cannot load ${new URL(path, page.url()).href}.`);
   consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter((e) => !damaged(e)));
 });
+
+test(
+  'a new release that could not be read in full is tried again at the next check, not refused for good (R50)',
+  { tag: '@regression' },
+  async ({ learner: { page }, context, browserName }) => {
+    test.skip(browserName !== 'chromium', 'only Chrome lets a test fail a request of the service worker');
+    const genA = await publish('A3');
+    await adopt(page, genA);
+    // The new release has to fetch its list of recordings again, and that first try fails, as on a dropped connection.
+    const audioIndex = await page.evaluate(async () => {
+      const url = document.querySelector<HTMLMetaElement>('meta[name="fluent-release-manifest"]')!.content;
+      const index = ((await (await fetch(url)).json()) as { content: { audioIndex: string } }).content.audioIndex;
+      await (await caches.open('fluent-assets-v1')).delete(index);
+      return index;
+    });
+    await context.route(`**${audioIndex}`, (route) => route.abort('internetdisconnected'));
+    const genB = await publish('B3');
+    await checkForUpdate(page);
+    await context.unroute(`**${audioIndex}`);
+    await checkForUpdate(page);
+    await updateReady(page);
+    await page.reload();
+    await page.waitForSelector('article.card');
+    expect(await publication(page)).toBe(genB);
+  }
+);
+
+test(
+  'an app left open finds a new release when it comes back, and opens it on the study card after five minutes away (R51)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    const genA = await publish('A4');
+    await adopt(page, genA);
+    const lookedAt = Date.now();
+    const genB = await publish('B4');
+    // The service worker looks at most once a minute; coming back from another app is usually longer than that.
+    await wait(lookedAt + 61_000 - Date.now());
+    await comeBackAfter(page, 60_000);
+    await updateReady(page);
+    // Back after a minute: the learner may be in the middle of something, so the page stays as it is.
+    await comeBackAfter(page, 60_000);
+    await wait(2000);
+    expect(await publication(page)).toBe(genA);
+    // Back after five minutes, as a new session: the study card opens the new release.
+    const loaded = page.waitForEvent('load');
+    await comeBackAfter(page, 5 * 60_000);
+    await loaded;
+    await page.waitForSelector('article.card');
+    expect(await publication(page)).toBe(genB);
+  }
+);
+
+test(
+  'a new release opened while signed out is kept, not rolled back as if it had failed to start (R52)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    const genA = await publish('A5');
+    await adopt(page, genA);
+    const genB = await publish('B5');
+    await checkForUpdate(page);
+    await updateReady(page);
+    await signOutInApp(page);
+    // Opening Fluent three times on Sign in: the new release starts every time.
+    for (let open = 0; open < 3; open++) {
+      await page.reload();
+      await page.locator('#email').waitFor();
+      await wait(1500); // the release confirms it started
+    }
+    expect(await publication(page)).toBe(genB);
+  }
+);

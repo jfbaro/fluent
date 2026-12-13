@@ -25,13 +25,13 @@ import { currentRelease, releaseName } from './content.ts';
 import { encodeLayout } from './gestures.ts';
 import { platform, prefersReducedMotion, standalone } from './platform.ts';
 import { settings } from './settings.svelte.ts';
+import { startsNewSession } from './session.ts';
 import { sw } from './sw-client.svelte.ts';
 import { utcDay } from '@fluent/shared/time';
 import { addDelta, getKv, keepLocal, setActiveAccount, setKv, uploadIfDue, type UploadOutcome } from './usage-store.ts';
 
 /** Changes reach the local store within two seconds, so closing the app loses at most that much. */
 const FLUSH_MS = 2_000;
-const NEW_SESSION_AFTER_MS = 5 * 60_000;
 const ACTIVE_GAP_MS = 30_000;
 const HOURLY = 60 * 60_000;
 const SYNC_TAG = 'fluent-usage';
@@ -330,7 +330,7 @@ class UsageCollector {
       this.stash();
       return;
     }
-    if (this.hiddenAt && !this.quietSince && Date.now() - this.hiddenAt >= NEW_SESSION_AFTER_MS) this.newSession();
+    if (this.hiddenAt && !this.quietSince && startsNewSession(Date.now() - this.hiddenAt)) this.newSession();
     this.hiddenAt = 0;
     this.refreshContext();
     void this.recover().then(() => this.upload());
