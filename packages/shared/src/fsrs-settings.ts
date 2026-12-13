@@ -10,11 +10,14 @@ export const SCHEDULER_DEFAULTS = {
   resumeToRecallAfterMs: 2 * 60 * 1000
 };
 
-/** Swipe intent to FSRS grade. Grade 2 (Hard) is intentionally unused. */
+/**
+ * The two ratings and their FSRS grades (docs/decisions/0030-two-grade-study-card.md): Knew it is Good (3), Missed
+ * it is Again (1). Hard (2) and Easy (4) are not offered. Ratings of 4 (Effortless) saved before 0030 stay valid in
+ * history, backups and Progress, where every grade of 3 or more counts as recalled.
+ */
 export const OUTCOMES = {
-  effortless: 4,
-  recalled: 3,
-  reallyHard: 1
+  knew: 3,
+  missed: 1
 } as const;
 
 export type Outcome = keyof typeof OUTCOMES;

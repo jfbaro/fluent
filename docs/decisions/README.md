@@ -8,7 +8,7 @@ record that names the one it supersedes.
 | --- | --- | --- |
 | [0001](0001-one-worker-at-one-address.md) | One Cloudflare Worker: learner at `/`, admin at `/admin`, API at `/api/v1` | Accepted |
 | [0002](0002-learning-history-stays-on-the-device.md) | Learning history stays on the device | Accepted, amended by 0011 |
-| [0003](0003-mockups-are-the-visual-authority.md) | The mockups decide visuals and copy; Night is derived from the paired study screens | Accepted, amended by 0012 |
+| [0003](0003-mockups-are-the-visual-authority.md) | The mockups decide visuals and copy; Night is derived from the paired study screens | Accepted, amended by 0012 and 0052 |
 | [0004](0004-lookahead-and-update-discovery.md) | Two-card audio lookahead and background update discovery | Accepted |
 | [0005](0005-audio-scope-and-format.md) | US audio for expression, meaning and example; content-addressed 64 kbps MP3 | Accepted, amended by 0046 |
 | [0006](0006-device-voice-until-recordings-exist.md) | The device voice plays until a recorded clip exists | Accepted |
@@ -17,7 +17,7 @@ record that names the one it supersedes.
 | [0009](0009-meaning-language-and-translation.md) | Meaning language and Translate language are separate settings | Accepted |
 | [0010](0010-parked-items.md) | Parked items | Open |
 | [0011](0011-usage-statistics.md) | Usage statistics: daily aggregates on the phone, uploaded about once a day | Accepted, amended by 0015 and 0023 |
-| [0012](0012-gestures.md) | Gesture guide overlay, swipe layout, edge swipe back and haptics | Accepted, amended by 0020; ratings and swipes superseded by 0030 |
+| [0012](0012-gestures.md) | Gesture guide overlay, swipe layout, edge swipe back and haptics | Accepted, amended by 0020; ratings and swipes superseded by 0030, guide removed by 0052 |
 | [0013](0013-support-the-creator.md) | Support Fluent through Ko-fi: a quiet line in Settings, tips listed in the admin | Accepted, Ko-fi page to confirm |
 | [0014](0014-open-sign-up-and-abuse-protection.md) | Open sign-up with blocking; layered protection against abuse | Accepted, limits to confirm, amended by 0022 |
 | [0015](0015-server-time-is-utc.md) | Server time is UTC; only the learner app shows local time | Accepted |
@@ -25,7 +25,7 @@ record that names the one it supersedes.
 | [0017](0017-metrics-and-alerts.md) | Metrics and alerts: phone, sign-in, Worker logs; alerts and server metrics next | Accepted, limits to confirm |
 | [0018](0018-staged-rollout.md) | Staged rollout: a candidate release for a share of installs, promoted after weeks | Accepted, to build at 1,000 weekly installs |
 | [0019](0019-cost-ceiling.md) | Cost ceiling: on Workers Free the account cannot be charged; a private bucket, two R2 reads per request at most | Accepted |
-| [0020](0020-swipe-result.md) | What each swipe did rises from its side in the action's tone and fades; on by default, a Settings switch | Accepted, timing to confirm on phones |
+| [0020](0020-swipe-result.md) | What each swipe did rises from its side in the action's tone and fades; on by default, a Settings switch | Accepted, timing to confirm on phones; amended by 0052 |
 | [0021](0021-card-turns-over.md) | Show meaning turns the card over to its answer face | Accepted |
 | [0022](0022-sign-in-with-google.md) | Sign in with Google next to email codes, collected by the app that started it | Accepted, amended by 0028 and 0029 |
 | [0023](0023-learner-profile-on-the-phone.md) | Collection never stops; a learner profile stays on the phone; more study statistics uploaded | Accepted |
@@ -35,7 +35,7 @@ record that names the one it supersedes.
 | [0027](0027-workers-dev-address.md) | Fluent lives at fluent.jfbaro.workers.dev, no custom domain for now | Accepted |
 | [0028](0028-google-testing-until-privacy-page.md) | Google sign-in stays in Testing until the privacy page at `/privacy` is live | Accepted |
 | [0029](0029-sign-in-methods.md) | Learners sign in with Google or an email code; the admin with Google only | Accepted, built |
-| [0030](0030-two-grade-study-card.md) | Study card: two grades (Knew it, Missed it), flip to reveal, Hide as a button, visible buttons | Accepted, not built |
+| [0030](0030-two-grade-study-card.md) | Study card: two grades (Knew it, Missed it), flip to reveal, Hide as a button, visible buttons | Accepted, built in 0052 |
 | [0031](0031-typescript-7-waits.md) | TypeScript 7 waits until svelte-check supports it | Accepted |
 | [0032](0032-how-pull-requests-land.md) | How pull requests land: green on the latest commit, squash, numbers given at merge | Accepted |
 | [0033](0033-phone-only-pwa.md) | A web app for phones, not an app store app | Accepted |
@@ -45,7 +45,7 @@ record that names the one it supersedes.
 | [0037](0037-what-fluent-does-not-do.md) | No social features, streaks, ads, runtime AI or cloud sync | Accepted |
 | [0038](0038-backup-file-not-sync.md) | A backup file instead of sync; 180-day sessions | Accepted |
 | [0039](0039-immutable-releases.md) | Releases are immutable and switch at launch, with automatic rollback | Accepted |
-| [0040](0040-engineering-commandments.md) | Engineering commandments: one short list of rules every change follows, for people and every agent | Accepted |
+| [0040](0040-engineering-commandments.md) | Engineering commandments: one short list of rules every change follows, for people and every agent | Accepted, amended by 0052 |
 | [0041](0041-trunk-based-development.md) | Trunk-based development: small branches that live for hours and merge when green; unfinished work behind a flag | Accepted |
 | [0042](0042-common-idioms-are-covered.md) | The catalog covers the common English idioms; a test keeps the audit list covered | Accepted |
 | [0043](0043-scale-measure-before-changing.md) | Scale: measure now, change when a trigger is reached; the numbers live in `operations/scale.md` | Accepted |
@@ -53,3 +53,4 @@ record that names the one it supersedes.
 | [0046](0046-recorded-voice.md) | Recorded audio from Google Chirp 3 HD on its free tier, one voice in four languages, every clip checked | Accepted |
 | [0050](0050-listen-on-the-phone.md) | Listen: the 10 expressions a learner misses most, hands-free, chosen on the phone; opens after 5 recent misses | Accepted |
 | [0051](0051-listen-plays-one-recording.md) | Listen plays one recording assembled on the phone, narrated in short recorded lines; its code loads on demand | Accepted |
+| [0052](0052-two-grade-card-as-built.md) | The two-grade study card as built: buttons and hints on the card, no Review sheet or gesture guide | Accepted |

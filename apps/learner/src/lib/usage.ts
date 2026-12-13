@@ -23,7 +23,7 @@ import {
 } from '@fluent/shared/usage';
 import { currentRelease, releaseName } from './content.ts';
 import { encodeLayout } from './gestures.ts';
-import { platform, standalone } from './platform.ts';
+import { platform, prefersReducedMotion, standalone } from './platform.ts';
 import { settings } from './settings.svelte.ts';
 import { sw } from './sw-client.svelte.ts';
 import { utcDay } from '@fluent/shared/time';
@@ -415,7 +415,7 @@ class UsageCollector {
       speed: prefs.speed,
       newPerDay: prefs.newPerDay,
       retention: prefs.retention,
-      reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      reducedMotion: prefersReducedMotion(),
       offlineReady: sw.status.offlineReady,
       fullLibrary: sw.status.bulk === 'complete',
       gestures: encodeLayout(prefs.gestures)

@@ -92,15 +92,18 @@ then does it insert the next generation. A rollback republishes an older HTML ob
   relearning 10 minutes. Daily plan: due work first, then new cards up to the daily limit, capped at 100.
 - `lib/study.svelte.ts`: one rating writes the card state and the review event in a single transaction.
   Undo restores the previous state, face and counts. Hiding never creates a review event.
-- `lib/swipe.ts`: pointer gesture with axis lock, velocity and distance thresholds, return to rest on an
-  ambiguous or reversed drag, commit on release. Frames only write `transform` and two CSS variables.
-- `lib/gestures.ts`: the swipe layout (one action per direction, swap on conflict). `components/GestureGuide.svelte`
-  is the first-use overlay; `screens/SwipeGuide.svelte` edits the layout (decision 0012).
+- `lib/swipe.ts`: sideways pointer gesture with axis lock, velocity and distance thresholds, return to rest on an
+  ambiguous or reversed drag, act on release. On the front it turns the card, on the back it rates. Frames only
+  write `transform` and two CSS variables.
+- `lib/card-turn.ts`: the coin turn between the faces (decisions 0021 and 0030), and its Reduce Motion fade.
+- `lib/gestures.ts`: the swipe layout (which side gives Knew it and which Missed it, swapped together) and the
+  rating keys. `screens/SwipeGuide.svelte` explains both faces and swaps the sides (decision 0052).
+- `lib/motion.ts`: easing and duration for animations run from script, equal to the CSS motion tokens.
 - `lib/edge-back.ts`: edge swipe back in the installed iPhone app. `App.svelte` renders the previous screen under
   the dragged one and finishes the normal pop transition from the release point.
 - `lib/haptics.ts`: one tick at the commit distance (Vibration API, or the iOS switch haptic).
-- Keyboard: Space reveals; 1 Really hard, 2 Recalled, 3 Effortless; H hides; Z undoes. Keys follow actions,
-  not the swipe layout.
+- Keyboard: Space or Enter turns the card; 1 Missed it, 2 Knew it; H hides; Z undoes. Keys follow ratings, not
+  the swipe layout.
 
 ## Usage statistics (decision 0011)
 
@@ -145,8 +148,8 @@ table ([0025](../decisions/0025-quality-and-security-checks.md)).
 | Browser test file | Covers |
 | --- | --- |
 | `sign-in.spec.ts` | Open sign-up, codes (wrong, expired, used, resent), the human check, every limit including two addresses per browser, sign-up modes, blocking, signing out |
-| `study.spec.ts` | Both faces, every swipe and key, the Review sheet, Undo, hiding, failed saves, the two-minute return, end-of-session states |
-| `gestures.spec.ts` | The first-use guide, swipe layout and reset, edge swipe back on iPhone, haptics on iPhone and Android |
+| `study.spec.ts` | Both faces, the turn by tap, button, key and swipe, both ratings by button, swipe and key, touch swipes that start on text, hints, Undo, hiding, failed saves, the two-minute return, end-of-session states |
+| `gestures.spec.ts` | Swipe layout and reset, the note for learners who used the four swipes, what each swipe did, edge swipe back on iPhone, haptics on iPhone and Android |
 | `library.spec.ts` | Order, filters, search, an expression's page, hiding and restoring, personal expressions, sharing with the editor |
 | `progress.spec.ts` | Estimate and its change, scheduled recall, reviews and new cards for Today, 7 and 30 days |
 | `settings.spec.ts` | Appearance, interface language, explanations and Translate, pronunciation, advanced, the Settings list |

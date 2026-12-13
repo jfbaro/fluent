@@ -1,6 +1,6 @@
 # 0030 Study card: two grades, flip to reveal, visible buttons
 
-**Status.** Accepted, not yet built. Supersedes the rating and swipe parts of [0012](0012-gestures.md) and the
+**Status.** Accepted, built in [0052](0052-two-grade-card-as-built.md). Supersedes the rating and swipe parts of [0012](0012-gestures.md) and the
 four-direction table in the requirements. Keeps [0021](0021-card-turns-over.md) (the card turns over).
 
 **Context.** On a real iPhone the four-direction swipes were hard to discover and easy to trigger by mistake.

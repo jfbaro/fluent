@@ -5,7 +5,14 @@
  */
 import type { Page } from '@playwright/test';
 import { idbAll, offlineReady, settingsSaved } from '../support/fluent.ts';
-import { listenRow, mediaTrace, recordedCards, saveMisses, traceMedia } from '../support/listen.ts';
+import {
+  listenRow,
+  mediaTrace,
+  recordedCards,
+  refusableRecordings,
+  saveMisses,
+  traceMedia
+} from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
 
 test.beforeEach(async ({ learner: { page } }) => traceMedia(page));
@@ -68,7 +75,7 @@ test.describe('unlocking', () => {
 
   test('a direct visit before then explains how Listen unlocks', async ({ learner: { page } }) => {
     await page.goto('/listen');
-    await expect(page.getByText(/It unlocks once you’ve rated Really hard on 5 different expressions/)).toBeVisible();
+    await expect(page.getByText(/It unlocks once you’ve chosen Missed it for 5 different expressions/)).toBeVisible();
     await expect(page.getByText('0 of 5 expressions')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Play my list' })).toHaveCount(0);
   });
@@ -194,6 +201,41 @@ test.describe('languages and recordings', () => {
     await expect(page.getByText(/^5 expressions · /)).toBeVisible();
     await expect(page.getByText('1 expression has no recording yet and is left out.')).toBeVisible();
   });
+});
+
+test.describe('a recording the phone refuses', () => {
+  test(
+    'is loaded again by itself, so the list starts and Skip intro plays on (R33)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      const refuse = await refusableRecordings(page);
+      await openListen(page);
+      await shortWait(page);
+      await refuse(1);
+      await page.getByRole('button', { name: 'Play my list' }).click();
+      await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+      await refuse(2);
+      await page.getByRole('button', { name: 'Skip intro' }).click();
+      await expect(page.getByText(/^Meaning in [1-5]s$/)).toBeVisible({ timeout: 10_000 });
+      await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+      await expect(page.getByText('Playback was interrupted.')).toHaveCount(0);
+    }
+  );
+
+  test(
+    'refused every time, it says so, and Resume loads it again (R34)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      const refuse = await refusableRecordings(page);
+      await openListen(page);
+      await refuse(4);
+      await page.getByRole('button', { name: 'Play my list' }).click();
+      await expect(page.getByText('Playback was interrupted.')).toBeVisible();
+      await page.getByRole('button', { name: 'Resume' }).click();
+      await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+      await expect(page.getByText('Playback was interrupted.')).toHaveCount(0);
+    }
+  );
 });
 
 test.describe('offline', () => {

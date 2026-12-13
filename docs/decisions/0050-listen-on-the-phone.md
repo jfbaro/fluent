@@ -13,8 +13,9 @@ but only open after enough misses to make a list worth playing, with a precise, 
 - **Where.** Study › More actions › Listen, and Settings › Listen for its three choices. Both appear only when the
   release has Listen recordings (`content.listen` in the manifest). Launch never reads history for Listen: the
   menu reads it when it opens, and Listen's code loads when the learner opens Listen.
-- **Unlock.** Listen opens once 5 different expressions have a recent miss (Really hard, grade 1, among the first
-  ratings of their last 5 rated days). Before that the row is greyed out and says "Unlocks after 5 expressions you
+- **Unlock.** Listen opens once 5 different expressions have a recent miss (Missed it, grade 1, among the first
+  ratings of their last 5 rated days; Really hard ratings from before [0052](0052-two-grade-card-as-built.md) are
+  grade 1 too). Before that the row is greyed out and says "Unlocks after 5 expressions you
   didn't remember · 2 of 5", in all four languages; opening /listen directly explains the rule with the same count.
   Once a list has played, Listen stays open even if later ratings bring the count under 5, so a feature the learner
   has used never disappears; with no recent miss it says so and offers Back to Study.

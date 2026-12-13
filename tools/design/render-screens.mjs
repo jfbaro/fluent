@@ -64,38 +64,25 @@ async function studyScreens() {
   await open('/');
   await page.waitForSelector('article.card .hero');
   await shot('03-study-question');
-  await page.click('button[aria-label="More actions"]');
-  await settle(300);
-  await page.click('dialog[open] >> text=Swipe guide');
-  await shot('04-swipe-guide');
-  await page.click('dialog.guide[open] >> text=Got it');
-  await settle(300);
   await page.click('button.show');
   await settle(); // the card finishes turning over
   await shot('05-study-answer');
-  // Mid-swipe to the left: the card follows the finger and shows Effortless.
+  // Mid-swipe to the left on the answer: the card follows the finger and shows Missed it, ready to rate.
   const box = await page.locator('article.card').boundingBox();
   const x = box.x + box.width / 2;
   const y = box.y + box.height * 0.3;
   await page.mouse.move(x, y);
   await page.mouse.down();
-  for (let i = 1; i <= 10; i++) {
-    await page.mouse.move(x - i * 4.5, y + i * 0.3);
+  for (let i = 1; i <= 12; i++) {
+    await page.mouse.move(x - i * 9, y + i * 0.5);
     await wait(16);
   }
-  await shot('06-left-swipe-effortless');
+  await shot('06-left-swipe-missed-it');
   await page.mouse.move(x, y);
   await page.mouse.up();
   await settle(500);
-  // Hide confirmation from a downward swipe on the question face
-  await open('/');
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  for (let i = 1; i <= 12; i++) {
-    await page.mouse.move(x, y + i * 24);
-    await wait(14);
-  }
-  await page.mouse.up();
+  // Hide card asks first
+  await page.click('button.hide');
   await page.waitForSelector('dialog[open] >> text=Hide this card?');
   await shot('07-hide-confirmation');
   await page.click('dialog[open] >> text=Cancel');

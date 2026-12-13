@@ -97,6 +97,12 @@ const CHECKPOINT = 'listenCheckpoint';
 const CONCURRENT_DOWNLOADS = 4;
 /** How far apart two media positions may be and still be the same moment (60 ms) */
 const SAME_MOMENT = Math.round(0.06 * SAMPLE_RATE);
+/**
+ * Tries at a new recording. Safari sometimes refuses one that was made a moment ago (MEDIA_ERR_SRC_NOT_SUPPORTED
+ * before its metadata) and takes the same bytes when asked again: after 100, 200 and 400 ms.
+ */
+const LOAD_ATTEMPTS = 4;
+const LOAD_RETRY_MS = 100;
 
 const SOUND_IDS = ['open', 'new', 'reveal', 'example', 'finish'] as const;
 
@@ -133,6 +139,8 @@ class ListenPlayer {
   private loadGeneration = 0;
   /** The next pause event is one this player asked for. A new source cancels a pause event still queued. */
   private pausing = false;
+  /** A source is loading: its errors are retried there, not shown */
+  private loading = false;
   private swapping = false;
   private frame = 0;
   private abort: AbortController | null = null;
@@ -438,16 +446,24 @@ class ListenPlayer {
     this.holdStill();
     // Within the same recording this is a jump: what plays next is a new span.
     if (next === current) next.spans.cut();
-    const previous = this.url;
     const from = Math.max(0, Math.min(at, next.timeline.length - 1));
+    const wav = assemble(next.timeline, this.samplesOf, from);
     this.source = next;
-    this.url = URL.createObjectURL(assemble(next.timeline, this.samplesOf, from));
-    el.defaultPlaybackRate = next.speed;
-    el.src = this.url;
     this.base = from;
-    await loaded(el);
-    if (previous) URL.revokeObjectURL(previous);
+    this.loading = true;
+    for (let attempt = 0; attempt < LOAD_ATTEMPTS; attempt++) {
+      if (attempt) await new Promise((resolve) => setTimeout(resolve, LOAD_RETRY_MS * 2 ** (attempt - 1)));
+      if (generation !== this.loadGeneration) return;
+      // The element lets go of the old address as soon as it has a new one.
+      const old = this.url;
+      this.url = URL.createObjectURL(wav);
+      el.defaultPlaybackRate = next.speed;
+      el.src = this.url;
+      if (old) URL.revokeObjectURL(old);
+      if (await loaded(el)) break;
+    }
     if (generation !== this.loadGeneration) return;
+    this.loading = false;
     el.playbackRate = next.speed;
     if (!next.interlude) this.wait = next.think;
     this.position(at);
@@ -549,7 +565,7 @@ class ListenPlayer {
   };
 
   private onError = (): void => {
-    if (!this.source || this.stage === 'idle') return;
+    if (!this.source || this.stage === 'idle' || this.loading) return;
     this.stage = 'paused';
     this.interrupted = true;
   };
@@ -654,7 +670,9 @@ class ListenPlayer {
   async play(): Promise<void> {
     if (!this.source || this.stage === 'finished' || this.stage === 'playing') return;
     studyPlayer.stop();
-    await this.playMedia();
+    // A recording the element refused is loaded again, from where it stood.
+    if (this.el?.error) await this.load(this.source, this.at(), true);
+    else await this.playMedia();
   }
 
   /** The next expression, from its cue; on the last, the list ends here without the goodbye */
@@ -838,6 +856,7 @@ class ListenPlayer {
     this.loadGeneration++;
     this.holdStill();
     this.pausing = false;
+    this.loading = false;
     if (this.el) {
       this.el.removeAttribute('src');
       this.el.load();
@@ -869,13 +888,14 @@ class ListenPlayer {
 }
 
 /** Resolves once the element knows its source's length, so it can move to an offset */
-function loaded(el: HTMLAudioElement): Promise<void> {
-  if (el.readyState >= HTMLMediaElement.HAVE_METADATA) return Promise.resolve();
+/** True once the element knows the recording's length; false if it refused it */
+function loaded(el: HTMLAudioElement): Promise<boolean> {
+  if (el.readyState >= HTMLMediaElement.HAVE_METADATA) return Promise.resolve(true);
   return new Promise((resolve) => {
-    const done = () => {
+    const done = (event: Event) => {
       el.removeEventListener('loadedmetadata', done);
       el.removeEventListener('error', done);
-      resolve();
+      resolve(event.type === 'loadedmetadata');
     };
     el.addEventListener('loadedmetadata', done);
     el.addEventListener('error', done);

@@ -187,7 +187,7 @@
       <div class="scroll state">
         <span class="state-mark" aria-hidden="true"><Icon name="headphones" size={34} /></span>
         <h2 class="state-title">{t('yourListeningList')}</h2>
-        <p class="body">{t('listenLockedBody', { label: t('reallyHard') })}</p>
+        <p class="body">{t('listenLockedBody', { label: t('missedIt') })}</p>
         <p class="count">
           <ProgressRing value={view.have / UNLOCK_CARDS} size={26} />
           <span>{t('listenLockedProgress', { n: view.have })}</span>

@@ -17,7 +17,7 @@ export async function recordedCards(page: Page): Promise<string[]> {
 }
 
 /**
- * Saves one missed rating ("Really hard", grade 1) for each card, `daysAgo` days back (one per card, oldest first
+ * Saves one missed rating (Missed it, grade 1) for each card, `daysAgo` days back (one per card, oldest first
  * so the first card is the least recent miss). Reload the page afterwards.
  */
 export async function saveMisses(page: Page, ids: readonly string[], daysAgo = 1): Promise<void> {
@@ -121,4 +121,40 @@ export async function mediaTrace(page: Page): Promise<string> {
   return page
     .evaluate(() => (window as unknown as { fluentMediaTrace?: string[] }).fluentMediaTrace?.join('\n') ?? '')
     .catch((err: Error) => `no trace: ${err.message}`);
+}
+
+/**
+ * From the next page load, lets the test make the audio element refuse its next `n` session recordings, as Safari
+ * sometimes does with one made a moment ago: it is given a few bytes that are not audio instead. The short silence
+ * that unlocks audio on the tap is never refused.
+ */
+export async function refusableRecordings(page: Page): Promise<(n: number) => Promise<void>> {
+  await page.addInitScript(() => {
+    const w = window as unknown as { fluentRefuse: number };
+    w.fluentRefuse = 0;
+    const sizes = new Map<string, number>();
+    const create = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = (obj: Blob | MediaSource) => {
+      const url = create(obj);
+      if (obj instanceof Blob) sizes.set(url, obj.size);
+      return url;
+    };
+    const proto = HTMLMediaElement.prototype;
+    const src = Object.getOwnPropertyDescriptor(proto, 'src')!;
+    Object.defineProperty(proto, 'src', {
+      ...src,
+      set(this: HTMLMediaElement, value: string) {
+        const session = (sizes.get(value) ?? 0) > 10_000;
+        if (session && w.fluentRefuse > 0) {
+          w.fluentRefuse--;
+          value = create(new Blob(['not a recording'], { type: 'audio/wav' }));
+        }
+        src.set!.call(this, value);
+      }
+    });
+  });
+  return (n) =>
+    page.evaluate((count) => {
+      (window as unknown as { fluentRefuse: number }).fluentRefuse = count;
+    }, n);
 }

@@ -8,6 +8,7 @@ import {
   heroText,
   quietPrompts,
   offlineReady,
+  runFromAfternoon,
   signIn,
   swipeCard,
   uniqueEmail,
@@ -22,11 +23,26 @@ async function downloadsInsteadOfSharing(page: Page): Promise<void> {
   });
 }
 
-async function rateEffortless(page: Page, n: number): Promise<void> {
+/** Rates the next n cards Knew it */
+async function knewIt(page: Page, n: number): Promise<void> {
   for (let i = 0; i < n; i++) {
     await page.click('button.show');
-    await swipeCard(page, -260, 0);
+    await swipeCard(page, 260, 0);
   }
+}
+
+/**
+ * Learns the first n new cards for today. Knew it on a new card starts a 10-minute learning step; ten minutes later
+ * the step comes first in the queue, and Knew it again ends it until another day.
+ */
+async function learnCards(page: Page, n: number): Promise<void> {
+  await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
+  await page.waitForSelector('article.card .hero');
+  await knewIt(page, n);
+  await page.clock.fastForward('11:00');
+  await page.reload();
+  await page.waitForSelector('article.card .hero');
+  await knewIt(page, n);
 }
 
 async function saveBackup(page: Page): Promise<string> {
@@ -56,7 +72,7 @@ test.describe('offline', () => {
     await page.waitForSelector('article.card .hero', { timeout: 15_000 });
     const term = await heroText(page);
     await page.click('button.show');
-    await page.keyboard.press('3');
+    await page.keyboard.press('2');
     await expect.poll(() => heroText(page)).not.toBe(term);
     await page.goto('/library');
     await expect(page.locator('.entry').first()).toBeVisible();
@@ -84,7 +100,7 @@ test.describe('backup', () => {
       const email = uniqueEmail('backup');
       await downloadsInsteadOfSharing(page);
       await signIn(page, email);
-      await rateEffortless(page, 2);
+      await learnCards(page, 2);
       await expect(page.locator('.count span')).toHaveText('2 / 10');
       const file = await saveBackup(page);
 
@@ -102,7 +118,7 @@ test.describe('backup', () => {
       await other.goto('/settings/account');
       await other.setInputFiles('input[type=file]', file);
       const sheet = other.locator('dialog[open]');
-      await expect(sheet).toContainText('This backup holds 2 studied cards, 2 reviews and 0 of your expressions.');
+      await expect(sheet).toContainText('This backup holds 2 studied cards, 4 reviews and 0 of your expressions.');
       await sheet.getByRole('button', { name: 'Restore' }).click();
       await expect(other.locator('.toast')).toContainText('Backup restored.');
       await other.goto('/');
@@ -114,7 +130,7 @@ test.describe('backup', () => {
   test('a backup from another account, or a file that is not a backup, is refused', async ({ page, browser }) => {
     await downloadsInsteadOfSharing(page);
     await signIn(page, uniqueEmail('backup-owner'));
-    await rateEffortless(page, 1);
+    await knewIt(page, 1);
     const file = await saveBackup(page);
 
     const phone = await browser.newContext({

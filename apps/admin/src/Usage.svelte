@@ -5,7 +5,7 @@
    * uploaded, so none can appear here.
    */
   import type { UsageReport, UsageSummary, UsageTiming } from '@fluent/shared/api';
-  import { COUNTER_NOTES, FRAME_KINDS, type FrameKind } from '@fluent/shared/usage';
+  import { COUNTER_NOTES, FRAME_KINDS, ratingsIn, type FrameKind } from '@fluent/shared/usage';
   import { api, ApiFailure } from './api.ts';
   import { utcDay } from '@fluent/shared/time';
   import { formatDate } from './format.ts';
@@ -13,7 +13,10 @@
   const PERIODS = [7, 30, 90] as const;
   const PLATFORM_NAMES: Record<string, string> = { ios: 'iPhone and iPad', android: 'Android', other: 'Other' };
   const FRAME_NAMES: Record<FrameKind, string> = { swipe: 'Swipes', nav: 'Screen changes', scroll: 'Library scroll' };
+  /** Names of what a swipe did, today's two ratings and the actions from before decision 0030 */
   const ACTION_NAMES: Record<string, string> = {
+    knew: 'Knew it',
+    missed: 'Missed it',
     effortless: 'Effortless',
     recalled: 'Recalled',
     reallyHard: 'Really hard',
@@ -66,8 +69,7 @@
             : `≤ ${v} ms`;
   const timing = (t: UsageTiming | undefined) =>
     t?.p50 === null || !t ? '–' : `${ms(t.p50)} median, ${ms(t.p90)} for 9 in 10`;
-  const reviews = (s: UsageSummary | undefined) =>
-    c(s, 'rate.effortless') + c(s, 'rate.recalled') + c(s, 'rate.reallyHard');
+  const reviews = (s: UsageSummary | undefined) => (s ? ratingsIn(s.counters) : 0);
   const onTime = (s: UsageSummary | undefined, kind: FrameKind) => {
     const total = c(s, `frames.${kind}.total`);
     return total ? pct(total - c(s, `frames.${kind}.slow`), total) : '–';
@@ -101,18 +103,38 @@
     return entries.map(([label, value]) => ({ label, value, share: total ? value / total : 0 }));
   }
 
+  /** Ratings from before decision 0030 show only while the period still holds some */
   const outcomes = $derived(
-    bars([
-      ['Effortless', c(totals, 'rate.effortless')],
-      ['Recalled', c(totals, 'rate.recalled')],
-      ['Really hard', c(totals, 'rate.reallyHard')]
-    ])
+    bars(
+      (
+        [
+          ['Knew it', c(totals, 'rate.knew')],
+          ['Missed it', c(totals, 'rate.missed')],
+          ['Effortless (before two ratings)', c(totals, 'rate.effortless')],
+          ['Recalled (before two ratings)', c(totals, 'rate.recalled')],
+          ['Really hard (before two ratings)', c(totals, 'rate.reallyHard')]
+        ] as [string, number][]
+      ).filter(([, n], i) => i < 2 || n > 0)
+    )
   );
   const inputs = $derived(
+    bars(
+      (
+        [
+          ['Swipe', c(totals, 'via.swipe')],
+          ['Buttons on the card', c(totals, 'via.button')],
+          ['Keyboard', c(totals, 'via.key')],
+          ['Review sheet (before two ratings)', c(totals, 'via.menu')]
+        ] as [string, number][]
+      ).filter(([, n], i) => i < 3 || n > 0)
+    )
+  );
+  const reveals = $derived(
     bars([
-      ['Swipe', c(totals, 'via.swipe')],
-      ['Review sheet', c(totals, 'via.menu')],
-      ['Keyboard', c(totals, 'via.key')]
+      ['Tap on the card', c(totals, 'reveal.tap')],
+      ['Swipe on the front', c(totals, 'reveal.swipe')],
+      ['Show meaning', c(totals, 'reveal.button')],
+      ['Keyboard', c(totals, 'reveal.key')]
     ])
   );
   const dayparts = $derived(
@@ -123,13 +145,18 @@
       ['Night (23 to 5)', c(totals, 'daypart.night')]
     ])
   );
+  /** Up and down swipes existed only before decision 0030; they show while the period still holds some */
   const directions = $derived(
-    bars([
-      ['Left', c(totals, 'swipe.left')],
-      ['Right', c(totals, 'swipe.right')],
-      ['Up', c(totals, 'swipe.up')],
-      ['Down', c(totals, 'swipe.down')]
-    ])
+    bars(
+      (
+        [
+          ['Left', c(totals, 'swipe.left')],
+          ['Right', c(totals, 'swipe.right')],
+          ['Up (before two ratings)', c(totals, 'swipe.up')],
+          ['Down (before two ratings)', c(totals, 'swipe.down')]
+        ] as [string, number][]
+      ).filter(([, n], i) => i < 2 || n > 0)
+    )
   );
   const audioSources = $derived(
     bars([
@@ -266,6 +293,7 @@
           {@render distribution('Ratings', outcomes)}
           {@render distribution('How ratings and hides were given', inputs)}
           {@render distribution('Swipes by direction', directions)}
+          {@render distribution('How cards were turned over', reveals)}
           {@render distribution('When sessions start (local time)', dayparts)}
         </div>
         <ul class="facts">
@@ -296,10 +324,15 @@
         <h2>Gestures</h2>
         <ul class="facts">
           <li>
-            Guide shown on first use <strong>{num(c(totals, 'guide.shown'))}</strong> times, replayed
-            <strong>{num(c(totals, 'guide.replayed'))}</strong>
-            times, closed <strong>{num(c(totals, 'guide.dismissed'))}</strong> times
+            Tips shown again <strong>{num(c(totals, 'tips.replayed'))}</strong> times; the note about two ratings shown
+            <strong>{num(c(totals, 'note.twoRatings'))}</strong> times
           </li>
+          {#if c(totals, 'guide.shown') + c(totals, 'guide.replayed') > 0}
+            <li>
+              Before two ratings: the arrow guide shown on first use <strong>{num(c(totals, 'guide.shown'))}</strong>
+              times, replayed <strong>{num(c(totals, 'guide.replayed'))}</strong> times
+            </li>
+          {/if}
           <li>
             <strong>{num(c(totals, 'gestures.changed'))}</strong> layout changes,
             <strong>{num(c(totals, 'gestures.reset'))}</strong> resets

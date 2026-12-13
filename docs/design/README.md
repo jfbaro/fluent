@@ -5,14 +5,17 @@
 | Pages | Screens | Files |
 | --- | --- | --- |
 | 1, 2 | Email sign-in, one-time code | `mockups/day/01-email-sign-in.png`, `02-one-time-code.png` |
-| 3 to 7 | Question, swipe guide, answer, left swipe, hide confirmation | `mockups/day/03` to `07` |
+| 3, 5 to 7 | Question, answer, left swipe (Missed it), hide confirmation | `mockups/day/03`, `05` to `07` |
 | 8 to 11 | Library, hidden expression, add expression, Progress | `mockups/day/08` to `11` |
 | 12 to 15 | Settings, pronunciation, offline downloads, account and backup | `mockups/day/12` to `15` |
 | 19 to 21 | Listen: its list, the wait, the meaning | `mockups/day/19-listen.png`, `20-listen-player.png`, `21-listen-meaning.png` |
 
-All 15 in one file: `mockups/fluent-mobile-day.pdf`. Comparison sheets: `mockups/sheets/`. The only Night mockup:
-`mockups/night/study-night.png` (question, answer, left swipe). Values shown in mockups (email, counts, sizes,
-dates) are illustrative.
+Mockups 03, 05 and 06 come from ChatGPT's handoff of 13 December 2026 and show the two-grade card
+([0052](../decisions/0052-two-grade-card-as-built.md)); mockup 04, the old gesture guide, is gone. The PDF
+(`mockups/fluent-mobile-day.pdf`), the comparison sheets (`mockups/sheets/`) and the only Night mockup
+(`mockups/night/study-night.png`) predate that change and still show the Review button and four swipes: for the
+study card, the Day PNGs win, and Night takes its colours from the tokens. Values shown in mockups (email,
+counts, sizes, dates) are illustrative.
 
 The Listen mockups come from the ChatGPT handoff (12 December 2026); its player is "option 2", which shows a large
 dial and two times. The app follows the handoff's refinements of it instead: the same left-aligned expression as
@@ -21,8 +24,8 @@ Study, a compact 44 pt ring beside "Meaning in 7s", the countdown as the only ti
 revealed, its list, complete and its settings, for a second learner whose misses are on the cards with test
 recordings (the Worker must run with `--audio-fixtures`).
 
-Built without a mockup, in the same language: the gesture guide overlay and Settings › Swipe guide (decision
-0012), the usage statistics switch (0011) and the Support Fluent line and sheet (0013).
+Built without a mockup, in the same language: Settings › Swipe guide ([0052](../decisions/0052-two-grade-card-as-built.md)),
+the one-time note about two ratings, the usage statistics switch (0011) and the Support Fluent line and sheet (0013).
 
 ## Night
 
@@ -56,9 +59,10 @@ change. The renders use Inter; an iPhone shows the same layout in SF Pro.
 - Rows in a list are separated by hairlines, including the last row of a group.
 - Large tight expression, graphite text, one indigo accent for actions, playback and selection. Colours come only
   from the tokens.
-- Show meaning turns the card over in 380 ms: the front folds away to edge-on, then the answer face unfolds,
-  with the expression and its player in the same place and Translate and Review where Show meaning was
-  ([0021](../decisions/0021-card-turns-over.md)).
+- The card turns over like a coin in 380 ms: the front folds away to edge-on, then the answer face unfolds,
+  with the expression and its player in the same place and the ratings where Show meaning was
+  ([0021](../decisions/0021-card-turns-over.md)). Missed it and Knew it are pale indigo buttons with an arrow
+  toward their swipe; Hide card is a quiet text button under them.
 - No tab bar, no permanent arrows around the card, no confetti or streaks.
 - Motion uses transform and opacity only, follows the finger, and respects Reduce Motion. Pushes slide in from
   the right over 360 ms; the card flies out in 230 ms and the next one enters in 260 ms.

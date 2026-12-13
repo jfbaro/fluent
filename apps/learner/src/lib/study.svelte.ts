@@ -238,7 +238,7 @@ class Study {
     try {
       const now = Date.now();
       const before = this.states.get(id);
-      const grade = OUTCOMES[outcome] as 1 | 3 | 4;
+      const grade = OUTCOMES[outcome];
       const memory = await review(
         before?.memory ?? null,
         id,
