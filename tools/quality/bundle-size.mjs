@@ -2,15 +2,24 @@
 /**
  * Size budgets for what a phone downloads, read from the production build (`npm run build` first). Scripts, styles
  * and the service worker are measured gzipped, as they travel; fonts and the offline release (every object the
- * learner needs before it studies with no network) as stored. Budgets are in tools/quality/budgets.json, in KB
- * (1,000 bytes). Raising one is a choice to state in the pull request.
+ * learner needs before it studies with no network) as stored. A `page` budget counts the scripts that page loads
+ * before it starts (its module script and the modules it preloads), so screens loaded later, such as Listen, do not
+ * count against the first card. Budgets are in tools/quality/budgets.json, in KB (1,000 bytes). Raising one is a
+ * choice to state in the pull request.
  *
  *   node tools/quality/bundle-size.mjs
  */
 import { appendFileSync, globSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { ROOT } from '../../tests/support/fluent.ts';
+
+/** The scripts a built page loads at once: its module scripts and preloaded modules, as paths from the root */
+function launchScripts(page) {
+  const html = readFileSync(join(ROOT, page), 'utf8');
+  const srcs = [...html.matchAll(/<(?:script[^>]*\ssrc|link[^>]*rel="modulepreload"[^>]*\shref)="\/([^"]+\.js)"/g)];
+  return srcs.map((m) => join(dirname(page), m[1]));
+}
 
 const budgets = JSON.parse(readFileSync(join(ROOT, 'tools/quality/budgets.json'), 'utf8')).bundle;
 const kb = (bytes) => Math.round(bytes / 100) / 10;
@@ -25,8 +34,8 @@ for (const [name, b] of Object.entries(budgets)) {
     bytes = release.requiredBytes;
     files = release.objects.length;
   } else {
-    const paths = globSync(b.files, { cwd: ROOT });
-    if (!paths.length) failures.push(`${name}: no files match ${b.files} (run npm run build first)`);
+    const paths = b.page ? launchScripts(b.page) : globSync(b.files, { cwd: ROOT });
+    if (!paths.length) failures.push(`${name}: no files match ${b.page ?? b.files} (run npm run build first)`);
     files = paths.length;
     bytes = paths.reduce((sum, p) => {
       const data = readFileSync(join(ROOT, p));
