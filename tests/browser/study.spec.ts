@@ -55,6 +55,32 @@ test.describe('faces', () => {
     await expect(count(page)).toHaveText(/^0 \//);
   });
 
+  test('Show meaning turns the card over to its back, then leaves one card at rest', async ({ learner: { page } }) => {
+    await page.click('button.show');
+    const turning = await page.locator('article.card').evaluate((el) =>
+      el.getAnimations().some((a) => {
+        const frames = (a.effect as KeyframeEffect).getKeyframes();
+        return frames.some((f) => String(f.transform).includes('rotateY'));
+      })
+    );
+    expect(turning).toBe(true);
+    await expect(page.locator('.front-copy')).toHaveCount(1);
+    await expect(page.locator('.front-copy')).toHaveAttribute('aria-hidden', 'true');
+    await expect(page.locator('.front-copy')).toHaveCount(0);
+    await expect(page.locator('article.card')).toHaveCount(1);
+    await expect(page.locator('article.card .example')).toBeVisible();
+    await expect.poll(() => page.locator('article.card').evaluate((el) => getComputedStyle(el).transform)).toBe('none');
+  });
+
+  test('a rating key pressed mid-turn lands the turn and rates', async ({ learner: { page } }) => {
+    const term = await heroText(page);
+    await page.keyboard.press(' ');
+    await page.keyboard.press('3');
+    await expect(toast(page)).toContainText('Effortless');
+    await expect(page.locator('.front-copy')).toHaveCount(0);
+    expect(await heroText(page)).not.toBe(term);
+  });
+
   test('Translate shows the meaning and example in the chosen language', async ({ learner: { page } }) => {
     await reveal(page);
     await page.getByRole('button', { name: 'Translate' }).click();
@@ -137,6 +163,61 @@ test.describe('rating', () => {
     await wait(400);
     expect(await heroText(page)).toBe(term);
     await expect(count(page)).toHaveText(/^0 \//);
+  });
+
+  test(
+    'a sideways swipe before Show meaning pulls the card a little, springs back and points to Show meaning (R9)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      const term = await heroText(page);
+      const box = (await page.locator('article.card').boundingBox())!;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height * 0.3;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      for (let i = 1; i <= 12; i++) {
+        await page.mouse.move(x + i * 22, y);
+        await wait(16);
+      }
+      await wait(50);
+      const pulled = await page
+        .locator('article.card')
+        .evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m41);
+      expect(pulled).toBeGreaterThan(8);
+      expect(pulled).toBeLessThan(80);
+      await page.mouse.up();
+      await expect
+        .poll(() => page.locator('button.show').evaluate((el) => el.getAnimations().length))
+        .toBeGreaterThan(0);
+      await wait(700);
+      expect(await heroText(page)).toBe(term);
+      await expect(count(page)).toHaveText(/^0 \//);
+      await expect(page.locator('.toast')).toHaveCount(0);
+    }
+  );
+
+  test('a sideways touch swipe that starts on the meaning rates the card', async ({
+    learner: { page },
+    browserName
+  }) => {
+    test.skip(browserName !== 'chromium', 'real touch input needs the Chrome DevTools protocol');
+    await reveal(page);
+    await settle();
+    const term = await heroText(page);
+    const meaning = (await page.locator('article.card .meaning').boundingBox())!;
+    const x = meaning.x + meaning.width / 2;
+    const y = meaning.y + meaning.height / 2;
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', px: number) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: px, y }] });
+    await touch('touchStart', x);
+    for (let i = 1; i <= 12; i++) {
+      await touch('touchMove', x - i * 20);
+      await wait(16);
+    }
+    await touch('touchEnd', x - 240);
+    await expect(toast(page)).toContainText('Effortless');
+    expect(await heroText(page)).not.toBe(term);
   });
 
   test('the Review sheet offers every action with its key, and rates', async ({ learner: { page } }) => {
