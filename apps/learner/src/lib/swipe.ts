@@ -16,6 +16,13 @@ export type SwipeDirection = 'left' | 'right' | 'up' | 'down';
 export interface SwipeOptions {
   /** Which directions may commit right now */
   allowed: () => Record<SwipeDirection, boolean>;
+  /**
+   * Directions that may not commit yet but still answer a drag with a short rubber-band pull, so the card
+   * never looks frozen (for example the ratings on the question face). Defaults to none.
+   */
+  resists?: () => Record<SwipeDirection, boolean>;
+  /** A drag toward a resisting direction was released; point the learner at what unlocks it */
+  refused?: (dir: SwipeDirection) => void;
   /** Called on release past the threshold. Resolve true to fly out, false to return to rest. */
   commit: (dir: SwipeDirection) => Promise<boolean>;
   /** Whether a release in this direction asks for confirmation first (for example the Hide sheet) */
@@ -36,6 +43,10 @@ export interface SwipeOptions {
 }
 
 const AXIS_SLOP = 10;
+/** Farthest a resisting drag can pull the card, in CSS pixels */
+const RESIST_MAX = 44;
+/** A resisting drag released past this distance counts as an attempt */
+const REFUSE_DISTANCE = 24;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function swipe(node: HTMLElement, options: SwipeOptions) {
@@ -61,6 +72,15 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     return null;
   }
 
+  function resisting(dir: SwipeDirection | null): boolean {
+    return !!dir && !opts.allowed()[dir] && !!opts.resists?.()[dir];
+  }
+
+  /** Rubber band: follows the finger at first, then stiffens toward RESIST_MAX */
+  function band(v: number): number {
+    return Math.sign(v) * RESIST_MAX * (1 - 1 / (1 + Math.abs(v) / (RESIST_MAX * 2)));
+  }
+
   function progressOf(dir: SwipeDirection | null): number {
     if (!dir) return 0;
     const dist = dir === 'left' || dir === 'right' ? Math.abs(dx) / (width() * 0.28) : Math.abs(dy) / (height() * 0.2);
@@ -77,7 +97,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     frame = 0;
     const dir = directionOf(dx, dy);
     const allowed = dir ? opts.allowed()[dir] : false;
-    node.style.transform = transformFor(dx, dy);
+    node.style.transform = resisting(dir) ? transformFor(band(dx), band(dy)) : transformFor(dx, dy);
     node.style.setProperty('--swipe', allowed ? String(progressOf(dir)) : '0');
     node.dataset.swipe = allowed && dir ? dir : '';
   }
@@ -178,6 +198,14 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     }
   }
 
+  /**
+   * iOS Safari can still turn a sideways drag that starts on scrollable text into a scroll and cancel the
+   * pointer. Once a drag owns the horizontal axis, its touch moves are not the page's to use.
+   */
+  function onTouchMove(e: TouchEvent): void {
+    if (pointerId !== null && axis === 'x' && e.cancelable) e.preventDefault();
+  }
+
   function onDown(e: PointerEvent): void {
     if (busy || pointerId !== null || !e.isPrimary || e.button !== 0) return;
     const target = e.target as HTMLElement;
@@ -200,7 +228,11 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
       if (Math.hypot(x, y) < AXIS_SLOP) return;
       axis = Math.abs(x) > Math.abs(y) * 1.1 ? 'x' : 'y';
       const allowed = opts.allowed();
-      const axisAllowed = axis === 'x' ? allowed.left || allowed.right : allowed.up || allowed.down;
+      const resists = opts.resists?.() ?? { left: false, right: false, up: false, down: false };
+      const axisAllowed =
+        axis === 'x'
+          ? allowed.left || allowed.right || resists.left || resists.right
+          : allowed.up || allowed.down || resists.up || resists.down;
       if (!axisAllowed) {
         pointerId = null;
         axis = null;
@@ -241,6 +273,14 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     const sameWay = Math.sign(v) === Math.sign(dist) || Math.abs(v) < 0.05;
     const passes = Math.abs(dist) > threshold || (Math.abs(v) > 0.55 && Math.abs(dist) > 44);
     const locked = (opts.lockedUntil?.() ?? 0) > e.timeStamp;
+    if (resisting(dir)) {
+      const tried = e.type === 'pointerup' && Math.abs(dist) > REFUSE_DISTANCE;
+      axis = null;
+      await settle();
+      if (tried) opts.refused?.(dir!);
+      opts.motionEnd?.('returned');
+      return;
+    }
     if (e.type !== 'pointerup' || !dir || !opts.allowed()[dir] || !passes || !sameWay || locked) {
       axis = null;
       await settle();
@@ -275,6 +315,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
   node.addEventListener('pointermove', onMove, { passive: false });
   node.addEventListener('pointerup', onUp);
   node.addEventListener('pointercancel', onUp);
+  node.addEventListener('touchmove', onTouchMove, { passive: false });
   (node as SwipeNode).swipeRun = run;
 
   return {
@@ -286,6 +327,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
       node.removeEventListener('pointermove', onMove);
       node.removeEventListener('pointerup', onUp);
       node.removeEventListener('pointercancel', onUp);
+      node.removeEventListener('touchmove', onTouchMove);
       if (frame) cancelAnimationFrame(frame);
     }
   };
