@@ -1,4 +1,4 @@
-# 0019 Sign in with Google
+# 0022 Sign in with Google
 
 **Decision.** The learner and the admin offer "Continue with Google" below Send code, when the Worker has a
 Google OAuth client (`GOOGLE_CLIENT_ID` and the secret `GOOGLE_CLIENT_SECRET`). Email codes stay as

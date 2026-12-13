@@ -40,7 +40,7 @@ Share > Add to Home Screen (iOS Safari) or Install app (Android Chrome). From th
 `/admin` > Overview sets sign-up to Open, Paused or Invite only; `/admin` > People invites, blocks and unblocks.
 In admin-relay mode, sign-up with a code is invite only.
 
-**Sign in with Google** (decision 0019) is free and needs no email: follow
+**Sign in with Google** (decision 0022) is free and needs no email: follow
 [google-sign-in.md](google-sign-in.md) to create the OAuth client, then
 `npm run setup:cloudflare -- --google-client-id <client ID> --google-secret <client secret>` and `npm run deploy`.
 With it on, the sign-up mode chosen under Overview applies to Google accounts even in admin-relay mode.

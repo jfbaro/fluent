@@ -38,7 +38,7 @@ when its code is confirmed. An invisible human check runs on the email screens; 
 then waits 15 minutes before a third (resends never count); limits per address and per network, and a daily cap on codes to new addresses, keep one person or
 script from flooding inboxes or the email quota ([0014](../decisions/0014-open-sign-up-and-abuse-protection.md)). Continue with Google,
 below Send code, signs in to the account with the same address, or creates one when sign-up is open; it needs no email
-([0019](../decisions/0019-sign-in-with-google.md)). A session lasts 180 days, so learners rarely see these screens.
+([0022](../decisions/0022-sign-in-with-google.md)). A session lasts 180 days, so learners rarely see these screens.
 
 ## Study
 

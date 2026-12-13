@@ -22,7 +22,7 @@
   });
 
   // On an installed iPhone app Google opens in a sheet over this screen. When the sheet closes, collect the
-  // sign-in that finished there (decision 0019).
+  // sign-in that finished there (decision 0022).
   $effect(() => {
     const collect = () => {
       if (document.visibilityState !== 'visible' || !app.googlePending() || busy) return;

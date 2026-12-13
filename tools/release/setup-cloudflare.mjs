@@ -152,7 +152,7 @@ if (values['turnstile-secret']) {
   deployment.turnstile = true;
 }
 
-// Google OAuth client secret for Sign in with Google (decision 0019). Never written to disk.
+// Google OAuth client secret for Sign in with Google (decision 0022). Never written to disk.
 if (values['google-secret']) {
   wrangler(['secret', 'put', 'GOOGLE_CLIENT_SECRET', '--config', config], { input: values['google-secret'].trim() });
   deployment.google = true;

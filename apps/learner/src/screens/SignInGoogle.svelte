@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Where Google sends the person back after "Continue with Google" (decision 0019). This page collects the
+   * Where Google sends the person back after "Continue with Google" (decision 0022). This page collects the
    * session of the attempt this app started. On an installed iPhone app Google can open in a separate sheet,
    * where this page has no attempt to collect: it says to go back to Fluent, which collects it there.
    */

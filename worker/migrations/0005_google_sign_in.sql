@@ -1,4 +1,4 @@
--- Sign in with Google (docs/decisions/0019).
+-- Sign in with Google (docs/decisions/0022).
 --
 -- One row per attempt, from the tap on "Continue with Google" until the app that started it collects the result.
 -- The id is the OAuth state sent through Google. The app keeps a random handoff secret and only its HMAC is stored,

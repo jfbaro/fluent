@@ -26,7 +26,7 @@ export interface SignInOptions {
   signUp: SignUpMode;
   /** Cloudflare Turnstile site key when the human check is on */
   humanCheck: { siteKey: string } | null;
-  /** Sign in with Google (decision 0019), with the sign-up mode that applies to it; null when not configured */
+  /** Sign in with Google (decision 0022), with the sign-up mode that applies to it; null when not configured */
   google: { signUp: SignUpMode } | null;
 }
 
@@ -115,7 +115,7 @@ export interface SecurityReport {
   /** Codes sent to new addresses so far today (UTC) */
   newAddressCodesToday: number;
   humanCheck: boolean;
-  /** Sign in with Google is configured (decision 0019) */
+  /** Sign in with Google is configured (decision 0022) */
   google: boolean;
   delivery: 'email' | 'admin-relay' | 'dev-log';
   /** Last 14 UTC days, newest first */

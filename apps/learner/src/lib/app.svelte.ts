@@ -138,7 +138,7 @@ class AppState {
     await this.signedIn(await api<MeResponse>('/api/v1/auth/verify', { body: { email, code } }));
   }
 
-  /** Leaves for Google's account chooser (decision 0019); Google sends the person back to /sign-in/google */
+  /** Leaves for Google's account chooser (decision 0022); Google sends the person back to /sign-in/google */
   async startGoogle(): Promise<void> {
     const body: GoogleHandoff = { handoff: beginHandoff('learner'), returnTo: 'learner' };
     const { url } = await api<GoogleStart>('/api/v1/auth/google/start', { body });

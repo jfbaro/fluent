@@ -99,7 +99,7 @@
     }
   }
 
-  /** Sign in with Google (decision 0019): leave for Google's account chooser; it sends the admin back here */
+  /** Sign in with Google (decision 0022): leave for Google's account chooser; it sends the admin back here */
   async function startGoogle() {
     busy = true;
     error = '';

@@ -1,5 +1,5 @@
 /**
- * Sign in with Google (decision 0019). The local Worker has no Google client, so it serves a stand-in for
+ * Sign in with Google (decision 0022). The local Worker has no Google client, so it serves a stand-in for
  * Google's account chooser at /api/v1/auth/google/dev-account and treats the address typed there as the account
  * Google confirmed. Everything on Fluent's side (the attempt, the handoff, the session) is the production code.
  */

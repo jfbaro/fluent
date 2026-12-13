@@ -1,7 +1,7 @@
 # Set up Sign in with Google (free)
 
 About 10 minutes in a browser, then one command on the Mac. Nothing here needs a credit card or a billing account
-([decision 0019](../decisions/0019-sign-in-with-google.md)). The address below is Fluent's current one; with your own
+([decision 0022](../decisions/0022-sign-in-with-google.md)). The address below is Fluent's current one; with your own
 domain later, add a second redirect address for it in step 4.
 
 ## 1. Open Google Cloud without billing

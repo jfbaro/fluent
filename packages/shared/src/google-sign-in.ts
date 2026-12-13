@@ -1,5 +1,5 @@
 /**
- * The handoff secret of a Sign in with Google attempt (decision 0019). The app that taps "Continue with Google"
+ * The handoff secret of a Sign in with Google attempt (decision 0022). The app that taps "Continue with Google"
  * keeps it here while the person is at Google, and collects its session with it afterwards. It is kept in
  * localStorage, which survives the page being replaced by Google's and reloaded on the way back.
  */

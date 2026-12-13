@@ -1,5 +1,5 @@
 /**
- * Sign in with Google (decision 0019), next to email codes.
+ * Sign in with Google (decision 0022), next to email codes.
  *
  * The app that starts an attempt keeps a random handoff secret and sends only that to `start`. Google's answer
  * reaches `callback`, which records who signed in against the attempt but sets no cookie, because on an installed
