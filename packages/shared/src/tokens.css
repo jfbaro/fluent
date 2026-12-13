@@ -180,6 +180,7 @@
   --dur-pulse: 640ms; /* one beat of a playing waveform's bars */
   --dur-result: 950ms; /* what a swipe did, rising from its side and fading (0020) */
   --dur-result-still: 900ms; /* the same label with Reduce Motion: it fades where it is */
+  --dur-nudge: 700ms; /* the arrow under the Home Screen steps, bobbing toward the browser's button (0074) */
 }
 
 /* Narrow phones (iPhone SE, first generation) and larger text keep 4pt more for words on each side */

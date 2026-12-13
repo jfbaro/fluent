@@ -1,25 +1,16 @@
 <script lang="ts">
   /**
-   * The quiet Add to Home Screen note under the study card, only in a browser tab (decision 0024).
-   * Android installs in one tap through Chrome's prompt; iPhone gets the steps.
+   * The quiet Add to Home Screen note under the study card, only in a browser tab (decisions 0024, 0074).
+   * Android installs in one tap through Chrome's prompt; iPhone gets the steps, with an arrow at Safari's button.
    */
   import Icon from './Icon.svelte';
-  import InstallSteps from './InstallSteps.svelte';
   import { homeScreen } from '../lib/home-screen.svelte.ts';
   import { t } from '../lib/i18n.svelte.ts';
   import { usage } from '../lib/usage.ts';
 
-  let stepsOpen = $state(false);
-
   $effect(() => {
     if (homeScreen.noteVisible) usage.count('install.shown');
   });
-
-  async function add(): Promise<void> {
-    if (await homeScreen.install()) return;
-    stepsOpen = true;
-    usage.count('install.guide');
-  }
 </script>
 
 {#if homeScreen.noteVisible}
@@ -28,14 +19,14 @@
       <strong>{t('installTitle')}</strong>
       <span class="body">{t('installBody')}</span>
     </span>
-    <button class="btn-secondary add" onclick={add}>{homeScreen.way === 'prompt' ? t('install') : t('showMe')}</button>
+    <button class="btn-secondary add" onclick={() => homeScreen.add()}>
+      {homeScreen.way === 'prompt' ? t('install') : t('showMe')}
+    </button>
     <button class="icon-btn close" aria-label={t('notNow')} onclick={() => homeScreen.notNow()}>
       <Icon name="close" size={20} />
     </button>
   </aside>
 {/if}
-
-<InstallSteps open={stepsOpen} onclose={() => (stepsOpen = false)} />
 
 <style>
   .install-note {
