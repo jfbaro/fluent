@@ -375,25 +375,24 @@ class RecordingRunTest(unittest.TestCase):
         code, out = run("generate", "--languages", "en")
         self.assertEqual((code, self.fake.requests), (0, []), out)
 
-    def test_a_persons_verdict_decides_for_the_take_they_heard(self):
-        generate_audio.AUDIO_MANIFEST = WORK / "audio-manifest.json"
-        generate_audio.LISTEN_MANIFEST = WORK / "listen-manifest.json"
+    def heard(self):
+        """Records English, checks it, fails one clip as the check might, then keeps what a person heard: that clip
+        sounds right, and another sounds wrong"""
         run("generate", "--languages", "en")
         run("check", "--languages", "en", "--transcriber", "none")
         results = self.checks()
         results["en-a-example-us.wav"]["status"] = "fail"
         generate_audio.write_json(self.store().checks, results)
-        code, out = run("verdict", "--ok", "en-a-example-us.wav", "--redo", "en-c-term-us.wav")
+        return run("verdict", "--ok", "en-a-example-us.wav", "--redo", "en-c-term-us.wav")
+
+    def test_a_persons_verdict_decides_for_the_take_they_heard(self):
+        code, out = self.heard()
         self.assertEqual(code, 0, out)
         self.assertIn("1 sound right, 1 sound wrong", out)
         checks = self.checks()
         self.assertEqual((checks["en-a-example-us.wav"]["status"], checks["en-c-term-us.wav"]["status"]),
                          ("pass", "fail"))
         self.assertEqual(checks["en-c-term-us.wav"]["reasons"], ["a person listened: it sounds wrong"])
-        run("master")
-        kept = {(c["id"], c["slot"]) for c in json.loads(generate_audio.AUDIO_MANIFEST.read_text("utf-8"))["clips"]}
-        self.assertIn(("en-a", "example"), kept)
-        self.assertNotIn(("en-c", "term"), kept)
         # Checking again keeps what the person heard
         run("check", "--languages", "en", "--transcriber", "none")
         checks = self.checks()
@@ -406,6 +405,17 @@ class RecordingRunTest(unittest.TestCase):
         run("check", "--languages", "en", "--transcriber", "none")
         self.assertEqual(self.checks()["en-c-term-us.wav"]["status"], "pass")
         self.assertNotIn("verdict", self.checks()["en-c-term-us.wav"])
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
+    def test_master_keeps_what_a_person_heard_as_right_and_leaves_out_the_rest(self):
+        generate_audio.AUDIO_MANIFEST = WORK / "audio-manifest.json"
+        generate_audio.LISTEN_MANIFEST = WORK / "listen-manifest.json"
+        self.heard()
+        code, out = run("master")
+        self.assertEqual(code, 0, out)
+        kept = {(c["id"], c["slot"]) for c in json.loads(generate_audio.AUDIO_MANIFEST.read_text("utf-8"))["clips"]}
+        self.assertIn(("en-a", "example"), kept)
+        self.assertNotIn(("en-c", "term"), kept)
 
     def test_a_verdict_names_clips_that_were_recorded(self):
         run("generate", "--languages", "en")
