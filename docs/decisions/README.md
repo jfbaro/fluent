@@ -48,3 +48,4 @@ record that names the one it supersedes.
 | [0040](0040-engineering-commandments.md) | Engineering commandments: one short list of rules every change follows, for people and every agent | Accepted |
 | [0041](0041-trunk-based-development.md) | Trunk-based development: small branches that live for hours and merge when green; unfinished work behind a flag | Accepted |
 | [0042](0042-common-idioms-are-covered.md) | The catalog covers the common English idioms; a test keeps the audit list covered | Accepted |
+| [0044](0044-share-fluent.md) | Settings › About: Report an issue (GitHub) and Share Fluent; once per phone after a strong day, All done invites the learner to share | Accepted |

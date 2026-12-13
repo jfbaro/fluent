@@ -1,0 +1,93 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ShareTarget } from './share.ts';
+
+const counted: string[] = [];
+vi.mock('./usage.ts', () => ({ usage: { count: (name: string) => counted.push(name) } }));
+vi.mock('./i18n.svelte.ts', () => ({
+  t: (key: string, params?: Record<string, string>) => (params ? `${key} ${JSON.stringify(params)}` : key)
+}));
+const { fluentAddress, sendLink, shareFluent } = await import('./share.ts');
+
+const DATA = { title: 'Fluent', text: 'I think you’d like it.', url: 'https://fluent.example/' };
+
+function abort(): Error {
+  return Object.assign(new Error('Share canceled'), { name: 'AbortError' });
+}
+
+function target(over: Partial<ShareTarget> = {}): ShareTarget & { copied: string[] } {
+  const copied: string[] = [];
+  return { copied, clipboard: { writeText: async (text: string) => void copied.push(text) }, ...over };
+}
+
+describe('sending the link', () => {
+  it('opens the share sheet with the line and the address', async () => {
+    const share = vi.fn(async () => undefined);
+    const phone = target({ share });
+    expect(await sendLink(DATA, phone)).toBe('sent');
+    expect(share).toHaveBeenCalledWith(DATA);
+    expect(phone.copied).toEqual([]);
+  });
+
+  it('copies nothing when the learner closes the share sheet', async () => {
+    const phone = target({ share: async () => Promise.reject(abort()) });
+    expect(await sendLink(DATA, phone)).toBe('cancelled');
+    expect(phone.copied).toEqual([]);
+  });
+
+  it('copies the address where the phone has no share sheet', async () => {
+    const phone = target();
+    expect(await sendLink(DATA, phone)).toBe('copied');
+    expect(phone.copied).toEqual(['https://fluent.example/']);
+  });
+
+  it('copies the address when the share sheet refuses or cannot take a link', async () => {
+    const refused = target({ share: async () => Promise.reject(new DOMException('no tap', 'NotAllowedError')) });
+    expect(await sendLink(DATA, refused)).toBe('copied');
+    const share = vi.fn(async () => undefined);
+    const cannot = target({ share, canShare: () => false });
+    expect(await sendLink(DATA, cannot)).toBe('copied');
+    expect(share).not.toHaveBeenCalled();
+  });
+
+  it('fails when neither the share sheet nor the clipboard works', async () => {
+    expect(await sendLink(DATA, {})).toBe('failed');
+    const blocked = target({ clipboard: { writeText: async () => Promise.reject(new Error('denied')) } });
+    expect(await sendLink(DATA, blocked)).toBe('failed');
+  });
+
+  it('shares the address Fluent was opened from', () => {
+    expect(fluentAddress('https://fluent.jfbaro.workers.dev')).toBe('https://fluent.jfbaro.workers.dev/');
+  });
+});
+
+describe('sharing Fluent', () => {
+  beforeEach(() => {
+    counted.length = 0;
+    vi.stubGlobal('location', { origin: 'https://fluent.example' });
+  });
+
+  it('counts where the tap came from and how it ended, and tells the learner when the link was copied', async () => {
+    vi.stubGlobal('navigator', target());
+    const notes: string[] = [];
+    expect(await shareFluent('settings', (m) => notes.push(m))).toBe('copied');
+    expect(counted).toEqual(['share.settings', 'share.copied']);
+    expect(notes).toEqual(['linkCopied']);
+  });
+
+  it('says nothing more after the share sheet', async () => {
+    const share = vi.fn(async () => undefined);
+    vi.stubGlobal('navigator', target({ share }));
+    const notes: string[] = [];
+    expect(await shareFluent('invitation', (m) => notes.push(m))).toBe('sent');
+    expect(share).toHaveBeenCalledWith({ title: 'appName', text: 'shareMessage', url: 'https://fluent.example/' });
+    expect(counted).toEqual(['share.invitation', 'share.sent']);
+    expect(notes).toEqual([]);
+  });
+
+  it('shows the address to copy by hand when nothing else works', async () => {
+    vi.stubGlobal('navigator', {});
+    const notes: string[] = [];
+    expect(await shareFluent('settings', (m) => notes.push(m))).toBe('failed');
+    expect(notes).toEqual(['shareFailed {"url":"https://fluent.example/"}']);
+  });
+});

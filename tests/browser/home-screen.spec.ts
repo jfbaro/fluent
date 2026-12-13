@@ -3,7 +3,16 @@
  * Other specs answer these prompts up front (fixtures.ts); here they are left to appear.
  */
 import type { BrowserContext, Page } from '@playwright/test';
-import { apiCaller, d1, fakeHumanCheck, offlineReady, signIn, uniqueEmail, wait } from '../support/fluent.ts';
+import {
+  apiCaller,
+  d1,
+  fakeHumanCheck,
+  finishSession,
+  offlineReady,
+  signIn,
+  uniqueEmail,
+  wait
+} from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 test.use({ prompts: true });
@@ -15,23 +24,6 @@ const ANDROID_UA =
 const DESKTOP_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15';
 const note = (page: Page) => page.locator('aside.install-note');
-
-/** A finished plan: five new cards, each rated Effortless */
-async function finishSession(page: Page): Promise<void> {
-  await page.goto('/settings/new-cards');
-  await page.getByRole('radio', { name: '5', exact: true }).click();
-  await expect(page.getByRole('radio', { name: '5', exact: true })).toHaveAttribute('aria-checked', 'true');
-  await wait(300);
-  await page.goto('/');
-  for (let i = 0; i < 5; i++) {
-    await page.click('button.show');
-    await expect(page.locator('article.card .meaning')).toBeVisible();
-    await wait(600);
-    await page.keyboard.press('3');
-    await wait(500);
-  }
-  await expect(page.getByText('All done for today')).toBeVisible();
-}
 
 /**
  * A stand-in push service: notification permission is granted and pushManager returns a subscription at a
