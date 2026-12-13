@@ -95,6 +95,17 @@
             onchange={(v) => settings.set('confirmHide', v)}
           />
         </li>
+        <li class="row">
+          <span class="grow">{t('swipeFeedback')}</span>
+          <Toggle
+            checked={p.swipeFeedback}
+            label={t('swipeFeedback')}
+            onchange={(v) => {
+              usage.count(v ? 'feedback.turnedOn' : 'feedback.turnedOff');
+              void settings.set('swipeFeedback', v);
+            }}
+          />
+        </li>
         {@render link(t('swipeGuide'), '', '/settings/swipe-guide')}
         {@render link(t('advanced'), '', '/settings/advanced')}
       </ul>

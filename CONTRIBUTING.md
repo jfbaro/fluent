@@ -14,6 +14,8 @@ Open http://127.0.0.1:8787 (sign-in codes print in the terminal) and http://127.
 
 ## Make a change
 
+Every change follows [docs/commandments.md](docs/commandments.md).
+
 1. Start from an issue, or open one (bug or improvement template).
 2. Branch from `main`: `fix/short-name`, `feat/short-name`, `docs/short-name` or `chore/short-name`.
 3. A bug fix starts with a test that fails without the fix, named with the next ID in
