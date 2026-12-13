@@ -9,7 +9,7 @@ record that names the one it supersedes.
 | [0001](0001-one-worker-at-one-address.md) | One Cloudflare Worker: learner at `/`, admin at `/admin`, API at `/api/v1` | Accepted |
 | [0002](0002-learning-history-stays-on-the-device.md) | Learning history stays on the device | Accepted, amended by 0011 |
 | [0003](0003-mockups-are-the-visual-authority.md) | The mockups decide visuals and copy; Night is derived from the paired study screens | Accepted, amended by 0012 and 0052 |
-| [0004](0004-lookahead-and-update-discovery.md) | Two-card audio lookahead and background update discovery | Accepted |
+| [0004](0004-lookahead-and-update-discovery.md) | Two-card audio lookahead and background update discovery | Accepted, amended by 0055 |
 | [0005](0005-audio-scope-and-format.md) | US audio for expression, meaning and example; content-addressed 64 kbps MP3 | Accepted, amended by 0046 |
 | [0006](0006-device-voice-until-recordings-exist.md) | The device voice plays until a recorded clip exists | Accepted |
 | [0007](0007-catalog-v8-1-0-is-the-published-source.md) | `candidates-v8.1.0.csv` is the published catalog | Accepted |
@@ -44,7 +44,7 @@ record that names the one it supersedes.
 | [0036](0036-four-interface-languages.md) | Interface in English, Brazilian Portuguese, Spanish and French | Accepted |
 | [0037](0037-what-fluent-does-not-do.md) | No social features, streaks, ads, runtime AI or cloud sync | Accepted |
 | [0038](0038-backup-file-not-sync.md) | A backup file instead of sync; 180-day sessions | Accepted |
-| [0039](0039-immutable-releases.md) | Releases are immutable and switch at launch, with automatic rollback | Accepted |
+| [0039](0039-immutable-releases.md) | Releases are immutable and switch at launch, with automatic rollback | Accepted, amended by 0055 |
 | [0040](0040-engineering-commandments.md) | Engineering commandments: one short list of rules every change follows, for people and every agent | Accepted, amended by 0052 |
 | [0041](0041-trunk-based-development.md) | Trunk-based development: small branches that live for hours and merge when green; unfinished work behind a flag | Accepted, amended by 0054 |
 | [0042](0042-common-idioms-are-covered.md) | The catalog covers the common English idioms; a test keeps the audit list covered | Accepted |
@@ -52,6 +52,7 @@ record that names the one it supersedes.
 | [0044](0044-share-fluent.md) | Settings › About: Report an issue (GitHub) and Share Fluent; once per phone after a strong day, All done invites the learner to share | Accepted |
 | [0045](0045-sign-up-red-button.md) | A red button pauses sign-ups; the person turned away is told kindly, in their language | Accepted |
 | [0046](0046-recorded-voice.md) | Recorded audio from Google Chirp 3 HD on its free tier, one voice in four languages, every clip checked | Accepted, amended by 0053 |
+| [0047](0047-link-previews.md) | A shared link shows a close-up of a study card, in every app that builds link previews | Accepted, built |
 | [0048](0048-text-fits-instead-of-being-cut.md) | Text fits the screen instead of being cut: titles and labels get smaller, expressions are never hyphenated | Accepted |
 | [0049](0049-source-code-link.md) | A link to Fluent's source code at the end of Settings | Accepted |
 | [0050](0050-listen-on-the-phone.md) | Listen: the 10 expressions a learner misses most, hands-free, chosen on the phone; opens after 5 recent misses | Accepted |
@@ -59,3 +60,4 @@ record that names the one it supersedes.
 | [0052](0052-two-grade-card-as-built.md) | The two-grade study card as built: buttons and hints on the card, no Review sheet or gesture guide | Accepted |
 | [0053](0053-a-person-decides-a-doubtful-clip.md) | A person who listens decides a doubtful recording: kept if it sounds right, recorded again if not | Accepted |
 | [0054](0054-the-repository-is-public.md) | The repository is public: free runner minutes, and GitHub can enforce the checks once the owner turns it on | Accepted |
+| [0055](0055-updates-reach-an-app-left-open.md) | Updates reach an app left open: it looks when it comes back, opens a ready release on the study card after five minutes away, and retries a release it could not stage | Accepted |

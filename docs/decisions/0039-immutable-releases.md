@@ -1,5 +1,8 @@
 # 0039 Releases are immutable and switch at launch
 
+**Amended by** [0055](0055-updates-reach-an-app-left-open.md): the app also looks when it comes back to the front or
+online, and opens a ready release when the learner comes back to study after five minutes away.
+
 **Status.** Accepted. Recorded on 13 December 2026; the details are in the
 [cache, offline and release specification](../architecture/cache-offline-release-spec.md).
 

@@ -59,13 +59,21 @@ class ServiceWorkerClient {
   }
 
   want(items: WantItem[], priority: 0 | 1 | 2): void {
-    if (items.length && navigator.serviceWorker?.controller) {
-      navigator.serviceWorker.controller.postMessage({ type: 'want', items, priority, protocol: SW_PROTOCOL });
-    }
+    if (items.length) this.tell({ type: 'want', items, priority });
   }
 
   booted(): void {
-    navigator.serviceWorker?.controller?.postMessage({ type: 'booted', protocol: SW_PROTOCOL });
+    this.tell({ type: 'booted' });
+  }
+
+  /** Asks the worker to look for a new release and stage it; it skips the check if it looked a moment ago */
+  discover(): void {
+    this.tell({ type: 'discover' });
+  }
+
+  /** Sends a message that needs no answer, to the worker that controls this page */
+  private tell(message: PageMessage): void {
+    navigator.serviceWorker?.controller?.postMessage({ ...message, protocol: SW_PROTOCOL });
   }
 
   async persist(): Promise<boolean> {

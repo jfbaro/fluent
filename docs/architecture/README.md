@@ -53,12 +53,15 @@ then does it insert the next generation. A rollback republishes an older HTML ob
    headers and Content Security Policy the Worker sends (`packages/shared/src/security.ts`). No network wait.
 2. **Boot.** The page loads its own release manifest (from its HTML), the English catalog and the audio
    index from Cache Storage, opens the account database and shows the first card.
-3. **After the first card.** The page acknowledges a healthy boot, asks for an update check, flushes the
+3. **After the first card.** The page acknowledges a healthy boot (Sign in on screen counts too), asks for an update
+   check, flushes the
    submission outbox, requests persistent storage, records launch time, builds the Library order in idle time
    and, if due, uploads usage statistics.
 4. **Update.** A new publication is staged under its own snapshot key; only missing objects are downloaded
    and verified. The next launch commits it in one IndexedDB transaction. Two unacknowledged boots roll back
-   to the previous healthy snapshot.
+   to the previous healthy snapshot. The page also asks for a check when it comes back to the front or online, and
+   loads itself again to take a ready release when the learner comes back to the study card after five minutes away
+   (`lib/release-watch.ts`, [0055](../decisions/0055-updates-reach-an-app-left-open.md)).
 5. **Audio.** After every card change the page asks for the current and next two cards' clips at priorities
    0, 1 and 2. Full library downloads use priority 4 and pause on cellular unless allowed.
 6. **Cleanup.** After a healthy boot, objects not reachable from the active, previous, candidate or
@@ -139,9 +142,10 @@ table ([0025](../decisions/0025-quality-and-security-checks.md)).
 | `npm run test:browser` | Every scenario in the product requirements, in Chrome (Android phone) and Safari (iPhone): see the table below |
 | `npm run test:regressions` | Only the tests that keep fixed bugs fixed ([register](../quality/regressions.md)) |
 | `npm run render:screens` | Every screen with a month of study history, Day and Night, beside its mockup in `docs/design/rendered/compare/` |
+| `npm run render:link-preview` | The link preview image, a close-up of the real study card ([0047](../decisions/0047-link-previews.md)) |
 | `npm run test:perf` | Frame pacing and layout counts with the CPU slowed four times |
 | `npm run test:lighthouse` | Lighthouse scores and lab Web Vitals on a phone within budget, and both apps installable ([0025](../decisions/0025-quality-and-security-checks.md)) |
-| `npm run check:size` | Scripts, styles, fonts, service worker and the offline release within their size budgets |
+| `npm run check:size` | Scripts, styles, fonts, service worker, the offline release and the link preview image within their size budgets |
 | `npm run check:headers` | Content Security Policy and the other security headers on documents, assets, the service worker and the API |
 | `npm run check:code-scan` | No Semgrep security finding; in CI also gitleaks, `npm audit`, `npm audit signatures` and zizmor |
 
@@ -165,6 +169,7 @@ table ([0025](../decisions/0025-quality-and-security-checks.md)).
 | `share.spec.ts` | Settings › About: Share Fluent and its copy fallback, Report an issue on GitHub; the one-time invitation after a strong day |
 | `accessibility.spec.ts` | axe-core WCAG 2.2 A and AA on every screen, sheet and guide, Day, Night and 320 pt, and the admin console |
 | `layout.spec.ts` | No sideways overflow on any screen at 320 pt or with 130% text |
+| `link-preview.spec.ts` | Preview tags with absolute addresses, the image they name, `robots.txt`, and phones never downloading the image |
 
 Not covered in a browser: waiting for Wi-Fi before a full download (the service worker reads the connection
 type, which a test cannot set), and how anything feels on a real phone. Real iPhone and Android passes are

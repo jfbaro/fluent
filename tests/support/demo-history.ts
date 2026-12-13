@@ -2,7 +2,7 @@
 /**
  * A month of realistic study history for the signed-in learner, written straight into the phone's
  * account database so screenshots show the app as a learner sees it after weeks of use, the way the
- * mockups do: 480 studied cards, today's plan 6 of 20 with "tried and true" up next, a week of reviews
+ * mockups do: 480 studied cards, today's plan 6 of 20 with "tried and true" (or the given star) up next, a week of reviews
  * with 90% scheduled recall, 12 new cards, a progress snapshot from 30 days ago and a backup yesterday.
  * For screenshots only; nothing here runs in the app.
  */
@@ -17,18 +17,20 @@ import { runFromAfternoon } from './fluent.ts';
  */
 export async function seedDemoHistory(
   page: Page,
-  { studied = 480, planTotal = 20, doneToday = 6 } = {}
+  { studied = 480, planTotal = 20, doneToday = 6, starTerm = 'tried and true' } = {}
 ): Promise<{ accountId: string; star: string; hidden: string }> {
   await runFromAfternoon(page);
   return page.evaluate(
     async ({
       studied,
       planTotal,
-      doneToday
+      doneToday,
+      starTerm
     }: {
       studied: number;
       planTotal: number;
       doneToday: number;
+      starTerm: string;
     }): Promise<any> => {
       const DAY = 86_400_000;
       const open = (name) =>
@@ -59,7 +61,7 @@ export async function seedDemoHistory(
       const catalog = await (await fetch(manifest.content.catalog)).json();
       const cards = catalog.cards;
       const byTerm = (t) => cards.find((c) => c.t.toLowerCase() === t);
-      const star = byTerm('tried and true') ?? cards[0];
+      const star = byTerm(starTerm) ?? cards[0];
       const hiddenCard = byTerm('take it with a grain of salt') ?? cards[cards.length - 1];
       const pool = [star, ...cards.filter((c) => c !== star && c !== hiddenCard)].slice(0, studied);
 
@@ -79,7 +81,7 @@ export async function seedDemoHistory(
         learningStep: 0
       });
 
-      // Card states: 6 already done today, 14 due today ("tried and true" first), the rest scheduled ahead.
+      // Card states: 6 already done today, 14 due today (the star first), the rest scheduled ahead.
       const states = [];
       const plan = [];
       pool.forEach((c, i) => {
@@ -104,7 +106,7 @@ export async function seedDemoHistory(
         }
       });
       states.push({ id: hiddenCard.i, memory: null, hidden: true, hiddenAt: now - 3 * DAY, updatedAt: now - 3 * DAY });
-      // "tried and true" leads today's plan, then the six already done, then the rest.
+      // The star leads today's plan, then the six already done, then the rest.
       const order = [plan[0], ...plan.slice(1, doneToday + 1), ...plan.slice(doneToday + 1)];
 
       // Reviews: the last 7 days hold 72 (12 new cards, 50 scheduled recalls with 45 recalled, 10 learning steps).
@@ -192,7 +194,7 @@ export async function seedDemoHistory(
       db.close();
       return { accountId: account.id, star: star.i, hidden: hiddenCard.i };
     },
-    { studied, planTotal, doneToday }
+    { studied, planTotal, doneToday, starTerm }
   );
 }
 

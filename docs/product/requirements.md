@@ -164,8 +164,9 @@ Ko-fi ([0013](../decisions/0013-support-the-creator.md)).
 
 - After the first sign-in, Fluent opens and studies with no network. Nothing waits on the network before the
   first card.
-- New releases download in the background, only the files that changed, and take effect at the next launch.
-  A release that fails to start twice rolls back by itself
+- New releases download in the background, only the files that changed, and take effect at the next launch, or
+  when the learner comes back to study after five minutes away
+  ([0055](../decisions/0055-updates-reach-an-app-left-open.md)). A release that fails to start twice rolls back by itself
   ([cache specification](../architecture/cache-offline-release-spec.md)).
 - Learning history, progress, personal notes and settings stay on the phone
   ([0002](../decisions/0002-learning-history-stays-on-the-device.md)). Account & backup saves a checksummed file
@@ -173,6 +174,12 @@ Ko-fi ([0013](../decisions/0013-support-the-creator.md)).
 - **Usage statistics** ([0011](../decisions/0011-usage-statistics.md)): daily counts of sessions, ratings,
   gestures, audio, screens, speed and errors, stored on the phone while offline and uploaded about once every
   24 hours. Never which card, card text, notes or answers. Settings › Advanced switches them off.
+
+## Link previews ([0047](../decisions/0047-link-previews.md))
+
+A link to Fluent pasted into WhatsApp, LinkedIn, iMessage, Telegram, Slack, Discord, X or any other app that builds
+previews shows a title, a one-line description and a close-up of a real study card. The image is a small PNG that
+phones never download. Search engines can read the page but do not list it.
 
 ## Admin console
 
