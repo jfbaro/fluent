@@ -131,6 +131,8 @@ export const COUNTER_NOTES: Record<string, string> = {
   'guide.replayed': 'Gesture guide replayed from the study menu or Settings',
   'gestures.changed': 'Gesture layout changes in Settings',
   'gestures.reset': 'Gesture layout reset to the default',
+  'feedback.turnedOff': 'The label that rises after each swipe switched off in Settings',
+  'feedback.turnedOn': 'The label that rises after each swipe switched back on in Settings',
   'support.opened': 'Support the creator opened',
   'support.kofi': 'Ko-fi page opened from the support sheet',
   'support.pix': 'Pix key copied',

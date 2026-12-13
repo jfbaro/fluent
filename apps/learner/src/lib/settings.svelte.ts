@@ -17,6 +17,8 @@ export interface Preferences {
   speed: 1 | 0.75 | 0.5;
   newPerDay: number;
   confirmHide: boolean;
+  /** What each swipe did rises from its side and fades (docs/decisions/0020) */
+  swipeFeedback: boolean;
   swipeGuideSeen: boolean;
   /** Action of each swipe direction (docs/decisions/0012) */
   gestures: GestureLayout;
@@ -48,6 +50,7 @@ const DEFAULTS: Preferences = {
   speed: 1,
   newPerDay: SCHEDULER_DEFAULTS.newCardsPerDay,
   confirmHide: true,
+  swipeFeedback: true,
   swipeGuideSeen: false,
   gestures: { ...DEFAULT_LAYOUT },
   retention: SCHEDULER_DEFAULTS.desiredRetention,
