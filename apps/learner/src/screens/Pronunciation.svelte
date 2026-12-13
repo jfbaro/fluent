@@ -33,6 +33,7 @@
           { value: 'uk', label: 'UK' }
         ]}
       />
+      <!-- UK recordings are parked (decision 0010): say plainly what plays now -->
       <p class="caption note">{t('ukNote')}</p>
       <h2 class="group-title">{t('playbackSpeed')}</h2>
       <Segmented

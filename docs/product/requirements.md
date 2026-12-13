@@ -125,8 +125,18 @@ Appearance (Automatic, Day, Night), interface language (device, English, Portugu
 explanations (meaning language and Translate to, [0009](../decisions/0009-meaning-language-and-translation.md)),
 pronunciation (accent and speed), new cards per day, confirm before hiding, swipe guide, advanced (retention,
 maximum interval, mobile data for downloads, share usage statistics, check for updates, storage protection,
-version), offline downloads, account and backup. At the very bottom, a quiet "Support Fluent" line opens a tip
+version), offline downloads, account and backup, and this phone (reminders: Off, Every day, Every week, Every
+month; Add to Home Screen while in a browser tab). At the very bottom, a quiet "Support Fluent" line opens a tip
 page on Ko-fi ([0013](../decisions/0013-support-the-creator.md)).
+
+## Home Screen and reminders ([0024](../decisions/0024-home-screen-and-reminders.md))
+
+- **Add to Home Screen.** In a browser tab, a quiet note under the study card: Install on Android (one tap,
+  Chrome's prompt), Show me on iPhone (Share, then Add to Home Screen). Not now waits two weeks, at most three
+  times. Never shown once installed.
+- **Reminders.** After a finished session, once per phone: Remind me weekly or Not now. On iPhone only in the
+  Home Screen app. Notifications carry no card or progress.
+- **Computers.** A wide window with a mouse shows "Fluent is made for phones", with Continue in this browser.
 
 ## Offline, updates and data
 

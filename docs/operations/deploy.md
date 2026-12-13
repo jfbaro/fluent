@@ -14,6 +14,11 @@
   bucket `fluent-objects` after that.
 - No Worker named `fluent` and no domain yet.
 
+## Cost ceiling (decision 0019)
+
+On Workers Free the account cannot be charged: past the free limits the Worker stops until midnight UTC. Keep the
+R2 bucket private. As a second line, Manage Account › Billing › Billable Usage › Create budget alert at US$ 1.
+
 ## First deployment
 
 ```bash
@@ -72,6 +77,11 @@ npm run deploy -- --note "what changed"
 
 `deploy` builds, applies new migrations, deploys the Worker, then publishes the learner release (objects first,
 HTML pointer last) and verifies the live generation. Phones adopt it at their next launch.
+
+The first `deploy` after study reminders arrived ([0024](../decisions/0024-home-screen-and-reminders.md)) also
+creates the Web Push keys once (secret `VAPID_PRIVATE_KEY`, public key in `.fluent/deployment.json`) and adds the
+10-minute cron trigger. Both are free on the Workers Free plan. Never create new keys after learners have turned
+reminders on: their phones would stop receiving them until they choose a frequency again.
 
 ## Rollback
 
