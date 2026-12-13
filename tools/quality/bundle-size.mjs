@@ -1,0 +1,66 @@
+#!/usr/bin/env node
+/**
+ * Size budgets for what a phone downloads, read from the production build (`npm run build` first). Scripts, styles
+ * and the service worker are measured gzipped, as they travel; fonts and the offline release (every object the
+ * learner needs before it studies with no network) as stored. Budgets are in tools/quality/budgets.json, in KB
+ * (1,000 bytes). Raising one is a choice to state in the pull request.
+ *
+ *   node tools/quality/bundle-size.mjs
+ */
+import { appendFileSync, globSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { ROOT } from '../../tests/support/fluent.ts';
+
+const budgets = JSON.parse(readFileSync(join(ROOT, 'tools/quality/budgets.json'), 'utf8')).bundle;
+const kb = (bytes) => Math.round(bytes / 100) / 10;
+const rows = [];
+const failures = [];
+
+for (const [name, b] of Object.entries(budgets)) {
+  let bytes;
+  let files;
+  if (b.release) {
+    const release = JSON.parse(readFileSync(join(ROOT, b.release), 'utf8'));
+    bytes = release.requiredBytes;
+    files = release.objects.length;
+  } else {
+    const paths = globSync(b.files, { cwd: ROOT });
+    if (!paths.length) failures.push(`${name}: no files match ${b.files} (run npm run build first)`);
+    files = paths.length;
+    bytes = paths.reduce((sum, p) => {
+      const data = readFileSync(join(ROOT, p));
+      return sum + (b.gzipKb ? gzipSync(data, { level: 9 }).length : data.length);
+    }, 0);
+  }
+  const limit = b.gzipKb ?? b.kb;
+  const unit = b.gzipKb ? 'KB gzipped' : 'KB';
+  rows.push({
+    budget: name,
+    files,
+    size: `${kb(bytes)} ${unit}`,
+    limit: `${limit} ${unit}`,
+    used: `${Math.round((bytes / 1000 / limit) * 100)}%`
+  });
+  if (bytes / 1000 > limit) failures.push(`${name}: ${kb(bytes)} ${unit} is over its budget of ${limit} ${unit}`);
+}
+
+console.table(rows);
+if (process.env.GITHUB_STEP_SUMMARY) {
+  const md = [
+    '### Bundle size',
+    '',
+    '| What | Files | Size | Budget | Used |',
+    '| --- | --- | --- | --- | --- |',
+    ...rows.map((r) => `| ${r.budget} | ${r.files} | ${r.size} | ${r.limit} | ${r.used} |`),
+    '',
+    failures.length ? failures.map((f) => `- **${f}**`).join('\n') : 'Every budget holds.',
+    ''
+  ];
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY, md.join('\n'));
+}
+if (failures.length) {
+  console.error(`\nOver budget (tools/quality/budgets.json):\n${failures.map((f) => `  ${f}`).join('\n')}`);
+  process.exit(1);
+}
+console.log('Every size budget holds.');

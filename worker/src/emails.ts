@@ -67,6 +67,7 @@ export function signInEmail(
   const c = SIGN_IN[language];
   const spaced = `${code.slice(0, 3)} ${code.slice(3)}`;
   const text = `${c.heading}: ${code}\n\n${c.body} ${c.expiry}\n\n${c.ignore}\n\nFluent`;
+  // nosemgrep: javascript.lang.security.html-in-template-string -- fixed copy, a language code and digits only
   const html = `<!doctype html>
 <html lang="${language}">
 <body style="margin:0;padding:0;background:#eef0f5;">

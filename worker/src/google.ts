@@ -307,6 +307,7 @@ export async function collectGoogle(request: Request, env: Env): Promise<Respons
 export function devAccountPage(env: Env, url: URL): Response {
   if (!devStandIn(env)) throw new HttpError(404, 'NOT_FOUND');
   const state = (url.searchParams.get('state') ?? '').replace(/[^0-9a-f]/g, '');
+  // nosemgrep: javascript.lang.security.html-in-template-string -- local stand-in only; state is hex digits only
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>Google (local stand-in)</title></head><body>
 <h1>Choose an account</h1>

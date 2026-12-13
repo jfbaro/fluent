@@ -8,12 +8,18 @@
  */
 
 import type { Page } from '@playwright/test';
+import { runFromAfternoon } from './fluent.ts';
 
-/** Seeds the history; returns the IDs it used. Reload the page afterwards. */
+/**
+ * Seeds the history; returns the IDs it used. Reload the page afterwards. The page's clock first moves to 15:00
+ * local time today (runFromAfternoon), because "today's" reviews are spread over the hours before now: just after
+ * midnight they would fall on the previous day and the week's numbers would change (R24).
+ */
 export async function seedDemoHistory(
   page: Page,
   { studied = 480, planTotal = 20, doneToday = 6 } = {}
 ): Promise<{ accountId: string; star: string; hidden: string }> {
+  await runFromAfternoon(page);
   return page.evaluate(
     async ({
       studied,

@@ -1,0 +1,12 @@
+# 0038 A backup file instead of sync
+
+**Status.** Accepted. Recorded on 13 December 2026; the choice predates the decision records.
+
+**Context.** Learning history stays on the phone ([0002](0002-learning-history-stays-on-the-device.md)), but
+learners change phones.
+
+**Decision.** Settings › Account and backup saves a checksummed file through the phone's share sheet, and restores
+it on another phone. Signing out locks the profile on the phone without deleting it. A session lasts 180 days.
+
+**Consequences.** A learner who loses the phone without a backup loses their history. Settings shows the date
+of the last backup. The server never stores history.
