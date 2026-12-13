@@ -84,10 +84,27 @@ export async function traceMedia(page: Page): Promise<void> {
     const note = (el: HTMLMediaElement, what: string) => {
       if (!ids.has(el)) {
         ids.set(el, ++count);
-        for (const e of ['loadedmetadata', 'canplay', 'play', 'playing', 'waiting', 'pause', 'ended', 'error', 'abort'])
+        for (const e of [
+          'loadstart',
+          'durationchange',
+          'loadedmetadata',
+          'canplay',
+          'canplaythrough',
+          'play',
+          'playing',
+          'waiting',
+          'stalled',
+          'suspend',
+          'emptied',
+          'pause',
+          'ended',
+          'error',
+          'abort'
+        ])
           el.addEventListener(e, () => note(el, `event ${e}`));
       }
-      const state = `t=${el.currentTime.toFixed(2)} paused=${el.paused} ready=${el.readyState} error=${el.error?.code ?? '-'}`;
+      const buf = el.buffered.length ? el.buffered.end(el.buffered.length - 1).toFixed(2) : '-';
+      const state = `t=${el.currentTime.toFixed(2)} dur=${el.duration.toFixed(2)} buf=${buf} net=${el.networkState} ended=${el.ended} paused=${el.paused} ready=${el.readyState} error=${el.error?.code ?? '-'}${el.error?.message ? ' ' + el.error.message : ''} src=${(el.currentSrc || '').slice(-12)}`;
       lines.push(`${Math.round(performance.now() - start)}ms audio ${ids.get(el)} ${what} ${state}`);
     };
     const proto = HTMLMediaElement.prototype;
@@ -102,8 +119,24 @@ export async function traceMedia(page: Page): Promise<void> {
       return p;
     };
     proto.pause = function (this: HTMLMediaElement) {
-      note(this, 'pause()');
+      note(
+        this,
+        `pause() ${(new Error().stack ?? '')
+          .split('\n')
+          .slice(1, 4)
+          .map((l) => l.trim().slice(0, 60))
+          .join(' < ')}`
+      );
       pause.call(this);
+    };
+    const { load, removeAttribute } = proto as HTMLMediaElement & Element;
+    proto.load = function (this: HTMLMediaElement) {
+      note(this, 'load()');
+      load.call(this);
+    };
+    (proto as unknown as Element).removeAttribute = function (this: HTMLMediaElement, name: string) {
+      if (name === 'src') note(this, 'removeAttribute(src)');
+      removeAttribute.call(this, name);
     };
     const src = Object.getOwnPropertyDescriptor(proto, 'src')!;
     Object.defineProperty(proto, 'src', {
