@@ -194,6 +194,16 @@ class SpokenLinesTest(unittest.TestCase):
         self.assertEqual(spoken_lines.speakable("See the PR/FAQ.", "en"), "See the PR FAQ.")
         self.assertEqual(spoken_lines.speakable("  Two   spaces?  ", "en"), "Two spaces?")
 
+    def test_abbreviations_a_voice_misreads_are_said_in_full_r40(self):
+        """Whisper heard "(EUA)" in a Portuguese meaning as "eu há" in all three takes, so the clip was left out (R40)"""
+        self.assertEqual(spoken_lines.speakable("Adiar a discussão por enquanto (EUA).", "pt-BR"),
+                         "Adiar a discussão por enquanto (Estados Unidos).")
+        self.assertEqual(spoken_lines.speakable("Usada nos EUA", "pt-BR"), "Usada nos Estados Unidos.")
+        self.assertEqual(spoken_lines.speakable("EUAX", "pt-BR"), "EUAX.")
+        self.assertEqual(spoken_lines.speakable("EUA", "en"), "EUA.")
+        self.assertEqual([x["text"] for x in self.lines if x["lang"] == "pt-BR" and re.search(r"\bEUA\b", x["text"])],
+                         [])
+
     def test_pronunciation_hints_use_only_symbols_google_lists_for_us_english(self):
         hints = [p["ipa"] for p in spoken_lines.PRONUNCIATIONS.values()]
         hints += [ipa for h in spoken_lines.TERM_HINTS.values() for ipa in h.values()]
@@ -364,6 +374,72 @@ class RecordingRunTest(unittest.TestCase):
         self.fake.requests.clear()
         code, out = run("generate", "--languages", "en")
         self.assertEqual((code, self.fake.requests), (0, []), out)
+
+    def test_a_persons_verdict_decides_for_the_take_they_heard(self):
+        generate_audio.AUDIO_MANIFEST = WORK / "audio-manifest.json"
+        generate_audio.LISTEN_MANIFEST = WORK / "listen-manifest.json"
+        run("generate", "--languages", "en")
+        run("check", "--languages", "en", "--transcriber", "none")
+        results = self.checks()
+        results["en-a-example-us.wav"]["status"] = "fail"
+        generate_audio.write_json(self.store().checks, results)
+        code, out = run("verdict", "--ok", "en-a-example-us.wav", "--redo", "en-c-term-us.wav")
+        self.assertEqual(code, 0, out)
+        self.assertIn("1 sound right, 1 sound wrong", out)
+        checks = self.checks()
+        self.assertEqual((checks["en-a-example-us.wav"]["status"], checks["en-c-term-us.wav"]["status"]),
+                         ("pass", "fail"))
+        self.assertEqual(checks["en-c-term-us.wav"]["reasons"], ["a person listened: it sounds wrong"])
+        run("master")
+        kept = {(c["id"], c["slot"]) for c in json.loads(generate_audio.AUDIO_MANIFEST.read_text("utf-8"))["clips"]}
+        self.assertIn(("en-a", "example"), kept)
+        self.assertNotIn(("en-c", "term"), kept)
+        # Checking again keeps what the person heard
+        run("check", "--languages", "en", "--transcriber", "none")
+        checks = self.checks()
+        self.assertEqual((checks["en-a-example-us.wav"]["status"], checks["en-c-term-us.wav"]["status"]),
+                         ("pass", "fail"))
+        # A new take of the one that sounded wrong is checked afresh
+        self.fake.requests.clear()
+        run("generate", "--languages", "en", "--retake")
+        self.assertEqual([r["input"]["text"] for r in self.fake.requests], ["circle back."])
+        run("check", "--languages", "en", "--transcriber", "none")
+        self.assertEqual(self.checks()["en-c-term-us.wav"]["status"], "pass")
+        self.assertNotIn("verdict", self.checks()["en-c-term-us.wav"])
+
+    def test_a_verdict_names_clips_that_were_recorded(self):
+        run("generate", "--languages", "en")
+        for argv, says in [
+            ([], "Name the clips"),
+            (["--ok", "en-z-term-us.wav"], "not recorded with google-Charon: en-z-term-us.wav"),
+            (["--ok", "en-a-term-us.wav", "--redo", "en-a-term-us.wav"], "both right and wrong: en-a-term-us.wav"),
+        ]:
+            code, out = run("verdict", *argv)
+            self.assertEqual(code, 1, out)
+            self.assertIn(says, out)
+        self.assertFalse(self.store().verdicts.exists())
+
+    def test_a_line_whose_words_change_starts_again_from_its_first_take(self):
+        line = {"name": "en-a-meaning-pt-BR.wav", "text": "Usada nos Estados Unidos.", "hints": []}
+        manifest = {line["name"]: {"hash": "h", "text": "Usada nos EUA.", "hints": [], "take": 3, "pace": 1.05}}
+        checks = {line["name"]: {"hash": "h", "status": "fail"}}
+        self.assertNotIn("take", generate_audio.current_takes([line], manifest, checks, retake=False)[0])
+        same = {**line, "text": "Usada nos EUA."}
+        self.assertEqual(generate_audio.current_takes([same], manifest, checks, retake=True)[0]["take"], 3)
+        # Through generate: the catalog's "EUA" is recorded as said in full, at the preset's own pace
+        catalog = WORK / "catalog-eua.csv"
+        catalog.write_text(FIXTURE_CATALOG.read_text("utf-8").replace("Retomar depois.", "Retomar depois (EUA)."),
+                           "utf-8")
+        original = spoken_lines.CATALOG
+        spoken_lines.CATALOG = catalog
+        try:
+            code, out = run("generate", "--languages", "pt-BR")
+        finally:
+            spoken_lines.CATALOG = original
+        self.assertEqual(code, 0, out)
+        said = [r for r in self.fake.requests if r["input"]["text"].startswith("Retomar depois")]
+        self.assertEqual([(r["input"]["text"], r["audioConfig"]["speakingRate"]) for r in said],
+                         [("Retomar depois (Estados Unidos).", 1.0)])
 
     def test_a_quick_first_check_leaves_only_the_doubtful_clips_to_the_large_model(self):
         run("generate", "--languages", "en")
@@ -595,6 +671,22 @@ class CheckTest(unittest.TestCase):
         self.assertNotEqual(clip_check.compare(you, "We'll have 5 seconds to think.")[0], "pass")
         # Spanish has no "à": the mark stays a difference there
         self.assertEqual(clip_check.words("à", "es"), ["à"])
+
+    def test_numbers_written_as_one_word_or_with_et_compare_as_digits_r39(self):
+        """Listen's "veintinueve expresiones" was listed as words said wrong because Whisper wrote "29" (R39)"""
+        for lang, text, heard in [
+            ("es", "En esta sesión, escuchaste veintinueve expresiones en inglés.",
+             "En esta sesión, escuchaste 29 expresiones en inglés."),
+            ("es", "En esta sesión, escuchaste veintiuna expresiones en inglés.",
+             "En esta sesión, escuchaste 21 expresiones en inglés."),
+            ("fr", "Pendant cette séance, vous avez écouté vingt et une expressions en anglais.",
+             "Pendant cette séance, vous avez écouté 21 expressions en anglais."),
+            ("fr", "Il en reste trente-et-un.", "Il en reste 31."),
+        ]:
+            line = {"text": text, "kind": "prompt", "lang": lang}
+            self.assertEqual(clip_check.compare(line, heard), ("pass", [], 0.0), f"{lang}: {heard}")
+        nine = {"text": "Escuchaste veintinueve expresiones.", "kind": "prompt", "lang": "es"}
+        self.assertNotEqual(clip_check.compare(nine, "Escuchaste 28 expresiones.")[0], "pass")
 
     @unittest.skipUnless(has_numpy(), "needs numpy")
     def test_a_period_is_refined_only_at_a_true_peak_and_never_leaves_the_range(self):
