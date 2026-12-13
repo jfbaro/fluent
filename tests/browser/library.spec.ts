@@ -1,6 +1,6 @@
 /** Library and personal expressions: order, filters, search, an expression's page, hiding, adding, sharing. */
 import type { Page } from '@playwright/test';
-import { codeCount, nextCode, uniqueEmail, wait } from '../support/fluent.ts';
+import { codeCount, nextCode, signOutInApp, uniqueEmail, wait } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const terms = async (page: Page) => (await page.locator('.entry .term').allTextContents()).map((t) => t.trim());
@@ -219,17 +219,7 @@ test(
     await page.getByRole('button', { name: 'Back', exact: true }).click();
     await page.waitForURL((u) => u.pathname === '/');
     // Sign out inside the app, with no reload, and sign in as someone else in the same tab
-    await page.getByRole('button', { name: 'More actions' }).click();
-    await page.locator('dialog[open]').getByText('Settings').click();
-    await page.waitForURL('**/settings');
-    await wait(450);
-    await page.locator('.row', { hasText: 'Account' }).first().click();
-    await page.waitForURL('**/settings/account');
-    await wait(450);
-    await page.locator('button.signout').click();
-    await page.locator('dialog[open] .btn-primary').click();
-    await page.waitForURL('**/sign-in');
-    await wait(500); // the screen change finishes
+    await signOutInApp(page);
     const other = uniqueEmail('library-second');
     await page.fill('#email', other);
     await expect(page.locator('#email')).toHaveValue(other);

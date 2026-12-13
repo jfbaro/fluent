@@ -332,6 +332,36 @@ export async function signIn(page: Page, email: string): Promise<void> {
   await page.waitForSelector('article.card', { timeout: 20_000 });
 }
 
+/** Signs out from Settings › Account inside the app, with no page load, and waits for Sign in */
+export async function signOutInApp(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.locator('dialog[open]').getByText('Settings').click();
+  await page.waitForURL('**/settings');
+  await wait(450);
+  await page.locator('.row', { hasText: 'Account' }).first().click();
+  await page.waitForURL('**/settings/account');
+  await wait(450);
+  await page.locator('button.signout').click();
+  await page.locator('dialog[open] .btn-primary').click();
+  await page.waitForURL('**/sign-in');
+  await wait(500); // the screen change finishes
+}
+
+/**
+ * Sends the app to the background and brings it back as if `awayMs` had passed, as switching to another app and back
+ * does on a phone. The page's clock stays that much ahead afterwards.
+ */
+export async function comeBackAfter(page: Page, awayMs: number): Promise<void> {
+  await page.evaluate((ms) => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    const real = Date.now;
+    Date.now = () => real() + ms;
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, awayMs);
+}
+
 /** Drags the study card by (dx, dy) in twelve steps and waits for the motion to settle */
 export async function swipeCard(page: Page, dx: number, dy: number, { settle = 750, steps = 12 } = {}): Promise<void> {
   // A finger lands where the card is seen: wait until Show meaning has finished turning it over.
@@ -389,7 +419,7 @@ export const heroText = async (page: Page) => (await page.locator('article.card 
 /** Messages the learner service worker and returns its answer */
 export async function workerStatus(
   page: Page
-): Promise<{ activeGeneration: number; offlineReady: boolean; stagedGeneration?: number | null }> {
+): Promise<{ activeGeneration: number; offlineReady: boolean; updateReady: boolean }> {
   return page.evaluate(
     () =>
       new Promise((resolve) => {
