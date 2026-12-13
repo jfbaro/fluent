@@ -10,18 +10,12 @@
   import { formatDay, formatLanguage, plural } from '../lib/format.ts';
   import { fail } from '../lib/session.svelte.ts';
 
-  type Filter = 'with_editor' | 'accepted' | 'rejected' | 'all';
+  /** Three filters fit a 320 pt phone; a withdrawn submission needs nothing from the editor, so none shows it */
+  type Filter = 'with_editor' | 'accepted' | 'rejected';
   const TITLES: Record<Filter, string> = {
     with_editor: 'Waiting for a decision',
     accepted: 'Accepted',
-    rejected: 'Rejected',
-    all: 'All submissions'
-  };
-  const STATUS: Record<string, string> = {
-    with_editor: 'Waiting',
-    accepted: 'Accepted',
-    rejected: 'Rejected',
-    withdrawn: 'Withdrawn'
+    rejected: 'Rejected'
   };
 
   let submissions = $state<SubmissionView[]>([]);
@@ -66,8 +60,7 @@
       options={[
         { value: 'with_editor', label: 'Waiting' },
         { value: 'accepted', label: 'Accepted' },
-        { value: 'rejected', label: 'Rejected' },
-        { value: 'all', label: 'All' }
+        { value: 'rejected', label: 'Rejected' }
       ]}
     />
   {/snippet}
@@ -90,7 +83,7 @@
               <button class="button danger" onclick={() => resolve(s, 'rejected')}>Reject</button>
             </div>
           {:else}
-            <span class="badge" class:accent={s.status === 'accepted'}>{STATUS[s.status] ?? s.status}</span>
+            <span class="badge" class:accent={s.status === 'accepted'}>{TITLES[s.status as Filter] ?? s.status}</span>
           {/if}
         </li>
       {/each}
@@ -114,7 +107,7 @@
     letter-spacing: var(--track-list);
   }
   .missing {
-    color: var(--ink-3);
+    color: var(--ink-2);
     font-style: italic;
   }
   .meta {

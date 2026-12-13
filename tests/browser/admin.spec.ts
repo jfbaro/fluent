@@ -261,7 +261,9 @@ test('every section fits a 320 pt phone: nothing runs off the side and no label 
       if (document.documentElement.scrollWidth > innerWidth)
         problems.push(`page ${document.documentElement.scrollWidth} wide`);
       // A wide table scrolls inside its panel; anything else wider than its box is cut
-      for (const el of document.querySelectorAll<HTMLElement>('button, [role=radio] .label, .badge, h1, h2, h3, dt, dd')) {
+      for (const el of document.querySelectorAll<HTMLElement>(
+        'button, [role=radio] .label, .badge, h1, h2, h3, dt, dd'
+      )) {
         if (el.closest('.table-wrap') || !el.offsetParent) continue;
         if (el.scrollWidth > el.clientWidth + 1) problems.push(`${el.tagName} “${el.textContent?.trim()}” is cut`);
       }

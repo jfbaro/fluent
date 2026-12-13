@@ -30,6 +30,9 @@ type scale, spacing, tokens and components that fit text without cutting it.
 - Code both apps use lives once, in `packages/shared`: the base styles (`base.css`), text fitting (`fit-text.ts`),
   typographic punctuation and `joinMeta` (`typeset.ts`), language names (`languages.ts`), and the `Segmented` and
   `EmailAddress` components. `Segmented` gains a small size for a desk, which keeps 44 pt targets on touch screens.
+- Every section fits a 320 pt phone with no label cut (a browser test checks each one). For that, Submissions filters
+  by Waiting, Accepted and Rejected; the All filter is gone, since a withdrawn submission needs nothing from the
+  editor.
 - The admin is split by screen (`screens/`), shared parts (`components/`) and logic with tests (`lib/`), like the
   learner.
 

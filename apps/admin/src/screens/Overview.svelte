@@ -300,7 +300,6 @@
   }
   .month {
     display: block;
-    color: var(--ink-3);
     font-weight: 500;
   }
   :global(.activity) :is(th, td).total {

@@ -77,7 +77,7 @@
     align-items: flex-end;
     margin: -0.6em 0;
     font-size: var(--fs-caption);
-    color: var(--ink-3);
+    color: var(--ink-2);
     font-variant-numeric: tabular-nums;
   }
   .plot {

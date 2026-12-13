@@ -232,8 +232,9 @@ code {
   white-space: nowrap;
 }
 
+/* A zero steps back, in the secondary ink that still reads at 4.5:1 */
 .table .zero {
-  color: var(--ink-3);
+  color: var(--ink-2);
 }
 
 .table .nowrap {

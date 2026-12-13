@@ -496,7 +496,6 @@
     display: block;
     font-size: var(--fs-caption);
     font-weight: 400;
-    color: var(--ink-3);
   }
   .learner .badge {
     margin-left: 8px;
