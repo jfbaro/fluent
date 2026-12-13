@@ -60,3 +60,4 @@ record that names the one it supersedes.
 | [0052](0052-two-grade-card-as-built.md) | The two-grade study card as built: buttons and hints on the card, no Review sheet or gesture guide | Accepted |
 | [0053](0053-a-person-decides-a-doubtful-clip.md) | A person who listens decides a doubtful recording: kept if it sounds right, recorded again if not | Accepted |
 | [0054](0054-the-repository-is-public.md) | The repository is public: free runner minutes, and GitHub can enforce the checks once the owner turns it on | Accepted |
+| [0056](0056-coin-animations.md) | One turn for revealing, rating and Undo, with a switch in Settings | Proposed |

@@ -172,6 +172,9 @@
   --dur: 220ms;
   --dur-slow: 320ms;
   --dur-turn: 380ms;
+  --card-perspective: 1400px;
+  --card-depth: 200px;
+  --card-slide: 32px;
 }
 
 /* Narrow phones (iPhone SE, first generation) and larger text keep 4pt more for words on each side */

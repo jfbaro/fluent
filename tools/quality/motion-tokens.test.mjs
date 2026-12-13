@@ -15,9 +15,15 @@ const token = (name) => firstValues.get(name);
 
 describe('script animations use the motion tokens', () => {
   for (const [name, value] of Object.entries(motion)) {
-    const key = '--' + name.toLowerCase().replace(/_ms$/, '').replaceAll('_', '-');
+    const key =
+      '--' +
+      name
+        .toLowerCase()
+        .replace(/_(ms|px)$/, '')
+        .replaceAll('_', '-');
     it(`${name} is ${key}`, () => {
-      expect(typeof value === 'number' ? `${value}ms` : value).toBe(token(key));
+      const unit = name.endsWith('_PX') ? 'px' : 'ms';
+      expect(typeof value === 'number' ? `${value}${unit}` : value).toBe(token(key));
     });
   }
 });

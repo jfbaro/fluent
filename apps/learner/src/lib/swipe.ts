@@ -149,12 +149,13 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
   }
 
   function progress(): number {
+    if (mode === 'fade') return Math.min(0.18, Math.abs(dx) / width);
     return mode === 'coin' ? turnAngle(dx, width) : dx * SLIDE_SHARE;
   }
 
   function paint(): void {
     frame = 0;
-    if (mode === 'fade') node.style.opacity = String(1 - Math.min(0.18, Math.abs(dx) / width));
+    if (mode === 'fade') node.style.opacity = String(1 - progress());
     else node.style.transform = pose(mode, progress());
     if (dragFace === 'answer') {
       node.style.setProperty('--swipe', String(Math.min(1, Math.abs(dx) / (width * COMMIT_SHARE))));
@@ -270,7 +271,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
       width = node.offsetWidth || innerWidth;
       mode = opts.turn.mode();
       node.setPointerCapture(e.pointerId);
-      node.style.willChange = 'transform';
+      node.style.willChange = mode === 'fade' ? 'opacity' : 'transform';
       opts.motionStart?.();
     }
     dx = x;

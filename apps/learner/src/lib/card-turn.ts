@@ -1,12 +1,24 @@
 /** One turn for revealing, rating and undoing a rating (decision 0056). */
 import type { Side } from './gestures.ts';
-import { DUR_FAST_MS, DUR_MS, DUR_TURN_MS, EASE_FOLLOW, EASE_IN, EASE_LAND, EASE_OUT, EASE_SPRING } from './motion.ts';
+import {
+  CARD_DEPTH_PX,
+  CARD_PERSPECTIVE_PX,
+  CARD_SLIDE_PX,
+  DUR_FAST_MS,
+  DUR_MS,
+  DUR_TURN_MS,
+  EASE_FOLLOW,
+  EASE_IN,
+  EASE_LAND,
+  EASE_OUT,
+  EASE_SPRING
+} from './motion.ts';
 import { prefersReducedMotion } from './platform.ts';
 
 export type Exit = Side | 'down';
 export type CardMotion = 'coin' | 'slide' | 'fade';
 
-/** Signed progress is the angle in degrees for a coin, or the travel in pixels for a slide. */
+/** Progress is the signed angle in degrees, the signed travel in pixels or the fraction faded. */
 export interface TurnStart {
   side: Exit;
   from: number;
@@ -21,7 +33,11 @@ function direction(side: Exit): number {
 }
 
 export function pose(mode: CardMotion, progress: number): string {
-  return mode === 'coin' ? `perspective(1400px) rotateY(${progress}deg)` : `translate3d(${progress}px, 0, 0)`;
+  if (mode !== 'coin') return `translate3d(${progress}px, 0, 0)`;
+  // The near edge comes toward the reader by half the width times sin(angle). Give it that much
+  // room so the corners stay clear of the top bar and home indicator, even on a 430 pt phone.
+  const depth = CARD_DEPTH_PX * Math.abs(Math.sin((progress * Math.PI) / 180));
+  return `perspective(${CARD_PERSPECTIVE_PX}px) translateZ(${-depth}px) rotateY(${progress}deg)`;
 }
 
 /** At release, only the part of the turn the finger has left to do remains. */
@@ -34,9 +50,9 @@ function halfTurn(mode: CardMotion, way: number, from = 0): Keyframe[] {
   if (mode === 'slide')
     return [
       { transform: pose(mode, from), opacity: 1 },
-      { transform: pose(mode, from + way * 32), opacity: 0 }
+      { transform: pose(mode, from + way * CARD_SLIDE_PX), opacity: 0 }
     ];
-  return [{ opacity: 1 }, { opacity: 0 }];
+  return [{ opacity: 1 - from }, { opacity: 0 }];
 }
 
 /** A rating leaves the real card on its edge until the write succeeds. A reveal turns an inert copy away. */

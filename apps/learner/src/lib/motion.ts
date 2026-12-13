@@ -18,3 +18,8 @@ export const EASE_LAND = 'cubic-bezier(0, 0, 0.2, 1)';
 export const EASE_SPRING = 'cubic-bezier(0.34, 1.3, 0.64, 1)';
 export const DUR_FAST_MS = 140;
 export const DUR_TURN_MS = 380;
+
+/** Geometry of a turn and its short slide alternative, in CSS pixels. */
+export const CARD_PERSPECTIVE_PX = 1400;
+export const CARD_DEPTH_PX = 200;
+export const CARD_SLIDE_PX = 32;

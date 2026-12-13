@@ -49,8 +49,8 @@ below Send code, signs in to the account with the same address, or creates one w
 2. **Answer face.** The meaning (with its own play button), an English example with the expression in bold
    (with a play button), Translate, then Missed it and Knew it side by side as the swipe layout places them, and
    Hide card.
-3. **Rate.** A button, a swipe or a key rates the card in one local transaction, the card slides away to its
-   side, the next card slides in, and a toast offers Undo for five seconds. Keys: Space or Enter turns the card,
+3. **Rate.** A button, a swipe or a key rates the card in one local transaction. The card turns toward the
+   rating and the next card turns into view. A toast offers Undo for five seconds. Space or Enter turns the card,
    1 Missed it, 2 Knew it, H hides, Z undoes. What the swipe did rises from its side in the rating's colour and
    fades ([0020](../decisions/0020-swipe-result.md)); Settings can turn this off.
 4. **Hide.** A button on either face. It asks first unless the learner chose "Don't ask me again", and Undo
@@ -73,9 +73,11 @@ card has settled, and a tap that reveals the meaning cannot become a rating.
 
 Up and down do nothing on the card, so they never clash with scrolling. Hide card is a button, never a swipe.
 
-- The card follows the finger. On the question face a sideways drag turns it like a coin, and released far or
-  fast enough it finishes turning. On the answer face it slides toward the rating its side gives and shows only
-  that rating. A short, reversed or interrupted drag returns to rest without recording anything. On Android and
+- A sideways drag on either face turns the card like a coin. A release far or fast enough finishes the turn.
+  The answer face shows just the rating on that side. Undo turns the rated card back onto its answer.
+  Settings › Study › Coin animations is on by default. Turning it off gives a short slide and fade.
+  Reduce Motion always uses a fade ([0056](../decisions/0056-coin-animations.md)).
+  A short, reversed or interrupted drag returns to rest without recording anything. On Android and
   on iPhone (iOS 18 or later) a light haptic tick marks the point where releasing acts.
 - A drag that starts on the meaning or the example moves the card too; a drag up or down scrolls.
 - **Hints.** For a learner's first three ratings the question face says "Tap or swipe sideways to check." and
@@ -144,7 +146,8 @@ All computed on the phone from local history:
 
 Appearance (Automatic, Day, Night), interface language (device, English, Português, Español, Français),
 explanations (meaning language and Translate to, [0009](../decisions/0009-meaning-language-and-translation.md)),
-pronunciation (accent and speed), Listen (time to think, speed, guidance), new cards per day, confirm before hiding, show what each swipe did, swipe guide, advanced (retention,
+pronunciation (accent and speed), Listen (time to think, speed, guidance), new cards per day, confirm before hiding,
+coin animations, show what each swipe did, swipe guide, advanced (retention,
 maximum interval, mobile data for downloads, share usage statistics, check for updates, storage protection,
 version), offline downloads, account and backup, and this phone (reminders: Off, Every day, Every week, Every
 month; Add to Home Screen while in a browser tab), and about (Report an issue, which opens a GitHub issue, and Share

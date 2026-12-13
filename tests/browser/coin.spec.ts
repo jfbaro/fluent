@@ -46,6 +46,9 @@ for (const [rating, dx] of [
     const pose = () => card.evaluate((el) => (el as HTMLElement).style.transform);
     await expect.poll(pose).toContain('rotateY(');
     const held = await pose();
+    const moving = (await card.boundingBox())!;
+    expect(moving.y).toBeGreaterThanOrEqual(box.y - 1);
+    expect(moving.y + moving.height).toBeLessThanOrEqual(box.y + box.height + 1);
     await page.mouse.up();
     await expect(page.locator('.toast')).toContainText(rating);
     const out = `rotateY(${Math.sign(dx) * 90}deg)`;

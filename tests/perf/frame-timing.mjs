@@ -86,12 +86,19 @@ for (let i = 0; i < 3; i++) {
   await measure(`drag only (card follows finger) #${i + 1}`, async () => {
     await drag(i % 2 ? 140 : -140);
   });
-  await measure(`release, fly out, next card enters #${i + 1}`, async () => {
-    await drag(i % 2 ? 260 : -260, 6);
+  await measure(`release and turn in the next card #${i + 1}`, async () => {
     await page.mouse.up();
     await wait(700);
   });
 }
+await measure('undo the last rating', async () => {
+  await page.keyboard.press('z');
+  await wait(500);
+});
+await page.waitForSelector('article.card .meaning');
+await page.keyboard.press('1');
+await page.waitForSelector('article.card button.show');
+await wait(500);
 await measure('reveal meaning', async () => {
   await page.click('button.show');
   await wait(500);
