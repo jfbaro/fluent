@@ -9,11 +9,13 @@
  *
  *   BASE=http://127.0.0.1:8787 CPU_SLOWDOWN=4 node tests/perf/frame-timing.mjs
  */
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { PHONE, chromiumLaunchOptions, signIn, uniqueEmail, wait } from '../support/fluent.ts';
 
 const SLOWDOWN = Number(process.env.CPU_SLOWDOWN ?? 4);
 const email = uniqueEmail('perf');
+const startedAt = new Date().toISOString();
 
 const browser = await chromium.launch(chromiumLaunchOptions());
 const ctx = await browser.newContext(PHONE);
@@ -115,4 +117,13 @@ await measure('pop: library to study', async () => {
 
 console.log(`CPU slowdown ${SLOWDOWN}x, viewport 390x844 @2x, headless Chromium`);
 console.table(rows);
+mkdirSync('build/quality', { recursive: true });
+writeFileSync(
+  'build/quality/frame-timing.json',
+  JSON.stringify(
+    { startedAt, browser: browser.version(), cpuSlowdown: SLOWDOWN, mode: 'headless Chromium proxy', rows },
+    null,
+    2
+  ) + '\n'
+);
 await browser.close();
