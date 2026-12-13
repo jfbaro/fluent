@@ -35,7 +35,7 @@ test.describe('sign in with Google', () => {
     await setSignUp(admin.call, 'open');
   });
 
-  test('a new person continues with Google and lands on their first card', async ({ page, admin }) => {
+  test('a new person continues with Google and lands on their first card @smoke', async ({ page, admin }) => {
     const email = uniqueEmail('google-new');
     await page.goto('/sign-in');
     await google(page).click();

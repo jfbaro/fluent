@@ -78,7 +78,9 @@ test.describe('unlocking', () => {
 });
 
 test.describe('playing', () => {
-  test('plays the list hands-free: expression, a wait, the meaning, then the next', async ({ learner: { page } }) => {
+  test('plays the list hands-free: expression, a wait, the meaning, then the next @smoke', async ({
+    learner: { page }
+  }) => {
     await openListen(page);
     await shortWait(page);
     await page.getByRole('button', { name: 'Play my list' }).click();
