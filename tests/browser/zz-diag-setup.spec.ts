@@ -33,9 +33,32 @@ for (const n of [1, 2, 3, 4, 5, 6]) {
     });
     context.on('serviceworker', (w) => log('serviceworker', w.url()));
     context.on('request', (r) => {
-      if (r.serviceWorker() && /\/(releases\/|$)/.test(new URL(r.url()).pathname))
-        log('sw request', new URL(r.url()).pathname.slice(0, 40));
+      if (r.serviceWorker()) log('sw req', new URL(r.url()).pathname.slice(0, 44));
     });
+    const dbState = () =>
+      page.evaluate(
+        () =>
+          new Promise<string>((resolve) => {
+            const open = indexedDB.open('fluent-release');
+            open.onerror = () => resolve('no db');
+            open.onsuccess = () => {
+              const d = open.result;
+              const tx = d.transaction(['kv', 'releases', 'verified']);
+              const ctl = tx.objectStore('kv').get('control');
+              const rels = tx.objectStore('releases').getAll();
+              const ver = tx.objectStore('verified').count();
+              tx.oncomplete = () => {
+                const c = ctl.result as { active: string | null; candidate: string | null } | undefined;
+                const r = (rels.result as { snapshotId: string; state: string; generation: number }[]).map(
+                  (x) => `${x.snapshotId.slice(0, 6)}:${x.state}:${x.generation}`
+                );
+                resolve(
+                  `active ${c?.active?.slice(0, 6) ?? '-'} cand ${c?.candidate?.slice(0, 6) ?? '-'} rels ${r.join(',')} verified ${ver.result}`
+                );
+              };
+            };
+          })
+      );
     const status = () =>
       page.evaluate(
         () =>
@@ -63,7 +86,7 @@ for (const n of [1, 2, 3, 4, 5, 6]) {
     await page.getByRole('button', { name: 'Download library' }).click();
     const done = page.getByText('Library downloaded');
     await expect(page.getByRole('button', { name: 'Pause download' }).or(done)).toBeVisible();
-    log('pause shown', await status());
+    log('pause shown', await status(), await dbState());
     finishSetup();
     for (let i = 0; i < 12; i++) {
       if (await done.isVisible()) {
@@ -74,6 +97,7 @@ for (const n of [1, 2, 3, 4, 5, 6]) {
       log('waiting', await status(), 'workers', context.serviceWorkers().length);
     }
     log('server', JSON.stringify(serverLines()));
+    log('db at the end', await dbState());
     throw new Error('Library downloaded never showed');
   });
 }
