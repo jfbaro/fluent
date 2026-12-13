@@ -39,6 +39,7 @@ then waits 15 minutes before a third (resends never count); limits per address a
 script from flooding inboxes or the email quota ([0014](../decisions/0014-open-sign-up-and-abuse-protection.md)). Continue with Google,
 below Send code, signs in to the account with the same address, or creates one when sign-up is open; it needs no email
 ([0022](../decisions/0022-sign-in-with-google.md)). A session lasts 180 days, so learners rarely see these screens.
+Blocking an account ends its sessions and takes precedence over a sign-in already under way.
 
 ## Study
 

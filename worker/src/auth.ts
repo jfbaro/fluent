@@ -314,16 +314,19 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
 export async function openSession(env: Env, userId: string, now: number, method: User['via']): Promise<string> {
   const token = randomToken();
   const tokenMac = await hmac(env.SESSION_PEPPER, token);
-  await env.DB.batch([
-    env.DB.prepare(`UPDATE users SET status = 'active', last_seen_at = ?, updated_at = ? WHERE id = ?`).bind(
-      now,
-      now,
-      userId
-    ),
+  // A block may have committed after the address check. Only activate an eligible account,
+  // then issue its session in the same D1 transaction as that decision.
+  const [, session] = await env.DB.batch([
     env.DB.prepare(
-      `INSERT INTO sessions (token_mac, user_id, created_at, expires_at, last_seen_at, method) VALUES (?, ?, ?, ?, ?, ?)`
-    ).bind(tokenMac, userId, now, now + SESSION_TTL_MS, now, method)
+      `UPDATE users SET status = 'active', last_seen_at = ?, updated_at = ?
+       WHERE id = ? AND status IN ('invited', 'active')`
+    ).bind(now, now, userId),
+    env.DB.prepare(
+      `INSERT INTO sessions (token_mac, user_id, created_at, expires_at, last_seen_at, method)
+       SELECT ?, id, ?, ?, ?, ? FROM users WHERE id = ? AND status = 'active'`
+    ).bind(tokenMac, now, now + SESSION_TTL_MS, now, method, userId)
   ]);
+  if (!session?.meta.changes) throw new HttpError(401, 'SIGNED_OUT', 'Sign in to continue.');
   return setCookie(env, SESSION_COOKIE, token, { maxAgeS: SESSION_TTL_MS / 1000, sameSite: 'Lax' });
 }
 

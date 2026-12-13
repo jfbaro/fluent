@@ -40,3 +40,14 @@ A refused request answers 429 with `Retry-After` and `retryAfter` (seconds) in t
 `INVALID_CODE` and `CODE_EXPIRED` (401); the learner app shows each in the interface language. Every response carries `nosniff`, a
 `same-origin` referrer policy, `X-Frame-Options: DENY` and HSTS; HTML also carries the Content Security Policy.
 The learner service worker adds the same headers to the HTML it serves offline.
+
+## Sign-in and blocking
+
+Email and Google use the same final check in `worker/src/auth.ts`. The D1 batches are atomic.
+Whichever batch runs first, a blocked account has no usable server session. A block cannot
+erase a phone's offline copy.
+
+```text
+Proof of address -> [activate eligible account -> insert only for active user] -> cookie on insert
+Admin block      -> [block account -> revoke all its sessions]
+```
