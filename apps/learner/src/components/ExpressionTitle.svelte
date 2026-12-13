@@ -15,17 +15,16 @@
     /** On a card (study card, Listen) it heads the card; on its own page it is the page's title, set a little smaller */
     place?: 'card' | 'page';
   } = $props();
+
+  const fit = $derived({ min: 0.65, text });
 </script>
 
-<svelte:element
-  this={place === 'page' ? 'h1' : 'h2'}
-  class="hero whole-words"
-  class:page={place === 'page'}
-  lang="en"
-  use:fitText={{ min: 0.65, text }}
->
-  {text}
-</svelte:element>
+<!-- Two plain headings rather than <svelte:element>, which would add about 2 KB to the launch scripts -->
+{#if place === 'page'}
+  <h1 class="hero whole-words page" lang="en" use:fitText={fit}>{text}</h1>
+{:else}
+  <h2 class="hero whole-words" lang="en" use:fitText={fit}>{text}</h2>
+{/if}
 
 <style>
   .hero {
