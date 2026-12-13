@@ -119,7 +119,7 @@ const UNREACHABLE_SCRIPT = `(() => {
 
 export async function fakeHumanCheck(
   context: BrowserContext,
-  { fail = false, unreachable = false } = {}
+  { fail = false, unreachable = false, route = true } = {}
 ): Promise<void> {
   // The stand-in is in place before the app's own code runs, so the app never fetches api.js. Routing alone is
   // not enough: once the service worker controls the page, Safari (WebKit) sends the page's requests past
@@ -127,6 +127,8 @@ export async function fakeHumanCheck(
   // so the latest call decides.
   await context.addInitScript({ content: unreachable ? UNREACHABLE_SCRIPT : humanCheckScript(fail) });
   await context.unroute('https://challenges.cloudflare.com/**').catch(() => undefined);
+  // Any route turns Chromium's HTTP cache off, which a measurement of downloads must keep (tests/perf/network.mjs).
+  if (!route) return;
   await context.route('https://challenges.cloudflare.com/**', (route) =>
     unreachable
       ? route.abort('internetdisconnected')
@@ -303,9 +305,15 @@ async function codeScreenOrError(page: Page, email: string, answers: string[]): 
 /**
  * Signs a learner in through the real screens and waits for the first card. The code comes from the local Worker's
  * log, or from `sentCode` on a Worker that keeps it elsewhere (staging's check, tools/release/check-site.mjs).
+ * `httpCache` keeps the browser's HTTP cache on, as on a phone, by leaving the human check without a route.
  */
-export async function signIn(page: Page, email: string, sentCode = loggedCode(email)): Promise<void> {
-  await fakeHumanCheck(page.context());
+export async function signIn(
+  page: Page,
+  email: string,
+  sentCode = loggedCode(email),
+  { httpCache = false } = {}
+): Promise<void> {
+  await fakeHumanCheck(page.context(), { route: !httpCache });
   await page.goto(`${BASE}/`);
   await page.waitForURL('**/sign-in');
   await page.fill('#email', email);

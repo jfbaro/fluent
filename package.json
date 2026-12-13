@@ -33,6 +33,7 @@
     "test:smoke": "playwright test -c tests/browser/playwright.config.ts --grep @smoke",
     "test:regressions": "vitest run -t \"\\(R[0-9]+\\)\" && playwright test -c tests/browser/playwright.config.ts --grep @regression",
     "test:perf": "node tests/perf/frame-timing.mjs",
+    "test:network": "node tests/perf/network.mjs",
     "test:lighthouse": "node tools/quality/lighthouse.mjs",
     "render:screens": "node tools/design/render-screens.mjs",
     "render:link-preview": "node tools/design/render-link-preview.mjs",

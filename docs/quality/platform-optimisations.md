@@ -47,6 +47,20 @@ and energy benefit remain unknown. Record them with the next device pass.
 | `apps/learner/src/lib/edge-back.ts` (0fcf3ce) supplies the missing installed iOS back gesture | `tests/browser/gestures.spec.ts` checks return and cancellation. The Back button works without it. Remove when the installed shell provides equivalent navigation. |
 | `apps/learner/src/lib/swipe.ts` (19369fc) cancels touch scrolling only during a captured drag | `tests/browser/study.spec.ts` checks touch and long text. Preserve scrolling, buttons and keys. Remove the non-passive listener when touch-action alone passes nested scroll and swipe checks on both phones. |
 
+## Adopted network delivery
+
+| Field | NET-01: six downloads at once, with priority hints ([decision 0073](../decisions/0073-getting-the-most-from-http3.md)) |
+| --- | --- |
+| Added and adopted | 13 December 2026. Owner: the release reviewer. |
+| Code | `MAX_CONCURRENT`, `BULK_SLOTS` and `fetchPriority()` in `apps/learner/src/sw/service-worker.ts` |
+| Scope | Any browser over HTTP/2 or HTTP/3 to `fluent.jfbaro.workers.dev` (Cloudflare's zone). The `priority` hint of `fetch()` is in Chrome 101 and later and Safari 17.2 and later; others ignore it. Cloudflare honours HTTP/3 priorities on every plan ([Cloudflare, 20 June 2023](https://blog.cloudflare.com/better-http-3-prioritization-for-a-faster-web)). Whether `workers.dev` answers over HTTP/3 was not checked from the cloud workspace. |
+| Evidence | `npm run test:network` on 13 December 2026: Playwright 1.66.0, Chromium 160.0.8195.19, HTTP/2 stand-in edge with 100 ms and 250 ms per answer, 300 recordings. Download library 16.9 s to 8.8 s (100 ms, 5 runs each) and 39.0 s to 19.9 s (250 ms, 3 runs); offline ready after sign-in 2.68 s to 2.06 s and 5.88 s to 4.32 s. Requests unchanged. |
+| Fallback | Without the hint the browser sends its default priority. Over HTTP/1.1 the browser itself holds requests to six per site. |
+| Tests | `tests/browser/audio.spec.ts` (Download library, R48, R54), `updates.spec.ts` and `data.spec.ts` keep the coordinator's guarantees. |
+| Checks | No change to what is verified or stored; no new origin; memory bounded by six files in flight (the largest about 1.3 MB). Fewer, shorter radio bursts for the same bytes. |
+| Review | Before each release and when Chrome, Safari or Cloudflare change HTTP/3 or priorities. Confirm the number on a real iPhone and Android phone over mobile data. |
+| Retire | Lower the numbers if a phone shows slower first audio or memory pressure; remove the hint if browsers drop it. |
+
 ## Record each adoption
 
 Record the source URL, introduction date, code and owner, exact affected versions, reason, baseline

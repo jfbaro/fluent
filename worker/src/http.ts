@@ -38,6 +38,17 @@ export function withSecurityHeaders(response: Response, extra: Record<string, st
   return res;
 }
 
+/**
+ * Whether a conditional GET or HEAD can be answered 304 Not Modified: the request's If-None-Match names `etag`, or is
+ * `*`. Tags are compared weakly, as RFC 9110 requires for If-None-Match: Cloudflare turns a strong ETag into a weak one
+ * (W/"...") when it compresses a response, and the browser sends that weak tag back (R71, decision 0073).
+ */
+export function notModified(request: Request, etag: string): boolean {
+  const tags = request.headers.get('If-None-Match')?.match(/\*|(?:W\/)?"[^"]*"/g) ?? [];
+  const opaque = (tag: string) => tag.replace(/^W\//, '');
+  return tags.some((tag) => tag === '*' || opaque(tag) === opaque(etag));
+}
+
 export function json(data: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(data), {
     status,

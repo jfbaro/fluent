@@ -7,7 +7,7 @@
  */
 import type { Env } from './env.ts';
 import { getUser } from './auth.ts';
-import { fail } from './http.ts';
+import { fail, notModified } from './http.ts';
 
 const TYPES: Record<string, string> = {
   js: 'text/javascript; charset=utf-8',
@@ -61,12 +61,18 @@ export async function serveObject(request: Request, env: Env, path: string): Pro
   if (gated && !(await getUser(request, env))) return fail(401, 'SIGNED_OUT', 'Sign in to continue.');
 
   const key = path.slice(1);
-  const head = await env.OBJECTS.head(key);
-  if (!head) {
+  const ranged = path.startsWith('/audio/') && request.headers.has('Range');
+  // A whole file needs one R2 call, because the bytes come with their metadata. Each R2 call is a trip from the
+  // Cloudflare location near the phone to the bucket, so a second one would add its time to every file (decision
+  // 0073). A HEAD request and a byte range need the size first.
+  const object: R2Object | R2ObjectBody | null =
+    request.method === 'GET' && !ranged ? await env.OBJECTS.get(key) : await env.OBJECTS.head(key);
+  if (!object) {
     // Short negative caching only, so a newly uploaded object is never hidden by a cached 404.
     return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
   }
-  const sha = head.customMetadata?.sha256 ?? head.etag;
+  const body = 'body' in object ? (object as R2ObjectBody).body : null;
+  const sha = object.customMetadata?.sha256 ?? object.etag;
   const etag = `"${sha}"`;
   const headers = new Headers({
     'Content-Type': contentTypeFor(path),
@@ -75,26 +81,27 @@ export async function serveObject(request: Request, env: Env, path: string): Pro
     'Accept-Ranges': path.startsWith('/audio/') ? 'bytes' : 'none',
     'X-Content-Type-Options': 'nosniff'
   });
-  if (request.headers.get('If-None-Match') === etag) return new Response(null, { status: 304, headers });
+  if (notModified(request, etag)) {
+    await body?.cancel();
+    return new Response(null, { status: 304, headers });
+  }
 
-  const range = path.startsWith('/audio/') ? parseRange(request.headers.get('Range'), head.size) : null;
+  const range = ranged ? parseRange(request.headers.get('Range'), object.size) : null;
   if (range === 'invalid') {
-    headers.set('Content-Range', `bytes */${head.size}`);
+    headers.set('Content-Range', `bytes */${object.size}`);
     return new Response(null, { status: 416, headers });
   }
   if (request.method === 'HEAD') {
-    headers.set('Content-Length', String(head.size));
+    headers.set('Content-Length', String(object.size));
     return new Response(null, { status: 200, headers });
   }
   if (range) {
-    const obj = await env.OBJECTS.get(key, { range });
-    if (!obj) return fail(404, 'NOT_FOUND');
-    headers.set('Content-Range', `bytes ${range.offset}-${range.offset + range.length - 1}/${head.size}`);
+    const part = await env.OBJECTS.get(key, { range });
+    if (!part) return fail(404, 'NOT_FOUND');
+    headers.set('Content-Range', `bytes ${range.offset}-${range.offset + range.length - 1}/${object.size}`);
     headers.set('Content-Length', String(range.length));
-    return new Response(obj.body, { status: 206, headers });
+    return new Response(part.body, { status: 206, headers });
   }
-  const obj = await env.OBJECTS.get(key);
-  if (!obj) return fail(404, 'NOT_FOUND');
-  headers.set('Content-Length', String(head.size));
-  return new Response(obj.body, { status: 200, headers });
+  headers.set('Content-Length', String(object.size));
+  return new Response(body, { status: 200, headers });
 }
