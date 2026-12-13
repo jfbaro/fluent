@@ -29,7 +29,16 @@ export const en = {
   resendInMinutes: 'Resend code in {n} min',
   errBrowserLimit:
     'This browser already asked for codes for two addresses. Sign in with one of them, or try a new address in {n} min.',
-  signUpPausedNote: 'New accounts are paused for now. If you already use Fluent, sign in as usual.',
+  signUpPausedNote: 'New sign-ups are paused for now. If you already use Fluent, sign in as usual.',
+  signUpPausedTitle: 'New sign-ups are paused',
+  signUpPausedBody:
+    'Fluent isn’t opening new accounts for now, so we couldn’t create yours. Nothing went wrong on your side. Please try again later.',
+  signUpPausedRainCheck:
+    'Call it a rain\u00a0check: a polite “not now, but next time.” Your first expression is on the house.',
+  signUpPausedExisting: 'Already use Fluent? Sign in with the account you used before.',
+  useAnotherAccount: 'Use another account',
+  signUpPausedCodeNote:
+    'No code? While new sign-ups are paused, codes go only to addresses that already have a Fluent account.',
   invitationOnlyNote: 'Fluent is open by invitation for now. If you were invited, sign in as usual.',
   continueWithGoogle: 'Continue with Google',
   orDivider: 'or',
@@ -38,7 +47,6 @@ export const en = {
   googleReturnBody: 'Go back to Fluent to start studying. If it’s still waiting, close this page.',
   errGoogleCancelled: 'Google sign-in was cancelled.',
   errGoogleUnverified: 'Google hasn’t confirmed this account’s email address. Use a code by email instead.',
-  errGoogleSignUpClosed: 'There is no Fluent account for this Google account, and new accounts aren’t open right now.',
   errGoogleBlocked: 'This account can’t sign in to Fluent.',
   errGoogleFailed: 'Google sign-in didn’t work. Try again.',
   preparing: 'Preparing your library…',
@@ -309,7 +317,16 @@ export const ptBR: Dictionary = {
   resendInMinutes: 'Reenviar código em {n} min',
   errBrowserLimit:
     'Este navegador já pediu códigos para dois endereços. Entre com um deles ou tente um endereço novo em {n} min.',
-  signUpPausedNote: 'Novas contas estão pausadas no momento. Se você já usa o Fluent, entre normalmente.',
+  signUpPausedNote: 'Novos cadastros estão pausados por enquanto. Se você já usa o Fluent, entre normalmente.',
+  signUpPausedTitle: 'Novos cadastros estão pausados',
+  signUpPausedBody:
+    'O Fluent não está abrindo contas novas por enquanto, então não deu para criar a sua. Nada deu errado do seu lado. Tente de novo mais tarde.',
+  signUpPausedRainCheck:
+    'Em inglês, isso se chama “rain\u00a0check”: um jeito educado de dizer “agora não, fica para a próxima”. Sua primeira expressão é por conta da casa.',
+  signUpPausedExisting: 'Já usa o Fluent? Entre com a conta que você usou antes.',
+  useAnotherAccount: 'Usar outra conta',
+  signUpPausedCodeNote:
+    'Não chegou o código? Com os novos cadastros pausados, os códigos só vão para endereços que já têm uma conta no Fluent.',
   invitationOnlyNote: 'O Fluent está aberto só para convidados por enquanto. Se você foi convidado, entre normalmente.',
   continueWithGoogle: 'Continuar com o Google',
   orDivider: 'ou',
@@ -318,7 +335,6 @@ export const ptBR: Dictionary = {
   googleReturnBody: 'Volte ao Fluent para começar a estudar. Se ele ainda estiver esperando, feche esta página.',
   errGoogleCancelled: 'A entrada com o Google foi cancelada.',
   errGoogleUnverified: 'O Google não confirmou o email desta conta. Use um código por email.',
-  errGoogleSignUpClosed: 'Não há conta no Fluent para esta conta do Google, e novas contas não estão abertas agora.',
   errGoogleBlocked: 'Esta conta não pode entrar no Fluent.',
   errGoogleFailed: 'A entrada com o Google não funcionou. Tente de novo.',
   preparing: 'Preparando sua biblioteca…',
@@ -576,7 +592,16 @@ export const es: Dictionary = {
   resendInMinutes: 'Reenviar código en {n} min',
   errBrowserLimit:
     'Este navegador ya pidió códigos para dos direcciones. Entra con una de ellas o prueba otra dirección en {n} min.',
-  signUpPausedNote: 'Las cuentas nuevas están en pausa por ahora. Si ya usas Fluent, inicia sesión como siempre.',
+  signUpPausedNote: 'Los registros nuevos están en pausa por ahora. Si ya usas Fluent, inicia sesión como siempre.',
+  signUpPausedTitle: 'Los registros nuevos están en pausa',
+  signUpPausedBody:
+    'Fluent no está abriendo cuentas nuevas por ahora, así que no pudimos crear la tuya. No hiciste nada mal. Vuelve a intentarlo más tarde.',
+  signUpPausedRainCheck:
+    'En inglés, esto se llama «rain\u00a0check»: una forma amable de decir «ahora no, pero otro día sí». Tu primera expresión, cortesía de la casa.',
+  signUpPausedExisting: '¿Ya usas Fluent? Inicia sesión con la cuenta que usaste antes.',
+  useAnotherAccount: 'Usar otra cuenta',
+  signUpPausedCodeNote:
+    '¿No te llega el código? Mientras los registros nuevos estén en pausa, los códigos solo van a direcciones que ya tienen una cuenta de Fluent.',
   invitationOnlyNote: 'Por ahora Fluent es solo con invitación. Si te invitaron, inicia sesión como siempre.',
   continueWithGoogle: 'Continuar con Google',
   orDivider: 'o',
@@ -585,7 +610,6 @@ export const es: Dictionary = {
   googleReturnBody: 'Vuelve a Fluent para empezar a estudiar. Si sigue esperando, cierra esta página.',
   errGoogleCancelled: 'Se canceló el inicio de sesión con Google.',
   errGoogleUnverified: 'Google no ha confirmado el correo de esta cuenta. Usa un código por correo.',
-  errGoogleSignUpClosed: 'No hay una cuenta de Fluent para esta cuenta de Google, y ahora no se abren cuentas nuevas.',
   errGoogleBlocked: 'Esta cuenta no puede iniciar sesión en Fluent.',
   errGoogleFailed: 'El inicio de sesión con Google no funcionó. Inténtalo de nuevo.',
   preparing: 'Preparando tu biblioteca…',
@@ -845,7 +869,16 @@ export const fr: Dictionary = {
   errBrowserLimit:
     'Ce navigateur a déjà demandé des codes pour deux adresses. Connectez-vous avec l’une d’elles, ou essayez une autre adresse dans {n} min.',
   signUpPausedNote:
-    'Les nouveaux comptes sont en pause pour le moment. Si vous utilisez déjà Fluent, connectez-vous normalement.',
+    'Les inscriptions sont en pause pour le moment. Si vous utilisez déjà Fluent, connectez-vous normalement.',
+  signUpPausedTitle: 'Les inscriptions sont en pause',
+  signUpPausedBody:
+    'Fluent n’ouvre pas de nouveaux comptes pour le moment, donc nous n’avons pas pu créer le vôtre. Vous n’y êtes pour rien. Réessayez plus tard.',
+  signUpPausedRainCheck:
+    'En anglais, on appelle ça un « rain\u00a0check » : une façon polie de dire « pas maintenant, mais une prochaine fois ». Votre première expression, offerte par la maison.',
+  signUpPausedExisting: 'Vous utilisez déjà Fluent ? Connectez-vous avec le compte utilisé auparavant.',
+  useAnotherAccount: 'Utiliser un autre compte',
+  signUpPausedCodeNote:
+    'Pas de code ? Tant que les inscriptions sont en pause, les codes ne partent que vers les adresses qui ont déjà un compte Fluent.',
   invitationOnlyNote: 'Fluent est sur invitation pour le moment. Si vous avez été invité, connectez-vous normalement.',
   continueWithGoogle: 'Continuer avec Google',
   orDivider: 'ou',
@@ -854,8 +887,6 @@ export const fr: Dictionary = {
   googleReturnBody: 'Revenez à Fluent pour commencer à étudier. S’il attend encore, fermez cette page.',
   errGoogleCancelled: 'La connexion avec Google a été annulée.',
   errGoogleUnverified: 'Google n’a pas confirmé l’adresse e-mail de ce compte. Utilisez un code par e-mail.',
-  errGoogleSignUpClosed:
-    'Aucun compte Fluent ne correspond à ce compte Google, et les nouveaux comptes ne sont pas ouverts pour le moment.',
   errGoogleBlocked: 'Ce compte ne peut pas se connecter à Fluent.',
   errGoogleFailed: 'La connexion avec Google n’a pas fonctionné. Réessayez.',
   preparing: 'Préparation de votre bibliothèque…',

@@ -52,7 +52,7 @@ test.describe('open sign-up', () => {
   test('a new address becomes an account by confirming its code', async ({ page }) => {
     const email = uniqueEmail('new-learner');
     await openSignIn(page);
-    await expect(page.getByText('New accounts are paused')).toHaveCount(0);
+    await expect(page.getByText('New sign-ups are paused')).toHaveCount(0);
     const seen = codeCount(email);
     await sendCode(page, email);
     await page.waitForURL('**/sign-in/code');
@@ -421,11 +421,17 @@ test.describe('sign-up modes', () => {
     await setSignUp(admin.call, { signUp: 'paused' });
     await openSignIn(page);
     await expect(
-      page.getByText('New accounts are paused for now. If you already use Fluent, sign in as usual.')
+      page.getByText('New sign-ups are paused for now. If you already use Fluent, sign in as usual.')
     ).toBeVisible();
     const fresh = uniqueEmail('while-paused');
     await sendCode(page, fresh);
     await page.waitForURL('**/sign-in/code');
+    // The answer is the same for every address (decision 0014), so the code screen says why a code may not come.
+    await expect(
+      page.getByText(
+        'No code? While new sign-ups are paused, codes go only to addresses that already have a Fluent account.'
+      )
+    ).toBeVisible();
     await wait(1500);
     expect(codeCount(fresh)).toBe(0);
     const seen = codeCount(existing);
@@ -433,12 +439,28 @@ test.describe('sign-up modes', () => {
     await nextCode(existing, seen);
   });
 
-  test('invite only: invited people sign in, others get no code', async ({ page, admin }) => {
+  test(
+    'a code sent just before sign-ups were paused creates no account, and the person is told why (R26)',
+    { tag: '@regression' },
+    async ({ page, admin }) => {
+      const email = uniqueEmail('code-then-pause');
+      await openSignIn(page);
+      const seen = codeCount(email);
+      await sendCode(page, email);
+      await page.waitForURL('**/sign-in/code');
+      const code = await nextCode(email, seen);
+      await setSignUp(admin.call, { signUp: 'paused' });
+      await page.locator('.hidden-input').fill(code);
+      await expect(page.getByRole('heading', { name: 'New sign-ups are paused' })).toBeVisible();
+      expect(d1(`SELECT id FROM users WHERE email = '${email}'`)).toEqual([]);
+    }
+  );
+
+  test('paused: people added under People still sign in, others get no code', async ({ page, admin }) => {
     const invited = uniqueEmail('invited');
     expect((await admin.call('POST', '/api/v1/admin/users', { email: invited, role: 'learner' })).status).toBe(201);
-    await setSignUp(admin.call, { signUp: 'invite' });
+    await setSignUp(admin.call, { signUp: 'paused' });
     await openSignIn(page);
-    await expect(page.getByText('Fluent is open by invitation for now.', { exact: false })).toBeVisible();
     const stranger = uniqueEmail('stranger');
     await apiCaller(page)('POST', '/api/v1/auth/request', request(stranger));
     await signIn(page, invited);

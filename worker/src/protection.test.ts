@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { Env } from './env.ts';
 import { readCookie, setCookie } from './http.ts';
-import { browserKey, limitedNetwork, limitsApply, networkKey, newBrowserKey, verifyHumanCheck } from './protection.ts';
+import {
+  browserKey,
+  limitedNetwork,
+  limitsApply,
+  networkKey,
+  newBrowserKey,
+  signUpSettings,
+  verifyHumanCheck
+} from './protection.ts';
 
 const env = (over: Partial<Env> = {}): Env =>
   ({
@@ -132,5 +140,39 @@ describe('browser key', () => {
     expect(
       await browserKey(new Request('http://x/', { headers: { Cookie: other.cookie.split(';')[0]! } }), e)
     ).toBeNull();
+  });
+});
+
+describe('signUpSettings', () => {
+  /** A database whose app_settings table holds these values */
+  const stored = (values: Record<string, string>, over: Partial<Env> = {}): Env =>
+    env({
+      ...over,
+      DB: {
+        prepare: () => ({
+          all: async () => ({ results: Object.entries(values).map(([key, value]) => ({ key, value })) })
+        })
+      } as unknown as D1Database
+    });
+
+  it('is open with a cap of 200 when nothing is stored', async () => {
+    expect(await signUpSettings(stored({}))).toEqual({ chosen: 'open', mode: 'open', dailyCap: 200 });
+  });
+
+  it('follows the red button: paused turns new people away for codes and Google alike', async () => {
+    expect(await signUpSettings(stored({ signUp: 'paused', signUpDailyCap: '50' }))).toEqual({
+      chosen: 'paused',
+      mode: 'paused',
+      dailyCap: 50
+    });
+  });
+
+  it('reads the old invite-only choice as paused, which it always behaved like', async () => {
+    expect((await signUpSettings(stored({ signUp: 'invite' }))).chosen).toBe('paused');
+  });
+
+  it('keeps email codes invitation only while an admin relays them, whatever the switch says', async () => {
+    const relayed = await signUpSettings(stored({ signUp: 'open' }, { OTP_DELIVERY: 'admin-relay' }));
+    expect(relayed).toMatchObject({ chosen: 'open', mode: 'invite' });
   });
 });

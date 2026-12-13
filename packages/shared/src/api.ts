@@ -9,8 +9,13 @@ export type InterfaceLanguage = 'en' | 'pt-BR' | 'es' | 'fr';
 export const INTERFACE_LANGUAGES: readonly InterfaceLanguage[] = ['en', 'pt-BR', 'es', 'fr'];
 export type UserStatus = 'invited' | 'active' | 'blocked';
 
-/** Who can get an account by signing in (decision 0014) */
+/**
+ * Who can get an account by signing in (decisions 0014 and 0045): open, paused by the admin's sign-up switch, or
+ * invitation only, which applies to email codes while an admin relays them.
+ */
 export type SignUpMode = 'open' | 'paused' | 'invite';
+/** The admin's sign-up switch, the red button under Overview (decision 0045) */
+export type SignUpChoice = Exclude<SignUpMode, 'invite'>;
 
 export interface MeResponse {
   user: { id: string; email: string; role: Role };
@@ -31,7 +36,7 @@ export interface SignInOptions {
   /** Cloudflare Turnstile site key when the human check is on */
   humanCheck: { siteKey: string } | null;
   /** Sign in with Google (decision 0022), with the sign-up mode that applies to it; null when not configured */
-  google: { signUp: SignUpMode } | null;
+  google: { signUp: SignUpChoice } | null;
   /** The owner opened the break-glass window: the admin accepts email codes for now (decision 0022) */
   adminCodes: boolean;
 }
@@ -114,9 +119,12 @@ export type SecurityEvent = (typeof SECURITY_EVENTS)[number];
 
 /** GET /api/v1/admin/security */
 export interface SecurityReport {
-  /** Sign-up mode the admin chose, and the one in force (admin-relay delivery is always invitation only) */
-  signUp: SignUpMode;
+  /** Sign-up as the admin set it, and the mode in force for email codes (admin-relay delivery is always invitation only) */
+  signUp: SignUpChoice;
   signUpInForce: SignUpMode;
+  /** When the switch last changed and who changed it; null until someone changes it */
+  signUpChangedAt: number | null;
+  signUpChangedBy: string | null;
   dailyCap: number;
   /** Codes sent to new addresses so far today (UTC) */
   newAddressCodesToday: number;

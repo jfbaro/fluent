@@ -14,7 +14,7 @@
     type SecurityEvent,
     type SecurityReport,
     type SignInOptions,
-    type SignUpMode,
+    type SignUpChoice,
     type SubmissionView,
     type SupportReport,
     type UserView
@@ -262,18 +262,39 @@
     }
   }
 
-  async function saveSettings(patch: { signUp?: SignUpMode; dailyCap?: number }) {
+  async function saveSettings(patch: { signUp?: SignUpChoice; dailyCap?: number }, done: string) {
     try {
       await api('/api/v1/admin/settings', { method: 'PATCH', body: patch });
-      flash(
-        patch.signUp
-          ? `Sign-up is now ${SIGN_UP_LABELS[patch.signUp].toLowerCase()}.`
-          : `Daily cap set to ${patch.dailyCap}.`
-      );
+      flash(done);
       await load('overview');
     } catch (err) {
       fail(err);
     }
+  }
+
+  /** What the sign-up switch means right now */
+  function signUpSummary(r: SecurityReport): string {
+    if (r.signUp === 'paused')
+      return 'New people are told, kindly, to try again later. Everyone with an account, and anyone you add under People, signs in and studies as usual.';
+    if (r.signUpInForce === 'invite')
+      return `${r.google ? 'Anyone can create an account with Google. ' : ''}Email codes are relayed through this console, so only people you add under People get one until email delivery is on.`;
+    return `Anyone can create an account with ${r.google ? 'Google or ' : ''}a code sent to their address. Block someone under People.`;
+  }
+
+  /** When the switch last changed, and by whom */
+  function signUpChange(r: SecurityReport): string {
+    const by = r.signUpChangedBy ? ` by ${r.signUpChangedBy}` : '';
+    return `${r.signUp === 'paused' ? 'Paused' : 'Opened'} ${fmt(r.signUpChangedAt)}${by}.`;
+  }
+
+  /** The red button (decision 0045): pauses or resumes sign-up after a confirmation that says what changes */
+  function switchSignUp(to: SignUpChoice) {
+    const question =
+      to === 'paused'
+        ? 'Pause sign-ups?\n\nNew people who try to sign up are told to try again later. Everyone with an account keeps signing in and studying.'
+        : 'Resume sign-ups?\n\nAnyone can create an account again.';
+    if (!confirm(question)) return;
+    void saveSettings({ signUp: to }, to === 'paused' ? 'Sign-ups are paused.' : 'Sign-ups are open again.');
   }
 
   function saveCap(e: SubmitEvent) {
@@ -283,10 +304,9 @@
       error = 'The daily cap is a whole number, 0 or more.';
       return;
     }
-    void saveSettings({ dailyCap: cap });
+    void saveSettings({ dailyCap: cap }, `Daily cap set to ${cap}.`);
   }
 
-  const SIGN_UP_LABELS: Record<SignUpMode, string> = { open: 'Open', paused: 'Paused', invite: 'Invite only' };
   const EVENT_LABELS: Record<SecurityEvent, string> = {
     'code.sentExisting': 'Codes to existing accounts',
     'code.sentNew': 'Codes to new addresses',
@@ -303,7 +323,7 @@
     'google.signedIn': 'Google sign-ins',
     'google.cancelled': 'Google sign-ins cancelled',
     'google.unverified': 'Google accounts without a confirmed address',
-    'google.signUpClosed': 'New Google accounts while sign-up is closed',
+    'google.signUpClosed': 'New Google accounts while sign-ups are paused',
     'google.blocked': 'Blocked accounts trying Google',
     'google.failed': 'Google sign-ins that failed'
   };
@@ -451,6 +471,20 @@
       {#if error}<p class="error" role="alert">{error}</p>{/if}
 
       {#if tab === 'overview' && overview}
+        {#if security}
+          {@const paused = security.signUp === 'paused'}
+          <section class="card sign-ups" class:paused aria-labelledby="sign-ups-title">
+            <h2 id="sign-ups-title">Sign-ups</h2>
+            <p class="sign-ups-state"><span class="dot" aria-hidden="true"></span>{paused ? 'Paused' : 'Open'}</p>
+            <p class="muted">{signUpSummary(security)}</p>
+            {#if security.signUpChangedAt}<p class="muted">{signUpChange(security)}</p>{/if}
+            {#if paused}
+              <button class="primary" onclick={() => switchSignUp('open')}>Resume sign-ups</button>
+            {:else}
+              <button class="red-button" onclick={() => switchSignUp('paused')}>Pause sign-ups</button>
+            {/if}
+          </section>
+        {/if}
         <section class="grid">
           <div class="card stat">
             <span class="muted">Active learners</span><strong>{overview.users.active ?? 0}</strong>
@@ -478,30 +512,7 @@
         </div>
         {#if security}
           <div class="card">
-            <h2>Sign-up and protection</h2>
-            <div class="segmented" role="radiogroup" aria-label="Sign-up">
-              {#each Object.entries(SIGN_UP_LABELS) as [mode, label] (mode)}
-                <button
-                  role="radio"
-                  class="chip"
-                  aria-checked={security.signUp === mode}
-                  class:active={security.signUp === mode}
-                  onclick={() => saveSettings({ signUp: mode as SignUpMode })}
-                >
-                  {label}
-                </button>
-              {/each}
-            </div>
-            <p class="muted">
-              {#if security.signUpInForce !== security.signUp}Codes are relayed through this console, so only invited
-                people can sign in with a code until email delivery is on.{#if security.google && security.signUp === 'open'}
-                  Anyone can create an account with Google.{/if}
-              {:else if security.signUp === 'open'}Anyone can create an account by confirming a code sent to their
-                address. Block someone under People.
-              {:else if security.signUp === 'paused'}New addresses get no code. Everyone with an account signs in as
-                usual.
-              {:else}Only people you invite under People can sign in.{/if}
-            </p>
+            <h2>Sign-in protection</h2>
             <form class="row-form inline" onsubmit={saveCap}>
               <label>
                 Daily cap on codes to new addresses <input
