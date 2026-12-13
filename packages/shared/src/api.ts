@@ -161,6 +161,33 @@ export interface UsageSummary {
   timings: Record<HistogramName, UsageTiming>;
 }
 
+/** How far one phone's daily plan got on a day (decision 0066) */
+export type PlanReach = 'finished' | 'most' | 'half' | 'some' | 'none';
+
+/** Learners who signed up in one UTC week, and how many came back (decision 0066) */
+export interface UsageCohort {
+  /** Monday of the UTC week, YYYY-MM-DD */
+  week: string;
+  signedUp: number;
+  /** Of them, learners whose phones reported at least one session */
+  reporting: number;
+  /**
+   * For 1, 7 and 30 days: of the reporting learners who signed up at least that long ago (`of`), those who studied
+   * again that many days or more after the day they signed up (`learners`)
+   */
+  returned: { afterDays: number; learners: number; of: number }[];
+}
+
+/** A learner neither seen by the server nor reported studying for a week or more (decision 0066) */
+export interface StoppedLearner {
+  email: string;
+  signedUpAt: number;
+  /** Last UTC day with a session reported or a request to the server */
+  lastActive: string;
+  /** Days with a session reported, all time */
+  studyDays: number;
+}
+
 export interface UsageReport {
   days: number;
   /** First day included, YYYY-MM-DD */
@@ -186,6 +213,12 @@ export interface UsageReport {
   explanations: { value: string; installs: number }[];
   standalone: { value: string; installs: number }[];
   errors: { message: string; source: string; count: number; learners: number }[];
+  /** Days of the period with a plan, per phone, by how far the plan got */
+  plans: Record<PlanReach, number>;
+  /** Sign-up weeks, newest first, all time rather than the period */
+  cohorts: UsageCohort[];
+  /** Learners who stopped, the most recent first, all time rather than the period */
+  stopped: StoppedLearner[];
 }
 
 /** GET /api/v1/admin/support: Ko-fi payments (docs/decisions/0013) */

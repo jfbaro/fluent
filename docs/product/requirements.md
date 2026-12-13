@@ -198,7 +198,8 @@ phones never download. Search engines can read the page but do not list it.
 
 ## Admin console
 
-Overview (the red button that pauses sign-ups, the daily cap, sign-in activity, Ko-fi tips), Usage, People (search, joined this week,
+Overview (the red button that pauses sign-ups, the daily cap, sign-in activity, Ko-fi tips), Usage (with who comes back by
+sign-up week and who stopped, decision 0066), People (search, joined this week,
 block and unblock, invite, roles, sign-in codes in relay mode), Submissions (accept or reject),
 Catalog (read-only, with audio coverage) and Releases (history and rollback). Online only.
 

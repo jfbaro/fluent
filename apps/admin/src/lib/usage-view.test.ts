@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { UsageReport } from '@fluent/shared/api';
-import { dailySeries, layoutName, scaleTop, shares, sharesKeeping, timing, timingPair } from './usage-view.ts';
+import {
+  choicesChanged,
+  dailySeries,
+  layoutName,
+  planShares,
+  scaleTop,
+  shares,
+  sharesKeeping,
+  timing,
+  timingPair
+} from './usage-view.ts';
 
 describe('usage page', () => {
   it('gives each entry its share of the group', () => {
@@ -50,5 +60,26 @@ describe('usage page', () => {
     expect(scaleTop(42)).toBe(60);
     expect(scaleTop(172)).toBe(200);
     expect(scaleTop(200)).toBe(200);
+  });
+
+  it('names the choices learners changed, most changed first, and leaves out the rest', () => {
+    const s = { counters: { 'setting.newPerDay': 1, 'setting.appearance': 3, 'setting.tipsLeft': 9 }, timings: {} };
+    expect(choicesChanged(s as never).map((r) => [r.label, r.value])).toEqual([
+      ['Appearance', 3],
+      ['New cards per day', 1]
+    ]);
+    expect(choicesChanged(undefined)).toEqual([]);
+  });
+
+  it('lists days with a plan from finished to none done', () => {
+    const rows = planShares({ finished: 6, most: 1, half: 1, some: 1, none: 1 });
+    expect(rows.map((r) => r.label)).toEqual([
+      'Finished',
+      'Three quarters or more',
+      'Half or more',
+      'Less than half',
+      'None done'
+    ]);
+    expect(rows[0]?.share).toBe(0.6);
   });
 });

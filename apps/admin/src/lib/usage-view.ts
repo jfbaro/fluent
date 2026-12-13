@@ -2,9 +2,10 @@
  * What the Usage page shows, worked out from the report (decision 0011): shares for the bar groups, a day for every
  * day of the period, timings in words and swipe layouts by name. Counts and timings only; no card or text.
  */
-import type { UsageReport, UsageSummary, UsageTiming } from '@fluent/shared/api';
+import type { PlanReach, UsageReport, UsageSummary, UsageTiming } from '@fluent/shared/api';
 import { utcDay } from '@fluent/shared/time';
 import { META_SEPARATOR } from '@fluent/shared/typeset';
+import { COUNTED_CHOICES, type CountedChoice } from '@fluent/shared/usage';
 import { formatBucket } from './format.ts';
 
 export interface Share {
@@ -83,4 +84,44 @@ export function scaleTop(max: number): number {
   for (let unit = 1; ; unit *= 10) {
     for (const lead of [2, 4, 6, 8, 10]) if (lead * unit >= max) return lead * unit;
   }
+}
+
+/** The learner's choices by the names Settings gives them (decision 0064) */
+const CHOICE_NAMES: Record<CountedChoice, string> = {
+  appearance: 'Appearance',
+  interface: 'Interface language',
+  explanations: 'Explanations',
+  translateTo: 'Translate to',
+  accent: 'Preferred accent',
+  speed: 'Playback speed',
+  newPerDay: 'New cards per day',
+  confirmHide: 'Ask before hiding',
+  retention: 'Desired retention',
+  maxInterval: 'Maximum interval',
+  bulkOnMobileData: 'Download on mobile data',
+  downloadAll: 'Download library',
+  shareUsage: 'Share usage statistics (switched on)',
+  listenThink: 'Listen: time to think',
+  listenSpeed: 'Listen: speed',
+  listenGuidance: 'Listen: guidance'
+};
+
+/** Choices learners changed, the most changed first; choices nobody changed are left out */
+export function choicesChanged(s: UsageSummary | undefined): Share[] {
+  return shares(
+    COUNTED_CHOICES.map((key) => [CHOICE_NAMES[key], counter(s, `setting.${key}`)] as [string, number])
+      .filter(([, n]) => n > 0)
+      .sort((a, b) => b[1] - a[1])
+  );
+}
+
+/** Days with a plan by how far it got, from finished to not started (decision 0066) */
+export function planShares(plans: Record<PlanReach, number> | undefined): Share[] {
+  return shares([
+    ['Finished', plans?.finished ?? 0],
+    ['Three quarters or more', plans?.most ?? 0],
+    ['Half or more', plans?.half ?? 0],
+    ['Less than half', plans?.some ?? 0],
+    ['None done', plans?.none ?? 0]
+  ]);
 }

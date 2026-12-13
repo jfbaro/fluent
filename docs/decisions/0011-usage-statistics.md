@@ -23,7 +23,7 @@ it about once every 24 hours so the owner can improve the app.
 - **Switch**: on by default; Settings › Advanced › Share usage statistics turns uploads off. Collection goes on
   and stays on the phone ([0023](0023-learner-profile-on-the-phone.md)).
 
-**Amended by** [0023](0023-learner-profile-on-the-phone.md) and [0064](0064-more-usage-statistics-and-listen-counts.md).
+**Amended by** [0023](0023-learner-profile-on-the-phone.md), [0064](0064-more-usage-statistics-and-listen-counts.md) and [0066](0066-admin-shows-who-comes-back.md).
 
 **Amends.** [0002](0002-learning-history-stays-on-the-device.md): daily aggregates now reach the server. Per-card
 learning history still does not. The earlier product guide's exclusion of remote learning analytics no longer applies.

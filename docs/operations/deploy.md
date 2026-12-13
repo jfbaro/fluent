@@ -130,7 +130,8 @@ npm run dev -- --owner you@example.com     # http://127.0.0.1:8787 and /admin; c
 ## Usage statistics
 
 Admin › Usage shows the last 7, 30 or 90 days; Export JSON downloads the raw daily summaries. Phones upload
-about once a day, so a new install shows up after its first launch with a connection (decision 0011).
+about once a day, so a new install shows up after its first launch with a connection (decision 0011). Coming back
+and Who stopped cover all time, not the period (decision 0066).
 
 ## Tests
 

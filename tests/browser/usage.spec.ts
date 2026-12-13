@@ -200,3 +200,41 @@ test('a changed choice, how much of the plan is done and how fast taps answer ar
       .toBeGreaterThanOrEqual(1);
   }
 });
+
+test('the admin sees who comes back by sign-up week, how far plans get, Listen and taps (decision 0066)', async ({
+  learner: { page, email },
+  admin
+}) => {
+  await reveal(page);
+  await page.keyboard.press('2');
+  await wait(800);
+  await makeUploadDue(page);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect
+    .poll(async () => (await localUsageDays(page)).every((d) => d.revision === d.sentRevision), { timeout: 20_000 })
+    .toBe(true);
+
+  const report = (await admin.call('GET', '/api/v1/admin/usage?days=7')).json();
+  // This learner signed up this UTC week and their phone reports, so the newest week counts them.
+  const monday = new Date();
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+  const [week] = report.cohorts;
+  expect(week.week).toBe(monday.toISOString().slice(0, 10));
+  expect(week.signedUp).toBeGreaterThanOrEqual(1);
+  expect(week.reporting).toBeGreaterThanOrEqual(1);
+  expect(week.returned.map((r: { afterDays: number }) => r.afterDays)).toEqual([1, 7, 30]);
+  // A learner seen today has not stopped.
+  expect(report.stopped.some((l: { email: string }) => l.email === email)).toBe(false);
+  const plans = Object.values(report.plans as Record<string, number>);
+  expect(plans.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(1);
+
+  await admin.page.goto('/admin/#usage');
+  await admin.page.reload();
+  const comingBack = admin.page.getByRole('region', { name: 'Coming back' });
+  await expect(comingBack.getByRole('columnheader', { name: 'After a month' })).toBeVisible();
+  await expect(comingBack.locator('tbody tr').first()).toBeVisible();
+  await expect(admin.page.getByRole('heading', { name: 'Who stopped' })).toBeVisible();
+  await expect(admin.page.getByText('How far the day’s plan got (days, per phone)')).toBeVisible();
+  await expect(admin.page.getByRole('heading', { name: 'Listen', exact: true })).toBeVisible();
+  await expect(admin.page.getByRole('columnheader', { name: /Tap to next frame/ })).toBeVisible();
+});
