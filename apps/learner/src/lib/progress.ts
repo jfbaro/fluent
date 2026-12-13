@@ -67,7 +67,8 @@ export function periodStats(
     bars = Array.from({ length: count }, (_, i) => {
       const d = new Date(from);
       d.setDate(d.getDate() + i);
-      const show = period === '7' || i % 7 === 0 || i === count - 1;
+      // Weekly labels count back from today's, so the last label never sits beside another one.
+      const show = period === '7' || (count - 1 - i) % 7 === 0;
       return { label: show ? (period === '7' ? weekday(d) : String(d.getDate())) : '', value: 0, date: d.getTime() };
     });
     const index = new Map(bars.map((b, i) => [dayKey(b.date), i]));

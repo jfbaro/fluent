@@ -35,6 +35,11 @@ export function t(key: StringKey, params?: Record<string, string | number>): str
   return text;
 }
 
+/** A number written the way the interface language writes it (36,500 in English, 36.500 in Portuguese) */
+export function formatNumber(n: number): string {
+  return new Intl.NumberFormat(uiLanguage()).format(n);
+}
+
 export function formatBytes(bytes: number): string {
   const lang = uiLanguage();
   const mb = bytes / 1_000_000;

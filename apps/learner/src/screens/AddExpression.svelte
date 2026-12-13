@@ -7,20 +7,37 @@
   import { catalogCards, normalize, search } from '../lib/content.ts';
   import { t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
+  import { forgetDraft, keepDraft, recallDraft } from '../lib/add-draft.ts';
 
-  let term = $state('');
-  let meaning = $state('');
-  let note = $state('');
-  let keepPrivate = $state(true);
-  let showMeaning = $state(false);
-  let showNote = $state(false);
+  // Back from a suggested match brings the draft back as it was.
+  const restored = recallDraft(app.account?.id, router.direction === 'back');
+  let term = $state(restored?.term ?? '');
+  let meaning = $state(restored?.meaning ?? '');
+  let note = $state(restored?.note ?? '');
+  let keepPrivate = $state(restored?.keepPrivate ?? true);
+  let showMeaning = $state(restored?.showMeaning ?? false);
+  let showNote = $state(restored?.showNote ?? false);
+
+  $effect(() => {
+    keepDraft(app.account?.id, { term, meaning, note, keepPrivate, showMeaning, showNote });
+  });
+
+  /** A field that was just opened takes the focus once it is on screen */
+  function focusOnOpen(node: HTMLTextAreaElement) {
+    if (!restored) requestAnimationFrame(() => node.focus());
+  }
+
+  function cancel() {
+    forgetDraft();
+    router.back();
+  }
   let saving = $state(false);
   let input: HTMLInputElement | undefined = $state();
 
   const matches = $derived(normalize(term).length >= 3 ? search(term, catalogCards()).slice(0, 3) : []);
 
   $effect(() => {
-    input?.focus();
+    if (!restored) input?.focus();
   });
 
   async function save() {
@@ -28,6 +45,7 @@
     saving = true;
     try {
       const rec = await app.addPersonal({ term, meaning, note, private: keepPrivate });
+      forgetDraft();
       router.go(`/library/${rec.id}`, { replace: true });
     } catch {
       toast(t('errGeneric'));
@@ -39,7 +57,7 @@
 
 <div class="screen">
   <TopBar title={t('addExpression')}>
-    {#snippet left()}<button class="btn-plain nav" onclick={() => router.back()}>{t('cancel')}</button>{/snippet}
+    {#snippet left()}<button class="btn-plain nav" onclick={cancel}>{t('cancel')}</button>{/snippet}
     {#snippet right()}<button class="btn-text nav save" disabled={!term.trim() || saving} onclick={save}>
         {t('save')}
       </button>{/snippet}
@@ -74,7 +92,7 @@
       {#if showMeaning}
         <label class="field">
           <span class="label">{t('meaning')}</span>
-          <textarea rows="3" bind:value={meaning} maxlength="500"></textarea>
+          <textarea rows="3" bind:value={meaning} maxlength="500" use:focusOnOpen></textarea>
         </label>
       {:else}
         <button class="row add-row" onclick={() => (showMeaning = true)}>
@@ -85,7 +103,7 @@
       {#if showNote}
         <label class="field">
           <span class="label">{t('privateNote')}</span>
-          <textarea rows="3" bind:value={note} maxlength="1000"></textarea>
+          <textarea rows="3" bind:value={note} maxlength="1000" use:focusOnOpen></textarea>
         </label>
       {:else}
         <button class="row add-row" onclick={() => (showNote = true)}>
@@ -138,7 +156,7 @@
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    min-height: 40px;
+    min-height: 44px;
     font-size: var(--fs-subhead);
     color: var(--accent-text);
   }
@@ -164,6 +182,14 @@
     padding: 12px 14px;
     font-size: var(--fs-callout);
     line-height: 1.4;
+  }
+  /* The fields drop the browser outline for their own look, so the keyboard needs this one */
+  .term:focus-visible {
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+  .field textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
   .private {
     min-height: 82px;

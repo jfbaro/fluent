@@ -48,8 +48,9 @@ change. The renders use Inter; an iPhone shows the same layout in SF Pro.
 - Rows in a list are separated by hairlines, including the last row of a group.
 - Large tight expression, graphite text, one indigo accent for actions, playback and selection. Colours come only
   from the tokens.
-- The expression and its player stay in place when the meaning appears; Show meaning is replaced by Translate
-  and Review in the same anchored area.
+- Show meaning turns the card over in 380 ms: the front folds away to edge-on, then the answer face unfolds,
+  with the expression and its player in the same place and Translate and Review where Show meaning was
+  ([0021](../decisions/0021-card-turns-over.md)).
 - No tab bar, no permanent arrows around the card, no confetti or streaks.
 - Motion uses transform and opacity only, follows the finger, and respects Reduce Motion. Pushes slide in from
   the right over 360 ms; the card flies out in 230 ms and the next one enters in 260 ms.
