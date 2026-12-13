@@ -176,6 +176,27 @@ test.describe('human check', () => {
     ).toBeGreaterThanOrEqual(1);
   });
 
+  test(
+    'once the service worker controls the page, the check still runs and the code is sent (R8)',
+    {
+      tag: '@regression'
+    },
+    async ({ page }) => {
+      await openSignIn(page);
+      await page.waitForFunction(() => navigator.serviceWorker.controller !== null, undefined, { timeout: 20_000 });
+      await page.reload();
+      await expect(page.locator('#email')).toBeVisible();
+      const email = uniqueEmail('check-controlled');
+      const seen = codeCount(email);
+      await sendCode(page, email);
+      await page.waitForURL('**/sign-in/code', { timeout: 20_000 });
+      await nextCode(email, seen);
+      expect(
+        await page.evaluate(() => (window as unknown as { __humanChecks: number }).__humanChecks)
+      ).toBeGreaterThanOrEqual(1);
+    }
+  );
+
   test('a failed check sends no code and says why', async ({ page, context }) => {
     await fakeHumanCheck(context, { fail: true });
     const email = uniqueEmail('check-fails');
