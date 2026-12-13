@@ -412,6 +412,10 @@ async function codesRelayed(context: BrowserContext): Promise<void> {
 }
 
 test.describe('codes relayed by an administrator', () => {
+  // Safari lets no test change an answer once the service worker controls the page, and each sign-in screen asks
+  // for the options again, so the routed answer would reach only the first screen.
+  test.use({ serviceWorkers: 'block' });
+
   test(
     'Sign in leads with Google, and a new address learns the code comes from whoever invited it, not by email (R72)',
     { tag: '@regression' },
