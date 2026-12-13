@@ -44,6 +44,10 @@ npm run test:browser:safari              # one browser; also test:browser:chrome
 npm run test:regressions                 # only the tests that keep fixed bugs fixed
 npm run render:screens                   # every screen with a month of history, beside its mockup
 npm run test:perf                        # frame pacing with a slowed CPU
+npm run test:lighthouse                  # Lighthouse on a phone and installability, against npm run dev
+npm run check:size                       # download size budgets (after npm run build)
+npm run check:headers                    # security headers, against npm run dev
+npm run check:code-scan                  # Semgrep security rules (needs: pipx install semgrep)
 npm run deploy -- --note "..."           # production (after npm run setup:cloudflare)
 ```
 

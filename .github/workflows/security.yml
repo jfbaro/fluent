@@ -1,0 +1,77 @@
+# Security checks that cost nothing on a private repository on GitHub's free plan (decision 0025). CodeQL, secret
+# scanning and dependency review need GitHub Advanced Security there, so free tools that run here stand in for them.
+# Runs on every pull request (drafts too: it is quick), on main, and every Monday for advisories published since.
+name: Security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: security-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  dependencies:
+    name: Dependency advisories and signatures
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Known vulnerabilities (high or critical fail)
+        run: npm audit --audit-level=high
+      - name: Registry signatures and provenance of every installed package
+        run: npm audit signatures
+
+  secrets:
+    name: Secrets in the whole history
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks
+        env:
+          VERSION: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          curl -fsSL -o gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "${SHA256}  gitleaks.tgz" | sha256sum -c -
+          tar -xzf gitleaks.tgz -C "$RUNNER_TEMP" gitleaks
+      # Only the history of this commit: other branches are scanned in their own pull requests
+      - name: Scan every commit
+        run: '"$RUNNER_TEMP/gitleaks" git --redact --verbose --config .gitleaks.toml --log-opts=HEAD .'
+
+  code:
+    name: Code and workflow scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Install Semgrep and zizmor
+        run: pipx install semgrep==1.189.0 && pipx install zizmor==1.33.1
+      - name: Semgrep security rules
+        run: npm run check:code-scan
+      - name: Workflow security (zizmor)
+        run: zizmor --offline .github/workflows

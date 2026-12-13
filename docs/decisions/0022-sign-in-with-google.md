@@ -45,4 +45,8 @@ Google's account chooser at `/api/v1/auth/google/dev-account`, where a test type
 confirm; addresses starting with `unverified` act as unconfirmed. Everything after Google's answer is the
 production code. `tests/browser/google-sign-in.spec.ts` covers the journeys.
 
+**Privacy policy.** Publishing the Google client needs a home page and a privacy policy. The Worker serves
+the policy at `/privacy` (`worker/src/privacy.ts`), outside the learner app, and the service worker leaves it to
+the network. Keep it in step with what the server stores.
+
 **Setup.** [docs/operations/google-sign-in.md](../operations/google-sign-in.md).

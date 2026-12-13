@@ -1,0 +1,10 @@
+# gitleaks (.github/workflows/security.yml): the default rules, plus public test values that look like keys.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "RFC 8291 appendix A: the published Web Push example subscription, used by the push tests"
+regexes = [
+  '''^BTBZMqHH6r4Tts7J_aSIgg$''', # the subscription's auth secret
+  '''^yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw$''', # the example application server's private key
+]
