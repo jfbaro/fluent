@@ -199,3 +199,21 @@ export function countProgress(
   }
   return { done, total };
 }
+
+/** Numbers about the plan and the library for usage statistics; no card ids leave this function. */
+export function studyContext(
+  plan: string[],
+  states: Map<string, CardState>,
+  now: number
+): { planSize: number; overdue: number; learned: number } {
+  const today = startOfDay(now);
+  let overdue = 0;
+  let learned = 0;
+  for (const s of states.values()) {
+    const m = s.memory;
+    if (s.hidden || !m || m.state === 0) continue;
+    if (m.state === 2) learned++;
+    if (m.dueAt.getTime() < today) overdue++;
+  }
+  return { planSize: plan.length, overdue, learned };
+}

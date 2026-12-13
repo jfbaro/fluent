@@ -13,7 +13,8 @@ import {
   UserDb,
   type LocalAccount,
   type PersonalExpression,
-  type OutboxRecord
+  type OutboxRecord,
+  type ReviewRecord
 } from './db.ts';
 import {
   alphabeticalCatalog,
@@ -34,12 +35,16 @@ import { forgetLibrary } from './library-memo.ts';
 import { forgetDraft } from './add-draft.ts';
 import { sw } from './sw-client.svelte.ts';
 import { usage } from './usage.ts';
+import { records as usageRecords } from './usage-store.ts';
+import { buildProfile, type LearnerProfile } from './profile.ts';
 
 export type BootState = 'booting' | 'signed-out' | 'ready' | 'failed';
 
 class AppState {
   boot = $state<BootState>('booting');
   account = $state<LocalAccount | null>(null);
+  /** How this learner studies, built on the phone and never uploaded (profile.ts) */
+  profile = $state<LearnerProfile | null>(null);
   personal = $state<PersonalExpression[]>([]);
   pendingEmail = $state('');
   /** When the last code was requested, and until when the Worker refuses another one for an address, for the Resend countdown */
@@ -68,6 +73,27 @@ class AppState {
     await this.open(account);
   }
 
+  /** Rebuilds the learner profile from the review log and the stored usage days, once per launch. */
+  private async refreshProfile(): Promise<void> {
+    const db = this.db;
+    const account = this.account;
+    if (!db || !account) return;
+    try {
+      const [reviews, days] = await Promise.all([db.all<ReviewRecord>('reviews'), usageRecords(account.id)]);
+      const profile = buildProfile({
+        reviews,
+        days: days.map((d) => d.data),
+        newPerDay: settings.prefs.newPerDay,
+        retention: settings.prefs.retention,
+        now: Date.now()
+      });
+      await db.setMeta('profile', profile);
+      if (this.db === db) this.profile = profile;
+    } catch (err) {
+      console.error('profile failed', err);
+    }
+  }
+
   private async open(account: LocalAccount): Promise<void> {
     if (this.account?.id !== account.id) {
       forgetLibrary();
@@ -93,6 +119,7 @@ class AppState {
         void this.refreshSubmissions();
         void sw.persist();
         whenIdle(() => void alphabeticalCatalog(), 4000);
+        whenIdle(() => void this.refreshProfile(), 8000);
         setTimeout(() => {
           void usage.upload();
           void usage.registerPeriodicSync();

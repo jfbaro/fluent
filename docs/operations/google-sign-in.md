@@ -19,13 +19,16 @@ domain later, add a second redirect address for it in step 4.
 2. **App information**: App name `Fluent`; User support email: your address. **Next**.
 3. **Audience**: **External**. **Next**.
 4. **Contact information**: your address. **Next**, tick the agreement, **Create**.
-5. Do **not** upload a logo. A logo makes Google ask for brand verification, which needs a domain you own. Without
+5. Open **Branding** and fill in **App domain**: Application home page `https://fluent.jfbaro.workers.dev/` and
+   Application privacy policy link `https://fluent.jfbaro.workers.dev/privacy`. Leave Terms of service empty.
+   Under **Authorized domains** add `fluent.jfbaro.workers.dev` if Google does not add it. **Save**.
+6. Do **not** upload a logo. A logo makes Google ask for brand verification, which needs a domain you own. Without
    it, Google's screen shows Fluent's address instead of the name, and everything works.
 
 ## 3. Let anyone sign in
 
 1. Open **Audience**. Publishing status says **Testing**, which lets only listed test users in.
-2. Press **Publish app** and confirm. Fluent asks only for the email address (`openid email`), so Google does not
+2. Press **Publish app** and confirm (it stays greyed out until step 2.5 is saved). Fluent asks only for the email address (`openid email`), so Google does not
    review the app. Status becomes **In production**.
 
 ## 4. Create the OAuth client

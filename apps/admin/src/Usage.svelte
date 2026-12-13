@@ -55,7 +55,15 @@
           ? `${Math.round(ms / 1000)} s`
           : '0';
   const ms = (v: number | null) =>
-    v === null ? '–' : v === Infinity ? 'slower than the last bucket' : v >= 1000 ? `≤ ${v / 1000} s` : `≤ ${v} ms`;
+    v === null
+      ? '–'
+      : v === Infinity
+        ? 'slower than the last bucket'
+        : v >= 60_000
+          ? `≤ ${v / 60_000} min`
+          : v >= 1000
+            ? `≤ ${v / 1000} s`
+            : `≤ ${v} ms`;
   const timing = (t: UsageTiming | undefined) =>
     t?.p50 === null || !t ? '–' : `${ms(t.p50)} median, ${ms(t.p90)} for 9 in 10`;
   const reviews = (s: UsageSummary | undefined) =>
@@ -105,6 +113,14 @@
       ['Swipe', c(totals, 'via.swipe')],
       ['Review sheet', c(totals, 'via.menu')],
       ['Keyboard', c(totals, 'via.key')]
+    ])
+  );
+  const dayparts = $derived(
+    bars([
+      ['Morning (5 to 12)', c(totals, 'daypart.morning')],
+      ['Afternoon (12 to 18)', c(totals, 'daypart.afternoon')],
+      ['Evening (18 to 23)', c(totals, 'daypart.evening')],
+      ['Night (23 to 5)', c(totals, 'daypart.night')]
     ])
   );
   const directions = $derived(
@@ -250,6 +266,7 @@
           {@render distribution('Ratings', outcomes)}
           {@render distribution('How ratings and hides were given', inputs)}
           {@render distribution('Swipes by direction', directions)}
+          {@render distribution('When sessions start (local time)', dayparts)}
         </div>
         <ul class="facts">
           <li><strong>{pct(c(totals, 'rate.new'), reviewCount)}</strong> of ratings were for new cards</li>
@@ -263,6 +280,15 @@
           <li><strong>{num(c(totals, 'swipe.cancelled'))}</strong> swipes released short and returned to rest</li>
           <li><strong>{num(c(totals, 'study.done'))}</strong> days with the plan finished</li>
           <li><strong>{num(c(totals, 'study.translate'))}</strong> translations opened</li>
+          <li>
+            <strong>
+              {pct(c(totals, 'recall.reviewed') - c(totals, 'recall.forgotten'), c(totals, 'recall.reviewed'))}
+            </strong>
+            actual recall on due learned cards ({num(c(totals, 'recall.reviewed'))} ratings), to compare with the retention
+            target
+          </li>
+          <li>Time to recall before Show meaning: <strong>{timing(totals?.timings.thinkMs)}</strong></li>
+          <li>Session length: <strong>{timing(totals?.timings.sessionMs)}</strong></li>
         </ul>
       </div>
 
