@@ -167,18 +167,23 @@
     void arrivals;
     if (!id || study.status !== 'card') return;
     untrack(() => {
+      console.info(
+        `[zz] run ${id} ${face} status=${study.status} played=${JSON.stringify(autoPlayed)} undoing=${undoing}`
+      );
       // A card that Undo brings back has been heard already
       if (autoPlayed.id !== id) Object.assign(autoPlayed, { id, term: undoing, meaning: undoing });
       const slot = face === 'question' ? 'term' : 'meaning';
       if (autoPlayed[slot]) return;
       autoPlayed[slot] = true;
       const { autoPlayExpression, autoPlayMeaning } = settings.prefs;
+      console.info(`[zz] effect ${id} ${face} exp=${autoPlayExpression} mean=${autoPlayMeaning}`);
       if (slot === 'term' ? autoPlayExpression : autoPlayMeaning) player.autoPlay(id, slot);
     });
   });
 
   /** A phone plays sound on its own only after a tap has played some: the learner's first tap lets it (iOS Safari) */
   function allowSound(): void {
+    console.info(`[zz] allowSound ${settings.prefs.autoPlayMeaning}`);
     if (settings.prefs.autoPlayExpression || settings.prefs.autoPlayMeaning) player.unlock();
   }
 

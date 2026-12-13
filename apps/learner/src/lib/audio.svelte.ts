@@ -78,6 +78,7 @@ class Player {
    * already playing, and a phone that refuses sound before the learner's first tap is not a failed play.
    */
   autoPlay(id: string, slot: ClipSlot): void {
+    console.info(`[zz] autoPlay ${id} ${slot} playing=${this.playing} available=${this.available(id, slot)}`);
     if (this.playing === `${id}:${slot}` || !this.available(id, slot)) return;
     void this.play(id, slot, true);
   }

@@ -30,12 +30,14 @@ async function recordPlays(page: Page, hideEventTiming: boolean): Promise<void> 
   }, hideEventTiming);
 }
 
-for (const [i, hide] of [false, true, false, true].entries()) {
+for (const [i, hide] of [false, false, false, true, false, false, false, true].entries()) {
   test(`zzdiag ${i} meaning plays on its own, event timing ${hide ? 'hidden' : 'kept'}`, async ({
     learner: { page }
   }) => {
     const log: string[] = [];
-    page.on('console', (m) => log.push(`console.${m.type()}: ${m.text()}`));
+    page.on('console', (m) => {
+      if (!m.text().includes('cross-origin isolated')) log.push(`console.${m.type()}: ${m.text()}`);
+    });
     page.on('pageerror', (e) => log.push(`pageerror: ${e.message}`));
     page.on('framenavigated', (f) => {
       if (f === page.mainFrame()) log.push(`navigated: ${f.url()}`);
@@ -56,7 +58,8 @@ for (const [i, hide] of [false, true, false, true].entries()) {
       types: PerformanceObserver.supportedEntryTypes,
       speech: 'speechSynthesis' in window,
       lang: document.documentElement.lang,
-      play: document.querySelectorAll('button[aria-label^="Play"]').length
+      play: document.querySelectorAll('button[aria-label^="Play"]').length,
+      pending: Object.keys(localStorage).filter((k) => k.includes('prefs'))
     }));
     log.push(`after: ${JSON.stringify(state)}`);
     console.log(`ZZDIAG hide=${hide}\n${log.join('\n')}`);
