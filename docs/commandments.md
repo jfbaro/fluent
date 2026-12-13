@@ -34,9 +34,8 @@ fits, change it with a decision record, not by ignoring it ([0040](decisions/004
    validation) lives in `lib/` with a unit test. Screens wire state to markup. Why: logic in a `.svelte` file is
    only reachable through a browser test.
 
-Known copies to fold together next: six components and screens write `44px` instead of `var(--tap)`; some
-transitions write their own milliseconds and easing instead of `--dur*` and `--ease-*` (in CSS) or `lib/motion.ts`
-(in script).
+Known copy to fold together next: with Reduce Motion, `Study.svelte` fades a card back in 120 ms, the same quick
+fade as `FLY_STILL_MS` in `lib/swipe.ts`.
 
 ## 2. Shape
 
