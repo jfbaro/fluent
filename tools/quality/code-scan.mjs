@@ -12,8 +12,11 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
-import { ROOT } from '../../tests/support/fluent.ts';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// No npm ci in this job, so nothing here may import a package
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 const RULES_REPO = 'https://github.com/semgrep/semgrep-rules';
 const RULES_COMMIT = '8eb1ac1eaf0926a8b0434a68552f74edcda40db4';
