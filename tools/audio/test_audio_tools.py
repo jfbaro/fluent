@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import csv
+import hashlib
 import io
 import json
 import math
@@ -156,7 +158,9 @@ class SpokenLinesTest(unittest.TestCase):
         for x in self.lines:
             counts[(x["lang"], x["kind"])] = counts.get((x["lang"], x["kind"]), 0) + 1
         n = len(self.cards)
-        self.assertEqual(n, 2551)
+        with REAL_CATALOG.open(encoding="utf-8-sig", newline="") as f:
+            self.assertEqual(n, sum(1 for _ in csv.DictReader(f)))
+        self.assertGreaterEqual(n, 2551)
         for kind in ("term", "meaning", "example"):
             self.assertEqual(counts[("en", kind)], n)
         for lang in ("pt-BR", "es", "fr"):
@@ -280,8 +284,14 @@ class RecordingRunTest(unittest.TestCase):
     def tearDown(self):
         self.fake.close()
 
+    def store(self, name="Charon"):
+        return generate_audio.Store(voices.GoogleVoice(name, key="k"))
+
     def manifest(self):
-        return json.loads(generate_audio.SEED_MANIFEST.read_text("utf-8"))
+        return json.loads(self.store().manifest.read_text("utf-8"))
+
+    def checks(self):
+        return json.loads(self.store().checks.read_text("utf-8"))
 
     def test_records_every_line_once_and_counts_the_characters(self):
         code, out = run("generate", "--languages", "en,pt-BR")
@@ -295,7 +305,7 @@ class RecordingRunTest(unittest.TestCase):
         first_term = next(r for r in self.fake.requests if r["input"]["text"] == "mezzanine.")
         self.assertIn("customPronunciations", first_term["input"])
         self.assertEqual(manifest["en-b-term-us.wav"]["text"], "I-C-Q-A.")
-        self.assertTrue((generate_audio.SEED_DIR / "en-a-meaning-pt-BR.wav").exists())
+        self.assertTrue((generate_audio.SEED_ROOT / "google-Charon" / "en-a-meaning-pt-BR.wav").exists())
         # In the order a learner meets them: priority 1 cards before the priority 2 card
         terms = [r["input"]["text"] for r in self.fake.requests if r["audioConfig"]["speakingRate"] == 0.9]
         self.assertEqual(terms[-1], "circle back.")
@@ -323,8 +333,8 @@ class RecordingRunTest(unittest.TestCase):
         entry = self.manifest()["en-a-term-us.wav"]
         self.assertIn("Invalid pronunciation", entry["hints_refused"])
         code, out = run("check", "--languages", "en", "--transcriber", "none")
-        results = json.loads(generate_audio.CHECK_RESULTS.read_text("utf-8"))
-        self.assertEqual(results["en-a-term-us.wav"]["status"], "review")
+        self.assertEqual(self.checks()["en-a-term-us.wav"]["status"], "review")
+        self.assertTrue(self.store().review.exists())
 
     def test_waits_out_rate_limits(self):
         self.fake.busy_for = 2
@@ -337,14 +347,14 @@ class RecordingRunTest(unittest.TestCase):
         code, out = run("generate", "--languages", "en")
         self.assertEqual(code, 1)
         self.assertIn("has not been used", out)
-        self.assertFalse(generate_audio.SEED_MANIFEST.exists() and self.manifest())
+        self.assertFalse(self.store().manifest.exists() and self.manifest())
 
     def test_a_failed_clip_is_recorded_again_a_little_slower(self):
         run("generate", "--languages", "en")
         run("check", "--languages", "en", "--transcriber", "none")
-        results = json.loads(generate_audio.CHECK_RESULTS.read_text("utf-8"))
+        results = self.checks()
         results["en-c-example-us.wav"]["status"] = "fail"
-        generate_audio.write_json(generate_audio.CHECK_RESULTS, results)
+        generate_audio.write_json(self.store().checks, results)
         self.fake.requests.clear()
         code, out = run("generate", "--languages", "en", "--retake")
         self.assertEqual(code, 0, out)
@@ -362,7 +372,38 @@ class RecordingRunTest(unittest.TestCase):
         self.assertIn('src="google-Iapetus/en-a-term-us.wav"', page)
         self.assertIn("Português", page)
         self.assertTrue((generate_audio.SAMPLES_DIR / "google-Charon" / "listen-intro.hello-pt-BR.wav").exists())
-        self.assertFalse(generate_audio.SEED_MANIFEST.exists(), "a sample never counts as a recorded clip")
+        self.assertFalse(generate_audio.SEED_ROOT.exists(), "a sample never counts as a recorded clip")
+
+    def test_compare_measures_each_voice_and_puts_the_table_on_the_sample_page(self):
+        code, out = run("sample", "--voices", "Charon,Iapetus", "--cards", "3", "--prompts", "2", "--languages", "en,pt-BR")
+        self.assertEqual(code, 0, out)
+        said = {}
+        for label in ("google-Charon", "google-Iapetus"):
+            for name, entry in json.loads((generate_audio.SAMPLES_DIR / label / "manifest.json").read_text()).items():
+                said[(label, name)] = entry["text"]
+
+        def whisper(path, lang):  # hears Charon perfectly and drops Iapetus's last word
+            text = said[(path.parent.name, path.name)]
+            return text if path.parent.name == "google-Charon" else text.rsplit(" ", 1)[0]
+
+        original = clip_check.make_transcriber
+        clip_check.make_transcriber = lambda *a: whisper
+        try:
+            code, out = run("compare")
+        finally:
+            clip_check.make_transcriber = original
+        self.assertEqual(code, 0, out)
+        summary = json.loads(generate_audio.COMPARISON.read_text("utf-8"))
+        self.assertEqual(set(summary), {"google-Charon", "google-Iapetus"})
+        self.assertEqual(summary["google-Charon"]["words_wrong"], 0)
+        self.assertGreater(summary["google-Iapetus"]["words_wrong"], 0.1)
+        self.assertEqual(set(summary["google-Charon"]["languages"]), {"en", "pt-BR"})
+        if has_numpy():
+            self.assertAlmostEqual(summary["google-Charon"]["languages"]["en"]["pitch_hz"], 220, delta=3)
+        page = (generate_audio.SAMPLES_DIR / "index.html").read_text("utf-8")
+        self.assertIn("Words Whisper got wrong", page)
+        self.assertIn('src="google-Iapetus/en-a-term-us.wav"', page)
+        self.assertIn("google-Iapetus", out)
 
     def test_dry_run_checks_the_voice_in_every_language_and_records_nothing(self):
         code, out = run("generate", "--languages", "en,es", "--dry-run", "--voice", "Iapetus")
@@ -374,24 +415,79 @@ class RecordingRunTest(unittest.TestCase):
         self.assertIn("missing in en", out)
 
     @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
-    def test_master_leaves_out_failed_clips_and_writes_studys_manifest(self):
+    def test_master_leaves_out_failed_clips_and_writes_study_and_listen_manifests(self):
         generate_audio.AUDIO_MANIFEST = WORK / "audio-manifest.json"
+        generate_audio.LISTEN_MANIFEST = WORK / "listen-manifest.json"
         run("generate", "--languages", "en,pt-BR")
         run("check", "--languages", "en,pt-BR", "--transcriber", "none")
-        results = json.loads(generate_audio.CHECK_RESULTS.read_text("utf-8"))
+        results = self.checks()
         results["en-a-example-us.wav"]["status"] = "fail"
-        generate_audio.write_json(generate_audio.CHECK_RESULTS, results)
+        results["listen-bridge.next-en.wav"]["status"] = "fail"
+        generate_audio.write_json(self.store().checks, results)
         code, out = run("master")
         self.assertEqual(code, 0, out)
-        manifest = json.loads(generate_audio.AUDIO_MANIFEST.read_text("utf-8"))
-        self.assertEqual(manifest["format"], "mp3 mono 64 kbps 24 kHz")
-        self.assertEqual(len(manifest["clips"]), 8)
-        self.assertNotIn(("en-a", "example"), {(c["id"], c["slot"]) for c in manifest["clips"]})
-        self.assertIn("Left out 1", out)
+        study = json.loads(generate_audio.AUDIO_MANIFEST.read_text("utf-8"))
+        self.assertEqual((study["schema"], study["voice"], study["accent"]), (1, "google-charon", "us"))
+        self.assertEqual(study["format"], "mp3 mono 64 kbps 24 kHz")
+        self.assertEqual(len(study["clips"]), 8)
+        self.assertNotIn(("en-a", "example"), {(c["id"], c["slot"]) for c in study["clips"]})
+        self.assertEqual(set(study["clips"][0]), {"id", "slot", "sha256", "bytes", "text"})
+        listen = json.loads(generate_audio.LISTEN_MANIFEST.read_text("utf-8"))
+        self.assertEqual((listen["schema"], listen["voice"], listen["format"]), (1, "google-charon", study["format"]))
+        self.assertEqual([(c["id"], c["slot"], c["lang"]) for c in listen["clips"]],
+                         [("en-a", "meaning", "pt-BR"), ("en-b", "meaning", "pt-BR"), ("en-c", "meaning", "pt-BR")])
+        self.assertEqual([(c["cue"], c["locale"]) for c in listen["prompts"]],
+                         [("intro.hello", "en"), ("intro.hello", "pt-BR")])
+        self.assertEqual(listen["prompts"][1]["text"], "Boas-vindas ao Fluent.")
+        for c in study["clips"] + listen["clips"] + listen["prompts"]:
+            data = (generate_audio.APP_DIR / f"{c['sha256']}.mp3").read_bytes()
+            self.assertEqual((len(data), hashlib.sha256(data).hexdigest()), (c["bytes"], c["sha256"]))
+        self.assertIn("Left out 2", out)
+        # A second run reuses what it made
+        code, again = run("master")
+        self.assertEqual(json.loads(generate_audio.LISTEN_MANIFEST.read_text("utf-8")), listen)
+
+
+def has_numpy() -> bool:
+    try:
+        import numpy  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+def tone(path: Path, f0, seconds: float = 1.5, rate: int = 24000):
+    """A voiced, buzzy tone whose pitch follows f0(t), saved as 16-bit WAV"""
+    import numpy as np
+
+    t = np.arange(int(seconds * rate)) / rate
+    phase = 2 * np.pi * np.cumsum(f0(t)) / rate
+    signal = sum((0.6 / k) * np.sin(k * phase) for k in range(1, 8)) * (0.5 + 0.5 * np.sin(2 * np.pi * 3 * t) ** 2)
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes((signal * 0.4 * 32767).astype("<i2").tobytes())
 
 
 class CheckTest(unittest.TestCase):
     """The automatic check of each clip"""
+
+    @unittest.skipUnless(has_numpy(), "needs numpy")
+    def test_pitch_finds_a_low_voice_and_a_falling_end(self):
+        import numpy as np
+
+        tone(WORK / "flat.wav", lambda t: np.full_like(t, 110.0))
+        flat = clip_check.pitch(WORK / "flat.wav")
+        self.assertAlmostEqual(flat["f0_hz"], 110, delta=1)
+        self.assertLess(flat["spread_st"], 0.2)
+        tone(WORK / "falling.wav", lambda t: 140 * (100 / 140) ** (t / t[-1]))
+        falling = clip_check.pitch(WORK / "falling.wav")
+        self.assertLess(falling["end_st"], -1.5)
+        self.assertGreater(falling["spread_st"], 1)
+        path = WORK / "quiet.wav"
+        path.write_bytes(wav_bytes(1.0, silent=True))
+        self.assertIsNone(clip_check.pitch(path))
 
     def test_measures_silence_and_length(self):
         path = WORK / "tone.wav"

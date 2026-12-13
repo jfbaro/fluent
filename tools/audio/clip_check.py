@@ -5,6 +5,8 @@ with the words it should say, so a person only listens to the few that look wron
 Measured, standard library only: length, silence before, after and inside the speech, clipping, loudness, and
 speaking pace against the other clips of the same kind and language.
 Transcribed with Whisper on the machine (mlx-whisper on Apple silicon, faster-whisper elsewhere), free and offline.
+For choosing a voice from the sample, also the voice's pitch, how much it moves and how statements end (numpy, which
+Whisper brings).
 
 Each clip gets a status:
   pass    nothing to do
@@ -162,6 +164,81 @@ def judge_signal(m: dict, kind: str, pace_ratio: float | None) -> tuple[str, lis
         elif pace_ratio < PACE_REVIEW[0] or pace_ratio > PACE_REVIEW[1]:
             reviews.append(f"pace {pace_ratio:.2f}× the usual for this kind of line")
     return ("fail" if fails else "review" if reviews else "pass"), fails + reviews
+
+
+# ------------------------------------------------------------------------------------------------
+# Voice character, for choosing a voice from the sample
+# ------------------------------------------------------------------------------------------------
+
+PITCH_RANGE_HZ = (60, 400)
+PITCH_FRAME_S, PITCH_HOP_S = 0.05, 0.01  # 50 ms holds three periods of the lowest pitch
+VOICED_CORRELATION = 0.5  # a frame is voiced when it repeats itself at least this strongly
+LOUD_DB = -30.0  # frames quieter than this, against the loudest frame, are left out
+END_SHARE = 0.2  # how a line ends: its last fifth of voiced speech
+
+
+def read_mono(path: Path):
+    """A 16-bit WAV as floats between -1 and 1 (numpy), and its sample rate"""
+    import numpy as np
+
+    with wave.open(str(path), "rb") as w:
+        rate, width, channels, frames = w.getframerate(), w.getsampwidth(), w.getnchannels(), w.getnframes()
+        raw = w.readframes(frames)
+    if width != 2:
+        raise ValueError(f"{8 * width}-bit audio, expected 16-bit")
+    x = np.frombuffer(raw, dtype="<i2").astype(np.float64) / 32768.0
+    return (x.reshape(-1, channels).mean(axis=1) if channels > 1 else x), rate
+
+
+def pitch(path: Path) -> dict | None:
+    """The voice's median pitch (Hz), how much it moves (standard deviation in semitones), and how the line ends
+    (its last fifth of voiced speech against its median, in semitones: below zero falls, as a settled statement
+    does; above zero rises, as a question or an unsure statement does). Autocorrelation of 50 ms frames, normalised
+    by the window's own (Boersma, 1993). None without numpy, or when the clip has too little voiced speech."""
+    try:
+        import numpy as np
+    except ImportError:
+        return None
+    x, rate = read_mono(path)
+    frame, hop = int(PITCH_FRAME_S * rate), int(PITCH_HOP_S * rate)
+    lo, hi = int(rate / PITCH_RANGE_HZ[1]), int(rate / PITCH_RANGE_HZ[0])
+    if len(x) < frame:
+        return None
+    starts = np.arange(0, len(x) - frame + 1, hop)
+    frames = x[starts[:, None] + np.arange(frame)[None, :]]
+    frames = frames - frames.mean(axis=1, keepdims=True)
+    rms = np.sqrt(np.mean(frames ** 2, axis=1))
+    loud = rms > rms.max() * 10 ** (LOUD_DB / 20) if rms.max() > 0 else np.zeros(len(rms), bool)
+    window = np.hanning(frame)
+    nfft = 1 << int(np.ceil(np.log2(2 * frame)))
+    ac = np.fft.irfft(np.abs(np.fft.rfft(frames * window, nfft, axis=1)) ** 2, nfft, axis=1)[:, :hi + 2]
+    wac = np.fft.irfft(np.abs(np.fft.rfft(window, nfft)) ** 2, nfft)[:hi + 2]
+    ac = ac / np.maximum(ac[:, :1], 1e-12) / (wac / wac[0])
+    f0 = []
+    for i in np.flatnonzero(loud):
+        r = ac[i]
+        region = r[lo:hi + 1]
+        peak = region.max()
+        if peak < VOICED_CORRELATION:
+            continue
+        # The shortest period that repeats almost as strongly as the best, so a pitch is never read an octave low
+        tops = [k for k in range(1, len(region) - 1)
+                if region[k] >= region[k - 1] and region[k] >= region[k + 1] and region[k] >= 0.9 * peak]
+        lag = lo + (tops[0] if tops else int(region.argmax()))
+        a, b, c = r[lag - 1], r[lag], r[lag + 1]
+        bend = a - 2 * b + c
+        f0.append(rate / (lag + (0.5 * (a - c) / bend if bend < 0 else 0.0)))
+    if len(f0) < 10:
+        return None
+    f0 = np.array(f0)
+    median = float(np.median(f0))
+    f0 = np.where(f0 > 1.7 * median, f0 / 2, np.where(f0 < 0.6 * median, f0 * 2, f0))
+    median = float(np.median(f0))
+    semis = 12 * np.log2(f0 / median)
+    semis = semis[np.abs(semis) <= 12]
+    tail = semis[-max(3, int(len(semis) * END_SHARE)):]
+    return {"f0_hz": round(median, 1), "spread_st": round(float(semis.std()), 2),
+            "end_st": round(float(np.median(tail)), 2), "voiced_share": round(len(f0) / max(1, int(loud.sum())), 2)}
 
 
 def pace_of(x: dict, m: dict) -> float | None:

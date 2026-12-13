@@ -1,7 +1,7 @@
 # Recorded Audio Specification
 
 **Version:** 3.0 · **Date:** 2026-12-13 · **Replaces:** version 2.0 (ElevenLabs `eleven_v4`, English only)
-**Catalog:** `content/catalog/candidates-v8.1.0.csv` (2,551 cards) · **Narration:** `content/audio/listen-prompts.csv`
+**Catalog:** `content/catalog/candidates-v8.1.0.csv` (2,718 cards) · **Narration:** `content/audio/listen-prompts.csv`
 **Voice:** Google Cloud Text-to-Speech, Chirp 3 HD, one voice name in four languages ([0043](../decisions/0043-recorded-voice.md))
 **Tool:** `tools/audio/` (Python 3.9+ standard library; `ffmpeg` to master; Whisper to check)
 
@@ -13,28 +13,30 @@
 | Lines | Study's three English lines per card | Also every card's meaning in Portuguese, Spanish and French, and Listen's narration in four languages |
 | Pronunciation | Inline IPA inside the text | IPA hints sent beside the text (Google custom pronunciations); respellings for voices without hints |
 | Cost control | Plan credits | The tool counts characters per month and stops 50,000 under the free million |
-| Quality | Listen to a 30-clip sample | Sample page with four voices side by side; every clip transcribed back with Whisper and measured; retakes |
+| Quality | Listen to a 30-clip sample | Eight voices sampled, measured and side by side; every clip transcribed back with Whisper and measured; retakes |
 | Seed | `wav_32000` | 16-bit WAV at the voice's own rate: 24 kHz (Google), 32 kHz (ElevenLabs) |
 | App MP3 | 32 kHz, leading silence trimmed | The seed's rate, silence trimmed at both ends; clips that failed the check are left out |
-| Commands | `plan`, `generate`, `master` | `plan`, `sample`, `generate` (with `--dry-run`, `--retake`), `check`, `master` |
+| Commands | `plan`, `generate`, `master` | `plan`, `sample`, `compare`, `generate` (with `--dry-run`, `--retake`), `check`, `master` |
+| Voices | One | Each voice in its own folder, named in both manifests, so a second voice can be offered later |
 
 ## 2. What is recorded
 
-`npm run audio:plan` on 13 December 2026:
+`npm run audio:plan` on 13 December 2026, with 2,718 cards:
 
 | Language | Kind | Lines | Characters | File name |
 | --- | --- | ---: | ---: | --- |
 | en | narration | 71 | 3,106 | `listen-{cue}-en.wav` |
-| en | expression | 2,551 | 40,216 | `{id}-term-us.wav` |
-| en | meaning | 2,551 | 228,895 | `{id}-meaning-us.wav` |
-| en | example | 2,551 | 161,847 | `{id}-example-us.wav` |
-| pt-BR | narration, meaning | 71 + 2,551 | 165,515 | `listen-{cue}-pt-BR.wav`, `{id}-meaning-pt-BR.wav` |
-| es | narration, meaning | 71 + 2,551 | 191,687 | `listen-{cue}-es.wav`, `{id}-meaning-es.wav` |
-| fr | narration, meaning | 71 + 2,551 | 201,172 | `listen-{cue}-fr.wav`, `{id}-meaning-fr.wav` |
-| **All** | | **15,590** | **992,438** | |
+| en | expression | 2,718 | 43,557 | `{id}-term-us.wav` |
+| en | meaning | 2,718 | 236,779 | `{id}-meaning-us.wav` |
+| en | example | 2,718 | 170,751 | `{id}-example-us.wav` |
+| pt-BR | narration, meaning | 71 + 2,718 | 170,394 | `listen-{cue}-pt-BR.wav`, `{id}-meaning-pt-BR.wav` |
+| es | narration, meaning | 71 + 2,718 | 196,759 | `listen-{cue}-es.wav`, `{id}-meaning-es.wav` |
+| fr | narration, meaning | 71 + 2,718 | 206,409 | `listen-{cue}-fr.wav`, `{id}-meaning-fr.wav` |
+| **All** | | **16,592** | **1,027,755** | |
 
-English and Portuguese are about 600,000 characters, so they fit one month of the free tier. Spanish and French
-follow the next month. Study's names are unchanged, so Study's clips keep working whatever voice made them.
+English, Portuguese and Spanish are about 821,000 characters, so they fit December's free tier with the sample and
+the retakes. French follows on 1 January 2027 (Pacific time). Study's names are unchanged, so Study's clips keep
+working whatever voice made them.
 
 Lines are recorded in the order a learner meets them: the narration first, then card by card (editorial priority,
 then catalog order). A run that stops part way leaves whole cards.
@@ -74,30 +76,38 @@ the voice exists in every language. It records nothing.
 
 ## 5. Quality
 
-1. **Sample.** `sample` records 5 cards (three hard ones: a hinted word, a heteronym, a spelled acronym; two
-   ordinary ones) and 5 narration lines per language, with four voices, into `audio/samples/`, and writes
-   `audio/samples/index.html` with the voices side by side. The full run starts only after the owner picks a voice.
+1. **Sample.** `sample` records 8 cards (four hard ones: hinted words, a heteronym, a spelled acronym; four
+   ordinary ones) and 5 narration lines per language, with each candidate voice, into `audio/samples/<voice>/`, and
+   writes `audio/samples/index.html` with the voices side by side. `compare` then measures each voice on the same
+   lines: the share of words Whisper gets wrong in each language, how alike the expressions sound, the median
+   pitch, how much the pitch moves (standard deviation in semitones), how statements end (the last fifth of voiced
+   speech against the median: below zero falls) and the pace. It writes `audio/samples/compare.json` and puts the
+   table on top of the sample page. The voice is chosen from these numbers (decision 0043).
 2. **Check.** `check` measures every clip: length, silence before, after and inside the speech, clipping, peak level
    and pace against the median for its kind and language. It then transcribes the clip with Whisper (mlx-whisper
    `whisper-large-v3-turbo` on Apple silicon, faster-whisper `small` elsewhere) and compares it with the text: word
    error rate for sentences (pass up to 12%, fail above 30%), letter similarity for expressions (pass from 80%, fail
-   under 55%). Results go to `audio/seed/check.json`.
+   under 55%). Results go to `audio/seed/<voice>/check.json`.
 3. **Retakes.** `generate --retake` records the failed clips again at 0.95, then 1.05 times the preset's speed (and
    a new seed with ElevenLabs), three takes at most. Then `check` again.
-4. **Listening.** `audio/review.html` lists every clip still marked fail or review, worst first, with its text, what
-   Whisper heard, why it was flagged and a player.
+4. **Listening.** `audio/seed/<voice>/review.html` lists every clip still marked fail or review, worst first, with
+   its text, what Whisper heard, why it was flagged and a player.
 
 ## 6. Two-stage mastering
 
-1. **Seed (lossless).** `generate` saves 16-bit WAV per line in `audio/seed/`. `audio/seed/seed_manifest.json` keeps
-   a SHA-256 of everything that shapes a take (voice, preset, text, hints, take), so a re-run records only new or
-   changed lines. Archive the seed (or its FLAC copy) in Google Drive. Never re-encode from MP3.
-2. **App delivery.** `master` transcodes Study's English clips once from the seed: silence trimmed at both ends at
-   -55 dB, two-pass loudness normalisation to -16 LUFS with -1.5 dBTP, a 60 ms tail so the last consonant is never
-   clipped on iOS, mono MP3 at 64 kbps at the seed's rate. Each file is named by the SHA-256 of its bytes in
-   `audio/app/`. Clips that failed the check are left out, so the device voice reads them until a retake passes.
-   `--archive-flac` also writes FLAC copies to `audio/seed-flac/`. Listen's clips stay in the seed until the Listen
-   release reads them.
+1. **Seed (lossless).** `generate` saves 16-bit WAV per line in `audio/seed/<voice>/` (for example
+   `audio/seed/google-Charon/`). Its `seed_manifest.json` keeps a SHA-256 of everything that shapes a take (voice,
+   preset, text, hints, take), so a re-run records only new or changed lines. Each voice has its own folder, so a
+   second voice never overwrites the first. Archive the seed (or its FLAC copy) in Google Drive. Never re-encode
+   from MP3.
+2. **App delivery.** `master` transcodes each clip once from the seed: silence trimmed at both ends at -55 dB,
+   two-pass loudness normalisation to -16 LUFS with -1.5 dBTP, a 60 ms tail so the last consonant is never clipped
+   on iOS, mono MP3 at a constant 64 kbps at the seed's rate (so Listen can tell a clip's length from its size).
+   Each file is named by the SHA-256 of its bytes in `audio/app/`. Study's English clips go to
+   `content/audio/audio-manifest.json`; Listen's meanings in Portuguese, Spanish and French and its narration go to
+   `content/audio/listen-manifest.json`. Listen plays Study's English clips too, so they are stored once. Clips that
+   failed the check are left out, so the device voice reads them until a retake passes. `--archive-flac` also
+   writes FLAC copies to `audio/seed-flac/<voice>/`.
 
 `audio/` is git-ignored. Published clips live in R2; the seed lives in Google Drive.
 
@@ -107,17 +117,20 @@ the voice exists in every language. It records nothing.
 brew install ffmpeg                                        # once
 python3 -m venv ~/.venvs/fluent-audio && ~/.venvs/fluent-audio/bin/pip install mlx-whisper   # once, for check
 # The key: an API key restricted to Cloud Text-to-Speech, in ~/.config/fluent/google-tts-key (mode 600)
+export FLUENT_AUDIO_DIR="$HOME/Documents/Fluent-app/audio"   # where npm run deploy looks for audio/app
 npm run audio:plan                                         # free: counts and the characters left this month
-python3 tools/audio/generate_audio.py sample               # then open audio/samples/index.html and pick a voice
-python3 tools/audio/generate_audio.py generate --languages en,pt-BR --voice NAME --dry-run
-python3 tools/audio/generate_audio.py generate --languages en,pt-BR --voice NAME
-~/.venvs/fluent-audio/bin/python tools/audio/generate_audio.py check --languages en,pt-BR
-python3 tools/audio/generate_audio.py generate --languages en,pt-BR --voice NAME --retake   # then check again
+python3 tools/audio/generate_audio.py sample               # the candidate voices
+~/.venvs/fluent-audio/bin/python tools/audio/generate_audio.py compare   # numbers per voice; open the sample page
+python3 tools/audio/generate_audio.py generate --languages en,pt-BR,es --dry-run
+python3 tools/audio/generate_audio.py generate --languages en,pt-BR,es
+~/.venvs/fluent-audio/bin/python tools/audio/generate_audio.py check --languages en,pt-BR,es
+python3 tools/audio/generate_audio.py generate --languages en,pt-BR,es --retake   # then check again
 python3 tools/audio/generate_audio.py master --archive-flac
 npm run deploy                                             # uploads only clips R2 does not have yet
 ```
 
-Next month: the same commands with `--languages es,fr`.
+`--voice NAME` picks a voice other than the chosen one (decision 0043). In January: the same commands with
+`--languages fr`, then `master` and `npm run deploy` again.
 
 After deploy, the admin Catalog view shows clip coverage per card, and learners' phones replace the device voice
 (decision 0006) with the recordings as clips arrive.
@@ -127,9 +140,20 @@ After deploy, the admin Catalog view shows clip coverage per card, and learners'
 `content/audio/audio-manifest.json` (written by `master`, committed to Git so releases are reproducible):
 
 ```json
-{ "schema": 1, "accent": "us", "format": "mp3 mono 64 kbps 24 kHz",
+{ "schema": 1, "voice": "google-charon", "accent": "us", "format": "mp3 mono 64 kbps 24 kHz",
   "clips": [ { "id": "en-17d3a823224d656b", "slot": "term", "sha256": "…64 hex…", "bytes": 10656, "text": "circle back." } ] }
 ```
+
+`content/audio/listen-manifest.json` (written by `master` beside it, same voice and format):
+
+```json
+{ "schema": 1, "voice": "google-charon", "format": "mp3 mono 64 kbps 24 kHz",
+  "clips": [ { "id": "en-17d3a823224d656b", "slot": "meaning", "lang": "pt-BR", "sha256": "…", "bytes": 31200, "text": "…" } ],
+  "prompts": [ { "cue": "intro.hello", "locale": "en", "sha256": "…", "bytes": 12288, "text": "Welcome to Fluent." } ] }
+```
+
+Clips are sorted by id (then language), prompts by cue (then locale). Any clip or prompt may be missing (not yet
+recorded, or failed the check); the app falls back for it.
 
 `npm run build` maps it into `content/audio-index.<sha>.json`, which the release manifest lists as required.
 The clips themselves are optional offline objects: two-card lookahead fetches them as you study, and Offline

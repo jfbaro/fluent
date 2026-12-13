@@ -131,6 +131,11 @@ class GoogleVoice:
     def label(self) -> str:
         return f"google-{self.name}"
 
+    @property
+    def slug(self) -> str:
+        """The voice's id in the app's manifests: lower case, so it can name a folder or a setting anywhere"""
+        return self.label.lower()
+
     def voice_name(self, lang: str) -> str:
         return f"{GOOGLE_LOCALES[lang]}-Chirp3-HD-{self.name}"
 
@@ -210,6 +215,7 @@ class GoogleVoice:
 ELEVENLABS_ENDPOINT = "https://api.elevenlabs.io/v1"
 ELEVENLABS_MODEL = "eleven_multilingual_v2"
 ELEVENLABS_DEFAULT_VOICE = "Gfpl8Yo74Is0W6cPUWWT"  # Max, from the ElevenLabs voice library
+ELEVENLABS_NAMES = {ELEVENLABS_DEFAULT_VOICE: "Max"}
 ELEVENLABS_FORMAT = "wav_32000"  # 44.1 kHz WAV needs the Pro plan
 _MEANING = {"stability": 0.55, "similarity_boost": 0.8, "style": 0.1, "use_speaker_boost": True, "speed": 1.0}
 ELEVENLABS_PRESETS = {
@@ -239,7 +245,11 @@ class ElevenLabsVoice:
 
     @property
     def label(self) -> str:
-        return f"elevenlabs-{self.name}"
+        return f"elevenlabs-{ELEVENLABS_NAMES.get(self.name, self.name)}"
+
+    @property
+    def slug(self) -> str:
+        return self.label.lower()
 
     def request(self, x: dict) -> dict:
         # Multilingual v2 reads the language from the text and takes no language_code, nor phonetic hints:
