@@ -623,7 +623,7 @@ async function stage(snapshotId: string): Promise<void> {
   if (!okManifest) return;
   // A release that cannot be read or used yet stays the candidate, and the next check tries it again: a dropped
   // connection heals, and a release made for a newer worker is taken once the browser has installed that worker
-  // (R50, decision 0055). Only a release that fails to start is refused for good (rollback()).
+  // (R51, decision 0055). Only a release that fails to start is refused for good (rollback()).
   const inv = await inventory(rec);
   if (!inv) return;
   const m = inv.manifest;

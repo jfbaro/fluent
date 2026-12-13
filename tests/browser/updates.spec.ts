@@ -201,7 +201,7 @@ test('a release that fails to start twice rolls back by itself', async ({
 });
 
 test(
-  'a new release that could not be read in full is tried again at the next check, not refused for good (R50)',
+  'a new release that could not be read in full is tried again at the next check, not refused for good (R51)',
   { tag: '@regression' },
   async ({ learner: { page }, context, browserName }) => {
     test.skip(browserName !== 'chromium', 'only Chrome lets a test fail a request of the service worker');
@@ -227,7 +227,7 @@ test(
 );
 
 test(
-  'an app left open finds a new release when it comes back, and opens it on the study card after five minutes away (R51)',
+  'an app left open finds a new release when it comes back, and opens it on the study card after five minutes away (R52)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {
     const genA = await publish('A4');
@@ -252,7 +252,7 @@ test(
 );
 
 test(
-  'a new release opened while signed out is kept, not rolled back as if it had failed to start (R52)',
+  'a new release opened while signed out is kept, not rolled back as if it had failed to start (R53)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {
     const genA = await publish('A5');

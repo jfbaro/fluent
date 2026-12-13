@@ -81,7 +81,7 @@ class AppState {
   /**
    * Tells the service worker that this release started: Sign in or the first card is on screen. A release that never
    * says so twice is rolled back, so Sign in counts too, or a learner who is signed out would lose a new release by
-   * opening Fluent three times (R52).
+   * opening Fluent three times (R53).
    */
   private started(): void {
     requestAnimationFrame(() => sw.booted());
