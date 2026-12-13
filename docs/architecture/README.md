@@ -169,7 +169,7 @@ into four parts per browser, and for a pull request that changes the offline or 
 | `listen.spec.ts` | Listen locked until five expressions were missed, the hands-free playlist hardest first, moving between expressions, passes that start again, Resume and Start from the beginning, new misses joining, the wait, languages without recordings, refused recordings, offline |
 | `data.spec.ts` | Offline study, library and progress; the offline sign-in message; backup across phones and its refusals |
 | `usage.spec.ts` | Usage statistics kept offline and uploaded, the admin report and export, switching statistics off |
-| `home-screen.spec.ts` | The Add to Home Screen note on iPhone, Install on Android, weekly reminders by Web Push, the note on computers |
+| `home-screen.spec.ts` | The Add to Home Screen note and its steps for each iPhone browser, Install on Android, weekly reminders by Web Push, the note on computers |
 | `updates.spec.ts` | Partial updates, next-launch adoption, owner rollback, automatic rollback after two failed starts |
 | `admin.spec.ts` | Console sign-in, the sign-up red button and daily cap, people (block, invite, roles), catalog, releases |
 | `support.spec.ts` | Ko-fi webhook checks and privacy, the Support card, the hidden Support line |

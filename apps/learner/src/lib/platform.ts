@@ -8,6 +8,30 @@ export function platform(): Platform {
   return 'other';
 }
 
+/**
+ * How an iPhone browser adds a page to the Home Screen (decision 0074):
+ * - `more-menu`: Safari 26 or later, Share under ⋯ at the bottom right in the default Compact tabs layout;
+ * - `toolbar`: earlier Safari, Share in the middle of the toolbar at the bottom;
+ * - `other-browser`: Chrome, Firefox, Edge and others, or an iPad, where Share sits elsewhere and no arrow is drawn;
+ * - `in-app`: a page opened inside Instagram, Facebook and the like, which cannot add it; Safari must open it first.
+ */
+export type HomeScreenPath = 'more-menu' | 'toolbar' | 'other-browser' | 'in-app';
+
+/**
+ * Safari 26 reports iOS 18.6 whatever the system is, so its own `Version/` is what tells the layouts apart. Other
+ * browsers name themselves (`CriOS`, `FxiOS`, `EdgiOS`); apps that open links inside themselves leave out `Safari/`
+ * or name the app.
+ */
+export function homeScreenPath(ua: string = navigator.userAgent): HomeScreenPath {
+  if (!/iPhone|iPod/.test(ua)) return 'other-browser';
+  if (!/ Safari\//.test(ua) || /FBAN|FBAV|Instagram|LinkedInApp|TikTok|musical_ly|Snapchat|Line\//.test(ua))
+    return 'in-app';
+  if (/(CriOS|FxiOS|EdgiOS|OPiOS|OPT|GSA|DuckDuckGo)\//.test(ua)) return 'other-browser';
+  const version = /Version\/(\d+)/.exec(ua);
+  if (!version) return 'other-browser';
+  return Number(version[1]) >= 26 ? 'more-menu' : 'toolbar';
+}
+
 /** Opened from the home screen rather than in a browser tab */
 export function standalone(): boolean {
   return (

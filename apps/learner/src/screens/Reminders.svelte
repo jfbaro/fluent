@@ -1,14 +1,12 @@
 <script lang="ts">
   /** Settings › Reminders (decision 0024): how often this phone is reminded to study, by Web Push. */
   import Icon from '../components/Icon.svelte';
-  import InstallSteps from '../components/InstallSteps.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
   import { homeScreen } from '../lib/home-screen.svelte.ts';
   import { t } from '../lib/i18n.svelte.ts';
   import { reminders, type ReminderChoice } from '../lib/reminders.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { usage } from '../lib/usage.ts';
 
   const options: { value: ReminderChoice; label: () => string }[] = [
     { value: 'off', label: () => t('remindersOff') },
@@ -17,7 +15,6 @@
     { value: 'monthly', label: () => t('remindersMonthly') }
   ];
   let busy = $state(false);
-  let stepsOpen = $state(false);
 
   $effect(() => void reminders.prepare());
 
@@ -29,11 +26,6 @@
     busy = false;
     if (result === 'denied') toast(t('remindersDenied'));
     else if (result === 'failed') toast(t('remindersFailed'));
-  }
-
-  function showSteps() {
-    stepsOpen = true;
-    usage.count('install.guide');
   }
 </script>
 
@@ -59,15 +51,13 @@
         </ul>
       {:else if homeScreen.way === 'ios'}
         <p class="note">{t('remindersInstallFirst')}</p>
-        <button class="btn-secondary" onclick={showSteps}>{t('showMe')}</button>
+        <button class="btn-secondary" onclick={() => homeScreen.showGuide()}>{t('showMe')}</button>
       {:else}
         <p class="note">{t('remindersUnavailable')}</p>
       {/if}
     </div>
   </div>
 </div>
-
-<InstallSteps open={stepsOpen} onclose={() => (stepsOpen = false)} />
 
 <style>
   .row {

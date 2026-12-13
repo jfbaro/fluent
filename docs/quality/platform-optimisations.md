@@ -56,6 +56,20 @@ changes Listen's player; the release reviewer checks it on a physical iPhone bef
 | --- | --- |
 | `apps/learner/src/lib/listen-player.svelte.ts` plays a pass as blocks of 6 expressions, each one WAV made while the one before plays, switched inside the silent beat that ends a block. One recording for the whole list made the first sound wait for every file (about 100 for 9 expressions). | `tests/browser/listen.spec.ts` (Chrome and Safari in CI) plays across blocks and passes; R33, R34, R49 and R58 still hold per block. Not yet checked: the switch with the screen locked on a physical iPhone (Safari and the Home Screen app), Bluetooth, CarPlay and directions apps. Fallback: larger blocks (`BLOCK`, 10 to 15 minutes). Retire the blocks if a platform API lets a page queue the next recording for background playback without a switch. |
 
+## Browser guidance
+
+Added 13 December 2026 with [decision 0074](../decisions/0074-home-screen-steps-point-at-the-button.md). Owner: the
+release reviewer. Sources, read 13 December 2026: Apple's
+[Safari on iPhone guide for iOS 26](https://support.apple.com/en-ae/guide/iphone/iph42ab2f3a7/26/ios) (More, then
+Share; Share directly in the Bottom and Top layouts), the View More step used by
+[pwa-install 0.7.0](https://github.com/khmyznikov/pwa-install/releases/tag/v0.7.0) and
+[Safari 26's user agent](https://nielsleenheer.com/articles/2025/the-user-agent-string-of-safari-on-ios-26-and-macos-26/)
+(reports iOS 18.6, `Version/26`). Not yet checked on a real iPhone: do that in the next device pass.
+
+| Change and reason | Evidence, fallback and removal |
+| --- | --- |
+| `homeScreenPath()` in `apps/learner/src/lib/platform.ts` reads Safari's `Version/` to place the Add to Home Screen arrow (⋯ at the bottom right from Safari 26, Share in the middle before it) and add the View More step, and knows in-app views by name | `platform.test.ts` and `tests/browser/home-screen.spec.ts` check each browser. Fallback: any other browser, an iPad or an unknown string gets the steps without an arrow. Revalidate with each iOS release; remove the arrow if Safari moves its buttons again, or the whole guide if Safari gains an install prompt. |
+
 ## Adopted network delivery
 
 | Field | NET-01: six downloads at once, with priority hints ([decision 0073](../decisions/0073-getting-the-most-from-http3.md)) |
