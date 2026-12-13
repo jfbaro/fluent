@@ -15,6 +15,7 @@
 - R2 is enabled and holds the bucket `fluent-objects`.
 - The Google OAuth client is set on the Worker; it is in Testing until `/privacy` is live (decision 0028).
 - No custom domain (decision 0027).
+- Staging (`fluent-staging`, decision 0063) is not set up yet: see Staging below.
 
 ## Cost ceiling (decision 0019)
 
@@ -46,6 +47,26 @@ The admin itself takes **Sign in with Google only** (decision 0022), so set up G
 "Break-glass sign-in" form on `/admin`, and prints the relayed code once you press Send code there.
 `npm run admin:break-glass -- --close` ends the window early.
 
+## Staging (decision 0063)
+
+Staging is a second copy of Fluent where every release is deployed and checked before production: the Worker
+`fluent-staging` at `https://fluent-staging.jfbaro.workers.dev`, with its own database, bucket and secrets. Set it
+up once, after production:
+
+```bash
+npm run setup:cloudflare -- --staging
+```
+
+It creates D1 `fluent-staging-core` and R2 `fluent-staging-objects`, writes `.fluent/wrangler.staging.jsonc`,
+`.fluent/staging-deployment.json` and `.fluent/staging-publish-token`, deploys, invites the owner (production's) and
+the test learner `site-check@example.com`, pauses sign-ups there and publishes a first release with every
+recording. It runs in admin-relay mode with no human check.
+
+To sign in to staging with Google, add its address to the OAuth client: Google Cloud › Clients › Fluent Worker ›
+Authorized redirect URIs › Add URI `https://fluent-staging.jfbaro.workers.dev/api/v1/auth/google/callback`, then
+`npm run setup:cloudflare -- --staging --google-json <downloaded client_secret JSON>`. Until then
+`npm run admin:break-glass -- --staging` opens staging's admin with an email code.
+
 ## Learners
 
 With email codes on, anyone can sign up: they open the address on their phone, confirm a code, then use
@@ -76,19 +97,32 @@ With it on, the sign-up switch under Overview applies to Google accounts even in
 
 ## Routine release
 
-Release only a commit of `main` whose CI run shows every journey green in Chrome and Safari
-([0061](../decisions/0061-quick-pull-requests-full-tests-before-a-release.md)). That run starts after each merge
-and takes about 7 minutes; `gh run list --workflow ci.yml --branch main --limit 3` shows it. If it is still going,
-wait; if it is red, fix it with a pull request first.
+A release goes to staging first, then to production ([0063](../decisions/0063-staging-before-production.md)):
 
 ```bash
 git switch main && git pull --ff-only
-npm ci && npm run check && npm test
-npm run deploy -- --note "what changed"
+npm ci
+npm run deploy -- --staging --note "what changed"   # staging: deploy, then the outside check
+# recommended: open https://fluent-staging.jfbaro.workers.dev on the iPhone, sign in, study, go offline
+npm run deploy -- --note "what changed"             # production
 ```
 
-`deploy` builds, applies new migrations, deploys the Worker, then publishes the learner release (objects first,
-HTML pointer last) and verifies the live generation. Phones adopt it at their next launch.
+Each `deploy` builds, applies new migrations, deploys the Worker, publishes the learner release (objects first,
+HTML pointer last), verifies the live generation and runs `tools/release/check-site.mjs` against the site. On
+staging that check also signs the test learner in, studies a card and studies again with no network; a pass is
+recorded with its commit. Phones adopt a release at their next launch.
+
+Production refuses, before building, and says why, unless:
+
+- this checkout is `main` as GitHub has it, with no uncommitted change;
+- every check on that commit is green, with every journey in Chrome and Safari
+  ([0061](../decisions/0061-quick-pull-requests-full-tests-before-a-release.md)). That run starts after each merge
+  and takes about 8 minutes: `gh run list --workflow ci.yml --branch main --limit 3`. If it is red, fix it with a
+  pull request first;
+- staging passed its check on the same commit, and still serves the same release.
+
+`deploy` reads the checks from GitHub with `gh`'s token when `gh` is signed in, or without one (60 requests an
+hour). The outside check needs Playwright's Chromium on the Mac (`npx playwright install chromium`, once).
 
 Recorded audio is not in git: `deploy` uploads every clip the audio manifests name from `audio/app/` (or
 `$FLUENT_AUDIO_DIR/app`), only those R2 does not have yet, and stops if one is missing
@@ -103,7 +137,8 @@ reminders on: their phones would stop receiving them until they choose a frequen
 
 `/admin` > Releases > Republish on a known-good generation. It becomes a new, higher generation with the old
 content; installed apps never move backwards and adopt it at their next launch. Worker code rollback:
-`npx wrangler rollback --config .fluent/wrangler.production.jsonc`.
+`npx wrangler rollback --config .fluent/wrangler.production.jsonc`. A rollback skips staging: it goes back to
+something production already ran.
 
 ## Own domain and email codes
 
