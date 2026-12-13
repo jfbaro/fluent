@@ -8,7 +8,7 @@
 </script>
 
 <span class="address">
-  {#if at > 0}{address.slice(0, at + 1)}<wbr />{address.slice(at + 1)}{:else}{address}{/if}
+  {address.slice(0, at + 1)}<wbr />{address.slice(at + 1)}
 </span>
 
 <style>
