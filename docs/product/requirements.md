@@ -52,7 +52,7 @@ Blocking an account ends its sessions and takes precedence over a sign-in alread
    have the room; a screen reader still hears the expression first.
 3. **Rate, from either face.** Both faces end with the same buttons: Missed it and Knew it side by side as the
    swipe layout places them, then Know it by heart and Hide card. A button, a swipe or a key rates the card in one
-   local transaction, the card turns away to its side, the next card turns in, and a toast offers Undo for five
+   local transaction, the card slides away to its side, the next card rises in, and a toast offers Undo for five
    seconds. Keys: Space or Enter turns the card, 1 Missed it, 2 Knew it, 3 Know it by heart, H hides, Z undoes.
    Missed it on a front not turned yet, by swipe, button or key, turns the card to its meaning instead; the next
    Missed it rates ([0070](../decisions/0070-a-round-then-the-missed-cards.md)).
@@ -70,7 +70,7 @@ Blocking an account ends its sessions and takes precedence over a sign-in alread
 A failed save keeps the card on screen and says so. A rating never appears under the learner's finger before the
 card has settled, and a tap that turns the card cannot become a rating.
 
-## Gestures ([0030](../decisions/0030-two-grade-study-card.md), [0059](../decisions/0059-card-turns-both-ways.md), [0070](../decisions/0070-a-round-then-the-missed-cards.md))
+## Gestures ([0030](../decisions/0030-two-grade-study-card.md), [0059](../decisions/0059-card-turns-both-ways.md), [0070](../decisions/0070-a-round-then-the-missed-cards.md), [0072](../decisions/0072-swipes-slide-away.md))
 
 | Default | Either face | FSRS grade |
 | --- | --- | --- |
@@ -84,13 +84,14 @@ Up and down act only while the face's text fits the card; when it needs to scrol
 the Know it by heart and Hide card buttons act. Left for Missed it on a front not turned yet turns the card to its
 meaning, carrying on the turn the finger started.
 
-- The card follows the finger: it turns like a coin around its middle, sideways for left and right, tipping back
-  for up, and its near edge never grows past where the card was. Released far or fast enough it finishes turning
-  away while the rating is saved, and the next card turns in from the other edge; Undo runs the same motion
-  backwards. A short, reversed or interrupted drag returns to rest without recording anything. On Android and on
+- The card follows the finger, flat on the screen, tilting a little sideways as a card held in the hand does.
+  Released far or fast enough it slides off the screen at the finger's speed while the rating is saved, and the
+  next card rises in from beneath; a button or key sends it the way its swipe goes. Undo slides the card back in
+  from where it left. Only a turn between the faces (a tap, Space or Enter) turns like a coin. A short, reversed or
+  interrupted drag returns to rest without recording anything. On Android and on
   iPhone (iOS 18 or later) a light haptic tick marks the point where releasing acts.
-- **Coin animations** (Settings › Study, on by default). Off, the card slides a little and fades instead of
-  turning. Reduce Motion fades it whatever the switch says. Only transform and opacity move.
+- **Coin animations** (Settings › Study, on by default). Off, the turn between the faces slides a little and fades
+  instead. Reduce Motion fades every motion whatever the switch says. Only transform and opacity move.
 - A drag that starts on the meaning or the example moves the card too; while the text scrolls, a drag up or down
   scrolls it.
 - **Hints.** For a learner's first three ratings the question face says "Tap the card to check." and the answer

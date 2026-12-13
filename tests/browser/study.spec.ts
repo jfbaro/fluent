@@ -496,7 +496,7 @@ test.describe('rating', () => {
   });
 
   test(
-    'a sideways swipe on the front turns the card with the finger and rates it, so a swipe never does nothing (R9)',
+    'a sideways swipe on the front moves the card with the finger and rates it, so a swipe never does nothing (R9)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       const term = await heroText(page);
@@ -510,15 +510,11 @@ test.describe('rating', () => {
         await page.mouse.move(x + i * 22, y);
         await wait(16);
       }
-      // The card turns around its upright axis under the finger. It is painted on the next animation frame, which
-      // a busy browser can run late.
-      const turned = () =>
-        page.locator('article.card').evaluate((el) => {
-          const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
-          return (Math.acos(Math.max(-1, Math.min(1, m.m11))) * 180) / Math.PI;
-        });
-      await expect.poll(turned).toBeGreaterThan(15);
-      expect(await turned()).toBeLessThan(75);
+      // The card moves with the finger (decision 0072). It is painted on the next animation frame, which a busy
+      // browser can run late.
+      const moved = () =>
+        page.locator('article.card').evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m41);
+      await expect.poll(moved).toBeGreaterThan(200);
       await expect(page.locator('article.card')).toHaveAttribute('data-swipe', 'right');
       await page.mouse.up();
       await expect(toast(page)).toContainText('Knew it');

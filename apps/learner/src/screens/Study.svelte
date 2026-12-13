@@ -31,7 +31,7 @@
   import { highlight, meaningOf, translations } from '../lib/translations.svelte.ts';
   import { frameProbe } from '../lib/frames.ts';
   import { whenIdle } from '../lib/idle.ts';
-  import { CardTurn, opposite, reachOf, type TurnStart } from '../lib/card-turn.ts';
+  import { CardTurn, reachOf, type Flight, type TurnStart } from '../lib/card-turn.ts';
   import {
     HIDE_KEY,
     HIDE_WAY,
@@ -209,13 +209,13 @@
 
   const active = () => study.status === 'card' && !!shownId && !hideOpen && !menuOpen && !noteOpen;
 
-  /** How the card moves: like a coin, or a slide when Coin animations is off (decision 0059) */
+  /** How the card moves: it turns like a coin between its faces and slides away when rated (decision 0072) */
   const turn = new CardTurn(() => settings.prefs.coinAnimations);
 
   /**
    * Turns the card to its other face (decisions 0021 and 0059): to the back toward the right, back to the front
    * toward the left. An action that arrives mid-turn lands it. A swipe of Missed it on a front not turned yet turns it
-   * on from where the finger left it (`from`, decision 0070).
+   * from where the finger left it (`from`, decision 0070), back to the middle as it turns.
    */
   function turnOver(how: 'tap' | 'button' | 'key' | 'swipe', from?: TurnStart): boolean {
     // Not while a rating or a hide is taking the card away, or a sheet is open
@@ -232,7 +232,7 @@
     shownFace = toBack ? 'answer' : 'question';
     lockedUntil = performance.now() + DUR_TURN_MS;
     const way = toBack ? 'right' : 'left';
-    void turn.play(cardEl, copy, from ?? { way, from: 0, mode: turn.mode(), reach: reachOf(cardEl, way) });
+    void turn.play(cardEl, copy, from ?? { way, mode: turn.mode(), reach: reachOf(cardEl, way) });
     return true;
   }
 
@@ -300,9 +300,9 @@
   }
 
   /** A swipe of Missed it on a front not turned yet turns the card on to its meaning instead of rating it */
-  function turnInstead(exit: Exit, start: TurnStart): boolean {
+  function turnInstead(exit: Exit, held: Flight): boolean {
     if (exit === HIDE_WAY || !turnsFirst(ratingOf(layout, exit), shownFace, study.checked)) return false;
-    return turnOver('swipe', start);
+    return turnOver('swipe', { way: exit, mode: turn.mode(), reach: held.reach, held: held.offset });
   }
 
   /** Asks before a hide unless the learner chose "Don't ask me again"; resolves whether to hide */
@@ -332,11 +332,11 @@
     hideResolve = null;
   }
 
-  /** Takes back the latest rating or hide: the card comes back the way it left, as if the motion ran backwards */
+  /** Takes back the latest rating or hide: the card slides back in from where it left, over the card it replaces */
   async function undo(): Promise<void> {
     if (animating || !study.canUndo || !cardEl) return;
     const card = cardEl;
-    const leaving = turn.cover(card);
+    const leaving = turn.cover(card, true);
     let restored: Awaited<ReturnType<typeof study.undo>> = null;
     undoing = true;
     try {
@@ -359,8 +359,9 @@
     shownFace = study.face;
     translationOpen = false;
     lockedUntil = performance.now() + DUR_TURN_MS;
-    const way = restored === 'hide' ? HIDE_WAY : opposite(swipeOf(layout, restored));
-    void turn.play(card, leaving, { way, from: 0, mode: turn.mode(restored === 'hide'), reach: reachOf(card, way) });
+    const way = restored === 'hide' ? HIDE_WAY : swipeOf(layout, restored);
+    const flight: Flight = { way, mode: turn.slideMode(), offset: 0, speed: 0, reach: reachOf(card, way) };
+    void turn.comeBack(card, leaving, flight);
   }
 
   function showTips(): void {

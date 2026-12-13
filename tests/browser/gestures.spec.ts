@@ -311,7 +311,7 @@ test.describe('what each swipe did (decision 0020)', () => {
   });
 });
 
-test.describe('coin animations (decision 0059)', () => {
+test.describe('card motion: a coin turn between the faces, a slide for every rating (decisions 0059 and 0072)', () => {
   /**
    * Records the keyframes of every motion of the study card and its turning copy, as `transform` or `fade` per frame,
    * so a release too fast to sample is still seen.
@@ -336,46 +336,69 @@ test.describe('coin animations (decision 0059)', () => {
       });
   }
 
-  // Missed it is swiped from the back: on a front not turned yet it turns the card over instead (decision 0070)
-  for (const [rating, dx, face] of [
-    ['Missed it', -120, 'answer'],
-    ['Knew it', 120, 'question']
+  /** Every distance a recorded motion moves the card along `axis`, in px */
+  const moves = (frames: string, axis: 'x' | 'y') =>
+    [...frames.matchAll(axis === 'x' ? /translate3d\((-?[\d.]+)px, 0/g : /translate3d\(0(?:px)?, (-?[\d.]+)px/g)].map(
+      (m) => Number(m[1])
+    );
+
+  // Missed it is swiped from the back: on a front not turned yet it turns the card over instead (decision 0070).
+  // Down hides, after the same question Hide card asks.
+  for (const [action, dx, dy, face] of [
+    ['Knew it', 160, 0, 'question'],
+    ['Missed it', -160, 0, 'answer'],
+    ['Know it by heart', 0, -200, 'question'],
+    ['Card hidden', 0, 200, 'answer']
   ] as const) {
-    test(`the card turns under the finger for ${rating} without growing past its place, and Undo turns it back from that side`, async ({
-      learner: { page }
-    }) => {
-      const term = await heroText(page);
-      const card = page.locator('article.card');
-      if (face === 'answer') await showMeaning(page);
-      await cardAtRest(page);
-      const read = await watchCard(page);
-      const box = (await card.boundingBox())!;
-      const x = box.x + box.width / 2;
-      const y = box.y + box.height / 3;
-      await page.mouse.move(x, y);
-      await page.mouse.down();
-      await page.mouse.move(x + dx, y, { steps: 8 });
-      const held = () => card.evaluate((el) => (el as HTMLElement).style.transform);
-      await expect.poll(held).toContain('rotateY(');
-      const angle = parseFloat((await held()).split('rotateY(')[1]!);
-      expect(angle * Math.sign(dx), 'turned toward the finger').toBeGreaterThan(20);
-      const moving = (await card.boundingBox())!;
-      expect(moving.y, 'the near edge never grows above the card').toBeGreaterThanOrEqual(box.y - 1);
-      expect(moving.y + moving.height, 'nor below it').toBeLessThanOrEqual(box.y + box.height + 1);
-      await page.mouse.up();
-      await expect(page.locator('.toast')).toContainText(rating);
-      const out = `rotateY(${Math.sign(dx) * 90}deg)`;
-      const into = `rotateY(${-Math.sign(dx) * 90}deg)`;
-      const frames = await read();
-      expect(frames, 'leaves edge-on toward the swipe').toContain(out);
-      expect(frames, 'the next card turns in from the other edge').toContain(into);
-      await cardAtRest(page);
-      await page.keyboard.press('z');
-      await expect(card.locator('.hero')).toHaveText(term);
-      await expect(card).toHaveAttribute('data-face', face);
-      expect(await read(), 'Undo brings it back from the side it left by').toContain(out);
-      await expect(page.locator('.card-copy')).toHaveCount(0);
-    });
+    test(
+      `a swipe for ${action} slides the card away with the finger, the next card rises in, and Undo slides it back from that side; none of it turns like a coin (R70)`,
+      { tag: '@regression' },
+      async ({ learner: { page } }) => {
+        const term = await heroText(page);
+        const card = page.locator('article.card');
+        if (face === 'answer') await showMeaning(page);
+        await cardAtRest(page);
+        const read = await watchCard(page);
+        const box = (await card.boundingBox())!;
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 3;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + dx, y + dy, { steps: 8 });
+        const held = () =>
+          card.evaluate((el) => {
+            const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+            return { x: Math.round(m.m41), y: Math.round(m.m42), flat: m.is2D };
+          });
+        await expect
+          .poll(held, 'the card is where the finger is, flat on the screen')
+          .toEqual({ x: dx, y: dy, flat: true });
+        await page.mouse.up();
+        if (action === 'Card hidden') await page.locator('dialog[open] .btn-primary').click();
+        await expect(page.locator('.toast')).toContainText(action);
+        const axis = dx ? 'x' : 'y';
+        const away = dx || dy;
+        const screen = axis === 'x' ? page.viewportSize()!.width : page.viewportSize()!.height;
+        const frames = await read();
+        expect(frames, 'no coin turn').not.toMatch(/rotate[XY]|perspective/);
+        expect(
+          moves(frames, axis).some((d) => Math.sign(d) === Math.sign(away) && Math.abs(d) >= screen),
+          'it slides off the screen the way the finger went'
+        ).toBe(true);
+        expect(frames, 'the next card rises in from beneath').toContain('scale(');
+        await cardAtRest(page);
+        await page.keyboard.press('z');
+        await expect(card.locator('.hero')).toHaveText(term);
+        await expect(card).toHaveAttribute('data-face', face);
+        const back = await read();
+        expect(back, 'no coin turn').not.toMatch(/rotate[XY]|perspective/);
+        expect(
+          moves(back, axis).some((d) => Math.sign(d) === Math.sign(away) && Math.abs(d) >= screen),
+          'Undo brings it back from the side it left by'
+        ).toBe(true);
+        await expect(page.locator('.card-copy')).toHaveCount(0);
+      }
+    );
   }
 
   test('Missed it swiped on a front not turned yet says so, and the card turns on to its meaning from under the finger', async ({
@@ -407,8 +430,8 @@ test.describe('coin animations (decision 0059)', () => {
   for (const reduced of [false, true]) {
     test(
       reduced
-        ? 'Reduce Motion fades every turn and leaves the Coin animations switch as it was'
-        : 'turning Coin animations off slides instead of turning, keeps every action, and is kept',
+        ? 'Reduce Motion fades every motion and leaves the Coin animations switch as it was'
+        : 'turning Coin animations off slides the turn between the faces instead of turning it, and is kept',
       async ({ learner: { page } }) => {
         await page.goto('/settings');
         const toggle = page.getByRole('switch', { name: 'Coin animations' });
@@ -434,7 +457,7 @@ test.describe('coin animations (decision 0059)', () => {
         await expect(page.locator('article.card .hero')).toHaveText(term);
         await expect(page.locator('article.card .meaning')).toBeVisible();
         const frames = await read();
-        expect(frames).not.toContain('rotate');
+        expect(frames).not.toMatch(/rotate[XY]|perspective/);
         if (reduced)
           expect(
             frames
