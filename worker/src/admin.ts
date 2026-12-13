@@ -8,7 +8,7 @@ import {
   type UserView
 } from '@fluent/shared/api';
 import type { Env, User } from './env.ts';
-import { normalizeEmail, requireAdmin } from './auth.ts';
+import { accountByEmail, normalizeEmail, requireAdmin } from './auth.ts';
 import { utcDay } from '@fluent/shared/time';
 import { signUpSettings } from './protection.ts';
 import { randomId } from './crypto.ts';
@@ -58,9 +58,7 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
       const role = body.role === 'admin' ? 'admin' : 'learner';
       if (!email) throw new HttpError(400, 'INVALID_EMAIL', 'Enter a valid email address.');
       const now = Date.now();
-      const existing = await env.DB.prepare(`SELECT id, status FROM users WHERE email = ?`)
-        .bind(email)
-        .first<{ id: string; status: string }>();
+      const existing = await accountByEmail(env, email);
       if (existing)
         throw new HttpError(
           409,
@@ -106,13 +104,18 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
   if (section === 'security' && method === 'GET') {
     const settings = await signUpSettings(env);
     const today = utcDay();
-    const [rows, cap] = await Promise.all([
+    const [rows, cap, changed] = await Promise.all([
       env.DB.prepare(`SELECT day, event, count FROM security_days WHERE day >= ? ORDER BY day DESC`)
         .bind(utcDay(Date.now() - 13 * 86_400_000))
         .all<{ day: string; event: string; count: number }>(),
       env.DB.prepare(`SELECT count FROM rate_limits WHERE bucket = ?`)
         .bind(`code-new-day:${today}`)
-        .first<{ count: number }>()
+        .first<{ count: number }>(),
+      // The migration seeds the row at time 0; only a change made in the console has a time and a person.
+      env.DB.prepare(`SELECT updated_at, updated_by FROM app_settings WHERE key = 'signUp' AND updated_at > 0`).first<{
+        updated_at: number;
+        updated_by: string | null;
+      }>()
     ]);
     const byDay = new Map<string, Partial<Record<SecurityEvent, number>>>();
     for (const r of rows.results) {
@@ -124,6 +127,8 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
     const report: SecurityReport = {
       signUp: settings.chosen,
       signUpInForce: settings.mode,
+      signUpChangedAt: changed?.updated_at ?? null,
+      signUpChangedBy: changed?.updated_by ?? null,
       dailyCap: settings.dailyCap,
       newAddressCodesToday: Math.min(cap?.count ?? 0, settings.dailyCap),
       humanCheck: !!(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY),
@@ -139,8 +144,8 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
     const now = Date.now();
     const writes: D1PreparedStatement[] = [];
     if (body.signUp !== undefined) {
-      if (body.signUp !== 'open' && body.signUp !== 'paused' && body.signUp !== 'invite')
-        throw new HttpError(400, 'INVALID_SETTING', 'Sign-up is open, paused or invite.');
+      if (body.signUp !== 'open' && body.signUp !== 'paused')
+        throw new HttpError(400, 'INVALID_SETTING', 'Sign-up is open or paused.');
       writes.push(
         env.DB.prepare(
           `INSERT INTO app_settings (key, value, updated_at, updated_by) VALUES ('signUp', ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by`

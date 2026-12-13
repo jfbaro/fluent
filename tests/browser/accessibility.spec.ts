@@ -142,6 +142,25 @@ test('signed-out screens', async ({ page }) => {
   expect(await violations(page), 'one-time code').toEqual([]);
 });
 
+test('the kind no when sign-up is paused, Day and Night', async ({ page, admin }) => {
+  await admin.call('PATCH', '/api/v1/admin/settings', { signUp: 'paused' });
+  try {
+    await page.goto('/sign-in');
+    await page.waitForSelector('#email');
+    expect(await violations(page), 'sign-in with the paused note').toEqual([]);
+    await page.locator('button.google').click();
+    await page.waitForURL('**/api/v1/auth/google/dev-account**');
+    await page.fill('#google-email', uniqueEmail('a11y-paused'));
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByRole('heading', { name: 'New sign-ups are paused' })).toBeFocused();
+    expect(await violations(page), 'refusal, Day').toEqual([]);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    expect(await violations(page), 'refusal, Night').toEqual([]);
+  } finally {
+    await admin.call('PATCH', '/api/v1/admin/settings', { signUp: 'open' });
+  }
+});
+
 test('admin console, signed out and every section (R5)', { tag: '@regression' }, async ({ page, browser }) => {
   await page.goto('/admin/');
   // The admin's sign-in is a Continue with Google button, with no form (decision 0022).

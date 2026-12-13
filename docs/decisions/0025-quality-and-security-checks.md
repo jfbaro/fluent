@@ -44,7 +44,8 @@ They are separate files from `ci.yml` so they can change without touching it. Ea
 - Every page must keep performance at 85 or more, accessibility, best practices and SEO at 100. The admin sign-in may
   stay at 96 and 85: it logs a 401 while it checks who is signed in, and it has no meta description. Both are
   deliberate.
-- SEO leaves out "page is blocked from indexing": `robots.txt` keeps search engines out on purpose.
+- SEO leaves out "page is blocked from indexing": search engines are kept out on purpose (`noindex` on the learner
+  page since [0047](0047-link-previews.md)).
 - Lab Web Vitals on every page: LCP at most 2.5 s and CLS at most 0.1 (Google's "good" thresholds), FCP at most
   1.8 s, total blocking time at most 500 ms as the lab stand-in for interaction delay. Each page runs three times
   and the median run counts: on GitHub's runners blocking time on the signed-in screens measured 270 to 324 ms in a

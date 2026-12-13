@@ -1,20 +1,14 @@
 #!/usr/bin/env node
 /**
  * Renders the PNG app icons from the SVG sources. Run once after changing the icon artwork.
- * Requires `sharp` (npm i -D sharp, or a global install). The PNGs are committed.
+ * Uses sharp (tools/design/sharp.mjs). The PNGs are committed.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
+import { loadSharp } from './sharp.mjs';
 
-const require = createRequire(import.meta.url);
-let sharp;
-try {
-  sharp = require('sharp');
-} catch {
-  sharp = require(process.env.SHARP_PATH ?? 'sharp');
-}
+const sharp = loadSharp();
 const dir = resolve(dirname(fileURLToPath(import.meta.url)), '../../apps/learner/src/assets/icons');
 const icon = readFileSync(join(dir, 'icon.svg'));
 const maskable = readFileSync(join(dir, 'icon-maskable.svg'));

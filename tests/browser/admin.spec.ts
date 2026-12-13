@@ -26,7 +26,7 @@ test('the owner signs in with Google; the console offers no email code', async (
   await page.fill('#google-email', OWNER);
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Sign-up and protection' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign-ups' })).toBeVisible();
   await expect(page.getByText('Human check: on (Cloudflare Turnstile)')).toBeVisible();
 });
 
@@ -63,7 +63,7 @@ test.describe('break glass', () => {
     await page.getByRole('button', { name: 'Send code' }).click();
     await page.getByLabel('Code').fill(await nextCode(OWNER, seen));
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByRole('heading', { name: 'Sign-up and protection' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sign-ups' })).toBeVisible();
   });
 });
 
@@ -81,21 +81,42 @@ test.describe('sign-up and protection', () => {
     await admin.call('PATCH', '/api/v1/admin/settings', { signUp: 'open', dailyCap: 100_000 });
   });
 
-  test('switching sign-up between open, paused and invite only', async ({ admin: { page } }) => {
+  test('the red button pauses sign-ups after a confirmation, says who and when, and resumes them', async ({
+    admin: { page }
+  }) => {
     await page.goto('/admin/#overview');
     await page.reload();
-    const modes = page.getByRole('radiogroup', { name: 'Sign-up' });
-    await expect(modes.getByRole('radio', { name: 'Open' })).toHaveAttribute('aria-checked', 'true');
-    await modes.getByRole('radio', { name: 'Paused' }).click();
-    await expect(page.getByText('Sign-up is now paused.')).toBeVisible();
-    await expect(modes.getByRole('radio', { name: 'Paused' })).toHaveAttribute('aria-checked', 'true');
-    await expect(
-      page.getByText('New addresses get no code. Everyone with an account signs in as usual.')
-    ).toBeVisible();
-    await modes.getByRole('radio', { name: 'Invite only' }).click();
-    await expect(page.getByText('Only people you invite under People can sign in.')).toBeVisible();
-    await modes.getByRole('radio', { name: 'Open' }).click();
-    await expect(modes.getByRole('radio', { name: 'Open' })).toHaveAttribute('aria-checked', 'true');
+    const card = page.locator('section.sign-ups');
+    await expect(card.locator('.sign-ups-state')).toHaveText('Open');
+    const pause = card.getByRole('button', { name: 'Pause sign-ups' });
+
+    // Cancelling the confirmation changes nothing.
+    page.once('dialog', (d) => {
+      expect(d.message()).toContain('Everyone with an account keeps signing in and studying.');
+      void d.dismiss();
+    });
+    await pause.click();
+    await expect(card.locator('.sign-ups-state')).toHaveText('Open');
+    expect(d1(`SELECT value FROM app_settings WHERE key = 'signUp'`)).toEqual([{ value: 'open' }]);
+
+    page.once('dialog', (d) => void d.accept());
+    await pause.click();
+    await expect(page.getByText('Sign-ups are paused.')).toBeVisible();
+    await expect(card.locator('.sign-ups-state')).toHaveText('Paused');
+    await expect(card.getByText('New people are told, kindly, to try again later.', { exact: false })).toBeVisible();
+    await expect(card.getByText(new RegExp(`^Paused .+ UTC by ${OWNER}\\.$`))).toBeVisible();
+    await expect(card.getByRole('button', { name: 'Pause sign-ups' })).toHaveCount(0);
+
+    page.once('dialog', (d) => void d.accept());
+    await card.getByRole('button', { name: 'Resume sign-ups' }).click();
+    await expect(page.getByText('Sign-ups are open again.')).toBeVisible();
+    await expect(card.locator('.sign-ups-state')).toHaveText('Open');
+    await expect(card.getByText(new RegExp(`^Opened .+ UTC by ${OWNER}\\.$`))).toBeVisible();
+  });
+
+  test('the switch takes open or paused, nothing else', async ({ admin }) => {
+    const res = await admin.call('PATCH', '/api/v1/admin/settings', { signUp: 'invite' });
+    expect(res.status).toBe(400);
   });
 
   test('setting the daily cap, and the sign-in activity table', async ({ admin: { page } }) => {

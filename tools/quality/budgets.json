@@ -47,6 +47,10 @@
     "offline release": {
       "release": "build/release/release.json",
       "kb": 4400
+    },
+    "link preview image": {
+      "files": "apps/learner/src/assets/link-preview.png",
+      "kb": 60
     }
   }
 }

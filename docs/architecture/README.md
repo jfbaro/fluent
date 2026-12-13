@@ -139,9 +139,10 @@ table ([0025](../decisions/0025-quality-and-security-checks.md)).
 | `npm run test:browser` | Every scenario in the product requirements, in Chrome (Android phone) and Safari (iPhone): see the table below |
 | `npm run test:regressions` | Only the tests that keep fixed bugs fixed ([register](../quality/regressions.md)) |
 | `npm run render:screens` | Every screen with a month of study history, Day and Night, beside its mockup in `docs/design/rendered/compare/` |
+| `npm run render:link-preview` | The link preview image, a close-up of the real study card ([0047](../decisions/0047-link-previews.md)) |
 | `npm run test:perf` | Frame pacing and layout counts with the CPU slowed four times |
 | `npm run test:lighthouse` | Lighthouse scores and lab Web Vitals on a phone within budget, and both apps installable ([0025](../decisions/0025-quality-and-security-checks.md)) |
-| `npm run check:size` | Scripts, styles, fonts, service worker and the offline release within their size budgets |
+| `npm run check:size` | Scripts, styles, fonts, service worker, the offline release and the link preview image within their size budgets |
 | `npm run check:headers` | Content Security Policy and the other security headers on documents, assets, the service worker and the API |
 | `npm run check:code-scan` | No Semgrep security finding; in CI also gitleaks, `npm audit`, `npm audit signatures` and zizmor |
 
@@ -160,11 +161,12 @@ table ([0025](../decisions/0025-quality-and-security-checks.md)).
 | `usage.spec.ts` | Usage statistics kept offline and uploaded, the admin report and export, switching statistics off |
 | `home-screen.spec.ts` | The Add to Home Screen note on iPhone, Install on Android, weekly reminders by Web Push, the note on computers |
 | `updates.spec.ts` | Partial updates, next-launch adoption, owner rollback, automatic rollback after two failed starts |
-| `admin.spec.ts` | Console sign-in, sign-up modes and daily cap, people (block, invite, roles), catalog, releases |
+| `admin.spec.ts` | Console sign-in, the sign-up red button and daily cap, people (block, invite, roles), catalog, releases |
 | `support.spec.ts` | Ko-fi webhook checks and privacy, the Support card, the hidden Support line |
 | `share.spec.ts` | Settings › About: Share Fluent and its copy fallback, Report an issue on GitHub; the one-time invitation after a strong day |
 | `accessibility.spec.ts` | axe-core WCAG 2.2 A and AA on every screen, sheet and guide, Day, Night and 320 pt, and the admin console |
 | `layout.spec.ts` | No sideways overflow on any screen at 320 pt or with 130% text |
+| `link-preview.spec.ts` | Preview tags with absolute addresses, the image they name, `robots.txt`, and phones never downloading the image |
 
 Not covered in a browser: waiting for Wi-Fi before a full download (the service worker reads the connection
 type, which a test cannot set), and how anything feels on a real phone. Real iPhone and Android passes are

@@ -174,9 +174,15 @@ Ko-fi ([0013](../decisions/0013-support-the-creator.md)).
   gestures, audio, screens, speed and errors, stored on the phone while offline and uploaded about once every
   24 hours. Never which card, card text, notes or answers. Settings › Advanced switches them off.
 
+## Link previews ([0047](../decisions/0047-link-previews.md))
+
+A link to Fluent pasted into WhatsApp, LinkedIn, iMessage, Telegram, Slack, Discord, X or any other app that builds
+previews shows a title, a one-line description and a close-up of a real study card. The image is a small PNG that
+phones never download. Search engines can read the page but do not list it.
+
 ## Admin console
 
-Overview (sign-up mode and daily cap, sign-in activity, Ko-fi tips), Usage, People (search, joined this week,
+Overview (the red button that pauses sign-ups, the daily cap, sign-in activity, Ko-fi tips), Usage, People (search, joined this week,
 block and unblock, invite, roles, sign-in codes in relay mode), Submissions (accept or reject),
 Catalog (read-only, with audio coverage) and Releases (history and rollback). Online only.
 
