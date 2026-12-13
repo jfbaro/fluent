@@ -21,6 +21,7 @@
   import { highlight, translations } from '../lib/translations.svelte.ts';
   import { frameProbe } from '../lib/frames.ts';
   import { whenIdle } from '../lib/idle.ts';
+  import { CardTurn } from '../lib/card-turn.ts';
   import {
     ACTION_KEYS,
     ACTION_LABELS,
@@ -34,7 +35,7 @@
   } from '../lib/gestures.ts';
   import { usage } from '../lib/usage.ts';
   import { homeScreen } from '../lib/home-screen.svelte.ts';
-  import { readPrompts } from '../lib/platform.ts';
+  import { prefersReducedMotion, readPrompts } from '../lib/platform.ts';
   import { reminders } from '../lib/reminders.svelte.ts';
   import { shareFluent } from '../lib/share.ts';
   import { declineInvitation, invitationDue, markInvited } from '../lib/share-invitation.ts';
@@ -118,7 +119,7 @@
       const top = el.getBoundingClientRect().top - area.getBoundingClientRect().top;
       const bottom = top + el.offsetHeight;
       if (top >= 0 && bottom <= area.clientHeight) return;
-      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const still = prefersReducedMotion();
       area.scrollTo({ top: area.scrollTop + top - 12, behavior: still ? 'auto' : 'smooth' });
     });
   });
@@ -163,7 +164,7 @@
   /** A rating swipe before the card is turned: Show meaning gives a small bounce to say it comes first. */
   function refused(): void {
     usage.count('swipe.beforeReveal');
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (prefersReducedMotion()) return;
     showButton?.animate(
       [
         { transform: 'scale(1)' },
@@ -217,7 +218,7 @@
   }
 
   function motionStart(): void {
-    landTurn();
+    turn.land();
     stopProbe = frameProbe('swipe');
   }
 
@@ -231,7 +232,7 @@
   /** Performs an action without a gesture, with the same motion and Undo, remembering how it was asked for. */
   function runAs(source: 'menu' | 'key', action: GestureAction): void {
     if (!cardEl?.swipeRun || !permitted(action)) return;
-    landTurn();
+    turn.land();
     via = source;
     void cardEl.swipeRun(directionOf(layout, action));
   }
@@ -246,63 +247,16 @@
     toast(action === 'hide' ? t('cardHidden') : t(ACTION_LABELS[action]), { label: t('undo'), run: undo });
   }
 
-  /** The turn of the card from front to back: the front folds away, then the back unfolds (decision 0021). */
-  const TURN_MS = 380;
-  let turning: Animation[] = [];
+  /** The card turns over from front to back (decision 0021); a rating that arrives mid-turn lands it first. */
+  const turn = new CardTurn();
 
   function reveal(): void {
     if (study.status !== 'card' || shownFace === 'answer') return;
-    const front = frontCopy();
+    const front = cardEl ? turn.cover(cardEl) : null;
     study.reveal();
     shownFace = 'answer';
     lockedUntil = performance.now() + 200;
-    if (front) void turn(front);
-  }
-
-  /** A still copy of the front, laid over the card, so the back can render at once underneath */
-  function frontCopy(): HTMLElement | null {
-    if (!cardEl) return null;
-    const copy = document.createElement('div');
-    copy.className = cardEl.className;
-    copy.classList.add('front-copy');
-    copy.setAttribute('aria-hidden', 'true');
-    copy.inert = true;
-    for (const child of cardEl.children) copy.append(child.cloneNode(true));
-    for (const el of copy.querySelectorAll('[class]')) el.classList.remove('show');
-    cardEl.after(copy);
-    return copy;
-  }
-
-  async function turn(front: HTMLElement): Promise<void> {
-    try {
-      if (!cardEl || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        const fade = front.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
-        turning = [fade];
-        await fade.finished;
-        return;
-      }
-      const half = TURN_MS / 2;
-      const away = front.animate(
-        [{ transform: 'perspective(1400px) rotateY(0deg)' }, { transform: 'perspective(1400px) rotateY(90deg)' }],
-        { duration: half, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }
-      );
-      const back = cardEl.animate(
-        [{ transform: 'perspective(1400px) rotateY(-90deg)' }, { transform: 'perspective(1400px) rotateY(0deg)' }],
-        { duration: half, delay: half, easing: 'cubic-bezier(0, 0, 0.2, 1)', fill: 'backwards' }
-      );
-      turning = [away, back];
-      await Promise.all([away.finished, back.finished]);
-    } catch {
-      // Cancelled by a rating that came first; the card is already on its back.
-    } finally {
-      front.remove();
-      turning = [];
-    }
-  }
-
-  /** A rating that arrives mid-turn lands the turn first, so the card never flies out edge-on. */
-  function landTurn(): void {
-    for (const a of turning) a.finish();
+    if (front && cardEl) void turn.play(cardEl, front);
   }
 
   async function undo(): Promise<void> {
@@ -320,7 +274,7 @@
     dismissToast();
     shownId = study.currentId;
     shownFace = study.face;
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = prefersReducedMotion();
     cardEl?.animate(
       still
         ? [{ opacity: 0 }, { opacity: 1 }]
@@ -336,7 +290,7 @@
   async function act(action: GestureAction): Promise<void> {
     reviewOpen = false;
     // The card moves once the sheet has left, so it never departs under a half-closed sheet
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = prefersReducedMotion();
     await new Promise((r) => setTimeout(r, still ? 0 : SHEET_CLOSE_MS));
     runAs('menu', action);
   }

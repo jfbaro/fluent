@@ -10,6 +10,7 @@
  */
 
 import { hapticTick } from './haptics.ts';
+import { prefersReducedMotion } from './platform.ts';
 
 export type SwipeDirection = 'left' | 'right' | 'up' | 'down';
 
@@ -84,7 +85,6 @@ export function axisOf(x: number, y: number): 'x' | 'y' | null {
 const RESIST_MAX = 44;
 /** A resisting drag released past this distance counts as an attempt */
 const REFUSE_DISTANCE = 24;
-const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function swipe(node: HTMLElement, options: SwipeOptions) {
   let opts = options;
@@ -125,7 +125,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
   }
 
   function transformFor(x: number, y: number): string {
-    if (reduceMotion()) return `translate3d(${x * 0.25}px, ${y * 0.25}px, 0)`;
+    if (prefersReducedMotion()) return `translate3d(${x * 0.25}px, ${y * 0.25}px, 0)`;
     const rot = axis === 'x' ? (x / width()) * 9 : 0;
     return `translate3d(${x}px, ${y}px, 0) rotate(${rot}deg)`;
   }
@@ -154,7 +154,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     const from = node.style.transform || 'none';
     node.style.setProperty('--swipe', '0');
     const anim = node.animate([{ transform: from }, { transform: 'translate3d(0,0,0) rotate(0deg)' }], {
-      duration: reduceMotion() ? 1 : 340,
+      duration: prefersReducedMotion() ? 1 : 340,
       easing: 'cubic-bezier(0.34, 1.32, 0.64, 1)'
     });
     reset();
@@ -174,13 +174,13 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
             ? `translate3d(0, ${-h}px, 0)`
             : `translate3d(0, ${h}px, 0)`;
     const anim = node.animate(
-      reduceMotion()
+      prefersReducedMotion()
         ? [{ opacity: 1 }, { opacity: 0 }]
         : [
             { transform: from, opacity: 1 },
             { transform: target, opacity: 0.6 }
           ],
-      { duration: reduceMotion() ? 120 : 230, easing: 'cubic-bezier(0.4, 0, 0.9, 0.6)', fill: 'forwards' }
+      { duration: prefersReducedMotion() ? 120 : 230, easing: 'cubic-bezier(0.4, 0, 0.9, 0.6)', fill: 'forwards' }
     );
     return anim;
   }
@@ -209,7 +209,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     // Let the new card content render before the outgoing animation is released.
     await new Promise<void>((r) => requestAnimationFrame(() => r()));
     reset();
-    if (reduceMotion()) {
+    if (prefersReducedMotion()) {
       previous?.cancel();
       return;
     }

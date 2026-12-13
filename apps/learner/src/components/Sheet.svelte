@@ -9,6 +9,7 @@
    * and it slides from the bottom over a dimmed backdrop.
    */
   import type { Snippet } from 'svelte';
+  import { prefersReducedMotion } from '../lib/platform.ts';
   let { open, onclose, label, children }: { open: boolean; onclose: () => void; label: string; children: Snippet } =
     $props();
   let dialog: HTMLDialogElement | undefined = $state();
@@ -37,7 +38,7 @@
           closing = undefined;
           if (d.open) d.close();
         },
-        matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : SHEET_CLOSE_MS
+        prefersReducedMotion() ? 0 : SHEET_CLOSE_MS
       );
     }
   });

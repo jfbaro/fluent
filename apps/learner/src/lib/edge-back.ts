@@ -6,6 +6,7 @@
  * Android has a system back gesture and Safari tabs have their own, so this runs only in the installed
  * iOS app. Pointer moves write transforms directly; no Svelte state changes while the finger moves.
  */
+import { platform, prefersReducedMotion, standalone } from './platform.ts';
 
 const EDGE = 24;
 const SLOP = 10;
@@ -13,12 +14,7 @@ const COMMIT_SHARE = 0.35;
 const COMMIT_VELOCITY = 0.45; // px per ms
 
 export function edgeBackSupported(): boolean {
-  const ua = navigator.userAgent;
-  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  const standalone =
-    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
-    matchMedia('(display-mode: standalone)').matches;
-  return ios && standalone;
+  return platform() === 'ios' && standalone();
 }
 
 export interface EdgeBackOptions {
@@ -33,8 +29,6 @@ export interface EdgeBackOptions {
   /** Released short: the drag animated back to rest and the underlay can go */
   cancel: () => void;
 }
-
-const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function underStyle(el: HTMLElement, p: number): void {
   el.style.transform = `translate3d(${-(1 - p) * 28}%, 0, 0)`;
@@ -127,7 +121,7 @@ export function edgeBack(node: HTMLElement, options: EdgeBackOptions) {
       return;
     }
     // Spring back, then let the underlay go.
-    const duration = reduceMotion() ? 1 : 260;
+    const duration = prefersReducedMotion() ? 1 : 260;
     const easing = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
     const back = layer.animate([{ transform: layer.style.transform }, { transform: 'translate3d(0, 0, 0)' }], {
       duration,
