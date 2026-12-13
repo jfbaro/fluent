@@ -41,10 +41,11 @@ separate "challenge to a decision", not as a defect.
    errors), Svelte 5 runes usage (effects that should be derived, state updates in loops), module boundaries between
    `apps/`, `packages/shared` and `worker/`, and how easy each part is to change safely.
 3. **Performance and quality of animations.** Swipes (`lib/swipe.ts`, `lib/gestures.ts`, `screens/Study.svelte`),
-   screen transitions, the gesture guide, the rising label after a swipe (`components/SwipeResult.svelte`), edge swipe
-   back. Rule: during a drag only `transform`, `opacity` and CSS variables change. Look for layout or style work per
-   frame, forced reflows, long tasks on the main thread, IndexedDB work during motion, and anything that will stutter
-   on a mid-range Android phone or feel off against iOS conventions. Check `tests/perf/frame-timing.mjs`.
+   screen transitions, the card turning over (`lib/card-turn.ts`), the rising label after a swipe
+   (`components/SwipeResult.svelte`), edge swipe back. Rule: during a drag only `transform`, `opacity` and CSS
+   variables change. Look for layout or style work per frame, forced reflows, long tasks on the main thread,
+   IndexedDB work during motion, and anything that will stutter on a mid-range Android phone or feel off against iOS
+   conventions. Check `tests/perf/frame-timing.mjs`.
 4. **Security.** Sign-in by email code and open sign-up with abuse protection (`worker/src/auth.ts`,
    `worker/src/protection.ts`, decision 0014): code guessing, enumeration of addresses, rate limits per address,
    network and browser, the browser key cookie, session cookies, CSRF, the human check, admin authorisation
