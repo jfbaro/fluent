@@ -14,28 +14,32 @@ const dateOnly = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZ
 const monthDay = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const month = new Intl.DateTimeFormat(undefined, { month: 'short', timeZone: 'UTC' });
 const whole = new Intl.NumberFormat();
+const regions = new Intl.DisplayNames(['en'], { type: 'region' });
+
+/** A date is one piece: it moves whole to the next line rather than leave "2026" alone on it */
+const unbroken = (text: string) => text.replace(/\s/g, '\u00a0');
 
 /**
  * Medium date and 24-hour time in UTC, or a dash when there is no value. The day tables are UTC days, so a sign-up
  * at 22:00 in São Paulo shows on the next day in both places.
  */
 export function formatDate(ms: number | null | undefined): string {
-  return ms ? `${dateTime.format(ms)} UTC` : '–';
+  return ms ? unbroken(`${dateTime.format(ms)} UTC`) : '–';
 }
 
 /** The same without " UTC", for a column whose heading says UTC */
 export function formatDateInUtc(ms: number | null | undefined): string {
-  return ms ? dateTime.format(ms) : '–';
+  return ms ? unbroken(dateTime.format(ms)) : '–';
 }
 
 /** The UTC day of a moment, without the time, or a dash */
 export function formatDay(ms: number | null | undefined): string {
-  return ms ? dateOnly.format(ms) : '–';
+  return ms ? unbroken(dateOnly.format(ms)) : '–';
 }
 
 /** A UTC day written YYYY-MM-DD, short: "Dec 13" */
 export function formatDayShort(day: string): string {
-  return monthDay.format(Date.parse(`${day}T00:00:00Z`));
+  return unbroken(monthDay.format(Date.parse(`${day}T00:00:00Z`)));
 }
 
 /** The month of a UTC day written YYYY-MM-DD, short: "Dec" */
@@ -82,9 +86,18 @@ export function plural(n: number, one: string, many: string): string {
   return withUnit(formatCount(n), n === 1 ? one : many);
 }
 
-/** A language code by its English name: "pt-BR" is "Brazilian Portuguese" */
+/** A language code by its English name, in one piece: "pt-BR" is "Brazilian Portuguese" */
 export function formatLanguage(code: string): string {
-  return languageNameIn(code, 'en') ?? code;
+  return unbroken(languageNameIn(code, 'en') ?? code);
+}
+
+/** A country Cloudflare reported as a two-letter code, by its English name: "BR" is "Brazil" */
+export function formatCountry(code: string): string {
+  try {
+    return regions.of(code.toUpperCase()) ?? code;
+  } catch {
+    return code;
+  }
 }
 
 /** A value the app reports in lower case, as a label: "browser tab" is "Browser tab", "study" is "Study" */
