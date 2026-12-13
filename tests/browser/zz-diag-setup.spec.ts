@@ -1,10 +1,17 @@
 /** Temporary diagnostics for the R48 test in CI. Removed before merging. */
-import { signIn, uniqueEmail } from '../support/fluent.ts';
+import { readLog, signIn, uniqueEmail } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 for (const n of [1, 2, 3, 4, 5, 6]) {
   test(`diag ${n}: download library tapped during setup`, async ({ page, context }) => {
     const t0 = Date.now();
+    const logFrom = readLog().length;
+    const serverLines = () =>
+      readLog()
+        .slice(logFrom)
+        .split('\n')
+        .filter((l) => /(GET|HEAD) \/(\s|releases|content\/(es|fr|pt)|api\/v1\/auth)/.test(l))
+        .map((l) => l.replace(/^\[wrangler:info\] /, '').slice(0, 90));
     const log = (...a: unknown[]) => console.log(`[diag ${n} +${Date.now() - t0}ms]`, ...a);
     let finishSetup!: () => void;
     const setupHeld = new Promise<void>((resolve) => (finishSetup = resolve));
@@ -25,6 +32,10 @@ for (const n of [1, 2, 3, 4, 5, 6]) {
         void r.response().then((res) => log('finished', r.url().slice(-40), res?.status(), 'sw', !!r.serviceWorker()));
     });
     context.on('serviceworker', (w) => log('serviceworker', w.url()));
+    context.on('request', (r) => {
+      if (r.serviceWorker() && /\/(releases\/|$)/.test(new URL(r.url()).pathname))
+        log('sw request', new URL(r.url()).pathname.slice(0, 40));
+    });
     const status = () =>
       page.evaluate(
         () =>
@@ -55,10 +66,14 @@ for (const n of [1, 2, 3, 4, 5, 6]) {
     log('pause shown', await status());
     finishSetup();
     for (let i = 0; i < 12; i++) {
-      if (await done.isVisible()) return log('done');
+      if (await done.isVisible()) {
+        log('server', JSON.stringify(serverLines()));
+        return log('done');
+      }
       await page.waitForTimeout(1000);
       log('waiting', await status(), 'workers', context.serviceWorkers().length);
     }
+    log('server', JSON.stringify(serverLines()));
     throw new Error('Library downloaded never showed');
   });
 }
