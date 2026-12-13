@@ -27,7 +27,7 @@ if (!existsSync(join(RULES, '.git'))) {
   execFileSync('git', ['clone', '--quiet', '--filter=blob:none', '--no-checkout', RULES_REPO, RULES], {
     stdio: 'inherit'
   });
-  git('sparse-checkout', 'set', 'javascript', 'typescript', 'yaml/github-actions', 'generic/secrets');
+  git('sparse-checkout', 'set', 'javascript', 'typescript', 'yaml/github-actions');
 }
 git('fetch', '--quiet', '--depth=1', 'origin', RULES_COMMIT);
 git('checkout', '--quiet', RULES_COMMIT);
@@ -43,8 +43,8 @@ function securityDirs(dir) {
 const configs = [
   ...securityDirs(join(RULES, 'javascript')),
   ...securityDirs(join(RULES, 'typescript')),
-  join(RULES, 'yaml/github-actions/security'),
-  join(RULES, 'generic/secrets')
+  // Secrets are gitleaks' job (.gitleaks.toml lists the published test values it allows)
+  join(RULES, 'yaml/github-actions/security')
 ];
 const ruleId = (path) => relative(ROOT, path).replaceAll('/', '.');
 
