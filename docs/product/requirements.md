@@ -36,13 +36,14 @@ This document says what Fluent does today and the bar it must meet. Choices made
 Email, then a six-digit code ([0008](../decisions/0008-sign-in-code-delivery.md)), sent in the language the sign-in screen shows. A new address becomes an account
 when its code is confirmed. An invisible human check runs on the email screens; Resend waits a minute; one browser can ask codes for two addresses,
 then waits 15 minutes before a third (resends never count); limits per address and per network, and a daily cap on codes to new addresses, keep one person or
-script from flooding inboxes or the email quota ([0014](../decisions/0014-open-sign-up-and-abuse-protection.md)). A session lasts
-180 days, so learners rarely see these screens.
+script from flooding inboxes or the email quota ([0014](../decisions/0014-open-sign-up-and-abuse-protection.md)). Continue with Google,
+below Send code, signs in to the account with the same address, or creates one when sign-up is open; it needs no email
+([0022](../decisions/0022-sign-in-with-google.md)). A session lasts 180 days, so learners rarely see these screens.
 
 ## Study
 
 1. **Question face.** The expression, a play button for its pronunciation and a progress count (cards done of
-   today's plan). Show meaning reveals the answer.
+   today's plan). Show meaning turns the card over to its answer face ([0021](../decisions/0021-card-turns-over.md)).
 2. **Answer face.** The meaning (with its own play button), an English example with the expression in bold
    (with a play button), Translate, and Review.
 3. **Rate.** A swipe rates the card in one local transaction, the next card slides in, and a toast offers
@@ -67,6 +68,8 @@ card has settled, and a tap that reveals the meaning cannot become a rating.
 - The card follows the finger and shows only the action it will commit. A short, reversed or interrupted drag
   returns to rest without recording anything. On Android and on iPhone (iOS 18 or later) a light haptic tick
   marks the point where releasing commits.
+- A rating swipe on the question face pulls the card a little and springs back, and Show meaning gives a small
+  bounce, so the card never looks frozen. Nothing is recorded.
 - **Gesture guide.** On the first card a learner ever sees, faint arrows over the card show what each swipe
   does, following the learner's layout. It can be replayed from the study menu or Settings › Swipe guide.
 - **Swipe layout.** Settings › Swipe guide lets the learner give any direction any action. Choosing an action

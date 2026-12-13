@@ -1,3 +1,8 @@
+<script lang="ts" module>
+  /** How long a sheet takes to slide away (--dur-slow) */
+  export const SHEET_CLOSE_MS = 320;
+</script>
+
 <script lang="ts">
   /**
    * Modal bottom sheet on a native <dialog>: focus is trapped, Escape and Back close it,
@@ -9,20 +14,34 @@
   let dialog: HTMLDialogElement | undefined = $state();
   let panel: HTMLDivElement | undefined = $state();
   let shown = $state(false);
+  let closing: ReturnType<typeof setTimeout> | undefined;
 
   $effect(() => {
     if (!dialog) return;
-    if (open && !dialog.open) {
-      dialog.showModal();
-      // Start focus on the sheet itself, so no control shows a focus ring until the keyboard moves to it
-      panel?.focus({ preventScroll: true });
+    if (open) {
+      // Reopened while still closing: keep this dialog open instead of letting the old timer close it
+      clearTimeout(closing);
+      closing = undefined;
+      if (!dialog.open) {
+        dialog.showModal();
+        // Start focus on the sheet itself, so no control shows a focus ring until the keyboard moves to it
+        panel?.focus({ preventScroll: true });
+      }
       requestAnimationFrame(() => (shown = true));
-    } else if (!open && dialog.open) {
+    } else if (dialog.open && closing === undefined) {
       shown = false;
       const d = dialog;
-      setTimeout(() => d.open && d.close(), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 240);
+      // The panel slides for --dur-slow; the dialog closes when it has left, not before
+      closing = setTimeout(
+        () => {
+          closing = undefined;
+          if (d.open) d.close();
+        },
+        matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : SHEET_CLOSE_MS
+      );
     }
   });
+  $effect(() => () => clearTimeout(closing));
 
   function cancel(e: Event) {
     e.preventDefault();
@@ -35,7 +54,14 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
-<dialog bind:this={dialog} class:shown aria-label={label} oncancel={cancel} onclick={backdrop}>
+<dialog
+  bind:this={dialog}
+  class:shown
+  data-closing={!open || undefined}
+  aria-label={label}
+  oncancel={cancel}
+  onclick={backdrop}
+>
   <div class="panel" bind:this={panel} tabindex="-1">
     <div class="handle" aria-hidden="true"></div>
     {@render children()}

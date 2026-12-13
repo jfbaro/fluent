@@ -31,5 +31,12 @@ export function hapticTick(): void {
     navigator.vibrate(8);
     return;
   }
-  iosLabel()?.click();
+  const label = iosLabel();
+  if (!label) return;
+  // Clicking the label moves focus to its hidden switch, which would swallow the next shortcut key (an iPad with
+  // a keyboard): put the focus back where it was.
+  const previous = document.activeElement;
+  label.click();
+  if (previous instanceof HTMLElement && previous !== document.body) previous.focus({ preventScroll: true });
+  else label.querySelector('input')?.blur();
 }

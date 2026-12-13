@@ -21,7 +21,10 @@
     flex: none;
     height: var(--topbar);
     display: grid;
-    grid-template-columns: minmax(64px, 1fr) auto minmax(64px, 1fr);
+    /* Side actions keep their full width (translated labels such as Cancelar or Enregistrer); the title gives way and
+       truncates instead. Equal side tracks keep the title centred while there is room. */
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+    column-gap: 8px;
     align-items: center;
     padding: 0 14px;
   }

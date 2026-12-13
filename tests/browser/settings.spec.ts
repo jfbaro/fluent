@@ -22,6 +22,21 @@ test('Appearance: Day and Night apply at once and are kept', async ({ learner: {
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe(background);
 });
 
+test(
+  'a choice reloaded at once is still there: the page can go away before the database write lands (R15)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    for (const n of ['20', '5', '30']) {
+      await page.goto('/settings/new-cards');
+      await page.getByRole('radio', { name: n, exact: true }).click();
+      await page.reload(); // no wait: a learner can close the app right after tapping
+      await page.waitForSelector('.screen'); // the reloaded app has started, so the next navigation cuts nothing short
+      await page.goto('/settings/new-cards');
+      await expect(page.getByRole('radio', { name: n, exact: true })).toHaveAttribute('aria-checked', 'true');
+    }
+  }
+);
+
 test('Interface language changes every label, and the device language is the default', async ({
   learner: { page }
 }) => {

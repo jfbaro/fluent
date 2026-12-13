@@ -21,24 +21,41 @@
     void app.db?.meta<number>('lastBackupAt').then((v) => (lastBackup = v ?? null));
   });
 
+  let saving = $state(false);
+
+  /** The backup date changes only once the file was handed to the share sheet or the download; a cancel keeps it */
   async function save() {
-    if (!app.db || !app.account) return;
-    const { blob, filename } = await createBackup(app.db, app.account.id);
-    const file = new File([blob], filename, { type: 'application/json' });
-    const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
+    if (!app.db || !app.account || saving) return;
+    saving = true;
     try {
-      if (nav.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
-        await navigator.share({ files: [file], title: filename });
-      } else {
-        const url = URL.createObjectURL(blob);
-        const a = Object.assign(document.createElement('a'), { href: url, download: filename });
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      let made: Awaited<ReturnType<typeof createBackup>>;
+      try {
+        made = await createBackup(app.db, app.account.id);
+      } catch (err) {
+        console.warn('backup failed', err);
+        toast(t('backupFailed'));
+        return;
+      }
+      const { blob, filename } = made;
+      const file = new File([blob], filename, { type: 'application/json' });
+      const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
+      try {
+        if (nav.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
+          await navigator.share({ files: [file], title: filename });
+        } else {
+          const url = URL.createObjectURL(blob);
+          const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 10_000);
+        }
+      } catch {
+        return; // the learner dismissed the share sheet: no backup was made
       }
       lastBackup = Date.now();
+      await app.db.setMeta('lastBackupAt', lastBackup).catch(() => undefined);
       usage.count('backup.export');
-    } catch {
-      /* the learner dismissed the share sheet */
+    } finally {
+      saving = false;
     }
   }
 
@@ -100,7 +117,7 @@
         <span class="grow">{t('lastBackup')}</span>
         <span class="value">{lastBackup ? formatDate(lastBackup) : t('never')}</span>
       </div>
-      <button class="btn-primary" onclick={save}>{t('saveBackup')}</button>
+      <button class="btn-primary" disabled={saving} aria-busy={saving} onclick={save}>{t('saveBackup')}</button>
       <button class="btn-secondary restore" onclick={() => fileInput?.click()}>
         <Icon name="document" size={26} />{t('restoreFromFile')}
       </button>
@@ -193,6 +210,8 @@
   }
   .signout {
     align-self: flex-start;
+    min-width: 44px;
+    min-height: 44px;
     font-size: var(--fs-row);
     font-weight: 600;
   }
