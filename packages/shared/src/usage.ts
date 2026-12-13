@@ -141,7 +141,18 @@ export const COUNTER_NOTES: Record<string, string> = {
   'error.boot': 'Launches that failed to load the library',
   'loaf.count': 'Long animation frames (50 ms or more; Chrome and Android only)',
   'loaf.ms': 'Total time in long animation frames',
-  'usage.droppedDays': 'Days of statistics dropped unsent after 45 days offline'
+  'usage.droppedDays': 'Days of statistics dropped unsent after 45 days offline',
+  'install.shown': 'Add to Home Screen note shown in a browser tab',
+  'install.prompted': 'Install tapped where the browser installs in one step (Android)',
+  'install.guide': 'Steps to add to the Home Screen opened (iPhone)',
+  'install.notNow': 'Add to Home Screen note put off with Not now',
+  'install.done': 'Installs completed from the browser prompt',
+  'reminders.asked': 'Reminder offer shown after a finished session',
+  'reminders.on': 'Reminders turned on, or their frequency changed',
+  'reminders.off': 'Reminders turned off in Settings, or by signing out',
+  'reminders.notNow': 'Reminder offer put off with Not now',
+  'reminders.denied': 'Notification permission refused by the learner or the phone',
+  'reminders.failed': 'Reminders that could not be turned on (no connection or push service error)'
 };
 
 for (const kind of FRAME_KINDS) {

@@ -25,7 +25,7 @@ How the code implements the specifications. Normative behaviour is in the
 | Store | Holds | Never holds |
 | --- | --- | --- |
 | R2 `fluent-objects` | Learner HTML snapshots, release manifests, code, text shards, audio clips. Keys contain SHA-256 digests; bytes under a key never change. | Personal data |
-| D1 `fluent-core` | Users, roles and status, code challenges keyed by an HMAC of the address, sessions (HMAC), rate limit windows, sign-up settings (`app_settings`), sign-in events per day (`security_days`), shared submissions, publication generations, audit log, daily usage statistics (`usage_days`), Ko-fi payments (`support_payments`) | Learning history, private notes, card-level data, supporter emails, addresses that never confirmed a code |
+| D1 `fluent-core` | Users, roles and status, code challenges keyed by an HMAC of the address, sessions (HMAC), rate limit windows, sign-up settings (`app_settings`), sign-in events per day (`security_days`), shared submissions, publication generations, audit log, daily usage statistics (`usage_days`), Ko-fi payments (`support_payments`), push addresses and reminder times for phones with reminders on (`push_subscriptions`) | Learning history, private notes, card-level data, supporter emails, addresses that never confirmed a code |
 | Phone: Cache Storage | Verified immutable objects (`fluent-assets-v1`) and committed HTML snapshots (`fluent-html-v1`) | API responses |
 | Phone: IndexedDB `fluent-release` | Active, previous and candidate snapshot pointers, verification records, client pins | Study data |
 | Phone: IndexedDB `fluent-user-<account>` | Card memory states, review events, daily plan, snapshots, personal expressions, outbox, settings | Anything from other accounts |

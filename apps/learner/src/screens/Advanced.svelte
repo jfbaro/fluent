@@ -17,14 +17,25 @@
   const release = currentRelease();
 
   $effect(() => {
-    void navigator.storage?.persisted?.().then((v) => (persisted = v));
+    if (!navigator.storage?.persisted) persisted = false;
+    else
+      void navigator.storage
+        .persisted()
+        .then((v) => (persisted = v))
+        .catch(() => (persisted = false));
   });
 
+  /** Says what the check found: an update, nothing new, offline, or no answer. Never "up to date" by default. */
   async function check() {
+    if (!navigator.onLine) {
+      toast(t('updateOffline'));
+      return;
+    }
     checking = true;
-    const status = await sw.request({ type: 'check-update' }, 60_000);
+    const status = await sw.request({ type: 'check-update' }, 60_000).catch(() => null);
     checking = false;
-    toast(status?.updateReady ? t('updateReady') : t('upToDate'));
+    if (!status) toast(t('updateCheckFailed'));
+    else toast(status.updateReady ? t('updateReady') : t('upToDate'));
   }
 
   async function setShareUsage(on: boolean) {
@@ -87,7 +98,9 @@
           </button>
         </li>
         <li class="row">
-          <span class="grow caption">{persisted ? t('storageProtected') : t('storageNotProtected')}</span>
+          <span class="grow caption">
+            {persisted === null ? t('storageUnknown') : persisted ? t('storageProtected') : t('storageNotProtected')}
+          </span>
         </li>
         <li class="row">
           <span class="grow">{t('version')}</span><span class="value">

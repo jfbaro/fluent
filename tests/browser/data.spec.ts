@@ -3,7 +3,16 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { fakeHumanCheck, heroText, offlineReady, signIn, swipeCard, uniqueEmail, wait } from '../support/fluent.ts';
+import {
+  fakeHumanCheck,
+  heroText,
+  quietPrompts,
+  offlineReady,
+  signIn,
+  swipeCard,
+  uniqueEmail,
+  wait
+} from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 /** Phones that can share files open the share sheet instead of downloading; tests take the download path. */
@@ -86,6 +95,7 @@ test.describe('backup', () => {
         locale: 'en-US'
       });
       await fakeHumanCheck(phone);
+      await quietPrompts(phone);
       const other = await phone.newPage();
       await signIn(other, email);
       await expect(other.locator('.count span')).toHaveText('0 / 10');
@@ -114,6 +124,7 @@ test.describe('backup', () => {
       locale: 'en-US'
     });
     await fakeHumanCheck(phone);
+    await quietPrompts(phone);
     const other = await phone.newPage();
     await signIn(other, uniqueEmail('someone-else'));
     await other.goto('/settings/account');

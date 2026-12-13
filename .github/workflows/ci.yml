@@ -9,6 +9,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      grep:
+        description: Run only the browser tests whose names match this text (leave empty for all)
+        required: false
+        default: ''
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
@@ -55,7 +60,11 @@ jobs:
       - name: Install the browser
         run: npx playwright install --with-deps ${{ matrix.project == 'chrome' && 'chromium' || 'webkit' }}
       - name: Run every journey
-        run: npx playwright test -c tests/browser/playwright.config.ts --project=${{ matrix.project }}
+        env:
+          PROJECT: ${{ matrix.project }}
+          GREP: ${{ inputs.grep }}
+        # A broken run stops after 5 failures (still failing the job), so it ends in time to keep its report and traces
+        run: npx playwright test -c tests/browser/playwright.config.ts --project="$PROJECT" --max-failures=5 ${GREP:+--grep "$GREP"}
       - name: Keep the report and traces
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7

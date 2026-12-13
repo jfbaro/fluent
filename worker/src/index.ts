@@ -6,6 +6,8 @@
  *   /assets|content|releases|audio/*   immutable R2 objects
  *   /admin/*           admin PWA (static assets, online only)
  *   /api/v1/*          JSON API
+ *
+ * A cron trigger sends the study reminders that are due (reminders.ts).
  */
 import type { Env } from './env.ts';
 import { getUser, requestCode, signOut, verifyCode } from './auth.ts';
@@ -19,6 +21,7 @@ import { commitRelease, listMissing, publicationStatus, putObject, serveLearnerH
 import { handleSubmissions } from './submissions.ts';
 import { receiveKofi } from './support.ts';
 import { receiveUsage } from './usage.ts';
+import { handleReminders, sendDueReminders } from './reminders.ts';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -70,6 +73,7 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
   }
   if (path.startsWith('/api/v1/submissions')) return handleSubmissions(request, env, path);
   if (path === '/api/v1/usage' && method === 'POST') return receiveUsage(request, env);
+  if (path === '/api/v1/push-key' || path === '/api/v1/push-subscriptions') return handleReminders(request, env, path);
   if (path.startsWith('/api/v1/admin/')) return handleAdmin(request, env, path);
   throw new HttpError(404, 'NOT_FOUND');
 }
@@ -137,5 +141,9 @@ export default {
       console.error('unhandled', err instanceof Error ? err.message : String(err));
       return withSecurityHeaders(fail(500, 'SERVER_ERROR', 'Something went wrong. Try again.'));
     }
+  },
+
+  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(sendDueReminders(env).then(() => undefined));
   }
 } satisfies ExportedHandler<Env>;
