@@ -1,6 +1,7 @@
 # 0051 Listen plays one recording assembled on the phone, narrated in short recorded lines
 
-**Status.** Accepted, 13 December 2026. Adopts, with the changes below, the handoff's proposed 0028 (Listen
+**Status.** Accepted, 13 December 2026. Amended by [0071](0071-listen-plays-one-long-playlist.md): blocks made
+while the pass plays instead of one recording prepared in advance, no closing goodbye, new delivery and memory figures. Adopts, with the changes below, the handoff's proposed 0028 (Listen
 narration) and the playback part of its 0026.
 
 **Context.** Listen (0050) must keep playing with the screen locked and the app in the background, where timers

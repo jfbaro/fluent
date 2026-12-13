@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { addHeard, HeardSpans } from './listen-count.ts';
-import { allCues, buildScript, closingCues, landmarks, type Piece, type ScriptInput } from './listen-script.ts';
+import {
+  allCues,
+  buildScript,
+  closingCues,
+  landmarks,
+  spokenCues,
+  type Piece,
+  type ScriptInput
+} from './listen-script.ts';
 import { layout, phaseAt, secondsToMeaning, seconds, trackAt } from './listen-timeline.ts';
 import { synthesize } from './listen-sounds.ts';
+import prompts from '../../../../content/audio/listen-prompts.csv?raw';
 
 const everything = () => true;
 const list = (n: number) => Array.from({ length: n }, (_, i) => `c${i + 1}`);
@@ -12,12 +21,12 @@ function input(over: Partial<ScriptInput> = {}): ScriptInput {
   return {
     cards,
     from: 0,
+    to: cards.length,
     guidance: 'guided',
     think: 10,
     opening: 'welcome',
     announceWait: false,
     heardAtEnd: cards.length,
-    skipped: false,
     said: new Set(),
     seed: 0,
     has: everything,
@@ -30,11 +39,10 @@ const leads = (i: ScriptInput) =>
   buildScript(i).tracks.map((t) => cuesOf(t.pieces.filter((p) => p.phase === 'lead'))[0] ?? null);
 
 describe('Listen narration (A04, A06)', () => {
-  it('opens a Guided list with the whole introduction and the wait, once', () => {
+  it('opens a Guided list with the whole introduction and the wait, once, and no claim that the hardest come last', () => {
     const s = buildScript(input());
     expect(cuesOf(s.opening)).toEqual([
       'intro.focus',
-      'intro.order',
       'instruction.recall',
       'instruction.sequence',
       'instruction.handsFree',
@@ -62,9 +70,11 @@ describe('Listen narration (A04, A06)', () => {
     ]);
   });
 
-  it('places bridges and landmarks on a Guided list of ten as the handoff describes', () => {
-    const l = leads(input({ seed: 3 }));
+  it('places bridges and landmarks on a Guided pass of twelve, near its end only (0071)', () => {
+    const l = leads(input({ seed: 3, cards: list(12) }));
     expect(l.map((c) => c?.split('.')[0] ?? null)).toEqual([
+      null,
+      'bridge',
       null,
       'bridge',
       null,
@@ -76,14 +86,15 @@ describe('Listen narration (A04, A06)', () => {
       null,
       'progress'
     ]);
-    expect([l[5], l[7], l[9]]).toEqual(['progress.half', 'progress.three', 'progress.last']);
+    expect([l[7], l[9], l[11]]).toEqual(['progress.five', 'progress.three', 'progress.last']);
     expect(l[1]).not.toEqual(l[3]);
   });
 
-  it('never puts two landmarks next to each other: the last expression and three left win', () => {
+  it('never says halfway, and never puts two landmarks next to each other', () => {
     expect(landmarks(8)).toEqual([null, null, null, null, null, null, 'progress.three', null, 'progress.last']);
-    expect(landmarks(6)).toEqual([null, null, null, null, 'progress.half', null, 'progress.last']);
+    expect(landmarks(6)).toEqual([null, null, null, null, null, null, 'progress.last']);
     expect(landmarks(2)).toEqual([null, null, null]);
+    expect(landmarks(300).filter(Boolean)).toEqual(['progress.five', 'progress.three', 'progress.last']);
   });
 
   it('uses sounds alone in Minimal, with one bridge at the middle of a long list', () => {
@@ -94,11 +105,21 @@ describe('Listen narration (A04, A06)', () => {
   });
 
   it('starts quietly after a jump, says a changed wait there once, and never repeats a landmark', () => {
-    const jumped = input({ from: 5, opening: 'none', skipped: true });
+    const jumped = input({ from: 5, opening: 'none' });
     expect(leads(jumped)[0]).toBeNull();
-    expect(leads(jumped).filter((c) => c === 'progress.half')).toEqual([]);
     expect(leads(input({ from: 5, opening: 'none', announceWait: true, think: 15 }))[0]).toBe('wait.15');
-    expect(leads(input({ from: 4, opening: 'none', said: new Set(['progress.half']) }))[1]).not.toBe('progress.half');
+    expect(leads(input({ from: 6, opening: 'none' }))[1]).toBe('progress.three');
+    expect(leads(input({ from: 6, opening: 'none', said: new Set(['progress.three']) }))[1]).not.toBe('progress.three');
+  });
+
+  it('builds one block of a pass: its tracks only, and no closing before the end of the pass', () => {
+    const block = buildScript(input({ cards: list(40), from: 6, to: 12, opening: 'none' }));
+    expect(block.tracks.map((t) => t.index)).toEqual([6, 7, 8, 9, 10, 11]);
+    expect(block.closing).toEqual([]);
+    // Landmarks count from the whole pass, not the block.
+    expect(
+      cuesOf(buildScript(input({ cards: list(40), from: 37, to: 40, opening: 'none' })).tracks[2]!.pieces)[0]
+    ).toBe('progress.last');
   });
 
   it('alternates the A and B guides and replaces a missing recording with its sibling', () => {
@@ -124,23 +145,31 @@ describe('Listen narration (A04, A06)', () => {
     ]);
   });
 
-  it('lists the 71 narration cues of the recording script', () => {
-    expect(new Set(allCues()).size).toBe(71);
+  it('fetches the 62 recorded cues a pass can say, all from the recording script', () => {
+    const recorded = new Set(
+      prompts
+        .split('\n')
+        .slice(1)
+        .filter((line) => line.trim())
+        .map((line) => line.split(',')[0]!.replaceAll('"', ''))
+    );
+    expect(new Set(spokenCues()).size).toBe(62);
+    expect(spokenCues().filter((cue) => !recorded.has(cue))).toEqual([]);
+    expect(new Set(allCues()).size).toBe(recorded.size);
   });
 });
 
-describe('closing (A08)', () => {
-  it('says the summary for 1 to 30 and the generic goodbye otherwise, in every language', () => {
-    for (const n of [1, 2, 10, 21, 22, 30]) expect(closingCues(n, 0, everything)[0]).toBe(`summary.${n}`);
-    for (const n of [0, 31, null]) expect(closingCues(n, 0, everything)).toEqual(['close.generic']);
-    expect(closingCues(2, 0, everything)[1]).toMatch(/^close\.(company|soon|practice|anytime)$/);
-    expect(closingCues(2, 0, (c) => c !== 'summary.2')).toEqual(['close.generic']);
+describe('end of a pass (A08, 0071)', () => {
+  it('says how many expressions the session heard, from 1 to 30, and nothing otherwise', () => {
+    for (const n of [1, 2, 10, 21, 22, 30]) expect(closingCues(n, everything)).toEqual([`summary.${n}`]);
+    for (const n of [0, 31, null]) expect(closingCues(n, everything)).toEqual([]);
+    expect(closingCues(2, (c) => c !== 'summary.2')).toEqual([]);
   });
 
-  it('ends every natural finish with exactly one goodbye and the finish sound', () => {
+  it('ends a pass with the summary and the finish sound, no goodbye, as the next pass follows', () => {
     const s = buildScript(input({ heardAtEnd: 3 }));
-    expect(cuesOf(s.closing)).toHaveLength(2);
-    expect(s.closing.at(-1)).toMatchObject({ kind: 'sound', sound: 'finish' });
+    expect(cuesOf(s.closing)).toEqual(['summary.3']);
+    expect(s.closing.filter((p) => p.kind === 'sound')).toEqual([{ kind: 'sound', sound: 'finish', phase: 'closing' }]);
   });
 });
 

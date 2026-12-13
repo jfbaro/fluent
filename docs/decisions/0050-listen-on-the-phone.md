@@ -1,6 +1,7 @@
 # 0050 Listen: the expressions a learner misses most, hands-free, chosen on the phone
 
-**Status.** Accepted, 13 December 2026, amended by [0064](0064-more-usage-statistics-and-listen-counts.md). Adopts, with the changes below, the handoff's proposed 0026 (Listen on the
+**Status.** Accepted, 13 December 2026, amended by [0064](0064-more-usage-statistics-and-listen-counts.md). The
+list, its order and the saved place are replaced by [0071](0071-listen-plays-one-long-playlist.md). Adopts, with the changes below, the handoff's proposed 0026 (Listen on the
 device) from `docs/listen-and-study-gestures` (ChatGPT, 12 December 2026).
 
 **Context.** A learner wants to hear the expressions they struggle with while their hands are busy: walking, driving,

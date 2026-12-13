@@ -22,7 +22,7 @@ export function listenEligible(states: ReadonlyMap<string, CardState>): (id: str
   };
 }
 
-/** The learner's listening list as of now: up to ten catalog cards with a recent miss, hardest last */
+/** The learner's playlist as of now: every catalog card with a recent miss, hardest first (decision 0071) */
 export async function readListenList(db: UserDb, states: ReadonlyMap<string, CardState>): Promise<Difficulty[]> {
   return listenList(await db.all<ReviewRecord>('reviews'), listenEligible(states));
 }
