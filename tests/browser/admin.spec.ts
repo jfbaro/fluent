@@ -20,13 +20,13 @@ function fact(page: Page, label: string) {
   return page.locator('.facts > div', { has: page.getByRole('term').filter({ hasText: label }) });
 }
 
-/** One person's row under People › Everyone */
+/** One person's row under People › Accounts */
 function personRow(page: Page, email: string) {
   return page.locator('table.people tbody tr', { hasText: email });
 }
 
-/** Chooses which people People › Everyone shows */
-async function show(page: Page, choice: 'Everyone' | 'Joined this week' | 'Blocked'): Promise<void> {
+/** Chooses which people People › Accounts shows */
+async function show(page: Page, choice: 'Everyone' | 'This week' | 'Blocked'): Promise<void> {
   await page.getByRole('radiogroup', { name: 'Show' }).getByRole('radio', { name: choice }).click();
 }
 
@@ -39,34 +39,8 @@ test('the owner signs in with Google; the console offers no email code @smoke', 
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Sign-ups' })).toBeVisible();
-  await expect(fact(page, 'Human check').getByRole('definition')).toHaveText('On (Cloudflare Turnstile)');
-});
-
-test.describe('a site without a Google client', () => {
-  // Safari lets no test change an answer once the service worker controls the page, and each sign-in screen asks
-  // for the options again, so the routed answer would reach only the first screen.
-  test.use({ serviceWorkers: 'block' });
-
-  test(
-    'the admin says so in plain words, never a bare error code, and the learner offers only the code (R74)',
-    { tag: '@regression' },
-    async ({ page, context }) => {
-      await context.route('**/api/v1/auth/options', async (route) => {
-        const response = await route.fetch();
-        await route.fulfill({ response, json: { ...(await response.json()), google: null } });
-      });
-      await page.goto('/admin/');
-      await expect(page.getByText('Sign in with Google is not set up on this site yet.')).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Continue with Google' })).toHaveCount(0);
-      await expect(page.getByText('NOT_FOUND')).toHaveCount(0);
-      // The learner app goes straight to the code way in, its only one.
-      await page.goto('/sign-in');
-      await page.waitForURL('**/sign-in/email');
-      await expect(page.locator('#email')).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Continue with Google' })).toHaveCount(0);
-      await expect(page.getByRole('button', { name: 'Back' })).toHaveCount(0);
-    }
-  );
+  await expect(fact(page, 'Human check').getByRole('definition')).toHaveText('On');
+  await expect(fact(page, 'Google sign-in').getByRole('definition')).toHaveText('On');
 });
 
 test.describe('break glass', () => {
@@ -143,14 +117,14 @@ test.describe('sign-up and protection', () => {
     await expect(page.getByText('Sign-ups are paused.')).toBeVisible();
     await expect(card.locator('.sign-ups-state')).toHaveText('Paused');
     await expect(card.getByText('New people are told, kindly, to try again later.', { exact: false })).toBeVisible();
-    await expect(card.getByText(new RegExp(`^Paused .+ UTC by ${OWNER}\\.$`))).toBeVisible();
+    await expect(card.getByText(new RegExp(`^Paused .+\\sUTC by ${OWNER}\\.$`))).toBeVisible();
     await expect(card.getByRole('button', { name: 'Pause sign-ups' })).toHaveCount(0);
 
     page.once('dialog', (d) => void d.accept());
     await card.getByRole('button', { name: 'Resume sign-ups' }).click();
     await expect(page.getByText('Sign-ups are open again.')).toBeVisible();
     await expect(card.locator('.sign-ups-state')).toHaveText('Open');
-    await expect(card.getByText(new RegExp(`^Opened .+ UTC by ${OWNER}\\.$`))).toBeVisible();
+    await expect(card.getByText(new RegExp(`^Opened .+\\sUTC by ${OWNER}\\.$`))).toBeVisible();
   });
 
   test('the switch takes open or paused, nothing else', async ({ admin }) => {
@@ -191,7 +165,7 @@ test.describe('people', () => {
     const row = personRow(page, email);
     await expect(row).toContainText('Learner');
     await expect(row.locator('.badge').first()).toHaveText('Active');
-    await show(page, 'Joined this week');
+    await show(page, 'This week');
     await expect(row).toBeVisible();
     page.once('dialog', (d) => d.accept());
     await row.getByRole('button', { name: 'Block' }).click();
@@ -237,7 +211,12 @@ test.describe('people', () => {
 test('the catalog: search, audio coverage and a card’s details', async ({ admin: { page } }) => {
   await page.goto('/admin/#catalog');
   await page.reload();
-  await expect(page.getByText(/\d+\scards?\s·\s[\d,]+\saudio clips?\s·\srelease/)).toBeVisible();
+  await expect(page.getByText(/^[\d,]+\scards?\s·\s[\d,]+\saudio clips?$/)).toBeVisible();
+  // The list shows a page at a time
+  const cards = page.locator('.cards li');
+  await expect(cards).toHaveCount(50);
+  await page.getByRole('button', { name: 'Show 50 more' }).click();
+  await expect(cards).toHaveCount(100);
   await page.getByLabel('Search catalog').fill('circle back');
   await page.locator('.cards li', { hasText: 'circle back' }).first().getByRole('button').click();
   await expect(page.locator('.detail')).toContainText('Priority');
@@ -294,8 +273,150 @@ test('every section fits a 320 pt phone: nothing runs off the side and no label 
         if (el.closest('.table-wrap') || !el.offsetParent) continue;
         if (el.scrollWidth > el.clientWidth + 1) problems.push(`${el.tagName} “${el.textContent?.trim()}” is cut`);
       }
+      // No words run past the right edge of their panel (a long address breaks instead)
+      for (const panel of document.querySelectorAll<HTMLElement>('.main .panel')) {
+        const edge = panel.getBoundingClientRect().right;
+        for (const el of panel.querySelectorAll<HTMLElement>('*')) {
+          if (el.closest('.table-wrap') || !el.offsetParent) continue;
+          const right = el.getBoundingClientRect().right;
+          if (right > edge + 1)
+            problems.push(
+              `“${el.textContent?.trim().slice(0, 40)}” runs ${Math.round(right - edge)} px out of its panel`
+            );
+        }
+      }
       return problems;
     });
     expect(found, tab).toEqual([]);
   }
 });
+
+test('on a phone the brand, the first tab, the page title and the panels start on one edge; on a computer the brand and the sections do', async ({
+  admin: { page }
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/admin/#users');
+  await page.reload();
+  await page.locator('.main .panel').first().waitFor();
+  const left = (selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el) => Math.round(el.getBoundingClientRect().left));
+  /** Where the words of a button start, inside its padding */
+  const textLeft = (selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return Math.round(range.getBoundingClientRect().left);
+      });
+  const edge = await left('.brand img');
+  expect(edge).toBeGreaterThanOrEqual(12);
+  await page.getByRole('navigation', { name: 'Sections' }).evaluate((nav) => (nav.scrollLeft = 0));
+  expect(await textLeft('nav button')).toBe(edge);
+  expect(await left('.page-title')).toBe(edge);
+  expect(await left('.main .panel')).toBe(edge);
+  // The open tab stays in view, with the tabs on either side showing too
+  await page.goto('/admin/#catalog');
+  await page.reload();
+  const tab = page.getByRole('button', { name: 'Catalog', exact: true });
+  await expect(tab).toHaveAttribute('aria-current', 'page');
+  const box = (await tab.boundingBox())!;
+  expect(box.x).toBeGreaterThan(40);
+  expect(box.x + box.width).toBeLessThan(390 - 40);
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.reload();
+  await page.locator('.main .panel').first().waitFor();
+  const icon = await left('.brand img');
+  for (const name of ['Overview', 'Usage', 'People', 'Releases'])
+    expect(await textLeft(`nav button:has-text("${name}")`)).toBe(icon);
+  expect(await left('.page-title')).toBe(await left('.main .panel'));
+});
+
+test(
+  'a long address keeps its domain whole: it moves to the next line, never breaks at a hyphen of its own (R76)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    // People on a phone, with an address whose domain has hyphens (universidade-federal.edu.br, say)
+    const local = uniqueEmail('maria').split('@')[0];
+    const email = `${local}@a-longer-domain.example.com`;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/admin/#users');
+    await page.reload();
+    await page.getByRole('textbox', { name: 'Email address' }).fill(email);
+    await page.getByRole('button', { name: 'Invite' }).click();
+    const address = personRow(page, email).locator('.email');
+    await expect(address).toHaveText(email);
+    const lines = await address.evaluate((el) => {
+      const lineOf = (node: Text, i: number) => {
+        const range = document.createRange();
+        range.setStart(node, i);
+        range.setEnd(node, i + 1);
+        return Math.round(range.getClientRects()[0]?.top ?? -1);
+      };
+      const tops = { local: new Set<number>(), domain: new Set<number>() };
+      let seenAt = false;
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null)
+        for (let i = 0; i < node.length; i++) {
+          if (node.data[i] === '@') seenAt = true;
+          else tops[seenAt ? 'domain' : 'local'].add(lineOf(node, i));
+        }
+      return {
+        local: tops.local.size,
+        domain: tops.domain.size,
+        apart: Math.min(...tops.domain) > Math.max(...tops.local)
+      };
+    });
+    // The address is too long for one line, so it breaks after its @ and the domain sits whole on the next line
+    expect(lines).toEqual({ local: 1, domain: 1, apart: true });
+  }
+);
+
+test(
+  'the sign-in screen says in words that Google sign-in is not set up on this server, never a code such as NOT_FOUND (R75)',
+  { tag: '@regression' },
+  async ({ page, consoleErrors }) => {
+    // A new staging: the Worker has no Google client, so it answers the start of a Google sign-in with 404 NOT_FOUND
+    await page.route('**/api/v1/auth/google/start', (route) =>
+      route.fulfill({
+        status: 404,
+        contentType: 'application/json',
+        body: '{"error":"NOT_FOUND","message":"NOT_FOUND"}'
+      })
+    );
+    await page.goto('/admin/');
+    await page.getByRole('button', { name: 'Continue with Google' }).click();
+    const panel = page.locator('.panel', { has: page.getByRole('heading', { name: 'Sign in' }) });
+    await expect(panel).toContainText('Google sign-in is not set up on this server yet');
+    await expect(page.getByRole('button', { name: 'Continue with Google' })).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText('NOT_FOUND');
+
+    // The screen also knows from the sign-in options before anything is pressed
+    await page.route('**/api/v1/auth/options', async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, json: { ...(await res.json()), google: null } });
+    });
+    await page.reload();
+    await expect(panel).toContainText('Google sign-in is not set up on this server yet');
+    await expect(page.getByRole('button', { name: 'Continue with Google' })).toHaveCount(0);
+    // The failed start left nothing pending, so coming back does not try to finish it
+    await expect(panel.getByRole('alert')).toHaveCount(0);
+
+    // Any other failure says what happened in words, inside the panel
+    await page.unroute('**/api/v1/auth/options');
+    await page.unroute('**/api/v1/auth/google/start');
+    await page.route('**/api/v1/auth/google/start', (route) =>
+      route.fulfill({ status: 502, contentType: 'text/html', body: '<h1>Bad gateway</h1>' })
+    );
+    await page.reload();
+    await page.getByRole('button', { name: 'Continue with Google' }).click();
+    await expect(panel.getByRole('alert')).toHaveText('The server had a problem. Try again in a moment.');
+    const gateway = (e: string) => e.includes('502 (Bad Gateway)');
+    consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter((e) => !gateway(e)));
+  }
+);

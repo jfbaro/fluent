@@ -10,8 +10,7 @@ code only reaches someone the administrator knows, email codes in that mode are 
 address gets no code at all. The Worker answers the same either way (decision 0014). The learner app did not know
 any of this: Sign in opened on "We'll email you a one-time code", and the next screen said "Check your email". A
 new person waited for an email that would never come (R72). Google, the way in that works for everyone, was the
-second button, below the fold on an iPhone SE in Safari. In the admin, a site without a Google client still showed
-Continue with Google, and tapping it printed a bare `NOT_FOUND` (R74).
+second button, below the fold on an iPhone SE in Safari.
 
 **Decision.**
 
@@ -26,9 +25,7 @@ Continue with Google, and tapping it printed a bare `NOT_FOUND` (R74).
   points back to Google. Where the Worker emails codes: "Sign in with an email code", "Sign in with email", "We'll
   email you a one-time code", Send code, and "Check your email", as before.
 - **Without Google, the code is the only way.** Sign in goes straight to the code screen, with no Back button. The
-  admin says "Sign in with Google is not set up on this site yet" and where the steps are, instead of a button that
-  fails, and the Worker's answer to a Google start on such a site is a sentence, not a code
-  (`GOOGLE_NOT_SET_UP`, "Sign in with Google is not set up on this site.").
+  admin's side of a site without Google is decision 0078 (R75).
 - No Worker change to who gets a code: the answer stays the same for every address.
 
 **Cost.** Someone who signs in with an email code taps once more. The copy depends on the sign-up mode the options

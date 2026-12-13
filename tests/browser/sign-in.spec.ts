@@ -440,6 +440,27 @@ test.describe('codes relayed by an administrator', () => {
   );
 });
 
+test.describe('a site without a Google client', () => {
+  // Safari lets no test change an answer once the service worker controls the page, and each sign-in screen asks
+  // for the options again, so the routed answer would reach only the first screen.
+  test.use({ serviceWorkers: 'block' });
+
+  test('Sign in goes straight to the code way in, its only one, with no way back to a Google button', async ({
+    page,
+    context
+  }) => {
+    await context.route('**/api/v1/auth/options', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), google: null } });
+    });
+    await page.goto('/sign-in');
+    await page.waitForURL('**/sign-in/email');
+    await expect(page.locator('#email')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continue with Google' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Back' })).toHaveCount(0);
+  });
+});
+
 test.describe('sign-up modes', () => {
   test.afterEach(async ({ admin }) => {
     await setSignUp(admin.call, { signUp: 'open', dailyCap: 100_000 });

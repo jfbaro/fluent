@@ -53,6 +53,7 @@ npm run check:headers                    # security headers, against npm run dev
 npm run check:code-scan                  # Semgrep security rules (needs: pipx install semgrep)
 npm run deploy -- --staging --note "..." # staging first (after npm run setup:cloudflare -- --staging)
 npm run deploy -- --note "..."           # production: only main, green on GitHub, and passed on staging
+npm run check:parity                     # every difference between staging and production (decision 0077)
 npm run check:site -- --url http://127.0.0.1:8787 --learner   # the outside check a deploy runs, against npm run dev
 ```
 
@@ -71,7 +72,8 @@ npm run check:site -- --url http://127.0.0.1:8787 --learner   # the outside chec
   states, progress or private notes. Usage statistics are daily counts with no card or text (decision 0011);
   add a counter to `COUNTER_NOTES` (`packages/shared/src/usage-notes.ts`) with its meaning when you add one.
 - A release reaches production only through staging (decision 0063): `npm run deploy` refuses a commit that is
-  not `main`, not green on GitHub with every journey, or not passed on staging. Never work around it.
+  not `main`, not green on GitHub with every journey, or not passed on staging. Never work around it. Staging runs
+  like production (decision 0077): a setting, secret or switch added to one site is added to the other.
 - Published objects are immutable and content-addressed. Never overwrite bytes under an existing key; a
   change gets a new digest and a new URL. The learner HTML is the only mutable pointer.
 - A new release becomes active only after every required object is verified, and only at a navigation.

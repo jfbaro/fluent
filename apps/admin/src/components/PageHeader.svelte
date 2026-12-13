@@ -21,12 +21,12 @@
     flex-wrap: wrap;
     gap: 16px 24px;
     margin-bottom: 24px;
-    padding: 8px 12px 0;
+    padding-top: 20px;
   }
-  /* On a computer the title sits on the panels' edge; on a phone, on the brand's */
+  /* The title starts on the panels' edge, as the brand and the first tab do on a phone */
   @media (min-width: 1024px) {
     .page-head {
-      padding: 0;
+      padding-top: 0;
     }
   }
   .page-head > div:first-child {

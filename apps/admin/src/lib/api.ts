@@ -1,3 +1,5 @@
+import { errorMessage } from './errors.ts';
+
 export class ApiFailure extends Error {
   constructor(
     readonly status: number,
@@ -18,9 +20,12 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined
     });
   } catch {
-    throw new ApiFailure(0, 'NETWORK', 'You are offline. The admin needs a connection.');
+    throw new ApiFailure(0, 'NETWORK', errorMessage(0, 'NETWORK'));
   }
   const data = (await res.json().catch(() => ({}))) as T & { error?: string; message?: string };
-  if (!res.ok) throw new ApiFailure(res.status, data.error ?? 'HTTP', data.message ?? `HTTP ${res.status}`);
+  if (!res.ok) {
+    const code = data.error ?? 'HTTP';
+    throw new ApiFailure(res.status, code, errorMessage(res.status, code, data.message));
+  }
   return data;
 }

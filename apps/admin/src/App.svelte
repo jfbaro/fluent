@@ -6,6 +6,7 @@
    */
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import { feedback } from './lib/feedback.svelte.ts';
+  import { scrollEdges } from './lib/scroll-edges.ts';
   import { SECTIONS, sectionOf, type Section } from './lib/sections.ts';
   import { needsSignIn, session, signOut, startSession } from './lib/session.svelte.ts';
   import Catalog from './screens/Catalog.svelte';
@@ -23,9 +24,16 @@
     feedback.error = '';
   }
 
-  /** Keeps the open section's button in view where the sections scroll sideways across a phone's top */
+  /**
+   * Keeps the open section's tab in view where the tabs scroll sideways across a phone's top, centred so the tabs on
+   * either side show too. Only the row scrolls: the page stays where it is.
+   */
   function inView(node: HTMLElement, active: boolean) {
-    const show = (on: boolean) => on && node.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const show = (on: boolean) => {
+      const row = node.parentElement;
+      if (!on || !row || row.scrollWidth <= row.clientWidth) return;
+      row.scrollLeft = node.offsetLeft - (row.clientWidth - node.offsetWidth) / 2;
+    };
     show(active);
     return { update: show };
   }
@@ -61,7 +69,7 @@
         <img src="./icon.svg" alt="" width="32" height="32" />
         <span>Fluent <span class="role">Admin</span></span>
       </div>
-      <nav aria-label="Sections">
+      <nav aria-label="Sections" use:scrollEdges>
         {#each SECTIONS as s (s.id)}
           <button
             class:active={section === s.id}
@@ -103,13 +111,14 @@
   .alone {
     max-width: 480px;
     margin: 0 auto;
-    padding: calc(64px + env(safe-area-inset-top)) var(--inset) 48px;
+    padding: calc(64px + env(safe-area-inset-top)) var(--gutter) 48px;
   }
   .alone .note {
     margin: 8px 0 20px;
   }
 
-  /* Phone and tablet: the brand and Sign out on top, the sections in a row that scrolls sideways under them */
+  /* Phone and tablet: the brand and Sign out on top, the sections as tabs in a row that scrolls sideways under them.
+     The brand, the first tab's word, the page title and the panels all start on the gutter. */
   .shell {
     min-height: 100vh;
   }
@@ -121,15 +130,15 @@
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     column-gap: 12px;
-    padding: env(safe-area-inset-top) var(--inset) 0;
+    padding: env(safe-area-inset-top) var(--gutter) 0;
     background: var(--page);
+    box-shadow: inset 0 -1px var(--line);
   }
   .brand {
     display: flex;
     align-items: center;
     gap: 10px;
     min-height: 56px;
-    padding-left: 12px;
     font-size: var(--fs-row);
     font-weight: 750;
     letter-spacing: var(--track-list);
@@ -145,48 +154,62 @@
     grid-column: 1 / -1;
     grid-row: 2;
     display: flex;
-    gap: 4px;
+    gap: 24px;
     overflow-x: auto;
     scrollbar-width: none;
-    padding: 4px 24px 12px 4px;
-    margin: 0 -4px;
-    /* The last sections fade at the edge, so the row reads as one that scrolls */
-    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    margin: 0 calc(-1 * var(--gutter));
+    padding: 0 var(--gutter);
+    scroll-padding-inline: var(--gutter);
+  }
+  nav::-webkit-scrollbar {
+    display: none;
+  }
+  /* The row fades only at an end that has more tabs past it */
+  nav:global(.more-after) {
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  }
+  nav:global(.more-before) {
+    mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+  }
+  nav:global(.more-before.more-after) {
+    mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
   }
   nav button {
     flex: none;
     min-height: var(--tap);
-    padding: 0 14px;
-    border-radius: var(--radius-control);
+    padding: 2px 0 0;
+    border-bottom: 2.5px solid transparent;
     color: var(--ink-2);
     font-weight: 600;
-    transition: background var(--dur-fast);
+    transition:
+      color var(--dur-fast),
+      border-color var(--dur-fast);
   }
   nav button:hover {
     color: var(--ink);
   }
   nav button.active {
-    background: var(--accent-soft);
     color: var(--accent-text);
+    border-bottom-color: var(--accent);
   }
   .account {
     display: flex;
     align-items: center;
     gap: 16px;
-    padding-right: 12px;
   }
   .account .meta {
     display: none;
   }
   .main {
-    padding: 8px var(--inset) calc(48px + env(safe-area-inset-bottom));
+    padding: 0 var(--gutter) calc(48px + env(safe-area-inset-bottom));
     min-width: 0;
   }
   .main > .alert {
     margin-bottom: 16px;
   }
 
-  /* A computer: the sections in a column on the left, the signed-in address and Sign out at its foot */
+  /* A computer: the sections in a column on the left, the signed-in address and Sign out at its foot. The brand's
+     icon, each section's word and the address start on one line. */
   @media (min-width: 1024px) {
     .shell {
       display: grid;
@@ -198,6 +221,7 @@
       flex-direction: column;
       align-items: stretch;
       padding: 32px 16px 24px 20px;
+      box-shadow: none;
     }
     .brand {
       min-height: 40px;
@@ -206,13 +230,24 @@
     }
     nav {
       flex-direction: column;
+      gap: 2px;
       overflow: visible;
       padding: 0;
       margin: 0;
+    }
+    nav:global(.more-before),
+    nav:global(.more-after) {
       mask-image: none;
     }
     nav button {
+      padding: 0 12px;
+      border: 0;
+      border-radius: var(--radius-control);
       text-align: left;
+      transition: background var(--dur-fast);
+    }
+    nav button.active {
+      background: var(--accent-soft);
     }
     .account {
       margin-top: auto;
@@ -242,7 +277,7 @@
     z-index: 20;
   }
   .toast {
-    margin: 0 var(--inset);
+    margin: 0 var(--gutter);
     padding: 12px 20px;
     border-radius: var(--radius-control);
     background: var(--ink);

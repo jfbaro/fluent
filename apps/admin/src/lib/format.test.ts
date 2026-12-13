@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatBucket,
+  formatCountry,
   formatDate,
   formatDateInUtc,
   formatDay,
@@ -16,12 +17,24 @@ import {
 describe('admin formats', () => {
   it('writes moments in UTC, and a dash when there is none', () => {
     const ms = Date.UTC(2026, 11, 13, 23, 5);
-    expect(formatDate(ms)).toMatch(/2026.*23:05 UTC$/);
+    expect(formatDate(ms)).toMatch(/2026.*23:05\u00a0UTC$/);
     expect(formatDate(null)).toBe('–');
-    expect(`${formatDateInUtc(ms)} UTC`).toBe(formatDate(ms));
+    expect(`${formatDateInUtc(ms)}\u00a0UTC`).toBe(formatDate(ms));
     expect(formatDay(ms)).toMatch(/13/);
     expect(formatDay(ms)).not.toMatch(/23:05/);
     expect(formatDay(undefined)).toBe('–');
+  });
+
+  it('keeps a date in one piece, so it never ends a line with half of it', () => {
+    const ms = Date.UTC(2026, 11, 12, 9, 30);
+    for (const text of [formatDate(ms), formatDateInUtc(ms), formatDay(ms), formatDayShort('2026-12-12')])
+      expect(text).not.toMatch(/[ \t\n\u2009]/);
+  });
+
+  it('names a country instead of showing its code', () => {
+    expect(formatCountry('BR')).toBe('Brazil');
+    expect(formatCountry('ie')).toBe('Ireland');
+    expect(formatCountry('XX')).toBe('XX');
   });
 
   it('writes a UTC day short, without moving it by the local time zone', () => {
@@ -56,8 +69,8 @@ describe('admin formats', () => {
 
 describe('labels', () => {
   it('names a language in English, and keeps a code it cannot name', () => {
-    expect(formatLanguage('pt-BR')).toBe('Brazilian Portuguese');
-    expect(formatLanguage('not a code')).toBe('not a code');
+    expect(formatLanguage('pt-BR')).toBe('Brazilian\u00a0Portuguese');
+    expect(formatLanguage('not a code')).toBe('not\u00a0a\u00a0code');
   });
 
   it('starts a reported value with a capital', () => {

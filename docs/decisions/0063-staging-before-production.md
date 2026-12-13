@@ -2,7 +2,8 @@
 
 **Status.** Accepted. Recorded on 13 December 2026. Adds to
 [0061](0061-quick-pull-requests-full-tests-before-a-release.md) (what a release needs) and
-[0039](0039-immutable-releases.md) (how a release is published).
+[0039](0039-immutable-releases.md) (how a release is published). Amended by
+[0077](0077-staging-runs-like-production.md): staging runs like production, and every deploy checks it.
 
 **Context.** The browser journeys run against a local Worker with a local database and bucket. They cannot show
 that a release works on Cloudflare itself: migrations applied to the real database, the real bindings and
