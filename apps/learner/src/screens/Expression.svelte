@@ -47,10 +47,28 @@
     toast(t('cardHidden'), { label: t('undo'), run: () => void study.restore(id) });
   }
 
-  async function remove() {
+  let deleteOpen = $state(false);
+  let deleting = $state(false);
+
+  /** Deleting private work asks first, names the expression and says what goes with it */
+  function askDelete() {
     menuOpen = false;
-    await app.deletePersonal(id);
-    router.back();
+    deleteOpen = true;
+  }
+
+  async function remove() {
+    if (deleting) return;
+    deleting = true;
+    try {
+      await app.deletePersonal(id);
+      deleteOpen = false;
+      router.back();
+    } catch {
+      deleteOpen = false;
+      toast(t('deleteFailed'));
+    } finally {
+      deleting = false;
+    }
   }
 </script>
 
@@ -140,12 +158,28 @@
       <li><button class="row" onclick={hide}><Icon name="eye-off" />{t('hideFromStudy')}</button></li>
     {/if}
     {#if c?.personal}
-      <li><button class="row danger" onclick={remove}><Icon name="trash" />{t('deleteExpression')}</button></li>
+      <li><button class="row danger" onclick={askDelete}><Icon name="trash" />{t('deleteExpression')}</button></li>
     {/if}
   </ul>
 </Sheet>
 
+<Sheet open={deleteOpen} onclose={() => (deleteOpen = false)} label={t('deleteExpression')}>
+  <h2 class="sheet-title">{t('deleteTitle', { term: c?.t ?? '' })}</h2>
+  <p class="sheet-body">
+    {t('deleteBody')}
+    {#if record?.status === 'with_editor'}{t('deleteWithdraws')}{/if}
+  </p>
+  <button class="btn-plain sheet-cancel prominent" onclick={() => (deleteOpen = false)}>{t('cancel')}</button>
+  <button class="btn-plain sheet-cancel danger" disabled={deleting} onclick={remove}>{t('deleteExpression')}</button>
+</Sheet>
+
 <style>
+  .prominent {
+    font-weight: 600;
+  }
+  .sheet-title {
+    overflow-wrap: anywhere;
+  }
   .back {
     display: inline-flex;
     align-items: center;
@@ -207,7 +241,7 @@
   .meta {
     margin: 26px 0 0;
     font-size: var(--fs-footnote);
-    color: var(--ink-3);
+    color: var(--ink-2);
   }
   .foot {
     flex: none;

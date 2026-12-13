@@ -138,7 +138,7 @@
     font-size: var(--fs-row);
   }
   .field input::placeholder {
-    color: var(--ink-3);
+    color: var(--ink-2);
   }
   .field:focus-within {
     border-color: var(--accent);

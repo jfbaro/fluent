@@ -136,6 +136,7 @@
   .lead strong {
     color: var(--ink);
     font-weight: 700;
+    overflow-wrap: anywhere;
   }
   .boxes {
     position: relative;
@@ -179,7 +180,7 @@
     font-size: var(--fs-row);
   }
   .link:disabled {
-    color: var(--ink-3);
+    color: var(--ink-2);
     font-variant-numeric: tabular-nums;
   }
 </style>

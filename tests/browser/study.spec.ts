@@ -151,6 +151,32 @@ test.describe('rating', () => {
     await expect(count(page)).toHaveText(/^0 \//);
   });
 
+  test(
+    'a short flick held still before letting go returns to rest and records nothing (R10)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      const term = await heroText(page);
+      await reveal(page);
+      await page.waitForFunction(() => !document.querySelector('.front-copy'));
+      await wait(300);
+      const box = (await page.locator('article.card').boundingBox())!;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height * 0.3;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      for (let i = 1; i <= 6; i++) {
+        await page.mouse.move(x - i * 11.5, y);
+        await wait(10);
+      }
+      await wait(700);
+      await page.mouse.up();
+      await wait(800);
+      expect(await heroText(page)).toBe(term);
+      await expect(count(page)).toHaveText(/^0 \//);
+      await expect(toast(page)).toHaveCount(0);
+    }
+  );
+
   test('up, left and right do nothing on the question face; a tap that reveals never rates', async ({
     learner: { page }
   }) => {

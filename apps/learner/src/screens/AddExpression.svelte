@@ -138,7 +138,7 @@
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    min-height: 40px;
+    min-height: 44px;
     font-size: var(--fs-subhead);
     color: var(--accent-text);
   }
@@ -164,6 +164,13 @@
     padding: 12px 14px;
     font-size: var(--fs-callout);
     line-height: 1.4;
+  }
+  /* The fields drop the browser outline for their own look, so the keyboard needs this one */
+  .term:focus-visible,
+  .field textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 12px;
   }
   .private {
     min-height: 82px;
