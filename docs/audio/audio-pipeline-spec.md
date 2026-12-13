@@ -53,6 +53,8 @@ All wording is decided in `tools/audio/spoken_lines.py`, so every voice reads ex
 | Narration | `spoken_text` of `listen-prompts.csv` | speed 1.0 |
 
 - A slash between words is read as the language's "or"; `PR/FAQ` and `lockout/tagout` are names, read with a pause.
+- An abbreviation a voice reads as some other word is said in full: "EUA" in Portuguese is "Estados Unidos"
+  (Whisper heard it as "eu há"). Spanish voices already say "EE. UU." as "Estados Unidos".
 - **Hints.** 25 words and acronyms said as words (`mezzanine`, `chassis`, `SKU` as "skew") carry IPA wherever they
   appear in an English line. 26 expressions with a heteronym carry the reading that fits them on the expression only
   (`wind down` with /waɪnd/, `get wind of` with /wɪnd/, `go down like a lead balloon` with /lɛd/). The IPA uses only
@@ -88,15 +90,22 @@ the voice exists in every language. It records nothing.
    level and pace against the median for its kind and language. It then transcribes the clip with Whisper (mlx-whisper
    `whisper-large-v3-turbo` on Apple silicon, faster-whisper `small` elsewhere) and compares it with the text: word
    error rate for sentences (pass up to 12%, fail above 30%), letter similarity for expressions (pass from 80%, fail
-   under 55%). Both sides are written one way first: numbers up to 99 as digits (Whisper writes "5" for "cinco"),
+   under 55%). Both sides are written one way first: numbers up to 99 as digits (Whisper writes "5" for "cinco",
+   "29" for "veintinueve" and "21" for "vingt et un"),
    "U.S." as "US", "EE. UU." as "Estados Unidos", and "à" as "a" in Portuguese and French. A transcript is kept
    for the same take when the same model made it or when the clip passed, so a quick first pass with a small model
    (`--model mlx-community/whisper-small-mlx`, about a fifth of the time) leaves only the clips in doubt to the
    large one. Results go to `audio/seed/<voice>/check.json`.
 3. **Retakes.** `generate --retake` records the failed clips again at 0.95, then 1.05 times the preset's speed (and
-   a new seed with ElevenLabs), three takes at most. Then `check` again.
+   a new seed with ElevenLabs), three takes at most. Then `check` again. A line whose words or hints change (in the
+   catalog or in `spoken_lines.py`) is recorded again from its first take.
 4. **Listening.** `audio/seed/<voice>/review.html` lists every clip still marked fail or review, worst first, with
    its text, what Whisper heard, why it was flagged and a player.
+5. **A person's verdict** (decision 0053). `verdict --ok CLIP...` keeps what sounds right (it passes, so `master`
+   keeps it, even after three failed takes); `verdict --redo CLIP...` takes back what sounds wrong (it fails, so
+   `--retake` records it again and `master` leaves it out). The verdict holds for the take that was heard, kept in
+   `audio/seed/<voice>/verdicts.json`; a new take is checked afresh. A clip that sounds wrong on its last take needs
+   other words or a pronunciation hint.
 
 ## 6. Two-stage mastering
 
@@ -131,6 +140,7 @@ python3 tools/audio/generate_audio.py generate --languages en,pt-BR,es
 ~/.venvs/fluent-audio/bin/python tools/audio/generate_audio.py check --languages en,pt-BR,es --model mlx-community/whisper-small-mlx
 ~/.venvs/fluent-audio/bin/python tools/audio/generate_audio.py check --languages en,pt-BR,es   # large model: only clips in doubt
 python3 tools/audio/generate_audio.py generate --languages en,pt-BR,es --retake   # then check again
+python3 tools/audio/generate_audio.py verdict --ok NAME.wav --redo OTHER.wav   # after listening to review.html
 python3 tools/audio/generate_audio.py master --archive-flac
 npm run deploy                                             # uploads only clips R2 does not have yet
 ```

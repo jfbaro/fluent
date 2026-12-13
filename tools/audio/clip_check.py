@@ -12,6 +12,7 @@ Each clip gets a status:
   pass    nothing to do
   review  probably fine; listed on the review page for a person to listen to
   fail    recorded again by `generate --retake`, up to three takes; after that, listed for listening
+A person who listened has the last word on the take they heard (`generate_audio.py verdict`).
 """
 
 from __future__ import annotations
@@ -47,6 +48,15 @@ TENS_WORDS = {  # 20, 30 and on; French says 70, 80 and 90 as sums, which are le
     "fr": "vingt trente quarante cinquante soixante",
 }
 TENS_JOIN = {"en": "-", "pt-BR": " e ", "es": " y ", "fr": "-"}  # twenty-five, vinte e cinco, treinta y cinco
+# Numbers that tens and units joined as above do not make: Spanish writes 21 to 29 as one word, and French joins
+# one to the tens with "et" (vingt et un, or vingt-et-un since 1990)
+JOINED_NUMBERS = {
+    "es": {"veintiuno": 21, "veintiún": 21, "veintiuna": 21, "veintidós": 22, "veintitrés": 23, "veinticuatro": 24,
+           "veinticinco": 25, "veintiséis": 26, "veintisiete": 27, "veintiocho": 28, "veintinueve": 29},
+    "fr": {f"{tens}{join}{one}": n + 1
+           for n, tens in zip(range(20, 70, 10), TENS_WORDS["fr"].split())
+           for join in (" et ", "-et-") for one in ("un", "une")},
+}
 SAME_SOUND = {
     "pt-BR": {"uma": "1", "duas": "2", "quatorze": "14", "à": "a", "às": "as"},
     "es": {"una": "1", "un": "1",
@@ -62,6 +72,7 @@ def _one_spelling(lang: str):
     tens = {word: 20 + 10 * n for n, word in enumerate(TENS_WORDS[lang].split())}
     forms = {word: str(n) for word, n in (small | tens).items()}
     forms |= {f"{t}{TENS_JOIN[lang]}{u}": str(tn + un) for t, tn in tens.items() for u, un in small.items() if un < 10}
+    forms |= {word: str(n) for word, n in JOINED_NUMBERS.get(lang, {}).items()}
     forms |= {word: v for word, v in SAME_SOUND.get(lang, {}).items() if not v.isdigit()}
     alternatives = "|".join(sorted(map(re.escape, forms), key=len, reverse=True))
     pattern = re.compile(rf"(?<!\w)({alternatives})(?!\w)")
@@ -257,6 +268,21 @@ def judge_signal(m: dict, kind: str, pace_ratio: float | None) -> tuple[str, lis
         elif pace_ratio < PACE_REVIEW[0] or pace_ratio > PACE_REVIEW[1]:
             reviews.append(f"pace {pace_ratio:.2f}× the usual for this kind of line")
     return ("fail" if fails else "review" if reviews else "pass"), fails + reviews
+
+
+# What a person who listened to a clip decided, with the status and the reason it gives the clip
+VERDICTS = {"ok": ("pass", "a person listened: it sounds right"), "redo": ("fail", "a person listened: it sounds wrong")}
+
+
+def with_verdict(result: dict, verdict: dict | None) -> dict:
+    """A check result with a person's verdict applied. The verdict holds only for the take that person heard; on any
+    other take the automatic check stands."""
+    if not verdict or verdict.get("hash") != result.get("hash") or verdict.get("verdict") not in VERDICTS:
+        return result
+    status, reason = VERDICTS[verdict["verdict"]]
+    earlier = {why for _, why in VERDICTS.values()}
+    reasons = [r for r in result.get("reasons", []) if r not in earlier]
+    return {**result, "status": status, "reasons": [*reasons, reason], "verdict": verdict["verdict"]}
 
 
 # ------------------------------------------------------------------------------------------------

@@ -25,6 +25,9 @@ Commands, each safe to re-run:
             --retake records again, with a small change, the clips the check failed (three takes at most).
   check     Measure every recorded clip and transcribe it back with Whisper; write audio/seed/<voice>/check.json
             and audio/seed/<voice>/review.html with the clips a person should listen to.
+  verdict   Keep what a person heard on the review page: --ok CLIP... sound right (they pass), --redo CLIP... sound
+            wrong (they fail, so --retake records them again). A verdict holds for the take that was heard; a new
+            take is checked afresh. Kept in audio/seed/<voice>/verdicts.json.
   master    From the seed only: trim silence, two-pass loudness normalisation to -16 LUFS, a 60 ms tail, mono MP3 at
             a constant 64 kbps, named by the SHA-256 of its bytes (audio/app/<sha>.mp3). Study's English clips go
             into content/audio/audio-manifest.json; Listen's other meanings and narration into
@@ -38,6 +41,7 @@ On the Mac (Python 3.9+, ffmpeg; Whisper in ~/.venvs/fluent-audio for the check)
   python3 tools/audio/generate_audio.py generate --languages en,pt-BR
   ~/.venvs/fluent-audio/bin/python tools/audio/generate_audio.py check
   python3 tools/audio/generate_audio.py generate --languages en,pt-BR --retake && (check again)
+  python3 tools/audio/generate_audio.py verdict --ok NAME.wav --redo OTHER.wav   # after listening to review.html
   python3 tools/audio/generate_audio.py master --archive-flac
   npm run deploy                                                       # uploads only new clips
 The Google key is read from GOOGLE_TTS_API_KEY or ~/.config/fluent/google-tts-key; ElevenLabs from
@@ -91,12 +95,14 @@ SAMPLE_VOICES = {"google": "Charon,Rasalgethi,Orus,Alnilam,Sadaltager,Iapetus,Sc
 
 
 class Store:
-    """Where one voice's recordings live: its seed clips, what was recorded, the check results and the review page"""
+    """Where one voice's recordings live: its seed clips, what was recorded, the check results, what a person heard
+    and the review page"""
 
     def __init__(self, voice):
         self.dir = SEED_ROOT / voice.label
         self.manifest = self.dir / "seed_manifest.json"
         self.checks = self.dir / "check.json"
+        self.verdicts = self.dir / "verdicts.json"
         self.review = self.dir / "review.html"
         self.flac = FLAC_ROOT / voice.label
 
@@ -195,12 +201,14 @@ def is_recorded(x: dict, manifest: dict, voice, folder: Path) -> bool:
 
 
 def current_takes(lines: list[dict], manifest: dict, checks: dict, retake: bool) -> list[dict]:
-    """Each line at the take it is on; with retake, the next take for a clip whose current take failed the check"""
+    """Each line at the take it is on; with retake, the next take for a clip whose current take failed the check.
+    A line whose words or pronunciation hints changed starts again from its first take."""
     out = []
     for x in lines:
         entry = manifest.get(x["name"], {})
-        take = entry.get("take", 1)
-        if retake and checks.get(x["name"], {}).get("status") == "fail" and take < MAX_TAKES and \
+        same_words = entry.get("text") == x["text"] and (entry.get("hints") or []) == x.get("hints", [])
+        take = entry.get("take", 1) if same_words else 1
+        if retake and same_words and checks.get(x["name"], {}).get("status") == "fail" and take < MAX_TAKES and \
                 checks[x["name"]].get("hash") == entry.get("hash"):
             take += 1
         out.append(take_of(x, take))
@@ -542,6 +550,7 @@ def cmd_check(args):
     if not manifest:
         sys.exit(f"Nothing recorded yet with {voice.label}. Run the generate command first.")
     results = read_json(store.checks, {})
+    verdicts = read_json(store.verdicts, {})
     wanted = set(args.languages)
     items = [(line_of(name, entry), entry, store.dir / name) for name, entry in sorted(manifest.items())
              if entry.get("lang") in wanted and (store.dir / name).exists()]
@@ -582,7 +591,7 @@ def cmd_check(args):
             status = clip_check.worst(status, "review")
             reasons.append("pronunciation hint refused; recorded without it")
         result.update({"status": status, "reasons": reasons, "take": entry.get("take", 1)})
-        results[x["name"]] = result
+        results[x["name"]] = clip_check.with_verdict(result, verdicts.get(x["name"]))
     write_json(store.checks, results)
     counts = {s: sum(1 for x, _, _ in items if results[x["name"]]["status"] == s) for s in ("pass", "review", "fail")}
     flagged = sorted(((x, results[x["name"]]) for x, _, _ in items if results[x["name"]]["status"] != "pass"),
@@ -594,6 +603,40 @@ def cmd_check(args):
                      if results[x["name"]]["status"] == "fail" and entry.get("take", 1) < MAX_TAKES)
     if retakeable:
         print(f"  {retakeable:,} failed clips can be recorded again: generate --retake, then check again.")
+
+
+def cmd_verdict(args):
+    """Keeps what a person heard on the review page. A clip that sounds right passes and master keeps it; one that
+    sounds wrong fails, so generate --retake records it again and master leaves it out. Each verdict holds for the
+    take that was heard."""
+    voice = make_voice(args.provider, args.voice)
+    store = Store(voice)
+    manifest = read_json(store.manifest, {})
+    asked = {**{name: "ok" for name in args.ok}, **{name: "redo" for name in args.redo}}
+    if not asked:
+        sys.exit("Name the clips: --ok for those that sound right, --redo for those that sound wrong.")
+    both = sorted(set(args.ok) & set(args.redo))
+    unknown = sorted(name for name in asked if name not in manifest)
+    if both or unknown:
+        sys.exit("; ".join(([f"both right and wrong: {', '.join(both)}"] if both else []) +
+                           ([f"not recorded with {voice.label}: {', '.join(unknown)}"] if unknown else [])))
+    verdicts = read_json(store.verdicts, {})
+    checks = read_json(store.checks, {})
+    for name, verdict in asked.items():
+        verdicts[name] = {"hash": manifest[name]["hash"], "verdict": verdict}
+        if name in checks:
+            checks[name] = clip_check.with_verdict(checks[name], verdicts[name])
+    write_json(store.verdicts, verdicts)
+    write_json(store.checks, checks)
+    redo = [name for name, verdict in asked.items() if verdict == "redo"]
+    last = [name for name in redo if manifest[name].get("take", 1) >= MAX_TAKES]
+    print(f"Verdicts kept in {shown(store.verdicts)}: {len(asked) - len(redo):,} sound right, {len(redo):,} sound"
+          " wrong. master now keeps the first and leaves out the second; check again to update the review page.")
+    if len(redo) > len(last):
+        print(f"  {len(redo) - len(last):,} can be recorded again: generate --retake, then check again.")
+    if last:
+        print(f"  {len(last):,} had their last take. Change their words or add a pronunciation hint in"
+              f" tools/audio/spoken_lines.py, then generate records them from a first take: {', '.join(last)}")
 
 
 def ffmpeg(*args, capture=False):
@@ -721,7 +764,7 @@ def write_manifest(path: Path, value: dict):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
-    for name in ("plan", "sample", "compare", "generate", "check", "master"):
+    for name in ("plan", "sample", "compare", "generate", "check", "verdict", "master"):
         s = sub.add_parser(name)
         s.add_argument("--workers", type=int, default=4)
         s.add_argument("--provider", choices=sorted(PROVIDERS), default="google")
@@ -732,7 +775,7 @@ def main(argv=None):
             s.add_argument("--monthly-cap", type=int, default=None,
                            help="stop when this many characters have been sent this month (0: no cap). Default: the"
                                 f" free tier less {FREE_TIER_MARGIN:,}")
-        if name in ("plan", "generate", "check", "master"):
+        if name in ("plan", "generate", "check", "verdict", "master"):
             s.add_argument("--voice", help="the voice name (Google) or voice id (ElevenLabs); default: the chosen one")
         if name in ("sample", "compare"):
             s.add_argument("--voices", help="comma-separated voices (default for sample: "
@@ -750,12 +793,17 @@ def main(argv=None):
         if name == "generate":
             s.add_argument("--dry-run", action="store_true", help="check the key and voice; record nothing")
             s.add_argument("--retake", action="store_true", help="record again the clips that failed the check")
+        if name == "verdict":
+            s.add_argument("--ok", nargs="+", default=[], metavar="CLIP",
+                           help="file names of clips that sound right, as on the review page")
+            s.add_argument("--redo", nargs="+", default=[], metavar="CLIP",
+                           help="file names of clips that sound wrong")
         if name == "master":
             s.add_argument("--bitrate", type=int, choices=[48, 64, 96, 128], default=64)
             s.add_argument("--archive-flac", action="store_true", help="also write lossless FLAC copies")
     args = p.parse_args(argv)
     {"plan": cmd_plan, "sample": cmd_sample, "compare": cmd_compare, "generate": cmd_generate, "check": cmd_check,
-     "master": cmd_master}[args.command](args)
+     "verdict": cmd_verdict, "master": cmd_master}[args.command](args)
 
 
 if __name__ == "__main__":
