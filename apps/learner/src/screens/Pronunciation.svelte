@@ -6,7 +6,7 @@
   import TopBar from '../components/TopBar.svelte';
   import { catalogCards } from '../lib/content.ts';
   import { fitText } from '@fluent/shared/fit-text';
-  import { t } from '../lib/i18n.svelte.ts';
+  import { formatSpeed, t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import { highlight } from '../lib/translations.svelte.ts';
@@ -42,11 +42,7 @@
         label={t('playbackSpeed')}
         value={settings.prefs.speed}
         onchange={(v) => settings.set('speed', v)}
-        options={[
-          { value: 0.5, label: '0.5×' },
-          { value: 0.75, label: '0.75×' },
-          { value: 1, label: '1×' }
-        ]}
+        options={([0.5, 0.75, 1] as const).map((rate) => ({ value: rate, label: formatSpeed(rate) }))}
       />
       <hr class="divider sep" />
       {#if sample}

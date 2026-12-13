@@ -685,7 +685,7 @@ test.describe('keyboard and Undo', () => {
       await setNewCardsPerDay(page, 5);
       // Missed it starts a one-minute learning step for each card, so all five wait
       await rateWithKeys(page, ['1', '1', '1', '1', '1']);
-      await expect(page.getByText(/^Next card in \d+ min$/)).toBeVisible();
+      await expect(page.getByText(/^Next card in \d+\u00a0min$/)).toBeVisible();
       await page.keyboard.press('z');
       await expect(page.locator('article.card .meaning')).toBeVisible();
       const term = await heroText(page);
@@ -804,7 +804,7 @@ test.describe('end of a session', () => {
       await wait(500);
     }
     for (let done = 1; done <= 5; done++) {
-      await expect(page.getByText(/^Next card in \d+ min$/)).toBeVisible();
+      await expect(page.getByText(/^Next card in \d+\u00a0min$/)).toBeVisible();
       await expect(page.getByText('A short learning step is coming up.')).toBeVisible();
       await page.getByRole('button', { name: 'Review now' }).click();
       await reveal(page);

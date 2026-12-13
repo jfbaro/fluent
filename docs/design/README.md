@@ -54,8 +54,8 @@ address: the study card for "in the same breath", answer face, on the accent col
   the mockups: 58 to 60 pt expressions on the card, 50 pt screen titles, 23 pt top bar titles at weight 780,
   22 pt buttons, 21 pt reading text, 20 pt rows, 17 pt secondary lines. Large text tightens (-0.036 em),
   body text stays near zero.
-- Each role has one class in `apps/learner/src/styles/base.css`: `.screen-title`, `.screen-lead`, `.section-title` and
-  `.group-title`, `.hero`, `.numeral`, `.playable` (reading text with its play button), `.sheet-title`, `.caption`,
+- Each role has one class in `apps/learner/src/styles/base.css`: `.screen-title`, `.screen-lead`, `.group-title`,
+  `.hero`, `.numeral`, `.playable` (reading text with its play button), `.sheet-title`, `.caption`,
   and `.screen-intro` (a screen with no top bar starts lower). A screen adds only margins to them (and the size of a
   `.numeral`). These names are global: a screen's own class must never reuse one, or it picks up the role's style.
 - Left-aligned headings break greedily, as in the mockups ("Sign in to / Fluent"); paragraphs avoid a lone last
@@ -63,6 +63,12 @@ address: the study card for "in the same breath", answer face, on the accent col
 - Text is never cut off ([0048](../decisions/0048-text-fits-instead-of-being-cut.md)). A top bar title or a
   segmented label that does not fit gets smaller (`packages/shared/src/fit-text.ts`), then wraps; an ellipsis is the last resort.
   Library rows are the exception: each keeps one line for the expression and one for its meaning.
+- The words of a wide button that can run long (`components/ButtonLabel.svelte`) get smaller, down to 80%, before
+  they take two balanced lines. A wide button keeps 20 pt clear of its sides, and its icon keeps its size
+  ([0058](../decisions/0058-text-fits-small-phones-in-every-language.md)).
+- A scrolling area whose content runs past its bottom edge fades its last visible line (`.fade-end`, measured by
+  `lib/overflow.ts`), and a foot of buttons under it shows its top edge, which shows even when the cut falls between
+  two blocks. Empty space alone never fades.
 - An expression is never split with an added hyphen (`.whole-words`): a word too long for the line makes the
   title smaller instead.
 - A row's value sits beside its label while both fit and moves under the label when they do not (`.pair`), as iOS

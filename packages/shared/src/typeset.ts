@@ -29,3 +29,12 @@ export const META_SEPARATOR = '\u00a0\u00b7 ';
 export function joinMeta(parts: readonly (string | false | null | undefined)[]): string {
   return parts.filter((part): part is string => typeof part === 'string' && part.trim() !== '').join(META_SEPARATOR);
 }
+
+/**
+ * A control's label that may take two lines as a last resort: the no-break space between a number and its unit
+ * becomes a plain one, so "36 500 jours" can stack as "36 500" over "jours" in a narrow segment. Running text keeps
+ * it, so a sentence never ends a line with the number (R41); a thousands separator stays unbreakable.
+ */
+export function stackable(label: string): string {
+  return label.replace(/ (?=\p{L})/gu, ' ');
+}
