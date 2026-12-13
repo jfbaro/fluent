@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { player } from '../lib/audio.svelte.ts';
   import Icon from '../components/Icon.svelte';
   import Sheet from '../components/Sheet.svelte';
   import Toggle from '../components/Toggle.svelte';
@@ -61,7 +62,7 @@
         {@render link(t('appearance'), appearance, '/settings/appearance')}
         {@render link(t('interface'), iface ?? '', '/settings/interface')}
         {@render link(t('explanations'), LANGUAGE_NAMES[p.explanations] ?? '', '/settings/explanations')}
-        {@render link(t('pronunciation'), `${p.accent.toUpperCase()} · ${p.speed}×`, '/settings/pronunciation')}
+        {@render link(t('pronunciation'), `${player.accentLabel()} · ${p.speed}×`, '/settings/pronunciation')}
       </ul>
       <h2 class="group-title">{t('study')}</h2>
       <ul class="rows">
