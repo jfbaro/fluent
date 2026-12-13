@@ -17,7 +17,7 @@ How the code implements the specifications. Normative behaviour is in the
 | `tools/catalog` | Catalog CSV to content-addressed text shards | Developer machine |
 | `tools/release` | Release assembly, publishing, deployment to staging and production with its gate and outside check, local development | Developer machine |
 | `tools/audio` | Recording (Google Chirp 3 HD, or ElevenLabs later), the Whisper check of every clip, app audio mastering | Owner's Mac |
-| `tools/design` | App icon PNGs from the SVG sources | Developer machine |
+| `tools/design` | App icon PNGs from the SVG sources, and the admin's copies | Developer machine |
 | `tests` | Browser tests (`browser/`), shared helpers (`support/`) and frame timing (`perf/`) against a local Worker | Developer machine and CI |
 
 ## Storage
