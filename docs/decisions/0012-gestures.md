@@ -1,5 +1,8 @@
 # 0012 Gesture guide, swipe layout, edge swipe back and haptics
 
+**Status.** Accepted, amended by [0020](0020-swipe-result.md). The ratings, the four swipe directions and the
+gesture guide are superseded by [0030](0030-two-grade-study-card.md) once it is built.
+
 **Decision.**
 - **Gesture guide.** The first card a learner ever sees opens a guide: faint arrows float over the card and drift
   toward their direction, each naming its action, above a panel with "Swipe to review" and Got it. The card's
