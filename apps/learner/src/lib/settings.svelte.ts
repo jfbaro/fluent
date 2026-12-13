@@ -165,7 +165,6 @@ class Settings {
     } catch {
       pending = null;
     }
-    console.info(`[zz] load saved=${saved?.autoPlayMeaning} pending=${raw0(pending)}`);
     const { swipeGuideSeen, ...stored }: Partial<Preferences> & { swipeGuideSeen?: boolean } = {
       ...(saved ?? {}),
       ...(pending ?? {})
@@ -221,10 +220,6 @@ class Settings {
     this.db = null;
     this.prefs = { ...DEFAULTS, gestures: { ...DEFAULT_LAYOUT }, translateTo: deviceTranslation() };
   }
-}
-
-function raw0(p: Partial<Preferences> | null): string {
-  return p ? String(p.autoPlayMeaning) : 'none';
 }
 
 export const settings = new Settings();
