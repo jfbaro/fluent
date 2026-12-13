@@ -6,7 +6,7 @@
  * a new, strictly higher generation in one D1 statement. A rollback commits a newer generation that
  * points at older HTML, so clients never see the generation decrease.
  */
-import { validateManifest, type ReleaseManifest } from '@fluent/shared/release';
+import { LIMITS, validateManifest, type ReleaseManifest } from '@fluent/shared/release';
 import type { PublicationView } from '@fluent/shared/api';
 import type { Env } from './env.ts';
 import { hmac, safeEqual, sha256Hex } from './crypto.ts';
@@ -76,8 +76,11 @@ async function requirePublisher(request: Request, env: Env): Promise<void> {
 /** POST /api/v1/publish/missing  { objects: [{ key, sha256 }] } -> { missing: [key], conflicts: [key] } */
 export async function listMissing(request: Request, env: Env): Promise<Response> {
   await requirePublisher(request, env);
-  const body = await readJson<{ objects?: { key: string; sha256: string }[] }>(request, 3_000_000);
-  if (!Array.isArray(body.objects) || body.objects.length > 20_000) throw new HttpError(400, 'INVALID_REQUEST');
+  const body = await readJson<{ objects?: { key: string; sha256: string }[] }>(request, 200_000);
+  if (!Array.isArray(body.objects)) throw new HttpError(400, 'INVALID_REQUEST');
+  // One R2 call per object: past the free plan's calls per request, the whole check would fail part way
+  if (body.objects.length > LIMITS.maxObjectsPerCheck)
+    throw new HttpError(400, 'TOO_MANY_OBJECTS', `At most ${LIMITS.maxObjectsPerCheck} objects per check.`);
   const missing: string[] = [];
   const conflicts: string[] = [];
   const queue = [...body.objects];
