@@ -90,10 +90,34 @@
     } else if (!settings.prefs.swipeGuideSeen) openGuide();
   });
 
+  const active = () => study.status === 'card' && !!shownId && !hideOpen && !reviewOpen && !menuOpen && !guideOpen;
+
   /** Ratings need the answer face; Hide works on either face, whichever direction carries it. */
   function permitted(action: GestureAction): boolean {
-    const active = study.status === 'card' && !!shownId && !hideOpen && !reviewOpen && !menuOpen && !guideOpen;
-    return active && (action === 'hide' || shownFace === 'answer');
+    return active() && (action === 'hide' || shownFace === 'answer');
+  }
+
+  /** On the question face a rating swipe pulls the card a little and springs back, so it never looks frozen. */
+  function resists(): Record<SwipeDirection, boolean> {
+    const waiting = active() && shownFace === 'question';
+    return { left: waiting, right: waiting, up: waiting, down: waiting };
+  }
+
+  let showButton: HTMLButtonElement | undefined = $state();
+
+  /** A rating swipe before the card is turned: Show meaning gives a small bounce to say it comes first. */
+  function refused(): void {
+    usage.count('swipe.beforeReveal');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    showButton?.animate(
+      [
+        { transform: 'scale(1)' },
+        { transform: 'scale(1.05)', offset: 0.35 },
+        { transform: 'scale(0.98)', offset: 0.7 },
+        { transform: 'scale(1)' }
+      ],
+      { duration: 420, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
+    );
   }
 
   function allowed(): Record<SwipeDirection, boolean> {
@@ -138,6 +162,7 @@
   }
 
   function motionStart(): void {
+    landTurn();
     stopProbe = frameProbe('swipe');
   }
 
@@ -151,6 +176,7 @@
   /** Performs an action without a gesture, with the same motion and Undo, remembering how it was asked for. */
   function runAs(source: 'menu' | 'key', action: GestureAction): void {
     if (!cardEl?.swipeRun || !permitted(action)) return;
+    landTurn();
     via = source;
     void cardEl.swipeRun(directionOf(layout, action));
   }
@@ -164,11 +190,63 @@
     toast(action === 'hide' ? t('cardHidden') : t(ACTION_LABELS[action]), { label: t('undo'), run: undo });
   }
 
+  /** The turn of the card from front to back: the front folds away, then the back unfolds (decision 0021). */
+  const TURN_MS = 380;
+  let turning: Animation[] = [];
+
   function reveal(): void {
     if (study.status !== 'card' || shownFace === 'answer') return;
+    const front = frontCopy();
     study.reveal();
     shownFace = 'answer';
     lockedUntil = performance.now() + 200;
+    if (front) void turn(front);
+  }
+
+  /** A still copy of the front, laid over the card, so the back can render at once underneath */
+  function frontCopy(): HTMLElement | null {
+    if (!cardEl) return null;
+    const copy = document.createElement('div');
+    copy.className = cardEl.className;
+    copy.classList.add('front-copy');
+    copy.setAttribute('aria-hidden', 'true');
+    copy.inert = true;
+    for (const child of cardEl.children) copy.append(child.cloneNode(true));
+    for (const el of copy.querySelectorAll('[class]')) el.classList.remove('show');
+    cardEl.after(copy);
+    return copy;
+  }
+
+  async function turn(front: HTMLElement): Promise<void> {
+    try {
+      if (!cardEl || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const fade = front.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
+        turning = [fade];
+        await fade.finished;
+        return;
+      }
+      const half = TURN_MS / 2;
+      const away = front.animate(
+        [{ transform: 'perspective(1400px) rotateY(0deg)' }, { transform: 'perspective(1400px) rotateY(90deg)' }],
+        { duration: half, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }
+      );
+      const back = cardEl.animate(
+        [{ transform: 'perspective(1400px) rotateY(-90deg)' }, { transform: 'perspective(1400px) rotateY(0deg)' }],
+        { duration: half, delay: half, easing: 'cubic-bezier(0, 0, 0.2, 1)', fill: 'backwards' }
+      );
+      turning = [away, back];
+      await Promise.all([away.finished, back.finished]);
+    } catch {
+      // Cancelled by a rating that came first; the card is already on its back.
+    } finally {
+      front.remove();
+      turning = [];
+    }
+  }
+
+  /** A rating that arrives mid-turn lands the turn first, so the card never flies out edge-on. */
+  function landTurn(): void {
+    for (const a of turning) a.finish();
   }
 
   async function undo(): Promise<void> {
@@ -224,6 +302,8 @@
 
   const swipeOptions = {
     allowed,
+    resists,
+    refused,
     commit,
     confirm,
     needsConfirm,
@@ -285,7 +365,7 @@
           <div class="body">
             <hr class="divider" />
             {#if meaningText}
-              <div class="line reveal-1">
+              <div class="line">
                 <p
                   class="meaning"
                   lang={settings.prefs.explanations === 'en' || current.personal ? 'en' : settings.prefs.explanations}
@@ -296,7 +376,7 @@
               </div>
             {/if}
             {#if current.x}
-              <div class="line reveal-2">
+              <div class="line">
                 <p class="example" lang="en">
                   {#if parts}{parts.before}<strong>{parts.match}</strong>{parts.after}{:else}{current.x}{/if}
                 </p>
@@ -343,7 +423,9 @@
           </div>
         {:else}
           <div class="question-foot">
-            <button class="btn-primary show" onclick={reveal}>{t('showMeaning')}</button>
+            <button class="btn-primary show" bind:this={showButton} onclick={reveal}>
+              {t('showMeaning')}
+            </button>
           </div>
         {/if}
       {:else if study.status === 'wait'}
@@ -542,13 +624,6 @@
     color: var(--accent-text);
     font-weight: 700;
   }
-  .reveal-1,
-  .reveal-2 {
-    animation: rise var(--dur-slow) var(--ease-out) both;
-  }
-  .reveal-2 {
-    animation-delay: 50ms;
-  }
   @keyframes rise {
     from {
       opacity: 0;
@@ -607,6 +682,10 @@
   .question-foot {
     margin-top: auto;
     padding: 0 var(--pad) 24px;
+  }
+  .stage :global(.front-copy) {
+    pointer-events: none;
+    backface-visibility: hidden;
   }
   .show {
     min-height: 64px;
