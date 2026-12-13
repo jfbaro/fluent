@@ -1,0 +1,64 @@
+/** Temporary diagnostics for the R48 test in CI. Removed before merging. */
+import { signIn, uniqueEmail } from '../support/fluent.ts';
+import { expect, test } from './fixtures.ts';
+
+for (const n of [1, 2, 3, 4, 5, 6]) {
+  test(`diag ${n}: download library tapped during setup`, async ({ page, context }) => {
+    const t0 = Date.now();
+    const log = (...a: unknown[]) => console.log(`[diag ${n} +${Date.now() - t0}ms]`, ...a);
+    let finishSetup!: () => void;
+    const setupHeld = new Promise<void>((resolve) => (finishSetup = resolve));
+    await context.route('**/content/fr.*.json', async (route) => {
+      log('held', route.request().url().slice(-30), 'sw', !!route.request().serviceWorker());
+      await setupHeld;
+      log('continue');
+      await route.continue().then(
+        () => log('continued'),
+        (e: unknown) => log('continue failed', String(e))
+      );
+    });
+    context.on('requestfailed', (r) =>
+      log('requestfailed', r.url().slice(-50), r.failure()?.errorText, 'sw', !!r.serviceWorker())
+    );
+    context.on('requestfinished', (r) => {
+      if (/\/(content|releases|audio)\//.test(r.url()))
+        void r.response().then((res) => log('finished', r.url().slice(-40), res?.status(), 'sw', !!r.serviceWorker()));
+    });
+    context.on('serviceworker', (w) => log('serviceworker', w.url()));
+    const status = () =>
+      page.evaluate(
+        () =>
+          new Promise((resolve) => {
+            const c = navigator.serviceWorker.controller;
+            if (!c) return resolve('no controller');
+            const ch = new MessageChannel();
+            const t = setTimeout(() => resolve('timeout'), 3000);
+            ch.port1.onmessage = (e) => {
+              clearTimeout(t);
+              const s = e.data?.status;
+              resolve(
+                s
+                  ? `gen ${s.activeGeneration} bulk ${s.bulk} ${s.verifiedBytes}/${s.totalBytes} ready ${s.offlineReady}`
+                  : e.data
+              );
+            };
+            c.postMessage({ type: 'status', protocol: 1 }, [ch.port2]);
+          })
+      );
+    await signIn(page, uniqueEmail('diag-setup'));
+    log('signed in', 'workers', context.serviceWorkers().length);
+    await page.goto('/settings/downloads');
+    log('on downloads', await status());
+    await page.getByRole('button', { name: 'Download library' }).click();
+    const done = page.getByText('Library downloaded');
+    await expect(page.getByRole('button', { name: 'Pause download' }).or(done)).toBeVisible();
+    log('pause shown', await status());
+    finishSetup();
+    for (let i = 0; i < 12; i++) {
+      if (await done.isVisible()) return log('done');
+      await page.waitForTimeout(1000);
+      log('waiting', await status(), 'workers', context.serviceWorkers().length);
+    }
+    throw new Error('Library downloaded never showed');
+  });
+}
