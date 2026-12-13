@@ -71,7 +71,7 @@ third of the daily limit, before anyone studies.
 | Workers Logs: 0.5 GB a day | 1.3 sampled events (10% sample) | far more than the request limit | Logging stops for the day |
 | CPU: 10 ms per request | Admin › Usage: about 23 µs per stored day | about 15 daily learners for a 30-day report, 5 for 90 days | Error 1102 on that page |
 | Cron: 40 reminders every 10 minutes | 1, if reminders are on | 5,760 a day, 240 an hour, possibly fewer (below) | Reminders arrive late |
-| 1,000 calls to R2 or D1 in one request | Publishing only | Not per learner | Publishing a release with thousands of audio clips fails (below) |
+| 1,000 calls to R2 or D1 in one request | Publishing only | Not per learner | Publishing fails; batches of 500 keep it under (below) |
 
 While the Worker is stopped, installed phones keep studying offline. New installs, sign-ins, updates, statistics
 uploads and reminders wait for the next UTC day.
@@ -111,9 +111,9 @@ uploads and reminders wait for the next UTC day.
   about 30 clips, so a learner costs about 43 requests a day: **about 2,300 learners**.
 - Offline downloads › Full library fetches every clip: about 8,000 requests for English alone (three clips for each
   of about 2,700 cards), more with Listen. **About 12 full downloads use up the whole day** for everyone.
-- Publishing: `publish.mjs` asks the Worker about 2,000 objects per call and the Worker checks each one in R2, but
-  the free plan allows 1,000 calls to R2 and D1 in one request. A release with thousands of clips would likely
-  fail to publish. Told to the audio work on 13 December 2026.
+- Publishing: `publish.mjs` asked the Worker about 2,000 objects per call and the Worker checks each one in R2, but
+  the free plan allows 1,000 calls to R2 and D1 in one request. Fixed with the audio work: batches of 500, and the
+  Worker refuses more (pull request 23, regression R25).
 
 ## 6. What to change, and when
 
@@ -123,7 +123,6 @@ trigger is reached, and gets its own decision record.
 | Trigger | Change | Effect |
 | --- | --- | --- |
 | Admin › Usage fails, or about 10 daily learners | Add the report up in D1 (SQL sums) or from one precomputed row per day, not row by row in the Worker | The report stays inside 10 ms at any size |
-| Before publishing recorded audio | Ask about at most about 500 objects per `publish/missing` call | Publishing works on the free plan |
 | Before recorded audio reaches learners | Serve the immutable files (code, catalog, audio) as Workers Static Assets, which Cloudflare serves free and without limit when the Worker does not run first, and keep R2 behind them for older releases. Or pack each card's clips into one file | Audio costs no Worker request, no D1 read and no R2 read |
 | D1 passes 250 MB, or about 300 daily learners | Delete usage days older than 30 to 90 days, or keep one summary row per day | The database stops growing with time |
 | About 300 learners with reminders on | Send every minute instead of every 10, claim each batch in one statement so runs never overlap, sign the VAPID token once per push service per run | About 2,400 an hour on the free plan |
@@ -166,7 +165,7 @@ roughly US$ 100 to 150 a month.
 - CPU: the report's parse and merge code and Web Push's WebCrypto steps timed in Node 22. The Worker runs the same
   JavaScript engine; its crypto library differs, so push may be faster there.
 - Not checked on the live Worker (the cloud workspace cannot reach `workers.dev`): whether the update check answers
-  `304` there, real CPU times, and whether `publish/missing` fails at 2,000 objects.
+  `304` there, and real CPU times.
 - D1 writes and reads are counted from the SQL each route runs, not from D1's own counters.
 
 ## Sources

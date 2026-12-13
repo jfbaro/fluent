@@ -14,8 +14,8 @@ and Admin › Usage passes the 10 ms CPU limit at about 15.
 - [operations/scale.md](../operations/scale.md) keeps the measured cost of one learner, every limit, and a list of
   changes, each with the trigger that starts it (section 6).
 - When a trigger is reached, that change gets its own decision record and pull request. The ones expected first:
-  Admin › Usage summed in D1 instead of row by row in the Worker; fewer objects per `publish/missing` call before
-  recorded audio is published; immutable files served as static assets before recorded audio reaches learners.
+  Admin › Usage summed in D1 instead of row by row in the Worker, and immutable files served as static assets
+  before recorded audio reaches learners.
 - The owner checks four numbers in the Cloudflare dashboard about once a month: Workers requests per day, D1
   database size, D1 rows written per day, and the reminders cron's CPU time.
 
