@@ -170,7 +170,7 @@ test('admin console, signed out and every section (R5)', { tag: '@regression' },
   for (const tab of ['overview', 'usage', 'users', 'submissions', 'catalog', 'releases']) {
     await admin.goto(`/admin/#${tab}`);
     await admin.reload();
-    await admin.waitForSelector('.content .card');
+    await admin.waitForSelector('.main .panel');
     await wait(600);
     await admin.addScriptTag({ path: AXE });
     const found = await admin.evaluate(async (tags) => {

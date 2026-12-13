@@ -30,6 +30,8 @@ recordings (the Worker must run with `--audio-fixtures`).
 
 Built without a mockup, in the same language: Settings › Swipe guide ([0052](../decisions/0052-two-grade-card-as-built.md)),
 the one-time note about two ratings, the usage statistics switch (0011) and the Support Fluent line and sheet (0013).
+The admin has no mockup either: it uses the learner's tokens and type one step denser, in panels, rows and tables
+that share one left edge ([0062](../decisions/0062-the-admin-looks-like-fluent.md)).
 
 ## Night
 
@@ -63,7 +65,7 @@ address: the study card for "in the same breath", answer face, on the accent col
 - Left-aligned headings break greedily, as in the mockups ("Sign in to / Fluent"); paragraphs avoid a lone last
   word; leads, centred titles and row values are balanced.
 - Text is never cut off ([0048](../decisions/0048-text-fits-instead-of-being-cut.md)). A top bar title or a
-  segmented label that does not fit gets smaller (`lib/fit-text.ts`), then wraps; an ellipsis is the last resort.
+  segmented label that does not fit gets smaller (`packages/shared/src/fit-text.ts`), then wraps; an ellipsis is the last resort.
   Library rows are the exception: each keeps one line for the expression and one for its meaning.
 - The words of a wide button that can run long (`components/ButtonLabel.svelte`) get smaller, down to 80%, before
   they take two balanced lines. A wide button keeps 20 pt clear of its sides, and its icon keeps its size
@@ -79,7 +81,7 @@ address: the study card for "in the same breath", answer face, on the accent col
   (`EmailAddress.svelte`). French copy has a no-break space before : ; ? ! » and after «.
 - An icon beside text sits in the middle of the text's line; the element holding it is a grid, never an inline
   line of text.
-- Published text is shown with typographic apostrophes, quotes and ellipses (`lib/typeset.ts`, applied when
+- Published text is shown with typographic apostrophes, quotes and ellipses (`packages/shared/src/typeset.ts`, applied when
   content loads); search folds them back, so a straight apostrophe still finds a curly one.
 - Numbers that change in place (counts, percentages, sizes) use tabular figures.
 

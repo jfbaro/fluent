@@ -10,6 +10,7 @@ import {
   comeBackAfter,
   finishSession,
   heroText,
+  localCount,
   runFromAfternoon,
   screenSettled,
   settled,
@@ -20,6 +21,16 @@ import {
 import { expect, test } from './fixtures.ts';
 
 const count = (page: Page) => page.locator('.count span');
+/** How much of the plan count's ring is filled, from 0 to 1, as drawn (an arc hidden at 0 counts as 0) */
+const ringFilled = (page: Page) =>
+  page
+    .locator('.count svg circle')
+    .nth(1)
+    .evaluate((arc) => {
+      if (getComputedStyle(arc).opacity === '0') return 0;
+      const length = Number(arc.getAttribute('stroke-dasharray'));
+      return 1 - Number(arc.getAttribute('stroke-dashoffset')) / length;
+    });
 /** A new card ignores input for a moment after it arrives, so a rating never lands under a finger still moving */
 const settle = () => wait(600);
 const toast = (page: Page) => page.locator('.toast');
@@ -35,7 +46,7 @@ interface SavedReview {
 /** The grades saved on the phone, oldest first */
 const savedGrades = async (page: Page) => (await accountRecords<SavedReview>(page, 'reviews')).map((r) => r.grade);
 
-/** The expression on screen, or '' while no card is (a short wait, All done), without waiting for one */
+/** The expression on screen, or '' while no card is (All done), without waiting for one */
 const termOnScreen = async (page: Page) =>
   (await page.locator('article.card .hero').allTextContents())[0]?.trim() ?? '';
 
@@ -217,10 +228,10 @@ test.describe('faces', () => {
 });
 
 test.describe('rating', () => {
-  // On a new card both ratings start a learning step that comes back today (Missed it in 1 minute, Knew it in 10).
-  for (const [dx, label, grade] of [
-    [-260, 'Missed it', 1],
-    [260, 'Knew it', 3]
+  // On a new card Knew it finishes the card for today, and Missed it brings it back after 10 minutes (decision 0057).
+  for (const [dx, label, grade, counted] of [
+    [-260, 'Missed it', 1, '0 / 10'],
+    [260, 'Knew it', 3, '1 / 10']
   ] as const) {
     for (const face of ['front', 'back'] as const) {
       test(`a ${label} swipe on the ${face} rates the card, moves on and offers Undo`, async ({
@@ -234,11 +245,29 @@ test.describe('rating', () => {
         await expect(toast(page)).toContainText(label);
         await expect(toast(page).getByRole('button', { name: 'Undo' })).toBeVisible();
         expect(await heroText(page)).not.toBe(term);
-        await expect(count(page)).toHaveText('0 / 10');
+        await expect(count(page)).toHaveText(counted);
         expect(await savedGrades(page), 'one saved rating, with the FSRS grade of the one chosen').toEqual([grade]);
       });
     }
   }
+
+  test(
+    'Knew it on a new card finishes it for today, so the count and its ring go up at once; a missed card is not done yet (R56)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
+      await expect(count(page)).toHaveText('0 / 10');
+      expect(await ringFilled(page), 'an empty ring, with no dot that reads as a spinner').toBe(0);
+      await rateWithKeys(page, ['2']);
+      await expect(count(page)).toHaveText('1 / 10');
+      await expect.poll(() => ringFilled(page)).toBeCloseTo(0.1, 2);
+      await rateWithKeys(page, ['1']);
+      await expect(count(page), 'missed, the card comes back later today').toHaveText('1 / 10');
+      await rateWithKeys(page, ['2', '2']);
+      await expect(count(page)).toHaveText('3 / 10');
+      await expect.poll(() => ringFilled(page)).toBeCloseTo(0.3, 2);
+    }
+  );
 
   test('the buttons rate on either face: Missed it on the left, Knew it on the right, Know it by heart below', async ({
     learner: { page }
@@ -657,8 +686,18 @@ test.describe('keyboard and Undo', () => {
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
-      // Five new cards, each rated Knew it twice: the second time early, from the short wait's Review now
-      await finishSession(page, 5);
+      await setNewCardsPerDay(page, 5);
+      // Four new cards known and the fifth missed: with nothing else left, its learning step comes at once, early
+      await rateWithKeys(page, ['2', '2', '2', '2']);
+      const missed = await heroText(page);
+      await showMeaning(page);
+      await page.keyboard.press('1');
+      await expect(page.locator('article.card .meaning'), 'back on its front').toHaveCount(0);
+      await expect(page.locator('article.card .hero')).toHaveText(missed);
+      await settle();
+      await showMeaning(page);
+      await page.keyboard.press('2');
+      await expect(page.getByText('All done for today')).toBeVisible();
       await expect(count(page)).toHaveText('5 / 5');
       const last = (await accountRecords<SavedReview>(page, 'reviews')).at(-1)!;
       expect(last.early, 'the last rating was an early review').toBe(true);
@@ -670,7 +709,7 @@ test.describe('keyboard and Undo', () => {
       await expect(count(page)).toHaveText('4 / 5');
       const card = (await accountRecords(page, 'cards')).find((c) => c.id === last.cardId);
       expect(card?.memory, 'the memory it had before').toEqual(last.before);
-      expect(await savedGrades(page)).toHaveLength(9);
+      expect(await savedGrades(page)).toHaveLength(5);
       await settle();
       await page.keyboard.press('2');
       await expect(page.getByText('All done for today')).toBeVisible();
@@ -754,18 +793,17 @@ test.describe('keyboard and Undo', () => {
     }
   );
   test(
-    'a card brought back by Undo on the wait screen stays until it is rated, even when the wait ends (R36)',
+    'a card brought back by Undo stays until it is rated, even when another card’s learning step comes due (R36)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
       await setNewCardsPerDay(page, 5);
-      // Missed it starts a one-minute learning step for each card, so all five wait
+      // Missed it starts a 10-minute learning step for each card; with nothing else left, the first comes back early
       await rateWithKeys(page, ['1', '1', '1', '1', '1']);
-      await expect(page.getByText(/^Next card in \d+\u00a0min$/)).toBeVisible();
       await page.keyboard.press('z');
       await expect(page.locator('article.card .meaning')).toBeVisible();
       const term = await heroText(page);
-      await page.clock.fastForward(90_000);
+      await page.clock.fastForward('11:00');
       await wait(600);
       expect(await heroText(page), 'the first card’s step came due, but the card on screen stays').toBe(term);
       await expect(page.locator('article.card .meaning')).toBeVisible();
@@ -866,29 +904,60 @@ test.describe('hiding', () => {
 });
 
 test.describe('end of a session', () => {
-  test('a learning step makes a short wait with Review now, and a finished plan says All done', async ({
+  test(
+    'studying never stops to wait: a missed card comes back after the new ones, then the plan says All done (R55)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
+      await setNewCardsPerDay(page, 5);
+      await expect(count(page)).toHaveText('0 / 5');
+      const missed = await heroText(page);
+      await rateWithKeys(page, ['1']);
+      const seen = [missed];
+      for (let done = 1; done <= 4; done++) {
+        const term = await heroText(page);
+        expect(seen, 'the next new card, not one already seen').not.toContain(term);
+        seen.push(term);
+        await rateWithKeys(page, ['2']);
+        await expect(count(page)).toHaveText(`${done} / 5`);
+      }
+      // Its 10-minute step is not due yet, but nothing else is left, so the missed card comes at once
+      await expect(page.locator('article.card .hero')).toHaveText(missed);
+      await expect(page.locator('article.card[data-face="question"] .hero')).toBeVisible();
+      await showMeaning(page);
+      await page.keyboard.press('2');
+      await expect(page.getByText('All done for today')).toBeVisible();
+      await expect(count(page)).toHaveText('5 / 5');
+    }
+  );
+
+  test('All done offers Learn 10 more: another round of new cards, and the count goes on from where it was', async ({
     learner: { page }
   }) => {
-    await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
-    await setNewCardsPerDay(page, 5);
-    await expect(count(page)).toHaveText(/^0 \/ 5$/);
-    // Knew it on a new card starts a 10-minute learning step, so every card comes back once
-    for (let i = 0; i < 5; i++) {
-      await expect(page.locator('article.card')).toHaveAttribute('data-face', 'question');
-      await showMeaning(page);
-      await page.keyboard.press('2');
-      await wait(500);
-    }
-    for (let done = 1; done <= 5; done++) {
-      await expect(page.getByText(/^Next card in \d+\u00a0min$/)).toBeVisible();
-      await expect(page.getByText('A short learning step is coming up.')).toBeVisible();
-      await page.getByRole('button', { name: 'Review now' }).click();
-      await showMeaning(page);
-      await page.keyboard.press('2');
-      await expect(count(page)).toHaveText(`${done} / 5`);
-    }
-    await expect(page.getByText('All done for today')).toBeVisible();
+    await finishSession(page, 5);
+    await expect(count(page)).toHaveText('5 / 5');
+    await page.getByRole('button', { name: 'Learn 10 more' }).click();
+    await expect(page.locator('article.card[data-face="question"] .hero')).toBeVisible();
+    await expect(count(page)).toHaveText('5 / 15');
+    await rateWithKeys(page, ['2']);
+    await expect(count(page)).toHaveText('6 / 15');
+    await page.reload();
+    await page.waitForSelector('article.card .hero');
+    await expect(count(page), 'the round is kept on the phone').toHaveText('6 / 15');
+    await expect.poll(() => localCount(page, 'study.more')).toBe(1);
   });
+
+  test(
+    'raising the daily limit after studying keeps the finished cards in the count (R57)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await finishSession(page, 5);
+      await expect(count(page)).toHaveText('5 / 5');
+      await setNewCardsPerDay(page, 10);
+      await expect(count(page)).toHaveText('5 / 10');
+      await expect(page.locator('article.card[data-face="question"] .hero')).toBeVisible();
+    }
+  );
 
   test('an empty plan explains how to get cards', async ({ learner: { page } }) => {
     await setNewCardsPerDay(page, 0);

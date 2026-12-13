@@ -2,11 +2,11 @@
   import AudioRow from '../components/AudioRow.svelte';
   import Icon from '../components/Icon.svelte';
   import MiniPlay from '../components/MiniPlay.svelte';
-  import Segmented from '../components/Segmented.svelte';
+  import Segmented from '@fluent/shared/components/Segmented.svelte';
   import ToggleRow from '../components/ToggleRow.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { catalogCards } from '../lib/content.ts';
-  import { fitText } from '../lib/fit-text.ts';
+  import { fitText } from '@fluent/shared/fit-text';
   import { formatSpeed, t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';

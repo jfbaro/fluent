@@ -8,7 +8,6 @@ import {
   heroText,
   offlineReady,
   quietPrompts,
-  runFromAfternoon,
   showMeaning,
   signIn,
   swipeCard,
@@ -24,26 +23,12 @@ async function downloadsInsteadOfSharing(page: Page): Promise<void> {
   });
 }
 
-/** Rates the next n cards Knew it */
+/** Rates the next n cards Knew it, which finishes each new card for today (decision 0057) */
 async function knewIt(page: Page, n: number): Promise<void> {
   for (let i = 0; i < n; i++) {
     await showMeaning(page);
     await swipeCard(page, 260, 0);
   }
-}
-
-/**
- * Learns the first n new cards for today. Knew it on a new card starts a 10-minute learning step; ten minutes later
- * the step comes first in the queue, and Knew it again ends it until another day.
- */
-async function learnCards(page: Page, n: number): Promise<void> {
-  await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
-  await page.waitForSelector('article.card .hero');
-  await knewIt(page, n);
-  await page.clock.fastForward('11:00');
-  await page.reload();
-  await page.waitForSelector('article.card .hero');
-  await knewIt(page, n);
 }
 
 async function saveBackup(page: Page): Promise<string> {
@@ -101,7 +86,7 @@ test.describe('backup', () => {
       const email = uniqueEmail('backup');
       await downloadsInsteadOfSharing(page);
       await signIn(page, email);
-      await learnCards(page, 2);
+      await knewIt(page, 2);
       await expect(page.locator('.count span')).toHaveText('2 / 10');
       const file = await saveBackup(page);
 
@@ -119,7 +104,7 @@ test.describe('backup', () => {
       await other.goto('/settings/account');
       await other.setInputFiles('input[type=file]', file);
       const sheet = other.locator('dialog[open]');
-      await expect(sheet).toContainText('This backup holds 2 studied cards, 4 reviews and 0 of your expressions.');
+      await expect(sheet).toContainText('This backup holds 2 studied cards, 2 reviews and 0 of your expressions.');
       await sheet.getByRole('button', { name: 'Restore' }).click();
       await expect(other.locator('.toast')).toContainText('Backup restored.');
       await other.goto('/');

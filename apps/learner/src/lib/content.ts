@@ -6,7 +6,7 @@
 import type { AudioIndexShard, CardRecord, CatalogShard, ClipRef, ClipSlot, LocaleShard } from '@fluent/shared/catalog';
 import { SLOT_KEY } from '@fluent/shared/catalog';
 import type { LocaleCode, ReleaseManifest } from '@fluent/shared/release';
-import { plainQuotes, typeset } from './typeset.ts';
+import { plainQuotes, typeset } from '@fluent/shared/typeset';
 
 export interface Card extends CardRecord {
   /** Personal expression created on this device */

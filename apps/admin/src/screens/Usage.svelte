@@ -1,0 +1,543 @@
+<script lang="ts">
+  /**
+   * Usage statistics (decision 0011): what learners do, how fast the app is on their phones and what goes wrong.
+   * Counts and timings only; no card, note or answer is ever uploaded, so none can appear here.
+   */
+  import type { UsageReport, UsageSummary } from '@fluent/shared/api';
+  import Segmented from '@fluent/shared/components/Segmented.svelte';
+  import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
+  import { joinMeta } from '@fluent/shared/typeset';
+  import { COUNTER_NOTES, FRAME_KINDS, ratingsIn, type FrameKind } from '@fluent/shared/usage';
+  import DailyChart from '../components/DailyChart.svelte';
+  import Facts from '../components/Facts.svelte';
+  import Figures from '../components/Figures.svelte';
+  import PageHeader from '../components/PageHeader.svelte';
+  import Panel from '../components/Panel.svelte';
+  import ScrollTable from '../components/ScrollTable.svelte';
+  import Shares from '../components/Shares.svelte';
+  import { api, ApiFailure } from '../lib/api.ts';
+  import {
+    formatCount,
+    formatDate,
+    formatDayShort,
+    formatDuration,
+    formatLabel,
+    formatLanguage,
+    formatShare,
+    plural
+  } from '../lib/format.ts';
+  import {
+    PLATFORM_NAMES,
+    counter as c,
+    dailySeries,
+    layoutName,
+    shares,
+    sharesKeeping,
+    timing,
+    timingPair
+  } from '../lib/usage-view.ts';
+
+  const PERIODS = [7, 30, 90] as const;
+  const FRAME_NAMES: Record<FrameKind, string> = { swipe: 'Swipes', nav: 'Screen changes', scroll: 'Library scroll' };
+
+  let days = $state<(typeof PERIODS)[number]>(30);
+  let report = $state<UsageReport | null>(null);
+  let loading = $state(false);
+  let error = $state('');
+  let showTable = $state(false);
+  let notesOpen = $state(false);
+
+  async function load(period: number) {
+    loading = true;
+    error = '';
+    try {
+      report = await api<UsageReport>(`/api/v1/admin/usage?days=${period}`);
+    } catch (err) {
+      error = err instanceof ApiFailure ? err.message : 'Could not load usage statistics.';
+    } finally {
+      loading = false;
+    }
+  }
+
+  $effect(() => {
+    void load(days);
+  });
+
+  const reviews = (s: UsageSummary | undefined) => (s ? ratingsIn(s.counters) : 0);
+  const onTime = (s: UsageSummary | undefined, kind: FrameKind) => {
+    const total = c(s, `frames.${kind}.total`);
+    return total ? formatShare(total - c(s, `frames.${kind}.slow`), total) : '–';
+  };
+
+  const totals = $derived(report?.totals);
+  const reviewCount = $derived(reviews(totals));
+  const activeLearners = $derived(report?.learners.filter((l) => l.activeDays > 0).length ?? 0);
+  const series = $derived(report ? dailySeries(report) : []);
+  const platforms = $derived(Object.entries(report?.platforms ?? {}) as [string, UsageSummary][]);
+
+  /** Ratings, inputs and swipes the app no longer offers show only while the period still holds some */
+  const outcomes = $derived(
+    sharesKeeping(3, [
+      ['Knew it', c(totals, 'rate.knew')],
+      ['Missed it', c(totals, 'rate.missed')],
+      ['Know it by heart', c(totals, 'rate.known')],
+      ['Effortless (before two ratings)', c(totals, 'rate.effortless')],
+      ['Recalled (before two ratings)', c(totals, 'rate.recalled')],
+      ['Really hard (before two ratings)', c(totals, 'rate.reallyHard')]
+    ])
+  );
+  const inputs = $derived(
+    sharesKeeping(3, [
+      ['Swipe', c(totals, 'via.swipe')],
+      ['Buttons on the card', c(totals, 'via.button')],
+      ['Keyboard', c(totals, 'via.key')],
+      ['Review sheet (before two ratings)', c(totals, 'via.menu')]
+    ])
+  );
+  const reveals = $derived(
+    shares([
+      ['Tap on the card', c(totals, 'reveal.tap')],
+      ['Swipe on the front (before front swipes rated)', c(totals, 'reveal.swipe')],
+      ['Show meaning', c(totals, 'reveal.button')],
+      ['Keyboard', c(totals, 'reveal.key')]
+    ])
+  );
+  const dayparts = $derived(
+    shares([
+      ['Morning (5 to 12)', c(totals, 'daypart.morning')],
+      ['Afternoon (12 to 18)', c(totals, 'daypart.afternoon')],
+      ['Evening (18 to 23)', c(totals, 'daypart.evening')],
+      ['Night (23 to 5)', c(totals, 'daypart.night')]
+    ])
+  );
+  const directions = $derived(
+    sharesKeeping(3, [
+      ['Left', c(totals, 'swipe.left')],
+      ['Right', c(totals, 'swipe.right')],
+      ['Up', c(totals, 'swipe.up')],
+      ['Down (before two ratings)', c(totals, 'swipe.down')]
+    ])
+  );
+  const audioSources = $derived(
+    shares([
+      ['Recorded clip', c(totals, 'audio.recorded')],
+      ['Device voice', c(totals, 'audio.voice')]
+    ])
+  );
+  const audioSlots = $derived(
+    shares([
+      ['Expression', c(totals, 'audio.term')],
+      ['Meaning', c(totals, 'audio.meaning')],
+      ['Example', c(totals, 'audio.example')]
+    ])
+  );
+  const screens = $derived(
+    shares(
+      Object.entries(totals?.counters ?? {})
+        .filter(([k]) => k.startsWith('screen.'))
+        .map(([k, v]) => [formatLabel(k.slice(7)), v] as [string, number])
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8)
+    )
+  );
+</script>
+
+<PageHeader title="Usage" lead="What learners do, and how fast Fluent runs on their phones. Counts and timings only.">
+  {#snippet actions()}
+    <div class="period">
+      <Segmented
+        size="sm"
+        label="Period"
+        value={days}
+        onchange={(v) => (days = v)}
+        options={PERIODS.map((p) => ({ value: p, label: `${p} days` }))}
+      />
+    </div>
+    <a class="button" href="/api/v1/admin/usage/export?days={days}" download>Export JSON</a>
+  {/snippet}
+</PageHeader>
+
+{#if error}<p class="alert" role="alert">{error}</p>{/if}
+
+{#if report}
+  <div class="stack usage" class:refreshing={loading}>
+    <Figures
+      label="This period"
+      items={[
+        { label: 'Active learners', value: formatCount(activeLearners) },
+        { label: 'Sessions', value: formatCount(c(totals, 'session.count')) },
+        { label: 'Time in use', value: formatDuration(c(totals, 'session.activeMs')) },
+        { label: 'Reviews', value: formatCount(reviewCount) }
+      ]}
+    />
+
+    {#if !report.daily.length}
+      <Panel title="No statistics yet">
+        <p class="note">
+          Phones upload about once a day, the first time at launch. Learners who switched statistics off in Settings ›
+          Advanced never appear here.
+        </p>
+      </Panel>
+    {:else}
+      <Panel title="Reviews per day">
+        {#snippet action()}
+          <button class="link" onclick={() => (showTable = !showTable)} aria-expanded={showTable}>
+            {showTable ? 'Show chart' : 'Show as table'}
+          </button>
+        {/snippet}
+        {#if showTable}
+          <ScrollTable label="Reviews per day">
+            <thead>
+              <tr>
+                <th scope="col">Day (UTC)</th>
+                <th scope="col" class="num">Learners</th>
+                <th scope="col" class="num">Sessions</th>
+                <th scope="col" class="num">Time in use</th>
+                <th scope="col" class="num">Reviews</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each report.daily as d (d.day)}
+                <tr>
+                  <th scope="row"><time datetime={d.day}>{formatDayShort(d.day)}</time></th>
+                  <td class="num">{d.learners}</td>
+                  <td class="num">{d.sessions}</td>
+                  <td class="num">{formatDuration(d.activeMs)}</td>
+                  <td class="num">{formatCount(d.reviews)}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </ScrollTable>
+        {:else}
+          <DailyChart {series} />
+        {/if}
+      </Panel>
+
+      <Panel title="Study">
+        <div class="share-grid">
+          <Shares title="Ratings" rows={outcomes} />
+          <Shares title="How ratings and hides were given" rows={inputs} />
+          <Shares title="Swipes by direction" rows={directions} />
+          <Shares title="How cards were turned over" rows={reveals} />
+          <Shares title="When sessions start (local time)" rows={dayparts} />
+        </div>
+        <div class="group">
+          <Facts
+            items={[
+              { label: 'Ratings for new cards', value: formatShare(c(totals, 'rate.new'), reviewCount) },
+              {
+                label: 'Undos',
+                value: formatCount(c(totals, 'undo.count')),
+                note: `${formatShare(c(totals, 'undo.count'), reviewCount + c(totals, 'hide.count'))} of ratings and hides`
+              },
+              { label: 'Cards hidden', value: formatCount(c(totals, 'hide.count')) },
+              {
+                label: 'Swipes released short',
+                value: formatCount(c(totals, 'swipe.cancelled')),
+                note: 'The card returned to rest'
+              },
+              { label: 'Days with the plan finished', value: formatCount(c(totals, 'study.done')) },
+              { label: 'Translations opened', value: formatCount(c(totals, 'study.translate')) },
+              {
+                label: 'Actual recall on due learned cards',
+                value: formatShare(
+                  c(totals, 'recall.reviewed') - c(totals, 'recall.forgotten'),
+                  c(totals, 'recall.reviewed')
+                ),
+                note: `${plural(c(totals, 'recall.reviewed'), 'rating', 'ratings')}, to compare with the retention target`
+              },
+              { label: 'Time to recall before Show meaning', value: timing(totals?.timings.thinkMs) },
+              { label: 'Session length', value: timing(totals?.timings.sessionMs) }
+            ]}
+          />
+        </div>
+      </Panel>
+
+      <div class="pair">
+        <Panel title="Gestures">
+          <Facts
+            items={[
+              { label: 'Tips shown again', value: formatCount(c(totals, 'tips.replayed')) },
+              { label: 'Note about two ratings shown', value: formatCount(c(totals, 'note.twoRatings')) },
+              ...(c(totals, 'guide.shown') + c(totals, 'guide.replayed') > 0
+                ? [
+                    {
+                      label: 'Arrow guide, before two ratings',
+                      value: formatCount(c(totals, 'guide.shown')),
+                      note: `Replayed ${plural(c(totals, 'guide.replayed'), 'time', 'times')}`
+                    }
+                  ]
+                : []),
+              {
+                label: 'Layout changes',
+                value: formatCount(c(totals, 'gestures.changed')),
+                note: `${plural(c(totals, 'gestures.reset'), 'reset', 'resets')}`
+              }
+            ]}
+          />
+          <div class="group">
+            <h3 class="group-title">Layouts in use</h3>
+            <ul class="rows">
+              {#each report.gestures as g (g.value)}
+                <li>
+                  <span class="layout">{layoutName(g.value)}</span>
+                  <span class="value">{plural(g.installs, 'phone', 'phones')}</span>
+                </li>
+              {/each}
+            </ul>
+          </div>
+        </Panel>
+
+        <Panel title="Audio">
+          <Shares title="Source" rows={audioSources} />
+          <Shares title="What was played" rows={audioSlots} />
+          <div class="group">
+            <Facts
+              items={[
+                { label: 'Start time', value: timing(totals?.timings.audioStartMs) },
+                { label: 'Plays that failed to start', value: formatCount(c(totals, 'audio.failed')) }
+              ]}
+            />
+          </div>
+        </Panel>
+      </div>
+
+      <Panel
+        title="Speed on learners’ phones"
+        note="“On time” is the share of frames drawn within one and a half refresh intervals while the motion runs. Above 99% feels smooth."
+      >
+        <ScrollTable label="Speed on learners’ phones">
+          <thead>
+            <tr>
+              <th scope="col">Platform</th>
+              <th scope="col">Launch to first card<span class="meta sub">median, 9 in 10</span></th>
+              {#each FRAME_KINDS as k (k)}<th scope="col" class="num">{FRAME_NAMES[k]} on time</th>{/each}
+              <th scope="col" class="num">Frames over 50 ms</th>
+              <th scope="col">Saving a rating<span class="meta sub">median, 9 in 10</span></th>
+              <th scope="col">Displays</th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each platforms as [name, s] (name)}
+              <tr>
+                <th scope="row" class="nowrap">{PLATFORM_NAMES[name] ?? name}</th>
+                <td class="nowrap">{timingPair(s.timings.launchMs)}</td>
+                {#each FRAME_KINDS as k (k)}<td class="num">{onTime(s, k)}</td>{/each}
+                <td class="num">{formatCount(FRAME_KINDS.reduce((n, k) => n + c(s, `frames.${k}.severe`), 0))}</td>
+                <td class="nowrap">{timingPair(s.timings.saveMs)}</td>
+                <td class="nowrap">
+                  {[60, 90, 120]
+                    .filter((hz) => c(s, `display.hz${hz}`))
+                    .map((hz) => `${hz} Hz`)
+                    .join(', ') || '–'}
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </ScrollTable>
+        <div class="group">
+          <Facts
+            items={[
+              {
+                label: 'Launches without a connection',
+                value: `${formatCount(c(totals, 'launch.offline'))} of ${formatCount(c(totals, 'launch.count'))}`
+              },
+              { label: 'Launches that moved to a newer release', value: formatCount(c(totals, 'update.adopted')) },
+              ...(c(totals, 'loaf.count')
+                ? [
+                    {
+                      label: 'Long animation frames on Android',
+                      value: formatCount(c(totals, 'loaf.count')),
+                      note: `${formatDuration(c(totals, 'loaf.ms'))} in total`
+                    }
+                  ]
+                : []),
+              ...(c(totals, 'usage.droppedDays')
+                ? [
+                    {
+                      label: 'Days of statistics dropped',
+                      value: formatCount(c(totals, 'usage.droppedDays')),
+                      note: 'After 45 days without a connection'
+                    }
+                  ]
+                : [])
+            ]}
+          />
+        </div>
+      </Panel>
+
+      <Panel title="Learners" note="Learners who share usage statistics, busiest first.">
+        <ScrollTable label="Learners">
+          <thead>
+            <tr>
+              <th scope="col">Learner</th>
+              <th scope="col" class="num">Active days</th>
+              <th scope="col" class="num">Sessions</th>
+              <th scope="col" class="num">Time in use</th>
+              <th scope="col" class="num">Reviews</th>
+              <th scope="col">Phone</th>
+              <th scope="col">Release</th>
+              <th scope="col">Last upload</th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each report.learners as l (l.email)}
+              <tr>
+                <td class="learner">
+                  <EmailAddress address={l.email} />{#if l.installs > 1}
+                    <span class="badge">{l.installs} phones</span>{/if}
+                </td>
+                <td class="num">{l.activeDays}</td>
+                <td class="num">{formatCount(l.sessions)}</td>
+                <td class="num">{formatDuration(l.activeMs)}</td>
+                <td class="num">{formatCount(l.reviews)}</td>
+                <td class="nowrap">{PLATFORM_NAMES[l.platform ?? ''] ?? '–'}</td>
+                <td class="nowrap">{l.release ?? '–'}</td>
+                <td class="nowrap">{formatDate(l.lastUploadAt)}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </ScrollTable>
+      </Panel>
+
+      <Panel title="Phones and settings">
+        <div class="share-grid">
+          <Shares
+            title="Installed or in a browser tab"
+            rows={shares(report.standalone.map((r) => [formatLabel(r.value), r.installs]))}
+          />
+          <Shares
+            title="Meaning language"
+            rows={shares(report.explanations.map((r) => [formatLanguage(r.value), r.installs]))}
+          />
+          <Shares title="Release in use" rows={shares(report.releases.map((r) => [r.value, r.installs]))} />
+          <Shares title="Screens opened" rows={screens} />
+        </div>
+      </Panel>
+
+      <Panel title="Errors">
+        {#if !report.errors.length}
+          <p class="empty">No errors reported in this period.</p>
+        {:else}
+          <ul class="rows">
+            {#each report.errors as e (e.message + e.source)}
+              <li>
+                <div class="error">
+                  <strong>{e.message}</strong>
+                  <span class="meta">
+                    {joinMeta([e.source || 'unknown source', plural(e.learners, 'learner', 'learners')])}
+                  </span>
+                </div>
+                <span class="value">{formatCount(e.count)}×</span>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </Panel>
+
+      <details class="panel notes" bind:open={notesOpen}>
+        <summary>
+          <span class="panel-title">What each number means</span>
+          <span class="link" aria-hidden="true">{notesOpen ? 'Hide' : 'Show'}</span>
+        </summary>
+        <dl>
+          {#each Object.entries(COUNTER_NOTES) as [name, note] (name)}
+            <dt><code>{name}</code></dt>
+            <dd>{note}</dd>
+          {/each}
+        </dl>
+      </details>
+    {/if}
+  </div>
+{:else if loading}
+  <p class="meta" role="status">Loading usage statistics…</p>
+{/if}
+
+<style>
+  .period {
+    width: 18rem;
+  }
+  .usage.refreshing {
+    opacity: 0.55;
+    transition: opacity var(--dur-fast);
+  }
+  .share-grid {
+    display: grid;
+    gap: 28px 48px;
+    margin-bottom: 24px;
+  }
+  .share-grid :global(.group + .group) {
+    margin-top: 0;
+  }
+  @media (min-width: 1100px) {
+    .share-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .pair {
+    align-items: stretch;
+  }
+  .rows .value {
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  /* The row's words wrap, so its count stays on the right */
+  .layout {
+    flex: 1 1 0;
+  }
+  .error {
+    flex: 1 1 0;
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+    overflow-wrap: break-word;
+  }
+  .sub {
+    display: block;
+    font-size: var(--fs-caption);
+    font-weight: 400;
+  }
+  .learner .badge {
+    margin-left: 8px;
+  }
+  .notes summary {
+    cursor: pointer;
+    min-height: var(--tap);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    list-style: none;
+  }
+  .notes summary::-webkit-details-marker {
+    display: none;
+  }
+  .notes .link {
+    display: flex;
+    align-items: center;
+  }
+  .notes dl {
+    display: grid;
+    grid-template-columns: minmax(0, auto) 1fr;
+    gap: 8px 20px;
+    margin: 16px 0 0;
+    font-size: var(--fs-footnote);
+  }
+  .notes dd {
+    margin: 0;
+    color: var(--ink-2);
+  }
+  @media (max-width: 767.98px) {
+    .period {
+      width: 100%;
+    }
+    .notes dl {
+      grid-template-columns: 1fr;
+      gap: 2px;
+    }
+    .notes dd {
+      margin-bottom: 10px;
+    }
+  }
+</style>

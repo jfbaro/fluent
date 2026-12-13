@@ -523,7 +523,7 @@ test.describe('signing out', () => {
     const first = await heroText(page);
     await showMeaning(page);
     await swipeCard(page, 260, 0);
-    // Knew it puts a new card in its 10-minute learning step, so the next card shows and the plan count waits.
+    // Knew it finishes a new card for today, so the next card shows and the plan count goes up.
     await expect.poll(() => heroText(page)).not.toBe(first);
     const next = await heroText(page);
     const count = (await page.locator('.count span').textContent())!;

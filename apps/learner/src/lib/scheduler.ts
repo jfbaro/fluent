@@ -95,15 +95,36 @@ export interface PlanInput {
   newPerDay: number;
   introducedToday: number;
   now: number;
+  /** New cards the learner asked for today beyond the daily limit, with Learn more on All done (decision 0057) */
+  more?: number;
   cap?: number;
 }
 
+/** The first `count` cards in `newOrder` that were never studied or hidden, leaving out those in `skip` */
+export function nextNewCards(
+  newOrder: readonly string[],
+  states: Map<string, CardState>,
+  count: number,
+  skip: ReadonlySet<string> = new Set()
+): string[] {
+  const fresh: string[] = [];
+  for (const id of newOrder) {
+    if (fresh.length >= count) break;
+    const s = states.get(id);
+    if (s?.hidden || s?.memory || skip.has(id)) continue;
+    fresh.push(id);
+  }
+  return fresh;
+}
+
+/** Today's plan: due cards first, then new ones up to the daily limit plus any rounds asked for, within the cap */
 export function buildPlan({
   states,
   newOrder,
   newPerDay,
   introducedToday,
   now,
+  more = 0,
   cap = SCHEDULER_DEFAULTS.dailyCap
 }: PlanInput): string[] {
   const due = [...states.values()]
@@ -117,15 +138,8 @@ export function buildPlan({
     .sort((a, b) => a.memory!.dueAt.getTime() - b.memory!.dueAt.getTime())
     .map((s) => s.id)
     .slice(0, cap);
-  const allowance = due.length >= cap ? 0 : Math.max(0, Math.min(newPerDay - introducedToday, cap - due.length));
-  const fresh: string[] = [];
-  for (const id of newOrder) {
-    if (fresh.length >= allowance) break;
-    const s = states.get(id);
-    if (s?.hidden || s?.memory) continue;
-    fresh.push(id);
-  }
-  return [...due, ...fresh];
+  const allowance = Math.max(0, Math.min(newPerDay + more - introducedToday, cap + more - due.length));
+  return [...due, ...nextNewCards(newOrder, states, allowance)];
 }
 
 /** Adds cards that became due after the plan was made (for example yesterday's learning steps). */
@@ -135,29 +149,26 @@ export function extendPlan(plan: string[], states: Map<string, CardState>, now: 
   return extra.length ? [...plan, ...extra] : plan;
 }
 
-export type Next =
-  | { kind: 'card'; id: string; early: boolean }
-  | { kind: 'wait'; until: number; early: string | null }
-  | { kind: 'done' }
-  | { kind: 'empty' };
+/** The next card, marked early when it is a learning step shown before its time; or the end of the plan */
+export type Next = { kind: 'card'; id: string; early: boolean } | { kind: 'done' } | { kind: 'empty' };
 
 /**
- * Chooses the next card: learning steps that are due, then due reviews, then new cards, in plan order.
- * When only future learning steps remain, returns a wait with an optional early review inside the window.
+ * Chooses the next card: learning steps that are due, then due reviews, then new cards, in plan order. When only
+ * learning steps that are not due yet remain today, the soonest comes at once, as an early review: studying never
+ * stops to wait for a step (decision 0057).
  */
 export function pickNext(
   plan: readonly string[],
   states: Map<string, CardState>,
   now: number,
-  exclude: ReadonlySet<string> = new Set(),
-  earlyWindowMs = SCHEDULER_DEFAULTS.earlyReviewWindowMinutes * 60_000
+  exclude: ReadonlySet<string> = new Set()
 ): Next {
   const candidates = plan.filter((id) => !exclude.has(id) && !states.get(id)?.hidden);
   if (candidates.length === 0) return plan.length === 0 ? { kind: 'empty' } : { kind: 'done' };
   let learningDue: { id: string; due: number } | null = null;
   let reviewDue: string | null = null;
   let fresh: string | null = null;
-  let waiting: { id: string; due: number } | null = null;
+  let ahead: { id: string; due: number } | null = null;
   for (const id of candidates) {
     const s = states.get(id);
     const m = s?.memory;
@@ -170,8 +181,8 @@ export function pickNext(
     if (isLearning(m)) {
       if (due <= now) {
         if (!learningDue || due < learningDue.due) learningDue = { id, due };
-      } else if (due <= endOfDay(now) && (!waiting || due < waiting.due)) {
-        waiting = { id, due };
+      } else if (due <= endOfDay(now) && (!ahead || due < ahead.due)) {
+        ahead = { id, due };
       }
     } else if (due <= endOfDay(now)) {
       reviewDue ??= id;
@@ -180,8 +191,7 @@ export function pickNext(
   if (learningDue) return { kind: 'card', id: learningDue.id, early: false };
   if (reviewDue) return { kind: 'card', id: reviewDue, early: false };
   if (fresh) return { kind: 'card', id: fresh, early: false };
-  if (waiting)
-    return { kind: 'wait', until: waiting.due, early: waiting.due - now <= earlyWindowMs ? waiting.id : null };
+  if (ahead) return { kind: 'card', id: ahead.id, early: true };
   return { kind: 'done' };
 }
 

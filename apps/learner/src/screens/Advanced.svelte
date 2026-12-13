@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from '../components/Icon.svelte';
-  import Segmented from '../components/Segmented.svelte';
+  import Segmented from '@fluent/shared/components/Segmented.svelte';
   import ToggleRow from '../components/ToggleRow.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
@@ -10,7 +10,7 @@
   import { settings } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
   import { sw } from '../lib/sw-client.svelte.ts';
-  import { META_SEPARATOR } from '../lib/typeset.ts';
+  import { META_SEPARATOR } from '@fluent/shared/typeset';
   import { usage } from '../lib/usage.ts';
 
   let persisted = $state<boolean | null>(null);

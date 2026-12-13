@@ -1,29 +1,10 @@
-@import '@fluent/shared/tokens.css';
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+@import '@fluent/shared/base.css';
 
 html,
 body {
-  margin: 0;
   height: 100%;
-  background: var(--page);
-  color: var(--ink);
-  font-family: var(--font);
   font-size: var(--fs-row);
   line-height: 1.35;
-  letter-spacing: var(--track-text);
-  font-optical-sizing: auto;
-  font-kerning: normal;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-  -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
 }
 
@@ -37,44 +18,6 @@ body {
 #app {
   position: absolute;
   inset: 0;
-}
-
-button,
-input,
-textarea,
-select {
-  font: inherit;
-  color: inherit;
-  letter-spacing: inherit;
-}
-
-/* Paragraphs avoid a lone last word. Headings keep greedy breaks, as in the mockups ("Sign in to / Fluent"). */
-p {
-  text-wrap: pretty;
-}
-
-button {
-  background: none;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-  -webkit-user-select: none;
-  user-select: none;
-}
-
-:focus-visible {
-  outline: 2.5px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 8px;
-}
-
-.visually-hidden {
-  position: absolute !important;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
 }
 
 /* ---------- Screen frame: pale top bar outside a white surface (mockup geometry) ---------- */
@@ -189,7 +132,7 @@ button {
 
 /*
  * An expression set large: lines break only between words or after a hyphen it already has, never with an added
- * hyphen. A word too long for the line makes the whole title smaller (fitText, lib/fit-text.ts); only past the
+ * hyphen. A word too long for the line makes the whole title smaller (fitText, @fluent/shared/fit-text); only past the
  * smallest size does a word break. Comes after .hero, which it overrides.
  */
 .whole-words {
@@ -199,14 +142,6 @@ button {
 
 .whole-words[data-overfull] {
   overflow-wrap: anywhere;
-}
-
-/* The large figures: the Progress estimate and the download percentage */
-.numeral {
-  font-weight: 800;
-  letter-spacing: var(--track-numeral);
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
 }
 
 /* Reading text with its play button beside it; the button sits in the middle of the text, as in the mockups */
@@ -234,17 +169,6 @@ button {
    between two blocks, where the fade has nothing to fade, still shows that the screen goes on (decision 0058) */
 .fade-end + .foot {
   box-shadow: inset 0 1px 0 var(--line);
-}
-
-.divider {
-  height: 1px;
-  background: var(--line);
-  border: 0;
-  margin: 0;
-}
-
-.muted {
-  color: var(--ink-2);
 }
 
 .caption {
