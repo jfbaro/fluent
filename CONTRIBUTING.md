@@ -21,9 +21,12 @@ Every change follows [docs/commandments.md](docs/commandments.md).
 3. A bug fix starts with a test that fails without the fix, named with the next ID in
    [docs/quality/regressions.md](docs/quality/regressions.md).
 4. Run `npm run format`, `npm run check`, `npm run check:unused`, `npm test`, and for screens or the service worker
-   `npm run test:browser`. The pre-push hook runs the fast ones again.
-5. Open a pull request and fill in the template. CI runs every check and every journey in Chrome and Safari.
-6. Merge only when CI is green. Squash merge, with a title a learner or the owner would understand.
+   the browser tests of that area (`npm run test:browser -- tests/browser/<area>.spec.ts`) and `npm run test:smoke`.
+   The pre-push hook runs the fast ones again.
+5. Open a pull request and fill in the template. CI runs the checks and the smoke journeys in Chrome and Safari in
+   about 5 minutes, and every journey when the offline or release code changed.
+6. Merge only when CI is green. Squash merge, with a title a learner or the owner would understand. Every journey
+   then runs on `main`; if one fails, the next pull request fixes it.
 
 ## Reviews by other tools
 
@@ -32,5 +35,6 @@ branch, so CI checks them too. A finding that is a real bug also gets a regressi
 
 ## Releases
 
-`npm run deploy` from an up-to-date `main` with green CI ([docs/operations/deploy.md](docs/operations/deploy.md)).
+`npm run deploy` from an up-to-date `main` whose full CI run (every journey, Chrome and Safari) is green on that
+commit ([docs/operations/deploy.md](docs/operations/deploy.md), decision 0061).
 Only the owner deploys.

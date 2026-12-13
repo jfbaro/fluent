@@ -31,6 +31,7 @@
   --accent-ink: #ffffff;
   --accent-text: #4050c0;
   --accent-soft: #e8ebfc;
+  --knob: #ffffff; /* a switch's thumb, white in Day and Night as on iOS */
   --chip: #e8eaf0;
   --field: #f1f3f7;
   --track: #d6d9e3;
@@ -168,13 +169,17 @@
   --dur-fast: 140ms;
   --dur: 220ms;
   --dur-slow: 320ms;
-  /* The study card turning like a coin (decision 0058); script reads these through lib/motion.ts */
+  /* The study card turning like a coin (decision 0059); script reads these through lib/motion.ts */
   --dur-turn: 380ms;
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --ease-follow: cubic-bezier(0.33, 0.33, 0.9, 0.7);
   --ease-land: cubic-bezier(0, 0, 0.2, 1);
   --card-perspective: 1400px;
   --card-slide: 32px;
+  /* Longer motions that handle Reduce Motion in their own component, so they keep these values */
+  --dur-pulse: 640ms; /* one beat of a playing waveform's bars */
+  --dur-result: 950ms; /* what a swipe did, rising from its side and fading (0020) */
+  --dur-result-still: 900ms; /* the same label with Reduce Motion: it fades where it is */
 }
 
 /* Narrow phones (iPhone SE, first generation) and larger text keep 4pt more for words on each side */

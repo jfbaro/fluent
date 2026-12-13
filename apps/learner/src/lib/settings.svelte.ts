@@ -103,12 +103,17 @@ function validListen(p: Preferences): void {
 
 const THEME_KEY = 'fluent.appearance';
 
+/** Night is showing: the learner chose it, or chose Automatic while the phone is in dark mode */
+export function nightShown(value: Appearance): boolean {
+  return value === 'night' || (value === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+}
+
 function applyAppearance(value: Appearance): void {
   const root = document.documentElement;
   if (value === 'auto') root.removeAttribute('data-theme');
   else root.setAttribute('data-theme', value);
-  const night = value === 'night' || (value === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', night ? '#0b0b10' : '#eef0f5');
+  const pageColor = nightShown(value) ? '#0b0b10' : '#eef0f5';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', pageColor);
   try {
     localStorage.setItem(THEME_KEY, value);
   } catch {

@@ -1,6 +1,8 @@
 # 0032 How pull requests land on main
 
-**Status.** Accepted. Adds detail to [0016](0016-repository-ci-and-no-regressions.md).
+**Status.** Accepted. Adds detail to [0016](0016-repository-ci-and-no-regressions.md). Amended by
+[0061](0061-quick-pull-requests-full-tests-before-a-release.md): the checks a pull request waits for are the quick
+ones and the smoke journeys in Chrome and Safari; every journey runs on `main` and before a release.
 
 **Context.** On 12 and 13 December 2026, about fifteen pull requests from several agents were open at once. They
 clashed on decision numbers, regression IDs and migration numbers, and some were green only against an older main.

@@ -93,7 +93,7 @@
       0 6px 18px -8px color-mix(in srgb, var(--tone) 45%, transparent);
     opacity: 0;
     will-change: transform, opacity;
-    animation: result-rise 950ms var(--ease-out) forwards;
+    animation: result-rise var(--dur-result) var(--ease-out) forwards;
   }
   .result[data-action='missed'] {
     --tone: var(--act-missed);
@@ -128,7 +128,7 @@
   /* With reduced motion the label appears where it is and fades, without moving */
   @media (prefers-reduced-motion: reduce) {
     .result {
-      animation: result-fade 900ms linear forwards;
+      animation: result-fade var(--dur-result-still) linear forwards;
     }
   }
   @keyframes result-fade {

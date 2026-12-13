@@ -1,6 +1,7 @@
-# Every pull request and every push to main runs the same checks a change needs before it can ship.
-# Drafts run only the fast job and superseded runs are cancelled, so feedback stays quick. Nothing is merged while CI
-# is red: GitHub does not block a merge until the owner turns on enforced checks (decision 0054).
+# A pull request gets quick answers: the checks below and the smoke journeys in Chrome and Safari, in about five
+# minutes. Every journey runs after each merge to main, on demand, and before a release (decision 0061). A pull
+# request that changes the offline or release code also runs every journey (journeys.yml). Nothing is merged while
+# CI is red: GitHub does not block a merge until the owner turns on enforced checks (decision 0054).
 name: CI
 
 on:
@@ -11,13 +12,15 @@ on:
   workflow_dispatch:
     inputs:
       grep:
-        description: Run only the browser tests whose names match this text (leave empty for all)
+        description: Run only the browser journeys whose names match this text (leave empty for all)
         required: false
         default: ''
 
+# A newer push to a pull request cancels the run it replaces. On main a run is never cut short, so each merge gets
+# its full result; a merge that lands meanwhile waits, and only the newest waiting one runs.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -29,6 +32,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -40,37 +45,22 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  browser:
-    name: Browser tests (${{ matrix.project }})
+  # The journeys tagged @smoke: signing in, the study card, offline, an update, Library, Settings, Listen and the
+  # admin. Started beside the checks, not after them, so the pull request waits only for the slower of the two.
+  smoke:
+    name: Smoke journeys
+    if: github.event_name == 'pull_request'
+    uses: $/.github/workflows/browser.yml
+    with:
+      grep: '@smoke'
+
+  # Split into four parts per browser, each with its own Worker. A run filtered by name stays in one part, so that no
+  # part is left without a journey to run.
+  every-journey:
+    name: Every journey
+    if: github.event_name != 'pull_request'
     needs: checks
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        project: [chrome, safari]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - name: Install the browser
-        run: npx playwright install --with-deps ${{ matrix.project == 'chrome' && 'chromium' || 'webkit' }}
-      - name: Run every journey
-        env:
-          PROJECT: ${{ matrix.project }}
-          GREP: ${{ inputs.grep }}
-        # A broken run stops after 5 failures (still failing the job), so it ends in time to keep its report and traces
-        run: npx playwright test -c tests/browser/playwright.config.ts --project="$PROJECT" --max-failures=5 ${GREP:+--grep "$GREP"}
-      - name: Keep the report and traces
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: browser-report-${{ matrix.project }}
-          path: |
-            build/test-report
-            build/dev-server.log
-          retention-days: 14
+    uses: $/.github/workflows/browser.yml
+    with:
+      grep: ${{ inputs.grep }}
+      parts: ${{ inputs.grep && '[1]' || '[1, 2, 3, 4]' }}

@@ -1,0 +1,61 @@
+# The browser journeys in Chrome and Safari (WebKit), against a local Worker built from this commit. Other workflows
+# call it (decision 0061): ci.yml with the smoke journeys on a pull request and every journey on main, journeys.yml
+# with every journey when a pull request changes the offline or release code. Each part runs its own Worker, so
+# the parts of a run never share a database.
+name: Browser tests
+
+on:
+  workflow_call:
+    inputs:
+      grep:
+        description: Run only the journeys whose names or tags match this text (empty runs them all)
+        type: string
+        default: ''
+      parts:
+        description: The parts each browser's journeys are split into, as a JSON list such as [1, 2, 3, 4]
+        type: string
+        default: '[1]'
+
+permissions:
+  contents: read
+
+jobs:
+  journeys:
+    name: ${{ matrix.project }}, part ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chrome, safari]
+        part: ${{ fromJSON(inputs.parts) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install the browser
+        run: npx playwright install --with-deps ${{ matrix.project == 'chrome' && 'chromium' || 'webkit' }}
+      - name: Run the journeys
+        env:
+          PROJECT: ${{ matrix.project }}
+          PART: ${{ matrix.part }}
+          PARTS: ${{ inputs.parts }}
+          GREP: ${{ inputs.grep }}
+        # A broken run stops after 5 failures (still failing the job), so it ends in time to keep its report and traces
+        run: |
+          npx playwright test -c tests/browser/playwright.config.ts --project="$PROJECT" --max-failures=5 \
+            --shard="$PART/$(jq length <<< "$PARTS")" ${GREP:+--grep "$GREP"}
+      - name: Keep the report and traces
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-report-${{ matrix.project }}-${{ matrix.part }}
+          path: |
+            build/test-report
+            build/dev-server.log
+          retention-days: 14

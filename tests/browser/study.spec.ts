@@ -106,7 +106,7 @@ const heroOutOfSight = (page: Page) =>
   });
 
 test.describe('faces', () => {
-  test('the front shows the expression, its player, both ratings, Know it by heart, Hide card and the plan count', async ({
+  test('the front shows the expression, its player, both ratings, Know it by heart, Hide card and the plan count @smoke', async ({
     learner: { page }
   }) => {
     await expect(page.locator('article.card')).toHaveAttribute('data-face', 'question');
@@ -123,7 +123,7 @@ test.describe('faces', () => {
     await expect(page.locator('article.card .meaning')).toHaveCount(0);
   });
 
-  test('a tap turns the card to its back: meaning, example with the expression in bold, Translate and the same buttons, with no heading for the expression', async ({
+  test('a tap turns the card to its back: meaning, example with the expression in bold, Translate and the same buttons, with no heading for the expression @smoke', async ({
     learner: { page }
   }) => {
     const term = await heroText(page);
@@ -277,7 +277,7 @@ test.describe('rating', () => {
     await expect(count(page)).toHaveText(/^0 \//);
   });
 
-  test('Undo brings the card back on the face it was rated from and takes the rating back', async ({
+  test('Undo brings the card back on the face it was rated from and takes the rating back @smoke', async ({
     learner: { page }
   }) => {
     for (const face of ['question', 'answer'] as const) {
@@ -462,7 +462,7 @@ test.describe('rating', () => {
     expect(await heroText(page)).not.toBe(term);
   });
 
-  test('the keyboard: Space turns the card either way, 1, 2 and 3 rate from either face, H hides, Z undoes', async ({
+  test('the keyboard: Space turns the card either way, 1, 2 and 3 rate from either face, H hides, Z undoes @smoke', async ({
     learner: { page }
   }) => {
     const before = await heroText(page);
