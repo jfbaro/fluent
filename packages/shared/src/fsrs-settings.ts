@@ -1,12 +1,16 @@
-/** Scheduling defaults (docs/product/requirements.md, Scheduling). */
+/**
+ * Scheduling defaults (docs/product/requirements.md, Scheduling). One learning step: Knew it finishes a new card for
+ * today, and a missed card comes back after 10 minutes, or at once when nothing else is left (decision 0057).
+ */
 export const SCHEDULER_DEFAULTS = {
   desiredRetention: 0.9,
   maximumIntervalDays: 365,
   newCardsPerDay: 10,
+  /** New cards that Learn more on All done adds to today's plan (decision 0057) */
+  moreNewCards: 10,
   dailyCap: 100,
-  learningSteps: ['1m', '10m'] as const,
+  learningSteps: ['10m'] as const,
   relearningSteps: ['10m'] as const,
-  earlyReviewWindowMinutes: 10,
   resumeToRecallAfterMs: 2 * 60 * 1000
 };
 
