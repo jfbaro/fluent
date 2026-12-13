@@ -121,6 +121,16 @@ export class UserDb {
     return this.db.transaction(stores, mode, { durability: 'strict' } as IDBTransactionOptions);
   }
 
+  /** Read the card states and daily plan from a single consistent local snapshot. */
+  async studySnapshot<T>(): Promise<{ states: CardState[]; plan: T | undefined }> {
+    const tx = this.tx(['cards', 'meta']);
+    const [states, plan] = await Promise.all([
+      req(tx.objectStore('cards').getAll()) as Promise<CardState[]>,
+      req(tx.objectStore('meta').get('plan')) as Promise<T | undefined>
+    ]);
+    return { states, plan };
+  }
+
   async all<T>(store: StoreName): Promise<T[]> {
     return req(this.tx([store]).objectStore(store).getAll()) as Promise<T[]>;
   }

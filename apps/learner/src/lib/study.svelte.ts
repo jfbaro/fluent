@@ -73,9 +73,9 @@ class Study {
 
   async init(db: UserDb): Promise<void> {
     this.db = db;
-    const states = await db.all<CardState>('cards');
+    const { states, plan } = await db.studySnapshot<Plan>();
     this.states = new Map(states.map((s) => [s.id, s]));
-    this.plan = (await db.meta<Plan>('plan')) ?? { day: '', ids: [] };
+    this.plan = plan ?? { day: '', ids: [] };
     await this.ensurePlan();
     this.advance();
     this.scheduleSnapshot(0);
