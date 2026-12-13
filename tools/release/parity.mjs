@@ -3,7 +3,7 @@
  * Staging is as close to production as it can be (decision 0077), so a release that passes there behaves the same
  * for learners. The two sites may differ only in what two copies must keep apart: the names and ids of the Worker,
  * database, bucket and limiter counters, the address, the keys each site makes for itself, and each site's own
- * red button for sign-ups (paused on staging, to keep strangers out). Compared:
+ * red button for sign-ups and break glass. Compared:
  *
  *   1. the Wrangler configuration each site deploys with (settings, bindings, variables, cron, limits); a deploy
  *      replaces anything changed by hand in the Cloudflare dashboard, so this is what runs after it;
@@ -82,7 +82,7 @@ export function secretGaps(production, staging) {
 
 /**
  * The admin's switches (app_settings keys). Both sites must share the first list. Each site keeps its own red button
- * for sign-ups (`signUp`: staging stays paused, and production may pause in a hurry without blocking a deploy) and its
+ * for sign-ups (`signUp`: both are open, and either may pause in a hurry without blocking a deploy) and its
  * own break-glass window (`adminCodesUntil`). A new key goes in one of the two lists; a test fails until it does.
  */
 export const SHARED_SWITCHES = ['signUpDailyCap'];
@@ -135,6 +135,9 @@ export function parityGaps(root) {
 }
 
 /** The differences as a list to print */
+/** What a comparison that found no difference prints */
+export const MATCHES = 'Staging matches production in every setting, secret and switch it can.';
+
 export const listed = (gaps) => gaps.map((gap) => `  - ${gap.text}`).join('\n');
 
 const self = fileURLToPath(import.meta.url);
@@ -144,5 +147,5 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(self)) {
     console.error(`Staging differs from production:\n${listed(gaps)}`);
     process.exit(1);
   }
-  console.log('Staging matches production in every setting, secret and switch it can.');
+  console.log(MATCHES);
 }

@@ -19,8 +19,11 @@ and response headers.
   (`npm run setup:cloudflare -- --staging` with its option), then to production with the same option.
 - **Only these differ, by design**: the names and ids of the Worker, D1 database, R2 bucket and rate limiter
   counters; the address; the keys each site makes for itself (session and code peppers, publish token, Web Push
-  keys); the people and their history; the invited test learner; each site's red button for sign-ups (paused on
-  staging, so strangers never sign up there) and its break-glass window. Which release each site serves also
+  keys); the people and their history; the invited test learner; each site's red button for sign-ups and its
+  break-glass window, so either site can pause sign-ups in a hurry without blocking a deploy. Both sites' sign-ups
+  are open: the owner chose to open staging's too, like production's, on 13 December 2026, knowing that anyone with
+  its address can then create an account there with Google, and `setup:cloudflare` no longer pauses a new staging
+  site. Which release each site serves also
   differs between a staging deploy and the production deploy that follows it.
 - **Every deploy compares the two sites first** with `tools/release/parity.mjs`, before building: the Wrangler
   configuration each site deploys with, the names of the secrets each Worker holds (never values) and the admin
@@ -48,5 +51,5 @@ learners see it, not by the owner. Changing a production setting now means chang
 secret's value (`npx wrangler secret put`, as when one is rotated) deploys no code and needs no gate. The check
 reads the configuration files on the Mac, not the dashboard: a deploy replaces dashboard edits to settings and
 variables anyway, but a dashboard-only setting outside Wrangler's configuration is not compared. It costs a few
-seconds of Wrangler calls per deploy. New-account sign-up with Google is still tested only in production while
-staging's sign-ups are paused.
+seconds of Wrangler calls per deploy. With sign-ups open on staging, a new account's first sign-in can be
+tried there before a release; strangers who find staging's address can sign up there too.

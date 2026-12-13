@@ -18,7 +18,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { listed, parityGaps } from './parity.mjs';
+import { listed, MATCHES, parityGaps } from './parity.mjs';
 import { checkoutCommit, productionProblems } from './release-gate.mjs';
 import { siteOf } from './sites.mjs';
 import { newVapidKeys, REMINDER_CRON } from './vapid.mjs';
@@ -77,6 +77,7 @@ if (stopping.length) {
   process.exit(1);
 }
 if (gaps.length) console.warn(`Staging differs from production, which production will refuse:\n${listed(gaps)}`);
+else console.log(MATCHES);
 if (site.name === 'staging') {
   // A failed check must not leave an earlier pass of the same commit standing
   delete deployment.checked;

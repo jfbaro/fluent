@@ -240,5 +240,5 @@ test('the admin sees who comes back by sign-up week, how far plans get, Listen a
   await expect(admin.page.getByRole('heading', { name: 'Who stopped' })).toBeVisible();
   await expect(admin.page.getByText('How far the day’s plan got (days, per phone)')).toBeVisible();
   await expect(admin.page.getByRole('heading', { name: 'Listen', exact: true })).toBeVisible();
-  await expect(admin.page.getByRole('columnheader', { name: /Tap to next frame/ })).toBeVisible();
+  await expect(admin.page.getByRole('rowheader', { name: 'Tap to next frame' })).toBeVisible();
 });
