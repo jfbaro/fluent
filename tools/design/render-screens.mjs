@@ -182,7 +182,7 @@ for (const scheme of ['light', 'dark']) {
   await snap('19-listen');
   await p.getByRole('button', { name: 'Play my list' }).click();
   await p.getByRole('button', { name: 'Skip intro' }).click();
-  await p.getByText(/^Meaning in [6-9]s$/).waitFor({ timeout: 15_000 });
+  await p.getByText(/^Meaning in [6-9]\u00a0s$/).waitFor({ timeout: 15_000 });
   await snap('20-listen-player', 0);
   await p.getByRole('button', { name: 'Hear meaning now' }).click();
   await p.locator('.example').waitFor();

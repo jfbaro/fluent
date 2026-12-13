@@ -111,14 +111,14 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(await violations(page), 'Listen ready').toEqual([]);
     await page.getByRole('button', { name: 'Play my list' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
-    await page.getByText(/^Meaning in \d+s$/).waitFor();
+    await page.getByText(/^Meaning in \d+\u00a0s$/).waitFor();
     await page.getByRole('button', { name: 'Pause' }).click();
     expect(await violations(page), 'Listen waiting').toEqual([]);
     // Paused, Hear meaning now shows the meaning and stays paused.
     await page.getByRole('button', { name: 'Hear meaning now' }).click();
     await page.locator('.example').waitFor();
     expect(await violations(page), 'Listen revealed').toEqual([]);
-    await page.getByRole('button', { name: 'Time to think' }).click();
+    await page.getByRole('button', { name: '10 s to think' }).click();
     await wait(400);
     expect(await violations(page), 'Listen options sheet').toEqual([]);
     await page.keyboard.press('Escape');

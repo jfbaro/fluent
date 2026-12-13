@@ -1,6 +1,6 @@
 /** Library and personal expressions: order, filters, search, an expression's page, hiding, adding, sharing. */
 import type { Page } from '@playwright/test';
-import { codeCount, nextCode, signOutInApp, uniqueEmail, wait } from '../support/fluent.ts';
+import { codeCount, fadesAtEnd, footShowsEdge, nextCode, signOutInApp, uniqueEmail, wait } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const terms = async (page: Page) => (await page.locator('.entry .term').allTextContents()).map((t) => t.trim());
@@ -89,6 +89,26 @@ test('hiding from the expression page, the Hidden filter, and restoring', async 
   await page.goto('/library');
   await filter(page, 'Hidden');
   await expect(page.locator('.entry')).toHaveCount(0);
+});
+
+test('a hidden expression fades its words above Restore to study only when they run under it', async ({
+  learner: { page }
+}) => {
+  await page.setViewportSize({ width: 430, height: 1000 });
+  await openLibrary(page);
+  await page.locator('.entry').first().click();
+  await page.waitForURL(/\/library\/en-/);
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.locator('dialog[open]').getByText('Hide from study').click();
+  await expect(page.getByText('Hidden from study')).toBeVisible();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  // Everything fits: nothing fades and the button's area shows no edge
+  await expect.poll(() => fadesAtEnd(page)).toBe(false);
+  await expect.poll(() => footShowsEdge(page)).toBe(false);
+  // On a small phone the words run under the button: the last line fades and the edge shows
+  await page.setViewportSize({ width: 320, height: 480 });
+  await expect.poll(() => fadesAtEnd(page)).toBe(true);
+  await expect.poll(() => footShowsEdge(page)).toBe(true);
 });
 
 test('adding a private expression: suggestions, Mine, a private note, studied first @smoke', async ({

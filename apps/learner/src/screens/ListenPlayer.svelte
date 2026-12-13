@@ -10,8 +10,10 @@
   import Sheet from '../components/Sheet.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { card } from '../lib/content.ts';
-  import { t } from '../lib/i18n.svelte.ts';
+  import { fitText } from '../lib/fit-text.ts';
+  import { formatSpeed, t } from '../lib/i18n.svelte.ts';
   import { listen } from '../lib/listen-player.svelte.ts';
+  import { overflows } from '../lib/overflow.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import { highlight, meaningOf } from '../lib/translations.svelte.ts';
@@ -19,6 +21,9 @@
 
   let optionsOpen = $state(false);
   let queueOpen = $state(false);
+  /** The expression, meaning and example run past the bottom edge, above the controls: they fade there */
+  let cut = $state(false);
+  const fade = (more: boolean) => (cut = more);
 
   // Opened without a list (a reload, a link): the list's own screen.
   $effect(() => {
@@ -36,6 +41,10 @@
   const meaning = $derived(current ? meaningOf(current, settings.prefs.explanations) : null);
   const parts = $derived(current ? highlight(current.x, current.t) : null);
   const count = $derived(listen.list.length);
+  const think = $derived(settings.prefs.listenThink);
+  const speed = $derived(settings.prefs.listenSpeed);
+  const thinkText = $derived(t('thinkChip', { n: think }));
+  const speedText = $derived(t('speedValue', { speed: formatSpeed(speed) }));
 
   /** Said once when the wait starts and once at the reveal; never every second */
   let announcement = $state('');
@@ -62,7 +71,7 @@
   </TopBar>
   <div class="surface">
     {#if finished}
-      <div class="scroll done">
+      <div class="scroll done" class:fade-end={cut} use:overflows={fade}>
         <span class="state-mark" aria-hidden="true"><Icon name="check" size={34} stroke={2.4} /></span>
         <h2 class="state-title">{t('listComplete')}</h2>
         {#if listen.heardCount === 1}<p class="lead">{t('heardOne')}</p>
@@ -84,7 +93,7 @@
         <button class="btn-plain back" onclick={() => router.go('/', { direction: 'back' })}>{t('backToStudy')}</button>
       </div>
     {:else}
-      <div class="scroll now">
+      <div class="scroll now" class:fade-end={cut} use:overflows={fade}>
         <p class="position">
           {intro ? t('introduction') : t('expressionPosition', { i: listen.track + 1, n: count })}
         </p>
@@ -144,12 +153,17 @@
             <Icon name="skip-forward" size={40} />
           </button>
         </div>
-        <div class="options">
-          <button class="chip" onclick={() => (optionsOpen = true)}>
-            <Icon name="clock" size={22} />{t('timeToThink')}<span class="caret" aria-hidden="true">⌄</span>
+        <div class="options" use:fitText={{ min: 0.85, parts: '.chip-text', text: `${thinkText}\n${speedText}` }}>
+          <button class="chip" aria-label={thinkText} onclick={() => (optionsOpen = true)}>
+            <Icon name="clock" size={22} />
+            <span class="chip-text">
+              <span class="long">{thinkText}</span><span class="short">{t('secondsShort', { n: think })}</span>
+            </span><span class="caret" aria-hidden="true">⌄</span>
           </button>
-          <button class="chip" onclick={() => (optionsOpen = true)}>
-            {t('speedValue', { rate: settings.prefs.listenSpeed })}<span class="caret" aria-hidden="true">⌄</span>
+          <button class="chip" aria-label={speedText} onclick={() => (optionsOpen = true)}>
+            <span class="chip-text">
+              <span class="long">{speedText}</span><span class="short">{formatSpeed(speed)}</span>
+            </span><span class="caret" aria-hidden="true">⌄</span>
           </button>
         </div>
       </div>
@@ -199,6 +213,11 @@
     display: flex;
     flex-direction: column;
   }
+  /* On a short screen the area scrolls; no block is squeezed, or the example would run past the answer's box and the
+     area's end, with no room left to clear the fade (R44) */
+  .now > * {
+    flex: none;
+  }
   .position {
     margin: 0 0 18px;
     font-size: var(--fs-callout);
@@ -232,9 +251,12 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
+  /* Text buttons under the expression start at the text's left edge, like the lines above them */
+  .now .btn-text {
+    padding: 0;
+  }
   .now .btn-text.now {
     margin-top: 10px;
-    padding: 0;
   }
   .meaning,
   .example {
@@ -306,15 +328,39 @@
     gap: 12px;
     margin-top: 18px;
   }
+  /* Both buttons share one size and stay on one line: when a translation is too long they get smaller together,
+     down to 85%, and below that they show only their values, 10 s and 1× (decision 0048) */
   .chip {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    min-width: 0;
     min-height: var(--tap);
     padding: 0 4px;
-    font-size: var(--fs-subhead);
+    font-size: calc(var(--fs-subhead) * var(--fit, 1));
     font-weight: 600;
     color: var(--accent-text);
+  }
+  .chip :global(svg),
+  .caret {
+    flex: none;
+  }
+  .chip-text {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .short {
+    display: none;
+  }
+  .options:global([data-overfull]) .chip {
+    font-size: var(--fs-subhead);
+  }
+  .options:global([data-overfull]) .long {
+    display: none;
+  }
+  .options:global([data-overfull]) .short {
+    display: inline;
   }
   .caret {
     font-size: 0.9em;

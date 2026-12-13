@@ -1,11 +1,12 @@
 /**
  * Text that fits instead of being cut off (decision 0048).
  *
- * A top bar title, the labels of a segmented control and an expression on its own page keep their normal size while
- * they fit. When a translation or a long word would not, the text is set smaller, down to a floor, so every letter
- * stays in view. Below the floor the element is marked `data-overfull`, and its own CSS lets it wrap onto a second
- * line (a title) or break a word (an expression); with `wrapMin` the wrapped text may get smaller again, down to that
- * second floor. The element's CSS multiplies its font size by `--fit`.
+ * A top bar title, the labels of a segmented control, the words of a wide button and an expression on its own page
+ * keep their normal size while they fit. When a translation or a long word would not, the text is set smaller, down
+ * to a floor, so every letter stays in view. Below the floor the element is marked `data-overfull`, and its own CSS
+ * lets it wrap onto a second line (a title), break a word (an expression) or show a shorter form (Listen's option
+ * buttons show only their values); with `wrapMin` the wrapped text may get smaller again, down to that second floor.
+ * The element's CSS multiplies its font size by `--fit`.
  *
  * Measuring happens when the element appears, when its text changes, when the window or text size changes and when
  * a font finishes loading. Never during a drag.

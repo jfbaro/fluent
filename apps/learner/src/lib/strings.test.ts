@@ -28,6 +28,18 @@ describe('interface strings', () => {
     }
   });
 
+  it('keeps a number with its unit, so "Next card in 1 min" never ends a line with "1" (R41)', () => {
+    for (const [code, dictionary] of Object.entries({ en, ...LANGUAGES }))
+      for (const [key, text] of Object.entries(dictionary))
+        expect(text, `${code} ${key}`).not.toMatch(/\} (min|s|days|dias|días|jours)\b/);
+  });
+
+  it('keeps Listen’s "1 of 5" in one piece, so it never breaks across two lines (R42)', () => {
+    for (const [code, dictionary] of Object.entries({ en, ...LANGUAGES })) {
+      expect(dictionary.listenLockedRow, code).toMatch(/\{n\}\u00a0\p{L}+\u00a05$/u);
+    }
+  });
+
   it('uses no em dashes in any language', () => {
     for (const dictionary of [en, ...Object.values(LANGUAGES)]) {
       for (const [key, text] of Object.entries(dictionary)) expect(text, key).not.toContain('—');
