@@ -64,7 +64,6 @@
   }
   .label {
     grid-area: label;
-    overflow-wrap: break-word;
     line-height: 1.3;
   }
   .track {

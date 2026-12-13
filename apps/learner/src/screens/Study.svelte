@@ -5,6 +5,7 @@
   import TopBar from '../components/TopBar.svelte';
   import ProgressRing from '../components/ProgressRing.svelte';
   import AudioRow from '../components/AudioRow.svelte';
+  import ExpressionTitle from '../components/ExpressionTitle.svelte';
   import MiniPlay from '../components/MiniPlay.svelte';
   import Sheet, { SHEET_CLOSE_MS } from '../components/Sheet.svelte';
   import SwipeResult from '../components/SwipeResult.svelte';
@@ -442,7 +443,7 @@
         <div class="reading" class:scrolls={readingScrolls} bind:this={readingEl}>
           <div class="reading-inner">
             <div class="head">
-              <h2 class="hero" lang="en">{current.t}</h2>
+              <ExpressionTitle text={current.t} />
               <div class="player"><AudioRow cardId={current.i} /></div>
             </div>
 
@@ -723,9 +724,6 @@
   .head {
     flex: none;
     padding: clamp(36px, 13.6vh, 124px) var(--pad) 0;
-  }
-  .head .hero {
-    font-size: var(--fs-display);
   }
   .player {
     margin-top: 32px;

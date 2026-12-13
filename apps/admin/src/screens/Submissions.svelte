@@ -112,7 +112,6 @@
   }
   .meta {
     margin-top: 4px;
-    overflow-wrap: break-word;
   }
   .decide {
     display: grid;

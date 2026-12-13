@@ -405,6 +405,31 @@ export async function finishSession(page: Page, cards = 5): Promise<void> {
   await expect(allDone).toBeVisible();
 }
 
+/**
+ * Adds a personal expression in Library › Add expression, with a meaning and a private note when given, and waits for
+ * its page. A personal expression with a meaning comes before catalog cards in the plan.
+ */
+export async function addExpression(
+  page: Page,
+  term: string,
+  meaning = '',
+  { keepPrivate = true, note = '' } = {}
+): Promise<void> {
+  await page.goto(`${BASE}/library/new`);
+  await page.fill('#term', term);
+  if (meaning) {
+    await page.getByText('Add a meaning').click();
+    await page.locator('textarea').first().fill(meaning);
+  }
+  if (note) {
+    await page.locator('button.add-row', { hasText: 'Private note' }).click();
+    await page.locator('textarea').last().fill(note);
+  }
+  if (!keepPrivate) await page.getByRole('switch', { name: 'Keep private' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.waitForURL(/\/library\/u-/);
+}
+
 export const heroText = async (page: Page) => (await page.locator('article.card .hero').textContent())?.trim() ?? '';
 
 /** Whether a scrolling area fades out its last visible line, as it does when text runs past its end (decision 0058) */
