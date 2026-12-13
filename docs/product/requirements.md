@@ -192,8 +192,9 @@ pronunciation (accent, speed and Play automatically), Listen (time to think, spe
 maximum interval, mobile data for downloads, share usage statistics, check for updates, storage protection,
 version), offline downloads, account and backup, and this phone (reminders: Off, Every day, Every week, Every
 month; Add to Home Screen while in a browser tab), and about (Report an issue, which opens a GitHub issue, and Share
-Fluent, which opens the phone's share sheet, [0044](../decisions/0044-share-fluent.md)). At the very bottom, a quiet "Support Fluent" line opens a tip page on
-Ko-fi ([0013](../decisions/0013-support-the-creator.md)).
+Fluent, which opens the phone's share sheet, [0044](../decisions/0044-share-fluent.md)). At the very bottom, a quiet "Support Fluent" line opens a short note
+with a button to the tip page on Ko-fi ([0013](../decisions/0013-support-the-creator.md)) and Pix: a QR code, the key
+and Copy key ([0080](../decisions/0080-pix-in-support-fluent.md)).
 
 ## Home Screen and reminders ([0024](../decisions/0024-home-screen-and-reminders.md))
 

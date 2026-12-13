@@ -214,7 +214,8 @@ export const en = {
   supportBody:
     'Fluent is made by one person, {name}. If it helps your English, you can leave a tip. It is optional and changes nothing in the app.',
   pixKey: 'Pix key',
-  copy: 'Copy',
+  pixQr: 'Pix QR code',
+  copyKey: 'Copy key',
   copied: 'Copied',
   tipOnKofi: 'Leave a tip on Ko-fi',
   offlineDownloads: 'Offline downloads',
@@ -611,7 +612,8 @@ export const ptBR: Dictionary = {
   supportBody:
     'O Fluent é feito por uma pessoa, {name}. Se ele ajuda o seu inglês, você pode deixar uma contribuição. É opcional e não muda nada no app.',
   pixKey: 'Chave Pix',
-  copy: 'Copiar',
+  pixQr: 'QR Code do Pix',
+  copyKey: 'Copiar chave',
   copied: 'Copiado',
   tipOnKofi: 'Contribuir pelo Ko-fi',
   offlineDownloads: 'Downloads offline',
@@ -1003,7 +1005,8 @@ export const es: Dictionary = {
   supportBody:
     'Fluent lo hace una persona, {name}. Si te ayuda con el inglés, puedes dejar una propina. Es opcional y no cambia nada en la app.',
   pixKey: 'Clave Pix',
-  copy: 'Copiar',
+  pixQr: 'Código QR de Pix',
+  copyKey: 'Copiar clave',
   copied: 'Copiado',
   tipOnKofi: 'Dejar una propina en Ko-fi',
   offlineDownloads: 'Descargas sin conexión',
@@ -1401,7 +1404,8 @@ export const fr: Dictionary = {
   supportBody:
     'Fluent est créé par une seule personne, {name}. S’il aide votre anglais, vous pouvez laisser un pourboire. C’est facultatif et cela ne change rien dans l’app.',
   pixKey: 'Clé Pix',
-  copy: 'Copier',
+  pixQr: 'QR code Pix',
+  copyKey: 'Copier la clé',
   copied: 'Copié',
   tipOnKofi: 'Laisser un pourboire sur Ko-fi',
   offlineDownloads: 'Téléchargements hors ligne',

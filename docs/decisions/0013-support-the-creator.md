@@ -17,4 +17,6 @@ added. Nothing appears during study, in notifications or after a session.
 **Why.** The owner wants a subtle way for learners to tip, far from the daily experience, and chose Ko-fi. Ko-fi
 takes cards and PayPal worldwide and tells the server about each tip, so the owner sees them next to usage.
 
-**To confirm.** The Ko-fi page name and, if wanted, a Pix key.
+**Confirmed (13 Dec 2026).** The owner opened the Ko-fi page `ko-fi.com/jfbaro`, so the line now shows. Pix came
+with it, with a QR code: see [0080](0080-pix-in-support-fluent.md). Tips reach Ko-fi either way; the admin lists them once Ko-fi's webhook points at production and its token is
+set on both sites (0077, steps in `docs/operations/deploy.md`).

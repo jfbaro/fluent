@@ -170,10 +170,13 @@ npm run dev -- --owner you@example.com     # http://127.0.0.1:8787 and /admin; c
 ## Support Fluent on Ko-fi
 
 1. In `apps/learner/src/lib/support.ts`, set `kofi` to your Ko-fi page name (and `pixKey` if you want Pix too),
-   then `npm run deploy`. The line at the bottom of Settings appears once one of them is set (decision 0013).
-2. On Ko-fi, open More › API › Webhooks, set the webhook URL to `https://<your address>/api/v1/webhooks/ko-fi`,
-   open Advanced and copy the verification token.
-3. `npm run setup:cloudflare -- --kofi-token <token>`. Tips then appear in `/admin` › Overview.
+   then deploy, staging first. The line at the bottom of Settings appears once one of them is set (decision 0013).
+   Fluent's page is `jfbaro`. After a change to `pixKey`, run `npm run render:pix-qr` and commit the QR code it
+   draws (decision 0080).
+2. On Ko-fi, open More › API › Webhooks, set the webhook URL to `https://<your address>/api/v1/webhooks/ko-fi`
+   (production: Ko-fi takes one URL), open Advanced and copy the verification token.
+3. `npm run setup:cloudflare -- --staging --kofi-token <token>`, then the same without `--staging`, so both sites
+   have the secret (decision 0077). Tips then appear in `/admin` › Overview.
 
 ## Usage statistics
 

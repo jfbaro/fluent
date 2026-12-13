@@ -1,8 +1,8 @@
-/** Support on Ko-fi (decision 0013): the webhook, its privacy rules and the admin Support card. */
+/** Support on Ko-fi (decision 0013): the line in Settings and its note, the webhook, its privacy rules and the admin Support card. */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { APIRequestContext } from '@playwright/test';
-import { ROOT } from '../support/fluent.ts';
+import { localCount, ROOT } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const TOKEN = /KOFI_VERIFICATION_TOKEN=(\S+)/.exec(readFileSync(join(ROOT, 'worker/.dev.vars'), 'utf8'))?.[1];
@@ -67,7 +67,52 @@ test('Ko-fi payments are verified, stored once, keep private messages private an
   await expect(admin.page.getByText('Obrigada pelo app!').first()).toBeVisible();
 });
 
-test('the Support line stays hidden until a Ko-fi page is set', async ({ learner: { page } }) => {
+const PIX_KEY = '022ca4df-05c7-4c2f-b966-a28cd1f8b24b';
+
+test('the last lines of Settings offer Support Fluent: a short note, a button to Jean’s Ko-fi page outside the app, and Pix with its QR code and Copy key', async ({
+  context,
+  learner: { page }
+}) => {
+  await context.route('https://ko-fi.com/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<title>Ko-fi</title>' })
+  );
+  // The phone's clipboard is a stand-in that records what it is given
+  await context.addInitScript(() => {
+    const copied: string[] = [];
+    (window as unknown as { copied: string[] }).copied = copied;
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (text: string) => void copied.push(text) }
+    });
+  });
   await page.goto('/settings');
-  await expect(page.getByText('Support Fluent', { exact: false })).toHaveCount(0);
+  const line = page.getByRole('button', { name: /^Made by Jean\s·\sSupport Fluent$/ });
+  await line.scrollIntoViewIfNeeded();
+  await expect(line).toBeVisible();
+  expect((await line.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await line.click();
+
+  const sheet = page.getByRole('dialog', { name: 'Support Fluent' });
+  await expect(sheet.getByText('Fluent is made by one person, Jean.', { exact: false })).toBeVisible();
+  const kofi = sheet.getByRole('link', { name: 'Leave a tip on Ko-fi' });
+  await expect(kofi).toHaveAttribute('href', 'https://ko-fi.com/jfbaro');
+  await expect(kofi).toHaveAttribute('target', '_blank');
+  await expect(kofi).toHaveAttribute('rel', 'noopener noreferrer');
+  const [tab] = await Promise.all([page.waitForEvent('popup'), kofi.click()]);
+  await expect(tab).toHaveURL('https://ko-fi.com/jfbaro');
+  await tab.close();
+  await expect.poll(() => localCount(page, 'support.opened')).toBe(1);
+  await expect.poll(() => localCount(page, 'support.kofi')).toBe(1);
+
+  // Pix: the QR code is the app's own drawing, loaded from Fluent, and Copy key puts the key on the clipboard
+  const qr = sheet.getByRole('img', { name: 'Pix QR code' });
+  await qr.scrollIntoViewIfNeeded();
+  await expect(qr).toBeVisible();
+  expect(await qr.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  expect(new URL((await qr.getAttribute('src'))!, page.url()).origin).toBe(new URL(page.url()).origin);
+  await expect(sheet.getByText(PIX_KEY)).toBeVisible();
+  await sheet.getByRole('button', { name: 'Copy key' }).click();
+  await expect(sheet.getByRole('button', { name: 'Copied' })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { copied: string[] }).copied)).toEqual([PIX_KEY]);
+  await expect.poll(() => localCount(page, 'support.pix')).toBe(1);
 });
