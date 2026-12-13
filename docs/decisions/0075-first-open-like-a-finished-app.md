@@ -21,9 +21,11 @@ bar, the iPhone launch screen).
   out, or ahead of time when Account opens, so Sign in still slides in at once after signing out. The release
   still carries the script. The code those screens share with the rest (strings, settings, the top bar) is named
   as one `shared` chunk in `vite.config.ts`, so a lazy screen never imports the launch script and Vite's grouping
-  does not shift when a screen moves. The launch scripts went from 119.6 to 116.4 KB gzip. All learner scripts
-  together went from 136.9 to 139.0 KB: a second script and the new sign-in screen cost about 2 KB, so that budget
-  goes from 138 to 140 KB. The launch budget stays at 120 KB, for the tab bar.
+  does not shift when a screen moves. The emphasis of the expression in its example (`lib/highlight.ts`) is a
+  script of its own too, loaded after the first card: only the back of a card shows it, and finding the expression
+  in almost every example (R77) made it 1.4 KB. The launch scripts went from 119.6 to 116.2 KB gzip. All learner
+  scripts together went from 136.9 to 140.4 KB: a second script and the new sign-in screen cost about 2 KB and the
+  highlighter 1.4 KB, so that budget goes from 138 to 141 KB. The launch budget stays at 120 KB, for the tab bar.
 - **Stage 1, honest first steps.** Sign in says where a code comes from (0076). The Add to Home Screen offer leaves
   the study screen: the card always keeps the whole screen. After a finished session, All done makes it the first
   of its offers, before the weekly reminder and the invitation to share, at most one in a visit as before. Install

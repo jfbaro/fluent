@@ -27,6 +27,7 @@ import {
   type Card
 } from './content.ts';
 import { whenIdle } from './idle.ts';
+import { preloadHighlight } from './translations.svelte.ts';
 import { watchForReleases } from './release-watch.ts';
 import { signUpPaused } from './sign-in.ts';
 import { typeset } from '@fluent/shared/typeset';
@@ -136,6 +137,7 @@ class AppState {
         void this.refreshSubmissions();
         void sw.persist();
         whenIdle(() => void alphabeticalCatalog(), 4000);
+        whenIdle(() => void preloadHighlight(), 2000);
         whenIdle(() => void this.refreshProfile(), 8000);
         setTimeout(() => {
           void usage.upload();

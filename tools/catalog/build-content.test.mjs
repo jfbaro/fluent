@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LISTEN_LOCALES as SHARED_LOCALES, VOICE_ID as SHARED_VOICE } from '../../packages/shared/src/release.ts';
 import { allCues } from '../../apps/learner/src/lib/listen-script.ts';
+import { highlight } from '../../apps/learner/src/lib/highlight.ts';
 import { buildContent, LISTEN_LOCALES, listenShards, VOICE_ID } from './build-content.mjs';
 import { parseCsv } from './csv.mjs';
 
@@ -164,6 +165,14 @@ describe('Listen indexes', () => {
 });
 
 describe('catalog coverage', () => {
+  it('emphasizes the expression in its example on every card, but the very few examples that leave it out', () => {
+    const missed = catalogRows()
+      .filter((row) => row.example && !highlight(row.example, row.term))
+      .map((row) => `${row.term}: ${row.example}`);
+    // 8 of 2,719 on 13 December 2026, each an example without its expression ("go cold turkey": "quit smoking cold turkey")
+    expect(missed.length, missed.join('\n')).toBeLessThanOrEqual(10);
+  });
+
   // Decision 0042: every well-known idiom in the audit list has a card, so a gap like "tit for tat" cannot return.
   it('has a card for every idiom in the common-idiom audit list', () => {
     const terms = new Set(catalogRows().map((r) => r.term.trim().toLowerCase()));
