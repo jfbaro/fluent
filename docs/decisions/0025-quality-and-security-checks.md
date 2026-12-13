@@ -1,4 +1,4 @@
-# 0021 Quality, performance and security checks in CI
+# 0025 Quality, performance and security checks in CI
 
 **Decision.** Besides the checks in [0016](0016-repository-ci-and-no-regressions.md), every change is measured the way a
 learner's phone meets it (Lighthouse, installability, security headers, download sizes) and scanned for security

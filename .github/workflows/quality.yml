@@ -1,6 +1,6 @@
 # What a learner's phone gets: Lighthouse scores and Core Web Vitals on a phone, installability of both apps,
 # security headers and download sizes, all against a local Worker built from this commit. Budgets live in
-# tools/quality/budgets.json (decision 0021). Kept apart from ci.yml so the two can change independently.
+# tools/quality/budgets.json (decision 0025). Kept apart from ci.yml so the two can change independently.
 name: Quality
 
 on:
