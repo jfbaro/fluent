@@ -282,12 +282,12 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
     throw new HttpError(401, 'CODE_EXPIRED', 'This code has expired. Request a new one.');
 
   return json({ user: { id: user.id, email: user.email, role: user.role } }, 200, {
-    'Set-Cookie': await openSession(env, user.id, now)
+    'Set-Cookie': await openSession(env, user.id, now, 'code')
   });
 }
 
 /** Starts a 180-day session for an account that just proved its address, and returns its cookie. */
-export async function openSession(env: Env, userId: string, now = Date.now()): Promise<string> {
+export async function openSession(env: Env, userId: string, now: number, method: User['via']): Promise<string> {
   const token = randomToken();
   const tokenMac = await hmac(env.SESSION_PEPPER, token);
   await env.DB.batch([
@@ -297,8 +297,8 @@ export async function openSession(env: Env, userId: string, now = Date.now()): P
       userId
     ),
     env.DB.prepare(
-      `INSERT INTO sessions (token_mac, user_id, created_at, expires_at, last_seen_at) VALUES (?, ?, ?, ?, ?)`
-    ).bind(tokenMac, userId, now, now + SESSION_TTL_MS, now)
+      `INSERT INTO sessions (token_mac, user_id, created_at, expires_at, last_seen_at, method) VALUES (?, ?, ?, ?, ?, ?)`
+    ).bind(tokenMac, userId, now, now + SESSION_TTL_MS, now, method)
   ]);
   return setCookie(env, SESSION_COOKIE, token, { maxAgeS: SESSION_TTL_MS / 1000, sameSite: 'Lax' });
 }
@@ -309,7 +309,7 @@ export async function getUser(request: Request, env: Env): Promise<User | null> 
   const tokenMac = await hmac(env.SESSION_PEPPER, token);
   const now = Date.now();
   const row = await env.DB.prepare(
-    `SELECT s.last_seen_at, u.id, u.email, u.role, u.status
+    `SELECT s.last_seen_at, s.method AS via, u.id, u.email, u.role, u.status
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_mac = ? AND s.revoked_at IS NULL AND s.expires_at > ? AND u.status = 'active'`
   )
@@ -326,7 +326,7 @@ export async function getUser(request: Request, env: Env): Promise<User | null> 
       env.DB.prepare(`UPDATE users SET last_seen_at = ? WHERE id = ?`).bind(now, row.id)
     ]);
   }
-  return { id: row.id, email: row.email, role: row.role, status: row.status };
+  return { id: row.id, email: row.email, role: row.role, status: row.status, via: row.via };
 }
 
 export async function requireUser(request: Request, env: Env): Promise<User> {
@@ -338,7 +338,25 @@ export async function requireUser(request: Request, env: Env): Promise<User> {
 export async function requireAdmin(request: Request, env: Env): Promise<User> {
   const user = await requireUser(request, env);
   if (user.role !== 'admin') throw new HttpError(403, 'FORBIDDEN', 'Administrator access is required.');
+  if (!(await adminAccess(env, user)))
+    throw new HttpError(403, 'ADMIN_NEEDS_GOOGLE', 'Sign in to the admin with Google.');
   return user;
+}
+
+/**
+ * The admin accepts only sessions signed in with Google (decision 0022). The owner can open a break-glass window
+ * for email codes from the Mac (`npm run admin:break-glass`), which sets `adminCodesUntil` in app_settings.
+ */
+export async function adminCodesAllowed(env: Env, now = Date.now()): Promise<boolean> {
+  const row = await env.DB.prepare(`SELECT value FROM app_settings WHERE key = 'adminCodesUntil'`).first<{
+    value: string;
+  }>();
+  return Number(row?.value) > now;
+}
+
+/** Whether this administrator's session may use the admin */
+export async function adminAccess(env: Env, user: User): Promise<boolean> {
+  return user.role === 'admin' && (user.via === 'google' || (await adminCodesAllowed(env)));
 }
 
 export async function signOut(request: Request, env: Env, everywhere: boolean): Promise<Response> {
