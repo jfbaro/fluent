@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { joinMeta, plainQuotes, typeset } from './typeset.ts';
+import { joinMeta, plainQuotes, stackable, typeset } from './typeset.ts';
 
 describe('typeset', () => {
   it('curls apostrophes inside and at the end of words', () => {
@@ -29,5 +29,14 @@ describe('joinMeta', () => {
   it('leaves out facts that are missing, so no dot is left dangling', () => {
     expect(joinMeta([false, 'Not studied yet', undefined, ' '])).toBe('Not studied yet');
     expect(joinMeta([])).toBe('');
+  });
+});
+
+describe('stackable', () => {
+  it('lets a number and its unit stack in a narrow control, but keeps a thousands separator whole', () => {
+    expect(stackable('36\u00a0500\u00a0jours')).toBe('36\u00a0500 jours');
+    expect(stackable('36,500\u00a0days')).toBe('36,500 days');
+    expect(stackable('10\u00a0s')).toBe('10 s');
+    expect(stackable('0,75×')).toBe('0,75×');
   });
 });

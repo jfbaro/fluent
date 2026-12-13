@@ -4,7 +4,16 @@
  * (tools/audio/fixture-recordings.mjs), with narration in English, Portuguese and Spanish and none in French.
  */
 import type { Page } from '@playwright/test';
-import { idbAll, offlineReady, settingsSaved, settled } from '../support/fluent.ts';
+import {
+  fadesAtEnd,
+  footShowsEdge,
+  idbAll,
+  offlineReady,
+  screenSettled,
+  settled,
+  settingsSaved,
+  useInterface
+} from '../support/fluent.ts';
 import { failingRecordings, listenRow, mediaTrace, recordedCards, saveMisses, traceMedia } from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
 
@@ -91,7 +100,7 @@ test.describe('playing', () => {
     await expect(page.getByText('1 of 5 expressions')).toBeVisible();
     const first = (await page.locator('.hero').textContent())!.trim();
     // The answer is not on the page while the learner recalls it, not even for screen readers.
-    await expect(page.getByText(/^Meaning in [1-5]s$/)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/^Meaning in [1-5]\u00a0s$/)).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('.meaning')).toHaveCount(0);
     await page.getByRole('button', { name: 'Hear meaning now' }).click();
     await expect(page.locator('.meaning')).toBeVisible();
@@ -147,7 +156,7 @@ test.describe('playing', () => {
     await page.getByRole('button', { name: 'Play my list' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
     await expect(page.getByText('1 of 5 expressions')).toBeVisible();
-    await page.getByRole('button', { name: 'Time to think' }).click();
+    await page.getByRole('button', { name: '10 s to think' }).click();
     const sheet = page.getByRole('dialog');
     await sheet.getByRole('radio', { name: '15 s' }).click();
     await expect(sheet.getByText('From the next expression')).toBeVisible();
@@ -201,6 +210,124 @@ test.describe('languages and recordings', () => {
   });
 });
 
+test.describe('small phones and long translations', () => {
+  /** Opens Listen straight from its address, for a learner who reads another language */
+  async function listenWithMisses(page: Page, n = 10): Promise<void> {
+    await saveMisses(page, (await recordedCards(page)).slice(0, n));
+    await page.goto('/listen');
+    await page.locator('.foot .btn-primary').waitFor();
+  }
+
+  /** For each button, the lines its words take (the caret beside them aside) and whether any part is cut */
+  const lines = (page: Page, selector: string) =>
+    page.locator(selector).evaluateAll((els) =>
+      els.map((el) => {
+        const tops = new Set<number>();
+        const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let node = words.nextNode(); node; node = words.nextNode()) {
+          if (!node.textContent?.trim() || node.parentElement?.closest('.caret')) continue;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          for (const box of range.getClientRects()) if (box.width > 0) tops.add(Math.round(box.top));
+        }
+        const cut = [el, ...el.querySelectorAll('*')].some((part) => part.scrollWidth > part.clientWidth + 1);
+        return { text: (el as HTMLElement).innerText, lines: tops.size, cut };
+      })
+    );
+
+  for (const [language, code] of [
+    ['Português', 'pt-BR'],
+    ['Español', 'es']
+  ] as const) {
+    test(
+      `the player's option buttons stay on one line in ${language}, from 320 to 430 pt wide (R43)`,
+      { tag: '@regression' },
+      async ({ learner: { page } }) => {
+        await useInterface(page, language, code);
+        await listenWithMisses(page);
+        await page.locator('.foot .btn-primary').click();
+        await page.locator('.skip').click();
+        await page.locator('.options .chip').first().waitFor();
+        for (const width of [430, 390, 375, 320]) {
+          await page.setViewportSize({ width, height: 800 });
+          await expect
+            .poll(() => lines(page, '.options .chip'), `${width} pt`)
+            .toEqual([
+              expect.objectContaining({ lines: 1, cut: false }),
+              expect.objectContaining({ lines: 1, cut: false })
+            ]);
+        }
+        // Where the words fit they are shown; on the narrowest phone the buttons show their values, named in full
+        const speed = page.locator('.options .chip').last();
+        await page.setViewportSize({ width: 430, height: 800 });
+        await expect(speed).toContainText(/Veloci\S+ 1×/, { useInnerText: true });
+        await page.setViewportSize({ width: 320, height: 800 });
+        await expect(speed).not.toContainText('Veloci', { useInnerText: true });
+        await expect(speed).toContainText('1×', { useInnerText: true });
+        await expect(speed).toHaveAccessibleName(/^Veloci\S+ 1×$/);
+      }
+    );
+  }
+
+  test(
+    'text that runs under the buttons fades out and the buttons show their top edge; empty space alone does not fade (R44)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await page.setViewportSize({ width: 375, height: 667 });
+      await listenWithMisses(page);
+      // The choices continue below Play my list: the last visible line fades and the buttons' area shows its edge,
+      // which still shows where the cut falls between two blocks and the fade has nothing to fade
+      await expect.poll(() => fadesAtEnd(page)).toBe(true);
+      await expect.poll(() => footShowsEdge(page)).toBe(true);
+      await page.setViewportSize({ width: 430, height: 1000 });
+      await expect.poll(() => fadesAtEnd(page)).toBe(false);
+      await expect.poll(() => footShowsEdge(page)).toBe(false);
+
+      // On a small phone the introduction fits, and only the space under Skip intro runs past the edge: no fade
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.locator('.foot .btn-primary').click();
+      await expect(page.getByRole('button', { name: 'Skip intro' })).toBeVisible();
+      await screenSettled(page);
+      await expect.poll(() => fadesAtEnd(page, '.scroll.now')).toBe(false);
+      await page.getByRole('button', { name: 'Skip intro' }).click();
+      await page.getByRole('button', { name: 'Hear meaning now' }).click();
+      await expect(page.locator('.example')).toBeAttached();
+      await expect.poll(() => fadesAtEnd(page, '.scroll.now')).toBe(true);
+    }
+  );
+
+  test(
+    'speeds are written with the decimal comma of Portuguese: 0,75× (R45)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await useInterface(page, 'Português', 'pt-BR');
+      await page.goto('/settings/listen');
+      await expect(page.getByRole('radio', { name: '0,75×', exact: true })).toBeVisible();
+      await page.goto('/settings/pronunciation');
+      await expect(page.getByRole('radio', { name: '0,75×', exact: true })).toBeVisible();
+    }
+  );
+
+  test(
+    'Skip intro starts at the left edge of the text above it (R46)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await listenWithMisses(page, 5);
+      await page.getByRole('button', { name: 'Play my list' }).click();
+      const textLeft = (selector: string) =>
+        page.locator(selector).evaluate((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return Math.round(range.getBoundingClientRect().left);
+        });
+      await page.locator('.scroll.now .skip').waitFor();
+      await screenSettled(page);
+      await settled(page);
+      expect(await textLeft('.scroll.now .skip')).toBe(await textLeft('.scroll.now .lead'));
+    }
+  );
+});
+
 test.describe('a recording the phone refuses', () => {
   test(
     'is loaded again by itself, so the list starts and Skip intro plays on (R33)',
@@ -214,7 +341,7 @@ test.describe('a recording the phone refuses', () => {
       await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
       await refuse(2);
       await page.getByRole('button', { name: 'Skip intro' }).click();
-      await expect(page.getByText(/^Meaning in [1-5]s$/)).toBeVisible({ timeout: 10_000 });
+      await expect(page.getByText(/^Meaning in [1-5]\u00a0s$/)).toBeVisible({ timeout: 10_000 });
       await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
       await expect(page.getByText('Playback was interrupted.')).toHaveCount(0);
     }

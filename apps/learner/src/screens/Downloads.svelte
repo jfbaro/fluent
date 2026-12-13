@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ButtonLabel from '../components/ButtonLabel.svelte';
   import Icon from '../components/Icon.svelte';
   import ProgressBar from '../components/ProgressBar.svelte';
   import TopBar from '../components/TopBar.svelte';
@@ -59,11 +60,13 @@
       {:else}
         <button class="btn-primary" onclick={toggle}>
           <Icon name={running ? 'pause' : 'download'} size={24} />
-          {running || s.bulk === 'waiting-wifi' || s.bulk === 'offline'
-            ? t('pauseDownload')
-            : s.verifiedBytes > 0 && settings.prefs.downloadAll === false && s.bulk === 'paused'
-              ? t('resumeDownload')
-              : t('downloadLibrary')}
+          <ButtonLabel
+            text={running || s.bulk === 'waiting-wifi' || s.bulk === 'offline'
+              ? t('pauseDownload')
+              : s.verifiedBytes > 0 && settings.prefs.downloadAll === false && s.bulk === 'paused'
+                ? t('resumeDownload')
+                : t('downloadLibrary')}
+          />
         </button>
         {#if s.bulk === 'waiting-wifi'}<p class="caption hint">{t('waitingWifi')}</p>
         {:else if s.bulk === 'offline'}<p class="caption hint">{t('offlinePaused')}</p>
