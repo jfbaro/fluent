@@ -36,5 +36,6 @@ GitHub issue and a branch; when a choice inside it changes direction, it gets a 
 | 15 | Load test | Sign-in, usage uploads and update checks at ten times the expected peak, on a staging copy |
 | 16 | Staging environment | A second Worker, D1 and R2 for release rehearsals |
 | 17 | GitHub Pro | Required CI checks enforced by GitHub, 3,000 runner minutes ([0016](decisions/0016-repository-ci-and-no-regressions.md)) |
+| 18 | Scale changes | Each starts at its trigger in [scale](operations/scale.md) section 6 ([0043](decisions/0043-scale-measure-before-changing.md)); Admin › Usage is the first, at about 15 daily learners |
 
 Parked on purpose: [0010](decisions/0010-parked-items.md).
