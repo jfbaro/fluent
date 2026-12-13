@@ -123,7 +123,7 @@ test.describe('open sign-up', () => {
     const first = await nextCode(email, seen);
     const resend = page.locator('button.link').first();
     await expect(resend).toBeDisabled();
-    await expect(resend).toHaveText(/Resend code in \d+ s/);
+    await expect(resend).toHaveText(/Resend code in \d+\u00a0s/);
     await page.clock.fastForward(61_000);
     await expect(resend).toHaveText('Resend code');
     await resend.click();
@@ -246,7 +246,7 @@ test.describe('limits', () => {
     await page.getByText('Change email').click();
     await page.waitForURL('**/sign-in');
     await page.click('button[type=submit]');
-    await expect(page.getByRole('alert')).toHaveText(/^Too many codes for now\. Try again in \d+ s\.$/);
+    await expect(page.getByRole('alert')).toHaveText(/^Too many codes for now\. Try again in \d+\u00a0s\.$/);
     const res = await apiCaller(page)('POST', '/api/v1/auth/request', request(email));
     expect(res.status).toBe(429);
     expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
@@ -291,7 +291,7 @@ test.describe('limits', () => {
       // Forward to the code screen of the second address: its Resend keeps the usual one-minute countdown.
       await page.goForward();
       await page.waitForURL('**/sign-in/code');
-      await expect(page.locator('button.link').first()).toHaveText(/^Resend code( in \d+ s)?$/);
+      await expect(page.locator('button.link').first()).toHaveText(/^Resend code( in \d+\u00a0s)?$/);
       // A minute later, resending to an address this browser already used is allowed; a third address is not.
       d1(
         `UPDATE rate_limits SET window_start = window_start - 61000 WHERE bucket LIKE 'code-address-minute:%' AND window_start >= ${started}`

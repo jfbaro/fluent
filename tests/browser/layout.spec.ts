@@ -6,7 +6,7 @@
  */
 import type { Page } from '@playwright/test';
 import { seedDemoHistory } from '../support/demo-history.ts';
-import { settingsSaved, signIn, uniqueEmail, wait } from '../support/fluent.ts';
+import { signIn, uniqueEmail, useInterface, wait } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const SCREENS = [
@@ -27,19 +27,13 @@ const SCREENS = [
   '/settings/reminders'
 ];
 
-/** English, and the two interface languages with the longest labels */
+/** Every interface language: French and Portuguese run longest in titles and rows, Spanish in some buttons */
 const LANGUAGES = [
   ['English', 'en'],
   ['Português', 'pt-BR'],
+  ['Español', 'es'],
   ['Français', 'fr']
 ] as const;
-
-/** Switches the interface language the way a learner does, and waits until it is saved */
-async function useInterface(page: Page, name: string, code: string): Promise<void> {
-  await page.goto('/settings/interface');
-  await page.getByRole('radio', { name, exact: true }).click();
-  await settingsSaved(page, { interface: code });
-}
 
 /** Elements that reach past the screen edge, other than the swipe labels that wait off the card */
 async function overflowing(page: Page): Promise<string[]> {
@@ -333,3 +327,59 @@ for (const width of [320, 390])
       expect(new Set(names.map((n) => n.sizePx)).size, code).toBe(1);
     }
   });
+
+/**
+ * What is wrong with the wide buttons on screen: words on more lines than allowed, words that reach into the button's
+ * padding, or an icon squeezed below its size
+ */
+async function buttonFaults(page: Page, maxLines: number): Promise<string[]> {
+  return page.locator('.screen .btn-primary, .screen .btn-secondary').evaluateAll((buttons, max) => {
+    const out: string[] = [];
+    for (const button of buttons) {
+      const box = button.getBoundingClientRect();
+      if (!box.width) continue;
+      const name = button.textContent?.trim();
+      const lines = new Set<number>();
+      const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.textContent?.trim()) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const r of range.getClientRects()) {
+          if (r.width < 1) continue;
+          lines.add(Math.round(r.top));
+          if (r.left < box.left + 16 || r.right > box.right - 16 || r.top < box.top + 6 || r.bottom > box.bottom - 6)
+            out.push(`"${name}" reaches the edge of its button`);
+        }
+      }
+      if (lines.size > max) out.push(`"${name}" takes ${lines.size} lines`);
+      for (const icon of button.querySelectorAll('svg'))
+        if (icon.getBoundingClientRect().width < Number(icon.getAttribute('width')) - 0.5)
+          out.push(`the icon of "${name}" is squeezed`);
+    }
+    return [...new Set(out)];
+  }, maxLines);
+}
+
+test(
+  'a wide button keeps its words on one line at 375 pt in every language, at 320 pt two lines at most, clear of its edges and with its icon whole (R47)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    await signIn(page, uniqueEmail('layout-buttons'));
+    for (const [language, code] of LANGUAGES) {
+      if (code !== 'en') await useInterface(page, language, code);
+      for (const path of ['/settings/downloads', '/settings/account']) {
+        await page.goto(path);
+        await page.waitForSelector('.screen .btn-primary');
+        for (const [width, lines] of [
+          [375, 1],
+          [320, 2]
+        ] as const) {
+          await page.setViewportSize({ width, height: 700 });
+          await wait(350);
+          expect(await buttonFaults(page, lines), `${code} ${path} at ${width} pt`).toEqual([]);
+        }
+      }
+    }
+  }
+);
