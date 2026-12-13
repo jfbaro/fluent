@@ -64,7 +64,6 @@ class Player {
    * sound that no tap started only on an audio element that has already played inside one. Once is enough.
    */
   unlock(): void {
-    console.info(`[zz] unlock unlocked=${this.unlocked} playing=${this.playing}`);
     if (this.unlocked) return;
     this.unlocked = true;
     // Playing already means a tap started it
@@ -91,7 +90,6 @@ class Player {
     if (wasPlaying) return;
     const rate = settings.prefs.speed;
     const ref = clip(id, slot);
-    console.info(`[zz] play ${key} ref=${!!ref} wasPlaying=${wasPlaying}`);
     const tapped = performance.now();
     const heard = (source: 'recorded' | 'voice') => {
       usage.timing('audioStartMs', performance.now() - tapped);
@@ -144,9 +142,7 @@ class Player {
     };
     u.onstart = () => heard('voice');
     this.playing = key;
-    console.info(`[zz] speak ${text.slice(0, 20)} patched=${String(speechSynthesis.speak).slice(0, 30)}`);
     speechSynthesis.speak(u);
-    console.info(`[zz] spoke`);
   }
 }
 

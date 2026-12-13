@@ -5,6 +5,10 @@ import { expect, test } from './fixtures.ts';
 
 async function recordPlays(page: Page, hideEventTiming: boolean): Promise<void> {
   await page.context().addInitScript((hide) => {
+    const w = window as unknown as { __runs?: number; __ever?: string[] };
+    w.__runs = (w.__runs ?? 0) + 1;
+    const ever = (w.__ever ??= []);
+    console.info(`[rec] init run=${w.__runs} origin=${Math.round(performance.timeOrigin)} ${location.pathname}`);
     const asked: string[] = [];
     (window as unknown as { __asked: string[] }).__asked = asked;
     const all: string[] = [];
@@ -12,7 +16,7 @@ async function recordPlays(page: Page, hideEventTiming: boolean): Promise<void> 
     const play = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
       all.push(`play:${this.src.slice(0, 60)}`);
-      console.info(`[rec] play ${this.src.slice(0, 40)}`);
+      ever.push(`play:${this.src.slice(0, 60)}`);
       if (!this.src.startsWith('blob:')) asked.push(this.src);
       return play.call(this);
     };
@@ -20,7 +24,7 @@ async function recordPlays(page: Page, hideEventTiming: boolean): Promise<void> 
       const speak = speechSynthesis.speak.bind(speechSynthesis);
       speechSynthesis.speak = (u: SpeechSynthesisUtterance) => {
         all.push(`say:${u.text}`);
-        console.info(`[rec] say ${u.text.slice(0, 20)}`);
+        ever.push(`say:${u.text.slice(0, 20)}`);
         if (u.text) asked.push(`say:${u.text}`);
         speak(u);
       };
@@ -64,8 +68,9 @@ for (const [i, hide] of [false, false, false, true, false, false, false, true].e
       lang: document.documentElement.lang,
       play: document.querySelectorAll('button[aria-label^="Play"]').length,
       pending: Object.keys(localStorage).filter((k) => k.includes('prefs')),
-      speak: String(speechSynthesis.speak).slice(0, 40),
-      mediaPlay: String(HTMLMediaElement.prototype.play).slice(0, 40)
+      runs: (window as unknown as { __runs: number }).__runs,
+      ever: (window as unknown as { __ever: string[] }).__ever,
+      origin: Math.round(performance.timeOrigin)
     }));
     log.push(`after: ${JSON.stringify(state)}`);
     console.log(`ZZDIAG hide=${hide}\n${log.join('\n')}`);
