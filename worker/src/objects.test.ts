@@ -54,6 +54,43 @@ describe('R2 operations per request (decision 0019)', () => {
     });
   }
 
+  for (const path of ['/assets/app.js', '/content/catalog.json', '/releases/manifest.json', '/audio/clip.mp3']) {
+    it(`full GET ${path} reads R2 once and preserves headers and bytes`, async () => {
+      const { env, calls } = r2();
+      const response = await serveObject(request(path), env, path);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('ETag')).toBe('"abc"');
+      expect(response.headers.get('Content-Length')).toBe(String(BODY.length));
+      expect(response.headers.get('Cache-Control')).toBe(
+        `${path.startsWith('/assets/') ? 'public' : 'private'}, max-age=31536000, immutable`
+      );
+      expect(new Uint8Array(await response.arrayBuffer())).toEqual(BODY);
+      expect(calls).toEqual(['get']);
+    });
+  }
+
+  it('conditional GET, HEAD and ranges retain their metadata-first paths', async () => {
+    const path = '/audio/clip.mp3';
+    for (const [init, status, expected] of [
+      [{ headers: { 'If-None-Match': '"abc"' } }, 304, ['head']],
+      [{ method: 'HEAD' }, 200, ['head']],
+      [{ headers: { Range: 'bytes=0-1023' } }, 206, ['head', 'get']],
+      [{ headers: { Range: 'bytes=9999-' } }, 416, ['head']]
+    ] as [RequestInit, number, string[]][]) {
+      const { env, calls } = r2();
+      expect((await serveObject(request(path, init), env, path)).status).toBe(status);
+      expect(calls).toEqual(expected);
+    }
+  });
+
+  it('missing full GET uses one read and is not cached', async () => {
+    const { env, calls } = r2(false);
+    const response = await serveObject(request('/assets/missing.js'), env, '/assets/missing.js');
+    expect(response.status).toBe(404);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(calls).toEqual(['get']);
+  });
+
   it('the learner page: one read, no writes', async () => {
     const { env, calls } = r2();
     await serveLearnerHtml(request('/'), env);

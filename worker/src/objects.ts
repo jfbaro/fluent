@@ -61,7 +61,14 @@ export async function serveObject(request: Request, env: Env, path: string): Pro
   if (gated && !(await getUser(request, env))) return fail(401, 'SIGNED_OUT', 'Sign in to continue.');
 
   const key = path.slice(1);
-  const head = await env.OBJECTS.head(key);
+  // A full GET already returns metadata. Keep HEAD for conditional and audio-range requests,
+  // where we need to decide the status before opening a response body.
+  const metadataOnly =
+    request.method === 'HEAD' ||
+    request.headers.has('If-None-Match') ||
+    (path.startsWith('/audio/') && request.headers.has('Range'));
+  const full = metadataOnly ? null : await env.OBJECTS.get(key);
+  const head = metadataOnly ? await env.OBJECTS.head(key) : full;
   if (!head) {
     // Short negative caching only, so a newly uploaded object is never hidden by a cached 404.
     return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
@@ -93,7 +100,7 @@ export async function serveObject(request: Request, env: Env, path: string): Pro
     headers.set('Content-Length', String(range.length));
     return new Response(obj.body, { status: 206, headers });
   }
-  const obj = await env.OBJECTS.get(key);
+  const obj = full ?? (await env.OBJECTS.get(key));
   if (!obj) return fail(404, 'NOT_FOUND');
   headers.set('Content-Length', String(head.size));
   return new Response(obj.body, { status: 200, headers });
