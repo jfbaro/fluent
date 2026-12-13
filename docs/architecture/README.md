@@ -16,7 +16,7 @@ How the code implements the specifications. Normative behaviour is in the
 | `packages/shared` | Contracts shared by all three: release manifest, content shards, API types, usage statistics format, security headers, design tokens | Build time |
 | `tools/catalog` | Catalog CSV to content-addressed text shards | Developer machine |
 | `tools/release` | Release assembly, publishing, deployment, local development | Developer machine |
-| `tools/audio` | ElevenLabs seed generation and app audio mastering | Developer machine |
+| `tools/audio` | Recording (Google Chirp 3 HD, or ElevenLabs later), the Whisper check of every clip, app audio mastering | Owner's Mac |
 | `tools/design` | App icon PNGs from the SVG sources | Developer machine |
 | `tests` | Browser tests (`browser/`), shared helpers (`support/`) and frame timing (`perf/`) against a local Worker | Developer machine and CI |
 

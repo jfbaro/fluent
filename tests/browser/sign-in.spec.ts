@@ -440,7 +440,7 @@ test.describe('sign-up modes', () => {
   });
 
   test(
-    'a code sent just before sign-ups were paused creates no account, and the person is told why (R26)',
+    'a code sent just before sign-ups were paused creates no account, and the person is told why (R32)',
     { tag: '@regression' },
     async ({ page, admin }) => {
       const email = uniqueEmail('code-then-pause');

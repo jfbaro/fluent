@@ -294,7 +294,7 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
     .run();
   if (!consumed.meta.changes) throw new HttpError(401, 'CODE_EXPIRED', 'This code has expired. Request a new one.');
 
-  // The first verified code creates the account, unless sign-up was paused after the code was sent (R26). This
+  // The first verified code creates the account, unless sign-up was paused after the code was sent (R32). This
   // person proved the address, so saying sign-up is paused tells them nothing about anyone else's. A blocked address
   // never gets here (it gets no code), but the status is checked again in case it was blocked while the code was open.
   const user = await accountFor(request, env, email, now);

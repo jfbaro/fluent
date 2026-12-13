@@ -1,17 +1,7 @@
 /** Usage statistics (decision 0011): counted on the phone, kept while offline, uploaded, reported to the admin. */
 import type { Page } from '@playwright/test';
-import { idbAll, swipeCard, wait } from '../support/fluent.ts';
+import { localCount, localUsageDays, swipeCard, wait } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
-
-interface Day {
-  day: string;
-  revision: number;
-  sentRevision: number;
-  localOnly?: boolean;
-  data: { counters: Record<string, number> };
-}
-
-const localDays = (page: Page) => idbAll<Day>(page, 'fluent-usage', 'days');
 
 /** Forgets when the last upload happened, so the next chance to upload takes it */
 const makeUploadDue = (page: Page) =>
@@ -54,15 +44,15 @@ test('statistics are kept while offline, uploaded when back, and reported to the
   await reveal(page);
   await swipeCard(page, 260, 0);
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await expect.poll(async () => (await localDays(page)).some((d) => d.revision > d.sentRevision)).toBe(true);
-  expect((await localDays(page)).some((d) => (d.data.counters['rate.recalled'] ?? 0) >= 2)).toBe(true);
+  await expect.poll(async () => (await localUsageDays(page)).some((d) => d.revision > d.sentRevision)).toBe(true);
+  expect((await localUsageDays(page)).some((d) => (d.data.counters['rate.recalled'] ?? 0) >= 2)).toBe(true);
 
   await makeUploadDue(page);
   await context.setOffline(false);
   await expect
     .poll(
       async () => {
-        const days = await localDays(page);
+        const days = await localUsageDays(page);
         return days.length > 0 && days.every((d) => d.revision === d.sentRevision);
       },
       { timeout: 20_000 }
@@ -103,7 +93,7 @@ test('the gesture guide and layout changes are counted', async ({ learner: { pag
   await makeUploadDue(page);
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect
-    .poll(async () => (await localDays(page)).every((d) => d.revision === d.sentRevision), { timeout: 20_000 })
+    .poll(async () => (await localUsageDays(page)).every((d) => d.revision === d.sentRevision), { timeout: 20_000 })
     .toBe(true);
   const report = (await admin.call('GET', '/api/v1/admin/usage?days=7')).json();
   expect(report.totals.counters['gestures.changed']).toBeGreaterThanOrEqual(1);
@@ -138,7 +128,7 @@ test('with statistics off the phone keeps counting but uploads nothing, even aft
   await page.getByRole('switch', { name: 'Share usage statistics' }).click();
   await expect
     .poll(async () => {
-      const days = await localDays(page);
+      const days = await localUsageDays(page);
       return days.length > 0 && days.every((d) => d.localOnly);
     })
     .toBe(true);
@@ -147,10 +137,8 @@ test('with statistics off the phone keeps counting but uploads nothing, even aft
   await reveal(page);
   await page.keyboard.press('2');
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await expect
-    .poll(async () => (await localDays(page)).reduce((n, d) => n + (d.data.counters['rate.recalled'] ?? 0), 0))
-    .toBeGreaterThanOrEqual(1);
-  expect((await localDays(page)).every((d) => d.localOnly)).toBe(true);
+  await expect.poll(() => localCount(page, 'rate.recalled')).toBeGreaterThanOrEqual(1);
+  expect((await localUsageDays(page)).every((d) => d.localOnly)).toBe(true);
 
   await page.goto('/settings/advanced');
   await page.getByRole('switch', { name: 'Share usage statistics' }).click();
