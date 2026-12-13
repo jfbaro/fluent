@@ -7,6 +7,7 @@ interface Day {
   day: string;
   revision: number;
   sentRevision: number;
+  localOnly?: boolean;
   data: { counters: Record<string, number> };
 }
 
@@ -78,6 +79,9 @@ test('statistics are kept while offline, uploaded when back, and reported to the
   expect(c['frames.swipe.measured']).toBeGreaterThanOrEqual(1);
   expect(report.totals.timings.launchMs.p50).not.toBeNull();
   expect(report.totals.timings.saveMs.p50).not.toBeNull();
+  expect(report.totals.timings.thinkMs.p50).not.toBeNull();
+  const dayparts = ['morning', 'afternoon', 'evening', 'night'].map((p) => c[`daypart.${p}`] ?? 0);
+  expect(dayparts.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(1);
 
   const exported = await admin.call('GET', '/api/v1/admin/usage/export?days=7');
   expect(exported.status).toBe(200);
@@ -121,9 +125,38 @@ test('uploads are tied to the signed-in account', async ({ learner: { page } }) 
   expect(res).toBe(409);
 });
 
-test('switching statistics off deletes the days waiting on the phone', async ({ learner: { page } }) => {
+test('with statistics off the phone keeps counting but uploads nothing, even after switching back on', async ({
+  learner: { page }
+}) => {
+  const uploads: string[] = [];
+  await page.route('**/api/v1/usage', async (route) => {
+    uploads.push(route.request().postData() ?? '');
+    await route.continue();
+  });
   await page.click('button.show');
   await page.goto('/settings/advanced');
   await page.getByRole('switch', { name: 'Share usage statistics' }).click();
-  await expect.poll(async () => (await localDays(page)).length).toBe(0);
+  await expect
+    .poll(async () => {
+      const days = await localDays(page);
+      return days.length > 0 && days.every((d) => d.localOnly);
+    })
+    .toBe(true);
+
+  await page.goto('/');
+  await reveal(page);
+  await page.keyboard.press('2');
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect
+    .poll(async () => (await localDays(page)).reduce((n, d) => n + (d.data.counters['rate.recalled'] ?? 0), 0))
+    .toBeGreaterThanOrEqual(1);
+  expect((await localDays(page)).every((d) => d.localOnly)).toBe(true);
+
+  await page.goto('/settings/advanced');
+  await page.getByRole('switch', { name: 'Share usage statistics' }).click();
+  await makeUploadDue(page);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await wait(1500);
+  const sent = uploads.map((b) => JSON.parse(b) as { days: unknown[] });
+  expect(sent.every((b) => b.days.length === 0)).toBe(true);
 });

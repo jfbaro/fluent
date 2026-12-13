@@ -162,6 +162,7 @@ html = html
   .replace('__FLUENT_RELEASE_MANIFEST__', `/${manifestKey}`)
   .replace(
     '</head>',
+    // nosemgrep: javascript.lang.security.html-in-template-string -- build-time, content-addressed paths we made
     `  <link rel="manifest" href="${installUrl}" />\n    <link rel="icon" href="${icons.svg}" type="image/svg+xml" />\n    <link rel="apple-touch-icon" href="${icons.touch}" />\n  </head>`
   );
 if (!html.includes('__FLUENT_PUBLICATION__')) throw new Error('HTML template lost its publication placeholder');

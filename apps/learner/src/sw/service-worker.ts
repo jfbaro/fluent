@@ -389,7 +389,14 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   const path = url.pathname;
   if (req.mode === 'navigate') {
-    if (path.startsWith('/admin') || path.startsWith('/api/') || path === '/sw.js' || /\.[a-z0-9]+$/i.test(path))
+    // /privacy is a page of the Worker's, not a screen of the app (decision 0022).
+    if (
+      path.startsWith('/admin') ||
+      path.startsWith('/api/') ||
+      path === '/sw.js' ||
+      path === '/privacy' ||
+      /\.[a-z0-9]+$/i.test(path)
+    )
       return;
     event.respondWith(navigate(event));
     return;
@@ -518,6 +525,7 @@ let discovering: Promise<void> | null = null;
 let lastDiscovery = 0;
 
 function meta(html: string, name: string): string | null {
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp -- name is one of our own constants
   const re = new RegExp(`<meta\\s+name="${name}"\\s+content="([^"]*)"`, 'i');
   return re.exec(html)?.[1] ?? null;
 }

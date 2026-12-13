@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { addCount, emptyDay, USAGE_UPLOAD_INTERVAL_MS } from '@fluent/shared/usage';
 import { utcDay } from '@fluent/shared/time';
-import { addDelta, clearAccount, getKv, prune, records, uploadIfDue } from './usage-store.ts';
+import { addDelta, clearAccount, getKv, keepLocal, prune, records, uploadIfDue } from './usage-store.ts';
 
 const DAY = 86_400_000;
 const ACCOUNT = 'acct-1';
@@ -105,15 +105,38 @@ describe('usage store', () => {
     ).toBe('signed-out');
   });
 
-  it('drops days older than 45 days and records how many were unsent', async () => {
+  it('stops sending days unsent after 45 days, keeps them on the phone, and deletes them after 90', async () => {
     const now = Date.now();
+    await addDelta(ACCOUNT, delta(utcDay(now - 95 * DAY)));
     await addDelta(ACCOUNT, delta(utcDay(now - 50 * DAY)));
     await addDelta(ACCOUNT, delta(utcDay(now - 2 * DAY)));
     expect(await prune(ACCOUNT, now)).toBe(1);
-    const days = (await records(ACCOUNT)).map((r) => r.day);
-    expect(days).toEqual([utcDay(now - 2 * DAY), utcDay(now)]);
-    const today = (await records(ACCOUNT)).find((r) => r.day === utcDay(now));
-    expect(today?.data.counters['usage.droppedDays']).toBe(1);
+    const all = await records(ACCOUNT);
+    expect(all.map((r) => r.day)).toEqual([utcDay(now - 50 * DAY), utcDay(now - 2 * DAY), utcDay(now)]);
+    expect(all[0]?.localOnly).toBe(true);
+    expect(all.find((r) => r.day === utcDay(now))?.data.counters['usage.droppedDays']).toBe(1);
+    expect(await prune(ACCOUNT, now)).toBe(0);
+    const api = server();
+    await uploadIfDue({ accountId: ACCOUNT, now, fetchFn: api.fetchFn, online: true });
+    expect(api.bodies[0]?.days.map((d) => d.day)).toEqual([utcDay(now - 2 * DAY), utcDay(now)]);
+  });
+
+  it('keeps collecting while sharing is off but never uploads what was recorded then', async () => {
+    const now = Date.now();
+    await addDelta(ACCOUNT, delta(utcDay(now - DAY)));
+    await keepLocal(ACCOUNT);
+    await addDelta(ACCOUNT, delta(utcDay(now)), true);
+    await addDelta(ACCOUNT, delta(utcDay(now)));
+    const all = await records(ACCOUNT);
+    expect(all).toHaveLength(2);
+    expect(all.every((r) => r.localOnly)).toBe(true);
+    expect(all.find((r) => r.day === utcDay(now))?.data.counters['rate.recalled']).toBe(2);
+    const api = server();
+    expect(await uploadIfDue({ accountId: ACCOUNT, now, fetchFn: api.fetchFn, online: true })).toBe('nothing');
+    expect(api.calls).not.toHaveBeenCalled();
+    await addDelta(ACCOUNT, delta(utcDay(now + DAY)));
+    expect(await uploadIfDue({ accountId: ACCOUNT, now: now + DAY, fetchFn: api.fetchFn, online: true })).toBe('sent');
+    expect(api.bodies[0]?.days.map((d) => d.day)).toEqual([utcDay(now + DAY)]);
   });
 
   it('keeps accounts apart and clears one on request', async () => {
