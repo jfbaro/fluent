@@ -8,7 +8,6 @@
 
 <script lang="ts">
   import { untrack } from 'svelte';
-  import InstallNote from '../components/InstallNote.svelte';
   import Offer from '../components/Offer.svelte';
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
@@ -403,10 +402,11 @@
     if (outcome) rate('key', outcome);
   }
 
-  // After a finished session, the All done card makes at most one offer in a visit: a weekly reminder, once per phone
+  // After a finished session, the All done card makes at most one offer in a visit: in a browser tab, adding Fluent to
+  // the Home Screen, which never sits under the card (decision 0075, R73); then a weekly reminder, once per phone
   // (decision 0024); otherwise, once per phone and right after a strong day, an invitation to share Fluent (decision
-  // 0044), which never shows beside the Add to Home Screen note.
-  let offer = $state<'reminders' | 'share' | null>(null);
+  // 0044).
+  let offer = $state<'install' | 'reminders' | 'share' | null>(null);
   let offerAnswered = $state(false);
   let turningOn = $state(false);
   /** A card was on screen during this visit, so All done means the learner has just finished */
@@ -420,6 +420,11 @@
   });
   $effect(() => {
     if (study.status !== 'done' || study.progress.total === 0 || offer) return;
+    if (homeScreen.offerDue) {
+      offer = 'install';
+      usage.count('install.shown');
+      return;
+    }
     if (reminders.choice === 'off' && !readPrompts().remindersAsked && reminders.askable) {
       void reminders.prepare().then((ready) => {
         if (!ready || study.status !== 'done' || offer) return;
@@ -431,7 +436,7 @@
     const db = app.db;
     if (!db || invitationChecked) return;
     invitationChecked = true;
-    void invitationDue(db, { finishedHere, otherOffer: homeScreen.noteVisible }).then((due) => {
+    void invitationDue(db, { finishedHere, otherOffer: homeScreen.offerDue }).then((due) => {
       if (!due || study.status !== 'done' || offer) return;
       offer = 'share';
       markInvited();
@@ -445,6 +450,17 @@
     if (result === 'failed') return toast(t('remindersFailed'));
     offerAnswered = true;
     toast(result === 'on' ? t('remindersOnToast') : t('remindersDenied'));
+  }
+
+  /** One tap: the browser's own prompt on Android, the steps on iPhone. The steps stay open over All done. */
+  function addToHomeScreen(): void {
+    if (homeScreen.way === 'prompt') offerAnswered = true;
+    void homeScreen.add();
+  }
+
+  function notInstallingNow(): void {
+    homeScreen.notNow();
+    offerAnswered = true;
   }
 
   function noReminder(): void {
@@ -515,7 +531,7 @@
     {/snippet}
   </TopBar>
 
-  <div class="stage" class:with-note={homeScreen.noteVisible}>
+  <div class="stage">
     <article
       class="card"
       class:text-scrolls={readingScrolls}
@@ -650,7 +666,16 @@
               {t('learnMore', { n: SCHEDULER_DEFAULTS.moreNewCards })}
             </button>
           {/if}
-          {#if offer === 'reminders' && !offerAnswered}
+          {#if offer === 'install' && !offerAnswered}
+            <Offer
+              icon="phone"
+              title={t('installTitle')}
+              body={t('installBody')}
+              action={homeScreen.way === 'prompt' ? t('install') : t('showMe')}
+              onaction={addToHomeScreen}
+              onnotnow={notInstallingNow}
+            />
+          {:else if offer === 'reminders' && !offerAnswered}
             <Offer
               icon="bell"
               title={t('reminderOfferTitle')}
@@ -680,7 +705,6 @@
     </article>
     <SwipeResult bind:this={resultLayer} />
   </div>
-  <InstallNote />
 </div>
 
 <Sheet open={noteOpen} onclose={closeNote} label={t('twoRatingsTitle')}>
@@ -801,9 +825,6 @@
     flex: 1;
     min-height: 0;
     margin: 0 var(--inset) calc(var(--inset) + env(safe-area-inset-bottom));
-  }
-  .stage.with-note {
-    margin-bottom: 12px;
   }
   .card {
     position: absolute;
@@ -1095,9 +1116,14 @@
     opacity: 1;
   }
 
+  /* All done with an offer can be taller than a small phone's card: it scrolls, by finger too, rather than cut off */
   .state {
     margin: auto 0;
-    padding: 0 var(--pad);
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    padding: 24px var(--pad);
     display: grid;
     gap: 14px;
     justify-items: start;

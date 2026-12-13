@@ -5,7 +5,16 @@
  */
 import { createRequire } from 'node:module';
 import type { Page } from '@playwright/test';
-import { adminSession, OWNER, settled, showMeaning, signIn, uniqueEmail, wait } from '../support/fluent.ts';
+import {
+  adminSession,
+  OWNER,
+  settled,
+  showMeaning,
+  signIn,
+  toCodeSignIn,
+  uniqueEmail,
+  wait
+} from '../support/fluent.ts';
 import { listenRow, mediaTrace, recordedCards, saveMisses, traceMedia } from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
 
@@ -140,7 +149,9 @@ for (const scheme of ['light', 'dark'] as const) {
 
 test('signed-out screens @smoke', async ({ page }) => {
   await page.goto('/sign-in');
-  await page.waitForSelector('#email');
+  await page.locator('button.google').waitFor();
+  expect(await violations(page), 'sign-in').toEqual([]);
+  await toCodeSignIn(page);
   expect(await violations(page), 'email sign-in').toEqual([]);
   await page.fill('#email', uniqueEmail('a11y-code'));
   await page.click('button[type=submit]');
@@ -152,7 +163,7 @@ test('the kind no when sign-up is paused, Day and Night', async ({ page, admin }
   await admin.call('PATCH', '/api/v1/admin/settings', { signUp: 'paused' });
   try {
     await page.goto('/sign-in');
-    await page.waitForSelector('#email');
+    await page.getByText('New sign-ups are paused for now.').waitFor();
     expect(await violations(page), 'sign-in with the paused note').toEqual([]);
     await page.locator('button.google').click();
     await page.waitForURL('**/api/v1/auth/google/dev-account**');

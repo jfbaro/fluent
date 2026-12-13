@@ -7,6 +7,7 @@ import {
   footShowsEdge,
   nextCode,
   signOutInApp,
+  toCodeSignIn,
   uniqueEmail,
   wait
 } from '../support/fluent.ts';
@@ -233,6 +234,7 @@ test(
     // Sign out inside the app, with no reload, and sign in as someone else in the same tab
     await signOutInApp(page);
     const other = uniqueEmail('library-second');
+    await toCodeSignIn(page);
     await page.fill('#email', other);
     await expect(page.locator('#email')).toHaveValue(other);
     const seen = codeCount(other);

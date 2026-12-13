@@ -11,6 +11,7 @@ import {
   showMeaning,
   signIn,
   swipeCard,
+  toCodeSignIn,
   uniqueEmail,
   wait
 } from '../support/fluent.ts';
@@ -69,7 +70,7 @@ test.describe('offline', () => {
 
   test('signing in needs a connection and says so', async ({ page, context }) => {
     await page.goto('/sign-in');
-    await expect(page.locator('#email')).toBeVisible();
+    await toCodeSignIn(page);
     await context.setOffline(true);
     await page.fill('#email', uniqueEmail('offline'));
     await page.click('button[type=submit]');

@@ -4,12 +4,13 @@
 
 | Pages | Screens | Files |
 | --- | --- | --- |
-| 1, 2 | Email sign-in, one-time code | `mockups/day/01-email-sign-in.png`, `02-one-time-code.png` |
+| 1, 2 | Sign in with Google first, the email way in, one-time code | `mockups/day/01-sign-in.png`, `01-email-sign-in.png`, `02-one-time-code.png` |
 | 3, 5 to 7 | Question, answer, left swipe (Missed it), hide confirmation | `mockups/day/03`, `05` to `07` |
 | 8 to 11 | Library, hidden expression, add expression, Progress | `mockups/day/08` to `11` |
 | 12 to 15 | Settings, pronunciation, offline downloads, account and backup | `mockups/day/12` to `15` |
 | 19 to 21 | Listen: its list, the wait, the meaning | `mockups/day/19-listen.png`, `20-listen-player.png`, `21-listen-meaning.png` |
 | 25 | Progress as one long page: target, time and days studied, the new-cards suggestion, Coming up, Hardest for you | `mockups/day/25-progress-whole.png` |
+| 26 | The invitation code way in, where an administrator relays codes | `mockups/day/26-invitation-code.png` |
 
 Mockups 03, 05 and 06 come from ChatGPT's handoff of 13 December 2026 and show the two-grade card
 ([0052](../decisions/0052-two-grade-card-as-built.md)); mockup 04, the old gesture guide, is gone. Since
@@ -29,6 +30,13 @@ Study, a compact 44 pt ring beside "Meaning in 7s", the countdown as the only ti
 revealed, its list with the expressions played in this pass, its place kept with Resume and Start from the beginning
 ([0071](../decisions/0071-listen-plays-one-long-playlist.md)) and its settings, for a second learner whose misses are on the cards with test
 recordings (the Worker must run with `--audio-fixtures`).
+
+Mockups 01-sign-in and 26 replace the email-first sign-in
+([0076](../decisions/0076-sign-in-says-where-the-code-comes-from.md)): they were drawn on the real app in Portuguese
+and approved on 13 December 2026 with the rest of the first-open screens
+([0075](../decisions/0075-first-open-like-a-finished-app.md)). The older `01-email-sign-in.png` still gives the layout
+of the email screen, now titled "Sign in with email" and reached from Sign in. Render 26 shows the production wording,
+with the sign-in options changed to relayed codes on their way to the page.
 
 Mockup 25 extends mockup 11 with what [0065](../decisions/0065-progress-shows-the-learner-their-own-use.md) adds.
 It was drawn on the real screen and approved on 13 December 2026; render 25 shows the whole page at once.

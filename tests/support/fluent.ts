@@ -316,6 +316,7 @@ export async function signIn(
   await fakeHumanCheck(page.context(), { route: !httpCache });
   await page.goto(`${BASE}/`);
   await page.waitForURL('**/sign-in');
+  await toCodeSignIn(page);
   await page.fill('#email', email);
   const answers: string[] = [];
   const noteAnswer = (res: Response) => {
@@ -330,6 +331,18 @@ export async function signIn(
   }
   await page.locator('.hidden-input').fill(await sentCode());
   await page.waitForSelector('article.card', { timeout: 20_000 });
+}
+
+/**
+ * From Sign in to the code way in (decision 0076): Google comes first, and a code is the text button under it, named
+ * after where the code comes from (by email, or from the person who invited you where an admin relays codes).
+ */
+export async function toCodeSignIn(page: Page): Promise<void> {
+  await page.locator('button.to-email').click();
+  await page.waitForURL('**/sign-in/email');
+  await page.locator('#email').waitFor();
+  // The screen change finishes, so Sign in no longer shows beside it
+  await page.waitForFunction(() => document.querySelectorAll('.stack > .layer').length === 1);
 }
 
 /** The next code the local Worker logs for `email`, counted from now: take it before the code is asked for */
