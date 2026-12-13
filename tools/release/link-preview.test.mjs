@@ -1,4 +1,4 @@
-// What a shared link shows (decision 0044): every tag a preview service reads, plain copy, an image of the size the
+// What a shared link shows (decision 0047): every tag a preview service reads, plain copy, an image of the size the
 // tags declare, and a robots.txt that lets any service read the page and the image but nothing else.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

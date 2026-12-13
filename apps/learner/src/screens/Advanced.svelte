@@ -4,7 +4,7 @@
   import Toggle from '../components/Toggle.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
-  import { currentRelease } from '../lib/content.ts';
+  import { releaseName } from '../lib/content.ts';
   import { formatNumber, t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
@@ -14,7 +14,6 @@
 
   let persisted = $state<boolean | null>(null);
   let checking = $state(false);
-  const release = currentRelease();
 
   $effect(() => {
     if (!navigator.storage?.persisted) persisted = false;
@@ -104,7 +103,7 @@
         </li>
         <li class="row">
           <span class="grow">{t('version')}</span><span class="value">
-            {release ? `${release.generation} · ${release.manifest.releaseId.slice(0, 8)}` : '–'}
+            {releaseName() ?? '–'}
           </span>
         </li>
       </ul>

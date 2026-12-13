@@ -85,7 +85,7 @@ async function audit({ name, path, signedIn, desktop }) {
     output: 'html',
     logLevel: 'error',
     onlyCategories: CATEGORIES,
-    // Search engines are kept out on purpose (the learner page says noindex, decision 0044), so SEO scores the rest
+    // Search engines are kept out on purpose (the learner page says noindex, decision 0047), so SEO scores the rest
     skipAudits: ['is-crawlable'],
     // A signed-in learner opens the app with its service worker and cache in place; resetting would sign out
     disableStorageReset: signedIn

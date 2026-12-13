@@ -1,4 +1,4 @@
-# 0044 A shared link shows a close-up of a study card
+# 0047 A shared link shows a close-up of a study card
 
 **Status.** Accepted. Recorded on 13 December 2026.
 
@@ -34,4 +34,5 @@ app that builds previews, and the image must be tiny so it always loads.
 **Consequences.** Every published release carries one more object of about 21 KB in R2. Preview services cache what
 they read, often for days, so a changed title or image shows in new shares only after their cache expires or after
 the address is checked again in their own tools (LinkedIn Post Inspector, Facebook Sharing Debugger). Showing Fluent
-in search results later means removing the `noindex` tag; nothing else changes.
+in search results later means removing the `noindex` tag; nothing else changes. Share Fluent
+([0044](0044-share-fluent.md)) shares the same address, so what it sends shows this preview.

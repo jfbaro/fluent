@@ -1,4 +1,4 @@
-// Link previews need absolute addresses (decision 0044). The release does not know where it is served, so its tags
+// Link previews need absolute addresses (decision 0047). The release does not know where it is served, so its tags
 // carry __FLUENT_ORIGIN__ (tools/release/link-preview.mjs) and the learner page fills in the address it was asked on.
 // tests/browser/link-preview.spec.ts checks the same against a real release.
 import { describe, expect, it } from 'vitest';

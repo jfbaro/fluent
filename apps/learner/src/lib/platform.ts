@@ -21,7 +21,7 @@ export const DESKTOP_QUERY = '(hover: hover) and (pointer: fine) and (min-width:
 
 /**
  * Device-level prompt state, kept in localStorage because it belongs to the phone, not to an account:
- * the Add to Home Screen note and the reminder offer are answered once per phone.
+ * the Add to Home Screen note, the reminder offer and the invitation to share Fluent are answered once per phone.
  */
 export interface PromptState {
   /** Epoch ms before which the Add to Home Screen note stays hidden */
@@ -32,10 +32,18 @@ export interface PromptState {
   remindersAsked: boolean;
   /** How often this phone is reminded, while it has a push subscription */
   reminders: 'off' | 'daily' | 'weekly' | 'monthly';
+  /** The invitation to share Fluent was shown; it never shows again on this phone (Settings keeps the row) */
+  shareInvited: boolean;
 }
 
 const KEY = 'fluent.prompts';
-const EMPTY: PromptState = { installSnoozedUntil: 0, installSnoozes: 0, remindersAsked: false, reminders: 'off' };
+const EMPTY: PromptState = {
+  installSnoozedUntil: 0,
+  installSnoozes: 0,
+  remindersAsked: false,
+  reminders: 'off',
+  shareInvited: false
+};
 
 export function readPrompts(): PromptState {
   try {

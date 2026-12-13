@@ -122,7 +122,7 @@ const install = {
 };
 const installBytes = Buffer.from(JSON.stringify(install));
 const installUrl = addObject(`assets/install.${sha(installBytes).slice(0, 16)}.webmanifest`, installBytes).url;
-// Read by link previews on other services, never by the app, so phones do not download it (decision 0044).
+// Read by link previews on other services, never by the app, so phones do not download it (decision 0047).
 const previewUrl = addFile(join(root, LINK_PREVIEW.image.source), { forPhones: false });
 
 // 3. Content shards (text is required offline; the audio index is required, clips are optional)

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Renders the link preview image (decision 0044): a close-up of the real study card, answer face, drawn by the app
+ * Renders the link preview image (decision 0047): a close-up of the real study card, answer face, drawn by the app
  * itself, on the app's accent colour. Card and colour come from the running app, so the image follows the card's
  * look; run this again whenever that look changes, and commit the PNG it writes.
  *

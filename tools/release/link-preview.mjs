@@ -1,5 +1,5 @@
 /**
- * What a shared link to Fluent shows (decision 0044): the title, description and image that WhatsApp, LinkedIn,
+ * What a shared link to Fluent shows (decision 0047): the title, description and image that WhatsApp, LinkedIn,
  * Facebook, iMessage, Telegram, Slack, Discord, X and the rest read from the learner page, and the robots.txt that
  * lets every one of them read it. In English only: link previews read it, the app never shows it.
  *
@@ -56,7 +56,7 @@ export function linkPreviewTags(imagePath) {
  * including services this file never names. Search engines read the page too, but its robots tag says noindex, so
  * they do not list it. The rest stays closed: the API, the admin, and the R2 objects a crawler would cost reads on.
  */
-export const ROBOTS_TXT = `# Fluent: link previews may read the learner page and its preview image (decision 0044).
+export const ROBOTS_TXT = `# Fluent: link previews may read the learner page and its preview image (decision 0047).
 User-agent: *
 Allow: /assets/link-preview.
 Disallow: /admin

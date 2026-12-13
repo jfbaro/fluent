@@ -25,7 +25,7 @@ interface PublicationRow {
 }
 
 const PLACEHOLDER = '__FLUENT_PUBLICATION__';
-/** Link preview tags need absolute addresses; the release leaves the origin to the Worker (decision 0044) */
+/** Link preview tags need absolute addresses; the release leaves the origin to the Worker (decision 0047) */
 const ORIGIN_PLACEHOLDER = /__FLUENT_ORIGIN__/g;
 const inAttribute = (text: string) => text.replace(/[&"'<>]/g, (c) => `&#${c.charCodeAt(0)};`);
 const OBJECT_KEY = /^(assets|content|releases|audio|html)\/[A-Za-z0-9][A-Za-z0-9._-]{0,180}$/;

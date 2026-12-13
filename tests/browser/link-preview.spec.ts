@@ -1,5 +1,5 @@
 /**
- * Link previews (decision 0044): what WhatsApp, LinkedIn, iMessage, Slack and the rest show when someone shares
+ * Link previews (decision 0047): what WhatsApp, LinkedIn, iMessage, Slack and the rest show when someone shares
  * Fluent's address. Preview services read the page without running it, so these tests do the same.
  */
 import { BASE } from '../support/fluent.ts';

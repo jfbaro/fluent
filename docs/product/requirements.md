@@ -52,7 +52,9 @@ below Send code, signs in to the account with the same address, or creates one w
    ([0020](../decisions/0020-swipe-result.md)); Settings can turn this off.
 4. **Hide.** Works on either face and asks first unless the learner chose "Don't ask me again". Undo restores it.
 5. **End of a session.** The app tells apart a finished plan ("All done for today", with the next review time),
-   a short wait for a learning step (with Review now when it is close), and an empty plan.
+   a short wait for a learning step (with Review now when it is close), and an empty plan. All done makes at most
+   one offer per visit: study reminders once per phone ([0024](../decisions/0024-home-screen-and-reminders.md)), or,
+   once per phone after a strong day, an invitation to share Fluent ([0044](../decisions/0044-share-fluent.md)).
 
 A failed save keeps the card on screen and says so. A rating never appears under the learner's finger before the
 card has settled, and a tap that reveals the meaning cannot become a rating.
@@ -127,8 +129,9 @@ explanations (meaning language and Translate to, [0009](../decisions/0009-meanin
 pronunciation (accent and speed), new cards per day, confirm before hiding, show what each swipe did, swipe guide, advanced (retention,
 maximum interval, mobile data for downloads, share usage statistics, check for updates, storage protection,
 version), offline downloads, account and backup, and this phone (reminders: Off, Every day, Every week, Every
-month; Add to Home Screen while in a browser tab). At the very bottom, a quiet "Support Fluent" line opens a tip
-page on Ko-fi ([0013](../decisions/0013-support-the-creator.md)).
+month; Add to Home Screen while in a browser tab), and about (Report an issue, which opens a GitHub issue, and Share
+Fluent, which opens the phone's share sheet, [0044](../decisions/0044-share-fluent.md)). At the very bottom, a quiet "Support Fluent" line opens a tip page on
+Ko-fi ([0013](../decisions/0013-support-the-creator.md)).
 
 ## Home Screen and reminders ([0024](../decisions/0024-home-screen-and-reminders.md))
 
@@ -153,7 +156,7 @@ page on Ko-fi ([0013](../decisions/0013-support-the-creator.md)).
   gestures, audio, screens, speed and errors, stored on the phone while offline and uploaded about once every
   24 hours. Never which card, card text, notes or answers. Settings › Advanced switches them off.
 
-## Link previews ([0044](../decisions/0044-link-previews.md))
+## Link previews ([0047](../decisions/0047-link-previews.md))
 
 A link to Fluent pasted into WhatsApp, LinkedIn, iMessage, Telegram, Slack, Discord, X or any other app that builds
 previews shows a title, a one-line description and a close-up of a real study card. The image is a small PNG that
