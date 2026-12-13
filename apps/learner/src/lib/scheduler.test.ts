@@ -1,7 +1,16 @@
 import { OUTCOMES } from '@fluent/shared/fsrs-settings';
 import { describe, expect, it } from 'vitest';
 import type { CardState } from './db.ts';
-import { buildPlan, countProgress, endOfDay, isDoneToday, pickNext, review, studyContext } from './scheduler.ts';
+import {
+  buildPlan,
+  countProgress,
+  endOfDay,
+  isDoneToday,
+  nextNewCards,
+  pickNext,
+  review,
+  studyContext
+} from './scheduler.ts';
 
 const NOW = new Date('2026-12-12T10:00:00').getTime();
 const MIN = 60_000;
@@ -61,6 +70,25 @@ describe('daily plan', () => {
       now: NOW
     });
     expect(plan).toEqual(['n2']);
+  });
+
+  it('adds the rounds asked for with Learn more beyond the daily limit, even past the cap', async () => {
+    const states = new Map<string, CardState>();
+    for (let i = 0; i < 5; i++) states.set(`d${i}`, await rated(`d${i}`, [4], NOW - 40 * 86_400_000));
+    const order = ['n1', 'n2', 'n3', 'n4'];
+    const plan = (more: number, newPerDay: number, introducedToday: number, cap?: number) =>
+      buildPlan({ states, newOrder: order, newPerDay, introducedToday, now: NOW, more, cap }).filter((id) =>
+        id.startsWith('n')
+      );
+    expect(plan(1, 2, 2), 'the daily limit is used up; one more was asked for').toEqual(['n1']);
+    expect(plan(2, 10, 0, 5), 'the due cards fill the cap; two more were asked for').toEqual(['n1', 'n2']);
+  });
+
+  it('finds the next new cards, leaving out studied, hidden and skipped ones', async () => {
+    const studied = await rated('a', [3]);
+    const hidden: CardState = { id: 'b', memory: null, hidden: true, updatedAt: 0 };
+    const states = new Map([studied, hidden].map((s) => [s.id, s]));
+    expect(nextNewCards(['a', 'b', 'c', 'd', 'e'], states, 2, new Set(['c']))).toEqual(['d', 'e']);
   });
 
   it('suppresses new cards when the due backlog reaches the cap', async () => {

@@ -115,6 +115,7 @@ export const COUNTER_NOTES: Record<string, string> = {
   'reveal.button': 'Cards turned over with Show meaning',
   'reveal.key': 'Cards turned over with Space or Enter',
   'study.done': 'Days the plan was finished',
+  'study.more': 'Rounds of new cards added with Learn more after All done',
   'study.translate': 'Translations opened',
   'study.reviewMenu': 'Review sheet opened (before decision 0030)',
   'rate.knew': 'Rated Knew it',

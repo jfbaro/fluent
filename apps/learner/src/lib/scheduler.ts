@@ -95,15 +95,36 @@ export interface PlanInput {
   newPerDay: number;
   introducedToday: number;
   now: number;
+  /** New cards the learner asked for today beyond the daily limit, with Learn more on All done (decision 0057) */
+  more?: number;
   cap?: number;
 }
 
+/** The first `count` cards in `newOrder` that were never studied or hidden, leaving out those in `skip` */
+export function nextNewCards(
+  newOrder: readonly string[],
+  states: Map<string, CardState>,
+  count: number,
+  skip: ReadonlySet<string> = new Set()
+): string[] {
+  const fresh: string[] = [];
+  for (const id of newOrder) {
+    if (fresh.length >= count) break;
+    const s = states.get(id);
+    if (s?.hidden || s?.memory || skip.has(id)) continue;
+    fresh.push(id);
+  }
+  return fresh;
+}
+
+/** Today's plan: due cards first, then new ones up to the daily limit plus any rounds asked for, within the cap */
 export function buildPlan({
   states,
   newOrder,
   newPerDay,
   introducedToday,
   now,
+  more = 0,
   cap = SCHEDULER_DEFAULTS.dailyCap
 }: PlanInput): string[] {
   const due = [...states.values()]
@@ -117,15 +138,8 @@ export function buildPlan({
     .sort((a, b) => a.memory!.dueAt.getTime() - b.memory!.dueAt.getTime())
     .map((s) => s.id)
     .slice(0, cap);
-  const allowance = due.length >= cap ? 0 : Math.max(0, Math.min(newPerDay - introducedToday, cap - due.length));
-  const fresh: string[] = [];
-  for (const id of newOrder) {
-    if (fresh.length >= allowance) break;
-    const s = states.get(id);
-    if (s?.hidden || s?.memory) continue;
-    fresh.push(id);
-  }
-  return [...due, ...fresh];
+  const allowance = Math.max(0, Math.min(newPerDay + more - introducedToday, cap + more - due.length));
+  return [...due, ...nextNewCards(newOrder, states, allowance)];
 }
 
 /** Adds cards that became due after the plan was made (for example yesterday's learning steps). */

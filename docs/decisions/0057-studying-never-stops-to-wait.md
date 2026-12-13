@@ -1,4 +1,4 @@
-# 0057 Studying never stops to wait
+# 0057 Studying never stops to wait, and the daily limit is a goal
 
 **Status.** Accepted. Amends [0035](0035-fsrs-on-the-phone.md) (learning steps) and
 [0052](0052-two-grade-card-as-built.md) (a new card rated Knew it no longer comes back after 10 minutes).
@@ -6,7 +6,9 @@
 **Context.** On 13 December 2026 the owner studied on an iPhone with a new account. Knew it on a new card started a
 10-minute learning step and Missed it a 1-minute one, so no card counted as done until it had been seen twice. After
 ten ratings the count still said 0 / 10. Once the ten new cards had been seen, every card was waiting on a step, and
-the study card showed "Next card in 1 min" between cards, with Review now. Studying felt stuck.
+the study card showed "Next card in 1 min" between cards, with Review now. Studying felt stuck. The owner also found
+that a learner who reaches the daily limit (at most 30 new cards) cannot keep going, and that changing the limit
+during the day made the count start again from 0.
 
 **Decision.**
 
@@ -23,6 +25,11 @@ the study card showed "Next card in 1 min" between cards, with Review now. Study
 - **The wait screen is gone**, with its copy and Review now. A step rated before its time is saved as early, as
   Review now's ratings were, and counts as `rate.early`. Progress and the learner profile count only scheduled
   recalls of learned cards, so these ratings never reached them and still do not.
+- **The daily limit is a goal, not a wall.** All done offers Learn 10 more, which adds the next 10 new cards to
+  today's plan; the count goes on from where it was (10 / 10 becomes 10 / 20). It can be pressed again after each
+  round, until the library has no new cards left. Each press counts as `study.more`.
+- **A plan made again on the same day keeps what was finished.** Changing the daily limit rebuilds today's plan; it
+  keeps the cards already finished and the rounds of Learn more, so the count never goes back.
 - **Cards already in the second of the old two steps** finish with Knew it, because the scheduler treats a step
   past the last one as the end of learning. Nothing stored on a phone needs to change.
 

@@ -8,6 +8,7 @@ import {
   comeBackAfter,
   finishSession,
   heroText,
+  localCount,
   runFromAfternoon,
   screenSettled,
   settled,
@@ -849,6 +850,34 @@ test.describe('end of a session', () => {
       await page.keyboard.press('2');
       await expect(page.getByText('All done for today')).toBeVisible();
       await expect(count(page)).toHaveText('5 / 5');
+    }
+  );
+
+  test('All done offers Learn 10 more: another round of new cards, and the count goes on from where it was', async ({
+    learner: { page }
+  }) => {
+    await finishSession(page, 5);
+    await expect(count(page)).toHaveText('5 / 5');
+    await page.getByRole('button', { name: 'Learn 10 more' }).click();
+    await expect(page.locator('button.show')).toBeVisible();
+    await expect(count(page)).toHaveText('5 / 15');
+    await rateWithKeys(page, ['2']);
+    await expect(count(page)).toHaveText('6 / 15');
+    await page.reload();
+    await page.waitForSelector('article.card .hero');
+    await expect(count(page), 'the round is kept on the phone').toHaveText('6 / 15');
+    await expect.poll(() => localCount(page, 'study.more')).toBe(1);
+  });
+
+  test(
+    'raising the daily limit after studying keeps the finished cards in the count (R57)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await finishSession(page, 5);
+      await expect(count(page)).toHaveText('5 / 5');
+      await setNewCardsPerDay(page, 10);
+      await expect(count(page)).toHaveText('5 / 10');
+      await expect(page.locator('button.show')).toBeVisible();
     }
   );
 

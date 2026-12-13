@@ -6,6 +6,8 @@ export const SCHEDULER_DEFAULTS = {
   desiredRetention: 0.9,
   maximumIntervalDays: 365,
   newCardsPerDay: 10,
+  /** New cards that Learn more on All done adds to today's plan (decision 0057) */
+  moreNewCards: 10,
   dailyCap: 100,
   learningSteps: ['10m'] as const,
   relearningSteps: ['10m'] as const,

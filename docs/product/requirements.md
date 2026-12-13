@@ -57,7 +57,8 @@ below Send code, signs in to the account with the same address, or creates one w
    restores the card.
 5. **End of a session.** The app tells apart a finished plan ("All done for today", with the next review time)
    and an empty plan. It never stops to wait for a learning step
-   ([0057](../decisions/0057-studying-never-stops-to-wait.md)). All done makes at most
+   ([0057](../decisions/0057-studying-never-stops-to-wait.md)). All done offers Learn 10 more for a learner who
+   wants to keep going, and makes at most
    one offer per visit: study reminders once per phone ([0024](../decisions/0024-home-screen-and-reminders.md)), or,
    once per phone after a strong day, an invitation to share Fluent ([0044](../decisions/0044-share-fluent.md)).
 
@@ -94,7 +95,9 @@ Up and down do nothing on the card, so they never clash with scrolling. Hide car
   new card finishes it for today. Advanced settings offer 85, 90 or 95% and 180, 365 or 36,500
   days.
 - Daily plan: due cards first, then new cards in editorial priority up to the daily limit (10 by default; 0 to
-  30), capped at 100 distinct cards. Personal expressions with a meaning come before catalog cards.
+  30), capped at 100 distinct cards. Personal expressions with a meaning come before catalog cards. The limit is a
+  goal: All done offers Learn 10 more, which adds the next 10 new cards to today's plan. A plan made again during
+  the day (after a setting changes) keeps the cards already finished.
 - No waiting: when only learning steps that are not due yet are left today, the one due soonest comes at once.
   Such early ratings are marked and left out of scheduled recall.
 - The plan count shows the cards finished today: Knew it finishes a card; a missed card is finished when it is
