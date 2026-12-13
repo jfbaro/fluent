@@ -5,7 +5,7 @@
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
   import { currentRelease } from '../lib/content.ts';
-  import { t } from '../lib/i18n.svelte.ts';
+  import { formatNumber, t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
@@ -63,9 +63,9 @@
         value={settings.prefs.maxInterval}
         onchange={(v) => settings.set('maxInterval', v)}
         options={[
-          { value: 180, label: t('nDays', { n: 180 }) },
-          { value: 365, label: t('nDays', { n: 365 }) },
-          { value: 36500, label: t('nDays', { n: '36,500' }) }
+          { value: 180, label: t('nDays', { n: formatNumber(180) }) },
+          { value: 365, label: t('nDays', { n: formatNumber(365) }) },
+          { value: 36500, label: t('nDays', { n: formatNumber(36500) }) }
         ]}
       />
       <ul class="rows list">

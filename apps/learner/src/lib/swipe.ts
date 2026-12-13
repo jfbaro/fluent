@@ -161,7 +161,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     await anim.finished.catch(() => undefined);
   }
 
-  async function flyOut(dir: SwipeDirection): Promise<Animation> {
+  function flyOut(dir: SwipeDirection): Animation {
     const from = node.style.transform || 'none';
     const w = innerWidth * 1.25;
     const h = innerHeight * 1.1;
@@ -182,8 +182,26 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
           ],
       { duration: reduceMotion() ? 120 : 230, easing: 'cubic-bezier(0.4, 0, 0.9, 0.6)', fill: 'forwards' }
     );
-    await anim.finished.catch(() => undefined);
     return anim;
+  }
+
+  /**
+   * The card starts leaving at once while the commit is saved. A commit that fails stops the flight where it is
+   * and brings the card back from there, so a rating that did not count never looks as if it left.
+   */
+  async function commitAndFly(dir: SwipeDirection): Promise<Animation | null> {
+    const flight = flyOut(dir);
+    const ok = await opts.commit(dir).catch(() => false);
+    if (!ok) {
+      flight.pause();
+      const pose = getComputedStyle(node).transform;
+      flight.cancel();
+      node.style.transform = pose === 'none' ? '' : pose;
+      await settle();
+      return null;
+    }
+    await flight.finished.catch(() => undefined);
+    return flight;
   }
 
   /** Plays the next card's entrance. Exposed so keyboard and button ratings share the same motion. */
@@ -217,16 +235,13 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
       dx = dir === 'left' ? -1 : dir === 'right' ? 1 : 0;
       dy = dir === 'up' ? -1 : dir === 'down' ? 1 : 0;
       if (opts.confirm && opts.needsConfirm?.(dir) && !(await opts.confirm(dir))) return false;
-      const [ok, fly] = await Promise.all([opts.commit(dir), flyOut(dir)]);
-      if (ok) {
+      const fly = await commitAndFly(dir);
+      if (fly) {
         opts.flown?.(dir);
         await enter(fly);
         result = 'committed';
-      } else {
-        fly.cancel();
-        await settle();
       }
-      return ok;
+      return !!fly;
     } finally {
       axis = null;
       dx = dy = 0;
@@ -335,14 +350,11 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
         await settle();
         if (!(await opts.confirm(dir))) return;
       }
-      const [ok, fly] = await Promise.all([opts.commit(dir), flyOut(dir)]);
-      if (ok) {
+      const fly = await commitAndFly(dir);
+      if (fly) {
         opts.flown?.(dir);
         await enter(fly);
         result = 'committed';
-      } else {
-        fly.cancel();
-        await settle();
       }
     } finally {
       axis = null;

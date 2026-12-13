@@ -37,14 +37,25 @@
   });
 
   async function restore() {
-    await study.restore(id);
-    toast(t('restored'));
+    try {
+      await study.restore(id);
+      toast(t('restored'));
+    } catch {
+      toast(t('changeFailed'));
+    }
   }
 
+  /** Says "hidden" only when the hide is saved; its Undo takes back that same action */
   async function hide() {
     menuOpen = false;
-    await study.hide(id);
-    toast(t('cardHidden'), { label: t('undo'), run: () => void study.restore(id) });
+    if (!(await study.hide(id))) {
+      toast(t('changeFailed'));
+      return;
+    }
+    toast(t('cardHidden'), {
+      label: t('undo'),
+      run: () => void study.undoHide(id).catch(() => toast(t('changeFailed')))
+    });
   }
 
   let deleteOpen = $state(false);

@@ -166,11 +166,12 @@
     line-height: 1.4;
   }
   /* The fields drop the browser outline for their own look, so the keyboard needs this one */
-  .term:focus-visible,
+  .term:focus-visible {
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
   .field textarea:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
-    border-radius: 12px;
   }
   .private {
     min-height: 82px;

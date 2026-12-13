@@ -5,7 +5,7 @@
   import ProgressRing from '../components/ProgressRing.svelte';
   import AudioRow from '../components/AudioRow.svelte';
   import MiniPlay from '../components/MiniPlay.svelte';
-  import Sheet from '../components/Sheet.svelte';
+  import Sheet, { SHEET_CLOSE_MS } from '../components/Sheet.svelte';
   import { dismissToast, toast } from '../components/Toast.svelte';
   import { app } from '../lib/app.svelte.ts';
   import { player } from '../lib/audio.svelte.ts';
@@ -58,6 +58,12 @@
     if (lang === 'en' || current.personal) return current.m;
     return translations.get(lang, current.i)?.[0] ?? current.m;
   });
+  /** The language the meaning is really in: English when no translation is loaded yet */
+  const meaningLang = $derived.by(() => {
+    const lang = settings.prefs.explanations;
+    if (!current || lang === 'en' || current.personal) return 'en';
+    return translations.get(lang, current.i) ? lang : 'en';
+  });
   const parts = $derived(current ? highlight(current.x, current.t) : null);
   const translation = $derived(
     translationOpen && current && !current.personal ? translations.get(settings.prefs.translateTo, current.i) : null
@@ -90,6 +96,22 @@
     if (el.firstElementChild) observer.observe(el.firstElementChild);
     measure();
     return () => observer.disconnect();
+  });
+
+  let translationEl: HTMLDivElement | undefined = $state();
+
+  // Translate brings its answer into view inside the card, so the button never seems to do nothing.
+  $effect(() => {
+    const el = translationEl;
+    const area = readingEl;
+    if (!el || !area || !translation) return;
+    requestAnimationFrame(() => {
+      const top = el.getBoundingClientRect().top - area.getBoundingClientRect().top;
+      const bottom = top + el.offsetHeight;
+      if (top >= 0 && bottom <= area.clientHeight) return;
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      area.scrollTo({ top: area.scrollTop + top - 12, behavior: still ? 'auto' : 'smooth' });
+    });
   });
 
   // A new card or face starts at the top of its reading area.
@@ -275,7 +297,14 @@
 
   async function undo(): Promise<void> {
     if (animating || !study.canUndo) return;
-    const kind = await study.undo();
+    let kind: Awaited<ReturnType<typeof study.undo>>;
+    try {
+      kind = await study.undo();
+    } catch {
+      // Still in the Undo history: offer it again.
+      toast(t('undoFailed'), { label: t('undo'), run: () => void undo() });
+      return;
+    }
     if (!kind) return;
     // Whichever way Undo came (toast, Z, More actions), the toast for the action it took back goes with it.
     dismissToast();
@@ -296,7 +325,9 @@
   /** Review sheet: the non-gesture equivalent of each swipe. */
   async function act(action: GestureAction): Promise<void> {
     reviewOpen = false;
-    await new Promise((r) => setTimeout(r, 160));
+    // The card moves once the sheet has left, so it never departs under a half-closed sheet
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    await new Promise((r) => setTimeout(r, still ? 0 : SHEET_CLOSE_MS));
     runAs('menu', action);
   }
 
@@ -312,8 +343,22 @@
     if (!settings.prefs.swipeGuideSeen) void settings.set('swipeGuideSeen', true);
   }
 
+  /** Study shortcuts belong to the Study screen only, and never take a key from a focused control. */
   function onKey(e: KeyboardEvent): void {
-    if (e.defaultPrevented || (e.target as HTMLElement).closest('input, textarea, dialog')) return;
+    if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (router.route.name !== 'study') return;
+    const target = e.target as HTMLElement;
+    // A sheet that is sliding away no longer owns the keyboard
+    if (
+      target.closest(
+        'input, textarea, select, dialog:not([data-closing]), [contenteditable]:not([contenteditable="false"])'
+      )
+    )
+      return;
+    // Enter and Space activate whatever has focus (Library, More actions, Translate…); only the page itself reveals.
+    const activation = e.key === ' ' || e.key === 'Enter';
+    if (activation && target.closest('button, a, [role="button"], [role="link"], [role="radio"], [role="switch"]'))
+      return;
     if ((e.key === 'z' || e.key === 'Z') && !e.repeat) {
       e.preventDefault();
       void undo();
@@ -398,12 +443,7 @@
                 <hr class="divider" />
                 {#if meaningText}
                   <div class="line">
-                    <p
-                      class="meaning"
-                      lang={settings.prefs.explanations === 'en' || current.personal
-                        ? 'en'
-                        : settings.prefs.explanations}
-                    >
+                    <p class="meaning" lang={meaningLang}>
                       {meaningText}
                     </p>
                     <MiniPlay cardId={current.i} slot="meaning" label={t('playMeaning')} />
@@ -418,7 +458,7 @@
                   </div>
                 {/if}
                 {#if translationOpen}
-                  <div class="translation">
+                  <div class="translation" lang={settings.prefs.translateTo} bind:this={translationEl}>
                     <p class="lang">{LANGUAGE_NAMES[settings.prefs.translateTo]}</p>
                     {#if translation}
                       {#if settings.prefs.explanations !== settings.prefs.translateTo}<p class="tr">

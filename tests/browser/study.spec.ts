@@ -306,6 +306,62 @@ test.describe('rating', () => {
   });
 });
 
+test.describe('keyboard and Undo', () => {
+  test(
+    'Enter on a focused control does what the control says, not Show meaning (R16)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await page.getByRole('button', { name: 'Library' }).focus();
+      await page.keyboard.press('Enter');
+      await page.waitForURL('**/library');
+      await page.goto('/');
+      await page.waitForSelector('article.card');
+      await page.getByRole('button', { name: 'More actions' }).focus();
+      await page.keyboard.press(' ');
+      await expect(page.locator('dialog[open]')).toBeVisible();
+      await expect(page.locator('article.card .meaning')).toHaveCount(0);
+    }
+  );
+
+  test('Z takes the toast for that rating away with it, so it cannot undo a second time', async ({
+    learner: { page }
+  }) => {
+    await reveal(page);
+    await swipeCard(page, -260, 0);
+    await expect(toast(page)).toContainText('Effortless');
+    await page.keyboard.press('z');
+    await expect(count(page)).toHaveText(/^0 \//);
+    await expect(toast(page)).toHaveCount(0);
+  });
+
+  test(
+    'a failed hide on an expression’s page says so instead of “Card hidden” (R18)',
+    { tag: '@regression' },
+    async ({ learner: { page }, consoleErrors }) => {
+      await page.goto('/library');
+      await page.locator('.entry').first().click();
+      await page.waitForURL(/\/library\/en-/);
+      await page.evaluate(() => {
+        const original = IDBDatabase.prototype.transaction;
+        IDBDatabase.prototype.transaction = function (
+          this: IDBDatabase,
+          ...args: Parameters<IDBDatabase['transaction']>
+        ) {
+          const [stores, mode] = args;
+          if (mode === 'readwrite' && [stores].flat().includes('cards'))
+            throw new DOMException('Disk full', 'QuotaExceededError');
+          return original.apply(this, args);
+        } as IDBDatabase['transaction'];
+      });
+      await page.getByRole('button', { name: 'More actions' }).click();
+      await page.locator('dialog[open]').getByText('Hide from study').click();
+      await expect(toast(page)).toContainText('Couldn’t save that change');
+      await expect(page.getByText('Hidden from study')).toHaveCount(0);
+      consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter((e) => !e.includes('Disk full')));
+    }
+  );
+});
+
 test.describe('hiding', () => {
   test('a down swipe asks first on either face; Cancel keeps the card', async ({ learner: { page } }) => {
     const term = await heroText(page);
