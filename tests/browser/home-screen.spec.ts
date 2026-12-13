@@ -3,7 +3,7 @@
  * Other specs answer these prompts up front (fixtures.ts); here they are left to appear.
  */
 import type { BrowserContext, Page } from '@playwright/test';
-import { apiCaller, d1, fakeHumanCheck, wait } from '../support/fluent.ts';
+import { apiCaller, d1, fakeHumanCheck, offlineReady, signIn, uniqueEmail, wait } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 test.use({ prompts: true });
@@ -149,10 +149,14 @@ test.describe('reminders', () => {
 
   test('after a finished session, Remind me weekly saves this phone for a weekly reminder', async ({
     context,
-    learner: { page, email }
+    page
   }) => {
+    // The stand-in is in place before sign-in, and setup finishes before the learner moves on, so no
+    // navigation interrupts the first launch.
+    const email = uniqueEmail('reminders-weekly');
     await fakePush(context);
-    await page.reload();
+    await signIn(page, email);
+    await offlineReady(page);
     await finishSession(page);
     await expect(page.getByText('Want a reminder to come back?')).toBeVisible();
     await page.getByRole('button', { name: 'Remind me weekly' }).click();
@@ -192,10 +196,11 @@ test.describe('reminders', () => {
 
   test('a refused notification permission says how to turn it on, and the offer does not come back', async ({
     context,
-    learner: { page }
+    page
   }) => {
     await fakePush(context, 'denied');
-    await page.reload();
+    await signIn(page, uniqueEmail('reminders-denied'));
+    await offlineReady(page);
     await finishSession(page);
     await page.getByRole('button', { name: 'Remind me weekly' }).click();
     await expect(page.getByText('Notifications are off for Fluent.', { exact: false })).toBeVisible();
