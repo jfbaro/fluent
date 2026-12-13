@@ -1,6 +1,6 @@
 /** Settings (requirements: Settings, Scheduling): every choice applies at once and survives a relaunch. */
 import type { Page } from '@playwright/test';
-import { settingsSaved } from '../support/fluent.ts';
+import { offlineReady, settingsSaved } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 /** Chooses an option and waits until it is written, so the reload or navigation that follows keeps it */
@@ -102,6 +102,8 @@ test(
   'checking for updates offline says so instead of “up to date” (R23)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {
+    // The phone is ready offline first, as after any first sign-in; then only the check itself meets no network.
+    await offlineReady(page);
     await page.goto('/settings/advanced');
     await page.context().setOffline(true);
     await page.getByRole('button', { name: 'Check for updates' }).click();
@@ -123,7 +125,7 @@ test('Advanced: retention and maximum interval are kept; update check and versio
   await expect(page.getByRole('radio', { name: '180 days' })).toHaveAttribute('aria-checked', 'true');
   await page.getByRole('button', { name: 'Check for updates' }).click();
   await expect(page.locator('.toast')).toContainText(/Fluent is up to date\.|An update is ready/);
-  await expect(page.locator('.row', { hasText: 'Version' }).locator('.value')).toHaveText(/^\d+ · [0-9a-f]{8}$/);
+  await expect(page.locator('.row', { hasText: 'Version' }).locator('.value')).toHaveText(/^\d+\s· [0-9a-f]{8}$/);
   await expect(
     page.getByText(/Storage protected from automatic clearing|The browser may clear storage when space is low/)
   ).toBeVisible();
@@ -143,4 +145,16 @@ test('Settings lists every section with its current value', async ({ learner: { 
   await expect(page.getByRole('switch', { name: 'Confirm before hiding' })).toHaveAttribute('aria-checked', 'true');
   for (const link of ['Swipe guide', 'Advanced', 'Offline downloads', 'Account & backup'])
     await expect(page.locator('.row', { hasText: link }).first()).toBeVisible();
+});
+
+test('the last line of Settings links to the source code on GitHub, outside the app', async ({ learner: { page } }) => {
+  await page.goto('/settings');
+  const link = page.getByRole('link', { name: 'Source code on GitHub' });
+  await link.scrollIntoViewIfNeeded();
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute('href', 'https://github.com/jfbaro/fluent');
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  const box = (await link.boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(44);
 });

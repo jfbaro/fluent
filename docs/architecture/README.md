@@ -16,7 +16,7 @@ How the code implements the specifications. Normative behaviour is in the
 | `packages/shared` | Contracts shared by all three: release manifest, content shards, API types, usage statistics format, security headers, design tokens | Build time |
 | `tools/catalog` | Catalog CSV to content-addressed text shards | Developer machine |
 | `tools/release` | Release assembly, publishing, deployment, local development | Developer machine |
-| `tools/audio` | ElevenLabs seed generation and app audio mastering | Developer machine |
+| `tools/audio` | Recording (Google Chirp 3 HD, or ElevenLabs later), the Whisper check of every clip, app audio mastering | Owner's Mac |
 | `tools/design` | App icon PNGs from the SVG sources | Developer machine |
 | `tests` | Browser tests (`browser/`), shared helpers (`support/`) and frame timing (`perf/`) against a local Worker | Developer machine and CI |
 
@@ -63,6 +63,12 @@ then does it insert the next generation. A rollback republishes an older HTML ob
    0, 1 and 2. Full library downloads use priority 4 and pause on cellular unless allowed.
 6. **Cleanup.** After a healthy boot, objects not reachable from the active, previous, candidate or
    live-pinned releases are deleted.
+7. **Listen** ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md)).
+   Study's menu reads the reviews when it opens to show whether Listen is open (`lib/listen-entry.ts`). Listen's
+   screens and player load on demand. Pure modules choose the list (`listen-selection.ts`), write the script
+   (`listen-script.ts`) and place it in time (`listen-timeline.ts`); `listen-media.ts` fetches, verifies and decodes
+   clips and joins them into one WAV; `listen-player.svelte.ts` plays it through one `<audio>` element and the
+   Media Session. Listen indexes and clips are optional release objects, kept by cleanup while their release is.
 
 ## Spec coverage
 
@@ -86,15 +92,18 @@ then does it insert the next generation. A rollback republishes an older HTML ob
   relearning 10 minutes. Daily plan: due work first, then new cards up to the daily limit, capped at 100.
 - `lib/study.svelte.ts`: one rating writes the card state and the review event in a single transaction.
   Undo restores the previous state, face and counts. Hiding never creates a review event.
-- `lib/swipe.ts`: pointer gesture with axis lock, velocity and distance thresholds, return to rest on an
-  ambiguous or reversed drag, commit on release. Frames only write `transform` and two CSS variables.
-- `lib/gestures.ts`: the swipe layout (one action per direction, swap on conflict). `components/GestureGuide.svelte`
-  is the first-use overlay; `screens/SwipeGuide.svelte` edits the layout (decision 0012).
+- `lib/swipe.ts`: sideways pointer gesture with axis lock, velocity and distance thresholds, return to rest on an
+  ambiguous or reversed drag, act on release. On the front it turns the card, on the back it rates. Frames only
+  write `transform` and two CSS variables.
+- `lib/card-turn.ts`: the coin turn between the faces (decisions 0021 and 0030), and its Reduce Motion fade.
+- `lib/gestures.ts`: the swipe layout (which side gives Knew it and which Missed it, swapped together) and the
+  rating keys. `screens/SwipeGuide.svelte` explains both faces and swaps the sides (decision 0052).
+- `lib/motion.ts`: easing and duration for animations run from script, equal to the CSS motion tokens.
 - `lib/edge-back.ts`: edge swipe back in the installed iPhone app. `App.svelte` renders the previous screen under
   the dragged one and finishes the normal pop transition from the release point.
 - `lib/haptics.ts`: one tick at the commit distance (Vibration API, or the iOS switch haptic).
-- Keyboard: Space reveals; 1 Really hard, 2 Recalled, 3 Effortless; H hides; Z undoes. Keys follow actions,
-  not the swipe layout.
+- Keyboard: Space or Enter turns the card; 1 Missed it, 2 Knew it; H hides; Z undoes. Keys follow ratings, not
+  the swipe layout.
 
 ## Usage statistics (decision 0011)
 
@@ -140,17 +149,21 @@ table ([0025](../decisions/0025-quality-and-security-checks.md)).
 | Browser test file | Covers |
 | --- | --- |
 | `sign-in.spec.ts` | Open sign-up, codes (wrong, expired, used, resent), the human check, every limit including two addresses per browser, sign-up modes, blocking, signing out |
-| `study.spec.ts` | Both faces, every swipe and key, the Review sheet, Undo, hiding, failed saves, the two-minute return, end-of-session states |
-| `gestures.spec.ts` | The first-use guide, swipe layout and reset, edge swipe back on iPhone, haptics on iPhone and Android |
+| `google-sign-in.spec.ts` | Sign in with Google for a new and an existing account, cancelling, finishing in another browser view, paused sign-up, blocked accounts, the admin, the privacy policy |
+| `study.spec.ts` | Both faces, the turn by tap, button, key and swipe, both ratings by button, swipe and key, touch swipes that start on text, hints, Undo, hiding, failed saves, the two-minute return, end-of-session states |
+| `gestures.spec.ts` | Swipe layout and reset, the note for learners who used the four swipes, what each swipe did, edge swipe back on iPhone, haptics on iPhone and Android |
 | `library.spec.ts` | Order, filters, search, an expression's page, hiding and restoring, personal expressions, sharing with the editor |
 | `progress.spec.ts` | Estimate and its change, scheduled recall, reviews and new cards for Today, 7 and 30 days |
 | `settings.spec.ts` | Appearance, interface language, explanations and Translate, pronunciation, advanced, the Settings list |
 | `audio.spec.ts` | The phone's voice at each speed, recorded clips offline by byte range, offline downloads |
+| `listen.spec.ts` | Listen locked until five expressions were missed, the hands-free list, moving between expressions, the wait, languages without recordings, refused recordings, offline |
 | `data.spec.ts` | Offline study, library and progress; the offline sign-in message; backup across phones and its refusals |
 | `usage.spec.ts` | Usage statistics kept offline and uploaded, the admin report and export, switching statistics off |
+| `home-screen.spec.ts` | The Add to Home Screen note on iPhone, Install on Android, weekly reminders by Web Push, the note on computers |
 | `updates.spec.ts` | Partial updates, next-launch adoption, owner rollback, automatic rollback after two failed starts |
 | `admin.spec.ts` | Console sign-in, sign-up modes and daily cap, people (block, invite, roles), catalog, releases |
 | `support.spec.ts` | Ko-fi webhook checks and privacy, the Support card, the hidden Support line |
+| `share.spec.ts` | Settings › About: Share Fluent and its copy fallback, Report an issue on GitHub; the one-time invitation after a strong day |
 | `accessibility.spec.ts` | axe-core WCAG 2.2 A and AA on every screen, sheet and guide, Day, Night and 320 pt, and the admin console |
 | `layout.spec.ts` | No sideways overflow on any screen at 320 pt or with 130% text |
 | `link-preview.spec.ts` | Preview tags with absolute addresses, the image they name, `robots.txt`, and phones never downloading the image |

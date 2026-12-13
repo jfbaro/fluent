@@ -311,7 +311,7 @@ async function codeScreenOrError(page: Page, email: string, answers: string[]): 
 }
 
 /** Signs a learner in through the real screens and waits for the first card */
-export async function signIn(page: Page, email: string, { closeGuide = true } = {}): Promise<void> {
+export async function signIn(page: Page, email: string): Promise<void> {
   await fakeHumanCheck(page.context());
   await page.goto(`${BASE}/`);
   await page.waitForURL('**/sign-in');
@@ -330,16 +330,6 @@ export async function signIn(page: Page, email: string, { closeGuide = true } = 
   }
   await page.locator('.hidden-input').fill(await nextCode(email, seen));
   await page.waitForSelector('article.card', { timeout: 20_000 });
-  if (closeGuide) {
-    const guide = page.locator('dialog.guide[open]');
-    await guide.waitFor({ timeout: 4000 }).catch(() => undefined);
-    if (await guide.count()) {
-      await guide.getByText('Got it').click();
-      await guide.waitFor({ state: 'detached', timeout: 4000 }).catch(() => undefined);
-      // The guide stays closed after the next reload only once this is written
-      await settingsSaved(page, { swipeGuideSeen: true });
-    }
-  }
 }
 
 /** Drags the study card by (dx, dy) in twelve steps and waits for the motion to settle */
@@ -363,9 +353,10 @@ export async function swipeCard(page: Page, dx: number, dy: number, { settle = 7
 }
 
 /**
- * Finishes today's plan: sets new cards per day to `cards`, then shows each card's meaning and rates it as known until
- * "All done for today" shows. A card waiting for a learning step is taken at once with Review now. The rating key is
- * in this one place, so a change to the ratings changes only this helper.
+ * Finishes today's plan: sets new cards per day to `cards`, then shows each card's meaning and rates it Knew it (key 2)
+ * until "All done for today" shows. Knew it on a new card starts a 10-minute learning step, which Review now takes
+ * early, so each card is rated twice. The rating key is in this one place, so a change to the ratings changes only
+ * this helper.
  */
 export async function finishSession(page: Page, cards = 5): Promise<void> {
   await page.goto(`${BASE}/settings/new-cards`);
@@ -387,7 +378,7 @@ export async function finishSession(page: Page, cards = 5): Promise<void> {
     await page.click('button.show');
     await expect(page.locator('article.card .meaning')).toBeVisible();
     await wait(600);
-    await page.keyboard.press('3');
+    await page.keyboard.press('2');
     await wait(500);
   }
   await expect(allDone).toBeVisible();
@@ -458,6 +449,14 @@ export async function localCount(page: Page, name: string): Promise<number> {
   return (await localUsageDays(page)).reduce((n, d) => n + (d.data.counters[name] ?? 0), 0);
 }
 
+/** Every record of one store in the signed-in learner's database on the phone */
+export async function accountRecords<T = any>(page: Page, store: string): Promise<T[]> {
+  const name = await page.evaluate(
+    async () => (await indexedDB.databases()).map((d) => d.name ?? '').find((n) => n.startsWith('fluent-user-')) ?? ''
+  );
+  return name ? idbAll<T>(page, name, store) : [];
+}
+
 /** The learner's settings as written to the account database on the phone (empty until the first change) */
 async function storedSettings(page: Page): Promise<Record<string, unknown>> {
   return page.evaluate(async () => {
@@ -508,4 +507,7 @@ export async function runFromAfternoon(page: Page): Promise<void> {
   await page.clock.install({ time: afternoon });
   await page.clock.resume();
   await page.reload();
+  // The app has started again once its screens are on: leaving sooner cuts its content requests short, which Safari
+  // reports as "boot failed TypeError: Load failed"
+  await page.locator('.stack').waitFor();
 }

@@ -1,6 +1,6 @@
 #!/bin/sh
-# Fast checks before anything leaves this machine. The GitHub repository is private on the free plan, so GitHub
-# cannot block a merge: this hook and CI (.github/workflows/ci.yml) are the safety net. The browser tests run in CI.
+# Fast checks before anything leaves this machine; the browser tests run in CI. GitHub does not block a merge until
+# the owner turns on enforced checks (decision 0054), so this hook and CI (.github/workflows/ci.yml) are the safety net.
 # Installed by `npm install` / `npm ci` (the `prepare` script). Skip once, knowingly, with `git push --no-verify`.
 set -e
 if [ ! -d node_modules ]; then

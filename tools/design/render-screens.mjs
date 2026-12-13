@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Renders every learner screen in Day and Night with a month of realistic history (demo-history.mjs),
- * the same way the mockups show the app, plus side-by-side sheets of each mockup next to its render.
+ * the same way the mockups show the app, plus side-by-side sheets of each mockup next to its render. Listen's
+ * screens use a second learner whose misses are on the cards with test recordings.
  * Output: docs/design/rendered/{day,night}/NN-*.png, the two overviews and docs/design/rendered/compare/.
  *
  *   npm run render:screens          (local Worker running: npm run dev)
@@ -22,6 +23,7 @@ import {
   signIn,
   wait
 } from '../../tests/support/fluent.ts';
+import { listenRow, recordedCards, saveMisses } from '../../tests/support/listen.ts';
 
 const OUT = process.env.OUT ?? `${ROOT}/docs/design/rendered`;
 const EMAIL = process.env.EMAIL || 'alex@example.com';
@@ -62,38 +64,25 @@ async function studyScreens() {
   await open('/');
   await page.waitForSelector('article.card .hero');
   await shot('03-study-question');
-  await page.click('button[aria-label="More actions"]');
-  await settle(300);
-  await page.click('dialog[open] >> text=Swipe guide');
-  await shot('04-swipe-guide');
-  await page.click('dialog.guide[open] >> text=Got it');
-  await settle(300);
   await page.click('button.show');
   await settle(); // the card finishes turning over
   await shot('05-study-answer');
-  // Mid-swipe to the left: the card follows the finger and shows Effortless.
+  // Mid-swipe to the left on the answer: the card follows the finger and shows Missed it, ready to rate.
   const box = await page.locator('article.card').boundingBox();
   const x = box.x + box.width / 2;
   const y = box.y + box.height * 0.3;
   await page.mouse.move(x, y);
   await page.mouse.down();
-  for (let i = 1; i <= 10; i++) {
-    await page.mouse.move(x - i * 4.5, y + i * 0.3);
+  for (let i = 1; i <= 12; i++) {
+    await page.mouse.move(x - i * 9, y + i * 0.5);
     await wait(16);
   }
-  await shot('06-left-swipe-effortless');
+  await shot('06-left-swipe-missed-it');
   await page.mouse.move(x, y);
   await page.mouse.up();
   await settle(500);
-  // Hide confirmation from a downward swipe on the question face
-  await open('/');
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  for (let i = 1; i <= 12; i++) {
-    await page.mouse.move(x, y + i * 24);
-    await wait(14);
-  }
-  await page.mouse.up();
+  // Hide card asks first
+  await page.click('button.hide');
   await page.waitForSelector('dialog[open] >> text=Hide this card?');
   await shot('07-hide-confirmation');
   await page.click('dialog[open] >> text=Cancel');
@@ -148,6 +137,55 @@ for (const scheme of ['light', 'dark']) {
   await wait(500);
   await p.screenshot({ path: `${OUT}/${theme}/02-one-time-code.png` });
   await signedOut.close();
+}
+// Listen, for a learner whose misses are on the cards with test recordings (the local Worker publishes them:
+// npm run dev -- --audio-fixtures). Listen is only offered once recordings are published.
+for (const scheme of ['light', 'dark']) {
+  theme = scheme === 'light' ? 'day' : 'night';
+  const listenCtx = await browser.newContext({ ...PHONE, colorScheme: scheme });
+  await quietPrompts(listenCtx);
+  const p = await listenCtx.newPage();
+  await signIn(p, `listen-${theme}@example.com`);
+  const recorded = await recordedCards(p);
+  if (!recorded.length) {
+    console.log('Listen skipped: start the Worker with --audio-fixtures to render it');
+    await listenCtx.close();
+    break;
+  }
+  const snap = async (name, ms = 550) => {
+    await wait(ms);
+    await p.screenshot({ path: `${OUT}/${theme}/${name}.png` });
+  };
+  await saveMisses(p, recorded.slice(0, 2));
+  await p.reload();
+  await p.waitForSelector('article.card');
+  await listenRow(p);
+  await snap('17-study-menu-listen-locked');
+  await p.goto(`${BASE}/listen`);
+  await p.waitForSelector('.state-mark');
+  await snap('18-listen-locked');
+  await saveMisses(p, recorded.slice(2, 10), 2);
+  await p.goto(`${BASE}/listen`);
+  await p.getByRole('button', { name: 'Play my list' }).waitFor();
+  await snap('19-listen');
+  await p.getByRole('button', { name: 'Play my list' }).click();
+  await p.getByRole('button', { name: 'Skip intro' }).click();
+  await p.getByText(/^Meaning in [6-9]s$/).waitFor({ timeout: 15_000 });
+  await snap('20-listen-player', 0);
+  await p.getByRole('button', { name: 'Hear meaning now' }).click();
+  await p.locator('.example').waitFor();
+  await snap('21-listen-meaning', 250);
+  await p.getByRole('button', { name: 'Pause' }).click();
+  await p.getByRole('button', { name: 'Listening list' }).click();
+  await snap('22-listening-list');
+  await p.getByRole('dialog').getByRole('listitem').last().getByRole('button').click();
+  await p.getByRole('button', { name: 'Play', exact: true }).click();
+  await p.getByRole('heading', { name: 'List complete' }).waitFor({ timeout: 40_000 });
+  await snap('23-listen-complete');
+  await p.goto(`${BASE}/settings/listen`);
+  await p.waitForSelector('.screen');
+  await snap('24-listen-settings', 350);
+  await listenCtx.close();
 }
 await browser.close();
 

@@ -7,10 +7,10 @@ GitHub issue and a branch; when a choice inside it changes direction, it gets a 
 
 | # | Item | Notes |
 | --- | --- | --- |
-| 0 | Safari journeys green in CI | The first WebKit run (12 December 2026) timed out in about 20 journeys that had never run in WebKit; read the traces and fix the app or the tests ([0016](decisions/0016-repository-ci-and-no-regressions.md)) |
+| 0 | Safari journeys green in CI | Done: the journeys run in WebKit on every pull request, green since 13 December 2026 (#28, #30); the few that need real touch input or are about Android run in Chrome only ([0016](decisions/0016-repository-ci-and-no-regressions.md)) |
 | 1 | Production on Cloudflare | Owner: R2 on, a US$ 1 budget alert, the Turnstile widget, the WAF rule ([deploy](operations/deploy.md)); later Workers Paid and a sending domain |
 | 1a | Cost guard before Workers Paid | A US$ 10 Workers spending limit and an R2 meter in the Worker that stops audio before the free allowance ends ([0019](decisions/0019-cost-ceiling.md)) |
-| 2 | Recorded audio | Generate with ElevenLabs, master, `npm run deploy` uploads only new clips ([0005](decisions/0005-audio-scope-and-format.md)) |
+| 2 | Recorded audio | Record English, Portuguese and Spanish with the chosen voice, check, master, `npm run deploy`; French from 1 January 2027; later, a similar female voice as a learner's choice ([0046](decisions/0046-recorded-voice.md)) |
 | 3 | Privacy notice and account deletion | What is kept and for how long (item 4), deletion from Settings, LGPD wording in four languages |
 | 4 | Nightly data cleanup | Sessions 30 days after they end, rate-limit counters 3 days, unused codes 1 day, sign-in activity 90 days, usage statistics 13 months, declined suggestions 1 year, admin log 2 years; payments kept |
 | 5 | Alerts and a daily summary | [0017](decisions/0017-metrics-and-alerts.md) step 1 |
@@ -35,7 +35,7 @@ GitHub issue and a branch; when a choice inside it changes direction, it gets a 
 | 14 | Staged rollout | [0018](decisions/0018-staged-rollout.md): a candidate release for 5% of installs, promoted after at least 2 weeks with no problem |
 | 15 | Load test | Sign-in, usage uploads and update checks at ten times the expected peak, on a staging copy |
 | 16 | Staging environment | A second Worker, D1 and R2 for release rehearsals |
-| 17 | GitHub Pro | Required CI checks enforced by GitHub, 3,000 runner minutes ([0016](decisions/0016-repository-ci-and-no-regressions.md)) |
+| 17 | Checks GitHub enforces | Free since the repository is public ([0054](decisions/0054-the-repository-is-public.md)): a ruleset on `main` that requires the CI checks and refuses force pushes; a setting only the owner can turn on |
 | 18 | Scale changes | Each starts at its trigger in [scale](operations/scale.md) section 6 ([0043](decisions/0043-scale-measure-before-changing.md)); Admin › Usage is the first, at about 15 daily learners |
 
 Parked on purpose: [0010](decisions/0010-parked-items.md).

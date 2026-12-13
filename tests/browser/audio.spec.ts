@@ -1,10 +1,10 @@
 /**
  * Audio (decisions 0005, 0006): the phone's own voice until a recording exists, speeds with the pitch kept,
  * and recorded clips served from the verified cache with byte ranges, offline. The recorded-clip tests need
- * a release with audio (publish with the audio files present); without it they are skipped.
+ * a release with audio: the browser tests publish short test recordings for twelve cards (tools/audio/fixture-recordings.mjs).
  */
 import type { Page } from '@playwright/test';
-import { offlineReady, settingsSaved } from '../support/fluent.ts';
+import { offlineReady, settingsSaved, signIn, uniqueEmail } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 interface Spoken {
@@ -44,13 +44,24 @@ async function audioIndex(page: Page): Promise<Record<string, Record<string, [st
   });
 }
 
+/** The catalog ID of the card whose expression is on screen */
+async function cardIdOf(page: Page, term: string): Promise<string> {
+  return page.evaluate(async (t) => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="fluent-release-manifest"]')!.content;
+    const manifest = await (await fetch(meta)).json();
+    const catalog = await (await fetch(manifest.content.catalog)).json();
+    const plain = (s: string) => s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/…/g, '...').trim();
+    return (catalog.cards as { i: string; t: string }[]).find((c) => plain(c.t) === plain(t))?.i ?? '';
+  }, term);
+}
+
 test.describe('the phone’s own voice', () => {
   test('reads the expression, meaning and example in US English at the chosen speed', async ({ learner: { page } }) => {
     const clips = await audioIndex(page);
     const term = (await page.locator('article.card .hero').textContent())!.trim();
     test.skip(
-      Object.keys(clips).length > 0 && Object.values(clips).some((c) => Object.keys(c).length > 0),
-      'this release has recordings; the device voice is covered on a release without them'
+      Object.keys(clips[await cardIdOf(page, term)] ?? {}).length > 0,
+      'this card has recordings; the device voice is covered by a card without them'
     );
     await recordSpeech(page);
     await page.reload();
@@ -102,7 +113,7 @@ test.describe('offline downloads', () => {
     await expect(page.locator('.smart-title')).toHaveText('Smart download');
     await expect(page.getByText('On', { exact: true })).toBeVisible();
     await expect(page.getByRole('progressbar', { name: 'Full library' })).toBeVisible();
-    await expect(page.getByText(/MB of [\d.,]+ MB/)).toBeVisible();
+    await expect(page.getByText(/MB of [\d.,]+\sMB/)).toBeVisible();
     const clips = await audioIndex(page);
     if (Object.values(clips).every((c) => Object.keys(c).length === 0)) {
       // Text only: the library is complete once the release is installed.
@@ -110,8 +121,38 @@ test.describe('offline downloads', () => {
       return;
     }
     await page.getByRole('button', { name: 'Download library' }).click();
-    await expect(page.getByRole('button', { name: 'Pause download' })).toBeVisible();
-    await page.getByRole('button', { name: 'Pause download' }).click();
-    await expect(page.getByRole('button', { name: /Resume download|Download library/ })).toBeVisible();
+    // The test recordings are a few small files, so the download can finish before Pause is pressed.
+    const pause = page.getByRole('button', { name: 'Pause download' });
+    const done = page.getByText('Library downloaded');
+    await expect(pause.or(done)).toBeVisible();
+    if (
+      await pause.click({ timeout: 1_000 }).then(
+        () => true,
+        () => false
+      )
+    )
+      await expect(page.getByRole('button', { name: /Resume download|Download library/ }).or(done)).toBeVisible();
   });
+
+  test(
+    'Download library tapped while Fluent is still setting up starts once setup is done (R48)',
+    { tag: '@regression' },
+    async ({ page, context }) => {
+      // Holds one file of the first setup, so the tap comes before Fluent is set up. Only Chrome lets a test hold a
+      // request of the service worker; in Safari the tap can come after setup, which this test accepts too.
+      let finishSetup!: () => void;
+      const setupHeld = new Promise<void>((resolve) => (finishSetup = resolve));
+      await context.route('**/content/fr.*.json', async (route) => {
+        await setupHeld;
+        await route.continue();
+      });
+      await signIn(page, uniqueEmail('downloads-during-setup'));
+      await page.goto('/settings/downloads');
+      await page.getByRole('button', { name: 'Download library' }).click();
+      const done = page.getByText('Library downloaded');
+      await expect(page.getByRole('button', { name: 'Pause download' }).or(done)).toBeVisible();
+      finishSetup();
+      await expect(done).toBeVisible({ timeout: 20_000 });
+    }
+  );
 });

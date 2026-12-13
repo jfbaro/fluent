@@ -1,248 +1,643 @@
 #!/usr/bin/env python3
 """
-Fluent pronunciation audio: ElevenLabs lossless seed + content-addressed app MP3s.
-Specification: docs/audio/audio-pipeline-spec.md (v2).
+Fluent audio: record every line with one voice, check every clip, then master the app's MP3s.
+Specification: docs/audio/audio-pipeline-spec.md. Voice, presets and free tier: docs/decisions/0046-recorded-voice.md.
 
-Three commands, each safe to re-run:
+What is recorded, per language (--languages, default en,pt-BR,es,fr):
+  en              each card's expression, English meaning and English example (Study and Listen), and Listen's
+                  narration in English
+  pt-BR, es, fr   each card's meaning in that language, and Listen's narration in that language (Listen)
+One voice for every language: Google Chirp 3 HD "Charon" by default (--provider, --voice). Lines are recorded in the
+order a learner meets them: the narration, then card by card, so a run that stops part way leaves whole cards.
+Each voice keeps its own recordings (audio/seed/<voice>/), so a second voice can be added later and a learner's phone
+downloads only the voice it uses.
 
-  plan      Count clips and characters per slot. No API key, no cost.
-  generate  Stage 1. Download lossless WAV (wav_32000) per clip into audio/seed/.
-            Resumable: a SHA-256 of (text, voice, model, format, settings) skips unchanged clips.
-  master    Stage 2. From the WAV seed only: two-pass loudness normalisation to -16 LUFS,
-            leading-silence trim, 60 ms tail, mono MP3 at 64 kbps / 32 kHz, named by the SHA-256
-            of the MP3 bytes (audio/app/<sha>.mp3). Optional lossless FLAC archive.
-            Writes content/audio/audio-manifest.json, which the release build turns into the audio index.
+Commands, each safe to re-run:
 
-Scope (docs/decisions/0005): US accent for the expression, its English meaning and its example.
-UK audio is parked; --accents us,uk adds UK clips for expressions whose pronunciation differs.
+  plan      Count lines and characters, how many are recorded, and the months of free tier they need. No key.
+  sample    Record a few cards and narration lines with one or more voices into audio/samples/, and write
+            audio/samples/index.html to compare them by ear before the full run. --dry-run records nothing.
+  compare   Measure the sample of each voice: how well Whisper understands it in each language, its pitch, how much
+            the pitch moves, how statements end, and its pace. Adds the table to the sample page.
+  generate  Record into audio/seed/<voice>/ (16-bit WAV). Resumable: a line whose words, voice and settings did not change is
+            skipped. Keeps a count of characters per provider and month in audio/characters.json and stops before
+            the free tier runs out (--monthly-cap). --dry-run checks the key and voice and records nothing.
+            --retake records again, with a small change, the clips the check failed (three takes at most).
+  check     Measure every recorded clip and transcribe it back with Whisper; write audio/seed/<voice>/check.json
+            and audio/seed/<voice>/review.html with the clips a person should listen to.
+  verdict   Keep what a person heard on the review page: --ok CLIP... sound right (they pass), --redo CLIP... sound
+            wrong (they fail, so --retake records them again). A verdict holds for the take that was heard; a new
+            take is checked afresh. Kept in audio/seed/<voice>/verdicts.json.
+  master    From the seed only: trim silence, two-pass loudness normalisation to -16 LUFS, a 60 ms tail, mono MP3 at
+            a constant 64 kbps, named by the SHA-256 of its bytes (audio/app/<sha>.mp3). Study's English clips go
+            into content/audio/audio-manifest.json; Listen's other meanings and narration into
+            content/audio/listen-manifest.json. Clips that failed the check are left out.
 
-Quick start (macOS, Python 3.9+, ffmpeg):
-  python3 tools/audio/generate_audio.py plan
-  export ELEVENLABS_API_KEY=... ELEVENLABS_US_VOICE_ID=...
-  python3 tools/audio/generate_audio.py generate --sample 30     # listen before the full run
-  python3 tools/audio/generate_audio.py generate
+On the Mac (Python 3.9+, ffmpeg; Whisper in ~/.venvs/fluent-audio for the check):
+  npm run audio:plan
+  python3 tools/audio/generate_audio.py sample                          # the candidate voices
+  ~/.venvs/fluent-audio/bin/python tools/audio/generate_audio.py compare  # then open audio/samples/index.html
+  python3 tools/audio/generate_audio.py generate --languages en,pt-BR --dry-run
+  python3 tools/audio/generate_audio.py generate --languages en,pt-BR
+  ~/.venvs/fluent-audio/bin/python tools/audio/generate_audio.py check
+  python3 tools/audio/generate_audio.py generate --languages en,pt-BR --retake && (check again)
+  python3 tools/audio/generate_audio.py verdict --ok NAME.wav --redo OTHER.wav   # after listening to review.html
   python3 tools/audio/generate_audio.py master --archive-flac
-  npm run deploy                                                  # uploads only new clips
+  npm run deploy                                                       # uploads only new clips
+The Google key is read from GOOGLE_TTS_API_KEY or ~/.config/fluent/google-tts-key; ElevenLabs from
+ELEVENLABS_API_KEY. Never put a key in this repository or on the command line.
 """
+
+from __future__ import annotations
 
 import argparse
 import concurrent.futures
-import csv
 import hashlib
 import json
 import os
 import shutil
+import statistics
 import subprocess
 import sys
 import threading
 import time
-import urllib.error
-import urllib.request
+import wave
+from collections import OrderedDict
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-CATALOG = ROOT / "content/catalog/candidates-v8.1.0.csv"
-SEED_DIR = ROOT / "audio/seed"
-FLAC_DIR = ROOT / "audio/seed-flac"
-APP_DIR = ROOT / "audio/app"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import clip_check  # noqa: E402
+import listening_pages  # noqa: E402
+from spoken_lines import (  # noqa: E402
+    CATALOG, KINDS, LANGUAGES, LISTEN_PROMPTS, ROOT, accepted_forms, build_lines, card_lines, load_cards,
+    load_prompts, prompt_lines, sample_cards, sample_prompts,
+)
+from voices import PROVIDERS, KeyRefused, LineRefused, QuotaExhausted, make_voice  # noqa: E402
+
+AUDIO_DIR = Path(os.environ.get("FLUENT_AUDIO_DIR") or ROOT / "audio")
+SEED_ROOT = AUDIO_DIR / "seed"
+SAMPLES_DIR = AUDIO_DIR / "samples"
+FLAC_ROOT = AUDIO_DIR / "seed-flac"
+APP_DIR = AUDIO_DIR / "app"
+LEDGER = AUDIO_DIR / "characters.json"
+COMPARISON = SAMPLES_DIR / "compare.json"
 AUDIO_MANIFEST = ROOT / "content/audio/audio-manifest.json"
+LISTEN_MANIFEST = ROOT / "content/audio/listen-manifest.json"
 
-MODEL = "eleven_v4"
-SEED_FORMAT = "wav_32000"  # lossless 32 kHz / 16-bit PCM; 44.1 kHz WAV needs the Pro plan
-VOICE_SETTINGS = {"stability": 0.72, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": True, "speed": 0.96}
-SEED = 42
-
-# Expressions spoken letter by letter or by their spoken form (both accents).
-SPOKEN_OVERRIDES = {
-    "ICQA": "I-C-Q-A", "CPT": "C-P-T", "TOT": "T-O-T", "IXD": "I-X-D", "ISA": "I-S-A", "DSP": "D-S-P",
-    "FBA": "F-B-A", "ASN": "A-S-N", "FFP": "F-F-P", "DEA": "D-E-A", "DPMO": "D-P-M-O", "PR FAQ": "P-R, F-A-Q",
-    "WBR": "W-B-R", "COE": "C-O-E", "OEE": "O-E-E", "QBR": "Q-B-R", "SOW": "S-O-W", "RFP": "R-F-P",
-    "MOQ": "M-O-Q", "UAT": "U-A-T", "FCL": "F-C-L", "HS code": "H-S code", "DDP": "D-D-P", "VTO": "V-T-O",
-    "RTV": "R-T-V", "TI-HI": "tie high", "FEFO": "fee-foe", "MAPE": "mayp", "SKU": "skew",
-    "SKU rationalization": "skew rationalization", "SLAM": "slam", "PIT": "pit", "COGS": "cogs",
-}
-
-# High-risk words where the model needs inline IPA (eleven_v4). Expressions only.
-IPA_US = {
-    "buoy": "/ˈbuːi/", "byzantine": "/ˈbɪzəntiːn/", "acumen": "/əˈkjuːmən/", "chassis": "/ˈtʃæsi/",
-    "mezzanine": "/ˈmɛzəniːn/", "caveat": "/ˈkæviɑːt/", "placate": "/ˈpleɪkeɪt/", "demur": "/dɪˈmɜːr/",
-    "eschew": "/ɪsˈtʃuː/", "quash": "/kwɑːʃ/", "stymie": "/ˈstaɪmi/", "sanguine": "/ˈsæŋɡwɪn/",
-    "kludge": "/kluːdʒ/", "takt time": "/tɑːkt taɪm/", "poka-yoke": "/ˌpoʊkəˈjoʊkeɪ/",
-    "gemba walk": "/ˈɡɛmbə wɔːk/", "andon cord": "/ˈændɑːn kɔːrd/", "vis-à-vis": "/ˌviːzəˈviː/",
-}
-IPA_UK = {
-    "buoy": "/bɔɪ/", "byzantine": "/baɪˈzæntaɪn/", "acumen": "/ˈækjʊmən/", "chassis": "/ˈʃæsi/",
-    "mezzanine": "/ˌmɛzəˈniːn/", "caveat": "/ˈkæviæt/", "placate": "/pləˈkeɪt/", "demur": "/dɪˈmɜː/",
-    "eschew": "/ɪsˈtʃuː/", "quash": "/kwɒʃ/", "stymie": "/ˈstaɪmi/", "sanguine": "/ˈsæŋɡwɪn/",
-    "kludge": "/kluːdʒ/", "have leverage": "have /ˈliːvərɪdʒ/", "reach an impasse": "reach an /ˈɪmpɑːs/",
-    "at your leisure": "at your /ˈlɛʒə/", "dock scheduling": "dock /ˈʃɛdjuːlɪŋ/",
-    "appointment scheduling": "appointment /ˈʃɛdjuːlɪŋ/", "finite capacity scheduling": "finite capacity /ˈʃɛdjuːlɪŋ/",
-    "reschedule-in message": "/ˌriːˈʃɛdjuːl/ in message", "reschedule-out message": "/ˌriːˈʃɛdjuːl/ out message",
-}
-
-SLOTS = ("term", "meaning", "example")
+# Stop this many characters short of the free tier, for anything else the account sends in the same month
+FREE_TIER_MARGIN = 50_000
+MAX_TAKES = 3
+# Male voices Google describes as informative, firm, knowledgeable, clear, even or smooth: the brief is a confident
+# executive who is not arrogant (decision 0046)
+SAMPLE_VOICES = {"google": "Charon,Rasalgethi,Orus,Alnilam,Sadaltager,Iapetus,Schedar,Algieba", "elevenlabs": None}
 
 
-def spoken(text, accent, slot):
-    text = text.strip()
-    if slot == "term":
-        if text in SPOKEN_OVERRIDES:
-            return SPOKEN_OVERRIDES[text], "acronym"
-        traps = IPA_US if accent == "us" else IPA_UK
-        if text in traps:
-            return traps[text], "ipa"
-    return text, ""
+class Store:
+    """Where one voice's recordings live: its seed clips, what was recorded, the check results, what a person heard
+    and the review page"""
+
+    def __init__(self, voice):
+        self.dir = SEED_ROOT / voice.label
+        self.manifest = self.dir / "seed_manifest.json"
+        self.checks = self.dir / "check.json"
+        self.verdicts = self.dir / "verdicts.json"
+        self.review = self.dir / "review.html"
+        self.flac = FLAC_ROOT / voice.label
 
 
-def load_rows():
-    with CATALOG.open("r", encoding="utf-8-sig", newline="") as f:
-        return list(csv.DictReader(f))
+# ------------------------------------------------------------------------------------------------
+# Small stores: JSON files written atomically
+# ------------------------------------------------------------------------------------------------
+
+def read_json(path: Path, default):
+    return json.loads(path.read_text("utf-8")) if path.exists() else default
 
 
-def build_jobs(rows, accents, slots):
-    jobs = []
-    for r in rows:
-        cid = r["id"]
-        uk_differs = r["audio_text_us"].strip() != r["audio_text_uk"].strip() or r.get("ipa_us", "").strip() != ""
-        for slot in slots:
-            raw_us = {"term": r["audio_text_us"], "meaning": r["meaning_en"], "example": r["example"]}[slot]
-            text, tag = spoken(raw_us, "us", slot)
-            if "us" in accents and text:
-                jobs.append({"id": cid, "slot": slot, "accent": "us", "text": text, "tag": tag})
-            # UK is parked: only expressions whose pronunciation differs, and only when requested.
-            if "uk" in accents and slot == "term" and uk_differs:
-                text_uk, tag_uk = spoken(r["audio_text_uk"], "uk", slot)
-                jobs.append({"id": cid, "slot": slot, "accent": "uk", "text": text_uk, "tag": tag_uk})
-    return jobs
+def write_json(path: Path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.tmp")
+    tmp.write_text(json.dumps(value, ensure_ascii=False, indent=1, sort_keys=True), "utf-8")
+    tmp.replace(path)
 
 
-def seed_name(job):
-    return f"{job['id']}-{job['slot']}-{job['accent']}.wav"
+def shown(path: Path) -> str:
+    """A path as short as it can be shown: inside the repository, relative to it"""
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)
 
 
-def job_hash(job, voice_id):
-    payload = json.dumps([job["text"], voice_id, MODEL, SEED_FORMAT, VOICE_SETTINGS, SEED], ensure_ascii=False, sort_keys=True)
+def billing_month(now: datetime | None = None) -> str:
+    """The month Google bills in: Pacific time"""
+    now = now or datetime.now(timezone.utc)
+    try:
+        from zoneinfo import ZoneInfo
+
+        tz = ZoneInfo("America/Los_Angeles")
+    except Exception:  # noqa: BLE001 - no time zone data: standard time is close enough with the margin
+        tz = timezone(timedelta(hours=-8))
+    return now.astimezone(tz).strftime("%Y-%m")
+
+
+class Ledger:
+    """Characters sent per provider and billing month, by every command of this tool on this machine"""
+
+    def __init__(self, path: Path | None = None):
+        self.path = path or LEDGER
+        self.lock = threading.Lock()
+        self.data = read_json(self.path, {})
+
+    def used(self, provider: str, month: str | None = None) -> int:
+        return self.data.get(provider, {}).get(month or billing_month(), 0)
+
+    def add(self, provider: str, characters: int):
+        with self.lock:
+            months = self.data.setdefault(provider, {})
+            month = billing_month()
+            months[month] = months.get(month, 0) + characters
+            write_json(self.path, self.data)
+
+
+def monthly_cap(voice, override: int | None) -> int | None:
+    if override is not None:
+        return override or None
+    free = voice.free_characters_per_month
+    return free - FREE_TIER_MARGIN if free else None
+
+
+def languages_of(arg: str) -> list[str]:
+    langs = [s.strip() for s in arg.split(",") if s.strip()]
+    unknown = [s for s in langs if s not in LANGUAGES]
+    if unknown or not langs:
+        sys.exit(f"--languages takes any of {','.join(LANGUAGES)}; got {arg!r}")
+    return langs
+
+
+# ------------------------------------------------------------------------------------------------
+# Takes: what was recorded, and whether it is still current
+# ------------------------------------------------------------------------------------------------
+
+def take_of(x: dict, take: int) -> dict:
+    """A line for its nth take. Later takes change the pace a little, so a voice that always reads the same input
+    the same way still gives a different take (ElevenLabs also changes its seed)."""
+    if take <= 1:
+        return x
+    return {**x, "take": take, "pace": {2: 0.95, 3: 1.05}.get(take, 1.0)}
+
+
+def line_hash(x: dict, voice) -> str:
+    payload = json.dumps([voice.fingerprint(x), x.get("take", 1), x.get("pace", 1.0)], ensure_ascii=False,
+                         sort_keys=True)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-# ------------------------------------------------------------------------------------------------
-# plan
-# ------------------------------------------------------------------------------------------------
+def is_recorded(x: dict, manifest: dict, voice, folder: Path) -> bool:
+    out = folder / x["name"]
+    entry = manifest.get(x["name"], {})
+    return entry.get("hash") == line_hash(x, voice) and out.exists() and out.stat().st_size > 44
 
-def cmd_plan(args):
-    rows = load_rows()
-    jobs = build_jobs(rows, args.accents, args.slots)
-    by_slot = {}
-    for j in jobs:
-        key = f"{j['slot']}-{j['accent']}"
-        c = by_slot.setdefault(key, [0, 0])
-        c[0] += 1
-        c[1] += len(j["text"])
-    total = sum(len(j["text"]) for j in jobs)
-    print(f"Catalog: {CATALOG.relative_to(ROOT)} ({len(rows):,} rows)")
-    for key, (n, chars) in sorted(by_slot.items()):
-        print(f"  {key:16s} {n:6,} clips {chars:9,} characters")
-    seconds = total * 0.085 + len(jobs) * 0.35
-    print(f"Total: {len(jobs):,} clips, {total:,} characters (+5% re-roll buffer: {int(total * 1.05):,})")
-    print(f"Estimated speech: {seconds / 3600:.1f} h; app MP3 at 64 kbps ≈ {seconds * 8000 / 1e6:.0f} MB; WAV seed ≈ {seconds * 64000 / 1e6:.0f} MB")
-    print("Credits: check your ElevenLabs plan. Starter lists 30,000 credits a month, Creator 121,000, Pro 600,000.")
-    overrides = [j for j in jobs if j["tag"]][:8]
-    for j in overrides:
-        print(f"  override {j['accent']} {j['tag']:7s} {j['id']} -> {j['text']}")
+
+def current_takes(lines: list[dict], manifest: dict, checks: dict, retake: bool) -> list[dict]:
+    """Each line at the take it is on; with retake, the next take for a clip whose current take failed the check.
+    A line whose words or pronunciation hints changed starts again from its first take."""
+    out = []
+    for x in lines:
+        entry = manifest.get(x["name"], {})
+        same_words = entry.get("text") == x["text"] and (entry.get("hints") or []) == x.get("hints", [])
+        take = entry.get("take", 1) if same_words else 1
+        if retake and same_words and checks.get(x["name"], {}).get("status") == "fail" and take < MAX_TAKES and \
+                checks[x["name"]].get("hash") == entry.get("hash"):
+            take += 1
+        out.append(take_of(x, take))
+    return out
 
 
 # ------------------------------------------------------------------------------------------------
-# generate (Stage 1)
+# Recording
 # ------------------------------------------------------------------------------------------------
 
-def synthesize(api_key, voice_id, text, retries=5):
-    url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}?output_format={SEED_FORMAT}"
-    body = json.dumps({"text": text, "model_id": MODEL, "language_code": "en", "seed": SEED, "voice_settings": VOICE_SETTINGS}).encode("utf-8")
-    headers = {"xi-api-key": api_key, "Content-Type": "application/json", "Accept": "audio/wav"}
-    for attempt in range(1, retries + 1):
-        req = urllib.request.Request(url, data=body, headers=headers, method="POST")
-        try:
-            with urllib.request.urlopen(req, timeout=90) as resp:
-                data = resp.read()
-                if not data.startswith(b"RIFF"):
-                    raise RuntimeError(f"not a WAV response for {text!r}")
-                return data
-        except urllib.error.HTTPError as e:
-            detail = e.read().decode("utf-8", errors="replace")[:300]
-            if e.code in (429, 500, 502, 503, 504) and attempt < retries:
-                time.sleep(min(2 ** attempt, 30))
-                continue
-            raise RuntimeError(f"HTTP {e.code} for {text!r}: {detail}") from e
-        except urllib.error.URLError as e:
-            if attempt < retries:
-                time.sleep(min(2 ** attempt, 30))
-                continue
-            raise RuntimeError(f"network error for {text!r}: {e}") from e
-    raise RuntimeError(f"failed after {retries} attempts: {text!r}")
+def report(lines: list[dict], voice, folder: Path, manifest: dict, title: str) -> int:
+    """A table of what these lines need, and the characters still to record"""
+    groups = OrderedDict()
+    for x in lines:
+        g = groups.setdefault((x["lang"], x["kind"]), {"lines": 0, "chars": 0, "done": 0, "todo": 0})
+        g["lines"] += 1
+        g["chars"] += len(x["text"])
+        if is_recorded(x, manifest, voice, folder):
+            g["done"] += 1
+        else:
+            g["todo"] += len(x["text"])
+    print(title)
+    print(f"  Voice {voice.label} ({voice.model}). Catalog {shown(CATALOG)}, narration {shown(LISTEN_PROMPTS)}.")
+    print(f"  {'language':9s} {'kind':8s} {'lines':>7s} {'characters':>11s} {'recorded':>9s} {'to record':>10s}")
+    order = sorted(groups.items(), key=lambda kv: (LANGUAGES.index(kv[0][0]), KINDS.index(kv[0][1])))
+    for (lang, kind), g in order:
+        print(f"  {lang:9s} {kind:8s} {g['lines']:7,} {g['chars']:11,} {g['done']:9,} {g['todo']:10,}")
+    todo = sum(g["todo"] for g in groups.values())
+    total = sum(g["chars"] for g in groups.values())
+    print(f"  All: {len(lines):,} lines, {total:,} characters; {todo:,} characters still to record.")
+    return todo
 
 
-def cmd_generate(args):
-    api_key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
-    voices = {"us": os.environ.get("ELEVENLABS_US_VOICE_ID", "").strip(), "uk": os.environ.get("ELEVENLABS_UK_VOICE_ID", "").strip()}
-    if not api_key or not voices["us"] or ("uk" in args.accents and not voices["uk"]):
-        sys.exit("Set ELEVENLABS_API_KEY and ELEVENLABS_US_VOICE_ID (and ELEVENLABS_UK_VOICE_ID for --accents us,uk).")
-    jobs = build_jobs(load_rows(), args.accents, args.slots)
-    if args.sample:
-        tagged = [j for j in jobs if j["tag"]]
-        rest = [j for j in jobs if not j["tag"]]
-        jobs = (tagged[: args.sample // 3] + rest)[: args.sample]
-    SEED_DIR.mkdir(parents=True, exist_ok=True)
-    manifest_path = SEED_DIR / "seed_manifest.json"
-    manifest = json.loads(manifest_path.read_text("utf-8")) if manifest_path.exists() else {}
+def report_budget(voice, ledger: Ledger, cap: int | None, todo: int):
+    used = ledger.used(voice.provider)
+    if cap:
+        left = max(0, cap - used)
+        print(f"  This month ({billing_month()}, Pacific time): {used:,} characters sent with {voice.provider};"
+              f" this tool stops at {cap:,}, so {left:,} are left.")
+        if todo > left:
+            print(f"  This run needs {todo:,}: it records in order and stops at the cap. Run the same command"
+                  " again next month to carry on.")
+    price = voice.usd_per_million
+    free = voice.free_characters_per_month or 0
+    print(f"  Price beyond any free tier: ${price:,.0f} per million characters"
+          f" ({'free up to ' + format(free, ',') + ' a month' if free else 'no free tier'}).")
+
+
+def check_account(voice, langs) -> None:
+    """Free calls only: the key works and the voice exists in every language"""
+    if not voice.key:
+        print("  No key found, so the key and voice were not checked.")
+        return
+    try:
+        found = voice.voices_available(langs)
+        status = voice.account_status()
+    except Exception as e:  # noqa: BLE001 - shown to the person running the tool
+        sys.exit(f"  The key check failed: {e}")
+    missing = [lang for lang, ok in found.items() if not ok]
+    print(f"  Key works. Voice {voice.label}: {'missing in ' + ', '.join(missing) if missing else 'in every language'}.")
+    if status:
+        print(f"  {status}")
+    if missing:
+        sys.exit("Pick a voice that exists in every language (--voice).")
+
+
+def record(lines: list[dict], voice, folder: Path, manifest_path: Path, ledger: Ledger, cap: int | None,
+           workers: int) -> dict:
+    """Record every line not yet recorded. Stops cleanly at the monthly cap, when the account runs out or the key is
+    refused; everything recorded so far is kept, and the same command carries on."""
+    folder.mkdir(parents=True, exist_ok=True)
+    manifest = read_json(manifest_path, {})
     lock = threading.Lock()
-    stats = {"done": 0, "generated": 0, "skipped": 0, "chars": 0, "errors": 0}
+    stop = threading.Event()
+    stats = {"recorded": 0, "skipped": 0, "errors": 0, "characters": 0, "reason": None, "refused": []}
+    reserved = [0]
     started = time.time()
+    todo = [x for x in lines if not is_recorded(x, manifest, voice, folder)]
+    stats["skipped"] = len(lines) - len(todo)
 
-    def work(job):
-        voice = voices[job["accent"]]
-        key = seed_name(job)
-        digest = job_hash(job, voice)
-        out = SEED_DIR / key
+    def work(x):
+        if stop.is_set():
+            return
+        n = len(x["text"])
         with lock:
-            if manifest.get(key, {}).get("hash") == digest and out.exists() and out.stat().st_size > 44:
-                stats["skipped"] += 1
-                stats["done"] += 1
+            if cap and ledger.used(voice.provider) + reserved[0] + n > cap:
+                stats["reason"] = stats["reason"] or f"the monthly cap of {cap:,} characters is reached"
+                stop.set()
                 return
-        data = synthesize(api_key, voice, job["text"])
-        tmp = out.with_suffix(".part")
+            reserved[0] += n
+        try:
+            data, notes = voice.synthesize(x)
+        except (QuotaExhausted, KeyRefused) as e:
+            with lock:
+                reserved[0] -= n
+                stats["reason"] = stats["reason"] or (
+                    f"{voice.provider} says a quota is used up ({str(e)[:200]})" if isinstance(e, QuotaExhausted)
+                    else f"{voice.provider} refused the key, or the API is off for it ({str(e)[:200]})")
+                stop.set()
+            return
+        except LineRefused as e:
+            with lock:
+                reserved[0] -= n
+                stats["refused"].append(f"{x['name']}: {str(e)[:160]}")
+            return
+        except Exception:
+            with lock:
+                reserved[0] -= n
+            raise
+        out = folder / x["name"]
+        tmp = out.with_name(f".{out.name}.part")
         tmp.write_bytes(data)
         tmp.replace(out)
+        ledger.add(voice.provider, n)
+        keep = ("text", "kind", "lang", "id", "slot", "accent", "cue", "hints", "take", "pace")
         with lock:
-            manifest[key] = {"hash": digest, "text": job["text"], "id": job["id"], "slot": job["slot"], "accent": job["accent"], "bytes": len(data)}
-            stats["generated"] += 1
-            stats["chars"] += len(job["text"])
-            stats["done"] += 1
-            if stats["generated"] % 25 == 0:
-                tmpm = manifest_path.with_suffix(".tmp")
-                tmpm.write_text(json.dumps(manifest, ensure_ascii=False, indent=1, sort_keys=True), "utf-8")
-                tmpm.replace(manifest_path)
-                rate = stats["done"] / max(1, time.time() - started)
-                print(f"  {stats['done']:,}/{len(jobs):,}  new {stats['generated']:,}  billed ≈ {stats['chars']:,} chars  ETA {((len(jobs) - stats['done']) / max(rate, 0.01)) / 60:.0f} min")
+            reserved[0] -= n
+            manifest[x["name"]] = {"hash": line_hash(x, voice), "bytes": len(data), "voice": voice.label,
+                                   **{k: x[k] for k in keep if k in x}, **{k: v for k, v in notes.items() if v}}
+            stats["recorded"] += 1
+            stats["characters"] += n
+            if stats["recorded"] % 25 == 0:
+                write_json(manifest_path, manifest)
+                done = stats["recorded"]
+                rate = done / max(1.0, time.time() - started)
+                print(f"  {done:,}/{len(todo):,} recorded, {stats['characters']:,} characters,"
+                      f" about {(len(todo) - done) / max(rate, 0.01) / 60:.0f} min left", flush=True)
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
-        for fut in concurrent.futures.as_completed([pool.submit(work, j) for j in jobs]):
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        for fut in concurrent.futures.as_completed([pool.submit(work, x) for x in todo]):
             try:
                 fut.result()
-            except Exception as e:  # noqa: BLE001 - report and continue; re-running retries failures
+            except Exception as e:  # noqa: BLE001 - reported; a re-run retries the line
                 with lock:
                     stats["errors"] += 1
                 print(f"  ERROR {e}", file=sys.stderr)
-    tmpm = manifest_path.with_suffix(".tmp")
-    tmpm.write_text(json.dumps(manifest, ensure_ascii=False, indent=1, sort_keys=True), "utf-8")
-    tmpm.replace(manifest_path)
-    print(f"Stage 1: {stats['generated']:,} generated, {stats['skipped']:,} cached, {stats['errors']} errors, ≈ {stats['chars']:,} characters billed")
-    if stats["errors"]:
-        sys.exit("Re-run the same command to retry failed clips.")
+    write_json(manifest_path, manifest)
+    return stats
+
+
+def finish(stats: dict, what: str):
+    print(f"{what}: {stats['recorded']:,} recorded ({stats['characters']:,} characters),"
+          f" {stats['skipped']:,} already there, {stats['errors']} errors, {len(stats['refused'])} refused.")
+    for r in stats["refused"]:
+        print(f"  REFUSED {r}")
+    if stats["reason"]:
+        sys.exit(f"Stopped: {stats['reason']}. Everything recorded so far is kept; run the same command to go on.")
+    if stats["errors"] or stats["refused"]:
+        sys.exit("Run the same command again to retry the lines that failed.")
 
 
 # ------------------------------------------------------------------------------------------------
-# master (Stage 2)
+# Commands
 # ------------------------------------------------------------------------------------------------
+
+def cmd_plan(args):
+    voice = make_voice(args.provider, args.voice)
+    store = Store(voice)
+    lines = build_lines(load_cards(), load_prompts(), args.languages)
+    manifest = read_json(store.manifest, {})
+    if args.json:
+        summary = {}
+        for x in lines:
+            g = summary.setdefault(x["lang"], {}).setdefault(x["kind"], {"lines": 0, "characters": 0})
+            g["lines"] += 1
+            g["characters"] += len(x["text"])
+        print(json.dumps({"voice": voice.label, "lines": summary,
+                          "names": [x["name"] for x in lines] if args.names else None}, ensure_ascii=False))
+        return
+    todo = report(lines, voice, store.dir, manifest, "Plan (no API call, no cost)")
+    report_budget(voice, Ledger(), monthly_cap(voice, args.monthly_cap), todo)
+
+
+def cmd_sample(args):
+    lines = []
+    for card in sample_cards(load_cards(), args.cards):
+        lines.extend(card_lines(card, args.languages))
+    lines.extend(prompt_lines(sample_prompts(load_prompts(), args.prompts), args.languages))
+    names = [v.strip() for v in (args.voices or SAMPLE_VOICES.get(args.provider) or "").split(",") if v.strip()]
+    voices = [make_voice(args.provider, n) for n in names] or [make_voice(args.provider)]
+    ledger = Ledger()
+    total = 0
+    for i, voice in enumerate(voices):
+        folder = SAMPLES_DIR / voice.label
+        manifest = read_json(folder / "manifest.json", {})
+        if i == 0:
+            todo = report(lines, voice, folder, manifest, f"Sample, the same lines for each of {len(voices)} voices"
+                          f" ({'dry run, records nothing' if args.dry_run else 'recording'})")
+        else:
+            todo = sum(len(x["text"]) for x in lines if not is_recorded(x, manifest, voice, folder))
+        print(f"  {voice.label}: {todo:,} characters to record")
+        total += todo
+    report_budget(voices[0], ledger, monthly_cap(voices[0], args.monthly_cap), total)
+    for voice in voices:
+        check_account(voice, args.languages)
+    if args.dry_run:
+        return
+    for voice in voices:
+        if not voice.key:
+            sys.exit(f"No {voice.provider} key: set it in the environment or the key file (see --help).")
+        folder = SAMPLES_DIR / voice.label
+        stats = record(lines, voice, folder, folder / "manifest.json", ledger,
+                       monthly_cap(voice, args.monthly_cap), args.workers)
+        if stats["reason"] or stats["errors"]:
+            finish(stats, f"Sample {voice.label}")
+    write_json(SAMPLES_DIR / "lines.json", [{k: x[k] for k in ("name", "text", "kind", "lang")} for x in lines])
+    page = SAMPLES_DIR / "index.html"
+    page.write_text(listening_pages.sample_page(lines, [v.label for v in voices], SAMPLES_DIR), "utf-8")
+    print(f"Listen: open {page}")
+    print("Then measure every voice: ~/.venvs/fluent-audio/bin/python tools/audio/generate_audio.py compare")
+
+
+def line_of(name: str, entry: dict) -> dict:
+    """A recorded line as the check sees it, from its manifest entry"""
+    hints = entry.get("hints") or []
+    return {"name": name, "text": entry["text"], "kind": entry["kind"], "lang": entry["lang"], "hints": hints,
+            "accept": accepted_forms(entry["text"], hints)}
+
+
+def is_statement(text: str) -> bool:
+    return text.rstrip("\"”’»)").endswith((".", "!"))
+
+
+def mean(values) -> float | None:
+    return round(sum(values) / len(values), 3) if values else None
+
+
+def median(values) -> float | None:
+    return round(statistics.median(values), 2) if values else None
+
+
+def voice_summary(items: list[tuple[dict, dict]]) -> dict:
+    """One voice's sample in numbers, per language: how many words Whisper got wrong in sentences, how alike the
+    expressions sounded, the pace, the pitch, how much it moves and how statements end"""
+    langs = {}
+    for x, r in items:
+        g = langs.setdefault(x["lang"], {"wer": [], "term": [], "pace": [], "f0": [], "spread": [], "end": [],
+                                         "flagged": 0})
+        if "score" in r:
+            (g["term"] if x["kind"] == "term" else g["wer"]).append(r["score"])
+        if r.get("status", "pass") != "pass":
+            g["flagged"] += 1
+        sentence = x["kind"] != "term"
+        pace = clip_check.pace_of(x, r["measure"])
+        if pace and sentence:
+            g["pace"].append(pace)
+        p = r.get("pitch")
+        if p:
+            g["f0"].append(p["f0_hz"])
+            if sentence:
+                g["spread"].append(p["spread_st"])
+                if is_statement(x["text"]):
+                    g["end"].append(p["end_st"])
+    per_lang = {lang: {"words_wrong": mean(g["wer"]), "expression_match": mean(g["term"]),
+                       "pace_cps": median(g["pace"]), "pitch_hz": median(g["f0"]), "movement_st": median(g["spread"]),
+                       "statement_end_st": median(g["end"]), "flagged": g["flagged"]}
+                for lang, g in sorted(langs.items(), key=lambda kv: LANGUAGES.index(kv[0]))}
+    wrong = [v["words_wrong"] for v in per_lang.values() if v["words_wrong"] is not None]
+    return {"lines": len(items), "words_wrong": mean(wrong), "flagged": sum(v["flagged"] for v in per_lang.values()),
+            "languages": per_lang}
+
+
+def cmd_compare(args):
+    if args.voices:
+        labels = [make_voice(args.provider, v.strip()).label for v in args.voices.split(",") if v.strip()]
+    else:
+        labels = sorted(d.name for d in SAMPLES_DIR.iterdir() if (d / "manifest.json").exists()) \
+            if SAMPLES_DIR.exists() else []
+    if not labels:
+        sys.exit("No sample yet. Run the sample command first.")
+    transcriber = clip_check.make_transcriber(args.transcriber, args.model)
+    if transcriber is None:
+        print("No Whisper library found: comparing measurements only. Run this command with"
+              " ~/.venvs/fluent-audio/bin/python for the full comparison.")
+    summaries = {}
+    for label in labels:
+        folder = SAMPLES_DIR / label
+        manifest = read_json(folder / "manifest.json", {})
+        results = read_json(folder / "check.json", {})
+        items = []
+        for name, entry in sorted(manifest.items()):
+            path = folder / name
+            if not path.exists():
+                continue
+            x = line_of(name, entry)
+            old = results.get(name, {})
+            fresh = old.get("hash") == entry["hash"]
+            r = {"hash": entry["hash"],
+                 "measure": clip_check.measure_of(old, entry["hash"], path),
+                 "pitch": old["pitch"] if fresh and "pitch" in old else clip_check.pitch(path)}
+            heard = old.get("heard") if fresh else None
+            if heard is None and transcriber is not None:
+                heard = transcriber(path, x["lang"])
+            if heard is not None:
+                status, reasons, score = clip_check.compare(x, heard)
+                r.update({"heard": heard, "status": status, "reasons": reasons, "score": score})
+            results[name] = r
+            items.append((x, r))
+        write_json(folder / "check.json", results)
+        summaries[label] = voice_summary(items)
+        print(f"  {label}: {len(items)} clips measured", flush=True)
+    write_json(COMPARISON, summaries)
+    rows = listening_pages.comparison_rows(summaries)
+    print(listening_pages.comparison_text(rows))
+    lines = read_json(SAMPLES_DIR / "lines.json", [])
+    if lines:
+        page = SAMPLES_DIR / "index.html"
+        page.write_text(listening_pages.sample_page(lines, labels, SAMPLES_DIR, rows), "utf-8")
+        print(f"Page with the table and every clip: {page}")
+    print(f"Numbers per language: {COMPARISON}")
+
+
+def cmd_generate(args):
+    voice = make_voice(args.provider, args.voice)
+    store = Store(voice)
+    manifest = read_json(store.manifest, {})
+    checks = read_json(store.checks, {})
+    lines = current_takes(build_lines(load_cards(), load_prompts(), args.languages), manifest, checks, args.retake)
+    if args.retake:
+        lines = [x for x in lines if x.get("take", 1) > manifest.get(x["name"], {}).get("take", 1)]
+    title = "Retakes of clips that failed the check" if args.retake else "This run"
+    todo = report(lines, voice, store.dir, manifest,
+                  f"{title} ({'dry run, records nothing' if args.dry_run else 'recording'})")
+    cap = monthly_cap(voice, args.monthly_cap)
+    ledger = Ledger()
+    report_budget(voice, ledger, cap, todo)
+    check_account(voice, args.languages)
+    if args.dry_run or not todo:
+        return
+    if not voice.key:
+        sys.exit(f"No {voice.provider} key: set it in the environment or the key file (see --help).")
+    finish(record(lines, voice, store.dir, store.manifest, ledger, cap, args.workers), "Recording")
+
+
+def cmd_check(args):
+    voice = make_voice(args.provider, args.voice)
+    store = Store(voice)
+    manifest = read_json(store.manifest, {})
+    if not manifest:
+        sys.exit(f"Nothing recorded yet with {voice.label}. Run the generate command first.")
+    results = read_json(store.checks, {})
+    verdicts = read_json(store.verdicts, {})
+    wanted = set(args.languages)
+    items = [(line_of(name, entry), entry, store.dir / name) for name, entry in sorted(manifest.items())
+             if entry.get("lang") in wanted and (store.dir / name).exists()]
+    transcriber = clip_check.make_transcriber(args.transcriber, args.model)
+    if transcriber is None:
+        print("No Whisper library found: checking measurements only. For the full check run this command with"
+              " ~/.venvs/fluent-audio/bin/python (pip install mlx-whisper, or faster-whisper).")
+    measured = []
+    for x, entry, path in items:
+        measured.append((x, clip_check.measure_of(results.get(x["name"], {}), entry["hash"], path)))
+    paces = clip_check.median_paces(measured)
+    done = 0
+    started = time.time()
+    model = getattr(transcriber, "model", None)
+    for (x, m), (_, entry, path) in zip(measured, items):
+        old = results.get(x["name"], {})
+        made_by = old.get("model", clip_check.LARGE_MODEL)
+        # A transcript of the same take is kept when the same model made it, when the clip passed, or when the large
+        # model made it: a quick first pass with a small model (--model) leaves only the doubtful clips to the large
+        # one, and never overrules it.
+        heard_before = old.get("hash") == entry["hash"] and "heard" in old and (
+            made_by in (model, clip_check.LARGE_MODEL) or old.get("status") == "pass")
+        median_pace = paces.get((x["lang"], x["kind"]))
+        pace = clip_check.pace_of(x, m)
+        status, reasons = clip_check.judge_signal(m, x["kind"], pace / median_pace if pace and median_pace else None)
+        result = {"hash": entry["hash"], "measure": m}
+        if transcriber is not None:
+            heard = old["heard"] if heard_before else transcriber(path, x["lang"])
+            said, why, score = clip_check.compare(x, heard)
+            status, reasons = clip_check.worst(status, said), reasons + why
+            result.update({"heard": heard, "score": score, "model": made_by if heard_before else model})
+            if not heard_before:
+                done += 1
+                if done % 100 == 0:
+                    write_json(store.checks, results)
+                    print(f"  {done:,} transcribed, {(time.time() - started) / done:.2f} s each", flush=True)
+        if entry.get("hints_refused"):
+            status = clip_check.worst(status, "review")
+            reasons.append("pronunciation hint refused; recorded without it")
+        result.update({"status": status, "reasons": reasons, "take": entry.get("take", 1)})
+        results[x["name"]] = clip_check.with_verdict(result, verdicts.get(x["name"]))
+    write_json(store.checks, results)
+    counts = {s: sum(1 for x, _, _ in items if results[x["name"]]["status"] == s) for s in ("pass", "review", "fail")}
+    flagged = sorted(((x, results[x["name"]]) for x, _, _ in items if results[x["name"]]["status"] != "pass"),
+                     key=lambda xr: (xr[1]["status"] != "fail", xr[0]["lang"], xr[0]["name"]))
+    store.review.write_text(listening_pages.review_page(flagged, store.dir, store.dir), "utf-8")
+    print(f"Check: {counts['pass']:,} pass, {counts['review']:,} to listen to, {counts['fail']:,} fail."
+          f" Page: {store.review}")
+    retakeable = sum(1 for x, entry, _ in items
+                     if results[x["name"]]["status"] == "fail" and entry.get("take", 1) < MAX_TAKES)
+    if retakeable:
+        print(f"  {retakeable:,} failed clips can be recorded again: generate --retake, then check again.")
+
+
+def cmd_verdict(args):
+    """Keeps what a person heard on the review page. A clip that sounds right passes and master keeps it; one that
+    sounds wrong fails, so generate --retake records it again and master leaves it out. Each verdict holds for the
+    take that was heard."""
+    voice = make_voice(args.provider, args.voice)
+    store = Store(voice)
+    manifest = read_json(store.manifest, {})
+    asked = {**{name: "ok" for name in args.ok}, **{name: "redo" for name in args.redo}}
+    if not asked:
+        sys.exit("Name the clips: --ok for those that sound right, --redo for those that sound wrong.")
+    both = sorted(set(args.ok) & set(args.redo))
+    unknown = sorted(name for name in asked if name not in manifest)
+    if both or unknown:
+        sys.exit("; ".join(([f"both right and wrong: {', '.join(both)}"] if both else []) +
+                           ([f"not recorded with {voice.label}: {', '.join(unknown)}"] if unknown else [])))
+    verdicts = read_json(store.verdicts, {})
+    checks = read_json(store.checks, {})
+    for name, verdict in asked.items():
+        verdicts[name] = {"hash": manifest[name]["hash"], "verdict": verdict}
+        if name in checks:
+            checks[name] = clip_check.with_verdict(checks[name], verdicts[name])
+    write_json(store.verdicts, verdicts)
+    write_json(store.checks, checks)
+    redo = [name for name, verdict in asked.items() if verdict == "redo"]
+    last = [name for name in redo if manifest[name].get("take", 1) >= MAX_TAKES]
+    print(f"Verdicts kept in {shown(store.verdicts)}: {len(asked) - len(redo):,} sound right, {len(redo):,} sound"
+          " wrong. master now keeps the first and leaves out the second; check again to update the review page.")
+    if len(redo) > len(last):
+        print(f"  {len(redo) - len(last):,} can be recorded again: generate --retake, then check again.")
+    if last:
+        print(f"  {len(last):,} had their last take. Change their words or add a pronunciation hint in"
+              f" tools/audio/spoken_lines.py, then generate records them from a first take: {', '.join(last)}")
+
 
 def ffmpeg(*args, capture=False):
     cmd = ["ffmpeg", "-hide_banner", "-nostdin", "-y", *args]
@@ -250,24 +645,31 @@ def ffmpeg(*args, capture=False):
     return res.stderr if capture else None
 
 
-def measure(src):
-    """First loudnorm pass: measure integrated loudness, true peak, LRA and threshold."""
-    log = ffmpeg("-i", str(src), "-af", "silenceremove=start_periods=1:start_duration=0:start_threshold=-55dB,loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-", capture=True)
-    block = log[log.rfind("{"): log.rfind("}") + 1]
-    return json.loads(block)
+TRIM = ("silenceremove=start_periods=1:start_duration=0:start_threshold=-55dB,areverse,"
+        "silenceremove=start_periods=1:start_duration=0:start_threshold=-55dB,areverse")
 
 
-def master_one(src, bitrate):
-    m = measure(src)
+def loudness(src: Path) -> dict:
+    """First loudnorm pass: integrated loudness, true peak, range and threshold of the trimmed clip"""
+    log = ffmpeg("-i", str(src), "-af", f"{TRIM},loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json",
+                 "-f", "null", "-", capture=True)
+    return json.loads(log[log.rfind("{"): log.rfind("}") + 1])
+
+
+def master_one(src: Path, bitrate: int) -> tuple[str, int, int]:
+    with wave.open(str(src), "rb") as w:
+        rate = w.getframerate()
+    m = loudness(src)
     chain = (
-        "silenceremove=start_periods=1:start_duration=0:start_threshold=-55dB,"
-        f"loudnorm=I=-16:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
+        f"{TRIM},loudnorm=I=-16:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
         f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true,"
         "apad=pad_dur=0.06"
     )
     tmp = APP_DIR / f".{src.stem}.mp3"
-    # 32 kHz is native to the seed: no resampling. Mono 64 kbps is transparent for single-speaker speech.
-    ffmpeg("-i", str(src), "-af", chain, "-ac", "1", "-ar", "32000", "-c:a", "libmp3lame", "-b:a", f"{bitrate}k", "-map_metadata", "-1", "-id3v2_version", "0", "-write_xing", "1", str(tmp))
+    # Mono at the seed's own rate (24 kHz from Google, 32 kHz from ElevenLabs): no resampling. Constant bit rate, so
+    # Listen can tell a clip's length from its size before it downloads.
+    ffmpeg("-i", str(src), "-af", chain, "-ac", "1", "-ar", str(rate), "-c:a", "libmp3lame", "-b:a", f"{bitrate}k",
+           "-map_metadata", "-1", "-id3v2_version", "0", "-write_xing", "1", str(tmp))
     data = tmp.read_bytes()
     digest = hashlib.sha256(data).hexdigest()
     final = APP_DIR / f"{digest}.mp3"
@@ -275,72 +677,133 @@ def master_one(src, bitrate):
         tmp.unlink()
     else:
         tmp.replace(final)
-    return digest, len(data)
+    return digest, len(data), rate
+
+
+def is_study_clip(meta: dict) -> bool:
+    """Study's English clips: the expression, meaning and example in US English"""
+    return meta.get("accent") == "us" and meta.get("slot") in ("term", "meaning", "example")
+
+
+def is_listen_clip(meta: dict) -> bool:
+    """Listen's own clips: a card's meaning in Portuguese, Spanish or French, and the narration in every language.
+    Listen plays Study's English clips too, so they are not repeated."""
+    return meta.get("kind") == "prompt" or (meta.get("slot") == "meaning" and meta.get("lang") != "en")
 
 
 def cmd_master(args):
     if not shutil.which("ffmpeg"):
         sys.exit("ffmpeg not found. On macOS: brew install ffmpeg")
-    manifest_path = SEED_DIR / "seed_manifest.json"
-    if not manifest_path.exists():
-        sys.exit("No seed manifest. Run the generate command first.")
-    seed = json.loads(manifest_path.read_text("utf-8"))
+    voice = make_voice(args.provider, args.voice)
+    store = Store(voice)
+    seed = read_json(store.manifest, {})
+    if not seed:
+        sys.exit(f"Nothing recorded yet with {voice.label}. Run the generate command first.")
+    checks = read_json(store.checks, {})
     APP_DIR.mkdir(parents=True, exist_ok=True)
     cache_path = APP_DIR / "master_cache.json"
-    cache = json.loads(cache_path.read_text("utf-8")) if cache_path.exists() else {}
+    cache = read_json(cache_path, {})
     if args.archive_flac:
-        FLAC_DIR.mkdir(parents=True, exist_ok=True)
-    clips = []
+        store.flac.mkdir(parents=True, exist_ok=True)
+    wanted = {n: m for n, m in seed.items() if (is_study_clip(m) or is_listen_clip(m)) and (store.dir / n).exists()}
+    failed = sorted(n for n, m in wanted.items()
+                    if checks.get(n, {}).get("hash") == m["hash"] and checks[n]["status"] == "fail")
+    unchecked = sum(1 for n, m in wanted.items() if checks.get(n, {}).get("hash") != m["hash"])
+    done, rates = {}, set()
     lock = threading.Lock()
 
     def work(item):
         name, meta = item
-        if meta["accent"] != "us":
-            return  # UK clips are parked until the app exposes them (docs/decisions/0005)
-        src = SEED_DIR / name
-        if not src.exists():
-            return
-        key = f"{meta['hash']}:{args.bitrate}"
-        hit = cache.get(name)
-        if hit and hit["key"] == key and (APP_DIR / f"{hit['sha256']}.mp3").exists():
-            digest, size = hit["sha256"], hit["bytes"]
+        src = store.dir / name
+        key = f"{voice.label}:{meta['hash']}:{args.bitrate}"
+        hit = cache.get(key)
+        if hit and (APP_DIR / f"{hit['sha256']}.mp3").exists():
+            digest, size, rate = hit["sha256"], hit["bytes"], hit.get("rate", 0)
         else:
-            digest, size = master_one(src, args.bitrate)
+            digest, size, rate = master_one(src, args.bitrate)
         if args.archive_flac:
-            flac = FLAC_DIR / f"{src.stem}.flac"
+            flac = store.flac / f"{src.stem}.flac"
             if not flac.exists():
                 ffmpeg("-i", str(src), "-c:a", "flac", "-compression_level", "8", str(flac))
         with lock:
-            cache[name] = {"key": key, "sha256": digest, "bytes": size}
-            clips.append({"id": meta["id"], "slot": meta["slot"], "sha256": digest, "bytes": size, "text": meta["text"]})
+            cache[key] = {"sha256": digest, "bytes": size, "rate": rate}
+            rates.add(rate)
+            done[name] = {"sha256": digest, "bytes": size}
 
+    keep = sorted((n, m) for n, m in wanted.items() if n not in failed)
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
-        list(pool.map(work, sorted(seed.items())))
-    cache_path.write_text(json.dumps(cache, indent=1, sort_keys=True), "utf-8")
-    clips.sort(key=lambda c: (c["id"], c["slot"]))
-    AUDIO_MANIFEST.parent.mkdir(parents=True, exist_ok=True)
-    AUDIO_MANIFEST.write_text(json.dumps({"schema": 1, "accent": "us", "format": f"mp3 mono {args.bitrate} kbps 32 kHz", "clips": clips}, ensure_ascii=False, indent=1), "utf-8")
-    total = sum(c["bytes"] for c in clips)
-    print(f"Stage 2: {len(clips):,} app clips, {total / 1e6:.1f} MB in audio/app; manifest {AUDIO_MANIFEST.relative_to(ROOT)}")
+        list(pool.map(work, keep))
+    write_json(cache_path, cache)
+    khz = ", ".join(f"{r / 1000:g}" for r in sorted(r for r in rates if r)) or "?"
+    fmt = f"mp3 mono {args.bitrate} kbps {khz} kHz"
+    study = sorted(({"id": m["id"], "slot": m["slot"], **done[n], "text": m["text"]}
+                    for n, m in keep if is_study_clip(m)), key=lambda c: (c["id"], c["slot"]))
+    listen = sorted(({"id": m["id"], "slot": "meaning", "lang": m["lang"], **done[n], "text": m["text"]}
+                     for n, m in keep if is_listen_clip(m) and m.get("kind") != "prompt"),
+                    key=lambda c: (c["id"], c["lang"]))
+    prompts = sorted(({"cue": m["cue"], "locale": m["lang"], **done[n], "text": m["text"]}
+                      for n, m in keep if m.get("kind") == "prompt"), key=lambda c: (c["cue"], c["locale"]))
+    write_manifest(AUDIO_MANIFEST, {"schema": 1, "voice": voice.slug, "accent": "us", "format": fmt, "clips": study})
+    write_manifest(LISTEN_MANIFEST, {"schema": 1, "voice": voice.slug, "format": fmt, "clips": listen,
+                                     "prompts": prompts})
+    size = sum(c["bytes"] for c in study) / 1e6
+    print(f"Master ({voice.label}, {fmt}): {len(study):,} Study clips ({size:.1f} MB) in {shown(AUDIO_MANIFEST)};"
+          f" {len(listen):,} Listen meanings and {len(prompts):,} narration lines in {shown(LISTEN_MANIFEST)}."
+          f" Files in {APP_DIR}.")
+    if failed:
+        print(f"  Left out {len(failed):,} clips that failed the check (see {store.review}).")
+    if unchecked:
+        print(f"  {unchecked:,} clips have not been checked yet: run the check command.")
 
 
-def main():
+def write_manifest(path: Path, value: dict):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=1) + "\n", "utf-8")
+
+
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
-    for name in ("plan", "generate", "master"):
+    for name in ("plan", "sample", "compare", "generate", "check", "verdict", "master"):
         s = sub.add_parser(name)
-        s.add_argument("--accents", default="us", help="us (default) or us,uk")
-        s.add_argument("--slots", default="term,meaning,example", help="any of term,meaning,example")
-        s.add_argument("--workers", type=int, default=3 if name == "generate" else 4)
+        s.add_argument("--workers", type=int, default=4)
+        s.add_argument("--provider", choices=sorted(PROVIDERS), default="google")
+        if name in ("plan", "sample", "generate", "check"):
+            s.add_argument("--languages", default=",".join(LANGUAGES), type=languages_of,
+                           help=f"any of {','.join(LANGUAGES)} (default: all)")
+        if name in ("plan", "sample", "generate"):
+            s.add_argument("--monthly-cap", type=int, default=None,
+                           help="stop when this many characters have been sent this month (0: no cap). Default: the"
+                                f" free tier less {FREE_TIER_MARGIN:,}")
+        if name in ("plan", "generate", "check", "verdict", "master"):
+            s.add_argument("--voice", help="the voice name (Google) or voice id (ElevenLabs); default: the chosen one")
+        if name in ("sample", "compare"):
+            s.add_argument("--voices", help="comma-separated voices (default for sample: "
+                                            f"{SAMPLE_VOICES['google']}; for compare: every voice sampled)")
+        if name in ("check", "compare"):
+            s.add_argument("--transcriber", choices=["auto", "mlx", "faster", "none"], default="auto")
+            s.add_argument("--model", help="Whisper model (default: large-v3-turbo with mlx, small with faster)")
+        if name == "plan":
+            s.add_argument("--json", action="store_true", help="print counts as JSON")
+            s.add_argument("--names", action="store_true", help="with --json, also list every file name")
+        if name == "sample":
+            s.add_argument("--cards", type=int, default=8, help="cards per language (default 8)")
+            s.add_argument("--prompts", type=int, default=5, help="narration lines per language (default 5)")
+            s.add_argument("--dry-run", action="store_true", help="show what would be recorded; record nothing")
         if name == "generate":
-            s.add_argument("--sample", type=int, default=0, help="generate only N clips (overrides first) for a listening check")
+            s.add_argument("--dry-run", action="store_true", help="check the key and voice; record nothing")
+            s.add_argument("--retake", action="store_true", help="record again the clips that failed the check")
+        if name == "verdict":
+            s.add_argument("--ok", nargs="+", default=[], metavar="CLIP",
+                           help="file names of clips that sound right, as on the review page")
+            s.add_argument("--redo", nargs="+", default=[], metavar="CLIP",
+                           help="file names of clips that sound wrong")
         if name == "master":
             s.add_argument("--bitrate", type=int, choices=[48, 64, 96, 128], default=64)
-            s.add_argument("--archive-flac", action="store_true", help="also write lossless FLAC copies for the Drive archive")
-    args = p.parse_args()
-    args.accents = [a.strip() for a in args.accents.split(",") if a.strip()]
-    args.slots = [s.strip() for s in args.slots.split(",") if s.strip() in SLOTS]
-    {"plan": cmd_plan, "generate": cmd_generate, "master": cmd_master}[args.command](args)
+            s.add_argument("--archive-flac", action="store_true", help="also write lossless FLAC copies")
+    args = p.parse_args(argv)
+    {"plan": cmd_plan, "sample": cmd_sample, "compare": cmd_compare, "generate": cmd_generate, "check": cmd_check,
+     "verdict": cmd_verdict, "master": cmd_master}[args.command](args)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,6 @@
 <script lang="ts" generics="T extends string | number">
+  import { fitText } from '../lib/fit-text.ts';
+
   let {
     options,
     value,
@@ -20,9 +22,18 @@
       options.findIndex((o) => o.value === value)
     )
   );
+  /** Labels never go below 13 px, the size of Apple's own segmented controls */
+  const min = $derived(size === 'lg' ? 0.65 : 0.72);
 </script>
 
-<div class="seg {size} {variant}" role="radiogroup" aria-label={label} style="--n:{options.length};--i:{index}">
+<div
+  class="seg {size} {variant}"
+  role="radiogroup"
+  aria-label={label}
+  style:--n={options.length}
+  style:--i={index}
+  use:fitText={{ min, parts: '.label', text: options.map((o) => o.label).join('\n') }}
+>
   <span class="thumb" aria-hidden="true"></span>
   {#each options as o (o.value)}
     <button
@@ -31,7 +42,8 @@
       class:active={o.value === value}
       onclick={() => onchange(o.value)}
     >
-      {o.label}
+      <!-- The hidden bold copy keeps room for the label's selected weight, so choosing it never makes it too wide -->
+      <span class="label">{o.label}<span class="bold" aria-hidden="true">{o.label}</span></span>
     </button>
   {/each}
 </div>
@@ -40,7 +52,8 @@
   .seg {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(var(--n), 1fr);
+    /* Equal segments whatever their labels say */
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
     padding: 4px;
     border-radius: 14px;
     background: var(--field);
@@ -65,13 +78,34 @@
       background: var(--chip);
     }
   }
+  /* All labels share one size: when one is too long (36 500 jours, Aujourd'hui) they all get smaller together, down
+     to 13 px, rather than one wrapping or spilling out of its segment (decision 0048) */
   button {
     position: relative;
-    min-height: 44px;
+    min-height: var(--tap);
+    padding: 0 6px;
     border-radius: 11px;
-    font-size: var(--fs-callout);
+    font-size: calc(var(--fs-callout) * var(--fit, 1));
     color: var(--ink);
     font-weight: 500;
+  }
+  .label {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bold {
+    display: block;
+    height: 0;
+    line-height: 0;
+    font-weight: 600;
+    visibility: hidden;
+  }
+  .seg:global([data-overfull]) .label {
+    white-space: normal;
+    text-wrap: balance;
+    line-height: 1.15;
   }
   button.active {
     font-weight: 600;
@@ -85,6 +119,6 @@
   }
   .lg button {
     min-height: 50px;
-    font-size: var(--fs-row);
+    font-size: calc(var(--fs-row) * var(--fit, 1));
   }
 </style>

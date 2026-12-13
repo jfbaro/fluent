@@ -5,16 +5,27 @@
 | Pages | Screens | Files |
 | --- | --- | --- |
 | 1, 2 | Email sign-in, one-time code | `mockups/day/01-email-sign-in.png`, `02-one-time-code.png` |
-| 3 to 7 | Question, swipe guide, answer, left swipe, hide confirmation | `mockups/day/03` to `07` |
+| 3, 5 to 7 | Question, answer, left swipe (Missed it), hide confirmation | `mockups/day/03`, `05` to `07` |
 | 8 to 11 | Library, hidden expression, add expression, Progress | `mockups/day/08` to `11` |
 | 12 to 15 | Settings, pronunciation, offline downloads, account and backup | `mockups/day/12` to `15` |
+| 19 to 21 | Listen: its list, the wait, the meaning | `mockups/day/19-listen.png`, `20-listen-player.png`, `21-listen-meaning.png` |
 
-All 15 in one file: `mockups/fluent-mobile-day.pdf`. Comparison sheets: `mockups/sheets/`. The only Night mockup:
-`mockups/night/study-night.png` (question, answer, left swipe). Values shown in mockups (email, counts, sizes,
-dates) are illustrative.
+Mockups 03, 05 and 06 come from ChatGPT's handoff of 13 December 2026 and show the two-grade card
+([0052](../decisions/0052-two-grade-card-as-built.md)); mockup 04, the old gesture guide, is gone. The PDF
+(`mockups/fluent-mobile-day.pdf`), the comparison sheets (`mockups/sheets/`) and the only Night mockup
+(`mockups/night/study-night.png`) predate that change and still show the Review button and four swipes: for the
+study card, the Day PNGs win, and Night takes its colours from the tokens. Values shown in mockups (email,
+counts, sizes, dates) are illustrative.
 
-Built without a mockup, in the same language: the gesture guide overlay and Settings › Swipe guide (decision
-0012), the usage statistics switch (0011) and the Support Fluent line and sheet (0013).
+The Listen mockups come from the ChatGPT handoff (12 December 2026); its player is "option 2", which shows a large
+dial and two times. The app follows the handoff's refinements of it instead: the same left-aligned expression as
+Study, a compact 44 pt ring beside "Meaning in 7s", the countdown as the only time on screen, no waveform
+([0051](../decisions/0051-listen-plays-one-recording.md)). Renders 17 to 24 show Listen locked, ready, playing,
+revealed, its list, complete and its settings, for a second learner whose misses are on the cards with test
+recordings (the Worker must run with `--audio-fixtures`).
+
+Built without a mockup, in the same language: Settings › Swipe guide ([0052](../decisions/0052-two-grade-card-as-built.md)),
+the one-time note about two ratings, the usage statistics switch (0011) and the Support Fluent line and sheet (0013).
 
 ## Night
 
@@ -41,21 +52,38 @@ address: the study card for "in the same breath", answer face, on the accent col
   the mockups: 58 to 60 pt expressions on the card, 50 pt screen titles, 23 pt top bar titles at weight 780,
   22 pt buttons, 21 pt reading text, 20 pt rows, 17 pt secondary lines. Large text tightens (-0.036 em),
   body text stays near zero.
-- Headings break greedily, as in the mockups ("Sign in to / Fluent"); paragraphs avoid a lone last word.
+- Each role has one class in `apps/learner/src/styles/base.css`: `.screen-title`, `.screen-lead`, `.section-title` and
+  `.group-title`, `.hero`, `.numeral`, `.playable` (reading text with its play button), `.sheet-title`, `.caption`,
+  and `.screen-intro` (a screen with no top bar starts lower). A screen adds only margins to them (and the size of a
+  `.numeral`). These names are global: a screen's own class must never reuse one, or it picks up the role's style.
+- Left-aligned headings break greedily, as in the mockups ("Sign in to / Fluent"); paragraphs avoid a lone last
+  word; leads, centred titles and row values are balanced.
+- Text is never cut off ([0048](../decisions/0048-text-fits-instead-of-being-cut.md)). A top bar title or a
+  segmented label that does not fit gets smaller (`lib/fit-text.ts`), then wraps; an ellipsis is the last resort.
+  Library rows are the exception: each keeps one line for the expression and one for its meaning.
+- An expression is never split with an added hyphen (`.whole-words`): a word too long for the line makes the
+  title smaller instead.
+- A row's value sits beside its label while both fit and moves under the label when they do not (`.pair`), as iOS
+  does with larger text. A number keeps its unit on the same line, facts are joined by
+  " · " with a space that does not break before the dot (`joinMeta`), and an email address breaks only after its @
+  (`EmailAddress.svelte`). French copy has a no-break space before : ; ? ! » and after «.
+- An icon beside text sits in the middle of the text's line; the element holding it is a grid, never an inline
+  line of text.
 - Published text is shown with typographic apostrophes, quotes and ellipses (`lib/typeset.ts`, applied when
   content loads); search folds them back, so a straight apostrophe still finds a curly one.
 - Numbers that change in place (counts, percentages, sizes) use tabular figures.
 
 ## Rules
 
-- Pale page around one white surface with 28 pt corners, 8 pt outside insets and 24 pt inner margins; a faint
-  shadow lifts it in Day, none in Night.
+- Pale page around one white surface with 28 pt corners, 8 pt outside insets and 24 pt inner margins (20 pt on a
+  phone narrower than 360 pt); a faint shadow lifts it in Day, none in Night.
 - Rows in a list are separated by hairlines, including the last row of a group.
 - Large tight expression, graphite text, one indigo accent for actions, playback and selection. Colours come only
   from the tokens.
-- Show meaning turns the card over in 380 ms: the front folds away to edge-on, then the answer face unfolds,
-  with the expression and its player in the same place and Translate and Review where Show meaning was
-  ([0021](../decisions/0021-card-turns-over.md)).
+- The card turns over like a coin in 380 ms: the front folds away to edge-on, then the answer face unfolds,
+  with the expression and its player in the same place and the ratings where Show meaning was
+  ([0021](../decisions/0021-card-turns-over.md)). Missed it and Knew it are pale indigo buttons with an arrow
+  toward their swipe; Hide card is a quiet text button under them.
 - No tab bar, no permanent arrows around the card, no confetti or streaks.
 - Motion uses transform and opacity only, follows the finger, and respects Reduce Motion. Pushes slide in from
   the right over 360 ms; the card flies out in 230 ms and the next one enters in 260 ms.

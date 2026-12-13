@@ -5,6 +5,9 @@
  *   content/catalog/candidates-v8.1.0.csv  ->  build/content/catalog.<sha>.json
  *                                              build/content/pt-BR.<sha>.json, es, fr
  *   content/audio/audio-manifest.json      ->  build/content/audio-index.<sha>.json
+ *   content/audio/listen-manifest.json     ->  build/content/listen-<voice>-<locale>.<sha>.json (optional)
+ *
+ * FLUENT_AUDIO_MANIFESTS reads both audio manifests from another folder (tools/audio/audio-folders.mjs).
  *
  * Output names use the first 32 hex characters of the SHA-256 of the exact bytes; the full digest
  * is recorded in build/content/content-index.json for the release manifest.
@@ -14,11 +17,16 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { audioFolders } from '../audio/audio-folders.mjs';
 import { parseCsv } from './csv.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const CATALOG = join(root, 'content/catalog/candidates-v8.1.0.csv');
-const AUDIO_MANIFEST = join(root, 'content/audio/audio-manifest.json');
+const { studyManifest: AUDIO_MANIFEST, listenManifest: LISTEN_MANIFEST } = audioFolders(root);
+/** The same lists as LISTEN_LOCALES and VOICE_ID in packages/shared/src/release.ts; a test keeps them equal */
+export const LISTEN_LOCALES = ['en', 'pt-BR', 'es', 'fr'];
+export const VOICE_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
+const CUE_ID = /^[a-z]+\.[A-Za-z0-9]+$/;
 const OUT = join(root, 'build/content');
 
 const REQUIRED_COLUMNS = [
@@ -42,7 +50,12 @@ const REQUIRED_COLUMNS = [
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 const clean = (s) => (s ?? '').replace(/\s+/g, ' ').trim();
 
-export function buildContent({ catalogPath = CATALOG, audioManifestPath = AUDIO_MANIFEST, outDir = OUT } = {}) {
+export function buildContent({
+  catalogPath = CATALOG,
+  audioManifestPath = AUDIO_MANIFEST,
+  listenManifestPath = LISTEN_MANIFEST,
+  outDir = OUT
+} = {}) {
   const rows = parseCsv(readFileSync(catalogPath, 'utf8'));
   if (rows.length === 0) throw new Error('catalog is empty');
   for (const col of REQUIRED_COLUMNS) {
@@ -147,15 +160,74 @@ export function buildContent({ catalogPath = CATALOG, audioManifestPath = AUDIO_
   );
   emit('audio-index', 'index', { schema: 1, accent: 'us', clips: sortedClips });
 
-  const index = { schema: 1, cards: cards.length, audioClips, audioBytes, shards };
+  // Listen indexes: one optional shard per language of one voice. Missing recordings never block a release.
+  let listen = null;
+  if (existsSync(listenManifestPath)) {
+    const built = listenShards(JSON.parse(readFileSync(listenManifestPath, 'utf8')), ids);
+    listen = { voice: built.voice, locales: {} };
+    for (const shard of built.shards) {
+      const name = `listen-${built.voice}-${shard.locale}`;
+      emit(name, 'index', shard);
+      listen.locales[shard.locale] = name;
+    }
+  }
+
+  const index = { schema: 1, cards: cards.length, audioClips, audioBytes, listen, shards };
   writeFileSync(join(outDir, 'content-index.json'), JSON.stringify(index, null, 2));
   return index;
+}
+
+const clipRef = (sha256, bytes) => [`/audio/${sha256}.mp3`, sha256, bytes];
+
+/**
+ * Validates content/audio/listen-manifest.json (written by tools/audio/generate_audio.py master) and splits it into
+ * one index per language: that language's narration prompts and its card meanings. Clips of retired cards are left
+ * out; anything malformed stops the build, because a wrong digest would only fail later on a phone.
+ */
+export function listenShards(manifest, catalogIds) {
+  if (manifest?.schema !== 1) throw new Error('listen manifest: unsupported schema');
+  if (typeof manifest.voice !== 'string' || !VOICE_ID.test(manifest.voice))
+    throw new Error(`listen manifest: bad voice ${manifest.voice}`);
+  const byLocale = Object.fromEntries(
+    LISTEN_LOCALES.map((locale) => [locale, { schema: 1, voice: manifest.voice, locale, prompts: {}, meanings: {} }])
+  );
+  const checkClip = (what, entry) => {
+    if (!/^[0-9a-f]{64}$/.test(entry.sha256)) throw new Error(`listen manifest: bad digest for ${what}`);
+    if (!Number.isInteger(entry.bytes) || entry.bytes <= 0) throw new Error(`listen manifest: bad size for ${what}`);
+  };
+  for (const p of manifest.prompts ?? []) {
+    const what = `${p.cue} ${p.locale}`;
+    if (!CUE_ID.test(p.cue ?? '')) throw new Error(`listen manifest: bad cue ${p.cue}`);
+    if (!LISTEN_LOCALES.includes(p.locale)) throw new Error(`listen manifest: bad locale ${p.locale}`);
+    checkClip(what, p);
+    if (byLocale[p.locale].prompts[p.cue]) throw new Error(`listen manifest: duplicate ${what}`);
+    byLocale[p.locale].prompts[p.cue] = clipRef(p.sha256, p.bytes);
+  }
+  for (const c of manifest.clips ?? []) {
+    const what = `${c.id} ${c.slot} ${c.lang}`;
+    if (c.slot !== 'meaning' || !LISTEN_LOCALES.includes(c.lang) || c.lang === 'en')
+      throw new Error(`listen manifest: unexpected clip ${what}`);
+    checkClip(what, c);
+    if (!catalogIds.has(c.id)) continue; // clip for a retired card
+    if (byLocale[c.lang].meanings[c.id]) throw new Error(`listen manifest: duplicate ${what}`);
+    byLocale[c.lang].meanings[c.id] = clipRef(c.sha256, c.bytes);
+  }
+  const sorted = (o) =>
+    Object.fromEntries(
+      Object.keys(o)
+        .sort()
+        .map((k) => [k, o[k]])
+    );
+  const shards = LISTEN_LOCALES.map((l) => byLocale[l])
+    .filter((s) => Object.keys(s.prompts).length || Object.keys(s.meanings).length)
+    .map((s) => ({ ...s, prompts: sorted(s.prompts), meanings: sorted(s.meanings) }));
+  return { voice: manifest.voice, shards };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const index = buildContent();
   const total = index.shards.reduce((n, s) => n + s.bytes, 0);
   console.log(
-    `content: ${index.cards} cards, ${index.shards.length} shards, ${(total / 1024).toFixed(0)} KiB text, ${index.audioClips} audio clips`
+    `content: ${index.cards} cards, ${index.shards.length} shards, ${(total / 1024).toFixed(0)} KiB text, ${index.audioClips} audio clips${index.listen ? `, Listen in ${Object.keys(index.listen.locales).join(', ')}` : ''}`
   );
 }

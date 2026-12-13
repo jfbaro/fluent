@@ -109,9 +109,15 @@ test('a new release downloads only what changed, waits for the next launch, and 
     fetched.filter((l) => l.includes('/content/')),
     'content shards are reused'
   ).toHaveLength(0);
-  const assets = fetched.filter((l) => l.includes('/assets/')).length;
-  expect(assets).toBeGreaterThanOrEqual(1);
-  expect(assets).toBeLessThanOrEqual(3);
+  const assets = fetched.filter((l) => l.includes('/assets/'));
+  // A change to the app's own code: its main script, plus the Listen scripts (loaded on demand) that import from it.
+  // Shared libraries, styles, fonts and icons are reused.
+  expect(assets.length).toBeGreaterThanOrEqual(1);
+  expect(assets.length).toBeLessThanOrEqual(5);
+  expect(
+    assets.filter((l) => /vendor-|\.css|\.woff2|icon/.test(l)),
+    'unchanged files are reused'
+  ).toEqual([]);
   expect(await publication(page), 'the running page stays on its release').toBe(genA);
 
   await page.reload();

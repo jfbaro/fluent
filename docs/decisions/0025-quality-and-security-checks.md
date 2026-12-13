@@ -1,5 +1,7 @@
 # 0025 Quality, performance and security checks in CI
 
+**Status.** Accepted, amended by [0054](0054-the-repository-is-public.md): the repository is public now.
+
 **Decision.** Besides the checks in [0016](0016-repository-ci-and-no-regressions.md), every change is measured the way a
 learner's phone meets it (Lighthouse, installability, security headers, download sizes) and scanned for security
 problems (dependencies, code, secrets, workflows). Every tool is free and runs inside GitHub Actions, so nothing

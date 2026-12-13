@@ -74,7 +74,7 @@ npm run deploy -- --note "..."           # production (after npm run setup:cloud
   `utcDay` in `@fluent/shared/time`, schedules are UTC, and the admin shows UTC. Only the learner app uses local
   time, for the learner's study day and the dates it shows.
 - Swipe motion writes only `transform`, `opacity` and CSS variables during a drag. No layout work per frame.
-- Every swipe has an equivalent in the Review sheet and on the keyboard; Undo always works. Swipes go through
+- Every swipe has an equivalent button on the card and a key; Undo always works. Swipes go through
   the learner's swipe layout (`lib/gestures.ts`); never hard-code a direction to an action.
 - User-facing copy lives in `apps/learner/src/lib/strings.ts` in English, Brazilian Portuguese, Spanish and
   French. Keep terms consistent across screens.
@@ -85,9 +85,9 @@ npm run deploy -- --note "..."           # production (after npm run setup:cloud
 | Thing | Convention | Examples |
 | --- | --- | --- |
 | Folders, scripts, TypeScript modules | kebab-case; `.svelte.ts` when the module holds runes | `edge-back.ts`, `usage-store.ts`, `study.svelte.ts` |
-| Svelte components and screens | PascalCase, named after what the learner sees | `GestureGuide.svelte`, `SwipeGuide.svelte`, `SignInCode.svelte` |
+| Svelte components and screens | PascalCase, named after what the learner sees | `ListenPlayer.svelte`, `SwipeGuide.svelte`, `SignInCode.svelte` |
 | Functions and variables | camelCase verbs for actions, nouns for values | `addPersonal()`, `uploadIfDue()`, `shownFace` |
-| Types and classes | PascalCase nouns | `PersonalExpression`, `UsageDay`, `GestureLayout` |
+| Types and classes | PascalCase nouns | `PersonalExpression`, `UsageDay`, `SwipeLayout` |
 | Constants | UPPER_SNAKE_CASE | `DEFAULT_LAYOUT`, `USAGE_UPLOAD_INTERVAL_MS` |
 | Units in names | suffix | `activeMs`, `storageMb`, `maxInterval` (days, documented) |
 | D1 tables and columns | plural snake_case tables, snake_case columns; indexes `<table>_by_<columns>` | `usage_days`, `otp_challenges_by_email` |
@@ -96,7 +96,7 @@ npm run deploy -- --note "..."           # production (after npm run setup:cloud
 | Migrations | `NNNN_what_it_adds.sql`, never edited after release | `0002_usage_statistics.sql` |
 | API paths | `/api/v1/<resource>[/<id>][/<action>]`, kebab-case | `/api/v1/admin/sign-in-codes` |
 | Routes | path segments match the screen; route names match the path | `/settings/swipe-guide` is `swipe-guide` |
-| Usage counters | `area.event`, lower camel inside | `rate.reallyHard`, `frames.swipe.slow` |
+| Usage counters | `area.event`, lower camel inside | `note.twoRatings`, `frames.swipe.slow` |
 | String keys | camelCase, the English wording in short | `swipeGuide`, `shareUsageBody` |
 | Decision records | `NNNN-short-title.md` | `0012-gestures.md` |
 

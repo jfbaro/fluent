@@ -22,9 +22,10 @@ import { usage } from './usage.ts';
 export type Face = 'question' | 'answer';
 export type StudyStatus = 'loading' | 'card' | 'wait' | 'done' | 'empty';
 
+/** What Undo takes back, with what it restores: the card's state, its face, and whether it was being reviewed early */
 type Action =
-  | { kind: 'rate'; cardId: string; before: CardState | undefined; reviewId: number; outcome: Outcome }
-  | { kind: 'hide'; cardId: string; before: CardState | undefined; face: Face };
+  | { kind: 'rate'; cardId: string; before: CardState | undefined; reviewId: number; outcome: Outcome; early: boolean }
+  | { kind: 'hide'; cardId: string; before: CardState | undefined; face: Face; early: boolean };
 
 interface Plan {
   day: string;
@@ -75,6 +76,24 @@ class Study {
     this.undoStack = [];
     this.status = 'loading';
     this.currentId = null;
+  }
+
+  private heldAt = 0;
+
+  /**
+   * Listen is open (decision 0050): time spent there is not time spent on the card waiting in Study, so the card's
+   * think time and rating duration continue from where they were when the learner comes back.
+   */
+  holdClock(on: boolean): void {
+    if (on === !!this.heldAt) return;
+    if (on) {
+      this.heldAt = Date.now();
+      return;
+    }
+    const away = Date.now() - this.heldAt;
+    this.heldAt = 0;
+    if (this.shownAt) this.shownAt += away;
+    if (this.revealedAt) this.revealedAt += away;
   }
 
   private onVisibility = (): void => {
@@ -132,14 +151,20 @@ class Study {
     this.advance();
   }
 
-  private advance(): void {
+  /** Ends a wait for a learning step, if one is running: its timer, its end time and its early review */
+  private endWait(): void {
     if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    this.waitUntil = null;
+    this.earlyId = null;
+  }
+
+  private advance(): void {
+    this.endWait();
     const now = Date.now();
     this.progress = countProgress(this.plan.ids, this.states, now);
     const next = pickNext(this.plan.ids, this.states, now);
     this.early = false;
-    this.earlyId = null;
-    this.waitUntil = null;
     if (next.kind === 'card') {
       if (this.currentId !== next.id) {
         this.currentId = next.id;
@@ -220,7 +245,7 @@ class Study {
     try {
       const now = Date.now();
       const before = this.states.get(id);
-      const grade = OUTCOMES[outcome] as 1 | 3 | 4;
+      const grade = OUTCOMES[outcome];
       const memory = await review(
         before?.memory ?? null,
         id,
@@ -250,7 +275,7 @@ class Study {
       if (this.early) usage.count('rate.early');
       else if (before?.memory?.state === 2) usage.recalled(grade === 1);
       this.states.set(id, after);
-      this.push({ kind: 'rate', cardId: id, before, reviewId: keyReq.result as number, outcome });
+      this.push({ kind: 'rate', cardId: id, before, reviewId: keyReq.result as number, outcome, early: record.early });
       this.currentId = null;
       this.advance();
       this.scheduleSnapshot();
@@ -279,7 +304,7 @@ class Study {
       };
       await this.db.put('cards', after);
       this.states.set(id, after);
-      this.push({ kind: 'hide', cardId: id, before, face: this.face });
+      this.push({ kind: 'hide', cardId: id, before, face: this.face, early: id === this.currentId && this.early });
       usage.count('hide.count');
       if (id === this.currentId) this.currentId = null;
       this.advance();
@@ -345,6 +370,10 @@ class Study {
     this.currentId = action.cardId;
     this.face = action.kind === 'rate' ? 'answer' : action.face;
     this.status = 'card';
+    // The card stays on screen until it is rated, even if a wait it interrupted comes to its end, and a rating given
+    // again counts as early when the first one did.
+    this.endWait();
+    this.early = action.early;
     this.revealedAt = Date.now();
     this.revision++;
     this.scheduleSnapshot();

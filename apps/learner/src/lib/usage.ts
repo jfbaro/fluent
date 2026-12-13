@@ -23,7 +23,7 @@ import {
 } from '@fluent/shared/usage';
 import { currentRelease, releaseName } from './content.ts';
 import { encodeLayout } from './gestures.ts';
-import { platform, standalone } from './platform.ts';
+import { platform, prefersReducedMotion, standalone } from './platform.ts';
 import { settings } from './settings.svelte.ts';
 import { sw } from './sw-client.svelte.ts';
 import { utcDay } from '@fluent/shared/time';
@@ -72,10 +72,37 @@ class UsageCollector {
   private uploading: Promise<UploadOutcome> | null = null;
   private early: { message: string; source: string; kind: 'error.js' | 'error.promise' }[] = [];
   private loaf: PerformanceObserver | null = null;
+  /** When Listen opened, while it is open (quiet); else 0 */
+  private quietSince = 0;
 
   /** True while statistics are being collected, which is whenever an account is open */
   get active(): boolean {
     return !!this.accountId;
+  }
+
+  /** Collecting, and not inside Listen */
+  private get recording(): boolean {
+    return !!this.accountId && !this.quietSince;
+  }
+
+  /**
+   * Listen keeps no statistics (decision 0050). While it is open nothing is counted, timed or recorded as an error,
+   * its time is left out of the session's length and active time, and returning from it never starts a new session.
+   * Every other screen is measured as before, and days recorded earlier are uploaded as usual.
+   */
+  quiet(on: boolean): void {
+    if (on === !!this.quietSince) return;
+    const now = Date.now();
+    if (on) {
+      this.saveSessionSpan(now);
+      this.quietSince = now;
+    } else {
+      if (this.sessionStartedAt) this.sessionStartedAt += now - this.quietSince;
+      this.quietSince = 0;
+      this.hiddenAt = 0;
+      this.saveSessionSpan(now);
+    }
+    this.lastInput = 0;
   }
 
   /** Error hooks; installed once at startup so a failure before sign-in completes is still counted. */
@@ -96,6 +123,7 @@ class UsageCollector {
   }
 
   private recordError(kind: 'error.js' | 'error.promise', message: string, source: string): void {
+    if (this.quietSince) return;
     if (!this.accountId) {
       if (this.early.length < 10) this.early.push({ kind, message, source });
       return;
@@ -189,11 +217,11 @@ class UsageCollector {
   }
 
   count(name: string, n = 1): void {
-    if (this.active) addCount(this.today(), name, n);
+    if (this.recording) addCount(this.today(), name, n);
   }
 
   timing(name: HistogramName, ms: number): void {
-    if (this.active) addTiming(this.today(), name, Math.round(ms));
+    if (this.recording) addTiming(this.today(), name, Math.round(ms));
   }
 
   screen(name: string): void {
@@ -201,7 +229,7 @@ class UsageCollector {
   }
 
   frames(kind: FrameKind, s: FrameStats): void {
-    if (!this.active) return;
+    if (!this.recording) return;
     const day = this.today();
     addCount(day, `frames.${kind}.measured`);
     addCount(day, `frames.${kind}.total`, s.frames);
@@ -224,7 +252,7 @@ class UsageCollector {
 
   /** Size of today's plan and of the learner's library, when the plan is built */
   studied(context: StudyContext): void {
-    if (!this.active) return;
+    if (!this.recording) return;
     const day = this.today();
     day.context = { ...day.context, ...context };
   }
@@ -263,6 +291,8 @@ class UsageCollector {
   /** The current session's first and last moment in the app, kept synchronously so a closed app keeps it */
   private saveSessionSpan(end: number): void {
     if (!this.accountId || !this.sessionStartedAt) return;
+    // Time in Listen is not part of a session (see quiet()).
+    if (this.quietSince) end = Math.min(end, this.quietSince);
     try {
       localStorage.setItem(this.sessionKey(), JSON.stringify({ start: this.sessionStartedAt, end }));
     } catch {
@@ -285,6 +315,7 @@ class UsageCollector {
   }
 
   private onInput = (e: Event): void => {
+    if (this.quietSince) return;
     const now = e.timeStamp || performance.now();
     if (this.lastInput && now > this.lastInput && now - this.lastInput <= ACTIVE_GAP_MS)
       this.count('session.activeMs', Math.round(now - this.lastInput));
@@ -299,7 +330,7 @@ class UsageCollector {
       this.stash();
       return;
     }
-    if (this.hiddenAt && Date.now() - this.hiddenAt >= NEW_SESSION_AFTER_MS) this.newSession();
+    if (this.hiddenAt && !this.quietSince && Date.now() - this.hiddenAt >= NEW_SESSION_AFTER_MS) this.newSession();
     this.hiddenAt = 0;
     this.refreshContext();
     void this.recover().then(() => this.upload());
@@ -366,7 +397,7 @@ class UsageCollector {
 
   /** Device and settings snapshot; the newest one of a day is kept. */
   refreshContext(): void {
-    if (!this.active) return;
+    if (!this.recording) return;
     const day = this.today();
     const prefs = settings.prefs;
     const night =
@@ -384,7 +415,7 @@ class UsageCollector {
       speed: prefs.speed,
       newPerDay: prefs.newPerDay,
       retention: prefs.retention,
-      reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      reducedMotion: prefersReducedMotion(),
       offlineReady: sw.status.offlineReady,
       fullLibrary: sw.status.bulk === 'complete',
       gestures: encodeLayout(prefs.gestures)

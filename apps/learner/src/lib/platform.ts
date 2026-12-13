@@ -16,6 +16,11 @@ export function standalone(): boolean {
   );
 }
 
+/** The learner asked the system for less motion (Reduce Motion on iPhone, Remove animations on Android) */
+export function prefersReducedMotion(): boolean {
+  return matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 /** A computer with a mouse and a wide window, where the learner app shows a note to open it on a phone */
 export const DESKTOP_QUERY = '(hover: hover) and (pointer: fine) and (min-width: 700px)';
 

@@ -111,12 +111,78 @@ button {
   padding: 26px var(--pad) 28px;
 }
 
-.section-title {
+/* A screen's state in a few words: all done, list complete, locked */
+.state-title {
+  margin: 0;
+  font-size: var(--fs-title);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+}
+
+/* The round mark above a state title, with its icon in the accent colour */
+.state-mark {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* The buttons that stay in place under a .scroll area, at the foot of the surface */
+.foot {
+  flex: none;
+  display: grid;
+  gap: 10px;
+  padding: 12px var(--pad) 24px;
+}
+
+/* ---------- Type roles (docs/design/README.md, Typography): one class per role, so a role looks the same everywhere ---------- */
+
+/* Section headings in a screen */
+.section-title,
+.group-title {
   font-size: var(--fs-heading);
   font-weight: 750;
   letter-spacing: var(--track-heading);
-  margin: 0 0 14px;
   line-height: 1.15;
+}
+
+.section-title {
+  margin: 0 0 14px;
+}
+
+.group-title {
+  margin: 28px 0 8px;
+}
+
+.group-title:first-child {
+  margin-top: 4px;
+}
+
+/* A screen's own large title, such as "Sign in to Fluent" */
+.screen-title {
+  margin: 0 0 16px;
+  font-size: var(--fs-screen);
+  font-weight: 800;
+  letter-spacing: var(--track-display);
+  line-height: 1.04;
+}
+
+/* The paragraph under a screen title: two or three short lines, balanced so none ends with a lone word */
+.screen-lead {
+  margin: 0 0 40px;
+  font-size: var(--fs-reading);
+  line-height: 1.4;
+  color: var(--ink-2);
+  text-wrap: balance;
+}
+
+/* Screens that open with a screen title start it lower, as in the sign-in mockups */
+.screen-intro {
+  padding-top: clamp(48px, 12vh, 120px);
 }
 
 .hero {
@@ -127,6 +193,49 @@ button {
   margin: 0;
   overflow-wrap: anywhere;
   hyphens: auto;
+}
+
+/*
+ * An expression set large: lines break only between words or after a hyphen it already has, never with an added
+ * hyphen. A word too long for the line makes the whole title smaller (fitText, lib/fit-text.ts); only past the
+ * smallest size does a word break. Comes after .hero, which it overrides.
+ */
+.whole-words {
+  hyphens: manual;
+  overflow-wrap: normal;
+}
+
+.whole-words[data-overfull] {
+  overflow-wrap: anywhere;
+}
+
+/* The large figures: the Progress estimate and the download percentage */
+.numeral {
+  font-weight: 800;
+  letter-spacing: var(--track-numeral);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Reading text with its play button beside it; the button sits in the middle of the text, as in the mockups */
+.playable {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.playable > p {
+  margin: 0;
+  font-size: var(--fs-reading);
+  line-height: 1.38;
+}
+
+/* A scrolling area whose last line runs under a fixed button fades out instead of being cut through */
+.fade-end {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
 }
 
 .divider {
@@ -152,7 +261,8 @@ button {
   margin: 0 0 14px;
   font-size: var(--fs-title);
   font-weight: 800;
-  letter-spacing: -0.03em;
+  letter-spacing: var(--track-title);
+  line-height: 1.1;
 }
 
 .sheet-body {
@@ -175,8 +285,10 @@ button {
   font-weight: 500;
 }
 
-/* Check mark of the selected option in a single-choice list */
+/* Check mark of the selected option in a single-choice list. A grid, so the icon has no line box around it and
+   sits in the middle of the row's text instead of on its baseline (R29) */
 .tick {
+  display: grid;
   color: var(--accent);
 }
 
@@ -283,20 +395,46 @@ button {
   color: var(--ink);
 }
 
+/*
+ * A row's label and value share the width in this order: the value gives way first, down to its longest word, then
+ * the label wraps. A label is never cut to a word per line while its value keeps a whole line's width.
+ */
 .row .grow {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .row .value {
-  /* Long translated values wrap beside their label instead of running into it */
-  flex: 0 1 auto;
-  min-width: 0;
+  flex: 0 1000 auto;
   text-align: right;
+  text-wrap: balance;
   overflow-wrap: break-word;
   color: var(--ink-2);
   font-size: var(--fs-row);
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * A label and its value: side by side while both fit, the value under the label when they do not, as iOS does with
+ * larger text. Neither is squeezed to a word per line or broken inside a word.
+ */
+.row .pair {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 12px;
+}
+
+.row .pair > .grow {
+  text-wrap: balance;
+}
+
+.row .pair > .value {
+  text-align: start;
 }
 
 .row .chev {
@@ -304,18 +442,6 @@ button {
   color: var(--ink-2);
   flex: none;
   margin-right: -4px;
-}
-
-.group-title {
-  font-size: var(--fs-heading);
-  font-weight: 750;
-  letter-spacing: var(--track-heading);
-  line-height: 1.15;
-  margin: 28px 0 8px;
-}
-
-.group-title:first-child {
-  margin-top: 4px;
 }
 
 /* ---------- Screen transitions: native push and pop ---------- */

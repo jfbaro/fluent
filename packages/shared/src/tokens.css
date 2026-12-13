@@ -41,12 +41,11 @@
   /* Single-series chart marks (admin usage); validated for lightness and contrast on --surface */
   --chart-bar: #4858ca;
   /*
-   * Action tones: the rising label after a swipe (decision 0020). Each reads at 4.5:1 or more on --surface and
-   * --page in its theme; the label text names the action too, so colour is never the only cue.
+   * Action tones: the rising label after a rating or Hide (decisions 0020 and 0030). Each reads at 4.5:1 or more on
+   * --surface and --page in its theme; the label text names the action too, so colour is never the only cue.
    */
-  --act-effortless: #1a7a55;
-  --act-recalled: #4050c0;
-  --act-hard: #b4530b;
+  --act-knew: #4050c0;
+  --act-missed: #b4530b;
   --act-hide: #535a6c;
   /* A hairline and a soft lift so the white surface reads as a sheet on the pale page */
   --surface-shadow:
@@ -74,9 +73,8 @@
   --key: #4a4b52;
   --danger: #ff7a8f;
   --chart-bar: #7f8ff0;
-  --act-effortless: #6fd6a6;
-  --act-recalled: #a9b6fd;
-  --act-hard: #ffb371;
+  --act-knew: #a9b6fd;
+  --act-missed: #ffb371;
   --act-hide: #bebec6;
   --surface-shadow: none;
 }
@@ -104,9 +102,8 @@
     --key: #4a4b52;
     --danger: #ff7a8f;
     --chart-bar: #7f8ff0;
-    --act-effortless: #6fd6a6;
-    --act-recalled: #a9b6fd;
-    --act-hard: #ffb371;
+    --act-knew: #a9b6fd;
+    --act-missed: #ffb371;
     --act-hide: #bebec6;
     --surface-shadow: none;
   }
@@ -121,7 +118,8 @@
     -apple-system, BlinkMacSystemFont, 'Inter Variable', system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     sans-serif;
 
-  /* Geometry measured from the mockups: 8pt outside insets, 24pt inner margins, 28pt corners */
+  /* Geometry measured from the mockups: 8pt outside insets, 24pt inner margins (20pt on a phone narrower than
+     360pt, or with larger text), 28pt corners */
   --inset: 8px;
   --pad: 24px;
   --radius-surface: 28px;
@@ -152,9 +150,11 @@
   --fs-footnote: 15px; /* captions, labels, notes */
   --fs-caption: 14px; /* the smallest text: keyboard hints, the support line */
 
+  --track-numeral: -0.04em; /* the large figures on Progress and Downloads */
   --track-display: -0.036em;
   --track-title: -0.028em;
   --track-heading: -0.022em;
+  --track-list: -0.016em; /* 22 to 24 px: expression names in lists, list headings, filled buttons */
   --track-text: -0.011em;
   --track-small: -0.004em;
 
@@ -164,6 +164,13 @@
   --dur-fast: 140ms;
   --dur: 220ms;
   --dur-slow: 320ms;
+}
+
+/* Narrow phones (iPhone SE, first generation) and larger text keep 4pt more for words on each side */
+@media (max-width: 359.98px) {
+  :root {
+    --pad: 20px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

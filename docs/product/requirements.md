@@ -24,10 +24,10 @@ This document says what Fluent does today and the bar it must meet. Choices made
 | --- | --- |
 | Card | One sense of an English expression in the catalog, with a stable ID |
 | Personal expression | An expression the learner added; Private stays on the phone, shared goes to the editor |
-| Rating | Effortless, Recalled or Really hard, given after the meaning is revealed |
+| Rating | Knew it or Missed it, given on the answer face ([0030](../decisions/0030-two-grade-study-card.md)) |
 | Hide | Removes a card from study without a rating; reversible in Library |
 | Daily plan | The cards set for today: due cards first, then new ones |
-| Swipe layout | Which action each of the four swipe directions performs |
+| Swipe layout | Which rating each sideways swipe gives on the answer face |
 | Release | One published version of the app and its content, named by a generation number |
 | Usage statistics | Daily counts, timings and errors a phone uploads about once a day |
 
@@ -42,15 +42,19 @@ below Send code, signs in to the account with the same address, or creates one w
 
 ## Study
 
-1. **Question face.** The expression, a play button for its pronunciation and a progress count (cards done of
-   today's plan). Show meaning turns the card over to its answer face ([0021](../decisions/0021-card-turns-over.md)).
+1. **Question face.** The expression, a play button for its pronunciation, Show meaning, Hide card and a progress
+   count (cards done of today's plan). A tap on the card, Show meaning, Space or Enter, or a swipe to either side
+   turns the card over to its answer face ([0021](../decisions/0021-card-turns-over.md),
+   [0052](../decisions/0052-two-grade-card-as-built.md)). The question face never rates.
 2. **Answer face.** The meaning (with its own play button), an English example with the expression in bold
-   (with a play button), Translate, and Review.
-3. **Rate.** A swipe rates the card in one local transaction, the next card slides in, and a toast offers
-   Undo. The Review sheet and the keyboard offer the same actions: Space reveals, 1 Really hard, 2 Recalled,
-   3 Effortless, H hides, Z undoes. What the swipe did rises from its side in the action's colour and fades
-   ([0020](../decisions/0020-swipe-result.md)); Settings can turn this off.
-4. **Hide.** Works on either face and asks first unless the learner chose "Don't ask me again". Undo restores it.
+   (with a play button), Translate, then Missed it and Knew it side by side as the swipe layout places them, and
+   Hide card.
+3. **Rate.** A button, a swipe or a key rates the card in one local transaction, the card slides away to its
+   side, the next card slides in, and a toast offers Undo for five seconds. Keys: Space or Enter turns the card,
+   1 Missed it, 2 Knew it, H hides, Z undoes. What the swipe did rises from its side in the rating's colour and
+   fades ([0020](../decisions/0020-swipe-result.md)); Settings can turn this off.
+4. **Hide.** A button on either face. It asks first unless the learner chose "Don't ask me again", and Undo
+   restores the card.
 5. **End of a session.** The app tells apart a finished plan ("All done for today", with the next review time),
    a short wait for a learning step (with Review now when it is close), and an empty plan. All done makes at most
    one offer per visit: study reminders once per phone ([0024](../decisions/0024-home-screen-and-reminders.md)), or,
@@ -59,25 +63,26 @@ below Send code, signs in to the account with the same address, or creates one w
 A failed save keeps the card on screen and says so. A rating never appears under the learner's finger before the
 card has settled, and a tap that reveals the meaning cannot become a rating.
 
-## Gestures ([0012](../decisions/0012-gestures.md))
+## Gestures ([0030](../decisions/0030-two-grade-study-card.md), [0052](../decisions/0052-two-grade-card-as-built.md))
 
-| Default | Action | Face | FSRS grade |
+| Default | Question face | Answer face | FSRS grade |
 | --- | --- | --- | --- |
-| Left | Effortless | Answer | 4 |
-| Right | Recalled | Answer | 3 |
-| Up | Really hard | Answer | 1 |
-| Down | Hide card | Either | none |
+| Tap | Turns the card over | Nothing | none |
+| Left | Turns the card over | Missed it | 1 (Again) |
+| Right | Turns the card over | Knew it | 3 (Good) |
 
-- The card follows the finger and shows only the action it will commit. A short, reversed or interrupted drag
-  returns to rest without recording anything. On Android and on iPhone (iOS 18 or later) a light haptic tick
-  marks the point where releasing commits.
-- A rating swipe on the question face pulls the card a little and springs back, and Show meaning gives a small
-  bounce, so the card never looks frozen. Nothing is recorded.
-- **Gesture guide.** On the first card a learner ever sees, faint arrows over the card show what each swipe
-  does, following the learner's layout. It can be replayed from the study menu or Settings › Swipe guide.
-- **Swipe layout.** Settings › Swipe guide lets the learner give any direction any action. Choosing an action
-  another direction holds swaps the two, so every action keeps exactly one swipe. Keyboard keys belong to
-  actions and never move.
+Up and down do nothing on the card, so they never clash with scrolling. Hide card is a button, never a swipe.
+
+- The card follows the finger. On the question face a sideways drag turns it like a coin, and released far or
+  fast enough it finishes turning. On the answer face it slides toward the rating its side gives and shows only
+  that rating. A short, reversed or interrupted drag returns to rest without recording anything. On Android and
+  on iPhone (iOS 18 or later) a light haptic tick marks the point where releasing acts.
+- A drag that starts on the meaning or the example moves the card too; a drag up or down scrolls.
+- **Hints.** For a learner's first three ratings the question face says "Tap or swipe sideways to check." and
+  the answer face asks "Did you remember it?". Show tips in the study menu shows them for three more ratings. A
+  learner who used the four swipes from before 0030 sees a short note about the two ratings once.
+- **Swipe layout.** Settings › Swipe guide explains both faces and lets the learner swap the sides of Knew it and
+  Missed it. The buttons follow the swipes. Keyboard keys belong to ratings and never move.
 - **Back.** In the installed iPhone app, a drag from the left edge pulls the screen back and reveals the
   previous one, as in native apps. Android uses its system back gesture.
 
@@ -110,7 +115,7 @@ All computed on the phone from local history:
 - **Estimated recall**: the sum of current recall probabilities over studied, non-hidden cards, with its change
   against the snapshot nearest to 30 days ago.
 - **Scheduled recall**: of the first rating per card per day given when a review card was due (not early, not a
-  new card), the share rated Recalled or Effortless.
+  new card), the share rated Knew it (Recalled or Effortless before 0030).
 - **Activity** for Today, 7 days and 30 days: ratings, new cards and a bar chart per hour or day.
 
 ## Audio
@@ -122,11 +127,24 @@ All computed on the phone from local history:
 - Smart download keeps audio for the current card and the next two ready. Full library downloads everything,
   waits for Wi-Fi unless mobile data is allowed, and can pause and resume.
 
+## Listen ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md))
+
+- Study › More actions › Listen plays, hands-free, up to 10 expressions the learner missed recently, easiest first
+  so the hardest come last: a soft cue, the English expression, a silent wait to recall its meaning (5, 10 or 15 s),
+  then the meaning in the Meaning language, the English example and the expression once more.
+- Offered once the release has Listen recordings. Opens after 5 different expressions have a recent miss; before
+  that the row is greyed out with its progress ("2 of 5"). Stays open once a list has played.
+- Previous, Play or Pause and Next, the list in a sheet, Hear meaning now, Skip intro, Replay instructions; the lock
+  screen controls the same list. Speed 1×, 0.75× or 0.5× with the pitch kept; waits stay exact at every speed.
+  Guided narration on the first list, Minimal afterwards unless chosen. Changes apply from the next expression.
+- Plays with no network once prepared. Saves no rating, leaves the daily plan, Progress and usage statistics
+  unchanged, and sends nothing about the list. The place in the list survives closing the app.
+
 ## Settings
 
 Appearance (Automatic, Day, Night), interface language (device, English, Português, Español, Français),
 explanations (meaning language and Translate to, [0009](../decisions/0009-meaning-language-and-translation.md)),
-pronunciation (accent and speed), new cards per day, confirm before hiding, show what each swipe did, swipe guide, advanced (retention,
+pronunciation (accent and speed), Listen (time to think, speed, guidance), new cards per day, confirm before hiding, show what each swipe did, swipe guide, advanced (retention,
 maximum interval, mobile data for downloads, share usage statistics, check for updates, storage protection,
 version), offline downloads, account and backup, and this phone (reminders: Off, Every day, Every week, Every
 month; Add to Home Screen while in a browser tab), and about (Report an issue, which opens a GitHub issue, and Share
