@@ -46,7 +46,7 @@
     },
     "offline release": {
       "release": "build/release/release.json",
-      "kb": 3000
+      "kb": 4400
     }
   }
 }
