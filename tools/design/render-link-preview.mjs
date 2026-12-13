@@ -25,13 +25,20 @@ import { loadSharp } from './sharp.mjs';
 
 /** A real catalog card whose expression shows the level Fluent is for */
 const TERM = 'in the same breath';
-/** Wide enough for the expression on one line; under 700 tall the card takes its compact rhythm (short screens) */
-const VIEWPORT = { width: 640, height: 640 };
+/**
+ * Wide enough for the expression on one line. Short, so the card's buttons sit close under the expression; under
+ * 700 tall the card takes its compact rhythm (short screens).
+ */
+const VIEWPORT = { width: 640, height: 480 };
 /** Rendered at three times and scaled down, so text stays crisp */
 const RENDER_SCALE = 3;
-/** Accent shown above the card, in image pixels; the card runs off the bottom edge just after the expression's player */
+/** Accent shown above the card, in image pixels; the card runs off the bottom edge below Missed it and Knew it */
 const TOP = 40;
-const BELOW_PLAYER_CSS = 22;
+/** Card shown above the expression and below the ratings, in CSS pixels (the card's compact top padding) */
+const ABOVE_HERO_CSS = 36;
+const BELOW_RATINGS_CSS = 12;
+/** The widest the card may be in the image: accent stays on both sides, as in a zoom of the screen */
+const MAX_CARD_WIDTH = 1020;
 /** Colours in the PNG palette: the card has a handful, and 16 keep text edges smooth at a fraction of the size */
 const COLOURS = 16;
 
@@ -65,17 +72,26 @@ const card = await page.evaluate(() => {
     x: c.x,
     y: c.y,
     width: c.width,
-    playerBottom: box(document.querySelector('article.card .player')).bottom - c.y,
+    heroTop: box(document.querySelector('article.card .hero')).top - c.y,
+    ratingsBottom: box(document.querySelector('article.card .ratings')).bottom - c.y,
     radius: parseFloat(getComputedStyle(document.querySelector('article.card')).borderTopLeftRadius),
     accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()
   };
 });
-const shownCss = card.playerBottom + BELOW_PLAYER_CSS;
-const shot = await page.screenshot({ clip: { x: card.x, y: card.y, width: card.width, height: shownCss } });
+// The front from just above the expression to just below Missed it and Knew it, as large as fits; when the card is
+// too wide for that, it shows a little more of the card below the ratings instead.
+const fromCss = Math.max(0, card.heroTop - ABOVE_HERO_CSS);
+const scale = Math.min(
+  (height - TOP) / (card.ratingsBottom + BELOW_RATINGS_CSS - fromCss),
+  MAX_CARD_WIDTH / card.width
+);
+const shownCss = (height - TOP) / scale;
+const shot = await page.screenshot({
+  clip: { x: card.x, y: card.y + fromCss, width: card.width, height: shownCss }
+});
 await browser.close();
 
-// Scale the card so it fills the height below the accent strip, and centre it.
-const scale = (height - TOP) / shownCss;
+// The card fills the height below the accent strip, centred.
 const cardWidth = Math.round(card.width * scale);
 const cardHeight = height - TOP;
 const radius = Math.round(card.radius * scale);

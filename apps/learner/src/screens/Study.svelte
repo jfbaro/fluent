@@ -805,9 +805,12 @@
     min-height: 100%;
   }
   /* The back's text starts where the expression stood on the front, so the eye finds it after the turn */
-  .head,
-  .body {
+  .head {
     padding: clamp(36px, 13.6vh, 124px) var(--pad) 0;
+  }
+  /* The back has no expression heading (decision 0059): its meaning starts higher, with the room that leaves */
+  .body {
+    padding: clamp(28px, 6vh, 56px) var(--pad) 0;
   }
   .head {
     flex: none;
