@@ -200,6 +200,12 @@ def is_recorded(x: dict, manifest: dict, voice, folder: Path) -> bool:
     return entry.get("hash") == line_hash(x, voice) and out.exists() and out.stat().st_size > 44
 
 
+def lines_to_record(store, manifest: dict, languages, retake: bool = False) -> list[dict]:
+    """Every line of these languages at the take it is on, as plan counts them and generate records them"""
+    checks = read_json(store.checks, {})
+    return current_takes(build_lines(load_cards(), load_prompts(), languages), manifest, checks, retake)
+
+
 def current_takes(lines: list[dict], manifest: dict, checks: dict, retake: bool) -> list[dict]:
     """Each line at the take it is on; with retake, the next take for a clip whose current take failed the check.
     A line whose words or pronunciation hints changed starts again from its first take."""
@@ -367,8 +373,9 @@ def finish(stats: dict, what: str):
 def cmd_plan(args):
     voice = make_voice(args.provider, args.voice)
     store = Store(voice)
-    lines = build_lines(load_cards(), load_prompts(), args.languages)
     manifest = read_json(store.manifest, {})
+    # A clip recorded again is on a later take: counted at its first take, it would look still to record (R50).
+    lines = lines_to_record(store, manifest, args.languages)
     if args.json:
         summary = {}
         for x in lines:
@@ -525,8 +532,7 @@ def cmd_generate(args):
     voice = make_voice(args.provider, args.voice)
     store = Store(voice)
     manifest = read_json(store.manifest, {})
-    checks = read_json(store.checks, {})
-    lines = current_takes(build_lines(load_cards(), load_prompts(), args.languages), manifest, checks, args.retake)
+    lines = lines_to_record(store, manifest, args.languages, args.retake)
     if args.retake:
         lines = [x for x in lines if x.get("take", 1) > manifest.get(x["name"], {}).get("take", 1)]
     title = "Retakes of clips that failed the check" if args.retake else "This run"
