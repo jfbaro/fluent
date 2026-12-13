@@ -34,5 +34,7 @@
     { "name": "AUTH_LIMITER", "namespace_id": "1401", "simple": { "limit": 20, "period": 60 } },
     { "name": "REQUEST_LIMITER", "namespace_id": "1402", "simple": { "limit": 600, "period": 60 } }
   ],
+  // Study reminders that are due go out every 10 minutes (decision 0024).
+  "triggers": { "crons": ["*/10 * * * *"] },
   "observability": { "enabled": true, "head_sampling_rate": 0.1 }
 }

@@ -23,7 +23,8 @@ const SCREENS = [
   '/settings/explanations',
   '/settings/new-cards',
   '/settings/swipe-guide',
-  '/settings/advanced'
+  '/settings/advanced',
+  '/settings/reminders'
 ];
 
 /** Axe needs to inject its script; the app itself never runs inline script */

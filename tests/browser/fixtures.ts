@@ -1,23 +1,27 @@
 /**
- * Test fixtures: every page gets the human-check stand-in, console errors fail the test, `learner` is a
+ * Test fixtures: every page gets the human-check stand-in and has answered the install and reminder prompts, console errors fail the test, `learner` is a
  * fresh learner signed in on a phone, and `admin` is the owner signed in to /admin on a desktop.
  */
 import { test as base, expect, type Page } from '@playwright/test';
-import { adminSession, fakeHumanCheck, signIn, uniqueEmail, type Call } from '../support/fluent.ts';
+import { adminSession, fakeHumanCheck, quietPrompts, signIn, uniqueEmail, type Call } from '../support/fluent.ts';
 
 /** Console noise that tests cause on purpose: refused requests they check for */
 const EXPECTED =
-  /Failed to load resource.*\b(401|403|404|409|429|503)\b|net::ERR_INTERNET_DISCONNECTED|net::ERR_FAILED/;
+  /Failed to load resource.*\b(400|401|403|404|409|429|503)\b|net::ERR_INTERNET_DISCONNECTED|net::ERR_FAILED/;
 
 interface Fixtures {
+  /** Show the Add to Home Screen note and the reminder offer; off by default, as for a learner who answered them */
+  prompts: boolean;
   consoleErrors: string[];
   learner: { page: Page; email: string };
   admin: { page: Page; call: Call };
 }
 
 export const test = base.extend<Fixtures>({
-  context: async ({ context }, use) => {
+  prompts: [false, { option: true }],
+  context: async ({ context, prompts }, use) => {
     await fakeHumanCheck(context);
+    if (!prompts) await quietPrompts(context);
     await use(context);
   },
   consoleErrors: [

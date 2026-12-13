@@ -9,6 +9,9 @@
   import { sw } from '../lib/sw-client.svelte.ts';
   import { SUPPORT, supportDestinations } from '../lib/support.ts';
   import { usage } from '../lib/usage.ts';
+  import InstallSteps from '../components/InstallSteps.svelte';
+  import { homeScreen } from '../lib/home-screen.svelte.ts';
+  import { reminders } from '../lib/reminders.svelte.ts';
 
   const p = $derived(settings.prefs);
   const appearance = $derived(
@@ -16,6 +19,23 @@
   );
   const iface = $derived(p.interface === 'auto' ? LANGUAGE_NAMES[uiLanguage()] : LANGUAGE_NAMES[p.interface]);
   $effect(() => void sw.request({ type: 'status' }));
+
+  const reminderLabel = $derived(
+    reminders.choice === 'daily'
+      ? t('remindersDaily')
+      : reminders.choice === 'weekly'
+        ? t('remindersWeekly')
+        : reminders.choice === 'monthly'
+          ? t('remindersMonthly')
+          : t('remindersOff')
+  );
+  let stepsOpen = $state(false);
+
+  async function addToHomeScreen() {
+    if (await homeScreen.install()) return;
+    stepsOpen = true;
+    usage.count('install.guide');
+  }
 
   const support = supportDestinations();
   let supportOpen = $state(false);
@@ -86,12 +106,27 @@
         )}
         {@render link(t('accountBackup'), '', '/settings/account')}
       </ul>
+      <h2 class="group-title">{t('thisPhone')}</h2>
+      <ul class="rows">
+        {@render link(t('reminders'), reminderLabel, '/settings/reminders')}
+        {#if homeScreen.offered}
+          <li>
+            <button class="row" onclick={addToHomeScreen}>
+              <span class="grow">{t('addToHomeScreen')}</span><span class="chev">
+                <Icon name="chevron" size={22} stroke={2.1} />
+              </span>
+            </button>
+          </li>
+        {/if}
+      </ul>
       {#if support}
         <button class="support-line" onclick={openSupport}>{t('supportLine', { name: SUPPORT.creator })}</button>
       {/if}
     </div>
   </div>
 </div>
+
+<InstallSteps open={stepsOpen} onclose={() => (stepsOpen = false)} />
 
 {#if support}
   <Sheet open={supportOpen} onclose={() => (supportOpen = false)} label={t('supportTitle')}>
