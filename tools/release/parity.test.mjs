@@ -1,5 +1,7 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { configGaps, secretGaps, settingGaps } from './parity.mjs';
+import { configGaps, OWN_SWITCHES, SHARED_SWITCHES, secretGaps, settingGaps } from './parity.mjs';
 
 /** A site's Wrangler configuration as setup:cloudflare writes it, with that site's own names and keys */
 const config = (own, extra = {}) => ({
@@ -105,5 +107,27 @@ describe('staging is as close to production as it can be (decision 0077)', () =>
     expect(settingGaps(settings('open', '200'), [{ key: 'signUp', value: 'paused' }])).toEqual([
       lacks('setting signUpDailyCap: production has 200, staging has nothing (set it in /admin)')
     ]);
+  });
+
+  it('knows every admin switch the Worker, its migrations and the release tools use', () => {
+    const root = new URL('../../', import.meta.url).pathname;
+    const files = [
+      ['worker/src', /(?<!\.test)\.ts$/],
+      ['worker/migrations', /\.sql$/],
+      ['tools/release', /^(?!parity\.)(?!.*\.test\.).*\.mjs$/]
+    ].flatMap(([folder, pattern]) =>
+      readdirSync(join(root, folder))
+        .filter((name) => pattern.test(name))
+        .map((name) => readFileSync(join(root, folder, name), 'utf8'))
+    );
+    const quoted = (text) => [...text.matchAll(/'(\w+)'/g)].map(([, key]) => key);
+    const keys = (statement) => [
+      ...[...statement.matchAll(/key\s*=\s*'(\w+)'/g)].map(([, key]) => key),
+      ...[...statement.matchAll(/key\s+IN\s*\(([^)]*)\)/gi)].flatMap(([, list]) => quoted(list)),
+      ...[...statement.matchAll(/(?:VALUES|\),)\s*\(\s*'(\w+)'/gi)].map(([, key]) => key)
+    ];
+    const used = new Set(files.flatMap((text) => [...text.matchAll(/app_settings[^`;]*/g)].flatMap(([s]) => keys(s))));
+    // A key in neither list is a switch parity does not know: add it to SHARED_SWITCHES or OWN_SWITCHES.
+    expect([...used].sort()).toEqual([...SHARED_SWITCHES, ...OWN_SWITCHES].sort());
   });
 });

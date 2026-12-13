@@ -81,11 +81,12 @@ export function secretGaps(production, staging) {
 }
 
 /**
- * The admin's switches both sites must share (app_settings keys). Each site keeps its own red button for sign-ups
- * (`signUp`: staging stays paused, and production may pause in a hurry without blocking a deploy) and its own
- * break-glass window (`adminCodesUntil`). A new switch is added here.
+ * The admin's switches (app_settings keys). Both sites must share the first list. Each site keeps its own red button
+ * for sign-ups (`signUp`: staging stays paused, and production may pause in a hurry without blocking a deploy) and its
+ * own break-glass window (`adminCodesUntil`). A new key goes in one of the two lists; a test fails until it does.
  */
-const SHARED_SWITCHES = ['signUpDailyCap'];
+export const SHARED_SWITCHES = ['signUpDailyCap'];
+export const OWN_SWITCHES = ['adminCodesUntil', 'signUp'];
 
 /** @returns {Gap[]} how the switches both sites share differ, set in each site's /admin */
 export function settingGaps(production, staging) {

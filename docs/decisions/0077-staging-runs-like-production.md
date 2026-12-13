@@ -25,7 +25,7 @@ and response headers.
 - **Every deploy compares the two sites first** with `tools/release/parity.mjs`, before building: the Wrangler
   configuration each site deploys with, the names of the secrets each Worker holds (never values) and the admin
   switches both share (today the daily cap; sign-ups and the break-glass window are each site's own, so pausing
-  production in a hurry never blocks a deploy). A **staging** deploy refuses while staging lacks something
+  production in a hurry never blocks a deploy; a unit test fails when the code uses a switch in neither list). A **staging** deploy refuses while staging lacks something
   production has, so a gap like the missing Google client stops the staging step. Anything else, such as a new
   setting or value tried on staging first, is shown as a warning there. A **production** deploy refuses at any
   difference, so nothing tried on staging reaches learners until production has it too, and production never runs
