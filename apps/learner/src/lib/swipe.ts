@@ -7,8 +7,8 @@
  * Down does nothing. A short touch that does not move is a tap.
  *
  * Performance: pointer moves never touch Svelte state. The card follows the finger through one requestAnimationFrame
- * write of `transform` (or `opacity` with Reduce Motion) and a CSS custom property that drives the rating label, so
- * the browser only composites. The card's size is read once, when a drag starts. Commit and return animations use
+ * write of `transform` (or `opacity` with Reduce Motion) and the active rating label's opacity. No inherited
+ * progress variable invalidates the entire card. The card's size is read once, when a drag starts. Animations use
  * the Web Animations API (lib/card-turn.ts).
  *
  * Semantics (docs/product/requirements.md, Gestures): follow the finger, show only the intended action, return an
@@ -144,11 +144,17 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
   let armed = false;
   /** What the rating label shows now, so the DOM is only written when it changes */
   let labelWay = '';
+  let label: HTMLElement | null = null;
   let labelArmed = '';
   const samples: PointerSample[] = [];
 
-  function showLabel(way: string, isArmed: boolean): void {
-    if (way !== labelWay) node.dataset.swipe = labelWay = way;
+  function showLabel(way: Exit | '', isArmed: boolean, opacity = 0): void {
+    if (way !== labelWay) {
+      label?.style.removeProperty('opacity');
+      labelWay = way;
+      label = way ? node.querySelector<HTMLElement>(`[data-swipe-label="${way}"]`) : null;
+    }
+    if (label) label.style.opacity = String(opacity);
     const a = isArmed ? 'true' : '';
     if (a !== labelArmed) node.dataset.armed = labelArmed = a;
   }
@@ -165,8 +171,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     if (mode === 'fade') node.style.opacity = String(1 - progress());
     else node.style.transform = pose(mode, way, progress(), reach);
     const rates = travel !== 0 && way !== 'down';
-    node.style.setProperty('--swipe', rates ? String(Math.min(1, Math.abs(travel) / (width * COMMIT_SHARE))) : '0');
-    showLabel(rates ? way : '', rates && armed);
+    showLabel(rates ? way : '', rates && armed, rates ? Math.min(1, Math.abs(travel) / (width * COMMIT_SHARE)) : 0);
   }
 
   function schedule(): void {
@@ -176,7 +181,6 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
   function reset(): void {
     node.style.transform = '';
     node.style.opacity = '';
-    node.style.removeProperty('--swipe');
     showLabel('', false);
     node.style.willChange = '';
   }

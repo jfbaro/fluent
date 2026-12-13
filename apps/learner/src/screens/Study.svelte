@@ -489,7 +489,7 @@
       aria-live="polite"
     >
       {#each SWIPES as way (way)}
-        <span class="label label-{way}" aria-hidden="true">
+        <span class="label label-{way}" data-swipe-label={way} aria-hidden="true">
           <span class="label-name">{@render swipeRating(way, 2.4)}</span>
           <span class="label-armed">{t('releaseToRate')}</span>
         </span>
@@ -768,7 +768,6 @@
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
-    --swipe: 0;
   }
   /*
    * Every drag is the card's while its text fits: sideways rates, up is Know it by heart (decision 0059). A scroll
@@ -997,8 +996,8 @@
 
   /*
    * The rating a drag is heading for, at the top edge the card leaves from (its corner sideways, its middle going
-   * up), with "Release to rate" once the drag has gone far enough. Both follow --swipe and data-armed, written by the
-   * gesture engine without re-rendering.
+   * up), with "Release to rate" once the drag has gone far enough. The gesture engine writes only the active
+   * label's opacity and changes data-armed at the threshold, without re-rendering.
    */
   .label {
     position: absolute;
@@ -1034,11 +1033,6 @@
     font-size: var(--fs-footnote);
     color: var(--ink-2);
     opacity: 0;
-  }
-  .card:global([data-swipe='left']) .label-left,
-  .card:global([data-swipe='right']) .label-right,
-  .card:global([data-swipe='up']) .label-up {
-    opacity: var(--swipe);
   }
   .card:global([data-armed='true']) .label-armed {
     opacity: 1;

@@ -310,6 +310,38 @@ test.describe('what each swipe did (decision 0020)', () => {
 });
 
 test.describe('coin animations (decision 0059)', () => {
+  test('only the intended rating label follows the drag and both labels clear on cancellation', async ({
+    learner: { page }
+  }) => {
+    const card = page.locator('article.card');
+    const term = await heroText(page);
+    await cardAtRest(page);
+    const box = (await card.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 3;
+    const left = card.locator('.label-left');
+    const right = card.locator('.label-right');
+    const opacity = () => right.evaluate((el) => Number(getComputedStyle(el).opacity));
+
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 60, y, { steps: 8 });
+    await expect.poll(opacity).toBeGreaterThan(0);
+    await expect(left).toHaveCSS('opacity', '0');
+    expect(await card.evaluate((el) => (el as HTMLElement).style.getPropertyValue('--swipe'))).toBe('');
+
+    await page.mouse.move(x - 60, y, { steps: 12 });
+    await expect.poll(() => left.evaluate((el) => Number(getComputedStyle(el).opacity))).toBeGreaterThan(0);
+    await expect(right).toHaveCSS('opacity', '0');
+
+    await page.mouse.move(x, y, { steps: 8 });
+    await page.mouse.up();
+    await cardAtRest(page);
+    await expect(left).toHaveCSS('opacity', '0');
+    await expect(right).toHaveCSS('opacity', '0');
+    await expect(card.locator('.hero')).toHaveText(term);
+  });
+
   /**
    * Records the keyframes of every motion of the study card and its turning copy, as `transform` or `fade` per frame,
    * so a release too fast to sample is still seen.
