@@ -4,7 +4,7 @@
  * Google confirmed. Everything on Fluent's side (the attempt, the handoff, the session) is the production code.
  */
 import type { Page } from '@playwright/test';
-import { apiCaller, uniqueEmail, type Call } from '../support/fluent.ts';
+import { apiCaller, offlineReady, uniqueEmail, type Call } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const google = (page: Page) => page.getByRole('button', { name: 'Continue with Google' });
@@ -194,5 +194,20 @@ test.describe('sign in with Google', () => {
     await page.waitForURL('**/admin/**');
     await expect(page.getByRole('heading', { name: 'Sign-up and protection' })).toBeVisible({ timeout: 15_000 });
     await ctx.close();
+  });
+});
+
+test.describe('privacy policy', () => {
+  test('opens without signing in, at the address Google links to', async ({ page }) => {
+    const res = await page.goto('/privacy');
+    expect(res?.status()).toBe(200);
+    await expect(page.getByRole('heading', { name: 'Fluent privacy policy' })).toBeVisible();
+    await expect(page.getByText('Your learning history never leaves your phone', { exact: false })).toBeVisible();
+  });
+
+  test('opens from a phone where the app is installed, instead of the app', async ({ learner: { page } }) => {
+    await offlineReady(page);
+    await page.goto('/privacy');
+    await expect(page.getByRole('heading', { name: 'Fluent privacy policy' })).toBeVisible();
   });
 });

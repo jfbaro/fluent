@@ -6,12 +6,14 @@
  * pending changes are written synchronously to localStorage instead, because an IndexedDB transaction
  * started during unload can be aborted; the next start or return to the foreground moves them into the
  * store. Days are uploaded about once every 24 hours. Without a connection the app keeps collecting; the store holds the days until
- * an upload succeeds. Switching statistics off in Advanced stops collection and deletes unsent days.
+ * an upload succeeds. Collection never stops: switching Share usage statistics off in Advanced only stops
+ * uploads, and what is recorded while it is off stays on the phone for good (usage-store.ts, localOnly).
  */
 import {
   addCount,
   addError,
   addTiming,
+  daypart,
   emptyDay,
   mergeDay,
   type FrameKind,
@@ -25,15 +27,7 @@ import { platform, standalone } from './platform.ts';
 import { settings } from './settings.svelte.ts';
 import { sw } from './sw-client.svelte.ts';
 import { utcDay } from '@fluent/shared/time';
-import {
-  addDelta,
-  clearAccount,
-  getKv,
-  setActiveAccount,
-  setKv,
-  uploadIfDue,
-  type UploadOutcome
-} from './usage-store.ts';
+import { addDelta, getKv, keepLocal, setActiveAccount, setKv, uploadIfDue, type UploadOutcome } from './usage-store.ts';
 
 /** Changes reach the local store within two seconds, so closing the app loses at most that much. */
 const FLUSH_MS = 2_000;
@@ -41,6 +35,14 @@ const NEW_SESSION_AFTER_MS = 5 * 60_000;
 const ACTIVE_GAP_MS = 30_000;
 const HOURLY = 60 * 60_000;
 const SYNC_TAG = 'fluent-usage';
+const MAX_THINK_MS = 120_000;
+
+/** Learner state reported with the day, numbers only (no card) */
+interface StudyContext {
+  planSize: number;
+  overdue: number;
+  learned: number;
+}
 
 export interface FrameStats {
   frames: number;
@@ -57,7 +59,9 @@ function sourceOf(file: string | undefined, line?: number, col?: number): string
 
 class UsageCollector {
   private accountId: string | null = null;
-  private enabled = false;
+  /** Share usage statistics: uploads only. Collection runs whenever an account is open. */
+  private sharing = false;
+  private sessionStartedAt = 0;
   private delta: UsageDay | null = null;
   private dirty = false;
   private flushTimer: ReturnType<typeof setTimeout> | null = null;
@@ -69,9 +73,9 @@ class UsageCollector {
   private early: { message: string; source: string; kind: 'error.js' | 'error.promise' }[] = [];
   private loaf: PerformanceObserver | null = null;
 
-  /** True while statistics are being collected for a signed-in account */
+  /** True while statistics are being collected, which is whenever an account is open */
   get active(): boolean {
-    return this.enabled && !!this.accountId;
+    return !!this.accountId;
   }
 
   /** Error hooks; installed once at startup so a failure before sign-in completes is still counted. */
@@ -96,22 +100,22 @@ class UsageCollector {
       if (this.early.length < 10) this.early.push({ kind, message, source });
       return;
     }
-    if (!this.enabled) return;
     this.count(kind);
     addError(this.today(), message, source);
   }
 
-  /** Starts collecting for a signed-in account. Never awaited on the path to the first card. */
-  async start(accountId: string, enabled: boolean): Promise<void> {
-    if (this.accountId === accountId && this.enabled === enabled) return;
-    if (this.accountId) await this.stop();
-    this.accountId = accountId;
-    this.enabled = enabled;
-    if (!enabled) {
-      this.early = [];
-      await setActiveAccount(null).catch(() => undefined);
+  /**
+   * Starts collecting for a signed-in account. `sharing` only decides whether days may be uploaded.
+   * Never awaited on the path to the first card.
+   */
+  async start(accountId: string, sharing: boolean): Promise<void> {
+    if (this.accountId === accountId) {
+      if (this.sharing !== sharing) await this.setEnabled(sharing);
       return;
     }
+    if (this.accountId) await this.stop();
+    this.accountId = accountId;
+    this.sharing = sharing;
     await this.recover();
     for (const e of this.early.splice(0)) this.recordError(e.kind, e.message, e.source);
     this.newSession();
@@ -123,12 +127,13 @@ class UsageCollector {
       addEventListener(type, this.onInput, { capture: true, passive: true });
     this.hourly = setInterval(() => void this.upload(), HOURLY);
     this.observeLongFrames();
-    await setActiveAccount(accountId).catch(() => undefined);
+    await setActiveAccount(sharing ? accountId : null).catch(() => undefined);
   }
 
   /** Flushes and detaches, for sign-out. Stored days stay until the same account uploads them. */
   async stop(): Promise<void> {
     if (!this.accountId) return;
+    this.endSession();
     await this.flush();
     document.removeEventListener('visibilitychange', this.onVisibility);
     removeEventListener('pagehide', this.onPageHide);
@@ -140,29 +145,30 @@ class UsageCollector {
     this.loaf?.disconnect();
     this.loaf = null;
     this.accountId = null;
-    this.enabled = false;
+    this.sharing = false;
     this.delta = null;
     await setActiveAccount(null).catch(() => undefined);
   }
 
-  /** The Advanced switch. Off deletes everything not yet uploaded for this account. */
+  /**
+   * The Advanced switch. Collection goes on either way. Off: nothing recorded so far or from now on is
+   * uploaded (it stays on the phone). On: days recorded from now on may be uploaded again.
+   */
   async setEnabled(on: boolean): Promise<void> {
     const id = this.accountId;
-    if (!id) return;
-    if (on) {
-      this.accountId = null;
-      await this.start(id, true);
-      return;
-    }
-    await this.stop();
-    await clearAccount(id).catch(() => undefined);
-    try {
-      localStorage.removeItem(`fluent.usage.pending.${id}`);
-    } catch {
-      /* nothing stashed */
-    }
-    this.accountId = id;
-    this.enabled = false;
+    if (!id || this.sharing === on) return;
+    // Pending changes belong to the old setting, so store them under it before switching.
+    await this.recover();
+    await this.flush();
+    this.sharing = on;
+    if (!on) await keepLocal(id).catch(() => undefined);
+    await setActiveAccount(on ? id : null).catch(() => undefined);
+    if (on) void this.upload();
+  }
+
+  /** Whether days may be uploaded */
+  get sharingOn(): boolean {
+    return this.sharing;
   }
 
   // Recording ---------------------------------------------------------------------------------
@@ -205,6 +211,24 @@ class UsageCollector {
     addTiming(day, 'worstFrameMs', Math.round(s.worst));
   }
 
+  /** Card on screen to Show meaning, for how long learners try to recall */
+  thought(ms: number): void {
+    if (ms >= 0) this.timing('thinkMs', Math.min(MAX_THINK_MS, ms));
+  }
+
+  /** A rating of a learned card that was due: the measure of real recall against the target */
+  recalled(forgotten: boolean): void {
+    this.count('recall.reviewed');
+    if (forgotten) this.count('recall.forgotten');
+  }
+
+  /** Size of today's plan and of the learner's library, when the plan is built */
+  studied(context: StudyContext): void {
+    if (!this.active) return;
+    const day = this.today();
+    day.context = { ...day.context, ...context };
+  }
+
   /** Time from navigation start to the first screen, recorded once per launch */
   launched(): void {
     if (!this.active) return;
@@ -223,9 +247,41 @@ class UsageCollector {
   }
 
   private newSession(): void {
+    this.endSession();
     this.count('session.count');
+    this.count(`daypart.${daypart(new Date().getHours())}`);
     if (!navigator.onLine) this.count('session.offline');
     this.lastInput = 0;
+    this.sessionStartedAt = Date.now();
+    this.saveSessionSpan(this.sessionStartedAt);
+  }
+
+  private sessionKey(): string {
+    return `fluent.usage.session.${this.accountId}`;
+  }
+
+  /** The current session's first and last moment in the app, kept synchronously so a closed app keeps it */
+  private saveSessionSpan(end: number): void {
+    if (!this.accountId || !this.sessionStartedAt) return;
+    try {
+      localStorage.setItem(this.sessionKey(), JSON.stringify({ start: this.sessionStartedAt, end }));
+    } catch {
+      /* storage full or blocked: the session length is lost, nothing else */
+    }
+  }
+
+  /** Records the length of the last session once it is over (a new one starts, or sign-out). */
+  private endSession(): void {
+    if (!this.accountId) return;
+    try {
+      const raw = localStorage.getItem(this.sessionKey());
+      localStorage.removeItem(this.sessionKey());
+      const span = raw ? (JSON.parse(raw) as { start: number; end: number }) : null;
+      if (span && span.end >= span.start) this.timing('sessionMs', span.end - span.start);
+    } catch {
+      /* nothing to record */
+    }
+    this.sessionStartedAt = 0;
   }
 
   private onInput = (e: Event): void => {
@@ -238,6 +294,7 @@ class UsageCollector {
   private onVisibility = (): void => {
     if (document.visibilityState === 'hidden') {
       this.hiddenAt = Date.now();
+      this.saveSessionSpan(this.hiddenAt);
       this.lastInput = 0;
       this.stash();
       return;
@@ -248,7 +305,10 @@ class UsageCollector {
     void this.recover().then(() => this.upload());
   };
 
-  private onPageHide = (): void => this.stash();
+  private onPageHide = (): void => {
+    this.saveSessionSpan(Date.now());
+    this.stash();
+  };
 
   private stashKey(): string {
     return `fluent.usage.pending.${this.accountId}`;
@@ -285,7 +345,7 @@ class UsageCollector {
     } catch {
       return;
     }
-    for (const day of days) await addDelta(this.accountId, day).catch(() => undefined);
+    for (const day of days) await addDelta(this.accountId, day, !this.sharing).catch(() => undefined);
   }
   private onOnline = (): void => void this.upload();
 
@@ -358,7 +418,7 @@ class UsageCollector {
     this.delta = emptyDay(utcDay());
     this.dirty = false;
     try {
-      await addDelta(accountId, delta);
+      await addDelta(accountId, delta, !this.sharing);
     } catch {
       // Keep the counts for the next attempt rather than losing them.
       if (this.delta.day === delta.day) {
@@ -370,7 +430,7 @@ class UsageCollector {
 
   /** Stores pending changes, then uploads if 24 hours have passed since the last upload. */
   upload(force = false): Promise<UploadOutcome> {
-    if (!this.active || !this.accountId) return Promise.resolve('disabled');
+    if (!this.accountId || !this.sharing) return Promise.resolve('disabled');
     if (this.uploading) return this.uploading;
     const accountId = this.accountId;
     this.uploading = (async () => {
@@ -400,7 +460,7 @@ class UsageCollector {
   }
 
   async registerPeriodicSync(): Promise<void> {
-    if (!this.active || !standalone()) return;
+    if (!this.sharing || !standalone()) return;
     try {
       const reg = (await navigator.serviceWorker?.ready) as ServiceWorkerRegistration & {
         periodicSync?: { register(tag: string, options: { minInterval: number }): Promise<void> };

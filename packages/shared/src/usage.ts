@@ -11,8 +11,10 @@ export const USAGE_SCHEMA = 1;
 
 /** Upload cadence and local retention */
 export const USAGE_UPLOAD_INTERVAL_MS = 24 * 60 * 60 * 1000;
+/** A day not uploaded within this many days is no longer sent (it stays on the phone) */
 export const USAGE_KEEP_UNSENT_DAYS = 45;
-export const USAGE_KEEP_SENT_DAYS = 7;
+/** Every day, sent or not, stays on the phone this long for the learner profile */
+export const USAGE_KEEP_LOCAL_DAYS = 90;
 export const USAGE_MAX_DAYS_PER_UPLOAD = 14;
 export const USAGE_MAX_BODY_BYTES = 262_144;
 
@@ -28,7 +30,11 @@ export const HISTOGRAMS = {
   /** Card state and review event written in one IndexedDB transaction */
   saveMs: [5, 10, 20, 40, 80, 160, 320],
   /** Slowest frame of each measured gesture or transition */
-  worstFrameMs: [17, 21, 25, 34, 50, 84, 134, 250]
+  worstFrameMs: [17, 21, 25, 34, 50, 84, 134, 250],
+  /** Card on screen to Show meaning: how long the learner tried to recall (capped at 2 minutes) */
+  thinkMs: [1000, 2000, 3000, 5000, 8000, 12000, 20000, 30000, 60000],
+  /** First to last moment in the app of one session (see session.count) */
+  sessionMs: [30_000, 60_000, 120_000, 300_000, 600_000, 1_200_000, 1_800_000, 3_600_000]
 } as const satisfies Record<string, readonly number[]>;
 
 export type HistogramName = keyof typeof HISTOGRAMS;
@@ -65,6 +71,12 @@ export interface UsageContext {
   fullLibrary?: boolean;
   /** Action of the left, right, up and down swipes, comma separated */
   gestures?: string;
+  /** Cards in today's plan when it was built */
+  planSize?: number;
+  /** Cards that were due before today when the plan was built */
+  overdue?: number;
+  /** Cards past learning (FSRS review state), not hidden */
+  learned?: number;
 }
 
 export interface UsageError {
@@ -142,6 +154,12 @@ export const COUNTER_NOTES: Record<string, string> = {
   'loaf.count': 'Long animation frames (50 ms or more; Chrome and Android only)',
   'loaf.ms': 'Total time in long animation frames',
   'usage.droppedDays': 'Days of statistics dropped unsent after 45 days offline',
+  'recall.reviewed': 'Ratings of a learned card that was due (not new, not in learning, not Review now)',
+  'recall.forgotten': 'Of those, rated Really hard: actual recall is 1 minus forgotten over reviewed',
+  'daypart.morning': 'Sessions started between 05:00 and 11:59 local time',
+  'daypart.afternoon': 'Sessions started between 12:00 and 17:59 local time',
+  'daypart.evening': 'Sessions started between 18:00 and 22:59 local time',
+  'daypart.night': 'Sessions started between 23:00 and 04:59 local time',
   'install.shown': 'Add to Home Screen note shown in a browser tab',
   'install.prompted': 'Install tapped where the browser installs in one step (Android)',
   'install.guide': 'Steps to add to the Home Screen opened (iPhone)',
@@ -171,6 +189,14 @@ const GESTURES_RE = /^(effortless|recalled|reallyHard|hide)(,(effortless|recalle
 const MAX_COUNTERS = 160;
 const MAX_COUNTER = 1e10;
 export const MAX_ERRORS = 10;
+
+/** Part of the learner's local day, for when sessions start */
+export function daypart(hour: number): 'morning' | 'afternoon' | 'evening' | 'night' {
+  if (hour >= 5 && hour < 12) return 'morning';
+  if (hour >= 12 && hour < 18) return 'afternoon';
+  if (hour >= 18 && hour < 23) return 'evening';
+  return 'night';
+}
 
 export function emptyDay(day: string): UsageDay {
   return { schema: USAGE_SCHEMA, day, counters: {}, timings: {}, context: {}, errors: [] };
@@ -256,7 +282,10 @@ const NUMBERS: Partial<Record<keyof UsageContext, [number, number]>> = {
   newPerDay: [0, 1000],
   retention: [0, 1],
   storageMb: [0, 1e7],
-  quotaMb: [0, 1e9]
+  quotaMb: [0, 1e9],
+  planSize: [0, 100_000],
+  overdue: [0, 100_000],
+  learned: [0, 100_000]
 };
 
 /**
