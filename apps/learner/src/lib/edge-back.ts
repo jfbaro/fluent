@@ -48,18 +48,25 @@ export function edgeBack(node: HTMLElement, options: EdgeBackOptions) {
   let startX = 0;
   let startY = 0;
   let dx = 0;
+  let width = 1;
   let dragging = false;
   let top: HTMLElement | null = null;
   let under: HTMLElement | null = null;
   let frame = 0;
   const samples: { x: number; t: number }[] = [];
 
-  const width = () => node.clientWidth || innerWidth;
+  // The stack fills the viewport. Read its geometry at gesture start and on resize, never in paint().
+  const measureWidth = () => Math.max(1, node.clientWidth || innerWidth);
+  function onResize(): void {
+    if (!dragging) return;
+    width = measureWidth();
+    if (!frame) frame = requestAnimationFrame(paint);
+  }
 
   function paint(): void {
     frame = 0;
     if (!top) return;
-    const p = Math.min(1, Math.max(0, dx / width()));
+    const p = Math.min(1, Math.max(0, dx / width));
     topStyle(top, dx, p);
     if (under) underStyle(under, p);
   }
@@ -84,6 +91,7 @@ export function edgeBack(node: HTMLElement, options: EdgeBackOptions) {
         pointerId = null;
         return;
       }
+      width = measureWidth();
       dragging = true;
       top = opts.current();
       node.setPointerCapture(e.pointerId);
@@ -113,7 +121,7 @@ export function edgeBack(node: HTMLElement, options: EdgeBackOptions) {
     const first = samples[0];
     const last = samples[samples.length - 1];
     const v = first && last && last.t > first.t ? (last.x - first.x) / (last.t - first.t) : 0;
-    const p = Math.min(1, dx / width());
+    const p = Math.min(1, dx / measureWidth());
     const layer = top;
     const below = under;
     top = under = null;
@@ -146,6 +154,7 @@ export function edgeBack(node: HTMLElement, options: EdgeBackOptions) {
   node.addEventListener('pointermove', onMove, { passive: false });
   node.addEventListener('pointerup', onUp);
   node.addEventListener('pointercancel', onUp);
+  addEventListener('resize', onResize);
 
   return {
     update(next: EdgeBackOptions) {
@@ -156,6 +165,7 @@ export function edgeBack(node: HTMLElement, options: EdgeBackOptions) {
       node.removeEventListener('pointermove', onMove);
       node.removeEventListener('pointerup', onUp);
       node.removeEventListener('pointercancel', onUp);
+      removeEventListener('resize', onResize);
       if (frame) cancelAnimationFrame(frame);
     }
   };

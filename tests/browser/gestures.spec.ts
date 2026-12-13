@@ -154,8 +154,22 @@ test.describe('installed iPhone app', () => {
     expect(page.url()).toMatch(/\/settings\/swipe-guide$/);
     await expect(page.locator('.layer.under')).toHaveCount(0);
 
+    // Count geometry reads on the animated stack itself, not unrelated screen layout.
+    await page.locator('.stack').evaluate((stack) => {
+      const getter = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!.get!;
+      let reads = 0;
+      Object.defineProperty(stack, 'clientWidth', {
+        configurable: true,
+        get() {
+          reads++;
+          stack.setAttribute('data-test-width-reads', String(reads));
+          return getter.call(stack);
+        }
+      });
+    });
     await edgeDrag(page, 250, { release: false });
     await expect(page.locator('.layer.under')).toHaveCount(1);
+    await expect(page.locator('.stack')).toHaveAttribute('data-test-width-reads', '1');
     await page.mouse.up();
     await page.waitForURL(/\/settings$/);
     await expect(page.locator('.layer')).toHaveCount(1);
