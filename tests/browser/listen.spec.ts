@@ -5,14 +5,7 @@
  */
 import type { Page } from '@playwright/test';
 import { idbAll, offlineReady, settingsSaved, settled } from '../support/fluent.ts';
-import {
-  listenRow,
-  mediaTrace,
-  recordedCards,
-  refusableRecordings,
-  saveMisses,
-  traceMedia
-} from '../support/listen.ts';
+import { failingRecordings, listenRow, mediaTrace, recordedCards, saveMisses, traceMedia } from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
 
 test.beforeEach(async ({ learner: { page } }) => traceMedia(page));
@@ -211,7 +204,7 @@ test.describe('a recording the phone refuses', () => {
     'is loaded again by itself, so the list starts and Skip intro plays on (R33)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
-      const refuse = await refusableRecordings(page);
+      const refuse = await failingRecordings(page);
       await openListen(page);
       await shortWait(page);
       await refuse(1);
@@ -229,7 +222,7 @@ test.describe('a recording the phone refuses', () => {
     'refused every time, it says so, and Resume loads it again (R34)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
-      const refuse = await refusableRecordings(page);
+      const refuse = await failingRecordings(page);
       await openListen(page);
       await refuse(4);
       await page.getByRole('button', { name: 'Play my list' }).click();
@@ -239,6 +232,38 @@ test.describe('a recording the phone refuses', () => {
       await expect(page.getByText('Playback was interrupted.')).toHaveCount(0);
     }
   );
+});
+
+test.describe('a recording the phone ends at once', () => {
+  test(
+    'is loaded again from where it stopped, and the list plays on instead of ending (R49)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      const fail = await failingRecordings(page);
+      await openListen(page);
+      await fail(1, 'end');
+      await page.getByRole('button', { name: 'Play my list' }).click();
+      await page.getByRole('button', { name: 'Skip intro' }).click();
+      await expect(page.getByText('1 of 5 expressions')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Hear meaning now' })).toBeVisible({ timeout: 10_000 });
+      await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+      await expect(page.getByText('List complete')).toHaveCount(0);
+    }
+  );
+
+  test('ended at once every time, it says so, and Resume plays on from there', async ({ learner: { page } }) => {
+    const fail = await failingRecordings(page);
+    await openListen(page);
+    await fail(4, 'end');
+    await page.getByRole('button', { name: 'Play my list' }).click();
+    await expect(page.getByText('Playback was interrupted.')).toBeVisible();
+    await expect(page.getByText('Introduction')).toBeVisible();
+    await page.getByRole('button', { name: 'Resume' }).click();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await expect(page.getByText('Playback was interrupted.')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Skip intro' }).click();
+    await expect(page.getByRole('button', { name: 'Hear meaning now' })).toBeVisible({ timeout: 10_000 });
+  });
 });
 
 test.describe('offline', () => {

@@ -3,6 +3,7 @@
   "compilerOptions": {
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node"],
+    "allowJs": true,
     "noEmit": true
   },
   "include": ["browser/**/*.ts", "support/**/*.ts"]
