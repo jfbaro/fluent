@@ -1,0 +1,13 @@
+# zizmor checks the workflows for security mistakes (.github/workflows/security.yml).
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        # GitHub's own actions follow their major version tag, kept current by Dependabot. Any other action must be
+        # pinned to a full commit hash.
+        actions/*: ref-pin
+        '*': hash-pin
+  artipacked:
+    ignore:
+      # ci.yml keeps the checkout token for now; set persist-credentials: false there once its open edits merge.
+      - ci.yml

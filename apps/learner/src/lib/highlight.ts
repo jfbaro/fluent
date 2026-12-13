@@ -10,6 +10,7 @@ export function highlight(example: string, term: string): { before: string; matc
   const pattern = words
     .map((w) => (w.length > 3 ? `${escape(w.replace(/e$/i, ''))}[\\w'\u2019]*` : `${escape(w)}`))
     .join('[\\s\\-]+(?:\\w+\\s+){0,2}?');
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp -- every word is escaped above
   const m = new RegExp(`\\b${pattern}`, 'i').exec(example);
   if (!m) return null;
   return { before: example.slice(0, m.index), match: m[0], after: example.slice(m.index + m[0].length) };

@@ -117,7 +117,8 @@ requestAnimationFrame loop; the refresh rate is estimated per motion (60, 90 or 
 ## Checks
 
 CI runs the first five on every pull request and every push to `main`, the browser tests in Chrome and Safari (WebKit)
-([0016](../decisions/0016-repository-ci-and-no-regressions.md)).
+([0016](../decisions/0016-repository-ci-and-no-regressions.md)), and the quality and security checks at the end of the
+table ([0025](../decisions/0025-quality-and-security-checks.md)).
 
 | Command | What it proves |
 | --- | --- |
@@ -130,6 +131,10 @@ CI runs the first five on every pull request and every push to `main`, the brows
 | `npm run test:regressions` | Only the tests that keep fixed bugs fixed ([register](../quality/regressions.md)) |
 | `npm run render:screens` | Every screen with a month of study history, Day and Night, beside its mockup in `docs/design/rendered/compare/` |
 | `npm run test:perf` | Frame pacing and layout counts with the CPU slowed four times |
+| `npm run test:lighthouse` | Lighthouse scores and lab Web Vitals on a phone within budget, and both apps installable ([0025](../decisions/0025-quality-and-security-checks.md)) |
+| `npm run check:size` | Scripts, styles, fonts, service worker and the offline release within their size budgets |
+| `npm run check:headers` | Content Security Policy and the other security headers on documents, assets, the service worker and the API |
+| `npm run check:code-scan` | No Semgrep security finding; in CI also gitleaks, `npm audit`, `npm audit signatures` and zizmor |
 
 | Browser test file | Covers |
 | --- | --- |
