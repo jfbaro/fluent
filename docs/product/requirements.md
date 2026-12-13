@@ -165,19 +165,23 @@ All computed on the phone from local history:
 - Smart download keeps audio for the current card and the next two ready. Full library downloads everything,
   waits for Wi-Fi unless mobile data is allowed, and can pause and resume.
 
-## Listen ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md))
+## Listen ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md), [0071](../decisions/0071-listen-plays-one-long-playlist.md))
 
-- Study › More actions › Listen plays, hands-free, up to 10 expressions the learner missed recently, easiest first
-  so the hardest come last: a soft cue, the English expression, a silent wait to recall its meaning (5, 10 or 15 s),
+- Study › More actions › Listen plays, hands-free, every expression the learner missed recently, hardest first, as
+  one long playlist: a soft cue, the English expression, a silent wait to recall its meaning (5, 10 or 15 s),
   then the meaning in the Meaning language, the English example and the expression once more.
 - Offered once the release has Listen recordings. Opens after 5 different expressions have a recent miss; before
   that the row is greyed out with its progress ("2 of 5"). Stays open once a list has played.
+- The first sound comes at once: the first expression is prepared while Listen's screen is open, and the rest
+  downloads while it plays. The place in the pass is kept: Listen offers Resume and Start from the beginning, and
+  expressions missed since then join the rest of the pass by how hard they are. At the end of a pass the next one
+  starts by itself; the list sheet marks the expressions played in this pass.
 - Previous, Play or Pause and Next, the list in a sheet, Hear meaning now, Skip intro, Replay instructions; the lock
   screen controls the same list. Speed 1×, 0.75× or 0.5× with the pitch kept; waits stay exact at every speed.
   Guided narration on the first list, Minimal afterwards unless chosen. Changes apply from the next expression.
-- Plays with no network once prepared. Saves no rating, leaves the daily plan and Progress unchanged, and sends
-  nothing about the list. Usage statistics count only how Listen is used: opened, lists started, resumed and
-  finished, time playing ([0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)). The place in the list survives closing the app.
+- Plays with no network as far as it was downloaded (20 expressions ahead, all of them off mobile data). Saves no rating, leaves the daily plan and Progress unchanged, and sends
+  nothing about the list. Usage statistics count only how Listen is used: opened, passes started, resumed and
+  finished, time playing ([0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)). The place in the pass survives closing the app.
 
 ## Settings
 

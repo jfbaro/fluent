@@ -94,7 +94,7 @@ test.afterEach(async ({ page }, testInfo) => {
 });
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`Listen, locked, ready, playing, revealed, its sheets and complete, ${scheme === 'light' ? 'Day' : 'Night'}`, async ({
+  test(`Listen, locked, ready, playing, revealed, its sheets and its saved place, ${scheme === 'light' ? 'Day' : 'Night'}`, async ({
     page
   }) => {
     await page.setViewportSize({ width: 390, height: 760 });
@@ -126,9 +126,15 @@ for (const scheme of ['light', 'dark'] as const) {
     await wait(400);
     expect(await violations(page), 'Listening list sheet').toEqual([]);
     await page.getByRole('dialog').getByRole('listitem').last().getByRole('button').click();
-    await page.getByRole('button', { name: 'Next expression' }).click();
-    await page.getByRole('heading', { name: 'List complete' }).waitFor();
-    expect(await violations(page), 'Listen complete').toEqual([]);
+    await page.getByText('5 of 5 expressions').waitFor();
+    await page.getByRole('button', { name: 'Listening list' }).click();
+    await page.getByRole('dialog').locator('.played').first().waitFor();
+    await wait(400);
+    expect(await violations(page), 'Listening list with played expressions').toEqual([]);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.getByRole('button', { name: 'Start from the beginning' }).waitFor();
+    expect(await violations(page), 'Listen paused, with Resume and Start from the beginning').toEqual([]);
   });
 }
 

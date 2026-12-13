@@ -392,7 +392,7 @@
         </Panel>
       </div>
 
-      <Panel title="Listen" note="Listen counts only these while it is open (decisions 0050 and 0064).">
+      <Panel title="Listen" note="Listen counts only these while it is open (decisions 0050, 0064 and 0071).">
         <Facts
           items={[
             {
@@ -401,11 +401,11 @@
               note: `${plural(c(totals, 'listen.locked'), 'time', 'times')} while still locked`
             },
             {
-              label: 'Lists started',
+              label: 'Passes started',
               value: formatCount(c(totals, 'listen.started')),
               note: `${formatCount(c(totals, 'listen.resumed'))} resumed from a saved place`
             },
-            { label: 'Lists played to the end', value: formatCount(c(totals, 'listen.finished')) },
+            { label: 'Passes played to the end', value: formatCount(c(totals, 'listen.finished')) },
             { label: 'Time playing', value: formatDuration(c(totals, 'listen.playMs')) }
           ]}
         />
