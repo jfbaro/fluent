@@ -2,9 +2,12 @@
  * Browser tests for every scenario in docs/product/requirements.md, in Chrome and Safari (WebKit) on a
  * phone-sized screen, against a local Worker. `npm run test:browser` starts `npm run dev` when nothing is
  * running on BASE yet; tests run one at a time because they share that Worker and its database.
+ * fullyParallel only lets CI split a file between parts (--shard), each part with its own Worker; with one
+ * worker the tests of a part still run one after another, in order.
  *
  *   npm run test:browser                         both browsers
  *   npm run test:browser -- --project=safari     one browser
+ *   npm run test:smoke                           only the journeys tagged @smoke, as on a pull request
  *   npx playwright show-report build/test-report the HTML report, with a trace of every failure
  */
 import { defineConfig, devices } from '@playwright/test';
@@ -14,7 +17,7 @@ export default defineConfig({
   testDir: '.',
   timeout: 90_000,
   expect: { timeout: 10_000 },
-  fullyParallel: false,
+  fullyParallel: true,
   workers: 1,
   retries: process.env.CI ? 1 : 0,
   reporter: [['list'], ['html', { open: 'never', outputFolder: `${ROOT}/build/test-report` }]],

@@ -1,6 +1,8 @@
 # 0041 Trunk-based development
 
-**Status.** Accepted, amended by [0054](0054-the-repository-is-public.md). Adds to
+**Status.** Accepted, amended by [0054](0054-the-repository-is-public.md) and
+[0061](0061-quick-pull-requests-full-tests-before-a-release.md) (the release, not each pull request, waits for every
+journey). Adds to
 [0016](0016-repository-ci-and-no-regressions.md) and [0032](0032-how-pull-requests-land.md).
 
 **Context.** One developer works with several AI agents on the same code at the same time. Long branches drift from

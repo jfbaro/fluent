@@ -79,7 +79,7 @@
     usage.screen(name);
     if (router.direction === 'none' || prefersReducedMotion()) return;
     const stop = frameProbe('nav');
-    const timer = setTimeout(stop, 420);
+    const timer = setTimeout(stop, PUSH_MS + 60);
     return () => clearTimeout(timer);
   });
 
@@ -102,6 +102,8 @@
     else if (app.boot === 'ready' && authRoute) router.go('/', { replace: true, direction: 'none' });
   });
 
+  /** A native push or pop: how long the screens slide, and their easing (a long, soft landing) */
+  const PUSH_MS = 360;
   const ease = (t: number) => 1 - Math.pow(1 - t, 3.2);
 
   // Edge swipe back (installed iPhone app): the previous screen is rendered under the current one while
@@ -146,7 +148,7 @@
     if (dir === 'none' || prefersReducedMotion()) return { duration: 0 };
     const from = dir === 'back' ? edgeFrom : 0;
     return {
-      duration: 360 * (1 - from * 0.6),
+      duration: PUSH_MS * (1 - from * 0.6),
       easing: ease,
       css: (t: number) =>
         dir === 'forward'
@@ -160,7 +162,7 @@
     if (dir === 'none' || prefersReducedMotion()) return { duration: 0 };
     const from = dir === 'back' ? edgeFrom : 0;
     return {
-      duration: 360 * (1 - from * 0.6),
+      duration: PUSH_MS * (1 - from * 0.6),
       easing: ease,
       css: (t: number) =>
         dir === 'forward'
@@ -260,7 +262,7 @@
     text-align: center;
     color: var(--ink-2);
     font-size: var(--fs-callout);
-    animation: fade-in 400ms 300ms both;
+    animation: fade-in var(--dur-slow) var(--dur-slow) both;
   }
   @media (prefers-reduced-motion: reduce) {
     .splash {

@@ -2,8 +2,9 @@
 
 Every bug that reached a build gets an ID here and a test that failed before the fix. The test carries the ID in
 its name, and browser tests also carry the `@regression` tag, so the bug cannot come back unnoticed:
-CI runs every test on every change, and `tools/quality/regressions.test.mjs` fails if an ID here has no test or a
-test names an ID that is not here.
+CI runs every unit test on every change and every browser test on `main` after each merge, a release needs that run
+green ([0061](../decisions/0061-quick-pull-requests-full-tests-before-a-release.md)), and
+`tools/quality/regressions.test.mjs` fails if an ID here has no test or a test names an ID that is not here.
 
 **How to add one.** Write the test first and watch it fail; fix the bug; add the next ID below with the issue or
 commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` runs only these tests.

@@ -59,7 +59,7 @@ test('search puts exact terms first, then terms that start with the query, then 
   await expect(page.getByText('No expressions match', { exact: false })).toBeVisible();
 });
 
-test('an expression’s page shows meaning, example, translation, category and review state', async ({
+test('an expression’s page shows meaning, example, translation, category and review state @smoke', async ({
   learner: { page }
 }) => {
   await openLibrary(page);
@@ -111,7 +111,9 @@ test('a hidden expression fades its words above Restore to study only when they 
   await expect.poll(() => footShowsEdge(page)).toBe(true);
 });
 
-test('adding a private expression: suggestions, Mine, a private note, studied first', async ({ learner: { page } }) => {
+test('adding a private expression: suggestions, Mine, a private note, studied first @smoke', async ({
+  learner: { page }
+}) => {
   await page.goto('/library/new');
   await page.fill('#term', 'circle back');
   await expect(page.getByText('Already in Fluent')).toBeVisible();

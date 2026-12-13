@@ -60,7 +60,7 @@ async function saveBackup(page: Page): Promise<string> {
 }
 
 test.describe('offline', () => {
-  test('after the first sign-in, Fluent opens, studies and browses with no network', async ({
+  test('after the first sign-in, Fluent opens, studies and browses with no network @smoke', async ({
     learner: { page },
     context
   }) => {

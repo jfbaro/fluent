@@ -49,7 +49,7 @@ async function setSignUp(
 }
 
 test.describe('open sign-up', () => {
-  test('a new address becomes an account by confirming its code', async ({ page }) => {
+  test('a new address becomes an account by confirming its code @smoke', async ({ page }) => {
     const email = uniqueEmail('new-learner');
     await openSignIn(page);
     await expect(page.getByText('New sign-ups are paused')).toHaveCount(0);
