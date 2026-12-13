@@ -1,6 +1,6 @@
 /**
  * Accessibility (requirements: Quality bar): axe-core WCAG 2.2 A and AA on every learner screen in Day and
- * Night and at 320 pt, on the open sheets and the gesture guide, and on the admin console.
+ * Night and at 320 pt, on the answer face with its tips, on the open sheets and menus, and on the admin console.
  */
 import { createRequire } from 'node:module';
 import type { Page } from '@playwright/test';
@@ -71,15 +71,15 @@ for (const [scheme, width] of [
     await page.goto('/');
     await page.click('button.show');
     await wait(300);
-    expect(await violations(page), 'answer face').toEqual([]);
-    await page.getByRole('button', { name: /^Review/ }).click();
-    await wait(300);
-    expect(await violations(page), 'Review sheet').toEqual([]);
-    await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'More actions' }).click();
-    await page.locator('dialog[open]').getByText('Swipe guide').click();
+    expect(await violations(page), 'answer face with its tips').toEqual([]);
+    await page.getByRole('button', { name: 'Hide card' }).click();
     await wait(400);
-    expect(await violations(page), 'gesture guide').toEqual([]);
+    expect(await violations(page), 'Hide card sheet').toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await wait(400);
+    expect(await violations(page), 'study menu').toEqual([]);
   });
 }
 

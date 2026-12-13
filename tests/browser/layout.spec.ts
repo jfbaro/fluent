@@ -74,7 +74,7 @@ async function tappable(page: Page, selector: string): Promise<boolean> {
 }
 
 test(
-  'a long expression on a short phone keeps Show meaning, the meaning and Review within reach (R14)',
+  'a long expression on a short phone keeps Show meaning, the meaning, both ratings and Hide card within reach (R14)',
   { tag: '@regression' },
   async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
@@ -90,22 +90,17 @@ test(
     await page.waitForURL(/\/library\/u-/);
     await page.goto('/');
     await expect(page.locator('article.card .hero')).toContainText('lead a horse');
-    const guide = page.locator('dialog.guide[open]');
-    await guide.waitFor({ timeout: 2000 }).catch(() => undefined);
-    if (await guide.count()) {
-      await guide.getByText('Got it').click();
-      await guide.waitFor({ state: 'detached' });
-    }
-    expect(await tappable(page, 'button.show')).toBe(true);
+    for (const control of ['button.show', 'button.hide']) expect(await tappable(page, control), control).toBe(true);
     await page.click('button.show');
     await expect(page.locator('article.card .meaning')).toBeAttached();
     await page.waitForFunction(() => !document.querySelector('.front-copy'));
-    expect(await tappable(page, 'button.review')).toBe(true);
-    // The meaning can be brought into view inside the card, above the actions
+    for (const control of ['button.rating-left', 'button.rating-right', 'button.hide'])
+      expect(await tappable(page, control), control).toBe(true);
+    // The meaning can be brought into view inside the card, above the ratings
     await page.locator('article.card .meaning').scrollIntoViewIfNeeded();
     const meaning = (await page.locator('article.card .meaning').boundingBox())!;
-    const actions = (await page.locator('article.card .actions').boundingBox())!;
-    expect(meaning.y).toBeLessThan(actions.y);
+    const foot = (await page.locator('article.card .foot').boundingBox())!;
+    expect(meaning.y).toBeLessThan(foot.y);
     expect(meaning.y).toBeGreaterThanOrEqual(0);
   }
 );

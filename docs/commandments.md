@@ -34,9 +34,9 @@ fits, change it with a decision record, not by ignoring it ([0040](decisions/004
    validation) lives in `lib/` with a unit test. Screens wire state to markup. Why: logic in a `.svelte` file is
    only reachable through a browser test.
 
-Known copies to fold together next: the Reduce Motion check (`matchMedia('(prefers-reduced-motion: reduce)')`) is
-written out in six script files and belongs in `lib/platform.ts`; four components write `44px` instead of `var(--tap)`;
-some transitions write their own milliseconds and easing instead of `--dur*` and `--ease-*`.
+Known copies to fold together next: six components and screens write `44px` instead of `var(--tap)`; some
+transitions write their own milliseconds and easing instead of `--dur*` and `--ease-*` (in CSS) or `lib/motion.ts`
+(in script).
 
 ## 2. Shape
 
@@ -125,7 +125,7 @@ Each rule here answers the same question: when this needs to change, how much el
 31. **Reuse the pieces.** Sheets, toasts, toggles, segmented controls, the top bar and icons already exist in
     `components/`. A new screen is built from them. Why: the app feels like one app when its parts are the same parts.
 32. **Every gesture has a button and a key.** Swipes go through the swipe layout (`lib/gestures.ts`), never a
-    hard-coded direction, and each one has an equivalent in the Review sheet and on the keyboard.
+    hard-coded direction, and each one has a button on the card and a key ([0047](decisions/0047-two-grade-card-as-built.md)).
 33. **Same word, four languages.** All copy lives in `strings.ts` in English, Brazilian Portuguese, Spanish and
     French, and a term means the same thing on every screen.
 

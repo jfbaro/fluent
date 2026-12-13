@@ -1,77 +1,118 @@
-/** Gestures (decision 0012): the first-use guide, the swipe layout, edge swipe back and haptics. */
+/**
+ * Gestures (decision 0030): hints on the card instead of a tour, the swipe layout of the back, the note for learners
+ * who used the four swipes, edge swipe back, haptics, and what each rating did (decision 0020).
+ */
 import type { Page } from '@playwright/test';
-import { screenSettled, settingsSaved, signIn, swipeCard, uniqueEmail, wait } from '../support/fluent.ts';
+import { screenSettled, settingsSaved, swipeCard, wait } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
-
-const ghosts = async (page: Page) =>
-  (await page.locator('dialog.guide[open] .ghost').allTextContents()).map((g) => g.trim());
 
 async function reveal(page: Page): Promise<void> {
   await page.click('button.show');
   await expect(page.locator('article.card .meaning')).toBeVisible();
 }
 
-test.describe('gesture guide', () => {
-  test('faint arrows show what each swipe does on the first card, once', async ({ page }) => {
-    const email = uniqueEmail('guide');
-    await signIn(page, email, { closeGuide: false });
-    await expect(page.locator('dialog.guide[open]')).toBeVisible();
-    expect(await ghosts(page)).toEqual(['Effortless', 'Recalled', 'Really hard', 'Hide card']);
-    await expect(page.locator('dialog.guide[open]')).toContainText('Swipe to review');
-    await page.locator('dialog.guide[open]').getByText('Got it').click();
-    await expect(page.locator('dialog.guide[open]')).toHaveCount(0);
-    await settingsSaved(page, { swipeGuideSeen: true });
-    await page.reload();
-    await page.waitForSelector('article.card');
-    await wait(800);
-    await expect(page.locator('dialog.guide[open]')).toHaveCount(0);
-  });
+/** A new card ignores input for a moment after it arrives */
+const settle = () => wait(600);
+const tip = (page: Page) => page.locator('article.card .foot .tip');
 
-  test('the guide can be replayed from the study menu', async ({ learner: { page } }) => {
+test.describe('hints on the card', () => {
+  test('the first cards carry short hints instead of a tour, and Show tips brings them back', async ({
+    learner: { page }
+  }) => {
+    await expect(page.locator('dialog[open]'), 'no tour to close first').toHaveCount(0);
+    await expect(tip(page)).toHaveText('Tap or swipe sideways to check.');
+    for (let i = 0; i < 3; i++) {
+      await reveal(page);
+      await expect(tip(page)).toHaveText('Did you remember it?');
+      await page.locator('button.rating-right').click();
+      await expect(page.locator('.toast')).toContainText('Knew it');
+      await settle();
+    }
+    await expect(tip(page), 'gone after three ratings').toHaveCount(0);
+    await settingsSaved(page, { tipsLeft: 0 });
     await page.getByRole('button', { name: 'More actions' }).click();
-    await page.locator('dialog[open]').getByText('Swipe guide').click();
-    await expect(page.locator('dialog.guide[open]')).toBeVisible();
-    expect(await ghosts(page)).toHaveLength(4);
+    await page.locator('dialog[open]').getByText('Show tips').click();
+    await expect(tip(page)).toHaveText('Tap or swipe sideways to check.');
   });
 });
 
 test.describe('swipe layout', () => {
-  test('choosing an action another swipe holds swaps the two, and the guide and study follow', async ({
+  test('the Swipe guide shows the two sides of the back; choosing the other rating swaps them, and study follows', async ({
     learner: { page }
   }) => {
     await page.goto('/settings');
     await page.getByText('Swipe guide').click();
     await page.waitForURL('**/settings/swipe-guide');
-    await expect(page.locator('.rows .value')).toHaveText(['Effortless', 'Recalled', 'Really hard', 'Hide card']);
-    await page.locator('button.row', { hasText: 'Swipe up' }).click();
-    await page.locator('dialog[open] button[role=radio]', { hasText: 'Hide card' }).click();
-    await expect(page.locator('.rows .value')).toHaveText(['Effortless', 'Recalled', 'Hide card', 'Really hard']);
-    await page.getByText('Show the guide on the study card').click();
-    await expect(page.locator('dialog.guide[open]')).toBeVisible();
-    expect(await ghosts(page)).toEqual(['Effortless', 'Recalled', 'Hide card', 'Really hard']);
-    await page.locator('dialog.guide[open]').getByText('Got it').click();
-    await wait(500);
-    // Up now hides, even on the question face; keys stay with their actions (H hides, 1 is Really hard)
-    await swipeCard(page, 0, -260);
-    await expect(page.locator('dialog[open]').getByText('Hide this card?')).toBeVisible();
-    await page.locator('dialog[open] .btn-primary').click();
-    await expect(page.locator('.toast')).toContainText('Card hidden');
-    await wait(600);
+    await expect(page.locator('.rows .value')).toHaveText(['Missed it', 'Knew it']);
+    await expect(page.getByText('Reset to the default layout')).toHaveCount(0);
+    await page.locator('button.row', { hasText: 'Swipe left' }).click();
+    await page.locator('dialog[open] button[role=radio]', { hasText: 'Knew it' }).click();
+    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it']);
+    await settingsSaved(page, { gestures: { left: 'knew', right: 'missed' } });
+    await page.goto('/');
+    await page.waitForSelector('article.card');
     await reveal(page);
-    await swipeCard(page, 0, 280);
-    await expect(page.locator('.toast')).toContainText('Really hard');
+    await expect(page.locator('button.rating'), 'the buttons sit on the side of their swipe').toHaveText([
+      'Knew it',
+      'Missed it'
+    ]);
+    await swipeCard(page, -260, 0);
+    await expect(page.locator('.toast')).toContainText('Knew it');
+    await settle();
+    // Keys belong to ratings, wherever they live: 1 is Missed it
+    await reveal(page);
+    await page.keyboard.press('1');
+    await expect(page.locator('.toast')).toContainText('Missed it');
   });
 
   test('Reset restores the default layout', async ({ learner: { page } }) => {
     await page.goto('/settings/swipe-guide');
-    await page.locator('button.row', { hasText: 'Swipe left' }).click();
-    await page.locator('dialog[open] button[role=radio]', { hasText: 'Recalled' }).click();
-    await expect(page.locator('.rows .value')).toHaveText(['Recalled', 'Effortless', 'Really hard', 'Hide card']);
+    await page.locator('button.row', { hasText: 'Swipe right' }).click();
+    await page.locator('dialog[open] button[role=radio]', { hasText: 'Missed it' }).click();
+    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it']);
     await page.getByText('Reset to the default layout').click();
-    await expect(page.locator('.rows .value')).toHaveText(['Effortless', 'Recalled', 'Really hard', 'Hide card']);
+    await expect(page.locator('.rows .value')).toHaveText(['Missed it', 'Knew it']);
+    await expect(page.getByText('Reset to the default layout')).toHaveCount(0);
+  });
+});
+
+test.describe('learners who used the four swipes', () => {
+  /** Saves a four-way layout from before decision 0030, as the phone kept it, and starts the app again */
+  async function oldLayout(page: Page, layout: Record<string, string>): Promise<void> {
+    await page.evaluate((gestures) => {
+      return indexedDB.databases().then((dbs) => {
+        const name = dbs.map((d) => d.name ?? '').find((n) => n.startsWith('fluent-user-'))!;
+        localStorage.setItem(`fluent.prefs.pending.${name}`, JSON.stringify({ gestures, swipeGuideSeen: true }));
+      });
+    }, layout);
+    await page.reload();
+    await page.waitForSelector('article.card');
+  }
+
+  test('see once what changed, and left now means Missed it', async ({ learner: { page } }) => {
+    await oldLayout(page, { left: 'effortless', right: 'recalled', up: 'reallyHard', down: 'hide' });
+    const note = page.locator('dialog[open]');
+    await expect(note.getByText('Two ratings now')).toBeVisible();
+    await expect(note.getByText('Left used to mean Effortless.', { exact: false })).toBeVisible();
+    await note.getByRole('button', { name: 'Got it' }).click();
+    await expect(note).toHaveCount(0);
+    await settingsSaved(page, { twoRatingsNote: 'none', gestures: { left: 'missed', right: 'knew' } });
+    await reveal(page);
+    await expect(page.locator('button.rating')).toHaveText(['Missed it', 'Knew it']);
+    await page.reload();
+    await page.waitForSelector('article.card');
+    await wait(800);
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+  });
+
+  test('a learner whose left swipe was not Effortless is not told that it was', async ({ learner: { page } }) => {
+    await oldLayout(page, { left: 'recalled', right: 'effortless', up: 'hide', down: 'reallyHard' });
+    const note = page.locator('dialog[open]');
+    await expect(note.getByText('Two ratings now')).toBeVisible();
+    await expect(note.getByText('Left used to mean Effortless.', { exact: false })).toHaveCount(0);
   });
 });
 
@@ -180,42 +221,50 @@ test.describe('what each swipe did (decision 0020)', () => {
     await swipeCard(page, 260, 0, { settle: 0 });
     const result = results(page);
     await expect(result).toHaveCount(1);
-    await expect(result).toHaveText('Recalled');
-    await expect(result).toHaveAttribute('data-direction', 'right');
+    await expect(result).toHaveText('Knew it');
+    await expect(result).toHaveAttribute('data-exit', 'right');
     const box = (await result.boundingBox())!;
     const card = (await page.locator('article.card').boundingBox())!;
     expect(box.x + box.width / 2, 'starts on the right of the card').toBeGreaterThan(card.x + card.width / 2);
-    expect(await result.evaluate((el) => getComputedStyle(el).color)).toBe(await tone(page, '--act-recalled'));
+    expect(await result.evaluate((el) => getComputedStyle(el).color)).toBe(await tone(page, '--act-knew'));
     expect(await result.evaluate((el) => getComputedStyle(el).animationName)).toMatch(/result-rise$/);
     await expect(result, 'gone after about a second').toHaveCount(0, { timeout: 3000 });
 
     await wait(500);
     await reveal(page);
     await swipeCard(page, -260, 0, { settle: 0 });
-    await expect(results(page)).toHaveText('Effortless');
-    expect(await results(page).evaluate((el) => getComputedStyle(el).color)).toBe(await tone(page, '--act-effortless'));
+    await expect(results(page)).toHaveText('Missed it');
+    await expect(results(page)).toHaveAttribute('data-exit', 'left');
+    expect(await results(page).evaluate((el) => getComputedStyle(el).color)).toBe(await tone(page, '--act-missed'));
   });
 
-  test('it follows the swipe layout, for the keyboard too', async ({ learner: { page } }) => {
+  test('it follows the swipe layout, for the buttons and the keyboard too', async ({ learner: { page } }) => {
     await page.goto('/settings/swipe-guide');
     await page.locator('button.row', { hasText: 'Swipe right' }).click();
-    await page.locator('dialog[open] button[role=radio]', { hasText: 'Effortless' }).click();
-    await expect(page.locator('.rows .value')).toHaveText(['Recalled', 'Effortless', 'Really hard', 'Hide card']);
-    await page.getByText('Show the guide on the study card').click();
-    await page.locator('dialog.guide[open]').getByText('Got it').click();
-    await wait(500);
+    await page.locator('dialog[open] button[role=radio]', { hasText: 'Missed it' }).click();
+    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it']);
+    await settingsSaved(page, { gestures: { left: 'knew', right: 'missed' } });
+    await page.goto('/');
+    await page.waitForSelector('article.card');
 
     await reveal(page);
     await swipeCard(page, 260, 0, { settle: 0 });
-    await expect(results(page)).toHaveText('Effortless');
-    await expect(results(page)).toHaveAttribute('data-direction', 'right');
+    await expect(results(page)).toHaveText('Missed it');
+    await expect(results(page)).toHaveAttribute('data-exit', 'right');
     await expect(results(page)).toHaveCount(0, { timeout: 3000 });
 
     await wait(500);
     await reveal(page);
     await page.keyboard.press('2');
-    await expect(results(page), 'Recalled now lives on the left').toHaveAttribute('data-direction', 'left');
-    await expect(results(page)).toHaveText('Recalled');
+    await expect(results(page), 'Knew it now lives on the left').toHaveAttribute('data-exit', 'left');
+    await expect(results(page)).toHaveText('Knew it');
+    await expect(results(page)).toHaveCount(0, { timeout: 3000 });
+
+    await wait(500);
+    await reveal(page);
+    await page.locator('button.rating-right').click();
+    await expect(results(page)).toHaveAttribute('data-exit', 'right');
+    await expect(results(page)).toHaveText('Missed it');
   });
 
   test('Settings turns it off, and the choice is kept', async ({ learner: { page } }) => {
@@ -235,7 +284,7 @@ test.describe('what each swipe did (decision 0020)', () => {
     await wait(500);
     await reveal(page);
     await swipeCard(page, 260, 0, { settle: 0 });
-    await expect(page.locator('.toast')).toContainText('Recalled');
+    await expect(page.locator('.toast')).toContainText('Knew it');
     await wait(300);
     await expect(results(page)).toHaveCount(0);
   });
@@ -244,7 +293,7 @@ test.describe('what each swipe did (decision 0020)', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await reveal(page);
     await swipeCard(page, 260, 0, { settle: 0 });
-    await expect(results(page)).toHaveText('Recalled');
+    await expect(results(page)).toHaveText('Knew it');
     expect(await results(page).evaluate((el) => getComputedStyle(el).animationName)).toMatch(/result-fade$/);
   });
 });

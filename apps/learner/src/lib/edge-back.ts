@@ -6,6 +6,7 @@
  * Android has a system back gesture and Safari tabs have their own, so this runs only in the installed
  * iOS app. Pointer moves write transforms directly; no Svelte state changes while the finger moves.
  */
+import { EASE_OUT } from './motion.ts';
 import { platform, prefersReducedMotion, standalone } from './platform.ts';
 
 const EDGE = 24;
@@ -122,7 +123,7 @@ export function edgeBack(node: HTMLElement, options: EdgeBackOptions) {
     }
     // Spring back, then let the underlay go.
     const duration = prefersReducedMotion() ? 1 : 260;
-    const easing = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+    const easing = EASE_OUT;
     const back = layer.animate([{ transform: layer.style.transform }, { transform: 'translate3d(0, 0, 0)' }], {
       duration,
       easing
