@@ -79,3 +79,4 @@ record that names the one it supersedes.
 | [0073](0073-getting-the-most-from-http3.md) | Getting the most from HTTP/3 on `workers.dev`: 304s that work behind Cloudflare, one R2 read per file, six downloads at once with background ones at low priority | Accepted |
 | [0074](0074-home-screen-steps-point-at-the-button.md) | The iPhone Home Screen steps say where to tap and point an arrow at Safari's ⋯ or Share; Android keeps one-tap Install | Accepted |
 | [0077](0077-staging-runs-like-production.md) | Staging runs like production: every setting, secret and admin switch the same but names, keys and paused sign-ups; deploys and production setup refuse while they differ | Accepted |
+| [0078](0078-the-admin-lines-up-and-says-failures-in-words.md) | The admin starts on one edge, fits its tables in their panels, names things instead of showing codes, and says every failure in a sentence | Accepted |

@@ -1,8 +1,9 @@
 <script lang="ts">
   /** Submissions: expressions learners shared from their phones, to accept for the catalog or reject */
   import type { SubmissionView } from '@fluent/shared/api';
-  import { joinMeta } from '@fluent/shared/typeset';
+  import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import Segmented from '@fluent/shared/components/Segmented.svelte';
+  import { joinMeta, META_SEPARATOR } from '@fluent/shared/typeset';
   import PageHeader from '../components/PageHeader.svelte';
   import Panel from '../components/Panel.svelte';
   import { api } from '../lib/api.ts';
@@ -74,7 +75,10 @@
             <strong class="term" lang="en">{s.term}</strong>
             <span class="meaning" class:missing={!s.meaning}>{s.meaning || 'No meaning given'}</span>
             <span class="meta">
-              {joinMeta([s.email, formatLanguage(s.explanationLanguage), formatDay(s.createdAt)])}
+              {#if s.email}<EmailAddress address={s.email} />{META_SEPARATOR}{/if}{joinMeta([
+                formatLanguage(s.explanationLanguage),
+                formatDay(s.createdAt)
+              ])}
             </span>
           </div>
           {#if s.status === 'with_editor'}
@@ -95,10 +99,12 @@
   li {
     align-items: center;
   }
+  /* One column that may be narrower than its longest word, so a long address breaks instead of running out */
   .entry {
     flex: 1 1 20rem;
     min-width: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2px;
   }
   .term {
