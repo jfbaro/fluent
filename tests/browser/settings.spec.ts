@@ -1,20 +1,23 @@
 /** Settings (requirements: Settings, Scheduling): every choice applies at once and survives a relaunch. */
 import type { Page } from '@playwright/test';
+import { settingsSaved } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
-async function choose(page: Page, path: string, option: string): Promise<void> {
+/** Chooses an option and waits until it is written, so the reload or navigation that follows keeps it */
+async function choose(page: Page, path: string, option: string, saved: Record<string, unknown>): Promise<void> {
   await page.goto(path);
   await page.getByRole('radio', { name: option, exact: true }).click();
   await expect(page.getByRole('radio', { name: option, exact: true })).toHaveAttribute('aria-checked', 'true');
+  await settingsSaved(page, saved);
 }
 
 test('Appearance: Day and Night apply at once and are kept', async ({ learner: { page } }) => {
-  await choose(page, '/settings/appearance', 'Night');
+  await choose(page, '/settings/appearance', 'Night', { appearance: 'night' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
   const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
-  await choose(page, '/settings/appearance', 'Day');
+  await choose(page, '/settings/appearance', 'Day', { appearance: 'day' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'day');
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe(background);
 });
@@ -38,7 +41,7 @@ test('Interface language changes every label, and the device language is the def
 }) => {
   await page.goto('/settings');
   await expect(page.locator('.title')).toHaveText('Settings');
-  await choose(page, '/settings/interface', 'Português');
+  await choose(page, '/settings/interface', 'Português', { interface: 'pt-BR' });
   await page.goto('/settings');
   await expect(page.locator('.title')).toHaveText('Ajustes');
   await expect(page.getByText('Preferências')).toBeVisible();
@@ -54,6 +57,7 @@ test('Explanations: the meaning in another language, and Translate to a third', 
   await page.goto('/settings/explanations');
   await page.getByRole('radiogroup', { name: 'Meaning language' }).getByRole('radio', { name: 'Português' }).click();
   await page.getByRole('radiogroup', { name: 'Translate to' }).getByRole('radio', { name: 'Español' }).click();
+  await settingsSaved(page, { explanations: 'pt-BR', translateTo: 'es' });
   await page.goto('/');
   await page.click('button.show');
   const meaning = page.locator('article.card .meaning');
@@ -67,6 +71,7 @@ test('Explanations: the meaning in another language, and Translate to a third', 
 test('Pronunciation: accent and speed are kept, and the preview plays', async ({ learner: { page } }) => {
   await page.goto('/settings/pronunciation');
   await page.getByRole('radio', { name: '0.75×' }).click();
+  await settingsSaved(page, { speed: 0.75 });
   await page.reload();
   await expect(page.getByRole('radio', { name: '0.75×' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByRole('radio', { name: 'US' })).toHaveAttribute('aria-checked', 'true');
@@ -82,6 +87,7 @@ test('Advanced: retention and maximum interval are kept; update check and versio
   await page.goto('/settings/advanced');
   await page.getByRole('radio', { name: '95%' }).click();
   await page.getByRole('radio', { name: '180 days' }).click();
+  await settingsSaved(page, { retention: 0.95, maxInterval: 180 });
   await page.reload();
   await expect(page.getByRole('radio', { name: '95%' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByRole('radio', { name: '180 days' })).toHaveAttribute('aria-checked', 'true');
