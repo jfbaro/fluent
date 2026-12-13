@@ -16,11 +16,16 @@ export interface Preferences {
   translateTo: LocaleCode;
   accent: 'us' | 'uk';
   speed: 1 | 0.75 | 0.5;
+  /** Plays a card's expression once when it appears, and its meaning once when its back first shows (decision 0059) */
+  autoPlayExpression: boolean;
+  autoPlayMeaning: boolean;
   newPerDay: number;
   confirmHide: boolean;
+  /** The study card turns like a coin; off, it slides and fades (docs/decisions/0059) */
+  coinAnimations: boolean;
   /** What each swipe did rises from its side and fades (docs/decisions/0020) */
   swipeFeedback: boolean;
-  /** The rating each side carries on the back of the study card (docs/decisions/0030) */
+  /** The rating each side carries on the study card (docs/decisions/0030, 0059) */
   gestures: SwipeLayout;
   /** Ratings left before the hints on the study card go away (docs/decisions/0030) */
   tipsLeft: number;
@@ -68,8 +73,11 @@ const DEFAULTS: Preferences = {
   translateTo: 'pt-BR',
   accent: 'us',
   speed: 1,
+  autoPlayExpression: false,
+  autoPlayMeaning: false,
   newPerDay: SCHEDULER_DEFAULTS.newCardsPerDay,
   confirmHide: true,
+  coinAnimations: true,
   swipeFeedback: true,
   gestures: { ...DEFAULT_LAYOUT },
   tipsLeft: TIPS_SHOWN,

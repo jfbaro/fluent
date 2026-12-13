@@ -83,9 +83,10 @@
 
   /** Ratings, inputs and swipes the app no longer offers show only while the period still holds some */
   const outcomes = $derived(
-    sharesKeeping(2, [
+    sharesKeeping(3, [
       ['Knew it', c(totals, 'rate.knew')],
       ['Missed it', c(totals, 'rate.missed')],
+      ['Know it by heart', c(totals, 'rate.known')],
       ['Effortless (before two ratings)', c(totals, 'rate.effortless')],
       ['Recalled (before two ratings)', c(totals, 'rate.recalled')],
       ['Really hard (before two ratings)', c(totals, 'rate.reallyHard')]
@@ -102,7 +103,7 @@
   const reveals = $derived(
     shares([
       ['Tap on the card', c(totals, 'reveal.tap')],
-      ['Swipe on the front', c(totals, 'reveal.swipe')],
+      ['Swipe on the front (before front swipes rated)', c(totals, 'reveal.swipe')],
       ['Show meaning', c(totals, 'reveal.button')],
       ['Keyboard', c(totals, 'reveal.key')]
     ])
@@ -116,10 +117,10 @@
     ])
   );
   const directions = $derived(
-    sharesKeeping(2, [
+    sharesKeeping(3, [
       ['Left', c(totals, 'swipe.left')],
       ['Right', c(totals, 'swipe.right')],
-      ['Up (before two ratings)', c(totals, 'swipe.up')],
+      ['Up', c(totals, 'swipe.up')],
       ['Down (before two ratings)', c(totals, 'swipe.down')]
     ])
   );

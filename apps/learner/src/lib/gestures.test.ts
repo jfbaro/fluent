@@ -5,8 +5,11 @@ import {
   encodeLayout,
   isDefault,
   isLayout,
+  RATING_KEYS,
   readSavedLayout,
+  ratingOf,
   sideOf,
+  swipeOf,
   type SwipeLayout
 } from './gestures.ts';
 
@@ -69,5 +72,25 @@ describe('swipe layout', () => {
     for (const value of [undefined, null, 'missed,knew', { left: 'missed' }]) {
       expect(readSavedLayout(value)).toEqual({ layout: DEFAULT_LAYOUT, fourWay: false, leftWasEffortless: false });
     }
+  });
+});
+
+describe('swipes and ratings', () => {
+  it('gives each side its rating from the layout, and up always Know it by heart', () => {
+    expect(ratingOf(DEFAULT_LAYOUT, 'left')).toBe('missed');
+    expect(ratingOf(DEFAULT_LAYOUT, 'right')).toBe('knew');
+    expect(ratingOf(DEFAULT_LAYOUT, 'up')).toBe('known');
+    expect(ratingOf({ left: 'knew', right: 'missed' }, 'up')).toBe('known');
+  });
+
+  it('sends a button or key the way its rating swipes, whatever the layout', () => {
+    const swapped: SwipeLayout = { left: 'knew', right: 'missed' };
+    expect(swipeOf(swapped, 'knew')).toBe('left');
+    expect(swipeOf(swapped, 'missed')).toBe('right');
+    expect(swipeOf(swapped, 'known')).toBe('up');
+  });
+
+  it('keeps one key per rating: 1 Missed it, 2 Knew it, 3 Know it by heart', () => {
+    expect(RATING_KEYS).toEqual({ missed: '1', knew: '2', known: '3' });
   });
 });

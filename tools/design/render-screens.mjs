@@ -71,29 +71,41 @@ async function setAppearance(value) {
   await settle(300);
 }
 
-async function studyScreens() {
-  await open('/');
-  await page.waitForSelector('article.card .hero');
-  await shot('03-study-question');
-  await page.click('button.show');
-  await settle(); // the card finishes turning over
-  await shot('05-study-answer');
-  // Mid-swipe to the left on the answer: the card follows the finger and shows Missed it, ready to rate.
+/** Drags the card twelve steps of (stepX, stepY) and holds it there; returns a release that lets it spring back */
+async function holdSwipe(stepX, stepY) {
   const box = await page.locator('article.card').boundingBox();
   const x = box.x + box.width / 2;
   const y = box.y + box.height * 0.3;
   await page.mouse.move(x, y);
   await page.mouse.down();
   for (let i = 1; i <= 12; i++) {
-    await page.mouse.move(x - i * 9, y + i * 0.5);
+    await page.mouse.move(x + i * stepX, y + i * stepY);
     await wait(16);
   }
+  return async () => {
+    await page.mouse.move(x, y);
+    await page.mouse.up();
+    await settle(500);
+  };
+}
+
+async function studyScreens() {
+  await open('/');
+  await page.waitForSelector('article.card .hero');
+  await shot('03-study-question');
+  // Mid-swipe up on the front: the card tips back under the finger and shows Know it by heart (decision 0059).
+  let release = await holdSwipe(0, -9);
+  await shot('04-up-swipe-know-it-by-heart');
+  await release();
+  await page.click('article.card .hero'); // a tap turns the card over
+  await settle(); // the card finishes turning over
+  await shot('05-study-answer');
+  // Mid-swipe to the left on the answer: the card follows the finger and shows Missed it, ready to rate.
+  release = await holdSwipe(-9, 0.5);
   await shot('06-left-swipe-missed-it');
-  await page.mouse.move(x, y);
-  await page.mouse.up();
-  await settle(500);
+  await release();
   // Hide card asks first
-  await page.click('button.hide');
+  await page.click('article.card button.hide');
   await page.waitForSelector('dialog[open] >> text=Hide this card?');
   await shot('07-hide-confirmation');
   await page.click('dialog[open] >> text=Cancel');

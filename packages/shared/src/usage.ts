@@ -153,8 +153,15 @@ function isReportedLayout(value: unknown): value is string {
   return LAYOUT_RE.test(value) || (FOUR_WAY_LAYOUT_RE.test(value) && new Set(value.split(',')).size === 4);
 }
 
-/** Counters of every rating, today's two and the three from before decision 0030 */
-export const RATING_COUNTERS = ['rate.knew', 'rate.missed', 'rate.effortless', 'rate.recalled', 'rate.reallyHard'];
+/** Counters of every rating, today's three and the three from before decision 0030 */
+export const RATING_COUNTERS = [
+  'rate.knew',
+  'rate.missed',
+  'rate.known',
+  'rate.effortless',
+  'rate.recalled',
+  'rate.reallyHard'
+];
 
 /** How many ratings a day's counters hold, whichever ratings the app offered that day */
 export function ratingsIn(counters: Readonly<Record<string, number>>): number {
