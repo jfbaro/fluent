@@ -190,7 +190,14 @@
     min-height: 6px;
     border-radius: 8px;
     background: var(--chart-bar);
-    transition: height var(--dur-slow) var(--ease-out);
+    /* Heights are set once, with no layout per frame; the bars grow in as one transform from the baseline */
+    transform-origin: 50% 100%;
+    animation: grow var(--dur-slow) var(--ease-out) both;
+  }
+  @keyframes grow {
+    from {
+      transform: scaleY(0);
+    }
   }
   .fill.zero {
     min-height: 3px;

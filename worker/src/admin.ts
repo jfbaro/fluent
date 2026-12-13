@@ -1,4 +1,5 @@
 /** Administrator API: people and sign-up, sign-in protection, submissions, publications, usage statistics and support payments. Every handler requires the admin role. */
+import { googleEnabled } from './google.ts';
 import {
   SECURITY_EVENTS,
   type SecurityEvent,
@@ -126,6 +127,7 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
       dailyCap: settings.dailyCap,
       newAddressCodesToday: Math.min(cap?.count ?? 0, settings.dailyCap),
       humanCheck: !!(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY),
+      google: googleEnabled(env),
       delivery: env.OTP_DELIVERY,
       days: [...byDay].map(([day, events]) => ({ day, events }))
     };

@@ -16,6 +16,8 @@
  *   npm run setup:cloudflare -- --kofi-token <verification token>
  * Human check on sign-in (a Turnstile widget for your domain, Managed mode; docs/operations/deploy.md):
  *   npm run setup:cloudflare -- --turnstile-site-key <site key> --turnstile-secret <secret key>
+ * Sign in with Google (a free OAuth client from Google Cloud; docs/operations/google-sign-in.md):
+ *   npm run setup:cloudflare -- --google-client-id <client ID> --google-secret <client secret>
  */
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -33,7 +35,9 @@ const { values } = parseArgs({
     sender: { type: 'string' },
     'kofi-token': { type: 'string' },
     'turnstile-site-key': { type: 'string' },
-    'turnstile-secret': { type: 'string' }
+    'turnstile-secret': { type: 'string' },
+    'google-client-id': { type: 'string' },
+    'google-secret': { type: 'string' }
   }
 });
 const dir = join(root, '.fluent');
@@ -75,6 +79,7 @@ const domain = (values.domain ?? deployment.domain ?? '').trim().toLowerCase() |
 const delivery = values['otp-delivery'] ?? deployment.otpDelivery ?? (values.sender ? 'email' : 'admin-relay');
 const sender = values.sender ?? deployment.sender ?? '';
 const turnstileSiteKey = values['turnstile-site-key']?.trim() ?? deployment.turnstileSiteKey ?? '';
+const googleClientId = values['google-client-id']?.trim() ?? deployment.googleClientId ?? '';
 const owner = values.owner?.trim().toLowerCase() ?? deployment.owner ?? '';
 if (delivery === 'dev-log') throw new Error('dev-log prints codes and is for local development only.');
 const wranglerConfig = {
@@ -98,7 +103,8 @@ const wranglerConfig = {
     OTP_DELIVERY: delivery,
     SENDER_EMAIL: sender,
     OWNER_EMAIL: owner,
-    ...(turnstileSiteKey ? { TURNSTILE_SITE_KEY: turnstileSiteKey } : {})
+    ...(turnstileSiteKey ? { TURNSTILE_SITE_KEY: turnstileSiteKey } : {}),
+    ...(googleClientId ? { GOOGLE_CLIENT_ID: googleClientId } : {})
   },
   // In-memory limits per network, in front of the limits kept in D1 (decision 0014)
   ratelimits: [
@@ -146,6 +152,12 @@ if (values['turnstile-secret']) {
   deployment.turnstile = true;
 }
 
+// Google OAuth client secret for Sign in with Google (decision 0022). Never written to disk.
+if (values['google-secret']) {
+  wrangler(['secret', 'put', 'GOOGLE_CLIENT_SECRET', '--config', config], { input: values['google-secret'].trim() });
+  deployment.google = true;
+}
+
 if (values.owner) {
   const email = values.owner.trim().toLowerCase().replace(/'/g, '');
   const now = Date.now();
@@ -166,6 +178,7 @@ deployment.domain = domain;
 deployment.otpDelivery = delivery;
 deployment.sender = sender;
 deployment.turnstileSiteKey = turnstileSiteKey;
+deployment.googleClientId = googleClientId;
 writeFileSync(deploymentFile, JSON.stringify(deployment, null, 2));
 execFileSync('node', ['tools/release/publish.mjs', '--url', url, '--note', 'Initial release'], {
   cwd: root,

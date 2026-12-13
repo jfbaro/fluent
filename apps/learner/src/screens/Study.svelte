@@ -5,7 +5,7 @@
   import ProgressRing from '../components/ProgressRing.svelte';
   import AudioRow from '../components/AudioRow.svelte';
   import MiniPlay from '../components/MiniPlay.svelte';
-  import Sheet from '../components/Sheet.svelte';
+  import Sheet, { SHEET_CLOSE_MS } from '../components/Sheet.svelte';
   import { dismissToast, toast } from '../components/Toast.svelte';
   import { app } from '../lib/app.svelte.ts';
   import { player } from '../lib/audio.svelte.ts';
@@ -58,6 +58,12 @@
     if (lang === 'en' || current.personal) return current.m;
     return translations.get(lang, current.i)?.[0] ?? current.m;
   });
+  /** The language the meaning is really in: English when no translation is loaded yet */
+  const meaningLang = $derived.by(() => {
+    const lang = settings.prefs.explanations;
+    if (!current || lang === 'en' || current.personal) return 'en';
+    return translations.get(lang, current.i) ? lang : 'en';
+  });
   const parts = $derived(current ? highlight(current.x, current.t) : null);
   const translation = $derived(
     translationOpen && current && !current.personal ? translations.get(settings.prefs.translateTo, current.i) : null
@@ -73,6 +79,46 @@
     if (id !== shownId) translationOpen = false;
     shownId = id;
     shownFace = face;
+  });
+
+  let readingEl: HTMLDivElement | undefined = $state();
+  /** The heading and answer need more room than the card has, so they scroll (and vertical drags there scroll) */
+  let readingScrolls = $state(false);
+
+  $effect(() => {
+    const el = readingEl;
+    if (!el) return;
+    const measure = () => {
+      readingScrolls = el.scrollHeight > el.clientHeight + 1;
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    if (el.firstElementChild) observer.observe(el.firstElementChild);
+    measure();
+    return () => observer.disconnect();
+  });
+
+  let translationEl: HTMLDivElement | undefined = $state();
+
+  // Translate brings its answer into view inside the card, so the button never seems to do nothing.
+  $effect(() => {
+    const el = translationEl;
+    const area = readingEl;
+    if (!el || !area || !translation) return;
+    requestAnimationFrame(() => {
+      const top = el.getBoundingClientRect().top - area.getBoundingClientRect().top;
+      const bottom = top + el.offsetHeight;
+      if (top >= 0 && bottom <= area.clientHeight) return;
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      area.scrollTo({ top: area.scrollTop + top - 12, behavior: still ? 'auto' : 'smooth' });
+    });
+  });
+
+  // A new card or face starts at the top of its reading area.
+  $effect(() => {
+    void shownId;
+    void shownFace;
+    readingEl?.scrollTo({ top: 0 });
   });
 
   // Keep the next two cards' audio ready (spec 9.3), off the critical path.
@@ -251,23 +297,37 @@
 
   async function undo(): Promise<void> {
     if (animating || !study.canUndo) return;
-    const kind = await study.undo();
+    let kind: Awaited<ReturnType<typeof study.undo>>;
+    try {
+      kind = await study.undo();
+    } catch {
+      // Still in the Undo history: offer it again.
+      toast(t('undoFailed'), { label: t('undo'), run: () => void undo() });
+      return;
+    }
     if (!kind) return;
+    // Whichever way Undo came (toast, Z, More actions), the toast for the action it took back goes with it.
+    dismissToast();
     shownId = study.currentId;
     shownFace = study.face;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     cardEl?.animate(
-      [
-        { opacity: 0, transform: 'scale(0.97)' },
-        { opacity: 1, transform: 'none' }
-      ],
-      { duration: 220, easing: 'cubic-bezier(0.2,0.8,0.2,1)' }
+      still
+        ? [{ opacity: 0 }, { opacity: 1 }]
+        : [
+            { opacity: 0, transform: 'scale(0.97)' },
+            { opacity: 1, transform: 'none' }
+          ],
+      { duration: still ? 120 : 220, easing: 'cubic-bezier(0.2,0.8,0.2,1)' }
     );
   }
 
   /** Review sheet: the non-gesture equivalent of each swipe. */
   async function act(action: GestureAction): Promise<void> {
     reviewOpen = false;
-    await new Promise((r) => setTimeout(r, 160));
+    // The card moves once the sheet has left, so it never departs under a half-closed sheet
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    await new Promise((r) => setTimeout(r, still ? 0 : SHEET_CLOSE_MS));
     runAs('menu', action);
   }
 
@@ -283,8 +343,22 @@
     if (!settings.prefs.swipeGuideSeen) void settings.set('swipeGuideSeen', true);
   }
 
+  /** Study shortcuts belong to the Study screen only, and never take a key from a focused control. */
   function onKey(e: KeyboardEvent): void {
-    if (e.defaultPrevented || (e.target as HTMLElement).closest('input, textarea, dialog')) return;
+    if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (router.route.name !== 'study') return;
+    const target = e.target as HTMLElement;
+    // A sheet that is sliding away no longer owns the keyboard
+    if (
+      target.closest(
+        'input, textarea, select, dialog:not([data-closing]), [contenteditable]:not([contenteditable="false"])'
+      )
+    )
+      return;
+    // Enter and Space activate whatever has focus (Library, More actions, Translate…); only the page itself reveals.
+    const activation = e.key === ' ' || e.key === 'Enter';
+    if (activation && target.closest('button, a, [role="button"], [role="link"], [role="radio"], [role="switch"]'))
+      return;
     if ((e.key === 'z' || e.key === 'Z') && !e.repeat) {
       e.preventDefault();
       void undo();
@@ -356,47 +430,51 @@
       {/each}
 
       {#if study.status === 'card' && current}
-        <div class="head">
-          <h2 class="hero" lang="en">{current.t}</h2>
-          <div class="player"><AudioRow cardId={current.i} /></div>
-        </div>
+        <!-- Heading and answer scroll together when they need more room than the card has; actions stay pinned. -->
+        <div class="reading" class:scrolls={readingScrolls} bind:this={readingEl}>
+          <div class="reading-inner">
+            <div class="head">
+              <h2 class="hero" lang="en">{current.t}</h2>
+              <div class="player"><AudioRow cardId={current.i} /></div>
+            </div>
 
-        {#if shownFace === 'answer'}
-          <div class="body">
-            <hr class="divider" />
-            {#if meaningText}
-              <div class="line">
-                <p
-                  class="meaning"
-                  lang={settings.prefs.explanations === 'en' || current.personal ? 'en' : settings.prefs.explanations}
-                >
-                  {meaningText}
-                </p>
-                <MiniPlay cardId={current.i} slot="meaning" label={t('playMeaning')} />
-              </div>
-            {/if}
-            {#if current.x}
-              <div class="line">
-                <p class="example" lang="en">
-                  {#if parts}{parts.before}<strong>{parts.match}</strong>{parts.after}{:else}{current.x}{/if}
-                </p>
-                <MiniPlay cardId={current.i} slot="example" label={t('playExample')} />
-              </div>
-            {/if}
-            {#if translationOpen}
-              <div class="translation">
-                <p class="lang">{LANGUAGE_NAMES[settings.prefs.translateTo]}</p>
-                {#if translation}
-                  {#if settings.prefs.explanations !== settings.prefs.translateTo}<p class="tr">
-                      {translation[0]}
-                    </p>{/if}
-                  <p class="tr muted">{translation[1]}</p>
-                {:else}
-                  <p class="tr muted">…</p>
+            {#if shownFace === 'answer'}
+              <div class="body">
+                <hr class="divider" />
+                {#if meaningText}
+                  <div class="line">
+                    <p class="meaning" lang={meaningLang}>
+                      {meaningText}
+                    </p>
+                    <MiniPlay cardId={current.i} slot="meaning" label={t('playMeaning')} />
+                  </div>
+                {/if}
+                {#if current.x}
+                  <div class="line">
+                    <p class="example" lang="en">
+                      {#if parts}{parts.before}<strong>{parts.match}</strong>{parts.after}{:else}{current.x}{/if}
+                    </p>
+                    <MiniPlay cardId={current.i} slot="example" label={t('playExample')} />
+                  </div>
+                {/if}
+                {#if translationOpen}
+                  <div class="translation" lang={settings.prefs.translateTo} bind:this={translationEl}>
+                    <p class="lang">{LANGUAGE_NAMES[settings.prefs.translateTo]}</p>
+                    {#if translation}
+                      {#if settings.prefs.explanations !== settings.prefs.translateTo}<p class="tr">
+                          {translation[0]}
+                        </p>{/if}
+                      <p class="tr muted">{translation[1]}</p>
+                    {:else}
+                      <p class="tr muted">…</p>
+                    {/if}
+                  </div>
                 {/if}
               </div>
             {/if}
           </div>
+        </div>
+        {#if shownFace === 'answer'}
           <div class="actions">
             {#if !current.personal}
               <button
@@ -581,6 +659,23 @@
     transform-origin: 50% 85%;
     --swipe: 0;
   }
+  .reading {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+  /* Only a reading area that overflows takes vertical drags for scrolling; otherwise they stay swipes. */
+  .reading.scrolls {
+    overflow-y: auto;
+    touch-action: pan-y;
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
+  }
+  .reading-inner {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+  }
   .head {
     flex: none;
     padding: clamp(36px, 13.6vh, 124px) var(--pad) 0;
@@ -593,12 +688,8 @@
   }
   .body {
     flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    touch-action: pan-y;
-    padding: 28px var(--pad) 12px;
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
+    /* Clears the fade at the bottom of a scrolling reading area, so the last line is never under it */
+    padding: 28px var(--pad) 28px;
   }
   .body .divider {
     margin-bottom: 26px;
@@ -680,7 +771,7 @@
     transform: scale(0.96);
   }
   .question-foot {
-    margin-top: auto;
+    flex: none;
     padding: 0 var(--pad) 24px;
   }
   .stage :global(.front-copy) {
@@ -692,9 +783,43 @@
     font-size: var(--fs-reading);
   }
 
+  /* Short screens: tighter vertical rhythm first, so most cards fit without scrolling */
+  @media (max-height: 700px) {
+    .head {
+      padding-top: clamp(20px, 5vh, 40px);
+    }
+    .player {
+      margin-top: 20px;
+    }
+    .body {
+      padding-top: 20px;
+    }
+    .body .divider {
+      margin-bottom: 20px;
+    }
+    .line {
+      margin-bottom: 16px;
+    }
+    .actions {
+      padding-bottom: 16px;
+    }
+    .question-foot {
+      padding-bottom: 16px;
+    }
+    .show {
+      min-height: 56px;
+    }
+  }
+
   /* While the gesture guide is open its arrows own the card, so the content steps back. */
-  .card > :global(*) {
+  /* The outcome labels are left out: they follow the finger directly, with no easing to lag behind it. */
+  .card > :global(:not(.label)) {
     transition: opacity 240ms ease;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card > :global(:not(.label)) {
+      transition: none;
+    }
   }
   .card.guiding > :global(:not(.label)) {
     opacity: 0.05;
@@ -721,11 +846,14 @@
     top: 26px;
     left: 26px;
   }
+  /* Covers Translate and Review while it shows, so the two never read as one line */
   .label-up {
-    bottom: 30px;
+    bottom: 0;
     left: 0;
     right: 0;
     justify-content: center;
+    padding: 24px 0 30px;
+    background: var(--surface);
   }
   .label-down {
     top: 26px;
@@ -785,7 +913,7 @@
     margin-left: auto;
     font: inherit;
     font-size: var(--fs-caption);
-    color: var(--ink-3);
+    color: var(--ink-2);
   }
   @media (pointer: coarse) {
     .guide kbd {

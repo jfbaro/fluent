@@ -2,7 +2,8 @@
  * Boot and account orchestration. A returning learner opens straight from local storage:
  * no authentication, sync or update request sits on the path to the first card.
  */
-import type { CodeRequest, MeResponse, SignInOptions } from '@fluent/shared/api';
+import type { CodeRequest, GoogleHandoff, GoogleStart, MeResponse, SignInOptions } from '@fluent/shared/api';
+import { beginHandoff, clearHandoff, pendingHandoff } from '@fluent/shared/google-sign-in';
 import { ApiFailure, api } from './api.ts';
 import { uiLanguage } from './i18n.svelte.ts';
 import { BUILD_MARK } from './build-mark.ts';
@@ -28,6 +29,8 @@ import { typeset } from './typeset.ts';
 import { router } from './router.svelte.ts';
 import { settings } from './settings.svelte.ts';
 import { study } from './study.svelte.ts';
+import { forgetLibrary } from './library-memo.ts';
+import { forgetDraft } from './add-draft.ts';
 import { sw } from './sw-client.svelte.ts';
 import { usage } from './usage.ts';
 
@@ -65,6 +68,10 @@ class AppState {
   }
 
   private async open(account: LocalAccount): Promise<void> {
+    if (this.account?.id !== account.id) {
+      forgetLibrary();
+      forgetDraft();
+    }
     this.boot = 'booting';
     try {
       this.account = account;
@@ -134,7 +141,42 @@ class AppState {
   }
 
   async verify(email: string, code: string): Promise<void> {
-    const res = await api<MeResponse>('/api/v1/auth/verify', { body: { email, code } });
+    await this.signedIn(await api<MeResponse>('/api/v1/auth/verify', { body: { email, code } }));
+  }
+
+  /** Leaves for Google's account chooser (decision 0022); Google sends the person back to /sign-in/google */
+  async startGoogle(): Promise<void> {
+    const body: GoogleHandoff = { handoff: beginHandoff('learner'), returnTo: 'learner' };
+    const { url } = await api<GoogleStart>('/api/v1/auth/google/start', { body });
+    location.assign(url);
+  }
+
+  /** True when this app started a Google sign-in in the last 10 minutes that it has not collected yet */
+  googlePending(): boolean {
+    return pendingHandoff('learner') !== null;
+  }
+
+  /**
+   * Collects the session of the Google sign-in this app started. Returns 'pending' while Google has not answered,
+   * and 'elsewhere' when this page did not start one (Google's sheet on an installed iPhone app: the app collects it).
+   */
+  async finishGoogle(): Promise<'signed-in' | 'pending' | 'elsewhere'> {
+    const handoff = pendingHandoff('learner');
+    if (!handoff) return 'elsewhere';
+    let res: MeResponse | { pending: true };
+    try {
+      res = await api<MeResponse | { pending: true }>('/api/v1/auth/google/collect', { body: { handoff } });
+    } catch (err) {
+      if (!(err instanceof ApiFailure) || err.status !== 0) clearHandoff('learner');
+      throw err;
+    }
+    if ('pending' in res) return 'pending';
+    clearHandoff('learner');
+    await this.signedIn(res);
+    return 'signed-in';
+  }
+
+  private async signedIn(res: MeResponse): Promise<void> {
     const previous = await readLocalAccount();
     const account: LocalAccount = { ...res.user, signedInAt: Date.now(), locked: false };
     if (previous && previous.id !== account.id) {
@@ -153,6 +195,8 @@ class AppState {
     if (this.account) await writeLocalAccount({ ...this.account, locked: true });
     await usage.stop();
     this.pendingEmail = this.account?.email ?? '';
+    forgetLibrary();
+    forgetDraft();
     study.dispose();
     settings.reset();
     this.db?.close();
@@ -225,7 +269,12 @@ class AppState {
     tx.objectStore('personal').delete(id);
     tx.objectStore('outbox').delete(id);
     tx.objectStore('cards').delete(id);
-    await new Promise<void>((resolve) => (tx.oncomplete = () => resolve()));
+    // Nothing on screen changes until the deletion is on disk; an aborted transaction rejects.
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error ?? new Error('aborted'));
+    });
     const rec = this.personal.find((m) => m.id === id);
     this.personal = this.personal.filter((m) => m.id !== id);
     unregisterPersonal(id);

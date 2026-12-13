@@ -151,6 +151,32 @@ test.describe('rating', () => {
     await expect(count(page)).toHaveText(/^0 \//);
   });
 
+  test(
+    'a short flick held still before letting go returns to rest and records nothing (R10)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      const term = await heroText(page);
+      await reveal(page);
+      await page.waitForFunction(() => !document.querySelector('.front-copy'));
+      await wait(300);
+      const box = (await page.locator('article.card').boundingBox())!;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height * 0.3;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      for (let i = 1; i <= 6; i++) {
+        await page.mouse.move(x - i * 11.5, y);
+        await wait(10);
+      }
+      await wait(700);
+      await page.mouse.up();
+      await wait(800);
+      expect(await heroText(page)).toBe(term);
+      await expect(count(page)).toHaveText(/^0 \//);
+      await expect(toast(page)).toHaveCount(0);
+    }
+  );
+
   test('up, left and right do nothing on the question face; a tap that reveals never rates', async ({
     learner: { page }
   }) => {
@@ -179,12 +205,11 @@ test.describe('rating', () => {
         await page.mouse.move(x + i * 22, y);
         await wait(16);
       }
-      await wait(50);
-      const pulled = await page
-        .locator('article.card')
-        .evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m41);
-      expect(pulled).toBeGreaterThan(8);
-      expect(pulled).toBeLessThan(80);
+      // The card is painted on the next animation frame, which a busy browser can run late.
+      const pulled = () =>
+        page.locator('article.card').evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m41);
+      await expect.poll(pulled).toBeGreaterThan(8);
+      expect(await pulled()).toBeLessThan(80);
       await page.mouse.up();
       await expect
         .poll(() => page.locator('button.show').evaluate((el) => el.getAnimations().length))
@@ -278,6 +303,64 @@ test.describe('rating', () => {
     // The app logs the failure on purpose
     consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter((e) => !e.includes('Disk full')));
   });
+});
+
+test.describe('keyboard and Undo', () => {
+  test(
+    'Enter on a focused control does what the control says, not Show meaning (R16)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await page.getByRole('button', { name: 'Library' }).focus();
+      await page.keyboard.press('Enter');
+      await page.waitForURL('**/library');
+      await page.goto('/');
+      await page.waitForSelector('article.card');
+      await page.getByRole('button', { name: 'More actions' }).focus();
+      await page.keyboard.press(' ');
+      await expect(page.locator('dialog[open]')).toBeVisible();
+      await expect(page.locator('article.card .meaning')).toHaveCount(0);
+    }
+  );
+
+  test(
+    'after a swipe, Z still undoes and takes that rating’s toast away (R21)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await reveal(page);
+      await swipeCard(page, -260, 0);
+      await expect(toast(page)).toContainText('Effortless');
+      await page.keyboard.press('z');
+      await expect(count(page)).toHaveText(/^0 \//);
+      await expect(toast(page)).toHaveCount(0);
+    }
+  );
+
+  test(
+    'a failed hide on an expression’s page says so instead of “Card hidden” (R18)',
+    { tag: '@regression' },
+    async ({ learner: { page }, consoleErrors }) => {
+      await page.goto('/library');
+      await page.locator('.entry').first().click();
+      await page.waitForURL(/\/library\/en-/);
+      await page.evaluate(() => {
+        const original = IDBDatabase.prototype.transaction;
+        IDBDatabase.prototype.transaction = function (
+          this: IDBDatabase,
+          ...args: Parameters<IDBDatabase['transaction']>
+        ) {
+          const [stores, mode] = args;
+          if (mode === 'readwrite' && [stores].flat().includes('cards'))
+            throw new DOMException('Disk full', 'QuotaExceededError');
+          return original.apply(this, args);
+        } as IDBDatabase['transaction'];
+      });
+      await page.getByRole('button', { name: 'More actions' }).click();
+      await page.locator('dialog[open]').getByText('Hide from study').click();
+      await expect(toast(page)).toContainText('Couldn’t save that change');
+      await expect(page.getByText('Hidden from study')).toHaveCount(0);
+      consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter((e) => !e.includes('Disk full')));
+    }
+  );
 });
 
 test.describe('hiding', () => {

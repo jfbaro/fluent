@@ -60,3 +60,52 @@ for (const [label, width, zoom, regression] of [
     }
   });
 }
+
+/** Whether a tap at the centre and near both ends of the control lands on it, inside the visible screen */
+async function tappable(page: Page, selector: string): Promise<boolean> {
+  return page.evaluate((sel) => {
+    const el = document.querySelector<HTMLElement>(sel);
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    if (r.bottom > innerHeight || r.top < 0) return false;
+    const y = r.top + r.height / 2;
+    return [r.left + 6, r.left + r.width / 2, r.right - 6].every((x) => el.contains(document.elementFromPoint(x, y)));
+  }, selector);
+}
+
+test(
+  'a long expression on a short phone keeps Show meaning, the meaning and Review within reach (R14)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await signIn(page, uniqueEmail('layout-long'));
+    await page.goto('/library/new');
+    await page.fill('#term', 'you can lead a horse to water but you can’t make it drink');
+    await page.getByText('Add a meaning').click();
+    await page
+      .locator('textarea')
+      .first()
+      .fill('You can give someone an opportunity, but you cannot force them to take it, however good it is for them.');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await page.waitForURL(/\/library\/u-/);
+    await page.goto('/');
+    await expect(page.locator('article.card .hero')).toContainText('lead a horse');
+    const guide = page.locator('dialog.guide[open]');
+    await guide.waitFor({ timeout: 2000 }).catch(() => undefined);
+    if (await guide.count()) {
+      await guide.getByText('Got it').click();
+      await guide.waitFor({ state: 'detached' });
+    }
+    expect(await tappable(page, 'button.show')).toBe(true);
+    await page.click('button.show');
+    await expect(page.locator('article.card .meaning')).toBeAttached();
+    await page.waitForFunction(() => !document.querySelector('.front-copy'));
+    expect(await tappable(page, 'button.review')).toBe(true);
+    // The meaning can be brought into view inside the card, above the actions
+    await page.locator('article.card .meaning').scrollIntoViewIfNeeded();
+    const meaning = (await page.locator('article.card .meaning').boundingBox())!;
+    const actions = (await page.locator('article.card .actions').boundingBox())!;
+    expect(meaning.y).toBeLessThan(actions.y);
+    expect(meaning.y).toBeGreaterThanOrEqual(0);
+  }
+);

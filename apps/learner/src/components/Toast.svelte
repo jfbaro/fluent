@@ -50,7 +50,7 @@
     display: flex;
     align-items: center;
     gap: 16px;
-    padding: 10px 10px 10px 18px;
+    padding: 6px 6px 6px 18px;
     border-radius: 16px;
     background: var(--ink);
     color: var(--surface);
@@ -60,8 +60,9 @@
     animation: drop var(--dur) var(--ease-out);
   }
   .toast button {
-    min-height: 36px;
-    padding: 0 12px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 14px;
     border-radius: 10px;
     color: inherit;
     background: rgba(127, 127, 127, 0.24);

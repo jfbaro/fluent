@@ -82,22 +82,70 @@ export function applyStoredAppearance(): void {
   }
 }
 
+/**
+ * A choice is shown at once, but IndexedDB can lose a write when the page goes away a moment later (Chrome drops
+ * it on an immediate reload). So each change is first copied synchronously to a small record for this account in
+ * localStorage, removed once the database has it, and applied on the next start if it is still there. It holds
+ * preferences only, never learning history, and stays on the device.
+ */
+const PENDING_PREFIX = 'fluent.prefs.pending.';
+
 class Settings {
   prefs = $state<Preferences>({ ...DEFAULTS, gestures: { ...DEFAULT_LAYOUT }, translateTo: deviceTranslation() });
   private db: UserDb | null = null;
+  /** Writes run one after another, so an older one never lands after a newer one */
+  private writes: Promise<void> = Promise.resolve();
+  private revision = 0;
+
+  private pendingKey(db: UserDb): string {
+    return PENDING_PREFIX + db.db.name;
+  }
 
   async load(db: UserDb): Promise<void> {
     this.db = db;
     const saved = await db.meta<Partial<Preferences>>('settings');
-    this.prefs = { ...DEFAULTS, translateTo: deviceTranslation(), ...(saved ?? {}) };
+    let pending: Partial<Preferences> | null = null;
+    try {
+      const raw = localStorage.getItem(this.pendingKey(db));
+      pending = raw ? (JSON.parse(raw) as Partial<Preferences>) : null;
+    } catch {
+      pending = null;
+    }
+    this.prefs = { ...DEFAULTS, translateTo: deviceTranslation(), ...(saved ?? {}), ...(pending ?? {}) };
     if (!isLayout(this.prefs.gestures)) this.prefs.gestures = { ...DEFAULT_LAYOUT };
     applyAppearance(this.prefs.appearance);
+    if (pending) await this.persist();
   }
 
   async set<K extends keyof Preferences>(key: K, value: Preferences[K]): Promise<void> {
     this.prefs[key] = value;
     if (key === 'appearance') applyAppearance(value as Appearance);
-    await this.db?.setMeta('settings', $state.snapshot(this.prefs));
+    await this.persist();
+  }
+
+  private persist(): Promise<void> {
+    const db = this.db;
+    if (!db) return Promise.resolve();
+    const snapshot = $state.snapshot(this.prefs);
+    const revision = ++this.revision;
+    const key = this.pendingKey(db);
+    try {
+      localStorage.setItem(key, JSON.stringify(snapshot));
+    } catch {
+      /* storage may be unavailable; the database write below still runs */
+    }
+    const write = this.writes.then(async () => {
+      await db.setMeta('settings', snapshot);
+      if (revision === this.revision) {
+        try {
+          localStorage.removeItem(key);
+        } catch {
+          /* ignore */
+        }
+      }
+    });
+    this.writes = write.catch(() => undefined);
+    return write;
   }
 
   reset(): void {
