@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SITES, siteOf } from './sites.mjs';
+import { siteOf } from './sites.mjs';
 
 describe('the two copies of Fluent on Cloudflare', () => {
   it('keeps the names production was created with, so a deploy never makes new production resources', () => {
@@ -18,11 +18,10 @@ describe('the two copies of Fluent on Cloudflare', () => {
   it('gives staging its own Worker, database, bucket, limiter counters and files', () => {
     const staging = siteOf({ staging: true });
     const production = siteOf({});
-    for (const key of ['worker', 'database', 'bucket']) expect(staging[key], key).not.toBe(production[key]);
-    expect(Object.values(staging.limiters)).not.toContain(SITES.production.limiters.auth);
-    expect(Object.values(staging.limiters)).not.toContain(SITES.production.limiters.requests);
-    for (const file of ['config', 'deploymentFile', 'tokenFile'])
-      expect(staging[file]('/f'), file).not.toBe(production[file]('/f'));
+    const names = (site) => [site.worker, site.database, site.bucket, ...Object.values(site.limiters)];
+    const files = (site) => [site.config('/f'), site.deploymentFile('/f'), site.tokenFile('/f')];
+    for (const name of names(staging)) expect(names(production)).not.toContain(name);
+    for (const file of files(staging)) expect(files(production)).not.toContain(file);
     expect(staging.checkAccount).toBe('site-check@example.com');
   });
 });
