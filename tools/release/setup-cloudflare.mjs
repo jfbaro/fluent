@@ -16,8 +16,9 @@
  *   npm run setup:cloudflare -- --kofi-token <verification token>
  * Human check on sign-in (a Turnstile widget for your domain, Managed mode; docs/operations/deploy.md):
  *   npm run setup:cloudflare -- --turnstile-site-key <site key> --turnstile-secret <secret key>
- * Sign in with Google (a free OAuth client from Google Cloud; docs/operations/google-sign-in.md):
- *   npm run setup:cloudflare -- --google-client-id <client ID> --google-secret <client secret>
+ * Sign in with Google (a free OAuth client from Google Cloud; docs/operations/google-sign-in.md), from the JSON file
+ * Google Cloud downloads, so the secret is never on the command line (npm echoes it):
+ *   npm run setup:cloudflare -- --google-json ~/Downloads/client_secret_<...>.json
  */
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -25,6 +26,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { googleClient } from './google-client.mjs';
 import { newVapidKeys, REMINDER_CRON } from './vapid.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -38,7 +40,8 @@ const { values } = parseArgs({
     'turnstile-site-key': { type: 'string' },
     'turnstile-secret': { type: 'string' },
     'google-client-id': { type: 'string' },
-    'google-secret': { type: 'string' }
+    'google-secret': { type: 'string' },
+    'google-json': { type: 'string' }
   }
 });
 const dir = join(root, '.fluent');
@@ -80,7 +83,8 @@ const domain = (values.domain ?? deployment.domain ?? '').trim().toLowerCase() |
 const delivery = values['otp-delivery'] ?? deployment.otpDelivery ?? (values.sender ? 'email' : 'admin-relay');
 const sender = values.sender ?? deployment.sender ?? '';
 const turnstileSiteKey = values['turnstile-site-key']?.trim() ?? deployment.turnstileSiteKey ?? '';
-const googleClientId = values['google-client-id']?.trim() ?? deployment.googleClientId ?? '';
+const google = googleClient(values);
+const googleClientId = google.id || deployment.googleClientId || '';
 const owner = values.owner?.trim().toLowerCase() ?? deployment.owner ?? '';
 if (delivery === 'dev-log') throw new Error('dev-log prints codes and is for local development only.');
 // Web Push keys for study reminders (decision 0024): the public key is a plain variable, the private key a secret.
@@ -162,8 +166,8 @@ if (values['turnstile-secret']) {
 }
 
 // Google OAuth client secret for Sign in with Google (decision 0022). Never written to disk.
-if (values['google-secret']) {
-  wrangler(['secret', 'put', 'GOOGLE_CLIENT_SECRET', '--config', config], { input: values['google-secret'].trim() });
+if (google.secret) {
+  wrangler(['secret', 'put', 'GOOGLE_CLIENT_SECRET', '--config', config], { input: google.secret });
   deployment.google = true;
 }
 

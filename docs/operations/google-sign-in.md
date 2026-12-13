@@ -50,11 +50,13 @@ without it.
 In the Fluent folder, with the change that adds Google sign-in merged and pulled:
 
 ```bash
-npm run setup:cloudflare -- --google-client-id <client ID> --google-secret <client secret>
+npm run setup:cloudflare -- --google-json ~/Downloads/client_secret_<...>.json
 npm run deploy -- --note "Sign in with Google"
 ```
 
-The client ID is saved in `.fluent/deployment.json`; the secret goes straight into a Worker secret and is never
+Use the JSON file you downloaded when you created the client (Google Cloud > Clients > the client > Download JSON).
+The secret is read from the file, so it never shows on the command line or in the terminal history. The client ID is
+saved in `.fluent/deployment.json`; the secret goes straight into a Worker secret and is never
 written to disk. Then, in `/admin` > Overview, set sign-up to **Open** if anyone may create an account with Google
 (Paused or Invite only keep new Google accounts out; existing accounts always sign in).
 
