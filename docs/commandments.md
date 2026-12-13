@@ -6,6 +6,23 @@ easy to find your way around and easy to reason about. Each rule says why, so yo
 Decisions in [`decisions/`](decisions/README.md) still win where they are more specific. When a rule here no longer
 fits, change it with a decision record, not by ignoring it ([0040](decisions/0040-engineering-commandments.md)).
 
+## Order of priorities
+
+Added 13 December 2026 ([decision 0068](decisions/0068-engineering-priorities-and-performance.md)).
+Every change must satisfy these priorities, in this order:
+
+1. Security and privacy.
+2. Functional correctness, reliability, offline operation and data integrity.
+3. User experience, intuitiveness and accessibility.
+4. Maintainability and safe evolution.
+5. Code quality, reuse, consistent naming and simplicity.
+6. Current documentation, decisions, requirements and diagrams.
+7. Ultra performance: startup, responsiveness, frame pacing, memory, CPU, energy and network efficiency.
+
+Never improve a lower priority at the expense of a higher one. All seven are mandatory. Prefer solutions that
+improve several together. Resolve conflicts explicitly in the pull request. If no solution satisfies the higher
+priorities, do not ship it. A decision record may refine a rule but cannot silently waive the priority order.
+
 ## 1. Write it once
 
 1. **Look before you write.** Before adding a function, search for one that already does the job. Start with
@@ -166,6 +183,37 @@ Each rule here answers the same question: when this needs to change, how much el
 44. **Write plainly.** Copy, docs, commit messages and decision records are short and plain. No filler, no em
     dashes.
 
+## 12. Sustained performance
+
+45. **Measure before optimising.** Establish comparable baselines for actual user journeys and measure the
+    smallest useful change. Report distributions, device and browser details, not just the best run.
+46. **Avoid work before speeding it up.** Prefer indexed queries, reuse, build-time computation, lazy execution
+    of already cached modules and incremental updates over additional runtime machinery.
+47. **Protect the interaction path.** Defer, cancel or split background work; a timer is not proof of idle time.
+    Use workers only when measured gains outweigh transfer, lifetime and maintenance costs.
+48. **Prepare speculatively, commit authoritatively.** Prepare likely visual states and content within memory
+    and energy limits. Predictions never change ratings, authorisation, releases or durable state. Discard stale
+    predictions and preserve transactions and Undo.
+49. **Use the platform, not its accidents.** Prefer native scrolling and compositor-eligible animations when
+    equivalent. Verify actual presentation, not just callback rate. Do not globally disable zoom, selection,
+    context menus or scrolling for cosmetic gains. Respect assistive technology, Reduce Motion and power saving.
+50. **Date every platform-dependent optimisation.** Record date added, exact platform and tool versions, sources, measured benefit, code, owner,
+    fallback, tests, last validation and retirement condition in the
+    [platform optimisation register](quality/platform-optimisations.md). Link from the smallest relevant code
+    boundary. Revalidate active entries before every Fluent release and each relevant browser, OS, Cloudflare, framework or
+    toolchain releases. Remove obsolete workarounds. Never turn an unverified workaround into a permanent rule.
+51. **Keep exceptional code replaceable.** Browser-specific fast paths need a small named boundary and tested
+    standard fallback. No scattered version checks, new dependency or parallel implementation without measured
+    net benefit and a decision record.
+52. **Measure complete journeys.** Use the [performance protocol](quality/performance-protocol.md). Separate
+    startup, resume, touch-to-visible response, frame pacing, rating durability, navigation, memory, energy and
+    offline behaviour. Emulation and requestAnimationFrame timing are not physical-device measurements.
+53. **Keep gains from regressing.** Record machine-readable evidence. Gate deterministic budgets in CI; prove
+    timing repeatability before making noisy metrics blocking. Never weaken a test merely to make a change pass.
+54. **Keep documentation and code together.** Update affected PRDs, ADRs, diagrams, contracts, tests and operating
+    instructions in the same change. Preserve historic decisions and supersede explicitly. Separate hypotheses
+    from implemented, verified behaviour.
+
 ## Before you open a pull request
 
 - [ ] I searched for existing code before writing new code, and nothing is now written twice.
@@ -179,3 +227,7 @@ Each rule here answers the same question: when this needs to change, how much el
       `check:unused`, `npm test`, and for UI the browser tests of the screens I changed, `test:smoke` and
       `render:screens`.
 - [ ] Any new decision has a record.
+
+- [ ] The seven priorities are respected; platform-dependent fast paths are dated, registered and have tested fallbacks.
+- [ ] Performance changes include comparable evidence or explicitly name missing validation.
+- [ ] Affected requirements, decisions, diagrams and operational instructions are current.

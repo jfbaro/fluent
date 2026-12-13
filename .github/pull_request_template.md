@@ -16,3 +16,7 @@
 - [ ] User-facing copy exists in English, Brazilian Portuguese, Spanish and French
 - [ ] No learning history, private note or card-level data reaches the server (decision 0002)
 - [ ] D1 changes are a new migration; published objects are never overwritten
+- [ ] The priority order in `docs/commandments.md` is respected
+- [ ] Performance changes have comparable evidence or explicitly name missing validation
+- [ ] Platform-dependent optimisations are dated, registered, tested with a fallback and have a retirement condition; release reviews cover all active entries
+- [ ] Affected PRDs, ADRs, diagrams, tests and operating instructions are current

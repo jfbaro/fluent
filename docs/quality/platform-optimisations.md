@@ -1,0 +1,55 @@
+# Platform optimisation register
+
+Created 13 December 2026. This is a living register, not a list of permanent browser facts.
+Follow [commandments](../commandments.md#12-sustained-performance).
+
+## Release review
+
+Before every Fluent release and on relevant stable browser, OS, framework or tooling releases, review active
+entries against supported versions. Record exact versions, device and installed mode, review date, source status,
+reproduced baseline and candidate evidence, fallback test and decision: retain, simplify, remove, disable or
+unverified. Link evidence from the release review. If a new workaround cannot be validated, leave it disabled.
+For an existing workaround whose validation is missing, document the gap and assess the safe fallback before
+release. Never bypass release gates. Remove obsolete special cases while preserving intended-behaviour tests.
+
+Each adopted entry must record ID, date added and adoption date, owner, code location, ADR, browser/OS scope,
+exact versions, evidence source and date, baseline and candidate measurements, fallback, regression tests,
+security/correctness/accessibility/energy checks, last reviewed, review trigger and retirement condition.
+Append dated review decisions. Prefer capability detection and behavioural tests over browser-version guesses.
+
+## Research candidates
+
+All added 13 December 2026; no new workaround is active or physically validated by this PR. Future experiment
+authors own the evidence; release reviewers own revalidation. Exact affected versions are not established.
+
+| ID | Source and hypothesis | Standard fallback and retirement condition |
+| --- | --- | --- |
+| PWA-01 | [Safari 60 FPS experiment, 20 Nov 2026](https://rida.dev/blog/bypassing-ios-safari-60-fps-limit), [WebKit frame-rate explainer](https://webkit.github.io/explainers/animation-frame-rate/): distinguish callbacks, compositor presentation and panel refresh. Investigate native asynchronous scrolling and timelines before unconventional techniques. | Current Pointer Events/rAF/WAAPI engine; no busy polling or forced power-policy circumvention. Revalidate each iOS/WebKit release; retire when standard rendering is equivalent or benefit/energy/correctness fails. |
+| PWA-02 | [React Aria swipeable sheet](https://react-aria.adobe.com/blog/sheet): native scroll snap and timelines may avoid per-frame JS. | Current sheet and card semantics; test focus, nested scrolling, cancellation, keyboard and reduced motion. Retire special cases when standard primitives suffice. |
+| PWA-03 | [Pointer Events Level 3](https://www.w3.org/TR/pointerevents3/): coalesced and predicted input may improve tracking. | Current sampling; prediction visual only, never authoritative. Retire if jitter, energy or latency worsens. |
+| PWA-04 | [CSS @property](https://developer.mozilla.org/en-US/docs/Web/CSS/@property): local non-inheriting properties or direct opacity may reduce invalidation. | Existing --swipe behaviour; measure style and compositor work. Remove if engine improvements make simpler code equivalent. |
+| PWA-05 | [Prioritized Task Scheduling](https://developer.mozilla.org/en-US/docs/Web/API/Prioritized_Task_Scheduling_API): yield and defer background work. | Bounded interaction-aware scheduling fallback; retire compatibility path when supported baseline allows. |
+| PWA-06 | [Reddit PWA discussion, 21 Jan 2026](https://www.reddit.com/r/PWA/comments/1qjgc6g/small_things_that_will_reduce_browser_feel_inside/): selectively avoid browser gestures that conflict with controls. | Existing overscroll, tap feedback and selection styling; preserve zoom, copy, links, focus and refresh/recovery. Remove restrictions when unnecessary. Reject blanket context-menu suppression and artificial splash delays. |
+| PWA-07 | [Navigation preload](https://developer.mozilla.org/en-US/docs/Web/API/NavigationPreloadManager): may help network fallback. | Existing healthy offline snapshot path; no unnecessary network request. Retire if no net benefit. |
+| PWA-08 | [Compression Dictionary Transport](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Compression_dictionary_transport): potential incremental transfer gains. | Ordinary compression and immutable delta downloads; verify CDN/browser support and cache correctness. Reject if savings do not justify complexity. |
+
+## Existing input adaptations
+
+Added 12 December 2026. Source review on 13 December 2026. The release reviewer owns both.
+[Pointer Events](https://www.w3.org/TR/pointerevents3/) and [decision 0012](../decisions/0012-gestures.md)
+describe input and the intended interactions. Run the named tests again before each release and when
+iOS, Android, WebKit, Chromium, Svelte or Playwright changes. Playwright 1.66.0 with WebKit 27.2
+and Chromium 160.0.8195.19 emulates the browser paths. Exact affected phone builds, physical latency
+and energy benefit remain unknown. Record them with the next device pass.
+
+| Change and reason | Evidence, fallback and removal |
+| --- | --- |
+| `apps/learner/src/lib/edge-back.ts` (0fcf3ce) supplies the missing installed iOS back gesture | `tests/browser/gestures.spec.ts` checks return and cancellation. The Back button works without it. Remove when the installed shell provides equivalent navigation. |
+| `apps/learner/src/lib/swipe.ts` (19369fc) cancels touch scrolling only during a captured drag | `tests/browser/study.spec.ts` checks touch and long text. Preserve scrolling, buttons and keys. Remove the non-passive listener when touch-action alone passes nested scroll and swipe checks on both phones. |
+
+## Record each adoption
+
+Record the source URL, introduction date, code and owner, exact affected versions, reason, baseline
+and measured change, fallback, regression tests, last validation, next review triggers and removal
+condition. On review, record retain, simplify, disable or remove and link the evidence. Keep a
+candidate out of production until its benefits and safety have been demonstrated.

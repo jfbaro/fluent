@@ -2,7 +2,7 @@
 
 ## Which document wins
 
-When two documents disagree, the higher one decides:
+Apply the priority order in [commandments](commandments.md). When two documents disagree, the higher one decides.
 
 1. [Decisions](decisions/README.md): choices made while building, numbered and never rewritten.
 2. [Mockups](design/README.md): layout, hierarchy and wording of every screen, Day and Night.
@@ -24,3 +24,5 @@ When two documents disagree, the higher one decides:
 | `operations/` | Deploy, invite, release, roll back, test, set up Sign in with Google, and how many learners the free plans hold ([`scale.md`](operations/scale.md)) |
 | `quality/` | The register of fixed bugs and the tests that keep them fixed; the acceptance walks of the study card and Listen; a prompt for an independent review |
 | [`backlog.md`](backlog.md) | What is planned, in order |
+
+Performance evidence: [benchmark protocol](quality/performance-protocol.md) and [dated platform optimisation register](quality/platform-optimisations.md).

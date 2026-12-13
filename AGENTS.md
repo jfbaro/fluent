@@ -5,9 +5,9 @@ repetition and pronunciation audio, plus an online-only admin at `/admin`, all s
 
 ## Read first
 
-1. [`docs/commandments.md`](docs/commandments.md): the rules every change follows. Above all: look for existing
-   code before writing new code, and turn behaviour used in two or more places into one well-named function,
-   module or component with a single job.
+1. [`docs/commandments.md`](docs/commandments.md): the rules every change follows, including the binding priority order and
+   sustained performance rules. Look for existing code before writing new code. For performance or platform-specific
+   work, read `docs/quality/performance-protocol.md` and `docs/quality/platform-optimisations.md`.
 2. `docs/README.md` for which document wins when they disagree.
 3. `docs/decisions/` for choices that override the specifications.
 4. `docs/product/requirements.md` for what the app does and the quality bar.
