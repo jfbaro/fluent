@@ -1,5 +1,5 @@
 /**
- * Add to Home Screen (decision 0019). Chrome on Android installs in one step through its own prompt, which
+ * Add to Home Screen (decision 0024). Chrome on Android installs in one step through its own prompt, which
  * fires `beforeinstallprompt` early, so main.ts calls listen() before anything renders. iPhone has no such
  * prompt: the learner is shown Share, then Add to Home Screen. Nothing shows once Fluent runs installed.
  */

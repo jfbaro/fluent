@@ -226,7 +226,7 @@
     if (action) runAs('key', action);
   }
 
-  // After a finished session, once per phone: offer a weekly reminder (decision 0019).
+  // After a finished session, once per phone: offer a weekly reminder (decision 0024).
   let offerReminder = $state(false);
   let turningOn = $state(false);
   $effect(() => {

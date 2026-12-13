@@ -20,7 +20,7 @@ export interface Env {
   TURNSTILE_SECRET_KEY?: string;
   /** The owner's address, told once a day when the cap on codes to new addresses is reached */
   OWNER_EMAIL?: string;
-  /** Web Push keys for study reminders (decision 0019): base64url P-256 public point and private scalar */
+  /** Web Push keys for study reminders (decision 0024): base64url P-256 public point and private scalar */
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;
   /** Contact for push services, mailto: or https:; defaults to mailto:OWNER_EMAIL */

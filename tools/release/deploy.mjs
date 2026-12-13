@@ -12,7 +12,7 @@ const deploymentFile = join(root, '.fluent/deployment.json');
 if (!existsSync(config)) throw new Error('Run npm run setup:cloudflare first.');
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { cwd: root, stdio: 'inherit', ...opts });
 
-// Study reminders (decision 0019) on a deployment set up before they existed: create the Web Push keys once,
+// Study reminders (decision 0024) on a deployment set up before they existed: create the Web Push keys once,
 // and add the public key and the cron trigger to the production configuration.
 const deployment = existsSync(deploymentFile) ? JSON.parse(readFileSync(deploymentFile, 'utf8')) : {};
 if (!deployment.vapidPublicKey) {

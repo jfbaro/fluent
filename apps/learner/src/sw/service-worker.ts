@@ -878,7 +878,7 @@ self.addEventListener(
 );
 
 // ---------------------------------------------------------------------------------------------
-// Study reminders by Web Push (docs/decisions/0019). The push carries no text; the words are the ones the
+// Study reminders by Web Push (docs/decisions/0024). The push carries no text; the words are the ones the
 // page last gave in the learner's interface language. Every push must show a notification.
 // ---------------------------------------------------------------------------------------------
 

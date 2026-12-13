@@ -12,14 +12,14 @@ GitHub issue and a branch; when a choice inside it changes direction, it gets a 
 | 3 | Privacy notice and account deletion | What is kept and for how long (item 4), deletion from Settings, LGPD wording in four languages |
 | 4 | Nightly data cleanup | Sessions 30 days after they end, rate-limit counters 3 days, unused codes 1 day, sign-in activity 90 days, usage statistics 13 months, declined suggestions 1 year, admin log 2 years; payments kept |
 | 5 | Alerts and a daily summary | [0017](decisions/0017-metrics-and-alerts.md) step 1 |
-| 6 | Install prompt, per platform | Done: [0019](decisions/0019-home-screen-and-reminders.md) |
+| 6 | Install prompt, per platform | Done: [0024](decisions/0024-home-screen-and-reminders.md) |
 | 7 | Real-phone pass | iPhone and Android, VoiceOver and TalkBack, before each public release ([0010](decisions/0010-parked-items.md)) |
 
 ## Next
 
 | # | Item | Notes |
 | --- | --- | --- |
-| 8 | Reminders by Web Push | Done: [0019](decisions/0019-home-screen-and-reminders.md) |
+| 8 | Reminders by Web Push | Done: [0024](decisions/0024-home-screen-and-reminders.md) |
 | 9 | Server metrics and release health | [0017](decisions/0017-metrics-and-alerts.md) steps 2 to 4 |
 | 10 | Visual regression tests | Each screen compared in CI with an approved image, Day and Night |
 | 11 | Type-aware linting | ESLint with typescript-eslint, starting with unawaited promises |

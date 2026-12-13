@@ -8,7 +8,7 @@ import { homeScreen } from './lib/home-screen.svelte.ts';
 
 usage.installGlobalHandlers();
 applyStoredAppearance();
-// Chrome's install prompt fires early; it is kept for the Add to Home Screen note (decision 0019).
+// Chrome's install prompt fires early; it is kept for the Add to Home Screen note (decision 0024).
 homeScreen.listen();
 const target = document.getElementById('app');
 if (target) {

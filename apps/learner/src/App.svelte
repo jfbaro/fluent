@@ -48,7 +48,7 @@
     }
   }
 
-  // The service worker writes reminder notifications in the interface language (decision 0019).
+  // The service worker writes reminder notifications in the interface language (decision 0024).
   $effect(() => {
     if (app.boot !== 'ready' || reminders.choice === 'off') return;
     void t('reminderTitle');

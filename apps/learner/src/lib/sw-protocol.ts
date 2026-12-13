@@ -30,7 +30,7 @@ export type PageMessage =
   | { type: 'booted' }
   | { type: 'want'; items: WantItem[]; priority: 0 | 1 | 2 }
   | { type: 'bulk'; action: 'start' | 'pause'; allowCellular: boolean }
-  /** Words of the study reminder notification, in the interface language (decision 0019) */
+  /** Words of the study reminder notification, in the interface language (decision 0024) */
   | { type: 'reminder-copy'; title: string; body: string };
 
 export type WorkerMessage = { type: 'status'; status: SwStatus } | { type: 'error'; message: string };

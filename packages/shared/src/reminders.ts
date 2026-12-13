@@ -1,5 +1,5 @@
 /**
- * Study reminders by Web Push (decision 0019). The phone picks the first reminder time; the server repeats it
+ * Study reminders by Web Push (decision 0024). The phone picks the first reminder time; the server repeats it
  * every day, week or month in UTC (decision 0015) and keeps only the push address, never learning history.
  */
 import { DAY_MS } from './time.ts';

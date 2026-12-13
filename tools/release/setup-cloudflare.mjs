@@ -78,7 +78,7 @@ const sender = values.sender ?? deployment.sender ?? '';
 const turnstileSiteKey = values['turnstile-site-key']?.trim() ?? deployment.turnstileSiteKey ?? '';
 const owner = values.owner?.trim().toLowerCase() ?? deployment.owner ?? '';
 if (delivery === 'dev-log') throw new Error('dev-log prints codes and is for local development only.');
-// Web Push keys for study reminders (decision 0019): the public key is a plain variable, the private key a secret.
+// Web Push keys for study reminders (decision 0024): the public key is a plain variable, the private key a secret.
 const vapid = deployment.vapidPublicKey ? null : newVapidKeys();
 if (vapid) deployment.vapidPublicKey = vapid.publicKey;
 const wranglerConfig = {
@@ -105,7 +105,7 @@ const wranglerConfig = {
     ...(turnstileSiteKey ? { TURNSTILE_SITE_KEY: turnstileSiteKey } : {}),
     VAPID_PUBLIC_KEY: deployment.vapidPublicKey
   },
-  // Study reminders that are due go out every 10 minutes (decision 0019).
+  // Study reminders that are due go out every 10 minutes (decision 0024).
   triggers: { crons: [REMINDER_CRON] },
   // In-memory limits per network, in front of the limits kept in D1 (decision 0014)
   ratelimits: [

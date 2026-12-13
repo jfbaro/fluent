@@ -1,5 +1,5 @@
 /**
- * Add to Home Screen, study reminders and the note on computers (decision 0019).
+ * Add to Home Screen, study reminders and the note on computers (decision 0024).
  * Other specs answer these prompts up front (fixtures.ts); here they are left to appear.
  */
 import type { BrowserContext, Page } from '@playwright/test';

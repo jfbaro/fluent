@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** iPhone: how to add Fluent to the Home Screen, since Safari has no one-tap install (decision 0019). */
+  /** iPhone: how to add Fluent to the Home Screen, since Safari has no one-tap install (decision 0024). */
   import Icon from './Icon.svelte';
   import Sheet from './Sheet.svelte';
   import { t } from '../lib/i18n.svelte.ts';

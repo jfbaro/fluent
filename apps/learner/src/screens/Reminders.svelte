@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** Settings › Reminders (decision 0019): how often this phone is reminded to study, by Web Push. */
+  /** Settings › Reminders (decision 0024): how often this phone is reminded to study, by Web Push. */
   import Icon from '../components/Icon.svelte';
   import InstallSteps from '../components/InstallSteps.svelte';
   import TopBar from '../components/TopBar.svelte';

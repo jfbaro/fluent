@@ -1,4 +1,4 @@
-# 0019 Add to Home Screen, study reminders and the note on computers
+# 0024 Add to Home Screen, study reminders and the note on computers
 
 **Decision.** The learner app invites learners to add it to the Home Screen, offers study reminders by Web Push
 after a finished session, and tells visitors on a computer that it is made for phones. Everything runs on the

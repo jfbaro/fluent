@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * On a computer, the learner app says it is made for phones (decision 0019). Only the learner app:
+   * On a computer, the learner app says it is made for phones (decision 0024). Only the learner app:
    * /admin is a separate app and never shows this. The learner can still continue in the browser.
    */
   import Brand from './Brand.svelte';

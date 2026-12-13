@@ -1,5 +1,5 @@
 /**
- * Study reminders by Web Push (decision 0019). Offered after a finished session, changed in Settings.
+ * Study reminders by Web Push (decision 0024). Offered after a finished session, changed in Settings.
  * The phone keeps the choice; the server keeps only this phone's push address and the next reminder time.
  * On iPhone, Web Push exists only in the app added to the Home Screen.
  */

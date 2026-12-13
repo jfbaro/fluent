@@ -34,7 +34,7 @@ if (!readFileSync(vars, 'utf8').includes('KOFI_VERIFICATION_TOKEN='))
 // Cloudflare's published Turnstile test secret that always passes, paired with the test site key in wrangler.jsonc.
 if (!readFileSync(vars, 'utf8').includes('TURNSTILE_SECRET_KEY='))
   appendFileSync(vars, 'TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA\n');
-// Web Push keys for study reminders (decision 0019); the subject is a placeholder push services never see locally.
+// Web Push keys for study reminders (decision 0024); the subject is a placeholder push services never see locally.
 if (!readFileSync(vars, 'utf8').includes('VAPID_PRIVATE_KEY=')) {
   const keys = newVapidKeys();
   appendFileSync(

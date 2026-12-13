@@ -126,7 +126,7 @@ version), offline downloads, account and backup, and this phone (reminders: Off,
 month; Add to Home Screen while in a browser tab). At the very bottom, a quiet "Support Fluent" line opens a tip
 page on Ko-fi ([0013](../decisions/0013-support-the-creator.md)).
 
-## Home Screen and reminders ([0019](../decisions/0019-home-screen-and-reminders.md))
+## Home Screen and reminders ([0024](../decisions/0024-home-screen-and-reminders.md))
 
 - **Add to Home Screen.** In a browser tab, a quiet note under the study card: Install on Android (one tap,
   Chrome's prompt), Show me on iPhone (Share, then Add to Home Screen). Not now waits two weeks, at most three

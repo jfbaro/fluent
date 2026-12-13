@@ -1,5 +1,5 @@
 /**
- * Study reminders by Web Push (decision 0019).
+ * Study reminders by Web Push (decision 0024).
  *
  *   GET    /api/v1/push-key             the VAPID public key, or 404 while push is not set up
  *   PUT    /api/v1/push-subscriptions   save this phone's push address, frequency and next reminder time

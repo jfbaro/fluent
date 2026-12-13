@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * The quiet Add to Home Screen note under the study card, only in a browser tab (decision 0019).
+   * The quiet Add to Home Screen note under the study card, only in a browser tab (decision 0024).
    * Android installs in one tap through Chrome's prompt; iPhone gets the steps.
    */
   import Icon from './Icon.svelte';

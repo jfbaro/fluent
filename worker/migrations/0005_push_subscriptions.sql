@@ -1,4 +1,4 @@
--- Study reminders by Web Push (docs/decisions/0019).
+-- Study reminders by Web Push (docs/decisions/0024).
 -- One row per phone that turned reminders on: its push address, how often, and when the next one is due (UTC
 -- epoch ms). Nothing about cards, ratings or progress. Deleted with the account, when the learner turns
 -- reminders off, and when the push service says the address no longer exists.

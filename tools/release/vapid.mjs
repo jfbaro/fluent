@@ -1,4 +1,4 @@
-/** VAPID keys for study reminders by Web Push (decision 0019), as the Worker reads them: base64url. */
+/** VAPID keys for study reminders by Web Push (decision 0024), as the Worker reads them: base64url. */
 import { generateKeyPairSync } from 'node:crypto';
 
 export function newVapidKeys() {
