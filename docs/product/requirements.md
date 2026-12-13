@@ -127,11 +127,24 @@ All computed on the phone from local history:
 - Smart download keeps audio for the current card and the next two ready. Full library downloads everything,
   waits for Wi-Fi unless mobile data is allowed, and can pause and resume.
 
+## Listen ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md))
+
+- Study › More actions › Listen plays, hands-free, up to 10 expressions the learner missed recently, easiest first
+  so the hardest come last: a soft cue, the English expression, a silent wait to recall its meaning (5, 10 or 15 s),
+  then the meaning in the Meaning language, the English example and the expression once more.
+- Offered once the release has Listen recordings. Opens after 5 different expressions have a recent miss; before
+  that the row is greyed out with its progress ("2 of 5"). Stays open once a list has played.
+- Previous, Play or Pause and Next, the list in a sheet, Hear meaning now, Skip intro, Replay instructions; the lock
+  screen controls the same list. Speed 1×, 0.75× or 0.5× with the pitch kept; waits stay exact at every speed.
+  Guided narration on the first list, Minimal afterwards unless chosen. Changes apply from the next expression.
+- Plays with no network once prepared. Saves no rating, leaves the daily plan, Progress and usage statistics
+  unchanged, and sends nothing about the list. The place in the list survives closing the app.
+
 ## Settings
 
 Appearance (Automatic, Day, Night), interface language (device, English, Português, Español, Français),
 explanations (meaning language and Translate to, [0009](../decisions/0009-meaning-language-and-translation.md)),
-pronunciation (accent and speed), new cards per day, confirm before hiding, show what each swipe did, swipe guide, advanced (retention,
+pronunciation (accent and speed), Listen (time to think, speed, guidance), new cards per day, confirm before hiding, show what each swipe did, swipe guide, advanced (retention,
 maximum interval, mobile data for downloads, share usage statistics, check for updates, storage protection,
 version), offline downloads, account and backup, and this phone (reminders: Off, Every day, Every week, Every
 month; Add to Home Screen while in a browser tab), and about (Report an issue, which opens a GitHub issue, and Share

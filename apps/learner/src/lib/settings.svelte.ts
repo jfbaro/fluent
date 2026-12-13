@@ -3,6 +3,7 @@ import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
 import type { LocaleCode } from '@fluent/shared/release';
 import type { UserDb } from './db.ts';
 import { DEFAULT_LAYOUT, readSavedLayout, type SwipeLayout } from './gestures.ts';
+import { SPEED_CHOICES, THINK_CHOICES, type Guidance, type ListenSpeed, type ThinkSeconds } from './listen-choices.ts';
 
 export type Appearance = 'auto' | 'day' | 'night';
 export type InterfaceLanguage = 'auto' | 'en' | 'pt-BR' | 'es' | 'fr';
@@ -34,6 +35,14 @@ export interface Preferences {
   downloadAll: boolean;
   /** Usage statistics: counts, speed and errors uploaded about once a day (docs/decisions/0011) */
   shareUsage: boolean;
+  /** Listen (decision 0050): seconds to recall each meaning, and its own playback speed */
+  listenThink: ThinkSeconds;
+  listenSpeed: ListenSpeed;
+  /** Narration; 'auto' is Guided until the first introduction has been heard or skipped, then Minimal */
+  listenGuidance: 'auto' | Guidance;
+  listenIntroHeard: boolean;
+  /** A Listen session has played: from then on Listen stays open even with fewer than five missed expressions */
+  listenStarted: boolean;
 }
 
 function deviceTranslation(): LocaleCode {
@@ -69,8 +78,20 @@ const DEFAULTS: Preferences = {
   maxInterval: SCHEDULER_DEFAULTS.maximumIntervalDays,
   bulkOnMobileData: false,
   downloadAll: false,
-  shareUsage: true
+  shareUsage: true,
+  listenThink: 10,
+  listenSpeed: 1,
+  listenGuidance: 'auto',
+  listenIntroHeard: false,
+  listenStarted: false
 };
+
+/** Puts back the default of any Listen choice a backup or an older version saved in another form */
+function validListen(p: Preferences): void {
+  if (!THINK_CHOICES.includes(p.listenThink)) p.listenThink = DEFAULTS.listenThink;
+  if (!SPEED_CHOICES.includes(p.listenSpeed)) p.listenSpeed = DEFAULTS.listenSpeed;
+  if (!['auto', 'guided', 'minimal'].includes(p.listenGuidance)) p.listenGuidance = DEFAULTS.listenGuidance;
+}
 
 const THEME_KEY = 'fluent.appearance';
 
@@ -135,6 +156,7 @@ class Settings {
     // Learners who studied with the four swipes from before 0030 hear once what changed (0030).
     const upgraded = swipes.fourWay && swipeGuideSeen !== false;
     if (upgraded) this.prefs.twoRatingsNote = swipes.leftWasEffortless ? 'pendingLeftChanged' : 'pending';
+    validListen(this.prefs);
     applyAppearance(this.prefs.appearance);
     if (pending || swipes.fourWay) await this.persist();
   }

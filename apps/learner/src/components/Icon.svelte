@@ -29,6 +29,10 @@
     | 'share'
     | 'bell'
     | 'phone'
+    | 'headphones'
+    | 'skip-back'
+    | 'skip-forward'
+    | 'list'
     | 'alert';
 </script>
 
@@ -114,6 +118,36 @@
     /><path d="M12 9.5v4" /><circle cx="12" cy="16.8" r="1.1" fill="currentColor" stroke="none" />
   {:else if name === 'share'}<path d="M12 3.5v11M8 7.5l4-4 4 4" /><path d="M8.5 10.5H6.5v10h11v-10h-2" />
   {:else if name === 'bell'}<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" />
+  {:else if name === 'headphones'}<path d="M4.5 15.5V12a7.5 7.5 0 0 1 15 0v3.5" /><rect
+      x="3.5"
+      y="14"
+      width="4.5"
+      height="6.5"
+      rx="2"
+    /><rect x="16" y="14" width="4.5" height="6.5" rx="2" />
+  {:else if name === 'skip-back'}<path d="M6 5.5v13" stroke-width="2.4" /><path
+      d="M19 6.3v11.4a.8.8 0 0 1-1.2.7l-9.1-5.7a.8.8 0 0 1 0-1.4l9.1-5.7a.8.8 0 0 1 1.2.7Z"
+      fill="currentColor"
+      stroke="none"
+    />
+  {:else if name === 'skip-forward'}<path d="M18 5.5v13" stroke-width="2.4" /><path
+      d="M5 6.3v11.4a.8.8 0 0 0 1.2.7l9.1-5.7a.8.8 0 0 0 0-1.4L6.2 5.6A.8.8 0 0 0 5 6.3Z"
+      fill="currentColor"
+      stroke="none"
+    />
+  {:else if name === 'list'}<path d="M9 6.5h11M9 12h11M9 17.5h11" /><circle
+      cx="4.5"
+      cy="6.5"
+      r="1.3"
+      fill="currentColor"
+      stroke="none"
+    /><circle cx="4.5" cy="12" r="1.3" fill="currentColor" stroke="none" /><circle
+      cx="4.5"
+      cy="17.5"
+      r="1.3"
+      fill="currentColor"
+      stroke="none"
+    />
   {:else if name === 'phone'}<rect x="6.5" y="2.5" width="11" height="19" rx="2.5" /><path d="M10.5 18.5h3" />
   {:else if name === 'gear'}<circle cx="12" cy="12" r="3" /><path
       d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"

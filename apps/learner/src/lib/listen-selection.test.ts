@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest';
+import { difficulties, listenList, listenUnlock } from './listen-selection.ts';
+
+type Grade = 1 | 3 | 4;
+interface R {
+  id: number;
+  cardId: string;
+  grade: Grade;
+  at: number;
+  day: string;
+}
+
+const DAY = 86_400_000;
+const T0 = Date.UTC(2026, 11, 13, 12);
+const dayKey = (n: number) => new Date(T0 - n * DAY).toISOString().slice(0, 10);
+
+/**
+ * History from vectors of first grades per rated day, newest first, as in the handoff's acceptance list:
+ * [1, 3] is a miss today and a success yesterday.
+ */
+function history(cards: Record<string, Grade[]>, missAt: Record<string, number> = {}): R[] {
+  let id = 0;
+  const out: R[] = [];
+  for (const [cardId, grades] of Object.entries(cards)) {
+    grades.forEach((grade, daysAgo) => {
+      out.push({ id: ++id, cardId, grade, day: dayKey(daysAgo), at: (missAt[cardId] ?? T0) - daysAgo * DAY });
+    });
+  }
+  return out;
+}
+
+const all = () => true;
+const ids = (list: { cardId: string }[]) => list.map((d) => d.cardId);
+
+describe("Listen unlock (L01, the owner's rule)", () => {
+  it('opens once five visible catalog cards have a recent miss, and closes again when one goes', () => {
+    const four = history({ a: [1], b: [1, 3], c: [3, 1], d: [1, 1], e: [3, 3, 4] });
+    expect(listenUnlock(listenList(four, all))).toEqual({ have: 4, unlocked: false });
+    const five = history({ a: [1], b: [1, 3], c: [3, 1], d: [1, 1], e: [3, 3, 4], f: [3, 3, 3, 3, 1] });
+    expect(listenUnlock(listenList(five, all))).toEqual({ have: 5, unlocked: true });
+    // Undo deletes the review that made the fifth: closed again.
+    expect(listenUnlock(listenList(five.slice(0, -1), all)).unlocked).toBe(false);
+    // Hiding one of the five closes it too, as hidden cards never play.
+    expect(listenUnlock(listenList(five, (id) => id !== 'a')).unlocked).toBe(false);
+  });
+
+  it('never counts personal expressions and caps the progress it shows', () => {
+    const rows = history({ a: [1], b: [1], c: [1], d: [1], 'u-1': [1], 'u-2': [1] });
+    expect(listenUnlock(listenList(rows, (id) => !id.startsWith('u-')))).toEqual({ have: 4, unlocked: false });
+    const many = history(Object.fromEntries('abcdefgh'.split('').map((c) => [c, [1] as Grade[]])));
+    expect(listenUnlock(listenList(many, all))).toEqual({ have: 5, unlocked: true });
+  });
+});
+
+describe('Listen list', () => {
+  it('drops cards without a recent miss, even with an old one (L02)', () => {
+    const rows = history({ a: [3, 4, 3, 3, 3, 1], b: [4, 3], c: [3, 3], d: [3], e: [4] });
+    expect(listenList(rows, all)).toEqual([]);
+  });
+
+  it('samples the first rating of each day, by time then by the order it was saved (L03)', () => {
+    const today = dayKey(0);
+    const rows: R[] = [
+      { id: 3, cardId: 'a', grade: 1, at: T0 + 2000, day: today },
+      { id: 1, cardId: 'a', grade: 3, at: T0, day: today },
+      { id: 2, cardId: 'a', grade: 1, at: T0 + 1000, day: today },
+      { id: 5, cardId: 'b', grade: 3, at: T0, day: today },
+      { id: 4, cardId: 'b', grade: 1, at: T0, day: today }
+    ];
+    const d = Object.fromEntries(difficulties(rows, all).map((x) => [x.cardId, x]));
+    expect(d.a).toMatchObject({ misses: 0, days: 1 });
+    expect(d.b).toMatchObject({ misses: 1, days: 1 });
+    // Insertion order makes no difference.
+    expect(difficulties([...rows].reverse(), all)).toEqual(expect.arrayContaining(Object.values(d)));
+  });
+
+  it('uses the latest five rated days, whatever the gaps between them (L04)', () => {
+    const rows = history({ a: [3, 3, 3, 3, 3, 1, 1, 1] });
+    expect(difficulties(rows, all)[0]).toMatchObject({ misses: 0, days: 5 });
+    const sparse = history({ b: [1] }).concat(history({ b: [3] }).map((r) => ({ ...r, id: 9, day: dayKey(40) })));
+    expect(difficulties(sparse, all)[0]).toMatchObject({ misses: 1, days: 2 });
+  });
+
+  it('plays the worked example A, B, C, F, D and leaves E out (L05)', () => {
+    const rows = history({
+      A: [1, 3, 3, 3, 3],
+      B: [1, 1, 3, 4, 3],
+      C: [1, 3],
+      D: [1, 1, 1, 3, 3],
+      E: [4, 3, 3],
+      F: [1, 1, 3, 3]
+    });
+    expect(ids(listenList(rows, all))).toEqual(['A', 'B', 'C', 'F', 'D']);
+  });
+
+  it('keeps the ten hardest, then plays them easiest first (L06)', () => {
+    const cards = 'ABCDEFGHIJKL'.split('');
+    const missAt = Object.fromEntries(cards.map((c, i) => [c, T0 + i * 1000]));
+    const rows = history(Object.fromEntries(cards.map((c) => [c, [1, 3, 3, 3, 3] as Grade[]])), missAt);
+    expect(ids(listenList(rows, all))).toEqual('CDEFGHIJKL'.split(''));
+  });
+
+  it('breaks a full tie by card ID, whatever the input order (L07)', () => {
+    const cards = 'ABCDEFGHIJKL'.split('');
+    const rows = history(Object.fromEntries(cards.map((c) => [c, [1, 3, 3, 3, 3] as Grade[]])));
+    expect(ids(listenList(rows, all))).toEqual('JIHGFEDCBA'.split(''));
+    expect(ids(listenList([...rows].reverse(), all))).toEqual('JIHGFEDCBA'.split(''));
+  });
+
+  it('never pads: hidden, retired and personal cards stay out and one card is a list (L08)', () => {
+    const rows = history({ a: [1], hidden: [1], retired: [1], 'u-x': [1] });
+    const eligible = (id: string) => id === 'a';
+    expect(ids(listenList(rows, eligible))).toEqual(['a']);
+    expect(listenList([], eligible)).toEqual([]);
+  });
+});

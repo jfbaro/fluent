@@ -7,12 +7,12 @@ names the decision that chose otherwise. **Open** says what is still needed; mos
 people, which no automated run can stand in for. Listen's rows (L01 to L09, A01 to A11, A13 and section 5) are walked
 in `listen-acceptance.md`, which comes with Listen (pull request 28).
 
-Stage reached: implemented, and tested in Chrome and Safari (WebKit) on a phone-sized screen, locally and in CI. Not
-yet: checked on physical phones, tried by learners, released.
+Stage reached: implemented, and tested on a phone-sized screen in Chrome (here and in CI) and in Safari's engine,
+WebKit (in CI). Not yet: checked on physical phones, tried by learners, released.
 
-The walk found four bugs in Undo, each fixed with a regression test that failed first: R33 (a tap on a sheet sliding
-away still pressed a row), R34 (a double tap on Undo turned the card it brought back), R35 (a rating given again lost
-its early review mark) and R36 (Undo on the short wait screen lost its card when the wait ended).
+The walk found four bugs in Undo, each fixed with a regression test that failed first: R35 (a rating given again lost
+its early review mark), R36 (Undo on the short wait screen lost its card when the wait ended), R37 (a tap on a sheet
+sliding away still pressed a row) and R38 (a double tap on Undo turned the card it brought back).
 
 ## Set up and run (section 1)
 

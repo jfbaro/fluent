@@ -19,7 +19,7 @@ When two documents disagree, the higher one decides:
 | `product/` | Product requirements |
 | `design/` | Mockups (Day PDF, 15 screens, sheets, Night study) and the built app rendered in Day and Night |
 | `architecture/` | How the code is organised, the cache and release specification, Worker routes |
-| `audio/` | Audio specification |
+| `audio/` | Audio specification; how Listen's recordings reach a release ([`listen-recordings.md`](audio/listen-recordings.md)) |
 | `catalog/` | The published catalog and how to change it |
 | `operations/` | Deploy, invite, release, roll back, test, and how many learners the free plans hold ([`scale.md`](operations/scale.md)) |
 | `quality/` | The register of fixed bugs and the tests that keep them fixed; a prompt for an independent review |

@@ -2,6 +2,9 @@
 
 export const SW_PROTOCOL = 1;
 
+/** The Cache Storage cache of verified immutable objects. Pages only read it, to know what is already on the phone. */
+export const ASSET_CACHE = 'fluent-assets-v1';
+
 export interface WantItem {
   url: string;
   sha256: string;

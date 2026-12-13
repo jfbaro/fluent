@@ -639,7 +639,7 @@ test.describe('keyboard and Undo', () => {
   });
 
   test(
-    'a sheet that is sliding away takes no more taps: a double tap on More actions › Undo takes back one rating (R33)',
+    'a sheet that is sliding away takes no more taps: a double tap on More actions › Undo takes back one rating (R37)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       await rateWithKeys(page, ['1', '2']);
@@ -663,7 +663,7 @@ test.describe('keyboard and Undo', () => {
   );
 
   test(
-    'a double tap on Undo brings a card hidden from its front back on its front, not turned over (R34)',
+    'a double tap on Undo brings a card hidden from its front back on its front, not turned over (R38)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       const term = await heroText(page);

@@ -78,6 +78,24 @@ class Study {
     this.currentId = null;
   }
 
+  private heldAt = 0;
+
+  /**
+   * Listen is open (decision 0050): time spent there is not time spent on the card waiting in Study, so the card's
+   * think time and rating duration continue from where they were when the learner comes back.
+   */
+  holdClock(on: boolean): void {
+    if (on === !!this.heldAt) return;
+    if (on) {
+      this.heldAt = Date.now();
+      return;
+    }
+    const away = Date.now() - this.heldAt;
+    this.heldAt = 0;
+    if (this.shownAt) this.shownAt += away;
+    if (this.revealedAt) this.revealedAt += away;
+  }
+
   private onVisibility = (): void => {
     if (document.visibilityState === 'hidden') {
       this.hiddenSince = Date.now();
