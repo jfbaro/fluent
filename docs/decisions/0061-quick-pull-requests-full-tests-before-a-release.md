@@ -1,6 +1,7 @@
 # 0061 Quick checks on a pull request, every journey before a release
 
-**Status.** Accepted. Recorded on 13 December 2026. Amends [0016](0016-repository-ci-and-no-regressions.md) (what
+**Status.** Accepted, amended by [0063](0063-staging-before-production.md) (a release also passes on staging
+first). Recorded on 13 December 2026. Amends [0016](0016-repository-ci-and-no-regressions.md) (what
 CI runs and when), [0032](0032-how-pull-requests-land.md) (Safari before every merge) and
 [0041](0041-trunk-based-development.md) (the pull request as the only Safari gate).
 

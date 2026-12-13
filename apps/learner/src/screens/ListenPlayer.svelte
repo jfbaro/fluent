@@ -4,6 +4,7 @@
    * its meaning and English example, with Previous, Play or Pause and Next always in the same place. The sound plays on
    * with the screen locked; this screen only follows it.
    */
+  import ExpressionTitle from '../components/ExpressionTitle.svelte';
   import Icon from '../components/Icon.svelte';
   import ListenChoices from '../components/ListenChoices.svelte';
   import ProgressRing from '../components/ProgressRing.svelte';
@@ -107,7 +108,7 @@
           </p>
           <button class="btn-text skip" onclick={() => listen.skipIntro()}>{t('skipIntro')}</button>
         {:else if current}
-          <h2 class="hero" lang="en">{current.t}</h2>
+          <ExpressionTitle text={current.t} />
           <div class="answer">
             {#if listen.phase === 'think' && listen.countdown !== null}
               <p class="wait">

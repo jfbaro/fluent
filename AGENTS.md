@@ -50,7 +50,9 @@ npm run test:lighthouse                  # Lighthouse on a phone and installabil
 npm run check:size                       # download size budgets (after npm run build)
 npm run check:headers                    # security headers, against npm run dev
 npm run check:code-scan                  # Semgrep security rules (needs: pipx install semgrep)
-npm run deploy -- --note "..."           # production (after npm run setup:cloudflare)
+npm run deploy -- --staging --note "..." # staging first (after npm run setup:cloudflare -- --staging)
+npm run deploy -- --note "..."           # production: only main, green on GitHub, and passed on staging
+npm run check:site -- --url http://127.0.0.1:8787 --learner   # the outside check a deploy runs, against npm run dev
 ```
 
 ## Rules that must not be broken
@@ -67,6 +69,8 @@ npm run deploy -- --note "..."           # production (after npm run setup:cloud
 - Learning history never leaves the device (decision 0002). No endpoint may accept ratings of a card, memory
   states, progress or private notes. Usage statistics are daily counts with no card or text (decision 0011);
   add a counter to `COUNTER_NOTES` (`packages/shared/src/usage-notes.ts`) with its meaning when you add one.
+- A release reaches production only through staging (decision 0063): `npm run deploy` refuses a commit that is
+  not `main`, not green on GitHub with every journey, or not passed on staging. Never work around it.
 - Published objects are immutable and content-addressed. Never overwrite bytes under an existing key; a
   change gets a new digest and a new URL. The learner HTML is the only mutable pointer.
 - A new release becomes active only after every required object is verified, and only at a navigation.
@@ -114,5 +118,6 @@ Run `npm run format`, `npm run check`, `npm run check:unused` and `npm test` (th
 New behaviour needs a test: a browser test for a journey, a unit test for logic. A choice that changes direction
 needs a decision record. For UI or service-worker changes also run the browser tests of the area you changed and
 `npm run test:smoke` (not the whole suite), run `npm run render:screens` and look at
-`docs/design/rendered/compare/` (mockup beside render); after a change to the study card's look, run `npm run render:link-preview` and commit the image. Open a pull request with the template
-filled in and say what you ran and what you could not run.
+`docs/design/rendered/compare/` (mockup beside render); after a change to the study card's look, run
+`npm run render:link-preview` and commit the image. Open a pull request with the template filled in and say what
+you ran and what you could not run.

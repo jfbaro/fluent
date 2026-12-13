@@ -1,0 +1,42 @@
+/**
+ * The two copies of Fluent on Cloudflare (decision 0063): production, which learners use, and staging, where every
+ * release is deployed and checked first. Each has its own Worker, D1 database, R2 bucket, secrets and rate limiter
+ * counters, so nothing done on staging reaches a learner. Production keeps the names its resources were created
+ * with. What a site keeps on this computer (its Wrangler configuration, deployment record and publish token) lives
+ * in .fluent/, which never leaves the Mac. Staging also has an invited test learner, so its check after a deploy can
+ * sign in and study (tools/release/check-site.mjs); production has none, so nothing tests there as a learner.
+ */
+import { join } from 'node:path';
+
+export const SITES = {
+  production: {
+    worker: 'fluent',
+    database: 'fluent-core',
+    bucket: 'fluent-objects',
+    limiters: { auth: '1401', requests: '1402' },
+    prefix: '',
+    checkAccount: null
+  },
+  staging: {
+    worker: 'fluent-staging',
+    database: 'fluent-staging-core',
+    bucket: 'fluent-staging-objects',
+    limiters: { auth: '2401', requests: '2402' },
+    prefix: 'staging-',
+    checkAccount: 'site-check@example.com'
+  }
+};
+
+/** The site a command works on: staging with --staging, production otherwise */
+export function siteOf(values) {
+  const name = values.staging ? 'staging' : 'production';
+  const site = SITES[name];
+  const dir = (root) => join(root, '.fluent');
+  return {
+    name,
+    ...site,
+    config: (root) => join(dir(root), `wrangler.${name}.jsonc`),
+    deploymentFile: (root) => join(dir(root), `${site.prefix}deployment.json`),
+    tokenFile: (root) => join(dir(root), `${site.prefix}publish-token`)
+  };
+}

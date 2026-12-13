@@ -153,9 +153,6 @@
   .detail :global(.facts) {
     margin-top: 16px;
   }
-  .detail :global(.facts dd) {
-    overflow-wrap: break-word;
-  }
 
   /* A phone: the details rise over the foot of the screen */
   .detail {

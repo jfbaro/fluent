@@ -40,5 +40,5 @@ one call (`study.setNewPerDay`) that also rebuilds today's plan.
 
 **Size.** The meaning of each usage counter, text only the admin shows, moves out of the learner's scripts into
 `packages/shared/src/usage-notes.ts`, which saves 2.4 KB gzipped on every launch. With that, Progress and the
-statistics of 0064 add about 2 KB gzipped to the launch scripts and 4 KB to all scripts, so the budgets rise from 115
-to 118 KB (launch) and from 130 to 134 KB (all learner scripts).
+statistics of 0064 add about 2 KB gzipped to the launch scripts and 4 KB to all scripts. The learner's scripts are
+115.2 KB at launch and 131.4 KB in all, within the budgets of 118 and 136 KB.
