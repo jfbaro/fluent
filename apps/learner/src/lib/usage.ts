@@ -24,7 +24,7 @@ import {
 import { currentRelease, releaseName } from './content.ts';
 import { encodeLayout } from './gestures.ts';
 import { platform, prefersReducedMotion, standalone } from './platform.ts';
-import { settings } from './settings.svelte.ts';
+import { nightShown, settings } from './settings.svelte.ts';
 import { sw } from './sw-client.svelte.ts';
 import { utcDay } from '@fluent/shared/time';
 import { addDelta, getKv, keepLocal, setActiveAccount, setKv, uploadIfDue, type UploadOutcome } from './usage-store.ts';
@@ -400,15 +400,12 @@ class UsageCollector {
     if (!this.recording) return;
     const day = this.today();
     const prefs = settings.prefs;
-    const night =
-      document.documentElement.dataset.theme === 'night' ||
-      (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
     const context: UsageContext = {
       platform: platform(),
       standalone: standalone(),
       viewport: Math.round(innerWidth / 10) * 10,
       dpr: Math.round(devicePixelRatio * 100) / 100,
-      theme: night ? 'night' : 'day',
+      theme: nightShown(prefs.appearance) ? 'night' : 'day',
       appearance: prefs.appearance,
       interfaceLanguage: prefs.interface,
       explanations: prefs.explanations,

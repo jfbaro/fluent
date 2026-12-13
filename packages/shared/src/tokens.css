@@ -31,6 +31,7 @@
   --accent-ink: #ffffff;
   --accent-text: #4050c0;
   --accent-soft: #e8ebfc;
+  --knob: #ffffff; /* a switch's thumb, white in Day and Night as on iOS */
   --chip: #e8eaf0;
   --field: #f1f3f7;
   --track: #d6d9e3;
@@ -164,6 +165,10 @@
   --dur-fast: 140ms;
   --dur: 220ms;
   --dur-slow: 320ms;
+  /* Longer motions that handle Reduce Motion in their own component, so they keep these values */
+  --dur-pulse: 640ms; /* one beat of a playing waveform's bars */
+  --dur-result: 950ms; /* what a swipe did, rising from its side and fading (0020) */
+  --dur-result-still: 900ms; /* the same label with Reduce Motion: it fades where it is */
 }
 
 /* Narrow phones (iPhone SE, first generation) and larger text keep 4pt more for words on each side */

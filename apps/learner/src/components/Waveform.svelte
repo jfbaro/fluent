@@ -37,7 +37,7 @@
     transform-origin: center;
   }
   .active .bar {
-    animation: pulse 640ms var(--ease-out) var(--d) infinite alternate;
+    animation: pulse var(--dur-pulse) var(--ease-out) var(--d) infinite alternate;
   }
   @keyframes pulse {
     from {
