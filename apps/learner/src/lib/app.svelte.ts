@@ -27,6 +27,7 @@ import {
   type Card
 } from './content.ts';
 import { whenIdle } from './idle.ts';
+import { watchForReleases } from './release-watch.ts';
 import { signUpPaused } from './sign-in.ts';
 import { typeset } from './typeset.ts';
 import { router } from './router.svelte.ts';
@@ -67,14 +68,26 @@ class AppState {
     });
     addEventListener('offline', () => (this.online = false));
     void sw.register();
-    const account = await readLocalAccount().catch(() => undefined);
+    watchForReleases(() => router.route.name);
+    let readable = true;
+    const account = await readLocalAccount().catch(() => ((readable = false), undefined));
     if (!account || account.locked) {
       this.pendingEmail = account?.email ?? '';
       this.boot = 'signed-out';
       if (!router.route.name.startsWith('sign-in')) router.go('/sign-in', { replace: true, direction: 'none' });
+      if (readable) this.started();
       return;
     }
     await this.open(account);
+  }
+
+  /**
+   * Tells the service worker that this release started: Sign in or the first card is on screen. A release that never
+   * says so twice is rolled back, so Sign in counts too, or a learner who is signed out would lose a new release by
+   * opening Fluent three times (R53).
+   */
+  private started(): void {
+    requestAnimationFrame(() => sw.booted());
   }
 
   /** Rebuilds the learner profile from the review log and the stored usage days, once per launch. */
@@ -114,9 +127,9 @@ class AppState {
       await study.init(this.db);
       this.boot = 'ready';
       if (router.route.name.startsWith('sign-in')) router.go('/', { replace: true, direction: 'none' });
+      this.started();
       // Everything below is background work after the first card is on screen.
       requestAnimationFrame(() => {
-        sw.booted();
         usage.launched();
         void sw.request({ type: 'setup' });
         void this.flushOutbox();
@@ -134,6 +147,7 @@ class AppState {
         this.pendingEmail = account.email;
         this.boot = 'signed-out';
         router.go('/sign-in', { replace: true, direction: 'none' });
+        this.started();
         return;
       }
       console.error('boot failed', err);

@@ -4,8 +4,9 @@
  *
  *  - Navigation: serve the last committed HTML snapshot immediately. Never race the network.
  *  - Immutable objects: verified local copy first; on a miss fetch the full object, check SHA-256, store.
- *  - Updates: discover new public HTML in the background, stage its release, download only missing
- *    required objects, and commit the new snapshot at the next navigation (a safe boundary).
+ *  - Updates: discover new public HTML in the background (at launch, and when the page comes back to the front or
+ *    online), stage its release, download only missing required objects, and commit the new snapshot at the next
+ *    navigation (a safe boundary). A candidate that cannot be staged yet is tried again, never refused for good.
  *  - Health: a page that renders its first card acknowledges its snapshot; two unacknowledged boots
  *    roll back to the previous healthy snapshot and quarantine the candidate.
  *  - Downloads: one coordinator with priorities (current card, next two cards, update staging, bulk).
@@ -623,14 +624,14 @@ async function stage(snapshotId: string): Promise<void> {
   authBlocked = false;
   const okManifest = await request({ url: rec.manifestUrl, sha256: rec.manifestSha, bytes: 0 }, 3);
   if (!okManifest) return;
+  // A release that cannot be read or used yet stays the candidate, and the next check tries it again: a dropped
+  // connection heals, and a release made for a newer worker is taken once the browser has installed that worker
+  // (R51, decision 0055). Only a release that fails to start is refused for good (rollback()).
   const inv = await inventory(rec);
-  if (!inv) {
-    await putRelease({ ...rec, state: 'quarantined' });
-    return;
-  }
+  if (!inv) return;
   const m = inv.manifest;
   if (m.minWorkerProtocol > WORKER_PROTOCOL || m.localDataSchema.readMin > LOCAL_DATA_SCHEMA.write) {
-    await putRelease({ ...rec, state: 'quarantined' });
+    void self.registration.update().catch(() => undefined);
     return;
   }
   const results = await Promise.all(inv.required.map((a) => request(a, 3)));
@@ -837,6 +838,9 @@ self.addEventListener('message', (event) => {
       case 'check-update':
         await discover(true);
         return reply();
+      case 'discover':
+        await discover();
+        return;
       case 'booted':
         if (source) await acknowledge(source.id);
         void discover();
