@@ -8,3 +8,9 @@ regexes = [
   '''^BTBZMqHH6r4Tts7J_aSIgg$''', # the subscription's auth secret
   '''^yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw$''', # the example application server's private key
 ]
+
+[[allowlists]]
+description = "Decision 0080: the Pix random key in Support Fluent is public by design, shown in the app and in its QR code"
+regexes = [
+  '''^022ca4df-05c7-4c2f-b966-a28cd1f8b24b$''',
+]
