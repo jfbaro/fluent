@@ -18,6 +18,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
+  import { joinMeta } from '../lib/typeset.ts';
   import type { ListenLocale } from '@fluent/shared/release';
   import { untrack } from 'svelte';
 
@@ -114,9 +115,10 @@
   }
 
   const length = (plan: ListenPlan) =>
-    `${plan.cards.length === 1 ? t('oneExpression') : t('manyExpressions', { n: plan.cards.length })} · ${
+    joinMeta([
+      plan.cards.length === 1 ? t('oneExpression') : t('manyExpressions', { n: plan.cards.length }),
       plan.seconds < 60 ? t('underAMinute') : t('aboutMinutes', { n: Math.round(plan.seconds / 60) })
-    }`;
+    ]);
 
   const resumeAt = $derived(
     listen.resumable

@@ -40,8 +40,9 @@
     margin: 8px 0 0;
     font-size: var(--fs-title);
     font-weight: 800;
-    letter-spacing: -0.03em;
+    letter-spacing: var(--track-title);
     line-height: 1.1;
+    text-wrap: balance;
   }
   p {
     margin: 0;

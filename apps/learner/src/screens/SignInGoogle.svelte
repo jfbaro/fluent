@@ -51,14 +51,14 @@
     {#snippet center()}<Brand />{/snippet}
   </TopBar>
   <div class="surface">
-    <div class="scroll body">
+    <div class="scroll screen-intro">
       {#if phase === 'finishing'}
-        <p class="lead" role="status">{t('googleFinishing')}</p>
+        <p class="screen-lead" role="status">{t('googleFinishing')}</p>
       {:else if phase === 'elsewhere'}
-        <h1 class="title">{t('googleReturnTitle')}</h1>
-        <p class="lead">{t('googleReturnBody')}</p>
+        <h1 class="screen-title">{t('googleReturnTitle')}</h1>
+        <p class="screen-lead">{t('googleReturnBody')}</p>
       {:else}
-        <h1 class="title">{t('signInTitle')}</h1>
+        <h1 class="screen-title">{t('signInTitle')}</h1>
         <p class="error" role="alert">{error}</p>
         <button
           class="btn-primary"
@@ -73,22 +73,6 @@
 </div>
 
 <style>
-  .body {
-    padding-top: clamp(48px, 12vh, 120px);
-  }
-  .title {
-    margin: 0 0 16px;
-    font-size: var(--fs-screen);
-    font-weight: 800;
-    letter-spacing: -0.035em;
-    line-height: 1.04;
-  }
-  .lead {
-    margin: 0 0 40px;
-    font-size: var(--fs-reading);
-    color: var(--ink-2);
-    line-height: 1.4;
-  }
   .error {
     margin: 0 0 40px;
     color: var(--danger);

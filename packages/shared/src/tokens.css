@@ -118,7 +118,8 @@
     -apple-system, BlinkMacSystemFont, 'Inter Variable', system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     sans-serif;
 
-  /* Geometry measured from the mockups: 8pt outside insets, 24pt inner margins, 28pt corners */
+  /* Geometry measured from the mockups: 8pt outside insets, 24pt inner margins (20pt on a phone narrower than
+     360pt, or with larger text), 28pt corners */
   --inset: 8px;
   --pad: 24px;
   --radius-surface: 28px;
@@ -149,9 +150,11 @@
   --fs-footnote: 15px; /* captions, labels, notes */
   --fs-caption: 14px; /* the smallest text: keyboard hints, the support line */
 
+  --track-numeral: -0.04em; /* the large figures on Progress and Downloads */
   --track-display: -0.036em;
   --track-title: -0.028em;
   --track-heading: -0.022em;
+  --track-list: -0.016em; /* 22 to 24 px: expression names in lists, list headings, filled buttons */
   --track-text: -0.011em;
   --track-small: -0.004em;
 
@@ -161,6 +164,13 @@
   --dur-fast: 140ms;
   --dur: 220ms;
   --dur-slow: 320ms;
+}
+
+/* Narrow phones (iPhone SE, first generation) and larger text keep 4pt more for words on each side */
+@media (max-width: 359.98px) {
+  :root {
+    --pad: 20px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

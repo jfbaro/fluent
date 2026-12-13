@@ -14,9 +14,10 @@
   import { homeScreen } from '../lib/home-screen.svelte.ts';
   import { reminders } from '../lib/reminders.svelte.ts';
   import { listenPublished } from '../lib/listen-entry.ts';
-  import { reportIssueUrl } from '../lib/report.ts';
+  import { reportIssueUrl, REPOSITORY_URL } from '../lib/report.ts';
   import { shareFluent } from '../lib/share.ts';
   import { toast } from '../components/Toast.svelte';
+  import { joinMeta } from '../lib/typeset.ts';
 
   const p = $derived(settings.prefs);
   const appearance = $derived(
@@ -66,7 +67,9 @@
 {#snippet link(label: string, value: string, path: string)}
   <li>
     <button class="row" onclick={() => router.go(path)}>
-      <span class="grow">{label}</span><span class="value">{value}</span><span class="chev">
+      <span class="pair">
+        <span class="grow">{label}</span>{#if value}<span class="value">{value}</span>{/if}
+      </span><span class="chev">
         <Icon name="chevron" size={22} stroke={2.1} />
       </span>
     </button>
@@ -86,7 +89,7 @@
         {@render link(t('appearance'), appearance, '/settings/appearance')}
         {@render link(t('interface'), iface ?? '', '/settings/interface')}
         {@render link(t('explanations'), LANGUAGE_NAMES[p.explanations] ?? '', '/settings/explanations')}
-        {@render link(t('pronunciation'), `${player.accentLabel()} · ${p.speed}×`, '/settings/pronunciation')}
+        {@render link(t('pronunciation'), joinMeta([player.accentLabel(), `${p.speed}×`]), '/settings/pronunciation')}
       </ul>
       <h2 class="group-title">{t('study')}</h2>
       <ul class="rows">
@@ -114,7 +117,7 @@
         {#if listenPublished()}
           {@render link(
             t('listen'),
-            `${t('secondsShort', { n: p.listenThink })} · ${p.listenSpeed}×`,
+            joinMeta([t('secondsShort', { n: p.listenThink }), `${p.listenSpeed}×`]),
             '/settings/listen'
           )}
         {/if}
@@ -161,9 +164,13 @@
           </button>
         </li>
       </ul>
-      {#if support}
-        <button class="support-line" onclick={openSupport}>{t('supportLine', { name: SUPPORT.creator })}</button>
-      {/if}
+      <!-- The quiet last lines: who made Fluent and where its code is (decisions 0013 and 0049) -->
+      <footer class="colophon">
+        {#if support}
+          <button class="quiet" onclick={openSupport}>{t('supportLine', { name: SUPPORT.creator })}</button>
+        {/if}
+        <a class="quiet" href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">{t('sourceCode')}</a>
+      </footer>
     </div>
   </div>
 </div>
@@ -218,16 +225,22 @@
     flex: none;
     color: var(--ink-2);
   }
-  /* Deliberately quiet: the last thing in Settings, in caption ink, never during study. */
-  .support-line {
-    display: block;
-    margin: 34px auto 8px;
-    padding: 12px 16px;
-    min-height: 44px;
-    border: 0;
-    background: none;
+  /* Deliberately quiet: the last lines of Settings, small and centred, never during study. Secondary ink, not the
+     fainter third, so small text still reads clearly (4.5:1) */
+  .colophon {
+    display: grid;
+    justify-items: center;
+    margin: 30px 0 4px;
+  }
+  .quiet {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    padding: 0 16px;
     font-size: var(--fs-caption);
-    color: var(--ink-3);
+    color: var(--ink-2);
+    text-align: center;
+    text-decoration: none;
   }
   .pix {
     display: flex;
