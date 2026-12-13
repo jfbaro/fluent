@@ -1,0 +1,133 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { configGaps, OWN_SWITCHES, SHARED_SWITCHES, secretGaps, settingGaps } from './parity.mjs';
+
+/** A site's Wrangler configuration as setup:cloudflare writes it, with that site's own names and keys */
+const config = (own, extra = {}) => ({
+  $schema: '../node_modules/wrangler/config-schema.json',
+  name: own.worker,
+  main: '../worker/src/index.ts',
+  compatibility_date: '2026-12-10',
+  workers_dev: true,
+  d1_databases: [{ binding: 'DB', database_name: own.database, database_id: own.id }],
+  r2_buckets: [{ binding: 'OBJECTS', bucket_name: own.bucket }],
+  vars: {
+    OTP_DELIVERY: 'admin-relay',
+    OWNER_EMAIL: 'owner@example.com',
+    GOOGLE_CLIENT_ID: 'client',
+    VAPID_PUBLIC_KEY: own.vapid
+  },
+  triggers: { crons: ['*/10 * * * *'] },
+  ratelimits: [{ name: 'AUTH_LIMITER', namespace_id: own.limiter, simple: { limit: 20, period: 60 } }],
+  observability: { enabled: true, head_sampling_rate: 0.1 },
+  ...extra
+});
+const production = {
+  worker: 'fluent',
+  database: 'fluent-core',
+  id: 'p-id',
+  bucket: 'fluent-objects',
+  vapid: 'P',
+  limiter: '1401'
+};
+const staging = {
+  worker: 'fluent-staging',
+  database: 'fluent-staging-core',
+  id: 's-id',
+  bucket: 'fluent-staging-objects',
+  vapid: 'S',
+  limiter: '2401'
+};
+const lacks = (text) => ({ text, stagingLacks: true });
+const differs = (text) => ({ text, stagingLacks: false });
+
+describe('staging is as close to production as it can be (decision 0077)', () => {
+  it('lets only each site’s own names, ids, limiter counters and keys differ', () => {
+    expect(configGaps(config(production), config(staging))).toEqual([]);
+  });
+
+  it('stops staging when it lacks a variable, a cron or a setting production has (Google on 13 Dec)', () => {
+    const lacking = config(staging, { triggers: { crons: [] }, observability: { enabled: true } });
+    delete lacking.vars.GOOGLE_CLIENT_ID;
+    expect(configGaps(config(production), lacking)).toEqual([
+      lacks('observability.head_sampling_rate: production has 0.1, staging has nothing'),
+      differs('triggers.crons: staging has [], production has nothing'),
+      lacks('triggers.crons.0: production has "*/10 * * * *", staging has nothing'),
+      lacks('vars.GOOGLE_CLIENT_ID: production has "client", staging has nothing')
+    ]);
+  });
+
+  it('lets staging try a new value or setting first: only production stops for it', () => {
+    const trying = config(staging, { compatibility_date: '2026-12-20', send_email: [{ name: 'EMAIL' }] });
+    trying.vars.OTP_DELIVERY = 'email';
+    expect(configGaps(config(production), trying)).toEqual([
+      differs('compatibility_date: production has "2026-12-10", staging has "2026-12-20"'),
+      differs('send_email.0.name: staging has "EMAIL", production has nothing'),
+      differs('vars.OTP_DELIVERY: production has "admin-relay", staging has "email"')
+    ]);
+  });
+
+  it('needs an own name on both sites: a custom domain on production alone is missing on staging', () => {
+    const withDomain = config(production, { routes: [{ pattern: 'fluent.app', custom_domain: true }] });
+    expect(configGaps(withDomain, config(staging))).toEqual([
+      lacks('routes.0.custom_domain: production has true, staging has nothing'),
+      lacks('routes.0.pattern: production has "fluent.app", staging has nothing')
+    ]);
+  });
+
+  it('shortens email addresses in what it prints', () => {
+    const other = config(staging);
+    other.vars.OWNER_EMAIL = 'someone@example.org';
+    expect(configGaps(config(production), other)).toEqual([
+      differs('vars.OWNER_EMAIL: production has "o…@example.com", staging has "s…@example.org"')
+    ]);
+  });
+
+  it('compares secrets by name, both ways', () => {
+    expect(secretGaps(['OTP_PEPPER', 'GOOGLE_CLIENT_SECRET'], ['GOOGLE_CLIENT_SECRET', 'OTP_PEPPER'])).toEqual([]);
+    expect(secretGaps(['OTP_PEPPER', 'TURNSTILE_SECRET_KEY'], ['OTP_PEPPER', 'KOFI_VERIFICATION_TOKEN'])).toEqual([
+      differs('secret KOFI_VERIFICATION_TOKEN: only staging has it'),
+      lacks('secret TURNSTILE_SECRET_KEY: only production has it')
+    ]);
+  });
+
+  it('keeps the shared admin switches the same, but each site its own sign-up button and break glass', () => {
+    const settings = (signUp, cap, glass) => [
+      { key: 'signUp', value: signUp },
+      { key: 'signUpDailyCap', value: cap },
+      ...(glass ? [{ key: 'adminCodesUntil', value: glass }] : [])
+    ];
+    expect(settingGaps(settings('open', '200'), settings('paused', '200'))).toEqual([]);
+    expect(settingGaps(settings('paused', '200', '0'), settings('open', '200', '1797201526999'))).toEqual([]);
+    expect(settingGaps(settings('open', '200', '0'), settings('paused', '200'))).toEqual([]);
+    expect(settingGaps(settings('open', '200'), settings('paused', '20'))).toEqual([
+      differs('setting signUpDailyCap: production has 200, staging has 20 (set it in /admin)')
+    ]);
+    expect(settingGaps(settings('open', '200'), [{ key: 'signUp', value: 'paused' }])).toEqual([
+      lacks('setting signUpDailyCap: production has 200, staging has nothing (set it in /admin)')
+    ]);
+  });
+
+  it('knows every admin switch the Worker, its migrations and the release tools use', () => {
+    const root = new URL('../../', import.meta.url).pathname;
+    const files = [
+      ['worker/src', /(?<!\.test)\.ts$/],
+      ['worker/migrations', /\.sql$/],
+      ['tools/release', /^(?!parity\.)(?!.*\.test\.).*\.mjs$/]
+    ].flatMap(([folder, pattern]) =>
+      readdirSync(join(root, folder))
+        .filter((name) => pattern.test(name))
+        .map((name) => readFileSync(join(root, folder, name), 'utf8'))
+    );
+    const quoted = (text) => [...text.matchAll(/'(\w+)'/g)].map(([, key]) => key);
+    const keys = (statement) => [
+      ...[...statement.matchAll(/key\s*=\s*'(\w+)'/g)].map(([, key]) => key),
+      ...[...statement.matchAll(/key\s+IN\s*\(([^)]*)\)/gi)].flatMap(([, list]) => quoted(list)),
+      ...[...statement.matchAll(/(?:VALUES|\),)\s*\(\s*'(\w+)'/gi)].map(([, key]) => key)
+    ];
+    const used = new Set(files.flatMap((text) => [...text.matchAll(/app_settings[^`;]*/g)].flatMap(([s]) => keys(s))));
+    // A key in neither list is a switch parity does not know: add it to SHARED_SWITCHES or OWN_SWITCHES.
+    expect([...used].sort()).toEqual([...SHARED_SWITCHES, ...OWN_SWITCHES].sort());
+  });
+});

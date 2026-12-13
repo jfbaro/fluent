@@ -5,8 +5,11 @@
  *   npm run setup:cloudflare -- --owner you@example.com
  *
  * Creates the D1 database and R2 bucket, writes .fluent/wrangler.production.jsonc, applies migrations,
- * deploys the Worker, stores generated secrets, and allowlists the owner as the first administrator.
- * Safe to re-run: existing resources and secrets are reused.
+ * deploys the Worker, stores generated secrets, allowlists the owner as the first administrator, publishes and
+ * checks the site from outside. Safe to re-run: existing resources and secrets are reused. Staging runs like
+ * production (decision 0077): give a new setting to staging first, then to production; once production exists, a
+ * run there asks what a production deploy asks (main, green on GitHub, passed on staging), and a run on staging
+ * makes production wait for the next staging deploy.
  *
  * Staging (decision 0063), a second Worker with its own database, bucket and secrets, where every release is
  * deployed and checked before production. Sign-ups start paused there, and an invited test learner lets
@@ -33,6 +36,8 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { d1Rows } from './d1.mjs';
 import { googleClient } from './google-client.mjs';
+import { listed, parityGaps } from './parity.mjs';
+import { checkoutCommit, productionProblems } from './release-gate.mjs';
 import { siteOf } from './sites.mjs';
 import { newVapidKeys, REMINDER_CRON } from './vapid.mjs';
 
@@ -70,6 +75,26 @@ const wrangler = (args, opts = {}) =>
   });
 
 console.log(wrangler(['whoami']).trim());
+
+// Once production exists, setup deploys and publishes there like a release, so it asks what a release asks
+// (decisions 0063 and 0077): main as GitHub has it, green with every journey, and passed on staging.
+if (site.name === 'production' && deployment.url) {
+  const gate = await productionProblems(root, read(siteOf({ staging: true }).deploymentFile(root)));
+  if (gate.problems.length) {
+    console.error(
+      `Production setup refused for ${gate.commit.slice(0, 7)}:\n${gate.problems.map((p) => `  - ${p}`).join('\n')}`
+    );
+    process.exit(1);
+  }
+}
+
+// A setting changed on staging was not there when staging last passed, so that pass no longer counts: production
+// waits until a staging deploy has checked the new setting (decision 0077).
+const firstSetup = !deployment.url;
+if (site.name === 'staging' && deployment.checked) {
+  delete deployment.checked;
+  writeFileSync(deploymentFile, JSON.stringify(deployment, null, 2));
+}
 
 // D1
 if (!deployment.d1Id) {
@@ -140,9 +165,19 @@ writeFileSync(config, JSON.stringify(wranglerConfig, null, 2));
 
 wrangler(['d1', 'migrations', 'apply', 'DB', '--remote', '--config', config]);
 
-// Build and deploy so the Worker exists before secrets are attached.
+// Build and deploy so the Worker exists before secrets are attached. The version carries the commit, as a release's
+// does, so a Worker set up from another commit than the other site's shows in `wrangler deployments list`.
 execFileSync('npm', ['run', 'build'], { cwd: root, stdio: 'inherit' });
-const deployOut = wrangler(['deploy', '--config', config]);
+const commit = checkoutCommit(root);
+const deployOut = wrangler([
+  'deploy',
+  '--config',
+  config,
+  '--tag',
+  commit.slice(0, 12),
+  '--message',
+  `setup:cloudflare${commit.endsWith('+changes') ? ' with uncommitted changes' : ''}`
+]);
 console.log(deployOut);
 const url = domain
   ? `https://${domain}`
@@ -212,11 +247,15 @@ deployment.sender = sender;
 deployment.turnstileSiteKey = turnstileSiteKey;
 deployment.googleClientId = googleClientId;
 writeFileSync(deploymentFile, JSON.stringify(deployment, null, 2));
-execFileSync(
-  'node',
-  ['tools/release/publish.mjs', ...(site.name === 'staging' ? ['--staging'] : []), '--note', 'Initial release'],
-  { cwd: root, stdio: 'inherit' }
-);
+const siteFlag = site.name === 'staging' ? ['--staging'] : [];
+const note = firstSetup ? 'Initial release' : `Setup on ${commit.slice(0, 7)}`;
+execFileSync('node', ['tools/release/publish.mjs', ...siteFlag, '--note', note], { cwd: root, stdio: 'inherit' });
+// The same outside check a deploy runs (decision 0063); on staging it does not record a pass, a deploy does.
+execFileSync('node', ['tools/release/check-site.mjs', ...siteFlag], { cwd: root, stdio: 'inherit' });
 console.log(
   `\nFluent ${site.name} is live at ${url}\nAdmin: ${url}/admin\nSign-in codes: ${delivery === 'email' ? `emailed from ${sender}` : 'shown to administrators in /admin (no email domain yet)'}`
 );
+
+// What the other site still needs, so the two stay alike (decision 0077)
+const gaps = parityGaps(root);
+if (gaps.length) console.log(`\nStaging differs from production; set up the other site the same way:\n${listed(gaps)}`);
