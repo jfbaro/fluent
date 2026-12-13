@@ -1,0 +1,20 @@
+# 0032 How pull requests land on main
+
+**Status.** Accepted. Adds detail to [0016](0016-repository-ci-and-no-regressions.md).
+
+**Context.** On 12 and 13 December 2026, about fifteen pull requests from several agents were open at once. They
+clashed on decision numbers, regression IDs and migration numbers, and some were green only against an older main.
+
+**Decision.**
+
+- A pull request is merged only when every check is green on its latest commit, including Safari.
+- Before merging, main is merged into the branch if main has moved and the two touch the same files. A conflict is
+  fixed on the branch, never on main.
+- Pull requests are squash-merged, so each one is a single commit on main. The branch is then deleted.
+- Numbers are given at merge time: if two pull requests claim the same decision number, regression ID or migration
+  number, the one merged later takes the next free number and updates every reference.
+- A migration number is never changed after the migration has run in production.
+- Stacked pull requests are retargeted to main when the one below them merges.
+
+**Consequences.** Merging is slower when many pull requests are open, because each may need one more CI run. In
+exchange, main stays green and deployable.

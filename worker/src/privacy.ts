@@ -5,11 +5,13 @@
  * protection) and 0022 (Google sign-in).
  */
 
-const UPDATED = '2026-12-13';
+const HEAD = `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · Fluent</title><style>`;
 
-const BODY = `
+const BODY = `</style></head><body>
 <h1>Fluent privacy policy</h1>
-<p class="muted">Last updated ${UPDATED}</p>
+<p class="muted">Last updated 2026-12-13</p>
 
 <p>Fluent is a small app for learning advanced English expressions. It is built to keep as little about you as
 possible. This page says what reaches Fluent's server and why.</p>
@@ -69,10 +71,8 @@ li { margin: 0.4em 0; }
 `;
 
 export function privacyPage(): Response {
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Privacy · Fluent</title><style>${STYLE}</style></head><body>${BODY}</body></html>`;
-  return new Response(html, {
+  // Joined from constants only: nothing from the request reaches this page
+  return new Response([HEAD, STYLE, BODY, '</body></html>'].join(''), {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }
   });
 }
