@@ -11,7 +11,14 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Browser, BrowserContext, LaunchOptions, Page } from '@playwright/test';
+import {
+  expect,
+  type Browser,
+  type BrowserContext,
+  type LaunchOptions,
+  type Page,
+  type Response
+} from '@playwright/test';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const BASE = process.env.BASE ?? 'http://127.0.0.1:8787';
@@ -28,6 +35,31 @@ export const PHONE = {
 } as const;
 
 export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Waits until every finite animation and transition on the page has finished (endless ones, like the gesture
+ * guide's drift, are left running). Slower machines finish a 400 ms motion later than 400 ms after it starts.
+ */
+export async function settled(page: Page, timeoutMs = 5000): Promise<void> {
+  await page.evaluate(
+    (timeoutMs) =>
+      Promise.race([
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+            .map((a) => a.finished.catch(() => undefined))
+        ),
+        new Promise((r) => setTimeout(r, timeoutMs))
+      ]),
+    timeoutMs
+  );
+}
+
+/** Waits until a push or pop between screens has ended and only the new screen is left in the page */
+export async function screenSettled(page: Page): Promise<void> {
+  await expect(page.locator('.layer')).toHaveCount(1);
+}
 
 export function chromiumLaunchOptions(): LaunchOptions {
   return process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {};
@@ -65,10 +97,35 @@ function humanCheckScript(fail: boolean): string {
 })();`;
 }
 
+/**
+ * For a check that cannot load: no Turnstile, and api.js fails the way a blocked script does, without the
+ * network (Safari would fetch it past the routes once the service worker controls the page).
+ */
+const UNREACHABLE_SCRIPT = `(() => {
+  delete window.turnstile;
+  const src = Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype, 'src');
+  Object.defineProperty(HTMLScriptElement.prototype, 'src', {
+    configurable: true,
+    get() { return src.get.call(this); },
+    set(value) {
+      if (String(value).startsWith('https://challenges.cloudflare.com/')) {
+        setTimeout(() => this.dispatchEvent(new Event('error')), 40);
+        return;
+      }
+      src.set.call(this, value);
+    }
+  });
+})();`;
+
 export async function fakeHumanCheck(
   context: BrowserContext,
   { fail = false, unreachable = false } = {}
 ): Promise<void> {
+  // The stand-in is in place before the app's own code runs, so the app never fetches api.js. Routing alone is
+  // not enough: once the service worker controls the page, Safari (WebKit) sends the page's requests past
+  // Playwright's routes, and the real Turnstile loaded instead. Init scripts run in the order they were added,
+  // so the latest call decides.
+  await context.addInitScript({ content: unreachable ? UNREACHABLE_SCRIPT : humanCheckScript(fail) });
   await context.unroute('https://challenges.cloudflare.com/**').catch(() => undefined);
   await context.route('https://challenges.cloudflare.com/**', (route) =>
     unreachable
@@ -204,6 +261,37 @@ export async function adminSession(
 
 // ---------- Learner screens ----------
 
+/**
+ * Waits for the code screen after Continue. Stops as soon as the sign-in screen shows an error, and otherwise
+ * after 20 s, saying what the screen showed, so a sign-in that goes wrong fails fast with the reason.
+ */
+async function codeScreenOrError(page: Page, email: string, answers: string[]): Promise<void> {
+  const until = Date.now() + 20_000;
+  for (;;) {
+    if (new URL(page.url()).pathname === '/sign-in/code') return;
+    const error = await page
+      .locator('#email-error')
+      .first()
+      .textContent({ timeout: 200 })
+      .catch(() => null);
+    if (error || Date.now() > until) {
+      const state = await page
+        .evaluate(() => ({
+          emailFields: [...document.querySelectorAll<HTMLInputElement>('#email')].map((i) => i.value),
+          busy: [...document.querySelectorAll<HTMLButtonElement>('button[type=submit]')].map((b) => b.disabled),
+          humanChecks: (window as unknown as { __humanChecks?: number }).__humanChecks ?? 0,
+          turnstile: 'turnstile' in window
+        }))
+        .catch((e: unknown) => String(e));
+      throw new Error(
+        `sign-in for ${email} did not reach the code screen: ${error ? `the screen says "${error.trim()}"` : 'no error after 20 s'}; ` +
+          `at ${page.url()}; screen ${JSON.stringify(state)}; answers [${answers.join(', ')}]`
+      );
+    }
+    await wait(100);
+  }
+}
+
 /** Signs a learner in through the real screens and waits for the first card */
 export async function signIn(page: Page, email: string, { closeGuide = true } = {}): Promise<void> {
   await fakeHumanCheck(page.context());
@@ -211,8 +299,17 @@ export async function signIn(page: Page, email: string, { closeGuide = true } = 
   await page.waitForURL('**/sign-in');
   await page.fill('#email', email);
   const seen = codeCount(email);
-  await page.click('button[type=submit]');
-  await page.waitForURL('**/sign-in/code');
+  const answers: string[] = [];
+  const noteAnswer = (res: Response) => {
+    if (res.url().includes('/api/v1/auth/')) answers.push(`${res.request().method()} ${res.url()} ${res.status()}`);
+  };
+  page.on('response', noteAnswer);
+  try {
+    await page.click('button[type=submit]');
+    await codeScreenOrError(page, email, answers);
+  } finally {
+    page.off('response', noteAnswer);
+  }
   await page.locator('.hidden-input').fill(await nextCode(email, seen));
   await page.waitForSelector('article.card', { timeout: 20_000 });
   if (closeGuide) {
@@ -286,4 +383,44 @@ export async function idbAll<T = any>(page: Page, dbName: string, store: string)
       }),
     { dbName, store }
   );
+}
+
+/** The learner's settings as written to the account database on the phone (empty until the first change) */
+async function storedSettings(page: Page): Promise<Record<string, unknown>> {
+  return page.evaluate(async () => {
+    const names = (await indexedDB.databases()).map((d) => d.name ?? '').filter((n) => n.startsWith('fluent-user-'));
+    const found: Record<string, unknown> = {};
+    for (const name of names) {
+      const saved = await new Promise<Record<string, unknown> | undefined>((resolve, reject) => {
+        const r = indexedDB.open(name);
+        r.onerror = () => reject(r.error);
+        r.onsuccess = () => {
+          const db = r.result;
+          if (!db.objectStoreNames.contains('meta')) {
+            db.close();
+            return resolve(undefined);
+          }
+          const get = db.transaction('meta').objectStore('meta').get('settings');
+          get.onsuccess = () => {
+            db.close();
+            resolve(get.result);
+          };
+          get.onerror = () => {
+            db.close();
+            reject(get.error);
+          };
+        };
+      });
+      Object.assign(found, saved ?? {});
+    }
+    return found;
+  });
+}
+
+/**
+ * Waits until a settings change is written to the phone. A tap applies at once, but the write finishes a moment
+ * later; a reload or `page.goto` in that moment unloads the page and the browser drops the write.
+ */
+export async function settingsSaved(page: Page, expected: Record<string, unknown>): Promise<void> {
+  await expect.poll(() => storedSettings(page)).toMatchObject(expected);
 }
