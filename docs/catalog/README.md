@@ -10,7 +10,7 @@ UTF-8 with BOM and CRLF line endings, 36 columns.
 | `meaning_en`, `example` | English meaning and example |
 | `meaning_pt`, `meaning_es`, `meaning_fr`, `example_pt`, `example_es`, `example_fr` | Translations |
 | `category`, `priority`, `anki_tier`, `note`, `ipa_us` | Grouping, introduction order, tier, usage note, US IPA |
-| `audio_text_us`, `audio_text_uk` | Text the audio tool sends to ElevenLabs for the expression |
+| `audio_text_us`, `audio_text_uk` | Text the audio tool reads aloud for the expression |
 
 New cards are introduced in priority order (priority 1 first), then in file order.
 
