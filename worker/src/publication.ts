@@ -25,6 +25,9 @@ interface PublicationRow {
 }
 
 const PLACEHOLDER = '__FLUENT_PUBLICATION__';
+/** Link preview tags need absolute addresses; the release leaves the origin to the Worker (decision 0044) */
+const ORIGIN_PLACEHOLDER = /__FLUENT_ORIGIN__/g;
+const inAttribute = (text: string) => text.replace(/[&"'<>]/g, (c) => `&#${c.charCodeAt(0)};`);
 const OBJECT_KEY = /^(assets|content|releases|audio|html)\/[A-Za-z0-9][A-Za-z0-9._-]{0,180}$/;
 let cached: { at: number; row: PublicationRow | null } | null = null;
 
@@ -60,7 +63,10 @@ export async function serveLearnerHtml(request: Request, env: Env): Promise<Resp
   if (request.headers.get('If-None-Match') === etag) return new Response(null, { status: 304, headers });
   const obj = await env.OBJECTS.get(pub.html_key);
   if (!obj) return fail(503, 'PUBLICATION_MISSING', 'The current release is unavailable.');
-  const html = (await obj.text()).replace(PLACEHOLDER, String(pub.generation));
+  const origin = inAttribute(new URL(request.url).origin);
+  const html = (await obj.text())
+    .replace(PLACEHOLDER, String(pub.generation))
+    .replace(ORIGIN_PLACEHOLDER, () => origin);
   return new Response(request.method === 'HEAD' ? null : html, { status: 200, headers });
 }
 

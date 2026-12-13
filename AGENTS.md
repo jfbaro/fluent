@@ -43,6 +43,7 @@ npm run test:browser                     # every scenario in Chrome and Safari (
 npm run test:browser:safari              # one browser; also test:browser:chrome
 npm run test:regressions                 # only the tests that keep fixed bugs fixed
 npm run render:screens                   # every screen with a month of history, beside its mockup
+npm run render:link-preview              # the link preview image, after a change to the study card's look
 npm run test:perf                        # frame pacing with a slowed CPU
 npm run test:lighthouse                  # Lighthouse on a phone and installability, against npm run dev
 npm run check:size                       # download size budgets (after npm run build)
@@ -109,5 +110,6 @@ For accounts: sign up, block and unblock (status `blocked`), sign-up mode (open,
 Run `npm run format`, `npm run check`, `npm run check:unused` and `npm test` (the pre-push hook runs them too).
 New behaviour needs a test: a browser test for a journey, a unit test for logic. A choice that changes direction
 needs a decision record. For UI or service-worker changes also run `npm run test:browser`, run
-`npm run render:screens` and look at `docs/design/rendered/compare/` (mockup beside render). Open a pull request with
-the template filled in and say what you ran and what you could not run.
+`npm run render:screens` and look at `docs/design/rendered/compare/` (mockup beside render); after a change to the
+study card's look, run `npm run render:link-preview` and commit the image. Open a pull request with the template
+filled in and say what you ran and what you could not run.

@@ -28,6 +28,11 @@ Day and Night into `rendered/day/` and `rendered/night/`, with two overviews and
 which puts each mockup beside its Day and Night render. Look at the comparison sheets when reviewing a visual
 change. The renders use Inter; an iPhone shows the same layout in SF Pro.
 
+`npm run render:link-preview` (local Worker running) draws the image other apps show when someone shares Fluent's
+address: the study card for "in the same breath", answer face, on the accent colour
+([0044](../decisions/0044-link-previews.md)). Run it again after a change to the study card's look and commit
+`apps/learner/src/assets/link-preview.png`.
+
 ## Typography
 
 - One family: the system font on Apple devices (SF Pro, with its optical sizes), and the bundled Inter Variable
