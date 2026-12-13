@@ -438,7 +438,8 @@ class UsageCollector {
     try {
       this.taps = new PerformanceObserver((list) => {
         for (const entry of list.getEntries() as PerformanceEventTiming[])
-          this.recordTap(this.interactions.add(entry.interactionId ?? 0, entry.duration));
+          (console.info(`[zz] tap ${entry.name} ${entry.interactionId} ${Math.round(entry.duration)}`),
+            this.recordTap(this.interactions.add(entry.interactionId ?? 0, entry.duration)));
       });
       this.taps.observe({ type: 'event', durationThreshold: 16, buffered: false } as PerformanceObserverInit);
     } catch {
