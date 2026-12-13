@@ -1,74 +1,87 @@
 /** TEMPORARY diagnosis of a Safari-only failure on PR 45 (Play automatically). Removed before merge. */
 import type { Page } from '@playwright/test';
-import { settingsSaved, showMeaning } from '../support/fluent.ts';
+import { cardAtRest, settingsSaved, showMeaning } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
-type Rec = { inst: string[]; proto: string[] };
-
-async function recordPlays(page: Page, hideEventTiming: boolean): Promise<void> {
-  await page.context().addInitScript((hide) => {
-    const rec: Rec = { inst: [], proto: [] };
-    (window as unknown as { __rec: Rec }).__rec = rec;
+/** audio.spec's recorder, plus the same calls seen on the prototypes */
+async function recordPlays(page: Page): Promise<void> {
+  await page.context().addInitScript(() => {
+    const w = window as unknown as { __asked: string[]; __proto: string[] };
+    const proto: string[] = [];
+    w.__proto = proto;
     const protoSpeak = SpeechSynthesis.prototype.speak;
     SpeechSynthesis.prototype.speak = function (this: SpeechSynthesis, u: SpeechSynthesisUtterance) {
-      rec.proto.push(`say:${u.text.slice(0, 20)}`);
+      if (u.text) proto.push(`say:${u.text.slice(0, 20)}`);
       return protoSpeak.call(this, u);
     };
-    const speak = speechSynthesis.speak.bind(speechSynthesis);
-    speechSynthesis.speak = (u: SpeechSynthesisUtterance) => {
-      rec.inst.push(`say:${u.text.slice(0, 20)}`);
-      speak(u);
+    // As in audio.spec.ts
+    const asked: string[] = [];
+    w.__asked = asked;
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      if (!this.src.startsWith('blob:')) asked.push(this.src);
+      return play.call(this);
     };
-    if (hide) {
-      const types = PerformanceObserver.supportedEntryTypes.filter((t) => t !== 'event');
-      Object.defineProperty(PerformanceObserver, 'supportedEntryTypes', { get: () => types });
-    }
-  }, hideEventTiming);
-}
-
-/** Makes garbage until the engine collects, so a wrapper nothing holds on to is dropped */
-const churn = (page: Page) =>
-  page.evaluate(async () => {
-    for (let round = 0; round < 6; round++) {
-      let keep: unknown[] = [];
-      for (let i = 0; i < 400_000; i++) keep.push({ i, s: `x${i}` });
-      keep = [];
-      void keep;
-      await new Promise((r) => setTimeout(r, 50));
+    if ('speechSynthesis' in window) {
+      const speak = speechSynthesis.speak.bind(speechSynthesis);
+      speechSynthesis.speak = (u: SpeechSynthesisUtterance) => {
+        if (u.text) asked.push(`say:${u.text}`);
+        speak(u);
+      };
     }
   });
+}
 
-const VARIANTS: [hide: boolean, gc: boolean][] = [
-  [false, false],
-  [false, false],
-  [false, false],
-  [true, true],
-  [true, true],
-  [true, true],
-  [false, true],
-  [false, true]
-];
+const asked = (page: Page) => page.evaluate(() => (window as unknown as { __asked: string[] }).__asked.length);
+const report = (page: Page) =>
+  page.evaluate(() => ({
+    asked: (window as unknown as { __asked: string[] }).__asked.map((a) => a.slice(0, 30)),
+    proto: (window as unknown as { __proto: string[] }).__proto,
+    own: Object.prototype.hasOwnProperty.call(speechSynthesis, 'speak')
+  }));
 
-for (const [i, [hide, gc]] of VARIANTS.entries()) {
-  test(`zzdiag ${i} meaning plays on its own, event timing ${hide ? 'hidden' : 'kept'}, gc ${gc}`, async ({
-    learner: { page }
-  }) => {
-    await page.goto('/settings/pronunciation');
-    await page.getByRole('switch', { name: 'The meaning, when you turn the card over' }).click();
-    await settingsSaved(page, { autoPlayExpression: false, autoPlayMeaning: true });
-    await recordPlays(page, hide);
-    await page.goto('/');
-    await page.waitForSelector('article.card .hero');
-    await page.waitForTimeout(500);
-    if (gc) await churn(page);
-    await showMeaning(page);
-    await page.waitForTimeout(1500);
-    const state = await page.evaluate(() => ({
-      rec: (window as unknown as { __rec: Rec }).__rec,
-      own: Object.prototype.hasOwnProperty.call(speechSynthesis, 'speak'),
-      face: document.querySelector('article.card')?.getAttribute('data-face')
-    }));
-    console.log(`ZZDIAG hide=${hide} gc=${gc} ${JSON.stringify(state)}`);
-    expect(state.rec.inst.filter((a) => a !== 'say:').length, 'instance patch').toBe(1);
+for (let round = 0; round < 4; round++) {
+  test.describe(`zzdiag round ${round}`, () => {
+    const expressionSwitch = (page: Page) => page.getByRole('switch', { name: 'The expression, when a card appears' });
+    const meaningSwitch = (page: Page) =>
+      page.getByRole('switch', { name: 'The meaning, when you turn the card over' });
+
+    test('both switches', async ({ learner: { page } }) => {
+      await recordPlays(page);
+      await page.reload();
+      await page.waitForSelector('article.card .hero');
+      await showMeaning(page);
+      await page.waitForTimeout(500);
+      expect(await asked(page)).toBe(0);
+      await page.goto('/settings/pronunciation');
+      await expressionSwitch(page).click();
+      await meaningSwitch(page).click();
+      await settingsSaved(page, { autoPlayExpression: true, autoPlayMeaning: true });
+      await page.goto('/');
+      await page.waitForSelector('article.card .hero');
+      await expect.poll(() => asked(page), 'the expression').toBe(1);
+      await showMeaning(page);
+      await page.waitForTimeout(1500);
+      const seen = await report(page);
+      console.log(`ZZDIAG both round=${round} ${JSON.stringify(seen)}`);
+      expect(seen.asked.length, 'the meaning').toBe(2);
+      await cardAtRest(page);
+    });
+
+    test('meaning only', async ({ learner: { page } }) => {
+      await page.goto('/settings/pronunciation');
+      await meaningSwitch(page).click();
+      await settingsSaved(page, { autoPlayExpression: false, autoPlayMeaning: true });
+      await recordPlays(page);
+      await page.goto('/');
+      await page.waitForSelector('article.card .hero');
+      await page.waitForTimeout(500);
+      expect(await asked(page)).toBe(0);
+      await showMeaning(page);
+      await page.waitForTimeout(1500);
+      const seen = await report(page);
+      console.log(`ZZDIAG meaning round=${round} ${JSON.stringify(seen)}`);
+      expect(seen.asked.length).toBe(1);
+    });
   });
 }
