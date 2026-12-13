@@ -27,6 +27,7 @@ GitHub issue and a branch; when a choice inside it changes direction, it gets a 
 | 11 | Type-aware linting | ESLint with typescript-eslint, starting with unawaited promises |
 | 12 | Admin passkey | Face ID or Touch ID for the admin, email code as backup, admin sessions of 7 days |
 | 13 | Learner polish | First-run choices, reverse cards, end-of-session summary, system text size, audio autoplay and replay, iPhone launch screen, Undo after deleting a personal expression, a contact line |
+| 14 | Smaller learner scripts | On 13 December 2026 the learner scripts reached their budget (130 KB gzipped, launch 115 KB) after Listen, two grades, sharing and the text-fitting work; the budgets went to 136 and 118 KB in PR 41. Load Listen's player in its own chunk and look for other code the first card does not need, then lower the budgets again |
 
 ## When there are thousands of learners
 

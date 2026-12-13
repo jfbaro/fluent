@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Frame pacing of the study swipe, screen changes, library scroll and reveal with the CPU slowed down
+ * Frame pacing of the study swipe, screen changes, library scroll and the card's turn with the CPU slowed down
  * (CPU_SLOWDOWN, default 4: roughly a mid-range Android phone against a laptop). Also reports layout and
  * style recalculation counts during a drag, which should stay near zero because a drag only composites.
  *
@@ -81,7 +81,8 @@ async function measure(name, run) {
 }
 
 for (let i = 0; i < 3; i++) {
-  await page.click('button.show');
+  // A tap on the card turns it to its back, whose meaning and example make the heavier face to move
+  await page.click('article.card .hero');
   await wait(400);
   await measure(`drag only (card follows finger) #${i + 1}`, async () => {
     await drag(i % 2 ? 140 : -140);
@@ -92,8 +93,8 @@ for (let i = 0; i < 3; i++) {
     await wait(700);
   });
 }
-await measure('reveal meaning', async () => {
-  await page.click('button.show');
+await measure('turn the card over (tap)', async () => {
+  await page.click('article.card .hero');
   await wait(500);
 });
 await measure('push: study to library', async () => {

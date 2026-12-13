@@ -7,6 +7,7 @@ import type { ClipSlot } from '@fluent/shared/catalog';
 import { card, clip } from './content.ts';
 import { settings } from './settings.svelte.ts';
 import { usage } from './usage.ts';
+import { unlockAudio } from './wav.ts';
 
 /** Slower playback keeps the voice's pitch, in every browser (Safari still reads the prefixed name) */
 export function keepPitch(el: HTMLAudioElement): void {
@@ -19,6 +20,8 @@ class Player {
   playing = $state<string | null>(null);
   private el: HTMLAudioElement | null = null;
   private voice: SpeechSynthesisVoice | null = null;
+  /** A tap or a key press has let this player make sound on its own */
+  private unlocked = false;
 
   constructor() {
     if ('speechSynthesis' in window) {
@@ -56,7 +59,30 @@ class Player {
     this.playing = null;
   }
 
-  async play(id: string, slot: ClipSlot): Promise<void> {
+  /**
+   * Call synchronously from a tap or a key press, before auto-play is needed: a phone (iOS Safari above all) plays
+   * sound that no tap started only on an audio element that has already played inside one. Once is enough.
+   */
+  unlock(): void {
+    if (this.unlocked) return;
+    this.unlocked = true;
+    // Playing already means a tap started it
+    if (this.playing) return;
+    this.el ??= new Audio();
+    unlockAudio(this.el);
+    if ('speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+  }
+
+  /**
+   * Plays a clip that no tap asked for (Settings › Pronunciation › Play automatically). Never stops the same clip
+   * already playing, and a phone that refuses sound before the learner's first tap is not a failed play.
+   */
+  autoPlay(id: string, slot: ClipSlot): void {
+    if (this.playing === `${id}:${slot}` || !this.available(id, slot)) return;
+    void this.play(id, slot, true);
+  }
+
+  async play(id: string, slot: ClipSlot, auto = false): Promise<void> {
     const key = `${id}:${slot}`;
     const wasPlaying = this.playing === key;
     this.stop();
@@ -68,6 +94,7 @@ class Player {
       usage.timing('audioStartMs', performance.now() - tapped);
       usage.count(`audio.${source}`);
       usage.count(`audio.${slot}`);
+      if (auto) usage.count('audio.auto');
     };
     if (ref) {
       this.el ??= new Audio();
@@ -89,8 +116,10 @@ class Player {
       } catch (err) {
         el.onplaying = null;
         if (this.playing === key) this.playing = null;
-        // A newer tap interrupting this one is not a failure.
-        if ((err as DOMException)?.name !== 'AbortError') usage.count('audio.failed');
+        // A newer tap interrupting this one is not a failure, nor a phone refusing sound before the first tap.
+        const name = (err as DOMException)?.name;
+        if (name === 'NotAllowedError' && auto) usage.count('audio.autoRefused');
+        else if (name !== 'AbortError') usage.count('audio.failed');
       }
       return;
     }
@@ -107,7 +136,8 @@ class Player {
     };
     u.onerror = (e) => {
       if (this.playing === key) this.playing = null;
-      if (e.error !== 'interrupted' && e.error !== 'canceled') usage.count('audio.failed');
+      if (e.error === 'not-allowed' && auto) usage.count('audio.autoRefused');
+      else if (e.error !== 'interrupted' && e.error !== 'canceled') usage.count('audio.failed');
     };
     u.onstart = () => heard('voice');
     this.playing = key;

@@ -1,25 +1,27 @@
 <script lang="ts">
   /**
-   * Settings › Swipe guide (docs/decisions/0030-two-grade-study-card.md): which rating each side carries on the back
-   * of the study card, how to choose a rating, and the hints on the card again. Both ratings always keep a side;
-   * picking the rating the other side carries swaps the two.
+   * Settings › Swipe guide (docs/decisions/0059-card-turns-both-ways.md): a tap turns the study card, and a swipe
+   * rates on either face. It shows which rating each side carries, that up is Know it by heart, how to choose a
+   * rating, and brings the hints on the card back. Both side ratings always keep a side; picking the rating the other
+   * side carries swaps the two. Up never moves.
    */
   import Icon from '../components/Icon.svelte';
   import Sheet from '../components/Sheet.svelte';
   import TopBar from '../components/TopBar.svelte';
-  import type { Outcome } from '@fluent/shared/fsrs-settings';
   import { t } from '../lib/i18n.svelte.ts';
   import {
     DEFAULT_LAYOUT,
     RATING_LABELS,
-    RATINGS,
-    SIDE_ICONS,
-    SIDE_LABELS,
+    SIDE_RATINGS,
     SIDES,
+    SWIPE_ICONS,
+    SWIPE_LABELS,
+    UP_RATING,
     assign,
     isDefault,
     sideOf,
-    type Side
+    type Side,
+    type SideRating
   } from '../lib/gestures.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings, TIPS_SHOWN } from '../lib/settings.svelte.ts';
@@ -28,7 +30,7 @@
   const layout = $derived(settings.prefs.gestures);
   let picking = $state<Side | null>(null);
 
-  async function choose(side: Side, outcome: Outcome) {
+  async function choose(side: Side, outcome: SideRating) {
     picking = null;
     if (layout[side] === outcome) return;
     await settings.set('gestures', assign(layout, side, outcome));
@@ -55,21 +57,33 @@
   </TopBar>
   <div class="surface">
     <div class="scroll">
-      <p class="caption intro">{t('frontSwipes')}</p>
-      <h2 class="group-title">{t('backSwipes')}</h2>
+      <p class="caption intro">{t('tapToTurn')}</p>
+      <h2 class="group-title">{t('swipes')}</h2>
       <ul class="rows">
         {#each SIDES as side (side)}
           <li>
             <button class="row" onclick={() => (picking = side)}>
-              <span class="arrow"><Icon name={SIDE_ICONS[side]} size={26} /></span>
-              <span class="grow">{t(SIDE_LABELS[side])}</span>
-              <span class="value">{t(RATING_LABELS[layout[side]])}</span>
+              <span class="arrow"><Icon name={SWIPE_ICONS[side]} size={26} /></span>
+              <!-- With larger text the rating moves under the side, so no word of either is broken -->
+              <span class="pair">
+                <span class="grow">{t(SWIPE_LABELS[side])}</span>
+                <span class="value">{t(RATING_LABELS[layout[side]])}</span>
+              </span>
               <span class="chev"><Icon name="chevron" size={22} stroke={2.1} /></span>
             </button>
           </li>
         {/each}
+        <!-- Up always gives Know it by heart, so its row is not a choice -->
+        <li class="row">
+          <span class="arrow"><Icon name={SWIPE_ICONS.up} size={26} /></span>
+          <span class="pair">
+            <span class="grow">{t(SWIPE_LABELS.up)}</span>
+            <span class="value">{t(RATING_LABELS[UP_RATING])}</span>
+          </span>
+        </li>
       </ul>
       <p class="caption note">{t('swipeSwapNote')}</p>
+      <p class="caption note">{t('upNote')}</p>
       <p class="caption note">{t('recallTip')} {t('recognitionTip')}</p>
       <ul class="rows more">
         <li><button class="row" onclick={showTips}><span class="grow">{t('showTips')}</span></button></li>
@@ -84,13 +98,13 @@
 <Sheet
   open={picking !== null}
   onclose={() => (picking = null)}
-  label={picking ? t(SIDE_LABELS[picking]) : t('swipeGuide')}
+  label={picking ? t(SWIPE_LABELS[picking]) : t('swipeGuide')}
 >
   {#if picking}
     {@const side = picking}
-    <h2 class="sheet-title">{t(SIDE_LABELS[side])}</h2>
-    <ul class="rows" role="radiogroup" aria-label={t(SIDE_LABELS[side])}>
-      {#each RATINGS as outcome (outcome)}
+    <h2 class="sheet-title">{t(SWIPE_LABELS[side])}</h2>
+    <ul class="rows" role="radiogroup" aria-label={t(SWIPE_LABELS[side])}>
+      {#each SIDE_RATINGS as outcome (outcome)}
         {@const selected = layout[side] === outcome}
         {@const holder = sideOf(layout, outcome)}
         <li role="none">
@@ -98,8 +112,8 @@
             <span class="grow">
               {t(RATING_LABELS[outcome])}
               {#if !selected}<span class="caption sub">
-                  <Icon name={SIDE_ICONS[holder]} size={16} />
-                  {t(SIDE_LABELS[holder])}
+                  <Icon name={SWIPE_ICONS[holder]} size={16} />
+                  {t(SWIPE_LABELS[holder])}
                 </span>{/if}
             </span>
             {#if selected}<span class="tick"><Icon name="check" size={24} stroke={2.4} /></span>{/if}

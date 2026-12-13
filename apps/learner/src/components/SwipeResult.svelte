@@ -8,8 +8,7 @@
   import Icon from './Icon.svelte';
   import { t } from '../lib/i18n.svelte.ts';
   import type { Outcome } from '@fluent/shared/fsrs-settings';
-  import { RATING_LABELS, SIDE_ICONS } from '../lib/gestures.ts';
-  import type { Exit } from '../lib/swipe.ts';
+  import { RATING_LABELS, SWIPE_ICONS, type Exit } from '../lib/gestures.ts';
 
   type Result = { id: number; exit: Exit; action: Outcome | 'hide' };
 
@@ -30,7 +29,7 @@
   {#each results as r (r.id)}
     <div class="slot slot-{r.exit}">
       <span class="result" data-exit={r.exit} data-action={r.action} onanimationend={() => finished(r.id)}>
-        <Icon name={r.exit === 'down' ? 'eye-off' : SIDE_ICONS[r.exit]} size={20} stroke={2.5} />
+        <Icon name={r.exit === 'down' ? 'eye-off' : SWIPE_ICONS[r.exit]} size={20} stroke={2.5} />
         {r.action === 'hide' ? t('cardHidden') : t(RATING_LABELS[r.action])}
       </span>
     </div>
@@ -46,8 +45,8 @@
   }
 
   /*
-   * Each label starts on the side its card went to, inside the empty band of the next card's question face
-   * (below the expression and its player, above Show meaning), so it never covers a control or the expression.
+   * Each label starts on the side its card went to (in the middle for up), inside the empty band of the next card's
+   * front (below the expression and its player, above the ratings), so it never covers a control or the expression.
    */
   .slot {
     position: absolute;
@@ -60,6 +59,12 @@
   .slot-right {
     right: 14px;
     top: 60%;
+  }
+  .slot-up {
+    left: 0;
+    right: 0;
+    top: 60%;
+    justify-content: center;
   }
   .slot-down {
     left: 0;

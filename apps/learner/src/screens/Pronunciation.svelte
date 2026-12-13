@@ -3,6 +3,7 @@
   import Icon from '../components/Icon.svelte';
   import MiniPlay from '../components/MiniPlay.svelte';
   import Segmented from '@fluent/shared/components/Segmented.svelte';
+  import ToggleRow from '../components/ToggleRow.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { catalogCards } from '../lib/content.ts';
   import { fitText } from '@fluent/shared/fit-text';
@@ -10,6 +11,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import { highlight } from '../lib/translations.svelte.ts';
+  import { usage } from '../lib/usage.ts';
 
   const sample = catalogCards().find((c) => c.t.toLowerCase() === 'tried and true') ?? catalogCards()[0];
   const parts = sample ? highlight(sample.x, sample.t) : null;
@@ -44,6 +46,28 @@
         onchange={(v) => settings.set('speed', v)}
         options={([0.5, 0.75, 1] as const).map((rate) => ({ value: rate, label: formatSpeed(rate) }))}
       />
+      <!-- Both off by default; each plays once per card, never again when the card turns back (decision 0059) -->
+      <h2 class="group-title">{t('autoPlay')}</h2>
+      <ul class="rows">
+        <ToggleRow
+          label={t('autoPlayExpression')}
+          checked={settings.prefs.autoPlayExpression}
+          onchange={(v) => {
+            usage.count(v ? 'autoPlay.expressionOn' : 'autoPlay.expressionOff');
+            void settings.set('autoPlayExpression', v);
+          }}
+        />
+        <ToggleRow
+          label={t('autoPlayMeaning')}
+          note={settings.prefs.explanations === 'en' ? undefined : t('autoPlayMeaningEnglish')}
+          checked={settings.prefs.autoPlayMeaning}
+          onchange={(v) => {
+            usage.count(v ? 'autoPlay.meaningOn' : 'autoPlay.meaningOff');
+            void settings.set('autoPlayMeaning', v);
+          }}
+        />
+      </ul>
+      <p class="caption note">{t('autoPlayNote')}</p>
       <hr class="divider sep" />
       {#if sample}
         <p class="caption kicker">{t('preview')}</p>

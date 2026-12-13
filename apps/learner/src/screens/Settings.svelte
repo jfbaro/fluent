@@ -2,7 +2,7 @@
   import { player } from '../lib/audio.svelte.ts';
   import Icon from '../components/Icon.svelte';
   import Sheet from '../components/Sheet.svelte';
-  import Toggle from '../components/Toggle.svelte';
+  import ToggleRow from '../components/ToggleRow.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { formatBytes, formatSpeed, LANGUAGE_NAMES, t, uiLanguage } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -98,25 +98,27 @@
       <h2 class="group-title">{t('study')}</h2>
       <ul class="rows">
         {@render link(t('newCardsPerDay'), String(p.newPerDay), '/settings/new-cards')}
-        <li class="row">
-          <span class="grow">{t('confirmBeforeHiding')}</span>
-          <Toggle
-            checked={p.confirmHide}
-            label={t('confirmBeforeHiding')}
-            onchange={(v) => settings.set('confirmHide', v)}
-          />
-        </li>
-        <li class="row">
-          <span class="grow">{t('swipeFeedback')}</span>
-          <Toggle
-            checked={p.swipeFeedback}
-            label={t('swipeFeedback')}
-            onchange={(v) => {
-              usage.count(v ? 'feedback.turnedOn' : 'feedback.turnedOff');
-              void settings.set('swipeFeedback', v);
-            }}
-          />
-        </li>
+        <ToggleRow
+          label={t('confirmBeforeHiding')}
+          checked={p.confirmHide}
+          onchange={(v) => settings.set('confirmHide', v)}
+        />
+        <ToggleRow
+          label={t('coinAnimations')}
+          checked={p.coinAnimations}
+          onchange={(v) => {
+            usage.count(v ? 'coin.turnedOn' : 'coin.turnedOff');
+            void settings.set('coinAnimations', v);
+          }}
+        />
+        <ToggleRow
+          label={t('swipeFeedback')}
+          checked={p.swipeFeedback}
+          onchange={(v) => {
+            usage.count(v ? 'feedback.turnedOn' : 'feedback.turnedOff');
+            void settings.set('swipeFeedback', v);
+          }}
+        />
         {@render link(t('swipeGuide'), '', '/settings/swipe-guide')}
         {#if listenPublished()}
           {@render link(
@@ -206,7 +208,8 @@
 {/if}
 
 <style>
-  .row {
+  /* Every row of a list here, the switch rows of ToggleRow included */
+  .rows :global(.row) {
     min-height: 54px;
     padding: 8px 0;
     font-size: var(--fs-row);
@@ -259,10 +262,11 @@
     gap: 2px;
     min-width: 0;
   }
+  /* A key longer than the sheet is wide breaks where it must (line-breaks.css): its cell may be narrower than it */
   .key {
+    min-width: 0;
     font-size: var(--fs-subhead);
     font-weight: 600;
-    overflow-wrap: anywhere;
     user-select: all;
   }
   .copy {

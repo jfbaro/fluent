@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from '../components/Icon.svelte';
   import Segmented from '@fluent/shared/components/Segmented.svelte';
-  import Toggle from '../components/Toggle.svelte';
+  import ToggleRow from '../components/ToggleRow.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
   import { releaseName } from '../lib/content.ts';
@@ -80,18 +80,18 @@
         ]}
       />
       <ul class="rows list">
-        <li class="row">
-          <span class="grow">{t('mobileData')}<span class="caption sub">{t('mobileDataBody')}</span></span>
-          <Toggle
-            checked={settings.prefs.bulkOnMobileData}
-            label={t('mobileData')}
-            onchange={(v) => settings.set('bulkOnMobileData', v)}
-          />
-        </li>
-        <li class="row">
-          <span class="grow">{t('shareUsage')}<span class="caption sub">{t('shareUsageBody')}</span></span>
-          <Toggle checked={settings.prefs.shareUsage} label={t('shareUsage')} onchange={setShareUsage} />
-        </li>
+        <ToggleRow
+          label={t('mobileData')}
+          note={t('mobileDataBody')}
+          checked={settings.prefs.bulkOnMobileData}
+          onchange={(v) => settings.set('bulkOnMobileData', v)}
+        />
+        <ToggleRow
+          label={t('shareUsage')}
+          note={t('shareUsageBody')}
+          checked={settings.prefs.shareUsage}
+          onchange={setShareUsage}
+        />
         <li>
           <button class="row" onclick={check} disabled={checking}>
             <span class="grow">{checking ? t('checking') : t('checkForUpdates')}</span>
@@ -116,11 +116,8 @@
   .list {
     margin-top: 26px;
   }
-  .sub {
-    display: block;
-    margin-top: 4px;
-  }
-  .row {
+  /* Every row of the list, the switch rows of ToggleRow included */
+  .list :global(.row) {
     min-height: 60px;
   }
 </style>

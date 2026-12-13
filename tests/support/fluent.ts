@@ -7,7 +7,6 @@
  *   WRANGLER_LOG    file the dev server writes to, default build/dev-server.log
  *   CHROMIUM_PATH   a Chromium to use instead of Playwright's own (for machines that cannot download it)
  */
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +18,7 @@ import {
   type Page,
   type Response
 } from '@playwright/test';
+import { d1Rows } from '../../tools/release/d1.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const BASE = process.env.BASE ?? 'http://127.0.0.1:8787';
@@ -193,17 +193,7 @@ export function codeCount(email: string): number {
 
 /** Runs SQL against the local D1 database through Wrangler (about a second; use sparingly) */
 export function d1(sql: string): unknown[] {
-  const out = execFileSync(
-    'npx',
-    ['wrangler', 'd1', 'execute', 'DB', '--local', '--json', '--config', 'worker/wrangler.jsonc', '--command', sql],
-    {
-      cwd: ROOT,
-      encoding: 'utf8',
-      env: { ...process.env, WRANGLER_SEND_METRICS: 'false' }
-    }
-  );
-  const parsed = JSON.parse(out) as { results: unknown[] }[];
-  return parsed[0]?.results ?? [];
+  return d1Rows({ root: ROOT, config: 'worker/wrangler.jsonc', local: true }, sql);
 }
 
 // ---------- API calls from inside a page ----------
@@ -310,13 +300,15 @@ async function codeScreenOrError(page: Page, email: string, answers: string[]): 
   }
 }
 
-/** Signs a learner in through the real screens and waits for the first card */
-export async function signIn(page: Page, email: string): Promise<void> {
+/**
+ * Signs a learner in through the real screens and waits for the first card. The code comes from the local Worker's
+ * log, or from `sentCode` on a Worker that keeps it elsewhere (staging's check, tools/release/check-site.mjs).
+ */
+export async function signIn(page: Page, email: string, sentCode = loggedCode(email)): Promise<void> {
   await fakeHumanCheck(page.context());
   await page.goto(`${BASE}/`);
   await page.waitForURL('**/sign-in');
   await page.fill('#email', email);
-  const seen = codeCount(email);
   const answers: string[] = [];
   const noteAnswer = (res: Response) => {
     if (res.url().includes('/api/v1/auth/')) answers.push(`${res.request().method()} ${res.url()} ${res.status()}`);
@@ -328,8 +320,14 @@ export async function signIn(page: Page, email: string): Promise<void> {
   } finally {
     page.off('response', noteAnswer);
   }
-  await page.locator('.hidden-input').fill(await nextCode(email, seen));
+  await page.locator('.hidden-input').fill(await sentCode());
   await page.waitForSelector('article.card', { timeout: 20_000 });
+}
+
+/** The next code the local Worker logs for `email`, counted from now: take it before the code is asked for */
+function loggedCode(email: string): () => Promise<string> {
+  const seen = codeCount(email);
+  return () => nextCode(email, seen);
 }
 
 /** Signs out from Settings › Account inside the app, with no page load, and waits for Sign in */
@@ -362,13 +360,29 @@ export async function comeBackAfter(page: Page, awayMs: number): Promise<void> {
   }, awayMs);
 }
 
-/** Drags the study card by (dx, dy) in twelve steps and waits for the motion to settle */
-export async function swipeCard(page: Page, dx: number, dy: number, { settle = 750, steps = 12 } = {}): Promise<void> {
-  // A finger lands where the card is seen: wait until Show meaning has finished turning it over.
+/** Waits until the study card is at rest: no turn, arrival or return still moving it, so it takes a finger again */
+export async function cardAtRest(page: Page): Promise<void> {
   await page.waitForFunction(() => {
     const card = document.querySelector('article.card');
-    return !!card && !document.querySelector('.front-copy') && card.getAnimations().length === 0;
+    return !!card && !document.querySelector('.card-copy') && card.getAnimations().length === 0;
   });
+}
+
+/**
+ * Taps the study card to turn it to its back, as a learner checks the meaning, and waits until it has finished
+ * turning: until then a still copy of the front, buttons and all, lies over it and a tap on a button is ignored.
+ */
+export async function showMeaning(page: Page): Promise<void> {
+  await cardAtRest(page);
+  await page.locator('article.card .hero').click();
+  await expect(page.locator('article.card .meaning')).toBeVisible();
+  await cardAtRest(page);
+}
+
+/** Drags the study card by (dx, dy) in twelve steps and waits for the motion to settle */
+export async function swipeCard(page: Page, dx: number, dy: number, { settle = 750, steps = 12 } = {}): Promise<void> {
+  // A finger lands where the card is seen: wait until it has finished turning or arriving.
+  await cardAtRest(page);
   const box = (await page.locator('article.card').boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height * 0.3;
@@ -396,15 +410,39 @@ export async function finishSession(page: Page, cards = 5): Promise<void> {
   await page.goto(`${BASE}/`);
   const allDone = page.getByText('All done for today');
   for (let ratings = 0; ratings < cards; ratings++) {
-    await expect(page.locator('button.show').or(allDone).first()).toBeVisible();
+    await expect(page.locator('article.card[data-face="question"] .hero').or(allDone).first()).toBeVisible();
     if (await allDone.isVisible()) return;
-    await page.click('button.show');
-    await expect(page.locator('article.card .meaning')).toBeVisible();
+    await showMeaning(page);
     await wait(600);
     await page.keyboard.press('2');
     await wait(500);
   }
   await expect(allDone).toBeVisible();
+}
+
+/**
+ * Adds a personal expression in Library › Add expression, with a meaning and a private note when given, and waits for
+ * its page. A personal expression with a meaning comes before catalog cards in the plan.
+ */
+export async function addExpression(
+  page: Page,
+  term: string,
+  meaning = '',
+  { keepPrivate = true, note = '' } = {}
+): Promise<void> {
+  await page.goto(`${BASE}/library/new`);
+  await page.fill('#term', term);
+  if (meaning) {
+    await page.getByText('Add a meaning').click();
+    await page.locator('textarea').first().fill(meaning);
+  }
+  if (note) {
+    await page.locator('button.add-row', { hasText: 'Private note' }).click();
+    await page.locator('textarea').last().fill(note);
+  }
+  if (!keepPrivate) await page.getByRole('switch', { name: 'Keep private' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.waitForURL(/\/library\/u-/);
 }
 
 export const heroText = async (page: Page) => (await page.locator('article.card .hero').textContent())?.trim() ?? '';

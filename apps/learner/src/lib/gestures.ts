@@ -1,48 +1,78 @@
 /**
- * What the study card's swipes do (docs/decisions/0030-two-grade-study-card.md).
+ * What the study card's gestures do (docs/decisions/0059-card-turns-both-ways.md).
  *
- * The front turns over: a tap, Show meaning, Space, or a swipe to either side. It never rates. On the back a swipe
- * rates, and the swipe layout says which side carries which rating: by default left is Missed it and right is Knew
- * it. Up and down belong to scrolling. Hide is a button on both faces, never a swipe. Keys belong to ratings and
- * never move with the layout. Everything that names or performs a swipe (the card, its buttons, the hints, Settings
- * and usage statistics) reads it from here, so no screen hard-codes a direction.
+ * A tap turns the card over, and a tap on the back turns it back. A swipe rates, on either face: the swipe layout
+ * says which side carries which rating (by default left is Missed it and right is Knew it), and up is always Know it
+ * by heart. Hide is a button on both faces, never a swipe. Keys belong to ratings and never move with the layout.
+ * Everything that names or performs a swipe (the card, its buttons, the hints, Settings and usage statistics) reads it
+ * from here, so no screen hard-codes a direction.
  */
 import type { Outcome } from '@fluent/shared/fsrs-settings';
 
 export type Side = 'left' | 'right';
-/** Which rating each side carries on the back of the card */
-export type SwipeLayout = Record<Side, Outcome>;
+/** The swipes that rate: either side, or up */
+export type Swipe = Side | 'up';
+/** Where a card leaves to: the way of the swipe that rated it, or down for Hide, which has no swipe */
+export type Exit = Swipe | 'down';
+/** The two ratings that live on the sides and can swap places */
+export type SideRating = Exclude<Outcome, 'known'>;
+/** Which rating each side carries */
+export type SwipeLayout = Record<Side, SideRating>;
 
 export const SIDES: readonly Side[] = ['left', 'right'];
-export const RATINGS: readonly Outcome[] = ['missed', 'knew'];
+export const SIDE_RATINGS: readonly SideRating[] = ['missed', 'knew'];
+/** The rating of the swipe up, which never moves */
+export const UP_RATING = 'known' satisfies Outcome;
 
 export const DEFAULT_LAYOUT: Readonly<SwipeLayout> = { left: 'missed', right: 'knew' };
 
-/** Keyboard shortcuts: 1 Missed it, 2 Knew it, whichever side carries them */
-export const RATING_KEYS: Record<Outcome, string> = { missed: '1', knew: '2' };
+/** Keyboard shortcuts: 1 Missed it, 2 Knew it, 3 Know it by heart, whichever way carries them */
+export const RATING_KEYS: Record<Outcome, string> = { missed: '1', knew: '2', known: '3' };
 export const HIDE_KEY = 'H';
 
 /** String key of each rating's label */
-export const RATING_LABELS: Record<Outcome, 'missedIt' | 'knewIt'> = { missed: 'missedIt', knew: 'knewIt' };
+export const RATING_LABELS = {
+  missed: 'missedIt',
+  knew: 'knewIt',
+  known: 'knowItByHeart'
+} as const satisfies Record<Outcome, string>;
 
-/** String key of each side's name */
-export const SIDE_LABELS: Record<Side, 'swipeLeft' | 'swipeRight'> = { left: 'swipeLeft', right: 'swipeRight' };
+/** String key of each swipe's name */
+export const SWIPE_LABELS = {
+  left: 'swipeLeft',
+  right: 'swipeRight',
+  up: 'swipeUp'
+} as const satisfies Record<Swipe, string>;
 
-/** Arrow icon of each side */
-export const SIDE_ICONS: Record<Side, 'arrow-left' | 'arrow-right'> = { left: 'arrow-left', right: 'arrow-right' };
+/** Arrow icon of each swipe */
+export const SWIPE_ICONS = {
+  left: 'arrow-left',
+  right: 'arrow-right',
+  up: 'arrow-up'
+} as const satisfies Record<Swipe, string>;
 
-/** The side that carries `outcome` */
-export function sideOf(layout: SwipeLayout, outcome: Outcome): Side {
-  return SIDES.find((s) => layout[s] === outcome) ?? 'left';
+/** The side that carries `rating` */
+export function sideOf(layout: SwipeLayout, rating: SideRating): Side {
+  return SIDES.find((s) => layout[s] === rating) ?? 'left';
 }
 
-/** A stored layout is valid when each side carries one of the two ratings and they differ */
+/** The rating a swipe gives */
+export function ratingOf(layout: SwipeLayout, swipe: Swipe): Outcome {
+  return swipe === 'up' ? UP_RATING : layout[swipe];
+}
+
+/** The swipe that gives `outcome`, so its button and key send the card the same way */
+export function swipeOf(layout: SwipeLayout, outcome: Outcome): Swipe {
+  return outcome === UP_RATING ? 'up' : sideOf(layout, outcome);
+}
+
+/** A stored layout is valid when each side carries one of the two side ratings and they differ */
 export function isLayout(value: unknown): value is SwipeLayout {
   if (!value || typeof value !== 'object') return false;
   const v = value as Record<string, unknown>;
   if (Object.keys(v).length !== SIDES.length) return false;
   const used = SIDES.map((s) => v[s]);
-  return used.every((r) => RATINGS.includes(r as Outcome)) && new Set(used).size === RATINGS.length;
+  return used.every((r) => SIDE_RATINGS.includes(r as SideRating)) && new Set(used).size === SIDE_RATINGS.length;
 }
 
 /** A swipe layout read from saved preferences, and what it says about the learner's past */
@@ -65,12 +95,12 @@ export function readSavedLayout(value: unknown): SavedLayout {
   return { layout: { ...DEFAULT_LAYOUT }, fourWay, leftWasEffortless: fourWay && old.left === 'effortless' };
 }
 
-/** Gives `side` the `outcome`; the other side takes the rating it had, so both ratings keep a swipe */
-export function assign(layout: SwipeLayout, side: Side, outcome: Outcome): SwipeLayout {
+/** Gives `side` the `rating`; the other side takes the rating it had, so both ratings keep a swipe */
+export function assign(layout: SwipeLayout, side: Side, rating: SideRating): SwipeLayout {
   const next = { ...layout };
-  const holder = sideOf(layout, outcome);
+  const holder = sideOf(layout, rating);
   if (holder !== side) next[holder] = layout[side];
-  next[side] = outcome;
+  next[side] = rating;
   return next;
 }
 

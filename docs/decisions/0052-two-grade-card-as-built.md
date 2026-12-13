@@ -1,7 +1,8 @@
 # 0052 The two-grade study card as built
 
 **Status.** Accepted, amended by [0057](0057-studying-never-stops-to-wait.md) (Knew it finishes a new card). Builds
-[0030](0030-two-grade-study-card.md). Amends commandment 32 of
+[0030](0030-two-grade-study-card.md). Its front-face rules are superseded by [0059](0059-card-turns-both-ways.md).
+Amends commandment 32 of
 [0040](0040-engineering-commandments.md) (there is no Review sheet: every swipe has a button on the card and a key),
 [0003](0003-mockups-are-the-visual-authority.md) (new Day mockups 03, 05 and 06; mockup 04 is gone),
 [0012](0012-gestures.md) (no gesture guide over the first card) and [0020](0020-swipe-result.md) (the label that

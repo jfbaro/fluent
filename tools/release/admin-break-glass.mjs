@@ -7,32 +7,22 @@
  *
  * Then open /admin, use "Break-glass sign-in" with the owner's address, and type the code this script prints
  * (in admin-relay mode it reads the relayed code from D1; with email delivery the code arrives by email).
- * Close the window early with `npm run admin:break-glass -- --close`.
+ * Close the window early with `npm run admin:break-glass -- --close`. Add `--staging` for staging's admin.
  */
-import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { d1Rows } from './d1.mjs';
+import { siteOf } from './sites.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const config = join(root, '.fluent/wrangler.production.jsonc');
-if (!existsSync(config))
-  throw new Error('No .fluent/wrangler.production.jsonc: run this in the folder you deploy from.');
-const { values } = parseArgs({ options: { close: { type: 'boolean' }, minutes: { type: 'string', default: '60' } } });
-
-const d1 = (sql) =>
-  JSON.parse(
-    execFileSync(
-      'npx',
-      ['wrangler', 'd1', 'execute', 'DB', '--remote', '--json', '--config', config, '--command', sql],
-      {
-        cwd: root,
-        encoding: 'utf8',
-        stdio: ['inherit', 'pipe', 'inherit']
-      }
-    )
-  )[0]?.results ?? [];
+const { values } = parseArgs({
+  options: { close: { type: 'boolean' }, minutes: { type: 'string', default: '60' }, staging: { type: 'boolean' } }
+});
+const config = siteOf(values).config(root);
+if (!existsSync(config)) throw new Error(`No ${config}: run this in the folder you deploy from.`);
+const d1 = (sql) => d1Rows({ root, config }, sql);
 
 const now = Date.now();
 const until = values.close ? 0 : now + Math.min(Math.max(Number(values.minutes) || 60, 1), 240) * 60_000;

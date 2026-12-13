@@ -11,7 +11,11 @@
 | 19 to 21 | Listen: its list, the wait, the meaning | `mockups/day/19-listen.png`, `20-listen-player.png`, `21-listen-meaning.png` |
 
 Mockups 03, 05 and 06 come from ChatGPT's handoff of 13 December 2026 and show the two-grade card
-([0052](../decisions/0052-two-grade-card-as-built.md)); mockup 04, the old gesture guide, is gone. The PDF
+([0052](../decisions/0052-two-grade-card-as-built.md)); mockup 04, the old gesture guide, is gone. Since
+[0059](../decisions/0059-card-turns-both-ways.md) the owner's own choices decide the study card instead: the
+ratings, Know it by heart and Hide card on both faces, no expression heading on the back, and an up swipe. Renders
+03 to 06 show it (04 is the card mid-swipe up); for those screens the mockups only give the type, colours and
+spacing. The PDF
 (`mockups/fluent-mobile-day.pdf`), the comparison sheets (`mockups/sheets/`) and the only Night mockup
 (`mockups/night/study-night.png`) predate that change and still show the Review button and four swipes: for the
 study card, the Day PNGs win, and Night takes its colours from the tokens. Values shown in mockups (email,
@@ -55,7 +59,7 @@ address: the study card for "in the same breath", answer face, on the accent col
   22 pt buttons, 21 pt reading text, 20 pt rows, 17 pt secondary lines. Large text tightens (-0.036 em),
   body text stays near zero.
 - Each role has one class in `apps/learner/src/styles/base.css`: `.screen-title`, `.screen-lead`, `.group-title`,
-  `.hero`, `.numeral`, `.playable` (reading text with its play button), `.sheet-title`, `.caption`,
+  `.numeral`, `.playable` (reading text with its play button), `.sheet-title`, `.caption`,
   and `.screen-intro` (a screen with no top bar starts lower). A screen adds only margins to them (and the size of a
   `.numeral`). These names are global: a screen's own class must never reuse one, or it picks up the role's style.
 - Left-aligned headings break greedily, as in the mockups ("Sign in to / Fluent"); paragraphs avoid a lone last
@@ -69,8 +73,11 @@ address: the study card for "in the same breath", answer face, on the accent col
 - A scrolling area whose content runs past its bottom edge fades its last visible line (`.fade-end`, measured by
   `lib/overflow.ts`), and a foot of buttons under it shows its top edge, which shows even when the cut falls between
   two blocks. Empty space alone never fades.
-- An expression is never split with an added hyphen (`.whole-words`): a word too long for the line makes the
-  title smaller instead.
+- Words stay whole everywhere, in the learner and the admin
+  ([0060](../decisions/0060-words-stay-whole.md), `packages/shared/src/line-breaks.css`): a word that does not fit
+  moves to the next line, no hyphen is ever added, and only a word wider than a whole line breaks. An expression set
+  large is `ExpressionTitle.svelte` (study card, Listen, its own page): a word too long for the line makes the whole
+  expression smaller, down to 65%, before it breaks.
 - A row's value sits beside its label while both fit and moves under the label when they do not (`.pair`), as iOS
   does with larger text. A number keeps its unit on the same line, facts are joined by
   " · " with a space that does not break before the dot (`joinMeta`), and an email address breaks only after its @
@@ -88,11 +95,14 @@ address: the study card for "in the same breath", answer face, on the accent col
 - Rows in a list are separated by hairlines, including the last row of a group.
 - Large tight expression, graphite text, one indigo accent for actions, playback and selection. Colours come only
   from the tokens.
-- The card turns over like a coin in 380 ms: the front folds away to edge-on, then the answer face unfolds,
-  with the expression and its player in the same place and the ratings where Show meaning was
-  ([0021](../decisions/0021-card-turns-over.md)). Missed it and Knew it are pale indigo buttons with an arrow
-  toward their swipe; Hide card is a quiet text button under them.
+- The card turns over like a coin in 380 ms: the face being left folds away to edge-on, then the other face
+  unfolds; the buttons at the foot stay where they were, the same on both faces
+  ([0021](../decisions/0021-card-turns-over.md), [0059](../decisions/0059-card-turns-both-ways.md)). Missed it and
+  Knew it are pale indigo buttons with an arrow toward their swipe; Know it by heart (arrow up) and Hide card are
+  quiet text buttons under them. As it turns, the card moves back by as much as its near edge comes forward, so
+  it never grows past its place.
 - No tab bar, no permanent arrows around the card, no confetti or streaks.
 - Motion uses transform and opacity only, follows the finger, and respects Reduce Motion. Pushes slide in from
-  the right over 360 ms; the card flies out in 230 ms and the next one enters in 260 ms.
+  the right over 360 ms; a rated card turns away to edge-on and the next one turns in, 190 ms each (a short slide
+  and fade with Coin animations off, a fade with Reduce Motion).
 - Touch targets are at least 44 by 44 pt. Every screen works at 320 pt wide and with larger text.

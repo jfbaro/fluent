@@ -27,7 +27,7 @@ async function rated(id: string, grades: (1 | 3 | 4)[], start = NOW): Promise<Ca
 
 describe('grades', () => {
   it('Knew it (3) finishes a new card for today, and Missed it (1) brings it back in 10 minutes (decision 0057)', async () => {
-    expect(OUTCOMES).toEqual({ knew: 3, missed: 1 });
+    expect(OUTCOMES).toEqual({ knew: 3, missed: 1, known: 4 });
     const knew = await review(null, 'b', OUTCOMES.knew, NOW, 0.9, 365);
     expect(knew.state, 'graduated to review').toBe(2);
     expect(knew.dueAt.getTime()).toBeGreaterThan(endOfDay(NOW));
@@ -45,10 +45,11 @@ describe('grades', () => {
     expect(after.state).toBe(2);
   });
 
-  it('still schedules an Effortless (4) saved before two ratings: it graduates a new card', async () => {
-    const easy = await review(null, 'a', 4, NOW, 0.9, 365);
+  it('Know it by heart (4, also Effortless before two ratings) graduates a new card for a week or more', async () => {
+    const easy = await review(null, 'a', OUTCOMES.known, NOW, 0.9, 365);
     expect(easy.state).toBe(2);
     expect(easy.dueAt.getTime()).toBeGreaterThan(endOfDay(NOW));
+    expect(easy.dueAt.getTime() - NOW, 'about a week, fuzz included').toBeGreaterThan(5 * 86_400_000);
   });
 });
 

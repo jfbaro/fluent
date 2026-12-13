@@ -101,7 +101,6 @@
   td .meta {
     display: block;
     margin-top: 2px;
-    overflow-wrap: break-word;
   }
   .action {
     width: 1%;
