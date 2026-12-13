@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from '../components/Icon.svelte';
+  import ProgressBar from '../components/ProgressBar.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { formatBytes, t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -46,16 +47,7 @@
       <h2 class="title">{t('fullLibrary')}</h2>
       <p class="body">{t('fullBody')}</p>
       <p class="pct" aria-live="polite">{pct}%</p>
-      <div
-        class="bar"
-        role="progressbar"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        aria-valuenow={pct}
-        aria-label={t('fullLibrary')}
-      >
-        <span style="transform:scaleX({pct / 100})"></span>
-      </div>
+      <ProgressBar percent={pct} label={t('fullLibrary')} />
       <div class="sizes">
         <span>{t('sizeOf', { a: formatBytes(s.verifiedBytes), b: formatBytes(s.totalBytes) })}</span>
         <span>{t('sizeLeft', { n: formatBytes(Math.max(0, s.totalBytes - s.verifiedBytes)) })}</span>
@@ -121,20 +113,6 @@
     letter-spacing: -0.04em;
     line-height: 1;
     font-variant-numeric: tabular-nums;
-  }
-  .bar {
-    height: 20px;
-    border-radius: 10px;
-    background: var(--field);
-    overflow: hidden;
-  }
-  .bar span {
-    display: block;
-    height: 100%;
-    border-radius: 10px;
-    background: var(--accent);
-    transform-origin: left;
-    transition: transform var(--dur-slow) var(--ease-out);
   }
   .sizes {
     display: flex;

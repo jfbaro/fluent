@@ -17,7 +17,7 @@
   import { settings } from '../lib/settings.svelte.ts';
   import { study, type Face } from '../lib/study.svelte.ts';
   import { swipe, type SwipeDirection, type SwipeNode } from '../lib/swipe.ts';
-  import { highlight, translations } from '../lib/translations.svelte.ts';
+  import { highlight, meaningOf, translations } from '../lib/translations.svelte.ts';
   import { frameProbe } from '../lib/frames.ts';
   import { whenIdle } from '../lib/idle.ts';
   import {
@@ -35,6 +35,7 @@
   import { homeScreen } from '../lib/home-screen.svelte.ts';
   import { readPrompts } from '../lib/platform.ts';
   import { reminders } from '../lib/reminders.svelte.ts';
+  import { listenAccess, listenPublished, readListenList, type ListenAccess } from '../lib/listen-entry.ts';
 
   /** The learner's swipe layout (Settings › Swipe guide) */
   const layout = $derived(settings.prefs.gestures);
@@ -53,23 +54,23 @@
   let guideOpen = $state(false);
   let reviewOpen = $state(false);
   let menuOpen = $state(false);
+  /** Whether Listen is open for this learner, read when the menu opens (decision 0044) */
+  let listenState = $state<ListenAccess | null>(null);
+  const listenShown = listenPublished();
+  $effect(() => {
+    if (!menuOpen || !listenShown || !app.db) return;
+    let current = true;
+    void readListenList(app.db, study.states).then((list) => {
+      if (current) listenState = listenAccess(list);
+    });
+    return () => (current = false);
+  });
   let hideOpen = $state(false);
   let dontAsk = $state(false);
   let hideResolve: ((ok: boolean) => void) | null = null;
 
   const current = $derived(shownId ? cardById(shownId) : undefined);
-  const meaningText = $derived.by(() => {
-    if (!current) return '';
-    const lang = settings.prefs.explanations;
-    if (lang === 'en' || current.personal) return current.m;
-    return translations.get(lang, current.i)?.[0] ?? current.m;
-  });
-  /** The language the meaning is really in: English when no translation is loaded yet */
-  const meaningLang = $derived.by(() => {
-    const lang = settings.prefs.explanations;
-    if (!current || lang === 'en' || current.personal) return 'en';
-    return translations.get(lang, current.i) ? lang : 'en';
-  });
+  const meaning = $derived(current ? meaningOf(current, settings.prefs.explanations) : null);
   const parts = $derived(current ? highlight(current.x, current.t) : null);
   const translation = $derived(
     translationOpen && current && !current.personal ? translations.get(settings.prefs.translateTo, current.i) : null
@@ -475,10 +476,10 @@
             {#if shownFace === 'answer'}
               <div class="body">
                 <hr class="divider" />
-                {#if meaningText}
+                {#if meaning?.text}
                   <div class="line">
-                    <p class="meaning" lang={meaningLang}>
-                      {meaningText}
+                    <p class="meaning" lang={meaning.lang}>
+                      {meaning.text}
                     </p>
                     <MiniPlay cardId={current.i} slot="meaning" label={t('playMeaning')} />
                   </div>
@@ -623,6 +624,27 @@
         <Icon name="cards" />{t('library')}
       </button>
     </li>
+    {#if listenShown}
+      <li>
+        <!-- Locked, it stays focusable so its explanation can be read; it does nothing until open. -->
+        <button
+          class="row"
+          aria-disabled={!listenState?.open}
+          onclick={() => {
+            if (!listenState?.open) return;
+            menuOpen = false;
+            router.go('/listen');
+          }}
+        >
+          <Icon name="headphones" /><span class="grow">
+            <span class="title">{t('listen')}</span>
+            {#if listenState && !listenState.open}<span class="locked">
+                {t('listenLockedRow', { n: listenState.have })}
+              </span>{/if}
+          </span>
+        </button>
+      </li>
+    {/if}
     <li>
       <button
         class="row"
@@ -992,8 +1014,19 @@
     gap: 18px;
     font-size: var(--fs-row);
   }
-  .menu .row:disabled {
+  .menu .row:disabled,
+  .menu .row[aria-disabled='true'] {
     color: var(--ink-3);
+  }
+  .menu .title {
+    display: block;
+  }
+  .menu .locked {
+    display: block;
+    margin-top: 2px;
+    font-size: var(--fs-subhead);
+    line-height: 1.35;
+    color: var(--ink-2);
   }
   .check {
     position: relative;

@@ -1,5 +1,5 @@
 /**
- * Pronunciation playback. Recorded clips (ElevenLabs, verified by hash and cached by the service worker)
+ * Pronunciation playback. Recorded clips (decision 0043, verified by hash and cached by the service worker)
  * are always preferred. Until a clip is published for a card, the device's built-in English voice is
  * used so every play button works offline (docs/decisions/0006). Pitch is preserved at 0.75x and 0.5x.
  */
@@ -7,6 +7,12 @@ import type { ClipSlot } from '@fluent/shared/catalog';
 import { card, clip } from './content.ts';
 import { settings } from './settings.svelte.ts';
 import { usage } from './usage.ts';
+
+/** Slower playback keeps the voice's pitch, in every browser (Safari still reads the prefixed name) */
+export function keepPitch(el: HTMLAudioElement): void {
+  el.preservesPitch = true;
+  (el as HTMLAudioElement & { webkitPreservesPitch?: boolean }).webkitPreservesPitch = true;
+}
 
 class Player {
   /** `${cardId}:${slot}` while that clip is audible */
@@ -69,8 +75,7 @@ class Player {
       el.preload = 'auto';
       el.src = ref[0];
       el.playbackRate = rate;
-      (el as HTMLAudioElement & { preservesPitch?: boolean; webkitPreservesPitch?: boolean }).preservesPitch = true;
-      (el as HTMLAudioElement & { webkitPreservesPitch?: boolean }).webkitPreservesPitch = true;
+      keepPitch(el);
       el.onended = el.onerror = () => {
         if (this.playing === key) this.playing = null;
       };

@@ -20,8 +20,9 @@ import {
   type AssetEntry,
   type ReleaseManifest
 } from '@fluent/shared/release';
-import type { AudioIndexShard } from '@fluent/shared/catalog';
+import { clipRefs, type AudioIndexShard, type ListenIndexShard } from '@fluent/shared/catalog';
 import {
+  ASSET_CACHE,
   SW_PROTOCOL,
   type BulkState,
   type PageMessage,
@@ -34,10 +35,11 @@ import { documentHeaders } from '@fluent/shared/security';
 
 declare const self: ServiceWorkerGlobalScope;
 
-const ASSET_CACHE = 'fluent-assets-v1';
 const HTML_CACHE = 'fluent-html-v1';
 const IMMUTABLE = ['/assets/', '/content/', '/releases/', '/audio/'];
 const SNAPSHOT_PREFIX = '/__fluent/snapshot/';
+/** Listen's optional indexes (content/listen-<voice>-<locale>.<sha>.json), loaded only when Listen opens */
+const LISTEN_SHARD_PREFIX = '/content/listen-';
 const MAX_CONCURRENT = 3;
 const BULK_SLOTS = 2;
 const MAX_BOOT_ATTEMPTS = 2;
@@ -209,6 +211,11 @@ async function fetchAndStore(url: string, expectedSha: string, signal?: AbortSig
   const cache = await caches.open(ASSET_CACHE);
   await cache.put(url, stored.clone());
   await markVerified({ url, sha256: actual, bytes: bytes.byteLength });
+  // A Listen index now held locally makes its clips known: rebuild the inventories that list them.
+  if (url.startsWith(LISTEN_SHARD_PREFIX)) {
+    inventories.clear();
+    indexCache = null;
+  }
   return stored;
 }
 
@@ -310,7 +317,13 @@ async function runJob(job: Job): Promise<void> {
 interface ReleaseInventory {
   manifest: ReleaseManifest;
   required: AssetEntry[];
+  /** Study's clips: what Full library downloads */
   optional: { url: string; sha256: string; bytes: number }[];
+  /**
+   * Listen's clips in the languages whose index this phone holds (it fetched them when Listen opened): verified on
+   * download and kept by cleanup, never part of Full library (decision 0043).
+   */
+  listen: { url: string; sha256: string; bytes: number }[];
 }
 
 const inventories = new Map<string, Promise<ReleaseInventory | null>>();
@@ -331,10 +344,14 @@ async function inventory(rec: ReleaseRecord | undefined): Promise<ReleaseInvento
         const manifest = validateManifest(await readJson<unknown>(rec.manifestUrl, rec.manifestSha));
         const audioEntry = manifest.assets.find((a) => a.url === manifest.content.audioIndex)!;
         const audio = await readJson<AudioIndexShard>(audioEntry.url, audioEntry.sha256);
-        const optional = Object.values(audio.clips).flatMap((slots) =>
-          Object.values(slots).map(([url, sha256, bytes]) => ({ url, sha256, bytes }))
-        );
-        return { manifest, required: manifest.assets.filter((a) => a.required), optional };
+        const ref = ([url, sha256, bytes]: [string, string, number]) => ({ url, sha256, bytes });
+        const optional = clipRefs(audio).map(ref);
+        const listen: ReleaseInventory['listen'] = [];
+        for (const url of Object.values(manifest.content.listen?.locales ?? {})) {
+          const held = await cachedResponse(url);
+          if (held) listen.push(...clipRefs((await held.json()) as ListenIndexShard).map(ref));
+        }
+        return { manifest, required: manifest.assets.filter((a) => a.required), optional, listen };
       } catch {
         return null;
       }
@@ -359,6 +376,7 @@ async function expectedIndex(): Promise<Map<string, { sha256: string; bytes: num
     for (const a of inv.required) map.set(a.url, a);
     for (const a of inv.manifest.assets) map.set(a.url, a);
     for (const a of inv.optional) map.set(a.url, a);
+    for (const a of inv.listen) map.set(a.url, a);
   }
   indexCache = map;
   return map;
@@ -686,6 +704,7 @@ async function collectGarbage(): Promise<void> {
       reachable.add(rec.manifestUrl);
       for (const a of inv.manifest.assets) reachable.add(a.url);
       for (const a of inv.optional) reachable.add(a.url);
+      for (const a of inv.listen) reachable.add(a.url);
     }
     const cache = await caches.open(ASSET_CACHE);
     const keys = await cache.keys();

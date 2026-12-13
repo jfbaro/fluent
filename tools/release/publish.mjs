@@ -14,11 +14,19 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { audioFolders } from '../audio/audio-folders.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const { values } = parseArgs({
-  options: { url: { type: 'string' }, note: { type: 'string' }, 'dry-run': { type: 'boolean' } }
+  options: {
+    url: { type: 'string' },
+    note: { type: 'string' },
+    'dry-run': { type: 'boolean' },
+    // Local Worker only (npm run dev): publish without the clips this computer lacks
+    'allow-missing-clips': { type: 'boolean' }
+  }
 });
+let missingClips = 0;
 const deployment = existsSync(join(root, '.fluent/deployment.json'))
   ? JSON.parse(readFileSync(join(root, '.fluent/deployment.json'), 'utf8'))
   : {};
@@ -31,15 +39,24 @@ if (token.length < 32) throw new Error('Missing publish token (.fluent/publish-t
 const release = JSON.parse(readFileSync(join(root, 'build/release/release.json'), 'utf8'));
 const objects = release.objects.map((o) => ({ ...o, path: join(root, 'build/release/objects', o.key) }));
 
-// Audio clips referenced by the audio index are uploaded from the local audio/app folder.
-const audioManifest = join(root, 'content/audio/audio-manifest.json');
-if (existsSync(audioManifest)) {
-  for (const clip of JSON.parse(readFileSync(audioManifest, 'utf8')).clips) {
-    const path = join(root, 'audio/app', `${clip.sha256}.mp3`);
-    if (!existsSync(path)) throw new Error(`audio clip missing locally: ${path}`);
-    objects.push({ key: `audio/${clip.sha256}.mp3`, sha256: clip.sha256, bytes: clip.bytes, path });
+// Audio clips named by the audio manifests (Study's and Listen's) are uploaded from the audio work folder.
+const audio = audioFolders(root);
+const clipKeys = new Set();
+for (const file of [audio.studyManifest, audio.listenManifest]) {
+  if (!existsSync(file)) continue;
+  const manifest = JSON.parse(readFileSync(file, 'utf8'));
+  for (const clip of [...(manifest.clips ?? []), ...(manifest.prompts ?? [])]) {
+    const key = `audio/${clip.sha256}.mp3`;
+    if (clipKeys.has(key)) continue;
+    clipKeys.add(key);
+    const path = join(audio.clips, `${clip.sha256}.mp3`);
+    if (existsSync(path)) objects.push({ key, sha256: clip.sha256, bytes: clip.bytes, path });
+    else if (values['allow-missing-clips']) missingClips++;
+    else throw new Error(`audio clip missing locally: ${path}`);
   }
 }
+if (missingClips)
+  console.log(`publish: ${missingClips} audio clips are not on this computer; phones use the device voice for them`);
 
 const auth = { Authorization: `Bearer ${token}` };
 async function call(path, init = {}) {

@@ -35,12 +35,27 @@ export interface ReleaseManifest {
     catalog: string;
     locales: Record<LocaleCode, string>;
     audioIndex: string;
+    /** Listen's optional per-language indexes for one voice; absent until Listen recordings are published */
+    listen?: ListenContent;
   };
   stats: { cards: number; audioClips: number; audioBytes: number; requiredBytes: number };
 }
 
 export type LocaleCode = 'pt-BR' | 'es' | 'fr';
 export const TRANSLATION_LOCALES: LocaleCode[] = ['pt-BR', 'es', 'fr'];
+
+/** A language Listen narrates in or reads meanings in: the four interface languages */
+export type ListenLocale = 'en' | LocaleCode;
+export const LISTEN_LOCALES: ListenLocale[] = ['en', 'pt-BR', 'es', 'fr'];
+
+/** A recorded voice, named in file names and indexes so another voice can be added beside it (google-charon) */
+export const VOICE_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
+export interface ListenContent {
+  voice: string;
+  /** Listen index shard of each language that has recordings (ListenIndexShard in catalog.ts) */
+  locales: Partial<Record<ListenLocale, string>>;
+}
 
 export const LIMITS = {
   maxManifestBytes: 2_000_000,
@@ -76,7 +91,24 @@ export function validateManifest(value: unknown): ReleaseManifest {
   }
   if (required > LIMITS.maxRequiredBytes) throw new Error('manifest: required bytes exceed limit');
   const urls = new Set(m.assets.map((a) => a.url));
-  for (const url of [m.content?.catalog, m.content?.audioIndex, ...Object.values(m.content?.locales ?? {})]) {
+  const listen = m.content?.listen;
+  if (listen !== undefined) {
+    if (
+      !listen ||
+      typeof listen.voice !== 'string' ||
+      !VOICE_ID.test(listen.voice) ||
+      typeof listen.locales !== 'object'
+    )
+      throw new Error('manifest: bad listen content');
+    for (const key of Object.keys(listen.locales))
+      if (!LISTEN_LOCALES.includes(key as ListenLocale)) throw new Error(`manifest: bad listen locale ${key}`);
+  }
+  for (const url of [
+    m.content?.catalog,
+    m.content?.audioIndex,
+    ...Object.values(m.content?.locales ?? {}),
+    ...Object.values(listen?.locales ?? {})
+  ]) {
     if (!url || !urls.has(url)) throw new Error(`manifest: content ${url} not in assets`);
   }
   return m;
