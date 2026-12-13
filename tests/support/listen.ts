@@ -84,29 +84,25 @@ export async function traceMedia(page: Page): Promise<void> {
     const note = (el: HTMLMediaElement, what: string) => {
       if (!ids.has(el)) {
         ids.set(el, ++count);
-        for (const e of [
-          'loadstart',
-          'durationchange',
-          'loadedmetadata',
-          'canplay',
-          'canplaythrough',
-          'play',
-          'playing',
-          'waiting',
-          'stalled',
-          'suspend',
-          'emptied',
-          'pause',
-          'ended',
-          'error',
-          'abort'
-        ])
-          el.addEventListener(e, () => note(el, `event ${e}`));
+        const events =
+          'loadstart durationchange loadedmetadata canplay play playing waiting stalled pause ended error abort';
+        for (const e of events.split(' ')) el.addEventListener(e, () => note(el, `event ${e}`));
       }
-      const buf = el.buffered.length ? el.buffered.end(el.buffered.length - 1).toFixed(2) : '-';
-      const state = `t=${el.currentTime.toFixed(2)} dur=${el.duration.toFixed(2)} buf=${buf} net=${el.networkState} ended=${el.ended} paused=${el.paused} ready=${el.readyState} error=${el.error?.code ?? '-'}${el.error?.message ? ' ' + el.error.message : ''} src=${(el.currentSrc || '').slice(-12)}`;
+      // The length it knows and how much of it it holds tell a recording read whole from one it read as empty.
+      const held = el.buffered.length ? el.buffered.end(el.buffered.length - 1).toFixed(2) : '-';
+      const state =
+        `t=${el.currentTime.toFixed(2)} duration=${el.duration.toFixed(2)} buffered=${held} paused=${el.paused} ` +
+        `ended=${el.ended} ready=${el.readyState} network=${el.networkState} error=${el.error?.code ?? '-'}`;
       lines.push(`${Math.round(performance.now() - start)}ms audio ${ids.get(el)} ${what} ${state}`);
     };
+    /** The functions that called pause() or load(), nearest first, as Safari names them: "holdStill < finish < onEnded" */
+    const callers = () =>
+      (new Error().stack ?? '')
+        .split('\n')
+        .filter((line) => line.trim() !== 'Error')
+        .slice(2, 5)
+        .map((line) => line.trim().replace(/^at /, '').split(/[@ (]/)[0] || '?')
+        .join(' < ');
     const proto = HTMLMediaElement.prototype;
     const { play, pause } = proto;
     proto.play = function (this: HTMLMediaElement) {
@@ -119,24 +115,13 @@ export async function traceMedia(page: Page): Promise<void> {
       return p;
     };
     proto.pause = function (this: HTMLMediaElement) {
-      note(
-        this,
-        `pause() ${(new Error().stack ?? '')
-          .split('\n')
-          .slice(1, 4)
-          .map((l) => l.trim().slice(0, 60))
-          .join(' < ')}`
-      );
+      note(this, `pause() by ${callers()}`);
       pause.call(this);
     };
-    const { load, removeAttribute } = proto as HTMLMediaElement & Element;
+    const { load } = proto;
     proto.load = function (this: HTMLMediaElement) {
-      note(this, 'load()');
+      note(this, `load() by ${callers()}`);
       load.call(this);
-    };
-    (proto as unknown as Element).removeAttribute = function (this: HTMLMediaElement, name: string) {
-      if (name === 'src') note(this, 'removeAttribute(src)');
-      removeAttribute.call(this, name);
     };
     const src = Object.getOwnPropertyDescriptor(proto, 'src')!;
     Object.defineProperty(proto, 'src', {
@@ -157,19 +142,29 @@ export async function mediaTrace(page: Page): Promise<string> {
 }
 
 /**
- * From the next page load, lets the test make the audio element refuse its next `n` session recordings, as Safari
- * sometimes does with one made a moment ago: it is given a few bytes that are not audio instead. The short silence
- * that unlocks audio on the tap is never refused.
+ * How Safari sometimes fails a session recording made a moment ago. `refuse`: the element is given a few bytes that are
+ * not audio, so it reports an error before it knows the length (R33, R34). `end`: it is given the tenth of a second of
+ * silence that unlocked audio on the tap, so it ends almost at once, long before the recording would (R49).
  */
-export async function refusableRecordings(page: Page): Promise<(n: number) => Promise<void>> {
+type RecordingFailure = 'refuse' | 'end';
+
+/**
+ * From the next page load, lets the test make the audio element fail its next `n` session recordings in one of those
+ * ways. The short silence that unlocks audio on the tap is never failed.
+ */
+export async function failingRecordings(page: Page): Promise<(n: number, how?: RecordingFailure) => Promise<void>> {
   await page.addInitScript(() => {
-    const w = window as unknown as { fluentRefuse: number };
-    w.fluentRefuse = 0;
+    const w = window as unknown as { fluentFail: { n: number; how: RecordingFailure } };
+    w.fluentFail = { n: 0, how: 'refuse' };
     const sizes = new Map<string, number>();
+    let unlockSilence: Blob | null = null;
     const create = URL.createObjectURL.bind(URL);
     URL.createObjectURL = (obj: Blob | MediaSource) => {
       const url = create(obj);
-      if (obj instanceof Blob) sizes.set(url, obj.size);
+      if (obj instanceof Blob) {
+        sizes.set(url, obj.size);
+        if (obj.size <= 10_000) unlockSilence = obj;
+      }
       return url;
     };
     const proto = HTMLMediaElement.prototype;
@@ -178,16 +173,20 @@ export async function refusableRecordings(page: Page): Promise<(n: number) => Pr
       ...src,
       set(this: HTMLMediaElement, value: string) {
         const session = (sizes.get(value) ?? 0) > 10_000;
-        if (session && w.fluentRefuse > 0) {
-          w.fluentRefuse--;
-          value = create(new Blob(['not a recording'], { type: 'audio/wav' }));
+        if (session && w.fluentFail.n > 0) {
+          w.fluentFail.n--;
+          const notAudio = new Blob(['not a recording'], { type: 'audio/wav' });
+          value = create(w.fluentFail.how === 'end' ? unlockSilence! : notAudio);
         }
         src.set!.call(this, value);
       }
     });
   });
-  return (n) =>
-    page.evaluate((count) => {
-      (window as unknown as { fluentRefuse: number }).fluentRefuse = count;
-    }, n);
+  return (n, how = 'refuse') =>
+    page.evaluate(
+      (fail) => {
+        (window as unknown as { fluentFail: typeof fail }).fluentFail = fail;
+      },
+      { n, how }
+    );
 }

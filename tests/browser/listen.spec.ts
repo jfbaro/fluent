@@ -5,35 +5,14 @@
  */
 import type { Page } from '@playwright/test';
 import { idbAll, offlineReady, settingsSaved } from '../support/fluent.ts';
-import {
-  listenRow,
-  mediaTrace,
-  recordedCards,
-  refusableRecordings,
-  saveMisses,
-  traceMedia
-} from '../support/listen.ts';
+import { failingRecordings, listenRow, mediaTrace, recordedCards, saveMisses, traceMedia } from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
 
-const consoleLines = new WeakMap<Page, string[]>();
-test.beforeEach(async ({ learner: { page } }) => {
-  const lines: string[] = [];
-  consoleLines.set(page, lines);
-  page.on('console', (m) => lines.push(`${m.type()} ${m.text()} @ ${m.location().url}:${m.location().lineNumber}`));
-  page.on('requestfailed', (r) => lines.push(`requestfailed ${r.url().slice(0, 80)} ${r.failure()?.errorText}`));
-  await traceMedia(page);
-});
+test.beforeEach(async ({ learner: { page } }) => traceMedia(page));
 
 // A failed test prints what the audio element did: Safari's audio runs only in CI.
 test.afterEach(async ({ learner: { page } }, testInfo) => {
-  console.log(`[${testInfo.title} ${testInfo.status}] Audio trace:\n${await mediaTrace(page)}`);
-  console.log(`Console:\n${(consoleLines.get(page) ?? []).join('\n')}`);
-  console.log(
-    `Screen:\n${await page
-      .locator('body')
-      .innerText()
-      .catch((e: Error) => e.message)}`
-  );
+  if (testInfo.status !== testInfo.expectedStatus) console.log(`Audio trace:\n${await mediaTrace(page)}`);
 });
 
 /** Saves misses on the first `n` recorded cards and opens Listen from Study's menu */
@@ -222,7 +201,7 @@ test.describe('a recording the phone refuses', () => {
     'is loaded again by itself, so the list starts and Skip intro plays on (R33)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
-      const refuse = await refusableRecordings(page);
+      const refuse = await failingRecordings(page);
       await openListen(page);
       await shortWait(page);
       await refuse(1);
@@ -240,7 +219,7 @@ test.describe('a recording the phone refuses', () => {
     'refused every time, it says so, and Resume loads it again (R34)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
-      const refuse = await refusableRecordings(page);
+      const refuse = await failingRecordings(page);
       await openListen(page);
       await refuse(4);
       await page.getByRole('button', { name: 'Play my list' }).click();
@@ -252,32 +231,63 @@ test.describe('a recording the phone refuses', () => {
   );
 });
 
-test.describe('offline', () => {
-  for (const n of [1, 2, 3, 4, 5, 6])
-    test(`a list prepared once resumes with no network, after the app was closed ${n}`, async ({
-      learner: { page },
-      context
-    }) => {
-      await offlineReady(page);
+test.describe('a recording the phone ends at once', () => {
+  test(
+    'is loaded again from where it stopped, and the list plays on instead of ending (R49)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      const fail = await failingRecordings(page);
       await openListen(page);
+      await fail(1, 'end');
       await page.getByRole('button', { name: 'Play my list' }).click();
       await page.getByRole('button', { name: 'Skip intro' }).click();
-      await page.getByRole('button', { name: 'Next expression' }).click();
-      await expect(page.getByText('2 of 5 expressions')).toBeVisible();
-      await page.getByRole('button', { name: 'Pause' }).click();
-
-      // Opened again from the Home Screen, with no network.
-      await context.setOffline(true);
-      await page.goto('/');
-      await page.waitForSelector('article.card .hero', { timeout: 15_000 });
-      await (await listenRow(page)).click();
-      await expect(page.getByText('Paused at expression 2 of 5')).toBeVisible();
-      await page.getByRole('button', { name: 'Resume' }).click();
-      await expect(page).toHaveURL(/\/listen\/player$/);
-      await expect(page.getByText('2 of 5 expressions')).toBeVisible();
+      await expect(page.getByText('1 of 5 expressions')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Hear meaning now' })).toBeVisible({ timeout: 10_000 });
       await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
-      await context.setOffline(false);
-    });
+      await expect(page.getByText('List complete')).toHaveCount(0);
+    }
+  );
+
+  test('ended at once every time, it says so, and Resume plays on from there', async ({ learner: { page } }) => {
+    const fail = await failingRecordings(page);
+    await openListen(page);
+    await fail(4, 'end');
+    await page.getByRole('button', { name: 'Play my list' }).click();
+    await expect(page.getByText('Playback was interrupted.')).toBeVisible();
+    await expect(page.getByText('Introduction')).toBeVisible();
+    await page.getByRole('button', { name: 'Resume' }).click();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await expect(page.getByText('Playback was interrupted.')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Skip intro' }).click();
+    await expect(page.getByRole('button', { name: 'Hear meaning now' })).toBeVisible({ timeout: 10_000 });
+  });
+});
+
+test.describe('offline', () => {
+  test('a list prepared once resumes with no network, after the app was closed', async ({
+    learner: { page },
+    context
+  }) => {
+    await offlineReady(page);
+    await openListen(page);
+    await page.getByRole('button', { name: 'Play my list' }).click();
+    await page.getByRole('button', { name: 'Skip intro' }).click();
+    await page.getByRole('button', { name: 'Next expression' }).click();
+    await expect(page.getByText('2 of 5 expressions')).toBeVisible();
+    await page.getByRole('button', { name: 'Pause' }).click();
+
+    // Opened again from the Home Screen, with no network.
+    await context.setOffline(true);
+    await page.goto('/');
+    await page.waitForSelector('article.card .hero', { timeout: 15_000 });
+    await (await listenRow(page)).click();
+    await expect(page.getByText('Paused at expression 2 of 5')).toBeVisible();
+    await page.getByRole('button', { name: 'Resume' }).click();
+    await expect(page).toHaveURL(/\/listen\/player$/);
+    await expect(page.getByText('2 of 5 expressions')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await context.setOffline(false);
+  });
 });
 
 test.describe('privacy', () => {
