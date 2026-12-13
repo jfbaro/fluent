@@ -145,7 +145,7 @@ class Study {
       const sameDay = this.plan.day === day;
       const more = sameDay ? (this.plan.more ?? 0) : 0;
       const finished = sameDay ? this.plan.ids.filter((id) => isDoneToday(this.states.get(id), now)) : [];
-      const todays = await this.db.all<ReviewRecord>('reviews').then((all) => all.filter((r) => r.day === day));
+      const todays = await this.db.reviewsOn(day);
       const introduced = new Set(todays.filter((r) => !r.before || r.before.state === 0).map((r) => r.cardId)).size;
       const planned = buildPlan({
         states: this.states,
