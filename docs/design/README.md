@@ -52,8 +52,8 @@ address: the study card for "in the same breath", answer face, on the accent col
   the mockups: 58 to 60 pt expressions on the card, 50 pt screen titles, 23 pt top bar titles at weight 780,
   22 pt buttons, 21 pt reading text, 20 pt rows, 17 pt secondary lines. Large text tightens (-0.036 em),
   body text stays near zero.
-- Each role has one class in `apps/learner/src/styles/base.css`: `.screen-title`, `.screen-lead`, `.section-title` and
-  `.group-title`, `.hero`, `.numeral`, `.playable` (reading text with its play button), `.sheet-title`, `.caption`,
+- Each role has one class in `apps/learner/src/styles/base.css`: `.screen-title`, `.screen-lead`, `.group-title`,
+  `.hero`, `.numeral`, `.playable` (reading text with its play button), `.sheet-title`, `.caption`,
   and `.screen-intro` (a screen with no top bar starts lower). A screen adds only margins to them (and the size of a
   `.numeral`). These names are global: a screen's own class must never reuse one, or it picks up the role's style.
 - Left-aligned headings break greedily, as in the mockups ("Sign in to / Fluent"); paragraphs avoid a lone last

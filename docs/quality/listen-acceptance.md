@@ -6,8 +6,9 @@ walked one by one when Listen was built ([0050](../decisions/0050-listen-on-the-
 the decision that chose otherwise. **Open** says what is still needed; most open rows need a physical phone, which
 no automated run can stand in for.
 
-Stage reached: implemented and tested with local test recordings (tones). Not yet: real recordings reviewed in
-the app, checked on physical phones, released.
+Stage reached: implemented and tested with local test recordings (tones). The recorded voice (decision 0046)
+came with [PR 35](https://github.com/jfbaro/fluent/pull/35). Not yet: the recordings heard in the app by a person,
+and checked on physical phones.
 
 ## Selection (L)
 
@@ -64,5 +65,5 @@ the app, checked on physical phones, released.
 
 ## Study rows (S01 to S10)
 
-The two-grade study card (decision 0030) is separate work. Listen reads only saved ratings, so it works with today's
-three grades and with two.
+The study card has its own walk, [study-card-acceptance.md](study-card-acceptance.md). Listen reads only saved
+ratings, so it works whatever grades the card offers.

@@ -142,20 +142,12 @@ button {
 /* ---------- Type roles (docs/design/README.md, Typography): one class per role, so a role looks the same everywhere ---------- */
 
 /* Section headings in a screen */
-.section-title,
 .group-title {
+  margin: 28px 0 8px;
   font-size: var(--fs-heading);
   font-weight: 750;
   letter-spacing: var(--track-heading);
   line-height: 1.15;
-}
-
-.section-title {
-  margin: 0 0 14px;
-}
-
-.group-title {
-  margin: 28px 0 8px;
 }
 
 .group-title:first-child {
