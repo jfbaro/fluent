@@ -1,4 +1,4 @@
-# 0064 The app icon: three stacked cards with a check
+# 0067 The app icon: three stacked cards with a check
 
 **Status.** Accepted. Recorded on 13 December 2026.
 

@@ -1,4 +1,4 @@
-// The app icon (decision 0064): each PNG is its SVG source as `npm run icons` renders it, at the size and with the
+// The app icon (decision 0067): each PNG is its SVG source as `npm run icons` renders it, at the size and with the
 // background its platform needs, and the admin shows the same files.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';

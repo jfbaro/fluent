@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** The app icon beside the name: the same artwork as the Home Screen and the browser tab (decision 0064) */
+  /** The app icon beside the name: the same artwork as the Home Screen and the browser tab (decision 0067) */
   import appIcon from '../assets/icons/icon.svg';
 </script>
 

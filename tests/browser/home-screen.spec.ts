@@ -235,7 +235,7 @@ test('on a computer, the learner app says it is made for phones; the admin does 
   await desktop.close();
 });
 
-test('the Home Screen, the browser tab, Sign in and the admin show the same app icon (decision 0064)', async ({
+test('the Home Screen, the browser tab, Sign in and the admin show the same app icon (decision 0067)', async ({
   page,
   request
 }) => {
