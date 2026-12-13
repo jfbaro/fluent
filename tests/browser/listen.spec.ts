@@ -309,9 +309,15 @@ test.describe('languages and recordings', () => {
 });
 
 test.describe('small phones and long translations', () => {
-  /** Opens Listen straight from its address, for a learner who reads another language */
+  /**
+   * Opens Listen straight from its address, for a learner who reads another language. The first card, missed on two
+   * days, is the hardest and plays first: its meaning and example run well past the buttons on a 320 by 568 phone,
+   * which R44 needs (a card whose text only just reaches them fades in one engine and fits in another).
+   */
   async function listenWithMisses(page: Page, n = 10): Promise<void> {
-    await saveMisses(page, (await recordedCards(page)).slice(0, n));
+    const ids = (await recordedCards(page)).slice(0, n);
+    await saveMisses(page, ids);
+    await saveMisses(page, ids.slice(0, 1), 2);
     await page.goto('/listen');
     await page.locator('.foot .btn-primary').waitFor();
   }
