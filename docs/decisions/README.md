@@ -19,7 +19,7 @@ record that names the one it supersedes.
 | [0011](0011-usage-statistics.md) | Usage statistics: daily aggregates on the phone, uploaded about once a day | Accepted, amended by 0015 and 0023 |
 | [0012](0012-gestures.md) | Gesture guide overlay, swipe layout, edge swipe back and haptics | Accepted, ratings and swipes superseded by 0030 |
 | [0013](0013-support-the-creator.md) | Support Fluent through Ko-fi: a quiet line in Settings, tips listed in the admin | Accepted, Ko-fi page to confirm |
-| [0014](0014-open-sign-up-and-abuse-protection.md) | Open sign-up with blocking; layered protection against abuse | Accepted, limits to confirm, amended by 0022 |
+| [0014](0014-open-sign-up-and-abuse-protection.md) | Open sign-up with blocking; layered protection against abuse | Accepted, limits to confirm, amended by 0022 and 0045 |
 | [0015](0015-server-time-is-utc.md) | Server time is UTC; only the learner app shows local time | Accepted |
 | [0016](0016-repository-ci-and-no-regressions.md) | Private GitHub repository, CI on every change, a test for every fixed bug | Accepted |
 | [0017](0017-metrics-and-alerts.md) | Metrics and alerts: phone, sign-in, Worker logs; alerts and server metrics next | Accepted, limits to confirm |
@@ -48,3 +48,4 @@ record that names the one it supersedes.
 | [0040](0040-engineering-commandments.md) | Engineering commandments: one short list of rules every change follows, for people and every agent | Accepted |
 | [0041](0041-trunk-based-development.md) | Trunk-based development: small branches that live for hours and merge when green; unfinished work behind a flag | Accepted |
 | [0042](0042-common-idioms-are-covered.md) | The catalog covers the common English idioms; a test keeps the audit list covered | Accepted |
+| [0045](0045-sign-up-red-button.md) | A red button pauses sign-ups; the person turned away is told kindly, in their language | Accepted |

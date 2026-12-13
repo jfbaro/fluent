@@ -148,7 +148,7 @@ table ([0025](../decisions/0025-quality-and-security-checks.md)).
 | `data.spec.ts` | Offline study, library and progress; the offline sign-in message; backup across phones and its refusals |
 | `usage.spec.ts` | Usage statistics kept offline and uploaded, the admin report and export, switching statistics off |
 | `updates.spec.ts` | Partial updates, next-launch adoption, owner rollback, automatic rollback after two failed starts |
-| `admin.spec.ts` | Console sign-in, sign-up modes and daily cap, people (block, invite, roles), catalog, releases |
+| `admin.spec.ts` | Console sign-in, the sign-up red button and daily cap, people (block, invite, roles), catalog, releases |
 | `support.spec.ts` | Ko-fi webhook checks and privacy, the Support card, the hidden Support line |
 | `accessibility.spec.ts` | axe-core WCAG 2.2 A and AA on every screen, sheet and guide, Day, Night and 320 pt, and the admin console |
 | `layout.spec.ts` | No sideways overflow on any screen at 320 pt or with 130% text |

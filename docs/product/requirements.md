@@ -155,7 +155,7 @@ page on Ko-fi ([0013](../decisions/0013-support-the-creator.md)).
 
 ## Admin console
 
-Overview (sign-up mode and daily cap, sign-in activity, Ko-fi tips), Usage, People (search, joined this week,
+Overview (the red button that pauses sign-ups, the daily cap, sign-in activity, Ko-fi tips), Usage, People (search, joined this week,
 block and unblock, invite, roles, sign-in codes in relay mode), Submissions (accept or reject),
 Catalog (read-only, with audio coverage) and Releases (history and rollback). Online only.
 
