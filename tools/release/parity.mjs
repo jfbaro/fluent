@@ -135,6 +135,9 @@ export function parityGaps(root) {
 }
 
 /** The differences as a list to print */
+/** What a comparison that found no difference prints */
+export const MATCHES = 'Staging matches production in every setting, secret and switch it can.';
+
 export const listed = (gaps) => gaps.map((gap) => `  - ${gap.text}`).join('\n');
 
 const self = fileURLToPath(import.meta.url);
@@ -144,5 +147,5 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(self)) {
     console.error(`Staging differs from production:\n${listed(gaps)}`);
     process.exit(1);
   }
-  console.log('Staging matches production in every setting, secret and switch it can.');
+  console.log(MATCHES);
 }
