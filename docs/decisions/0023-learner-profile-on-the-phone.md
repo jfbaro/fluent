@@ -1,4 +1,4 @@
-# 0021 Collection never stops, and a learner profile stays on the phone
+# 0023 Collection never stops, and a learner profile stays on the phone
 
 **Decision.** The learner app always records usage statistics while an account is open, and builds a learner
 profile on the phone that is never uploaded. Share usage statistics controls only whether days are uploaded.

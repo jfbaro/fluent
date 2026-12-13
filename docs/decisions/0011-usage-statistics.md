@@ -21,9 +21,9 @@ it about once every 24 hours so the owner can improve the app.
 - **Console**: Admin › Usage shows totals, a daily chart, study and gesture behaviour, audio, speed per
   platform, learners, phones and settings, and errors, with a JSON export.
 - **Switch**: on by default; Settings › Advanced › Share usage statistics turns uploads off. Collection goes on
-  and stays on the phone ([0021](0021-learner-profile-on-the-phone.md)).
+  and stays on the phone ([0023](0023-learner-profile-on-the-phone.md)).
 
-**Amended by** [0021](0021-learner-profile-on-the-phone.md).
+**Amended by** [0023](0023-learner-profile-on-the-phone.md).
 
 **Amends.** [0002](0002-learning-history-stays-on-the-device.md): daily aggregates now reach the server. Per-card
 learning history still does not. The earlier product guide's exclusion of remote learning analytics no longer applies.

@@ -1,5 +1,5 @@
 /**
- * The learner profile (docs/decisions/0021-learner-profile-on-the-phone.md).
+ * The learner profile (docs/decisions/0023-learner-profile-on-the-phone.md).
  *
  * Built on the phone from the review log and the stored usage days, kept in the learner's own database
  * (meta `profile`) and never uploaded. It describes how this learner actually studies so the app can
