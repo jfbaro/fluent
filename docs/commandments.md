@@ -158,9 +158,11 @@ Each rule here answers the same question: when this needs to change, how much el
     agents work at once. Unfinished work merges behind a flag that is off in production (a named constant next to
     the code it guards), not on a branch; the flag goes away when the work ships
     ([0041](decisions/0041-trunk-based-development.md)).
-42. **Only green pull requests merge.** Work on a branch, open a pull request with the template filled in, and merge
-    only when every check is green on its latest commit, Safari included
-    ([0016](decisions/0016-repository-ci-and-no-regressions.md)). Nobody pushes to `main`.
+42. **Only green pull requests merge; only fully tested commits ship.** Work on a branch, open a pull request with the
+    template filled in, and merge only when every check is green on its latest commit: the quick checks and the
+    smoke journeys in Chrome and Safari, about 5 minutes. Every journey runs on `main` after the merge, and a release
+    goes out only from a commit whose full run is green
+    ([0061](decisions/0061-quick-pull-requests-full-tests-before-a-release.md)). Nobody pushes to `main`.
 43. **Free tiers only.** No service, plan or tool that costs money. A paid option needs a decision first. When a
     free limit is reached, Fluent stops for the day rather than sending a bill
     ([0019](decisions/0019-cost-ceiling.md)).
@@ -177,5 +179,6 @@ Each rule here answers the same question: when this needs to change, how much el
 - [ ] Copy is in all four languages.
 - [ ] Inputs are checked on the server; no learning history leaves the phone.
 - [ ] Tests: a failing test first for a bug, a test for new behaviour; I ran `npm run format`, `check`,
-      `check:unused`, `npm test`, and for UI `test:browser` and `render:screens`.
+      `check:unused`, `npm test`, and for UI the browser tests of the screens I changed, `test:smoke` and
+      `render:screens`.
 - [ ] Any new decision has a record.

@@ -20,7 +20,7 @@ permissions:
 jobs:
   web:
     name: Lighthouse, installability, security headers, bundle size
-    # Drafts skip it, like the browser tests, to save runner minutes
+    # Drafts skip it, to keep runners free for pull requests that are ready
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 20

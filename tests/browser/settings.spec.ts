@@ -37,7 +37,7 @@ test(
   }
 );
 
-test('Interface language changes every label, and the device language is the default', async ({
+test('Interface language changes every label, and the device language is the default @smoke', async ({
   learner: { page }
 }) => {
   await page.goto('/settings');
@@ -133,7 +133,7 @@ test('Advanced: retention and maximum interval are kept; update check and versio
   ).toBeVisible();
 });
 
-test('Settings lists every section with its current value', async ({ learner: { page } }) => {
+test('Settings lists every section with its current value @smoke', async ({ learner: { page } }) => {
   await page.goto('/settings');
   for (const [label, value] of [
     ['Appearance', 'Automatic'],
