@@ -75,7 +75,6 @@ function measureAll(): void {
 }
 
 function watch(): void {
-  if (observer) return;
   // The page's width changes with rotation and with zoom (Safari's text size control); nothing inside it is watched,
   // so setting a size here never starts another round.
   observer = new ResizeObserver(measureAll);
@@ -93,8 +92,10 @@ function unwatch(): void {
 /** Svelte action: `<h1 use:fitText={{ min: 0.8, text: title }}>` with `font-size: calc(var(--fs-bar) * var(--fit, 1))` */
 export function fitText(node: HTMLElement, options: FitTextOptions) {
   fitted.set(node, options);
-  watch();
-  measure(node, options);
+  // The first observer callback measures after layout, before paint. A new rating strip
+  // should not force layout in the middle of releasing a swipe.
+  if (observer) measure(node, options);
+  else watch();
   return {
     update(next: FitTextOptions) {
       fitted.set(node, next);

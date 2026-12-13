@@ -107,13 +107,18 @@
   $effect(() => {
     const el = readingEl;
     if (!el) return;
+    // On each new card or face, go to the top once, after the browser lays out the text.
+    void shownId;
+    void shownFace;
+    let first = true;
     const measure = () => {
+      if (first) el.scrollTop = 0;
+      first = false;
       readingScrolls = el.scrollHeight > el.clientHeight + 1;
     };
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     if (el.firstElementChild) observer.observe(el.firstElementChild);
-    measure();
     return () => observer.disconnect();
   });
 
@@ -131,13 +136,6 @@
       const still = prefersReducedMotion();
       area.scrollTo({ top: area.scrollTop + top - 12, behavior: still ? 'auto' : 'smooth' });
     });
-  });
-
-  // A new card or face starts at the top of its reading area.
-  $effect(() => {
-    void shownId;
-    void shownFace;
-    readingEl?.scrollTo({ top: 0 });
   });
 
   // Keep the next two cards' audio ready (spec 9.3), off the critical path.

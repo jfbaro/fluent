@@ -104,3 +104,26 @@ for (const reduced of [false, true]) {
     }
   );
 }
+
+test('after scrolling a long answer, the next turn and Undo start at the top', async ({ learner: { page } }) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await swipeCard(page, -140, 0);
+  const reading = page.locator('article.card .reading');
+  await reading.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  const top = () => reading.evaluate((el) => el.scrollTop);
+  await expect.poll(top).toBeGreaterThan(0);
+  await page.keyboard.press('2');
+  await expect(page.locator('article.card button.show')).toBeVisible();
+  await expect.poll(top).toBe(0);
+  await page.keyboard.press('z');
+  await expect(page.locator('article.card .meaning')).toBeVisible();
+  await expect(page.locator('.front-copy')).toHaveCount(0);
+  await expect.poll(top).toBe(0);
+  expect(
+    await page
+      .locator('article.card .rating-name')
+      .evaluateAll((nodes) => nodes.every((el) => el.scrollWidth <= el.clientWidth + 1))
+  ).toBe(true);
+});
