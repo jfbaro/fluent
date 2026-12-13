@@ -43,7 +43,8 @@ function underStyle(el: HTMLElement, p: number): void {
 
 function topStyle(el: HTMLElement, dx: number, p: number): void {
   el.style.transform = `translate3d(${dx}px, 0, 0)`;
-  el.style.boxShadow = `-12px 0 32px rgba(0, 0, 0, ${0.08 * (1 - p)})`;
+  // The edge shade is a narrow pre-painted strip (App.svelte .layer::before); only its opacity changes.
+  el.style.setProperty('--edge-shade', String(1 - p));
 }
 
 export function edgeBack(node: HTMLElement, options: EdgeBackOptions) {
@@ -140,7 +141,7 @@ export function edgeBack(node: HTMLElement, options: EdgeBackOptions) {
       { duration, easing, fill: 'forwards' }
     );
     layer.style.transform = '';
-    layer.style.boxShadow = '';
+    layer.style.removeProperty('--edge-shade');
     layer.style.willChange = '';
     await back.finished.catch(() => undefined);
     opts.cancel();

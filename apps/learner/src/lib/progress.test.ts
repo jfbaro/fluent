@@ -44,6 +44,13 @@ describe('progress', () => {
     expect(s.bars.at(-1)!.value).toBe(5);
   });
 
+  it('labels the 30-day chart weekly back from today, so the last two dates never touch (R11)', () => {
+    const bars = periodStats([], '30', NOW, () => 'D').bars;
+    const labelled = bars.flatMap((b, i) => (b.label ? [i] : []));
+    expect(labelled.at(-1)).toBe(29);
+    for (let k = 1; k < labelled.length; k++) expect(labelled[k]! - labelled[k - 1]!).toBe(7);
+  });
+
   it('compares the estimate with the snapshot nearest to 30 days ago', () => {
     const snaps = [
       { day: dayKey(NOW - 40 * 86_400_000), estimate: 100, studied: 120 },

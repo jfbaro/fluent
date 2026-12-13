@@ -1,6 +1,6 @@
 /** Library and personal expressions: order, filters, search, an expression's page, hiding, adding, sharing. */
 import type { Page } from '@playwright/test';
-import { wait } from '../support/fluent.ts';
+import { codeCount, nextCode, uniqueEmail, wait } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const terms = async (page: Page) => (await page.locator('.entry .term').allTextContents()).map((t) => t.trim());
@@ -108,6 +108,29 @@ test('adding a private expression: suggestions, Mine, a private note, studied fi
   await expect(page.locator('article.card .hero')).toHaveText('off the cuff');
 });
 
+test(
+  'looking at a suggested match and coming back keeps the draft (R20)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.goto('/library/new');
+    await page.fill('#term', 'circle back');
+    await page.getByText('Add a meaning').click();
+    await expect(page.locator('textarea').first()).toBeFocused();
+    await page.locator('textarea').first().fill('my own words');
+    await page.locator('button.match').first().click();
+    await page.waitForURL(/\/library\/en-/);
+    await wait(450);
+    await page.locator('button.back').click();
+    await page.waitForURL('**/library/new');
+    await expect(page.locator('#term')).toHaveValue('circle back');
+    await expect(page.locator('textarea').first()).toHaveValue('my own words');
+    // Cancel drops it
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await page.goto('/library/new');
+    await expect(page.locator('#term')).toHaveValue('');
+  }
+);
+
 test('without a meaning, an expression is kept but not studied', async ({ learner: { page } }) => {
   await page.goto('/library/new');
   await page.fill('#term', 'up in the air');
@@ -151,14 +174,86 @@ test('sharing with the editor: queued, with editor, then the admin’s decision 
   await expect(page.locator('.meta')).toContainText('Accepted', { timeout: 15_000 });
 });
 
+test(
+  'deleting a personal expression asks first, names it, and Cancel keeps it (R13)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await addExpression(page, 'ballpark figure', 'A rough estimate');
+    const url = page.url();
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.locator('dialog[open]').getByText('Delete expression').click();
+    const sheet = page.getByRole('dialog', { name: 'Delete expression' });
+    await expect(sheet.locator('.sheet-title')).toHaveText('Delete “ballpark figure”?');
+    await sheet.getByRole('button', { name: 'Cancel' }).click();
+    await wait(400);
+    expect(page.url()).toBe(url);
+    await page.goto('/library');
+    await filter(page, 'Mine');
+    await expect(page.locator('.entry .term')).toHaveText(['ballpark figure']);
+  }
+);
+
 test('deleting a personal expression removes it everywhere', async ({ learner: { page } }) => {
   await addExpression(page, 'ballpark figure', 'A rough estimate');
   await page.getByRole('button', { name: 'More actions' }).click();
   await page.locator('dialog[open]').getByText('Delete expression').click();
-  const confirm = page.locator('dialog[open] .btn-primary');
-  if (await confirm.count()) await confirm.click();
-  await wait(500);
+  await page
+    .getByRole('dialog', { name: 'Delete expression' })
+    .getByRole('button', { name: 'Delete expression' })
+    .click();
+  await page.waitForURL((u) => !/\/library\/u-/.test(u.pathname));
   await page.goto('/library');
   await filter(page, 'Mine');
   await expect(page.locator('.entry')).toHaveCount(0);
+});
+
+test(
+  'a search stays with its account: after sign-out the next learner sees an empty Library search (R12)',
+  {
+    tag: '@regression'
+  },
+  async ({ learner: { page } }) => {
+    await openLibrary(page);
+    await page.fill('input[type=search]', 'first learner query');
+    await expect(page.getByText('No expressions match', { exact: false })).toBeVisible();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.waitForURL((u) => u.pathname === '/');
+    // Sign out inside the app, with no reload, and sign in as someone else in the same tab
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.locator('dialog[open]').getByText('Settings').click();
+    await page.waitForURL('**/settings');
+    await wait(450);
+    await page.locator('.row', { hasText: 'Account' }).first().click();
+    await page.waitForURL('**/settings/account');
+    await wait(450);
+    await page.locator('button.signout').click();
+    await page.locator('dialog[open] .btn-primary').click();
+    await page.waitForURL('**/sign-in');
+    await wait(500); // the screen change finishes
+    const other = uniqueEmail('library-second');
+    await page.fill('#email', other);
+    await expect(page.locator('#email')).toHaveValue(other);
+    const seen = codeCount(other);
+    await page.click('button[type=submit]');
+    await page.waitForURL('**/sign-in/code');
+    await page.locator('.hidden-input').fill(await nextCode(other, seen));
+    await page.waitForSelector('article.card', { timeout: 20_000 });
+    const guide = page.locator('dialog.guide[open]');
+    await guide.waitFor({ timeout: 4000 }).catch(() => undefined);
+    if (await guide.count()) await guide.getByText('Got it').click();
+    await wait(400);
+    await openLibrary(page);
+    await expect(page.locator('input[type=search]')).toHaveValue('');
+    await expect(page.getByText('first learner query', { exact: false })).toHaveCount(0);
+  }
+);
+
+test('a new search starts at the top of its results, and Clear search empties it', async ({ learner: { page } }) => {
+  await openLibrary(page);
+  await page.locator('.list').evaluate((el) => el.scrollTo({ top: 6000 }));
+  await wait(200);
+  await page.fill('input[type=search]', 'a');
+  await expect.poll(() => page.locator('.list').evaluate((el) => el.scrollTop)).toBe(0);
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await expect(page.locator('input[type=search]')).toHaveValue('');
 });

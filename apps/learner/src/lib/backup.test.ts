@@ -52,6 +52,12 @@ async function seed(account: string): Promise<UserDb> {
 }
 
 describe('study backup', () => {
+  it('making the file does not count as a backup; only a completed save does (R17)', async () => {
+    const source = await seed('backup-date');
+    await createBackup(source, 'acct');
+    expect(await source.meta('lastBackupAt')).toBeUndefined();
+  });
+
   it('round-trips cards, reviews, personal expressions and settings onto another phone (R1)', async () => {
     const source = await seed('backup-a');
     const { blob, filename } = await createBackup(source, 'acct');
