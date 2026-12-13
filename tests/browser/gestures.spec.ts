@@ -224,6 +224,7 @@ test.describe('what each swipe did (decision 0020)', () => {
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
+    await settingsSaved(page, { swipeFeedback: false });
     await page.reload();
     await expect(page.getByRole('switch', { name: 'Show what each swipe did' })).toHaveAttribute(
       'aria-checked',
