@@ -2,7 +2,8 @@
 /**
  * Checks a deployed copy of Fluent from outside, on a phone-sized Chrome, the way a visitor meets it (decision
  * 0063). Every site: security headers, sign-in options, the privacy page, robots.txt, the learner's sign-in with no
- * script error and its service worker in control, the release kept from anyone signed out, and the admin's sign-in.
+ * script error and its service worker in control, the release open to anyone (so a phone whose session ended still
+ * updates, decision 0113) while recordings are kept from anyone signed out, and the admin's sign-in.
  * A site with a test learner (staging) also signs it in with a code, studies a card, and opens and studies again
  * with no network. Nothing is checked as a learner on production. `deploy` runs it after every deploy; staging must
  * pass it before production can take the same commit.
@@ -13,6 +14,7 @@
  *                                                                  in with the code npm run dev logs (CI does this)
  */
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -104,10 +106,16 @@ try {
   await step('service worker in control', () =>
     page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 30_000 })
   );
-  await step('release kept from anyone signed out', async () => {
-    const manifest = /releases\/manifest\.[0-9a-f]+\.json/.exec(await (await answers('/')).text())?.[0];
-    if (!manifest) throw new Error('no release manifest named in the learner page');
-    await answers(`/${manifest}`, 401);
+  await step('release open to anyone, recordings kept from anyone signed out', async () => {
+    const html = await (await answers('/')).text();
+    const manifest = /releases\/manifest\.[0-9a-f]+\.json/.exec(html)?.[0];
+    const sha = /name="fluent-release-manifest-sha256"\s+content="([0-9a-f]{64})"/.exec(html)?.[1];
+    if (!manifest || !sha) throw new Error('no release manifest named in the learner page');
+    const bytes = Buffer.from(await (await answers(`/${manifest}`)).arrayBuffer());
+    if (createHash('sha256').update(bytes).digest('hex') !== sha)
+      throw new Error(`/${manifest} is not the release named`);
+    // The Worker refuses a recording before it looks for it, so this reads nothing from R2
+    await answers('/audio/site-check.mp3', 401);
   });
   if (learner) {
     await step(`signs in as ${learner.email} with a code`, () => {
