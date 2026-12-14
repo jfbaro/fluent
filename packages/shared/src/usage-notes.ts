@@ -138,7 +138,8 @@ const SETTING_NOTES: Record<CountedChoice, string> = {
   shareUsage: 'Share usage statistics switched on (a switch to off stays on the phone, like the days after it)',
   listenThink: 'Listen: time to think changed',
   listenSpeed: 'Listen: playback speed changed',
-  listenGuidance: 'Listen: guidance changed'
+  listenGuidance: 'Listen: guidance changed',
+  listenShuffle: 'Listen: order of the missed expressions changed (hardest first or shuffled)'
 };
 
 for (const [key, note] of Object.entries(SETTING_NOTES)) COUNTER_NOTES[`setting.${key}`] = note;

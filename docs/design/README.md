@@ -31,7 +31,8 @@ dial and two times. The app follows the handoff's refinements of it instead: the
 Study, a compact 44 pt ring beside "Meaning in 7s", the countdown as the only time on screen, no waveform
 ([0051](../decisions/0051-listen-plays-one-recording.md)). Renders 18 to 24 show Listen locked, ready, playing,
 revealed, its list with the expressions played in this pass, its place kept with Resume and Start from the beginning
-([0071](../decisions/0071-listen-plays-one-long-playlist.md)) and its settings, for a second learner whose misses are on the cards with test
+([0071](../decisions/0071-listen-plays-one-long-playlist.md)) and its settings with Shuffle, which the mockups predate
+([0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md)), for a second learner whose misses are on the cards with test
 recordings (the Worker must run with `--audio-fixtures`).
 
 Mockups 01-sign-in and 26 replace the email-first sign-in

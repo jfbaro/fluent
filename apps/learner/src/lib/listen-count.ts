@@ -47,6 +47,18 @@ export class HeardSpans {
     if (this.from !== null && Math.abs(to - this.last) > tolerance) this.cut();
   }
 
+  /**
+   * The same spans at other offsets, for the same recording laid out again at another speed: what was heard stays
+   * heard, and playback going on from the same moment continues the same span (R104)
+   */
+  remap(to: (at: number) => number): HeardSpans {
+    const out = new HeardSpans();
+    out.spans = this.spans.map(([a, b]): [number, number] => [to(a), to(b)]);
+    out.from = this.from === null ? null : to(this.from);
+    out.last = to(this.last);
+    return out;
+  }
+
   /** Forget everything, for a new recording whose offsets mean something else */
   reset(): void {
     this.spans = [];

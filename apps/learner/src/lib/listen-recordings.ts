@@ -125,22 +125,26 @@ export class Recordings {
 
   /**
    * Downloads files into the phone's store without decoding them, two at a time, so a later block finds them there
-   * with no connection. A file that cannot be fetched now is left for later.
+   * with no connection. A file that cannot be fetched now is left for later. True when every file was fetched.
    */
-  async download(refs: readonly ClipRef[], signal: AbortSignal): Promise<void> {
+  async download(refs: readonly ClipRef[], signal: AbortSignal): Promise<boolean> {
     const queue = refs.filter((r) => !this.decoded.has(r[0]));
+    let all = true;
     const work = async () => {
       for (let ref = queue.shift(); ref && !signal.aborted; ref = queue.shift()) {
         try {
           const res = await fetch(ref[0], { credentials: 'same-origin', signal });
           // The service worker has checked and kept the file before it answers.
           await res.body?.cancel();
+          if (!res.ok) all = false;
         } catch {
           /* offline or cancelled: the block that needs it fetches it again */
+          all = false;
         }
       }
     };
     await Promise.all(Array.from({ length: AHEAD }, work));
+    return all && !signal.aborted;
   }
 
   /** Lets go of decoded recordings that no block around the playing one needs */

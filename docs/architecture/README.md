@@ -70,9 +70,11 @@ then does it insert the next generation. A rollback republishes an older HTML ob
 6. **Cleanup.** After a healthy boot, objects not reachable from the active, previous, candidate or
    live-pinned releases are deleted.
 7. **Listen** ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md),
-   [0071](../decisions/0071-listen-plays-one-long-playlist.md)). Study's menu reads the reviews when it opens to show
-   whether Listen is open (`lib/listen-entry.ts`). Listen's screens and player load on demand. Pure modules choose
-   the playlist (`listen-selection.ts`), rebuild a pass from its saved place (`listen-pass.ts`), write the script of
+   [0071](../decisions/0071-listen-plays-one-long-playlist.md),
+   [0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md)). Study's menu reads the
+   reviews when it opens to show whether Listen is open (`lib/listen-entry.ts`). Listen's screens and player load on
+   demand. Pure modules choose the misses and the catalog order (`listen-selection.ts`), rebuild a pass from its saved
+   place (`listen-pass.ts`), write the script of
    a block (`listen-script.ts`) and place it in time (`listen-timeline.ts`); `listen-media.ts` fetches, verifies and
    decodes clips and joins them into one WAV; `listen-recordings.ts` keeps the indexes, decodes what the blocks
    around the playing one need and downloads ahead; `listen-player.svelte.ts` plays block after block through one
