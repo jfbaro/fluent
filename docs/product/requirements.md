@@ -83,8 +83,8 @@ Blocking an account ends its sessions and takes precedence over a sign-in alread
    swipe layout places them, then Know it by heart above Hide card, each with the arrow of its swipe. A button, a swipe or a key rates the card in one
    local transaction, the card slides away to its side, the next card rises in, and a toast offers Undo for five
    seconds. Keys: Space or Enter turns the card, 1 Missed it, 2 Knew it, 3 Know it by heart, H hides, Z undoes.
-   Missed it on a front not turned yet, by swipe, button or key, turns the card to its meaning instead; the next
-   Missed it rates ([0070](../decisions/0070-a-round-then-the-missed-cards.md)).
+   Missed it rates from the front too, by swipe, button or key, as the other ratings do
+   ([0096](../decisions/0096-missed-it-rates-from-the-front.md)); a tap turns the card first for the meaning.
    What the swipe did rises from its side in the rating's colour and fades
    ([0020](../decisions/0020-swipe-result.md)); Settings can turn this off.
 4. **Hide.** A button or a swipe down, on either face. It asks first unless the learner chose "Don't ask me again",
@@ -110,8 +110,8 @@ card has settled, and a tap that turns the card cannot become a rating.
 | Down | Hide card, asking first as its button does | none |
 
 Up and down act only while the face's text fits the card; when it needs to scroll, up and down are the text's and
-the Know it by heart and Hide card buttons act. Left for Missed it on a front not turned yet turns the card to its
-meaning, carrying on the turn the finger started.
+the Know it by heart and Hide card buttons act. A swipe never turns the card: Missed it rates from the front as from
+the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
 
 - The card follows the finger, flat on the screen, tilting a little sideways as a card held in the hand does (dragged
   up, it slows near the top of the screen, so its label stays in sight).

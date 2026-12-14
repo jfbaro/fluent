@@ -1,16 +1,14 @@
 /**
- * What the study card's gestures do (docs/decisions/0059-card-turns-both-ways.md and
- * docs/decisions/0070-a-round-then-the-missed-cards.md).
+ * What the study card's gestures do (docs/decisions/0059-card-turns-both-ways.md,
+ * docs/decisions/0070-a-round-then-the-missed-cards.md and docs/decisions/0096-missed-it-rates-from-the-front.md).
  *
- * A tap turns the card over, and a tap on the back turns it back. A swipe rates, on either face: the swipe layout
- * says which side carries which rating (by default left is Missed it and right is Knew it), and up is always Know it
- * by heart. Down hides the card, as its Hide card button does. Missed it on a front whose back was not seen yet turns
- * the card to its meaning first. Keys belong to ratings and never move with the layout. Everything that names or
- * performs a swipe (the card, its buttons, the hints, Settings and usage statistics) reads it from here, so no screen
- * hard-codes a direction.
+ * A tap turns the card over, and a tap on the back turns it back. A swipe rates, on either face, a front not turned yet
+ * included (decision 0096): the swipe layout says which side carries which rating (by default left is Missed it and
+ * right is Knew it), and up is always Know it by heart. Down hides the card, as its Hide card button does. Keys belong
+ * to ratings and never move with the layout. Everything that names or performs a swipe (the card, its buttons, the
+ * hints, Settings and usage statistics) reads it from here, so no screen hard-codes a direction.
  */
 import type { Outcome } from '@fluent/shared/fsrs-settings';
-import type { Face } from './study.svelte.ts';
 
 export type Side = 'left' | 'right';
 /** The swipes that rate: either side, or up */
@@ -77,14 +75,6 @@ export function sideOf(layout: SwipeLayout, rating: SideRating): Side {
 /** The rating a swipe gives */
 export function ratingOf(layout: SwipeLayout, swipe: Swipe): Outcome {
   return swipe === 'up' ? UP_RATING : layout[swipe];
-}
-
-/**
- * Whether giving `outcome` on `face` turns the card to its meaning instead of rating it: Missed it on a front whose
- * back was not seen since the card came up, so a missed card never leaves before its meaning was read (decision 0070)
- */
-export function turnsFirst(outcome: Outcome, face: Face, checked: boolean): boolean {
-  return outcome === 'missed' && face === 'question' && !checked;
 }
 
 /** The swipe that gives `outcome`, so its button and key send the card the same way */

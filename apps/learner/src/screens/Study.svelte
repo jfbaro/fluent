@@ -31,7 +31,7 @@
   import { highlight, meaningOf, translations } from '../lib/translations.svelte.ts';
   import { frameProbe } from '../lib/frames.ts';
   import { whenIdle } from '../lib/idle.ts';
-  import { CardTurn, reachOf, type Flight, type TurnStart } from '../lib/card-turn.ts';
+  import { CardTurn, reachOf, type Flight } from '../lib/card-turn.ts';
   import {
     EXITS,
     HIDE_KEY,
@@ -45,7 +45,6 @@
     ratingOf,
     sideOf,
     swipeOf,
-    turnsFirst,
     type Exit
   } from '../lib/gestures.ts';
   import { usage } from '../lib/usage.ts';
@@ -116,13 +115,10 @@
     translationOpen && translateTo && current && !current.personal ? translations.get(translateTo, current.i) : null
   );
   const ratio = $derived(study.progress.total ? study.progress.done / study.progress.total : 0);
-  /** Whether a swipe or a press of Missed it now turns the card to its meaning instead of rating it (decision 0070) */
-  const missedTurns = $derived(turnsFirst('missed', shownFace, study.checked));
 
   /** What letting go does once a drag has gone far enough, under the drag's label */
   function releaseText(way: Exit): string {
-    if (way === HIDE_WAY) return t('releaseToHide');
-    return missedTurns && ratingOf(layout, way) === 'missed' ? t('releaseToSeeMeaning') : t('releaseToRate');
+    return way === HIDE_WAY ? t('releaseToHide') : t('releaseToRate');
   }
 
   // Follow the session whenever no swipe animation owns the card.
@@ -227,10 +223,9 @@
 
   /**
    * Turns the card to its other face (decisions 0021 and 0059): to the back toward the right, back to the front
-   * toward the left. An action that arrives mid-turn lands it. A swipe of Missed it on a front not turned yet turns it
-   * from where the finger left it (`from`, decision 0070), back to the middle as it turns.
+   * toward the left. An action that arrives mid-turn lands it.
    */
-  function turnOver(how: 'tap' | 'button' | 'key' | 'swipe', from?: TurnStart): boolean {
+  function turnOver(how: 'tap' | 'button' | 'key'): boolean {
     // Not while a rating or a hide is taking the card away, or a sheet is open
     if (animating || !active() || !cardEl) return false;
     const toBack = shownFace === 'question';
@@ -245,7 +240,7 @@
     shownFace = toBack ? 'answer' : 'question';
     lockedUntil = performance.now() + DUR_TURN_MS;
     const way = toBack ? 'right' : 'left';
-    void turn.play(cardEl, copy, from ?? { way, mode: turn.mode(), reach: reachOf(cardEl, way) });
+    void turn.play(cardEl, copy, { way, mode: turn.mode(), reach: reachOf(cardEl, way) });
     return true;
   }
 
@@ -306,24 +301,14 @@
   }
 
   /**
-   * Rates the card with a button or a key, on either face: the card leaves the way that rating's swipe goes. Missed it
-   * on a front not turned yet shows the meaning first (decision 0070).
+   * Rates the card with a button or a key, on either face, a front not turned yet included (decision 0096): the card
+   * leaves the way that rating's swipe goes.
    */
   function rate(source: 'button' | 'key', outcome: Outcome): void {
     if (!cardEl?.swipeRun || !active()) return;
     turn.land();
-    if (turnsFirst(outcome, shownFace, study.checked)) {
-      turnOver(source);
-      return;
-    }
     via = source;
     void cardEl.swipeRun(swipeOf(layout, outcome));
-  }
-
-  /** A swipe of Missed it on a front not turned yet turns the card on to its meaning instead of rating it */
-  function turnInstead(exit: Exit, held: Flight): boolean {
-    if (exit === HIDE_WAY || !turnsFirst(ratingOf(layout, exit), shownFace, study.checked)) return false;
-    return turnOver('swipe', { way: exit, mode: turn.mode(), reach: held.reach, held: held.offset });
   }
 
   /** Asks before a hide unless the learner chose "Don't ask me again"; resolves whether to hide */
@@ -546,7 +531,6 @@
     verticalAllowed: () => !readingScrolls,
     tap: () => void turnOver('tap'),
     turn,
-    turnInstead,
     commit,
     flown,
     lockedUntil: () => lockedUntil,

@@ -14,10 +14,11 @@ export const COUNTER_NOTES: Record<string, string> = {
   'study.reveal': 'Meanings revealed',
   'reveal.tap': 'Cards turned over to the back with a tap on the card',
   'reveal.swipe':
-    'Cards turned over with a sideways swipe on the front: any side before decision 0059, Missed it on a front not turned yet since decision 0070',
+    'Cards turned over with a sideways swipe on the front: any side before decision 0059, Missed it on a front not turned yet from decision 0070 to decision 0096; no longer counted since 0096, when that swipe rates',
   'reveal.button':
-    'Cards turned over with Show meaning (a visible button before decision 0059, then for keyboards and screen readers), or with Missed it on a front not turned yet (decision 0070)',
-  'reveal.key': 'Cards turned over with Space or Enter, or with key 1 on a front not turned yet (decision 0070)',
+    'Cards turned over with Show meaning (a visible button before decision 0059, then for keyboards and screen readers), and from decision 0070 to decision 0096 with Missed it on a front not turned yet',
+  'reveal.key':
+    'Cards turned over with Space or Enter, and from decision 0070 to decision 0096 with key 1 on a front not turned yet',
   'turn.front': 'Cards turned from the back to the front again, to see the expression',
   'study.done': 'Days the plan was finished',
   'study.more': 'Rounds of new cards added with Learn more after All done',
