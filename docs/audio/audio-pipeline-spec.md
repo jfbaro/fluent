@@ -34,9 +34,10 @@
 | fr | narration, meaning | 71 + 3,232 | 249,883 | `listen-{cue}-fr.wav`, `{id}-meaning-fr.wav` |
 | **All** | | **19,676** | **1,249,919** | |
 
-December's free tier held the first run (821,000 characters, catalog v8.1.0) and 96,000 characters of catalog v10. The
-441,000 left, French among them, follow from 1 January 2027 (Pacific time): decision
-[0086](../decisions/0086-a-clip-says-what-its-card-says.md) has the table. Study's names are unchanged, so Study's clips
+December's free tier held the first run (821,000 characters, catalog v8.1.0) and 96,000 characters of catalog v10. One
+paid run on 14 December completed English (79,000 characters, decision
+[0092](../decisions/0092-one-paid-run-for-english.md)). The 363,000 left, French among them, follow from 1 January 2027
+(Pacific time). Study's names are unchanged, so Study's clips
 keep working whatever voice made them.
 
 Lines are recorded in the order a learner meets them: the narration first, then card by card (editorial priority,
@@ -56,9 +57,10 @@ All wording is decided in `tools/audio/spoken_lines.py`, so every voice reads ex
 
 - A slash between words is read as the language's "or"; `PR/FAQ` and `lockout/tagout` are names, read with a pause.
 - An abbreviation a voice reads as some other word is said in full: "EUA" in Portuguese is "Estados Unidos"
-  (Whisper heard it as "eu há"). Spanish voices already say "EE. UU." as "Estados Unidos".
+  (Whisper heard it as "eu há"). Spanish voices already say "EE. UU." as "Estados Unidos". In English, "4PL", "ARR" and
+  "TTM" are read letter by letter, and "$10M" as "10 million dollars".
 - **Hints.** 68 words, acronyms said as words and Latin or French phrases (`mezzanine`, `SKU` as "skew", `prima facie`)
-  carry IPA wherever they appear in an English line. 25 expressions with a heteronym carry the reading that fits them
+  carry IPA wherever they appear in an English line. 26 expressions with a heteronym carry the reading that fits them
   on the expression only (`wind down` with /waɪnd/, `get wind of` with /wɪnd/, `go down like a lead balloon` with /lɛd/). The IPA uses only
   the en-US symbols Google lists; a test checks it. If Google refuses a hint, the line is recorded without it and
   listed for listening.
@@ -94,7 +96,7 @@ the voice exists in every language. It records nothing.
    error rate for sentences (pass up to 12%, fail above 30%), letter similarity for expressions (pass from 80%, fail
    under 55%). Both sides are written one way first: numbers up to 99 as digits (Whisper writes "5" for "cinco",
    "29" for "veintinueve" and "21" for "vingt et un"),
-   "U.S." as "US", "EE. UU." as "Estados Unidos", and "à" as "a" in Portuguese and French. A transcript is kept
+   "U.S." as "US", "EE. UU." as "Estados Unidos", "chute" as "shoot", and "à" as "a" in Portuguese and French. A transcript is kept
    for the same take when the same model made it or when the clip passed, so a quick first pass with a small model
    (`--model mlx-community/whisper-small-mlx`, about a fifth of the time) leaves only the clips in doubt to the
    large one. Results go to `audio/seed/<voice>/check.json`.

@@ -70,7 +70,7 @@ PRONUNCIATIONS = {
     "a priori": {"ipa": "ˌɑː.pɹiːˈɔːɹ.iː"},
     "apropos": {"ipa": "ˌæ.pɹəˈpoʊ"},
     "bête noire": {"ipa": "ˌbɛtˈnwɑːɹ"},
-    "cause célèbre": {"ipa": "ˌkɔːz.səˈlɛb"},
+    "cause célèbre": {"ipa": "ˌkɔːz.səˈlɛ.bɹə"},
     "ceteris paribus": {"ipa": "ˌkeɪ.tə.ɹɪsˈpæ.ɹə.bəs"},
     "coup de grâce": {"ipa": "ˌkuː.dəˈɡɹɑːs"},
     "cui bono": {"ipa": "ˌkwiːˈboʊ.noʊ"},
@@ -150,6 +150,7 @@ TERM_HINTS = {
     "too close to call": {"close": "ˈkloʊs"},
     "keep your cards close to your chest": {"close": "ˈkloʊs"},
     "resume": {"resume": "ɹɪˈzuːm"},
+    "plight": {"plight": "ˈplaɪt"},  # heard as "plate" in three takes without it
     "take something as read": {"read": "ˈɹɛd"},
     "separate the wheat from the chaff": {"separate": "ˈsɛ.pə.ɹeɪt"},
 }
@@ -158,7 +159,13 @@ TERM_HINTS = {
 SLASH_NAMES = {"PR/FAQ": "PR FAQ", "lockout/tagout": "lockout, tagout"}
 # Abbreviations a voice reads as some other word, said in full instead. In December 2026, Whisper heard Google's
 # Portuguese voice read "EUA" as "eu há"; its Spanish voices already say "EE. UU." as "Estados Unidos".
-SAID_IN_FULL = {"pt-BR": {"EUA": "Estados Unidos"}}
+SAID_IN_FULL = {
+    "en": {
+        "4PL": "4-P-L", "ARR": "A-R-R", "TTM": "T-T-M", "$10M": "10 million dollars", "$40M": "40 million dollars",
+        "Friend-shoring": "Friendshoring",
+    },
+    "pt-BR": {"EUA": "Estados Unidos"},
+}
 SENTENCE_END = re.compile(r"[.!?…][\"”’»)]*$")
 
 

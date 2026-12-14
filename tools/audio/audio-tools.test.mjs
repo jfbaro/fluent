@@ -25,6 +25,9 @@ describe('audio tools', () => {
   it.skipIf(!python)('count a Spanish number written as one word, or a French one with "et", as its digits (R39)', () =>
     unittest('test_audio_tools.CheckTest.test_numbers_written_as_one_word_or_with_et_compare_as_digits_r39')
   );
+  it.skipIf(!python)('pass "chute" when the transcript writes "shoot", which sounds the same (R95)', () =>
+    unittest('test_audio_tools.CheckTest.test_an_english_word_heard_as_another_that_sounds_the_same_passes_r95')
+  );
   it.skipIf(!python)('have Portuguese lines say "EUA" in full, as "Estados Unidos" (R40)', () =>
     unittest('test_audio_tools.SpokenLinesTest.test_abbreviations_a_voice_misreads_are_said_in_full_r40')
   );

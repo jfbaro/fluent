@@ -87,7 +87,6 @@ class Player {
     const wasPlaying = this.playing === key;
     this.stop();
     if (wasPlaying) return;
-    const rate = settings.prefs.speed;
     const ref = clip(id, slot);
     const tapped = performance.now();
     const heard = (source: 'recorded' | 'voice') => {
@@ -96,46 +95,47 @@ class Player {
       usage.count(`audio.${slot}`);
       if (auto) usage.count('audio.auto');
     };
-    if (ref) {
-      this.el ??= new Audio();
-      const el = this.el;
-      el.preload = 'auto';
-      el.src = ref[0];
-      el.playbackRate = rate;
-      keepPitch(el);
-      el.onended = el.onerror = () => {
-        if (this.playing === key) this.playing = null;
-      };
-      el.onplaying = () => {
-        el.onplaying = null;
-        heard('recorded');
-      };
-      this.playing = key;
-      try {
-        await el.play();
-      } catch (err) {
-        el.onplaying = null;
-        if (this.playing === key) this.playing = null;
-        // A newer tap interrupting this one is not a failure, nor a phone refusing sound before the first tap.
-        const name = (err as DOMException)?.name;
-        if (name === 'NotAllowedError' && auto) usage.count('audio.autoRefused');
-        else if (name !== 'AbortError') usage.count('audio.failed');
-      }
-      return;
-    }
+    if (ref) return this.playRecording(ref[0], key, () => heard('recorded'), auto);
     const c = card(id);
     const text = c && (slot === 'term' ? c.t : slot === 'meaning' ? c.m : c.x);
     if (text) this.speak(text, key, heard, auto);
   }
 
   /**
-   * Says an expression with the phone's English voice, where no recording can be read: the card on the welcome
-   * screen, before anyone has signed in (decision 0079). Tapped again while it speaks, it stops.
+   * Plays a recording that ships with the app: the card on the welcome screen, before anyone has signed in and the
+   * catalog's recordings can be read (decision 0092). Tapped again while it plays, it stops.
    */
-  say(text: string, key: string): void {
+  playShipped(src: string, key: string): void {
     const wasPlaying = this.playing === key;
     this.stop();
-    if (!wasPlaying) this.speak(text, key, () => undefined);
+    if (!wasPlaying) void this.playRecording(src, key, () => undefined);
+  }
+
+  private async playRecording(src: string, key: string, heard: () => void, auto = false): Promise<void> {
+    this.el ??= new Audio();
+    const el = this.el;
+    el.preload = 'auto';
+    el.src = src;
+    el.playbackRate = settings.prefs.speed;
+    keepPitch(el);
+    el.onended = el.onerror = () => {
+      if (this.playing === key) this.playing = null;
+    };
+    el.onplaying = () => {
+      el.onplaying = null;
+      heard();
+    };
+    this.playing = key;
+    try {
+      await el.play();
+    } catch (err) {
+      el.onplaying = null;
+      if (this.playing === key) this.playing = null;
+      // A newer tap interrupting this one is not a failure, nor a phone refusing sound before the first tap.
+      const name = (err as DOMException)?.name;
+      if (name === 'NotAllowedError' && auto) usage.count('audio.autoRefused');
+      else if (name !== 'AbortError') usage.count('audio.failed');
+    }
   }
 
   private speak(text: string, key: string, heard: (source: 'voice') => void, auto = false): void {

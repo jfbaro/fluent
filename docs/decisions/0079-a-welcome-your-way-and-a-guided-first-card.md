@@ -1,6 +1,7 @@
 # 0079 A welcome, Your way and a guided first card
 
-**Status.** Accepted. Recorded on 14 December 2026. Stage 2 of [0075](0075-first-open-like-a-finished-app.md).
+**Status.** Accepted, amended by [0092](0092-one-paid-run-for-english.md) (the welcome card plays a recording).
+Recorded on 14 December 2026. Stage 2 of [0075](0075-first-open-like-a-finished-app.md).
 Amends [0030](0030-two-grade-study-card.md) (the hints on the first cards) and
 [0024](0024-home-screen-and-reminders.md) (when an iPhone is asked to add Fluent to the Home Screen).
 
