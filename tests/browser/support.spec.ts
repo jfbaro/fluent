@@ -94,6 +94,11 @@ test('the last lines of Settings offer Support Fluent: a short note, a coffee on
 
   const sheet = page.getByRole('dialog', { name: 'Support Fluent' });
   await expect(sheet.getByText('I’m Jean, and I make Fluent', { exact: false })).toBeVisible();
+  // On a phone the key's Copy button shows as the note opens; the QR code, for another phone, comes after it
+  const copy = sheet.getByRole('button', { name: 'Copy key' });
+  await expect(copy).toBeInViewport();
+  const qr = sheet.getByRole('img', { name: 'Pix QR code' });
+  expect((await copy.boundingBox())!.y).toBeLessThan((await qr.boundingBox())!.y);
   const kofi = sheet.getByRole('link', { name: 'Buy a coffee on Ko-fi' });
   await expect(kofi).toHaveAttribute('href', 'https://ko-fi.com/jfbaro');
   await expect(kofi).toHaveAttribute('target', '_blank');
@@ -105,13 +110,12 @@ test('the last lines of Settings offer Support Fluent: a short note, a coffee on
   await expect.poll(() => localCount(page, 'support.kofi')).toBe(1);
 
   // Pix: the QR code is the app's own drawing, loaded from Fluent, and Copy key puts the key on the clipboard
-  const qr = sheet.getByRole('img', { name: 'Pix QR code' });
   await qr.scrollIntoViewIfNeeded();
   await expect(qr).toBeVisible();
   expect(await qr.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
   expect(new URL((await qr.getAttribute('src'))!, page.url()).origin).toBe(new URL(page.url()).origin);
   await expect(sheet.getByText(PIX_KEY)).toBeVisible();
-  await sheet.getByRole('button', { name: 'Copy key' }).click();
+  await copy.click();
   await expect(sheet.getByRole('button', { name: 'Key copied' })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { copied: string[] }).copied)).toEqual([PIX_KEY]);
   await expect.poll(() => localCount(page, 'support.pix')).toBe(1);
