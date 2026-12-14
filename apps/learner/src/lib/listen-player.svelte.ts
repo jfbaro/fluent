@@ -26,7 +26,6 @@ import { uiLanguage, t } from './i18n.svelte.ts';
 import { guidanceFor, type Guidance, type ListenSpeed, type ThinkSeconds } from './listen-choices.ts';
 import { addHeard, HeardSpans } from './listen-count.ts';
 import { whenListenEnds } from './listen-entry.ts';
-import { mediaFault } from './faults.ts';
 import {
   assemble,
   estimatedSamples,
@@ -43,6 +42,7 @@ import { synthesize } from './listen-sounds.ts';
 import { layout, phaseAt, seconds, secondsToMeaning, trackAt, type Timeline } from './listen-timeline.ts';
 import { settings } from './settings.svelte.ts';
 import { usage } from './usage.ts';
+import { mediaFault } from './faults.ts';
 import { unlockAudio } from './wav.ts';
 
 /** The playlist as the first screen shows it, before Play */

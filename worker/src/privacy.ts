@@ -2,7 +2,7 @@
  * The public privacy policy at /privacy, linked from Google's sign-in screen (decision 0022). It is served by
  * the Worker, not by the learner app, so it opens without signing in and without the app. Keep it in step with
  * decisions 0002 (learning history stays on the device), 0011 (usage statistics), 0013 (Ko-fi), 0014 (sign-up
- * protection) and 0022 (Google sign-in). Fault reports (decision 0116) are part of usage statistics.
+ * protection) and 0022 (Google sign-in).
  */
 
 const HEAD = `<!doctype html><html lang="en"><head><meta charset="utf-8">
