@@ -3,7 +3,9 @@
 **Status.** Accepted, 13 December 2026. The owner approved the proposal "Ouvir como uma playlist longa para dirigir"
 and chose the hardest expressions first. Changes [0050](0050-listen-on-the-phone.md) (the list, its order and the
 saved place) and [0051](0051-listen-plays-one-recording.md) (what is prepared before the first sound, the closing,
-delivery and memory).
+delivery and memory). Amended by [0099](0099-listen-plays-missed-expressions-then-the-whole-catalog.md): a pass is
+the missed expressions not heard since, then the whole catalog; Shuffle; a new saved place; downloads ahead capped at
+about an hour.
 
 **Context.** The owner wants to listen on a 30 to 40 minute drive to every expression they have trouble
 remembering, possibly hundreds, pick up where they stopped, hear new misses join, and be able to start again. Two

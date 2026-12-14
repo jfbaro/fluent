@@ -215,22 +215,26 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 - Smart download keeps audio for the current card and the next two ready. Full library downloads everything,
   waits for Wi-Fi unless mobile data is allowed, and can pause and resume.
 
-## Listen ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md), [0071](../decisions/0071-listen-plays-one-long-playlist.md))
+## Listen ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md), [0071](../decisions/0071-listen-plays-one-long-playlist.md), [0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md))
 
-- The Listen tab plays, hands-free, every expression the learner missed recently, hardest first, as
-  one long playlist: a soft cue, the English expression, a silent wait to recall its meaning (5, 10 or 15 s),
-  then the meaning in the Meaning language, the English example and the expression once more.
+- The Listen tab plays, hands-free, one long pass: first every expression the learner missed recently and has not
+  heard since, hardest first or shuffled, then the whole catalog of their topics, very difficult and difficult cards
+  first and easier ones coming in after the first 30%. Hidden cards and cards whose latest rating is Know it by
+  heart stay out. Each expression is a soft cue, the English expression, a silent wait to recall its meaning (5, 10
+  or 15 s), then the meaning in the Meaning language, the English example and the expression once more.
 - Offered once the release has Listen recordings. Opens after 5 different expressions have a recent miss; before
   that its tab opens a screen that explains the rule with the progress ("2 of 5 expressions"). Stays open once a
   list has played.
 - The first sound comes at once: the first expression is prepared while Listen's screen is open, and the rest
   downloads while it plays. The place in the pass is kept: Listen offers Resume and Start from the beginning, and
-  expressions missed since then join the rest of the pass by how hard they are. At the end of a pass the next one
-  starts by itself; the list sheet marks the expressions played in this pass.
+  expressions missed since then come right after the one playing, even if the pass played them already. At the end
+  of a pass the next one starts by itself in a new order; the list sheet marks the expressions played in this pass.
 - Previous, Play or Pause and Next, the list in a sheet, Hear meaning now, Skip intro, Replay instructions; the lock
-  screen controls the same list. Speed 1×, 0.75× or 0.5× with the pitch kept; waits stay exact at every speed.
-  Guided narration on the first list, Minimal afterwards unless chosen. Changes apply from the next expression.
-- Plays with no network as far as it was downloaded (20 expressions ahead, all of them off mobile data). Saves no rating, leaves the daily plan and Progress unchanged, and sends
+  screen controls the same list. Speed 1×, 0.75× or 0.5× with the pitch kept, applied at once; waits stay exact at
+  every speed. Guided narration on the first list, Minimal afterwards unless chosen. Shuffle (in the player's top
+  bar and Listen's choices) plays the missed expressions in a shuffled order. The wait, guidance and Shuffle apply
+  from the next expression.
+- Plays with no network as far as it was downloaded (20 expressions ahead, about an hour off mobile data). Saves no rating, leaves the daily plan and Progress unchanged, and sends
   nothing about the list. Usage statistics count only how Listen is used: opened, passes started, resumed and
   finished, time playing ([0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)). The place in the pass survives closing the app.
 
@@ -239,7 +243,7 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 Appearance (Automatic, Day, Night), interface language (device, English, Português, Español, Français),
 explanations (meaning language and Translate to, [0009](../decisions/0009-meaning-language-and-translation.md); Translate
 follows the browser's Portuguese, Spanish or French and is off without one, unless picked here, [0093](../decisions/0093-translate-follows-the-browsers-language.md)),
-pronunciation (accent, speed and Play automatically), Listen (time to think, speed, guidance), new cards per day, topics of new cards (General executive, Supply chain &
+pronunciation (accent, speed and Play automatically), Listen (time to think, speed, guidance, order of the missed expressions), new cards per day, topics of new cards (General executive, Supply chain &
 operations, Contracts & legal, at least one on; decision 0082), confirm before hiding, show what each swipe did, swipe guide, advanced (retention,
 maximum interval, mobile data for downloads, share usage statistics, check for updates, storage protection,
 version), offline downloads, account and backup, and this phone (reminders: Off, After a day without studying, Every

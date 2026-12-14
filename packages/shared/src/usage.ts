@@ -133,7 +133,8 @@ export const COUNTED_CHOICES = [
   'shareUsage',
   'listenThink',
   'listenSpeed',
-  'listenGuidance'
+  'listenGuidance',
+  'listenShuffle'
 ] as const;
 export type CountedChoice = (typeof COUNTED_CHOICES)[number];
 

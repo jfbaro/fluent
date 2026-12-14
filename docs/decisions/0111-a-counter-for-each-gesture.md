@@ -34,3 +34,7 @@ numbers and the space between them up to 40% smaller rather than cut them
 ([0048](0048-text-fits-instead-of-being-cut.md)); the arrows keep their size. Checked also on the iPhone Duo's two
 screens (about 466 x 678 points closed, 626 x 890 open) and in Chrome at an Android phone's size; the fly measures
 where the count is when it starts, so any screen works.
+
+**Size.** With Keep going's rounds and the new reminder choices ([0110](0110-new-cards-go-on-while-the-next-days-have-room.md),
+[0112](0112-reminders-only-when-asked.md)), the counter and its flight add about 1.5 KB gzipped to the learner scripts;
+`tools/quality/budgets.json` moves them from 164 to 166 KB. The launch scripts stay under their 120 KB.
