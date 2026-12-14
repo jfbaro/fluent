@@ -126,6 +126,7 @@ const SETTING_NOTES: Record<CountedChoice, string> = {
   accent: 'Preferred accent changed',
   speed: 'Playback speed changed',
   newPerDay: 'New cards per day changed',
+  topics: 'Topics of new cards changed (General, Supply chain and operations, Contracts and legal)',
   confirmHide: 'Ask before hiding switched, in Settings or with Don’t ask again',
   retention: 'Desired retention changed',
   maxInterval: 'Maximum interval changed',

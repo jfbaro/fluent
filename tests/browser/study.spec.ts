@@ -2,7 +2,7 @@
  * Studying (requirements: Study, Gestures, Scheduling; decisions 0059 and 0070): a tap turns the card either way, left
  * and right rate Missed it or Knew it from either face (Missed it on a front not turned yet shows the meaning first),
  * up is Know it by heart, down and Hide card hide on both faces, Undo, the keyboard, the count, the cards that come
- * back and the end states.
+ * back and the end states; new cards at the learner's level (decision 0082).
  */
 import type { Page } from '@playwright/test';
 import {
@@ -10,6 +10,7 @@ import {
   cardAtRest,
   comeBackAfter,
   finishSession,
+  gradeCatalog,
   heroText,
   localCount,
   openTab,
@@ -18,9 +19,13 @@ import {
   screenSettled,
   settled,
   showMeaning,
+  signIn,
   swipeCard,
   tabLink,
-  wait
+  todaysPlan,
+  uniqueEmail,
+  wait,
+  type Graded
 } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
@@ -1092,5 +1097,76 @@ test.describe('end of a session', () => {
   test('raising the daily limit adds new cards to today’s plan', async ({ learner: { page } }) => {
     await setNewCardsPerDay(page, 15);
     await expect(count(page)).toHaveText(/^0 \/ 15$/);
+  });
+});
+
+test.describe('new cards at the learner’s level (decision 0082)', () => {
+  // The catalog is graded on its way to the page, which Safari allows only without the service worker
+  test.use({ serviceWorkers: 'block' });
+
+  /** The learner's level as saved on the phone */
+  const savedLevel = async (page: Page) =>
+    (await accountRecords<{ cardsRated?: number; rating?: number }>(page, 'meta')).find((m) => 'cardsRated' in m);
+  const levelRow = (page: Page) => page.locator('.metric', { hasText: 'Your level' });
+
+  test('the first 10 new cards are general ones that find the level, Undo takes an answer back, and then every topic comes @smoke', async ({
+    page,
+    context
+  }) => {
+    const graded = new Map<string, Graded>();
+    await gradeCatalog(context, graded);
+    await signIn(page, uniqueEmail('level'));
+    await page.goto('/progress');
+    await expect(levelRow(page)).toContainText('Finding your level: 0 of 10 new cards');
+    await expect(levelRow(page).locator('.m-value')).toHaveText('–');
+
+    await page.goto('/');
+    await showMeaning(page);
+    await page.keyboard.press('2');
+    await expect(count(page)).toHaveText('1 / 10');
+    await showMeaning(page);
+    await page.keyboard.press('1');
+    await expect(count(page)).toHaveText('2 / 10');
+    await expect.poll(async () => (await savedLevel(page))?.cardsRated).toBe(2);
+    await cardAtRest(page);
+    await page.keyboard.press('z');
+    await expect(count(page)).toHaveText('1 / 10');
+    await expect.poll(async () => (await savedLevel(page))?.cardsRated, 'Undo puts the level back').toBe(1);
+    // Undo brings the card back on its back, where it was rated
+    await expect(page.locator('article.card .meaning')).toBeVisible();
+    await page.keyboard.press('2');
+    await expect(count(page)).toHaveText('2 / 10');
+
+    const allDone = page.getByText('All done for today');
+    for (let n = 0; n < 8; n++) {
+      await showMeaning(page);
+      await wait(400);
+      await page.keyboard.press('2');
+      await wait(400);
+    }
+    await expect(allDone).toBeVisible();
+    const firstAnswers = (await accountRecords<{ cardId: string; before: unknown }>(page, 'reviews')).filter(
+      (r) => !r.before
+    );
+    expect(firstAnswers).toHaveLength(10);
+    expect(
+      firstAnswers.map((r) => graded.get(r.cardId)?.k ?? 'general'),
+      'placement shows general cards only'
+    ).toEqual(Array(10).fill('general'));
+    expect((await savedLevel(page))?.rating, 'knowing every card keeps the top level').toBeGreaterThan(1625);
+
+    await page.getByRole('button', { name: 'Learn 10 more' }).click();
+    await expect(page.locator('article.card[data-face="question"] .hero')).toBeVisible();
+    const answered = new Set(firstAnswers.map((r) => r.cardId));
+    const next = (await todaysPlan(page)).filter((id) => !answered.has(id));
+    expect(next).toHaveLength(10);
+    expect(
+      next.some((id) => graded.get(id)?.k),
+      'after placement, new cards come from every topic'
+    ).toBe(true);
+
+    await page.goto('/progress');
+    await expect(levelRow(page)).toContainText('New cards follow your level');
+    await expect(levelRow(page).locator('.m-value')).toHaveText('Very difficult');
   });
 });

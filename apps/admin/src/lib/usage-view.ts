@@ -107,6 +107,7 @@ const CHOICE_NAMES: Record<CountedChoice, string> = {
   accent: 'Preferred accent',
   speed: 'Playback speed',
   newPerDay: 'New cards per day',
+  topics: 'Topics of new cards',
   confirmHide: 'Ask before hiding',
   retention: 'Desired retention',
   maxInterval: 'Maximum interval',

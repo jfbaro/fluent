@@ -23,6 +23,7 @@ export type RouteName =
   | 'interface'
   | 'explanations'
   | 'new-cards'
+  | 'topics'
   | 'swipe-guide'
   | 'advanced'
   | 'reminders'
@@ -56,6 +57,7 @@ const TABLE: [RegExp, RouteName][] = [
   [/^\/settings\/interface$/, 'interface'],
   [/^\/settings\/explanations$/, 'explanations'],
   [/^\/settings\/new-cards$/, 'new-cards'],
+  [/^\/settings\/topics$/, 'topics'],
   [/^\/settings\/swipe-guide$/, 'swipe-guide'],
   [/^\/settings\/advanced$/, 'advanced'],
   [/^\/settings\/reminders$/, 'reminders'],
@@ -88,6 +90,7 @@ export function tabOf(route: Route): Tab | null {
     case 'interface':
     case 'explanations':
     case 'new-cards':
+    case 'topics':
     case 'swipe-guide':
     case 'advanced':
     case 'reminders':

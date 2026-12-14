@@ -137,10 +137,13 @@ meaning, carrying on the turn the finger started.
   new card finishes it for today. Advanced settings offer 85, 90 or 95% and 180, 365 or 36,500
   days.
 - Daily plan: due cards first, then new cards up to the daily limit (10 by default; 0 to 30), capped at 100
-  distinct cards. Personal expressions with a meaning come before catalog cards. Catalog cards come in the
-  learner's own shuffled order: the same on every visit and device, each card once, priority 1 before priority 2,
-  never two of one category in a row while another can go between, and every third of the first 30 a very hard
-  (or hard) one when the catalog grades difficulty ([0070](../decisions/0070-a-round-then-the-missed-cards.md)).
+  distinct cards. Personal expressions with a meaning come before catalog cards. Catalog cards come at the learner's
+  level ([0082](../decisions/0082-new-cards-at-the-learners-level.md)): an Elo (1PL IRT) rating that starts at the
+  top and moves only with each card's first answer (10 general cards place the learner) chooses a difficulty band
+  for each new card from a bell around the level, with at least 3% basic ones, from the topics the learner chose.
+  Within a band, cards come in the learner's own shuffled order: the same on every visit and device, each card once,
+  priority 1 before priority 2, never two of one category in a row while another can go between
+  ([0070](../decisions/0070-a-round-then-the-missed-cards.md)). Reviews follow FSRS alone.
   The limit is a goal: All done offers Learn 10 more, which adds the next 10 new cards to today's plan. A plan made
   again during the day (after a setting changes) keeps the cards already answered.
 - A round first: every card of the day comes once before a card missed today comes back. A missed card then comes
@@ -178,6 +181,8 @@ All computed on the phone from local history:
   14 days).
 - **Coming up**: reviews due on each of the next 7 days, overdue cards counted today.
 - **Hardest for you**: the five expressions missed most lately, by the measure Listen uses; each opens its card.
+- **Your level** (decision 0082): Basic, Medium, Difficult or Very difficult, under the estimate; while the first 10
+  new cards place the learner it says how many have been answered.
 
 ## Audio
 
@@ -215,7 +220,8 @@ All computed on the phone from local history:
 
 Appearance (Automatic, Day, Night), interface language (device, English, Português, Español, Français),
 explanations (meaning language and Translate to, [0009](../decisions/0009-meaning-language-and-translation.md)),
-pronunciation (accent, speed and Play automatically), Listen (time to think, speed, guidance), new cards per day, confirm before hiding, coin animations, show what each swipe did, swipe guide, advanced (retention,
+pronunciation (accent, speed and Play automatically), Listen (time to think, speed, guidance), new cards per day, topics of new cards (General executive, Supply chain &
+operations, Contracts & legal, at least one on; decision 0082), confirm before hiding, coin animations, show what each swipe did, swipe guide, advanced (retention,
 maximum interval, mobile data for downloads, share usage statistics, check for updates, storage protection,
 version), offline downloads, account and backup, and this phone (reminders: Off, Every day, Every week, Every
 month; Add to Home Screen while in a browser tab), and about (Report an issue, which opens a GitHub issue, and Share

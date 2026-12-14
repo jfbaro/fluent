@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { card } from '../lib/content.ts';
+  import { card, catalogCards } from '../lib/content.ts';
   import BarChart from '../components/BarChart.svelte';
   import Icon from '../components/Icon.svelte';
   import NewCardsSuggestion from '../components/NewCardsSuggestion.svelte';
@@ -8,6 +8,9 @@
   import { app } from '../lib/app.svelte.ts';
   import type { ReviewRecord, Snapshot } from '../lib/db.ts';
   import { hardest, type Difficulty } from '../lib/difficulty.ts';
+  import { LEVEL_RULES, placing, shownBand, type Band } from '../lib/level.ts';
+  import { catalogGraded } from '../lib/new-card-choice.ts';
+  import type { StringKey } from '../lib/strings.ts';
   import { formatDuration, t, weekdayShort } from '../lib/i18n.svelte.ts';
   import { offeredSuggestion, type DismissedSuggestion } from '../lib/profile.ts';
   import { dueForecast, estimateChange, periodStats, type Period } from '../lib/progress.ts';
@@ -16,6 +19,15 @@
   import { study } from '../lib/study.svelte.ts';
   import { joinMeta } from '@fluent/shared/typeset';
   import { usage } from '../lib/usage.ts';
+
+  const LEVEL_NAMES: Record<Band, StringKey> = {
+    1: 'levelBasic',
+    2: 'levelMedium',
+    3: 'levelDifficult',
+    4: 'levelVeryDifficult'
+  };
+  /** The level shows once the catalog grades its cards (decision 0082) */
+  const graded = catalogGraded(catalogCards());
 
   /** Expressions listed under Hardest for you */
   const HARDEST_SHOWN = 5;
@@ -124,6 +136,21 @@
         {/if}
       {:else}
         <p class="empty">{t('progressEmpty')}</p>
+      {/if}
+
+      {#if graded}
+        <!-- Decision 0082: the learner's level, which the first answer to each new card moves -->
+        <div class="metric level">
+          <div>
+            <p class="m-title">{t('yourLevel')}</p>
+            <p class="m-sub">
+              {placing(study.level)
+                ? t('levelFinding', { n: study.level.cardsRated, total: LEVEL_RULES.placementCards })
+                : t('levelFollowed')}
+            </p>
+          </div>
+          <span class="m-value">{study.level.cardsRated ? t(LEVEL_NAMES[shownBand(study.level.rating)]) : '–'}</span>
+        </div>
       {/if}
 
       <div class="seg">
@@ -242,6 +269,13 @@
   }
   .seg {
     margin: 28px 0 30px;
+  }
+  .level {
+    margin-top: 24px;
+    border-bottom: 1px solid var(--line);
+  }
+  .level .m-value {
+    text-align: right;
   }
   .group {
     margin: 0 0 18px;

@@ -58,15 +58,18 @@ describe('daily plan', () => {
   it('puts due work first, then new cards up to the daily limit', async () => {
     const due = await rated('due', [4], NOW - 30 * 86_400_000);
     const states = new Map([[due.id, due]]);
-    const plan = buildPlan({ states, newOrder: ['n1', 'n2', 'n3', 'due'], newPerDay: 2, introducedToday: 0, now: NOW });
+    const order = ['n1', 'n2', 'n3', 'due'];
+    const newCards = (n: number) => nextNewCards(order, states, n);
+    const plan = buildPlan({ states, newCards, newPerDay: 2, introducedToday: 0, now: NOW });
     expect(plan).toEqual(['due', 'n1', 'n2']);
   });
 
   it('counts cards already introduced today against the limit and skips hidden cards', () => {
     const hidden: CardState = { id: 'n1', memory: null, hidden: true, updatedAt: 0 };
+    const states = new Map([['n1', hidden]]);
     const plan = buildPlan({
-      states: new Map([['n1', hidden]]),
-      newOrder: ['n1', 'n2', 'n3'],
+      states,
+      newCards: (n) => nextNewCards(['n1', 'n2', 'n3'], states, n),
       newPerDay: 3,
       introducedToday: 2,
       now: NOW
@@ -79,9 +82,15 @@ describe('daily plan', () => {
     for (let i = 0; i < 5; i++) states.set(`d${i}`, await rated(`d${i}`, [4], NOW - 40 * 86_400_000));
     const order = ['n1', 'n2', 'n3', 'n4'];
     const plan = (more: number, newPerDay: number, introducedToday: number, cap?: number) =>
-      buildPlan({ states, newOrder: order, newPerDay, introducedToday, now: NOW, more, cap }).filter((id) =>
-        id.startsWith('n')
-      );
+      buildPlan({
+        states,
+        newCards: (n) => nextNewCards(order, states, n),
+        newPerDay,
+        introducedToday,
+        now: NOW,
+        more,
+        cap
+      }).filter((id) => id.startsWith('n'));
     expect(plan(1, 2, 2), 'the daily limit is used up; one more was asked for').toEqual(['n1']);
     expect(plan(2, 10, 0, 5), 'the due cards fill the cap; two more were asked for').toEqual(['n1', 'n2']);
   });
@@ -96,9 +105,12 @@ describe('daily plan', () => {
   it('suppresses new cards when the due backlog reaches the cap', async () => {
     const states = new Map<string, CardState>();
     for (let i = 0; i < 5; i++) states.set(`d${i}`, await rated(`d${i}`, [4], NOW - 40 * 86_400_000));
-    const plan = buildPlan({ states, newOrder: ['n1'], newPerDay: 10, introducedToday: 0, now: NOW, cap: 5 });
+    const asked: number[] = [];
+    const newCards = (n: number) => (asked.push(n), nextNewCards(['n1'], states, n));
+    const plan = buildPlan({ states, newCards, newPerDay: 10, introducedToday: 0, now: NOW, cap: 5 });
     expect(plan).toHaveLength(5);
     expect(plan).not.toContain('n1');
+    expect(asked, 'no new card is chosen at all').toEqual([]);
   });
 });
 

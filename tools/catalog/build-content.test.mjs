@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { LISTEN_LOCALES as SHARED_LOCALES, VOICE_ID as SHARED_VOICE } from '../../packages/shared/src/release.ts';
 import { allCues } from '../../apps/learner/src/lib/listen-script.ts';
 import { highlight } from '../../apps/learner/src/lib/highlight.ts';
-import { buildContent, LISTEN_LOCALES, listenShards, VOICE_ID } from './build-content.mjs';
+import { TOPICS } from '../../packages/shared/src/catalog.ts';
+import { buildContent, EDITORIAL_TRACKS, LISTEN_LOCALES, listenShards, VOICE_ID } from './build-content.mjs';
 import { parseCsv } from './csv.mjs';
 
 const catalogRows = () =>
@@ -55,33 +56,59 @@ describe('content build', () => {
     expect(audio.clips['en-17d3a823224d656b'].t).toEqual([`/audio/${sha}.mp3`, sha, 1234]);
   });
 
-  it('reads the optional difficulty column without case or accents, and refuses any other value', () => {
+  /** The catalog with `column` added or replaced, each row's value from `mark(row number)` */
+  const withColumn = (column, mark) => {
     const rows = catalogRows();
-    const csv = (column, mark) => {
-      const cols = [...Object.keys(rows[0]), column];
-      const quote = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
-      const lines = rows.map((r, n) => cols.map((c) => quote(c === column ? mark(n) : r[c])).join(','));
-      return [cols.map(quote).join(','), ...lines].join('\n');
-    };
+    const cols = [...new Set([...Object.keys(rows[0]), column])];
+    const quote = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
+    const lines = rows.map((r, n) => cols.map((c) => quote(c === column ? mark(n) : r[c])).join(','));
+    return [cols.map(quote).join(','), ...lines].join('\n');
+  };
+  /** The cards built from `csv`, by ID */
+  const built = (csv) => {
     const dir = mkdtempSync(join(tmpdir(), 'fluent-'));
-    const graded = join(dir, 'graded.csv');
-    const levels = ['Médio', 'DIFÍCIL', 'Muito difícil', 'muito dificil'];
-    writeFileSync(
-      graded,
-      csv('Dificuldade', (n) => levels[n] ?? '')
-    );
-    const out = buildContent({ catalogPath: graded, outDir: join(dir, 'out'), audioManifestPath: '/nonexistent' });
+    writeFileSync(join(dir, 'catalog.csv'), csv);
+    const out = buildContent({
+      catalogPath: join(dir, 'catalog.csv'),
+      outDir: join(dir, 'out'),
+      audioManifestPath: '/nonexistent'
+    });
     const catalog = JSON.parse(readFileSync(join(dir, 'out', out.shards[0].file), 'utf8'));
-    const byId = new Map(catalog.cards.map((c) => [c.i, c.d]));
-    expect(rows.slice(0, 5).map((r) => byId.get(r.id))).toEqual([1, 2, 3, 3, undefined]);
-    const wrong = join(dir, 'wrong.csv');
-    writeFileSync(
-      wrong,
-      csv('difficulty', (n) => (n === 0 ? 'impossible' : ''))
+    return new Map(catalog.cards.map((c) => [c.i, c]));
+  };
+
+  it('reads the four difficulty bands of catalog v10 and the older names, without case or accents', () => {
+    const rows = catalogRows();
+    const v10 = ['basic', 'medium', 'difficult', 'very difficult', 'Very Difficult'];
+    const cards = built(withColumn('difficulty', (n) => v10[n] ?? ''));
+    expect(rows.slice(0, 6).map((r) => cards.get(r.id).d)).toEqual([1, 2, 3, 4, 4, undefined]);
+    const older = ['Médio', 'DIFÍCIL', 'Muito difícil', 'muito dificil', 'Básico'];
+    const named = built(withColumn('Dificuldade', (n) => older[n] ?? ''));
+    expect(rows.slice(0, 6).map((r) => named.get(r.id).d)).toEqual([2, 3, 4, 4, 1, undefined]);
+  });
+
+  it('refuses a difficulty that is not one of the bands', () => {
+    expect(() => built(withColumn('difficulty', (n) => (n === 0 ? 'impossible' : '')))).toThrow(/difficulty must be/);
+  });
+
+  it('reads the topic from editorial_track, leaving it out for general cards, and refuses any other value', () => {
+    expect(EDITORIAL_TRACKS, 'one track for each topic, in the same order').toHaveLength(TOPICS.length);
+    expect(EDITORIAL_TRACKS[0]).toBe('general_professional');
+    expect(TOPICS[0]).toBe('general');
+    const rows = catalogRows();
+    const tracks = ['specialized_industry', 'specialized_business_legal', 'general_professional'];
+    const cards = built(withColumn('editorial_track', (n) => tracks[n] ?? ''));
+    expect(rows.slice(0, 4).map((r) => cards.get(r.id).k)).toEqual([1, 2, undefined, undefined]);
+    expect(() => built(withColumn('editorial_track', (n) => (n === 0 ? 'astrology' : '')))).toThrow(
+      /editorial_track must be/
     );
-    expect(() =>
-      buildContent({ catalogPath: wrong, outDir: join(dir, 'out2'), audioManifestPath: '/nonexistent' })
-    ).toThrow(/difficulty must be/);
+  });
+
+  it('reads basic_optional, the tier of the basic cards in catalog v10, as everyday', () => {
+    const rows = catalogRows();
+    const cards = built(withColumn('anki_tier', (n) => (n === 0 ? 'basic_optional' : 'c1_c2_core')));
+    expect(cards.get(rows[0].id).r).toBe(2);
+    expect(cards.get(rows[1].id).r).toBe(1);
   });
 });
 

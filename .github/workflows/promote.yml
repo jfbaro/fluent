@@ -41,12 +41,20 @@ jobs:
         env:
           COMMIT: ${{ inputs.commit }}
         run: '[[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "Not a full commit: $COMMIT"; exit 1; }'
-      # The whole history, so the deploy can tell whether main contains the commit
+      # The whole history and every branch, so git can tell whether main contains the commit
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.commit }}
           fetch-depth: 0
           persist-credentials: false
+      # Before anything from the commit runs or any secret is in reach, git proves that main contains it, with this
+      # workflow from main. The deploy's own check is code in the commit, so a commit made elsewhere could leave it
+      # out: GitHub serves a fork's commits through this repository too, and the environment's "main only" rule
+      # looks at the branch the run was started on, not at this input (R80)
+      - name: Take only a commit on main
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: 'git merge-base --is-ancestor "$COMMIT" origin/main || { echo "Not on main: $COMMIT"; exit 1; }'
       # No dependency cache: a run that holds production's keys installs from the registry only
       - uses: actions/setup-node@v7
         with:

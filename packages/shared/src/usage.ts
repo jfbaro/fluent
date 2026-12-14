@@ -124,6 +124,7 @@ export const COUNTED_CHOICES = [
   'accent',
   'speed',
   'newPerDay',
+  'topics',
   'confirmHide',
   'retention',
   'maxInterval',
