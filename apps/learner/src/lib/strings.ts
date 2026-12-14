@@ -66,8 +66,11 @@ export const en = {
   welcomeFreeNote: 'Free. No ads. Your study history stays on this phone.',
   yourWayTitle: 'Your way',
   yourWayLead: 'Two quick choices. You can change them later in Settings.',
-  meaningsEnglishNote: 'In English you think straight in English. Translate shows {lang} when you need it.',
-  meaningsOwnNote: 'In {lang} you understand at once. The expression, its sound and the example stay in English.',
+  yourWayLeadOne: 'One quick choice. You can change it later in Settings.',
+  meaningsEnglishNote:
+    'In English you think straight in English. When you need it, Translate shows the meaning in your language.',
+  meaningsOwnNote:
+    'In your language you understand at once. The expression, its sound and the example stay in English.',
   newPerDayFewNote: 'A light start. When you finish, you can learn 10 more.',
   newPerDayGoodNote: 'A good start. When you finish, you can learn 10 more.',
   newPerDayManyNote: 'A brisk pace: more reviews come back each day.',
@@ -282,6 +285,7 @@ export const en = {
   deviceLanguage: 'Device language',
   meaningLanguage: 'Meaning language',
   translateTo: 'Translate to',
+  dontTranslate: 'Don’t translate',
 
   preferredAccent: 'Preferred accent',
   ukNote:

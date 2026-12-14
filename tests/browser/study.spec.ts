@@ -946,6 +946,31 @@ test.describe('keyboard and Undo', () => {
   );
 
   test(
+    'tests wait for a motion that starts a frame after the tap, as a sheet sliding in does (R100)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      // Just after a frame, as after a tap on More actions: the motion starts on the next frame, and settled() is
+      // asked before then
+      await page.evaluate(
+        () =>
+          new Promise<void>((done) =>
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                (window as unknown as { r100: Animation }).r100 = document.body.animate(
+                  [{ opacity: 1 }, { opacity: 0.99 }],
+                  400
+                );
+              });
+              done();
+            })
+          )
+      );
+      await settled(page);
+      expect(await page.evaluate(() => (window as unknown as { r100?: Animation }).r100?.playState)).toBe('finished');
+    }
+  );
+
+  test(
     'a double tap on Undo brings a card hidden from its front back on its front, not turned over (R38)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {

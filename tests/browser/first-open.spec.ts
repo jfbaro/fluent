@@ -7,7 +7,9 @@ import {
   codeCount,
   localCount,
   nextCode,
+  putTipsAway,
   settingsSaved,
+  showMeaning,
   signOutInApp,
   toCodeSignIn,
   uniqueEmail
@@ -102,10 +104,13 @@ test.describe('someone new, anywhere but Safari on an iPhone', () => {
     // English meanings and 10 new cards a day are chosen at first, as in Settings
     await expect(page.getByRole('radio', { name: 'English', exact: true })).toBeChecked();
     await expect(page.getByRole('radio', { name: '10', exact: true })).toBeChecked();
-    await expect(page.getByText('Translate shows Portuguese when you need it.')).toBeVisible();
+    // The browser lists Portuguese after English: the other choice is Portuguese, and the copy says "your language"
+    await expect(
+      page.getByText('When you need it, Translate shows the meaning in your language.', { exact: false })
+    ).toBeVisible();
 
     await page.getByRole('radio', { name: 'Portuguese', exact: true }).click();
-    await expect(page.getByText('In Portuguese you understand at once.', { exact: false })).toBeVisible();
+    await expect(page.getByText('In your language you understand at once.', { exact: false })).toBeVisible();
     await page.getByRole('radio', { name: '20', exact: true }).click();
     await expect(page.getByText('A brisk pace', { exact: false })).toBeVisible();
     await page.getByRole('button', { name: 'Start studying' }).click();
@@ -133,6 +138,27 @@ test.describe('someone new, anywhere but Safari on an iPhone', () => {
     await expect(page.locator('.count > span').first()).toHaveText(/\/\s*10$/);
     await settingsSaved(page, { choicesMade: true });
     await expect.poll(() => localCount(page, 'yourWay.skipped')).toBe(1);
+  });
+});
+
+test.describe('someone new on a phone that speaks only English (decision 0093)', () => {
+  test.use({ userAgent: ANDROID_UA, languages: ['en-US'] });
+
+  test('Your way asks only for new cards a day, and no card offers a translation', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Get started' }).click();
+    await signInWithCode(page, uniqueEmail('english only'));
+    await page.waitForURL('**/your-way');
+    await expect(page.getByText('One quick choice. You can change it later in Settings.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Meaning language' })).toHaveCount(0);
+    await expect(page.getByText('your language', { exact: false })).toHaveCount(0);
+    await page.getByRole('radio', { name: '5', exact: true }).click();
+    await page.getByRole('button', { name: 'Start studying' }).click();
+    await page.waitForURL((url) => url.pathname === '/');
+    await settingsSaved(page, { explanations: 'en', newPerDay: 5, choicesMade: true, translateToChosen: false });
+    await putTipsAway(page);
+    await showMeaning(page);
+    await expect(page.getByRole('button', { name: 'Translate' })).toHaveCount(0);
   });
 });
 

@@ -25,7 +25,7 @@
   import { card as cardById } from '../lib/content.ts';
   import { LANGUAGE_NAMES, t, when } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { settings, TIPS_SHOWN, type TwoRatingsNote } from '../lib/settings.svelte.ts';
+  import { settings, TIPS_SHOWN, translateLanguage, type TwoRatingsNote } from '../lib/settings.svelte.ts';
   import { study, type Face } from '../lib/study.svelte.ts';
   import { swipe, type MotionResult, type SwipeNode } from '../lib/swipe.ts';
   import { highlight, meaningOf, translations } from '../lib/translations.svelte.ts';
@@ -58,6 +58,7 @@
   import { saveBackup } from '../lib/backup.ts';
   import { DUR_TURN_MS } from '../lib/motion.ts';
   import { fitText } from '@fluent/shared/fit-text';
+  import { fitFront } from '../lib/front-fit.ts';
 
   /** The rating each side carries (Settings › Swipe guide) */
   const layout = $derived(settings.prefs.gestures);
@@ -109,8 +110,10 @@
   const current = $derived(shownId ? cardById(shownId) : undefined);
   const meaning = $derived(current ? meaningOf(current, settings.prefs.explanations) : null);
   const parts = $derived(current ? highlight(current.x, current.t) : null);
+  /** The language Translate shows; null when the learner has none, and then the card has no Translate (decision 0093) */
+  const translateTo = $derived(translateLanguage());
   const translation = $derived(
-    translationOpen && current && !current.personal ? translations.get(settings.prefs.translateTo, current.i) : null
+    translationOpen && translateTo && current && !current.personal ? translations.get(translateTo, current.i) : null
   );
   const ratio = $derived(study.progress.total ? study.progress.done / study.progress.total : 0);
   /** Whether a swipe or a press of Missed it now turns the card to its meaning instead of rating it (decision 0070) */
@@ -614,7 +617,7 @@
         <div class="reading" class:scrolls={readingScrolls} bind:this={readingEl}>
           <div class="reading-inner">
             {#if shownFace === 'question'}
-              <div class="head">
+              <div class="head" use:fitFront={{ active: tipStep === 1, cardId: current.i }}>
                 <ExpressionTitle text={current.t} />
                 <div class="player"><AudioRow cardId={current.i} /></div>
                 <!-- The first tip points up at the card it is about, under its sound (mockup 30) -->
@@ -644,7 +647,7 @@
                     <MiniPlay cardId={current.i} slot="example" label={t('playExample')} />
                   </div>
                 {/if}
-                {#if !current.personal}
+                {#if translateTo && !current.personal}
                   <button
                     class="translate"
                     onclick={() => {
@@ -656,11 +659,11 @@
                     <Icon name="translate" size={22} />{translationOpen ? t('hideTranslation') : t('translate')}
                   </button>
                 {/if}
-                {#if translationOpen}
-                  <div class="translation" lang={settings.prefs.translateTo} bind:this={translationEl}>
-                    <p class="lang">{LANGUAGE_NAMES[settings.prefs.translateTo]}</p>
+                {#if translationOpen && translateTo}
+                  <div class="translation" lang={translateTo} bind:this={translationEl}>
+                    <p class="lang">{LANGUAGE_NAMES[translateTo]}</p>
                     {#if translation}
-                      {#if settings.prefs.explanations !== settings.prefs.translateTo}<p class="tr">
+                      {#if settings.prefs.explanations !== translateTo}<p class="tr">
                           {translation[0]}
                         </p>{/if}
                       <p class="tr muted">{translation[1]}</p>
@@ -918,8 +921,9 @@
   }
   .head {
     flex: none;
-    /* Clears the fade when the front scrolls (the first tip on a small phone), as .body does on the back (R91). Kept
-       whether or not it scrolls: room that came and went with the fade would resize what decides it. */
+    /* Clears the fade when the front scrolls (the first tip on the smallest phones), as .body does on the back (R91).
+       Not tied to the fade, which comes and goes with the scrolling it would change. While the first tip shows,
+       lib/front-fit.ts sets this room and the room above the expression to make the front fit (R94). */
     padding-bottom: 28px;
   }
   .tip-up {
