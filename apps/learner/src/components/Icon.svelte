@@ -80,8 +80,9 @@
       d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1.2-1.2"
     />
   {:else if name === 'search'}<circle cx="10.5" cy="10.5" r="6.5" /><path d="m20 20-4.6-4.6" />
-  {:else if name === 'play'}<path
-      d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8A.8.8 0 0 0 8 5.2Z"
+  {:else if name === 'play'}<!-- Its weight, not its box, is on the middle, so it looks centred in a circle as it is:
+      no button moves it (decision 0097) --><path
+      d="M7.56 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8a.8.8 0 0 0-1.2.7Z"
       fill="currentColor"
       stroke="none"
     />

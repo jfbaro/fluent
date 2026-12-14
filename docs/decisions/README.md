@@ -97,3 +97,4 @@ record that names the one it supersedes.
 | [0091](0091-install-screenshots-and-pwa-check.md) | Four screenshots and the education category in the install manifest; pwa-check pinned in CI with its understood warnings listed | Accepted |
 | [0092](0092-one-paid-run-for-english.md) | One paid run completes the English recordings of catalog v10, and the front of a card, the welcome's too, is never read by the phone's voice | Accepted |
 | [0093](0093-translate-follows-the-browsers-language.md) | Translate shows the browser's Portuguese, Spanish or French and is off without one; the copy says "your language"; Settings can still pick a language or turn it off | Accepted |
+| [0097](0097-the-play-triangle-centres-by-its-weight.md) | The play triangle is drawn with its weight on the middle of its box, so it looks centred in any circle; no button nudges it | Accepted |

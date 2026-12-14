@@ -197,10 +197,6 @@
     border-radius: 50%;
     background: var(--accent);
     color: var(--accent-ink);
-    padding-left: 3px;
-  }
-  .play[aria-pressed='true'] {
-    padding-left: 0;
   }
   .hint {
     margin: auto 0 0;
