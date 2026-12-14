@@ -2,18 +2,20 @@
 /**
  * Sets up Publish to production (decision 0081), once, on the Mac that holds both sites' files:
  *
- *   npm run setup:promote              asks for the two tokens below and puts each where it belongs
+ *   npm run setup:promote              makes the two tokens below with you and puts each where it belongs
  *   npm run setup:promote -- --share   only gives GitHub the current site files again
  *
- * 1. A Cloudflare API token that may deploy Workers and use D1 (Cloudflare › My Profile › API Tokens › Create Token ›
- *    "Edit Cloudflare Workers", with Account › D1 › Edit added). It goes to GitHub, as a secret of the "production"
- *    environment, which only main may use. It never touches staging.
- * 2. A fine-grained GitHub token for jfbaro/fluent alone, with Actions: Read and write (GitHub › Settings › Developer
- *    settings › Fine-grained tokens). It goes to staging's Worker as the secret GITHUB_PROMOTE_TOKEN, so staging's
- *    admin can start .github/workflows/promote.yml and follow it. It can do nothing else.
+ * Lists the steps, opens each token page on macOS, and asks for an explicit hidden paste (0222).
+ * 1. A Cloudflare API token that may deploy Workers and use D1 ("Edit Cloudflare Workers" template, plus Account ›
+ *    D1 › Edit). It goes to GitHub, as a secret of the "production" environment, which only main may use. It never
+ *    touches staging.
+ * 2. A fine-grained GitHub token for jfbaro/fluent alone, with Actions: Read and write (the page opens with the name,
+ *    owner, a year's expiry and that permission filled in). It goes to staging's Worker as the secret
+ *    GITHUB_PROMOTE_TOKEN, so staging's admin can start .github/workflows/promote.yml and follow it. It can do
+ *    nothing else.
  *
  * Then GitHub gets the site files (tools/release/site-files.mjs), and staging's admin shows the button. Tokens are
- * read without echo and never written to disk. Needs the GitHub CLI signed in as the repository's owner (gh auth login).
+ * never shown or written to disk. Needs the GitHub CLI signed in as the repository's owner (gh auth login).
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -22,7 +24,13 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { PROMOTE_WORKFLOW } from '../../packages/shared/src/release-checks.ts';
 import { REPOSITORY } from '../../packages/shared/src/repository.ts';
-import { ENVIRONMENT, putGitHubSecret, shareSiteFiles } from './promotion.mjs';
+import {
+  CLOUDFLARE_TOKEN_PAGE,
+  ENVIRONMENT,
+  GITHUB_TOKEN_PAGE,
+  putGitHubSecret,
+  shareSiteFiles
+} from './promotion.mjs';
 import { readSiteFiles } from './site-files.mjs';
 import { siteOf } from './sites.mjs';
 
@@ -38,10 +46,21 @@ try {
 readSiteFiles(root); // stops here unless both sites are set up on this computer
 
 if (!values.share) {
-  const cloudflare = await askHidden('Cloudflare API token (Edit Cloudflare Workers, plus D1 Edit): ');
+  if (!process.stdin.isTTY) throw new Error('Run npm run setup:promote in a terminal.');
+  const cloudflare = await token(CLOUDFLARE_TOKEN_PAGE, 'Cloudflare', [
+    'Create Token, then "Edit Cloudflare Workers": Use template.',
+    'Permissions: + Add more, then Account › D1 › Edit.',
+    'Limit Account Resources to the account that runs Fluent.',
+    'Continue to summary, Create Token, then Copy.'
+  ]);
   const account = await cloudflareAccount(cloudflare);
-  const githubToken = await askHidden(`GitHub fine-grained token (${REPOSITORY}, Actions: Read and write): `);
+  const githubToken = await token(GITHUB_TOKEN_PAGE, 'GitHub', [
+    'Check the name, expiry and Actions: Read and write.',
+    'Repository access: Only select repositories, then choose fluent.',
+    'Generate token, confirm, then copy the token (the copy button beside it).'
+  ]);
   await checkGitHubToken(githubToken);
+  console.log('Workflow found. Only a publish request can confirm Actions write access.');
 
   // The environment only main may use, so a branch or a pull request can never reach its secrets
   gh(['api', '-X', 'PUT', `repos/${REPOSITORY}/environments/${ENVIRONMENT}`, '--input', '-'], {
@@ -94,11 +113,25 @@ function readUrl() {
   return JSON.parse(readFileSync(staging.deploymentFile(root), 'utf8')).url;
 }
 
+async function token(page, site, steps) {
+  console.log(`\n${site} token. Open ${page}`);
+  steps.forEach((step, i) => console.log(`  ${i + 1}. ${step}`));
+  if (process.platform === 'darwin') {
+    try {
+      execFileSync('open', [page]);
+    } catch {
+      console.log('Open the link above in your browser.');
+    }
+  }
+  const value = await askHidden(`Paste the ${site} token here (hidden): `);
+  if (!value) throw new Error('No token supplied. Run npm run setup:promote to try again.');
+  return value;
+}
+
 /** Reads a line from the terminal without showing it */
 function askHidden(question) {
   return new Promise((done, stop) => {
     const input = process.stdin;
-    if (!input.isTTY) stop(new Error('Run npm run setup:promote in a terminal: it asks for the tokens.'));
     process.stdout.write(question);
     input.setRawMode(true);
     input.setEncoding('utf8');
@@ -144,7 +177,7 @@ async function cloudflareAccount(token) {
   return id;
 }
 
-/** The GitHub token must read this repository's Actions; it is refused here rather than on staging later */
+/** A public read cannot prove Actions write access. Never enable or start a workflow to test a token. */
 async function checkGitHubToken(token) {
   const res = await fetch(`https://api.github.com/repos/${REPOSITORY}/actions/workflows/${PROMOTE_WORKFLOW}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'fluent-setup' }

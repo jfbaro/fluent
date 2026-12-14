@@ -17,6 +17,21 @@ export const ENVIRONMENT = 'production';
 /** The secret that holds the site files there */
 export const SITE_FILES_SECRET = 'FLUENT_SITE_FILES';
 
+/** Where the Cloudflare token is made (npm run setup:promote opens it) */
+export const CLOUDFLARE_TOKEN_PAGE = 'https://dash.cloudflare.com/profile/api-tokens';
+
+/**
+ * Where the GitHub token is made, its name, owner, expiry and permission filled in (GitHub's template URLs). Which
+ * repository it reaches cannot be filled in: the person picks fluent there.
+ */
+export const GITHUB_TOKEN_PAGE = `https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({
+  name: 'Fluent staging: publish button',
+  description: `Lets staging's admin start Publish to production (${REPOSITORY}, decision 0081). Actions only.`,
+  target_name: REPOSITORY.split('/')[0],
+  expires_in: '366',
+  actions: 'write'
+})}`;
+
 /** Whether npm run setup:promote has been run on this computer: staging's deployment record says so */
 export function promotionSetUp(root) {
   const file = siteOf({ staging: true }).deploymentFile(root);

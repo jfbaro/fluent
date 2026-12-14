@@ -212,16 +212,26 @@ asks first, then starts the GitHub workflow **Publish to production** (`.github/
 commit staging passed. The workflow runs `npm run deploy` for production on GitHub, with the same gate, and takes
 about 15 minutes. The panel follows it and links to the run: `gh run list --workflow promote.yml --limit 3`.
 
-Set it up once, on the Mac:
+Set it up once, on the Mac, in Terminal (`gh auth login` first if the GitHub CLI is not signed in):
 
-1. A Cloudflare API token: dash.cloudflare.com › My Profile › API Tokens › Create Token › **Edit Cloudflare
-   Workers** template, then add Account › **D1** › Edit. Account resources: this account only.
-2. A GitHub fine-grained token: github.com › Settings › Developer settings › Fine-grained tokens › Generate new
-   token. Repository access: only `jfbaro/fluent`. Permissions: **Actions**, read and write. Nothing else.
-3. `gh auth login` if the GitHub CLI is not signed in, then `npm run setup:promote` and paste each token when asked
-   (nothing shows as you type). It checks both tokens, creates the GitHub environment `production` (only `main` may
-   use it), stores the Cloudflare token, the account id and the site files there, and gives staging the GitHub
-   token as the secret `GITHUB_PROMOTE_TOKEN`.
+```bash
+npm run setup:promote
+```
+
+It opens two pages in the browser, one after the other, and lists what to click in each:
+
+1. **Cloudflare** (My Profile › API Tokens): Create Token › **Edit Cloudflare Workers** › Use template, then
+   Permissions › + Add more › Account › **D1** › Edit; Account Resources: your account.
+   Continue to summary › Create Token › Copy.
+2. **GitHub** (a new fine-grained token, with its name, a year of expiry and **Actions: Read and write** filled in):
+   Repository access › Only select repositories › `fluent`; Generate token › copy.
+
+Paste each token only at its own hidden prompt. The script never reads or clears the
+clipboard. On a machine without a browser, open the printed links yourself.
+Check that only Fluent is selected and Actions has write access. The workflow check
+is read-only and cannot confirm permission to publish ([0222](../decisions/0222-guided-promotion.md)).
+Setup creates the GitHub environment `production` (only `main` may use it), stores the Cloudflare token, the account id and
+the site files there, and gives staging the GitHub token as the secret `GITHUB_PROMOTE_TOKEN`.
 
 GitHub keeps a copy of the site files (`.fluent/` configuration, deployment records and publish tokens). `deploy`,
 `setup:cloudflare` and `setup:promote` send the new copy whenever they may have changed them. If a run says GitHub

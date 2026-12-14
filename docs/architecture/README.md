@@ -33,6 +33,16 @@ See [invitations](invitations.md) for admission, offline sharing, reservations, 
 | Phone: IndexedDB `fluent-user-<account>` | Card memory states, review events, daily plan, snapshots, personal expressions, outbox, settings | Anything from other accounts |
 | Phone: IndexedDB `fluent-usage` | Daily usage summaries per account with local and confirmed revisions, install ID, upload schedule, the service worker's faults until the app counts them, the owner's fault-details switch | Card IDs, text, answers, error messages |
 
+## AS-IS promotion setup (0222)
+
+```mermaid
+flowchart LR
+  Owner -->|Hidden paste| Setup[Guided setup]
+  Setup -->|Cloudflare token and site files| Environment[GitHub production environment]
+  Setup -->|Read workflow| GitHub
+  Setup -->|GitHub Actions token for Fluent| Staging[Staging Worker]
+```
+
 ## Release flow
 
 ```text
