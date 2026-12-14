@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -10,6 +11,12 @@ import { buildContent, EDITORIAL_TRACKS, LISTEN_LOCALES, listenShards, VOICE_ID 
 import { parseCsv } from './csv.mjs';
 
 const catalogRows = () => parseCsv(readFileSync(new URL('../../content/catalog/catalog.csv', import.meta.url), 'utf8'));
+
+/** The recordings of expressions alone, as published */
+const expressionClips = () =>
+  JSON.parse(readFileSync(new URL('../../content/audio/audio-manifest.json', import.meta.url), 'utf8')).clips.filter(
+    (c) => c.slot === 'term'
+  );
 
 describe('csv', () => {
   it('parses quotes, escaped quotes and CRLF', () => {
@@ -197,6 +204,22 @@ describe('catalog coverage', () => {
       .map((row) => `${row.term}: ${row.example}`);
     // 12 of 3,232 on 13 December 2026, each an example without its expression ("go cold turkey": "quit smoking cold turkey")
     expect(missed.length, missed.join('\n')).toBeLessThanOrEqual(12);
+  });
+
+  // Decision 0092: the English on the front of a card is never the phone's voice, on any card or on the welcome.
+  it('has a recording of the expression on the front of every card', () => {
+    const recorded = new Set(expressionClips().map((c) => c.id));
+    const missing = catalogRows().filter((r) => !recorded.has(r.id));
+    expect(missing.map((r) => r.term)).toEqual([]);
+  });
+
+  it('ships the recording of the expression on the welcome card', () => {
+    const welcome = readFileSync(new URL('../../apps/learner/src/screens/Welcome.svelte', import.meta.url), 'utf8');
+    const expression = /const EXPRESSION = '(.+)';/.exec(welcome)?.[1];
+    const card = catalogRows().find((r) => r.term === expression);
+    const shipped = readFileSync(new URL('../../apps/learner/src/assets/welcome.mp3', import.meta.url));
+    const sha256 = createHash('sha256').update(shipped).digest('hex');
+    expect(sha256).toBe(expressionClips().find((c) => c.id === card?.id)?.sha256);
   });
 
   // Decision 0042: every well-known idiom in the audit list has a card, so a gap like "tit for tat" cannot return.

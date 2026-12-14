@@ -1,7 +1,8 @@
 # 0086 A published clip says what its card says
 
 **Status.** Accepted. Recorded on 13 December 2026. Amends [0046](0046-recorded-voice.md) (recording order, what
-`master` publishes, and when each language is recorded).
+`master` publishes, and when each language is recorded). Amended by [0092](0092-one-paid-run-for-english.md): the
+English lines of the table below were recorded on 14 December.
 
 **Context.** Until catalog v10 ([0085](0085-catalog-v10-is-the-published-source.md)) the catalog only grew after its
 recordings were made. v10 changes the words of 359 cards that had recordings, drops others and adds 757. Two things
