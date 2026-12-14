@@ -71,9 +71,49 @@ test.describe('the guided first card', () => {
       const area = (await reading.boundingBox())!;
       const tip = (await coach(page).boundingBox())!;
       const fade = 22; // the reading area's mask (Study.svelte, .reading.scrolls)
-      expect(tip.y + tip.height, '“1 de 3” and Pular dicas above the fade').toBeLessThanOrEqual(
+      // Since R94 the tip stands below the scrolling text; either way no part of it may sit under the fade
+      expect(
+        tip.y >= area.y + area.height || tip.y + tip.height <= area.y + area.height - fade,
+        '“1 de 3” and Pular dicas clear of the fade'
+      ).toBe(true);
+      const player = (await page.locator('article.card .player').boundingBox())!;
+      expect(player.y + player.height, 'the sound, last on the front, scrolls clear of the fade').toBeLessThanOrEqual(
         area.y + area.height - fade
       );
+    }
+  );
+
+  test(
+    'on an iPhone SE the whole first tip is in sight as the card opens, under the expression, with no scrolling (R94)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await useInterface(page, 'Português', 'pt-BR');
+      for (const [where, size] of [
+        ['installed', { width: 375, height: 667 }],
+        ['in Safari, under its bars', { width: 375, height: 553 }]
+      ] as const) {
+        await page.setViewportSize(size);
+        await page.goto('/');
+        await cardAtRest(page);
+        const reading = page.locator('article.card .reading');
+        const area = (await reading.boundingBox())!;
+        // A reading area that scrolls fades out over its last 22 px (Study.svelte, .reading.scrolls)
+        const fade = (await reading.evaluate((el) => el.classList.contains('scrolls'))) ? 22 : 0;
+        const tip = (await coach(page).boundingBox())!;
+        const ratings = (await page.locator('article.card .ratings').boundingBox())!;
+        expect(
+          tip.y >= area.y + area.height || tip.y + tip.height <= area.y + area.height - fade,
+          `${where}: “1 de 3” and Pular dicas in sight, not cut off or under the fade`
+        ).toBe(true);
+        expect(tip.y + tip.height, `${where}: the tip ends above the buttons`).toBeLessThanOrEqual(ratings.y);
+        const hero = page.locator('article.card .hero');
+        const title = (await hero.boundingBox())!;
+        const line = await hero.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+        expect(title.y, `${where}: the expression starts in sight`).toBeGreaterThanOrEqual(area.y);
+        expect(title.y + line, `${where}: its first line is clear of the fade`).toBeLessThanOrEqual(
+          area.y + area.height - fade
+        );
+      }
     }
   );
 
