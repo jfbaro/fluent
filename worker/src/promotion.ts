@@ -124,7 +124,7 @@ interface Facts {
 }
 
 export const ON_MAIN = 'The commit is on main';
-export const GREEN = 'Every check on GitHub is green, with every journey in Chrome and Safari';
+export const GREEN = 'Every check on GitHub is green, with every journey and the update rehearsal in Chrome and Safari';
 
 /** The conditions production's deploy also enforces, in the order a release meets them (decision 0081) */
 export function promotionChecks({ live, pass, production, commit }: Facts): PromotionCheck[] {

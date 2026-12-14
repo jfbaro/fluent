@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { repository, stagingProblems } from './release-gate.mjs';
+import { basesProblems, repository, stagingProblems, upgradeBases } from './release-gate.mjs';
 
 describe('staging before production', () => {
   const commit = 'a'.repeat(40);
@@ -28,5 +28,30 @@ describe('the repository GitHub checks', () => {
     expect(repository('https://github.com/jfbaro/fluent')).toBe('jfbaro/fluent');
     expect(repository('git@github.com:jfbaro/fluent.git\n')).toBe('jfbaro/fluent');
     expect(() => repository('https://example.com/fluent.git')).toThrow('not a GitHub repository');
+  });
+});
+
+describe('the update rehearsal starts from what production serves (0108)', () => {
+  const bases = [{ generation: 3 }, { generation: 8 }];
+
+  it('passes when production serves a listed generation, or nothing yet', () => {
+    expect(basesProblems(bases, { generation: 8 })).toEqual([]);
+    expect(basesProblems(bases, { generation: 0 })).toEqual([]);
+    expect(basesProblems(bases, null)).toEqual([]);
+  });
+
+  it('refuses when production serves a generation the rehearsal never started from', () => {
+    expect(basesProblems(bases, { generation: 9 })).toEqual([
+      'production serves generation 9, which the update rehearsal does not start from: add it to ' +
+        'tools/release/upgrade-bases.json with the commit it came from, merge, and let the rehearsal run on main'
+    ]);
+  });
+
+  it('lists every base with a full commit, from the oldest generation up', () => {
+    const listed = upgradeBases(new URL('../..', import.meta.url).pathname);
+    expect(listed.length).toBeGreaterThan(0);
+    for (const base of listed) expect(base.commit).toMatch(/^[0-9a-f]{40}$/);
+    const generations = listed.map((base) => base.generation);
+    expect(generations).toEqual([...new Set(generations)].sort((a, b) => a - b));
   });
 });
