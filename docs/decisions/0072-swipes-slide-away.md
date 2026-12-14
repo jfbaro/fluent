@@ -2,7 +2,8 @@
 
 **Status.** Accepted. Amends [0059](0059-card-turns-both-ways.md) (its Motion and Coin animations rules) and keeps
 [0021](0021-card-turns-over.md) (the card turns over like a coin). Builds on
-[0070](0070-a-round-then-the-missed-cards.md) (down hides the card).
+[0070](0070-a-round-then-the-missed-cards.md) (down hides the card). Amended by
+[0096](0096-missed-it-rates-from-the-front.md): a swipe never turns the card, since Missed it rates from the front.
 
 **Context.** On 13 December 2026 the owner tried generation 6 on an iPhone. Every swipe turned the card like a coin,
 the same motion as a tap, so rating a card looked like turning it over. The owner asked for the sides, up and down to
