@@ -592,7 +592,13 @@ test.describe('card motion: a coin turn between the faces, a slide for every rat
       'nothing slides'
     ).toBe(true);
     expect(frames, 'it fades').toContain('fade');
-    await expect(card).toHaveAttribute('data-face', 'question');
+    await cardAtRest(page);
+    await page.keyboard.press('z');
+    await expect(card.locator('.hero')).toHaveText(term);
+    await expect(card, 'Undo brings it back on its front: it was rated there, not turned first').toHaveAttribute(
+      'data-face',
+      'question'
+    );
   });
 
   for (const reduced of [false, true]) {

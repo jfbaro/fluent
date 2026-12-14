@@ -22,7 +22,7 @@ import { hapticTick } from './haptics.ts';
 
 /**
  * How a motion ended. `committed`: the card left and the next one entered. `returned`: a drag released short, back
- * at rest. `declined`: the commit said no. `turned`: the release turned the card over instead.
+ * at rest. `declined`: the commit said no.
  */
 export type MotionResult = 'committed' | 'returned' | 'declined';
 

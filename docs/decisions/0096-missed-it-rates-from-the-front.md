@@ -1,8 +1,9 @@
 # 0096 Missed it rates from the front
 
-**Status.** Accepted. Recorded on 14 December 2026. Amends [0070](0070-a-round-then-the-missed-cards.md) (Missed it
-on a front not turned yet turned the card to its meaning first), [0059](0059-card-turns-both-ways.md) (which 0070
-amended for that rule) and [0072](0072-swipes-slide-away.md) (that turn was the only coin a swipe started).
+**Status.** Accepted. Recorded on 14 December 2026. Supersedes one rule of
+[0070](0070-a-round-then-the-missed-cards.md) (Missed it on a front not turned yet turned the card to its meaning
+first), and with it that rule's amendment of [0059](0059-card-turns-both-ways.md) and its place in
+[0072](0072-swipes-slide-away.md) (the only coin a swipe started).
 
 **Context.** Since 0070, Missed it on a front not turned yet did not rate. A swipe left said "Release to see the
 meaning" and turned the card over, and so did the Missed it button and key 1; only a second Missed it rated. The aim

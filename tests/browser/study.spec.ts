@@ -289,7 +289,8 @@ test.describe('rating', () => {
     await expect.poll(() => localCount(page, 'swipe.left')).toBe(1);
     expect(await localCount(page, 'reveal.swipe'), 'no swipe turned a card').toBe(0);
     expect(await localCount(page, 'reveal.button'), 'no button turned a card').toBe(0);
-    expect(await localCount(page, 'reveal.key'), 'only the Space before turning back').toBe(1);
+    // Counters reach the phone's database in batches, so wait for the Space that turned the card before turning back
+    await expect.poll(() => localCount(page, 'reveal.key'), 'only the Space before turning back').toBe(1);
   });
 
   test(
