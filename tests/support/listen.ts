@@ -75,12 +75,6 @@ export async function saveMisses(page: Page, ids: readonly string[], daysAgo = 1
   );
 }
 
-/** Opens Study › More actions and returns Listen's row */
-export async function listenRow(page: Page) {
-  await page.getByRole('button', { name: 'More actions' }).click();
-  return page.getByRole('dialog').getByRole('button', { name: /^Listen/ });
-}
-
 /**
  * Records what the page's audio elements are asked to do and what they report, with times, from the next page load.
  * Safari's audio runs only in CI, where the printed trace of a failed test is the quickest way to see what happened.

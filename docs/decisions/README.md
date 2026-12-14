@@ -55,9 +55,9 @@ record that names the one it supersedes.
 | [0047](0047-link-previews.md) | A shared link shows a close-up of a study card, in every app that builds link previews | Accepted, built |
 | [0048](0048-text-fits-instead-of-being-cut.md) | Text fits the screen instead of being cut: titles and labels get smaller, expressions are never hyphenated | Accepted, extended by 0060 |
 | [0049](0049-source-code-link.md) | A link to Fluent's source code at the end of Settings | Accepted |
-| [0050](0050-listen-on-the-phone.md) | Listen: the 10 expressions a learner misses most, hands-free, chosen on the phone; opens after 5 recent misses | Accepted, amended by 0064 and 0071 |
+| [0050](0050-listen-on-the-phone.md) | Listen: the 10 expressions a learner misses most, hands-free, chosen on the phone; opens after 5 recent misses | Accepted, amended by 0064, 0071 and 0084 |
 | [0051](0051-listen-plays-one-recording.md) | Listen plays one recording assembled on the phone, narrated in short recorded lines; its code loads on demand | Accepted, amended by 0071 |
-| [0052](0052-two-grade-card-as-built.md) | The two-grade study card as built: buttons and hints on the card, no Review sheet or gesture guide | Accepted, amended by 0057, front rules superseded by 0059 |
+| [0052](0052-two-grade-card-as-built.md) | The two-grade study card as built: buttons and hints on the card, no Review sheet or gesture guide | Accepted, amended by 0057, front rules superseded by 0059, study menu amended by 0084 |
 | [0053](0053-a-person-decides-a-doubtful-clip.md) | A person who listens decides a doubtful recording: kept if it sounds right, recorded again if not | Accepted |
 | [0054](0054-the-repository-is-public.md) | The repository is public: free runner minutes, and GitHub can enforce the checks once the owner turns it on | Accepted |
 | [0055](0055-updates-reach-an-app-left-open.md) | Updates reach an app left open: it looks when it comes back, opens a ready release on the study card after five minutes away, and retries a release it could not stage | Accepted |
@@ -78,7 +78,7 @@ record that names the one it supersedes.
 | [0072](0072-swipes-slide-away.md) | Swipes slide the card away with the finger and the next card rises in; only a turn between the faces is a coin | Accepted |
 | [0073](0073-getting-the-most-from-http3.md) | Getting the most from HTTP/3 on `workers.dev`: 304s that work behind Cloudflare, one R2 read per file, six downloads at once with background ones at low priority | Accepted |
 | [0074](0074-home-screen-steps-point-at-the-button.md) | The iPhone Home Screen steps say where to tap and point an arrow at Safari's ⋯ or Share; Android keeps one-tap Install | Accepted, amended by 0075 |
-| [0075](0075-first-open-like-a-finished-app.md) | The first open feels like a finished app, in four stages: lazy sign-in screens, honest first steps with Add to Home Screen on All done, a welcome, a bottom tab bar, then finishing touches | Accepted |
+| [0075](0075-first-open-like-a-finished-app.md) | The first open feels like a finished app, in four stages: lazy sign-in screens, honest first steps with Add to Home Screen on All done, a welcome, a bottom tab bar, then finishing touches | Accepted; stage 3 built in 0084 |
 | [0076](0076-sign-in-says-where-the-code-comes-from.md) | Sign in leads with Continue with Google; the code way in has its own screen and, where codes are relayed, asks for an invitation code from the person who invited you | Accepted |
 | [0077](0077-staging-runs-like-production.md) | Staging runs like production: every setting, secret and admin switch the same but names and keys, sign-ups open on both; deploys and production setup refuse while they differ | Accepted, amended by 0081 |
 | [0078](0078-the-admin-lines-up-and-says-failures-in-words.md) | The admin starts on one edge, fits its tables in their panels, names things instead of showing codes, and says every failure in a sentence | Accepted |
@@ -87,5 +87,6 @@ record that names the one it supersedes.
 | [0081](0081-publish-to-production-from-staging.md) | Publish to production from staging's admin: GitHub runs the same deploy and gate, production copies the release staging tested byte for byte, and the commit only has to be on main | Accepted |
 | [0082](0082-new-cards-at-the-learners-level.md) | New cards at the learner's level: an Elo (1PL IRT) placement from the top on general cards, a bell of difficulty bands with a 3% basic floor, topics to choose; reviews stay with FSRS | Accepted |
 | [0083](0083-only-the-interface-language-at-launch.md) | Fluent loads only the interface language's copy: English in the main script, each other language in a script of its own | Accepted |
+| [0084](0084-tabs-at-the-bottom.md) | Five tabs at the bottom (Study, Listen, Library, Progress, Settings); history keeps Study at its foot; Study's menu keeps only Show tips and Undo | Accepted |
 | [0085](0085-catalog-v10-is-the-published-source.md) | Catalog v10, with 125 common idioms brought back, is the published catalog: `content/catalog/catalog.csv`, 3,232 cards graded in four bands | Accepted |
 | [0086](0086-a-clip-says-what-its-card-says.md) | A published clip says exactly what its card says: clips with old words and those of retired cards leave the manifests, and are recorded again first, within the free tier | Accepted |

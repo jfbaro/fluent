@@ -15,6 +15,7 @@
   import Settings from './screens/Settings.svelte';
   import Study from './screens/Study.svelte';
   import SwipeGuide from './screens/SwipeGuide.svelte';
+  import TabBar from './components/TabBar.svelte';
   // After the screens on purpose: imported first, it pulls the strings and settings into the main script, and every
   // release would download them again with it (updates.spec.ts counts the files a new release fetches).
   import InstallSteps from './components/InstallSteps.svelte';
@@ -22,8 +23,9 @@
   import { prepareInterface, t, uiLanguage } from './lib/i18n.svelte.ts';
   import { edgeBack, edgeBackSupported } from './lib/edge-back.ts';
   import { frameProbe } from './lib/frames.ts';
-  import { parse, router, type Route } from './lib/router.svelte.ts';
+  import { parse, router, tabOf, TABS, type Route, type Tab } from './lib/router.svelte.ts';
   import { tick } from 'svelte';
+  import { fade } from 'svelte/transition';
   import { usage } from './lib/usage.ts';
   import { DESKTOP_QUERY, prefersReducedMotion } from './lib/platform.ts';
   import { reminders } from './lib/reminders.svelte.ts';
@@ -39,6 +41,8 @@
   const Topics = () => import('./screens/Topics.svelte');
 
   const route = $derived(router.route);
+  /** The tab of the screen on show, so the tab bar shows under it (decision 0084); none while signed out */
+  const tab = $derived(app.boot === 'ready' ? tabOf(route) : null);
 
   // The screens of someone signed out load only for them, so a signed-in learner's first card never waits for them
   // (decision 0075). Account, where a learner signs out, fetches them ahead, so Sign in slides in at once. Your way,
@@ -143,7 +147,7 @@
     enabled: () =>
       edgeEnabled &&
       app.boot === 'ready' &&
-      route.name !== 'study' &&
+      !TABS.includes(route.path as Tab) &&
       !document.querySelector('dialog[open]') &&
       router.backTarget() !== null,
     reveal: async () => {
@@ -228,12 +232,17 @@
 {#if app.boot === 'ready' || (app.boot === 'signed-out' && authRoute && signedOut)}
   <div class="stack" bind:this={stackEl} use:edgeBack={edgeOptions}>
     {#if under}
-      <div class="layer under" bind:this={underEl} aria-hidden="true" inert>{@render screen(under)}</div>
+      <div class="layer under" class:tabbed={!!tabOf(under)} bind:this={underEl} aria-hidden="true" inert>
+        {@render screen(under)}
+      </div>
     {/if}
     {#key route.path}
-      <div class="layer" in:screenIn out:screenOut>{@render screen(route)}</div>
+      <div class="layer" class:tabbed={!!tab} in:screenIn out:screenOut>{@render screen(route)}</div>
     {/key}
   </div>
+  {#if tab}<div class="tab-bar" transition:fade={{ duration: prefersReducedMotion() ? 0 : 160 }}>
+      <TabBar current={tab} />
+    </div>{/if}
 {:else if app.boot === 'failed' || (app.boot === 'signed-out' && signedOutFailed)}
   <div class="splash">
     <Brand />
@@ -270,6 +279,11 @@
     position: absolute;
     inset: 0;
     background: var(--page);
+    /* What lies under a screen's surface: the home indicator, and the tab bar on the screens that show it */
+    --below: env(safe-area-inset-bottom);
+  }
+  .layer.tabbed {
+    --below: calc(var(--tabbar) + env(safe-area-inset-bottom));
   }
   /* The shade along the left edge of a moving screen: painted once, faded by opacity, never a moving box-shadow */
   .layer::before {

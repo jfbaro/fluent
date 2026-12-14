@@ -36,7 +36,7 @@ body {
   position: relative;
   flex: 1;
   min-height: 0;
-  margin: 0 var(--inset) calc(var(--inset) + env(safe-area-inset-bottom));
+  margin: 0 var(--inset) calc(var(--inset) + var(--below, env(safe-area-inset-bottom)));
   background: var(--surface);
   border-radius: var(--radius-surface);
   box-shadow: var(--surface-shadow);

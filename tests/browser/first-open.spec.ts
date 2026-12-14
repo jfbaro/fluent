@@ -147,6 +147,38 @@ test.describe('someone new in Safari on an iPhone', () => {
   });
 });
 
+test(
+  'in Safari on a short iPhone the welcome shows both ways on without scrolling, in every language (R83)',
+  { tag: '@regression' },
+  async ({ browser }) => {
+    // Safari's own bars leave 659 pt of a 15 Pro and 667 pt of an SE; 568 pt is the smallest phone Fluent supports.
+    for (const [width, height] of [
+      [393, 659],
+      [375, 667],
+      [320, 568]
+    ] as const) {
+      for (const locale of ['en-US', 'pt-BR', 'es-ES', 'fr-FR']) {
+        const context = await browser.newContext({
+          viewport: { width, height },
+          locale,
+          userAgent: IPHONE_SAFARI_26_UA,
+          hasTouch: true
+        });
+        const page = await context.newPage();
+        await page.goto('/');
+        await page.waitForURL('**/welcome');
+        await page.locator('.welcome .btn-primary').waitFor();
+        await page.waitForTimeout(350);
+        for (const button of await page.locator('.welcome .actions button').all())
+          await expect(button, `${width}x${height} ${locale}: ${await button.textContent()}`).toBeInViewport({
+            ratio: 1
+          });
+        await context.close();
+      }
+    }
+  }
+);
+
 test.describe('someone new in another browser on an iPhone', () => {
   test.use({ userAgent: IPHONE_CHROME_UA });
 

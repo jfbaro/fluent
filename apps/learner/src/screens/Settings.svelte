@@ -75,11 +75,7 @@
 {/snippet}
 
 <div class="screen">
-  <TopBar title={t('settings')}>
-    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}>
-        <Icon name="back" size={28} />
-      </button>{/snippet}
-  </TopBar>
+  <TopBar title={t('settings')} />
   <div class="surface">
     <div class="scroll">
       <h2 class="group-title">{t('preferences')}</h2>
