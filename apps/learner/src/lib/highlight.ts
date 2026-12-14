@@ -67,13 +67,19 @@ function word(w: string): string {
 }
 
 function find(example: string, term: string): { before: string; match: string; after: string } | null {
+  // "not so much ... as ...": the dots stand for any words, and every word around them is part of the expression
+  const dotted = term.includes('...');
   const words = term
+    .replaceAll('...', ' … ')
     .replace(/[?!.,;:"“”](?=\s|$)/g, ' ')
     .split(/\s+/)
     .filter(Boolean);
   // "It" stands in only before another word: "call it off", but "nail it" keeps its "it"
   const tokens = words.map((w, i) =>
-    STAND_INS.has(w.toLowerCase().replace(/'/g, '’')) && (w.toLowerCase() !== 'it' || i < words.length - 1) ? null : w
+    w === '…' ||
+    (!dotted && STAND_INS.has(w.toLowerCase().replace(/'/g, '’')) && (w.toLowerCase() !== 'it' || i < words.length - 1))
+      ? null
+      : w
   );
   // Stand-ins at either end are left out: the expression is what is around them.
   while (tokens.length && tokens[0] === null) tokens.shift();

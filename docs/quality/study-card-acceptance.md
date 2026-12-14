@@ -18,7 +18,7 @@ sliding away still pressed a row) and R38 (a double tap on Undo turned the card 
 
 | Command | Result |
 | --- | --- |
-| `npm run content` | 2,719 cards, "sensible default" among them ([catalog row](#the-card-the-mockups-show)). |
+| `npm run content` | 3,232 cards, "sensible default" among them ([catalog row](#the-card-the-mockups-show)). |
 | `npm run audio:plan` | Works with no credentials: 71 prompts in each of the four languages and every card's lines. |
 | `npm run format:check`, `npm run check`, `npm run check:unused` | Clean: 0 errors, 0 warnings, nothing unused. |
 | `npm test` | Every unit test passes, including the regression register and the motion token check. |
@@ -47,9 +47,9 @@ everyone, so there is one layout, and the tests cover the move from the old one 
 
 ## The card the mockups show
 
-"sensible default" is a real card (`content/catalog/candidates-v8.1.0.csv`, ID `en-dfcb79d744e19246`) with its
+"sensible default" is a real card (`content/catalog/catalog.csv`, ID `en-dfcb79d744e19246`) with its
 meaning and example in all four languages, checked by `build-content.test.mjs` › has the card the study mockups show,
-in all four languages. Its recordings are made with the next recording run, after the 13,803 of December.
+in all four languages. Its recordings are in the manifests.
 
 ## Recordings (A12)
 

@@ -9,8 +9,7 @@ import { TOPICS } from '../../packages/shared/src/catalog.ts';
 import { buildContent, EDITORIAL_TRACKS, LISTEN_LOCALES, listenShards, VOICE_ID } from './build-content.mjs';
 import { parseCsv } from './csv.mjs';
 
-const catalogRows = () =>
-  parseCsv(readFileSync(new URL('../../content/catalog/candidates-v8.1.0.csv', import.meta.url), 'utf8'));
+const catalogRows = () => parseCsv(readFileSync(new URL('../../content/catalog/catalog.csv', import.meta.url), 'utf8'));
 
 describe('csv', () => {
   it('parses quotes, escaped quotes and CRLF', () => {
@@ -56,10 +55,10 @@ describe('content build', () => {
     expect(audio.clips['en-17d3a823224d656b'].t).toEqual([`/audio/${sha}.mp3`, sha, 1234]);
   });
 
-  /** The catalog with `column` added or replaced, each row's value from `mark(row number)` */
-  const withColumn = (column, mark) => {
+  /** The catalog with `column` in place of `instead`, each row's value from `mark(row number)` */
+  const withColumn = (column, mark, instead = column) => {
     const rows = catalogRows();
-    const cols = [...new Set([...Object.keys(rows[0]), column])];
+    const cols = [...Object.keys(rows[0]).filter((c) => c !== instead), column];
     const quote = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
     const lines = rows.map((r, n) => cols.map((c) => quote(c === column ? mark(n) : r[c])).join(','));
     return [cols.map(quote).join(','), ...lines].join('\n');
@@ -83,7 +82,7 @@ describe('content build', () => {
     const cards = built(withColumn('difficulty', (n) => v10[n] ?? ''));
     expect(rows.slice(0, 6).map((r) => cards.get(r.id).d)).toEqual([1, 2, 3, 4, 4, undefined]);
     const older = ['Médio', 'DIFÍCIL', 'Muito difícil', 'muito dificil', 'Básico'];
-    const named = built(withColumn('Dificuldade', (n) => older[n] ?? ''));
+    const named = built(withColumn('Dificuldade', (n) => older[n] ?? '', 'difficulty'));
     expect(rows.slice(0, 6).map((r) => named.get(r.id).d)).toEqual([2, 3, 4, 4, 1, undefined]);
   });
 
@@ -196,8 +195,8 @@ describe('catalog coverage', () => {
     const missed = catalogRows()
       .filter((row) => row.example && !highlight(row.example, row.term))
       .map((row) => `${row.term}: ${row.example}`);
-    // 8 of 2,719 on 13 December 2026, each an example without its expression ("go cold turkey": "quit smoking cold turkey")
-    expect(missed.length, missed.join('\n')).toBeLessThanOrEqual(10);
+    // 12 of 3,232 on 13 December 2026, each an example without its expression ("go cold turkey": "quit smoking cold turkey")
+    expect(missed.length, missed.join('\n')).toBeLessThanOrEqual(12);
   });
 
   // Decision 0042: every well-known idiom in the audit list has a card, so a gap like "tit for tat" cannot return.
