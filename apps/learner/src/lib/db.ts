@@ -36,10 +36,12 @@ export interface ReviewRecord {
   before: MemoryState | null;
   early: boolean;
   durationMs: number;
-  /** Memory state after this review, as the phone that gave it computed it (decision 0115); none before sync */
-  after?: MemoryState;
-  /** Hash of the memory that phone started from (progress-log.ts hashOf); `before` here can change in a merge */
-  b?: number;
+  /**
+   * Memory state after this review, as the phone that gave it computed it: the card's schedule while this is its most
+   * recent review (decision 0115). Missing on reviews saved before sync until sync's first round fills it in; null when
+   * that could not be known (its card was deleted), and such a review stays on this phone.
+   */
+  after?: MemoryState | null;
   /** Came from another phone through progress sync, so it is never sent back */
   remote?: true;
 }

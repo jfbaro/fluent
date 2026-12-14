@@ -50,7 +50,7 @@ const memory = (at) => ({
   sd: 2,
   ls: 0
 });
-const review = (card, at, b = 0) => ({
+const review = (card, at, before = null) => ({
   k: 'review',
   card,
   at,
@@ -58,7 +58,7 @@ const review = (card, at, b = 0) => ({
   grade: 3,
   ms: 1800,
   early: false,
-  b,
+  before,
   after: memory(at)
 });
 const batch = (id, changes) => ({ id: id.padEnd(16, '0'), changes });
@@ -164,6 +164,8 @@ describe('progress sync on the server', () => {
       { ...review('c1', NOW), grade: 7 },
       { ...review('c1', NOW), at: 5 },
       { ...review('c1', NOW), after: { ...memory(NOW), s: Number.NaN } },
+      { ...review('c1', NOW), before: { ...memory(NOW - 1000), st: 9 } },
+      { ...review('c1', NOW), before: undefined },
       {
         k: 'personal',
         id: 'u-1',
@@ -185,10 +187,14 @@ describe('progress sync on the server', () => {
   });
 
   it('stores only the fields each change has, so nothing else the phone sends reaches the database', async () => {
-    const extra = { ...review('c1', NOW), email: 'ana@example.com', after: { ...memory(NOW), cardId: 'c1' } };
+    const extra = {
+      ...review('c1', NOW, memory(NOW - 86_400_000)),
+      email: 'ana@example.com',
+      after: { ...memory(NOW), cardId: 'c1' }
+    };
     await sync('ana', { accountId: 'ana', cursor: 0, cursorId: null, push: [batch('clean', [extra])] });
     const stored = JSON.parse(db.prepare('SELECT changes FROM progress_batches').get().changes);
-    expect(stored).toEqual([review('c1', NOW)]);
+    expect(stored).toEqual([review('c1', NOW, memory(NOW - 86_400_000))]);
     expect(stored[0]).toEqual(parseChange(stored[0]));
   });
 

@@ -4,7 +4,8 @@
  * Every phone keeps its whole study history in IndexedDB and works without a network. It sends what changed as
  * batches to POST /api/v1/progress/sync and receives the batches the account's other phones sent. The Worker checks
  * each change with `parseChange`, stores each batch once and numbers it per account; it decides nothing. Every phone
- * merges the same changes into the same result, whatever order they arrive in and however often (0115).
+ * merges the same changes into the same result, whatever order they arrive in and however often, by one rule (0115):
+ * an answer is kept once and never changed, and for everything else the most recent change wins.
  */
 import { TOPICS, type Topic } from './catalog.ts';
 
@@ -56,7 +57,10 @@ export interface WireMemory {
   ls: number;
 }
 
-/** A rating. Identified by its card and time: the same rating received twice is kept once. */
+/**
+ * A rating (an answer), as the phone that gave it saved it. Identified by its card and time: the same rating received
+ * twice is kept once. Its card's schedule is the `after` of the card's most recent rating (0115).
+ */
 export interface ReviewChange {
   k: 'review';
   card: string;
@@ -67,11 +71,8 @@ export interface ReviewChange {
   /** How long the answer took, in milliseconds */
   ms: number;
   early: boolean;
-  /**
-   * `memoryHash` of the memory the rating started from (0 for a card's first). A phone whose memory before this rating
-   * has the same hash takes `after` as it is; any other phone computes it again with FSRS from its own (0115).
-   */
-  b: number;
+  /** The card's memory before the rating, on the phone that rated; null for the card's first */
+  before: WireMemory | null;
   after: WireMemory;
 }
 
@@ -250,13 +251,14 @@ export function parseChange(v: unknown): ProgressChange | null {
   if (!isObj(v)) return null;
   switch (v.k) {
     case 'review': {
-      const { card, at, day, grade, ms, early, b } = v;
+      const { card, at, day, grade, ms, early } = v;
       if (typeof card !== 'string' || !CARD_ID.test(card) || !time(at)) return null;
       if (typeof day !== 'string' || !DAY.test(day) || !int(grade, 1, 4) || !int(ms, 0, 86_400_000)) return null;
-      if (typeof early !== 'boolean' || !int(b, 0, 0xffffffff)) return null;
+      if (typeof early !== 'boolean') return null;
+      const before = v.before === null ? null : parseMemory(v.before);
       const after = parseMemory(v.after);
-      if (!after) return null;
-      return { k: 'review', card, at, day, grade: grade as ReviewChange['grade'], ms, early, b, after };
+      if ((v.before !== null && !before) || !after) return null;
+      return { k: 'review', card, at, day, grade: grade as ReviewChange['grade'], ms, early, before, after };
     }
     case 'undo': {
       const { card, at } = v;
@@ -290,18 +292,6 @@ export function parseChange(v: unknown): ProgressChange | null {
     default:
       return null;
   }
-}
-
-/**
- * A 32-bit FNV-1a hash of a memory, 0 for none. Numbers are written as JavaScript writes them, which every browser
- * does the same way, so two phones holding the same memory get the same hash.
- */
-export function memoryHash(m: WireMemory | null): number {
-  if (!m) return 0;
-  const text = `${m.s}|${m.d}|${m.due}|${m.last}|${m.st}|${m.ss}|${m.reps}|${m.lapses}|${m.sd}|${m.ls}`;
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
-  return h >>> 0 || 1;
 }
 
 const encoder = new TextEncoder();

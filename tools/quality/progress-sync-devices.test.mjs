@@ -1,8 +1,8 @@
 // Progress sync end to end (decisions 0114 and 0115): phones with their own IndexedDB (fake-indexeddb) study, undo,
 // hide, write personal expressions and change settings, and sync through the real Worker endpoint on the real D1
 // schema (support/d1-sqlite.mjs). Requests are lost, doubled, refused and cut off on purpose. However that goes,
-// every phone must end with the same progress, holding every rating that was given and not undone exactly once, and
-// a new phone that signs in must get all of it.
+// every phone must end with the same progress, holding every rating that was given and not undone exactly once, each
+// card with the memory of its latest rating, and a new phone that signs in must get all of it.
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openSession } from '../../worker/src/auth.ts';
@@ -13,22 +13,20 @@ import { dayKey, review } from '../../apps/learner/src/lib/scheduler.ts';
 import {
   OUT_KEY,
   SEEDED_KEY,
-  cardVersion,
-  hashOf,
   later,
   queue,
   settingChange,
+  toWire,
   winningSettings
 } from '../../apps/learner/src/lib/progress-log.ts';
-import { readState, seal, syncRound, undoMovedRating } from '../../apps/learner/src/lib/progress-merge.ts';
+import { readState, seal, syncRound } from '../../apps/learner/src/lib/progress-merge.ts';
 import {
-  CardMoved,
   removePersonal,
-  saveCard,
   savePersonal,
   saveRating,
   saveSnapshot,
-  saveUndoRating
+  saveUndoRating,
+  saveVisibility
 } from '../../apps/learner/src/lib/study-writes.ts';
 import { d1, migratedDatabase } from './support/d1-sqlite.mjs';
 
@@ -38,8 +36,10 @@ const DAY = 86_400_000;
 const RETENTION = 0.9;
 const MAX_INTERVAL = 36_500;
 
-/** FSRS with fixed settings: two phones replay a rating the same way only with the same study settings */
-const replay = (before, card, grade, at) => review(before, card, grade, at, RETENTION, MAX_INTERVAL);
+/** FSRS as Study runs it, with fixed settings */
+const fsrs = (before, card, grade, at) => review(before, card, grade, at, RETENTION, MAX_INTERVAL);
+/** A memory as every phone writes it, whatever order its fields have */
+const wire = (memory) => JSON.stringify(memory ? toWire(memory) : null);
 
 let server;
 let env;
@@ -96,7 +96,7 @@ function random(seed) {
 /** What the phones did, to know what every phone must end with */
 class World {
   time = START;
-  /** card@at -> grade, for every rating given */
+  /** card@at -> { card, at, grade, after }, for every rating given */
   given = new Map();
   undone = new Set();
   hides = new Map();
@@ -107,8 +107,19 @@ class World {
   expectedReviews() {
     return [...this.given]
       .filter(([key]) => !this.undone.has(key))
-      .map(([key, grade]) => `${key}:${grade}`)
+      .map(([key, r]) => `${key}:${r.grade}`)
       .sort();
+  }
+
+  /** Each card's memory: the one saved with its latest rating not undone (decision 0115) */
+  expectedMemories() {
+    const latest = new Map();
+    for (const [key, r] of this.given) {
+      if (this.undone.has(key)) continue;
+      const seen = latest.get(r.card);
+      if (!seen || r.at > seen.at) latest.set(r.card, r);
+    }
+    return new Map([...latest].map(([card, r]) => [card, r.after]));
   }
 }
 
@@ -147,16 +158,20 @@ class Phone {
     return this.world.time + this.skew;
   }
 
-  async rate(card, grade) {
+  /**
+   * A rating, as Study gives it: from the card as this phone last read it (`stale` reads it before the merge that
+   * may land in between), saved after the card's latest rating
+   */
+  async rate(card, grade, stale) {
     // A personal expression can be studied only on a phone that has it
     if (card.startsWith('u-') && !(await this.db.get('personal', card))) return false;
-    const before = await this.db.get('cards', card);
+    const before = stale ?? (await this.db.get('cards', card));
     if (before?.hidden) return false;
     const now = this.now();
     const at = Math.max(now, (before?.memory?.lastReviewAt?.getTime() ?? 0) + 1);
+    // Two phones rating one card in the same millisecond would give one rating: the world has none of those
     if (this.world.given.has(`${card}@${at}`)) return false;
-    const memory = await replay(before?.memory ?? null, card, grade, at);
-    const after = { id: card, memory, hidden: false, updatedAt: now };
+    const memory = await fsrs(before?.memory ?? null, card, grade, at);
     const record = {
       cardId: card,
       grade,
@@ -165,41 +180,28 @@ class Phone {
       before: before?.memory ?? null,
       early: false,
       durationMs: 1200,
-      after: memory,
-      b: hashOf(before?.memory)
+      after: memory
     };
-    const id = await saveRating(this.db, before, after, record, null);
-    this.world.given.set(`${card}@${at}`, grade);
-    this.last = { kind: 'rate', id, card, at, before, version: cardVersion(after) };
+    const saved = await saveRating(this.db, record, null);
+    expect(this.world.given.has(`${card}@${saved.at}`), 'a rating’s card and time are its own').toBe(false);
+    this.world.given.set(`${card}@${saved.at}`, { card, at: saved.at, grade, after: wire(memory) });
+    this.last = { kind: 'rate', card, at: saved.at, before };
     return true;
   }
 
-  /** Undo of the phone's last rating, as Study does it: over the state it wrote, or through the merge when moved */
+  /** Undo of the phone's last rating, as Study does it */
   async undo() {
     const last = this.last;
     if (last?.kind !== 'rate') return false;
     this.last = null;
-    try {
-      await saveUndoRating(this.db, { id: last.id, cardId: last.card, at: last.at }, last.version, last.before, null);
-    } catch (err) {
-      if (!(err instanceof CardMoved)) throw err;
-      await undoMovedRating(this.db, { cardId: last.card, at: last.at }, replay, this.now());
-    }
+    await saveUndoRating(this.db, { cardId: last.card, at: last.at }, last.before?.memory ?? null, null);
     this.world.undone.add(`${last.card}@${last.at}`);
     return true;
   }
 
   async setHidden(card, hidden) {
-    const before = await this.db.get('cards', card);
     const at = this.now();
-    const next = {
-      id: card,
-      memory: before?.memory ?? null,
-      hidden,
-      ...(hidden ? { hiddenAt: at } : {}),
-      updatedAt: at
-    };
-    await saveCard(this.db, card, cardVersion(before), next, { hidden, at });
+    await saveVisibility(this.db, card, hidden, at);
     const seen = this.world.hides.get(card);
     const mine = { at, hidden };
     if (!seen || at > seen.at || (at === seen.at && hidden && !seen.hidden)) this.world.hides.set(card, mine);
@@ -287,7 +289,7 @@ class Phone {
       if (fault === 'sent twice') return post(request);
       return answer;
     };
-    return syncRound(this.db, 'ana', send, this.hooks, replay, () => this.now());
+    return syncRound(this.db, 'ana', send, this.hooks, () => this.now());
   }
 
   /** Rounds until nothing is left to send or to receive */
@@ -308,9 +310,9 @@ class Phone {
       reviews: reviews.map((r) => `${r.cardId}@${r.at}:${r.grade}`).sort(),
       cards: cards
         .filter((c) => c.memory || c.hidden)
-        .map((c) => `${c.id}:${c.hidden ? 'hidden' : 'shown'}:${hashOf(c.memory)}`)
+        .map((c) => JSON.stringify({ id: c.id, hidden: c.hidden, memory: wire(c.memory) }))
         .sort(),
-      befores: reviews.map((r) => `${r.cardId}@${r.at}:${hashOf(r.before)}`).sort(),
+      befores: reviews.map((r) => `${r.cardId}@${r.at}:${wire(r.before)}:${wire(r.after)}`).sort(),
       personal: personal
         .map(({ id, term, meaning, note, status, createdAt, updatedAt, ...rest }) =>
           JSON.stringify({ id, term, meaning, note, private: rest.private, status, createdAt, updatedAt })
@@ -333,18 +335,19 @@ async function expectConverged(world, phones) {
     const name = [...phones, newPhone][i].name;
     expect(view.reviews, `${name}: ratings`).toEqual(first.reviews);
     expect(view.cards, `${name}: cards`).toEqual(first.cards);
-    expect(view.befores, `${name}: memory before each rating`).toEqual(first.befores);
+    expect(view.befores, `${name}: memory before and after each rating`).toEqual(first.befores);
     expect(view.personal, `${name}: personal expressions`).toEqual(first.personal);
     expect(view.snapshots, `${name}: snapshots`).toEqual(first.snapshots);
     expect(view.settings, `${name}: settings`).toEqual(first.settings);
   }
   expect(first.reviews, 'every rating given and not undone, once').toEqual(world.expectedReviews());
-  const hidden = [...world.hides].filter(([, h]) => h.hidden).map(([card]) => card);
-  for (const card of hidden)
-    expect(
-      first.cards.some((c) => c.startsWith(`${card}:hidden:`)),
-      card
-    ).toBe(true);
+  const cards = new Map(first.cards.map((json) => JSON.parse(json)).map((c) => [c.id, c]));
+  const deleted = (id) => world.personal.get(id)?.item === null;
+  for (const [card, after] of world.expectedMemories())
+    if (!deleted(card)) expect(cards.get(card)?.memory, `${card}: the memory of its latest rating`).toBe(after);
+  for (const [card, h] of world.hides)
+    if (h.hidden && !deleted(card)) expect(cards.get(card)?.hidden, `${card}: hidden`).toBe(true);
+  for (const id of cards.keys()) expect(deleted(id), `${id}: a deleted expression has no card`).toBe(false);
   const kept = [...world.personal.values()]
     .filter((c) => c.item)
     .map((c) => c.id)
@@ -437,6 +440,7 @@ describe('progress sync between phones', () => {
     // a's last rating is undone after a merge from b: Undo goes through the merge
     world.time += MINUTE;
     await a.rate('a.1', 4);
+    world.time += 1;
     await b.rate('a.1', 3);
     await b.settle();
     await a.settle();
@@ -456,7 +460,7 @@ describe('progress sync between phones', () => {
     await b.setHidden('a.1', false);
     await a.settle();
     await expectConverged(world, [a, b]);
-    expect((await a.view()).cards).toContain(`a.1:shown:${hashOf((await a.db.get('cards', 'a.1')).memory)}`);
+    expect((await a.db.get('cards', 'a.1')).hidden).toBe(false);
   });
 
   it('a deleted personal expression stays deleted, with its ratings kept', async () => {
@@ -474,7 +478,7 @@ describe('progress sync between phones', () => {
     await a.rate('u-1', 3);
     const { views } = await expectConverged(world, [a, b]);
     expect(views.personal).toEqual([]);
-    expect(views.cards.some((c) => c.startsWith('u-1:'))).toBe(false);
+    expect(views.cards.some((c) => JSON.parse(c).id === 'u-1')).toBe(false);
     expect(views.reviews.filter((r) => r.startsWith('u-1@'))).toHaveLength(2);
   });
 
@@ -539,16 +543,16 @@ describe('progress sync between phones', () => {
     expect((await b.view()).reviews).toEqual([`a.1@${START}:3`]);
   });
 
-  it('a rating saved by a release from before sync goes out with its origin', async () => {
+  it('a rating saved by a release from before sync goes out with the memory after it', async () => {
     const world = new World();
     const a = await Phone.open(world, 'a');
     await a.rate('a.1', 3);
     await a.settle();
-    // A release from before sync saves a rating: no after, no b
+    // A release from before sync saves a rating: no memory after it
     world.time += DAY;
     const before = await a.db.get('cards', 'a.1');
     const at = a.now();
-    const memory = await replay(before.memory, 'a.1', 3, at);
+    const memory = await fsrs(before.memory, 'a.1', 3, at);
     const tx = a.db.tx(['cards', 'reviews'], 'readwrite');
     tx.objectStore('cards').put({ id: 'a.1', memory, hidden: false, updatedAt: at });
     tx.objectStore('reviews').add({
@@ -561,10 +565,52 @@ describe('progress sync between phones', () => {
       durationMs: 900
     });
     await new Promise((resolve) => (tx.oncomplete = resolve));
-    world.given.set(`a.1@${at}`, 3);
+    world.given.set(`a.1@${at}`, { card: 'a.1', at, grade: 3, after: wire(memory) });
     await a.settle();
     expect(await a.db.meta(SEEDED_KEY)).toBe(1);
     await expectConverged(world, [a]);
+  });
+
+  it('a history from before sync goes out whole: each rating with the memory the next one started from', async () => {
+    const world = new World();
+    const a = await Phone.open(world, 'a');
+    // Three ratings of one card and one of a personal expression deleted since, saved by a release before sync
+    let memory = null;
+    const tx = a.db.tx(['cards', 'reviews'], 'readwrite');
+    for (const [i, grade] of [3, 1, 4].entries()) {
+      const at = START + i * DAY;
+      const after = await fsrs(memory, 'a.1', grade, at);
+      tx.objectStore('reviews').add({
+        cardId: 'a.1',
+        grade,
+        at,
+        day: dayKey(at),
+        before: memory,
+        early: false,
+        durationMs: 900
+      });
+      world.given.set(`a.1@${at}`, { card: 'a.1', at, grade, after: wire(after) });
+      memory = after;
+    }
+    tx.objectStore('cards').put({ id: 'a.1', memory, hidden: false, updatedAt: START + 2 * DAY });
+    tx.objectStore('reviews').add({
+      cardId: 'u-gone',
+      grade: 3,
+      at: START,
+      day: dayKey(START),
+      before: null,
+      early: false,
+      durationMs: 900
+    });
+    await new Promise((resolve) => (tx.oncomplete = resolve));
+    world.time = START + 3 * DAY;
+    const b = await Phone.open(world, 'b');
+    await a.settle();
+    // The rating of the deleted expression has no known result: it stays on the phone that has it
+    expect((await a.db.all('reviews')).find((r) => r.cardId === 'u-gone').after).toBeNull();
+    await b.settle();
+    expect((await b.view()).reviews).toEqual(world.expectedReviews());
+    expect(wire((await b.db.get('cards', 'a.1')).memory)).toBe(wire(memory));
   });
 
   it('a refused request keeps everything for later', async () => {
@@ -580,34 +626,31 @@ describe('progress sync between phones', () => {
     await expectConverged(world, [a]);
   });
 
-  it('a rating saved over a card a merge just changed is refused, so it is worked out again', async () => {
+  it('the latest rating of a card decides its memory, also one given from a card read before a merge', async () => {
     const world = new World();
     const a = await Phone.open(world, 'a');
-    const b = await Phone.open(world, 'b');
-    const stale = await a.db.get('cards', 'a.1');
-    await b.rate('a.1', 3);
-    await b.settle();
+    // b's clock runs five minutes ahead
+    const b = await Phone.open(world, 'b', 5 * MINUTE);
+    await a.rate('a.1', 3);
     await a.settle();
-    const memory = await replay(null, 'a.1', 3, a.now() + MINUTE);
-    await expect(
-      saveRating(
-        a.db,
-        stale,
-        { id: 'a.1', memory, hidden: false, updatedAt: a.now() },
-        {
-          cardId: 'a.1',
-          grade: 3,
-          at: a.now(),
-          day: '2026-12-01',
-          before: null,
-          early: false,
-          durationMs: 1,
-          after: memory,
-          b: 0
-        },
-        null
-      )
-    ).rejects.toBeInstanceOf(CardMoved);
+    await b.settle();
+    world.time += DAY;
+    const stale = await a.db.get('cards', 'a.1');
+    await b.rate('a.1', 1);
+    await b.settle();
+    // a merges b's rating, which is ahead of a's clock, while a's learner still holds the card as it was
+    await a.settle();
+    world.time += MINUTE;
+    await a.rate('a.1', 4, stale);
+    const mine = a.last;
+    const merged = [...world.given.values()].find((r) => r.card === 'a.1' && r.grade === 1);
+    expect(mine.at).toBeGreaterThan(merged.at);
+    expect(wire((await a.db.get('cards', 'a.1')).memory)).toBe(world.given.get(`a.1@${mine.at}`).after);
+    await expectConverged(world, [a, b]);
+    // An undo takes the card back to the latest rating left, which is b's, on every phone
+    expect(await a.undo()).toBe(true);
+    expect(wire((await a.db.get('cards', 'a.1')).memory)).toBe(merged.after);
+    await expectConverged(world, [a, b]);
   });
 
   for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {

@@ -2,13 +2,11 @@
  * Progress sync on the phone (decisions 0114 and 0115): the batches that go out, and the merge of the batches that
  * come in. Loaded with progress-sync.ts after the first card, never on the way to it.
  *
- * The merge has no order. A card's memory is worked out from its ratings in time order: a rating's own result is
- * taken as it is when this phone holds the memory the rating started from (the hash `b`), and computed again with
- * FSRS from this phone's memory when it does not. An undo is permanent. Hide, personal expressions, snapshots and
- * settings keep the latest change, a tie going to the larger as JSON, and a deleted personal expression stays
- * deleted. So every phone that has the same changes has the same progress, whatever order they came in and however
- * often. The cursor moves past a batch only once everything in it is on disk: a merge cut short is done again, with
- * the same result.
+ * One rule, whatever order the changes arrive in and however often: a rating is kept once and never changed (an undo
+ * takes it out for good), and for everything else the most recent change wins, a tie going to the larger as JSON. A
+ * card's schedule is the memory saved with its most recent rating; a deleted personal expression stays deleted. So
+ * every phone that has the same changes has the same progress. The cursor moves past a batch only once everything in
+ * it is on disk: a merge cut short is done again, with the same result.
  */
 import {
   PROGRESS_FORMAT,
@@ -31,7 +29,6 @@ import {
   done,
   req,
   type CardState,
-  type MemoryState,
   type PersonalExpression,
   type ReviewRecord,
   type Snapshot,
@@ -46,20 +43,17 @@ import {
   SHOWN_AT,
   STATE_KEY,
   UNDONE,
-  cardVersion,
   fromWire,
-  hashOf,
   keyOf,
   later,
+  latestRating,
   personalChange,
-  queue,
   settingAt,
   settingChange,
   snapshotChange,
   toWire,
   type SettingTimes
 } from './progress-log.ts';
-import { CardMoved, commit, expectCard } from './study-writes.ts';
 
 export interface SyncState {
   /** Number and id of the last server batch merged here */
@@ -83,21 +77,13 @@ export interface Outgoing {
   reviewMark: number;
 }
 
-/** FSRS on this phone, with its study settings: a rating's memory computed again from another memory */
-export type Replay = (
-  before: MemoryState | null,
-  card: string,
-  grade: ReviewRecord['grade'],
-  at: number
-) => Promise<MemoryState>;
-
 /** What the rest of the app does with a merge, once it is on disk */
 export interface MergeHooks {
   /** The latest study settings from other phones; the phone keeps those chosen later than its own */
   settings(changes: SettingChange[]): Promise<void>;
   personal(saved: PersonalExpression[], deleted: string[]): void;
-  /** Card states the merge changed; null for one it removed */
-  cards(changed: Map<string, CardState | null>): void;
+  /** Cards the merge changed or removed, to be read again */
+  cards(ids: string[]): void;
   /** A card's first answer came, went or changed, so the learner's level is worked out again (decision 0082) */
   relevel(): void;
 }
@@ -142,9 +128,13 @@ function deleteIfSame(meta: IDBObjectStore, key: string, value: unknown): void {
   };
 }
 
-/** A rating as it goes out, or null for one saved before sync whose origin is not worked out yet */
-export function reviewChange(r: ReviewRecord): ReviewChange | null {
-  if (!r.after || r.b === undefined) return null;
+/**
+ * A rating as it goes out. Undefined for one saved before sync that has no memory after it yet (the next round's
+ * prepare gives it one), null for one that stays on this phone (its result could not be known).
+ */
+export function reviewChange(r: ReviewRecord): ReviewChange | null | undefined {
+  if (r.after === undefined) return undefined;
+  if (r.after === null) return null;
   return {
     k: 'review',
     card: r.cardId,
@@ -153,7 +143,7 @@ export function reviewChange(r: ReviewRecord): ReviewChange | null {
     grade: r.grade,
     ms: Math.round(r.durationMs),
     early: r.early,
-    b: r.b,
+    before: r.before ? toWire(r.before) : null,
     after: toWire(r.after)
   };
 }
@@ -165,11 +155,10 @@ function remoteRecord(change: ReviewChange): ReviewRecord {
     grade: change.grade as ReviewRecord['grade'],
     at: change.at,
     day: change.day,
-    before: null,
+    before: change.before && fromWire(change.before, change.card),
     early: change.early,
     durationMs: change.ms,
     after: fromWire(change.after, change.card),
-    b: change.b,
     remote: true
   };
 }
@@ -191,8 +180,8 @@ export interface Sealed {
   out: Outgoing | null;
   /** Everything waiting is in `out` */
   complete: boolean;
-  /** A rating from before sync has no origin yet: the history has to be prepared again first */
-  missingOrigins: boolean;
+  /** A rating saved by a release from before sync has no memory after it: the history is prepared again first */
+  missingAfter: boolean;
 }
 
 /**
@@ -201,7 +190,7 @@ export interface Sealed {
  */
 export async function seal(db: UserDb): Promise<Sealed> {
   const waiting = await db.meta<Outgoing>(OUT_KEY);
-  if (waiting?.batches.length) return { out: waiting, complete: false, missingOrigins: false };
+  if (waiting?.batches.length) return { out: waiting, complete: false, missingAfter: false };
   const state = await readState(db);
   const read = db.tx(['reviews', 'meta']);
   const keysRead = read.objectStore('meta').getAllKeys(prefix(PENDING), SEAL_MAX + 1);
@@ -212,7 +201,7 @@ export async function seal(db: UserDb): Promise<Sealed> {
   const values = valuesRead.result as unknown[];
   const reviews = reviewsRead.result as ReviewRecord[];
   let complete = keys.length <= SEAL_MAX && reviews.length <= SEAL_MAX;
-  let missingOrigins = false;
+  let missingAfter = false;
 
   const items: { change: ProgressChange; key?: string; raw?: unknown; review?: number }[] = [];
   const refused: { key: string; raw: unknown }[] = [];
@@ -231,10 +220,14 @@ export async function seal(db: UserDb): Promise<Sealed> {
       continue;
     }
     const raw = reviewChange(r);
-    if (!raw) {
-      missingOrigins = true;
+    if (raw === undefined) {
+      missingAfter = true;
       complete = false;
       break;
+    }
+    if (raw === null) {
+      passed.add(id);
+      continue;
     }
     const change = parseChange(raw);
     if (!change) {
@@ -306,7 +299,7 @@ export async function seal(db: UserDb): Promise<Sealed> {
     if (!other.sealed) throw err;
     return seal(db);
   }
-  return { out, complete, missingOrigins };
+  return { out, complete, missingAfter };
 }
 
 /** The server has every sealed batch: they leave, and the review mark moves past their ratings */
@@ -349,8 +342,6 @@ interface CardIncoming {
   reviews: ReviewChange[];
   undos: number[];
   hide: HideChange | null;
-  /** Changes this phone made itself, queued with the merge (Undo of a rating that a merge moved) */
-  own?: ProgressChange[];
 }
 
 const incomingFor = (map: Map<string, CardIncoming>, card: string): CardIncoming => {
@@ -359,252 +350,147 @@ const incomingFor = (map: Map<string, CardIncoming>, card: string): CardIncoming
   return entry;
 };
 
+/** A card's first rating, which alone moves the learner's level (decision 0082) */
+function firstOf(ratings: Iterable<ReviewRecord>): string {
+  let first: ReviewRecord | undefined;
+  for (const r of ratings) if (!first || r.at < first.at) first = r;
+  return first ? `${first.at}:${first.grade}` : '';
+}
+
+/** Two memories hold the same values, whatever order their fields were written in */
+const sameMemory = (a: CardState['memory'] | undefined, b: CardState['memory'] | undefined) =>
+  JSON.stringify(a ? toWire(a) : null) === JSON.stringify(b ? toWire(b) : null);
+
+/** What each card's merge read, in the same transaction that writes it */
 interface CardRead {
   id: string;
-  state: CardState | undefined;
-  /** This phone's ratings of the card, oldest first */
-  records: ReviewRecord[];
-  /** When the card was last hidden or shown */
-  shownAt: number | undefined;
-  /** Times of the card's ratings undone so far */
-  undone: Set<number>;
-  /** False for a personal expression this phone does not have or deleted: its ratings stay, its state does not */
-  owned: boolean;
+  state: IDBRequest;
+  ratings: IDBRequest;
+  shownAt: IDBRequest;
+  undone: IDBRequest;
+  deleted: IDBRequest | null;
 }
-
-interface CardPlan {
-  remove: number[];
-  add: ReviewRecord[];
-  rewrite: ReviewRecord[];
-  /** The card's new state, null to remove it, undefined to leave it */
-  state: CardState | null | undefined;
-  markers: [string, unknown][];
-  own: ProgressChange[];
-  firstChanged: boolean;
-}
-
-const byTime = (a: ReviewRecord, b: ReviewRecord) => a.at - b.at || (a.id ?? Infinity) - (b.id ?? Infinity);
-
-async function readCards(db: UserDb, ids: readonly string[]): Promise<CardRead[]> {
-  const tx = db.tx(['cards', 'reviews', 'meta', 'personal']);
-  const cards = tx.objectStore('cards');
-  const byCard = tx.objectStore('reviews').index('cardId');
-  const meta = tx.objectStore('meta');
-  const personal = tx.objectStore('personal');
-  const reads = ids.map((id) => ({
-    id,
-    state: cards.get(id),
-    records: byCard.getAll(id),
-    shownAt: meta.get(SHOWN_AT + id),
-    undone: meta.getAllKeys(prefix(`${UNDONE}${id}@`)),
-    personal: id.startsWith('u-') ? personal.count(id) : null,
-    deleted: id.startsWith('u-') ? meta.get(DELETED + id) : null
-  }));
-  await done(tx);
-  return reads.map((r) => ({
-    id: r.id,
-    state: r.state.result as CardState | undefined,
-    records: (r.records.result as ReviewRecord[]).sort(byTime),
-    shownAt: r.shownAt.result as number | undefined,
-    undone: new Set((r.undone.result as string[]).map((key) => Number(key.slice(key.lastIndexOf('@') + 1)))),
-    owned: !r.personal || ((r.personal.result as number) > 0 && r.deleted?.result === undefined)
-  }));
-}
-
-const firstOf = (records: readonly ReviewRecord[]): string => {
-  const first = records[0];
-  return first ? `${first.at}:${first.grade}:${hashOf(first.before)}` : '';
-};
 
 /**
- * What merging `incoming` into one card changes, or null for nothing. `derive` works the card's memory out from all
- * its ratings even when none came or went (the first round on a phone, and a personal expression that just arrived).
+ * Reads these cards in one read-write transaction and calls `merge` once every read is in, so the merge writes in
+ * the same transaction: a rating saved on this phone lands wholly before or after it (study-writes.ts).
  */
-async function planCard(
-  read: CardRead,
-  incoming: CardIncoming | undefined,
-  derive: boolean,
-  replay: Replay,
-  now: number
-): Promise<CardPlan | null> {
-  const plan: CardPlan = {
-    remove: [],
-    add: [],
-    rewrite: [],
-    state: undefined,
-    markers: [],
-    own: [],
-    firstChanged: false
-  };
-  const records = read.records;
-  const firstBefore = firstOf(records);
-
-  // A rating saved before sync gets its origin from the chain it was saved in: the memory it started from, and the
-  // memory it gave, which the next rating started from (or the card holds, for the last)
-  const withOrigin = new Set<ReviewRecord>();
-  for (const [i, r] of records.entries()) {
-    if (r.after && r.b !== undefined) continue;
-    const next = records[i + 1];
-    const kept = next ? next.before : read.state?.memory;
-    const after =
-      kept && kept.lastReviewAt?.getTime() === r.at ? kept : await replay(r.before, r.cardId, r.grade, r.at);
-    records[i] = { ...r, after, b: hashOf(r.before) };
-    withOrigin.add(records[i]!);
-  }
-
-  const undos = new Set(incoming?.undos ?? []);
-  for (const at of undos) if (!read.undone.has(at)) plan.markers.push([`${UNDONE}${read.id}@${at}`, true]);
-  const list = records.filter((r) => {
-    if (!undos.has(r.at)) return true;
-    plan.remove.push(r.id!);
-    return false;
-  });
-  for (const change of incoming?.reviews ?? []) {
-    if (undos.has(change.at) || read.undone.has(change.at)) continue;
-    const i = list.findIndex((r) => r.at === change.at);
-    const mine = list[i];
-    if (mine) {
-      // The same rating, or two with one time: every phone keeps the larger as JSON
-      if (JSON.stringify(reviewChange(mine)) >= JSON.stringify(change)) continue;
-      if (mine.id !== undefined) plan.remove.push(mine.id);
-      list.splice(i, 1);
-    }
-    list.push(remoteRecord(change));
-  }
-  const setChanged = plan.remove.length > 0 || list.some((r) => r.id === undefined) || withOrigin.size > 0;
-
-  let memory: MemoryState | null | undefined;
-  if (setChanged || derive) {
-    list.sort(byTime);
-    let m: MemoryState | null = null;
-    let hash = 0;
-    for (const r of list) {
-      const before: MemoryState | null = m;
-      const beforeHash = hash;
-      m = r.b === beforeHash && r.after ? r.after : await replay(before, r.cardId, r.grade, r.at);
-      hash = hashOf(m);
-      if (r.id === undefined) plan.add.push({ ...r, before });
-      else if (withOrigin.has(r) || hashOf(r.before) !== beforeHash) plan.rewrite.push({ ...r, before });
-    }
-    // A card with memory and no rating left keeps its memory: progress is never dropped for lack of history
-    memory = list.length ? m : (read.state?.memory ?? null);
-    // Worked out from its ratings, a card's first rating always starts from no memory
-    const first = list[0];
-    plan.firstChanged = firstBefore !== (first ? `${first.at}:${first.grade}:0` : '');
-  }
-
-  const local = read.state;
-  let hidden = local?.hidden ?? false;
-  let hiddenAt = local?.hiddenAt;
-  const hide = incoming?.hide;
-  if (hide) {
-    const localAt = read.shownAt ?? (local?.hidden ? (local.hiddenAt ?? local.updatedAt) : 0);
-    if (hide.at > localAt || (hide.at === localAt && hide.hidden && !hidden)) {
-      plan.markers.push([SHOWN_AT + read.id, hide.at]);
-      hidden = hide.hidden;
-      hiddenAt = hide.hidden ? hide.at : undefined;
-    }
-  }
-  if (!read.owned) {
-    if (local) plan.state = null;
-  } else {
-    const next = memory === undefined ? (local?.memory ?? null) : memory;
-    if (hashOf(next) !== hashOf(local?.memory) || hidden !== (local?.hidden ?? false)) {
-      if (next || hidden)
-        plan.state = { id: read.id, memory: next, hidden, ...(hidden && hiddenAt ? { hiddenAt } : {}), updatedAt: now };
-      else if (local) plan.state = null;
-    }
-  }
-  plan.own = incoming?.own ?? [];
-  const changes = plan.remove.length + plan.add.length + plan.rewrite.length + plan.markers.length + plan.own.length;
-  return changes || plan.state !== undefined ? plan : null;
-}
-
-function writeCards(db: UserDb, reads: readonly CardRead[], plans: Map<string, CardPlan>): Promise<void> {
+async function withCards(
+  db: UserDb,
+  ids: readonly string[],
+  merge: (read: CardRead, stores: { cards: IDBObjectStore; reviews: IDBObjectStore; meta: IDBObjectStore }) => void
+): Promise<void> {
   const tx = db.tx(['cards', 'reviews', 'meta'], 'readwrite');
-  const moved = { hit: false };
-  const cards = tx.objectStore('cards');
-  const reviews = tx.objectStore('reviews');
-  const meta = tx.objectStore('meta');
-  for (const read of reads) {
-    const plan = plans.get(read.id);
-    if (!plan) continue;
-    // A rating, hide or Undo saved on this phone since the read: the card is read and merged again
-    expectCard(tx, read.id, cardVersion(read.state), moved);
-    for (const id of plan.remove) reviews.delete(id);
-    for (const { id: _new, ...record } of plan.add) reviews.add(record);
-    for (const record of plan.rewrite) reviews.put(record);
-    if (plan.state === null) cards.delete(read.id);
-    else if (plan.state) cards.put(plan.state);
-    for (const [key, value] of plan.markers) meta.put(value, key);
-    if (plan.own.length) queue(tx, ...plan.own);
-  }
-  return commit(tx, moved);
+  const stores = {
+    cards: tx.objectStore('cards'),
+    reviews: tx.objectStore('reviews'),
+    meta: tx.objectStore('meta')
+  };
+  const reads: CardRead[] = ids.map((id) => ({
+    id,
+    state: stores.cards.get(id),
+    ratings: stores.reviews.index('cardId').getAll(id),
+    shownAt: stores.meta.get(SHOWN_AT + id),
+    undone: stores.meta.getAllKeys(prefix(`${UNDONE}${id}@`)),
+    deleted: id.startsWith('u-') ? stores.meta.get(DELETED + id) : null
+  }));
+  // Requests answer in the order they were made: when this one is in, every read above is too
+  const last = stores.meta.count(STATE_KEY);
+  last.onsuccess = () => {
+    for (const read of reads) merge(read, stores);
+  };
+  await done(tx);
 }
 
 export interface CardsMerged {
-  changed: Map<string, CardState | null>;
+  changed: string[];
+  /** A card's first rating came, went or changed */
   firstAnswers: boolean;
 }
 
 /**
- * Merges what came in for these cards, CHUNK cards per transaction. A card that a rating on this phone changed
- * meanwhile is read and merged again.
+ * Merges what came in for these cards, CHUNK cards per transaction: undone ratings leave, new ratings are added once,
+ * each card takes the memory of its latest rating and the latest hide or show (decision 0115). A deleted personal
+ * expression keeps its ratings in the history but has no card.
  */
-export async function mergeCards(
+async function mergeCards(
   db: UserDb,
-  ids: readonly string[],
   incoming: Map<string, CardIncoming>,
-  derive: (id: string) => boolean,
-  replay: Replay,
   now: number,
-  onChunk?: (merged: CardsMerged) => void
+  onChunk: (changed: string[]) => void
 ): Promise<CardsMerged> {
-  const all: CardsMerged = { changed: new Map(), firstAnswers: false };
+  const ids = [...incoming.keys()];
+  const all: CardsMerged = { changed: [], firstAnswers: false };
   for (let start = 0; start < ids.length; start += CHUNK) {
-    const part = ids.slice(start, start + CHUNK);
-    for (let attempt = 1; ; attempt++) {
-      const reads = await readCards(db, part);
-      const plans = new Map<string, CardPlan>();
-      for (const read of reads) {
-        const plan = await planCard(read, incoming.get(read.id), derive(read.id), replay, now);
-        if (plan) plans.set(read.id, plan);
+    const changed: string[] = [];
+    await withCards(db, ids.slice(start, start + CHUNK), (read, { cards, reviews, meta }) => {
+      const inc = incoming.get(read.id)!;
+      const state = read.state.result as CardState | undefined;
+      const ratings = new Map((read.ratings.result as ReviewRecord[]).map((r) => [r.at, r]));
+      const undone = new Set(
+        (read.undone.result as string[]).map((key) => Number(key.slice(key.lastIndexOf('@') + 1)))
+      );
+      const firstBefore = firstOf(ratings.values());
+      let rated = false;
+      for (const at of inc.undos) {
+        if (!undone.has(at)) meta.put(true, `${UNDONE}${read.id}@${at}`);
+        undone.add(at);
+        const mine = ratings.get(at);
+        if (!mine) continue;
+        reviews.delete(mine.id!);
+        ratings.delete(at);
+        rated = true;
       }
-      if (!plans.size) break;
-      try {
-        await writeCards(db, reads, plans);
-      } catch (err) {
-        if (err instanceof CardMoved && attempt < 4) continue;
-        throw err;
+      for (const change of inc.reviews) {
+        if (undone.has(change.at)) continue;
+        const mine = ratings.get(change.at);
+        if (mine) {
+          // The same rating again, or two with one time: every phone keeps the larger as JSON
+          const ours = reviewChange(mine);
+          if (ours && JSON.stringify(ours) >= JSON.stringify(change)) continue;
+          reviews.delete(mine.id!);
+        }
+        const record = remoteRecord(change);
+        reviews.add(record);
+        ratings.set(change.at, record);
+        rated = true;
       }
-      const merged: CardsMerged = { changed: new Map(), firstAnswers: false };
-      for (const [id, plan] of plans) {
-        if (plan.state !== undefined) merged.changed.set(id, plan.state);
-        if (plan.firstChanged) merged.firstAnswers = true;
+      if (firstOf(ratings.values()) !== firstBefore) all.firstAnswers = true;
+
+      let memory = state?.memory ?? null;
+      if (rated) {
+        const last = latestRating([...ratings.values()]);
+        memory = last ? (last.after ?? memory) : null;
       }
-      for (const [id, state] of merged.changed) all.changed.set(id, state);
-      all.firstAnswers ||= merged.firstAnswers;
-      onChunk?.(merged);
-      break;
-    }
+      let hidden = state?.hidden ?? false;
+      let hiddenAt = state?.hiddenAt;
+      if (inc.hide) {
+        const at = (read.shownAt.result as number | undefined) ?? (hidden ? (hiddenAt ?? state!.updatedAt) : -Infinity);
+        const mine: HideChange = { k: 'hide', card: read.id, at, hidden };
+        if (later(mine, inc.hide) === inc.hide) {
+          meta.put(inc.hide.at, SHOWN_AT + read.id);
+          hidden = inc.hide.hidden;
+          hiddenAt = hidden ? inc.hide.at : undefined;
+        }
+      }
+      if (read.deleted && read.deleted.result !== undefined) {
+        if (state) {
+          cards.delete(read.id);
+          changed.push(read.id);
+        }
+        return;
+      }
+      if (sameMemory(memory, state?.memory) && hidden === (state?.hidden ?? false)) return;
+      if (memory || hidden)
+        cards.put({ id: read.id, memory, hidden, ...(hidden && hiddenAt ? { hiddenAt } : {}), updatedAt: now });
+      else if (state) cards.delete(read.id);
+      changed.push(read.id);
+    });
+    all.changed.push(...changed);
+    if (changed.length) onChunk(changed);
     if (start + CHUNK < ids.length) await pause();
   }
   return all;
-}
-
-/**
- * Undo of a rating after a merge changed its card: the rating leaves, the undo is queued, and the card's memory is
- * worked out again from the ratings left (decision 0115). Returns the card's new state.
- */
-export async function undoMovedRating(
-  db: UserDb,
-  rating: { cardId: string; at: number },
-  replay: Replay,
-  now = Date.now()
-): Promise<CardsMerged> {
-  const undo: ProgressChange = { k: 'undo', card: rating.cardId, at: rating.at };
-  const incoming = new Map([[rating.cardId, { reviews: [], undos: [rating.at], hide: null, own: [undo] }]]);
-  return mergeCards(db, [rating.cardId], incoming, () => true, replay, now);
 }
 
 // ---------- Coming in ----------
@@ -612,8 +498,8 @@ export async function undoMovedRating(
 async function mergePersonal(
   db: UserDb,
   changes: readonly PersonalChange[]
-): Promise<{ saved: PersonalExpression[]; deleted: string[]; created: string[] }> {
-  const result = { saved: [] as PersonalExpression[], deleted: [] as string[], created: [] as string[] };
+): Promise<{ saved: PersonalExpression[]; deleted: string[] }> {
+  const result = { saved: [] as PersonalExpression[], deleted: [] as string[] };
   if (!changes.length) return result;
   const tx = db.tx(['personal', 'cards', 'outbox', 'meta'], 'readwrite');
   const personal = tx.objectStore('personal');
@@ -636,7 +522,6 @@ async function mergePersonal(
       const record: PersonalExpression = { id: change.id, ...change.item, updatedAt: change.at, loggedAt: change.at };
       personal.put(record);
       result.saved.push(record);
-      if (!local) result.created.push(change.id);
     };
   }
   await done(tx);
@@ -685,7 +570,6 @@ export async function applyPulled(
   db: UserDb,
   answer: Pick<ProgressSyncResponse, 'pull' | 'cursor' | 'cursorId'>,
   hooks: MergeHooks,
-  replay: Replay,
   now: number
 ): Promise<Pulled> {
   const newer = answer.pull.findIndex((b) => b.v > PROGRESS_FORMAT);
@@ -744,19 +628,7 @@ export async function applyPulled(
   if (settings.size) await hooks.settings([...settings.values()]);
   const people = await mergePersonal(db, [...personal.values()]);
   if (people.saved.length || people.deleted.length) hooks.personal(people.saved, people.deleted);
-  const created = new Set(people.created);
-  const ids = [...new Set([...cards.keys(), ...created])];
-  const merged = await mergeCards(
-    db,
-    ids,
-    cards,
-    (id) => created.has(id),
-    replay,
-    now,
-    (part) => {
-      if (part.changed.size) hooks.cards(part.changed);
-    }
-  );
+  const merged = await mergeCards(db, cards, now, hooks.cards);
   if (cursor) await mergeSnapshots(db, [...snapshots.values()], cursor, refused, now);
   if (merged.firstAnswers) hooks.relevel();
   return { needsUpdate: newer >= 0 };
@@ -838,25 +710,48 @@ async function seedQueue(db: UserDb): Promise<void> {
 }
 
 /**
- * The first round on a phone, and the first after a backup is restored or the server lost batches: every rating
- * saved before sync gets its origin, every card's memory is worked out from its ratings as other phones will work it
- * out, and everything else is queued. Done in small transactions while the learner studies.
+ * Gives every rating saved before sync its memory after it, from the chain it was saved in: the memory the next
+ * rating started from, or the card's own for the card's last. One whose result cannot be known that way (its card was
+ * deleted) gets null and stays on this phone. A card whose memory is not its latest rating's (a restored backup) takes
+ * that one, as every other phone will.
  */
-export async function prepare(db: UserDb, hooks: MergeHooks, replay: Replay, now: number): Promise<void> {
-  const ids = await ratedCards(db);
-  const merged = await mergeCards(
-    db,
-    ids,
-    new Map(),
-    () => true,
-    replay,
-    now,
-    (part) => {
-      if (part.changed.size) hooks.cards(part.changed);
-    }
-  );
+async function fillAfter(db: UserDb, ids: readonly string[], now: number, onChunk: (changed: string[]) => void) {
+  for (let start = 0; start < ids.length; start += CHUNK) {
+    const changed: string[] = [];
+    await withCards(db, ids.slice(start, start + CHUNK), (read, { cards, reviews }) => {
+      const state = read.state.result as CardState | undefined;
+      const ratings = (read.ratings.result as ReviewRecord[]).sort((a, b) => a.at - b.at);
+      for (const [i, r] of ratings.entries()) {
+        if (r.after !== undefined) continue;
+        const next = ratings[i + 1];
+        r.after = next ? next.before : (state?.memory ?? null);
+        reviews.put(r);
+      }
+      const last = ratings.at(-1);
+      if (!last?.after || sameMemory(last.after, state?.memory) || read.deleted?.result !== undefined) return;
+      const hidden = state?.hidden ?? false;
+      cards.put({
+        id: read.id,
+        memory: last.after,
+        hidden,
+        ...(hidden && state?.hiddenAt ? { hiddenAt: state.hiddenAt } : {}),
+        updatedAt: now
+      });
+      changed.push(read.id);
+    });
+    if (changed.length) onChunk(changed);
+    if (start + CHUNK < ids.length) await pause();
+  }
+}
+
+/**
+ * The first round on a phone, and the first after a backup is restored or the server lost batches: every rating
+ * saved before sync gets its memory after it, and everything else this phone holds is queued. Done in small
+ * transactions while the learner studies.
+ */
+export async function prepare(db: UserDb, hooks: MergeHooks, now: number): Promise<void> {
+  await fillAfter(db, await ratedCards(db), now, hooks.cards);
   await seedQueue(db);
-  if (merged.firstAnswers) hooks.relevel();
 }
 
 /**
@@ -899,13 +794,12 @@ export async function syncRound(
   accountId: string,
   send: Send,
   hooks: MergeHooks,
-  replay: Replay,
   clock: () => number = Date.now
 ): Promise<Round> {
-  if (!(await db.meta(SEEDED_KEY))) await prepare(db, hooks, replay, clock());
+  if (!(await db.meta(SEEDED_KEY))) await prepare(db, hooks, clock());
   await catchUpPersonal(db);
   const sealed = await seal(db);
-  if (sealed.missingOrigins) await db.delete('meta', SEEDED_KEY);
+  if (sealed.missingAfter) await db.delete('meta', SEEDED_KEY);
   const state = await readState(db);
   const answer = await send({
     accountId,
@@ -917,7 +811,7 @@ export async function syncRound(
     await startOver(db);
     return { again: true, needsUpdate: false };
   }
-  let again = sealed.missingOrigins;
+  let again = sealed.missingAfter;
   if (sealed.out) {
     const stored = new Set(answer.stored.map((s) => s.id));
     if (sealed.out.batches.every((b) => stored.has(b.id))) {
@@ -925,7 +819,7 @@ export async function syncRound(
       again ||= !sealed.complete;
     } else again = true;
   }
-  const pulled = await applyPulled(db, answer, hooks, replay, clock());
+  const pulled = await applyPulled(db, answer, hooks, clock());
   return { again: again || (answer.more && !pulled.needsUpdate), needsUpdate: pulled.needsUpdate };
 }
 

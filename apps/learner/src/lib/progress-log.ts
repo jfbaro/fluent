@@ -13,7 +13,6 @@
 import { TOPICS } from '@fluent/shared/catalog';
 import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
 import {
-  memoryHash,
   type HideChange,
   type PersonalChange,
   type ProgressChange,
@@ -21,7 +20,7 @@ import {
   type SyncedSetting,
   type WireMemory
 } from '@fluent/shared/progress-sync';
-import type { CardState, MemoryState, PersonalExpression, Snapshot } from './db.ts';
+import type { MemoryState, PersonalExpression, Snapshot } from './db.ts';
 
 /** A change waiting to be sent: `sync:c:<what it changes>` */
 export const PENDING = 'sync:c:';
@@ -36,8 +35,8 @@ export const STATE_KEY = 'sync:state';
 /** Batches sealed for the server and not yet confirmed: sent again, unchanged, until they are */
 export const OUT_KEY = 'sync:out';
 /**
- * Set once every rating from before sync has its origin and everything else this phone holds is queued. A restored
- * backup and a server that lost batches clear it, and the next round does it all again.
+ * Set once every rating from before sync has its memory after it and everything else this phone holds is queued. A
+ * restored backup and a server that lost batches clear it, and the next round does it all again.
  */
 export const SEEDED_KEY = 'sync:seeded';
 
@@ -72,17 +71,11 @@ export function fromWire(w: WireMemory, cardId: string): MemoryState {
   };
 }
 
-/** The hash a rating carries of the memory it started from (decision 0115) */
-export function hashOf(m: MemoryState | null | undefined): number {
-  return memoryHash(m ? toWire(m) : null);
-}
-
-/**
- * What a write checks before it changes a card: the card as the writer read it, so a merge of another phone's
- * progress that landed in between is never overwritten (study-writes.ts)
- */
-export function cardVersion(s: CardState | undefined | null): string {
-  return s ? `${s.updatedAt}|${s.hidden ? 1 : 0}|${hashOf(s.memory)}` : 'none';
+/** A card's latest rating, whose memory after it is the card's schedule on every phone (decision 0115) */
+export function latestRating<T extends { at: number }>(ratings: readonly T[]): T | undefined {
+  let last: T | undefined;
+  for (const r of ratings) if (!last || r.at > last.at) last = r;
+  return last;
 }
 
 /** Where a change waits in the meta store, after PENDING: one place per thing it changes */

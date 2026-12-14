@@ -148,7 +148,6 @@ class AppState {
       db,
       accountId,
       auto: () => settings.prefs.autoSync,
-      replay: study.replay,
       signedOut: () => {
         if (this.db === db && !this.sessionEnded) {
           this.sessionEnded = true;
@@ -161,7 +160,7 @@ class AppState {
           if (changed.includes('newPerDay') || changed.includes('topics')) study.planChanged();
         },
         personal: (saved, deleted) => this.adoptPersonal(db, saved, deleted),
-        cards: (changed) => study.adopt(db, changed),
+        cards: (ids) => void study.adopt(db, ids),
         relevel: () => void study.relevel(db)
       }
     };
@@ -520,19 +519,19 @@ class AppState {
     this.personal = this.personal.map((m) => (m.id === id ? next : m));
   }
 
-  /** Personal expressions another phone saved or deleted, once the merge saved them here (decision 0115) */
+  /**
+   * Personal expressions another phone saved or deleted, once the merge saved them here (decision 0115). Their cards
+   * are read again: ratings and hides can come before the expression itself.
+   */
   private adoptPersonal(db: UserDb, saved: PersonalExpression[], deleted: string[]): void {
     if (this.db !== db) return;
     const gone = new Set(deleted);
     const fresh = new Map(saved.map((m) => [m.id, m]));
     const kept = this.personal.filter((m) => !gone.has(m.id) && !fresh.has(m.id));
     this.personal = [...saved, ...kept].sort((a, b) => b.createdAt - a.createdAt);
-    for (const id of deleted) {
-      unregisterPersonal(id);
-      study.states.delete(id);
-    }
+    for (const id of deleted) unregisterPersonal(id);
     registerPersonal(saved.map(toCard));
-    study.planChanged();
+    void study.adopt(db, [...deleted, ...fresh.keys()]);
   }
 
   /** Two-card audio lookahead (spec 9.3): current card first, then the next two likely cards. */

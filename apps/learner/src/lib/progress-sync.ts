@@ -12,7 +12,7 @@ import type { ProgressSyncRequest, ProgressSyncResponse } from '@fluent/shared/p
 import { ApiFailure, api } from './api.ts';
 import type { UserDb } from './db.ts';
 import { onQueued } from './progress-log.ts';
-import { readState, syncRound, type MergeHooks, type Replay } from './progress-merge.ts';
+import { readState, syncRound, type MergeHooks } from './progress-merge.ts';
 
 export const SYNC_TIMES = {
   afterStart: 3_000,
@@ -50,7 +50,6 @@ export interface SyncHost {
   /** Automatic sync is on (Settings) */
   auto(): boolean;
   hooks: MergeHooks;
-  replay: Replay;
   report(report: Partial<SyncReport>): void;
   /** The Worker said this phone's session has ended */
   signedOut(): void;
@@ -204,7 +203,7 @@ export class SyncEngine {
   }
 
   private async rounds(manual: boolean): Promise<boolean> {
-    const { db, accountId, hooks, replay } = this.host;
+    const { db, accountId, hooks } = this.host;
     if (!navigator.onLine) {
       this.host.report({ problem: 'offline' });
       return false;
@@ -216,7 +215,7 @@ export class SyncEngine {
       const done = await locked(accountId, manual, async () => {
         const send = (request: ProgressSyncRequest) => this.send(request, this.flushing);
         for (let i = 0; i < ROUNDS_PER_RUN && !this.stopped; i++) {
-          const round = await syncRound(db, accountId, send, hooks, replay);
+          const round = await syncRound(db, accountId, send, hooks);
           needsUpdate ||= round.needsUpdate;
           if (!round.again) break;
         }
