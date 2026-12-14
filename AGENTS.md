@@ -89,8 +89,9 @@ npm run check:site -- --url http://127.0.0.1:8787 --learner   # the outside chec
 - Swipe motion writes only `transform`, `opacity` and CSS variables during a drag. No layout work per frame.
 - Every swipe has an equivalent button on the card and a key; Undo always works. Swipes go through
   the learner's swipe layout (`lib/gestures.ts`); never hard-code a direction to an action.
-- User-facing copy lives in `apps/learner/src/lib/strings.ts` in English, Brazilian Portuguese, Spanish and
-  French. Keep terms consistent across screens.
+- User-facing copy lives in `apps/learner/src/lib/strings.ts` (English, the source of every key) and beside it in
+  `strings-pt-br.ts`, `strings-es.ts` and `strings-fr.ts`, each loaded only for its own language (decision 0083).
+  Every key in all four, written naturally, not word for word. Keep terms consistent across screens.
 - Write copy and documentation in plain language. Do not use em dashes.
 
 ## Naming

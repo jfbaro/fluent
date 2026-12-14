@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { en, es, fr, ptBR, type Dictionary } from './strings.ts';
+import es from './strings-es.ts';
+import fr from './strings-fr.ts';
+import ptBR from './strings-pt-br.ts';
+import { en, type Dictionary } from './strings.ts';
 
 const LANGUAGES: Record<string, Dictionary> = { 'pt-BR': ptBR, es, fr };
 const SAME_IN_EVERY_LANGUAGE = new Set(['appName']);

@@ -19,7 +19,7 @@
   // release would download them again with it (updates.spec.ts counts the files a new release fetches).
   import InstallSteps from './components/InstallSteps.svelte';
   import { app } from './lib/app.svelte.ts';
-  import { t, uiLanguage } from './lib/i18n.svelte.ts';
+  import { prepareInterface, t, uiLanguage } from './lib/i18n.svelte.ts';
   import { edgeBack, edgeBackSupported } from './lib/edge-back.ts';
   import { frameProbe } from './lib/frames.ts';
   import { parse, router, type Route } from './lib/router.svelte.ts';
@@ -96,6 +96,11 @@
     const stop = frameProbe('nav');
     const timer = setTimeout(stop, PUSH_MS + 60);
     return () => clearTimeout(timer);
+  });
+
+  // A language chosen in Settings, or after a restore, takes its place as soon as its copy has loaded (decision 0083)
+  $effect(() => {
+    void prepareInterface(uiLanguage());
   });
 
   // The page's language follows the interface, so screen readers and line breaking use the right one.

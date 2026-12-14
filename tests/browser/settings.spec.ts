@@ -1,6 +1,6 @@
 /** Settings (requirements: Settings, Scheduling): every choice applies at once and survives a relaunch. */
 import type { Page } from '@playwright/test';
-import { offlineReady, settingsSaved, showMeaning } from '../support/fluent.ts';
+import { offlineReady, settingsSaved, showMeaning, wait } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 /** Chooses an option and waits until it is written, so the reload or navigation that follows keeps it */
@@ -50,6 +50,52 @@ test('Interface language changes every label, and the device language is the def
   await expect(page.getByRole('button', { name: 'Ver significado' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Ver significado' })).toBeVisible();
+});
+
+/** Every text the page ever shows, from its first paint, so a screen that showed English for a moment is caught */
+async function recordTexts(page: Page): Promise<() => Promise<string>> {
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { seenTexts: string[] }).seenTexts = seen;
+    new MutationObserver(() => seen.push(document.body?.innerText ?? '')).observe(document, {
+      childList: true,
+      subtree: true,
+      characterData: true
+    });
+  });
+  return () => page.evaluate(() => (window as unknown as { seenTexts: string[] }).seenTexts.join('\n'));
+}
+
+test('Fluent opens in its interface language from the first screen, never in English first, and loads only that language’s copy (decision 0083)', async ({
+  browser,
+  learner: { page }
+}) => {
+  // Someone new on a French phone: the welcome is in French from its first paint
+  const context = await browser.newContext({ locale: 'fr-FR' });
+  // A slow copy shows the wait: the page stays on its splash rather than showing English while it loads
+  await context.route('**/assets/strings-*', async (route) => {
+    await wait(800);
+    await route.continue();
+  });
+  const welcome = await context.newPage();
+  const copies: string[] = [];
+  welcome.on('request', (r) => {
+    const name = /\/assets\/(strings-[a-z-]+)-/.exec(r.url())?.[1];
+    if (name) copies.push(name);
+  });
+  const shownOnWelcome = await recordTexts(welcome);
+  await welcome.goto('/');
+  await expect(welcome.getByRole('heading', { name: 'L’anglais avancé, une expression à la fois' })).toBeVisible();
+  expect(await shownOnWelcome()).not.toContain('Advanced English');
+  expect(copies, 'only the French copy').toEqual(['strings-fr']);
+  await context.close();
+
+  // A learner who chose Portuguese on an English phone: the first card after a relaunch is in Portuguese at once
+  await choose(page, '/settings/interface', 'Português', { interface: 'pt-BR' });
+  const shownOnCard = await recordTexts(page);
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Ver significado' })).toBeVisible();
+  expect(await shownOnCard()).not.toContain('Show meaning');
 });
 
 test('Explanations: the meaning in another language, and Translate to a third', async ({ learner: { page } }) => {
