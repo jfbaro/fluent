@@ -1,6 +1,6 @@
 /**
  * Studying (requirements: Study, Gestures, Scheduling; decisions 0059 and 0070): a tap turns the card either way, left
- * and right rate Missed it or Knew it from either face (Missed it on a front not turned yet shows the meaning first),
+ * and right rate Missed it or Knew it from either face (decision 0096: Missed it rates from the front too),
  * up is Know it by heart, down and Hide card hide on both faces, Undo, the keyboard, the count, the cards that come
  * back and the end states; new cards at the learner's level (decision 0082).
  */
@@ -262,28 +262,34 @@ test.describe('rating', () => {
     }
   }
 
-  test('Missed it on a front not turned yet turns the card to its meaning first; the next Missed it rates', async ({
+  test('Missed it rates from the front at once, by swipe, button or key, as Knew it does; the card leaves without turning (0096)', async ({
     learner: { page }
   }) => {
     await runFromAfternoon(page);
     await page.waitForSelector('article.card');
-    for (const how of ['swipe', 'button', 'key'] as const) {
+    for (const how of ['swipe', 'button', 'key', 'key after turning back'] as const) {
       const term = await heroText(page);
       await cardAtRest(page);
+      if (how === 'key after turning back') {
+        await page.keyboard.press('Space');
+        await expect(page.locator('article.card .meaning')).toBeVisible();
+        await cardAtRest(page);
+        await page.keyboard.press('Space');
+        await cardAtRest(page);
+      }
+      await expect(page.locator('article.card'), `${how}: on the front`).toHaveAttribute('data-face', 'question');
       if (how === 'swipe') await swipeCard(page, -260, 0);
       else if (how === 'button') await page.locator('article.card button.rating-left').click();
       else await page.keyboard.press('1');
-      await expect(page.locator('article.card'), `${how}: the meaning first`).toHaveAttribute('data-face', 'answer');
-      await expect(page.locator('article.card .meaning')).toBeVisible();
-      await expect(toast(page)).toHaveCount(0);
-      await cardAtRest(page);
-      await page.keyboard.press('1');
-      await expect(toast(page)).toContainText('Missed it');
+      await expect(toast(page), `${how}: rated at once`).toContainText('Missed it');
       await expect.poll(() => heroText(page)).not.toBe(term);
       await settle();
     }
-    expect(await savedGrades(page), 'one rating per card').toEqual([1, 1, 1]);
-    await expect.poll(() => localCount(page, 'reveal.swipe')).toBe(1);
+    expect(await savedGrades(page), 'one rating per card, each given from the front').toEqual([1, 1, 1, 1]);
+    await expect.poll(() => localCount(page, 'swipe.left')).toBe(1);
+    expect(await localCount(page, 'reveal.swipe'), 'no swipe turned a card').toBe(0);
+    expect(await localCount(page, 'reveal.button'), 'no button turned a card').toBe(0);
+    expect(await localCount(page, 'reveal.key'), 'only the Space before turning back').toBe(1);
   });
 
   test(

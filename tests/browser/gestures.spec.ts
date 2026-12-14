@@ -454,7 +454,7 @@ test.describe('card motion: a coin turn between the faces, a slide for every rat
       (m) => Number(m[1])
     );
 
-  // Missed it is swiped from the back: on a front not turned yet it turns the card over instead (decision 0070).
+  // Missed it is swiped here from the back; from the front, below (decision 0096).
   // Down hides, after the same question Hide card asks.
   for (const [action, dx, dy, face] of [
     ['Knew it', 160, 0, 'question'],
@@ -528,30 +528,71 @@ test.describe('card motion: a coin turn between the faces, a slide for every rat
     );
   }
 
-  test('Missed it swiped on a front not turned yet says so, and the card turns on to its meaning from under the finger', async ({
+  // Decision 0096: Missed it rates from the front as the other ratings do, in every language, and the card never turns
+  for (const [language, code, missed, release] of [
+    ['English', 'en', 'Missed it', 'Release to rate'],
+    ['Português', 'pt-BR', 'Não lembrei', 'Solte para avaliar'],
+    ['Español', 'es', 'No lo recordé', 'Suelta para evaluar'],
+    ['Français', 'fr', 'Oublié', 'Relâchez pour évaluer']
+  ] as const) {
+    test(`in ${language}, Missed it swiped on the front says ${release}, rates and slides the card away to the left without turning it, and Undo brings it back on its front`, async ({
+      learner: { page }
+    }) => {
+      await putTipsAway(page);
+      if (code !== 'en') {
+        await useInterface(page, language, code);
+        await page.goto('/');
+      }
+      const term = await heroText(page);
+      const card = page.locator('article.card');
+      await cardAtRest(page);
+      await expect(card).toHaveAttribute('data-face', 'question');
+      const read = await watchCard(page);
+      const box = (await card.boundingBox())!;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 3;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x - 200, y, { steps: 10 });
+      await expect(card).toHaveAttribute('data-armed', 'true');
+      await expect(card.locator('.label-left .label-armed')).toHaveText(release);
+      await page.mouse.up();
+      await expect(page.locator('.toast')).toContainText(missed);
+      await expect.poll(() => heroText(page), 'the next card').not.toBe(term);
+      const frames = await read();
+      expect(frames, 'no coin turn').not.toMatch(/rotate[XY]|perspective/);
+      expect(
+        moves(frames, 'x').some((d) => d < 0 && Math.abs(d) >= page.viewportSize()!.width),
+        'it slides off the screen to the left'
+      ).toBe(true);
+      await cardAtRest(page);
+      await page.keyboard.press('z');
+      await expect(card.locator('.hero')).toHaveText(term);
+      await expect(card, 'back on the face it was rated from').toHaveAttribute('data-face', 'question');
+      await expect(page.locator('.card-copy')).toHaveCount(0);
+    });
+  }
+
+  test('with Reduce Motion, Missed it on the front fades the card out and rates it, with no turn and no slide (0096)', async ({
     learner: { page }
   }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await putTipsAway(page);
     const term = await heroText(page);
     const card = page.locator('article.card');
     await cardAtRest(page);
     const read = await watchCard(page);
-    const box = (await card.boundingBox())!;
-    const x = box.x + box.width / 2;
-    const y = box.y + box.height / 3;
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x - 200, y, { steps: 10 });
-    await expect(card).toHaveAttribute('data-armed', 'true');
-    await expect(card.locator('.label-left .label-armed')).toHaveText('Release to see the meaning');
-    await page.mouse.up();
-    await expect(card).toHaveAttribute('data-face', 'answer');
-    await expect(page.locator('.toast')).toHaveCount(0);
-    expect(await read(), 'the face turns away toward the swipe').toContain('rotateY(-90deg)');
-    await cardAtRest(page);
-    expect(await heroText(page), 'the same card, now on its back').toBe(term);
-    await expect(card.locator('.label-left .label-armed'), 'from the back, the swipe rates').toHaveText(
-      'Release to rate'
-    );
+    await swipeCard(page, -260, 0);
+    await expect(page.locator('.toast')).toContainText('Missed it');
+    await expect.poll(() => heroText(page)).not.toBe(term);
+    const frames = await read();
+    expect(frames, 'no coin turn').not.toMatch(/rotate[XY]|perspective/);
+    expect(
+      moves(frames, 'x').every((d) => d === 0),
+      'nothing slides'
+    ).toBe(true);
+    expect(frames, 'it fades').toContain('fade');
+    await expect(card).toHaveAttribute('data-face', 'question');
   });
 
   for (const reduced of [false, true]) {
