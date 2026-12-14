@@ -24,6 +24,7 @@
     "check:size": "node tools/quality/bundle-size.mjs",
     "check:headers": "node tools/quality/headers.mjs",
     "check:code-scan": "node tools/quality/code-scan.mjs",
+    "check:pwa": "node tools/quality/pwa-check.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
@@ -52,6 +53,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
+    "@pwa-today/pwa-check": "0.1.11",
     "@types/node": "26.6.12",
     "axe-core": "4.14.1",
     "esbuild": "0.28.2",

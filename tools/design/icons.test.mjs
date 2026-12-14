@@ -2,6 +2,7 @@
 // background its platform needs, and the admin shows the same files.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { INSTALL_SCREENSHOTS, INSTALL_SCREENSHOT_SIZE } from './install-screenshots.mjs';
 import { LAUNCH_ICON_PT, LAUNCH_SCREENS, LAUNCH_THEMES, launchFile, launchMedia } from './launch-screens.mjs';
 import { loadSharp } from './sharp.mjs';
 
@@ -139,5 +140,22 @@ describe('iPhone launch images (decision 0087)', () => {
       'screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and ' +
         '(orientation: portrait) and (prefers-color-scheme: dark)'
     );
+  });
+});
+
+describe('install manifest screenshots (decision 0091)', () => {
+  const SHOTS = new URL('../../apps/learner/src/assets/install/', import.meta.url);
+
+  it('are phone screens of one size, within what Chrome accepts for its larger install sheet', async () => {
+    const { width, height } = INSTALL_SCREENSHOT_SIZE;
+    expect(Math.min(width, height)).toBeGreaterThanOrEqual(320);
+    expect(Math.max(width, height)).toBeLessThanOrEqual(3840);
+    expect(height / width).toBeLessThanOrEqual(2.3);
+    expect(INSTALL_SCREENSHOTS.length).toBeGreaterThanOrEqual(1);
+    expect(INSTALL_SCREENSHOTS.length).toBeLessThanOrEqual(8);
+    for (const { file: name, label } of INSTALL_SCREENSHOTS) {
+      expect(await sharp(file(name, SHOTS)).metadata(), name).toMatchObject({ format: 'png', width, height });
+      expect(label.length, name).toBeGreaterThan(10);
+    }
   });
 });

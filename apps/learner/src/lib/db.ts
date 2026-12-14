@@ -130,6 +130,20 @@ export class UserDb {
     return req(this.tx(['reviews']).objectStore('reviews').index('day').getAll(day)) as Promise<ReviewRecord[]>;
   }
 
+  /** How many different study days come after `day` in the review log, counting no further than `limit` */
+  studyDaysAfter(day: string, limit: number): Promise<number> {
+    return new Promise((resolve, reject) => {
+      const index = this.tx(['reviews']).objectStore('reviews').index('day');
+      const cursor = index.openKeyCursor(IDBKeyRange.lowerBound(day, true), 'nextunique');
+      let days = 0;
+      cursor.onsuccess = () => {
+        if (!cursor.result || ++days >= limit) return resolve(days);
+        cursor.result.continue();
+      };
+      cursor.onerror = () => reject(cursor.error);
+    });
+  }
+
   async get<T>(store: StoreName, key: IDBValidKey): Promise<T | undefined> {
     return req(this.tx([store]).objectStore(store).get(key)) as Promise<T | undefined>;
   }

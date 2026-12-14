@@ -4,6 +4,8 @@
     | 'chevron'
     | 'plus'
     | 'more'
+    | 'more-vertical'
+    | 'link'
     | 'search'
     | 'play'
     | 'pause'
@@ -67,6 +69,16 @@
       fill="currentColor"
       stroke="none"
     /><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none" />
+  {:else if name === 'more-vertical'}<circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none" /><circle
+      cx="12"
+      cy="12"
+      r="1.6"
+      fill="currentColor"
+      stroke="none"
+    /><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none" />
+  {:else if name === 'link'}<path d="M10 14a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1.2 1.2" /><path
+      d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1.2-1.2"
+    />
   {:else if name === 'search'}<circle cx="10.5" cy="10.5" r="6.5" /><path d="m20 20-4.6-4.6" />
   {:else if name === 'play'}<path
       d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8A.8.8 0 0 0 8 5.2Z"
