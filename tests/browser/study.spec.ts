@@ -24,6 +24,7 @@ import {
   tabLink,
   todaysPlan,
   uniqueEmail,
+  useInterface,
   wait,
   WHOLE_IPHONE_15,
   type Graded
@@ -164,6 +165,69 @@ test.describe('faces', () => {
     expect(await heroText(page), 'a screen reader still hears which card it is').toBe(term);
     await expect(count(page)).toHaveText(/^0 \//);
   });
+
+  test(
+    'Hide card shows its swipe as the other gestures do: the down arrow on its button, its drag label and what it did, in the type of Know it by heart, under it, in every language (R99)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await putTipsAway(page);
+      // The arrow of each swipe, as the Swipe guide draws it: left, right, up, down
+      await page.goto('/settings/swipe-guide');
+      await expect(page.locator('.rows .arrow svg')).toHaveCount(4);
+      const arrows = await page.locator('.rows .arrow svg').evaluateAll((svgs) => svgs.map((s) => s.innerHTML));
+      const [up, down] = arrows.slice(2);
+      expect(down, 'up and down have their own arrows').not.toBe(up);
+      const svgOf = (selector: string) => page.locator(selector).locator('svg').first().innerHTML();
+      const look = (selector: string) =>
+        page.locator(selector).evaluate((el) => {
+          const s = getComputedStyle(el);
+          return { color: s.color, size: s.fontSize, weight: s.fontWeight };
+        });
+      for (const [language, code] of [
+        ['Español', 'es'],
+        ['Français', 'fr'],
+        ['Português', 'pt-BR'],
+        ['English', 'en']
+      ] as const) {
+        await useInterface(page, language, code);
+        await page.goto('/');
+        await cardAtRest(page);
+        for (const face of ['front', 'back'] as const) {
+          if (face === 'back') await showMeaning(page);
+          const where = `${code}, ${face}`;
+          expect(await svgOf('article.card button.known'), `${where}: Know it by heart shows the up arrow`).toBe(up);
+          expect(await svgOf('article.card button.hide'), `${where}: Hide card shows the down arrow`).toBe(down);
+          expect(await look('article.card button.hide'), `${where}: one type for both`).toEqual(
+            await look('article.card button.known')
+          );
+          const known = (await page.locator('article.card button.known').boundingBox())!;
+          const hide = (await page.locator('article.card button.hide').boundingBox())!;
+          expect(hide.y, `${where}: up above down`).toBeGreaterThanOrEqual(known.y + known.height - 1);
+          const knownArrow = (await page.locator('article.card button.known svg').boundingBox())!;
+          const hideArrow = (await page.locator('article.card button.hide svg').boundingBox())!;
+          expect(Math.abs(hideArrow.x - knownArrow.x), `${where}: the two arrows line up`).toBeLessThan(1);
+        }
+      }
+      // A drag down names Hide card with the down arrow, as a drag up names Know it by heart with the up arrow
+      await page.goto('/');
+      await cardAtRest(page);
+      const box = (await page.locator('article.card').boundingBox())!;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height * 0.3;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      for (let i = 1; i <= 12; i++) await page.mouse.move(x, y + i * 22);
+      await expect(page.locator('article.card')).toHaveAttribute('data-swipe', 'down');
+      expect(await svgOf('article.card .label-down'), 'the drag label shows the down arrow').toBe(down);
+      expect(await svgOf('article.card .label-up'), 'the drag label up shows the up arrow').toBe(up);
+      await page.mouse.up();
+      await page.locator('dialog[open]').getByRole('button', { name: 'Hide card' }).click();
+      // What it did rises from where the card went, with the arrow of its swipe, as a rating's does
+      const result = page.locator('.results .result[data-action="hide"]');
+      await expect(result).toHaveCount(1);
+      expect(await result.locator('svg').innerHTML(), 'Card hidden shows the down arrow').toBe(down);
+    }
+  );
 
   test('a tap on the back turns it back to the front, and another tap shows the meaning again, without rating', async ({
     learner: { page }
