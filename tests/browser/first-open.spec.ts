@@ -24,11 +24,20 @@ const ANDROID_UA =
 
 const card = (page: Page) => page.locator('.welcome .card');
 
-/** Records what the phone's voice is asked to say (on the prototype: WebKit can replace the speechSynthesis object) */
-async function recordSpeech(page: Page): Promise<void> {
+/**
+ * Records what is heard: the seconds of each recording that starts, and what the phone's voice is asked to say (on the
+ * prototype: WebKit can replace the speechSynthesis object)
+ */
+async function recordSound(page: Page): Promise<void> {
   await page.context().addInitScript(() => {
     const said: string[] = [];
-    (window as unknown as { __said: string[] }).__said = said;
+    const played: number[] = [];
+    Object.assign(window, { __said: said, __played: played });
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      this.addEventListener('playing', () => played.push(this.duration), { once: true });
+      return play.call(this);
+    };
     if (!('speechSynthesis' in window)) return;
     const speak = SpeechSynthesis.prototype.speak;
     SpeechSynthesis.prototype.speak = function (this: SpeechSynthesis, u: SpeechSynthesisUtterance) {
@@ -52,7 +61,7 @@ test.describe('someone new, anywhere but Safari on an iPhone', () => {
   test.use({ userAgent: ANDROID_UA });
 
   test('opens on the welcome: a card to try, then Get started leads to Sign in and Back returns', async ({ page }) => {
-    await recordSpeech(page);
+    await recordSound(page);
     await page.goto('/');
     await page.waitForURL('**/welcome');
     await expect(page.getByRole('heading', { name: 'Advanced English, one expression at a time' })).toBeVisible();
@@ -66,13 +75,14 @@ test.describe('someone new, anywhere but Safari on an iPhone', () => {
     await expect(card(page).locator('.meaning')).toContainText('at the same time');
     await card(page).getByRole('button', { name: 'Show expression' }).click();
     await expect(card(page).locator('.front')).toBeVisible();
-    // Its play button says the expression with the phone's voice: before signing in no recording can be read
-    if (await page.evaluate(() => 'speechSynthesis' in window)) {
-      await card(page).getByRole('button', { name: 'Play pronunciation' }).click();
-      await expect
-        .poll(() => page.evaluate(() => (window as unknown as { __said: string[] }).__said))
-        .toEqual(['in the same breath']);
-    }
+    // Its play button plays Fluent's own recording: the first English heard is never the phone's voice (decision 0092)
+    const heard = () =>
+      page.evaluate(() => {
+        const { __said: said, __played: played } = window as unknown as { __said: string[]; __played: number[] };
+        return { said, recordings: played.filter((seconds) => seconds > 1).length };
+      });
+    await card(page).getByRole('button', { name: 'Play pronunciation' }).click();
+    await expect.poll(heard).toEqual({ said: [], recordings: 1 });
 
     await page.getByRole('button', { name: 'Get started' }).click();
     await page.waitForURL('**/sign-in');

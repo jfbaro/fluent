@@ -201,6 +201,11 @@ class SpokenLinesTest(unittest.TestCase):
         self.assertEqual(spoken_lines.speakable("Usada nos EUA", "pt-BR"), "Usada nos Estados Unidos.")
         self.assertEqual(spoken_lines.speakable("EUAX", "pt-BR"), "EUAX.")
         self.assertEqual(spoken_lines.speakable("EUA", "en"), "EUA.")
+        # English: "4PL" was heard as "four-pita leader", and "ARR" as "a range buy"
+        self.assertEqual(spoken_lines.speakable("A 4PL coordinates all our carriers.", "en"),
+                         "A 4-P-L coordinates all our carriers.")
+        self.assertEqual(spoken_lines.speakable("We crossed $10M in ARR.", "en"),
+                         "We crossed 10 million dollars in A-R-R.")
         self.assertEqual([x["text"] for x in self.lines if x["lang"] == "pt-BR" and re.search(r"\bEUA\b", x["text"])],
                          [])
 
@@ -767,6 +772,12 @@ class CheckTest(unittest.TestCase):
         self.assertNotEqual(clip_check.compare(you, "We'll have 5 seconds to think.")[0], "pass")
         # Spanish has no "à": the mark stays a difference there
         self.assertEqual(clip_check.words("à", "es"), ["à"])
+
+    def test_an_english_word_heard_as_another_that_sounds_the_same_passes_r95(self):
+        """Whisper wrote "shoot" for "chute" in all three takes, so the card had no recording of its expression (R95)"""
+        line = {"name": "x", "text": "chute.", "kind": "term", "lang": "en"}
+        self.assertEqual(clip_check.compare(line, "Shoot.")[0], "pass")
+        self.assertEqual(clip_check.compare(line, "Plate.")[0], "fail")
 
     def test_numbers_written_as_one_word_or_with_et_compare_as_digits_r39(self):
         """Listen's "veintinueve expresiones" was listed as words said wrong because Whisper wrote "29" (R39)"""
