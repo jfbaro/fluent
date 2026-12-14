@@ -1117,8 +1117,9 @@ test.describe('new cards at the learner’s level (decision 0082)', () => {
     await gradeCatalog(context, graded);
     await signIn(page, uniqueEmail('level'));
     await page.goto('/progress');
-    await expect(levelRow(page)).toContainText('Finding your level: 0 of 10 new cards');
-    await expect(levelRow(page).locator('.m-value')).toHaveText('–');
+    // Before the first rating, Progress says what it will show (decision 0090)
+    await expect(page.getByRole('heading', { name: 'Your progress starts here' })).toBeVisible();
+    await expect(levelRow(page)).toHaveCount(0);
 
     await page.goto('/');
     await showMeaning(page);
@@ -1135,6 +1136,10 @@ test.describe('new cards at the learner’s level (decision 0082)', () => {
     // Undo brings the card back on its back, where it was rated
     await expect(page.locator('article.card .meaning')).toBeVisible();
     await page.keyboard.press('2');
+    await expect(count(page)).toHaveText('2 / 10');
+    await page.goto('/progress');
+    await expect(levelRow(page)).toContainText('Finding your level: 2 of 10 new cards');
+    await page.goto('/');
     await expect(count(page)).toHaveText('2 / 10');
 
     const allDone = page.getByText('All done for today');

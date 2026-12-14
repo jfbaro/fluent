@@ -188,6 +188,8 @@ export async function seedDemoHistory(
         tx.objectStore('snapshots').put({ day: dayKey(today - 30 * DAY), estimate: 400, studied: studied - 40 });
         tx.objectStore('meta').put({ day: dayKey(now), ids: order }, 'plan');
         tx.objectStore('meta').put(now - DAY, 'lastBackupAt');
+        // The level saved at sign-in knew none of this history; without it the app works it out from the ratings
+        tx.objectStore('meta').delete('level');
         tx.oncomplete = resolve;
         tx.onerror = () => reject(tx.error);
       });

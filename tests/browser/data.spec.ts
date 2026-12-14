@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import {
   fakeHumanCheck,
+  finishSession,
   heroText,
   offlineReady,
   quietPrompts,
@@ -104,7 +105,61 @@ test.describe('offline', () => {
   });
 });
 
+/** A rating on each of the last `days` days before today, and no backup yet */
+async function studiedOnPastDays(page: Page, days: number): Promise<void> {
+  await page.evaluate(async (days) => {
+    const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('fluent-user-'))!.name!;
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open(name);
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    const tx = db.transaction('reviews', 'readwrite');
+    for (let i = 1; i <= days; i++) {
+      const at = Date.now() - i * 86_400_000;
+      const date = new Date(at);
+      const day = [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+        .map((n) => String(n).padStart(2, '0'))
+        .join('-');
+      tx.objectStore('reviews').add({
+        cardId: 'en-past',
+        grade: 3,
+        at,
+        day,
+        before: null,
+        early: false,
+        durationMs: 3000
+      });
+    }
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  }, days);
+}
+
 test.describe('backup', () => {
+  test('after two weeks of study without one, All done offers a backup, saves it in one tap and goes away (decision 0089)', async ({
+    learner: { page }
+  }) => {
+    await downloadsInsteadOfSharing(page);
+    await studiedOnPastDays(page, 13);
+    await finishSession(page);
+    const offer = page.locator('.offer', { hasText: 'Keep a copy of your progress' });
+    await expect(offer).toBeVisible();
+    await expect(offer).toContainText('Your progress is only on this phone.');
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      offer.getByRole('button', { name: 'Save backup' }).click()
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^fluent-backup-.*\.json$/);
+    await expect(page.locator('.toast')).toHaveText('Backup saved.');
+    await expect(offer).toHaveCount(0);
+    await page.goto('/settings/account');
+    await expect(page.locator('.row', { hasText: 'Last backup' })).not.toContainText('Never');
+  });
+
   test(
     'a backup saved on one phone restores the history on another (R2)',
     { tag: '@regression' },

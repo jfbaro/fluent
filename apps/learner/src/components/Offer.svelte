@@ -1,7 +1,8 @@
 <script lang="ts">
   /**
-   * One offer on the All done card after a finished session: the reminder offer (decision 0024) or the invitation
-   * to share Fluent (decision 0044). The study screen shows at most one in a moment.
+   * One offer on the All done card after a finished session: Add to Home Screen (decision 0075), the reminder offer
+   * (decision 0024), a backup (decision 0089) or the invitation to share Fluent (decision 0044). The study screen
+   * shows at most one in a moment.
    */
   import Icon, { type IconName } from './Icon.svelte';
   import { t } from '../lib/i18n.svelte.ts';

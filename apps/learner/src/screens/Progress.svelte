@@ -118,123 +118,147 @@
       </button>{/snippet}
   </TopBar>
   <div class="surface">
-    <div class="scroll">
-      <p class="kicker">{t('estimatedRecall')}</p>
-      {#if estimate && estimate.studied > 0}
-        <p class="big">
-          <span class="numeral num">{Math.round(estimate.estimate)}</span>
-          <span class="of">{t('ofCards', { n: estimate.studied })}</span>
-        </p>
-        {#if change}
-          <p class="change">
-            {change.delta > 0
-              ? t('upCards', { n: change.delta, days: change.days })
-              : change.delta < 0
-                ? t('downCards', { n: -change.delta, days: change.days })
-                : t('noChange', { days: change.days })}
+    {#if !loaded}
+      <!-- Nothing until the phone's history is read, so a first day never flashes empty charts -->
+    {:else if !reviews.length}
+      <!-- Decision 0090: before the first rating, one sentence instead of empty charts and dashes -->
+      <div class="scroll first-day">
+        <span class="state-mark" aria-hidden="true"><Icon name="chart" size={34} stroke={2.2} /></span>
+        <h2 class="state-title">{t('progressFirstTitle')}</h2>
+        <p class="first-body">{t('progressFirstBody')}</p>
+      </div>
+      <div class="foot">
+        <button class="btn-secondary" onclick={() => router.toTab('/')}>{t('goToStudy')}</button>
+      </div>
+    {:else}
+      <div class="scroll">
+        <p class="kicker">{t('estimatedRecall')}</p>
+        {#if estimate && estimate.studied > 0}
+          <p class="big">
+            <span class="numeral num">{Math.round(estimate.estimate)}</span>
+            <span class="of">{t('ofCards', { n: estimate.studied })}</span>
           </p>
-        {/if}
-      {:else}
-        <p class="empty">{t('progressEmpty')}</p>
-      {/if}
-
-      {#if graded}
-        <!-- Decision 0082: the learner's level, which the first answer to each new card moves -->
-        <div class="metric level">
-          <div>
-            <p class="m-title">{t('yourLevel')}</p>
-            <p class="m-sub">
-              {placing(study.level)
-                ? t('levelFinding', { n: study.level.cardsRated, total: LEVEL_RULES.placementCards })
-                : t('levelFollowed')}
+          {#if change}
+            <p class="change">
+              {change.delta > 0
+                ? t('upCards', { n: change.delta, days: change.days })
+                : change.delta < 0
+                  ? t('downCards', { n: -change.delta, days: change.days })
+                  : t('noChange', { days: change.days })}
             </p>
+          {/if}
+        {:else}
+          <p class="empty">{t('progressEmpty')}</p>
+        {/if}
+
+        {#if graded}
+          <!-- Decision 0082: the learner's level, which the first answer to each new card moves -->
+          <div class="metric level">
+            <div>
+              <p class="m-title">{t('yourLevel')}</p>
+              <p class="m-sub">
+                {placing(study.level)
+                  ? t('levelFinding', { n: study.level.cardsRated, total: LEVEL_RULES.placementCards })
+                  : t('levelFollowed')}
+              </p>
+            </div>
+            <span class="m-value">{study.level.cardsRated ? t(LEVEL_NAMES[shownBand(study.level.rating)]) : '–'}</span>
           </div>
-          <span class="m-value">{study.level.cardsRated ? t(LEVEL_NAMES[shownBand(study.level.rating)]) : '–'}</span>
+        {/if}
+
+        <div class="seg">
+          <Segmented
+            label={t('progress')}
+            value={period}
+            onchange={(v) => (period = v)}
+            options={[
+              { value: 'today', label: t('today') },
+              { value: '7', label: t('days7') },
+              { value: '30', label: t('days30') }
+            ]}
+          />
         </div>
-      {/if}
 
-      <div class="seg">
-        <Segmented
-          label={t('progress')}
-          value={period}
-          onchange={(v) => (period = v)}
-          options={[
-            { value: 'today', label: t('today') },
-            { value: '7', label: t('days7') },
-            { value: '30', label: t('days30') }
-          ]}
-        />
-      </div>
+        <h2 class="group-title group">{period === 'today' ? t('hourlyReviews') : t('dailyReviews')}</h2>
+        <BarChart bars={stats.bars} caption={period === 'today' ? t('hourlyReviews') : t('dailyReviews')} />
 
-      <h2 class="group-title group">{period === 'today' ? t('hourlyReviews') : t('dailyReviews')}</h2>
-      <BarChart bars={stats.bars} caption={period === 'today' ? t('hourlyReviews') : t('dailyReviews')} />
-
-      <div class="metric">
-        <div>
-          <p class="m-title">{t('recallRetention')}</p>
-          <p class="m-sub">{recallLine}</p>
-          <p class="m-sub">{t('yourTarget', { n: Math.round(settings.prefs.retention * 100) })}</p>
+        <div class="metric">
+          <div>
+            <p class="m-title">{t('recallRetention')}</p>
+            <p class="m-sub">{recallLine}</p>
+            <p class="m-sub">{t('yourTarget', { n: Math.round(settings.prefs.retention * 100) })}</p>
+          </div>
+          <span class="m-value">{pct === null ? '–' : `${pct}%`}</span>
         </div>
-        <span class="m-value">{pct === null ? '–' : `${pct}%`}</span>
-      </div>
-      <div class="metric plain">
-        <p class="m-title">{t('reviews')}</p>
-        <span class="m-value">{stats.reviews}</span>
-      </div>
-      <div class="metric plain">
-        <p class="m-title">{t('newCards')}</p>
-        <span class="m-value">{stats.newCards}</span>
-      </div>
-      <div class="metric plain" class:last={period === 'today'}>
-        <p class="m-title">{t('timeStudied')}</p>
-        <span class="m-value">{formatDuration(stats.studyMs)}</span>
-      </div>
-      {#if period !== 'today'}
-        <div class="metric plain last">
-          <p class="m-title">{t('daysStudied')}</p>
-          <span class="m-value">{t('countOf', { n: stats.studyDays, total: stats.days })}</span>
+        <div class="metric plain">
+          <p class="m-title">{t('reviews')}</p>
+          <span class="m-value">{stats.reviews}</span>
         </div>
-      {/if}
+        <div class="metric plain">
+          <p class="m-title">{t('newCards')}</p>
+          <span class="m-value">{stats.newCards}</span>
+        </div>
+        <div class="metric plain" class:last={period === 'today'}>
+          <p class="m-title">{t('timeStudied')}</p>
+          <span class="m-value">{formatDuration(stats.studyMs)}</span>
+        </div>
+        {#if period !== 'today'}
+          <div class="metric plain last">
+            <p class="m-title">{t('daysStudied')}</p>
+            <span class="m-value">{t('countOf', { n: stats.studyDays, total: stats.days })}</span>
+          </div>
+        {/if}
 
-      {#if suggestion && app.profile}
-        <NewCardsSuggestion
-          {suggestion}
-          profile={app.profile}
-          target={settings.prefs.retention}
-          onaccept={accept}
-          ondismiss={dismiss}
-        />
-      {/if}
+        {#if suggestion && app.profile}
+          <NewCardsSuggestion
+            {suggestion}
+            profile={app.profile}
+            target={settings.prefs.retention}
+            onaccept={accept}
+            ondismiss={dismiss}
+          />
+        {/if}
 
-      {#if loaded}
-        <h2 class="group-title section">{t('comingUp')}</h2>
-        <p class="m-sub lead">
-          {due === 0 ? t('dueNextWeekNone') : due === 1 ? t('dueNextWeekOne') : t('dueNextWeek', { n: due })}
-        </p>
-        <BarChart bars={coming} caption={t('comingUp')} ahead />
-      {/if}
+        {#if loaded}
+          <h2 class="group-title section">{t('comingUp')}</h2>
+          <p class="m-sub lead">
+            {due === 0 ? t('dueNextWeekNone') : due === 1 ? t('dueNextWeekOne') : t('dueNextWeek', { n: due })}
+          </p>
+          <BarChart bars={coming} caption={t('comingUp')} ahead />
+        {/if}
 
-      {#if hard.length}
-        <h2 class="group-title section">{t('hardestForYou')}</h2>
-        <ul class="rows hardest">
-          {#each hard as d (d.cardId)}
-            <li>
-              <button class="row" onclick={() => router.go(`/library/${d.cardId}`)}>
-                <span class="grow two-lines">
-                  <span class="term" lang="en">{card(d.cardId)?.t}</span>
-                  <span class="missed">{missedLine(d)}</span>
-                </span>
-                <span class="chev"><Icon name="chevron" size={22} stroke={2.1} /></span>
-              </button>
-            </li>
-          {/each}
-        </ul>
-      {/if}
-    </div>
+        {#if hard.length}
+          <h2 class="group-title section">{t('hardestForYou')}</h2>
+          <ul class="rows hardest">
+            {#each hard as d (d.cardId)}
+              <li>
+                <button class="row" onclick={() => router.go(`/library/${d.cardId}`)}>
+                  <span class="grow two-lines">
+                    <span class="term" lang="en">{card(d.cardId)?.t}</span>
+                    <span class="missed">{missedLine(d)}</span>
+                  </span>
+                  <span class="chev"><Icon name="chevron" size={22} stroke={2.1} /></span>
+                </button>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </div>
+    {/if}
   </div>
 </div>
 
 <style>
+  .first-day {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .first-body {
+    margin: 0;
+    font-size: var(--fs-callout);
+    line-height: 1.45;
+  }
   .kicker {
     margin: 0;
     font-size: var(--fs-row);

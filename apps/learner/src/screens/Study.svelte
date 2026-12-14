@@ -53,6 +53,8 @@
   import { reminders } from '../lib/reminders.svelte.ts';
   import { shareFluent } from '../lib/share.ts';
   import { declineInvitation, invitationDue, markInvited } from '../lib/share-invitation.ts';
+  import { backupOfferDue, markBackupOffered } from '../lib/backup-offer.ts';
+  import { saveBackup } from '../lib/backup.ts';
   import { DUR_TURN_MS } from '../lib/motion.ts';
   import { fitText } from '@fluent/shared/fit-text';
 
@@ -418,19 +420,20 @@
 
   // After a finished session, the All done card makes at most one offer in a visit: in a browser tab, adding Fluent to
   // the Home Screen, which never sits under the card (decision 0075, R73); then a weekly reminder, once per phone
-  // (decision 0024); otherwise, once per phone and right after a strong day, an invitation to share Fluent (decision
-  // 0044).
-  let offer = $state<'install' | 'reminders' | 'share' | null>(null);
+  // (decision 0024); then, after two weeks of study without one, a backup (decision 0089); otherwise, once per phone
+  // and right after a strong day, an invitation to share Fluent (decision 0044).
+  let offer = $state<'install' | 'reminders' | 'backup' | 'share' | null>(null);
   let offerAnswered = $state(false);
   let turningOn = $state(false);
+  let savingBackup = $state(false);
   /** A card was on screen during this visit, so All done means the learner has just finished */
   let finishedHere = false;
-  /** The invitation was considered for this All done; it is considered again only after another card */
-  let invitationChecked = false;
+  /** The backup and the invitation were considered for this All done; again only after another card */
+  let laterOffersChecked = false;
   $effect(() => {
     if (study.status !== 'card') return;
     finishedHere = true;
-    invitationChecked = false;
+    laterOffersChecked = false;
   });
   $effect(() => {
     if (study.status !== 'done' || study.progress.total === 0 || offer) return;
@@ -448,13 +451,19 @@
       return;
     }
     const db = app.db;
-    if (!db || invitationChecked) return;
-    invitationChecked = true;
-    void invitationDue(db, { finishedHere, otherOffer: homeScreen.offerDue }).then((due) => {
-      if (!due || study.status !== 'done' || offer) return;
+    if (!db || laterOffersChecked) return;
+    laterOffersChecked = true;
+    void (async () => {
+      if (finishedHere && (await backupOfferDue(db))) {
+        if (study.status !== 'done' || offer) return;
+        offer = 'backup';
+        return void markBackupOffered(db);
+      }
+      if (!(await invitationDue(db, { finishedHere, otherOffer: homeScreen.offerDue }))) return;
+      if (study.status !== 'done' || offer) return;
       offer = 'share';
       markInvited();
-    });
+    })();
   });
 
   async function remindWeekly(): Promise<void> {
@@ -479,6 +488,24 @@
 
   function noReminder(): void {
     reminders.notNow();
+    offerAnswered = true;
+  }
+
+  async function saveBackupNow(): Promise<void> {
+    const db = app.db;
+    const account = app.account;
+    if (!db || !account || savingBackup) return;
+    savingBackup = true;
+    const result = await saveBackup(db, account.id);
+    savingBackup = false;
+    if (result === 'failed') return toast(t('backupFailed'));
+    if (result === 'cancelled') return;
+    offerAnswered = true;
+    toast(t('backupSaved'));
+  }
+
+  function noBackup(): void {
+    usage.count('backup.notNow');
     offerAnswered = true;
   }
 
@@ -723,6 +750,16 @@
               busy={turningOn}
               onaction={remindWeekly}
               onnotnow={noReminder}
+            />
+          {:else if offer === 'backup' && !offerAnswered}
+            <Offer
+              icon="download"
+              title={t('backupOfferTitle')}
+              body={t('backupOfferBody')}
+              action={t('saveBackup')}
+              busy={savingBackup}
+              onaction={saveBackupNow}
+              onnotnow={noBackup}
             />
           {:else if offer === 'share' && !offerAnswered}
             <Offer

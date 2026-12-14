@@ -9,23 +9,31 @@ export function platform(): Platform {
 }
 
 /**
- * How an iPhone browser adds a page to the Home Screen (decision 0074):
+ * How a phone's browser adds a page to the Home Screen when it offers no one-step prompt (decisions 0074, 0088):
  * - `more-menu`: Safari 26 or later, Share under ⋯ at the bottom right in the default Compact tabs layout;
  * - `toolbar`: earlier Safari, Share in the middle of the toolbar at the bottom;
- * - `other-browser`: Chrome, Firefox, Edge and others, or an iPad, where Share sits elsewhere and no arrow is drawn;
- * - `in-app`: a page opened inside Instagram, Facebook and the like, which cannot add it; Safari must open it first.
+ * - `other-browser`: Chrome, Firefox, Edge and others on an iPhone, or an iPad, where Share sits elsewhere and no
+ *   arrow is drawn;
+ * - `in-app`: a page opened inside Instagram, Facebook and the like on an iPhone, which cannot add it; Safari must
+ *   open it first;
+ * - `android-menu`: an Android browser without Chrome's prompt (Firefox, Samsung Internet, or Chrome once it holds
+ *   the prompt back): its own menu, ⋮ or ☰, then Add to Home screen or Install;
+ * - `android-in-app`: a page opened inside an app on Android, which must open it in a browser first.
  */
-export type HomeScreenPath = 'more-menu' | 'toolbar' | 'other-browser' | 'in-app';
+export type HomeScreenPath = 'more-menu' | 'toolbar' | 'other-browser' | 'in-app' | 'android-menu' | 'android-in-app';
+
+/** Apps that open links inside themselves and name themselves in the user agent */
+const IN_APP = /FBAN|FBAV|FB_IAB|Instagram|LinkedInApp|TikTok|musical_ly|Snapchat|Line\//;
 
 /**
  * Safari 26 reports iOS 18.6 whatever the system is, so its own `Version/` is what tells the layouts apart. Other
  * browsers name themselves (`CriOS`, `FxiOS`, `EdgiOS`); apps that open links inside themselves leave out `Safari/`
- * or name the app.
+ * or name the app. On Android, a page inside an app runs in a WebView, which says `wv`.
  */
 export function homeScreenPath(ua: string = navigator.userAgent): HomeScreenPath {
+  if (/Android/.test(ua)) return IN_APP.test(ua) || /; wv\)/.test(ua) ? 'android-in-app' : 'android-menu';
   if (!/iPhone|iPod/.test(ua)) return 'other-browser';
-  if (!/ Safari\//.test(ua) || /FBAN|FBAV|Instagram|LinkedInApp|TikTok|musical_ly|Snapchat|Line\//.test(ua))
-    return 'in-app';
+  if (!/ Safari\//.test(ua) || IN_APP.test(ua)) return 'in-app';
   if (/(CriOS|FxiOS|EdgiOS|OPiOS|OPT|GSA|DuckDuckGo)\//.test(ua)) return 'other-browser';
   const version = /Version\/(\d+)/.exec(ua);
   if (!version) return 'other-browser';
