@@ -71,7 +71,6 @@
     flex-direction: column;
     align-items: center;
     justify-content: flex-end;
-    min-width: 0;
   }
   .value {
     margin-bottom: 6px;
@@ -81,8 +80,7 @@
     letter-spacing: var(--track-small);
     font-variant-numeric: tabular-nums;
     color: var(--ink-2);
-    white-space: nowrap;
-    animation: appear var(--dur-slow) var(--ease-out) both;
+    animation: fade-in var(--dur-slow) var(--ease-out) both;
   }
   .fill {
     flex: none;
@@ -103,11 +101,6 @@
   @keyframes grow {
     from {
       transform: scaleY(0);
-    }
-  }
-  @keyframes appear {
-    from {
-      opacity: 0;
     }
   }
   .fill.zero {

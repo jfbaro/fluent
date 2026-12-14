@@ -27,6 +27,11 @@ would build them all, and Safari, which has no scroll anchoring, would move the 
 out. Two lines with a fade: still a cut.
 
 **Consequences.** The Library shows about four rows on an iPhone instead of six, and a long meaning makes the list
-longer. Moving through the list does a little more: each row newly drawn is measured once. Browser test R105 checks
+longer. Moving through the list does a little more: each row newly drawn is measured once. Measured in headless
+Chromium with the CPU slowed 4 times (390 pt, 90 wheel steps through the list, 5 runs each): 0 to 1% of frames late on
+this change against 4 to 10% before, since fewer, taller rows are drawn; script time while scrolling went from about
+0.33 to 0.57 s and layout time from 0.27 to 0.22 s. Not measured on a real phone. Together with 0102 and 0104 the
+learner's launch scripts grow by 0.7 KB gzipped (116 of 120 KB) and the styles by 0.07 KB; the styles were at 10.99 of
+their 11 KB budget, which goes to 11.5 KB. Browser test R105 checks
 at 320 pt that no name or meaning is cut, that rows sit one under the other, far down the list too, and that Back
 finds the same place.
