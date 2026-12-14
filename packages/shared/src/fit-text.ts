@@ -91,6 +91,15 @@ function unwatch(): void {
   document.fonts?.removeEventListener('loadingdone', measureAll);
 }
 
+/**
+ * Measures a fitted element again now. For a caller that changes what the element's size depends on, such as the
+ * room around it, and needs its size right before measuring anything else.
+ */
+export function refit(node: HTMLElement): void {
+  const options = fitted.get(node);
+  if (options) measure(node, options);
+}
+
 /** Svelte action: `<h1 use:fitText={{ min: 0.8, text: title }}>` with `font-size: calc(var(--fs-bar) * var(--fit, 1))` */
 export function fitText(node: HTMLElement, options: FitTextOptions) {
   fitted.set(node, options);
