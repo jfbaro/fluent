@@ -115,8 +115,9 @@ then does it insert the next generation. A rollback republishes an older HTML ob
 - `lib/swipe.ts`: pointer gesture with axis lock, velocity and distance thresholds, return to rest on an ambiguous
   or reversed drag, act on release: sideways and up rate, down hides, on either face (decision 0096). Frames only
   write `transform` and two CSS variables.
-- `lib/card-turn.ts`: the coin turn between the faces (decisions 0021 and 0059), the slide that takes a rated card
-  away, the next card rising in and Undo sliding it back (decision 0072), and their Reduce Motion fades.
+- `lib/card-turn.ts`: the turn between the faces, whose words fly up while the other face rises in (decision
+  0100, also used by the welcome's card), the slide that takes a rated card away, the next card rising in and Undo
+  sliding it back (decision 0072), and their Reduce Motion fades.
 - `lib/gestures.ts`: the swipe layout (which side gives Knew it and which Missed it, swapped together) and the
   rating keys. `screens/SwipeGuide.svelte` explains both faces and swaps the sides (decision 0052).
 - `lib/motion.ts`: easing and duration for animations run from script, equal to the CSS motion tokens.

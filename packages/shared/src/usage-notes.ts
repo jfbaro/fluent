@@ -57,8 +57,9 @@ export const COUNTER_NOTES: Record<string, string> = {
   'gestures.reset': 'Swipe layout reset to the default',
   'feedback.turnedOff': 'The label that rises after each rating switched off in Settings',
   'feedback.turnedOn': 'The label that rises after each rating switched back on in Settings',
-  'coin.turnedOff': 'Coin animations switched off in Settings: the card slides and fades instead',
-  'coin.turnedOn': 'Coin animations switched back on in Settings',
+  'coin.turnedOff':
+    'Coin animations switched off in Settings: the card slid and faded instead; no longer counted since decision 0100, which took the switch away',
+  'coin.turnedOn': 'Coin animations switched back on in Settings; no longer counted since decision 0100',
   'support.opened': 'Support the creator opened',
   'support.kofi': 'Ko-fi page opened from the support sheet',
   'support.pix': 'Pix key copied',

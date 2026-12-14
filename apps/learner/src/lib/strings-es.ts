@@ -253,7 +253,6 @@ const dictionary: Dictionary = {
   topicLegal: 'Contratos y asuntos legales',
   topicsNote: 'Las tarjetas nuevas vienen de los temas activados. Siempre queda al menos uno.',
   confirmBeforeHiding: 'Confirmar antes de ocultar',
-  coinAnimations: 'Animaciones de moneda',
   swipeFeedback: 'Mostrar lo que hizo cada gesto',
   swipeGuide: 'Guía de gestos',
   swipeLeft: 'Deslizar a la izquierda',

@@ -503,16 +503,16 @@ test.describe('what each swipe did (decision 0020)', () => {
   });
 });
 
-test.describe('card motion: a coin turn between the faces, a slide for every rating (decisions 0059 and 0072)', () => {
+test.describe('card motion: the words fly up to turn the card, it slides away for every rating (decisions 0072 and 0100)', () => {
   /**
-   * Records the keyframes of every motion of the study card and its turning copy, as `transform` or `fade` per frame,
-   * so a release too fast to sample is still seen.
+   * Records the keyframes of every motion of the study card, its copy and their words, as `transform` or `fade` per
+   * frame, so a release too fast to sample is still seen.
    */
   async function watchCard(page: Page): Promise<() => Promise<string>> {
     await page.evaluate(() => {
       const animate = Element.prototype.animate;
       Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
-        if (this.matches('.stage .card')) {
+        if (this.matches('.stage .card, .stage .card .reading')) {
           const frames = args[0] as Keyframe[];
           const log = document.body.dataset.turns ?? '';
           document.body.dataset.turns = log + frames.map((f) => f.transform ?? 'fade').join(' > ') + '\n';
@@ -686,49 +686,32 @@ test.describe('card motion: a coin turn between the faces, a slide for every rat
     );
   });
 
-  for (const reduced of [false, true]) {
-    test(
-      reduced
-        ? 'Reduce Motion fades every motion and leaves the Coin animations switch as it was'
-        : 'turning Coin animations off slides the turn between the faces instead of turning it, and is kept',
-      async ({ learner: { page } }) => {
-        await page.goto('/settings');
-        const toggle = page.getByRole('switch', { name: 'Coin animations' });
-        await expect(toggle).toHaveAttribute('aria-checked', 'true');
-        if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
-        else {
-          await toggle.click();
-          await settingsSaved(page, { coinAnimations: false });
-        }
-        await page.reload();
-        await expect(page.getByRole('switch', { name: 'Coin animations' })).toHaveAttribute(
-          'aria-checked',
-          String(reduced)
-        );
-        await page.goto('/');
-        await page.waitForSelector('article.card');
-        const term = await heroText(page);
-        const read = await watchCard(page);
-        await showMeaning(page);
-        await swipeCard(page, 210, 0);
-        await expect(page.locator('.toast')).toContainText('Knew it');
-        await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
-        await expect(page.locator('article.card .hero')).toHaveText(term);
-        await expect(page.locator('article.card .meaning')).toBeVisible();
-        const frames = await read();
-        expect(frames).not.toMatch(/rotate[XY]|perspective/);
-        if (reduced)
-          expect(
-            frames
-              .trim()
-              .split(/\s+>\s+|\n/)
-              .every((f) => f === 'fade'),
-            'opacity only'
-          ).toBe(true);
-        else expect(frames).toContain('translate');
-      }
-    );
-  }
+  test('Reduce Motion fades every motion of the card: the turn, the slide away and Undo (0100)', async ({
+    learner: { page }
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await putTipsAway(page);
+    const term = await heroText(page);
+    const read = await watchCard(page);
+    await showMeaning(page);
+    await swipeCard(page, 210, 0);
+    await expect(page.locator('.toast')).toContainText('Knew it');
+    await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
+    await expect(page.locator('article.card .hero')).toHaveText(term);
+    await expect(page.locator('article.card .meaning')).toBeVisible();
+    const frames = await read();
+    expect(frames, 'the turn moved too').toMatch(/^fade > fade\n/);
+    expect(frames, 'opacity only').toMatch(/^(fade( > fade)*\n)+$/);
+  });
+
+  test('every learner gets the same turn: Settings has no Coin animations switch any more (0100)', async ({
+    learner: { page }
+  }) => {
+    await page.goto('/settings');
+    await expect(page.getByRole('switch', { name: 'Confirm before hiding' })).toBeVisible();
+    await expect(page.getByRole('switch', { name: 'Coin animations' })).toHaveCount(0);
+    await expect(page.getByText(/coin/i)).toHaveCount(0);
+  });
 
   test('after scrolling a long answer, the next card and Undo start at the top', async ({ learner: { page } }) => {
     await page.setViewportSize({ width: 320, height: 480 });
