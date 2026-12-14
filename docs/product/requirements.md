@@ -78,7 +78,7 @@ Blocking an account ends its sessions and takes precedence over a sign-in alread
    (with a play button) and Translate. It does not repeat the expression as a heading, so the meaning and example
    have the room; a screen reader still hears the expression first.
 3. **Rate, from either face.** Both faces end with the same buttons: Missed it and Knew it side by side as the
-   swipe layout places them, then Know it by heart and Hide card. A button, a swipe or a key rates the card in one
+   swipe layout places them, then Know it by heart above Hide card, each with the arrow of its swipe. A button, a swipe or a key rates the card in one
    local transaction, the card slides away to its side, the next card rises in, and a toast offers Undo for five
    seconds. Keys: Space or Enter turns the card, 1 Missed it, 2 Knew it, 3 Know it by heart, H hides, Z undoes.
    Missed it on a front not turned yet, by swipe, button or key, turns the card to its meaning instead; the next
