@@ -1,7 +1,8 @@
 # 0077 Staging runs like production
 
 **Status.** Accepted. Recorded on 13 December 2026. Amends
-[0063](0063-staging-before-production.md) (every release goes to staging first).
+[0063](0063-staging-before-production.md) (every release goes to staging first). Amended by
+[0081](0081-publish-to-production-from-staging.md): `GITHUB_PROMOTE_TOKEN` is the one secret only staging holds.
 
 **Context.** Staging is only worth its extra step if a release that passes there behaves the same for learners in
 production. The owner's rule: staging must be as close to production as possible, or it puts the launch at risk.

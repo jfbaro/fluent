@@ -3,12 +3,10 @@
  * repository with the bug form's device field already filled in. Only the kind of phone, whether Fluent runs from
  * the Home Screen, the release and the browser go into the link; never cards, progress, notes or the account.
  */
+import { REPOSITORY_URL } from '@fluent/shared/repository';
 import type { Platform } from '@fluent/shared/usage';
 import { releaseName } from './content.ts';
 import { platform, standalone } from './platform.ts';
-
-/** Fluent's public source code */
-export const REPOSITORY_URL = 'https://github.com/jfbaro/fluent';
 
 const PHONES: Record<Platform, string> = { ios: 'iPhone', android: 'Android', other: 'Other device' };
 

@@ -28,6 +28,11 @@ export interface Env {
   VAPID_PRIVATE_KEY?: string;
   /** Contact for push services, mailto: or https:; defaults to mailto:OWNER_EMAIL */
   VAPID_SUBJECT?: string;
+  /**
+   * Staging only (decision 0081): a fine-grained GitHub token for this repository, allowed to start and read Actions.
+   * With it, staging's admin offers Publish to production; production never holds it (tools/release/parity.mjs).
+   */
+  GITHUB_PROMOTE_TOKEN?: string;
   /** In-memory limiter at each Cloudflare location, in front of every D1 limit on /api/v1/auth */
   AUTH_LIMITER?: RateLimit;
   /** In-memory limiter for every other API call and the learner page */
