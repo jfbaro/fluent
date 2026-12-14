@@ -115,31 +115,63 @@ git switch main && git pull --ff-only
 npm ci
 npm run deploy -- --staging --note "what changed"   # staging: deploy, then the outside check
 # recommended: open https://fluent-staging.jfbaro.workers.dev on the iPhone, sign in with Google, study, go offline
-npm run deploy -- --note "what changed"             # production
 ```
+
+Then press **Publish to production** in staging's admin, under Releases
+([0081](../decisions/0081-publish-to-production-from-staging.md)), or run `npm run deploy -- --note "what changed"`
+on the Mac at the commit staging passed. Both do the same.
 
 Each `deploy` first compares staging with production ([0077](../decisions/0077-staging-runs-like-production.md)):
 staging refuses while it lacks something production has, production at any difference. Then it builds, applies new
-migrations, deploys the Worker, publishes the learner release (objects first, HTML pointer last), verifies the live
-generation and runs `tools/release/check-site.mjs` against the site. On staging that check also signs the test
-learner in, studies a card and studies again with no network; a pass is recorded with its commit. Phones adopt a
-release at their next launch.
+migrations and deploys the Worker. Staging publishes the learner release built on the Mac (objects first, HTML
+pointer last), verifies the live generation and runs `tools/release/check-site.mjs` against the site. That check
+also signs the test learner in, studies a card and studies again with no network; a pass is recorded on staging with
+its commit, release and any difference from production. Production does not build its own release: it copies the one
+staging serves, byte for byte, only the files it lacks, then runs the same outside check signed out and tells staging
+what it now serves. A Mac and a Linux build of one commit differ, so this is the only way production gets what was
+tested. Phones adopt a release at their next launch.
 
 Production refuses, before building, and says why, unless:
 
-- this checkout is `main` as GitHub has it, with no uncommitted change;
+- this checkout is a commit on `main` as GitHub has it, with no uncommitted change. It need not be main's newest
+  commit, so merging can go on during a release;
 - every check on that commit is green, with every journey in Chrome and Safari
   ([0061](../decisions/0061-quick-pull-requests-full-tests-before-a-release.md)). That run starts after each merge
   and takes about 8 minutes: `gh run list --workflow ci.yml --branch main --limit 3`. If it is red, fix it with a
   pull request first;
-- staging passed its check on the same commit, and still serves the same release.
+- staging passed its check on the same commit, and still serves the release that passed.
 
 `deploy` reads the checks from GitHub with `gh`'s token when `gh` is signed in, or without one (60 requests an
 hour). The outside check needs Playwright's Chromium on the Mac (`npx playwright install chromium`, once).
 
-Recorded audio is not in git: `deploy` uploads every clip the audio manifests name from `audio/app/` (or
+### Publish to production from staging (decision 0081)
+
+Staging's admin › Releases › Publish to production lists five checks and enables the button once all say yes. It
+asks first, then starts the GitHub workflow **Publish to production** (`.github/workflows/promote.yml`) with the
+commit staging passed. The workflow runs `npm run deploy` for production on GitHub, with the same gate, and takes
+about 15 minutes. The panel follows it and links to the run: `gh run list --workflow promote.yml --limit 3`.
+
+Set it up once, on the Mac:
+
+1. A Cloudflare API token: dash.cloudflare.com › My Profile › API Tokens › Create Token › **Edit Cloudflare
+   Workers** template, then add Account › **D1** › Edit. Account resources: this account only.
+2. A GitHub fine-grained token: github.com › Settings › Developer settings › Fine-grained tokens › Generate new
+   token. Repository access: only `jfbaro/fluent`. Permissions: **Actions**, read and write. Nothing else.
+3. `gh auth login` if the GitHub CLI is not signed in, then `npm run setup:promote` and paste each token when asked
+   (nothing shows as you type). It checks both tokens, creates the GitHub environment `production` (only `main` may
+   use it), stores the Cloudflare token, the account id and the site files there, and gives staging the GitHub
+   token as the secret `GITHUB_PROMOTE_TOKEN`.
+
+GitHub keeps a copy of the site files (`.fluent/` configuration, deployment records and publish tokens). `deploy`,
+`setup:cloudflare` and `setup:promote` send the new copy whenever they may have changed them. If a run says GitHub
+holds older site files, run `npm run setup:promote -- --share` and press again. To replace a token, run
+`npm run setup:promote` again. To turn the button off, `npx wrangler secret delete GITHUB_PROMOTE_TOKEN --config
+.fluent/wrangler.staging.jsonc`.
+
+Recorded audio is not in git: a staging `deploy` uploads every clip the audio manifests name from `audio/app/` (or
 `$FLUENT_AUDIO_DIR/app`), only those R2 does not have yet, and stops if one is missing
-([listen-recordings](../audio/listen-recordings.md)). Deploy from the machine that holds the clips.
+([listen-recordings](../audio/listen-recordings.md)). Deploy staging from the machine that holds the clips.
+Production copies the clips it lacks from staging's bucket.
 
 The first `deploy` after study reminders arrived ([0024](../decisions/0024-home-screen-and-reminders.md)) also
 creates the Web Push keys once (secret `VAPID_PRIVATE_KEY`, public key in `.fluent/deployment.json`) and adds the

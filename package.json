@@ -42,6 +42,7 @@
     "admin:break-glass": "node tools/release/admin-break-glass.mjs",
     "audio:plan": "python3 tools/audio/generate_audio.py plan",
     "setup:cloudflare": "node tools/release/setup-cloudflare.mjs",
+    "setup:promote": "node tools/release/setup-promote.mjs",
     "deploy": "node tools/release/deploy.mjs",
     "check:site": "node tools/release/check-site.mjs",
     "check:parity": "node tools/release/parity.mjs",

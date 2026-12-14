@@ -253,6 +253,96 @@ test('releases: the history, and republishing an earlier generation as a new one
   expect((await call('POST', `/api/v1/admin/publications/${newest.generation}/republish`)).status).toBe(201);
 });
 
+test('releases on staging: Publish to production says what is missing, asks first, then follows GitHub', async ({
+  admin: { page }
+}) => {
+  // The local Worker has no GitHub token, like production: no button
+  await page.goto('/admin/#releases');
+  await page.reload();
+  await expect(page.locator('table.releases tbody tr').first()).toBeVisible();
+  const title = page.getByRole('heading', { name: 'Publish to production' });
+  await expect(title).toHaveCount(0);
+
+  // Staging's Worker answers with its checks (worker/src/promotion.test.ts covers how it reaches them)
+  const commit = 'c'.repeat(40);
+  const check = (label: string, detail: string | null = null) => ({ label, ok: !detail, detail });
+  const checks = (green: boolean) => [
+    check('Staging passed its outside check'),
+    check('Staging runs like production'),
+    check('The commit is on main'),
+    check(
+      'Every check on GitHub is green, with every journey in Chrome and Safari',
+      green ? null : 'Every journey / safari, part 2: failure.'
+    ),
+    check('Production does not serve this release yet')
+  ];
+  const view = (green: boolean) => ({
+    available: true,
+    repository: 'jfbaro/fluent',
+    staging: { generation: 7, releaseId: '9072f32ccaf70758', publishedAt: Date.now() },
+    pass: { commit, releaseId: '9072f32ccaf70758', at: Date.now() },
+    production: null,
+    checks: checks(green),
+    ready: green,
+    run: null
+  });
+  let answer = view(false);
+  let asked: unknown;
+  await page.route('**/api/v1/admin/promotion', async (route) => {
+    if (route.request().method() !== 'POST') return route.fulfill({ json: answer });
+    asked = route.request().postDataJSON();
+    answer = {
+      ...answer,
+      ready: false,
+      run: { state: 'waiting', commit, startedAt: Date.now(), url: 'https://github.com/jfbaro/fluent/actions' }
+    } as unknown as typeof answer;
+    return route.fulfill({ status: 202, json: answer });
+  });
+  await page.reload();
+  const panel = page.locator('section.panel', { has: title });
+  const button = panel.getByRole('button', { name: 'Publish to production' });
+  await expect(panel.getByText('Every journey / safari, part 2: failure.')).toBeVisible();
+  await expect(panel.getByText('Not yet')).toHaveCount(1);
+  await expect(button).toBeDisabled();
+
+  answer = view(true);
+  await page.reload();
+  await expect(button).toBeEnabled();
+  await expect(panel.getByRole('link', { name: 'ccccccc' })).toHaveAttribute(
+    'href',
+    `https://github.com/jfbaro/fluent/commit/${commit}`
+  );
+  // The confirmation names exactly what production gets; cancelling sends nothing
+  let question = '';
+  page.once('dialog', (dialog) => ((question = dialog.message()), dialog.dismiss()));
+  await button.click();
+  await expect.poll(() => question).toContain('Production gets release 9072f32ccaf70758 from commit ccccccc');
+  expect(asked).toBeUndefined();
+
+  page.once('dialog', (dialog) => dialog.accept());
+  await button.click();
+  await expect(page.getByText('GitHub is publishing to production.')).toBeVisible();
+  expect(asked).toEqual({ commit });
+  await expect(panel.getByText(/^Waiting for GitHub to start publishing ccccccc, asked /)).toBeVisible();
+  await expect(panel.getByRole('link', { name: 'See it on GitHub' })).toHaveAttribute(
+    'href',
+    'https://github.com/jfbaro/fluent/actions'
+  );
+  await expect(button).toBeDisabled();
+
+  // It fits a 320 pt phone: nothing runs off the side
+  await page.setViewportSize({ width: 320, height: 700 });
+  await expect(button).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const outside = await panel.evaluate((root) => {
+    const edge = root.getBoundingClientRect().right;
+    return [...root.querySelectorAll('*')]
+      .filter((el) => el.getBoundingClientRect().right > edge + 1)
+      .map((el) => el.textContent?.trim().slice(0, 40));
+  });
+  expect(outside).toEqual([]);
+});
+
 test('every section fits a 320 pt phone: nothing runs off the side and no label is cut', async ({
   admin: { page }
 }) => {

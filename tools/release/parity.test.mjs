@@ -92,6 +92,13 @@ describe('staging is as close to production as it can be (decision 0077)', () =>
     ]);
   });
 
+  it("lets staging alone hold the token its admin starts Publish to production with, and stops production's", () => {
+    expect(secretGaps(['OTP_PEPPER'], ['GITHUB_PROMOTE_TOKEN', 'OTP_PEPPER'])).toEqual([]);
+    expect(secretGaps(['GITHUB_PROMOTE_TOKEN', 'OTP_PEPPER'], ['GITHUB_PROMOTE_TOKEN', 'OTP_PEPPER'])).toEqual([
+      differs('secret GITHUB_PROMOTE_TOKEN: only staging may hold it')
+    ]);
+  });
+
   it('keeps the shared admin switches the same, but each site its own sign-up button and break glass', () => {
     const settings = (signUp, cap, glass) => [
       { key: 'signUp', value: signUp },
