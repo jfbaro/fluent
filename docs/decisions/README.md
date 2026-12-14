@@ -55,8 +55,8 @@ record that names the one it supersedes.
 | [0047](0047-link-previews.md) | A shared link shows a close-up of a study card, in every app that builds link previews | Accepted, built |
 | [0048](0048-text-fits-instead-of-being-cut.md) | Text fits the screen instead of being cut: titles and labels get smaller, expressions are never hyphenated | Accepted, extended by 0060 |
 | [0049](0049-source-code-link.md) | A link to Fluent's source code at the end of Settings | Accepted |
-| [0050](0050-listen-on-the-phone.md) | Listen: the 10 expressions a learner misses most, hands-free, chosen on the phone; opens after 5 recent misses | Accepted, amended by 0064, 0071 and 0084 |
-| [0051](0051-listen-plays-one-recording.md) | Listen plays one recording assembled on the phone, narrated in short recorded lines; its code loads on demand | Accepted, amended by 0071 |
+| [0050](0050-listen-on-the-phone.md) | Listen: the 10 expressions a learner misses most, hands-free, chosen on the phone; opens after 5 recent misses | Accepted, amended by 0064, 0071, 0084 and 0099 |
+| [0051](0051-listen-plays-one-recording.md) | Listen plays one recording assembled on the phone, narrated in short recorded lines; its code loads on demand | Accepted, amended by 0071 and 0099 |
 | [0052](0052-two-grade-card-as-built.md) | The two-grade study card as built: buttons and hints on the card, no Review sheet or gesture guide | Accepted, amended by 0057, front rules superseded by 0059, study menu amended by 0084 |
 | [0053](0053-a-person-decides-a-doubtful-clip.md) | A person who listens decides a doubtful recording: kept if it sounds right, recorded again if not | Accepted |
 | [0054](0054-the-repository-is-public.md) | The repository is public: free runner minutes, and GitHub can enforce the checks once the owner turns it on | Accepted |
@@ -75,7 +75,7 @@ record that names the one it supersedes.
 | [0068](0068-engineering-priorities-and-performance.md) | Ordered engineering priorities, sustained performance and dated platform-dependent optimisations | Accepted |
 | [0069](0069-error-counts.md) | Count errors without sharing exception text | Accepted |
 | [0070](0070-a-round-then-the-missed-cards.md) | A round first, then the missed cards (spaced, at most 3 a day); every answer counts; a shuffled catalog with hard cards early; Hide on swipe down | Accepted, hard-early rule superseded by 0082, front-turn rule by 0096 |
-| [0071](0071-listen-plays-one-long-playlist.md) | Listen plays every recently missed expression, hardest first, as one long playlist that keeps its place and starts again by itself, in blocks made while it plays | Accepted |
+| [0071](0071-listen-plays-one-long-playlist.md) | Listen plays every recently missed expression, hardest first, as one long playlist that keeps its place and starts again by itself, in blocks made while it plays | Accepted, amended by 0099 |
 | [0072](0072-swipes-slide-away.md) | Swipes slide the card away with the finger and the next card rises in; only a turn between the faces is a coin | Accepted, its front-turn rule superseded by 0096; its coin turn replaced by 0100 |
 | [0073](0073-getting-the-most-from-http3.md) | Getting the most from HTTP/3 on `workers.dev`: 304s that work behind Cloudflare, one R2 read per file, six downloads at once with background ones at low priority | Accepted |
 | [0074](0074-home-screen-steps-point-at-the-button.md) | The iPhone Home Screen steps say where to tap and point an arrow at Safari's ⋯ or Share; Android keeps one-tap Install | Accepted, amended by 0075 and 0088 |
@@ -101,6 +101,7 @@ record that names the one it supersedes.
 | [0095](0095-hide-card-reads-like-the-other-gestures.md) | Hide card shows its down arrow on its button, drag label and result, in the type of Know it by heart, under it in every language | Accepted |
 | [0096](0096-missed-it-rates-from-the-front.md) | Missed it rates from the front by swipe, button or key, as the other ratings do; a swipe never turns the card | Accepted |
 | [0097](0097-the-play-triangle-centres-by-its-weight.md) | The play triangle is drawn with its weight on the middle of its box, so it looks centred in any circle; no button nudges it | Accepted |
+| [0099](0099-listen-plays-missed-expressions-then-the-whole-catalog.md) | Listen plays the missed expressions not heard since, hardest first or shuffled, then the whole catalog, hard cards first and easier ones coming in after 30%; a new speed applies at once | Accepted |
 | [0100](0100-the-face-flies-up.md) | A turn flies the words of the face left up and fades them while the other face rises in; the card and its buttons stay still; no Coin animations switch | Accepted |
 | [0101](0101-continue-in-safari-warns-first.md) | Continue in Safari is a step quieter on the welcome, and opens a short warning (no reminders, progress stays in the browser) with Add to Home Screen first | Accepted |
 | [0106](0106-no-phone-stays-behind-in-silence.md) | No phone stays behind in silence: a session in use renews its cookie daily, an ended one offers Sign in again on All done, and Check for updates says what a new release waits for | Accepted |
