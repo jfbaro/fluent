@@ -20,12 +20,7 @@ import {
   settingChange,
   winningSettings
 } from '../../apps/learner/src/lib/progress-log.ts';
-import {
-  readState,
-  seal,
-  syncRound,
-  undoMovedRating
-} from '../../apps/learner/src/lib/progress-merge.ts';
+import { readState, seal, syncRound, undoMovedRating } from '../../apps/learner/src/lib/progress-merge.ts';
 import {
   CardMoved,
   removePersonal,

@@ -301,7 +301,7 @@ export function memoryHash(m: WireMemory | null): number {
   const text = `${m.s}|${m.d}|${m.due}|${m.last}|${m.st}|${m.ss}|${m.reps}|${m.lapses}|${m.sd}|${m.ls}`;
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
-  return (h >>> 0) || 1;
+  return h >>> 0 || 1;
 }
 
 const encoder = new TextEncoder();

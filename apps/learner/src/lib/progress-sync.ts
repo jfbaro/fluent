@@ -71,9 +71,7 @@ const post: Post = (request, keepalive) =>
 async function locked<T>(accountId: string, wait: boolean, work: () => Promise<T>): Promise<T | null> {
   const locks = (navigator as Navigator & { locks?: LockManager }).locks;
   if (!locks) return work();
-  return locks.request(`fluent-progress-sync:${accountId}`, { ifAvailable: !wait }, (lock) =>
-    lock ? work() : null
-  );
+  return locks.request(`fluent-progress-sync:${accountId}`, { ifAvailable: !wait }, (lock) => (lock ? work() : null));
 }
 
 export class SyncEngine {
