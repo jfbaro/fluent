@@ -43,7 +43,7 @@ priorities, do not ship it. A decision record may refine a rule but cannot silen
    | One app's repeated piece of screen | `src/components/`, named after what the learner sees |
    | Worker requests and responses | `worker/src/http.ts`; hashing and secrets in `worker/src/crypto.ts` |
    | Colours, sizes, radii, durations, easing | `packages/shared/src/tokens.css` |
-   | Copy | `apps/learner/src/lib/strings.ts` |
+   | Copy | `apps/learner/src/lib/strings.ts` (English) and `strings-pt-br.ts`, `strings-es.ts`, `strings-fr.ts` beside it |
 
 5. **Extract on the second use, not the first.** No layers, options or generic helpers for a case that does not
    exist yet. Why: a guessed abstraction is harder to read than two plain lines.
@@ -140,8 +140,8 @@ Each rule here answers the same question: when this needs to change, how much el
 32. **Every gesture has a button and a key.** Swipes go through the swipe layout (`lib/gestures.ts`), never a
     hard-coded direction, and each one has a button on the card and a key ([0052](decisions/0052-two-grade-card-as-built.md),
     [0059](decisions/0059-card-turns-both-ways.md)).
-33. **Same word, four languages.** All copy lives in `strings.ts` in English, Brazilian Portuguese, Spanish and
-    French, and a term means the same thing on every screen.
+33. **Same word, four languages.** All copy lives in `strings.ts` (English) and its Brazilian Portuguese, Spanish
+    and French modules beside it, and a term means the same thing on every screen.
 
 ## 9. Accessibility
 

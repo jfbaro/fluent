@@ -1,6 +1,6 @@
 # Catalog
 
-The published catalog is `content/catalog/catalog.csv` (decision [0083](../decisions/0083-catalog-v10-is-the-published-source.md)),
+The published catalog is `content/catalog/catalog.csv` (decision [0084](../decisions/0084-catalog-v10-is-the-published-source.md)),
 in UTF-8 with BOM and CRLF line endings, 21 columns. Its name carries no version: Git keeps the earlier ones.
 
 | Columns used by the app | Meaning |
@@ -26,7 +26,7 @@ New cards come at the learner's level and from the topics they chose (decision 0
 4. If an expression, meaning or example text changed, or a row was added or removed, run the audio `generate`,
    `check` and `master` steps ([run book](../audio/audio-pipeline-spec.md#7-run-book-owners-mac)); only those clips
    are re-created. Run `master` even when nothing can be recorded yet: it takes the clips that say old words out of
-   the manifests, and the phone's own voice reads those lines meanwhile (decision 0084).
+   the manifests, and the phone's own voice reads those lines meanwhile (decision 0085).
 
 A new row's ID is `en-` plus the first 16 hex digits of the SHA-256 of its term, as written when the row is added.
 355 rows that came with v10 have other IDs, from the working files they were written in; they are unique and stay.

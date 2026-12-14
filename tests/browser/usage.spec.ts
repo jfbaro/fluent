@@ -26,6 +26,23 @@ const landed = async (page: Page) => {
   await wait(500);
 };
 
+/**
+ * Asks Fluent to upload until every stored day is sent. A count that lands while an upload is on its way waits for
+ * the next upload, as on a phone (Safari in CI, 14 December 2026); here the next one is asked for at once.
+ */
+const uploadEverything = (page: Page) =>
+  expect
+    .poll(
+      async () => {
+        if ((await localUsageDays(page)).every((d) => d.revision === d.sentRevision)) return true;
+        await makeUploadDue(page);
+        await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+        return false;
+      },
+      { timeout: 20_000, intervals: [1000] }
+    )
+    .toBe(true);
+
 test('statistics are kept while offline, uploaded when back, and reported to the admin', async ({
   learner: { page, email },
   context,
@@ -112,11 +129,7 @@ test('a swipe layout change and Show tips are counted, and the layout is reporte
   await expect(page.locator('button.row', { hasText: 'Swipe left' })).toContainText('Knew it');
   await page.getByRole('button', { name: 'Show tips' }).click();
   await page.waitForURL((url) => url.pathname === '/');
-  await makeUploadDue(page);
-  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await expect
-    .poll(async () => (await localUsageDays(page)).every((d) => d.revision === d.sentRevision), { timeout: 20_000 })
-    .toBe(true);
+  await uploadEverything(page);
   const report = (await admin.call('GET', '/api/v1/admin/usage?days=7')).json();
   expect(report.totals.counters['gestures.changed']).toBeGreaterThanOrEqual(1);
   expect(report.totals.counters['tips.replayed']).toBeGreaterThanOrEqual(1);
@@ -212,11 +225,7 @@ test('the admin sees who comes back by sign-up week, how far plans get, Listen a
   await showMeaning(page);
   await page.keyboard.press('2');
   await wait(800);
-  await makeUploadDue(page);
-  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await expect
-    .poll(async () => (await localUsageDays(page)).every((d) => d.revision === d.sentRevision), { timeout: 20_000 })
-    .toBe(true);
+  await uploadEverything(page);
 
   const report = (await admin.call('GET', '/api/v1/admin/usage?days=7')).json();
   // This learner signed up this UTC week and their phone reports, so the newest week counts them.

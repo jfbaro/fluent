@@ -8,8 +8,8 @@
  * deploys the Worker, stores generated secrets, allowlists the owner as the first administrator, publishes and
  * checks the site from outside. Safe to re-run: existing resources and secrets are reused. Staging runs like
  * production (decision 0077): give a new setting to staging first, then to production; once production exists, a
- * run there asks what a production deploy asks (main, green on GitHub, passed on staging), and a run on staging
- * makes production wait for the next staging deploy.
+ * run there asks what a production deploy asks (main, green on GitHub, passed on staging) and takes the release staging
+ * serves, and a run on staging makes production wait for the next staging deploy.
  *
  * Staging (decision 0063), a second Worker with its own database, bucket and secrets, where every release is
  * deployed and checked before production. Sign-ups are open there as in production, and an invited test learner lets
@@ -34,9 +34,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { releaseClips } from './clips.mjs';
+import { copyRelease } from './copy-release.mjs';
 import { d1Rows } from './d1.mjs';
 import { googleClient } from './google-client.mjs';
 import { listed, parityGaps } from './parity.mjs';
+import { shareSiteFiles } from './promotion.mjs';
+import { sitePublisher } from './publisher.mjs';
 import { checkoutCommit, productionProblems } from './release-gate.mjs';
 import { siteOf } from './sites.mjs';
 import { newVapidKeys, REMINDER_CRON } from './vapid.mjs';
@@ -78,8 +82,10 @@ console.log(wrangler(['whoami']).trim());
 
 // Once production exists, setup deploys and publishes there like a release, so it asks what a release asks
 // (decisions 0063 and 0077): main as GitHub has it, green with every journey, and passed on staging.
+let pass = null;
 if (site.name === 'production' && deployment.url) {
-  const gate = await productionProblems(root, read(siteOf({ staging: true }).deploymentFile(root)));
+  const gate = await productionProblems(root, sitePublisher(root, siteOf({ staging: true })));
+  pass = gate.pass;
   if (gate.problems.length) {
     console.error(
       `Production setup refused for ${gate.commit.slice(0, 7)}:\n${gate.problems.map((p) => `  - ${p}`).join('\n')}`
@@ -91,10 +97,15 @@ if (site.name === 'production' && deployment.url) {
 // A setting changed on staging was not there when staging last passed, so that pass no longer counts: production
 // waits until a staging deploy has checked the new setting (decision 0077).
 const firstSetup = !deployment.url;
-if (site.name === 'staging' && deployment.checked) {
-  delete deployment.checked;
-  writeFileSync(deploymentFile, JSON.stringify(deployment, null, 2));
-}
+if (site.name === 'staging' && !firstSetup)
+  await sitePublisher(root, site)
+    .keep('staging-pass', null)
+    .catch((error) => {
+      // A staging Worker older than its records (before decision 0081) has no pass to clear
+      if (error.status !== 404) throw error;
+    });
+// Before decision 0081 the Mac kept staging's pass here
+delete deployment.checked;
 
 // D1
 if (!deployment.d1Id) {
@@ -244,12 +255,25 @@ deployment.googleClientId = googleClientId;
 writeFileSync(deploymentFile, JSON.stringify(deployment, null, 2));
 const siteFlag = site.name === 'staging' ? ['--staging'] : [];
 const note = firstSetup ? 'Initial release' : `Setup on ${commit.slice(0, 7)}`;
-execFileSync('node', ['tools/release/publish.mjs', ...siteFlag, '--note', note], { cwd: root, stdio: 'inherit' });
+// Production takes the release staging passed with, byte for byte (decision 0081); a site's first release, and
+// staging's, are built here.
+if (pass)
+  await copyRelease({
+    from: sitePublisher(root, siteOf({ staging: true })),
+    to: sitePublisher(root, site),
+    clips: releaseClips(root),
+    expect: pass.manifestKey,
+    note
+  });
+else execFileSync('node', ['tools/release/publish.mjs', ...siteFlag, '--note', note], { cwd: root, stdio: 'inherit' });
 // The same outside check a deploy runs (decision 0063); on staging it does not record a pass, a deploy does.
 execFileSync('node', ['tools/release/check-site.mjs', ...siteFlag], { cwd: root, stdio: 'inherit' });
 console.log(
   `\nFluent ${site.name} is live at ${url}\nAdmin: ${url}/admin\nSign-in codes: ${delivery === 'email' ? `emailed from ${sender}` : 'shown to administrators in /admin (no email domain yet)'}`
 );
+
+// Publish to production on GitHub deploys with a copy of these files: give it the new ones (decision 0081)
+await shareSiteFiles(root);
 
 // What the other site still needs, so the two stay alike (decision 0077)
 const gaps = parityGaps(root);

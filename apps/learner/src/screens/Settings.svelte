@@ -14,7 +14,8 @@
   import { homeScreen } from '../lib/home-screen.svelte.ts';
   import { reminders } from '../lib/reminders.svelte.ts';
   import { listenPublished } from '../lib/listen-entry.ts';
-  import { reportIssueUrl, REPOSITORY_URL } from '../lib/report.ts';
+  import { REPOSITORY_URL } from '@fluent/shared/repository';
+  import { reportIssueUrl } from '../lib/report.ts';
   import { shareFluent } from '../lib/share.ts';
   import { toast } from '../components/Toast.svelte';
   import { joinMeta } from '@fluent/shared/typeset';

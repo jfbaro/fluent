@@ -134,7 +134,9 @@
       <!-- A new address gets no code while sign-up is paused, or while codes are relayed by invitation, and the answer
            cannot say so (decision 0014); the screen says why a code may not come, and where else to go (R72) -->
       {#if app.signInOptions?.signUp === 'paused'}<p class="note">{t('signUpPausedCodeNote')}</p>
-      {:else if relayed && app.signInOptions?.google}<p class="note">{t('relayedCodeNote')}</p>{/if}
+      {:else if relayed && app.signInOptions?.google}<p class="note">
+          {app.signInOptions.google.signUp === 'open' ? t('relayedCodeNote') : t('noInvitationPausedNote')}
+        </p>{/if}
     </form>
   </div>
 </div>

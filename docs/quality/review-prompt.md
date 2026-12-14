@@ -34,7 +34,8 @@ separate "challenge to a decision", not as a defect.
 1. **UI and UX consistency.** Compare every learner screen (`apps/learner/src/screens/`, `components/`) with its
    mockup and with the design tokens in `packages/shared/src/tokens.css`: type scale, spacing, colours, Day and Night,
    wording and terms (the terms list is in `AGENTS.md`), copy in all four languages in `apps/learner/src/lib/strings.ts`
-   (English, Brazilian Portuguese, Spanish, French: check meaning, tone and length, not just presence). Touch targets,
+   and the `strings-pt-br.ts`, `strings-es.ts` and `strings-fr.ts` beside it (check meaning, tone and length, not
+   just presence). Touch targets,
    320 pt screens, 130% text, VoiceOver and TalkBack order and labels, reduced motion, focus handling in sheets.
    List concrete improvement opportunities for a learner, ranked by impact.
 2. **Code quality.** Structure, naming, duplication, dead paths, error handling, types (any `as` casts that hide

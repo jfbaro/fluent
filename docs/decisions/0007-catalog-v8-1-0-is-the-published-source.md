@@ -1,6 +1,6 @@
 # 0007 `candidates-v8.1.0.csv` is the published catalog
 
-**Status.** Superseded by [0083](0083-catalog-v10-is-the-published-source.md), 13 December 2026.
+**Status.** Superseded by [0084](0084-catalog-v10-is-the-published-source.md), 13 December 2026.
 
 **Decision.** `content/catalog/candidates-v8.1.0.csv` (2,551 rows, 36 columns) is the single source for published
 text. `npm run build` validates it and turns it into immutable shards: one English catalog and one shard per

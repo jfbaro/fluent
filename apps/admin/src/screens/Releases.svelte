@@ -1,26 +1,56 @@
 <script lang="ts">
   /**
-   * Releases: every publication of the learner app, newest first, and putting an earlier one back as a new
-   * generation, so installed apps never move backwards (decision 0039).
+   * Releases: on staging, Publish to production, which gives production exactly the release staging serves once it
+   * has passed every check (decision 0081); then every publication of the learner app, newest first, and putting an
+   * earlier one back as a new generation, so installed apps never move backwards (decision 0039).
    */
-  import type { PublicationView } from '@fluent/shared/api';
+  import { isUnderWay, type PromotionView, type PublicationView } from '@fluent/shared/api';
   import PageHeader from '../components/PageHeader.svelte';
   import Panel from '../components/Panel.svelte';
   import ScrollTable from '../components/ScrollTable.svelte';
   import { api } from '../lib/api.ts';
   import { flash } from '../lib/feedback.svelte.ts';
   import { formatDate } from '../lib/format.ts';
+  import { PROMOTION_POLL_MS, confirmQuestion, runSentence, shortCommit } from '../lib/promotion.ts';
   import { fail } from '../lib/session.svelte.ts';
 
   let publications = $state<PublicationView[]>([]);
+  let promotion = $state<PromotionView | null>(null);
+  let starting = $state(false);
 
   async function load() {
     try {
-      publications = (await api<{ publications: PublicationView[] }>('/api/v1/admin/publications')).publications;
+      [publications, promotion] = await Promise.all([
+        api<{ publications: PublicationView[] }>('/api/v1/admin/publications').then((res) => res.publications),
+        api<PromotionView>('/api/v1/admin/promotion')
+      ]);
     } catch (err) {
       fail(err);
     }
   }
+
+  async function publishToProduction() {
+    if (!promotion?.available || !promotion.pass || !confirm(confirmQuestion(promotion.pass))) return;
+    starting = true;
+    try {
+      promotion = await api<PromotionView>('/api/v1/admin/promotion', {
+        method: 'POST',
+        body: { commit: promotion.pass.commit }
+      });
+      flash('GitHub is publishing to production.');
+    } catch (err) {
+      fail(err);
+    } finally {
+      starting = false;
+    }
+  }
+
+  // While a publish waits or runs, ask how it goes now and then
+  $effect(() => {
+    if (!promotion?.available || !isUnderWay(promotion.run)) return;
+    const timer = setTimeout(() => void load(), PROMOTION_POLL_MS);
+    return () => clearTimeout(timer);
+  });
 
   async function republish(p: PublicationView) {
     if (!confirm(`Republish generation ${p.generation} as the live release?`)) return;
@@ -50,43 +80,155 @@
 
 <PageHeader title="Releases" lead="Phones take the live release at their next launch, once every file is verified." />
 
-<Panel
-  title="Publication history"
-  note="Republishing an earlier generation creates a new one with the same content, so installed apps never move backwards."
->
-  <ScrollTable label="Publication history" class="releases">
-    <thead>
-      <tr>
-        <th scope="col">Generation</th>
-        <th scope="col">Release</th>
-        <th scope="col" class="when-wide">Published</th>
-        <th scope="col" class="action when-wide"><span class="visually-hidden">State</span></th>
-      </tr>
-    </thead>
-    <tbody>
-      {#each publications as p (p.generation)}
+<div class="stack">
+  {#if promotion?.available}
+    {@const view = promotion}
+    <Panel
+      title="Publish to production"
+      note="Production gets exactly the release staging serves, once it has passed every check below. GitHub runs the publish and checks everything again first."
+    >
+      <dl class="facts long-values">
+        <div>
+          <dt>Staging serves</dt>
+          <dd>
+            {view.staging ? `Generation ${view.staging.generation}` : 'Nothing yet'}
+            {#if view.staging}<span class="meta">Release <code>{view.staging.releaseId}</code></span>{/if}
+          </dd>
+        </div>
+        <div>
+          <dt>Built from commit</dt>
+          <dd>
+            {#if view.pass}
+              <a class="link" href={`https://github.com/${view.repository}/commit/${view.pass.commit}`}>
+                {shortCommit(view.pass.commit)}
+              </a>
+            {:else}
+              –
+            {/if}
+          </dd>
+        </div>
+        <div>
+          <dt>Passed its outside check</dt>
+          <dd>{formatDate(view.pass?.at)}</dd>
+        </div>
+        <div>
+          <dt>Production last got</dt>
+          <dd>
+            {view.production ? `Generation ${view.production.generation}` : 'Not known yet'}
+            {#if view.production}<span class="meta">{formatDate(view.production.at)}</span>{/if}
+          </dd>
+        </div>
+      </dl>
+
+      <h3 class="group-title before">Before production</h3>
+
+      <ul class="rows checks" aria-label="Checks before production">
+        {#each view.checks as check (check.label)}
+          <li>
+            <span class="check">
+              {check.label}
+              {#if check.detail}<span class="meta">{check.detail}</span>{/if}
+            </span>
+            {#if check.ok}
+              <span class="badge accent">Yes</span>
+            {:else}
+              <span class="badge danger">Not yet</span>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+
+      {#if view.run}
+        <p class="note run">
+          {runSentence(view.run)}
+          <a class="link" href={view.run.url} target="_blank" rel="noopener">See it on GitHub</a>
+        </p>
+      {/if}
+
+      <div class="publish">
+        <button class="button primary big" disabled={!view.ready || starting} onclick={publishToProduction}>
+          Publish to production
+        </button>
+        {#if !view.ready && !isUnderWay(view.run)}<p class="note">The button works once every check says yes.</p>{/if}
+      </div>
+    </Panel>
+  {/if}
+
+  <Panel
+    title="Publication history"
+    note="Republishing an earlier generation creates a new one with the same content, so installed apps never move backwards."
+  >
+    <ScrollTable label="Publication history" class="releases">
+      <thead>
         <tr>
-          <td class="generation">{p.generation}</td>
-          <td class="release">
-            <code>{p.releaseId}</code>
-            {#if p.note}<span class="meta">{p.note}</span>{/if}
-            <div class="when-narrow">
-              <span class="meta">{formatDate(p.publishedAt)}</span>
-              <div class="state">{@render state(p)}</div>
-            </div>
-          </td>
-          <td class="when-wide">
-            <span class="nowrap">{formatDate(p.publishedAt)}</span>
-            <span class="meta">{p.publishedBy}</span>
-          </td>
-          <td class="action when-wide">{@render state(p)}</td>
+          <th scope="col">Generation</th>
+          <th scope="col">Release</th>
+          <th scope="col" class="when-wide">Published</th>
+          <th scope="col" class="action when-wide"><span class="visually-hidden">State</span></th>
         </tr>
-      {/each}
-    </tbody>
-  </ScrollTable>
-</Panel>
+      </thead>
+      <tbody>
+        {#each publications as p (p.generation)}
+          <tr>
+            <td class="generation">{p.generation}</td>
+            <td class="release">
+              <code>{p.releaseId}</code>
+              {#if p.note}<span class="meta">{p.note}</span>{/if}
+              <div class="when-narrow">
+                <span class="meta">{formatDate(p.publishedAt)}</span>
+                <div class="state">{@render state(p)}</div>
+              </div>
+            </td>
+            <td class="when-wide">
+              <span class="nowrap">{formatDate(p.publishedAt)}</span>
+              <span class="meta">{p.publishedBy}</span>
+            </td>
+            <td class="action when-wide">{@render state(p)}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </ScrollTable>
+  </Panel>
+</div>
 
 <style>
+  /* These values are a date or a release code, which never break. When one cannot sit beside its label, it moves
+     whole to its own line, still on the right, instead of running out of the panel */
+  .long-values > div {
+    display: flex;
+  }
+  .long-values dd {
+    margin-left: auto;
+  }
+  /* A check's words on the left, its answer on the right; why not, under the words */
+  .before {
+    margin-top: 24px;
+  }
+  .checks li {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+  .check {
+    min-width: 0;
+  }
+  .check .meta {
+    display: block;
+    margin-top: 2px;
+  }
+  .run {
+    margin-top: 16px;
+  }
+  .run .link {
+    min-height: 0;
+    margin-left: 4px;
+  }
+  .publish {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    margin-top: 20px;
+  }
   /* In one wide row the cells meet in the middle; in a narrow panel the generation sits by the release's first line */
   @container (min-width: 56rem) {
     :global(.releases) td {

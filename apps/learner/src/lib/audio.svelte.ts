@@ -124,9 +124,23 @@ class Player {
       return;
     }
     const c = card(id);
-    if (!c || !('speechSynthesis' in window)) return;
-    const text = slot === 'term' ? c.t : slot === 'meaning' ? c.m : c.x;
-    if (!text) return;
+    const text = c && (slot === 'term' ? c.t : slot === 'meaning' ? c.m : c.x);
+    if (text) this.speak(text, key, heard, auto);
+  }
+
+  /**
+   * Says an expression with the phone's English voice, where no recording can be read: the card on the welcome
+   * screen, before anyone has signed in (decision 0079). Tapped again while it speaks, it stops.
+   */
+  say(text: string, key: string): void {
+    const wasPlaying = this.playing === key;
+    this.stop();
+    if (!wasPlaying) this.speak(text, key, () => undefined);
+  }
+
+  private speak(text: string, key: string, heard: (source: 'voice') => void, auto = false): void {
+    if (!('speechSynthesis' in window)) return;
+    const rate = settings.prefs.speed;
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'en-US';
     if (this.voice) u.voice = this.voice;

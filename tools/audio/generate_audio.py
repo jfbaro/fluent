@@ -547,7 +547,7 @@ def cmd_generate(args):
     lines = lines_to_record(store, manifest, args.languages, args.retake)
     if args.retake:
         lines = [x for x in lines if x.get("take", 1) > manifest.get(x["name"], {}).get("take", 1)]
-    # Under a monthly cap, a clip that says old words comes before a line with no clip yet (decision 0083)
+    # Under a monthly cap, a clip that says old words comes before a line with no clip yet (decision 0085)
     lines.sort(key=lambda x: not says_old_words(manifest.get(x["name"]), x["text"]))
     title = "Retakes of clips that failed the check" if args.retake else "This run"
     todo = report(lines, voice, store.dir, manifest,

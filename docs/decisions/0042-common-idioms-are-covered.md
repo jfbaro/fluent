@@ -1,6 +1,6 @@
 # 0042 The catalog covers the common English idioms
 
-**Status.** Accepted. Recorded on 13 December 2026. Amended by [0083](0083-catalog-v10-is-the-published-source.md) (the
+**Status.** Accepted. Recorded on 13 December 2026. Amended by [0084](0084-catalog-v10-is-the-published-source.md) (the
 idioms the audit list keeps).
 
 **Context.** The owner asked for "tit for tat" and found it missing. The catalog grew from business and

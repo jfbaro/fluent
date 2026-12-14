@@ -4,8 +4,9 @@
  * and the service worker are measured gzipped, as they travel; fonts and the offline release (every object the
  * learner needs before it studies with no network) as stored. A `page` budget counts the scripts that page loads
  * before it starts (its module script and the modules it preloads), so screens loaded later, such as Listen, do not
- * count against the first card. Budgets are in tools/quality/budgets.json, in KB (1,000 bytes). Raising one is a
- * choice to state in the pull request.
+ * count against the first card. `plusLargestOf` adds the largest of the files it names, for a script the page loads
+ * before it starts that depends on the phone: the interface language's copy (decision 0083). Budgets are in
+ * tools/quality/budgets.json, in KB (1,000 bytes). Raising one is a choice to state in the pull request.
  *
  *   node tools/quality/bundle-size.mjs
  */
@@ -36,11 +37,18 @@ for (const [name, b] of Object.entries(budgets)) {
   } else {
     const paths = b.page ? launchScripts(b.page) : globSync(b.files, { cwd: ROOT });
     if (!paths.length) failures.push(`${name}: no files match ${b.page ?? b.files} (run npm run build first)`);
-    files = paths.length;
-    bytes = paths.reduce((sum, p) => {
+    const size = (p) => {
       const data = readFileSync(join(ROOT, p));
-      return sum + (b.gzipKb ? gzipSync(data, { level: 9 }).length : data.length);
-    }, 0);
+      return b.gzipKb ? gzipSync(data, { level: 9 }).length : data.length;
+    };
+    files = paths.length;
+    bytes = paths.reduce((sum, p) => sum + size(p), 0);
+    if (b.plusLargestOf) {
+      const extra = globSync(b.plusLargestOf, { cwd: ROOT }).map(size);
+      if (!extra.length) failures.push(`${name}: no files match ${b.plusLargestOf} (run npm run build first)`);
+      bytes += Math.max(0, ...extra);
+      files += 1;
+    }
   }
   const limit = b.gzipKb ?? b.kb;
   const unit = b.gzipKb ? 'KB gzipped' : 'KB';

@@ -19,7 +19,7 @@
   // release would download them again with it (updates.spec.ts counts the files a new release fetches).
   import InstallSteps from './components/InstallSteps.svelte';
   import { app } from './lib/app.svelte.ts';
-  import { t, uiLanguage } from './lib/i18n.svelte.ts';
+  import { prepareInterface, t, uiLanguage } from './lib/i18n.svelte.ts';
   import { edgeBack, edgeBackSupported } from './lib/edge-back.ts';
   import { frameProbe } from './lib/frames.ts';
   import { parse, router, type Route } from './lib/router.svelte.ts';
@@ -41,11 +41,13 @@
   const route = $derived(router.route);
 
   // The screens of someone signed out load only for them, so a signed-in learner's first card never waits for them
-  // (decision 0075). Account, where a learner signs out, fetches them ahead, so Sign in slides in at once.
+  // (decision 0075). Account, where a learner signs out, fetches them ahead, so Sign in slides in at once. Your way,
+  // right after the first sign-in, comes with them (decision 0079).
   let signedOut = $state.raw<typeof import('./screens/signed-out-screens.ts') | null>(null);
   let signedOutFailed = $state(false);
   $effect(() => {
-    if (signedOut || signedOutFailed || (app.boot !== 'signed-out' && route.name !== 'account')) return;
+    if (signedOut || signedOutFailed) return;
+    if (app.boot !== 'signed-out' && route.name !== 'account' && route.name !== 'your-way') return;
     import('./screens/signed-out-screens.ts').then(
       (screens) => (signedOut = screens),
       () => (signedOutFailed = true)
@@ -98,6 +100,11 @@
     return () => clearTimeout(timer);
   });
 
+  // A language chosen in Settings, or after a restore, takes its place as soon as its copy has loaded (decision 0083)
+  $effect(() => {
+    void prepareInterface(uiLanguage());
+  });
+
   // The page's language follows the interface, so screen readers and line breaking use the right one.
   $effect(() => {
     document.documentElement.lang = uiLanguage();
@@ -109,7 +116,8 @@
     dismissToast();
     homeScreen.closeGuide();
   });
-  const authRoute = $derived(route.name.startsWith('sign-in'));
+  /** The screens of someone signed out: the welcome and the ways to sign in */
+  const authRoute = $derived(route.name === 'welcome' || route.name.startsWith('sign-in'));
 
   // History can lead anywhere (Back after signing out, Back after signing in). A locked profile always lands on
   // Sign in, never on a blank protected screen, and a signed-in learner never lands on the sign-in screens.
@@ -190,6 +198,8 @@
 
 {#snippet screen(r: Route)}
   {#if r.name === 'study'}<Study />
+  {:else if r.name === 'welcome' && signedOut}<signedOut.Welcome />
+  {:else if r.name === 'your-way' && signedOut}<signedOut.YourWay />
   {:else if r.name === 'sign-in' && signedOut}<signedOut.SignIn />
   {:else if r.name === 'sign-in-email' && signedOut}<signedOut.SignInEmail />
   {:else if r.name === 'sign-in-code' && signedOut}<signedOut.SignInCode />

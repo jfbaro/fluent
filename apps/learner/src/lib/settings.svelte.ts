@@ -30,8 +30,10 @@ export interface Preferences {
   swipeFeedback: boolean;
   /** The rating each side carries on the study card (docs/decisions/0030, 0059) */
   gestures: SwipeLayout;
-  /** Ratings left before the hints on the study card go away (docs/decisions/0030) */
+  /** Ratings left before the hints on the study card go away (docs/decisions/0030, 0079) */
   tipsLeft: number;
+  /** Your way has been answered or skipped, so it never comes again on this phone (decision 0079) */
+  choicesMade: boolean;
   /**
    * The one-time note for a learner who used the four swipes from before 0030: still to show or not, and whether
    * their left swipe was Effortless, so the note can say what left means now
@@ -85,6 +87,7 @@ const DEFAULTS: Preferences = {
   swipeFeedback: true,
   gestures: { ...DEFAULT_LAYOUT },
   tipsLeft: TIPS_SHOWN,
+  choicesMade: false,
   twoRatingsNote: 'none',
   retention: SCHEDULER_DEFAULTS.desiredRetention,
   maxInterval: SCHEDULER_DEFAULTS.maximumIntervalDays,
