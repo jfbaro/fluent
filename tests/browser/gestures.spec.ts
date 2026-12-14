@@ -4,6 +4,7 @@
  */
 import type { Page } from '@playwright/test';
 import {
+  addExpression,
   cardAtRest,
   heroText,
   openTab,
@@ -61,7 +62,8 @@ test.describe('the guided first card', () => {
     'on a small phone the first tip, scrolled to its end, stays clear of the fade at the card’s foot (R91)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
-      await page.setViewportSize({ width: 375, height: 548 }); // an iPhone SE in Safari, under its bars
+      // The smallest phone: since R94 the front makes room for its tip on an iPhone SE, and only here does it scroll
+      await page.setViewportSize({ width: 320, height: 480 });
       await useInterface(page, 'Português', 'pt-BR');
       await page.goto('/');
       await cardAtRest(page);
@@ -74,6 +76,47 @@ test.describe('the guided first card', () => {
       expect(tip.y + tip.height, '“1 de 3” and Pular dicas above the fade').toBeLessThanOrEqual(
         area.y + area.height - fade
       );
+    }
+  );
+
+  test(
+    'on a short phone the whole first tip is in sight as the card opens, under the whole expression (R94)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      // A personal expression with a meaning leads the plan: a long one, as about one card in six is
+      const term = 'read between the lines of a contract';
+      await addExpression(page, term, 'Find what is meant but not said');
+      await useInterface(page, 'Português', 'pt-BR');
+      const box = async (selector: string) => (await page.locator(`article.card ${selector}`).boundingBox())!;
+      for (const [where, size, zoom] of [
+        ['an installed iPhone SE', { width: 375, height: 667 }, 1],
+        ['an iPhone SE in Safari, under its bars', { width: 375, height: 553 }, 1],
+        ['an iPhone 16 Pro in Safari, under its bars', { width: 402, height: 720 }, 1],
+        ['the smallest phone', { width: 320, height: 480 }, 1],
+        ['130% text', { width: 390, height: 640 }, 1.3]
+      ] as const) {
+        await page.setViewportSize(size);
+        await page.goto('/');
+        if (zoom !== 1) await page.evaluate((z) => (document.documentElement.style.zoom = String(z)), zoom);
+        await cardAtRest(page);
+        expect(await heroText(page)).toBe(term);
+        const reading = page.locator('article.card .reading');
+        const scrolls = await reading.evaluate((el) => el.classList.contains('scrolls'));
+        const area = await box('.reading');
+        const end = area.y + area.height - (scrolls ? 22 : 0); // a reading area that scrolls fades out its last 22 px
+        const hero = await box('.hero');
+        expect(hero.y >= area.y && hero.y + hero.height <= end, `${where}: the whole expression in sight`).toBe(true);
+        await page.locator('article.card .hero').click({ trial: true }); // nothing covers it: a tap turns the card
+        if (where === 'the smallest phone' || zoom !== 1) continue; // no room for all of it: the tip scrolls (R91)
+        expect(scrolls, `${where}: nothing to scroll, so no fade`).toBe(false);
+        const tip = await box('.coach');
+        expect(tip.y + tip.height, `${where}: “1 de 3” and Pular dicas in sight`).toBeLessThanOrEqual(end);
+        const play = page.locator('article.card .play');
+        if (await play.isVisible()) {
+          const sound = await box('.play');
+          expect(tip.y - (sound.y + sound.height), `${where}: room between the sound and the tip`).toBeGreaterThan(20);
+        }
+      }
     }
   );
 

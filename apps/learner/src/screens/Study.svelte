@@ -57,6 +57,7 @@
   import { saveBackup } from '../lib/backup.ts';
   import { DUR_TURN_MS } from '../lib/motion.ts';
   import { fitText } from '@fluent/shared/fit-text';
+  import { fitFront } from '../lib/front-fit.ts';
 
   /** The rating each side carries (Settings › Swipe guide) */
   const layout = $derived(settings.prefs.gestures);
@@ -614,7 +615,7 @@
         <div class="reading" class:scrolls={readingScrolls} bind:this={readingEl}>
           <div class="reading-inner">
             {#if shownFace === 'question'}
-              <div class="head">
+              <div class="head" use:fitFront={{ active: tipStep === 1, cardId: current.i }}>
                 <ExpressionTitle text={current.t} />
                 <div class="player"><AudioRow cardId={current.i} /></div>
                 <!-- The first tip points up at the card it is about, under its sound (mockup 30) -->
@@ -917,8 +918,9 @@
   }
   .head {
     flex: none;
-    /* Clears the fade when the front scrolls (the first tip on a small phone), as .body does on the back (R91). Kept
-       whether or not it scrolls: room that came and went with the fade would resize what decides it. */
+    /* Clears the fade when the front scrolls (the first tip on the smallest phones), as .body does on the back (R91).
+       Not tied to the fade, which comes and goes with the scrolling it would change. While the first tip shows,
+       lib/front-fit.ts sets this room and the room above the expression to make the front fit (R94). */
     padding-bottom: 28px;
   }
   .tip-up {
