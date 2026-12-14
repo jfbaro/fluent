@@ -134,9 +134,12 @@ export async function addDelta(accountId: string, delta: UsageDay, localOnly = f
   const get = store.get(key);
   get.onsuccess = () => {
     const existing = get.result as DayRecord | undefined;
+    // Only the error counters are kept (decision 0069). An older version may have stored exception text in this
+    // day, or in the delta it left in localStorage: storing the day again drops it from the phone too.
+    const data = { ...mergeDay(existing?.data ?? emptyDay(delta.day), delta), errors: [] };
     const record: DayRecord = existing
-      ? { ...existing, revision: existing.revision + 1, data: mergeDay(existing.data, delta) }
-      : { key, accountId, day: delta.day, revision: 1, sentRevision: 0, data: mergeDay(emptyDay(delta.day), delta) };
+      ? { ...existing, revision: existing.revision + 1, data }
+      : { key, accountId, day: delta.day, revision: 1, sentRevision: 0, data };
     if (localOnly) record.localOnly = true;
     store.put(record);
   };

@@ -7,5 +7,7 @@ unhandled promise rejections. Never collect their text, stack or file path. Omit
 lists before upload. On receipt and when reporting old rows, derive labels from the two counters.
 
 The admin loses individual stack locations. Reproduce a problem locally with test data.
-Older clients may still send messages until they update. Existing database rows age out under
-the ordinary retention policy. This change does not erase them.
+Older clients may still send messages until they update; the Worker drops them on receipt. Nothing
+deletes old `usage_days` rows, so migration `0008_usage_days_without_error_text.sql` removes the text
+already stored and keeps every count. On the phone, the next time a day is stored its old text goes
+too, and an upload never carries it.
