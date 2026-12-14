@@ -261,7 +261,6 @@ const dictionary: Dictionary = {
   topicLegal: 'Contrats et juridique',
   topicsNote: 'Les nouvelles cartes viennent des thèmes activés. Au moins un reste toujours activé.',
   confirmBeforeHiding: 'Confirmer avant de masquer',
-  coinAnimations: 'Animations de pièce',
   swipeFeedback: 'Montrer l’effet de chaque geste',
   swipeGuide: 'Guide des gestes',
   swipeLeft: 'Balayer vers la gauche',
@@ -341,6 +340,9 @@ const dictionary: Dictionary = {
   backupOfferTitle: 'Gardez une copie de votre progression',
   backupOfferBody:
     'Votre progression n’existe que sur ce téléphone. Enregistrez une sauvegarde dans vos fichiers ou vos e-mails pour ne jamais la perdre.',
+  signInAgainTitle: 'Reconnectez-vous',
+  signInAgainBody:
+    'Votre progression reste sur ce téléphone. Reconnectez-vous pour recevoir les nouvelles versions de Fluent et les nouveaux enregistrements.',
   backupSaved: 'Sauvegarde enregistrée.',
   restoreFailed: 'Impossible de restaurer cette sauvegarde. Rien n’a été modifié.',
   backupFailed: 'Impossible de créer le fichier de sauvegarde. Réessayez.',
@@ -362,6 +364,10 @@ const dictionary: Dictionary = {
   updateCheckFailed: 'Impossible de chercher des mises à jour. Réessayez plus tard.',
   storageUnknown: 'Vérification de la protection du stockage…',
   updateReady: 'Une mise à jour est prête. Elle s’applique à la prochaine ouverture de Fluent.',
+  updateNeedsSignIn: 'Une nouvelle version de Fluent est sortie. Reconnectez-vous pour la recevoir.',
+  updateNeedsSpace:
+    'Une nouvelle version est sortie, mais ce téléphone est plein. Libérez un peu de place et elle se téléchargera toute seule.',
+  updateDownloading: 'Une nouvelle version arrive. Fluent finit de la télécharger tout seul.',
   checking: 'Vérification…',
   storageProtected: 'Stockage protégé contre l’effacement automatique',
   storageNotProtected: 'Le navigateur peut effacer le stockage si l’espace manque',

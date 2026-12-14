@@ -37,11 +37,7 @@
     border-radius: 50%;
     background: var(--accent);
     color: var(--accent-ink);
-    padding-left: 3px;
     transition: transform var(--dur-fast) var(--ease-out);
-  }
-  .play[aria-pressed='true'] {
-    padding-left: 0;
   }
   .play:active {
     transform: scale(0.93);

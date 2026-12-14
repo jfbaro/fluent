@@ -57,8 +57,9 @@ export const COUNTER_NOTES: Record<string, string> = {
   'gestures.reset': 'Swipe layout reset to the default',
   'feedback.turnedOff': 'The label that rises after each rating switched off in Settings',
   'feedback.turnedOn': 'The label that rises after each rating switched back on in Settings',
-  'coin.turnedOff': 'Coin animations switched off in Settings: the card slides and fades instead',
-  'coin.turnedOn': 'Coin animations switched back on in Settings',
+  'coin.turnedOff':
+    'Coin animations switched off in Settings: the card slid and faded instead; no longer counted since decision 0100, which took the switch away',
+  'coin.turnedOn': 'Coin animations switched back on in Settings; no longer counted since decision 0100',
   'support.opened': 'Support the creator opened',
   'support.kofi': 'Ko-fi page opened from the support sheet',
   'support.pix': 'Pix key copied',
@@ -107,6 +108,9 @@ export const COUNTER_NOTES: Record<string, string> = {
   'reminders.notNow': 'Reminder offer put off with Not now',
   'reminders.denied': 'Notification permission refused by the learner or the phone',
   'reminders.failed': 'Reminders that could not be turned on (no connection or push service error)',
+  'signIn.ended':
+    'Launches where the daily sign-in check found that the Worker no longer knows this phone’s session (decision 0106)',
+  'signIn.again': 'Sign in tapped to sign in again, on All done or after Check for updates (decision 0106)',
   'share.settings': 'Share Fluent tapped in Settings › About',
   'share.invitation': 'Share Fluent tapped on the invitation after a strong day',
   'share.offered': 'Invitation to share Fluent shown on the All done card (once per phone)',

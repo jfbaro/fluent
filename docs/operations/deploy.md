@@ -185,6 +185,18 @@ content; installed apps never move backwards and adopt it at their next launch. 
 `npx wrangler rollback --config .fluent/wrangler.production.jsonc`. A rollback skips staging: it goes back to
 something production already ran.
 
+Never empty or recreate the `publications` table, on either site. A phone ignores a generation lower than the highest
+it has seen (a stale answer must never take it back), so a table that started again at 1 would be ignored by every
+installed app until it passed the old number (decision 0106). If the database ever has to be rebuilt, publish the
+first release above the last generation the site served.
+
+## A phone that seems stuck on an old version
+
+Settings › Advanced › Check for updates says why (decision 0106): a new version on its way, one that waits for a
+sign-in (Sign in again, also offered on All done), or a phone that is full. Ready versions open at the next launch,
+or on the study card after five minutes away (decision 0055). A learner who saw "Fluent is up to date" on a phone
+whose page shows an older version than the admin's Releases is the case to report.
+
 ## Email codes through Resend (decision 0107)
 
 Codes are relayed by an administrator until a domain is verified in Resend. Resend's own test address

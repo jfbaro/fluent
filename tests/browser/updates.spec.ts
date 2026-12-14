@@ -11,10 +11,14 @@ import { fixtureEnv } from '../../tools/audio/audio-folders.mjs';
 import {
   BASE,
   ROOT,
+  codeCount,
   comeBackAfter,
+  finishSession,
+  nextCode,
   offlineReady,
   readLog,
   signOutInApp,
+  toCodeSignIn,
   wait,
   workerStatus
 } from '../support/fluent.ts';
@@ -64,7 +68,7 @@ const publication = (page: Page) =>
 const checkForUpdate = (page: Page) =>
   page.evaluate(
     () =>
-      new Promise((resolve) => {
+      new Promise<{ updateReady: boolean; updateWaitsFor?: string | null }>((resolve) => {
         const ch = new MessageChannel();
         ch.port1.onmessage = (e) => resolve(e.data.status);
         navigator.serviceWorker.controller!.postMessage({ type: 'check-update', protocol: 1 }, [ch.port2]);
@@ -269,6 +273,88 @@ test(
       await page.locator('button.google').waitFor();
       await wait(1500); // the release confirms it started
     }
+    expect(await publication(page)).toBe(genB);
+  }
+);
+
+test(
+  'a phone whose session ended keeps studying, asks to sign in again, and then takes the new release (R108)',
+  { tag: '@regression' },
+  async ({ learner: { page, email }, context }) => {
+    const genA = await publish('A6');
+    await adopt(page, genA);
+    // The browser no longer sends a session: its cookie ran out (180 days after sign-in before decision 0106), or the
+    // session ended on the server. Study needs no network, so nothing on screen changes.
+    await context.clearCookies();
+    const genB = await publish('B6');
+    const refused = await checkForUpdate(page);
+    expect(refused.updateReady).toBe(false);
+    expect(refused.updateWaitsFor).toBe('sign-in');
+
+    // Check for updates says what the new release waits for, never that Fluent is up to date
+    await page.goto(`${BASE}/settings/advanced`);
+    await page.getByRole('button', { name: 'Check for updates' }).click();
+    await expect(page.locator('.toast')).toContainText('Sign in again to get it.', { timeout: 60_000 });
+    // A long message wraps beside its button, whose label stays on one line
+    const lines = await page.locator('.toast button').evaluate((button) => {
+      const range = document.createRange();
+      range.selectNodeContents(button);
+      return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+    });
+    expect(lines).toBe(1);
+
+    // All done offers Sign in; Back from Sign in returns to study as it was
+    await finishSession(page);
+    const offer = page.locator('.offer', { hasText: 'Sign in again' });
+    await expect(offer).toBeVisible({ timeout: 15_000 });
+    await offer.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.waitForURL('**/sign-in');
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(offer).toBeVisible();
+
+    // Signing in again with the same address keeps the progress and brings the new release
+    await offer.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.waitForURL('**/sign-in');
+    await toCodeSignIn(page);
+    await expect(page.locator('#email')).toHaveValue(email);
+    const seen = codeCount(email);
+    await page.click('button[type=submit]');
+    await page.locator('.hidden-input').fill(await nextCode(email, seen));
+    await expect(page.getByText('All done for today')).toBeVisible({ timeout: 20_000 });
+    await expect(offer).toHaveCount(0);
+    await updateReady(page);
+    await page.reload();
+    await expect(page.getByText('All done for today')).toBeVisible();
+    expect(await publication(page)).toBe(genB);
+  }
+);
+
+test(
+  'a phone out of space says so when it checks for updates, and takes the release once there is room (R110)',
+  { tag: '@regression' },
+  async ({ learner: { page }, context, browserName }) => {
+    test.skip(browserName !== 'chromium', 'only Chrome lets a test set how much a site may store');
+    const genA = await publish('A7');
+    await adopt(page, genA);
+    const origin = new URL(BASE).origin;
+    const cdp = await context.newCDPSession(page);
+    // The phone is full: Fluent may store only a little more than it already does
+    const used = await page.evaluate(async () => (await navigator.storage.estimate()).usage ?? 0);
+    await cdp.send('Storage.overrideQuotaForOrigin', { origin, quotaSize: used + 1000 });
+    const genB = await publish('B7');
+    expect((await checkForUpdate(page)).updateWaitsFor).toBe('space');
+
+    await page.goto(`${BASE}/settings/advanced`);
+    await page.getByRole('button', { name: 'Check for updates' }).click();
+    await expect(page.locator('.toast')).toContainText('this phone is full', { timeout: 60_000 });
+    expect(await publication(page)).toBe(genA);
+
+    // Room again: the next check takes the release, as it does after the learner frees some space
+    await cdp.send('Storage.overrideQuotaForOrigin', { origin });
+    await checkForUpdate(page);
+    await updateReady(page);
+    await page.goto(`${BASE}/`);
+    await page.waitForSelector('article.card');
     expect(await publication(page)).toBe(genB);
   }
 );

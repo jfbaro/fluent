@@ -6,7 +6,8 @@
  *  - Immutable objects: verified local copy first; on a miss fetch the full object, check SHA-256, store.
  *  - Updates: discover new public HTML in the background (at launch, and when the page comes back to the front or
  *    online), stage its release, download only missing required objects, and commit the new snapshot at the next
- *    navigation (a safe boundary). A candidate that cannot be staged yet is tried again, never refused for good.
+ *    navigation (a safe boundary). A candidate that cannot be staged yet is tried again, never refused for good,
+ *    and the status says what it waits for: the download, a sign-in or room on the phone (decision 0106).
  *  - Health: a page that renders its first card acknowledges its snapshot; two unacknowledged boots
  *    roll back to the previous healthy snapshot and quarantine the candidate.
  *  - Downloads: one coordinator with priorities (current card, next two cards, update staging, bulk).
@@ -31,6 +32,7 @@ import {
   type WantItem,
   type WorkerMessage
 } from '../lib/sw-protocol.ts';
+import { done } from '../lib/db.ts';
 import { uploadIfDue } from '../lib/usage-store.ts';
 import { needsConnectionPage } from './offline-page.ts';
 import { sha256Hex } from '@fluent/shared/digest';
@@ -113,7 +115,7 @@ async function kvSet(key: string, value: unknown): Promise<void> {
   const d = await db();
   const tx = d.transaction('kv', 'readwrite');
   tx.objectStore('kv').put(value, key);
-  await new Promise<void>((res, rej) => ((tx.oncomplete = () => res()), (tx.onerror = () => rej(tx.error))));
+  await done(tx);
 }
 
 async function getRelease(id: string | null): Promise<ReleaseRecord | undefined> {
@@ -126,7 +128,7 @@ async function putRelease(rec: ReleaseRecord): Promise<void> {
   const d = await db();
   const tx = d.transaction('releases', 'readwrite');
   tx.objectStore('releases').put(rec);
-  await new Promise<void>((res) => (tx.oncomplete = () => res()));
+  await done(tx);
 }
 
 const EMPTY_CONTROL: Control = { active: null, previous: null, candidate: null, highestGeneration: 0 };
@@ -140,13 +142,7 @@ async function commitControl(next: Control, releases: ReleaseRecord[]): Promise<
   const tx = d.transaction(['kv', 'releases'], 'readwrite');
   tx.objectStore('kv').put(next, 'control');
   for (const r of releases) tx.objectStore('releases').put(r);
-  await new Promise<void>(
-    (res, rej) => (
-      (tx.oncomplete = () => res()),
-      (tx.onerror = () => rej(tx.error)),
-      (tx.onabort = () => rej(tx.error))
-    )
-  );
+  await done(tx);
   indexCache = null;
 }
 
@@ -166,7 +162,7 @@ async function markVerified(v: Verified): Promise<void> {
   const d = await db();
   const tx = d.transaction('verified', 'readwrite');
   tx.objectStore('verified').put(v);
-  await new Promise<void>((res) => (tx.oncomplete = () => res()));
+  await done(tx);
 }
 
 async function forgetVerified(urls: string[]): Promise<void> {
@@ -177,7 +173,7 @@ async function forgetVerified(urls: string[]): Promise<void> {
     verified.delete(u);
     tx.objectStore('verified').delete(u);
   }
-  await new Promise<void>((res) => (tx.oncomplete = () => res()));
+  await done(tx);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -197,6 +193,9 @@ const typeOf = (url: string) => TYPES[url.slice(url.lastIndexOf('.') + 1)] ?? 'a
 
 class AuthRequired extends Error {}
 class IntegrityError extends Error {}
+
+/** The phone has no room left for Fluent: Cache Storage or IndexedDB refused a write */
+const isStorageFull = (err: unknown) => err instanceof DOMException && err.name === 'QuotaExceededError';
 
 /** Fetches a complete object, verifies its digest and stores it. Never stores unverified bytes. */
 async function fetchAndStore(url: string, expectedSha: string, priority: RequestPriority = 'auto'): Promise<Response> {
@@ -244,7 +243,15 @@ const queue: Job[] = [];
 const inflight = new Map<string, Job>();
 let running = 0;
 let runningBulk = 0;
+/** The Worker refused a download because this phone's session has ended (HTTP 401) */
 let authBlocked = false;
+/** A download could not be stored because the phone is out of space */
+let storageFull = false;
+/**
+ * Why the last look for a new release found one and could not keep it (decision 0106): the Worker refused it (the
+ * session has ended) or the phone had no room. Before 0106 both were silent, and Check for updates said "up to date".
+ */
+let updateStopped: 'sign-in' | 'space' | null = null;
 
 function request(item: WantItem, priority: number): Promise<boolean> {
   const existing = inflight.get(item.url) ?? queue.find((j) => j.url === item.url);
@@ -313,6 +320,11 @@ async function runJob(job: Job): Promise<void> {
         break;
       }
       if (err instanceof IntegrityError) break; // a deployment fault: never retry into a poisoned store
+      if (isStorageFull(err)) {
+        // Trying again fills nothing: the status says so until the next check finds room (R110, decision 0106)
+        storageFull = true;
+        break;
+      }
       if (!navigator.onLine) {
         if (job.priority === 4) setBulkState('offline');
         break;
@@ -566,20 +578,25 @@ function discover(force = false): Promise<void> {
   if (!force && Date.now() - lastDiscovery < 60_000) return Promise.resolve();
   discovering = (async () => {
     lastDiscovery = Date.now();
+    updateStopped = null;
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 15_000);
-      // A worker-initiated request is not intercepted by this worker's navigation handler.
-      const res = await fetch('/', {
+      // A worker-initiated request is not intercepted by this worker's navigation handler. The timer covers the whole
+      // page: a body that stops halfway would otherwise hold every later check (decision 0106).
+      const html = await fetch('/', {
         cache: 'no-cache',
         credentials: 'same-origin',
         signal: controller.signal,
         headers: { Accept: 'text/html' }
-      });
-      clearTimeout(timer);
-      if (res.status !== 200 || !(res.headers.get('Content-Type') ?? '').startsWith('text/html') || res.redirected)
-        return;
-      const html = await res.text();
+      })
+        .then((res) =>
+          res.status !== 200 || !(res.headers.get('Content-Type') ?? '').startsWith('text/html') || res.redirected
+            ? null
+            : res.text()
+        )
+        .finally(() => clearTimeout(timer));
+      if (html === null) return;
       const generation = Number(meta(html, 'fluent-publication'));
       const manifestUrl = meta(html, 'fluent-release-manifest');
       const manifestSha = meta(html, 'fluent-release-manifest-sha256');
@@ -622,7 +639,9 @@ function discover(force = false): Promise<void> {
       );
       await stage(snapshotId);
     } catch (err) {
-      console.warn('discovery failed', err);
+      // A full phone cannot keep even the new release's page (R110)
+      if (isStorageFull(err)) updateStopped = 'space';
+      else console.warn('discovery failed', err);
     } finally {
       discovering = null;
       void broadcast();
@@ -635,20 +654,27 @@ async function stage(snapshotId: string): Promise<void> {
   const rec = await getRelease(snapshotId);
   if (!rec || rec.state !== 'staging') return;
   authBlocked = false;
+  storageFull = false;
+  const stopped = () => (updateStopped = authBlocked ? 'sign-in' : storageFull ? 'space' : null);
   const okManifest = await request({ url: rec.manifestUrl, sha256: rec.manifestSha, bytes: 0 }, 3);
-  if (!okManifest) return;
+  if (!okManifest) return void stopped();
   // A release that cannot be read or used yet stays the candidate, and the next check tries it again: a dropped
   // connection heals, and a release made for a newer worker is taken once the browser has installed that worker
   // (R51, decision 0055). Only a release that fails to start is refused for good (rollback()).
   const inv = await inventory(rec);
-  if (!inv) return;
+  if (!inv) {
+    // A manifest this worker cannot read may be made for a newer one: ask the browser for it now, not only at the
+    // next launch, so an app that is only ever brought back to the front still gets it (decision 0106).
+    void self.registration.update().catch(() => undefined);
+    return;
+  }
   const m = inv.manifest;
   if (m.minWorkerProtocol > WORKER_PROTOCOL || m.localDataSchema.readMin > LOCAL_DATA_SCHEMA.write) {
     void self.registration.update().catch(() => undefined);
     return;
   }
   const results = await Promise.all(inv.required.map((a) => request(a, 3)));
-  if (results.some((ok) => !ok)) return; // incomplete: keep the working release and resume later
+  if (results.some((ok) => !ok)) return void stopped(); // incomplete: keep the working release and resume later
   const ctl = await control();
   if (!ctl.active) {
     // First installation: the running page already proved this release, so it starts healthy.
@@ -804,6 +830,7 @@ async function status(): Promise<SwStatus> {
     protocol: SW_PROTOCOL,
     activeGeneration: active?.generation ?? 0,
     updateReady: cand?.state === 'ready',
+    updateWaitsFor: updateStopped ?? (cand?.state === 'staging' ? 'download' : null),
     offlineReady: requiredOk,
     verifiedBytes,
     totalBytes,

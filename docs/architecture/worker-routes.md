@@ -16,7 +16,7 @@ or invalid UTF-8 in JSON returns 400.
 | POST | `/api/v1/auth/request` | Public, human check, rate limited | Send a sign-in code: `{ email, humanCheck, language }`, the email written in `language` (else Accept-Language, else English); always `{ accepted: true }` once checks pass; sets the browser key cookie |
 | POST | `/api/v1/auth/verify` | Public, 5 attempts per code, rate limited | Exchange the code for a session cookie; creates the account on its first code |
 | POST | `/api/v1/auth/logout`, `/api/v1/auth/logout-all` | Session | End this or every session |
-| GET | `/api/v1/me` | Session | Current account |
+| GET | `/api/v1/me` | Session | Current account; renews the session cookie for 180 days (the learner asks once a day, decision 0106) |
 | POST | `/api/v1/submissions` | Session | Share an expression with the editor (idempotent by client ID) |
 | GET | `/api/v1/submissions/mine` | Session | Status of shared expressions |
 | POST | `/api/v1/submissions/:clientId/withdraw` | Session | Withdraw a shared expression |

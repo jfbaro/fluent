@@ -50,6 +50,7 @@
     top: calc(env(safe-area-inset-top) + var(--topbar) + 6px);
     display: flex;
     justify-content: center;
+    padding: 0 calc(var(--pad) / 2);
     pointer-events: none;
     z-index: 50;
   }
@@ -67,7 +68,9 @@
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
     animation: drop var(--dur) var(--ease-out);
   }
+  /* A long message wraps beside its button; the button's label never breaks (decision 0106) */
   .toast button {
+    flex-shrink: 0;
     min-height: var(--tap);
     min-width: var(--tap);
     padding: 0 14px;
