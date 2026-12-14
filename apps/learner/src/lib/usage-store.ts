@@ -134,9 +134,12 @@ export async function addDelta(accountId: string, delta: UsageDay, localOnly = f
   const get = store.get(key);
   get.onsuccess = () => {
     const existing = get.result as DayRecord | undefined;
+    // Only the error counters are kept (decision 0069). An older version may have stored exception text in this
+    // day, or in the delta it left in localStorage: storing the day again drops it from the phone too.
+    const data = { ...mergeDay(existing?.data ?? emptyDay(delta.day), delta), errors: [] };
     const record: DayRecord = existing
-      ? { ...existing, revision: existing.revision + 1, data: mergeDay(existing.data, delta) }
-      : { key, accountId, day: delta.day, revision: 1, sentRevision: 0, data: mergeDay(emptyDay(delta.day), delta) };
+      ? { ...existing, revision: existing.revision + 1, data }
+      : { key, accountId, day: delta.day, revision: 1, sentRevision: 0, data };
     if (localOnly) record.localOnly = true;
     store.put(record);
   };
@@ -250,7 +253,8 @@ export async function uploadIfDue(options: UploadOptions = {}): Promise<UploadOu
       const upload: UsageUpload = {
         accountId,
         installId: install,
-        days: batch.map((r) => ({ day: r.day, revision: r.revision, data: r.data }))
+        // An older install may have queued raw exception text. Send only the counters.
+        days: batch.map((r) => ({ day: r.day, revision: r.revision, data: { ...r.data, errors: [] } }))
       };
       body = JSON.stringify(upload);
       if (body.length <= USAGE_MAX_BODY_BYTES || batch.length === 1) break;

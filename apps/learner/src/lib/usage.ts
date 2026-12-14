@@ -11,7 +11,6 @@
  */
 import {
   addCount,
-  addError,
   addTiming,
   COUNTED_CHOICES,
   daypart,
@@ -53,10 +52,7 @@ export interface FrameStats {
   hz: 60 | 90 | 120;
 }
 
-function sourceOf(file: string | undefined, line?: number, col?: number): string {
-  const name = (file ?? '').split(/[?#]/)[0]!.split('/').pop() || 'inline';
-  return line ? `${name}:${line}:${col ?? 0}` : name;
-}
+type ErrorKind = 'error.js' | 'error.promise';
 
 class UsageCollector {
   private accountId: string | null = null;
@@ -71,7 +67,7 @@ class UsageCollector {
   private lastInput = 0;
   private storageDay = '';
   private uploading: Promise<UploadOutcome> | null = null;
-  private early: { message: string; source: string; kind: 'error.js' | 'error.promise' }[] = [];
+  private early: ErrorKind[] = [];
   private loaf: PerformanceObserver | null = null;
   private taps: PerformanceObserver | null = null;
   private interactions = new Interactions();
@@ -119,27 +115,18 @@ class UsageCollector {
   installGlobalHandlers(): void {
     addEventListener('error', (e: ErrorEvent) => {
       if (!(e instanceof ErrorEvent)) return; // resource load errors carry no message
-      this.recordError('error.js', e.message || 'Script error', sourceOf(e.filename, e.lineno, e.colno));
+      this.recordError('error.js');
     });
-    addEventListener('unhandledrejection', (e: PromiseRejectionEvent) => {
-      const reason = e.reason as { message?: string; stack?: string } | undefined;
-      const frame = /\(?([^\s()]+):(\d+):(\d+)\)?/.exec(reason?.stack?.split('\n')[1] ?? '');
-      this.recordError(
-        'error.promise',
-        reason?.message ?? String(e.reason),
-        frame ? sourceOf(frame[1], Number(frame[2]), Number(frame[3])) : ''
-      );
-    });
+    addEventListener('unhandledrejection', () => this.recordError('error.promise'));
   }
 
-  private recordError(kind: 'error.js' | 'error.promise', message: string, source: string): void {
+  private recordError(kind: ErrorKind): void {
     if (this.quietSince) return;
     if (!this.accountId) {
-      if (this.early.length < 10) this.early.push({ kind, message, source });
+      if (this.early.length < 10) this.early.push(kind);
       return;
     }
     this.count(kind);
-    addError(this.today(), message, source);
   }
 
   /**
@@ -155,7 +142,7 @@ class UsageCollector {
     this.accountId = accountId;
     this.sharing = sharing;
     await this.recover();
-    for (const e of this.early.splice(0)) this.recordError(e.kind, e.message, e.source);
+    for (const kind of this.early.splice(0)) this.recordError(kind);
     this.newSession();
     // The app opened straight into Listen, before there was an account to count it for.
     if (this.quietSince) this.listen('opened');

@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { addCount, emptyDay, USAGE_UPLOAD_INTERVAL_MS } from '@fluent/shared/usage';
+import { addCount, emptyDay, sanitizeDay, USAGE_UPLOAD_INTERVAL_MS } from '@fluent/shared/usage';
 import { utcDay } from '@fluent/shared/time';
 import { addDelta, clearAccount, getKv, keepLocal, prune, records, uploadIfDue } from './usage-store.ts';
 
@@ -150,4 +150,61 @@ describe('usage store', () => {
   it('does nothing without an active account', async () => {
     expect(await uploadIfDue({ fetchFn: server().fetchFn })).toBe('disabled');
   });
+});
+
+/** Exception text, the way versions before decision 0069 recorded it */
+const PRIVATE = {
+  message: 'person@example.com code=123456 note-private card-123',
+  source: 'personal/secret?token=private',
+  count: 2
+};
+const PRIVATE_TEXT = /person@|123456|note-private|card-123|personal|secret|token=private/;
+
+/** Stores a day the way an older version did, error text and all, without going through addDelta */
+async function storeAsOlderVersion(day: ReturnType<typeof emptyDay>): Promise<void> {
+  await addDelta(ACCOUNT, emptyDay(day.day)); // opens the database with its stores
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const open = indexedDB.open('fluent-usage');
+    open.onsuccess = () => resolve(open.result);
+    open.onerror = () => reject(open.error);
+  });
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction('days', 'readwrite');
+    const key = `${ACCOUNT}|${day.day}`;
+    tx.objectStore('days').put({ key, accountId: ACCOUNT, day: day.day, revision: 1, sentRevision: 0, data: day });
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+  db.close();
+}
+
+it('shares only error counts, even for a day already queued offline (R67)', async () => {
+  const day = delta(utcDay(), 'error.promise', 2);
+  day.errors.push({ ...PRIVATE });
+  await storeAsOlderVersion(day);
+  const api = server();
+  expect(await uploadIfDue({ accountId: ACCOUNT, online: false, fetchFn: api.fetchFn })).toBe('offline');
+  expect(await uploadIfDue({ accountId: ACCOUNT, online: true, fetchFn: api.fetchFn })).toBe('sent');
+  expect(sanitizeDay(day)?.errors).toEqual([
+    { message: 'Unhandled promise rejection', source: 'error.promise', count: 2 }
+  ]);
+  for (const result of [api.bodies, sanitizeDay(day)]) {
+    const text = JSON.stringify(result);
+    expect(text).toContain('"error.promise":2');
+    expect(text).not.toMatch(PRIVATE_TEXT);
+  }
+});
+
+it('keeps no exception text on the phone either: storing a day again drops what an older version saved', async () => {
+  const old = delta(utcDay(), 'error.js');
+  old.errors.push({ ...PRIVATE });
+  await storeAsOlderVersion(old);
+  // A delta an older version left in localStorage when the app closed carries its text too
+  const leftover = delta(utcDay(), 'error.js');
+  leftover.errors.push({ ...PRIVATE, message: 'Cannot read note-private' });
+  await addDelta(ACCOUNT, leftover);
+  const [stored] = await records(ACCOUNT);
+  expect(stored!.data.counters['error.js']).toBe(2);
+  expect(stored!.data.errors).toEqual([]);
+  expect(JSON.stringify(stored)).not.toMatch(PRIVATE_TEXT);
 });

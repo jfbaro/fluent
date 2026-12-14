@@ -129,13 +129,13 @@ then does it insert the next generation. A rollback republishes an older HTML ob
 ## Usage statistics (decision 0011)
 
 ```text
-screens, study, audio, swipe ──count()──> usage.ts (in memory)
+screens, study, audio, swipe, error categories ──count()──> usage.ts (no messages or paths)
                                              │ every 2 s, or localStorage when the page hides
                                              ▼
                                usage-store.ts: IndexedDB fluent-usage, one record per account and day
                                              │ at most once per 24 h after a success; page or service worker
                                              ▼
-               POST /api/v1/usage ──sanitizeDay──> D1 usage_days (highest revision per user, install, day)
+               POST /api/v1/usage ──sanitizeDay (fixed labels from counts)──> D1 usage_days (highest revision per user, install, day)
                                              │
                                              ▼
                       GET /api/v1/admin/usage ──> Admin › Usage (totals, daily chart, speed, learners, errors)
