@@ -45,6 +45,7 @@ npm run test:smoke                       # the journeys tagged @smoke, as a pull
 npm run test:regressions                 # only the tests that keep fixed bugs fixed
 npm run render:screens                   # every screen with a month of history, beside its mockup
 npm run render:link-preview              # the link preview image, after a change to the study card's look
+npm run render:pix-qr                    # the Pix QR code, after a change to the Pix key (decision 0080)
 npm run test:perf                        # frame pacing with a slowed CPU
 npm run test:network                     # requests, bytes and waits behind a stand-in Cloudflare edge (decision 0073)
 npm run test:lighthouse                  # Lighthouse on a phone and installability, against npm run dev

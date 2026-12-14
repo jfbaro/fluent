@@ -9,6 +9,7 @@
   import { settings } from '../lib/settings.svelte.ts';
   import { sw } from '../lib/sw-client.svelte.ts';
   import { SUPPORT, supportDestinations } from '../lib/support.ts';
+  import pixQr from '../assets/pix-qr.svg';
   import { usage } from '../lib/usage.ts';
   import { homeScreen } from '../lib/home-screen.svelte.ts';
   import { reminders } from '../lib/reminders.svelte.ts';
@@ -184,13 +185,16 @@
         rel="noopener noreferrer"
         onclick={() => usage.count('support.kofi')}
       >
-        {t('tipOnKofi')}
+        {t('coffeeOnKofi')}
       </a>
     {/if}
     {#if support.pixKey}
+      <!-- Pix: the QR code for another phone's bank app, and the key to paste into this one's (decision 0080) -->
       <div class="pix" class:after={!!support.kofiUrl}>
-        <span class="grow"><span class="caption">{t('pixKey')}</span><span class="key">{support.pixKey}</span></span>
-        <button class="btn-secondary copy" onclick={copyPix}>{copied ? t('copied') : t('copy')}</button>
+        <img class="qr" src={pixQr} alt={t('pixQr')} width="152" height="152" />
+        <span class="caption">{t('pixKey')}</span>
+        <span class="key">{support.pixKey}</span>
+        <button class="btn-secondary copy" onclick={copyPix}>{copied ? t('keyCopied') : t('copyKey')}</button>
       </div>
     {/if}
   </Sheet>
@@ -239,28 +243,34 @@
     text-decoration: none;
   }
   .pix {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 14px 16px;
+    display: grid;
+    justify-items: center;
+    padding: 18px 16px 16px;
     border-radius: 16px;
     background: var(--field);
+    text-align: center;
   }
-  .pix .grow {
-    display: grid;
-    gap: 2px;
-    min-width: 0;
+  /* Black on white in Day and Night alike: bank apps read a dark code on a light ground, not the other way round */
+  .qr {
+    display: block;
+    width: 152px;
+    height: 152px;
+    margin-bottom: 12px;
+    border-radius: 12px;
   }
   /* A key longer than the sheet is wide breaks where it must (line-breaks.css): its cell may be narrower than it */
   .key {
-    min-width: 0;
-    font-size: var(--fs-subhead);
+    max-width: 100%;
+    margin-top: 2px;
+    font-size: var(--fs-footnote);
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
     user-select: all;
   }
+  /* On the grey of its card the button takes the sheet's own colour, so it still reads as a button */
   .copy {
-    width: auto;
-    padding: 0 18px;
+    margin-top: 14px;
+    background: var(--surface);
   }
   .pix.after {
     margin-top: 14px;
