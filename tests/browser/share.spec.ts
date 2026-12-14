@@ -173,19 +173,23 @@ test.describe('invitation after a strong day', () => {
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('fluent.prompts')!).shareInvited)).toBe(true);
   });
 
-  test('Not now puts the invitation away for good; Settings still shares', async ({ learner: { page } }) => {
-    await seedStrongDay(page);
-    await finishSession(page);
-    await invitation(page).getByRole('button', { name: 'Not now' }).click();
-    await expect(invitation(page)).toHaveCount(0);
-    expect((await recorded(page)).shared).toEqual([]);
-    await expect.poll(() => localCount(page, 'share.notNow')).toBe(1);
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('fluent.prompts')!).shareInvited)).toBe(true);
+  test(
+    'Not now puts the invitation away for good; Settings still shares (R86)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await seedStrongDay(page);
+      await finishSession(page);
+      await invitation(page).getByRole('button', { name: 'Not now' }).click();
+      await expect(invitation(page)).toHaveCount(0);
+      expect((await recorded(page)).shared).toEqual([]);
+      await expect.poll(() => localCount(page, 'share.notNow')).toBe(1);
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('fluent.prompts')!).shareInvited)).toBe(true);
 
-    await page.goto('/settings');
-    await page.getByRole('button', { name: 'Share Fluent' }).click();
-    await expect.poll(async () => (await recorded(page)).shared).toHaveLength(1);
-  });
+      await page.goto('/settings');
+      await page.getByRole('button', { name: 'Share Fluent' }).click();
+      await expect.poll(async () => (await recorded(page)).shared).toHaveLength(1);
+    }
+  );
 
   test('a first ordinary session ends without an invitation', async ({ learner: { page } }) => {
     await finishSession(page);

@@ -484,6 +484,7 @@ export async function finishSession(page: Page, cards = 5): Promise<void> {
   await option.click();
   await expect(option).toHaveAttribute('aria-checked', 'true');
   await settingsSaved(page, { newPerDay: cards });
+  await planSaved(page, cards);
   await page.goto(`${BASE}/`);
   const allDone = page.getByText('All done for today');
   for (let ratings = 0; ratings < cards; ratings++) {
@@ -676,6 +677,43 @@ async function storedSettings(page: Page): Promise<Record<string, unknown>> {
  */
 export async function settingsSaved(page: Page, expected: Record<string, unknown>): Promise<void> {
   await expect.poll(() => storedSettings(page)).toMatchObject(expected);
+}
+
+/**
+ * Waits until today's plan, made again for a new-card limit, is written to the phone: at most `limit` of its cards
+ * were never studied. The limit is written first and the plan a moment later, so a `page.goto` right after
+ * settingsSaved could drop the plan, and the study screen then opened on the plan made for the old limit (R86).
+ */
+export async function planSaved(page: Page, limit: number): Promise<void> {
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const open = (name: string) =>
+          new Promise<IDBDatabase>((resolve, reject) => {
+            const r = indexedDB.open(name);
+            r.onsuccess = () => resolve(r.result);
+            r.onerror = () => reject(r.error);
+          });
+        const read = <T>(db: IDBDatabase, store: string, query: IDBValidKey | null) =>
+          new Promise<T>((resolve, reject) => {
+            const os = db.transaction(store).objectStore(store);
+            const r = query === null ? os.getAll() : os.get(query);
+            r.onsuccess = () => resolve(r.result as T);
+            r.onerror = () => reject(r.error);
+          });
+        const shell = await open('fluent-shell');
+        const account = await read<{ id: string } | undefined>(shell, 'kv', 'account');
+        shell.close();
+        if (!account) return Infinity;
+        const db = await open(`fluent-user-${account.id}`);
+        const plan = await read<{ ids: string[] } | undefined>(db, 'meta', 'plan');
+        const cards = await read<{ id: string; memory?: unknown }[]>(db, 'cards', null);
+        db.close();
+        const studied = new Set(cards.filter((c) => c.memory).map((c) => c.id));
+        return plan ? plan.ids.filter((id) => !studied.has(id)).length : Infinity;
+      })
+    )
+    .toBeLessThanOrEqual(limit);
 }
 
 /** Switches the interface language the way a learner does (Português, pt-BR), and waits until it is saved */
