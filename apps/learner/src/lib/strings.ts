@@ -63,6 +63,13 @@ export const en = {
   welcomeInstallNote: 'Recommended: it opens like an app and keeps your progress on this iPhone.',
   continueInSafari: 'Continue in Safari',
   continueInBrowser: 'Continue in the browser',
+  browserWarningTitle: 'Better on your Home Screen',
+  browserWarningSafari:
+    'In Safari, Fluent can’t remind you to study. And what you study here stays in Safari: the app on your Home Screen starts without that progress.',
+  browserWarningBrowser:
+    'In the browser, Fluent can’t remind you to study. And what you study here stays in this browser: the app on your Home Screen starts without that progress.',
+  continueInSafariAnyway: 'Continue in Safari anyway',
+  continueInBrowserAnyway: 'Continue in the browser anyway',
   getStarted: 'Get started',
   welcomeFreeNote: 'Free. No ads. Your study history stays on this phone.',
   yourWayTitle: 'Your way',

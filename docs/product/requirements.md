@@ -36,7 +36,10 @@ This document says what Fluent does today and the bar it must meet. Choices made
 - **Welcome.** Someone with no account on this phone opens on a welcome: what Fluent does, in one title and one
   line, with a card to try (tap to see its meaning and back; its play button says it with the phone's English voice)
   and Get started. In a browser tab on an iPhone it recommends Add to Home Screen first, with Continue in Safari (or
-  Continue in the browser) as the second choice. A learner who signed out opens on Sign in, not on the welcome.
+  Continue in the browser) as the second, quieter choice; that one first says in a sheet that the browser can't
+  send reminders and keeps its progress apart from the Home Screen app, with Add to Home Screen and Continue anyway
+  ([0101](../decisions/0101-continue-in-safari-warns-first.md)). A learner who signed out opens on Sign in, not on
+  the welcome.
 - **Your way.** After the first sign-in on this phone, before the first card: meanings in English or in the
   learner's own language (the browser's Portuguese, Spanish or French; only the next choice without one, 0093), and
   5, 10 or 20 new cards a day (10 at first). Skip keeps the defaults; both stay in Settings. Shown once per phone,

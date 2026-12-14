@@ -67,6 +67,13 @@ const dictionary: Dictionary = {
   welcomeInstallNote: 'Conseillé\u00a0: Fluent s’ouvre comme une app et garde vos progrès sur cet iPhone.',
   continueInSafari: 'Continuer dans Safari',
   continueInBrowser: 'Continuer dans le navigateur',
+  browserWarningTitle: 'Mieux sur l’écran d’accueil',
+  browserWarningSafari:
+    'Dans Safari, Fluent ne peut pas vous rappeler d’étudier. Et ce que vous étudiez ici reste dans Safari\u00a0: l’app de l’écran d’accueil démarre sans ces progrès.',
+  browserWarningBrowser:
+    'Dans le navigateur, Fluent ne peut pas vous rappeler d’étudier. Et ce que vous étudiez ici reste dans ce navigateur\u00a0: l’app de l’écran d’accueil démarre sans ces progrès.',
+  continueInSafariAnyway: 'Continuer dans Safari quand même',
+  continueInBrowserAnyway: 'Continuer dans le navigateur quand même',
   getStarted: 'Commencer',
   welcomeFreeNote: 'Gratuit. Sans publicité. Votre historique d’étude reste sur ce téléphone.',
   yourWayTitle: 'À votre façon',
