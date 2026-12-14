@@ -40,7 +40,7 @@ record that names the one it supersedes.
 | [0032](0032-how-pull-requests-land.md) | How pull requests land: green on the latest commit, squash, numbers given at merge | Accepted, amended by 0061 |
 | [0033](0033-phone-only-pwa.md) | A web app for phones, not an app store app | Accepted |
 | [0034](0034-technology.md) | Svelte 5, TypeScript and Cloudflare Workers, D1 and R2 | Accepted |
-| [0035](0035-fsrs-on-the-phone.md) | Scheduling with FSRS-6 on the phone | Accepted, amended by 0057 and 0070 |
+| [0035](0035-fsrs-on-the-phone.md) | Scheduling with FSRS-6 on the phone | Accepted, amended by 0057, 0070 and 0082 |
 | [0036](0036-four-interface-languages.md) | Interface in English, Brazilian Portuguese, Spanish and French | Accepted |
 | [0037](0037-what-fluent-does-not-do.md) | No social features, streaks, ads, runtime AI or cloud sync | Accepted |
 | [0038](0038-backup-file-not-sync.md) | A backup file instead of sync; 180-day sessions | Accepted |
@@ -73,7 +73,7 @@ record that names the one it supersedes.
 | [0066](0066-admin-shows-who-comes-back.md) | The admin shows who comes back by sign-up week, who stopped, how far plans get, Listen, choices changed and tap response | Accepted |
 | [0067](0067-the-app-icon.md) | The app icon is three stacked cards with a check, on the Home Screen, the browser tab, Sign in and the admin alike | Accepted |
 | [0068](0068-engineering-priorities-and-performance.md) | Ordered engineering priorities, sustained performance and dated platform-dependent optimisations | Accepted |
-| [0070](0070-a-round-then-the-missed-cards.md) | A round first, then the missed cards (spaced, at most 3 a day); every answer counts; a shuffled catalog with hard cards early; Hide on swipe down | Accepted |
+| [0070](0070-a-round-then-the-missed-cards.md) | A round first, then the missed cards (spaced, at most 3 a day); every answer counts; a shuffled catalog with hard cards early; Hide on swipe down | Accepted, hard-early rule superseded by 0082 |
 | [0071](0071-listen-plays-one-long-playlist.md) | Listen plays every recently missed expression, hardest first, as one long playlist that keeps its place and starts again by itself, in blocks made while it plays | Accepted |
 | [0072](0072-swipes-slide-away.md) | Swipes slide the card away with the finger and the next card rises in; only a turn between the faces is a coin | Accepted |
 | [0073](0073-getting-the-most-from-http3.md) | Getting the most from HTTP/3 on `workers.dev`: 304s that work behind Cloudflare, one R2 read per file, six downloads at once with background ones at low priority | Accepted |
@@ -83,3 +83,4 @@ record that names the one it supersedes.
 | [0077](0077-staging-runs-like-production.md) | Staging runs like production: every setting, secret and admin switch the same but names and keys, sign-ups open on both; deploys and production setup refuse while they differ | Accepted |
 | [0078](0078-the-admin-lines-up-and-says-failures-in-words.md) | The admin starts on one edge, fits its tables in their panels, names things instead of showing codes, and says every failure in a sentence | Accepted |
 | [0080](0080-pix-in-support-fluent.md) | Pix in Support Fluent: the key, Copy key and a static Pix QR code drawn once in the repository, no library in the app | Accepted |
+| [0082](0082-new-cards-at-the-learners-level.md) | New cards at the learner's level: an Elo (1PL IRT) placement from the top on general cards, a bell of difficulty bands with a 3% basic floor, topics to choose; reviews stay with FSRS | Accepted |

@@ -1,6 +1,15 @@
 /** Settings (requirements: Settings, Scheduling): every choice applies at once and survives a relaunch. */
 import type { Page } from '@playwright/test';
-import { offlineReady, settingsSaved, showMeaning } from '../support/fluent.ts';
+import {
+  gradeCatalog,
+  offlineReady,
+  settingsSaved,
+  showMeaning,
+  signIn,
+  todaysPlan,
+  uniqueEmail,
+  type Graded
+} from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 /** Chooses an option and waits until it is written, so the reload or navigation that follows keeps it */
@@ -159,4 +168,41 @@ test('the last line of Settings links to the source code on GitHub, outside the 
   await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   const box = (await link.boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(44);
+});
+
+test.describe('Topics (decision 0082)', () => {
+  // The catalog is graded on its way to the page, which Safari allows only without the service worker
+  test.use({ serviceWorkers: 'block' });
+
+  test('turning topics off keeps their cards out of new cards, and the last topic left stays on', async ({
+    page,
+    context
+  }) => {
+    const graded = new Map<string, Graded>();
+    await gradeCatalog(context, graded);
+    await signIn(page, uniqueEmail('topics'));
+    await page.goto('/settings');
+    const row = page.getByRole('button', { name: /^Topics/ });
+    await expect(row).toContainText('All');
+    await row.click();
+    await page.waitForURL('**/settings/topics');
+    const general = page.getByRole('switch', { name: 'General executive' });
+    const operations = page.getByRole('switch', { name: 'Supply chain & operations' });
+    const legal = page.getByRole('switch', { name: 'Contracts & legal' });
+    for (const topic of [general, operations, legal]) await expect(topic).toHaveAttribute('aria-checked', 'true');
+    await general.click();
+    await operations.click();
+    await expect(legal).toHaveAttribute('aria-checked', 'true');
+    await expect(legal, 'the last topic on stays on').toBeDisabled();
+    await expect(page.getByText('New cards come from the topics that are on. One always stays on.')).toBeVisible();
+    await settingsSaved(page, { topics: ['legal'] });
+
+    // Without General, the placement uses the topics the learner chose
+    await expect
+      .poll(async () => (await todaysPlan(page)).map((id) => graded.get(id)?.k ?? 0))
+      .toEqual(Array(10).fill(2));
+
+    await page.goto('/settings');
+    await expect(row).toContainText('1 of 3');
+  });
 });
