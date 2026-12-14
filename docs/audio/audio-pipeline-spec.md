@@ -58,7 +58,7 @@ All wording is decided in `tools/audio/spoken_lines.py`, so every voice reads ex
 - An abbreviation a voice reads as some other word is said in full: "EUA" in Portuguese is "Estados Unidos"
   (Whisper heard it as "eu há"). Spanish voices already say "EE. UU." as "Estados Unidos".
 - **Hints.** 68 words, acronyms said as words and Latin or French phrases (`mezzanine`, `SKU` as "skew", `prima facie`)
-  carry IPA wherever they appear in an English line. 25 expressions with a heteronym carry the reading that fits them
+  carry IPA wherever they appear in an English line. 26 expressions with a heteronym carry the reading that fits them
   on the expression only (`wind down` with /waɪnd/, `get wind of` with /wɪnd/, `go down like a lead balloon` with /lɛd/). The IPA uses only
   the en-US symbols Google lists; a test checks it. If Google refuses a hint, the line is recorded without it and
   listed for listening.
@@ -94,7 +94,7 @@ the voice exists in every language. It records nothing.
    error rate for sentences (pass up to 12%, fail above 30%), letter similarity for expressions (pass from 80%, fail
    under 55%). Both sides are written one way first: numbers up to 99 as digits (Whisper writes "5" for "cinco",
    "29" for "veintinueve" and "21" for "vingt et un"),
-   "U.S." as "US", "EE. UU." as "Estados Unidos", and "à" as "a" in Portuguese and French. A transcript is kept
+   "U.S." as "US", "EE. UU." as "Estados Unidos", "chute" as "shoot", and "à" as "a" in Portuguese and French. A transcript is kept
    for the same take when the same model made it or when the clip passed, so a quick first pass with a small model
    (`--model mlx-community/whisper-small-mlx`, about a fifth of the time) leaves only the clips in doubt to the
    large one. Results go to `audio/seed/<voice>/check.json`.

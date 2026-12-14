@@ -58,6 +58,7 @@ JOINED_NUMBERS = {
            for join in (" et ", "-et-") for one in ("un", "une")},
 }
 SAME_SOUND = {
+    "en": {"chute": "shoot"},
     "pt-BR": {"uma": "1", "duas": "2", "quatorze": "14", "à": "a", "às": "as"},
     "es": {"una": "1", "un": "1",
            "ee. uu.": "estados unidos", "ee.uu.": "estados unidos", "eeuu": "estados unidos"},
