@@ -4,6 +4,8 @@
    * an iPhone it recommends adding Fluent to the Home Screen before signing in, because the Home Screen app keeps its
    * own storage: signing in there once keeps the progress, and nobody signs in twice. Anywhere else, Get started.
    */
+  import { onMount } from 'svelte';
+  import recordingUrl from '../assets/welcome.mp3';
   import Brand from '../components/Brand.svelte';
   import ButtonLabel from '../components/ButtonLabel.svelte';
   import Icon from '../components/Icon.svelte';
@@ -22,6 +24,24 @@
 
   let turned = $state(false);
   const playing = $derived(player.playing === SAY_KEY);
+
+  /**
+   * Its recording, which ships with the app: the first English someone hears is never the phone's voice (decision
+   * 0092). Held whole before the tap, because Safari plays a file from a server only in byte ranges, which Fluent
+   * serves for the catalog's recordings alone.
+   */
+  let recording = recordingUrl;
+  onMount(() => {
+    void fetch(recordingUrl)
+      .then((res) => (res.ok ? res.blob() : null))
+      .then((blob) => {
+        if (blob) recording = URL.createObjectURL(blob);
+      })
+      .catch(() => undefined);
+    return () => {
+      if (recording !== recordingUrl) URL.revokeObjectURL(recording);
+    };
+  });
   /** In a browser tab on an iPhone: add to the Home Screen first */
   const installFirst = $derived(homeScreen.way === 'ios');
   const inSafari = ['more-menu', 'toolbar'].includes(homeScreenPath());
@@ -59,7 +79,7 @@
                 type="button"
                 aria-label={t('playPronunciation')}
                 aria-pressed={playing}
-                onclick={() => player.say(EXPRESSION, SAY_KEY)}
+                onclick={() => player.playShipped(recording, SAY_KEY)}
               >
                 <Icon name={playing ? 'pause' : 'play'} size={20} />
               </button>
