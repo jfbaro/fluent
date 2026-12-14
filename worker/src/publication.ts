@@ -9,11 +9,12 @@
 import { LIMITS, validateManifest, type ReleaseManifest } from '@fluent/shared/release';
 import type { PublicationView } from '@fluent/shared/api';
 import type { Env } from './env.ts';
+import { recordEvent } from './audit.ts';
 import { hmac, safeEqual, sha256Hex } from './crypto.ts';
 import { HttpError, fail, json, notModified, readJson, str } from './http.ts';
 import { contentTypeFor } from './objects.ts';
 
-interface PublicationRow {
+export interface PublicationRow {
   generation: number;
   release_id: string;
   html_key: string;
@@ -28,10 +29,10 @@ const PLACEHOLDER = '__FLUENT_PUBLICATION__';
 /** Link preview tags need absolute addresses; the release leaves the origin to the Worker (decision 0047) */
 const ORIGIN_PLACEHOLDER = /__FLUENT_ORIGIN__/g;
 const inAttribute = (text: string) => text.replace(/[&"'<>]/g, (c) => `&#${c.charCodeAt(0)};`);
-const OBJECT_KEY = /^(assets|content|releases|audio|html)\/[A-Za-z0-9][A-Za-z0-9._-]{0,180}$/;
+export const OBJECT_KEY = /^(assets|content|releases|audio|html)\/[A-Za-z0-9][A-Za-z0-9._-]{0,180}$/;
 let cached: { at: number; row: PublicationRow | null } | null = null;
 
-async function currentPublication(env: Env, fresh = false): Promise<PublicationRow | null> {
+export async function currentPublication(env: Env, fresh = false): Promise<PublicationRow | null> {
   const now = Date.now();
   if (!fresh && cached && now - cached.at < 2000) return cached.row;
   const row = await env.DB.prepare(
@@ -70,7 +71,7 @@ export async function serveLearnerHtml(request: Request, env: Env): Promise<Resp
   return new Response(request.method === 'HEAD' ? null : html, { status: 200, headers });
 }
 
-async function requirePublisher(request: Request, env: Env): Promise<void> {
+export async function requirePublisher(request: Request, env: Env): Promise<void> {
   const auth = request.headers.get('Authorization') ?? '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
   if (!env.PUBLISH_TOKEN || token.length < 32) throw new HttpError(401, 'UNAUTHORIZED');
@@ -174,13 +175,11 @@ async function commit(
       'GENERATION_CONFLICT',
       'Another publication happened first. Re-run to publish on top of it.'
     );
-  await env.DB.prepare(`INSERT INTO audit_events (at, actor, action, detail) VALUES (?, ?, 'publish', ?)`)
-    .bind(
-      now,
-      row.published_by,
-      JSON.stringify({ generation: result.generation, release: row.release_id, note: row.note })
-    )
-    .run();
+  await recordEvent(env, row.published_by, 'publish', {
+    generation: result.generation,
+    release: row.release_id,
+    note: row.note
+  });
   cached = null;
   return result.generation;
 }
@@ -214,13 +213,35 @@ export async function commitRelease(request: Request, env: Env): Promise<Respons
   return json({ generation, releaseId: manifest.releaseId, unchanged: false }, 201);
 }
 
+/** GET /api/v1/publish/status: the live generation and the release it serves, which production copies (0081) */
 export async function publicationStatus(request: Request, env: Env): Promise<Response> {
   await requirePublisher(request, env);
   const pub = await currentPublication(env, true);
   return json({
     generation: pub?.generation ?? 0,
     releaseId: pub?.release_id ?? null,
-    manifestKey: pub?.manifest_key ?? null
+    htmlKey: pub?.html_key ?? null,
+    manifestKey: pub?.manifest_key ?? null,
+    note: pub?.note ?? null
+  });
+}
+
+/**
+ * GET /api/v1/publish/objects/<key>: one stored object with the digest it was stored with, for the copy of staging's
+ * release to production (decision 0081). One R2 read.
+ */
+export async function readObject(request: Request, env: Env, key: string): Promise<Response> {
+  await requirePublisher(request, env);
+  if (!OBJECT_KEY.test(key)) throw new HttpError(400, 'INVALID_KEY');
+  const object = await env.OBJECTS.get(key);
+  if (!object) throw new HttpError(404, 'NOT_FOUND', `${key} is not stored here`);
+  return new Response(object.body, {
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'Content-Length': String(object.size),
+      'X-Content-SHA256': object.customMetadata?.sha256 ?? '',
+      'Cache-Control': 'no-store'
+    }
   });
 }
 

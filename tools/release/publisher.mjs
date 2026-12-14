@@ -1,0 +1,119 @@
+/**
+ * The publisher API of one Fluent site (worker/src/publication.ts and worker/src/promotion.ts), called with the site's
+ * publish token. `publish.mjs` stores a release built on this computer through it, `copy-release.mjs` copies the
+ * release staging serves to production, and `deploy` reads and writes staging's records (decision 0081): the commit
+ * that last passed its check, the release production last got, and the digest of the site files.
+ */
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { CHECK_BATCH, inBatches } from './batches.mjs';
+import { waitUntilServing } from './serving.mjs';
+
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * @param {string} base the site's address
+ * @param {string} token its publish token
+ */
+export function publisher(base, token, { fetch: get = fetch } = {}) {
+  const site = base.replace(/\/$/, '');
+  if (token.length < 32) throw new Error(`Missing the publish token of ${site}.`);
+  const auth = { Authorization: `Bearer ${token}` };
+
+  /** One call, tried again a few times while the site is busy or failing */
+  async function send(path, init = {}) {
+    for (let attempt = 0; ; attempt++) {
+      const res = await get(`${site}${path}`, { ...init, headers: { ...auth, ...(init.headers ?? {}) } });
+      if (res.ok) return res;
+      const text = await res.text();
+      if (attempt < 4 && (res.status === 429 || res.status >= 500)) {
+        await pause(1000 * 2 ** attempt);
+        continue;
+      }
+      throw Object.assign(new Error(`${init.method ?? 'GET'} ${site}${path}: HTTP ${res.status} ${text}`), {
+        status: res.status
+      });
+    }
+  }
+  const json = async (path, init) => (await send(path, init)).json();
+  const post = (path, body) =>
+    json(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+  return {
+    base: site,
+
+    /** The live generation and the release it serves: { generation, releaseId, htmlKey, manifestKey, note } */
+    status: () => json('/api/v1/publish/status'),
+
+    /** The keys of these objects ({ key, sha256 }) the site does not hold yet; stops if one holds other bytes */
+    async missing(objects) {
+      const missing = new Set();
+      for (const chunk of inBatches(objects, CHECK_BATCH)) {
+        const res = await post('/api/v1/publish/missing', {
+          objects: chunk.map(({ key, sha256: digest }) => ({ key, sha256: digest }))
+        });
+        if (res.conflicts.length)
+          throw new Error(`Refusing to publish: different bytes already stored under ${res.conflicts.join(', ')}`);
+        for (const key of res.missing) missing.add(key);
+      }
+      return missing;
+    },
+
+    /**
+     * Stores objects ({ key, sha256 }), six at a time, with the bytes `bytesOf(object)` gives. Bytes that do not
+     * match their digest are never sent.
+     */
+    async upload(objects, bytesOf, log = () => {}) {
+      let done = 0;
+      const queue = [...objects];
+      await Promise.all(
+        Array.from({ length: 6 }, async () => {
+          for (let o = queue.shift(); o; o = queue.shift()) {
+            const body = await bytesOf(o);
+            if (sha256(body) !== o.sha256) throw new Error(`bytes changed on the way: ${o.key}`);
+            await send(`/api/v1/publish/objects/${o.key}`, {
+              method: 'PUT',
+              headers: { 'X-Content-SHA256': o.sha256, 'Content-Type': 'application/octet-stream' },
+              body
+            });
+            done++;
+            if (done % 50 === 0 || done === objects.length) log(`  uploaded ${done}/${objects.length}`);
+          }
+        })
+      );
+    },
+
+    /** One stored object's bytes, checked against the digest the site stored them with */
+    async object(key) {
+      const res = await send(`/api/v1/publish/objects/${key}`);
+      const bytes = Buffer.from(await res.arrayBuffer());
+      const digest = res.headers.get('X-Content-SHA256');
+      if (sha256(bytes) !== digest) throw new Error(`${site}/${key} did not arrive whole`);
+      return { bytes, sha256: digest };
+    },
+
+    /** Makes a release the next generation: { htmlKey, manifestKey, expectedGeneration, note } */
+    commit: (release) => post('/api/v1/publish/commit', release),
+
+    /** Waits until the site's entry point serves that generation and manifest (serving.mjs) */
+    serves: (generation, manifestKey) => waitUntilServing(site, generation, manifestKey, { fetch: get }),
+
+    /** The latest record of a kind (staging-pass, production-release, site-files), or null */
+    async record(kind) {
+      return (await json(`/api/v1/publish/records/${kind}`)).record;
+    },
+
+    /** Records a new value of a kind; null clears it */
+    keep: (kind, value) => post(`/api/v1/publish/records/${kind}`, { value })
+  };
+}
+
+/** The publisher of a site set up on this computer, from its deployment record and token in .fluent/ */
+export function sitePublisher(root, site) {
+  const file = site.deploymentFile(root);
+  const { url } = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
+  if (!url) throw new Error(`${site.name} is not set up on this computer (npm run setup:cloudflare).`);
+  const tokenFile = site.tokenFile(root);
+  return publisher(url, existsSync(tokenFile) ? readFileSync(tokenFile, 'utf8').trim() : '');
+}

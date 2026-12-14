@@ -1,51 +1,34 @@
 /**
- * What a commit needs before production gets it (decisions 0061 and 0063). `deploy` asks before it builds anything
- * and stops with every reason that is missing:
+ * What a commit needs before production gets it (decisions 0061, 0063 and 0081). `deploy` asks before it builds
+ * anything, on the Mac or on GitHub, and stops with every reason that is missing:
  *
- *   1. this checkout is main as GitHub has it, with no change to a tracked file;
+ *   1. this checkout is a commit on main as GitHub has it, with no change to a tracked file;
  *   2. every check GitHub ran on that commit is green, and every journey ran in Chrome and Safari;
- *   3. the same commit was deployed to staging and passed its check there.
+ *   3. staging passed its check on the same commit, and still serves the release that passed.
+ *
+ * The staging admin's Publish to production panel shows the same conditions (worker/src/promotion.ts) and reads the
+ * checks with the same function, checkProblems.
  */
 import { execFileSync } from 'node:child_process';
-
-const BROWSERS = ['chrome', 'safari'];
-/** The full browser run's jobs, as ci.yml and browser.yml name them */
-const JOURNEY = /^Every journey \/ (chrome|safari), part \d+$/;
-const GREEN = new Set(['success', 'skipped', 'neutral']);
+import { checkProblems } from '../../packages/shared/src/release-checks.ts';
 
 const short = (commit) => commit.slice(0, 7);
 
 /**
- * Problems with the checks GitHub ran on one commit (its check runs, as the REST API lists them). A check run again
- * counts by its latest attempt. Journeys must have passed, not been skipped.
+ * Problems with staging for this commit, from the pass `deploy --staging` records there after its check, and the
+ * release staging serves now
+ * @param {{ commit: string, releaseId: string, manifestKey: string } | null} pass
+ * @param {{ releaseId: string | null, manifestKey: string | null }} served
  */
-export function checkProblems(checkRuns) {
-  const latest = new Map();
-  for (const run of checkRuns) {
-    const seen = latest.get(run.name);
-    if (!seen || run.id > seen.id) latest.set(run.name, run);
-  }
-  const runs = [...latest.values()];
-  const problems = [];
-  for (const run of runs) {
-    const journey = JOURNEY.test(run.name);
-    if (run.status !== 'completed') problems.push(`${run.name} has not finished`);
-    else if (journey ? run.conclusion !== 'success' : !GREEN.has(run.conclusion))
-      problems.push(`${run.name}: ${run.conclusion}`);
-  }
-  for (const browser of BROWSERS)
-    if (!runs.some((run) => JOURNEY.exec(run.name)?.[1] === browser))
-      problems.push(`every journey has not run in ${browser === 'chrome' ? 'Chrome' : 'Safari'} on this commit`);
-  return problems;
-}
-
-/** Problems with staging for this commit, from the record `deploy --staging` keeps after a passing check */
-export function stagingProblems(staging, commit) {
-  const checked = staging?.checked;
-  if (!checked) return ['staging has not passed a check yet: run npm run deploy -- --staging first'];
-  if (checked.commit !== commit)
+export function stagingProblems(pass, served, commit) {
+  if (!pass) return ['staging has not passed a check since it last changed: run npm run deploy -- --staging first'];
+  if (pass.commit !== commit)
     return [
-      `staging last passed its check on ${short(checked.commit)}, not ${short(commit)}: deploy this commit to staging first`
+      `staging last passed its check on ${short(pass.commit)}, not ${short(commit)}: deploy this commit to staging first`
+    ];
+  if (served.manifestKey !== pass.manifestKey)
+    return [
+      `staging serves release ${served.releaseId ?? 'none'}, not ${pass.releaseId}, which passed: deploy to staging again`
     ];
   return [];
 }
@@ -57,19 +40,36 @@ export function checkoutCommit(root) {
   return git('status', '--porcelain', '--untracked-files=no') ? `${head}+changes` : head;
 }
 
-/** The commit and the problems that keep it from production */
+/**
+ * The commit, staging's pass and the problems that keep the commit from production
+ * @param {string} root
+ * @param {ReturnType<import('./publisher.mjs').publisher>} staging
+ */
 export async function productionProblems(root, staging) {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
   git('fetch', '--quiet', 'origin', 'main');
   const commit = checkoutCommit(root);
-  const main = git('rev-parse', 'FETCH_HEAD');
   const problems = [];
   if (commit.endsWith('+changes')) problems.push('a tracked file has changes that are not committed');
-  else if (commit !== main)
-    problems.push(`this checkout is at ${short(commit)}, but main on GitHub is at ${short(main)}: git pull --ff-only`);
+  else if (!onMain(root, commit))
+    problems.push(`${short(commit)} is not on main as GitHub has it: production takes only commits from main`);
   else problems.push(...checkProblems(await checkRuns(repository(git('remote', 'get-url', 'origin')), commit)));
-  problems.push(...stagingProblems(staging, commit));
-  return { commit, problems };
+  const [pass, served] = await Promise.all([staging.record('staging-pass'), staging.status()]);
+  problems.push(...stagingProblems(pass, served, commit));
+  return { commit, pass, problems };
+}
+
+/**
+ * Whether main as GitHub has it (just fetched) contains the commit. Production may take a commit that main has since
+ * moved past: staging passed it, and Jean tested it there.
+ */
+function onMain(root, commit) {
+  try {
+    execFileSync('git', ['merge-base', '--is-ancestor', commit, 'FETCH_HEAD'], { cwd: root, stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** owner/name of a GitHub remote, from its https or ssh address */

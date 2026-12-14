@@ -2,8 +2,8 @@
 /**
  * Staging is as close to production as it can be (decision 0077), so a release that passes there behaves the same
  * for learners. The two sites may differ only in what two copies must keep apart: the names and ids of the Worker,
- * database, bucket and limiter counters, the address, the keys each site makes for itself, and each site's own
- * red button for sign-ups and break glass. Compared:
+ * database, bucket and limiter counters, the address, the keys each site makes for itself, each site's own red button
+ * for sign-ups and break glass, and staging's token for Publish to production (decision 0081). Compared:
  *
  *   1. the Wrangler configuration each site deploys with (settings, bindings, variables, cron, limits); a deploy
  *      replaces anything changed by hand in the Cloudflare dashboard, so this is what runs after it;
@@ -68,14 +68,24 @@ export function configGaps(production, staging) {
   return gaps;
 }
 
+/**
+ * Secrets only staging holds, by design: the GitHub token its admin starts Publish to production with (decision
+ * 0081). Production's admin has no such button, so production must not hold them.
+ */
+export const STAGING_ONLY_SECRETS = ['GITHUB_PROMOTE_TOKEN'];
+
 /** @returns {Gap[]} secrets one Worker holds and the other does not, by name */
 export function secretGaps(production, staging) {
+  const own = (name) => STAGING_ONLY_SECRETS.includes(name);
   return [
     ...production
-      .filter((name) => !staging.includes(name))
+      .filter((name) => own(name))
+      .map((name) => ({ text: `secret ${name}: only staging may hold it`, stagingLacks: false })),
+    ...production
+      .filter((name) => !own(name) && !staging.includes(name))
       .map((name) => ({ text: `secret ${name}: only production has it`, stagingLacks: true })),
     ...staging
-      .filter((name) => !production.includes(name))
+      .filter((name) => !own(name) && !production.includes(name))
       .map((name) => ({ text: `secret ${name}: only staging has it`, stagingLacks: false }))
   ].sort((a, b) => a.text.localeCompare(b.text));
 }

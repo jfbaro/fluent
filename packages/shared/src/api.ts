@@ -147,6 +147,46 @@ export interface PublicationView {
   current: boolean;
 }
 
+/** One condition for Publish to production (decision 0081), as staging's admin shows it */
+export interface PromotionCheck {
+  /** What must hold, in words */
+  label: string;
+  ok: boolean;
+  /** Why it does not hold, and what to do; null when it holds */
+  detail: string | null;
+}
+
+/** The latest publish to production on GitHub, or the request for one GitHub has not started yet */
+export interface PromotionRun {
+  state: 'waiting' | 'running' | 'published' | 'failed';
+  /** The commit it publishes, when GitHub says */
+  commit: string | null;
+  startedAt: number;
+  /** Its page on GitHub, with every step's log */
+  url: string;
+}
+
+/** Whether a publish to production is waiting for GitHub or running: the button waits, the panel keeps asking */
+export const isUnderWay = (run: PromotionRun | null): boolean => run?.state === 'waiting' || run?.state === 'running';
+
+/** GET /api/v1/admin/promotion: whether production can take the release staging serves. Staging only. */
+export type PromotionView =
+  | { available: false }
+  | {
+      available: true;
+      repository: string;
+      /** The release staging serves now */
+      staging: { generation: number; releaseId: string; publishedAt: number } | null;
+      /** Staging's last outside check that passed, with the commit it was deployed from */
+      pass: { commit: string; releaseId: string; at: number } | null;
+      /** The release production last got, as the deploy that put it there reported */
+      production: { commit: string; releaseId: string; generation: number; at: number } | null;
+      checks: PromotionCheck[];
+      /** Every check holds and no publish is under way: the button may start one */
+      ready: boolean;
+      run: PromotionRun | null;
+    };
+
 /** GET /api/v1/admin/usage: usage statistics over the last `days` days (docs/decisions/0011) */
 export interface UsageTiming {
   /** Bucket counts, bounds in HISTOGRAMS (usage.ts); null without data */

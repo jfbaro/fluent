@@ -1,25 +1,36 @@
 #!/usr/bin/env node
 /**
- * A release, to staging first and then to production (decisions 0061 and 0063):
+ * A release, to staging first and then to production (decisions 0061, 0063 and 0081):
  *
  *   npm run deploy -- --staging --note "what changed"
- *   npm run deploy -- --note "what changed"
+ *   npm run deploy -- --note "what changed"        (or Publish to production in staging's admin)
  *
  * Each first compares staging with production (tools/release/parity.mjs, decision 0077): staging refuses while it
- * lacks a setting, secret or admin switch production has, production at any difference. Then it builds, applies
- * new migrations, deploys the Worker (stable /sw.js and /admin), publishes the learner release and checks the site
- * from outside (tools/release/check-site.mjs). Staging remembers the commit that passed. Production refuses before
- * building anything unless this checkout is main as GitHub has it, every check GitHub ran on that commit is green
- * with every journey in Chrome and Safari, and staging passed on the same commit; and it publishes only the release
- * staging serves.
+ * lacks a setting, secret or admin switch production has, production at any difference.
+ *
+ * Staging builds here, applies new migrations, deploys the Worker (stable /sw.js and /admin), publishes the learner
+ * release built here with every recording, checks the site from outside (tools/release/check-site.mjs) and records its
+ * pass on staging with the commit.
+ *
+ * Production refuses before building anything unless this checkout is a commit on main as GitHub has it, every check
+ * GitHub ran on it is green with every journey in Chrome and Safari, and staging passed on the same commit and still
+ * serves the release that passed (release-gate.mjs). Then it builds and deploys the Worker from the commit, copies the
+ * release staging serves byte for byte (copy-release.mjs), checks production from outside and tells staging what
+ * production now serves. Staging's Publish to production button runs this same command on GitHub
+ * (.github/workflows/promote.yml), with the site files GitHub keeps (site-files.mjs).
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { releaseClips } from './clips.mjs';
+import { copyRelease } from './copy-release.mjs';
 import { listed, MATCHES, parityGaps } from './parity.mjs';
+import { shareSiteFiles } from './promotion.mjs';
+import { sitePublisher } from './publisher.mjs';
 import { checkoutCommit, productionProblems } from './release-gate.mjs';
+import { readSiteFiles, siteFilesDigest } from './site-files.mjs';
 import { siteOf } from './sites.mjs';
 import { newVapidKeys, REMINDER_CRON } from './vapid.mjs';
 
@@ -31,24 +42,29 @@ const deploymentFile = site.deploymentFile(root);
 if (!existsSync(config))
   throw new Error(`Set ${site.name} up first: npm run setup:cloudflare${values.staging ? ' -- --staging' : ''}`);
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { cwd: root, stdio: 'inherit', ...opts });
-const read = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {});
-const deployment = read(deploymentFile);
-const staging = values.staging ? deployment : read(siteOf({ staging: true }).deploymentFile(root));
+const deployment = JSON.parse(readFileSync(deploymentFile, 'utf8'));
+/** On GitHub (promote.yml) the site files come from a secret, and nothing here may change them */
+const onGitHub = process.env.GITHUB_ACTIONS === 'true';
+const staging = sitePublisher(root, siteOf({ staging: true }));
 
 const commit = checkoutCommit(root);
+let pass = null;
 if (site.name === 'production') {
   const gate = await productionProblems(root, staging);
+  if (onGitHub) gate.problems.push(...(await siteFilesProblems()));
   if (gate.problems.length) {
     console.error(
       `Production refused for ${gate.commit.slice(0, 7)}:\n${gate.problems.map((p) => `  - ${p}`).join('\n')}`
     );
     process.exit(1);
   }
+  pass = gate.pass;
 }
 
 // Study reminders (decision 0024) on a deployment set up before they existed: create the Web Push keys once,
 // and add the public key and the cron trigger to the site's configuration.
 if (!deployment.vapidPublicKey) {
+  if (onGitHub) throw new Error(`${site.name} has no Web Push keys: deploy it from the Mac once first.`);
   const keys = newVapidKeys();
   run('npx', ['wrangler', 'secret', 'put', 'VAPID_PRIVATE_KEY', '--config', config], {
     input: keys.privateKey,
@@ -78,35 +94,61 @@ if (stopping.length) {
 }
 if (gaps.length) console.warn(`Staging differs from production, which production will refuse:\n${listed(gaps)}`);
 else console.log(MATCHES);
-if (site.name === 'staging') {
-  // A failed check must not leave an earlier pass of the same commit standing
-  delete deployment.checked;
-  writeFileSync(deploymentFile, JSON.stringify(deployment, null, 2));
-}
+// A failed check must not leave an earlier pass standing. A staging Worker older than its records (before decision
+// 0081) answers 404 and has no pass to clear.
+if (site.name === 'staging') await staging.keep('staging-pass', null).catch(unlessOlderWorker);
 
 run('npm', ['run', 'build']);
-const release = JSON.parse(readFileSync(join(root, 'build/release/release.json'), 'utf8'));
-if (site.name === 'production') {
-  // The same commit builds the same release; make sure it is the one staging serves.
-  const html = await (await fetch(`${staging.url}/`, { headers: { Accept: 'text/html' }, cache: 'no-store' })).text();
-  if (!html.includes(release.manifestKey)) {
-    console.error(`Production refused: staging does not serve release ${release.releaseId}. Deploy to staging again.`);
-    process.exit(1);
-  }
-}
 run('npx', ['wrangler', 'd1', 'migrations', 'apply', 'DB', '--remote', '--config', config]);
 const message = values.note ? ['--message', values.note] : [];
 run('npx', ['wrangler', 'deploy', '--config', config, '--tag', commit.slice(0, 12), ...message]);
 const siteFlag = values.staging ? ['--staging'] : [];
-run('node', ['tools/release/publish.mjs', ...siteFlag, ...(values.note ? ['--note', values.note] : [])]);
-run('node', ['tools/release/check-site.mjs', ...siteFlag]);
 
 if (site.name === 'staging') {
-  deployment.checked = { commit, releaseId: release.releaseId, at: new Date().toISOString() };
-  writeFileSync(deploymentFile, JSON.stringify(deployment, null, 2));
+  run('node', ['tools/release/publish.mjs', '--staging', ...(values.note ? ['--note', values.note] : [])]);
+  run('node', ['tools/release/check-site.mjs', '--staging']);
+  const release = JSON.parse(readFileSync(join(root, 'build/release/release.json'), 'utf8'));
+  if (commit.endsWith('+changes'))
+    console.log(
+      'Staging passed, but with uncommitted changes: production will not take it. Commit, then deploy again.'
+    );
+  else {
+    await staging.keep('staging-pass', {
+      commit,
+      releaseId: release.releaseId,
+      manifestKey: release.manifestKey,
+      productionGaps: gaps.map((gap) => gap.text)
+    });
+    console.log(`Staging passed on ${commit.slice(0, 7)}. Production can take it once every check on GitHub is green.`);
+  }
+  await shareSiteFiles(root);
+} else {
+  const copied = await copyRelease({
+    from: staging,
+    to: sitePublisher(root, site),
+    clips: releaseClips(root),
+    expect: pass.manifestKey,
+    note: values.note
+  });
+  run('node', ['tools/release/check-site.mjs', ...siteFlag]);
+  await staging.keep('production-release', { commit, ...copied });
   console.log(
-    commit.endsWith('+changes')
-      ? 'Staging passed, but with uncommitted changes: production will not take it. Commit, then deploy to staging again.'
-      : `Staging passed on ${commit.slice(0, 7)}. Production can take this commit once every check on GitHub is green.`
+    `Production serves release ${copied.releaseId} from ${commit.slice(0, 7)}, generation ${copied.generation}.`
   );
+  // A deploy from the Mac may have changed production's files (the Web Push keys above): GitHub gets them too
+  if (!onGitHub) await shareSiteFiles(root);
+}
+
+/** On GitHub: the copy of the site files must be the one the Mac has now, or the deploy would put back old settings */
+async function siteFilesProblems() {
+  const recorded = await staging.record('site-files');
+  const digest = siteFilesDigest(readSiteFiles(root));
+  if (recorded?.digest === digest) return [];
+  return [
+    'GitHub holds older site files than the Mac: run npm run setup:promote -- --share on the Mac, then press again'
+  ];
+}
+
+function unlessOlderWorker(error) {
+  if (error.status !== 404) throw error;
 }
