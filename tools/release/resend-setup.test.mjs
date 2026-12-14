@@ -14,9 +14,9 @@ describe('setting up Resend for sign-in codes', () => {
   });
 
   it('sends from an address on a verified domain, never from Resend’s test address', () => {
-    expect(senderProblem('login@fluent.baro.dev')).toBeNull();
+    expect(senderProblem('login@fluent.example.dev')).toBeNull();
     expect(senderProblem('onboarding@resend.dev')).toMatch(/only to the Resend account's own inbox/);
-    expect(senderProblem('Fluent <login@fluent.baro.dev>')).toMatch(/not a plain email address/);
+    expect(senderProblem('Fluent <login@fluent.example.dev>')).toMatch(/not a plain email address/);
     expect(senderProblem('login@')).toMatch(/not a plain email address/);
   });
 });
