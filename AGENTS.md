@@ -52,6 +52,7 @@ npm run test:lighthouse                  # Lighthouse on a phone and installabil
 npm run check:size                       # download size budgets (after npm run build)
 npm run check:headers                    # security headers, against npm run dev
 npm run check:code-scan                  # Semgrep security rules (needs: pipx install semgrep)
+npm run check:pwa                        # pwa-check on the install manifest, launch images and worker, against npm run dev
 npm run deploy -- --staging --note "..." # staging first (after npm run setup:cloudflare -- --staging)
 npm run deploy -- --note "..."           # production: on main, green on GitHub, and passed on staging
 npm run setup:promote                    # once: staging's Publish to production button runs that on GitHub (0081)

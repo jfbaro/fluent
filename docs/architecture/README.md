@@ -169,6 +169,7 @@ into four parts per browser, and for a pull request that changes the offline or 
 | `npm run test:network` | Requests, bytes and waits of a first install, a launch and Download library behind a stand-in for Cloudflare's edge (HTTP/2, compression, a delay per answer) |
 | `npm run test:lighthouse` | Lighthouse scores and lab Web Vitals on a phone within budget, and both apps installable ([0025](../decisions/0025-quality-and-security-checks.md)) |
 | `npm run check:size` | Scripts, styles, fonts, service worker, the offline release and the link preview image within their size budgets |
+| `npm run check:pwa` | pwa-check, pinned, on the install manifest, its icons and screenshots, the launch images and the service worker; fails on any warning not listed with its reason ([0091](../decisions/0091-install-screenshots-and-pwa-check.md)) |
 | `npm run check:headers` | Content Security Policy and the other security headers on documents, assets, the service worker and the API |
 | `npm run check:site` | What every deploy checks on staging and production from outside: headers, sign-in, the service worker, the release refused when signed out, the admin; on staging and in CI also a learner who signs in and studies offline ([0063](../decisions/0063-staging-before-production.md)) |
 | `npm run check:code-scan` | No Semgrep security finding; in CI also gitleaks, `npm audit`, `npm audit signatures` and zizmor |

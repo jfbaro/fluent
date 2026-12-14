@@ -8,7 +8,10 @@ import { publisher } from './publisher.mjs';
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const TOKEN = 't'.repeat(40);
 
-/** A release as assemble-release.mjs lays it out: assets in its inventory, a preview image only its HTML names */
+/**
+ * A release as assemble-release.mjs lays it out: assets in its inventory, a preview image only its HTML names, and a
+ * screenshot only its install manifest names
+ */
 function release() {
   const objects = new Map();
   const add = (name, ext, text) => {
@@ -21,6 +24,12 @@ function release() {
   const catalog = add('content/catalog', 'json', '{"cards":[]}');
   const audioIndex = add('content/audio-index', 'json', '{"clips":{}}');
   const preview = add('assets/link-preview', 'png', 'png bytes');
+  const screenshot = add('assets/screenshot-study', 'png', 'screenshot bytes');
+  const install = add(
+    'assets/install',
+    'webmanifest',
+    JSON.stringify({ icons: [{ src: `/${preview.key}` }], screenshots: [{ src: `/${screenshot.key}` }] })
+  );
   const asset = ({ key, bytes }) => ({
     url: `/${key}`,
     sha256: sha(bytes),
@@ -40,16 +49,22 @@ function release() {
   objects.set(manifestKey, manifestBytes);
   const page =
     '<head><meta name="fluent-release-manifest" content="/MANIFEST"><script src="/SCRIPT"></script>' +
-    '<meta property="og:image" content="__FLUENT_ORIGIN__/PREVIEW" /></head>';
-  const html = Buffer.from(
-    // nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag -- test page; keys are digests made here
-    page.replace('MANIFEST', manifestKey).replace('SCRIPT', script.key).replace('PREVIEW', preview.key)
-  );
+    '<link rel="manifest" href="/INSTALL" /><meta property="og:image" content="__FLUENT_ORIGIN__/PREVIEW" /></head>';
+  const keys = { MANIFEST: manifestKey, SCRIPT: script.key, PREVIEW: preview.key, INSTALL: install.key };
+  // nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag -- test page; keys are digests made here
+  const html = Buffer.from(page.replace(/MANIFEST|SCRIPT|PREVIEW|INSTALL/g, (name) => keys[name]));
   const htmlKey = `html/learner.${sha(html).slice(0, 32)}.html`;
   objects.set(htmlKey, html);
   const clip = Buffer.from('mp3 bytes');
   objects.set(`audio/${sha(clip)}.mp3`, clip);
-  return { objects, htmlKey, manifestKey, manifest, clip: { key: `audio/${sha(clip)}.mp3`, sha256: sha(clip) } };
+  return {
+    objects,
+    htmlKey,
+    manifestKey,
+    manifest,
+    install: JSON.parse(install.bytes.toString()),
+    clip: { key: `audio/${sha(clip)}.mp3`, sha256: sha(clip) }
+  };
 }
 
 /** A site's publisher API over an in-memory bucket, recording what it was asked */
@@ -89,7 +104,7 @@ function fakeSite(base, objects, served = null) {
 }
 
 describe('the objects of a release', () => {
-  it('are its HTML, its inventory, everything the inventory lists and what else the HTML names', () => {
+  it('are its HTML, its inventory, everything the inventory lists, what else the HTML names and what its install manifest names', () => {
     const r = release();
     const html = r.objects.get(r.htmlKey).toString();
     const keys = releaseObjects({
@@ -97,10 +112,12 @@ describe('the objects of a release', () => {
       html,
       manifestKey: r.manifestKey,
       manifestSha256: 'm',
-      manifest: r.manifest
+      manifest: r.manifest,
+      install: r.install
     });
     expect(keys.map((o) => o.key).sort()).toEqual([...r.objects.keys()].filter((k) => !k.startsWith('audio/')).sort());
     expect(keys.find((o) => o.key.startsWith('assets/link-preview')).sha256).toBeNull();
+    expect(keys.find((o) => o.key.startsWith('assets/screenshot-study')).sha256).toBeNull();
   });
 });
 

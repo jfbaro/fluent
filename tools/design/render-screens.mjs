@@ -24,6 +24,7 @@ import {
   wait
 } from '../../tests/support/fluent.ts';
 import { recordedCards, saveMisses } from '../../tests/support/listen.ts';
+import { INSTALL_SCREENSHOTS, INSTALL_SCREENSHOT_SIZE } from './install-screenshots.mjs';
 import { launchFile } from './launch-screens.mjs';
 import { loadSharp } from './sharp.mjs';
 
@@ -319,6 +320,18 @@ for (const theme of ['day', 'night'])
   await sharp(`${ROOT}/apps/learner/src/assets/launch/${launchFile({ width: 390, height: 844, scale: 3 }, theme)}`)
     .resize(PHONE.viewport.width * 2, PHONE.viewport.height * 2)
     .toFile(`${OUT}/${theme}/37-launch.png`);
+
+// The install manifest's screenshots (decision 0091) are these Day renders; only a run into the project's own folder
+// writes them, so a trial run elsewhere (OUT) leaves the app alone.
+if (!process.env.OUT) {
+  const { width, height } = INSTALL_SCREENSHOT_SIZE;
+  mkdirSync(`${ROOT}/apps/learner/src/assets/install`, { recursive: true });
+  for (const { render, file } of INSTALL_SCREENSHOTS)
+    await sharp(`${OUT}/day/${render}.png`)
+      .resize(width, height)
+      .png({ palette: true, colours: 128, effort: 10, compressionLevel: 9 })
+      .toFile(`${ROOT}/apps/learner/src/assets/install/${file}`);
+}
 
 execFileSync('python3', ['tools/design/compare-mockups.py', OUT], { cwd: ROOT, stdio: 'inherit' });
 console.log(`rendered into ${OUT}`);
