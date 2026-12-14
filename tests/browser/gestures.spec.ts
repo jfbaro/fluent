@@ -1,5 +1,5 @@
 /**
- * Gestures (decisions 0030 and 0059): hints on the card instead of a tour, the swipe layout, the note for learners
+ * Gestures (decisions 0030, 0059 and 0079): a guided first card instead of a tour, the swipe layout, the note for learners
  * who used the four swipes, edge swipe back, haptics, and what each rating did (decision 0020).
  */
 import type { Page } from '@playwright/test';
@@ -11,26 +11,64 @@ const IPHONE_UA =
 
 /** A new card ignores input for a moment after it arrives */
 const settle = () => wait(600);
-const tip = (page: Page) => page.locator('article.card .foot .tip');
+const coach = (page: Page) => page.locator('article.card .coach');
 
-test.describe('hints on the card', () => {
-  test('the first cards carry short hints instead of a tour, and Show tips brings them back', async ({
+test.describe('the guided first card', () => {
+  test('the first card guides in three short tips instead of a tour, and Show tips brings them back', async ({
     learner: { page }
   }) => {
     await expect(page.locator('dialog[open]'), 'no tour to close first').toHaveCount(0);
-    await expect(tip(page)).toHaveText('Tap the card to check.');
-    for (let i = 0; i < 3; i++) {
-      await showMeaning(page);
-      await expect(tip(page)).toHaveText('Did you remember it?');
-      await page.locator('article.card button.rating-right').click();
-      await expect(page.locator('.toast')).toContainText('Knew it');
-      await settle();
-    }
-    await expect(tip(page), 'gone after three ratings').toHaveCount(0);
+    await expect(coach(page)).toContainText('Try to remember what this expression means. Then tap the card to check.');
+    await expect(coach(page)).toContainText('1 of 3');
+    await expect(page.locator('article.card .ratings'), 'the answers wait, quieter, while it says to tap').toHaveCSS(
+      'opacity',
+      '0.45'
+    );
+    await showMeaning(page);
+    await expect(coach(page)).toContainText(
+      'Remembered it? Tap Knew it or swipe the card right. Missed it? Swipe left.'
+    );
+    await expect(coach(page).locator('strong')).toHaveText('Knew it');
+    await expect(coach(page)).toContainText('2 of 3');
+    await expect(page.locator('article.card .ratings')).toHaveCSS('opacity', '1');
+    await page.locator('article.card button.rating-right').click();
+    await expect(page.locator('.toast')).toContainText('Knew it');
+    await settle();
+    await expect(coach(page)).toContainText('Know it well already? Tap Know it by heart or swipe up');
+    await expect(coach(page)).toContainText('3 of 3');
+    await showMeaning(page);
+    await page.locator('article.card button.rating-right').click();
+    await settle();
+    await expect(coach(page), 'the answer after the third tip ends them').toHaveCount(0);
     await settingsSaved(page, { tipsLeft: 0 });
     await page.getByRole('button', { name: 'More actions' }).click();
     await page.locator('dialog[open]').getByText('Show tips').click();
-    await expect(tip(page)).toHaveText('Tap the card to check.');
+    await expect(coach(page)).toContainText('1 of 3');
+  });
+
+  test('the second tip names the sides of the learner’s own swipe layout', async ({ learner: { page } }) => {
+    await page.goto('/settings/swipe-guide');
+    await page.locator('button.row', { hasText: 'Swipe left' }).click();
+    await page.locator('dialog[open] button[role=radio]', { hasText: 'Knew it' }).click();
+    await settingsSaved(page, { gestures: { left: 'knew', right: 'missed' } });
+    await page.goto('/');
+    await page.waitForSelector('article.card');
+    await showMeaning(page);
+    await expect(coach(page)).toContainText('Tap Knew it or swipe the card left. Missed it? Swipe right.');
+  });
+
+  test('Skip tips puts them away at once, and Got it ends the last one', async ({ learner: { page } }) => {
+    await coach(page).getByRole('button', { name: 'Skip tips' }).click();
+    await expect(coach(page)).toHaveCount(0);
+    await settingsSaved(page, { tipsLeft: 0 });
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.locator('dialog[open]').getByText('Show tips').click();
+    await showMeaning(page);
+    await page.locator('article.card button.rating-right').click();
+    await settle();
+    await coach(page).getByRole('button', { name: 'Got it' }).click();
+    await expect(coach(page)).toHaveCount(0);
+    await settingsSaved(page, { tipsLeft: 0 });
   });
 });
 

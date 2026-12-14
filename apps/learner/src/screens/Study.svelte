@@ -9,6 +9,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import Offer from '../components/Offer.svelte';
+  import CoachTip from '../components/CoachTip.svelte';
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
   import ProgressRing from '../components/ProgressRing.svelte';
@@ -40,6 +41,7 @@
     SWIPE_ICONS,
     UP_RATING,
     ratingOf,
+    sideOf,
     swipeOf,
     turnsFirst,
     type Exit,
@@ -59,13 +61,25 @@
   const layout = $derived(settings.prefs.gestures);
   /** The swipes that rate, each with its label on the card, in the order they are read */
   const SWIPES: readonly Swipe[] = [...SIDES, 'up'];
-  /** The hints on the card, for a learner's first ratings and after Show tips (decision 0030) */
-  const tips = $derived(settings.prefs.tipsLeft > 0);
 
   let cardEl: SwipeNode | undefined = $state();
   let resultLayer: SwipeResult | undefined = $state();
   let shownId = $state<string | null>(study.currentId);
   let shownFace = $state<Face>(study.face);
+  /**
+   * The guided first card (decisions 0030, 0079), and again after Show tips: try to remember, then tap (on the front);
+   * which button or swipe says how it went (on the back); on the next card, Know it by heart, once.
+   */
+  const tipStep = $derived(
+    study.status !== 'card' || settings.prefs.tipsLeft <= 0
+      ? 0
+      : settings.prefs.tipsLeft >= TIPS_SHOWN
+        ? shownFace === 'question'
+          ? 1
+          : 2
+        : 3
+  );
+  const sideName = (side: 'left' | 'right') => t(side === 'left' ? 'sideLeft' : 'sideRight');
   let translationOpen = $state(false);
   /** Counts each card that arrives, the same card coming back included, so Play automatically plays it again */
   let arrivals = $state(0);
@@ -253,7 +267,9 @@
       return false;
     }
     if (exit === HIDE_WAY && dontAsk) void settings.set('confirmHide', false);
-    if (exit !== HIDE_WAY && settings.prefs.tipsLeft > 0) void settings.set('tipsLeft', settings.prefs.tipsLeft - 1);
+    // The first answer moves the tips on to Know it by heart; the answer after that tip ends them
+    if (exit !== HIDE_WAY && settings.prefs.tipsLeft > 0)
+      void settings.set('tipsLeft', tipStep === 3 ? 0 : settings.prefs.tipsLeft - 1);
     usage.count(`via.${via}`);
     if (via === 'swipe') usage.count(`swipe.${exit}`);
     return true;
@@ -361,6 +377,16 @@
     const way = restored === 'hide' ? HIDE_WAY : swipeOf(layout, restored);
     const flight: Flight = { way, mode: turn.slideMode(), offset: 0, speed: 0, reach: reachOf(card, way) };
     void turn.comeBack(card, leaving, flight);
+  }
+
+  /** Skip tips puts the guided first card away; Show tips in the menu brings it back */
+  function skipTips(): void {
+    usage.count('tips.skipped');
+    void settings.set('tipsLeft', 0);
+  }
+
+  function endTips(): void {
+    void settings.set('tipsLeft', 0);
   }
 
   function showTips(): void {
@@ -565,6 +591,12 @@
               <div class="head">
                 <ExpressionTitle text={current.t} />
                 <div class="player"><AudioRow cardId={current.i} /></div>
+                <!-- The first tip points up at the card it is about, under its sound (mockup 30) -->
+                {#if tipStep === 1}
+                  <div class="tip-up">
+                    <CoachTip text={t('tipFront')} step={1} total={3} point="up" onskip={skipTips} />
+                  </div>
+                {/if}
               </div>
             {:else}
               <!-- The back leaves the expression to the front (decision 0059); a screen reader still hears it first. -->
@@ -617,8 +649,21 @@
         </div>
         <!-- The same buttons on both faces, as the swipes are the same on both (decision 0059) -->
         <div class="foot">
-          {#if tips}<p class="tip">{shownFace === 'question' ? t('checkHint') : t('rememberedIt')}</p>{/if}
+          {#if tipStep === 2}
+            <CoachTip
+              text={t('tipBack', {
+                knewSide: sideName(sideOf(layout, 'knew')),
+                missedSide: sideName(sideOf(layout, 'missed'))
+              })}
+              bold={{ knew: t('knewIt') }}
+              step={2}
+              total={3}
+              point="down"
+              onskip={skipTips}
+            />
+          {/if}
           <div
+            class:quiet={tipStep === 1}
             class="ratings"
             use:fitText={{
               min: 0.8,
@@ -639,7 +684,18 @@
               </button>
             {/each}
           </div>
-          <div class="extras">
+          {#if tipStep === 3}
+            <CoachTip
+              text={t('tipHeart')}
+              bold={{ heart: t('knowItByHeart') }}
+              step={3}
+              total={3}
+              point="down"
+              onskip={skipTips}
+              ondone={endTips}
+            />
+          {/if}
+          <div class="extras" class:quiet={tipStep === 1}>
             <button
               class="known"
               aria-keyshortcuts={RATING_KEYS[UP_RATING]}
@@ -879,6 +935,9 @@
   .head {
     flex: none;
   }
+  .tip-up {
+    margin-top: 26px;
+  }
   .player {
     margin-top: 32px;
   }
@@ -943,13 +1002,9 @@
     gap: 10px;
     padding: 8px var(--pad) 10px;
   }
-  .tip {
-    margin: 0 0 2px;
-    text-align: center;
-    font-size: var(--fs-subhead);
-    font-weight: 500;
-    color: var(--ink-2);
-    animation: rise var(--dur) var(--ease-out) both;
+  /* While the first tip asks to remember and tap the card, the buttons step back; they still work */
+  .quiet {
+    opacity: 0.45;
   }
   /* Out of sight until the keyboard reaches it; a screen reader finds it before the card's text */
   .turn {

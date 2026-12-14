@@ -5,6 +5,8 @@
 
 export type RouteName =
   | 'study'
+  | 'welcome'
+  | 'your-way'
   | 'sign-in'
   | 'sign-in-email'
   | 'sign-in-code'
@@ -36,6 +38,8 @@ export interface Route {
 
 const TABLE: [RegExp, RouteName][] = [
   [/^\/$/, 'study'],
+  [/^\/welcome$/, 'welcome'],
+  [/^\/your-way$/, 'your-way'],
   [/^\/sign-in$/, 'sign-in'],
   [/^\/sign-in\/email$/, 'sign-in-email'],
   [/^\/sign-in\/code$/, 'sign-in-code'],

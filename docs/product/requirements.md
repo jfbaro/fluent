@@ -31,6 +31,20 @@ This document says what Fluent does today and the bar it must meet. Choices made
 | Release | One published version of the app and its content, named by a generation number |
 | Usage statistics | Daily counts, timings and errors a phone uploads about once a day |
 
+## First open ([0079](../decisions/0079-a-welcome-your-way-and-a-guided-first-card.md))
+
+- **Welcome.** Someone with no account on this phone opens on a welcome: what Fluent does, in one title and one
+  line, with a card to try (tap to see its meaning and back; its play button says it with the phone's English voice)
+  and Get started. In a browser tab on an iPhone it recommends Add to Home Screen first, with Continue in Safari (or
+  Continue in the browser) as the second choice. A learner who signed out opens on Sign in, not on the welcome.
+- **Your way.** After the first sign-in on this phone, before the first card: meanings in English or in the
+  learner's own language, and 5, 10 or 20 new cards a day (10 at first). Skip keeps the defaults; both stay in
+  Settings. Shown once per phone, never to a learner who has studied on it.
+- **Guided first card.** Three short tips instead of a tour: on the front, try to remember and tap the card (the
+  answers wait, dimmed); on the back, which button or side means Knew it and Missed it, in the learner's swipe
+  layout; on the next card, Know it by heart. Each says "1 of 3" and has Skip tips; the last has Got it. They end
+  after the answer to the next card. Show tips in the study menu shows them again.
+
 ## Sign-in
 
 Sign in leads with Continue with Google; a code is the text button under it, named after where the code comes from
@@ -98,8 +112,7 @@ meaning, carrying on the turn the finger started.
   instead. Reduce Motion fades every motion whatever the switch says. Only transform and opacity move.
 - A drag that starts on the meaning or the example moves the card too; while the text scrolls, a drag up or down
   scrolls it.
-- **Hints.** For a learner's first three ratings the question face says "Tap the card to check." and the answer
-  face asks "Did you remember it?". Show tips in the study menu shows them for three more ratings. A learner who
+- **Hints.** The guided first card (see First open) takes the place of the one-line hints. A learner who
   used the four swipes from before 0030 sees a short note about the ratings once.
 - **Swipe layout.** Settings › Swipe guide explains the four swipes and lets the learner swap the sides of Knew
   it and Missed it; up always means Know it by heart and down Hide card. The buttons follow the swipes. Keyboard keys belong to
@@ -200,8 +213,9 @@ Ko-fi ([0013](../decisions/0013-support-the-creator.md)).
 
 ## Home Screen and reminders ([0024](../decisions/0024-home-screen-and-reminders.md))
 
-- **Add to Home Screen.** In a browser tab, after a finished session, the first offer on All done, never under the
-  card ([0075](../decisions/0075-first-open-like-a-finished-app.md)): Install on Android (one tap,
+- **Add to Home Screen.** On an iPhone, the welcome recommends it before signing in (0079). In a browser tab, after
+  a finished session, the first offer on All done, never under the card
+  ([0075](../decisions/0075-first-open-like-a-finished-app.md)): Install on Android (one tap,
   Chrome's prompt), Show me on iPhone: the browser's own buttons in order (⋯, Share and View More in Safari 26,
   Share in earlier Safari, then Add to Home Screen) with an arrow at the first one, and Safari first for a page
   opened inside an app ([0074](../decisions/0074-home-screen-steps-point-at-the-button.md)).
