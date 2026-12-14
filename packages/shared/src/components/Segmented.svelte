@@ -82,11 +82,12 @@
     }
   }
   /* All labels share one size: when one is too long (36 500 jours, Aujourd'hui) they all get smaller together, down
-     to 13 px, rather than one wrapping or spilling out of its segment (decision 0048) */
+     to 13 px, rather than one wrapping or spilling out of its segment (decision 0048). 4 px each side leaves
+     Aujourd'hui room at 13 px in Safari at 320 pt, spaced at its own size (decision 0094) */
   button {
     position: relative;
     min-height: var(--tap);
-    padding: 0 6px;
+    padding: 0 4px;
     border-radius: 11px;
     font-size: calc(var(--fs-callout) * var(--fit, 1));
     color: var(--ink);

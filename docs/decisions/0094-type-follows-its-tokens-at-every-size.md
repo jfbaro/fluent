@@ -50,6 +50,8 @@ Font weights were left as the mockups measured them: they differ by role (the to
 
 **Consequences.** Small text is a touch looser than before, as the design notes meant: tab names, the buttons under
 the card, captions. The difference is a fraction of a pixel per letter, but text on the same role now matches on
-every screen. Writing `letter-spacing` directly still works on that one element, but its children fall back to the
+every screen. Looser small text is also a little wider: in Safari at 320 pt, French "Aujourd’hui" on Progress no
+longer fitted its segment at the 13 px floor, so a segmented control's labels now keep 4 px from each side of their
+segment instead of 6. Writing `letter-spacing` directly still works on that one element, but its children fall back to the
 body's spacing, so new styles set `--tracking`. Text with IPA or pinyin in a few catalog notes still falls back to a
 system font outside Apple devices, because the bundled Inter is a Latin subset.
