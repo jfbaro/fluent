@@ -29,13 +29,13 @@ record that names the one it supersedes.
 | [0021](0021-card-turns-over.md) | Show meaning turns the card over to its answer face | Accepted, extended by 0059 (a tap turns it back) |
 | [0022](0022-sign-in-with-google.md) | Sign in with Google next to email codes, collected by the app that started it | Accepted, amended by 0028, 0029 and 0076 |
 | [0023](0023-learner-profile-on-the-phone.md) | Collection never stops; a learner profile stays on the phone; more study statistics uploaded | Accepted, amended by 0065 |
-| [0024](0024-home-screen-and-reminders.md) | Add to Home Screen note, study reminders by free Web Push, and a note on computers | Accepted, amended by 0074 and 0075 |
+| [0024](0024-home-screen-and-reminders.md) | Add to Home Screen note, study reminders by free Web Push, and a note on computers | Accepted, amended by 0074, 0075 and 0079 |
 | [0025](0025-quality-and-security-checks.md) | Lighthouse, installability, security headers, size budgets and free security scans in CI | Accepted, amended by 0054 |
 | [0026](0026-free-tiers-only.md) | Free tiers only: no paid service while Fluent grows | Accepted, amended by 0046 |
 | [0027](0027-workers-dev-address.md) | Fluent lives at fluent.jfbaro.workers.dev, no custom domain for now | Accepted |
 | [0028](0028-google-testing-until-privacy-page.md) | Google sign-in stays in Testing until the privacy page at `/privacy` is live | Accepted |
 | [0029](0029-sign-in-methods.md) | Learners sign in with Google or an email code; the admin with Google only | Accepted, built |
-| [0030](0030-two-grade-study-card.md) | Study card: two grades (Knew it, Missed it), flip to reveal, Hide as a button, visible buttons | Accepted, built in 0052; front rules superseded by 0059 |
+| [0030](0030-two-grade-study-card.md) | Study card: two grades (Knew it, Missed it), flip to reveal, Hide as a button, visible buttons | Accepted, built in 0052; front rules superseded by 0059; hints replaced by 0079 |
 | [0031](0031-typescript-7-waits.md) | TypeScript 7 waits until svelte-check supports it | Accepted |
 | [0032](0032-how-pull-requests-land.md) | How pull requests land: green on the latest commit, squash, numbers given at merge | Accepted, amended by 0061 |
 | [0033](0033-phone-only-pwa.md) | A web app for phones, not an app store app | Accepted |
@@ -82,5 +82,6 @@ record that names the one it supersedes.
 | [0076](0076-sign-in-says-where-the-code-comes-from.md) | Sign in leads with Continue with Google; the code way in has its own screen and, where codes are relayed, asks for an invitation code from the person who invited you | Accepted |
 | [0077](0077-staging-runs-like-production.md) | Staging runs like production: every setting, secret and admin switch the same but names and keys, sign-ups open on both; deploys and production setup refuse while they differ | Accepted |
 | [0078](0078-the-admin-lines-up-and-says-failures-in-words.md) | The admin starts on one edge, fits its tables in their panels, names things instead of showing codes, and says every failure in a sentence | Accepted |
+| [0079](0079-a-welcome-your-way-and-a-guided-first-card.md) | Someone new opens on a welcome with a card to try, Add to Home Screen first on an iPhone; Your way after the first sign-in; three tips on the first card | Accepted |
 | [0080](0080-pix-in-support-fluent.md) | Pix in Support Fluent: the key, Copy key and a static Pix QR code drawn once in the repository, no library in the app | Accepted |
 | [0082](0082-new-cards-at-the-learners-level.md) | New cards at the learner's level: an Elo (1PL IRT) placement from the top on general cards, a bell of difficulty bands with a 3% basic floor, topics to choose; reviews stay with FSRS | Accepted |

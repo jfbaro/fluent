@@ -7,7 +7,10 @@ import { createRequire } from 'node:module';
 import type { Page } from '@playwright/test';
 import {
   adminSession,
+  codeCount,
+  nextCode,
   OWNER,
+  screenSettled,
   settled,
   showMeaning,
   signIn,
@@ -147,16 +150,32 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-test('signed-out screens @smoke', async ({ page }) => {
-  await page.goto('/sign-in');
+test('the first open: welcome, sign-in screens, Your way and the guided first card @smoke', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForURL('**/welcome');
+  expect(await violations(page), 'welcome').toEqual([]);
+  await page.getByRole('button', { name: /^(Get started|Continue in .+)$/ }).click();
+  await page.waitForURL('**/sign-in');
   await page.locator('button.google').waitFor();
   expect(await violations(page), 'sign-in').toEqual([]);
   await toCodeSignIn(page);
   expect(await violations(page), 'email sign-in').toEqual([]);
-  await page.fill('#email', uniqueEmail('a11y-code'));
+  const email = uniqueEmail('a11y-code');
+  const seen = codeCount(email);
+  await page.fill('#email', email);
   await page.click('button[type=submit]');
   await page.waitForURL('**/sign-in/code');
   expect(await violations(page), 'one-time code').toEqual([]);
+  await page.locator('.hidden-input').fill(await nextCode(email, seen));
+  await page.waitForURL('**/your-way');
+  await screenSettled(page);
+  expect(await violations(page), 'Your way').toEqual([]);
+  await page.getByRole('button', { name: 'Start studying' }).click();
+  await page.locator('article.card .coach').waitFor();
+  await screenSettled(page);
+  expect(await violations(page), 'guided first card, front').toEqual([]);
+  await showMeaning(page);
+  expect(await violations(page), 'guided first card, back').toEqual([]);
 });
 
 test('the kind no when sign-up is paused, Day and Night', async ({ page, admin }) => {

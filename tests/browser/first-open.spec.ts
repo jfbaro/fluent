@@ -1,0 +1,160 @@
+/**
+ * The first open of Fluent on a phone (decision 0079): a welcome with a card to try, Add to Home Screen first in
+ * Safari on an iPhone, Your way after the first sign-in on the phone, then the guided first card (gestures.spec.ts).
+ */
+import type { Page } from '@playwright/test';
+import {
+  codeCount,
+  localCount,
+  nextCode,
+  settingsSaved,
+  signOutInApp,
+  toCodeSignIn,
+  uniqueEmail
+} from '../support/fluent.ts';
+import { expect, test } from './fixtures.ts';
+
+/** Safari 26 reports iOS 18.6 whatever the system is; its own Version says 26 */
+const IPHONE_SAFARI_26_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
+const IPHONE_CHROME_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/138.0.7204.119 Mobile/15E148 Safari/604.1';
+const ANDROID_UA =
+  'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+
+const card = (page: Page) => page.locator('.welcome .card');
+
+/** Records what the phone's voice is asked to say (on the prototype: WebKit can replace the speechSynthesis object) */
+async function recordSpeech(page: Page): Promise<void> {
+  await page.context().addInitScript(() => {
+    const said: string[] = [];
+    (window as unknown as { __said: string[] }).__said = said;
+    if (!('speechSynthesis' in window)) return;
+    const speak = SpeechSynthesis.prototype.speak;
+    SpeechSynthesis.prototype.speak = function (this: SpeechSynthesis, u: SpeechSynthesisUtterance) {
+      if (u.text) said.push(u.text);
+      speak.call(this, u);
+    };
+  });
+}
+
+/** Signs a new email in with a code from Sign in, and waits for the screen after it */
+async function signInWithCode(page: Page, email: string): Promise<void> {
+  await toCodeSignIn(page);
+  await page.fill('#email', email);
+  const seen = codeCount(email);
+  await page.click('button[type=submit]');
+  await page.waitForURL('**/sign-in/code');
+  await page.locator('.hidden-input').fill(await nextCode(email, seen));
+}
+
+test.describe('someone new, anywhere but Safari on an iPhone', () => {
+  test.use({ userAgent: ANDROID_UA });
+
+  test('opens on the welcome: a card to try, then Get started leads to Sign in and Back returns', async ({ page }) => {
+    await recordSpeech(page);
+    await page.goto('/');
+    await page.waitForURL('**/welcome');
+    await expect(page.getByRole('heading', { name: 'Advanced English, one expression at a time' })).toBeVisible();
+    await expect(card(page)).toContainText('in the same breath');
+    await expect(page.getByText('Free. No ads. Your study history stays on this phone.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add to Home Screen' }), 'no install offer here').toHaveCount(0);
+
+    // The card turns to its meaning and back, as a study card does
+    await card(page).getByRole('button', { name: 'Show meaning' }).click();
+    await expect(card(page).locator('.meaning')).toBeVisible();
+    await expect(card(page).locator('.meaning')).toContainText('at the same time');
+    await card(page).getByRole('button', { name: 'Show expression' }).click();
+    await expect(card(page).locator('.front')).toBeVisible();
+    // Its play button says the expression with the phone's voice: before signing in no recording can be read
+    if (await page.evaluate(() => 'speechSynthesis' in window)) {
+      await card(page).getByRole('button', { name: 'Play pronunciation' }).click();
+      await expect
+        .poll(() => page.evaluate(() => (window as unknown as { __said: string[] }).__said))
+        .toEqual(['in the same breath']);
+    }
+
+    await page.getByRole('button', { name: 'Get started' }).click();
+    await page.waitForURL('**/sign-in');
+    await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+    await page.getByRole('button', { name: 'Back' }).click();
+    await page.waitForURL('**/welcome');
+  });
+
+  test('Your way comes once, after the first sign-in, and its choices shape the first day @smoke', async ({ page }) => {
+    const email = uniqueEmail('your way');
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Get started' }).click();
+    await page.waitForURL('**/sign-in');
+    await signInWithCode(page, email);
+    await page.waitForURL('**/your-way');
+    await expect(page.getByRole('heading', { name: 'Your way' })).toBeVisible();
+    // English meanings and 10 new cards a day are chosen at first, as in Settings
+    await expect(page.getByRole('radio', { name: 'English', exact: true })).toBeChecked();
+    await expect(page.getByRole('radio', { name: '10', exact: true })).toBeChecked();
+    await expect(page.getByText('Translate shows Portuguese when you need it.')).toBeVisible();
+
+    await page.getByRole('radio', { name: 'Portuguese', exact: true }).click();
+    await expect(page.getByText('In Portuguese you understand at once.', { exact: false })).toBeVisible();
+    await page.getByRole('radio', { name: '20', exact: true }).click();
+    await expect(page.getByText('A brisk pace', { exact: false })).toBeVisible();
+    await page.getByRole('button', { name: 'Start studying' }).click();
+    await page.waitForURL((url) => url.pathname === '/');
+    await expect(page.locator('article.card .hero')).toBeVisible();
+    await expect(page.locator('.count > span').first()).toHaveText(/\/\s*20$/);
+    await settingsSaved(page, { explanations: 'pt-BR', newPerDay: 20, choicesMade: true });
+    await expect.poll(() => localCount(page, 'yourWay.chosen')).toBe(1);
+
+    // Signing out and back in on this phone goes straight to Sign in, and on to the card: no welcome, no Your way
+    await signOutInApp(page);
+    await signInWithCode(page, email);
+    await page.waitForURL((url) => url.pathname === '/');
+    await expect(page.locator('article.card .hero')).toBeVisible();
+  });
+
+  test('Skip on Your way keeps the defaults and goes to the first card', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Get started' }).click();
+    await signInWithCode(page, uniqueEmail('skip your way'));
+    await page.waitForURL('**/your-way');
+    await page.getByRole('button', { name: 'Skip', exact: true }).click();
+    await page.waitForURL((url) => url.pathname === '/');
+    await expect(page.locator('article.card .hero')).toBeVisible();
+    await expect(page.locator('.count > span').first()).toHaveText(/\/\s*10$/);
+    await settingsSaved(page, { choicesMade: true });
+    await expect.poll(() => localCount(page, 'yourWay.skipped')).toBe(1);
+  });
+});
+
+test.describe('someone new in Safari on an iPhone', () => {
+  test.use({ userAgent: IPHONE_SAFARI_26_UA });
+
+  test('the welcome recommends Add to Home Screen before signing in, and Continue in Safari still signs in @smoke', async ({
+    page
+  }) => {
+    await page.goto('/');
+    await page.waitForURL('**/welcome');
+    await expect(
+      page.getByText('Recommended: it opens like an app and keeps your progress on this iPhone.')
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Add to Home Screen' }).click();
+    const sheet = page.locator('dialog[open]');
+    await expect(sheet.getByText('Add Fluent to your Home Screen')).toBeVisible();
+    await sheet.getByRole('button', { name: 'Got it' }).click();
+    await expect(sheet).toHaveCount(0);
+    await page.getByRole('button', { name: 'Continue in Safari' }).click();
+    await page.waitForURL('**/sign-in');
+  });
+});
+
+test.describe('someone new in another browser on an iPhone', () => {
+  test.use({ userAgent: IPHONE_CHROME_UA });
+
+  test('the welcome names the browser, not Safari, for going on without the Home Screen', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForURL('**/welcome');
+    await expect(page.getByRole('button', { name: 'Continue in Safari' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Continue in the browser' }).click();
+    await page.waitForURL('**/sign-in');
+  });
+});

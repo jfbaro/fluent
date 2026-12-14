@@ -13,6 +13,7 @@ import {
   gradeCatalog,
   heroText,
   localCount,
+  putTipsAway,
   runFromAfternoon,
   screenSettled,
   settled,
@@ -427,6 +428,7 @@ test.describe('rating', () => {
   );
 
   test('a swipe up rates Know it by heart from either face', async ({ learner: { page } }) => {
+    await putTipsAway(page);
     for (const face of ['front', 'back'] as const) {
       const term = await heroText(page);
       if (face === 'back') await showMeaning(page);
@@ -441,6 +443,7 @@ test.describe('rating', () => {
   test('a swipe down hides the card from either face, asking first as Hide card does; Cancel keeps it', async ({
     learner: { page }
   }) => {
+    await putTipsAway(page);
     const term = await heroText(page);
     await cardAtRest(page);
     const box = (await page.locator('article.card').boundingBox())!;

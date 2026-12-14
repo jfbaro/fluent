@@ -11,6 +11,7 @@
 | 19 to 21 | Listen: its list, the wait, the meaning | `mockups/day/19-listen.png`, `20-listen-player.png`, `21-listen-meaning.png` |
 | 25 | Progress as one long page: target, time and days studied, the new-cards suggestion, Coming up, Hardest for you | `mockups/day/25-progress-whole.png` |
 | 26 | The invitation code way in, where an administrator relays codes | `mockups/day/26-invitation-code.png` |
+| 27 to 31 | The welcome (in Safari on an iPhone, and elsewhere), Your way, the guided first card on its front and back | `mockups/day/27-welcome-iphone-safari.png`, `28-welcome.png`, `29-your-way.png`, `30-first-card-tip.png`, `31-first-card-tip-back.png` |
 
 Mockups 03, 05 and 06 come from ChatGPT's handoff of 13 December 2026 and show the two-grade card
 ([0052](../decisions/0052-two-grade-card-as-built.md)); mockup 04, the old gesture guide, is gone. Since
@@ -37,6 +38,10 @@ and approved on 13 December 2026 with the rest of the first-open screens
 ([0075](../decisions/0075-first-open-like-a-finished-app.md)). The older `01-email-sign-in.png` still gives the layout
 of the email screen, now titled "Sign in with email" and reached from Sign in. Render 26 shows the production wording,
 with the sign-in options changed to relayed codes on their way to the page.
+
+Mockups 27 to 31 are the first-open screens of [0079](../decisions/0079-a-welcome-your-way-and-a-guided-first-card.md),
+drawn in Portuguese and approved on 13 December 2026. Mockups 30 and 31 also show the bottom tab bar of stage 3 of
+0075, which renders 30 and 31 do not have yet; they give the tip bubble, the dimmed answers and the card around them.
 
 Mockup 25 extends mockup 11 with what [0065](../decisions/0065-progress-shows-the-learner-their-own-use.md) adds.
 It was drawn on the real screen and approved on 13 December 2026; render 25 shows the whole page at once.

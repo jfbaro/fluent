@@ -42,6 +42,11 @@ import { usage } from './usage.ts';
 import { records as usageRecords } from './usage-store.ts';
 import { buildProfile, type LearnerProfile } from './profile.ts';
 
+/** Nothing studied on this phone yet and Your way never answered: the first sign-in here (decision 0079) */
+function firstRun(): boolean {
+  return study.states.size === 0 && !settings.prefs.choicesMade;
+}
+
 export type BootState = 'booting' | 'signed-out' | 'ready' | 'failed';
 
 class AppState {
@@ -75,7 +80,10 @@ class AppState {
     if (!account || account.locked) {
       this.pendingEmail = account?.email ?? '';
       this.boot = 'signed-out';
-      if (!router.route.name.startsWith('sign-in')) router.go('/sign-in', { replace: true, direction: 'none' });
+      // Someone new on this phone starts at the welcome; someone who signed out goes straight to Sign in (0079).
+      const name = router.route.name;
+      if (!name.startsWith('sign-in') && name !== 'welcome')
+        router.go(account ? '/sign-in' : '/welcome', { replace: true, direction: 'none' });
       if (readable) this.started();
       return;
     }
@@ -127,7 +135,9 @@ class AppState {
       await this.loadPersonal();
       await study.init(this.db, account.id);
       this.boot = 'ready';
-      if (router.route.name.startsWith('sign-in')) router.go('/', { replace: true, direction: 'none' });
+      // Right after the first sign-in on this phone, Your way comes before the first card (decision 0079).
+      if (router.route.name.startsWith('sign-in'))
+        router.go(firstRun() ? '/your-way' : '/', { replace: true, direction: 'none' });
       this.started();
       // Everything below is background work after the first card is on screen.
       requestAnimationFrame(() => {
