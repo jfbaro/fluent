@@ -5,7 +5,7 @@
  *   /sw.js             stable learner service worker (static asset, always revalidated)
  *   /assets|content|releases|audio/*   immutable R2 objects
  *   /admin/*           admin PWA (static assets, online only)
- *   /api/v1/*          JSON API
+ *   /api/v1/*          JSON API (study progress sync: progress.ts)
  *
  * A cron trigger sends the study reminders that are due (reminders.ts).
  */
@@ -35,6 +35,7 @@ import {
   readObject,
   serveLearnerHtml
 } from './publication.ts';
+import { syncProgress } from './progress.ts';
 import { handleSubmissions } from './submissions.ts';
 import { receiveKofi } from './support.ts';
 import { receiveUsage } from './usage.ts';
@@ -98,6 +99,7 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
   }
   if (path.startsWith('/api/v1/submissions')) return handleSubmissions(request, env, path);
   if (path === '/api/v1/usage' && method === 'POST') return receiveUsage(request, env);
+  if (path === '/api/v1/progress/sync' && method === 'POST') return syncProgress(request, env);
   if (path === '/api/v1/push-key' || path === '/api/v1/push-subscriptions') return handleReminders(request, env, path);
   if (path.startsWith('/api/v1/admin/')) return handleAdmin(request, env, path);
   throw new HttpError(404, 'NOT_FOUND');

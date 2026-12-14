@@ -1,0 +1,328 @@
+/**
+ * Progress sync (docs/decisions/0114-progress-sync.md and 0115-progress-merge-rules.md).
+ *
+ * Every phone keeps its whole study history in IndexedDB and works without a network. It sends what changed as
+ * batches to POST /api/v1/progress/sync and receives the batches the account's other phones sent. The Worker checks
+ * each change with `parseChange`, stores each batch once and numbers it per account; it decides nothing. Every phone
+ * merges the same changes into the same result, whatever order they arrive in and however often (0115).
+ */
+import { TOPICS, type Topic } from './catalog.ts';
+
+/** Version of the change format inside a batch. A phone stops at a batch with a newer one until it is updated. */
+export const PROGRESS_FORMAT = 1;
+
+export const PROGRESS_LIMITS = {
+  /** Changes in one batch */
+  batchChanges: 400,
+  /** UTF-8 bytes of one batch's changes written as JSON */
+  batchBytes: 64_000,
+  /** Batches one request sends */
+  pushBatches: 4,
+  /** Request body, in bytes */
+  requestBytes: 280_000,
+  /** Batches one answer returns, and roughly their bytes; an answer always holds at least one waiting batch */
+  pullBatches: 100,
+  pullBytes: 1_000_000,
+  /** Requests that send batches, per account per UTC day: a day of study needs about 30, a first upload of a long
+   * history about 10 */
+  pushesPerDay: 400
+} as const;
+
+/** Times outside these are refused: a clock this wrong is a bug, not a study session */
+const EARLIEST = Date.UTC(2020, 0, 1);
+const LATEST = Date.UTC(2100, 0, 1);
+/** A due date can be far ahead: the longest maximum interval is 36,500 days */
+const LATEST_DUE = Date.UTC(2300, 0, 1);
+
+/** A card's FSRS memory after a review (the learner app's MemoryState), with dates as epoch milliseconds */
+export interface WireMemory {
+  /** stability */
+  s: number;
+  /** difficulty */
+  d: number;
+  /** dueAt */
+  due: number;
+  /** lastReviewAt */
+  last: number | null;
+  /** FSRS state: 0 new, 1 learning, 2 review, 3 relearning */
+  st: 0 | 1 | 2 | 3;
+  /** scheduleStatus */
+  ss: string;
+  reps: number;
+  lapses: number;
+  /** scheduledDays */
+  sd: number;
+  /** learningStep */
+  ls: number;
+}
+
+/** A rating. Identified by its card and time: the same rating received twice is kept once. */
+export interface ReviewChange {
+  k: 'review';
+  card: string;
+  at: number;
+  /** The learner's local study day on the phone that rated */
+  day: string;
+  grade: 1 | 2 | 3 | 4;
+  /** How long the answer took, in milliseconds */
+  ms: number;
+  early: boolean;
+  /** When the rating this one followed was given, or null for the card's first: tells the merge whether `after` still holds */
+  prev: number | null;
+  after: WireMemory;
+}
+
+/** Undo of the rating given to `card` at `at`. Permanent: the rating never counts again on any phone. */
+export interface UndoChange {
+  k: 'undo';
+  card: string;
+  at: number;
+}
+
+/** A card hidden or shown again. The latest wins. */
+export interface HideChange {
+  k: 'hide';
+  card: string;
+  at: number;
+  hidden: boolean;
+}
+
+export type PersonalStatus = 'private' | 'queued' | 'with_editor' | 'accepted' | 'rejected' | 'withdrawn';
+const PERSONAL_STATUSES: readonly PersonalStatus[] = [
+  'private',
+  'queued',
+  'with_editor',
+  'accepted',
+  'rejected',
+  'withdrawn'
+];
+
+/**
+ * A personal expression as the learner wrote it. `private` keeps its meaning on every phone: never sent to the
+ * editor. Syncing is not sharing: no one reads these but the learner's own phones.
+ */
+export interface WirePersonal {
+  term: string;
+  meaning: string;
+  note: string;
+  private: boolean;
+  status: PersonalStatus;
+  createdAt: number;
+}
+
+/** A personal expression saved (`item`) or deleted (`item` null), at `at`. The latest wins; a deletion is final. */
+export interface PersonalChange {
+  k: 'personal';
+  id: string;
+  at: number;
+  item: WirePersonal | null;
+}
+
+/** The day's recall estimate for Progress. The latest of the day wins. */
+export interface SnapshotChange {
+  k: 'snapshot';
+  day: string;
+  at: number;
+  estimate: number;
+  studied: number;
+}
+
+/** The study settings that shape every phone's plan and schedule. The rest stay on each phone. */
+export interface SyncedSettings {
+  newPerDay: number;
+  topics: Topic[];
+  retention: number;
+  maxInterval: number;
+}
+export type SyncedSetting = keyof SyncedSettings;
+export const SYNCED_SETTINGS: readonly SyncedSetting[] = ['newPerDay', 'topics', 'retention', 'maxInterval'];
+
+/** One study setting chosen at `at`. The latest wins, setting by setting. */
+export type SettingChange = {
+  [K in SyncedSetting]: { k: 'setting'; key: K; at: number; value: SyncedSettings[K] };
+}[SyncedSetting];
+
+export type ProgressChange = ReviewChange | UndoChange | HideChange | PersonalChange | SnapshotChange | SettingChange;
+
+export interface ProgressBatch {
+  /** Random, chosen by the phone: a batch sent twice is stored once */
+  id: string;
+  changes: ProgressChange[];
+}
+
+export interface ProgressSyncRequest {
+  /** The account the phone's database belongs to; refused when it is not the session's (409) */
+  accountId: string;
+  /** The number of the last batch this phone has from the server, 0 at first */
+  cursor: number;
+  /**
+   * The id of that batch. A batch under that number with another id, or none, means the server lost batches (a
+   * database restore) and numbers them again: the answer is `reset`.
+   */
+  cursorId: string | null;
+  push: ProgressBatch[];
+}
+
+/** A batch stored on the server. `changes` is checked JSON, as the Worker stored it. */
+export interface PulledBatch {
+  id: string;
+  seq: number;
+  v: number;
+  changes: ProgressChange[];
+}
+
+export interface ProgressSyncResponse {
+  /** The number each sent batch has on the server, also for a batch it already had */
+  stored: { id: string; seq: number }[];
+  /** Batches after the cursor, oldest first, without the ones this request sent */
+  pull: PulledBatch[];
+  /** The cursor to send next time, and the id of its batch */
+  cursor: number;
+  cursorId: string | null;
+  /** More batches wait after this answer */
+  more: boolean;
+  /**
+   * The server has no batch under the phone's cursor with its id: it lost batches (a database restore). Nothing was
+   * stored; the phone sends its whole history again and reads from 0.
+   */
+  reset?: true;
+}
+
+// ---------- Checks shared by the Worker and the app ----------
+
+const CARD_ID = /^[A-Za-z0-9._:-]{1,100}$/;
+const PERSONAL_ID = /^u-[A-Za-z0-9-]{1,80}$/;
+const BATCH_ID = /^[A-Za-z0-9_-]{16,64}$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const STATUS_WORD = /^[a-z]{1,20}$/;
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v);
+const int = (v: unknown, min: number, max: number): v is number =>
+  typeof v === 'number' && Number.isSafeInteger(v) && v >= min && v <= max;
+const num = (v: unknown, min: number, max: number): v is number =>
+  typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
+const time = (v: unknown): v is number => int(v, EARLIEST, LATEST);
+const text = (v: unknown, max: number): v is string => typeof v === 'string' && v.length <= max;
+
+export function parseMemory(v: unknown): WireMemory | null {
+  if (!isObj(v)) return null;
+  const { s, d, due, last, st, ss, reps, lapses, sd, ls } = v;
+  if (!num(s, 0, 1e9) || !num(d, 0, 1e9) || !int(due, EARLIEST, LATEST_DUE)) return null;
+  if (last !== null && !time(last)) return null;
+  if (st !== 0 && st !== 1 && st !== 2 && st !== 3) return null;
+  if (typeof ss !== 'string' || !STATUS_WORD.test(ss)) return null;
+  if (!int(reps, 0, 1e7) || !int(lapses, 0, 1e7) || !int(sd, 0, 1e6) || !int(ls, 0, 1000)) return null;
+  return { s, d, due, last, st, ss, reps, lapses, sd, ls };
+}
+
+function parsePersonal(v: unknown): WirePersonal | null {
+  if (!isObj(v)) return null;
+  const { term, meaning, note, status, createdAt } = v;
+  if (!text(term, 500) || !text(meaning, 2000) || !text(note, 4000) || typeof v.private !== 'boolean') return null;
+  if (!PERSONAL_STATUSES.includes(status as PersonalStatus) || !time(createdAt)) return null;
+  return { term, meaning, note, private: v.private, status: status as PersonalStatus, createdAt };
+}
+
+function parseSetting(key: unknown, value: unknown): SettingChange['value'] | undefined {
+  switch (key) {
+    case 'newPerDay':
+      return int(value, 0, 500) ? value : undefined;
+    case 'maxInterval':
+      return int(value, 1, 36_500) ? value : undefined;
+    case 'retention':
+      return num(value, 0.5, 0.99) ? value : undefined;
+    case 'topics': {
+      if (!Array.isArray(value) || !value.length || value.length > TOPICS.length) return undefined;
+      const known = value.filter((t): t is Topic => TOPICS.includes(t as Topic));
+      return known.length === value.length && new Set(known).size === known.length ? known : undefined;
+    }
+    default:
+      return undefined;
+  }
+}
+
+/** The change as a clean copy with only the fields of its kind, or null when anything in it is out of range */
+export function parseChange(v: unknown): ProgressChange | null {
+  if (!isObj(v)) return null;
+  switch (v.k) {
+    case 'review': {
+      const { card, at, day, grade, ms, early, prev } = v;
+      if (typeof card !== 'string' || !CARD_ID.test(card) || !time(at)) return null;
+      if (typeof day !== 'string' || !DAY.test(day) || !int(grade, 1, 4) || !int(ms, 0, 86_400_000)) return null;
+      if (typeof early !== 'boolean' || (prev !== null && !time(prev))) return null;
+      const after = parseMemory(v.after);
+      if (!after) return null;
+      return { k: 'review', card, at, day, grade: grade as ReviewChange['grade'], ms, early, prev, after };
+    }
+    case 'undo': {
+      const { card, at } = v;
+      if (typeof card !== 'string' || !CARD_ID.test(card) || !time(at)) return null;
+      return { k: 'undo', card, at };
+    }
+    case 'hide': {
+      const { card, at, hidden } = v;
+      if (typeof card !== 'string' || !CARD_ID.test(card) || !time(at) || typeof hidden !== 'boolean') return null;
+      return { k: 'hide', card, at, hidden };
+    }
+    case 'personal': {
+      const { id, at } = v;
+      if (typeof id !== 'string' || !PERSONAL_ID.test(id) || !time(at)) return null;
+      if (v.item === null) return { k: 'personal', id, at, item: null };
+      const item = parsePersonal(v.item);
+      return item ? { k: 'personal', id, at, item } : null;
+    }
+    case 'snapshot': {
+      const { day, at, estimate, studied } = v;
+      if (typeof day !== 'string' || !DAY.test(day) || !time(at)) return null;
+      if (!num(estimate, 0, 1e7) || !int(studied, 0, 1e7)) return null;
+      return { k: 'snapshot', day, at, estimate, studied };
+    }
+    case 'setting': {
+      const { key, at } = v;
+      if (!time(at)) return null;
+      const value = parseSetting(key, v.value);
+      return value === undefined ? null : ({ k: 'setting', key, at, value } as SettingChange);
+    }
+    default:
+      return null;
+  }
+}
+
+const encoder = new TextEncoder();
+
+/** UTF-8 bytes of a batch's changes as JSON, the size the Worker limits */
+export function changesBytes(changes: readonly ProgressChange[]): number {
+  return encoder.encode(JSON.stringify(changes)).length;
+}
+
+/** A sent batch as a clean copy, or null when its id, size or any change is not acceptable */
+export function parseBatch(v: unknown): ProgressBatch | null {
+  if (!isObj(v) || typeof v.id !== 'string' || !BATCH_ID.test(v.id)) return null;
+  if (!Array.isArray(v.changes) || !v.changes.length || v.changes.length > PROGRESS_LIMITS.batchChanges) return null;
+  const changes: ProgressChange[] = [];
+  for (const raw of v.changes) {
+    const change = parseChange(raw);
+    if (!change) return null;
+    changes.push(change);
+  }
+  return changesBytes(changes) <= PROGRESS_LIMITS.batchBytes ? { id: v.id, changes } : null;
+}
+
+/** The key a change replaces earlier changes under, on the phone that waits to send them */
+export function changeKey(change: ProgressChange): string {
+  switch (change.k) {
+    case 'review':
+      return `review:${change.card}@${change.at}`;
+    case 'undo':
+      return `undo:${change.card}@${change.at}`;
+    case 'hide':
+      return `hide:${change.card}`;
+    case 'personal':
+      return `personal:${change.id}`;
+    case 'snapshot':
+      return `snapshot:${change.day}`;
+    case 'setting':
+      return `setting:${change.key}`;
+  }
+}
