@@ -56,9 +56,15 @@ export const LANGUAGE_NAMES: Record<string, string> = {
   fr: 'Français'
 };
 
-/** A language's name in the interface language ("Brazilian Portuguese", "portugais (Brésil)") */
+/**
+ * A language's name in the interface language, as it reads inside a sentence ("Brazilian Portuguese", "portugais
+ * (Brésil)"). Portuguese, Spanish and French write language names in lower case, but Safari gives them capitalised,
+ * as for a menu ("Francês"), so their first letter is lowered (R92). English keeps its capital.
+ */
 export function languageName(code: string): string {
-  return languageNameIn(code, uiLanguage()) ?? LANGUAGE_NAMES[code] ?? code;
+  const ui = uiLanguage();
+  const name = languageNameIn(code, ui) ?? LANGUAGE_NAMES[code] ?? code;
+  return ui === 'en' ? name : name.charAt(0).toLocaleLowerCase(ui) + name.slice(1);
 }
 
 export function uiLanguage(): InterfaceLanguage {

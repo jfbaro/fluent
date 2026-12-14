@@ -87,6 +87,8 @@
   let animating = false;
   /** Undo is bringing a card back: the session may show it before undo() goes on */
   let undoing = false;
+  /** An Undo that came while a card was leaving: it takes that card back once it has gone (R89) */
+  let undoOnLanding = false;
   /**
    * Taps and releases right after the card turns, or comes back with Undo, are ignored: a double tap never turns the
    * card over and straight back or becomes a rating, and the second tap of a double tap on Undo never turns over the
@@ -248,11 +250,13 @@
     // A swipe down asks first, as Hide card does, while the card waits where it went
     if (exit === HIDE_WAY && via === 'swipe' && !(await confirmHide())) {
       animating = false;
+      undoOnLanding = false;
       return false;
     }
     const ok = exit === HIDE_WAY ? await study.hide() : await study.rate(ratingOf(layout, exit));
     if (!ok) {
       animating = false;
+      undoOnLanding = false;
       toast(t('saveFailed'));
       return false;
     }
@@ -287,6 +291,10 @@
     const result = exit === HIDE_WAY ? 'hide' : ratingOf(layout, exit);
     if (settings.prefs.swipeFeedback) resultLayer?.show(exit, result);
     toast(result === 'hide' ? t('cardHidden') : t(RATING_LABELS[result]), { label: t('undo'), run: undo });
+    if (undoOnLanding) {
+      undoOnLanding = false;
+      void undo();
+    }
   }
 
   /**
@@ -339,7 +347,13 @@
 
   /** Takes back the latest rating or hide: the card slides back in from where it left, over the card it replaces */
   async function undo(): Promise<void> {
-    if (animating || !study.canUndo || !cardEl) return;
+    // Undo on the toast before, or Z, while the next card is still leaving: that card comes back once it has gone, so
+    // the tap is never lost (R89)
+    if (animating) {
+      undoOnLanding = true;
+      return;
+    }
+    if (!study.canUndo || !cardEl) return;
     const card = cardEl;
     const leaving = turn.cover(card, true);
     let restored: Awaited<ReturnType<typeof study.undo>> = null;
@@ -901,6 +915,9 @@
   }
   .head {
     flex: none;
+    /* Clears the fade when the front scrolls (the first tip on a small phone), as .body does on the back (R91). Kept
+       whether or not it scrolls: room that came and went with the fade would resize what decides it. */
+    padding-bottom: 28px;
   }
   .tip-up {
     margin-top: 26px;

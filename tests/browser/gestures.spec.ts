@@ -12,6 +12,7 @@ import {
   settingsSaved,
   showMeaning,
   swipeCard,
+  useInterface,
   wait
 } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
@@ -55,6 +56,26 @@ test.describe('the guided first card', () => {
     await page.locator('dialog[open]').getByText('Show tips').click();
     await expect(coach(page)).toContainText('1 of 3');
   });
+
+  test(
+    'on a small phone the first tip, scrolled to its end, stays clear of the fade at the card’s foot (R91)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await page.setViewportSize({ width: 375, height: 548 }); // an iPhone SE in Safari, under its bars
+      await useInterface(page, 'Português', 'pt-BR');
+      await page.goto('/');
+      await cardAtRest(page);
+      const reading = page.locator('article.card .reading');
+      await expect(reading, 'the front with its tip needs more room than the card has').toHaveClass(/\bscrolls\b/);
+      await reading.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+      const area = (await reading.boundingBox())!;
+      const tip = (await coach(page).boundingBox())!;
+      const fade = 22; // the reading area's mask (Study.svelte, .reading.scrolls)
+      expect(tip.y + tip.height, '“1 de 3” and Pular dicas above the fade').toBeLessThanOrEqual(
+        area.y + area.height - fade
+      );
+    }
+  );
 
   test('the second tip names the sides of the learner’s own swipe layout', async ({ learner: { page } }) => {
     await page.goto('/settings/swipe-guide');

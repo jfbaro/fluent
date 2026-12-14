@@ -98,6 +98,7 @@ const dictionary: Dictionary = {
   preparing: 'Préparation de votre bibliothèque…',
   preparingFailed: 'Fluent n’a pas pu charger votre bibliothèque. Vérifiez la connexion et réessayez.',
   tryAgain: 'Réessayer',
+  screenFailed: 'Impossible d’ouvrir cet écran. Vérifiez la connexion et réessayez.',
   showMeaning: 'Voir le sens',
   showExpression: 'Voir l’expression',
   translate: 'Traduire',

@@ -437,6 +437,13 @@ export async function putTipsAway(page: Page): Promise<void> {
   await expect(tip).toHaveCount(0);
 }
 
+/**
+ * An installed iPhone 15's whole screen. Safari's test screen (393 x 659, without Safari's bars) is short enough that a
+ * long back scrolls, and then a swipe up or down scrolls the text instead of rating or hiding (decision 0059): tests
+ * that swipe up or down on the back open on this screen, so they do not pass or fail with the card that comes up (R90).
+ */
+export const WHOLE_IPHONE_15 = { width: 393, height: 852 };
+
 /** Waits until the study card is at rest: no turn, arrival or return still moving it, so it takes a finger again */
 export async function cardAtRest(page: Page): Promise<void> {
   await page.waitForFunction(() => {
