@@ -23,7 +23,7 @@ import {
   signIn,
   wait
 } from '../../tests/support/fluent.ts';
-import { listenRow, recordedCards, saveMisses } from '../../tests/support/listen.ts';
+import { recordedCards, saveMisses } from '../../tests/support/listen.ts';
 
 const OUT = process.env.OUT ?? `${ROOT}/docs/design/rendered`;
 /** Safari 26 on an iPhone, which offers the Home Screen before signing in (decision 0079) */
@@ -116,6 +116,28 @@ async function studyScreens() {
   await page.click('dialog[open] >> text=Cancel');
 }
 
+/** Sets the interface language on Settings › Interface language, by the language's own name */
+async function chooseInterface(p, name) {
+  await p.goto(`${BASE}/settings/interface`);
+  await p.click(`button[role=radio]:has-text("${name}")`);
+  await wait(300);
+}
+
+/** The screens with the tab bar in Portuguese, as their mockups were drawn (decision 0084) */
+async function tabScreens() {
+  await chooseInterface(page, 'Português');
+  await open('/');
+  await page.waitForSelector('article.card .hero');
+  await shot('32-study-tabs');
+  await open('/library');
+  await shot('34-library-tabs');
+  await open('/progress');
+  await shot('35-progress-tabs');
+  await open('/settings');
+  await shot('36-settings-tabs');
+  await chooseInterface(page, 'English');
+}
+
 async function otherScreens() {
   await open('/library');
   await shot('08-library');
@@ -142,10 +164,12 @@ async function otherScreens() {
 await setAppearance('Day');
 await studyScreens();
 await otherScreens();
+await tabScreens();
 theme = 'night';
 await setAppearance('Night');
 await studyScreens();
 await otherScreens();
+await tabScreens();
 
 // Sign-in screens, signed out, in each theme
 for (const scheme of ['light', 'dark']) {
@@ -248,8 +272,6 @@ for (const scheme of ['light', 'dark']) {
   await saveMisses(p, recorded.slice(0, 2));
   await p.reload();
   await p.waitForSelector('article.card');
-  await listenRow(p);
-  await snap('17-study-menu-listen-locked');
   await p.goto(`${BASE}/listen`);
   await p.waitForSelector('.state-mark');
   await snap('18-listen-locked');
@@ -257,6 +279,13 @@ for (const scheme of ['light', 'dark']) {
   await p.goto(`${BASE}/listen`);
   await p.getByRole('button', { name: 'Play my list' }).waitFor();
   await snap('19-listen');
+  // Listen's tab in Portuguese, as its mockup was drawn (decision 0084)
+  await chooseInterface(p, 'Português');
+  await p.goto(`${BASE}/listen`);
+  await p.locator('.screen .btn-primary').waitFor();
+  await snap('33-listen-tabs');
+  await chooseInterface(p, 'English');
+  await p.goto(`${BASE}/listen`);
   await p.getByRole('button', { name: 'Play my list' }).click();
   await p.getByRole('button', { name: 'Skip intro' }).click();
   await p.getByText(/^Meaning in [6-9]\u00a0s$/).waitFor({ timeout: 15_000 });

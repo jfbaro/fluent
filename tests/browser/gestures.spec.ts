@@ -6,6 +6,7 @@ import type { Page } from '@playwright/test';
 import {
   cardAtRest,
   heroText,
+  openTab,
   putTipsAway,
   screenSettled,
   settingsSaved,
@@ -190,11 +191,7 @@ test.describe('installed iPhone app', () => {
   }
 
   test('a drag from the left edge pulls the screen back like a native app', async ({ learner: { page } }) => {
-    await page.getByRole('button', { name: 'More actions' }).click();
-    await page.locator('dialog[open]').getByText('Settings').click();
-    await page.waitForURL('**/settings');
-    // The study screen, with its closing menu, leaves when the push motion ends
-    await screenSettled(page);
+    await openTab(page, 'Settings');
     await page.getByText('Swipe guide').click();
     await page.waitForURL('**/settings/swipe-guide');
     await screenSettled(page);
@@ -209,8 +206,11 @@ test.describe('installed iPhone app', () => {
     await page.waitForURL(/\/settings$/);
     await expect(page.locator('.layer')).toHaveCount(1);
 
+    // A tab's first screen has no Back, so the drag leaves it where it is (decision 0084)
     await edgeDrag(page, 260);
-    await page.waitForURL((url) => url.pathname === '/');
+    expect(new URL(page.url()).pathname).toBe('/settings');
+    await expect(page.locator('.layer')).toHaveCount(1);
+    await openTab(page, 'Study');
     await edgeDrag(page, 260);
     expect(new URL(page.url()).pathname).toBe('/');
     await expect(page.locator('.layer')).toHaveCount(1);
@@ -340,7 +340,7 @@ test.describe('what each swipe did (decision 0020)', () => {
       'aria-checked',
       'false'
     );
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await openTab(page, 'Study');
     await page.waitForSelector('article.card');
     await wait(500);
     await showMeaning(page);

@@ -131,6 +131,7 @@
   --radius-control: 16px;
   --radius-field: 16px;
   --topbar: 72px;
+  --tabbar: 52px; /* the learner's tabs, above the home indicator (0084) */
   --tap: 44px;
 
   /*
@@ -154,6 +155,7 @@
   --fs-subhead: 17px; /* secondary lines in rows */
   --fs-footnote: 15px; /* captions, labels, notes */
   --fs-caption: 14px; /* the smallest text: keyboard hints, the support line */
+  --fs-tab: 11px; /* the names under the tab icons, as on iPhone and Android (0084) */
 
   --track-numeral: -0.04em; /* the large figures on Progress and Downloads */
   --track-display: -0.036em;

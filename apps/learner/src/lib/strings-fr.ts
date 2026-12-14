@@ -137,6 +137,7 @@ const dictionary: Dictionary = {
   playMeaning: 'Écouter le sens',
   playExample: 'Écouter l’exemple',
   moreActions: 'Plus d’actions',
+  sections: 'Rubriques',
   back: 'Retour',
   close: 'Fermer',
   library: 'Bibliothèque',
@@ -231,6 +232,7 @@ const dictionary: Dictionary = {
   explanations: 'Explications',
   pronunciation: 'Prononciation',
   study: 'Étude',
+  studyTab: 'Étudier',
   newCardsPerDay: 'Nouvelles cartes par jour',
   confirmBeforeHiding: 'Confirmer avant de masquer',
   coinAnimations: 'Animations de pièce',
@@ -385,10 +387,9 @@ const dictionary: Dictionary = {
   whenNow: 'maintenant',
   // Listen (decisions 0050 and 0051)
   listen: 'Écouter',
-  listenLockedRow: 'Se débloque après 5 expressions oubliées\u00a0· {n}\u00a0sur\u00a05',
   listenLockedBody:
     'Écouter fait entendre les expressions qui vous posent le plus de difficultés, pour les travailler sans toucher l’écran. Le mode se débloque quand vous avez choisi {label} pour 5 expressions différentes.',
-  listenLockedProgress: '{n} expressions sur 5',
+  listenLockedProgress: '{n}\u00a0expressions\u00a0sur\u00a05',
   noRecentMisses: 'Aucun oubli récent. Votre liste apparaîtra lorsque vous aurez des expressions à travailler.',
   yourListeningList: 'Votre liste d’écoute',
   listenReady:
@@ -396,7 +397,7 @@ const dictionary: Dictionary = {
   listenSingle: 'Travaillez une expression qui vous a posé problème.',
   noStudyChange: 'L’écoute ne modifie ni votre programme quotidien ni votre progression.',
   playMyList: 'Écouter ma liste',
-  backToStudy: 'Retour à l’étude',
+  goToStudy: 'Aller étudier',
   oneExpression: '1 expression',
   manyExpressions: '{n} expressions',
   underAMinute: 'Moins d’une minute',

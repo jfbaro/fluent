@@ -160,16 +160,12 @@
   const failed = $derived(listen.stage === 'problem' && listen.problem ? listen.problem : null);
 </script>
 
-{#snippet backToStudy()}
-  <button class="btn-secondary" onclick={() => router.back()}>{t('backToStudy')}</button>
+{#snippet goToStudy()}
+  <button class="btn-secondary" onclick={() => router.toTab('/')}>{t('goToStudy')}</button>
 {/snippet}
 
 <div class="screen">
-  <TopBar title={t('listen')}>
-    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}>
-        <Icon name="back" size={28} />
-      </button>{/snippet}
-  </TopBar>
+  <TopBar title={t('listen')} />
   <div class="surface">
     {#if failed || view.kind === 'problem'}
       {@const p = failed
@@ -184,7 +180,7 @@
         {#if p.problem !== 'missing'}
           <button class="btn-primary" onclick={retry}>{t('tryAgain')}</button>
         {/if}
-        {@render backToStudy()}
+        {@render goToStudy()}
       </div>
     {:else if view.kind === 'locked'}
       <div class="scroll state" class:fade-end={cut} use:overflows={fade}>
@@ -196,7 +192,7 @@
           <span>{t('listenLockedProgress', { n: view.have })}</span>
         </p>
       </div>
-      <div class="foot">{@render backToStudy()}</div>
+      <div class="foot">{@render goToStudy()}</div>
     {:else if view.kind === 'ready' || view.kind === 'empty'}
       <div class="scroll" class:fade-end={cut} use:overflows={fade}>
         {#if view.kind === 'ready'}
@@ -228,7 +224,7 @@
             </button>
           {/if}
         {:else}
-          {@render backToStudy()}
+          {@render goToStudy()}
         {/if}
       </div>
     {/if}

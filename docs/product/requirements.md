@@ -58,6 +58,16 @@ signs in to the account with the same address, or creates one when sign-up is op
 ([0022](../decisions/0022-sign-in-with-google.md)). A session lasts 180 days, so learners rarely see these screens.
 Blocking an account ends its sessions and takes precedence over a sign-in already under way.
 
+## Getting around ([0084](../decisions/0084-tabs-at-the-bottom.md))
+
+- Five tabs at the bottom, each an icon with its name: Study, Listen (once the release has Listen recordings),
+  Library, Progress and Settings. They show on each tab's first screen and the screens under it, and not while
+  signed out, on Your way, on Add expression or in the Listen player. The tab on show is in the accent colour.
+- Study is always at the foot of the history: another tab opens just above it, in place of the tab that was there,
+  so Back (Android's too) leads home in one step. The tab on show returns to its first screen; tapped there, it
+  scrolls to the top. A tab's first screen has no Back button and no edge swipe back.
+- Study's ⋯ menu keeps only what acts on the card: Show tips and Undo.
+
 ## Study
 
 1. **Question face.** The expression, a play button for its pronunciation and a progress count (cards done of
@@ -184,11 +194,12 @@ All computed on the phone from local history:
 
 ## Listen ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md), [0071](../decisions/0071-listen-plays-one-long-playlist.md))
 
-- Study › More actions › Listen plays, hands-free, every expression the learner missed recently, hardest first, as
+- The Listen tab plays, hands-free, every expression the learner missed recently, hardest first, as
   one long playlist: a soft cue, the English expression, a silent wait to recall its meaning (5, 10 or 15 s),
   then the meaning in the Meaning language, the English example and the expression once more.
 - Offered once the release has Listen recordings. Opens after 5 different expressions have a recent miss; before
-  that the row is greyed out with its progress ("2 of 5"). Stays open once a list has played.
+  that its tab opens a screen that explains the rule with the progress ("2 of 5 expressions"). Stays open once a
+  list has played.
 - The first sound comes at once: the first expression is prepared while Listen's screen is open, and the rest
   downloads while it plays. The place in the pass is kept: Listen offers Resume and Start from the beginning, and
   expressions missed since then join the rest of the pass by how hard they are. At the end of a pass the next one

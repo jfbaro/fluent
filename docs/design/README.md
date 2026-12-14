@@ -12,6 +12,7 @@
 | 25 | Progress as one long page: target, time and days studied, the new-cards suggestion, Coming up, Hardest for you | `mockups/day/25-progress-whole.png` |
 | 26 | The invitation code way in, where an administrator relays codes | `mockups/day/26-invitation-code.png` |
 | 27 to 31 | The welcome (in Safari on an iPhone, and elsewhere), Your way, the guided first card on its front and back | `mockups/day/27-welcome-iphone-safari.png`, `28-welcome.png`, `29-your-way.png`, `30-first-card-tip.png`, `31-first-card-tip-back.png` |
+| 32 to 36 | The tab bar on Study, Listen, Library, Progress and Settings | `mockups/day/32-study-tabs.png`, `33-listen-tabs.png`, `34-library-tabs.png`, `35-progress-tabs.png`, `36-settings-tabs.png` |
 
 Mockups 03, 05 and 06 come from ChatGPT's handoff of 13 December 2026 and show the two-grade card
 ([0052](../decisions/0052-two-grade-card-as-built.md)); mockup 04, the old gesture guide, is gone. Since
@@ -27,7 +28,7 @@ counts, sizes, dates) are illustrative.
 The Listen mockups come from the ChatGPT handoff (12 December 2026); its player is "option 2", which shows a large
 dial and two times. The app follows the handoff's refinements of it instead: the same left-aligned expression as
 Study, a compact 44 pt ring beside "Meaning in 7s", the countdown as the only time on screen, no waveform
-([0051](../decisions/0051-listen-plays-one-recording.md)). Renders 17 to 24 show Listen locked, ready, playing,
+([0051](../decisions/0051-listen-plays-one-recording.md)). Renders 18 to 24 show Listen locked, ready, playing,
 revealed, its list with the expressions played in this pass, its place kept with Resume and Start from the beginning
 ([0071](../decisions/0071-listen-plays-one-long-playlist.md)) and its settings, for a second learner whose misses are on the cards with test
 recordings (the Worker must run with `--audio-fixtures`).
@@ -40,8 +41,13 @@ of the email screen, now titled "Sign in with email" and reached from Sign in. R
 with the sign-in options changed to relayed codes on their way to the page.
 
 Mockups 27 to 31 are the first-open screens of [0079](../decisions/0079-a-welcome-your-way-and-a-guided-first-card.md),
-drawn in Portuguese and approved on 13 December 2026. Mockups 30 and 31 also show the bottom tab bar of stage 3 of
-0075, which renders 30 and 31 do not have yet; they give the tip bubble, the dimmed answers and the card around them.
+drawn in Portuguese and approved on 13 December 2026. Mockups 30 and 31 also show the bottom tab bar; they give the
+tip bubble, the dimmed answers and the card around them.
+
+Mockups 32 to 36 are the tab bar of [0084](../decisions/0084-tabs-at-the-bottom.md) on each tab's first screen,
+drawn in Portuguese on the real app and approved on 13 December 2026. Renders 32 to 36 show the same screens in
+Portuguese; the other renders show the bar in English. Where a mockup from before 0084 (03, 08, 11, 12, 19) has a
+Library or Back button at the top left or no tabs, mockups 32 to 36 win.
 
 Mockup 25 extends mockup 11 with what [0065](../decisions/0065-progress-shows-the-learner-their-own-use.md) adds.
 It was drawn on the real screen and approved on 13 December 2026; render 25 shows the whole page at once.

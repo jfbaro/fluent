@@ -11,21 +11,14 @@ import {
   idbAll,
   localCount,
   offlineReady,
+  openTab,
   screenSettled,
   settled,
   settingsSaved,
   useInterface,
   wait
 } from '../support/fluent.ts';
-import {
-  cardTerms,
-  failingRecordings,
-  listenRow,
-  mediaTrace,
-  recordedCards,
-  saveMisses,
-  traceMedia
-} from '../support/listen.ts';
+import { cardTerms, failingRecordings, mediaTrace, recordedCards, saveMisses, traceMedia } from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
 
 test.beforeEach(async ({ learner: { page } }) => traceMedia(page));
@@ -35,13 +28,13 @@ test.afterEach(async ({ learner: { page } }, testInfo) => {
   if (testInfo.status !== testInfo.expectedStatus) console.log(`Audio trace:\n${await mediaTrace(page)}`);
 });
 
-/** Saves misses on the first `n` recorded cards and opens Listen from Study's menu */
+/** Saves misses on the first `n` recorded cards and opens Listen's tab */
 async function openListen(page: Page, n = 5): Promise<string[]> {
   const ids = (await recordedCards(page)).slice(0, n);
   await saveMisses(page, ids);
   await page.reload();
   await page.waitForSelector('article.card');
-  await (await listenRow(page)).click();
+  await openTab(page, 'Listen');
   await expect(page).toHaveURL(/\/listen$/);
   return ids;
 }
@@ -53,42 +46,27 @@ async function shortWait(page: Page): Promise<void> {
 }
 
 test.describe('unlocking', () => {
-  test('Listen is greyed out with its progress until five expressions were not remembered', async ({
+  test('Listen shows how far it is from unlocking until five expressions were not remembered, then the list', async ({
     learner: { page }
   }) => {
     const ids = await recordedCards(page);
-    let row = await listenRow(page);
-    await expect(row).toHaveAttribute('aria-disabled', 'true');
-    await expect(row).toContainText('Unlocks after 5 expressions you didn’t remember · 0 of 5');
-    // Playwright waits for an enabled control, so the tap is forced: a locked row does nothing. A forced tap also
-    // skips the wait for a still target, so let the sheet finish sliding in first; 50 ms into the slide, a tap
-    // aimed at Listen can land on Progress below it.
-    await expect(row).toBeInViewport({ ratio: 1 });
-    await settled(page);
-    await row.click({ force: true });
-    await expect(page).toHaveURL(/\/$/);
-    await expect(row).toBeVisible();
+    await openTab(page, 'Listen');
+    await expect(page.getByText(/It unlocks once you’ve chosen Missed it for 5 different expressions/)).toBeVisible();
+    await expect(page.getByText('0 of 5 expressions')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Play my list' })).toHaveCount(0);
 
-    await page.keyboard.press('Escape');
     await saveMisses(page, ids.slice(0, 4));
     await page.reload();
-    await page.waitForSelector('article.card');
-    row = await listenRow(page);
-    await expect(row).toContainText('4 of 5');
+    await expect(page.getByText('4 of 5 expressions')).toBeVisible();
 
-    await page.keyboard.press('Escape');
     await saveMisses(page, ids.slice(4, 5));
     await page.reload();
-    await page.waitForSelector('article.card');
-    row = await listenRow(page);
-    await expect(row).toHaveAttribute('aria-disabled', 'false');
-    await expect(row).not.toContainText('of 5');
-    await row.click();
     await expect(page.getByRole('heading', { name: 'Your listening list' })).toBeVisible();
     await expect(page.getByText(/^5 expressions\s· /)).toBeVisible();
     await expect(
       page.getByText('Every expression you didn’t remember lately, hardest first. It picks up where you left off.')
     ).toBeVisible();
+    await expect(page.getByText(/of 5 expressions/)).toHaveCount(0);
   });
 
   test('a direct visit before then explains how Listen unlocks', async ({ learner: { page } }) => {
@@ -189,7 +167,7 @@ test.describe('playing', () => {
     await saveMisses(page, ids.slice(0, 1), 2);
     await page.reload();
     await page.waitForSelector('article.card');
-    await (await listenRow(page)).click();
+    await openTab(page, 'Listen');
     await expect(page.getByText(/^12 expressions\s· /)).toBeVisible();
     await page.getByRole('button', { name: 'Play my list' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
@@ -268,7 +246,7 @@ test.describe('playing', () => {
     await saveMisses(page, more, 0);
     await page.goto('/');
     await page.waitForSelector('article.card');
-    await (await listenRow(page)).click();
+    await openTab(page, 'Listen');
     await expect(page.getByText(/^8 expressions\s· /)).toBeVisible();
     await expect(page.getByText('Paused at expression 2 of 8')).toBeVisible();
     await page.getByRole('button', { name: 'Resume' }).click();
@@ -302,7 +280,7 @@ test.describe('languages and recordings', () => {
     await saveMisses(page, ids);
     await page.reload();
     await page.waitForSelector('article.card');
-    await (await listenRow(page)).click();
+    await openTab(page, 'Listen');
     await expect(page.getByText(/^5 expressions\s· /)).toBeVisible();
     await expect(page.getByText('1 expression has no recording yet and is left out.')).toBeVisible();
   });
@@ -540,7 +518,7 @@ test.describe('offline', () => {
     await context.setOffline(true);
     await page.goto('/');
     await page.waitForSelector('article.card .hero', { timeout: 15_000 });
-    await (await listenRow(page)).click();
+    await openTab(page, 'Listen');
     await expect(page.getByText('Paused at expression 2 of 5')).toBeVisible();
     await page.getByRole('button', { name: 'Resume' }).click();
     await expect(page).toHaveURL(/\/listen\/player$/);
@@ -569,9 +547,8 @@ test.describe('privacy', () => {
     await page.getByRole('button', { name: 'Next expression' }).click();
     await page.getByRole('button', { name: 'Back' }).click();
     await expect(page).toHaveURL(/\/listen$/);
-    // One screen again once the player has slid away.
-    await expect(page.getByRole('button', { name: 'Back' })).toHaveCount(1);
-    await page.getByRole('button', { name: 'Back' }).click();
+    await screenSettled(page);
+    await openTab(page, 'Study');
     await page.waitForSelector('article.card');
 
     expect((await idbAll(page, await userDb(page), 'reviews')).length).toBe(reviewsBefore);

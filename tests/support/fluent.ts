@@ -61,6 +61,26 @@ export async function screenSettled(page: Page): Promise<void> {
   await expect(page.locator('.layer')).toHaveCount(1);
 }
 
+/** The sections in the tab bar, by the path of each one's first screen (decision 0084) */
+const TAB_PATHS = {
+  Study: '/',
+  Listen: '/listen',
+  Library: '/library',
+  Progress: '/progress',
+  Settings: '/settings'
+} as const;
+export type TabName = keyof typeof TAB_PATHS;
+
+/** The tab bar's tab named `name` */
+export const tabLink = (page: Page, name: TabName) => page.locator('nav.tabs').getByRole('link', { name, exact: true });
+
+/** Taps a tab in the bar at the bottom and waits for its first screen to settle */
+export async function openTab(page: Page, name: TabName): Promise<void> {
+  await tabLink(page, name).click();
+  await page.waitForURL((url) => url.pathname === TAB_PATHS[name]);
+  await screenSettled(page);
+}
+
 export function chromiumLaunchOptions(): LaunchOptions {
   return process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {};
 }
@@ -379,10 +399,7 @@ function loggedCode(email: string): () => Promise<string> {
 
 /** Signs out from Settings › Account inside the app, with no page load, and waits for Sign in */
 export async function signOutInApp(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'More actions' }).click();
-  await page.locator('dialog[open]').getByText('Settings').click();
-  await page.waitForURL('**/settings');
-  await wait(450);
+  await openTab(page, 'Settings');
   await page.locator('.row', { hasText: 'Account' }).first().click();
   await page.waitForURL('**/settings/account');
   await wait(450);

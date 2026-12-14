@@ -131,6 +131,7 @@ const dictionary: Dictionary = {
   playMeaning: 'Escuchar significado',
   playExample: 'Escuchar ejemplo',
   moreActions: 'Más acciones',
+  sections: 'Secciones',
   back: 'Atrás',
   close: 'Cerrar',
   library: 'Biblioteca',
@@ -224,6 +225,7 @@ const dictionary: Dictionary = {
   explanations: 'Explicaciones',
   pronunciation: 'Pronunciación',
   study: 'Estudio',
+  studyTab: 'Estudiar',
   newCardsPerDay: 'Tarjetas nuevas por día',
   confirmBeforeHiding: 'Confirmar antes de ocultar',
   coinAnimations: 'Animaciones de moneda',
@@ -375,10 +377,9 @@ const dictionary: Dictionary = {
   whenNow: 'ahora',
   // Listen (decisions 0050 and 0051)
   listen: 'Escuchar',
-  listenLockedRow: 'Se activa tras 5 expresiones que no recordaste\u00a0· {n}\u00a0de\u00a05',
   listenLockedBody:
     'Escuchar reproduce las expresiones que más te cuestan, para practicar sin tocar la pantalla. Se activa cuando elijas {label} en 5 expresiones distintas.',
-  listenLockedProgress: '{n} de 5 expresiones',
+  listenLockedProgress: '{n}\u00a0de\u00a05 expresiones',
   noRecentMisses: 'Sin fallos recientes. La lista aparecerá cuando tengas expresiones para practicar.',
   yourListeningList: 'Tu lista para escuchar',
   listenReady:
@@ -386,7 +387,7 @@ const dictionary: Dictionary = {
   listenSingle: 'Practica una expresión que te ha costado.',
   noStudyChange: 'Escuchar no cambia tu plan diario ni tu progreso.',
   playMyList: 'Reproducir mi lista',
-  backToStudy: 'Volver al estudio',
+  goToStudy: 'Ir a estudiar',
   oneExpression: '1 expresión',
   manyExpressions: '{n} expresiones',
   underAMinute: 'Menos de un minuto',
