@@ -6,11 +6,16 @@ import { settings } from './settings.svelte.ts';
 type InterfaceLanguage = 'en' | 'pt-BR' | 'es' | 'fr';
 
 /** Each language but English is a module of its own, so a phone downloads and reads only its own (decision 0083) */
-const TRANSLATIONS: Record<Exclude<InterfaceLanguage, 'en'>, () => Promise<{ default: Dictionary }>> = {
-  'pt-BR': () => import('./strings-pt-br.ts'),
-  es: () => import('./strings-es.ts'),
-  fr: () => import('./strings-fr.ts')
-};
+function importCopy(lang: Exclude<InterfaceLanguage, 'en'>): Promise<{ default: Dictionary }> {
+  switch (lang) {
+    case 'pt-BR':
+      return import('./strings-pt-br.ts');
+    case 'es':
+      return import('./strings-es.ts');
+    case 'fr':
+      return import('./strings-fr.ts');
+  }
+}
 
 /** The copy loaded so far. A language that arrives replaces the record, so every t() reads again. */
 let loaded = $state.raw<Partial<Record<InterfaceLanguage, Dictionary>>>({ en });
@@ -30,14 +35,14 @@ export function prepareInterface(lang: InterfaceLanguage = uiLanguage()): Promis
   }
   let pending = loading.get(lang);
   if (!pending) {
-    pending = TRANSLATIONS[lang]().then(
+    pending = importCopy(lang).then(
       (module) => {
         shown = lang;
         loaded = { ...loaded, [lang]: module.default };
       },
       (err: unknown) => {
         loading.delete(lang);
-        console.warn(`the ${lang} interface copy did not load`, err);
+        console.warn('Interface copy did not load:', lang, err);
       }
     );
     loading.set(lang, pending);
