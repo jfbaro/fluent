@@ -801,6 +801,23 @@ test.describe('keyboard and Undo', () => {
     }
   );
 
+  test(
+    'Undo tapped on the last toast while the next card is still leaving brings that card back (R89)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await rateWithKeys(page, ['3']); // its toast, with Undo, stays for 5 s
+      const before = await savedGrades(page);
+      const term = await heroText(page);
+      await showMeaning(page);
+      await page.keyboard.press('3');
+      // The tap lands as the card starts to leave, on the toast of the rating before
+      await toast(page).getByRole('button', { name: 'Undo' }).dispatchEvent('click');
+      await expect.poll(() => savedGrades(page), 'the rating just given is taken back').toEqual(before);
+      await expect(page.locator('article.card .hero')).toHaveText(term);
+      await expect(page.locator('article.card .meaning')).toBeVisible();
+    }
+  );
+
   test('holding Z down undoes once', async ({ learner: { page } }) => {
     await rateWithKeys(page, ['1', '2']);
     // A held key repeats
