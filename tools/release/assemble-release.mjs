@@ -182,8 +182,8 @@ const manifestKey = `releases/manifest.${manifestSha.slice(0, 32)}.json`;
 addObject(manifestKey, manifestBytes);
 
 // 5. HTML template with the publication placeholder kept for the Worker
-// nosemgrep: javascript.lang.security.html-in-template-string -- build-time, content-addressed paths we made
 const link = (rel, href, { type, media } = {}) =>
+  // nosemgrep: javascript.lang.security.html-in-template-string -- build-time, content-addressed paths we made
   `<link rel="${rel}"${media ? ` media="${media}"` : ''} href="${href}"${type ? ` type="${type}"` : ''} />`;
 const headLinks = [
   link('manifest', installUrl),

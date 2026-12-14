@@ -16,8 +16,10 @@ const NEEDS_CONNECTION: Record<InterfaceLanguage, string> = {
 export function needsConnectionPage(languages: readonly string[]): string {
   const lang = interfaceFor(languages);
   return (
+    // nosemgrep: javascript.lang.security.html-in-template-string -- fixed copy and one of four language codes
     `<!doctype html><html lang="${lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width">` +
     '<title>Fluent</title><body style="font:18px system-ui;padding:48px 28px;background:#eef0f5;color:#141622">' +
+    // nosemgrep: javascript.lang.security.html-in-template-string -- one of the four fixed sentences above
     `${NEEDS_CONNECTION[lang]}</body></html>`
   );
 }
