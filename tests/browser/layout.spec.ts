@@ -364,8 +364,9 @@ test(
     expect(await page.locator('.meta').textContent()).toMatch(spaced);
     await page.goto('/progress');
     await page.getByRole('radio', { name: 'Today' }).click();
-    await expect(page.locator('.m-sub').first()).toContainText('·');
-    expect(await page.locator('.m-sub').first().textContent()).toMatch(spaced);
+    const recall = page.locator('.metric', { has: page.getByText('Recall retention', { exact: true }) });
+    await expect(recall.locator('.m-sub').first()).toContainText('·');
+    expect(await recall.locator('.m-sub').first().textContent()).toMatch(spaced);
   }
 );
 
