@@ -38,9 +38,12 @@ function release() {
   const manifestBytes = Buffer.from(JSON.stringify(manifest));
   const manifestKey = `releases/manifest.${sha(manifestBytes).slice(0, 32)}.json`;
   objects.set(manifestKey, manifestBytes);
+  const page =
+    '<head><meta name="fluent-release-manifest" content="/MANIFEST"><script src="/SCRIPT"></script>' +
+    '<meta property="og:image" content="__FLUENT_ORIGIN__/PREVIEW" /></head>';
   const html = Buffer.from(
-    `<head><meta name="fluent-release-manifest" content="/${manifestKey}"><script src="/${script.key}"></script>` +
-      `<meta property="og:image" content="__FLUENT_ORIGIN__/${preview.key}" /></head>`
+    // nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag -- test page; keys are digests made here
+    page.replace('MANIFEST', manifestKey).replace('SCRIPT', script.key).replace('PREVIEW', preview.key)
   );
   const htmlKey = `html/learner.${sha(html).slice(0, 32)}.html`;
   objects.set(htmlKey, html);
@@ -70,14 +73,16 @@ function fakeSite(base, objects, served = null) {
       return Response.json({ stored: true }, { status: 201 });
     }
     if (path === '/api/v1/publish/commit') {
-      const body = JSON.parse(init.body);
-      Object.assign(live, { generation: live.generation + 1, ...body });
+      const { htmlKey, manifestKey, note } = JSON.parse(init.body);
+      live.generation += 1;
+      live.htmlKey = htmlKey;
+      live.manifestKey = manifestKey;
+      live.note = note;
       return Response.json({ generation: live.generation, releaseId: '9072f32ccaf70758', unchanged: false });
     }
-    if (path === '/') {
-      const page = `<head>${live.manifestKey}</head>`;
-      return new Response(page, { headers: { 'X-Fluent-Publication': String(live.generation) } });
-    }
+    // The entry point names its release's manifest; only that name matters here
+    if (path === '/')
+      return new Response(String(live.manifestKey), { headers: { 'X-Fluent-Publication': String(live.generation) } });
     return new Response('not found', { status: 404 });
   };
   return { api: publisher(base, TOKEN, { fetch }), calls, objects, live };

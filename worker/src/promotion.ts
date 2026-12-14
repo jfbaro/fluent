@@ -77,6 +77,18 @@ const RECORDS = {
 type RecordKind = keyof typeof RECORDS;
 const isKind = (kind: string): kind is RecordKind => Object.hasOwn(RECORDS, kind);
 
+/** A record of a known kind, checked against its shape; each kind is named here, never looked up from the request */
+function validRecord(kind: RecordKind, value: unknown) {
+  switch (kind) {
+    case 'staging-pass':
+      return RECORDS['staging-pass'](value);
+    case 'production-release':
+      return RECORDS['production-release'](value);
+    case 'site-files':
+      return RECORDS['site-files'](value);
+  }
+}
+
 /** The latest event of one action, its detail parsed; null when there is none or it was cleared */
 async function latest<T>(env: Env, action: string): Promise<Kept<T> | null> {
   const row = await env.DB.prepare(`SELECT at, detail FROM audit_events WHERE action = ? ORDER BY id DESC LIMIT 1`)
@@ -95,7 +107,7 @@ export async function handleRecord(request: Request, env: Env, kind: string): Pr
   if (!isKind(kind)) throw new HttpError(404, 'NOT_FOUND');
   if (request.method === 'GET') return json({ record: await latestRecord(env, kind) });
   const body = await readJson<{ value?: unknown }>(request, 32_768);
-  await recordEvent(env, 'publisher', `record.${kind}`, RECORDS[kind](body.value));
+  await recordEvent(env, 'publisher', `record.${kind}`, validRecord(kind, body.value));
   return json({ kept: kind }, 201);
 }
 
