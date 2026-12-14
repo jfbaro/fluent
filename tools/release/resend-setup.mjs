@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { EMAIL_RE } from '../../packages/shared/src/api.ts';
 
 /**
  * What setup needs to email sign-in codes through Resend (decision 0107): an API key, read from a file so it never
@@ -31,7 +32,7 @@ export function resendKey(path = RESEND_KEY_FILE, read = (file) => readFileSync(
  * @param {string} sender
  */
 export function senderProblem(sender) {
-  if (!/^[a-z0-9._%+-]+@([a-z0-9-]+\.)+[a-z]{2,}$/i.test(sender))
+  if (!EMAIL_RE.test(sender))
     return `"${sender}" is not a plain email address, such as login@fluent.example.com (Fluent adds its name).`;
   if (/@(.+\.)?resend\.dev$/i.test(sender))
     return `${sender} is Resend's test address, which delivers only to the Resend account's own inbox. Verify your domain at resend.com/domains and send from an address on it.`;
