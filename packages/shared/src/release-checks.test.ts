@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkProblems, PROMOTE_JOB } from './release-checks.ts';
+import { checkProblems, PROMOTE_JOB, rehearsalJob } from './release-checks.ts';
 
 let id = 0;
 const run = (name: string, conclusion: string | null = 'success', status = 'completed') => ({
@@ -10,12 +10,15 @@ const run = (name: string, conclusion: string | null = 'success', status = 'comp
 });
 const journeys = (conclusion = 'success') =>
   ['chrome', 'safari'].flatMap((b) => [1, 2, 3, 4].map((n) => run(`Every journey / ${b}, part ${n}`, conclusion)));
+const rehearsals = (conclusion = 'success', generations = [3, 8]) =>
+  (['chrome', 'safari'] as const).flatMap((b) => generations.map((g) => run(rehearsalJob(b, g), conclusion)));
 const green = () => [
   run('Format, types, unused code, unit tests, build'),
   run('Smoke journeys', 'skipped'),
   run('Lighthouse, installability, security headers, bundle size'),
   run('Secrets in the whole history'),
-  ...journeys()
+  ...journeys(),
+  ...rehearsals()
 ];
 
 describe('the checks a release needs', () => {
@@ -29,8 +32,24 @@ describe('the checks a release needs', () => {
       'every journey has not run in Safari on this commit'
     ]);
     expect(checkProblems(green().filter((r) => !r.name.includes('safari')))).toEqual([
-      'every journey has not run in Safari on this commit'
+      'every journey has not run in Safari on this commit',
+      'the update rehearsal has not run in Safari on this commit'
     ]);
+  });
+
+  it('refuses a commit the update rehearsal has not taken a phone of every live generation to (0108)', () => {
+    expect(checkProblems(green().filter((r) => !r.name.startsWith('Update rehearsal')))).toEqual([
+      'the update rehearsal has not run in Chrome on this commit',
+      'the update rehearsal has not run in Safari on this commit'
+    ]);
+    expect(checkProblems(green(), [3, 8])).toEqual([]);
+    expect(checkProblems(green(), [3, 8, 9])).toEqual([
+      'the update rehearsal has not started from generation 9 in Chrome',
+      'the update rehearsal has not started from generation 9 in Safari'
+    ]);
+    const runs = green();
+    runs.push(run(rehearsalJob('safari', 3), 'skipped'));
+    expect(checkProblems(runs, [3, 8])).toEqual(['Update rehearsal / safari from generation 3: skipped']);
   });
 
   it('refuses a failed, cancelled, skipped or unfinished journey, and any other red check', () => {

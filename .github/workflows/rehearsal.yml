@@ -1,0 +1,101 @@
+# The update rehearsal (decision 0108): a phone on every production release that phones may still run takes this
+# commit, in Chrome and Safari: opened offline right after the release, the download cut off halfway, the new release
+# under the old service worker, then the new worker, history kept, offline again, and Republish back and forth.
+# Production refuses a commit without it from every base in tools/release/upgrade-bases.json
+# (tools/release/release-gate.mjs). It runs on main after every merge, on demand (Run workflow on any commit of main),
+# and on pull requests that change how phones update.
+#
+# Each job runs in Playwright's own image, which has Chrome, Safari (WebKit) and what they need already installed:
+# installing WebKit's system packages with apt can take longer than the job may.
+name: Update rehearsal
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'apps/learner/src/sw/**'
+      - 'apps/learner/src/lib/sw-client.svelte.ts'
+      - 'apps/learner/src/lib/sw-protocol.ts'
+      - 'apps/learner/src/lib/release-watch.ts'
+      - 'apps/learner/src/lib/db.ts'
+      - 'apps/learner/src/lib/app.svelte.ts'
+      - 'apps/learner/index.html'
+      - 'packages/shared/src/release.ts'
+      - 'packages/shared/src/security.ts'
+      - 'worker/src/index.ts'
+      - 'worker/src/auth.ts'
+      - 'worker/src/publication.ts'
+      - 'worker/src/objects.ts'
+      - 'worker/migrations/**'
+      - 'tools/release/**'
+      - 'tests/upgrade/**'
+      - 'tests/support/**'
+      - '.github/workflows/rehearsal.yml'
+
+concurrency:
+  group: rehearsal-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  bases:
+    name: Update rehearsal bases
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      bases: ${{ steps.read.outputs.bases }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: read
+        run: echo "bases=$(jq -c '[.production[] | {generation, commit}]' tools/release/upgrade-bases.json)" >> "$GITHUB_OUTPUT"
+
+  rehearse:
+    name: Update rehearsal / ${{ matrix.project }} from generation ${{ matrix.base.generation }}
+    needs: bases
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chrome, safari]
+        base: ${{ fromJSON(needs.bases.outputs.bases) }}
+    steps:
+      - name: Install git, for the checkout of the base release
+        run: command -v git || (apt-get update && apt-get install -y --no-install-recommends git)
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: git config --global --add safe.directory '*'
+      - run: npm ci
+      - name: Rehearse the update
+        env:
+          FROM: ${{ matrix.base.commit }}
+          PROJECT: ${{ matrix.project }}
+          REHEARSAL_DIR: ${{ runner.temp }}/rehearsal
+        run: node tools/release/rehearse-upgrade.mjs --from "$FROM" --project "$PROJECT"
+      - name: Keep the report, traces and both Workers' logs
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: rehearsal-${{ matrix.project }}-${{ matrix.base.generation }}
+          path: |
+            build/rehearsal-report
+            build/rehearsal-results
+            build/dev-server.log
+            ${{ runner.temp }}/rehearsal/base/build/dev-server.log
+            ${{ runner.temp }}/rehearsal/base/build/test-results
+          retention-days: 14
