@@ -21,7 +21,7 @@
 
 ## 2. What is recorded
 
-`npm run audio:plan` on 13 December 2026, with the 3,232 cards of catalog v10 (decision 0084):
+`npm run audio:plan` on 13 December 2026, with the 3,232 cards of catalog v10 (decision 0085):
 
 | Language | Kind | Lines | Characters | File name |
 | --- | --- | ---: | ---: | --- |
@@ -36,12 +36,12 @@
 
 December's free tier held the first run (821,000 characters, catalog v8.1.0) and 96,000 characters of catalog v10. The
 441,000 left, French among them, follow from 1 January 2027 (Pacific time): decision
-[0085](../decisions/0085-a-clip-says-what-its-card-says.md) has the table. Study's names are unchanged, so Study's clips
+[0086](../decisions/0086-a-clip-says-what-its-card-says.md) has the table. Study's names are unchanged, so Study's clips
 keep working whatever voice made them.
 
 Lines are recorded in the order a learner meets them: the narration first, then card by card (editorial priority,
 then catalog order), so a run that stops part way leaves whole cards. Clips whose words the catalog has changed since
-come before all of them (decision [0085](../decisions/0085-a-clip-says-what-its-card-says.md)).
+come before all of them (decision [0086](../decisions/0086-a-clip-says-what-its-card-says.md)).
 
 ## 3. How each kind of line is read
 
@@ -123,7 +123,7 @@ the voice exists in every language. It records nothing.
    `content/audio/audio-manifest.json`; Listen's meanings in Portuguese, Spanish and French and its narration go to
    `content/audio/listen-manifest.json`. Listen plays Study's English clips too, so they are stored once. Clips that
    failed the check are left out, so the device voice reads them until a retake passes. So are clips that say words
-   the catalog has since changed, and those of cards that left it; their recordings stay in the seed (decision 0085).
+   the catalog has since changed, and those of cards that left it; their recordings stay in the seed (decision 0086).
    `--archive-flac` also writes FLAC copies to `audio/seed-flac/<voice>/`, again for a clip recorded again.
 
 `audio/` is git-ignored. Published clips live in R2; the seed lives in Google Drive.

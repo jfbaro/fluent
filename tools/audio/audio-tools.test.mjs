@@ -32,10 +32,10 @@ describe('audio tools', () => {
     unittest('test_audio_tools.RecordingRunTest.test_plan_counts_a_clip_recorded_again_as_recorded_r50')
   );
   it.skipIf(!python || spawnSync('ffmpeg', ['-version']).status !== 0)(
-    'leave a clip that says old words, and those of retired cards, out of the manifests (R83)',
+    'leave a clip that says old words, and those of retired cards, out of the manifests (R84)',
     () =>
       unittest(
-        'test_audio_tools.RecordingRunTest.test_master_leaves_out_clips_that_say_old_words_and_those_of_retired_cards_r83'
+        'test_audio_tools.RecordingRunTest.test_master_leaves_out_clips_that_say_old_words_and_those_of_retired_cards_r84'
       )
   );
 });

@@ -547,7 +547,7 @@ def cmd_generate(args):
     lines = lines_to_record(store, manifest, args.languages, args.retake)
     if args.retake:
         lines = [x for x in lines if x.get("take", 1) > manifest.get(x["name"], {}).get("take", 1)]
-    # Under a monthly cap, a clip that says old words comes before a line with no clip yet (decision 0085)
+    # Under a monthly cap, a clip that says old words comes before a line with no clip yet (decision 0086)
     lines.sort(key=lambda x: not says_old_words(manifest.get(x["name"]), x["text"]))
     title = "Retakes of clips that failed the check" if args.retake else "This run"
     todo = report(lines, voice, store.dir, manifest,
@@ -726,7 +726,7 @@ def cmd_master(args):
     if args.archive_flac:
         store.flac.mkdir(parents=True, exist_ok=True)
     # A clip is named in the manifests only while it says what its card says now: an edited line goes back to the
-    # device voice until it is recorded again, and a retired card's clips stay in the seed but leave the app (R83).
+    # device voice until it is recorded again, and a retired card's clips stay in the seed but leave the app (R84).
     said_now = {x["name"]: x["text"] for x in build_lines(load_cards(), load_prompts(), LANGUAGES)}
     recorded = {n: m for n, m in seed.items() if (is_study_clip(m) or is_listen_clip(m)) and (store.dir / n).exists()}
     old_words = sum(1 for n, m in recorded.items() if says_old_words(m, said_now.get(n)))

@@ -481,9 +481,9 @@ class RecordingRunTest(unittest.TestCase):
             spoken_lines.CATALOG = original
 
     @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
-    def test_master_leaves_out_clips_that_say_old_words_and_those_of_retired_cards_r83(self):
+    def test_master_leaves_out_clips_that_say_old_words_and_those_of_retired_cards_r84(self):
         """After a catalog change the manifests still named every clip recorded before, so an edited card showed its
-        new words and played the old ones until it was recorded again (R83)"""
+        new words and played the old ones until it was recorded again (R84)"""
         generate_audio.AUDIO_MANIFEST = WORK / "audio-manifest.json"
         generate_audio.LISTEN_MANIFEST = WORK / "listen-manifest.json"
         run("generate", "--languages", "en,pt-BR")

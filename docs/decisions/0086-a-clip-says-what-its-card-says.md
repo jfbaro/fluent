@@ -1,9 +1,9 @@
-# 0085 A published clip says what its card says
+# 0086 A published clip says what its card says
 
 **Status.** Accepted. Recorded on 13 December 2026. Amends [0046](0046-recorded-voice.md) (recording order, what
 `master` publishes, and when each language is recorded).
 
-**Context.** Until catalog v10 ([0084](0084-catalog-v10-is-the-published-source.md)) the catalog only grew after its
+**Context.** Until catalog v10 ([0085](0085-catalog-v10-is-the-published-source.md)) the catalog only grew after its
 recordings were made. v10 changes the words of 359 cards that had recordings, drops others and adds 757. Two things
 followed. The manifests named a clip by its card alone, so an edited card would have shown its new words and played the
 old ones. And v10 needs about 537,000 characters more, while December had 97,907 left under the tool's brake of
