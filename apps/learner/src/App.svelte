@@ -1,5 +1,6 @@
 <script lang="ts">
   import Brand from './components/Brand.svelte';
+  import appIcon from './assets/icons/icon.svg';
   import DesktopNote from './components/DesktopNote.svelte';
   import Toast, { dismissToast } from './components/Toast.svelte';
   import Account from './screens/Account.svelte';
@@ -13,20 +14,23 @@
   import Pronunciation from './screens/Pronunciation.svelte';
   import Reminders from './screens/Reminders.svelte';
   import Settings from './screens/Settings.svelte';
-  import SignIn from './screens/SignIn.svelte';
-  import SignInCode from './screens/SignInCode.svelte';
-  import SignInGoogle from './screens/SignInGoogle.svelte';
   import Study from './screens/Study.svelte';
   import SwipeGuide from './screens/SwipeGuide.svelte';
+  import TabBar from './components/TabBar.svelte';
+  // After the screens on purpose: imported first, it pulls the strings and settings into the main script, and every
+  // release would download them again with it (updates.spec.ts counts the files a new release fetches).
+  import InstallSteps from './components/InstallSteps.svelte';
   import { app } from './lib/app.svelte.ts';
-  import { t, uiLanguage } from './lib/i18n.svelte.ts';
+  import { prepareInterface, t, uiLanguage } from './lib/i18n.svelte.ts';
   import { edgeBack, edgeBackSupported } from './lib/edge-back.ts';
   import { frameProbe } from './lib/frames.ts';
-  import { parse, router, type Route } from './lib/router.svelte.ts';
+  import { parse, router, tabOf, TABS, type Route, type Tab } from './lib/router.svelte.ts';
   import { tick } from 'svelte';
+  import { fade } from 'svelte/transition';
   import { usage } from './lib/usage.ts';
-  import { DESKTOP_QUERY, prefersReducedMotion } from './lib/platform.ts';
+  import { DESKTOP_QUERY, prefersReducedMotion, standalone } from './lib/platform.ts';
   import { reminders } from './lib/reminders.svelte.ts';
+  import { homeScreen } from './lib/home-screen.svelte.ts';
   import { endListen } from './lib/listen-entry.ts';
   import { study } from './lib/study.svelte.ts';
 
@@ -34,8 +38,28 @@
   const ListenSetup = () => import('./screens/Listen.svelte');
   const ListenPlayer = () => import('./screens/ListenPlayer.svelte');
   const ListenSettings = () => import('./screens/ListenSettings.svelte');
+  // Rarely opened, so it waits until it is (decision 0082)
+  const Topics = () => import('./screens/Topics.svelte');
 
   const route = $derived(router.route);
+  /** Opened from the Home Screen, where an iPhone has just shown the launch image */
+  const installed = standalone();
+  /** The tab of the screen on show, so the tab bar shows under it (decision 0084); none while signed out */
+  const tab = $derived(app.boot === 'ready' ? tabOf(route) : null);
+
+  // The screens of someone signed out load only for them, so a signed-in learner's first card never waits for them
+  // (decision 0075). Account, where a learner signs out, fetches them ahead, so Sign in slides in at once. Your way,
+  // right after the first sign-in, comes with them (decision 0079).
+  let signedOut = $state.raw<typeof import('./screens/signed-out-screens.ts') | null>(null);
+  let signedOutFailed = $state(false);
+  $effect(() => {
+    if (signedOut || signedOutFailed) return;
+    if (app.boot !== 'signed-out' && route.name !== 'account' && route.name !== 'your-way') return;
+    import('./screens/signed-out-screens.ts').then(
+      (screens) => (signedOut = screens),
+      () => (signedOutFailed = true)
+    );
+  });
 
   // On a computer, a note that Fluent is made for phones; the learner may continue for this visit.
   const desktopQuery = matchMedia(DESKTOP_QUERY);
@@ -83,17 +107,24 @@
     return () => clearTimeout(timer);
   });
 
+  // A language chosen in Settings, or after a restore, takes its place as soon as its copy has loaded (decision 0083)
+  $effect(() => {
+    void prepareInterface(uiLanguage());
+  });
+
   // The page's language follows the interface, so screen readers and line breaking use the right one.
   $effect(() => {
     document.documentElement.lang = uiLanguage();
   });
 
-  // A toast belongs to the screen that raised it.
+  // A toast, and the Home Screen steps, belong to the screen that raised them.
   $effect(() => {
     void route.path;
     dismissToast();
+    homeScreen.closeGuide();
   });
-  const authRoute = $derived(route.name.startsWith('sign-in'));
+  /** The screens of someone signed out: the welcome and the ways to sign in */
+  const authRoute = $derived(route.name === 'welcome' || route.name.startsWith('sign-in'));
 
   // History can lead anywhere (Back after signing out, Back after signing in). A locked profile always lands on
   // Sign in, never on a blank protected screen, and a signed-in learner never lands on the sign-in screens.
@@ -119,7 +150,7 @@
     enabled: () =>
       edgeEnabled &&
       app.boot === 'ready' &&
-      route.name !== 'study' &&
+      !TABS.includes(route.path as Tab) &&
       !document.querySelector('dialog[open]') &&
       router.backTarget() !== null,
     reveal: async () => {
@@ -172,11 +203,23 @@
   }
 </script>
 
+<!-- A screen that loads when opened, whose file did not come: say so rather than leave a blank page (R93) -->
+{#snippet couldNotOpen()}
+  <div class="splash">
+    <Brand />
+    <p>{t('screenFailed')}</p>
+    <button class="btn-primary" onclick={() => location.reload()}>{t('tryAgain')}</button>
+  </div>
+{/snippet}
+
 {#snippet screen(r: Route)}
   {#if r.name === 'study'}<Study />
-  {:else if r.name === 'sign-in'}<SignIn />
-  {:else if r.name === 'sign-in-code'}<SignInCode />
-  {:else if r.name === 'sign-in-google'}<SignInGoogle />
+  {:else if r.name === 'welcome' && signedOut}<signedOut.Welcome />
+  {:else if r.name === 'your-way' && signedOut}<signedOut.YourWay />
+  {:else if r.name === 'sign-in' && signedOut}<signedOut.SignIn />
+  {:else if r.name === 'sign-in-email' && signedOut}<signedOut.SignInEmail />
+  {:else if r.name === 'sign-in-code' && signedOut}<signedOut.SignInCode />
+  {:else if r.name === 'sign-in-google' && signedOut}<signedOut.SignInGoogle />
   {:else if r.name === 'library'}<Library />
   {:else if r.name === 'expression' && r.param}<Expression id={r.param} />
   {:else if r.name === 'add'}<AddExpression />
@@ -188,35 +231,50 @@
   {:else if r.name === 'advanced'}<Advanced />
   {:else if r.name === 'swipe-guide'}<SwipeGuide />
   {:else if r.name === 'reminders'}<Reminders />
-  {:else if r.name === 'listen'}{#await ListenSetup() then m}<m.default />{/await}
-  {:else if r.name === 'listen-player'}{#await ListenPlayer() then m}<m.default />{/await}
-  {:else if r.name === 'settings-listen'}{#await ListenSettings() then m}<m.default />{/await}
+  {:else if r.name === 'listen'}{#await ListenSetup() then m}<m.default />{:catch}{@render couldNotOpen()}{/await}
+  {:else if r.name === 'listen-player'}{#await ListenPlayer() then m}<m.default
+      />{:catch}{@render couldNotOpen()}{/await}
+  {:else if r.name === 'settings-listen'}{#await ListenSettings() then m}<m.default
+      />{:catch}{@render couldNotOpen()}{/await}
+  {:else if r.name === 'topics'}{#await Topics() then m}<m.default />{:catch}{@render couldNotOpen()}{/await}
   {:else if r.name === 'appearance' || r.name === 'interface' || r.name === 'explanations' || r.name === 'new-cards'}<Choice
       kind={r.name}
     />
   {/if}
 {/snippet}
 
-{#if app.boot === 'ready' || (app.boot === 'signed-out' && authRoute)}
+{#if app.boot === 'ready' || (app.boot === 'signed-out' && authRoute && signedOut)}
   <div class="stack" bind:this={stackEl} use:edgeBack={edgeOptions}>
     {#if under}
-      <div class="layer under" bind:this={underEl} aria-hidden="true" inert>{@render screen(under)}</div>
+      <div class="layer under" class:tabbed={!!tabOf(under)} bind:this={underEl} aria-hidden="true" inert>
+        {@render screen(under)}
+      </div>
     {/if}
     {#key route.path}
-      <div class="layer" in:screenIn out:screenOut>{@render screen(route)}</div>
+      <div class="layer" class:tabbed={!!tab} in:screenIn out:screenOut>{@render screen(route)}</div>
     {/key}
   </div>
-{:else if app.boot === 'failed'}
+  {#if tab}<div class="tab-bar" transition:fade={{ duration: prefersReducedMotion() ? 0 : 160 }}>
+      <TabBar current={tab} />
+    </div>{/if}
+{:else if app.boot === 'failed' || (app.boot === 'signed-out' && signedOutFailed)}
   <div class="splash">
     <Brand />
     <p>{t('preparingFailed')}</p>
-    <button class="btn-primary" onclick={() => app.retry()}>{t('tryAgain')}</button>
+    <button class="btn-primary" onclick={() => (app.boot === 'failed' ? app.retry() : location.reload())}>
+      {t('tryAgain')}
+    </button>
   </div>
+{:else if installed}
+  <!-- Opened from the Home Screen: the launch image's icon stays where it was until the first screen (decision 0087) -->
+  <div class="splash launch" aria-busy="true"><img src={appIcon} alt="" width="112" height="112" /></div>
 {:else}
   <div class="splash" aria-busy="true"><Brand /></div>
 {/if}
 
 <Toast />
+<!-- One sheet of steps where the browser has no one-step prompt, from the welcome, All done, Settings and Reminders (0074, 0088) -->
+{#if homeScreen.guided}<InstallSteps />{/if}
 {#if onDesktop}<DesktopNote oncontinue={continueHere} />{/if}
 
 <style>
@@ -238,6 +296,11 @@
     position: absolute;
     inset: 0;
     background: var(--page);
+    /* What lies under a screen's surface: the home indicator, and the tab bar on the screens that show it */
+    --below: env(safe-area-inset-bottom);
+  }
+  .layer.tabbed {
+    --below: calc(var(--tabbar) + env(safe-area-inset-bottom));
   }
   /* The shade along the left edge of a moving screen: painted once, faded by opacity, never a moving box-shadow */
   .layer::before {
@@ -263,6 +326,10 @@
     color: var(--ink-2);
     font-size: var(--fs-callout);
     animation: fade-in var(--dur-slow) var(--dur-slow) both;
+  }
+  /* Under the launch image, so no fade: the same icon in the same place */
+  .splash.launch {
+    animation: none;
   }
   @media (prefers-reduced-motion: reduce) {
     .splash {

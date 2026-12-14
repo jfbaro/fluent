@@ -82,7 +82,7 @@ describe('Listen list', () => {
     expect(difficulties(sparse, all)[0]).toMatchObject({ misses: 1, days: 2 });
   });
 
-  it('plays the worked example A, B, C, F, D and leaves E out (L05)', () => {
+  it('plays the worked example hardest first, D, F, C, B, A, and leaves E out (L05)', () => {
     const rows = history({
       A: [1, 3, 3, 3, 3],
       B: [1, 1, 3, 4, 3],
@@ -91,21 +91,27 @@ describe('Listen list', () => {
       E: [4, 3, 3],
       F: [1, 1, 3, 3]
     });
-    expect(ids(listenList(rows, all))).toEqual(['A', 'B', 'C', 'F', 'D']);
+    expect(ids(listenList(rows, all))).toEqual(['D', 'F', 'C', 'B', 'A']);
   });
 
-  it('keeps the ten hardest, then plays them easiest first (L06)', () => {
+  it('keeps every card with a recent miss, hundreds included, hardest first (L06, decision 0071)', () => {
     const cards = 'ABCDEFGHIJKL'.split('');
     const missAt = Object.fromEntries(cards.map((c, i) => [c, T0 + i * 1000]));
     const rows = history(Object.fromEntries(cards.map((c) => [c, [1, 3, 3, 3, 3] as Grade[]])), missAt);
-    expect(ids(listenList(rows, all))).toEqual('CDEFGHIJKL'.split(''));
+    expect(ids(listenList(rows, all))).toEqual('LKJIHGFEDCBA'.split(''));
+    const many = Array.from({ length: 400 }, (_, i) => `c${String(i).padStart(3, '0')}`);
+    const misses = history(Object.fromEntries(many.map((c, i) => [c, (i % 2 ? [1, 3] : [1]) as Grade[]])));
+    const list = ids(listenList(misses, all));
+    expect(list).toHaveLength(400);
+    // Missed on every sampled day comes before missed on one day of two.
+    expect(list.slice(0, 200).every((c) => Number(c.slice(1)) % 2 === 0)).toBe(true);
   });
 
   it('breaks a full tie by card ID, whatever the input order (L07)', () => {
     const cards = 'ABCDEFGHIJKL'.split('');
     const rows = history(Object.fromEntries(cards.map((c) => [c, [1, 3, 3, 3, 3] as Grade[]])));
-    expect(ids(listenList(rows, all))).toEqual('JIHGFEDCBA'.split(''));
-    expect(ids(listenList([...rows].reverse(), all))).toEqual('JIHGFEDCBA'.split(''));
+    expect(ids(listenList(rows, all))).toEqual('ABCDEFGHIJKL'.split(''));
+    expect(ids(listenList([...rows].reverse(), all))).toEqual('ABCDEFGHIJKL'.split(''));
   });
 
   it('never pads: hidden, retired and personal cards stay out and one card is a list (L08)', () => {

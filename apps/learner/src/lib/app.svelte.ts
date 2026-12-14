@@ -6,7 +6,7 @@ import { endListen } from './listen-entry.ts';
 import type { CodeRequest, GoogleHandoff, GoogleStart, MeResponse, SignInOptions } from '@fluent/shared/api';
 import { beginHandoff, clearHandoff, pendingHandoff } from '@fluent/shared/google-sign-in';
 import { ApiFailure, api } from './api.ts';
-import { uiLanguage } from './i18n.svelte.ts';
+import { prepareInterface, uiLanguage } from './i18n.svelte.ts';
 import { BUILD_MARK } from './build-mark.ts';
 import {
   readLocalAccount,
@@ -27,6 +27,7 @@ import {
   type Card
 } from './content.ts';
 import { whenIdle } from './idle.ts';
+import { preloadHighlight } from './translations.svelte.ts';
 import { watchForReleases } from './release-watch.ts';
 import { signUpPaused } from './sign-in.ts';
 import { typeset } from '@fluent/shared/typeset';
@@ -40,6 +41,11 @@ import { sw } from './sw-client.svelte.ts';
 import { usage } from './usage.ts';
 import { records as usageRecords } from './usage-store.ts';
 import { buildProfile, type LearnerProfile } from './profile.ts';
+
+/** Nothing studied on this phone yet and Your way never answered: the first sign-in here (decision 0079) */
+function firstRun(): boolean {
+  return study.states.size === 0 && !settings.prefs.choicesMade;
+}
 
 export type BootState = 'booting' | 'signed-out' | 'ready' | 'failed';
 
@@ -70,11 +76,17 @@ class AppState {
     void sw.register();
     watchForReleases(() => router.route.name);
     let readable = true;
+    // The phone's language, loaded while the account is read: what someone signed out sees (decision 0083)
+    const copy = prepareInterface();
     const account = await readLocalAccount().catch(() => ((readable = false), undefined));
     if (!account || account.locked) {
       this.pendingEmail = account?.email ?? '';
+      await copy;
       this.boot = 'signed-out';
-      if (!router.route.name.startsWith('sign-in')) router.go('/sign-in', { replace: true, direction: 'none' });
+      // Someone new on this phone starts at the welcome; someone who signed out goes straight to Sign in (0079).
+      const name = router.route.name;
+      if (!name.startsWith('sign-in') && name !== 'welcome')
+        router.go(account ? '/sign-in' : '/welcome', { replace: true, direction: 'none' });
       if (readable) this.started();
       return;
     }
@@ -121,12 +133,17 @@ class AppState {
       this.account = account;
       this.db = await UserDb.open(account.id);
       await settings.load(this.db);
+      // The learner's interface language loads beside the content, never after it (decision 0083)
+      const copy = prepareInterface();
       void usage.start(account.id, settings.prefs.shareUsage);
       await loadContent();
       await this.loadPersonal();
-      await study.init(this.db);
+      await study.init(this.db, account.id);
+      await copy;
       this.boot = 'ready';
-      if (router.route.name.startsWith('sign-in')) router.go('/', { replace: true, direction: 'none' });
+      // Right after the first sign-in on this phone, Your way comes before the first card (decision 0079).
+      if (router.route.name.startsWith('sign-in'))
+        router.go(firstRun() ? '/your-way' : '/', { replace: true, direction: 'none' });
       this.started();
       // Everything below is background work after the first card is on screen.
       requestAnimationFrame(() => {
@@ -136,6 +153,7 @@ class AppState {
         void this.refreshSubmissions();
         void sw.persist();
         whenIdle(() => void alphabeticalCatalog(), 4000);
+        whenIdle(() => void preloadHighlight(), 2000);
         whenIdle(() => void this.refreshProfile(), 8000);
         setTimeout(() => {
           void usage.upload();

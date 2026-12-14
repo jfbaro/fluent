@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 /**
- * Renders the PNG app icons from the SVG sources. Run once after changing the icon artwork.
+ * Renders the PNG app icons from the SVG sources, and the iPhone launch images around the icon. Run once after
+ * changing the icon artwork.
  * Uses sharp (tools/design/sharp.mjs). The PNGs are committed, and so are the admin's copies written at the end.
  */
-import { copyFileSync, readFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LAUNCH_ICON_PT, LAUNCH_SCREENS, LAUNCH_THEMES, launchFile } from './launch-screens.mjs';
 import { loadSharp } from './sharp.mjs';
 
 const sharp = loadSharp();
@@ -21,4 +23,26 @@ await sharp(flat).resize(180, 180).png().toFile(join(dir, 'apple-touch-icon-180.
 // The admin shows the same icon from its own folder (it is served at fixed URLs under /admin).
 const admin = resolve(dir, '../../../../admin/public');
 for (const name of ['icon.svg', 'icon-192.png', 'icon-512.png']) copyFileSync(join(dir, name), join(admin, name));
-console.log('icons written to', dir, 'and', admin);
+// The iPhone launch images (decision 0087): the icon in the middle of the page colour, one per screen size and look.
+const launch = resolve(dir, '../launch');
+mkdirSync(launch, { recursive: true });
+for (const screen of LAUNCH_SCREENS) {
+  const side = LAUNCH_ICON_PT * screen.scale;
+  const mark = await sharp(icon, { density: (72 * side) / 512 })
+    .resize(side, side)
+    .png()
+    .toBuffer();
+  for (const [theme, { page }] of Object.entries(LAUNCH_THEMES))
+    await sharp({
+      create: {
+        width: screen.width * screen.scale,
+        height: screen.height * screen.scale,
+        channels: 3,
+        background: page
+      }
+    })
+      .composite([{ input: mark, gravity: 'centre' }])
+      .png({ compressionLevel: 9, palette: true, colours: 64, effort: 10 })
+      .toFile(join(launch, launchFile(screen, theme)));
+}
+console.log('icons written to', dir, 'and', admin, 'and launch images to', launch);

@@ -18,6 +18,8 @@ progress or text. Backlog items 6 and 8.
   before anything renders). The note appears only when Chrome offers it.
 - **iPhone.** Safari has no install prompt, so Show me opens a sheet: Share (under the ⋯ menu in newer Safari),
   Add to Home Screen, open Fluent from the Home Screen and sign in.
+  **Amended by** [0074](0074-home-screen-steps-point-at-the-button.md): the steps name the button for the learner's
+  Safari and point an arrow at it.
 - **Never once installed** (`display-mode: standalone` or `navigator.standalone`).
 - **Not now** hides the note for two weeks, at most three times. The Settings row stays. This state belongs to
   the phone, not the account, so it is kept in `localStorage` (`fluent.prompts`).

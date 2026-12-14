@@ -1,4 +1,4 @@
-# What a learner's phone gets: Lighthouse scores and Core Web Vitals on a phone, installability of both apps,
+# What a learner's phone gets: Lighthouse scores and Core Web Vitals on a phone, installability of both apps, pwa-check,
 # security headers, download sizes and the outside check a deploy runs on staging and production (decision 0063),
 # all against a local Worker built from this commit. Budgets live in
 # tools/quality/budgets.json (decision 0025). Kept apart from ci.yml so the two can change independently.
@@ -54,6 +54,8 @@ jobs:
         run: npm run check:site -- --url http://127.0.0.1:8787 --learner
       - name: Lighthouse and installability
         run: npm run test:lighthouse
+      - name: PWA check, pinned (decision 0091)
+        run: npm run check:pwa
       - name: Frame pacing with a 4x slower CPU (report only)
         continue-on-error: true
         run: npm run test:perf

@@ -1,14 +1,22 @@
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LISTEN_LOCALES as SHARED_LOCALES, VOICE_ID as SHARED_VOICE } from '../../packages/shared/src/release.ts';
 import { allCues } from '../../apps/learner/src/lib/listen-script.ts';
-import { buildContent, LISTEN_LOCALES, listenShards, VOICE_ID } from './build-content.mjs';
+import { highlight } from '../../apps/learner/src/lib/highlight.ts';
+import { TOPICS } from '../../packages/shared/src/catalog.ts';
+import { buildContent, EDITORIAL_TRACKS, LISTEN_LOCALES, listenShards, VOICE_ID } from './build-content.mjs';
 import { parseCsv } from './csv.mjs';
 
-const catalogRows = () =>
-  parseCsv(readFileSync(new URL('../../content/catalog/candidates-v8.1.0.csv', import.meta.url), 'utf8'));
+const catalogRows = () => parseCsv(readFileSync(new URL('../../content/catalog/catalog.csv', import.meta.url), 'utf8'));
+
+/** The recordings of expressions alone, as published */
+const expressionClips = () =>
+  JSON.parse(readFileSync(new URL('../../content/audio/audio-manifest.json', import.meta.url), 'utf8')).clips.filter(
+    (c) => c.slot === 'term'
+  );
 
 describe('csv', () => {
   it('parses quotes, escaped quotes and CRLF', () => {
@@ -52,6 +60,61 @@ describe('content build', () => {
     const shard = idx.shards.find((s) => s.name === 'audio-index');
     const audio = JSON.parse(readFileSync(join(dir, 'out', shard.file), 'utf8'));
     expect(audio.clips['en-17d3a823224d656b'].t).toEqual([`/audio/${sha}.mp3`, sha, 1234]);
+  });
+
+  /** The catalog with `column` in place of `instead`, each row's value from `mark(row number)` */
+  const withColumn = (column, mark, instead = column) => {
+    const rows = catalogRows();
+    const cols = [...Object.keys(rows[0]).filter((c) => c !== instead), column];
+    const quote = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
+    const lines = rows.map((r, n) => cols.map((c) => quote(c === column ? mark(n) : r[c])).join(','));
+    return [cols.map(quote).join(','), ...lines].join('\n');
+  };
+  /** The cards built from `csv`, by ID */
+  const built = (csv) => {
+    const dir = mkdtempSync(join(tmpdir(), 'fluent-'));
+    writeFileSync(join(dir, 'catalog.csv'), csv);
+    const out = buildContent({
+      catalogPath: join(dir, 'catalog.csv'),
+      outDir: join(dir, 'out'),
+      audioManifestPath: '/nonexistent'
+    });
+    const catalog = JSON.parse(readFileSync(join(dir, 'out', out.shards[0].file), 'utf8'));
+    return new Map(catalog.cards.map((c) => [c.i, c]));
+  };
+
+  it('reads the four difficulty bands of catalog v10 and the older names, without case or accents', () => {
+    const rows = catalogRows();
+    const v10 = ['basic', 'medium', 'difficult', 'very difficult', 'Very Difficult'];
+    const cards = built(withColumn('difficulty', (n) => v10[n] ?? ''));
+    expect(rows.slice(0, 6).map((r) => cards.get(r.id).d)).toEqual([1, 2, 3, 4, 4, undefined]);
+    const older = ['Médio', 'DIFÍCIL', 'Muito difícil', 'muito dificil', 'Básico'];
+    const named = built(withColumn('Dificuldade', (n) => older[n] ?? '', 'difficulty'));
+    expect(rows.slice(0, 6).map((r) => named.get(r.id).d)).toEqual([2, 3, 4, 4, 1, undefined]);
+  });
+
+  it('refuses a difficulty that is not one of the bands', () => {
+    expect(() => built(withColumn('difficulty', (n) => (n === 0 ? 'impossible' : '')))).toThrow(/difficulty must be/);
+  });
+
+  it('reads the topic from editorial_track, leaving it out for general cards, and refuses any other value', () => {
+    expect(EDITORIAL_TRACKS, 'one track for each topic, in the same order').toHaveLength(TOPICS.length);
+    expect(EDITORIAL_TRACKS[0]).toBe('general_professional');
+    expect(TOPICS[0]).toBe('general');
+    const rows = catalogRows();
+    const tracks = ['specialized_industry', 'specialized_business_legal', 'general_professional'];
+    const cards = built(withColumn('editorial_track', (n) => tracks[n] ?? ''));
+    expect(rows.slice(0, 4).map((r) => cards.get(r.id).k)).toEqual([1, 2, undefined, undefined]);
+    expect(() => built(withColumn('editorial_track', (n) => (n === 0 ? 'astrology' : '')))).toThrow(
+      /editorial_track must be/
+    );
+  });
+
+  it('reads basic_optional, the tier of the basic cards in catalog v10, as everyday', () => {
+    const rows = catalogRows();
+    const cards = built(withColumn('anki_tier', (n) => (n === 0 ? 'basic_optional' : 'c1_c2_core')));
+    expect(cards.get(rows[0].id).r).toBe(2);
+    expect(cards.get(rows[1].id).r).toBe(1);
   });
 });
 
@@ -135,6 +198,30 @@ describe('Listen indexes', () => {
 });
 
 describe('catalog coverage', () => {
+  it('emphasizes the expression in its example on every card, but the very few examples that leave it out', () => {
+    const missed = catalogRows()
+      .filter((row) => row.example && !highlight(row.example, row.term))
+      .map((row) => `${row.term}: ${row.example}`);
+    // 12 of 3,232 on 13 December 2026, each an example without its expression ("go cold turkey": "quit smoking cold turkey")
+    expect(missed.length, missed.join('\n')).toBeLessThanOrEqual(12);
+  });
+
+  // Decision 0092: the English on the front of a card is never the phone's voice, on any card or on the welcome.
+  it('has a recording of the expression on the front of every card', () => {
+    const recorded = new Set(expressionClips().map((c) => c.id));
+    const missing = catalogRows().filter((r) => !recorded.has(r.id));
+    expect(missing.map((r) => r.term)).toEqual([]);
+  });
+
+  it('ships the recording of the expression on the welcome card', () => {
+    const welcome = readFileSync(new URL('../../apps/learner/src/screens/Welcome.svelte', import.meta.url), 'utf8');
+    const expression = /const EXPRESSION = '(.+)';/.exec(welcome)?.[1];
+    const card = catalogRows().find((r) => r.term === expression);
+    const shipped = readFileSync(new URL('../../apps/learner/src/assets/welcome.mp3', import.meta.url));
+    const sha256 = createHash('sha256').update(shipped).digest('hex');
+    expect(sha256).toBe(expressionClips().find((c) => c.id === card?.id)?.sha256);
+  });
+
   // Decision 0042: every well-known idiom in the audit list has a card, so a gap like "tit for tat" cannot return.
   it('has a card for every idiom in the common-idiom audit list', () => {
     const terms = new Set(catalogRows().map((r) => r.term.trim().toLowerCase()));

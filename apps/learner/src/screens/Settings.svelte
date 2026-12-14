@@ -9,17 +9,23 @@
   import { settings } from '../lib/settings.svelte.ts';
   import { sw } from '../lib/sw-client.svelte.ts';
   import { SUPPORT, supportDestinations } from '../lib/support.ts';
+  import pixQr from '../assets/pix-qr.svg';
   import { usage } from '../lib/usage.ts';
-  import InstallSteps from '../components/InstallSteps.svelte';
   import { homeScreen } from '../lib/home-screen.svelte.ts';
   import { reminders } from '../lib/reminders.svelte.ts';
   import { listenPublished } from '../lib/listen-entry.ts';
-  import { reportIssueUrl, REPOSITORY_URL } from '../lib/report.ts';
+  import { REPOSITORY_URL } from '@fluent/shared/repository';
+  import { reportIssueUrl } from '../lib/report.ts';
   import { shareFluent } from '../lib/share.ts';
   import { toast } from '../components/Toast.svelte';
   import { joinMeta } from '@fluent/shared/typeset';
+  import { TOPICS } from '@fluent/shared/catalog';
+  import { catalogCards } from '../lib/content.ts';
+  import { catalogTopics } from '../lib/new-card-choice.ts';
 
   const p = $derived(settings.prefs);
+  /** Topics show once the catalog has cards in more than one (decision 0082) */
+  const topicsOffered = catalogTopics(catalogCards()).size > 1;
   const appearance = $derived(
     p.appearance === 'day' ? t('day') : p.appearance === 'night' ? t('night') : t('automatic')
   );
@@ -35,14 +41,6 @@
           ? t('remindersMonthly')
           : t('remindersOff')
   );
-  let stepsOpen = $state(false);
-
-  async function addToHomeScreen() {
-    if (await homeScreen.install()) return;
-    stepsOpen = true;
-    usage.count('install.guide');
-  }
-
   const support = supportDestinations();
   let supportOpen = $state(false);
   let copied = $state(false);
@@ -77,11 +75,7 @@
 {/snippet}
 
 <div class="screen">
-  <TopBar title={t('settings')}>
-    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}>
-        <Icon name="back" size={28} />
-      </button>{/snippet}
-  </TopBar>
+  <TopBar title={t('settings')} />
   <div class="surface">
     <div class="scroll">
       <h2 class="group-title">{t('preferences')}</h2>
@@ -98,6 +92,15 @@
       <h2 class="group-title">{t('study')}</h2>
       <ul class="rows">
         {@render link(t('newCardsPerDay'), String(p.newPerDay), '/settings/new-cards')}
+        {#if topicsOffered}
+          {@render link(
+            t('topics'),
+            p.topics.length === TOPICS.length
+              ? t('topicsAll')
+              : t('countOf', { n: p.topics.length, total: TOPICS.length }),
+            '/settings/topics'
+          )}
+        {/if}
         <ToggleRow
           label={t('confirmBeforeHiding')}
           checked={p.confirmHide}
@@ -143,7 +146,7 @@
         {@render link(t('reminders'), reminderLabel, '/settings/reminders')}
         {#if homeScreen.offered}
           <li>
-            <button class="row" onclick={addToHomeScreen}>
+            <button class="row" onclick={() => homeScreen.add()}>
               <span class="grow">{t('addToHomeScreen')}</span><span class="chev">
                 <Icon name="chevron" size={22} stroke={2.1} />
               </span>
@@ -181,8 +184,6 @@
   </div>
 </div>
 
-<InstallSteps open={stepsOpen} onclose={() => (stepsOpen = false)} />
-
 {#if support}
   <Sheet open={supportOpen} onclose={() => (supportOpen = false)} label={t('supportTitle')}>
     <h2 class="sheet-title">{t('supportTitle')}</h2>
@@ -195,13 +196,17 @@
         rel="noopener noreferrer"
         onclick={() => usage.count('support.kofi')}
       >
-        {t('tipOnKofi')}
+        {t('coffeeOnKofi')}
       </a>
     {/if}
     {#if support.pixKey}
+      <!-- Pix: the key to paste into this phone's bank app first, where it shows without scrolling, then the QR code
+           for another phone's (decision 0080) -->
       <div class="pix" class:after={!!support.kofiUrl}>
-        <span class="grow"><span class="caption">{t('pixKey')}</span><span class="key">{support.pixKey}</span></span>
-        <button class="btn-secondary copy" onclick={copyPix}>{copied ? t('copied') : t('copy')}</button>
+        <span class="caption">{t('pixKey')}</span>
+        <span class="key">{support.pixKey}</span>
+        <button class="btn-secondary copy" onclick={copyPix}>{copied ? t('keyCopied') : t('copyKey')}</button>
+        <img class="qr" src={pixQr} alt={t('pixQr')} width="152" height="152" />
       </div>
     {/if}
   </Sheet>
@@ -250,28 +255,34 @@
     text-decoration: none;
   }
   .pix {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 14px 16px;
+    display: grid;
+    justify-items: center;
+    padding: 14px 16px 18px;
     border-radius: 16px;
     background: var(--field);
+    text-align: center;
   }
-  .pix .grow {
-    display: grid;
-    gap: 2px;
-    min-width: 0;
+  /* Black on white in Day and Night alike: bank apps read a dark code on a light ground, not the other way round */
+  .qr {
+    display: block;
+    width: 152px;
+    height: 152px;
+    margin-top: 18px;
+    border-radius: 12px;
   }
   /* A key longer than the sheet is wide breaks where it must (line-breaks.css): its cell may be narrower than it */
   .key {
-    min-width: 0;
-    font-size: var(--fs-subhead);
+    max-width: 100%;
+    margin-top: 2px;
+    font-size: var(--fs-footnote);
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
     user-select: all;
   }
+  /* On the grey of its card the button takes the sheet's own colour, so it still reads as a button */
   .copy {
-    width: auto;
-    padding: 0 18px;
+    margin-top: 14px;
+    background: var(--surface);
   }
   .pix.after {
     margin-top: 14px;

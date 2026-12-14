@@ -31,15 +31,43 @@ This document says what Fluent does today and the bar it must meet. Choices made
 | Release | One published version of the app and its content, named by a generation number |
 | Usage statistics | Daily counts, timings and error counts a phone uploads about once a day |
 
+## First open ([0079](../decisions/0079-a-welcome-your-way-and-a-guided-first-card.md))
+
+- **Welcome.** Someone with no account on this phone opens on a welcome: what Fluent does, in one title and one
+  line, with a card to try (tap to see its meaning and back; its play button says it with the phone's English voice)
+  and Get started. In a browser tab on an iPhone it recommends Add to Home Screen first, with Continue in Safari (or
+  Continue in the browser) as the second choice. A learner who signed out opens on Sign in, not on the welcome.
+- **Your way.** After the first sign-in on this phone, before the first card: meanings in English or in the
+  learner's own language (the browser's Portuguese, Spanish or French; only the next choice without one, 0093), and
+  5, 10 or 20 new cards a day (10 at first). Skip keeps the defaults; both stay in Settings. Shown once per phone,
+  never to a learner who has studied on it.
+- **Guided first card.** Three short tips instead of a tour: on the front, try to remember and tap the card (the
+  answers wait, dimmed); on the back, which button or side means Knew it and Missed it, in the learner's swipe
+  layout; on the next card, Know it by heart. Each says "1 of 3" and has Skip tips; the last has Got it. They end
+  after the answer to the next card. Show tips in the study menu shows them again.
+
 ## Sign-in
 
+Sign in leads with Continue with Google; a code is the text button under it, named after where the code comes from
+([0076](../decisions/0076-sign-in-says-where-the-code-comes-from.md)). Where an administrator relays codes, they are
+by invitation only: the screens say the person who invited you gives the code, and send everyone else back to Google.
 Email, then a six-digit code ([0008](../decisions/0008-sign-in-code-delivery.md)), sent in the language the sign-in screen shows. A new address becomes an account
 when its code is confirmed. An invisible human check runs on the email screens; Resend waits a minute; one browser can ask codes for two addresses,
 then waits 15 minutes before a third (resends never count); limits per address and per network, and a daily cap on codes to new addresses, keep one person or
-script from flooding inboxes or the email quota ([0014](../decisions/0014-open-sign-up-and-abuse-protection.md)). Continue with Google,
-below Send code, signs in to the account with the same address, or creates one when sign-up is open; it needs no email
+script from flooding inboxes or the email quota ([0014](../decisions/0014-open-sign-up-and-abuse-protection.md)). Continue with Google
+signs in to the account with the same address, or creates one when sign-up is open; it needs no email
 ([0022](../decisions/0022-sign-in-with-google.md)). A session lasts 180 days, so learners rarely see these screens.
 Blocking an account ends its sessions and takes precedence over a sign-in already under way.
+
+## Getting around ([0084](../decisions/0084-tabs-at-the-bottom.md))
+
+- Five tabs at the bottom, each an icon with its name: Study, Listen (once the release has Listen recordings),
+  Library, Progress and Settings. They show on each tab's first screen and the screens under it, and not while
+  signed out, on Your way, on Add expression or in the Listen player. The tab on show is in the accent colour.
+- Study is always at the foot of the history: another tab opens just above it, in place of the tab that was there,
+  so Back (Android's too) leads home in one step. The tab on show returns to its first screen; tapped there, it
+  scrolls to the top. A tab's first screen has no Back button and no edge swipe back.
+- Study's ⋯ menu keeps only what acts on the card: Show tips and Undo.
 
 ## Study
 
@@ -48,16 +76,19 @@ Blocking an account ends its sessions and takes precedence over a sign-in alread
    it back ([0021](../decisions/0021-card-turns-over.md), [0059](../decisions/0059-card-turns-both-ways.md)). For
    the keyboard and screen readers a Show meaning button (Show expression on the back) does the same.
 2. **Answer face.** The meaning (with its own play button), an English example with the expression in bold
-   (with a play button) and Translate. It does not repeat the expression as a heading, so the meaning and example
+   (with a play button) and Translate, in the learner's own language (none without one,
+   [0093](../decisions/0093-translate-follows-the-browsers-language.md)). It does not repeat the expression as a heading, so the meaning and example
    have the room; a screen reader still hears the expression first.
 3. **Rate, from either face.** Both faces end with the same buttons: Missed it and Knew it side by side as the
    swipe layout places them, then Know it by heart and Hide card. A button, a swipe or a key rates the card in one
-   local transaction, the card turns away to its side, the next card turns in, and a toast offers Undo for five
+   local transaction, the card slides away to its side, the next card rises in, and a toast offers Undo for five
    seconds. Keys: Space or Enter turns the card, 1 Missed it, 2 Knew it, 3 Know it by heart, H hides, Z undoes.
+   Missed it on a front not turned yet, by swipe, button or key, turns the card to its meaning instead; the next
+   Missed it rates ([0070](../decisions/0070-a-round-then-the-missed-cards.md)).
    What the swipe did rises from its side in the rating's colour and fades
    ([0020](../decisions/0020-swipe-result.md)); Settings can turn this off.
-4. **Hide.** A button on either face. It asks first unless the learner chose "Don't ask me again", and Undo
-   restores the card.
+4. **Hide.** A button or a swipe down, on either face. It asks first unless the learner chose "Don't ask me again",
+   and Undo restores the card.
 5. **End of a session.** The app tells apart a finished plan ("All done for today", with the next review time)
    and an empty plan. It never stops to wait for a learning step
    ([0057](../decisions/0057-studying-never-stops-to-wait.md)). All done offers Learn 10 more for a learner who
@@ -68,7 +99,7 @@ Blocking an account ends its sessions and takes precedence over a sign-in alread
 A failed save keeps the card on screen and says so. A rating never appears under the learner's finger before the
 card has settled, and a tap that turns the card cannot become a rating.
 
-## Gestures ([0030](../decisions/0030-two-grade-study-card.md), [0059](../decisions/0059-card-turns-both-ways.md))
+## Gestures ([0030](../decisions/0030-two-grade-study-card.md), [0059](../decisions/0059-card-turns-both-ways.md), [0070](../decisions/0070-a-round-then-the-missed-cards.md), [0072](../decisions/0072-swipes-slide-away.md))
 
 | Default | Either face | FSRS grade |
 | --- | --- | --- |
@@ -76,24 +107,27 @@ card has settled, and a tap that turns the card cannot become a rating.
 | Left | Missed it | 1 (Again) |
 | Right | Knew it | 3 (Good) |
 | Up | Know it by heart: the card comes back much later | 4 (Easy) |
+| Down | Hide card, asking first as its button does | none |
 
-Down does nothing. Hide card is a button, never a swipe. Up rates only while the face's text fits the card; when
-it needs to scroll, up and down are the text's and the Know it by heart button rates.
+Up and down act only while the face's text fits the card; when it needs to scroll, up and down are the text's and
+the Know it by heart and Hide card buttons act. Left for Missed it on a front not turned yet turns the card to its
+meaning, carrying on the turn the finger started.
 
-- The card follows the finger: it turns like a coin around its middle, sideways for left and right, tipping back
-  for up, and its near edge never grows past where the card was. Released far or fast enough it finishes turning
-  away while the rating is saved, and the next card turns in from the other edge; Undo runs the same motion
-  backwards. A short, reversed or interrupted drag returns to rest without recording anything. On Android and on
+- The card follows the finger, flat on the screen, tilting a little sideways as a card held in the hand does (dragged
+  up, it slows near the top of the screen, so its label stays in sight).
+  Released far or fast enough it slides off the screen at the finger's speed while the rating is saved, and the
+  next card rises in from beneath; a button or key sends it the way its swipe goes. Undo slides the card back in
+  from where it left. Only a turn between the faces (a tap, Space or Enter) turns like a coin. A short, reversed or
+  interrupted drag returns to rest without recording anything. On Android and on
   iPhone (iOS 18 or later) a light haptic tick marks the point where releasing acts.
-- **Coin animations** (Settings › Study, on by default). Off, the card slides a little and fades instead of
-  turning. Reduce Motion fades it whatever the switch says. Only transform and opacity move.
+- **Coin animations** (Settings › Study, on by default). Off, the turn between the faces slides a little and fades
+  instead. Reduce Motion fades every motion whatever the switch says. Only transform and opacity move.
 - A drag that starts on the meaning or the example moves the card too; while the text scrolls, a drag up or down
   scrolls it.
-- **Hints.** For a learner's first three ratings the question face says "Tap the card to check." and the answer
-  face asks "Did you remember it?". Show tips in the study menu shows them for three more ratings. A learner who
+- **Hints.** The guided first card (see First open) takes the place of the one-line hints. A learner who
   used the four swipes from before 0030 sees a short note about the ratings once.
-- **Swipe layout.** Settings › Swipe guide explains the three swipes and lets the learner swap the sides of Knew
-  it and Missed it; up always means Know it by heart. The buttons follow the swipes. Keyboard keys belong to
+- **Swipe layout.** Settings › Swipe guide explains the four swipes and lets the learner swap the sides of Knew
+  it and Missed it; up always means Know it by heart and down Hide card. The buttons follow the swipes. Keyboard keys belong to
   ratings and never move.
 - **Back.** In the installed iPhone app, a drag from the left edge pulls the screen back and reveals the
   previous one, as in native apps. Android uses its system back gesture.
@@ -104,22 +138,31 @@ it needs to scroll, up and down are the text's and the Know it by heart button r
   one relearning step, both of 10 minutes ([0057](../decisions/0057-studying-never-stops-to-wait.md)). Knew it on a
   new card finishes it for today. Advanced settings offer 85, 90 or 95% and 180, 365 or 36,500
   days.
-- Daily plan: due cards first, then new cards in editorial priority up to the daily limit (10 by default; 0 to
-  30), capped at 100 distinct cards. Personal expressions with a meaning come before catalog cards. The limit is a
-  goal: All done offers Learn 10 more, which adds the next 10 new cards to today's plan. A plan made again during
-  the day (after a setting changes) keeps the cards already finished.
-- No waiting: when only learning steps that are not due yet are left today, the one due soonest comes at once.
-  Such early ratings are marked and left out of scheduled recall.
-- The plan count shows the cards finished today: Knew it finishes a card; a missed card is finished when it is
-  later rated Knew it.
+- Daily plan: due cards first, then new cards up to the daily limit (10 by default; 0 to 30), capped at 100
+  distinct cards. Personal expressions with a meaning come before catalog cards. Catalog cards come at the learner's
+  level ([0082](../decisions/0082-new-cards-at-the-learners-level.md)): an Elo (1PL IRT) rating that starts at the
+  top and moves only with each card's first answer (10 general cards place the learner) chooses a difficulty band
+  for each new card from a bell around the level, with at least 3% basic ones, from the topics the learner chose.
+  Within a band, cards come in the learner's own shuffled order: the same on every visit and device, each card once,
+  priority 1 before priority 2, never two of one category in a row while another can go between
+  ([0070](../decisions/0070-a-round-then-the-missed-cards.md)). Reviews follow FSRS alone.
+  The limit is a goal: All done offers Learn 10 more, which adds the next 10 new cards to today's plan. A plan made
+  again during the day (after a setting changes) keeps the cards already answered.
+- A round first: every card of the day comes once before a card missed today comes back. A missed card then comes
+  after 4 other cards (or as many as are left), never twice in a row, in a shuffled order, at most 3 times a day;
+  still missed, it comes back the next day. One left alone waits until its 10-minute step is due. Studying never
+  stops to wait ([0057](../decisions/0057-studying-never-stops-to-wait.md)): ratings given before a step is due are
+  marked early and left out of scheduled recall.
+- The plan count shows the cards of today's plan answered today, whatever the rating, and a small number beside it
+  says how many missed cards come back today.
 - After 2 minutes in the background, a revealed card returns to its question face.
 
 ## Library and personal expressions
 
 - Alphabetical list of every card (ignoring accents, case and a leading "a", "an" or "the") with All, Mine and
   Hidden filters. Search ranks exact terms, then prefixes, then terms containing the query, then meanings.
-- An expression's page shows its meaning, example, translation, category and review state, and can hide or
-  restore it.
+- An expression's page shows its meaning, example, translation (when there is a Translate language), category and
+  review state, and can hide or restore it.
 - **Add an expression**: the English term is required; meaning and a private note are optional. Similar catalog
   cards are suggested. Keep private (default on) keeps it on the phone. Switched off, the term, meaning and
   meaning language are sent to the editor; the status shows Queued, With editor, Accepted, Not accepted or
@@ -127,7 +170,8 @@ it needs to scroll, up and down are the text's and the Know it by heart button r
 
 ## Progress
 
-All computed on the phone from local history:
+All computed on the phone from local history. Before the first rating the page says only what it will show, with
+Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 
 - **Estimated recall**: the sum of current recall probabilities over studied, non-hidden cards, with its change
   against the snapshot nearest to 30 days ago.
@@ -140,6 +184,8 @@ All computed on the phone from local history:
   14 days).
 - **Coming up**: reviews due on each of the next 7 days, overdue cards counted today.
 - **Hardest for you**: the five expressions missed most lately, by the measure Listen uses; each opens its card.
+- **Your level** (decision 0082): Basic, Medium, Difficult or Very difficult, under the estimate; while the first 10
+  new cards place the learner it says how many have been answered.
 
 ## Audio
 
@@ -154,36 +200,55 @@ All computed on the phone from local history:
 - Smart download keeps audio for the current card and the next two ready. Full library downloads everything,
   waits for Wi-Fi unless mobile data is allowed, and can pause and resume.
 
-## Listen ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md))
+## Listen ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md), [0071](../decisions/0071-listen-plays-one-long-playlist.md))
 
-- Study › More actions › Listen plays, hands-free, up to 10 expressions the learner missed recently, easiest first
-  so the hardest come last: a soft cue, the English expression, a silent wait to recall its meaning (5, 10 or 15 s),
+- The Listen tab plays, hands-free, every expression the learner missed recently, hardest first, as
+  one long playlist: a soft cue, the English expression, a silent wait to recall its meaning (5, 10 or 15 s),
   then the meaning in the Meaning language, the English example and the expression once more.
 - Offered once the release has Listen recordings. Opens after 5 different expressions have a recent miss; before
-  that the row is greyed out with its progress ("2 of 5"). Stays open once a list has played.
+  that its tab opens a screen that explains the rule with the progress ("2 of 5 expressions"). Stays open once a
+  list has played.
+- The first sound comes at once: the first expression is prepared while Listen's screen is open, and the rest
+  downloads while it plays. The place in the pass is kept: Listen offers Resume and Start from the beginning, and
+  expressions missed since then join the rest of the pass by how hard they are. At the end of a pass the next one
+  starts by itself; the list sheet marks the expressions played in this pass.
 - Previous, Play or Pause and Next, the list in a sheet, Hear meaning now, Skip intro, Replay instructions; the lock
   screen controls the same list. Speed 1×, 0.75× or 0.5× with the pitch kept; waits stay exact at every speed.
   Guided narration on the first list, Minimal afterwards unless chosen. Changes apply from the next expression.
-- Plays with no network once prepared. Saves no rating, leaves the daily plan and Progress unchanged, and sends
-  nothing about the list. Usage statistics count only how Listen is used: opened, lists started, resumed and
-  finished, time playing ([0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)). The place in the list survives closing the app.
+- Plays with no network as far as it was downloaded (20 expressions ahead, all of them off mobile data). Saves no rating, leaves the daily plan and Progress unchanged, and sends
+  nothing about the list. Usage statistics count only how Listen is used: opened, passes started, resumed and
+  finished, time playing ([0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)). The place in the pass survives closing the app.
 
 ## Settings
 
 Appearance (Automatic, Day, Night), interface language (device, English, Português, Español, Français),
-explanations (meaning language and Translate to, [0009](../decisions/0009-meaning-language-and-translation.md)),
-pronunciation (accent, speed and Play automatically), Listen (time to think, speed, guidance), new cards per day, confirm before hiding, coin animations, show what each swipe did, swipe guide, advanced (retention,
+explanations (meaning language and Translate to, [0009](../decisions/0009-meaning-language-and-translation.md); Translate
+follows the browser's Portuguese, Spanish or French and is off without one, unless picked here, [0093](../decisions/0093-translate-follows-the-browsers-language.md)),
+pronunciation (accent, speed and Play automatically), Listen (time to think, speed, guidance), new cards per day, topics of new cards (General executive, Supply chain &
+operations, Contracts & legal, at least one on; decision 0082), confirm before hiding, coin animations, show what each swipe did, swipe guide, advanced (retention,
 maximum interval, mobile data for downloads, share usage statistics, check for updates, storage protection,
 version), offline downloads, account and backup, and this phone (reminders: Off, Every day, Every week, Every
 month; Add to Home Screen while in a browser tab), and about (Report an issue, which opens a GitHub issue, and Share
-Fluent, which opens the phone's share sheet, [0044](../decisions/0044-share-fluent.md)). At the very bottom, a quiet "Support Fluent" line opens a tip page on
-Ko-fi ([0013](../decisions/0013-support-the-creator.md)).
+Fluent, which opens the phone's share sheet, [0044](../decisions/0044-share-fluent.md)). At the very bottom, a quiet "Support Fluent" line opens a short note
+with a button to the tip page on Ko-fi ([0013](../decisions/0013-support-the-creator.md)) and Pix: a QR code, the key
+and Copy key ([0080](../decisions/0080-pix-in-support-fluent.md)).
 
 ## Home Screen and reminders ([0024](../decisions/0024-home-screen-and-reminders.md))
 
-- **Add to Home Screen.** In a browser tab, a quiet note under the study card: Install on Android (one tap,
-  Chrome's prompt), Show me on iPhone (Share, then Add to Home Screen). Not now waits two weeks, at most three
-  times. Never shown once installed.
+- **Add to Home Screen.** On an iPhone, the welcome recommends it before signing in (0079). In a browser tab, after
+  a finished session, the first offer on All done, never under the card
+  ([0075](../decisions/0075-first-open-like-a-finished-app.md)): Install on Android (one tap,
+  Chrome's prompt), Show me on iPhone: the browser's own buttons in order (⋯, Share and View More in Safari 26,
+  Share in earlier Safari, then Add to Home Screen) with an arrow at the first one, and Safari first for a page
+  opened inside an app ([0074](../decisions/0074-home-screen-steps-point-at-the-button.md)).
+  Not now waits two weeks, at most three times. Never shown once installed. An Android browser without Chrome's
+  prompt (Firefox, Samsung Internet) gets the steps in its own menu from Settings; a page inside an app gets a
+  browser first and Copy link ([0088](../decisions/0088-home-screen-steps-on-android-and-copy-link.md)). The
+  install manifest shows Android four screenshots of the app
+  ([0091](../decisions/0091-install-screenshots-and-pwa-check.md)).
+- **Opening from the Home Screen.** An iPhone shows the app icon in the middle of the page colour, in the phone's
+  Day or Night look, and the app keeps that icon in place until its first screen
+  ([0087](../decisions/0087-an-iphone-launch-image.md)). Android draws the same from the install manifest.
 - **Reminders.** After a finished session, once per phone: Remind me weekly or Not now. On iPhone only in the
   Home Screen app. Notifications carry no card or progress.
 - **Computers.** A wide window with a mouse shows "Fluent is made for phones", with Continue in this browser.
@@ -198,7 +263,8 @@ Ko-fi ([0013](../decisions/0013-support-the-creator.md)).
   ([cache specification](../architecture/cache-offline-release-spec.md)).
 - Learning history, progress, personal notes and settings stay on the phone
   ([0002](../decisions/0002-learning-history-stays-on-the-device.md)). Account & backup saves a checksummed file
-  and restores it on another phone. Signing out locks the profile without deleting it.
+  and restores it on another phone. After 14 study days without one, All done offers a backup, at most once a month
+  ([0089](../decisions/0089-a-backup-reminder-on-all-done.md)). Signing out locks the profile without deleting it.
 - **Usage statistics** ([0011](../decisions/0011-usage-statistics.md),
   [0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)): daily counts of sessions, ratings,
   gestures, audio, screens, choices changed in Settings, how far the day's plan got, Listen use, speed, tap response

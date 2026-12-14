@@ -33,10 +33,13 @@ or invalid UTF-8 in JSON returns 400.
 | GET | `/api/v1/admin/usage/export?days=7\|30\|90` | Admin | Raw daily summaries as a JSON download |
 | GET | `/api/v1/admin/support` | Admin | Ko-fi totals and latest supporters |
 | GET | `/api/v1/admin/audit` | Admin | Last 100 administrative events |
+| GET, POST | `/api/v1/admin/promotion` | Admin, staging only | Publish to production (decision 0081): what staging serves, its pass, the checks and the last run; POST `{ commit }` asks GitHub to publish that commit once every check says yes |
 | POST | `/api/v1/publish/missing` | Publish token | Which objects are not stored yet |
 | PUT | `/api/v1/publish/objects/<key>` | Publish token | Store one immutable object (digest checked, never overwritten) |
 | POST | `/api/v1/publish/commit` | Publish token | Verify a release and make it the next generation |
-| GET | `/api/v1/publish/status` | Publish token | Current generation |
+| GET | `/api/v1/publish/objects/<key>` | Publish token | Read one stored object with its digest in `X-Content-SHA256` (production copies staging's release) |
+| GET | `/api/v1/publish/status` | Publish token | Current generation, its manifest, HTML key and note |
+| GET, POST | `/api/v1/publish/records/<kind>` | Publish token | Read or keep (`{ value }`) staging's `staging-pass`, `production-release` or `site-files` record |
 
 Cookie-authenticated writes must carry the Worker's own `Origin` (the Ko-fi webhook is authenticated by its token instead).
 A refused request answers 429 with `Retry-After` and `retryAfter` (seconds) in the body. Sign-in errors are

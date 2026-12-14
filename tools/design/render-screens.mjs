@@ -13,6 +13,7 @@ import { chromium } from '@playwright/test';
 import { seedDemoHistory, seedUsageDays, setEstimateGain } from '../../tests/support/demo-history.ts';
 import {
   BASE,
+  ENGLISH_AND_PORTUGUESE,
   PHONE,
   ROOT,
   chromiumLaunchOptions,
@@ -21,17 +22,26 @@ import {
   nextCode,
   quietPrompts,
   signIn,
+  speaks,
   wait
 } from '../../tests/support/fluent.ts';
-import { listenRow, recordedCards, saveMisses } from '../../tests/support/listen.ts';
+import { recordedCards, saveMisses } from '../../tests/support/listen.ts';
+import { INSTALL_SCREENSHOTS, INSTALL_SCREENSHOT_SIZE } from './install-screenshots.mjs';
+import { launchFile } from './launch-screens.mjs';
+import { loadSharp } from './sharp.mjs';
 
 const OUT = process.env.OUT ?? `${ROOT}/docs/design/rendered`;
+/** Safari 26 on an iPhone, which offers the Home Screen before signing in (decision 0079) */
+const IPHONE_SAFARI_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
 const EMAIL = process.env.EMAIL || 'alex@example.com';
 for (const theme of ['day', 'night']) mkdirSync(`${OUT}/${theme}`, { recursive: true });
 
 const browser = await chromium.launch(chromiumLaunchOptions());
 const ctx = await browser.newContext({ ...PHONE, colorScheme: 'light' });
 await quietPrompts(ctx);
+// An English phone that also lists Portuguese, as the mockups were drawn: the back of a card offers Translate (0093)
+await speaks(ctx, ENGLISH_AND_PORTUGUESE);
 const page = await ctx.newPage();
 await signIn(page, EMAIL);
 const ids = await seedDemoHistory(page);
@@ -39,6 +49,8 @@ const ids = await seedDemoHistory(page);
 await seedUsageDays(page, ids.accountId, { used: 10, finished: 9 });
 await page.reload();
 await page.waitForSelector('article.card');
+// A month of history is not a first visit: no guided first card on these renders (renders 30 and 31 show it)
+await page.getByRole('button', { name: 'Skip tips' }).click();
 await page.goto(`${BASE}/progress`);
 await page.waitForSelector('.num');
 const estimate = Number((await page.locator('.num').first().textContent())?.replace(/\D/g, ''));
@@ -111,6 +123,28 @@ async function studyScreens() {
   await page.click('dialog[open] >> text=Cancel');
 }
 
+/** Sets the interface language on Settings › Interface language, by the language's own name */
+async function chooseInterface(p, name) {
+  await p.goto(`${BASE}/settings/interface`);
+  await p.click(`button[role=radio]:has-text("${name}")`);
+  await wait(300);
+}
+
+/** The screens with the tab bar in Portuguese, as their mockups were drawn (decision 0084) */
+async function tabScreens() {
+  await chooseInterface(page, 'Português');
+  await open('/');
+  await page.waitForSelector('article.card .hero');
+  await shot('32-study-tabs');
+  await open('/library');
+  await shot('34-library-tabs');
+  await open('/progress');
+  await shot('35-progress-tabs');
+  await open('/settings');
+  await shot('36-settings-tabs');
+  await chooseInterface(page, 'English');
+}
+
 async function otherScreens() {
   await open('/library');
   await shot('08-library');
@@ -137,10 +171,12 @@ async function otherScreens() {
 await setAppearance('Day');
 await studyScreens();
 await otherScreens();
+await tabScreens();
 theme = 'night';
 await setAppearance('Night');
 await studyScreens();
 await otherScreens();
+await tabScreens();
 
 // Sign-in screens, signed out, in each theme
 for (const scheme of ['light', 'dark']) {
@@ -148,7 +184,25 @@ for (const scheme of ['light', 'dark']) {
   const signedOut = await browser.newContext({ ...PHONE, colorScheme: scheme });
   await fakeHumanCheck(signedOut);
   const p = await signedOut.newPage();
-  await p.goto(`${BASE}/sign-in`);
+  // The welcome of someone new on this phone (decision 0079); in Safari on an iPhone it offers the Home Screen first
+  await p.goto(`${BASE}/`);
+  await p.waitForURL('**/welcome');
+  await wait(500);
+  await p.screenshot({ path: `${OUT}/${theme}/28-welcome.png` });
+  const iphone = await browser.newContext({ ...PHONE, colorScheme: scheme, userAgent: IPHONE_SAFARI_UA });
+  const w = await iphone.newPage();
+  await w.goto(`${BASE}/`);
+  await w.waitForURL('**/welcome');
+  await wait(500);
+  await w.screenshot({ path: `${OUT}/${theme}/27-welcome-iphone-safari.png` });
+  await iphone.close();
+  await p.getByRole('button', { name: 'Get started' }).click();
+  await p.waitForURL('**/sign-in');
+  await p.locator('button.google').waitFor();
+  await wait(500);
+  await p.screenshot({ path: `${OUT}/${theme}/01-sign-in.png` });
+  await p.locator('button.to-email').click();
+  await p.waitForURL('**/sign-in/email');
   await p.fill('#email', EMAIL);
   await p.locator('#email').blur();
   await wait(500);
@@ -157,10 +211,52 @@ for (const scheme of ['light', 'dark']) {
   await p.click('button[type=submit]');
   await p.waitForURL('**/sign-in/code');
   await wait(600);
-  await p.locator('.hidden-input').fill((await nextCode(EMAIL, seen)).slice(0, 5));
+  const code = await nextCode(EMAIL, seen);
+  await p.locator('.hidden-input').fill(code.slice(0, 5));
   await wait(500);
   await p.screenshot({ path: `${OUT}/${theme}/02-one-time-code.png` });
   await signedOut.close();
+
+  // Your way and the guided first card, for someone signing in on this phone for the first time
+  const first = await browser.newContext({ ...PHONE, colorScheme: scheme });
+  await fakeHumanCheck(first);
+  await speaks(first, ENGLISH_AND_PORTUGUESE); // Your way offers meanings in English or Portuguese (0093)
+  const f = await first.newPage();
+  const newEmail = `first-${theme}-${Date.now()}@example.com`;
+  await f.goto(`${BASE}/sign-in/email`);
+  await f.fill('#email', newEmail);
+  const before = codeCount(newEmail);
+  await f.click('button[type=submit]');
+  await f.waitForURL('**/sign-in/code');
+  await f.locator('.hidden-input').fill(await nextCode(newEmail, before));
+  await f.waitForURL('**/your-way');
+  await wait(600);
+  await f.screenshot({ path: `${OUT}/${theme}/29-your-way.png` });
+  await f.getByRole('button', { name: 'Start studying' }).click();
+  await f.locator('article.card .coach').waitFor();
+  await wait(700);
+  await f.screenshot({ path: `${OUT}/${theme}/30-first-card-tip.png` });
+  await f.locator('article.card .hero').click();
+  await f.locator('article.card .meaning').waitFor();
+  await wait(900);
+  await f.screenshot({ path: `${OUT}/${theme}/31-first-card-tip-back.png` });
+  await first.close();
+
+  // Production's code way in, where an administrator relays codes by invitation (decision 0076)
+  const relayed = await browser.newContext({ ...PHONE, colorScheme: scheme });
+  await fakeHumanCheck(relayed);
+  await relayed.route('**/api/v1/auth/options', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), signUp: 'invite' } });
+  });
+  const r = await relayed.newPage();
+  await r.goto(`${BASE}/sign-in`);
+  await r.locator('button.to-email').click();
+  await r.waitForURL('**/sign-in/email');
+  await r.getByRole('heading', { name: 'Invitation code' }).waitFor();
+  await wait(500);
+  await r.screenshot({ path: `${OUT}/${theme}/26-invitation-code.png` });
+  await relayed.close();
 }
 // Listen, for a learner whose misses are on the cards with test recordings (the local Worker publishes them:
 // npm run dev -- --audio-fixtures). Listen is only offered once recordings are published.
@@ -170,6 +266,7 @@ for (const scheme of ['light', 'dark']) {
   await quietPrompts(listenCtx);
   const p = await listenCtx.newPage();
   await signIn(p, `listen-${theme}@example.com`);
+  await p.getByRole('button', { name: 'Skip tips' }).click();
   const recorded = await recordedCards(p);
   if (!recorded.length) {
     console.log('Listen skipped: start the Worker with --audio-fixtures to render it');
@@ -183,8 +280,6 @@ for (const scheme of ['light', 'dark']) {
   await saveMisses(p, recorded.slice(0, 2));
   await p.reload();
   await p.waitForSelector('article.card');
-  await listenRow(p);
-  await snap('17-study-menu-listen-locked');
   await p.goto(`${BASE}/listen`);
   await p.waitForSelector('.state-mark');
   await snap('18-listen-locked');
@@ -192,6 +287,13 @@ for (const scheme of ['light', 'dark']) {
   await p.goto(`${BASE}/listen`);
   await p.getByRole('button', { name: 'Play my list' }).waitFor();
   await snap('19-listen');
+  // Listen's tab in Portuguese, as its mockup was drawn (decision 0084)
+  await chooseInterface(p, 'Português');
+  await p.goto(`${BASE}/listen`);
+  await p.locator('.screen .btn-primary').waitFor();
+  await snap('33-listen-tabs');
+  await chooseInterface(p, 'English');
+  await p.goto(`${BASE}/listen`);
   await p.getByRole('button', { name: 'Play my list' }).click();
   await p.getByRole('button', { name: 'Skip intro' }).click();
   await p.getByText(/^Meaning in [6-9]\u00a0s$/).waitFor({ timeout: 15_000 });
@@ -200,18 +302,41 @@ for (const scheme of ['light', 'dark']) {
   await p.locator('.example').waitFor();
   await snap('21-listen-meaning', 250);
   await p.getByRole('button', { name: 'Pause' }).click();
+  // Two expressions on, so the list shows the ones played in this pass.
+  await p.getByRole('button', { name: 'Next expression' }).click();
+  await p.getByRole('button', { name: 'Next expression' }).click();
+  await p.getByText(/^3 of \d+ expressions$/).waitFor();
   await p.getByRole('button', { name: 'Listening list' }).click();
   await snap('22-listening-list');
-  await p.getByRole('dialog').getByRole('listitem').last().getByRole('button').click();
-  await p.getByRole('button', { name: 'Play', exact: true }).click();
-  await p.getByRole('heading', { name: 'List complete' }).waitFor({ timeout: 40_000 });
-  await snap('23-listen-complete');
+  await p.keyboard.press('Escape');
+  await p.getByRole('button', { name: 'Back', exact: true }).click();
+  await p.getByRole('button', { name: 'Start from the beginning' }).waitFor();
+  await snap('23-listen-resume');
   await p.goto(`${BASE}/settings/listen`);
   await p.waitForSelector('.screen');
   await snap('24-listen-settings', 350);
   await listenCtx.close();
 }
 await browser.close();
+
+// The iPhone launch image (decision 0087) of the phone the renders use, at their size
+const sharp = loadSharp();
+for (const theme of ['day', 'night'])
+  await sharp(`${ROOT}/apps/learner/src/assets/launch/${launchFile({ width: 390, height: 844, scale: 3 }, theme)}`)
+    .resize(PHONE.viewport.width * 2, PHONE.viewport.height * 2)
+    .toFile(`${OUT}/${theme}/37-launch.png`);
+
+// The install manifest's screenshots (decision 0091) are these Day renders; only a run into the project's own folder
+// writes them, so a trial run elsewhere (OUT) leaves the app alone.
+if (!process.env.OUT) {
+  const { width, height } = INSTALL_SCREENSHOT_SIZE;
+  mkdirSync(`${ROOT}/apps/learner/src/assets/install`, { recursive: true });
+  for (const { render, file } of INSTALL_SCREENSHOTS)
+    await sharp(`${OUT}/day/${render}.png`)
+      .resize(width, height)
+      .png({ palette: true, colours: 128, effort: 10, compressionLevel: 9 })
+      .toFile(`${ROOT}/apps/learner/src/assets/install/${file}`);
+}
 
 execFileSync('python3', ['tools/design/compare-mockups.py', OUT], { cwd: ROOT, stdio: 'inherit' });
 console.log(`rendered into ${OUT}`);

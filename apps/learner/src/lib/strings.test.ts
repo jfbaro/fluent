@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { en, es, fr, ptBR, type Dictionary } from './strings.ts';
+import es from './strings-es.ts';
+import fr from './strings-fr.ts';
+import ptBR from './strings-pt-br.ts';
+import { en, type Dictionary } from './strings.ts';
 
 const LANGUAGES: Record<string, Dictionary> = { 'pt-BR': ptBR, es, fr };
 const SAME_IN_EVERY_LANGUAGE = new Set(['appName']);
@@ -35,8 +38,9 @@ describe('interface strings', () => {
   });
 
   it('keeps Listen’s "1 of 5" in one piece, so it never breaks across two lines (R42)', () => {
+    // Since the Listen tab (decision 0084) the count is on Listen's locked screen, no longer in Study's menu
     for (const [code, dictionary] of Object.entries({ en, ...LANGUAGES })) {
-      expect(dictionary.listenLockedRow, code).toMatch(/\{n\}\u00a0\p{L}+\u00a05$/u);
+      expect(dictionary.listenLockedProgress, code).toMatch(/\{n\}(\u00a0\p{L}+)+\u00a05/u);
     }
   });
 

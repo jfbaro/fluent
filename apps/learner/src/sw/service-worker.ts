@@ -32,6 +32,7 @@ import {
   type WorkerMessage
 } from '../lib/sw-protocol.ts';
 import { uploadIfDue } from '../lib/usage-store.ts';
+import { needsConnectionPage } from './offline-page.ts';
 import { sha256Hex } from '@fluent/shared/digest';
 import { documentHeaders } from '@fluent/shared/security';
 
@@ -42,8 +43,12 @@ const IMMUTABLE = ['/assets/', '/content/', '/releases/', '/audio/'];
 const SNAPSHOT_PREFIX = '/__fluent/snapshot/';
 /** Listen's optional indexes (content/listen-<voice>-<locale>.<sha>.json), loaded only when Listen opens */
 const LISTEN_SHARD_PREFIX = '/content/listen-';
-const MAX_CONCURRENT = 3;
-const BULK_SLOTS = 2;
+/**
+ * Downloads in flight at once. HTTP/2 and HTTP/3 carry them all on one connection, so several in flight hide each
+ * other's round trip instead of waiting for it; two stay free for the card on screen (decision 0073).
+ */
+const MAX_CONCURRENT = 6;
+const BULK_SLOTS = 4;
 const MAX_BOOT_ATTEMPTS = 2;
 
 type ReleaseState = 'staging' | 'ready' | 'active-unconfirmed' | 'healthy' | 'quarantined';
@@ -194,8 +199,8 @@ class AuthRequired extends Error {}
 class IntegrityError extends Error {}
 
 /** Fetches a complete object, verifies its digest and stores it. Never stores unverified bytes. */
-async function fetchAndStore(url: string, expectedSha: string, signal?: AbortSignal): Promise<Response> {
-  const res = await fetch(url, { credentials: 'same-origin', signal, cache: 'no-cache' });
+async function fetchAndStore(url: string, expectedSha: string, priority: RequestPriority = 'auto'): Promise<Response> {
+  const res = await fetch(url, { credentials: 'same-origin', cache: 'no-cache', priority });
   if (res.status === 401) throw new AuthRequired(url);
   if (res.status !== 200 || res.redirected || res.type !== 'basic') throw new Error(`${url}: HTTP ${res.status}`);
   const bytes = await res.arrayBuffer();
@@ -281,6 +286,14 @@ function pump(): void {
   }
 }
 
+/**
+ * The priority the browser sends to Cloudflare with the request (HTTP/3 priorities, RFC 9218): the card on screen
+ * first, updates and Download library after it (decision 0073). A browser without the hint ignores it.
+ */
+function fetchPriority(priority: number): RequestPriority {
+  return priority === 0 ? 'high' : priority >= 3 ? 'low' : 'auto';
+}
+
 async function runJob(job: Job): Promise<void> {
   await loadVerified();
   const have = verified.get(job.url);
@@ -290,7 +303,7 @@ async function runJob(job: Job): Promise<void> {
   }
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
-      await fetchAndStore(job.url, job.sha256);
+      await fetchAndStore(job.url, job.sha256, fetchPriority(job.priority));
       job.resolve(true);
       onProgress();
       return;
@@ -462,10 +475,10 @@ async function navigate(event: FetchEvent): Promise<Response> {
   try {
     return await fetch(event.request);
   } catch {
-    return new Response(
-      '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Fluent</title><body style="font:18px system-ui;padding:48px 28px;background:#eef0f5;color:#141622">Fluent needs a connection to finish setting up. Connect and open it again.</body>',
-      { status: 503, headers: documentHeaders() }
-    );
+    return new Response(needsConnectionPage(self.navigator.languages ?? []), {
+      status: 503,
+      headers: documentHeaders()
+    });
   }
 }
 

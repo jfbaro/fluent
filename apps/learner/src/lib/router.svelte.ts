@@ -5,7 +5,10 @@
 
 export type RouteName =
   | 'study'
+  | 'welcome'
+  | 'your-way'
   | 'sign-in'
+  | 'sign-in-email'
   | 'sign-in-code'
   | 'sign-in-google'
   | 'library'
@@ -20,6 +23,7 @@ export type RouteName =
   | 'interface'
   | 'explanations'
   | 'new-cards'
+  | 'topics'
   | 'swipe-guide'
   | 'advanced'
   | 'reminders'
@@ -35,7 +39,10 @@ export interface Route {
 
 const TABLE: [RegExp, RouteName][] = [
   [/^\/$/, 'study'],
+  [/^\/welcome$/, 'welcome'],
+  [/^\/your-way$/, 'your-way'],
   [/^\/sign-in$/, 'sign-in'],
+  [/^\/sign-in\/email$/, 'sign-in-email'],
   [/^\/sign-in\/code$/, 'sign-in-code'],
   [/^\/sign-in\/google$/, 'sign-in-google'],
   [/^\/library$/, 'library'],
@@ -50,6 +57,7 @@ const TABLE: [RegExp, RouteName][] = [
   [/^\/settings\/interface$/, 'interface'],
   [/^\/settings\/explanations$/, 'explanations'],
   [/^\/settings\/new-cards$/, 'new-cards'],
+  [/^\/settings\/topics$/, 'topics'],
   [/^\/settings\/swipe-guide$/, 'swipe-guide'],
   [/^\/settings\/advanced$/, 'advanced'],
   [/^\/settings\/reminders$/, 'reminders'],
@@ -57,6 +65,41 @@ const TABLE: [RegExp, RouteName][] = [
   [/^\/listen$/, 'listen'],
   [/^\/listen\/player$/, 'listen-player']
 ];
+
+/** The tabs at the bottom, by the path of each one's first screen (decision 0084) */
+export const TABS = ['/', '/listen', '/library', '/progress', '/settings'] as const;
+export type Tab = (typeof TABS)[number];
+
+/** The tab a screen belongs to; null for the screens with no tab bar: signing in, Your way, Add expression, the player */
+export function tabOf(route: Route): Tab | null {
+  switch (route.name) {
+    case 'study':
+      return '/';
+    case 'listen':
+      return '/listen';
+    case 'library':
+    case 'expression':
+      return '/library';
+    case 'progress':
+      return '/progress';
+    case 'settings':
+    case 'pronunciation':
+    case 'downloads':
+    case 'account':
+    case 'appearance':
+    case 'interface':
+    case 'explanations':
+    case 'new-cards':
+    case 'topics':
+    case 'swipe-guide':
+    case 'advanced':
+    case 'reminders':
+    case 'settings-listen':
+      return '/settings';
+    default:
+      return null;
+  }
+}
 
 /** The screen a Back button returns to when there is no history entry: the path one level up */
 function parentPath(path: string): string {
@@ -76,6 +119,10 @@ class Router {
   route = $state<Route>(parse(location.pathname));
   direction = $state<'forward' | 'back' | 'none'>('none');
   private depth = (history.state as { depth?: number } | null)?.depth ?? 0;
+  /** The direction of the history move asked for in code, used by the popstate it causes */
+  private popDirection: 'back' | 'none' | null = null;
+  /** The path that takes the place of the entry a history move asked for in code lands on */
+  private landOn: string | null = null;
   /** Path of each history depth seen in this page's life; earlier entries are unknown after a reload */
   private paths: string[] = [];
 
@@ -85,7 +132,10 @@ class Router {
     this.paths[this.depth] = location.pathname;
     addEventListener('popstate', (e) => {
       const depth = (e.state as { depth?: number } | null)?.depth ?? 0;
-      this.direction = depth < this.depth ? 'back' : 'forward';
+      this.direction = this.popDirection ?? (depth < this.depth ? 'back' : 'forward');
+      this.popDirection = null;
+      if (this.landOn) history.replaceState({ depth }, '', this.landOn);
+      this.landOn = null;
       this.depth = depth;
       this.paths[depth] = location.pathname;
       this.route = parse(location.pathname);
@@ -109,6 +159,29 @@ class Router {
   back(fallback = parentPath(this.route.path)): void {
     if (this.depth > 0) history.back();
     else this.go(fallback, { replace: true, direction: 'back' });
+  }
+
+  /**
+   * A tap on a tab (decision 0084). History keeps one line with Study at its foot, so Back, Android's included, always
+   * leads home: another tab opens just above Study, in place of the tab that was there, and Study's own tab goes back
+   * down to it. The tab of the screen on show returns to its first screen with the slide of a Back; a change of tab
+   * shows the new one at once. Entries this page did not see (after a reload) are left alone: the screen on show is
+   * replaced instead.
+   */
+  toTab(tab: Tab): void {
+    const here = this.route;
+    if (here.path === tab) return;
+    const sameTab = tabOf(here) === tab;
+    const direction = sameTab ? 'back' : 'none';
+    if (here.name === 'study') return this.go(tab, { direction });
+    // The most recent entry below this one that showed `path`
+    const below = (path: string) => (this.depth > 0 ? this.paths.lastIndexOf(path, this.depth - 1) : -1);
+    const home = below('/');
+    const at = tab === '/' ? home : sameTab ? below(tab) : home >= 0 ? home + 1 : -1;
+    if (at < 0 || at === this.depth) return this.go(tab, { replace: true, direction });
+    this.popDirection = direction;
+    if (this.paths[at] !== tab) this.landOn = tab;
+    history.go(at - this.depth);
   }
 
   /** Where back() will land, or null when that history entry is not known (after a reload deep in history) */

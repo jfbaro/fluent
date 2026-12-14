@@ -1,0 +1,75 @@
+# Publish to production (decision 0081). Staging's admin starts this with its Publish to production button, for the
+# commit whose release passed staging's outside check; the owner can also start it from the Actions tab. It runs the
+# command the Mac runs, npm run deploy, which refuses unless the commit is on main, every check on it is green with
+# every journey in Chrome and Safari, staging passed on it and still serves that release, and staging runs like
+# production. Production then gets the Worker built from the commit and, byte for byte, the release staging serves.
+#
+# The secrets live in the "production" environment, which only main may use: CLOUDFLARE_API_TOKEN,
+# CLOUDFLARE_ACCOUNT_ID and FLUENT_SITE_FILES (the Mac's site files, tools/release/site-files.mjs). The repository and
+# its logs are public, so every private value of the site files is masked before anything can print it. On the Mac,
+# npm run setup:promote sets all of this up, and every setup or staging deploy gives GitHub the current site files.
+name: Publish to production
+run-name: Publish ${{ inputs.commit }} to production
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The full commit whose release passed staging's check
+        required: true
+        type: string
+
+# One publish at a time; a second waits for the first rather than cutting it short
+concurrency:
+  group: publish-to-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish to production
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+    permissions:
+      contents: read
+      checks: read
+    steps:
+      - name: Take only a full commit
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: '[[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "Not a full commit: $COMMIT"; exit 1; }'
+      # The whole history and every branch, so git can tell whether main contains the commit
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      # Before anything from the commit runs or any secret is in reach, git proves that main contains it, with this
+      # workflow from main. The deploy's own check is code in the commit, so a commit made elsewhere could leave it
+      # out: GitHub serves a fork's commits through this repository too, and the environment's "main only" rule
+      # looks at the branch the run was started on, not at this input (R80)
+      - name: Take only a commit on main
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: 'git merge-base --is-ancestor "$COMMIT" origin/main || { echo "Not on main: $COMMIT"; exit 1; }'
+      # No dependency cache: a run that holds production's keys installs from the registry only
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - name: Write the site files, their private values masked in this log
+        env:
+          FLUENT_SITE_FILES: ${{ secrets.FLUENT_SITE_FILES }}
+        run: node tools/release/unpack-site-files.mjs
+      - name: Install the browser for the outside check
+        run: npx playwright install --with-deps chromium
+      - name: Deploy to production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: npm run deploy

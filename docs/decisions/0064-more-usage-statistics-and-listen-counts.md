@@ -1,7 +1,7 @@
 # 0064 More usage statistics: choices changed, how far the plan got, tap response, and Listen's own counts
 
 **Status.** Accepted, 13 December 2026. Amends [0011](0011-usage-statistics.md) and
-[0050](0050-listen-on-the-phone.md).
+[0050](0050-listen-on-the-phone.md). Listen's counts are counted per pass since [0071](0071-listen-plays-one-long-playlist.md).
 
 **Context.** The owner asked what else Fluent should record to learn how people use it and what to improve. Most of
 what matters was already recorded ([0011](0011-usage-statistics.md), [0023](0023-learner-profile-on-the-phone.md)).

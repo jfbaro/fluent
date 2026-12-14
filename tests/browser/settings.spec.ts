@@ -1,6 +1,16 @@
 /** Settings (requirements: Settings, Scheduling): every choice applies at once and survives a relaunch. */
 import type { Page } from '@playwright/test';
-import { offlineReady, settingsSaved, showMeaning } from '../support/fluent.ts';
+import {
+  gradeCatalog,
+  offlineReady,
+  settingsSaved,
+  showMeaning,
+  signIn,
+  todaysPlan,
+  uniqueEmail,
+  wait,
+  type Graded
+} from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 /** Chooses an option and waits until it is written, so the reload or navigation that follows keeps it */
@@ -52,13 +62,59 @@ test('Interface language changes every label, and the device language is the def
   await expect(page.getByRole('button', { name: 'Ver significado' })).toBeVisible();
 });
 
+/** Every text the page ever shows, from its first paint, so a screen that showed English for a moment is caught */
+async function recordTexts(page: Page): Promise<() => Promise<string>> {
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { seenTexts: string[] }).seenTexts = seen;
+    new MutationObserver(() => seen.push(document.body?.innerText ?? '')).observe(document, {
+      childList: true,
+      subtree: true,
+      characterData: true
+    });
+  });
+  return () => page.evaluate(() => (window as unknown as { seenTexts: string[] }).seenTexts.join('\n'));
+}
+
+test('Fluent opens in its interface language from the first screen, never in English first, and loads only that language’s copy (decision 0083)', async ({
+  browser,
+  learner: { page }
+}) => {
+  // Someone new on a French phone: the welcome is in French from its first paint
+  const context = await browser.newContext({ locale: 'fr-FR' });
+  // A slow copy shows the wait: the page stays on its splash rather than showing English while it loads
+  await context.route('**/assets/strings-*', async (route) => {
+    await wait(800);
+    await route.continue();
+  });
+  const welcome = await context.newPage();
+  const copies: string[] = [];
+  welcome.on('request', (r) => {
+    const name = /\/assets\/(strings-[a-z-]+)-/.exec(r.url())?.[1];
+    if (name) copies.push(name);
+  });
+  const shownOnWelcome = await recordTexts(welcome);
+  await welcome.goto('/');
+  await expect(welcome.getByRole('heading', { name: 'L’anglais avancé, une expression à la fois' })).toBeVisible();
+  expect(await shownOnWelcome()).not.toContain('Advanced English');
+  expect(copies, 'only the French copy').toEqual(['strings-fr']);
+  await context.close();
+
+  // A learner who chose Portuguese on an English phone: the first card after a relaunch is in Portuguese at once
+  await choose(page, '/settings/interface', 'Português', { interface: 'pt-BR' });
+  const shownOnCard = await recordTexts(page);
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Ver significado' })).toBeVisible();
+  expect(await shownOnCard()).not.toContain('Show meaning');
+});
+
 test('Explanations: the meaning in another language, and Translate to a third', async ({ learner: { page } }) => {
   await showMeaning(page);
   const english = (await page.locator('article.card .meaning').textContent())!.trim();
   await page.goto('/settings/explanations');
   await page.getByRole('radiogroup', { name: 'Meaning language' }).getByRole('radio', { name: 'Português' }).click();
   await page.getByRole('radiogroup', { name: 'Translate to' }).getByRole('radio', { name: 'Español' }).click();
-  await settingsSaved(page, { explanations: 'pt-BR', translateTo: 'es' });
+  await settingsSaved(page, { explanations: 'pt-BR', translateTo: 'es', translateToChosen: true });
   await page.goto('/');
   await showMeaning(page);
   const meaning = page.locator('article.card .meaning');
@@ -67,6 +123,85 @@ test('Explanations: the meaning in another language, and Translate to a third', 
   await expect(page.locator('article.card .example')).toHaveAttribute('lang', 'en');
   await page.getByRole('button', { name: 'Translate' }).click();
   await expect(page.locator('.translation .lang')).toHaveText('Español');
+});
+
+test('Translate follows the phone’s Portuguese, and Don’t translate takes it off the card and the expression page', async ({
+  learner: { page }
+}) => {
+  await page.goto('/settings/explanations');
+  const translateTo = page.getByRole('radiogroup', { name: 'Translate to' });
+  await expect(translateTo.getByRole('radio', { name: 'Português' })).toHaveAttribute('aria-checked', 'true');
+  await translateTo.getByRole('radio', { name: 'Don’t translate' }).click();
+  await expect(translateTo.getByRole('radio', { name: 'Don’t translate' })).toHaveAttribute('aria-checked', 'true');
+  await settingsSaved(page, { translateTo: 'off', translateToChosen: true });
+  await page.goto('/');
+  await showMeaning(page);
+  await expect(page.getByRole('button', { name: 'Translate' })).toHaveCount(0);
+  await page.goto('/library');
+  await page.locator('.entry').first().click();
+  await page.waitForURL(/\/library\/en-/);
+  await expect(page.locator('.meaning').first()).not.toBeEmpty();
+  await expect(page.locator('.translation', { hasText: 'Português' })).toHaveCount(0);
+});
+
+test.describe('Translate on a phone that speaks only English (decision 0093)', () => {
+  test.use({ languages: ['en-US'] });
+
+  /** Saves Translate to as Fluent kept it before decision 0093, with no word on whether it was picked, and reopens */
+  async function savedBefore0093(page: Page, translateTo: string): Promise<void> {
+    await settingsSaved(page, { choicesMade: true });
+    await page.evaluate(async (translateTo) => {
+      const name = (await indexedDB.databases()).map((d) => d.name ?? '').find((n) => n.startsWith('fluent-user-'))!;
+      await new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open(name);
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction('meta', 'readwrite');
+          const meta = tx.objectStore('meta');
+          const read = meta.get('settings');
+          read.onsuccess = () => {
+            const { translateToChosen: _, ...saved } = (read.result ?? {}) as Record<string, unknown>;
+            meta.put({ ...saved, translateTo }, 'settings');
+          };
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+      });
+    }, translateTo);
+    await page.reload();
+    await page.waitForSelector('article.card');
+  }
+
+  test('the card has no Translate until a language is picked in Settings', async ({ learner: { page } }) => {
+    await showMeaning(page);
+    await expect(page.getByRole('button', { name: 'Translate' })).toHaveCount(0);
+    await page.goto('/settings/explanations');
+    const translateTo = page.getByRole('radiogroup', { name: 'Translate to' });
+    await expect(translateTo.getByRole('radio', { name: 'Don’t translate' })).toHaveAttribute('aria-checked', 'true');
+    await translateTo.getByRole('radio', { name: 'Português' }).click();
+    await settingsSaved(page, { translateTo: 'pt-BR', translateToChosen: true });
+    await page.goto('/');
+    await showMeaning(page);
+    await page.getByRole('button', { name: 'Translate' }).click();
+    await expect(page.locator('.translation .lang')).toHaveText('Português');
+  });
+
+  test('Portuguese saved only because the phone spoke none of the three goes; a language the learner picked stays', async ({
+    learner: { page }
+  }) => {
+    await savedBefore0093(page, 'pt-BR');
+    await showMeaning(page);
+    await expect(page.getByRole('button', { name: 'Translate' })).toHaveCount(0);
+
+    await savedBefore0093(page, 'es');
+    await showMeaning(page);
+    await page.getByRole('button', { name: 'Translate' }).click();
+    await expect(page.locator('.translation .lang')).toHaveText('Español');
+  });
 });
 
 test('Pronunciation: accent and speed are kept, and the preview plays', async ({ learner: { page } }) => {
@@ -159,4 +294,41 @@ test('the last line of Settings links to the source code on GitHub, outside the 
   await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   const box = (await link.boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(44);
+});
+
+test.describe('Topics (decision 0082)', () => {
+  // The catalog is graded on its way to the page, which Safari allows only without the service worker
+  test.use({ serviceWorkers: 'block' });
+
+  test('turning topics off keeps their cards out of new cards, and the last topic left stays on', async ({
+    page,
+    context
+  }) => {
+    const graded = new Map<string, Graded>();
+    await gradeCatalog(context, graded);
+    await signIn(page, uniqueEmail('topics'));
+    await page.goto('/settings');
+    const row = page.getByRole('button', { name: /^Topics/ });
+    await expect(row).toContainText('All');
+    await row.click();
+    await page.waitForURL('**/settings/topics');
+    const general = page.getByRole('switch', { name: 'General executive' });
+    const operations = page.getByRole('switch', { name: 'Supply chain & operations' });
+    const legal = page.getByRole('switch', { name: 'Contracts & legal' });
+    for (const topic of [general, operations, legal]) await expect(topic).toHaveAttribute('aria-checked', 'true');
+    await general.click();
+    await operations.click();
+    await expect(legal).toHaveAttribute('aria-checked', 'true');
+    await expect(legal, 'the last topic on stays on').toBeDisabled();
+    await expect(page.getByText('New cards come from the topics that are on. One always stays on.')).toBeVisible();
+    await settingsSaved(page, { topics: ['legal'] });
+
+    // Without General, the placement uses the topics the learner chose
+    await expect
+      .poll(async () => (await todaysPlan(page)).map((id) => graded.get(id)?.k ?? 0))
+      .toEqual(Array(10).fill(2));
+
+    await page.goto('/settings');
+    await expect(row).toContainText('1 of 3');
+  });
 });

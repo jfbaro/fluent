@@ -19,11 +19,49 @@ test.use({ prompts: true });
 
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+/** Safari 26 reports iOS 18.6 whatever the system is; its own Version says 26 */
+const IPHONE_SAFARI_26_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
+const IPHONE_INSTAGRAM_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22F76 Instagram 385.0.0.25.84 (iPhone15,3; iOS 18_5; en_US; en; scale=3.00; 1290x2796)';
+const IPHONE_CHROME_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/138.0.7204.119 Mobile/15E148 Safari/604.1';
 const ANDROID_UA =
   'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+const ANDROID_FIREFOX_UA = 'Mozilla/5.0 (Android 14; Mobile; rv:133.0) Gecko/133.0 Firefox/133.0';
+const ANDROID_INSTAGRAM_UA =
+  'Mozilla/5.0 (Linux; Android 14; Pixel 7 Build/UQ1A.240205.004; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.135 Mobile Safari/537.36 Instagram 361.0.0.46.88 Android (34/14; 420dpi; 1080x2219; Google/google; Pixel 7; panther; panther; en_US; 674675155)';
 const DESKTOP_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15';
-const note = (page: Page) => page.locator('aside.install-note');
+/** The Add to Home Screen offer on All done (decision 0075): never under the card */
+const offer = (page: Page) => page.locator('.offer', { hasText: 'Get Fluent on your Home Screen' });
+
+/** Opens the steps from Settings, the quiet way back to them that stays after Not now */
+async function stepsFromSettings(page: Page): Promise<void> {
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Add to Home Screen' }).click();
+}
+const steps = (page: Page) => page.locator('dialog[open] .steps li');
+
+/** The phone's clipboard, a stand-in that records what it is given */
+async function recordClipboard(context: BrowserContext): Promise<void> {
+  await context.addInitScript(() => {
+    const copied: string[] = [];
+    (window as unknown as { copied: string[] }).copied = copied;
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (text: string) => void copied.push(text) }
+    });
+  });
+}
+const copied = (page: Page) => page.evaluate(() => (window as unknown as { copied: string[] }).copied);
+
+/** Where the arrow under the steps points: its middle, from the left of the screen, and its gap to the bottom */
+async function arrowAt(page: Page): Promise<{ x: number; gap: number; width: number }> {
+  const box = (await page.locator('dialog[open] .pointer svg').boundingBox())!;
+  const { width, height } = page.viewportSize()!;
+  return { x: box.x + box.width / 2, gap: height - (box.y + box.height), width };
+}
 
 /**
  * A stand-in push service: notification permission is granted and pushManager returns a subscription at a
@@ -76,30 +114,183 @@ async function fakePush(context: BrowserContext, permission: 'granted' | 'denied
 test.describe('iPhone in a browser tab', () => {
   test.use({ userAgent: IPHONE_UA });
 
-  test('a note under the card shows how to add Fluent to the Home Screen, and Not now puts it off', async ({
+  test('after a finished session, All done shows how to add Fluent to the Home Screen, and Not now puts it off', async ({
     learner: { page }
   }) => {
-    await expect(note(page)).toBeVisible();
-    await expect(note(page)).toContainText('Get Fluent on your Home Screen');
-    await note(page).getByRole('button', { name: 'Show me' }).click();
+    await expect(page.locator('article.card .hero')).toBeVisible();
+    await expect(offer(page), 'nothing about the Home Screen while studying').toHaveCount(0);
+    await finishSession(page);
+    await expect(offer(page)).toBeVisible();
+    await offer(page).getByRole('button', { name: 'Show me' }).click();
     const sheet = page.locator('dialog[open]');
     await expect(sheet.getByText('Add Fluent to your Home Screen')).toBeVisible();
-    await expect(sheet.getByText('Scroll down and choose Add to Home Screen.')).toBeVisible();
+    // Safari before 26 keeps Share in the middle of its toolbar, right under the page (decision 0074).
+    await expect(steps(page)).toHaveText(['Tap Share below.', 'Scroll down and tap Add to Home Screen.']);
+    await expect(sheet.getByText('Then open Fluent from your Home Screen and sign in.')).toBeVisible();
+    const arrow = await arrowAt(page);
+    expect(Math.abs(arrow.x - arrow.width / 2), 'the arrow points at the middle').toBeLessThan(4);
+    expect(arrow.gap, 'the arrow sits at the bottom edge, next to Safari’s toolbar').toBeLessThan(24);
     await sheet.getByRole('button', { name: 'Got it' }).click();
 
-    await note(page).getByRole('button', { name: 'Not now' }).click();
-    await expect(note(page)).toHaveCount(0);
+    await offer(page).getByRole('button', { name: 'Not now' }).click();
+    await expect(offer(page)).toHaveCount(0);
     await page.reload();
-    await expect(page.locator('article.card')).toBeVisible();
-    await expect(note(page)).toHaveCount(0);
+    await expect(page.getByText('All done for today')).toBeVisible();
+    await wait(400);
+    await expect(offer(page)).toHaveCount(0);
 
     // Settings keeps a quiet way back to the steps, and says reminders need the Home Screen app.
-    await page.goto('/settings');
-    await page.getByRole('button', { name: 'Add to Home Screen' }).click();
+    await stepsFromSettings(page);
     await expect(page.locator('dialog[open]').getByText('Add Fluent to your Home Screen')).toBeVisible();
     await page.locator('dialog[open]').getByRole('button', { name: 'Got it' }).click();
     await page.goto('/settings/reminders');
     await expect(page.getByText('Add Fluent to your Home Screen to get reminders.')).toBeVisible();
+    await page.getByRole('button', { name: 'Show me' }).click();
+    await expect(page.locator('dialog[open]').getByText('Add Fluent to your Home Screen')).toBeVisible();
+  });
+});
+
+test.describe('a small iPhone in a browser tab', () => {
+  // An iPhone SE in Safari: what is left of its 667 points under Safari's own bars
+  test.use({ userAgent: IPHONE_SAFARI_26_UA, viewport: { width: 375, height: 553 } });
+
+  test(
+    'the Add to Home Screen offer never takes room from the card: it waits for All done, under Learn 10 more (R73)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await expect(page.locator('article.card .hero')).toBeVisible();
+      await wait(600);
+      await expect(
+        page.getByText('Get Fluent on your Home Screen'),
+        'nothing under the card while studying'
+      ).toHaveCount(0);
+      const card = (await page.locator('article.card').boundingBox())!;
+      // The tab bar is the foot of the screen since decision 0084
+      const tabs = (await page.locator('nav.tabs').boundingBox())!;
+      expect(tabs.y - (card.y + card.height), 'the card reaches the foot of the screen').toBeLessThan(40);
+
+      await finishSession(page);
+      const offer = page.locator('.offer', { hasText: 'Get Fluent on your Home Screen' });
+      await expect(offer).toBeVisible();
+      const more = page.getByRole('button', { name: 'Learn 10 more' });
+      await more.scrollIntoViewIfNeeded();
+      const covered = await more.evaluate((button) => {
+        const box = button.getBoundingClientRect();
+        const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        return !top || !button.contains(top);
+      });
+      expect(covered, 'Learn 10 more is not covered').toBe(false);
+      // Not now fits inside the card, or All done scrolls to it: nothing is cut off out of reach.
+      const reachable = await offer.getByRole('button', { name: 'Not now' }).evaluate((button) => {
+        const state = button.closest('.state')!;
+        const fits =
+          button.getBoundingClientRect().bottom <= button.closest('article.card')!.getBoundingClientRect().bottom;
+        return fits || (getComputedStyle(state).overflowY === 'auto' && state.scrollHeight > state.clientHeight);
+      });
+      expect(reachable, 'Not now can be reached').toBe(true);
+      await offer.getByRole('button', { name: 'Show me' }).click();
+      await expect(page.locator('dialog[open]').getByText('Add Fluent to your Home Screen')).toBeVisible();
+    }
+  );
+});
+
+test.describe('iPhone with Safari 26', () => {
+  test.use({ userAgent: IPHONE_SAFARI_26_UA });
+
+  test('the steps start at ⋯ under the page, with an arrow pointing at it, then Share, then Add to Home Screen', async ({
+    learner: { page }
+  }) => {
+    await stepsFromSettings(page);
+    await expect(steps(page)).toHaveText(['Tap ⋯ below.', 'Tap Share.', 'Tap View More, then Add to Home Screen.']);
+    // ⋯ sits at the right end of Safari's bar, about 40 pt from the edge of the screen.
+    const arrow = await arrowAt(page);
+    expect(Math.abs(arrow.width - arrow.x - 40), 'the arrow points at ⋯').toBeLessThan(6);
+    expect(arrow.gap, 'the arrow sits at the bottom edge, next to Safari’s bar').toBeLessThan(24);
+  });
+});
+
+test.describe('Chrome on iPhone', () => {
+  test.use({ userAgent: IPHONE_CHROME_UA });
+
+  test('the steps name Share in the browser, without an arrow, since its place differs', async ({
+    learner: { page }
+  }) => {
+    await stepsFromSettings(page);
+    await expect(steps(page)).toHaveText(['Tap Share in your browser.', 'Scroll down and tap Add to Home Screen.']);
+    await expect(page.locator('dialog[open] .pointer')).toHaveCount(0);
+  });
+});
+
+test.describe('a page opened inside Instagram on an iPhone', () => {
+  test.use({ userAgent: IPHONE_INSTAGRAM_UA });
+
+  test('the steps send the learner to Safari first, and Copy link puts Fluent’s address on the clipboard (decision 0088)', async ({
+    context,
+    learner: { page }
+  }) => {
+    await recordClipboard(context);
+    await stepsFromSettings(page);
+    await expect(steps(page)).toHaveText(['Open this page in Safari.', 'Tap Share, then Add to Home Screen.']);
+    await expect(page.locator('dialog[open] .pointer')).toHaveCount(0);
+    await page.locator('dialog[open]').getByRole('button', { name: 'Copy link' }).click();
+    await expect(page.locator('.toast')).toHaveText('Link copied. Paste it into Safari.');
+    expect(await copied(page)).toEqual([new URL('/', page.url()).href]);
+  });
+});
+
+test.describe('a page opened inside Instagram on Android', () => {
+  test.use({ userAgent: ANDROID_INSTAGRAM_UA });
+
+  test('the steps open a browser first, then its menu, and Copy link helps where the app hides Open in browser (decision 0088)', async ({
+    context,
+    learner: { page }
+  }) => {
+    await recordClipboard(context);
+    await stepsFromSettings(page);
+    await expect(steps(page)).toHaveText([
+      'Open this page in your browser, from this app’s menu.',
+      'Tap the browser’s menu, ⋮ or ☰.',
+      'Tap Add to Home screen or Install app.'
+    ]);
+    await page.locator('dialog[open]').getByRole('button', { name: 'Copy link' }).click();
+    await expect(page.locator('.toast')).toHaveText('Link copied. Paste it into your browser.');
+    expect(await copied(page)).toEqual([new URL('/', page.url()).href]);
+  });
+
+  test('a clipboard that refuses still leaves the address to type (decision 0088)', async ({
+    context,
+    learner: { page }
+  }) => {
+    await context.addInitScript(() =>
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: async () => Promise.reject(new DOMException('Not allowed', 'NotAllowedError')) }
+      })
+    );
+    await stepsFromSettings(page);
+    await page.locator('dialog[open]').getByRole('button', { name: 'Copy link' }).click();
+    await expect(page.locator('.toast')).toHaveText(
+      `Couldn’t copy the link. Type ${new URL(page.url()).host} in your browser.`
+    );
+  });
+});
+
+test.describe('an Android browser without the install prompt', () => {
+  test.use({ userAgent: ANDROID_FIREFOX_UA });
+
+  test('Settings shows the steps in the browser’s own menu; All done offers nothing, since Chrome may still prompt (decision 0088)', async ({
+    learner: { page }
+  }) => {
+    await finishSession(page);
+    await wait(400);
+    await expect(offer(page)).toHaveCount(0);
+    await stepsFromSettings(page);
+    await expect(steps(page)).toHaveText([
+      'Tap the browser’s menu, ⋮ or ☰.',
+      'Tap Add to Home screen or Install app.'
+    ]);
+    await expect(page.locator('dialog[open] .pointer')).toHaveCount(0);
+    await expect(page.locator('dialog[open]').getByRole('button', { name: 'Copy link' })).toHaveCount(0);
   });
 });
 
@@ -109,30 +300,123 @@ test.describe('installed iPhone app', () => {
     await context.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }));
   });
 
-  test('shows no Add to Home Screen note anywhere', async ({ learner: { page } }) => {
-    await expect(page.locator('article.card')).toBeVisible();
+  test('offers no Add to Home Screen anywhere', async ({ learner: { page } }) => {
+    await finishSession(page);
     await wait(400);
-    await expect(note(page)).toHaveCount(0);
+    await expect(offer(page)).toHaveCount(0);
     await page.goto('/settings');
     await expect(page.getByText('Reminders')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add to Home Screen' })).toHaveCount(0);
   });
+
+  test('opening, the icon of the launch image stays where it was, without a fade, until the first screen (decision 0087)', async ({
+    learner: { page }
+  }) => {
+    // What the opening screen showed, noted the moment it appears: boot is too quick to look at it afterwards
+    await page.addInitScript(() => {
+      new MutationObserver((_, observer) => {
+        const icon = document.querySelector<HTMLElement>('.splash.launch img');
+        if (!icon) return;
+        const box = icon.getBoundingClientRect();
+        (window as unknown as { launch: unknown }).launch = {
+          centre: [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)],
+          size: [box.width, box.height],
+          animation: getComputedStyle(icon.parentElement!).animationName,
+          brand: document.querySelectorAll('.splash .brand').length
+        };
+        observer.disconnect();
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.reload();
+    await page.waitForSelector('article.card');
+    const { width, height } = page.viewportSize()!;
+    expect(await page.evaluate(() => (window as unknown as { launch: unknown }).launch)).toEqual({
+      centre: [Math.round(width / 2), Math.round(height / 2)],
+      size: [112, 112],
+      animation: 'none',
+      brand: 0
+    });
+  });
+});
+
+test('an iPhone gets a launch image for its screen in Day and Night, and the app never downloads them (decision 0087)', async ({
+  learner: { page },
+  request
+}) => {
+  const html = await (await request.get('/')).text();
+  const links = [...html.matchAll(/<link rel="apple-touch-startup-image" media="([^"]+)" href="([^"]+)" \/>/g)];
+  // 13 iPhone screen sizes, each in Day and Night
+  expect(links).toHaveLength(26);
+  const media = links.map(([, query]) => query);
+  for (const scheme of ['light', 'dark'])
+    expect(media).toContain(
+      'screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and ' +
+        `(orientation: portrait) and (prefers-color-scheme: ${scheme})`
+    );
+  for (const [, , href = ''] of links.slice(0, 2)) {
+    const image = await request.get(href);
+    expect([href, image.status(), image.headers()['content-type']]).toEqual([href, 200, 'image/png']);
+  }
+  const downloads = await page.evaluate(async () => {
+    const manifestUrl = document.querySelector<HTMLMetaElement>('meta[name="fluent-release-manifest"]')!.content;
+    const manifest = await (await fetch(manifestUrl)).json();
+    return manifest.assets.map((a: { url: string }) => a.url);
+  });
+  expect(downloads.length).toBeGreaterThan(0);
+  expect(downloads.filter((url: string) => url.includes('/launch-'))).toEqual([]);
+});
+
+test('the install manifest shows Android four screenshots and the education category, and the app never downloads them (decision 0091)', async ({
+  learner: { page },
+  request
+}) => {
+  const html = await (await request.get('/')).text();
+  const installUrl = /<link rel="manifest" href="([^"]+)"/.exec(html)![1]!;
+  const install = (await (await request.get(installUrl)).json()) as {
+    categories: string[];
+    screenshots: { src: string; sizes: string; type: string; form_factor: string; label: string }[];
+  };
+  expect(install.categories).toEqual(['education']);
+  expect(install.screenshots).toHaveLength(4);
+  for (const shot of install.screenshots) {
+    expect(shot).toMatchObject({ sizes: '780x1688', type: 'image/png', form_factor: 'narrow' });
+    expect(shot.label.length).toBeGreaterThan(10);
+    const image = await request.get(shot.src);
+    expect([shot.src, image.status(), image.headers()['content-type']]).toEqual([shot.src, 200, 'image/png']);
+  }
+  const downloads = await page.evaluate(async () => {
+    const manifestUrl = document.querySelector<HTMLMetaElement>('meta[name="fluent-release-manifest"]')!.content;
+    const manifest = await (await fetch(manifestUrl)).json();
+    return manifest.assets.map((a: { url: string }) => a.url);
+  });
+  expect(downloads.filter((url: string) => url.includes('/screenshot-'))).toEqual([]);
 });
 
 test.describe('Android', () => {
   test.use({ userAgent: ANDROID_UA });
 
-  test('Install opens the browser’s own install prompt in one tap', async ({ learner: { page } }) => {
-    await expect(note(page)).toHaveCount(0);
-    await page.evaluate(() => {
-      const event = new Event('beforeinstallprompt', { cancelable: true }) as Event & Record<string, unknown>;
-      event.prompt = async () => void ((window as unknown as { prompted: boolean }).prompted = true);
-      event.userChoice = Promise.resolve({ outcome: 'accepted' });
-      dispatchEvent(event);
-    });
-    await note(page).getByRole('button', { name: 'Install' }).click();
+  test('after a finished session, Install opens the browser’s own install prompt in one tap', async ({
+    context,
+    page
+  }) => {
+    // Chrome offers its prompt shortly after every page load, once the page can be installed.
+    await context.addInitScript(() =>
+      addEventListener('load', () =>
+        setTimeout(() => {
+          const event = new Event('beforeinstallprompt', { cancelable: true }) as Event & Record<string, unknown>;
+          event.prompt = async () => void ((window as unknown as { prompted: boolean }).prompted = true);
+          event.userChoice = Promise.resolve({ outcome: 'accepted' });
+          dispatchEvent(event);
+        })
+      )
+    );
+    await signIn(page, uniqueEmail('android-install'));
+    await wait(400);
+    await expect(offer(page), 'nothing about installing while studying').toHaveCount(0);
+    await finishSession(page);
+    await offer(page).getByRole('button', { name: 'Install' }).click();
     await expect.poll(() => page.evaluate(() => (window as unknown as { prompted?: boolean }).prompted)).toBe(true);
-    await expect(note(page)).toHaveCount(0);
+    await expect(offer(page)).toHaveCount(0);
   });
 });
 

@@ -1,9 +1,9 @@
 <script lang="ts">
   /**
    * Settings › Swipe guide (docs/decisions/0059-card-turns-both-ways.md): a tap turns the study card, and a swipe
-   * rates on either face. It shows which rating each side carries, that up is Know it by heart, how to choose a
-   * rating, and brings the hints on the card back. Both side ratings always keep a side; picking the rating the other
-   * side carries swaps the two. Up never moves.
+   * rates on either face. It shows which rating each side carries, that up is Know it by heart and down hides the
+   * card (decision 0070), how to choose a rating, and brings the hints on the card back. Both side ratings always keep
+   * a side; picking the rating the other side carries swaps the two. Up and down never move.
    */
   import Icon from '../components/Icon.svelte';
   import Sheet from '../components/Sheet.svelte';
@@ -11,6 +11,7 @@
   import { t } from '../lib/i18n.svelte.ts';
   import {
     DEFAULT_LAYOUT,
+    HIDE_WAY,
     RATING_LABELS,
     SIDE_RATINGS,
     SIDES,
@@ -81,9 +82,18 @@
             <span class="value">{t(RATING_LABELS[UP_RATING])}</span>
           </span>
         </li>
+        <!-- Down always hides the card -->
+        <li class="row">
+          <span class="arrow"><Icon name={SWIPE_ICONS[HIDE_WAY]} size={26} /></span>
+          <span class="pair">
+            <span class="grow">{t(SWIPE_LABELS[HIDE_WAY])}</span>
+            <span class="value">{t('hideCard')}</span>
+          </span>
+        </li>
       </ul>
       <p class="caption note">{t('swipeSwapNote')}</p>
       <p class="caption note">{t('upNote')}</p>
+      <p class="caption note">{t('downNote')}</p>
       <p class="caption note">{t('recallTip')} {t('recognitionTip')}</p>
       <ul class="rows more">
         <li><button class="row" onclick={showTips}><span class="grow">{t('showTips')}</span></button></li>

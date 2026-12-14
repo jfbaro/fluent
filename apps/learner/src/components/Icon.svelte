@@ -4,6 +4,8 @@
     | 'chevron'
     | 'plus'
     | 'more'
+    | 'more-vertical'
+    | 'link'
     | 'search'
     | 'play'
     | 'pause'
@@ -20,6 +22,8 @@
     | 'arrow-left'
     | 'arrow-right'
     | 'arrow-up'
+    | 'arrow-down'
+    | 'repeat'
     | 'help'
     | 'mail'
     | 'close'
@@ -28,6 +32,8 @@
     | 'chart'
     | 'gear'
     | 'share'
+    | 'add-square'
+    | 'compass'
     | 'bell'
     | 'phone'
     | 'headphones'
@@ -63,6 +69,16 @@
       fill="currentColor"
       stroke="none"
     /><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none" />
+  {:else if name === 'more-vertical'}<circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none" /><circle
+      cx="12"
+      cy="12"
+      r="1.6"
+      fill="currentColor"
+      stroke="none"
+    /><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none" />
+  {:else if name === 'link'}<path d="M10 14a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1.2 1.2" /><path
+      d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1.2-1.2"
+    />
   {:else if name === 'search'}<circle cx="10.5" cy="10.5" r="6.5" /><path d="m20 20-4.6-4.6" />
   {:else if name === 'play'}<path
       d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8A.8.8 0 0 0 8 5.2Z"
@@ -107,6 +123,8 @@
   {:else if name === 'arrow-left'}<path d="M20 12H4.5M10.5 6l-6 6 6 6" />
   {:else if name === 'arrow-right'}<path d="M4 12h15.5M13.5 6l6 6-6 6" />
   {:else if name === 'arrow-up'}<path d="M12 20V4.5M6 10.5l6-6 6 6" />
+  {:else if name === 'arrow-down'}<path d="M12 4v15.5M6 13.5l6 6 6-6" />
+  {:else if name === 'repeat'}<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" /><path d="M19.5 3.5v4.2h-4.2" />
   {:else if name === 'help'}<circle cx="12" cy="12" r="8.5" /><path
       d="M9.6 9.6a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1.1.9-1.1 1.6v.4"
     /><circle cx="12" cy="16.9" r="1" fill="currentColor" stroke="none" />
@@ -119,6 +137,8 @@
       d="M10.3 4.1 2.6 17.6a2 2 0 0 0 1.7 2.9h15.4a2 2 0 0 0 1.7-2.9L13.7 4.1a2 2 0 0 0-3.4 0Z"
     /><path d="M12 9.5v4" /><circle cx="12" cy="16.8" r="1.1" fill="currentColor" stroke="none" />
   {:else if name === 'share'}<path d="M12 3.5v11M8 7.5l4-4 4 4" /><path d="M8.5 10.5H6.5v10h11v-10h-2" />
+  {:else if name === 'add-square'}<rect x="3.5" y="3.5" width="17" height="17" rx="4" /><path d="M12 8v8M8 12h8" />
+  {:else if name === 'compass'}<circle cx="12" cy="12" r="8.5" /><path d="m15.5 8.5-2 5-5 2 2-5Z" />
   {:else if name === 'bell'}<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" />
   {:else if name === 'headphones'}<path d="M4.5 15.5V12a7.5 7.5 0 0 1 15 0v3.5" /><rect
       x="3.5"

@@ -18,6 +18,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium, devices } from '@playwright/test';
+import { clearCodeLimits } from './check-account.mjs';
 import { d1Rows } from './d1.mjs';
 import { siteOf } from './sites.mjs';
 
@@ -97,7 +98,7 @@ try {
 
   await step('learner sign-in on a phone, with no script error', async () => {
     await page.goto(`${base}/sign-in`);
-    await page.locator('#email').waitFor();
+    await page.locator('h1').waitFor();
     if (errors.length) throw new Error(errors.join('; '));
   });
   await step('service worker in control', () =>
@@ -109,7 +110,11 @@ try {
     await answers(`/${manifest}`, 401);
   });
   if (learner) {
-    await step(`signs in as ${learner.email} with a code`, () => signIn(page, learner.email, learner.sentCode()));
+    await step(`signs in as ${learner.email} with a code`, () => {
+      // A site's own test learner signs in at every deploy: start its code counters afresh first (R81)
+      if (!values.url) clearCodeLimits((sql) => d1Rows({ root, config: site.config(root) }, sql), learner.email);
+      return signIn(page, learner.email, learner.sentCode());
+    });
     await step('studies a card', () => studyOneCard(page));
     await step('opens and studies again with no network', async () => {
       await offlineReady(page, 120_000);

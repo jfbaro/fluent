@@ -9,13 +9,13 @@
 ## Current state of the account (13 December 2026)
 
 - The Worker `fluent` is live at `https://fluent.jfbaro.workers.dev`, with the admin at `/admin`.
-- D1 `fluent-core` (id in `.fluent/deployment.json`) has migrations 0001 to 0005 applied, and the owner is an
-  administrator. The next `npm run setup:cloudflare` applies 0006 (push subscriptions) and 0007 (how a session
-  signed in), and adds the reminder keys and their 10-minute schedule (decision 0024).
+- D1 `fluent-core` (id in `.fluent/deployment.json`) has migrations 0001 to 0007 applied, and the owner is an
+  administrator. Study reminders have their keys and 10-minute schedule (decision 0024).
 - R2 is enabled and holds the bucket `fluent-objects`.
 - The Google OAuth client is set on the Worker; it is in Testing until `/privacy` is live (decision 0028).
 - No custom domain (decision 0027).
-- Staging (`fluent-staging`, decision 0063) is not set up yet: see Staging below.
+- Staging (`fluent-staging`, decision 0063) runs like production, Google sign-in included (decision 0077): see
+  Staging below.
 
 ## Cost ceiling (decision 0019)
 
@@ -59,13 +59,24 @@ npm run setup:cloudflare -- --staging
 
 It creates D1 `fluent-staging-core` and R2 `fluent-staging-objects`, writes `.fluent/wrangler.staging.jsonc`,
 `.fluent/staging-deployment.json` and `.fluent/staging-publish-token`, deploys, invites the owner (production's) and
-the test learner `site-check@example.com`, pauses sign-ups there and publishes a first release with every
-recording. It runs in admin-relay mode with no human check.
+the test learner `site-check@example.com` and publishes a first release with every recording. Sign-ups are
+open there, as in production (decision 0077). It runs in admin-relay mode with no human check.
 
-To sign in to staging with Google, add its address to the OAuth client: Google Cloud › Clients › Fluent Worker ›
-Authorized redirect URIs › Add URI `https://fluent-staging.jfbaro.workers.dev/api/v1/auth/google/callback`, then
-`npm run setup:cloudflare -- --staging --google-json <downloaded client_secret JSON>`. Until then
+Google sign-in on staging uses production's OAuth client, with staging's address added to it: Google Cloud ›
+Clients › Fluent web › Authorized redirect URIs ›
+`https://fluent-staging.jfbaro.workers.dev/api/v1/auth/google/callback` (done on 13 December 2026), then
+`npm run setup:cloudflare -- --staging --google-json <downloaded client_secret JSON>`. If Google ever fails,
 `npm run admin:break-glass -- --staging` opens staging's admin with an email code.
+
+**Staging runs like production** ([0077](../decisions/0077-staging-runs-like-production.md)): the same Worker
+settings, variables, cron, limits, secrets (by name) and admin switches. Only the names and ids, the address, each
+site's own keys, the people and the test learner differ; sign-ups are open on both. A new setting (Google, Turnstile,
+Ko-fi, a domain, email codes) goes to staging first, `npm run setup:cloudflare -- --staging` with its option, then
+to production with the same option. Setup on staging makes production wait for the next staging deploy, and
+production setup asks what a production deploy asks (main, green, passed on staging). Removing a setting goes the
+other way, production first. Each site keeps its own red button for sign-ups and its own break glass. Every `deploy`
+compares the two sites first: staging refuses while it lacks something production has and warns about anything else;
+production refuses at any difference. `npm run check:parity` lists the differences on its own.
 
 ## Learners
 
@@ -103,30 +114,64 @@ A release goes to staging first, then to production ([0063](../decisions/0063-st
 git switch main && git pull --ff-only
 npm ci
 npm run deploy -- --staging --note "what changed"   # staging: deploy, then the outside check
-# recommended: open https://fluent-staging.jfbaro.workers.dev on the iPhone, sign in, study, go offline
-npm run deploy -- --note "what changed"             # production
+# recommended: open https://fluent-staging.jfbaro.workers.dev on the iPhone, sign in with Google, study, go offline
 ```
 
-Each `deploy` builds, applies new migrations, deploys the Worker, publishes the learner release (objects first,
-HTML pointer last), verifies the live generation and runs `tools/release/check-site.mjs` against the site. On
-staging that check also signs the test learner in, studies a card and studies again with no network; a pass is
-recorded with its commit. Phones adopt a release at their next launch.
+Then press **Publish to production** in staging's admin, under Releases
+([0081](../decisions/0081-publish-to-production-from-staging.md)), or run `npm run deploy -- --note "what changed"`
+on the Mac at the commit staging passed. Both do the same.
+
+Each `deploy` first compares staging with production ([0077](../decisions/0077-staging-runs-like-production.md)):
+staging refuses while it lacks something production has, production at any difference. Then it builds, applies new
+migrations and deploys the Worker. Staging publishes the learner release built on the Mac (objects first, HTML
+pointer last), verifies the live generation and runs `tools/release/check-site.mjs` against the site. That check
+also signs the test learner in, studies a card and studies again with no network; a pass is recorded on staging with
+its commit, release and any difference from production. Production does not build its own release: it copies the one
+staging serves, byte for byte, only the files it lacks, then runs the same outside check signed out and tells staging
+what it now serves. A Mac and a Linux build of one commit differ, so this is the only way production gets what was
+tested. Phones adopt a release at their next launch.
 
 Production refuses, before building, and says why, unless:
 
-- this checkout is `main` as GitHub has it, with no uncommitted change;
+- this checkout is a commit on `main` as GitHub has it, with no uncommitted change. It need not be main's newest
+  commit, so merging can go on during a release;
 - every check on that commit is green, with every journey in Chrome and Safari
   ([0061](../decisions/0061-quick-pull-requests-full-tests-before-a-release.md)). That run starts after each merge
   and takes about 8 minutes: `gh run list --workflow ci.yml --branch main --limit 3`. If it is red, fix it with a
   pull request first;
-- staging passed its check on the same commit, and still serves the same release.
+- staging passed its check on the same commit, and still serves the release that passed.
 
 `deploy` reads the checks from GitHub with `gh`'s token when `gh` is signed in, or without one (60 requests an
 hour). The outside check needs Playwright's Chromium on the Mac (`npx playwright install chromium`, once).
 
-Recorded audio is not in git: `deploy` uploads every clip the audio manifests name from `audio/app/` (or
+### Publish to production from staging (decision 0081)
+
+Staging's admin › Releases › Publish to production lists five checks and enables the button once all say yes. It
+asks first, then starts the GitHub workflow **Publish to production** (`.github/workflows/promote.yml`) with the
+commit staging passed. The workflow runs `npm run deploy` for production on GitHub, with the same gate, and takes
+about 15 minutes. The panel follows it and links to the run: `gh run list --workflow promote.yml --limit 3`.
+
+Set it up once, on the Mac:
+
+1. A Cloudflare API token: dash.cloudflare.com › My Profile › API Tokens › Create Token › **Edit Cloudflare
+   Workers** template, then add Account › **D1** › Edit. Account resources: this account only.
+2. A GitHub fine-grained token: github.com › Settings › Developer settings › Fine-grained tokens › Generate new
+   token. Repository access: only `jfbaro/fluent`. Permissions: **Actions**, read and write. Nothing else.
+3. `gh auth login` if the GitHub CLI is not signed in, then `npm run setup:promote` and paste each token when asked
+   (nothing shows as you type). It checks both tokens, creates the GitHub environment `production` (only `main` may
+   use it), stores the Cloudflare token, the account id and the site files there, and gives staging the GitHub
+   token as the secret `GITHUB_PROMOTE_TOKEN`.
+
+GitHub keeps a copy of the site files (`.fluent/` configuration, deployment records and publish tokens). `deploy`,
+`setup:cloudflare` and `setup:promote` send the new copy whenever they may have changed them. If a run says GitHub
+holds older site files, run `npm run setup:promote -- --share` and press again. To replace a token, run
+`npm run setup:promote` again. To turn the button off, `npx wrangler secret delete GITHUB_PROMOTE_TOKEN --config
+.fluent/wrangler.staging.jsonc`.
+
+Recorded audio is not in git: a staging `deploy` uploads every clip the audio manifests name from `audio/app/` (or
 `$FLUENT_AUDIO_DIR/app`), only those R2 does not have yet, and stops if one is missing
-([listen-recordings](../audio/listen-recordings.md)). Deploy from the machine that holds the clips.
+([listen-recordings](../audio/listen-recordings.md)). Deploy staging from the machine that holds the clips.
+Production copies the clips it lacks from staging's bucket.
 
 The first `deploy` after study reminders arrived ([0024](../decisions/0024-home-screen-and-reminders.md)) also
 creates the Web Push keys once (secret `VAPID_PRIVATE_KEY`, public key in `.fluent/deployment.json`) and adds the
@@ -157,10 +202,13 @@ npm run dev -- --owner you@example.com     # http://127.0.0.1:8787 and /admin; c
 ## Support Fluent on Ko-fi
 
 1. In `apps/learner/src/lib/support.ts`, set `kofi` to your Ko-fi page name (and `pixKey` if you want Pix too),
-   then `npm run deploy`. The line at the bottom of Settings appears once one of them is set (decision 0013).
-2. On Ko-fi, open More › API › Webhooks, set the webhook URL to `https://<your address>/api/v1/webhooks/ko-fi`,
-   open Advanced and copy the verification token.
-3. `npm run setup:cloudflare -- --kofi-token <token>`. Tips then appear in `/admin` › Overview.
+   then deploy, staging first. The line at the bottom of Settings appears once one of them is set (decision 0013).
+   Fluent's page is `jfbaro`. After a change to `pixKey`, run `npm run render:pix-qr` and commit the QR code it
+   draws (decision 0080).
+2. On Ko-fi, open More › API › Webhooks, set the webhook URL to `https://<your address>/api/v1/webhooks/ko-fi`
+   (production: Ko-fi takes one URL), open Advanced and copy the verification token.
+3. `npm run setup:cloudflare -- --staging --kofi-token <token>`, then the same without `--staging`, so both sites
+   have the secret (decision 0077). Tips then appear in `/admin` › Overview.
 
 ## Usage statistics
 

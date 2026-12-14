@@ -1,18 +1,21 @@
 /**
- * What the study card's gestures do (docs/decisions/0059-card-turns-both-ways.md).
+ * What the study card's gestures do (docs/decisions/0059-card-turns-both-ways.md and
+ * docs/decisions/0070-a-round-then-the-missed-cards.md).
  *
  * A tap turns the card over, and a tap on the back turns it back. A swipe rates, on either face: the swipe layout
  * says which side carries which rating (by default left is Missed it and right is Knew it), and up is always Know it
- * by heart. Hide is a button on both faces, never a swipe. Keys belong to ratings and never move with the layout.
- * Everything that names or performs a swipe (the card, its buttons, the hints, Settings and usage statistics) reads it
- * from here, so no screen hard-codes a direction.
+ * by heart. Down hides the card, as its Hide card button does. Missed it on a front whose back was not seen yet turns
+ * the card to its meaning first. Keys belong to ratings and never move with the layout. Everything that names or
+ * performs a swipe (the card, its buttons, the hints, Settings and usage statistics) reads it from here, so no screen
+ * hard-codes a direction.
  */
 import type { Outcome } from '@fluent/shared/fsrs-settings';
+import type { Face } from './study.svelte.ts';
 
 export type Side = 'left' | 'right';
 /** The swipes that rate: either side, or up */
 export type Swipe = Side | 'up';
-/** Where a card leaves to: the way of the swipe that rated it, or down for Hide, which has no swipe */
+/** Where a card leaves to: the way of the swipe that rated it, or down for Hide */
 export type Exit = Swipe | 'down';
 /** The two ratings that live on the sides and can swap places */
 export type SideRating = Exclude<Outcome, 'known'>;
@@ -23,6 +26,8 @@ export const SIDES: readonly Side[] = ['left', 'right'];
 export const SIDE_RATINGS: readonly SideRating[] = ['missed', 'knew'];
 /** The rating of the swipe up, which never moves */
 export const UP_RATING = 'known' satisfies Outcome;
+/** The way Hide card sends the card, with its button, its key or a swipe; it never moves (decision 0070) */
+export const HIDE_WAY = 'down' satisfies Exit;
 
 export const DEFAULT_LAYOUT: Readonly<SwipeLayout> = { left: 'missed', right: 'knew' };
 
@@ -41,15 +46,17 @@ export const RATING_LABELS = {
 export const SWIPE_LABELS = {
   left: 'swipeLeft',
   right: 'swipeRight',
-  up: 'swipeUp'
-} as const satisfies Record<Swipe, string>;
+  up: 'swipeUp',
+  down: 'swipeDown'
+} as const satisfies Record<Exit, string>;
 
 /** Arrow icon of each swipe */
 export const SWIPE_ICONS = {
   left: 'arrow-left',
   right: 'arrow-right',
-  up: 'arrow-up'
-} as const satisfies Record<Swipe, string>;
+  up: 'arrow-up',
+  down: 'arrow-down'
+} as const satisfies Record<Exit, string>;
 
 /** The side that carries `rating` */
 export function sideOf(layout: SwipeLayout, rating: SideRating): Side {
@@ -59,6 +66,14 @@ export function sideOf(layout: SwipeLayout, rating: SideRating): Side {
 /** The rating a swipe gives */
 export function ratingOf(layout: SwipeLayout, swipe: Swipe): Outcome {
   return swipe === 'up' ? UP_RATING : layout[swipe];
+}
+
+/**
+ * Whether giving `outcome` on `face` turns the card to its meaning instead of rating it: Missed it on a front whose
+ * back was not seen since the card came up, so a missed card never leaves before its meaning was read (decision 0070)
+ */
+export function turnsFirst(outcome: Outcome, face: Face, checked: boolean): boolean {
+  return outcome === 'missed' && face === 'question' && !checked;
 }
 
 /** The swipe that gives `outcome`, so its button and key send the card the same way */
