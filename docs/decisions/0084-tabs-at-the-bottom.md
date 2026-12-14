@@ -37,8 +37,8 @@ same screens in Portuguese beside them.
 
 - A learner reaches every section in one tap from any of them, and Back never wanders through old tabs.
 - The tab bar takes 52 pt from the bottom of each screen that shows it; the card and every list end above it.
-- Size: the bar, its icons and the router's tab moves add 1.8 KB (gzipped). Before the first card a French phone
-  now loads 111.7 KB of script (was 110.0, budget 120 KB). Every learner script together is 153.2 KB, so that
-  budget goes from 152 to 154 KB.
+- Size: the bar, its icons and the router's tab moves add 1.8 KB (gzipped). With the new-card level work (0082)
+  also in, a French phone loads 114.0 KB of script before the first card (budget 120 KB), and every learner script
+  together is 156.6 KB, so that budget goes from 156 to 158 KB.
 - Tests open sections with the tabs (`openTab` in `tests/support/fluent.ts`); `tests/browser/navigation.spec.ts`
   covers the bar.
