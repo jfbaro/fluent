@@ -13,6 +13,7 @@ import { chromium } from '@playwright/test';
 import { seedDemoHistory, seedUsageDays, setEstimateGain } from '../../tests/support/demo-history.ts';
 import {
   BASE,
+  ENGLISH_AND_PORTUGUESE,
   PHONE,
   ROOT,
   chromiumLaunchOptions,
@@ -21,6 +22,7 @@ import {
   nextCode,
   quietPrompts,
   signIn,
+  speaks,
   wait
 } from '../../tests/support/fluent.ts';
 import { recordedCards, saveMisses } from '../../tests/support/listen.ts';
@@ -38,6 +40,8 @@ for (const theme of ['day', 'night']) mkdirSync(`${OUT}/${theme}`, { recursive: 
 const browser = await chromium.launch(chromiumLaunchOptions());
 const ctx = await browser.newContext({ ...PHONE, colorScheme: 'light' });
 await quietPrompts(ctx);
+// An English phone that also lists Portuguese, as the mockups were drawn: the back of a card offers Translate (0093)
+await speaks(ctx, ENGLISH_AND_PORTUGUESE);
 const page = await ctx.newPage();
 await signIn(page, EMAIL);
 const ids = await seedDemoHistory(page);
@@ -216,6 +220,7 @@ for (const scheme of ['light', 'dark']) {
   // Your way and the guided first card, for someone signing in on this phone for the first time
   const first = await browser.newContext({ ...PHONE, colorScheme: scheme });
   await fakeHumanCheck(first);
+  await speaks(first, ENGLISH_AND_PORTUGUESE); // Your way offers meanings in English or Portuguese (0093)
   const f = await first.newPage();
   const newEmail = `first-${theme}-${Date.now()}@example.com`;
   await f.goto(`${BASE}/sign-in/email`);

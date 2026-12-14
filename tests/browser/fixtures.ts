@@ -1,9 +1,19 @@
 /**
  * Test fixtures: every page gets the human-check stand-in and has answered the install and reminder prompts, console errors fail the test, `learner` is a
- * fresh learner signed in on a phone, and `admin` is the owner signed in to /admin on a desktop.
+ * fresh learner signed in on a phone, and `admin` is the owner signed in to /admin on a desktop. The phone's browser
+ * lists English, then Portuguese, unless a test sets `languages`.
  */
 import { test as base, expect, type ConsoleMessage, type Page } from '@playwright/test';
-import { adminSession, fakeHumanCheck, quietPrompts, signIn, uniqueEmail, type Call } from '../support/fluent.ts';
+import {
+  adminSession,
+  ENGLISH_AND_PORTUGUESE,
+  fakeHumanCheck,
+  quietPrompts,
+  signIn,
+  speaks,
+  uniqueEmail,
+  type Call
+} from '../support/fluent.ts';
 
 /** Console noise that tests cause on purpose: refused requests they check for */
 const EXPECTED =
@@ -19,6 +29,12 @@ const offlineUpdateCheck = (m: ConsoleMessage) =>
 interface Fixtures {
   /** Show the Add to Home Screen note and the reminder offer; off by default, as for a learner who answered them */
   prompts: boolean;
+  /**
+   * The browser's languages (speaks in tests/support/fluent.ts). English with Portuguese after it by default, as the
+   * tests were written for: English copy, and Translate in Portuguese. ['en-US'] for a phone that speaks only English,
+   * which has no Translate (decision 0093).
+   */
+  languages: readonly string[];
   consoleErrors: string[];
   learner: { page: Page; email: string };
   admin: { page: Page; call: Call };
@@ -26,9 +42,11 @@ interface Fixtures {
 
 export const test = base.extend<Fixtures>({
   prompts: [false, { option: true }],
-  context: async ({ context, prompts }, use) => {
+  languages: [ENGLISH_AND_PORTUGUESE, { option: true }],
+  context: async ({ context, prompts, languages }, use) => {
     await fakeHumanCheck(context);
     if (!prompts) await quietPrompts(context);
+    await speaks(context, languages);
     await use(context);
   },
   consoleErrors: [

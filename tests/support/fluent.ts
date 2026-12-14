@@ -37,6 +37,24 @@ export const PHONE = {
 export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
+ * Makes every page of `context` list `languages` as the browser's languages (navigator.languages), as Chrome does for
+ * someone who added a second language: an English phone that also lists Portuguese, say. Playwright's locale sets
+ * only one. Fluent's own language, the one Translate shows, comes from this list (decision 0093).
+ */
+export async function speaks(context: BrowserContext, languages: readonly string[]): Promise<void> {
+  await context.addInitScript((list) => {
+    Object.defineProperty(Navigator.prototype, 'language', { configurable: true, get: () => list[0] });
+    Object.defineProperty(Navigator.prototype, 'languages', {
+      configurable: true,
+      get: () => Object.freeze([...list])
+    });
+  }, languages);
+}
+
+/** An English phone that also lists Portuguese: English copy, and Translate in Portuguese (decision 0093) */
+export const ENGLISH_AND_PORTUGUESE = ['en-US', 'pt-BR'] as const;
+
+/**
  * Waits until every finite animation and transition on the page has finished (endless ones, like the gesture
  * guide's drift, are left running). Slower machines finish a 400 ms motion later than 400 ms after it starts.
  */
