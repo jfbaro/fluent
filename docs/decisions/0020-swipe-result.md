@@ -1,5 +1,7 @@
 # 0020 What each swipe did rises from its side and fades
 
+**Status.** Amended by [0111](0111-a-counter-for-each-gesture.md): the label flies into its count at the top.
+
 **Decision.** After a card is rated or hidden, a short label naming what happened rises from the side the card went
 to and fades in about a second, the way coins rise in a phone game when a goal is reached. It is on by default;
 Settings › Study › "Show what each swipe did" turns it off. Amends [0012](0012-gestures.md).

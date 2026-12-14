@@ -5,7 +5,7 @@ cards now come at the learner's level. The rule that Missed it on a front not tu
 superseded by [0096](0096-missed-it-rates-from-the-front.md): Missed it now rates from either face. Amends [0057](0057-studying-never-stops-to-wait.md) (when a missed card comes back, and what
 the count counts), [0059](0059-card-turns-both-ways.md) (down hides the card, and Missed it on a front not turned yet
 shows the meaning first), [0035](0035-fsrs-on-the-phone.md) (the order of new cards) and
-[0003](0003-mockups-are-the-visual-authority.md) (the swipe guide mockup has no row for down; render 16 shows it).
+[0003](0003-mockups-are-the-visual-authority.md) (the swipe guide mockup has no row for down; render 16 shows it). The count at the top is amended by [0110](0110-new-cards-go-on-while-the-next-days-have-room.md) and [0111](0111-a-counter-for-each-gesture.md).
 
 **Context.** On 13 December 2026 the owner studied generation 6 on an iPhone and found that the same expressions came
 back too often and that the count at the top still did not move. Both came from rules of 0057:

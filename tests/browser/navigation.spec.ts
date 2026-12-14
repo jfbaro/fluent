@@ -49,12 +49,12 @@ test('five tabs at the bottom name the sections, and the one on show is marked @
 
 test('Study keeps its card while another tab is open', async ({ learner: { page } }) => {
   const term = await heroText(page);
-  const count = await page.locator('.count > span').first().textContent();
+  const count = await page.locator('.count .plan').getAttribute('aria-label');
   await openTab(page, 'Library');
   await openTab(page, 'Progress');
   await openTab(page, 'Study');
   expect(await heroText(page)).toBe(term);
-  await expect(page.locator('.count > span').first()).toHaveText(count!);
+  await expect(page.locator('.count .plan')).toHaveAttribute('aria-label', count!);
   await showMeaning(page);
 });
 

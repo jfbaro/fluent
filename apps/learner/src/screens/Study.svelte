@@ -129,8 +129,13 @@
   let inFlight = $state<Answers>({ missed: 0, knew: 0, known: 0, hide: 0 });
   const shownCount = (kind: keyof Answers) => Math.max(0, study.answers[kind] - inFlight[kind]);
   const planLabel = $derived(
-    (study.planDone ? t('planDone') : t('progressCount', { done: study.progress.done, total: study.progress.total })) +
-      (study.progress.again ? `. ${t('comingBack', { n: study.progress.again })}` : '')
+    [
+      study.planDone && t('planDone'),
+      t('progressCount', { done: study.progress.done, total: study.progress.total }),
+      study.progress.again && t('comingBack', { n: study.progress.again })
+    ]
+      .filter(Boolean)
+      .join('. ')
   );
 
   /** A count goes up with a small bump as what a swipe did lands in it */
@@ -576,7 +581,12 @@
         The ring is today's plan: due reviews and the day's new cards, each answered card counting (decision 0070); a
         check once it is done, while extra cards go on (0110). Beside it, today's answers by gesture (0111).
       -->
-      <div class="count" role="group" aria-label={t('todaysAnswers')}>
+      <div
+        class="count"
+        role="group"
+        aria-label={t('todaysAnswers')}
+        use:fitText={{ min: 0.6, text: TALLY_WAYS.map((way) => shownCount(kindOf(way))).join(' ') }}
+      >
         <span class="plan" class:done={study.planDone} role="img" aria-label={planLabel}>
           {#if study.planDone}<Icon name="check" size={18} stroke={2.8} />{:else}<ProgressRing
               value={ratio}
@@ -858,11 +868,13 @@
 </Sheet>
 
 <style>
+  /* Three-digit counts on a 320 pt phone, or with large text, are set up to 40% smaller to stay whole (0048) */
   .count {
     display: flex;
     align-items: center;
-    gap: 12px;
-    font-size: var(--fs-row);
+    min-width: 0;
+    gap: calc(12px * var(--fit, 1));
+    font-size: calc(var(--fs-row) * var(--fit, 1));
     font-weight: 650;
     letter-spacing: 0;
     font-variant-numeric: tabular-nums;
