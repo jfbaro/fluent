@@ -117,6 +117,8 @@ address: the study card for "in the same breath", front face, on the accent colo
   (`EmailAddress.svelte`). French copy has a no-break space before : ; ? ! » and after «.
 - An icon beside text sits in the middle of the text's line; the element holding it is a grid, never an inline
   line of text.
+- The play triangle centres in its circle by its weight, not its box: the icon is drawn that way, and no button
+  nudges it ([0097](../decisions/0097-the-play-triangle-centres-by-its-weight.md)).
 - Published text is shown with typographic apostrophes, quotes and ellipses (`packages/shared/src/typeset.ts`, applied when
   content loads); search folds them back, so a straight apostrophe still finds a curly one.
 - Numbers that change in place (counts, percentages, sizes) use tabular figures.
