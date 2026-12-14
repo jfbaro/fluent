@@ -18,8 +18,8 @@ Brazil, where Pix is how people send money.
   of Settings and never appears while studying.
 - **A static BR Code, no amount.** The QR code holds the Banco Central's static Pix payload: the key, a name and a
   city, reais, Brazil, no transaction id, and the CRC. The payer's bank looks the key up and shows the owner's
-  registered name; the payer types the amount. Name and city in the code are "Jean Baro" and "JUNDIAI" (the owner's
-  city, without its accent, as the BR Code takes plain letters); banks show the registered name.
+  registered name; the payer types the amount. Name and city in the code are "Jean Baro" and "SAO PAULO" (the owner's
+  choice, without its accent, as the BR Code takes plain letters); banks show the registered name.
 - **Drawn once, in the repository.** `npm run render:pix-qr` (`tools/design/pix-qr.mjs`) writes
   `apps/learner/src/assets/pix-qr.svg`, about 9 KB, which ships with the release and works offline. The app loads no
   QR library and calls no outside service; the CSP is unchanged. The code is black on white in Day and Night, because
