@@ -99,5 +99,5 @@ record that names the one it supersedes.
 | [0093](0093-translate-follows-the-browsers-language.md) | Translate shows the browser's Portuguese, Spanish or French and is off without one; the copy says "your language"; Settings can still pick a language or turn it off | Accepted |
 | [0095](0095-hide-card-reads-like-the-other-gestures.md) | Hide card shows its down arrow on its button, drag label and result, in the type of Know it by heart, under it in every language | Accepted |
 | [0096](0096-missed-it-rates-from-the-front.md) | Missed it rates from the front by swipe, button or key, as the other ratings do; a swipe never turns the card | Accepted |
-| [0101](0101-continue-in-safari-warns-first.md) | Continue in Safari is a step quieter on the welcome, and opens a short warning (no reminders, progress stays in the browser) with Add to Home Screen first | Accepted |
 | [0099](0099-listen-plays-missed-expressions-then-the-whole-catalog.md) | Listen plays the missed expressions not heard since, hardest first or shuffled, then the whole catalog, hard cards first and easier ones coming in after 30%; a new speed applies at once | Accepted |
+| [0101](0101-continue-in-safari-warns-first.md) | Continue in Safari is a step quieter on the welcome, and opens a short warning (no reminders, progress stays in the browser) with Add to Home Screen first | Accepted |
