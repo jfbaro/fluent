@@ -23,10 +23,26 @@ export function publisher(base, token, { fetch: get = fetch, wait = pause } = {}
   if (token.length < 32) throw new Error(`Missing the publish token of ${site}.`);
   const auth = { Authorization: `Bearer ${token}` };
 
-  /** One call, tried again a few times while the site is busy or failing */
+  /**
+   * One call, tried again a few times while the site is busy or failing, or the connection drops (R88). Every call is
+   * safe to repeat: checks and reads change nothing, objects are content-addressed, and a commit of the release the
+   * site already serves answers "unchanged".
+   */
   async function send(path, init = {}) {
     for (let attempt = 0; ; attempt++) {
-      const res = await get(`${site}${path}`, { ...init, headers: { ...auth, ...(init.headers ?? {}) } });
+      let res;
+      try {
+        res = await get(`${site}${path}`, { ...init, headers: { ...auth, ...(init.headers ?? {}) } });
+      } catch (error) {
+        if (attempt < 4) {
+          await wait(1000 * 2 ** attempt);
+          continue;
+        }
+        const reason = error.cause?.code ?? error.cause?.message;
+        throw new Error(`${init.method ?? 'GET'} ${site}${path}: ${error.message}${reason ? ` (${reason})` : ''}`, {
+          cause: error
+        });
+      }
       if (res.ok) return res;
       const text = await res.text();
       if (attempt < 4 && (res.status === 429 || res.status >= 500)) {

@@ -1,6 +1,7 @@
 // Publishing asks the site which objects it lacks, in batches (tools/release/batches.mjs). On Workers Free one
 // request may use 10 ms of CPU: on 14 December 2026 a check of 500 objects went over it, and Cloudflare answered
-// HTTP 503 with its error 1102 ("Worker exceeded resource limits") until the staging deploy gave up (R87).
+// HTTP 503 with its error 1102 ("Worker exceeded resource limits") until the staging deploy gave up (R87). With five
+// times as many checks, the next deploy then lost one to a dropped connection, which was not tried again (R88).
 import { describe, expect, it } from 'vitest';
 import { CHECK_BATCH } from './batches.mjs';
 import { publisher } from './publisher.mjs';
@@ -48,5 +49,27 @@ describe('asking a site which objects it lacks', () => {
     const { api, checks } = site(CHECK_BATCH);
     await api.missing(objects(CHECK_BATCH * 2 + 1));
     expect(checks).toEqual([CHECK_BATCH, CHECK_BATCH, 1]);
+  });
+
+  it('tries a call again when the connection drops, so one reset in a long publish never ends it (R88)', async () => {
+    let calls = 0;
+    const fetch = async (url, init) => {
+      if (++calls === 1) throw new TypeError('fetch failed', { cause: { code: 'ECONNRESET' } });
+      return Response.json({ missing: JSON.parse(init.body).objects.map((o) => o.key), conflicts: [] });
+    };
+    const api = publisher(BASE, TOKEN, { fetch, wait: async () => {} });
+    expect(await api.missing(objects(3))).toEqual(new Set(objects(3).map((o) => o.key)));
+    expect(calls).toBe(2);
+  });
+
+  it('stops with the reason when the connection keeps dropping, after five tries', async () => {
+    let calls = 0;
+    const fetch = async () => {
+      calls++;
+      throw new TypeError('fetch failed', { cause: { code: 'ECONNRESET' } });
+    };
+    const api = publisher(BASE, TOKEN, { fetch, wait: async () => {} });
+    await expect(api.missing(objects(3))).rejects.toThrow(/missing: fetch failed \(ECONNRESET\)/);
+    expect(calls).toBe(5);
   });
 });
