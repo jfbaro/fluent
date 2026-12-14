@@ -47,7 +47,7 @@ everyone, so there is one layout, and the tests cover the move from the old one 
 
 ## The card the mockups show
 
-"sensible default" is a real card (`content/catalog/candidates-v8.1.0.csv`, ID `en-dfcb79d744e19246`) with its
+"sensible default" is a real card (`content/catalog/catalog.csv`, ID `en-dfcb79d744e19246`) with its
 meaning and example in all four languages, checked by `build-content.test.mjs` › has the card the study mockups show,
 in all four languages. Its recordings are made with the next recording run, after the 13,803 of December.
 

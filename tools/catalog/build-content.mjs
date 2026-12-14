@@ -2,7 +2,7 @@
 /**
  * Builds the immutable, content-addressed text shards from the master catalog.
  *
- *   content/catalog/candidates-v8.1.0.csv  ->  build/content/catalog.<sha>.json
+ *   content/catalog/catalog.csv  ->  build/content/catalog.<sha>.json
  *                                              build/content/pt-BR.<sha>.json, es, fr
  *   content/audio/audio-manifest.json      ->  build/content/audio-index.<sha>.json
  *   content/audio/listen-manifest.json     ->  build/content/listen-<voice>-<locale>.<sha>.json (optional)
@@ -21,7 +21,7 @@ import { audioFolders } from '../audio/audio-folders.mjs';
 import { parseCsv } from './csv.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const CATALOG = join(root, 'content/catalog/candidates-v8.1.0.csv');
+const CATALOG = join(root, 'content/catalog/catalog.csv');
 const { studyManifest: AUDIO_MANIFEST, listenManifest: LISTEN_MANIFEST } = audioFolders(root);
 /** The same lists as LISTEN_LOCALES and VOICE_ID in packages/shared/src/release.ts; a test keeps them equal */
 export const LISTEN_LOCALES = ['en', 'pt-BR', 'es', 'fr'];

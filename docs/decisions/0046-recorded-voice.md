@@ -1,6 +1,7 @@
 # 0046 Recorded voice: Google Chirp 3 HD on its free tier
 
-**Status.** Accepted, amended by [0053](0053-a-person-decides-a-doubtful-clip.md). Amends
+**Status.** Accepted, amended by [0053](0053-a-person-decides-a-doubtful-clip.md) and
+[0084](0084-a-clip-says-what-its-card-says.md). Amends
 [0005](0005-audio-scope-and-format.md) (voice, seed and delivery rate) and [0026](0026-free-tiers-only.md) (a Google
 Cloud billing account, and recorded audio).
 

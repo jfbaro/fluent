@@ -1,7 +1,7 @@
 # Recorded Audio Specification
 
 **Version:** 3.0 · **Date:** 2026-12-13 · **Replaces:** version 2.0 (ElevenLabs `eleven_v4`, English only)
-**Catalog:** `content/catalog/candidates-v8.1.0.csv` (2,719 cards) · **Narration:** `content/audio/listen-prompts.csv`
+**Catalog:** `content/catalog/catalog.csv` (3,232 cards) · **Narration:** `content/audio/listen-prompts.csv`
 **Voice:** Google Cloud Text-to-Speech, Chirp 3 HD, one voice name in four languages ([0046](../decisions/0046-recorded-voice.md))
 **Tool:** `tools/audio/` (Python 3.9+ standard library; `ffmpeg` to master; Whisper to check)
 
@@ -21,25 +21,26 @@
 
 ## 2. What is recorded
 
-`npm run audio:plan` on 13 December 2026, with 2,718 cards:
+`npm run audio:plan` on 13 December 2026, with the 3,232 cards of catalog v10 (decision 0083):
 
 | Language | Kind | Lines | Characters | File name |
 | --- | --- | ---: | ---: | --- |
 | en | narration | 71 | 3,106 | `listen-{cue}-en.wav` |
-| en | expression | 2,718 | 43,557 | `{id}-term-us.wav` |
-| en | meaning | 2,718 | 236,779 | `{id}-meaning-us.wav` |
-| en | example | 2,718 | 170,751 | `{id}-example-us.wav` |
-| pt-BR | narration, meaning | 71 + 2,718 | 170,394 | `listen-{cue}-pt-BR.wav`, `{id}-meaning-pt-BR.wav` |
-| es | narration, meaning | 71 + 2,718 | 196,759 | `listen-{cue}-es.wav`, `{id}-meaning-es.wav` |
-| fr | narration, meaning | 71 + 2,718 | 206,409 | `listen-{cue}-fr.wav`, `{id}-meaning-fr.wav` |
-| **All** | | **16,592** | **1,027,755** | |
+| en | expression | 3,232 | 49,972 | `{id}-term-us.wav` |
+| en | meaning | 3,232 | 282,918 | `{id}-meaning-us.wav` |
+| en | example | 3,232 | 214,481 | `{id}-example-us.wav` |
+| pt-BR | narration, meaning | 71 + 3,232 | 208,975 | `listen-{cue}-pt-BR.wav`, `{id}-meaning-pt-BR.wav` |
+| es | narration, meaning | 71 + 3,232 | 240,584 | `listen-{cue}-es.wav`, `{id}-meaning-es.wav` |
+| fr | narration, meaning | 71 + 3,232 | 249,883 | `listen-{cue}-fr.wav`, `{id}-meaning-fr.wav` |
+| **All** | | **19,676** | **1,249,919** | |
 
 English, Portuguese and Spanish are about 821,000 characters, so they fit December's free tier with the sample and
 the retakes. French follows on 1 January 2027 (Pacific time). Study's names are unchanged, so Study's clips keep
 working whatever voice made them.
 
 Lines are recorded in the order a learner meets them: the narration first, then card by card (editorial priority,
-then catalog order). A run that stops part way leaves whole cards.
+then catalog order), so a run that stops part way leaves whole cards. Clips whose words the catalog has changed since
+come before all of them (decision [0084](../decisions/0084-a-clip-says-what-its-card-says.md)).
 
 ## 3. How each kind of line is read
 
@@ -120,8 +121,9 @@ the voice exists in every language. It records nothing.
    Each file is named by the SHA-256 of its bytes in `audio/app/`. Study's English clips go to
    `content/audio/audio-manifest.json`; Listen's meanings in Portuguese, Spanish and French and its narration go to
    `content/audio/listen-manifest.json`. Listen plays Study's English clips too, so they are stored once. Clips that
-   failed the check are left out, so the device voice reads them until a retake passes. `--archive-flac` also
-   writes FLAC copies to `audio/seed-flac/<voice>/`.
+   failed the check are left out, so the device voice reads them until a retake passes. So are clips that say words
+   the catalog has since changed, and those of cards that left it; their recordings stay in the seed (decision 0084).
+   `--archive-flac` also writes FLAC copies to `audio/seed-flac/<voice>/`, again for a clip recorded again.
 
 `audio/` is git-ignored. Published clips live in R2; the seed lives in Google Drive.
 

@@ -1,6 +1,7 @@
 # 0042 The catalog covers the common English idioms
 
-**Status.** Accepted. Recorded on 13 December 2026.
+**Status.** Accepted. Recorded on 13 December 2026. Amended by [0083](0083-catalog-v10-is-the-published-source.md) (the
+idioms the audit list keeps).
 
 **Context.** The owner asked for "tit for tat" and found it missing. The catalog grew from business and
 workplace batches, so it had only about 100 general idioms and lacked many that every learner meets early, such as

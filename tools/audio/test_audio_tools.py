@@ -59,7 +59,7 @@ import generate_audio  # noqa: E402
 import spoken_lines  # noqa: E402
 import voices  # noqa: E402
 
-REAL_CATALOG = spoken_lines.ROOT / "content/catalog/candidates-v8.1.0.csv"
+REAL_CATALOG = spoken_lines.ROOT / "content/catalog/catalog.csv"
 REAL_PROMPTS = spoken_lines.ROOT / "content/audio/listen-prompts.csv"
 # en-US phonemes, stress and syllable marks that Google lists (docs.cloud.google.com/text-to-speech/docs/phonemes)
 GOOGLE_EN_US_IPA = {
@@ -461,6 +461,81 @@ class RecordingRunTest(unittest.TestCase):
         said = [r for r in self.fake.requests if r["input"]["text"].startswith("Retomar depois")]
         self.assertEqual([(r["input"]["text"], r["audioConfig"]["speakingRate"]) for r in said],
                          [("Retomar depois (Estados Unidos).", 1.0)])
+
+    @contextlib.contextmanager
+    def edited_catalog(self, *changes, without=""):
+        """The fixture catalog with words changed and, optionally, one card taken out"""
+        text = FIXTURE_CATALOG.read_text("utf-8")
+        for before, after in changes:
+            self.assertIn(before, text)
+            text = text.replace(before, after)
+        if without:
+            text = "".join(row for row in text.splitlines(keepends=True) if not row.startswith(f"{without},"))
+        catalog = WORK / "catalog-edited.csv"
+        catalog.write_text(text, "utf-8")
+        original = spoken_lines.CATALOG
+        spoken_lines.CATALOG = catalog
+        try:
+            yield
+        finally:
+            spoken_lines.CATALOG = original
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
+    def test_master_leaves_out_clips_that_say_old_words_and_those_of_retired_cards_r83(self):
+        """After a catalog change the manifests still named every clip recorded before, so an edited card showed its
+        new words and played the old ones until it was recorded again (R83)"""
+        generate_audio.AUDIO_MANIFEST = WORK / "audio-manifest.json"
+        generate_audio.LISTEN_MANIFEST = WORK / "listen-manifest.json"
+        run("generate", "--languages", "en,pt-BR")
+        run("check", "--languages", "en,pt-BR", "--transcriber", "none")
+        with self.edited_catalog(("back next week", "back on Monday"), ("Retomar depois.", "Voltar a isso."), without="en-b"):
+            code, out = run("master")
+        self.assertEqual(code, 0, out)
+        study = json.loads(generate_audio.AUDIO_MANIFEST.read_text("utf-8"))["clips"]
+        self.assertEqual([(c["id"], c["slot"]) for c in study],
+                         [("en-a", "example"), ("en-a", "meaning"), ("en-a", "term"), ("en-c", "meaning"), ("en-c", "term")])
+        listen = json.loads(generate_audio.LISTEN_MANIFEST.read_text("utf-8"))
+        self.assertEqual([c["id"] for c in listen["clips"]], ["en-a"])
+        self.assertEqual(len(listen["prompts"]), 3)
+        self.assertIn("2 clips that say old words", out)
+        self.assertIn("4 clips of retired cards", out)
+        # Nothing recorded is deleted: if the old words or the card come back, so does the clip
+        self.assertTrue((self.store().dir / "en-b-term-us.wav").exists())
+
+    def test_clips_that_say_old_words_are_recorded_before_new_ones(self):
+        """Under a monthly cap, an edited card comes before a card that has no recording yet"""
+        with self.edited_catalog(without="en-a"):
+            run("generate", "--languages", "en")
+        self.fake.requests.clear()
+        with self.edited_catalog(("back next week", "back on Monday")):
+            code, out = run("generate", "--languages", "en", "--workers", "1")
+        self.assertEqual(code, 0, out)
+        self.assertEqual([r["input"]["text"] for r in self.fake.requests],
+                         ["Let's circle back on Monday.", "mezzanine.", "A partial floor between two main floors.",
+                          "We store spare parts on the mezzanine."])
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
+    def test_the_lossless_copy_follows_a_clip_recorded_again(self):
+        generate_audio.AUDIO_MANIFEST = WORK / "audio-manifest.json"
+        generate_audio.LISTEN_MANIFEST = WORK / "listen-manifest.json"
+        run("generate", "--languages", "en")
+        run("master", "--archive-flac")
+        flac = self.store().flac / "en-c-example-us.flac"
+        kept = self.store().flac / "en-c-term-us.flac"
+        before = (hashlib.sha256(flac.read_bytes()).hexdigest(), kept.stat().st_mtime_ns)
+        (self.store().dir / "en-c-example-us.wav").write_bytes(wav_bytes(seconds=1.4))
+        run("master", "--archive-flac")
+        self.assertNotEqual(hashlib.sha256(flac.read_bytes()).hexdigest(), before[0])
+        self.assertEqual(kept.stat().st_mtime_ns, before[1], "a copy that is current is not made again")
+
+    def test_a_manifest_is_replaced_whole(self):
+        """A build reading the manifest while master writes it gets the old one or the new one, never half of one"""
+        path = WORK / "whole.json"
+        generate_audio.write_manifest(path, {"clips": ["old"] * 1000})
+        with path.open(encoding="utf-8") as reader:
+            generate_audio.write_manifest(path, {"clips": ["new"]})
+            self.assertEqual(json.load(reader), {"clips": ["old"] * 1000})
+        self.assertEqual(json.loads(path.read_text("utf-8")), {"clips": ["new"]})
 
     def test_a_quick_first_check_leaves_only_the_doubtful_clips_to_the_large_model(self):
         run("generate", "--languages", "en")
