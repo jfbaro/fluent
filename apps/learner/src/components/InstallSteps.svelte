@@ -2,17 +2,24 @@
   /**
    * iPhone: Safari has no install prompt (decision 0024), so this sheet names the browser's own buttons in the order
    * they are tapped, each with the symbol the learner will see, and points an arrow at the first one, which sits
-   * just below the page (decision 0074). Other iPhone browsers keep Share elsewhere, so they get no arrow, and a page
-   * opened inside an app such as Instagram is sent to Safari first.
+   * just below the page (decision 0074). Other iPhone browsers keep Share elsewhere, so they get no arrow. An Android
+   * browser without Chrome's prompt gets its menu's steps (decision 0088). A page opened inside an app such as
+   * Instagram is sent to a browser first, with Copy link for apps that hide their Open in Safari or browser.
    */
   import Icon, { type IconName } from './Icon.svelte';
   import Sheet from './Sheet.svelte';
+  import { toast } from './Toast.svelte';
   import { homeScreen } from '../lib/home-screen.svelte.ts';
+  import { usage } from '../lib/usage.ts';
   import { t } from '../lib/i18n.svelte.ts';
   import { homeScreenPath, type HomeScreenPath } from '../lib/platform.ts';
   import type { StringKey } from '../lib/strings.ts';
 
   const ADD: [IconName, StringKey] = ['add-square', 'installTapAdd'];
+  const ANDROID_MENU: [IconName, StringKey][] = [
+    ['more-vertical', 'installTapBrowserMenu'],
+    ['add-square', 'installTapAddOrInstall']
+  ];
   const STEPS: Record<HomeScreenPath, [IconName, StringKey][]> = {
     // Safari 26 shows a short list of actions first; Add to Home Screen is under View More
     'more-menu': [
@@ -25,10 +32,26 @@
     'in-app': [
       ['compass', 'installOpenInSafari'],
       ['share', 'installTapShareAdd']
-    ]
+    ],
+    'android-menu': ANDROID_MENU,
+    'android-in-app': [['compass', 'installOpenInBrowser'], ...ANDROID_MENU]
   };
   const path = homeScreenPath();
   const pointed = path === 'more-menu' || path === 'toolbar';
+  /** Inside an app, which may hide its own Open in Safari or Open in browser */
+  const inApp = path === 'in-app' || path === 'android-in-app';
+
+  /** The address goes to the clipboard, for the learner to paste into Safari or the browser (decision 0088) */
+  async function copyLink(): Promise<void> {
+    const address = `${location.origin}/`;
+    usage.count('install.copyLink');
+    try {
+      await navigator.clipboard.writeText(address);
+      toast(t(path === 'in-app' ? 'linkCopiedSafari' : 'linkCopiedBrowser'));
+    } catch {
+      toast(t('copyLinkFailed', { address: location.host }));
+    }
+  }
 </script>
 
 <Sheet open={homeScreen.guideOpen} onclose={() => homeScreen.closeGuide()} label={t('installStepsTitle')}>
@@ -40,6 +63,9 @@
     {/each}
   </ol>
   <p class="then">{t('installThenOpen')}</p>
+  {#if inApp}
+    <button class="btn-secondary copy" onclick={copyLink}><Icon name="link" size={22} />{t('copyLink')}</button>
+  {/if}
   <button class="btn-primary sheet-cta" onclick={() => homeScreen.closeGuide()}>{t('gotIt')}</button>
   {#if pointed}
     <!-- Points at Safari's own button, which sits right under the page: ⋯ at the bottom right, or Share in the middle -->
@@ -75,6 +101,9 @@
   .mark.target {
     background: var(--accent);
     color: var(--accent-ink);
+  }
+  .copy {
+    margin-top: 16px;
   }
   .then {
     margin: 0;

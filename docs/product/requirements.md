@@ -168,7 +168,8 @@ meaning, carrying on the turn the finger started.
 
 ## Progress
 
-All computed on the phone from local history:
+All computed on the phone from local history. Before the first rating the page says only what it will show, with
+Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 
 - **Estimated recall**: the sum of current recall probabilities over studied, non-hidden cards, with its change
   against the snapshot nearest to 30 days ago.
@@ -237,7 +238,11 @@ and Copy key ([0080](../decisions/0080-pix-in-support-fluent.md)).
   Chrome's prompt), Show me on iPhone: the browser's own buttons in order (⋯, Share and View More in Safari 26,
   Share in earlier Safari, then Add to Home Screen) with an arrow at the first one, and Safari first for a page
   opened inside an app ([0074](../decisions/0074-home-screen-steps-point-at-the-button.md)).
-  Not now waits two weeks, at most three times. Never shown once installed.
+  Not now waits two weeks, at most three times. Never shown once installed. An Android browser without Chrome's
+  prompt (Firefox, Samsung Internet) gets the steps in its own menu from Settings; a page inside an app gets a
+  browser first and Copy link ([0088](../decisions/0088-home-screen-steps-on-android-and-copy-link.md)). The
+  install manifest shows Android four screenshots of the app
+  ([0091](../decisions/0091-install-screenshots-and-pwa-check.md)).
 - **Opening from the Home Screen.** An iPhone shows the app icon in the middle of the page colour, in the phone's
   Day or Night look, and the app keeps that icon in place until its first screen
   ([0087](../decisions/0087-an-iphone-launch-image.md)). Android draws the same from the install manifest.
@@ -255,7 +260,8 @@ and Copy key ([0080](../decisions/0080-pix-in-support-fluent.md)).
   ([cache specification](../architecture/cache-offline-release-spec.md)).
 - Learning history, progress, personal notes and settings stay on the phone
   ([0002](../decisions/0002-learning-history-stays-on-the-device.md)). Account & backup saves a checksummed file
-  and restores it on another phone. Signing out locks the profile without deleting it.
+  and restores it on another phone. After 14 study days without one, All done offers a backup, at most once a month
+  ([0089](../decisions/0089-a-backup-reminder-on-all-done.md)). Signing out locks the profile without deleting it.
 - **Usage statistics** ([0011](../decisions/0011-usage-statistics.md),
   [0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)): daily counts of sessions, ratings,
   gestures, audio, screens, choices changed in Settings, how far the day's plan got, Listen use, speed, tap response

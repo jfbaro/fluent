@@ -1,6 +1,8 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
-import { applyBackup, createBackup, readBackup } from './backup.ts';
+
+vi.mock('./usage.ts', () => ({ usage: { count: () => undefined } }));
+const { applyBackup, createBackup, readBackup } = await import('./backup.ts');
 import { UserDb, type CardState, type ReviewRecord } from './db.ts';
 import { LEVEL_KEY } from './level.ts';
 

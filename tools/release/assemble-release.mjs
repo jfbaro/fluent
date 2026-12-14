@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Assembles one learner release from the Vite output and the content shards:
- *  - copies icons and writes the install manifest under content-addressed names,
+ *  - copies icons and screenshots and writes the install manifest under content-addressed names (screenshots,
+ *    decision 0091, are for Android's install sheet; phones never download them for the app),
  *  - adds the link preview image and its head tags (link-preview.mjs); phones never download the image,
  *  - adds the iPhone launch images with their media queries (decision 0087); read by iOS when Fluent is added to
  *    the Home Screen, never downloaded by the app,
@@ -15,6 +16,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { INSTALL_SCREENSHOTS, INSTALL_SCREENSHOT_SIZE } from '../design/install-screenshots.mjs';
 import { LAUNCH_SCREENS, LAUNCH_THEMES, launchFile, launchMedia } from '../design/launch-screens.mjs';
 import { LINK_PREVIEW, ROBOTS_TXT, linkPreviewTags } from './link-preview.mjs';
 
@@ -24,6 +26,7 @@ const CONTENT = join(root, 'build/content');
 const ADMIN = join(root, 'build/admin');
 const ICONS = join(root, 'apps/learner/src/assets/icons');
 const LAUNCH = join(root, 'apps/learner/src/assets/launch');
+const SCREENSHOTS = join(root, 'apps/learner/src/assets/install');
 const OUT = join(root, 'build/release');
 const OBJECTS = join(OUT, 'objects');
 const WORKER_ASSETS = join(root, 'build/worker-assets');
@@ -105,6 +108,15 @@ const icons = {
   maskable: icon('icon-maskable-512.png'),
   touch: icon('apple-touch-icon-180.png')
 };
+// Shown by Android's larger install sheet (decision 0091), never downloaded by the app
+const { width: shotWidth, height: shotHeight } = INSTALL_SCREENSHOT_SIZE;
+const screenshots = INSTALL_SCREENSHOTS.map(({ file, label }) => ({
+  src: addFile(join(SCREENSHOTS, file), { forPhones: false }),
+  sizes: `${shotWidth}x${shotHeight}`,
+  type: 'image/png',
+  form_factor: 'narrow',
+  label
+}));
 const install = {
   id: '/',
   name: 'Fluent',
@@ -117,6 +129,8 @@ const install = {
   background_color: '#eef0f5',
   theme_color: '#eef0f5',
   lang: 'en',
+  categories: ['education'],
+  screenshots,
   icons: [
     { src: icons.i192, sizes: '192x192', type: 'image/png', purpose: 'any' },
     { src: icons.i512, sizes: '512x512', type: 'image/png', purpose: 'any' },

@@ -7,7 +7,8 @@
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
   import { app } from '../lib/app.svelte.ts';
-  import { applyBackup, createBackup, readBackup, type RestorePreview } from '../lib/backup.ts';
+  import { applyBackup, readBackup, saveBackup, type RestorePreview } from '../lib/backup.ts';
+  import { LAST_BACKUP_KEY } from '../lib/backup-offer.ts';
   import { formatDate, t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
@@ -19,45 +20,18 @@
   let fileInput: HTMLInputElement | undefined = $state();
 
   $effect(() => {
-    void app.db?.meta<number>('lastBackupAt').then((v) => (lastBackup = v ?? null));
+    void app.db?.meta<number>(LAST_BACKUP_KEY).then((v) => (lastBackup = v ?? null));
   });
 
   let saving = $state(false);
 
-  /** The backup date changes only once the file was handed to the share sheet or the download; a cancel keeps it */
   async function save() {
     if (!app.db || !app.account || saving) return;
     saving = true;
-    try {
-      let made: Awaited<ReturnType<typeof createBackup>>;
-      try {
-        made = await createBackup(app.db, app.account.id);
-      } catch (err) {
-        console.warn('backup failed', err);
-        toast(t('backupFailed'));
-        return;
-      }
-      const { blob, filename } = made;
-      const file = new File([blob], filename, { type: 'application/json' });
-      const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
-      try {
-        if (nav.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
-          await navigator.share({ files: [file], title: filename });
-        } else {
-          const url = URL.createObjectURL(blob);
-          const a = Object.assign(document.createElement('a'), { href: url, download: filename });
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(url), 10_000);
-        }
-      } catch {
-        return; // the learner dismissed the share sheet: no backup was made
-      }
-      lastBackup = Date.now();
-      await app.db.setMeta('lastBackupAt', lastBackup).catch(() => undefined);
-      usage.count('backup.export');
-    } finally {
-      saving = false;
-    }
+    const result = await saveBackup(app.db, app.account.id);
+    saving = false;
+    if (result === 'failed') toast(t('backupFailed'));
+    if (result === 'saved') lastBackup = Date.now();
   }
 
   async function pickFile(e: Event) {

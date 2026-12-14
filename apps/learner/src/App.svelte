@@ -262,8 +262,8 @@
 {/if}
 
 <Toast />
-<!-- One sheet of steps for iPhone, opened from the study note, Settings and Reminders (decision 0074) -->
-{#if homeScreen.way === 'ios'}<InstallSteps />{/if}
+<!-- One sheet of steps where the browser has no one-step prompt, from the welcome, All done, Settings and Reminders (0074, 0088) -->
+{#if homeScreen.guided}<InstallSteps />{/if}
 {#if onDesktop}<DesktopNote oncontinue={continueHere} />{/if}
 
 <style>

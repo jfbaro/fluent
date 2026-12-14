@@ -10,22 +10,34 @@ import { validateManifest } from '../../packages/shared/src/release.ts';
 const KEY_IN_HTML =
   /(?:href|src|content)="(?:__FLUENT_ORIGIN__)?\/((?:assets|content|releases|audio)\/[A-Za-z0-9][\w.-]*)"/g;
 
+/** The install manifest the learner HTML links, which names the icons and screenshots Android installs with */
+const INSTALL_IN_HTML = /<link rel="manifest" href="(?:__FLUENT_ORIGIN__)?\/(assets\/[A-Za-z0-9][\w.-]*\.webmanifest)"/;
+/** An object the install manifest names */
+const KEY_IN_INSTALL = /^\/(assets\/[A-Za-z0-9][\w.-]*)$/;
+
 /** The digest part of a content-addressed name: learner.<32 hex>.html, manifest.<32 hex>.json, icon.<16 hex>.png */
 const NAMED_DIGEST = /\.([0-9a-f]{16,64})\.[a-z0-9]+$/;
 
 /**
- * The objects one release consists of, besides recordings: the HTML, the inventory, everything the inventory lists and
- * anything else the HTML names (the link preview image, which phones never download). Digests are known for all but
- * the last kind, which the copy reads from staging.
+ * The objects one release consists of, besides recordings: the HTML, the inventory, everything the inventory lists,
+ * anything else the HTML names (the link preview image and the iPhone launch images, which phones never download) and
+ * whatever its install manifest names (the screenshots of Android's install sheet, decision 0091). Digests are known
+ * for the first three kinds; the copy reads the others' from staging.
+ * @param {{ htmlKey: string, html: string, manifestKey: string, manifestSha256: string, manifest: { assets: { url: string, sha256: string }[] },
+ *   install?: { icons?: { src?: string }[], screenshots?: { src?: string }[] } | null }} release
  * @returns {{ key: string, sha256: string | null }[]}
  */
-export function releaseObjects({ htmlKey, html, manifestKey, manifestSha256, manifest }) {
+export function releaseObjects({ htmlKey, html, manifestKey, manifestSha256, manifest, install = null }) {
   const objects = new Map([
     [htmlKey, null],
     [manifestKey, manifestSha256]
   ]);
   for (const asset of manifest.assets) objects.set(asset.url.slice(1), asset.sha256);
   for (const [, key] of html.matchAll(KEY_IN_HTML)) if (!objects.has(key)) objects.set(key, null);
+  for (const { src } of [...(install?.icons ?? []), ...(install?.screenshots ?? [])]) {
+    const key = KEY_IN_INSTALL.exec(src ?? '')?.[1];
+    if (key && !objects.has(key)) objects.set(key, null);
+  }
   return [...objects].map(([key, sha256]) => ({ key, sha256 }));
 }
 
@@ -61,6 +73,8 @@ export async function copyRelease({ from, to, clips, expect, note, log = console
   const html = (await keep(served.htmlKey)).bytes.toString('utf8');
   const manifestObject = await keep(served.manifestKey);
   const manifest = validateManifest(JSON.parse(manifestObject.bytes.toString('utf8')));
+  const installKey = INSTALL_IN_HTML.exec(html)?.[1];
+  const install = installKey ? JSON.parse((await keep(installKey)).bytes.toString('utf8')) : null;
 
   const objects = [];
   for (const object of releaseObjects({
@@ -68,7 +82,8 @@ export async function copyRelease({ from, to, clips, expect, note, log = console
     html,
     manifestKey: served.manifestKey,
     manifestSha256: manifestObject.sha256,
-    manifest
+    manifest,
+    install
   }))
     objects.push({ key: object.key, sha256: object.sha256 ?? (await keep(object.key)).sha256 });
   objects.push(...clips.map(({ key, sha256 }) => ({ key, sha256 })));

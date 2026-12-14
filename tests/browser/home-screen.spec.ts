@@ -28,6 +28,9 @@ const IPHONE_CHROME_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/138.0.7204.119 Mobile/15E148 Safari/604.1';
 const ANDROID_UA =
   'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+const ANDROID_FIREFOX_UA = 'Mozilla/5.0 (Android 14; Mobile; rv:133.0) Gecko/133.0 Firefox/133.0';
+const ANDROID_INSTAGRAM_UA =
+  'Mozilla/5.0 (Linux; Android 14; Pixel 7 Build/UQ1A.240205.004; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.135 Mobile Safari/537.36 Instagram 361.0.0.46.88 Android (34/14; 420dpi; 1080x2219; Google/google; Pixel 7; panther; panther; en_US; 674675155)';
 const DESKTOP_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15';
 /** The Add to Home Screen offer on All done (decision 0075): never under the card */
@@ -39,6 +42,19 @@ async function stepsFromSettings(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Add to Home Screen' }).click();
 }
 const steps = (page: Page) => page.locator('dialog[open] .steps li');
+
+/** The phone's clipboard, a stand-in that records what it is given */
+async function recordClipboard(context: BrowserContext): Promise<void> {
+  await context.addInitScript(() => {
+    const copied: string[] = [];
+    (window as unknown as { copied: string[] }).copied = copied;
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (text: string) => void copied.push(text) }
+    });
+  });
+}
+const copied = (page: Page) => page.evaluate(() => (window as unknown as { copied: string[] }).copied);
 
 /** Where the arrow under the steps points: its middle, from the left of the screen, and its gap to the bottom */
 async function arrowAt(page: Page): Promise<{ x: number; gap: number; width: number }> {
@@ -208,10 +224,73 @@ test.describe('Chrome on iPhone', () => {
 test.describe('a page opened inside Instagram on an iPhone', () => {
   test.use({ userAgent: IPHONE_INSTAGRAM_UA });
 
-  test('the steps send the learner to Safari first, since the app cannot add pages', async ({ learner: { page } }) => {
+  test('the steps send the learner to Safari first, and Copy link puts Fluent’s address on the clipboard (decision 0088)', async ({
+    context,
+    learner: { page }
+  }) => {
+    await recordClipboard(context);
     await stepsFromSettings(page);
     await expect(steps(page)).toHaveText(['Open this page in Safari.', 'Tap Share, then Add to Home Screen.']);
     await expect(page.locator('dialog[open] .pointer')).toHaveCount(0);
+    await page.locator('dialog[open]').getByRole('button', { name: 'Copy link' }).click();
+    await expect(page.locator('.toast')).toHaveText('Link copied. Paste it into Safari.');
+    expect(await copied(page)).toEqual([new URL('/', page.url()).href]);
+  });
+});
+
+test.describe('a page opened inside Instagram on Android', () => {
+  test.use({ userAgent: ANDROID_INSTAGRAM_UA });
+
+  test('the steps open a browser first, then its menu, and Copy link helps where the app hides Open in browser (decision 0088)', async ({
+    context,
+    learner: { page }
+  }) => {
+    await recordClipboard(context);
+    await stepsFromSettings(page);
+    await expect(steps(page)).toHaveText([
+      'Open this page in your browser, from this app’s menu.',
+      'Tap the browser’s menu, ⋮ or ☰.',
+      'Tap Add to Home screen or Install app.'
+    ]);
+    await page.locator('dialog[open]').getByRole('button', { name: 'Copy link' }).click();
+    await expect(page.locator('.toast')).toHaveText('Link copied. Paste it into your browser.');
+    expect(await copied(page)).toEqual([new URL('/', page.url()).href]);
+  });
+
+  test('a clipboard that refuses still leaves the address to type (decision 0088)', async ({
+    context,
+    learner: { page }
+  }) => {
+    await context.addInitScript(() =>
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: async () => Promise.reject(new DOMException('Not allowed', 'NotAllowedError')) }
+      })
+    );
+    await stepsFromSettings(page);
+    await page.locator('dialog[open]').getByRole('button', { name: 'Copy link' }).click();
+    await expect(page.locator('.toast')).toHaveText(
+      `Couldn’t copy the link. Type ${new URL(page.url()).host} in your browser.`
+    );
+  });
+});
+
+test.describe('an Android browser without the install prompt', () => {
+  test.use({ userAgent: ANDROID_FIREFOX_UA });
+
+  test('Settings shows the steps in the browser’s own menu; All done offers nothing, since Chrome may still prompt (decision 0088)', async ({
+    learner: { page }
+  }) => {
+    await finishSession(page);
+    await wait(400);
+    await expect(offer(page)).toHaveCount(0);
+    await stepsFromSettings(page);
+    await expect(steps(page)).toHaveText([
+      'Tap the browser’s menu, ⋮ or ☰.',
+      'Tap Add to Home screen or Install app.'
+    ]);
+    await expect(page.locator('dialog[open] .pointer')).toHaveCount(0);
+    await expect(page.locator('dialog[open]').getByRole('button', { name: 'Copy link' })).toHaveCount(0);
   });
 });
 
@@ -285,6 +364,32 @@ test('an iPhone gets a launch image for its screen in Day and Night, and the app
   });
   expect(downloads.length).toBeGreaterThan(0);
   expect(downloads.filter((url: string) => url.includes('/launch-'))).toEqual([]);
+});
+
+test('the install manifest shows Android four screenshots and the education category, and the app never downloads them (decision 0091)', async ({
+  learner: { page },
+  request
+}) => {
+  const html = await (await request.get('/')).text();
+  const installUrl = /<link rel="manifest" href="([^"]+)"/.exec(html)![1]!;
+  const install = (await (await request.get(installUrl)).json()) as {
+    categories: string[];
+    screenshots: { src: string; sizes: string; type: string; form_factor: string; label: string }[];
+  };
+  expect(install.categories).toEqual(['education']);
+  expect(install.screenshots).toHaveLength(4);
+  for (const shot of install.screenshots) {
+    expect(shot).toMatchObject({ sizes: '780x1688', type: 'image/png', form_factor: 'narrow' });
+    expect(shot.label.length).toBeGreaterThan(10);
+    const image = await request.get(shot.src);
+    expect([shot.src, image.status(), image.headers()['content-type']]).toEqual([shot.src, 200, 'image/png']);
+  }
+  const downloads = await page.evaluate(async () => {
+    const manifestUrl = document.querySelector<HTMLMetaElement>('meta[name="fluent-release-manifest"]')!.content;
+    const manifest = await (await fetch(manifestUrl)).json();
+    return manifest.assets.map((a: { url: string }) => a.url);
+  });
+  expect(downloads.filter((url: string) => url.includes('/screenshot-'))).toEqual([]);
 });
 
 test.describe('Android', () => {

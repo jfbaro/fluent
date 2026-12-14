@@ -7,10 +7,20 @@ import { expect, test } from './fixtures.ts';
 /** The row of Progress with this title: "Your level" also says "new cards", so a row is found by its title alone */
 const metric = (page: Page, title: string) => page.locator('.metric', { has: page.getByText(title, { exact: true }) });
 
-test('a new learner sees what will appear once they study', async ({ learner: { page } }) => {
+test('a new learner sees one sentence about what will appear, not empty charts, and goes to Study from it (decision 0090)', async ({
+  learner: { page }
+}) => {
   await page.goto('/progress');
-  await expect(page.getByText('Study a few cards and your recall estimate appears here.')).toBeVisible();
-  await expect(page.getByText('No scheduled recalls yet')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your progress starts here' })).toBeVisible();
+  await expect(
+    page.getByText(
+      'Study your first cards and this page shows how much you remember, how much you study and what comes next.'
+    )
+  ).toBeVisible();
+  await expect(page.locator('.chart')).toHaveCount(0);
+  await expect(page.locator('.metric')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Go to Study' }).click();
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test(

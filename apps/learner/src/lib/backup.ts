@@ -8,8 +8,10 @@
 import { sha256Hex } from '@fluent/shared/digest';
 import type { CardState, MemoryState, PersonalExpression, ReviewRecord, Snapshot, UserDb } from './db.ts';
 import { done } from './db.ts';
+import { LAST_BACKUP_KEY } from './backup-offer.ts';
 import { LEVEL_KEY } from './level.ts';
 import { dayKey } from './scheduler.ts';
+import { usage } from './usage.ts';
 
 const FORMAT = 'fluent-study-backup';
 const VERSION = 1;
@@ -66,6 +68,38 @@ export async function createBackup(db: UserDb, accountId: string): Promise<{ blo
     blob: new Blob([JSON.stringify(file)], { type: 'application/json' }),
     filename: `fluent-backup-${stamp}.json`
   };
+}
+
+/**
+ * Hands a new backup file to the share sheet on a phone, or downloads it elsewhere, and notes when. A dismissed share
+ * sheet saved nothing, so the date stays. Settings › Account & backup and the offer on All done (decision 0089).
+ */
+export async function saveBackup(db: UserDb, accountId: string): Promise<'saved' | 'cancelled' | 'failed'> {
+  let made: Awaited<ReturnType<typeof createBackup>>;
+  try {
+    made = await createBackup(db, accountId);
+  } catch (err) {
+    console.warn('backup failed', err);
+    return 'failed';
+  }
+  const { blob, filename } = made;
+  const file = new File([blob], filename, { type: 'application/json' });
+  const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
+  try {
+    if (nav.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
+      await navigator.share({ files: [file], title: filename });
+    } else {
+      const url = URL.createObjectURL(blob);
+      const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    }
+  } catch {
+    return 'cancelled';
+  }
+  await db.setMeta(LAST_BACKUP_KEY, Date.now()).catch(() => undefined);
+  usage.count('backup.export');
+  return 'saved';
 }
 
 export type RestorePreview =
