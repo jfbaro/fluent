@@ -70,9 +70,11 @@ then does it insert the next generation. A rollback republishes an older HTML ob
 6. **Cleanup.** After a healthy boot, objects not reachable from the active, previous, candidate or
    live-pinned releases are deleted.
 7. **Listen** ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md),
-   [0071](../decisions/0071-listen-plays-one-long-playlist.md)). Study's menu reads the reviews when it opens to show
-   whether Listen is open (`lib/listen-entry.ts`). Listen's screens and player load on demand. Pure modules choose
-   the playlist (`listen-selection.ts`), rebuild a pass from its saved place (`listen-pass.ts`), write the script of
+   [0071](../decisions/0071-listen-plays-one-long-playlist.md),
+   [0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md)). Study's menu reads the
+   reviews when it opens to show whether Listen is open (`lib/listen-entry.ts`). Listen's screens and player load on
+   demand. Pure modules choose the misses and the catalog order (`listen-selection.ts`), rebuild a pass from its saved
+   place (`listen-pass.ts`), write the script of
    a block (`listen-script.ts`) and place it in time (`listen-timeline.ts`); `listen-media.ts` fetches, verifies and
    decodes clips and joins them into one WAV; `listen-recordings.ts` keeps the indexes, decodes what the blocks
    around the playing one need and downloads ahead; `listen-player.svelte.ts` plays block after block through one
@@ -115,8 +117,9 @@ then does it insert the next generation. A rollback republishes an older HTML ob
 - `lib/swipe.ts`: pointer gesture with axis lock, velocity and distance thresholds, return to rest on an ambiguous
   or reversed drag, act on release: sideways and up rate, down hides, on either face (decision 0096). Frames only
   write `transform` and two CSS variables.
-- `lib/card-turn.ts`: the coin turn between the faces (decisions 0021 and 0059), the slide that takes a rated card
-  away, the next card rising in and Undo sliding it back (decision 0072), and their Reduce Motion fades.
+- `lib/card-turn.ts`: the turn between the faces, whose words fly up while the other face rises in (decision
+  0100, also used by the welcome's card), the slide that takes a rated card away, the next card rising in and Undo
+  sliding it back (decision 0072), and their Reduce Motion fades.
 - `lib/gestures.ts`: the swipe layout (which side gives Knew it and which Missed it, swapped together) and the
   rating keys. `screens/SwipeGuide.svelte` explains both faces and swaps the sides (decision 0052).
 - `lib/motion.ts`: easing and duration for animations run from script, equal to the CSS motion tokens.
@@ -129,13 +132,13 @@ then does it insert the next generation. A rollback republishes an older HTML ob
 ## Usage statistics (decision 0011)
 
 ```text
-screens, study, audio, swipe ──count()──> usage.ts (in memory)
+screens, study, audio, swipe, error categories ──count()──> usage.ts (no messages or paths)
                                              │ every 2 s, or localStorage when the page hides
                                              ▼
                                usage-store.ts: IndexedDB fluent-usage, one record per account and day
                                              │ at most once per 24 h after a success; page or service worker
                                              ▼
-               POST /api/v1/usage ──sanitizeDay──> D1 usage_days (highest revision per user, install, day)
+               POST /api/v1/usage ──sanitizeDay (fixed labels from counts)──> D1 usage_days (highest revision per user, install, day)
                                              │
                                              ▼
                       GET /api/v1/admin/usage ──> Admin › Usage (totals, daily chart, speed, learners, errors)

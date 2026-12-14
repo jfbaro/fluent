@@ -4,12 +4,14 @@
   import ToggleRow from '../components/ToggleRow.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
+  import { app } from '../lib/app.svelte.ts';
   import { releaseName } from '../lib/content.ts';
   import { formatNumber, t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
   import { sw } from '../lib/sw-client.svelte.ts';
+  import { updateCheckAnswer } from '../lib/update-check.ts';
   import { META_SEPARATOR } from '@fluent/shared/typeset';
   import { usage } from '../lib/usage.ts';
 
@@ -25,7 +27,10 @@
         .catch(() => (persisted = false));
   });
 
-  /** Says what the check found: an update, nothing new, offline, or no answer. Never "up to date" by default. */
+  /**
+   * Says what the check found: an update, nothing new, offline, or no answer. Never "up to date" while a new release
+   * waits: it says why it has not arrived, with Sign in when a sign-in is what it waits for (decision 0106).
+   */
   async function check() {
     if (!navigator.onLine) {
       toast(t('updateOffline'));
@@ -34,8 +39,9 @@
     checking = true;
     const status = await sw.request({ type: 'check-update' }, 60_000).catch(() => null);
     checking = false;
-    if (!status) toast(t('updateCheckFailed'));
-    else toast(status.updateReady ? t('updateReady') : t('upToDate'));
+    const answer = updateCheckAnswer(status);
+    if (answer === 'updateNeedsSignIn') toast(t(answer), { label: t('signIn'), run: () => app.signInAgain() });
+    else toast(t(answer));
   }
 
   async function setShareUsage(on: boolean) {

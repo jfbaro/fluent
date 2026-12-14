@@ -9,7 +9,7 @@ import {
   type Piece,
   type ScriptInput
 } from './listen-script.ts';
-import { layout, phaseAt, secondsToMeaning, seconds, trackAt } from './listen-timeline.ts';
+import { layout, phaseAt, samePlace, secondsToMeaning, seconds, trackAt } from './listen-timeline.ts';
 import { synthesize } from './listen-sounds.ts';
 import prompts from '../../../../content/audio/listen-prompts.csv?raw';
 
@@ -214,6 +214,40 @@ describe('timeline (A01, A02)', () => {
     const at1 = seconds(layout(buildScript(input({ think: 10, cards: ['a'] })), lengths, 1, SR));
     const at05 = seconds(layout(buildScript(input({ think: 10, cards: ['a'] })), lengths, 0.5, SR));
     expect(at05 - 10).toBeCloseTo(2 * (at1 - 10), 3);
+  });
+});
+
+describe('a new speed applies at once, from the same moment', () => {
+  const script = buildScript(input({ think: 10 }));
+  const at1 = layout(script, lengths, 1, SR);
+  const at05 = layout(script, lengths, 0.5, SR);
+
+  it('keeps the same moment: the same piece, at the same share of it', () => {
+    const t1 = at1.tracks[3]!;
+    const t05 = at05.tracks[3]!;
+    // The cue of a track, the middle of its wait and its reveal land on the same points at the other speed.
+    expect(samePlace(at1, at05, t1.cue)).toBe(t05.cue);
+    expect(samePlace(at1, at05, Math.round((t1.think + t1.reveal) / 2))).toBe(Math.round((t05.think + t05.reveal) / 2));
+    expect(samePlace(at1, at05, t1.reveal)).toBe(t05.reveal);
+    expect(trackAt(at05, samePlace(at1, at05, t1.speech[1]![0] + 100))).toBe(3);
+    expect(samePlace(at1, at05, at1.length)).toBe(at05.length);
+    // There and back is where it started.
+    const mid = t1.speech[2]![0] + 777;
+    expect(samePlace(at05, at1, samePlace(at1, at05, mid))).toBe(mid);
+  });
+
+  it('keeps what was heard, so the expression playing still counts when heard to its end', () => {
+    const t = at1.tracks[1]!;
+    const spans = new HeardSpans();
+    spans.begin(t.cue);
+    spans.reach(t.speech[1]![0] + 10);
+    const moved = spans.remap((at) => samePlace(at1, at05, at));
+    // Playing on from the same moment at the new speed: no new span begins.
+    moved.begin(samePlace(at1, at05, t.speech[1]![0] + 10));
+    moved.reach(at05.tracks[1]!.end);
+    const heard = new Set<string>();
+    addHeard(heard, at05.tracks, moved.list(), SR);
+    expect([...heard]).toEqual([t.card]);
   });
 });
 

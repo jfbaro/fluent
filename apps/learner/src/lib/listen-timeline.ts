@@ -113,3 +113,16 @@ export function secondsToMeaning(timeline: Timeline, track: TrackTimes, sample: 
 export function seconds(timeline: Timeline): number {
   return timeline.length / timeline.sampleRate / timeline.rate;
 }
+
+/**
+ * The offset in `to` of the moment at `at` in `from`, for the same script laid out at another speed (R104): the same
+ * piece, at the same share of its length. Only the silent waits change length with the speed.
+ */
+export function samePlace(from: Timeline, to: Timeline, at: number): number {
+  const i = from.placed.findIndex((p) => at < p.end);
+  const a = from.placed[i];
+  const b = to.placed[i];
+  if (!a || !b) return to.length;
+  const length = a.end - a.start;
+  return b.start + (length > 0 ? Math.round(((at - a.start) * (b.end - b.start)) / length) : 0);
+}

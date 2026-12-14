@@ -2,19 +2,22 @@
   /**
    * The first screen of someone new on this phone (decision 0079): what Fluent does, with a card to try. In Safari on
    * an iPhone it recommends adding Fluent to the Home Screen before signing in, because the Home Screen app keeps its
-   * own storage: signing in there once keeps the progress, and nobody signs in twice. Anywhere else, Get started.
+   * own storage: signing in there once keeps the progress, and nobody signs in twice. Going on in the browser asks
+   * once more, in plain words, what the browser can't do (decision 0101). Anywhere else, Get started.
    */
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import recordingUrl from '../assets/welcome.mp3';
   import Brand from '../components/Brand.svelte';
   import ButtonLabel from '../components/ButtonLabel.svelte';
   import Icon from '../components/Icon.svelte';
+  import Sheet, { SHEET_CLOSE_MS } from '../components/Sheet.svelte';
   import TopBar from '../components/TopBar.svelte';
   import Waveform from '../components/Waveform.svelte';
   import { player } from '../lib/audio.svelte.ts';
+  import { swapFaces } from '../lib/card-turn.ts';
   import { homeScreen } from '../lib/home-screen.svelte.ts';
   import { t } from '../lib/i18n.svelte.ts';
-  import { homeScreenPath } from '../lib/platform.ts';
+  import { homeScreenPath, prefersReducedMotion } from '../lib/platform.ts';
   import { overflows } from '../lib/overflow.ts';
   import { router } from '../lib/router.svelte.ts';
 
@@ -24,6 +27,18 @@
 
   let turned = $state(false);
   const playing = $derived(player.playing === SAY_KEY);
+
+  let front: HTMLElement;
+  let back: HTMLElement;
+  let turning: Animation[] = [];
+
+  /** Turns the card to try as the study card turns (decision 0100): the words fly up and the other face rises in */
+  async function turnOver(): Promise<void> {
+    for (const motion of turning) motion.cancel();
+    turned = !turned;
+    await tick();
+    turning = turned ? swapFaces(front, back) : swapFaces(back, front);
+  }
 
   /**
    * Its recording, which ships with the app: the first English someone hears is never the phone's voice (decision
@@ -54,6 +69,15 @@
     player.stop();
     router.go('/sign-in');
   }
+
+  /** Continue in Safari first says what the browser can't do, with Add to Home Screen beside it (decision 0101) */
+  let warned = $state(false);
+
+  /** Either way on starts once the sheet has gone, so it never stacks on the steps or slides off with the welcome */
+  function leaveWarning(then: () => void) {
+    warned = false;
+    setTimeout(then, prefersReducedMotion() ? 0 : SHEET_CLOSE_MS);
+  }
 </script>
 
 <div class="screen welcome">
@@ -69,9 +93,9 @@
             class="turn"
             type="button"
             aria-label={turned ? t('showExpression') : t('showMeaning')}
-            onclick={() => (turned = !turned)}
+            onclick={turnOver}
           ></button>
-          <div class="face front" inert={turned}>
+          <div class="face front" inert={turned} bind:this={front}>
             <p class="expression" lang="en">{EXPRESSION}</p>
             <div class="audio">
               <button
@@ -87,7 +111,7 @@
             </div>
             <p class="hint" aria-hidden="true">{t('welcomeTapHint')}</p>
           </div>
-          <div class="face back" inert={!turned}>
+          <div class="face back" inert={!turned} bind:this={back}>
             <p class="meaning">{t('welcomeMeaning')}</p>
           </div>
         </div>
@@ -102,7 +126,7 @@
           <Icon name="phone" size={24} /><ButtonLabel text={t('addToHomeScreen')} />
         </button>
         <p class="note">{t('welcomeInstallNote')}</p>
-        <button class="btn-text" type="button" onclick={signIn}>
+        <button class="btn-text quiet" type="button" onclick={() => (warned = true)}>
           {inSafari ? t('continueInSafari') : t('continueInBrowser')}
         </button>
       {:else}
@@ -114,6 +138,19 @@
     </div>
   </div>
 </div>
+
+{#if installFirst}
+  <Sheet open={warned} onclose={() => (warned = false)} label={t('browserWarningTitle')}>
+    <h2 class="sheet-title">{t('browserWarningTitle')}</h2>
+    <p class="sheet-body">{inSafari ? t('browserWarningSafari') : t('browserWarningBrowser')}</p>
+    <button class="btn-primary sheet-cta" type="button" onclick={() => leaveWarning(() => void homeScreen.add())}>
+      {t('addToHomeScreen')}
+    </button>
+    <button class="btn-plain sheet-cancel" type="button" onclick={() => leaveWarning(signIn)}>
+      {inSafari ? t('continueInSafariAnyway') : t('continueInBrowserAnyway')}
+    </button>
+  </Sheet>
+{/if}
 
 <style>
   /* The card to try, on two more cards fanned out behind it, as on the app icon */
@@ -146,12 +183,17 @@
     border-radius: 24px;
     background: var(--surface);
     box-shadow: var(--surface-shadow);
-    perspective: 900px;
+    /* The words flying up as the card turns leave through its top edge (decision 0100) */
+    overflow: hidden;
   }
   .turn {
     position: absolute;
     inset: 0;
     border-radius: inherit;
+  }
+  /* Inside the card, which clips what goes past its edge */
+  .turn:focus-visible {
+    outline-offset: -4px;
   }
   /* Over the turn button, which takes every tap but the play button's: the faces let taps through */
   .face {
@@ -163,9 +205,6 @@
     gap: 16px;
     padding: 24px 24px 20px;
     pointer-events: none;
-    transition:
-      transform var(--dur-turn) var(--ease-out),
-      opacity var(--dur-turn) var(--ease-out);
   }
   .front {
     justify-content: flex-start;
@@ -173,7 +212,6 @@
   .card.turned .front,
   .card:not(.turned) .back {
     opacity: 0;
-    transform: rotateY(90deg);
   }
   .expression {
     margin: 0;
@@ -197,10 +235,6 @@
     border-radius: 50%;
     background: var(--accent);
     color: var(--accent-ink);
-    padding-left: 3px;
-  }
-  .play[aria-pressed='true'] {
-    padding-left: 0;
   }
   .hint {
     margin: auto 0 0;
@@ -236,6 +270,11 @@
   }
   .actions .btn-primary {
     justify-self: stretch;
+  }
+  /* The way on in the browser stays in sight, a step quieter than the recommended one (decision 0101) */
+  .quiet {
+    color: var(--ink-2);
+    font-size: var(--fs-callout);
   }
   /* Short screens (Safari's bars on a 15 Pro or an SE, and 320 pt phones): a smaller card, so the title and the
      line under it fit above the buttons too */

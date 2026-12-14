@@ -8,6 +8,7 @@ import type { Page } from '@playwright/test';
 import { seedDemoHistory } from '../support/demo-history.ts';
 import {
   addExpression,
+  openTab,
   showMeaning,
   signIn,
   toCodeSignIn,
@@ -15,6 +16,7 @@ import {
   useInterface,
   wait
 } from '../support/fluent.ts';
+import { recordedCards, saveMisses } from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
 
 const SCREENS = [
@@ -352,6 +354,83 @@ test(
   }
 );
 
+/**
+ * How far the centre of mass of the play triangle in each circle matching `circles` sits from the circle's middle, in
+ * CSS pixels. The triangle is filled again from its own path in a canvas, so this is where its weight is, as the eye
+ * judges it, not the middle of its box (decision 0097).
+ */
+async function playOffCentre(page: Page, circles: string): Promise<{ x: number; y: number }[]> {
+  return page.evaluate((sel) => {
+    const SCALE = 40;
+    return [...document.querySelectorAll<HTMLElement>(sel)].map((circle) => {
+      const svg = circle.querySelector('svg')!;
+      const box = svg.viewBox.baseVal;
+      const canvas = document.createElement('canvas');
+      canvas.width = box.width * SCALE;
+      canvas.height = box.height * SCALE;
+      const context = canvas.getContext('2d')!;
+      context.scale(SCALE, SCALE);
+      context.translate(-box.x, -box.y);
+      for (const path of svg.querySelectorAll('path')) context.fill(new Path2D(path.getAttribute('d')!));
+      const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+      let mass = 0;
+      let sumX = 0;
+      let sumY = 0;
+      for (let i = 0; i < data.length / 4; i++) {
+        const alpha = data[i * 4 + 3]!;
+        mass += alpha;
+        sumX += alpha * ((i % canvas.width) + 0.5);
+        sumY += alpha * (Math.floor(i / canvas.width) + 0.5);
+      }
+      const icon = svg.getBoundingClientRect();
+      const round = circle.getBoundingClientRect();
+      return {
+        x: icon.left + ((sumX / mass / SCALE) * icon.width) / box.width - (round.left + round.width / 2),
+        y: icon.top + ((sumY / mass / SCALE) * icon.height) / box.height - (round.top + round.height / 2)
+      };
+    });
+  }, circles);
+}
+
+/** Every play triangle in `circles` (at least one) has its weight within a quarter of a pixel of the middle */
+async function expectPlayCentred(page: Page, circles: string, where: string): Promise<void> {
+  const offsets = await playOffCentre(page, circles);
+  expect(offsets.length, `${where}: a play button`).toBeGreaterThan(0);
+  for (const { x, y } of offsets) {
+    expect(Math.abs(x), `${where}: ${x.toFixed(2)} px to the side`).toBeLessThan(0.25);
+    expect(Math.abs(y), `${where}: ${y.toFixed(2)} px up or down`).toBeLessThan(0.25);
+  }
+}
+
+test(
+  'every play triangle looks centred in its circle: its weight sits on the middle, not pushed to the right (R102)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    // The welcome's card to try
+    await page.goto('/');
+    await page.waitForURL('**/welcome');
+    await page.locator('.welcome .play').waitFor();
+    await expectPlayCentred(page, '.welcome .play[aria-pressed=false]', 'welcome');
+    // The study card, and the sample in Pronunciation: the expression's big button and the small ones beside the
+    // meaning and the example
+    await signIn(page, uniqueEmail('layout-play'));
+    await page.locator('article.card .audio .play').waitFor();
+    await expectPlayCentred(page, 'article.card .audio .play[aria-pressed=false]', 'study card');
+    await page.goto('/settings/pronunciation');
+    await page.locator('.screen .mini .disc').first().waitFor();
+    await expectPlayCentred(page, '.screen .audio .play[aria-pressed=false]', 'pronunciation');
+    await expectPlayCentred(page, '.screen .mini[aria-pressed=false] .disc', 'meaning and example');
+    // Listen's player, paused
+    await saveMisses(page, (await recordedCards(page)).slice(0, 5));
+    await page.reload();
+    await openTab(page, 'Listen');
+    await page.getByRole('button', { name: 'Play my list' }).click();
+    await page.getByRole('button', { name: 'Pause' }).click();
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+    await expectPlayCentred(page, '.transport .main', 'Listen');
+  }
+);
+
 test(
   'a dot between facts has a space on each side and never starts a line (R30)',
   { tag: '@regression' },
@@ -516,6 +595,20 @@ test('the welcome and Your way fit a 320 pt screen in every language: nothing cu
       expect(await cutOff(welcome), where).toEqual([]);
       expect(await brokenWords(welcome), where).toEqual([]);
       expect(await buttonFaults(welcome, 2), where).toEqual([]);
+      if (userAgent) {
+        // The warning before going on in Safari (decision 0101): whole words, and both its ways in sight
+        await welcome.locator('.welcome .quiet').click();
+        const sheet = welcome.locator('dialog[open]');
+        await sheet.locator('.sheet-cancel').waitFor();
+        await wait(400);
+        const { broken } = await lineBreaks(welcome, 'dialog[open]');
+        expect(
+          broken.filter((b) => b.fits).map((b) => b.word),
+          `${where}: its warning`
+        ).toEqual([]);
+        for (const button of await sheet.getByRole('button').all())
+          await expect(button, `${where}: its warning`).toBeInViewport({ ratio: 1 });
+      }
       await context.close();
     }
     if (code !== 'en') await useInterface(page, language, code);

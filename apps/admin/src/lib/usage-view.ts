@@ -116,7 +116,8 @@ const CHOICE_NAMES: Record<CountedChoice, string> = {
   shareUsage: 'Share usage statistics (switched on)',
   listenThink: 'Listen: time to think',
   listenSpeed: 'Listen: speed',
-  listenGuidance: 'Listen: guidance'
+  listenGuidance: 'Listen: guidance',
+  listenShuffle: 'Listen: shuffle'
 };
 
 /** Choices learners changed, the most changed first; choices nobody changed are left out */

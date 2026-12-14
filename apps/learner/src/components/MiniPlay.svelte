@@ -32,11 +32,7 @@
     height: 36px;
     border-radius: 50%;
     background: var(--accent-soft);
-    padding-left: 2px;
     transition: transform var(--dur-fast) var(--ease-out);
-  }
-  .mini[aria-pressed='true'] .disc {
-    padding-left: 0;
   }
   .mini:active .disc {
     transform: scale(0.9);

@@ -29,14 +29,17 @@ This document says what Fluent does today and the bar it must meet. Choices made
 | Daily plan | The cards set for today: due cards first, then new ones |
 | Swipe layout | Which of Missed it and Knew it each sideways swipe gives, on both faces |
 | Release | One published version of the app and its content, named by a generation number |
-| Usage statistics | Daily counts, timings and errors a phone uploads about once a day |
+| Usage statistics | Daily counts, timings and error counts a phone uploads about once a day |
 
 ## First open ([0079](../decisions/0079-a-welcome-your-way-and-a-guided-first-card.md))
 
 - **Welcome.** Someone with no account on this phone opens on a welcome: what Fluent does, in one title and one
   line, with a card to try (tap to see its meaning and back; its play button says it with the phone's English voice)
   and Get started. In a browser tab on an iPhone it recommends Add to Home Screen first, with Continue in Safari (or
-  Continue in the browser) as the second choice. A learner who signed out opens on Sign in, not on the welcome.
+  Continue in the browser) as the second, quieter choice; that one first says in a sheet that the browser can't
+  send reminders and keeps its progress apart from the Home Screen app, with Add to Home Screen and Continue anyway
+  ([0101](../decisions/0101-continue-in-safari-warns-first.md)). A learner who signed out opens on Sign in, not on
+  the welcome.
 - **Your way.** After the first sign-in on this phone, before the first card: meanings in English or in the
   learner's own language (the browser's Portuguese, Spanish or French; only the next choice without one, 0093), and
   5, 10 or 20 new cards a day (10 at first). Skip keeps the defaults; both stay in Settings. Shown once per phone,
@@ -56,7 +59,9 @@ when its code is confirmed. An invisible human check runs on the email screens; 
 then waits 15 minutes before a third (resends never count); limits per address and per network, and a daily cap on codes to new addresses, keep one person or
 script from flooding inboxes or the email quota ([0014](../decisions/0014-open-sign-up-and-abuse-protection.md)). Continue with Google
 signs in to the account with the same address, or creates one when sign-up is open; it needs no email
-([0022](../decisions/0022-sign-in-with-google.md)). A session lasts 180 days, so learners rarely see these screens.
+([0022](../decisions/0022-sign-in-with-google.md)). A session lasts 180 days after its last use, and the app renews it once a day, so learners rarely see these
+screens. When a session has ended, study goes on and All done offers Sign in again, so new releases come again
+([0106](../decisions/0106-no-phone-stays-behind-in-silence.md)).
 Blocking an account ends its sessions and takes precedence over a sign-in already under way.
 
 ## Getting around ([0084](../decisions/0084-tabs-at-the-bottom.md))
@@ -117,11 +122,12 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   up, it slows near the top of the screen, so its label stays in sight).
   Released far or fast enough it slides off the screen at the finger's speed while the rating is saved, and the
   next card rises in from beneath; a button or key sends it the way its swipe goes. Undo slides the card back in
-  from where it left. Only a turn between the faces (a tap, Space or Enter) turns like a coin. A short, reversed or
+  from where it left. A turn between the faces (a tap, Space or Enter) moves only the words: those of the face
+  being left fly up and fade, and the other face's rise into their place; the card and its buttons stay still
+  (decision 0100). A short, reversed or
   interrupted drag returns to rest without recording anything. On Android and on
   iPhone (iOS 18 or later) a light haptic tick marks the point where releasing acts.
-- **Coin animations** (Settings › Study, on by default). Off, the turn between the faces slides a little and fades
-  instead. Reduce Motion fades every motion whatever the switch says. Only transform and opacity move.
+- Reduce Motion fades every motion of the card where it is. Only transform and opacity move.
 - A drag that starts on the meaning or the example moves the card too; while the text scrolls, a drag up or down
   scrolls it.
 - **Hints.** The guided first card (see First open) takes the place of the one-line hints. A learner who
@@ -204,23 +210,27 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 - Smart download keeps audio for the current card and the next two ready. Full library downloads everything,
   waits for Wi-Fi unless mobile data is allowed, and can pause and resume.
 
-## Listen ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md), [0071](../decisions/0071-listen-plays-one-long-playlist.md))
+## Listen ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md), [0071](../decisions/0071-listen-plays-one-long-playlist.md), [0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md))
 
-- The Listen tab plays, hands-free, every expression the learner missed recently, hardest first, as
-  one long playlist: a soft cue, the English expression, a silent wait to recall its meaning (5, 10 or 15 s),
-  then the meaning in the Meaning language, the English example and the expression once more.
+- The Listen tab plays, hands-free, one long pass: first every expression the learner missed recently and has not
+  heard since, hardest first or shuffled, then the whole catalog of their topics, very difficult and difficult cards
+  first and easier ones coming in after the first 30%. Hidden cards and cards whose latest rating is Know it by
+  heart stay out. Each expression is a soft cue, the English expression, a silent wait to recall its meaning (5, 10
+  or 15 s), then the meaning in the Meaning language, the English example and the expression once more.
 - Offered once the release has Listen recordings. Opens after 5 different expressions have a recent miss; before
   that its tab opens a screen that explains the rule with the progress ("2 of 5 expressions"). Stays open once a
   list has played.
 - The first sound comes at once: the first expression is prepared while Listen's screen is open, and the rest
   downloads while it plays. The place in the pass is kept: Listen offers Resume and Start from the beginning, and
-  expressions missed since then join the rest of the pass by how hard they are. At the end of a pass the next one
-  starts by itself; the list sheet marks the expressions played in this pass.
+  expressions missed since then come right after the one playing, even if the pass played them already. At the end
+  of a pass the next one starts by itself in a new order; the list sheet marks the expressions played in this pass.
 - Previous, Play or Pause and Next, the list in a sheet, Hear meaning now, Skip intro, Replay instructions; the lock
   screen controls the same list and shows the expression playing over the app icon
-  ([0102](../decisions/0102-the-lock-screen-names-the-expression.md)). Speed 1×, 0.75× or 0.5× with the pitch kept; waits stay exact at every speed.
-  Guided narration on the first list, Minimal afterwards unless chosen. Changes apply from the next expression.
-- Plays with no network as far as it was downloaded (20 expressions ahead, all of them off mobile data). Saves no rating, leaves the daily plan and Progress unchanged, and sends
+  ([0102](../decisions/0102-the-lock-screen-names-the-expression.md)). Speed 1×, 0.75× or 0.5× with the pitch kept, applied at once; waits stay exact at
+  every speed. Guided narration on the first list, Minimal afterwards unless chosen. Shuffle (in the player's top
+  bar and Listen's choices) plays the missed expressions in a shuffled order. The wait, guidance and Shuffle apply
+  from the next expression.
+- Plays with no network as far as it was downloaded (20 expressions ahead, about an hour off mobile data). Saves no rating, leaves the daily plan and Progress unchanged, and sends
   nothing about the list. Usage statistics count only how Listen is used: opened, passes started, resumed and
   finished, time playing ([0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)). The place in the pass survives closing the app.
 
@@ -229,8 +239,8 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 Appearance (Automatic, Day, Night), interface language (device, English, Português, Español, Français),
 explanations (meaning language and Translate to, [0009](../decisions/0009-meaning-language-and-translation.md); Translate
 follows the browser's Portuguese, Spanish or French and is off without one, unless picked here, [0093](../decisions/0093-translate-follows-the-browsers-language.md)),
-pronunciation (accent, speed and Play automatically), Listen (time to think, speed, guidance), new cards per day, topics of new cards (General executive, Supply chain &
-operations, Contracts & legal, at least one on; decision 0082), confirm before hiding, coin animations, show what each swipe did, swipe guide, advanced (retention,
+pronunciation (accent, speed and Play automatically), Listen (time to think, speed, guidance, order of the missed expressions), new cards per day, topics of new cards (General executive, Supply chain &
+operations, Contracts & legal, at least one on; decision 0082), confirm before hiding, show what each swipe did, swipe guide, advanced (retention,
 maximum interval, mobile data for downloads, share usage statistics, check for updates, storage protection,
 version), offline downloads, account and backup, and this phone (reminders: Off, Every day, Every week, Every
 month; Add to Home Screen while in a browser tab), and about (Report an issue, which opens a GitHub issue, and Share
@@ -273,7 +283,7 @@ and Copy key ([0080](../decisions/0080-pix-in-support-fluent.md)).
 - **Usage statistics** ([0011](../decisions/0011-usage-statistics.md),
   [0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)): daily counts of sessions, ratings,
   gestures, audio, screens, choices changed in Settings, how far the day's plan got, Listen use, speed, tap response
-  and errors, stored on the phone while offline and uploaded about once every 24 hours. Never which card, card text, notes or answers. Settings › Advanced switches them off.
+  and error counts, stored on the phone while offline and uploaded about once every 24 hours. Never which card, card text, notes or answers. Settings › Advanced switches them off.
 
 ## Link previews ([0047](../decisions/0047-link-previews.md))
 

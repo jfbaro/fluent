@@ -107,14 +107,6 @@
           onchange={(v) => settings.set('confirmHide', v)}
         />
         <ToggleRow
-          label={t('coinAnimations')}
-          checked={p.coinAnimations}
-          onchange={(v) => {
-            usage.count(v ? 'coin.turnedOn' : 'coin.turnedOff');
-            void settings.set('coinAnimations', v);
-          }}
-        />
-        <ToggleRow
           label={t('swipeFeedback')}
           checked={p.swipeFeedback}
           onchange={(v) => {

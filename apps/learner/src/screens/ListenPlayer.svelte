@@ -1,8 +1,9 @@
 <script lang="ts">
   /**
-   * Listen's player (decisions 0050, 0051 and 0071): the expression, a compact countdown while the learner recalls it,
-   * then its meaning and English example, with Previous, Play or Pause and Next always in the same place. The sound
-   * plays on with the screen locked, pass after pass; this screen only follows it.
+   * Listen's player (decisions 0050, 0051, 0071 and 0099): the expression, a compact countdown while the learner recalls
+   * it, then its meaning and English example, with Previous, Play or Pause and Next always in the same place. Shuffle in
+   * the top bar plays the missed expressions in a shuffled order from the next expression. The sound plays on with the
+   * screen locked, pass after pass; this screen only follows it.
    */
   import ExpressionTitle from '../components/ExpressionTitle.svelte';
   import Icon from '../components/Icon.svelte';
@@ -12,7 +13,7 @@
   import TopBar from '../components/TopBar.svelte';
   import { card } from '../lib/content.ts';
   import { fitText } from '@fluent/shared/fit-text';
-  import { formatSpeed, t } from '../lib/i18n.svelte.ts';
+  import { formatNumber, formatSpeed, t } from '../lib/i18n.svelte.ts';
   import { listen } from '../lib/listen-player.svelte.ts';
   import { overflows } from '../lib/overflow.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -59,6 +60,21 @@
     router.back();
   }
 
+  async function toggleShuffle() {
+    await settings.set('listenShuffle', !settings.prefs.listenShuffle);
+    listen.choicesChanged();
+  }
+
+  /**
+   * The pass can hold the whole catalog: the sheet lists a window of it around the expression playing, the last few
+   * played and the next hundred, so it opens at once on any phone
+   */
+  const BEFORE = 20;
+  const AFTER = 100;
+  const shownFrom = $derived(Math.max(0, listen.track - BEFORE));
+  const shownTo = $derived(Math.min(count, Math.max(listen.track, 0) + AFTER + 1));
+  const shown = $derived(listen.list.slice(shownFrom, shownTo));
+
   /** The pass can be hundreds long: the sheet opens on the expression playing */
   function showCurrent(list: HTMLElement, open: boolean) {
     const reveal = (now: boolean) => {
@@ -75,20 +91,29 @@
     {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={leave}>
         <Icon name="back" size={28} />
       </button>{/snippet}
-    {#snippet right()}<button class="icon-btn" aria-label={t('listeningList')} onclick={() => (queueOpen = true)}>
+    {#snippet right()}<button
+        class="icon-btn shuffle"
+        aria-label={t('shuffle')}
+        aria-pressed={settings.prefs.listenShuffle}
+        onclick={() => void toggleShuffle()}
+      >
+        <Icon name="shuffle" size={24} />
+      </button><button class="icon-btn" aria-label={t('listeningList')} onclick={() => (queueOpen = true)}>
         <Icon name="list" size={26} />
       </button>{/snippet}
   </TopBar>
   <div class="surface">
     <div class="scroll now" class:fade-end={cut} use:overflows={fade}>
       <p class="position">
-        {intro ? t('introduction') : t('expressionPosition', { i: listen.track + 1, n: count })}
+        {intro
+          ? t('introduction')
+          : t('expressionPosition', { i: formatNumber(listen.track + 1), n: formatNumber(count) })}
       </p>
       {#if intro}
         <h2 class="state-title">{t('yourListeningList')}</h2>
         <p class="lead">
           {joinMeta([
-            count === 1 ? t('oneExpression') : t('manyExpressions', { n: count }),
+            count === 1 ? t('oneExpression') : t('manyExpressions', { n: formatNumber(count) }),
             count === 1 ? t('listenSingle') : t('listenReady')
           ])}
         </p>
@@ -177,8 +202,9 @@
 
 <Sheet open={queueOpen} onclose={() => (queueOpen = false)} label={t('listeningList')}>
   <h2 class="sheet-title">{t('listeningList')}</h2>
-  <ol class="rows queue" use:showCurrent={queueOpen}>
-    {#each listen.list as id, i (id)}
+  <ol class="rows queue" style="--digits:{formatNumber(shownTo).length}" use:showCurrent={queueOpen}>
+    {#each shown as id, k (id)}
+      {@const i = shownFrom + k}
       <li>
         <button
           class="row"
@@ -189,7 +215,7 @@
             void listen.jump(i);
           }}
         >
-          <span class="n">{i + 1}</span><span class="grow" lang="en">{card(id)?.t}</span>
+          <span class="n">{formatNumber(i + 1)}</span><span class="grow" lang="en">{card(id)?.t}</span>
           {#if i === listen.track}<Icon name={playing ? 'play' : 'pause'} size={18} />
           {:else if i < listen.furthest}<Icon name="check" size={18} /><span class="visually-hidden">
               {t('listenPlayed')}
@@ -198,6 +224,7 @@
       </li>
     {/each}
   </ol>
+  {#if shownTo < count}<p class="caption more">{t('listenMoreAfter', { n: formatNumber(count - shownTo) })}</p>{/if}
 </Sheet>
 
 <style>
@@ -368,8 +395,9 @@
   .queue .row {
     gap: 14px;
   }
+  /* As wide as the widest number the sheet shows, so the expressions start in one column but no further right */
   .queue .n {
-    min-width: 1.6em;
+    min-width: calc(var(--digits, 2) * 1ch);
     color: var(--ink-3);
     font-variant-numeric: tabular-nums;
   }
@@ -382,5 +410,14 @@
   }
   .queue .played :global(svg) {
     color: var(--ink-3);
+  }
+  .more {
+    margin: 14px 0 0;
+    text-align: center;
+  }
+  /* Shuffle is on: the icon takes the accent, on a soft disc, as music players show it */
+  .shuffle[aria-pressed='true'] {
+    color: var(--accent-text);
+    background: var(--accent-soft);
   }
 </style>

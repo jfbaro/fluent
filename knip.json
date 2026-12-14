@@ -5,7 +5,13 @@
   "ignoreBinaries": ["semgrep", "ffmpeg", "jq", "openssl"],
   "workspaces": {
     ".": {
-      "entry": ["tools/**/*.mjs", "tests/perf/*.mjs", "tests/browser/**/*.spec.ts"],
+      "entry": [
+        "tools/**/*.mjs",
+        "tests/perf/*.mjs",
+        "tests/browser/**/*.spec.ts",
+        "tests/upgrade/*.spec.ts",
+        "tests/upgrade/playwright.config.ts"
+      ],
       "project": ["tools/**/*.mjs", "tests/**/*.{mjs,ts}"]
     },
     "apps/learner": {

@@ -138,7 +138,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await wait(400);
     expect(await violations(page), 'Listening list sheet').toEqual([]);
     await page.getByRole('dialog').getByRole('listitem').last().getByRole('button').click();
-    await page.getByText('5 of 5 expressions').waitFor();
+    await page.getByText('12 of 12 expressions').waitFor();
     await page.getByRole('button', { name: 'Listening list' }).click();
     await page.getByRole('dialog').locator('.played').first().waitFor();
     await wait(400);
@@ -154,7 +154,16 @@ test('the first open: welcome, sign-in screens, Your way and the guided first ca
   await page.goto('/');
   await page.waitForURL('**/welcome');
   expect(await violations(page), 'welcome').toEqual([]);
-  await page.getByRole('button', { name: /^(Get started|Continue in .+)$/ }).click();
+  // In Safari on an iPhone, Continue in Safari warns first (decision 0101)
+  const onward = page.getByRole('button', { name: /^Continue in .+$/ });
+  if (await onward.count()) {
+    await onward.click();
+    const anyway = page.getByRole('dialog').getByRole('button', { name: /^Continue in .+ anyway$/ });
+    await anyway.waitFor();
+    await wait(400);
+    expect(await violations(page), 'the warning before going on in the browser').toEqual([]);
+    await anyway.click();
+  } else await page.getByRole('button', { name: 'Get started' }).click();
   await page.waitForURL('**/sign-in');
   await page.locator('button.google').waitFor();
   expect(await violations(page), 'sign-in').toEqual([]);

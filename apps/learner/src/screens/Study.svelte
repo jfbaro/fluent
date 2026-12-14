@@ -136,16 +136,18 @@
   /** The heading and answer need more room than the card has, so they scroll under a fade */
   let readingScrolls = $state(false);
 
+  /** Measured when the reading area or its content changes size, and each time the first tip's front is fitted */
+  function measureReading(): void {
+    if (readingEl) readingScrolls = readingEl.scrollHeight > readingEl.clientHeight + 1;
+  }
+
   $effect(() => {
     const el = readingEl;
     if (!el) return;
-    const measure = () => {
-      readingScrolls = el.scrollHeight > el.clientHeight + 1;
-    };
-    const observer = new ResizeObserver(measure);
+    const observer = new ResizeObserver(measureReading);
     observer.observe(el);
     if (el.firstElementChild) observer.observe(el.firstElementChild);
-    measure();
+    measureReading();
     return () => observer.disconnect();
   });
 
@@ -218,12 +220,12 @@
 
   const active = () => study.status === 'card' && !!shownId && !hideOpen && !menuOpen && !noteOpen;
 
-  /** How the card moves: it turns like a coin between its faces and slides away when rated (decision 0072) */
-  const turn = new CardTurn(() => settings.prefs.coinAnimations);
+  /** How the card moves: its words fly up to show the other face (decision 0100), and it slides away when rated (0072) */
+  const turn = new CardTurn();
 
   /**
-   * Turns the card to its other face (decisions 0021 and 0059): to the back toward the right, back to the front
-   * toward the left. An action that arrives mid-turn lands it.
+   * Turns the card to its other face (decisions 0021, 0059 and 0100): the words of the face it leaves fly up and fade,
+   * and the other face's rise in. An action that arrives mid-turn lands it.
    */
   function turnOver(how: 'tap' | 'button' | 'key'): boolean {
     // Not while a rating or a hide is taking the card away, or a sheet is open
@@ -239,8 +241,7 @@
     }
     shownFace = toBack ? 'answer' : 'question';
     lockedUntil = performance.now() + DUR_TURN_MS;
-    const way = toBack ? 'right' : 'left';
-    void turn.play(cardEl, copy, { way, mode: turn.mode(), reach: reachOf(cardEl, way) });
+    void turn.play(cardEl, copy);
     return true;
   }
 
@@ -425,11 +426,12 @@
     if (outcome) rate('key', outcome);
   }
 
-  // After a finished session, the All done card makes at most one offer in a visit: in a browser tab, adding Fluent to
-  // the Home Screen, which never sits under the card (decision 0075, R73); then a weekly reminder, once per phone
-  // (decision 0024); then, after two weeks of study without one, a backup (decision 0089); otherwise, once per phone
-  // and right after a strong day, an invitation to share Fluent (decision 0044).
-  let offer = $state<'install' | 'reminders' | 'backup' | 'share' | null>(null);
+  // After a finished session, the All done card makes at most one offer in a visit: first Sign in again, when the Worker
+  // said this phone's session has ended, so new releases and recordings come again (decision 0106, R108); in a browser
+  // tab, adding Fluent to the Home Screen, which never sits under the card (decision 0075, R73); then a weekly
+  // reminder, once per phone (decision 0024); then, after two weeks of study without one, a backup (decision 0089);
+  // otherwise, once per phone and right after a strong day, an invitation to share Fluent (decision 0044).
+  let offer = $state<'sign-in' | 'install' | 'reminders' | 'backup' | 'share' | null>(null);
   let offerAnswered = $state(false);
   let turningOn = $state(false);
   let savingBackup = $state(false);
@@ -444,6 +446,10 @@
   });
   $effect(() => {
     if (study.status !== 'done' || study.progress.total === 0 || offer) return;
+    if (app.sessionEnded) {
+      offer = 'sign-in';
+      return;
+    }
     if (homeScreen.offerDue) {
       offer = 'install';
       usage.count('install.shown');
@@ -601,7 +607,7 @@
         <div class="reading" class:scrolls={readingScrolls} bind:this={readingEl}>
           <div class="reading-inner">
             {#if shownFace === 'question'}
-              <div class="head" use:fitFront={{ active: tipStep === 1, cardId: current.i }}>
+              <div class="head" use:fitFront={{ active: tipStep === 1, cardId: current.i, fitted: measureReading }}>
                 <ExpressionTitle text={current.t} />
                 <div class="player"><AudioRow cardId={current.i} /></div>
                 <!-- The first tip points up at the card it is about, under its sound (mockup 30) -->
@@ -736,7 +742,16 @@
               {t('learnMore', { n: SCHEDULER_DEFAULTS.moreNewCards })}
             </button>
           {/if}
-          {#if offer === 'install' && !offerAnswered}
+          {#if offer === 'sign-in' && !offerAnswered}
+            <Offer
+              icon="person"
+              title={t('signInAgainTitle')}
+              body={t('signInAgainBody')}
+              action={t('signIn')}
+              onaction={() => app.signInAgain()}
+              onnotnow={() => (offerAnswered = true)}
+            />
+          {:else if offer === 'install' && !offerAnswered}
             <Offer
               icon="phone"
               title={t('installTitle')}
@@ -1071,7 +1086,14 @@
   }
   .stage :global(.card-copy) {
     pointer-events: none;
-    backface-visibility: hidden;
+  }
+  /* A turn moves only the words (decision 0100): its copy shows just the face it leaves, over the still card */
+  .stage :global(.card-copy.turning) {
+    background: none;
+    box-shadow: none;
+  }
+  .stage :global(.card-copy.turning > :not(.reading)) {
+    visibility: hidden;
   }
 
   /* Short screens: tighter vertical rhythm first, so most cards fit without scrolling */

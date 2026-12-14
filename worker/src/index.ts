@@ -10,7 +10,15 @@
  * A cron trigger sends the study reminders that are due (reminders.ts).
  */
 import type { Env } from './env.ts';
-import { adminAccess, adminCodesAllowed, getUser, requestCode, signOut, verifyCode } from './auth.ts';
+import {
+  adminAccess,
+  adminCodesAllowed,
+  getUser,
+  renewedSessionCookie,
+  requestCode,
+  signOut,
+  verifyCode
+} from './auth.ts';
 import { collectGoogle, devAccountPage, googleCallback, googleEnabled, startGoogle } from './google.ts';
 import { edgeAllows, humanCheckEnabled, limitedNetwork, signUpSettings } from './protection.ts';
 import { handleAdmin } from './admin.ts';
@@ -84,7 +92,9 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
     if (!user) return fail(401, 'SIGNED_OUT', 'Sign in to continue.');
     const me: MeResponse = { user: { id: user.id, email: user.email, role: user.role } };
     if (user.role === 'admin') me.adminAccess = await adminAccess(env, user);
-    return json(me);
+    // The learner app asks once a day: a session in use keeps its cookie (decision 0106)
+    const cookie = renewedSessionCookie(request, env);
+    return json(me, 200, cookie ? { 'Set-Cookie': cookie } : {});
   }
   if (path.startsWith('/api/v1/submissions')) return handleSubmissions(request, env, path);
   if (path === '/api/v1/usage' && method === 'POST') return receiveUsage(request, env);

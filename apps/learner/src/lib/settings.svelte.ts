@@ -28,8 +28,6 @@ export interface Preferences {
   /** The topics new catalog cards come from, at least one (decision 0082) */
   topics: Topic[];
   confirmHide: boolean;
-  /** The study card turns like a coin; off, it slides and fades (docs/decisions/0059) */
-  coinAnimations: boolean;
   /** What each swipe did rises from its side and fades (docs/decisions/0020) */
   swipeFeedback: boolean;
   /** The rating each side carries on the study card (docs/decisions/0030, 0059) */
@@ -57,6 +55,8 @@ export interface Preferences {
   listenIntroHeard: boolean;
   /** A Listen session has played: from then on Listen stays open even with fewer than five missed expressions */
   listenStarted: boolean;
+  /** Listen plays the missed expressions in a shuffled order instead of hardest first (decision 0099) */
+  listenShuffle: boolean;
 }
 
 /** Settings saved before decision 0093 have no translateToChosen: it is worked out from the language they kept */
@@ -84,7 +84,6 @@ const DEFAULTS: Preferences = {
   newPerDay: SCHEDULER_DEFAULTS.newCardsPerDay,
   topics: [...TOPICS],
   confirmHide: true,
-  coinAnimations: true,
   swipeFeedback: true,
   gestures: { ...DEFAULT_LAYOUT },
   tipsLeft: TIPS_SHOWN,
@@ -99,7 +98,8 @@ const DEFAULTS: Preferences = {
   listenSpeed: 1,
   listenGuidance: 'auto',
   listenIntroHeard: false,
-  listenStarted: false
+  listenStarted: false,
+  listenShuffle: false
 };
 
 /** Keeps the known topics a backup or an older version saved, once each; every topic when none is left */
@@ -113,6 +113,7 @@ function validListen(p: Preferences): void {
   if (!THINK_CHOICES.includes(p.listenThink)) p.listenThink = DEFAULTS.listenThink;
   if (!SPEED_CHOICES.includes(p.listenSpeed)) p.listenSpeed = DEFAULTS.listenSpeed;
   if (!['auto', 'guided', 'minimal'].includes(p.listenGuidance)) p.listenGuidance = DEFAULTS.listenGuidance;
+  if (typeof p.listenShuffle !== 'boolean') p.listenShuffle = DEFAULTS.listenShuffle;
 }
 
 const THEME_KEY = 'fluent.appearance';
@@ -179,7 +180,12 @@ class Settings {
     } catch {
       pending = null;
     }
-    const { swipeGuideSeen, ...stored }: Partial<Preferences> & { swipeGuideSeen?: boolean } = translateToPicked({
+    // Coin animations was a switch until decision 0100: whatever an older version saved for it is left behind
+    const {
+      swipeGuideSeen,
+      coinAnimations,
+      ...stored
+    }: Partial<Preferences> & { swipeGuideSeen?: boolean; coinAnimations?: boolean } = translateToPicked({
       ...(saved ?? {}),
       ...(pending ?? {})
     });

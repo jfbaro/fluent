@@ -40,6 +40,7 @@
     | 'skip-back'
     | 'skip-forward'
     | 'list'
+    | 'shuffle'
     | 'alert';
 </script>
 
@@ -80,8 +81,9 @@
       d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1.2-1.2"
     />
   {:else if name === 'search'}<circle cx="10.5" cy="10.5" r="6.5" /><path d="m20 20-4.6-4.6" />
-  {:else if name === 'play'}<path
-      d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8A.8.8 0 0 0 8 5.2Z"
+  {:else if name === 'play'}<!-- Its weight, not its box, is on the middle, so it looks centred in a circle as it is:
+      no button moves it (decision 0097) --><path
+      d="M7.56 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8a.8.8 0 0 0-1.2.7Z"
       fill="currentColor"
       stroke="none"
     />
@@ -170,6 +172,9 @@
       fill="currentColor"
       stroke="none"
     />
+  {:else if name === 'shuffle'}<path d="M3.5 7h3.2c1.9 0 3.1.9 4.1 2.4l2.4 3.7c1 1.5 2.2 2.4 4.1 2.4h3.2" /><path
+      d="M3.5 16.5h3.2c1.3 0 2.3-.4 3.1-1.1M13.6 8.1c.8-.7 1.8-1.1 3.1-1.1h3.8"
+    /><path d="m18 4.5 2.5 2.5L18 9.5M18 13l2.5 2.5L18 18" />
   {:else if name === 'phone'}<rect x="6.5" y="2.5" width="11" height="19" rx="2.5" /><path d="M10.5 18.5h3" />
   {:else if name === 'gear'}<circle cx="12" cy="12" r="3" /><path
       d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"
