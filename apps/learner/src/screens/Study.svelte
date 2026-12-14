@@ -220,12 +220,12 @@
 
   const active = () => study.status === 'card' && !!shownId && !hideOpen && !menuOpen && !noteOpen;
 
-  /** How the card moves: it turns like a coin between its faces and slides away when rated (decision 0072) */
-  const turn = new CardTurn(() => settings.prefs.coinAnimations);
+  /** How the card moves: its words fly up to show the other face (decision 0100), and it slides away when rated (0072) */
+  const turn = new CardTurn();
 
   /**
-   * Turns the card to its other face (decisions 0021 and 0059): to the back toward the right, back to the front
-   * toward the left. An action that arrives mid-turn lands it.
+   * Turns the card to its other face (decisions 0021, 0059 and 0100): the words of the face it leaves fly up and fade,
+   * and the other face's rise in. An action that arrives mid-turn lands it.
    */
   function turnOver(how: 'tap' | 'button' | 'key'): boolean {
     // Not while a rating or a hide is taking the card away, or a sheet is open
@@ -241,8 +241,7 @@
     }
     shownFace = toBack ? 'answer' : 'question';
     lockedUntil = performance.now() + DUR_TURN_MS;
-    const way = toBack ? 'right' : 'left';
-    void turn.play(cardEl, copy, { way, mode: turn.mode(), reach: reachOf(cardEl, way) });
+    void turn.play(cardEl, copy);
     return true;
   }
 
@@ -1087,7 +1086,14 @@
   }
   .stage :global(.card-copy) {
     pointer-events: none;
-    backface-visibility: hidden;
+  }
+  /* A turn moves only the words (decision 0100): its copy shows just the face it leaves, over the still card */
+  .stage :global(.card-copy.turning) {
+    background: none;
+    box-shadow: none;
+  }
+  .stage :global(.card-copy.turning > :not(.reading)) {
+    visibility: hidden;
   }
 
   /* Short screens: tighter vertical rhythm first, so most cards fit without scrolling */

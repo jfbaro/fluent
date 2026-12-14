@@ -260,7 +260,6 @@ const dictionary: Dictionary = {
   topicLegal: 'Contrats et juridique',
   topicsNote: 'Les nouvelles cartes viennent des thèmes activés. Au moins un reste toujours activé.',
   confirmBeforeHiding: 'Confirmer avant de masquer',
-  coinAnimations: 'Animations de pièce',
   swipeFeedback: 'Montrer l’effet de chaque geste',
   swipeGuide: 'Guide des gestes',
   swipeLeft: 'Balayer vers la gauche',

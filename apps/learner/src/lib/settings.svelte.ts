@@ -28,8 +28,6 @@ export interface Preferences {
   /** The topics new catalog cards come from, at least one (decision 0082) */
   topics: Topic[];
   confirmHide: boolean;
-  /** The study card turns like a coin; off, it slides and fades (docs/decisions/0059) */
-  coinAnimations: boolean;
   /** What each swipe did rises from its side and fades (docs/decisions/0020) */
   swipeFeedback: boolean;
   /** The rating each side carries on the study card (docs/decisions/0030, 0059) */
@@ -86,7 +84,6 @@ const DEFAULTS: Preferences = {
   newPerDay: SCHEDULER_DEFAULTS.newCardsPerDay,
   topics: [...TOPICS],
   confirmHide: true,
-  coinAnimations: true,
   swipeFeedback: true,
   gestures: { ...DEFAULT_LAYOUT },
   tipsLeft: TIPS_SHOWN,
@@ -183,7 +180,12 @@ class Settings {
     } catch {
       pending = null;
     }
-    const { swipeGuideSeen, ...stored }: Partial<Preferences> & { swipeGuideSeen?: boolean } = translateToPicked({
+    // Coin animations was a switch until decision 0100: whatever an older version saved for it is left behind
+    const {
+      swipeGuideSeen,
+      coinAnimations,
+      ...stored
+    }: Partial<Preferences> & { swipeGuideSeen?: boolean; coinAnimations?: boolean } = translateToPicked({
       ...(saved ?? {}),
       ...(pending ?? {})
     });

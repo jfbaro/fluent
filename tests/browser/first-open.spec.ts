@@ -71,10 +71,17 @@ test.describe('someone new, anywhere but Safari on an iPhone', () => {
     await expect(page.getByText('Free. No ads. Your study history stays on this phone.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add to Home Screen' }), 'no install offer here').toHaveCount(0);
 
-    // The card turns to its meaning and back, as a study card does
+    // The card turns to its meaning and back, as a study card does: its words fly up and the meaning rises in (0100)
     await card(page).getByRole('button', { name: 'Show meaning' }).click();
     await expect(card(page).locator('.meaning')).toBeVisible();
     await expect(card(page).locator('.meaning')).toContainText('at the same time');
+    const lastFrame = (face: string) =>
+      card(page)
+        .locator(face)
+        .evaluate((el) => el.getAnimations().map((a) => (a.effect as KeyframeEffect).getKeyframes().at(-1)?.transform));
+    expect(await lastFrame('.front'), 'the expression flew up and stays gone').toEqual([
+      expect.stringMatching(/^translate(3d)?\(0(px)?, -\d+px/)
+    ]);
     await card(page).getByRole('button', { name: 'Show expression' }).click();
     await expect(card(page).locator('.front')).toBeVisible();
     // Its play button plays Fluent's own recording: the first English heard is never the phone's voice (decision 0092)
