@@ -13,7 +13,7 @@ start off, so that expressions learners add are offered to the editor unless the
   at a suggested match and comes back keeps whatever the learner chose.
 - **The line under the switch says what may happen, without promising.** Off, it reads "Sent to the editor. If it
   meets Fluent's standards, it joins the official list with translations, examples and audio, and its page will
-  tell you. Your private note stays on this device." On, "Saved only on this device." Written naturally in English,
+  tell you. The editor never sees your private note." On, "Saved only on this device." Written naturally in English,
   Portuguese, Spanish and French. The editor decides: an expression joins the catalog only when the editor adds it
   with translations and examples, records its audio and publishes a release.
 - **Its page tells the learner.** The status (Queued, With editor, Accepted, Not accepted) already shows on the

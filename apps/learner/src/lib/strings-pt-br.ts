@@ -185,7 +185,7 @@ const dictionary: Dictionary = {
   keepPrivate: 'Manter privada',
   savedOnDevice: 'Salva somente neste aparelho.',
   sharedWithEditor:
-    'Vai para o editor. Se atender aos padrões do Fluent, entra na lista oficial com traduções, exemplos e áudio, e a página dela vai avisar você. Sua nota privada fica neste aparelho.',
+    'Vai para o editor. Se atender aos padrões do Fluent, entra na lista oficial com traduções, exemplos e áudio, e a página dela vai avisar você. O editor nunca vê sua nota privada.',
   alreadyInFluent: 'Já está no Fluent',
   meaningNeeded: 'Adicione um significado para estudar esta expressão.',
   progress: 'Progresso',

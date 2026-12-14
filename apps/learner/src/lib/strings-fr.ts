@@ -193,7 +193,7 @@ const dictionary: Dictionary = {
   keepPrivate: 'Garder privée',
   savedOnDevice: 'Enregistrée uniquement sur cet appareil.',
   sharedWithEditor:
-    'Envoyée à l’éditeur. Si elle répond aux critères de Fluent, elle rejoint la liste officielle avec traductions, exemples et audio, et sa page vous le dira. Votre note privée reste sur cet appareil.',
+    'Envoyée à l’éditeur. Si elle répond aux critères de Fluent, elle rejoint la liste officielle avec traductions, exemples et audio, et sa page vous le dira. L’éditeur ne voit jamais votre note privée.',
   alreadyInFluent: 'Déjà dans Fluent',
   meaningNeeded: 'Ajoutez un sens pour étudier cette expression.',
   progress: 'Progrès',

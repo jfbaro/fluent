@@ -189,7 +189,7 @@ export const en = {
   keepPrivate: 'Keep private',
   savedOnDevice: 'Saved only on this device.',
   sharedWithEditor:
-    'Sent to the editor. If it meets Fluent’s standards, it joins the official list with translations, examples and audio, and its page will tell you. Your private note stays on this device.',
+    'Sent to the editor. If it meets Fluent’s standards, it joins the official list with translations, examples and audio, and its page will tell you. The editor never sees your private note.',
   alreadyInFluent: 'Already in Fluent',
   meaningNeeded: 'Add a meaning to study this expression.',
 
