@@ -37,7 +37,9 @@ functional invariants. No lower-priority gain may compromise higher priorities.
 1. Indexed review queries and startup dependency graph; avoid redundant local reads, eager module execution,
    and deterministic content transformation on each phone.
 2. Speculative next-card preparation, durable rating handoff, interaction-aware scheduling; test failure and Undo.
-3. Compositor/style invalidation, edge-back layout reads, DOM copies, velocity continuity and native scroll timelines.
+3. Compositor/style invalidation, DOM copies, velocity continuity and native scroll timelines. Edge-back layout
+   reads are done: a drag reads the stack's width once, and again only if the viewport changes mid-drag (#51,
+   `gestures.spec.ts` counts the reads); its frame timing is not measured yet, as `test:perf` has no edge-back drag.
 4. Listen memory, repeated decode and assembly, bounded caches; preserve one-recording background playback.
 5. Service-worker healthy navigation, retry lifetime, verified assets and foreground scheduling; preserve rollback.
 6. HTTP/3, static delivery, priority and compression only when they respect current cost and authorisation ADRs.

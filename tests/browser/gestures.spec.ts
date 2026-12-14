@@ -264,11 +264,51 @@ test.describe('installed iPhone app', () => {
     expect(page.url()).toMatch(/\/settings\/swipe-guide$/);
     await expect(page.locator('.layer.under')).toHaveCount(0);
 
+    // Count geometry reads on the animated stack itself, not unrelated screen layout: one when the drag starts,
+    // none while it follows the finger or at release, and one more only if the viewport changes mid-drag.
+    await page.locator('.stack').evaluate((stack) => {
+      let reads = 0;
+      const counted = () => stack.setAttribute('data-test-width-reads', String(++reads));
+      for (const name of ['clientWidth', 'offsetWidth'] as const) {
+        const proto = name === 'clientWidth' ? Element.prototype : HTMLElement.prototype;
+        const getter = Object.getOwnPropertyDescriptor(proto, name)!.get!;
+        Object.defineProperty(stack, name, {
+          configurable: true,
+          get() {
+            counted();
+            return getter.call(stack);
+          }
+        });
+      }
+      const rect = stack.getBoundingClientRect.bind(stack);
+      stack.getBoundingClientRect = () => {
+        counted();
+        return rect();
+      };
+    });
     await edgeDrag(page, 250, { release: false });
+    await expect(page.locator('.layer.under')).toHaveCount(1);
+    await expect(page.locator('.stack')).toHaveAttribute('data-test-width-reads', '1');
+    await page.mouse.up();
+    await page.waitForURL(/\/settings$/);
+    await expect(page.locator('.layer')).toHaveCount(1);
+    await expect(page.locator('.stack')).toHaveAttribute('data-test-width-reads', '1');
+
+    // The phone turns, or Safari's bars move, while the finger is down: the width is read again and the drag still
+    // finishes cleanly.
+    await page.getByText('Swipe guide').click();
+    await page.waitForURL('**/settings/swipe-guide');
+    await screenSettled(page);
+    const size = page.viewportSize()!;
+    await edgeDrag(page, 250, { release: false });
+    await page.setViewportSize({ width: size.width - 20, height: size.height });
+    const reads = () => page.locator('.stack').getAttribute('data-test-width-reads').then(Number);
+    await expect.poll(reads).toBeGreaterThanOrEqual(3);
     await expect(page.locator('.layer.under')).toHaveCount(1);
     await page.mouse.up();
     await page.waitForURL(/\/settings$/);
     await expect(page.locator('.layer')).toHaveCount(1);
+    await page.setViewportSize(size);
 
     // A tab's first screen has no Back, so the drag leaves it where it is (decision 0084)
     await edgeDrag(page, 260);
