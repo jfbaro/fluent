@@ -587,11 +587,9 @@ test.describe('card motion: a coin turn between the faces, a slide for every rat
     await expect.poll(() => heroText(page)).not.toBe(term);
     const frames = await read();
     expect(frames, 'no coin turn').not.toMatch(/rotate[XY]|perspective/);
-    expect(
-      moves(frames, 'x').every((d) => d === 0),
-      'nothing slides'
-    ).toBe(true);
+    // Every motion the card made is a fade: no translate, scale or rotate in any of its keyframes
     expect(frames, 'it fades').toContain('fade');
+    expect(frames, 'nothing slides, rises or turns').toMatch(/^(fade( > fade)*\n)+$/);
     await cardAtRest(page);
     await page.keyboard.press('z');
     await expect(card.locator('.hero')).toHaveText(term);
