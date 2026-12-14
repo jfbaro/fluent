@@ -120,6 +120,45 @@ test.describe('the guided first card', () => {
     }
   );
 
+  test(
+    'the front makes room for the first tip before its first frame is drawn, so the card never opens cut off and then jumps (R103)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      const term = 'read between the lines of a contract';
+      await addExpression(page, term, 'Find what is meant but not said');
+      await useInterface(page, 'Português', 'pt-BR');
+      // An iPhone SE in Safari, under its bars: the front gives up room for its tip there (R94)
+      await page.setViewportSize({ width: 375, height: 553 });
+      // A callback for the next frame, set as the front with its tip appears, runs before that frame is laid out and
+      // its size observers report: what it sees is what the first frame with the card shows
+      await page.addInitScript(() => {
+        const seen = window as unknown as { firstFrame?: { over: number; fades: boolean } };
+        new MutationObserver((_, observer) => {
+          const reading = document.querySelector<HTMLElement>('article.card .reading');
+          if (!reading?.querySelector('.coach')) return;
+          observer.disconnect();
+          requestAnimationFrame(() => {
+            seen.firstFrame = {
+              over: reading.scrollHeight - reading.clientHeight,
+              fades: reading.classList.contains('scrolls')
+            };
+          });
+        }).observe(document, { childList: true, subtree: true });
+      });
+      await page.goto('/');
+      await cardAtRest(page);
+      expect(await heroText(page)).toBe(term);
+      const first = await page.evaluate(
+        () => (window as unknown as { firstFrame?: { over: number; fades: boolean } }).firstFrame
+      );
+      expect(first, 'the first frame with the card was seen').toBeDefined();
+      expect(first, 'the expression, its sound and the whole tip fit from the first frame, with no fade').toEqual({
+        over: 0,
+        fades: false
+      });
+    }
+  );
+
   test('the second tip names the sides of the learner’s own swipe layout', async ({ learner: { page } }) => {
     await page.goto('/settings/swipe-guide');
     await page.locator('button.row', { hasText: 'Swipe left' }).click();

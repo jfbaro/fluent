@@ -15,6 +15,10 @@
  * Measuring happens when the head appears, when its card changes, when the card's size changes (rotation, text size,
  * Safari's bars) and when a font finishes loading. Nothing it changes resizes the card; putting the sound row away
  * starts one more round, which ends the same way, so it never keeps starting itself.
+ *
+ * The first measure runs as the head appears, before the frame is drawn, and not on the size observer's first report:
+ * Safari can send that report frames later, and the card would open cut off, then jump (R103). The screen is told
+ * each time, so its reading area knows at once whether it still scrolls.
  */
 import { largestFit, refit } from '@fluent/shared/fit-text';
 
@@ -30,6 +34,8 @@ export interface FrontFitOptions {
   active: boolean;
   /** The card shown; a new one is measured again */
   cardId: string;
+  /** Called after each measure, once the front has its final size */
+  fitted?: () => void;
 }
 
 function fit(head: HTMLElement, active: boolean): void {
@@ -79,7 +85,10 @@ function fit(head: HTMLElement, active: boolean): void {
 /** Svelte action on the front's head: `<div class="head" use:fitFront={{ active: tipStep === 1, cardId }}>` */
 export function fitFront(head: HTMLElement, options: FrontFitOptions) {
   let current = options;
-  const run = () => fit(head, current.active);
+  const run = () => {
+    fit(head, current.active);
+    current.fitted?.();
+  };
   const card = head.closest<HTMLElement>('article.card');
   // The card's size depends on the screen, not on what is inside it; the sound row appears once its recording is known
   const observer = new ResizeObserver(run);
@@ -87,6 +96,8 @@ export function fitFront(head: HTMLElement, options: FrontFitOptions) {
   const player = head.querySelector<HTMLElement>('.player');
   if (player) observer.observe(player);
   document.fonts?.addEventListener('loadingdone', run);
+  // As the head appears, once the rest of the card is written, before the frame is drawn (R103)
+  queueMicrotask(run);
   return {
     update(next: FrontFitOptions) {
       current = next;
