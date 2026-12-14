@@ -4,6 +4,8 @@
 [0021](0021-card-turns-over.md) (the card turns over like a coin). Builds on
 [0070](0070-a-round-then-the-missed-cards.md) (down hides the card).
 [0096](0096-missed-it-rates-from-the-front.md) supersedes its front turn: a swipe never turns the card.
+[0100](0100-the-face-flies-up.md) replaces the coin of a turn between the faces: the words fly up, and the Coin
+animations switch is gone.
 
 **Context.** On 13 December 2026 the owner tried generation 6 on an iPhone. Every swipe turned the card like a coin,
 the same motion as a tap, so rating a card looked like turning it over. The owner asked for the sides, up and down to

@@ -1,30 +1,40 @@
 import { describe, expect, it } from 'vitest';
-import { flightTime, opposite, pose, signOf, slid } from './card-turn.ts';
-import { DUR_FAST_MS, DUR_SLOW_MS } from './motion.ts';
+import { faceTurn, flightTime, signOf, slid } from './card-turn.ts';
+import { DUR_FAST_MS, DUR_SLOW_MS, DUR_TURN_MS, FACE_LIFT_PX, FACE_RISE_PX } from './motion.ts';
 
-describe('the pose of a card turning between its faces', () => {
-  it('turns around the upright axis sideways and the level axis up and down', () => {
-    expect(pose('coin', 'right', 30, 180)).toContain('rotateY(30deg)');
-    expect(pose('coin', 'up', -30, 320)).toContain('rotateX(30deg)');
+describe('a turn between the faces (decision 0100)', () => {
+  const lift = (frame: Keyframe) => Number(/translate3d\(0, (-?[\d.]+)px, 0\)/.exec(String(frame.transform))![1]);
+
+  it('flies the face it leaves up as it fades, speeding up as it goes', () => {
+    const [[from, to], timing] = faceTurn(false).away;
+    expect([lift(from), from.opacity]).toEqual([0, 1]);
+    expect([lift(to), to.opacity]).toEqual([-FACE_LIFT_PX, 0]);
+    expect(timing.easing).toMatch(/^cubic-bezier\(0\.4, 0,/);
+    expect(timing.fill, 'it stays gone until its copy is removed').toBe('forwards');
   });
 
-  it('moves back as far as its near edge comes forward, so it never grows past the card', () => {
-    const depth = (way: 'right' | 'up', reach: number) =>
-      Number(/translateZ\((-?[\d.]+)px\)/.exec(pose('coin', way, 90, reach))![1]);
-    expect(depth('right', 180)).toBeCloseTo(-180);
-    expect(depth('up', 320)).toBeCloseTo(-320);
-    expect(pose('coin', 'left', 0, 180)).toContain('translateZ(0px)');
+  it('brings the other face up into its place after it, at rest when the turn ends', () => {
+    const [[from, to], timing] = faceTurn(false).into;
+    expect([lift(from), from.opacity]).toEqual([FACE_RISE_PX, 0]);
+    expect([lift(to), to.opacity]).toEqual([0, 1]);
+    expect(timing.delay! + Number(timing.duration)).toBe(DUR_TURN_MS);
+    expect(timing.fill, 'hidden until it starts, so the two faces never rest together').toBe('backwards');
   });
 
-  it('slides along the axis of the turn with Coin animations off, and a fade does not move', () => {
-    expect(pose('slide', 'left', -12, 180)).toBe('translate3d(-12px, 0, 0)');
-    expect(pose('slide', 'up', -12, 320)).toBe('translate3d(0, -12px, 0)');
-    expect(pose('fade', 'right', 0.1, 180)).toBe('none');
+  it('never turns like a coin: no rotation, no depth, and nothing moves sideways', () => {
+    const { away, into } = faceTurn(false);
+    const frames = JSON.stringify([away[0], into[0]]);
+    expect(frames).not.toMatch(/rotate|perspective|scale/);
+    expect(frames).not.toMatch(/translate3d\((?!0,)/);
   });
 
-  it('comes back in from the opposite edge', () => {
-    expect(opposite('left')).toBe('right');
-    expect(opposite('up')).toBe('down');
+  it('only fades with Reduce Motion, both faces at once', () => {
+    const { away, into } = faceTurn(true);
+    expect(JSON.stringify([away[0], into[0]])).not.toContain('transform');
+    expect([away[1].duration, into[1].duration, into[1].delay ?? 0]).toEqual([DUR_FAST_MS, DUR_FAST_MS, 0]);
+  });
+
+  it('tells each way a card leaves by its sign', () => {
     expect(signOf('up')).toBe(-1);
     expect(signOf('right')).toBe(1);
   });

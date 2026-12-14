@@ -117,11 +117,12 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   up, it slows near the top of the screen, so its label stays in sight).
   Released far or fast enough it slides off the screen at the finger's speed while the rating is saved, and the
   next card rises in from beneath; a button or key sends it the way its swipe goes. Undo slides the card back in
-  from where it left. Only a turn between the faces (a tap, Space or Enter) turns like a coin. A short, reversed or
+  from where it left. A turn between the faces (a tap, Space or Enter) moves only the words: those of the face
+  being left fly up and fade, and the other face's rise into their place; the card and its buttons stay still
+  (decision 0100). A short, reversed or
   interrupted drag returns to rest without recording anything. On Android and on
   iPhone (iOS 18 or later) a light haptic tick marks the point where releasing acts.
-- **Coin animations** (Settings › Study, on by default). Off, the turn between the faces slides a little and fades
-  instead. Reduce Motion fades every motion whatever the switch says. Only transform and opacity move.
+- Reduce Motion fades every motion of the card where it is. Only transform and opacity move.
 - A drag that starts on the meaning or the example moves the card too; while the text scrolls, a drag up or down
   scrolls it.
 - **Hints.** The guided first card (see First open) takes the place of the one-line hints. A learner who
@@ -225,7 +226,7 @@ Appearance (Automatic, Day, Night), interface language (device, English, Portugu
 explanations (meaning language and Translate to, [0009](../decisions/0009-meaning-language-and-translation.md); Translate
 follows the browser's Portuguese, Spanish or French and is off without one, unless picked here, [0093](../decisions/0093-translate-follows-the-browsers-language.md)),
 pronunciation (accent, speed and Play automatically), Listen (time to think, speed, guidance), new cards per day, topics of new cards (General executive, Supply chain &
-operations, Contracts & legal, at least one on; decision 0082), confirm before hiding, coin animations, show what each swipe did, swipe guide, advanced (retention,
+operations, Contracts & legal, at least one on; decision 0082), confirm before hiding, show what each swipe did, swipe guide, advanced (retention,
 maximum interval, mobile data for downloads, share usage statistics, check for updates, storage protection,
 version), offline downloads, account and backup, and this phone (reminders: Off, Every day, Every week, Every
 month; Add to Home Screen while in a browser tab), and about (Report an issue, which opens a GitHub issue, and Share

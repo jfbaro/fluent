@@ -15,7 +15,7 @@ for (const [, name, value] of tokens.matchAll(/(--[\w-]+):\s*([^;]+);/g)) {
 }
 const token = (name) => firstValues.get(name);
 
-/** The token a constant copies: EASE_OUT is --ease-out, DUR_MS is --dur, CARD_SLIDE_PX is --card-slide */
+/** The token a constant copies: EASE_OUT is --ease-out, DUR_MS is --dur, FACE_LIFT_PX is --face-lift */
 const tokenOf = (name) =>
   '--' +
   name

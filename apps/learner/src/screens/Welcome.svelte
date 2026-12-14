@@ -4,7 +4,7 @@
    * an iPhone it recommends adding Fluent to the Home Screen before signing in, because the Home Screen app keeps its
    * own storage: signing in there once keeps the progress, and nobody signs in twice. Anywhere else, Get started.
    */
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import recordingUrl from '../assets/welcome.mp3';
   import Brand from '../components/Brand.svelte';
   import ButtonLabel from '../components/ButtonLabel.svelte';
@@ -12,6 +12,7 @@
   import TopBar from '../components/TopBar.svelte';
   import Waveform from '../components/Waveform.svelte';
   import { player } from '../lib/audio.svelte.ts';
+  import { swapFaces } from '../lib/card-turn.ts';
   import { homeScreen } from '../lib/home-screen.svelte.ts';
   import { t } from '../lib/i18n.svelte.ts';
   import { homeScreenPath } from '../lib/platform.ts';
@@ -24,6 +25,18 @@
 
   let turned = $state(false);
   const playing = $derived(player.playing === SAY_KEY);
+
+  let front: HTMLElement;
+  let back: HTMLElement;
+  let turning: Animation[] = [];
+
+  /** Turns the card to try as the study card turns (decision 0100): the words fly up and the other face rises in */
+  async function turnOver(): Promise<void> {
+    for (const motion of turning) motion.cancel();
+    turned = !turned;
+    await tick();
+    turning = turned ? swapFaces(front, back) : swapFaces(back, front);
+  }
 
   /**
    * Its recording, which ships with the app: the first English someone hears is never the phone's voice (decision
@@ -69,9 +82,9 @@
             class="turn"
             type="button"
             aria-label={turned ? t('showExpression') : t('showMeaning')}
-            onclick={() => (turned = !turned)}
+            onclick={turnOver}
           ></button>
-          <div class="face front" inert={turned}>
+          <div class="face front" inert={turned} bind:this={front}>
             <p class="expression" lang="en">{EXPRESSION}</p>
             <div class="audio">
               <button
@@ -87,7 +100,7 @@
             </div>
             <p class="hint" aria-hidden="true">{t('welcomeTapHint')}</p>
           </div>
-          <div class="face back" inert={!turned}>
+          <div class="face back" inert={!turned} bind:this={back}>
             <p class="meaning">{t('welcomeMeaning')}</p>
           </div>
         </div>
@@ -146,12 +159,17 @@
     border-radius: 24px;
     background: var(--surface);
     box-shadow: var(--surface-shadow);
-    perspective: 900px;
+    /* The words flying up as the card turns leave through its top edge (decision 0100) */
+    overflow: hidden;
   }
   .turn {
     position: absolute;
     inset: 0;
     border-radius: inherit;
+  }
+  /* Inside the card, which clips what goes past its edge */
+  .turn:focus-visible {
+    outline-offset: -4px;
   }
   /* Over the turn button, which takes every tap but the play button's: the faces let taps through */
   .face {
@@ -163,9 +181,6 @@
     gap: 16px;
     padding: 24px 24px 20px;
     pointer-events: none;
-    transition:
-      transform var(--dur-turn) var(--ease-out),
-      opacity var(--dur-turn) var(--ease-out);
   }
   .front {
     justify-content: flex-start;
@@ -173,7 +188,6 @@
   .card.turned .front,
   .card:not(.turned) .back {
     opacity: 0;
-    transform: rotateY(90deg);
   }
   .expression {
     margin: 0;

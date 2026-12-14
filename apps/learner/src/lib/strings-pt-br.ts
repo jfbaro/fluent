@@ -244,7 +244,6 @@ const dictionary: Dictionary = {
   topicLegal: 'Contratos e jurídico',
   topicsNote: 'Os cartões novos vêm dos temas ligados. Pelo menos um fica sempre ligado.',
   confirmBeforeHiding: 'Confirmar antes de ocultar',
-  coinAnimations: 'Animações de moeda',
   swipeFeedback: 'Mostrar o que cada gesto fez',
   swipeGuide: 'Guia de gestos',
   swipeLeft: 'Deslizar para a esquerda',

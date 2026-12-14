@@ -250,7 +250,6 @@ export const en = {
   topicLegal: 'Contracts & legal',
   topicsNote: 'New cards come from the topics that are on. One always stays on.',
   confirmBeforeHiding: 'Confirm before hiding',
-  coinAnimations: 'Coin animations',
   swipeFeedback: 'Show what each swipe did',
   swipeGuide: 'Swipe guide',
   swipeLeft: 'Swipe left',
