@@ -64,6 +64,13 @@ const dictionary: Dictionary = {
   welcomeInstallNote: 'Recomendado: se abre como una app y guarda tu progreso en este iPhone.',
   continueInSafari: 'Continuar en Safari',
   continueInBrowser: 'Continuar en el navegador',
+  browserWarningTitle: 'Mejor en tu pantalla de inicio',
+  browserWarningSafari:
+    'En Safari, Fluent no puede recordarte que estudies. Y lo que estudies aquí se queda en Safari: la app de tu pantalla de inicio empieza sin ese progreso.',
+  browserWarningBrowser:
+    'En el navegador, Fluent no puede recordarte que estudies. Y lo que estudies aquí se queda en este navegador: la app de tu pantalla de inicio empieza sin ese progreso.',
+  continueInSafariAnyway: 'Continuar en Safari de todos modos',
+  continueInBrowserAnyway: 'Continuar en el navegador de todos modos',
   getStarted: 'Empezar',
   welcomeFreeNote: 'Gratis. Sin anuncios. Tu historial de estudio se queda en este teléfono.',
   yourWayTitle: 'A tu manera',

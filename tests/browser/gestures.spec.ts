@@ -14,7 +14,8 @@ import {
   showMeaning,
   swipeCard,
   useInterface,
-  wait
+  wait,
+  WHOLE_IPHONE_15
 } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
@@ -117,6 +118,45 @@ test.describe('the guided first card', () => {
           expect(tip.y - (sound.y + sound.height), `${where}: room between the sound and the tip`).toBeGreaterThan(20);
         }
       }
+    }
+  );
+
+  test(
+    'the front makes room for the first tip before its first frame is drawn, so the card never opens cut off and then jumps (R103)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      const term = 'read between the lines of a contract';
+      await addExpression(page, term, 'Find what is meant but not said');
+      await useInterface(page, 'Português', 'pt-BR');
+      // An iPhone SE in Safari, under its bars: the front gives up room for its tip there (R94)
+      await page.setViewportSize({ width: 375, height: 553 });
+      // A callback for the next frame, set as the front with its tip appears, runs before that frame is laid out and
+      // its size observers report: what it sees is what the first frame with the card shows
+      await page.addInitScript(() => {
+        const seen = window as unknown as { firstFrame?: { over: number; fades: boolean } };
+        new MutationObserver((_, observer) => {
+          const reading = document.querySelector<HTMLElement>('article.card .reading');
+          if (!reading?.querySelector('.coach')) return;
+          observer.disconnect();
+          requestAnimationFrame(() => {
+            seen.firstFrame = {
+              over: reading.scrollHeight - reading.clientHeight,
+              fades: reading.classList.contains('scrolls')
+            };
+          });
+        }).observe(document, { childList: true, subtree: true });
+      });
+      await page.goto('/');
+      await cardAtRest(page);
+      expect(await heroText(page)).toBe(term);
+      const first = await page.evaluate(
+        () => (window as unknown as { firstFrame?: { over: number; fades: boolean } }).firstFrame
+      );
+      expect(first, 'the first frame with the card was seen').toBeDefined();
+      expect(first, 'the expression, its sound and the whole tip fit from the first frame, with no fade').toEqual({
+        over: 0,
+        fades: false
+      });
     }
   );
 
@@ -502,70 +542,77 @@ test.describe('card motion: a coin turn between the faces, a slide for every rat
     ['Know it by heart', 0, -200, 'question'],
     ['Card hidden', 0, 200, 'answer']
   ] as const) {
-    test(
-      `a swipe for ${action} slides the card away with the finger, the next card rises in, and Undo slides it back from that side; none of it turns like a coin (R70)`,
-      { tag: '@regression' },
-      async ({ learner: { page } }) => {
-        await putTipsAway(page);
-        const term = await heroText(page);
-        const card = page.locator('article.card');
-        if (face === 'answer') await showMeaning(page);
-        await cardAtRest(page);
-        const read = await watchCard(page);
-        const box = (await card.boundingBox())!;
-        const x = box.x + box.width / 2;
-        const y = box.y + box.height / 3;
-        await page.mouse.move(x, y);
-        await page.mouse.down();
-        await page.mouse.move(x + dx, y + dy, { steps: 8 });
-        const held = () =>
-          card.evaluate((el) => {
-            const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
-            return { x: Math.round(m.m41), y: Math.round(m.m42), flat: m.is2D };
-          });
-        // Sideways and down the card is where the finger is; up it slows near the top, so its label stays in sight
-        const toward = (moved: number, finger: number) =>
-          finger > 0
-            ? moved === finger
-            : finger < 0
-              ? moved < 0 && Math.abs(moved) >= Math.abs(finger) / 4
-              : moved === 0;
-        await expect
-          .poll(async () => {
-            const at = await held();
-            return { sideways: dx ? at.x === dx : at.x === 0, vertical: toward(at.y, dy), flat: at.flat };
-          }, 'the card moves with the finger, flat on the screen')
-          .toEqual({ sideways: true, vertical: true, flat: true });
-        if (dy < 0) {
-          const label = (await card.locator('.label-up').boundingBox())!;
-          expect(label.y, 'the label of a swipe up stays on the screen').toBeGreaterThanOrEqual(0);
+    // Up and down move the card only while its text fits (decision 0059). Safari's test screen is short enough for a
+    // long back to scroll, so the vertical swipes open on a whole iPhone screen, as in study.spec.ts (resizing the
+    // page once it is open is not enough in Safari)
+    test.describe(() => {
+      if (dy) test.use({ viewport: WHOLE_IPHONE_15 });
+      test(
+        `a swipe for ${action} slides the card away with the finger, the next card rises in, and Undo slides it back from that side; none of it turns like a coin (R70)`,
+        { tag: '@regression' },
+        async ({ learner: { page } }) => {
+          await putTipsAway(page);
+          const term = await heroText(page);
+          const card = page.locator('article.card');
+          if (face === 'answer') await showMeaning(page);
+          await cardAtRest(page);
+          if (dy) await expect(page.locator('article.card.text-scrolls'), 'the text fits').toHaveCount(0);
+          const read = await watchCard(page);
+          const box = (await card.boundingBox())!;
+          const x = box.x + box.width / 2;
+          const y = box.y + box.height / 3;
+          await page.mouse.move(x, y);
+          await page.mouse.down();
+          await page.mouse.move(x + dx, y + dy, { steps: 8 });
+          const held = () =>
+            card.evaluate((el) => {
+              const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+              return { x: Math.round(m.m41), y: Math.round(m.m42), flat: m.is2D };
+            });
+          // Sideways and down the card is where the finger is; up it slows near the top, so its label stays in sight
+          const toward = (moved: number, finger: number) =>
+            finger > 0
+              ? moved === finger
+              : finger < 0
+                ? moved < 0 && Math.abs(moved) >= Math.abs(finger) / 4
+                : moved === 0;
+          await expect
+            .poll(async () => {
+              const at = await held();
+              return { sideways: dx ? at.x === dx : at.x === 0, vertical: toward(at.y, dy), flat: at.flat };
+            }, 'the card moves with the finger, flat on the screen')
+            .toEqual({ sideways: true, vertical: true, flat: true });
+          if (dy < 0) {
+            const label = (await card.locator('.label-up').boundingBox())!;
+            expect(label.y, 'the label of a swipe up stays on the screen').toBeGreaterThanOrEqual(0);
+          }
+          await page.mouse.up();
+          if (action === 'Card hidden') await page.locator('dialog[open] .btn-primary').click();
+          await expect(page.locator('.toast')).toContainText(action);
+          const axis = dx ? 'x' : 'y';
+          const away = dx || dy;
+          const screen = axis === 'x' ? page.viewportSize()!.width : page.viewportSize()!.height;
+          const frames = await read();
+          expect(frames, 'no coin turn').not.toMatch(/rotate[XY]|perspective/);
+          expect(
+            moves(frames, axis).some((d) => Math.sign(d) === Math.sign(away) && Math.abs(d) >= screen),
+            'it slides off the screen the way the finger went'
+          ).toBe(true);
+          expect(frames, 'the next card rises in from beneath').toContain('scale(');
+          await cardAtRest(page);
+          await page.keyboard.press('z');
+          await expect(card.locator('.hero')).toHaveText(term);
+          await expect(card).toHaveAttribute('data-face', face);
+          const back = await read();
+          expect(back, 'no coin turn').not.toMatch(/rotate[XY]|perspective/);
+          expect(
+            moves(back, axis).some((d) => Math.sign(d) === Math.sign(away) && Math.abs(d) >= screen),
+            'Undo brings it back from the side it left by'
+          ).toBe(true);
+          await expect(page.locator('.card-copy')).toHaveCount(0);
         }
-        await page.mouse.up();
-        if (action === 'Card hidden') await page.locator('dialog[open] .btn-primary').click();
-        await expect(page.locator('.toast')).toContainText(action);
-        const axis = dx ? 'x' : 'y';
-        const away = dx || dy;
-        const screen = axis === 'x' ? page.viewportSize()!.width : page.viewportSize()!.height;
-        const frames = await read();
-        expect(frames, 'no coin turn').not.toMatch(/rotate[XY]|perspective/);
-        expect(
-          moves(frames, axis).some((d) => Math.sign(d) === Math.sign(away) && Math.abs(d) >= screen),
-          'it slides off the screen the way the finger went'
-        ).toBe(true);
-        expect(frames, 'the next card rises in from beneath').toContain('scale(');
-        await cardAtRest(page);
-        await page.keyboard.press('z');
-        await expect(card.locator('.hero')).toHaveText(term);
-        await expect(card).toHaveAttribute('data-face', face);
-        const back = await read();
-        expect(back, 'no coin turn').not.toMatch(/rotate[XY]|perspective/);
-        expect(
-          moves(back, axis).some((d) => Math.sign(d) === Math.sign(away) && Math.abs(d) >= screen),
-          'Undo brings it back from the side it left by'
-        ).toBe(true);
-        await expect(page.locator('.card-copy')).toHaveCount(0);
-      }
-    );
+      );
+    });
   }
 
   // Decision 0096: Missed it rates from the front as the other ratings do, in every language, and the card never turns
