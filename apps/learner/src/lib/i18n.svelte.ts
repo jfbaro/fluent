@@ -1,9 +1,8 @@
 import { languageNameIn } from '@fluent/shared/languages';
 import { en, type Dictionary, type StringKey } from './strings.ts';
 import type { PersonalStatus } from './db.ts';
+import { interfaceFor, type InterfaceLanguage } from './interface-language.ts';
 import { settings } from './settings.svelte.ts';
-
-type InterfaceLanguage = 'en' | 'pt-BR' | 'es' | 'fr';
 
 /** Each language but English is a module of its own, so a phone downloads and reads only its own (decision 0083) */
 function importCopy(lang: Exclude<InterfaceLanguage, 'en'>): Promise<{ default: Dictionary }> {
@@ -62,20 +61,9 @@ export function languageName(code: string): string {
   return languageNameIn(code, uiLanguage()) ?? LANGUAGE_NAMES[code] ?? code;
 }
 
-function deviceInterface(): InterfaceLanguage {
-  for (const lang of navigator.languages ?? []) {
-    const l = lang.toLowerCase();
-    if (l.startsWith('pt')) return 'pt-BR';
-    if (l.startsWith('es')) return 'es';
-    if (l.startsWith('fr')) return 'fr';
-    if (l.startsWith('en')) return 'en';
-  }
-  return 'en';
-}
-
 export function uiLanguage(): InterfaceLanguage {
   const v = settings.prefs.interface;
-  return v === 'auto' ? deviceInterface() : v;
+  return v === 'auto' ? interfaceFor(navigator.languages ?? []) : v;
 }
 
 /** Translate a key with {placeholders}. Reactive: reads settings.prefs.interface. */

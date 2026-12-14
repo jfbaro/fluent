@@ -91,7 +91,9 @@ npm run check:site -- --url http://127.0.0.1:8787 --learner   # the outside chec
   the learner's swipe layout (`lib/gestures.ts`); never hard-code a direction to an action.
 - User-facing copy lives in `apps/learner/src/lib/strings.ts` (English, the source of every key) and beside it in
   `strings-pt-br.ts`, `strings-es.ts` and `strings-fr.ts`, each loaded only for its own language (decision 0083).
-  Every key in all four, written naturally, not word for word. Keep terms consistent across screens.
+  Every key in all four, written naturally, not word for word. Keep terms consistent across screens. The one
+  sentence the service worker shows on its own (no connection before the first setup) is in `src/sw/offline-page.ts`,
+  in the same four languages.
 - Write copy and documentation in plain language. Do not use em dashes.
 
 ## Naming
