@@ -295,7 +295,7 @@
   .term {
     font-size: var(--fs-list-title);
     font-weight: 760;
-    letter-spacing: var(--track-heading);
+    --tracking: var(--track-list);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

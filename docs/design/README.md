@@ -88,13 +88,16 @@ address: the study card for "in the same breath", front face, on the accent colo
 - Sizes, tracking and weights come only from the `--fs-*` and `--track-*` tokens in `tokens.css`, measured from
   the mockups: 58 to 60 pt expressions on the card, 50 pt screen titles, 23 pt top bar titles at weight 780,
   22 pt buttons, 21 pt reading text, 20 pt rows, 17 pt secondary lines. Large text tightens (-0.036 em),
-  body text stays near zero.
+  body text stays near zero. A role sets `--tracking` to one of the `--track-*` tokens, never `letter-spacing`, and
+  one rule in `packages/shared/src/base.css` draws it at each text's own size, so a 15 pt caption inside a 20 pt row
+  is not spaced as 20 pt text ([0094](../decisions/0094-type-follows-its-tokens-at-every-size.md)). A short label in
+  capitals (US, UK) opens up with `--track-caps`.
 - Each role has one class in `apps/learner/src/styles/base.css`: `.screen-title`, `.screen-lead`, `.group-title`,
   `.numeral`, `.playable` (reading text with its play button), `.sheet-title`, `.caption`,
   and `.screen-intro` (a screen with no top bar starts lower). A screen adds only margins to them (and the size of a
   `.numeral`). These names are global: a screen's own class must never reuse one, or it picks up the role's style.
 - Left-aligned headings break greedily, as in the mockups ("Sign in to / Fluent"); paragraphs avoid a lone last
-  word; leads, centred titles and row values are balanced.
+  word; leads, centred titles, row labels (beside a value, a chevron or a switch) and row values are balanced.
 - Text is never cut off ([0048](../decisions/0048-text-fits-instead-of-being-cut.md)). A top bar title or a
   segmented label that does not fit gets smaller (`packages/shared/src/fit-text.ts`), then wraps; an ellipsis is the last resort.
   Library rows are the exception: each keeps one line for the expression and one for its meaning.
@@ -117,7 +120,10 @@ address: the study card for "in the same breath", front face, on the accent colo
   line of text.
 - Published text is shown with typographic apostrophes, quotes and ellipses (`packages/shared/src/typeset.ts`, applied when
   content loads); search folds them back, so a straight apostrophe still finds a curly one.
-- Numbers that change in place (counts, percentages, sizes) use tabular figures.
+- Numbers that change in place (counts, percentages, sizes) use tabular figures. Text that never changes in place,
+  such as the Pix key, keeps the ordinary figures: tabular ones spread a key's hyphens apart.
+- Icons are drawn with `components/Icon.svelte`, never typed as characters (⌄, ›): the bundled Inter is a Latin
+  subset, so outside Apple devices such a character comes from another font.
 
 ## Rules
 

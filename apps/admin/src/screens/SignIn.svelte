@@ -206,6 +206,6 @@
   .code {
     font-size: var(--fs-row);
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.2em;
+    --tracking: 0.2em;
   }
 </style>

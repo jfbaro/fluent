@@ -31,7 +31,7 @@
     margin: 0;
     font-size: calc(var(--fs-display) * var(--fit, 1));
     font-weight: 800;
-    letter-spacing: var(--track-display);
+    --tracking: var(--track-display);
     line-height: 1.01;
   }
   .page {

@@ -120,3 +120,40 @@ test('the last lines of Settings offer Support Fluent: a short note, a coffee on
   expect(await page.evaluate(() => (window as unknown as { copied: string[] }).copied)).toEqual([PIX_KEY]);
   await expect.poll(() => localCount(page, 'support.pix')).toBe(1);
 });
+
+test(
+  'the Pix key reads as what its card is for: larger than its label, in the app’s own figures, on lines of about the same length (R97)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 740 });
+      await page.goto('/settings');
+      const line = page.getByRole('button', { name: /^Made by Jean\s·\sSupport Fluent$/ });
+      await line.scrollIntoViewIfNeeded();
+      await line.click();
+      const key = page.getByRole('dialog', { name: 'Support Fluent' }).getByText(PIX_KEY, { exact: true });
+      await expect(key).toBeVisible();
+      const look = await key.evaluate((el) => {
+        const label = el.previousElementSibling!;
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const lines = new Map<number, number>();
+        for (const box of range.getClientRects()) {
+          const top = Math.round(box.top);
+          lines.set(top, (lines.get(top) ?? 0) + box.width);
+        }
+        const widths = [...lines.values()];
+        return {
+          bigger: parseFloat(getComputedStyle(el).fontSize) > parseFloat(getComputedStyle(label).fontSize),
+          figures: getComputedStyle(el).fontVariantNumeric,
+          lines: widths.length,
+          even: Math.min(...widths) / Math.max(...widths)
+        };
+      });
+      expect(look.bigger, `${width} pt: the key is set larger than “Pix key”`).toBe(true);
+      expect(look.figures, `${width} pt: no fixed-width digits, which spread the key apart`).toBe('normal');
+      expect(look.lines, `${width} pt`).toBeLessThanOrEqual(2);
+      expect(look.even, `${width} pt: its two lines are about the same length`).toBeGreaterThan(0.7);
+    }
+  }
+);

@@ -157,9 +157,9 @@
   }
   .expression {
     margin: 0;
-    font-size: 38px;
+    font-size: var(--fs-display-sm);
     font-weight: 800;
-    letter-spacing: var(--track-display);
+    --tracking: var(--track-display);
     line-height: 1.04;
   }
   .audio {
@@ -197,7 +197,7 @@
     margin: 0 0 14px;
     font-size: var(--fs-title);
     font-weight: 800;
-    letter-spacing: var(--track-display);
+    --tracking: var(--track-title);
     line-height: 1.08;
     text-wrap: balance;
   }
@@ -234,12 +234,12 @@
       gap: 10px;
       padding: 16px 20px 12px;
     }
-    .expression {
-      font-size: 30px;
+    .expression,
+    .title {
+      font-size: var(--fs-heading);
     }
     .title {
       margin-bottom: 8px;
-      font-size: 30px;
     }
     .actions {
       gap: 8px;
@@ -250,10 +250,6 @@
   @media (max-height: 600px) {
     .face {
       gap: 8px;
-    }
-    .expression,
-    .title {
-      font-size: 28px;
     }
   }
   .note {

@@ -59,7 +59,7 @@ body {
   margin: 0;
   font-size: var(--fs-title);
   font-weight: 800;
-  letter-spacing: -0.03em;
+  --tracking: var(--track-title);
   line-height: 1.08;
 }
 
@@ -89,7 +89,7 @@ body {
   margin: 28px 0 8px;
   font-size: var(--fs-heading);
   font-weight: 750;
-  letter-spacing: var(--track-heading);
+  --tracking: var(--track-heading);
   line-height: 1.15;
 }
 
@@ -102,7 +102,7 @@ body {
   margin: 0 0 16px;
   font-size: var(--fs-screen);
   font-weight: 800;
-  letter-spacing: var(--track-display);
+  --tracking: var(--track-display);
   line-height: 1.04;
 }
 
@@ -169,7 +169,7 @@ body {
   margin: 0 0 14px;
   font-size: var(--fs-title);
   font-weight: 800;
-  letter-spacing: var(--track-title);
+  --tracking: var(--track-title);
   line-height: 1.1;
 }
 
@@ -215,7 +215,7 @@ body {
   color: var(--accent-ink);
   font-size: var(--fs-button);
   font-weight: 680;
-  letter-spacing: -0.016em;
+  --tracking: var(--track-list);
   text-decoration: none;
   transition:
     transform var(--dur-fast) var(--ease-out),
@@ -244,7 +244,7 @@ body {
   color: var(--ink);
   font-size: var(--fs-button);
   font-weight: 600;
-  letter-spacing: -0.016em;
+  --tracking: var(--track-list);
   transition: transform var(--dur-fast) var(--ease-out);
 }
 
@@ -322,9 +322,11 @@ body {
  * A row's label and value share the width in this order: the value gives way first, down to its longest word, then
  * the label wraps. A label is never cut to a word per line while its value keeps a whole line's width.
  */
+/* A row's label never leaves one word alone on its last line ("Show what each / swipe did", not "... / did") */
 .row .grow {
   flex: 1 1 auto;
   min-width: 0;
+  text-wrap: balance;
 }
 
 .row .value {
@@ -348,10 +350,6 @@ body {
   align-items: baseline;
   justify-content: space-between;
   column-gap: 12px;
-}
-
-.row .pair > .grow {
-  text-wrap: balance;
 }
 
 .row .pair > .value {

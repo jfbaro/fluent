@@ -286,7 +286,7 @@ const dictionary: Dictionary = {
   night: 'Nuit',
   automatic: 'Automatique',
   deviceLanguage: 'Langue de l’appareil',
-  meaningLanguage: 'Langue du sens',
+  meaningLanguage: 'Afficher le sens en',
   translateTo: 'Traduire en',
   preferredAccent: 'Accent préféré',
   ukNote:

@@ -51,7 +51,6 @@
     margin: 0;
     font-size: var(--fs-row);
     font-weight: 700;
-    letter-spacing: var(--track-text);
   }
   .body {
     margin: 6px 0 16px;

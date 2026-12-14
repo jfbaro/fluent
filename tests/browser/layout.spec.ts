@@ -528,3 +528,111 @@ test('the welcome and Your way fit a 320 pt screen in every language: nothing cu
     expect(await buttonFaults(page, 2), `${code} Your way`).toEqual([]);
   }
 });
+
+/**
+ * Texts whose letter spacing is not one of the --track-* tokens at their own size (decision 0094). Spacing set in em
+ * on a parent is inherited as the parent's pixels, so a 15 px caption inside a 20 px row was tracked as 20 px text.
+ * The tolerance (0.02 px) allows for a browser rounding the pixels, not for another size's spacing.
+ */
+async function offTrack(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement);
+    const tracks = ['numeral', 'display', 'title', 'heading', 'list', 'text', 'small', 'caps'].map((name) =>
+      parseFloat(root.getPropertyValue(`--track-${name}`))
+    );
+    const out = new Set<string>();
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+      const el = node.parentElement;
+      if (!el || !node.textContent?.trim() || !el.getClientRects().length || el.closest('[inert], .layer.under'))
+        continue;
+      const style = getComputedStyle(el);
+      const size = parseFloat(style.fontSize);
+      const spacing = style.letterSpacing === 'normal' ? 0 : parseFloat(style.letterSpacing);
+      if (![0, ...tracks].some((track) => Math.abs(track * size - spacing) < 0.02))
+        out.add(`"${node.textContent.trim().slice(0, 30)}" at ${size} px is spaced ${(spacing / size).toFixed(4)} em`);
+    }
+    return [...out];
+  });
+}
+
+test(
+  'every text is spaced by one of the type tokens at its own size, small print and sheets included (R96)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    await signIn(page, uniqueEmail('layout-tracking'));
+    await seedDemoHistory(page);
+    for (const path of SCREENS) {
+      await page.goto(path);
+      await page.waitForSelector('.screen');
+      await wait(350);
+      if (path === '/') {
+        await showMeaning(page);
+        await wait(300);
+      }
+      expect(await offTrack(page), path).toEqual([]);
+    }
+    // The note behind Support Fluent, at the end of Settings
+    await page.goto('/settings');
+    const support = page.locator('footer.colophon button');
+    await support.scrollIntoViewIfNeeded();
+    await support.click();
+    await page.locator('dialog[open] .panel').waitFor();
+    await wait(400);
+    expect(await offTrack(page), 'Support Fluent').toEqual([]);
+  }
+);
+
+/**
+ * Row labels that take two lines or more and leave a short word alone on the last one, as "Mostrar o que cada gesto /
+ * fez" did beside its switch: the last line is less than 40% as wide as the longest. A balanced break such as "Share
+ * usage / statistics" passes.
+ */
+async function loneLastWords(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    for (const label of document.querySelectorAll<HTMLElement>('.screen .row .grow')) {
+      if (label.closest('[inert], .layer.under')) continue;
+      const lines = new Map<number, number>();
+      for (const node of label.childNodes) {
+        if (node.nodeType !== Node.TEXT_NODE) continue;
+        for (const word of (node.textContent ?? '').matchAll(/\S+/g)) {
+          const range = document.createRange();
+          range.setStart(node, word.index);
+          range.setEnd(node, word.index + word[0].length);
+          for (const box of range.getClientRects())
+            if (box.width > 0) lines.set(Math.round(box.top), (lines.get(Math.round(box.top)) ?? 0) + box.width);
+        }
+      }
+      const widths = [...lines].sort(([a], [b]) => a - b).map(([, width]) => width);
+      if (widths.length >= 2 && widths.at(-1)! < 0.4 * Math.max(...widths))
+        out.push(
+          `"${[...label.childNodes]
+            .map((n) => (n.nodeType === Node.TEXT_NODE ? n.textContent : ''))
+            .join('')
+            .trim()}" leaves a short last line`
+        );
+    }
+    return out;
+  });
+}
+
+test(
+  'a row’s label never leaves its last word alone on a line, beside a switch or a value, in every language at 320 and 390 pt (R98)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    await signIn(page, uniqueEmail('layout-lone-words'));
+    for (const [language, code] of LANGUAGES) {
+      if (code !== 'en') await useInterface(page, language, code);
+      for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 740 });
+        for (const path of SCREENS.filter((p) => p.startsWith('/settings'))) {
+          await page.goto(path);
+          await page.waitForSelector('.screen');
+          await wait(300);
+          expect(await loneLastWords(page), `${code} ${path} at ${width} pt`).toEqual([]);
+        }
+      }
+    }
+  }
+);

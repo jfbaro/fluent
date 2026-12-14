@@ -319,7 +319,7 @@
     margin: 0;
     font-size: var(--fs-list-title);
     font-weight: 700;
-    letter-spacing: var(--track-list);
+    --tracking: var(--track-list);
   }
   .m-sub {
     margin: 4px 0 0;
@@ -329,6 +329,7 @@
   .m-value {
     font-size: var(--fs-list-title);
     font-weight: 700;
+    --tracking: var(--track-list);
     font-variant-numeric: tabular-nums;
   }
   .plain {
@@ -338,7 +339,7 @@
   .plain .m-value {
     font-size: var(--fs-row);
     font-weight: 500;
-    letter-spacing: var(--track-text);
+    --tracking: var(--track-text);
   }
   .section {
     margin: 40px 0 18px;

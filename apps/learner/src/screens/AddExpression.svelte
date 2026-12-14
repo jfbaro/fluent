@@ -144,7 +144,7 @@
     background: transparent;
     font-size: var(--fs-heading);
     font-weight: 500;
-    letter-spacing: var(--track-heading);
+    --tracking: var(--track-heading);
     padding: 2px 0 20px;
     caret-color: var(--accent);
   }

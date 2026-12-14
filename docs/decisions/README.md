@@ -95,3 +95,4 @@ record that names the one it supersedes.
 | [0089](0089-a-backup-reminder-on-all-done.md) | A backup reminder on All done after 14 study days without one, at most once a month, saved in one tap | Accepted |
 | [0090](0090-progress-on-the-first-day.md) | Before the first rating, Progress says what it will show and leads to Study, instead of empty charts | Accepted |
 | [0091](0091-install-screenshots-and-pwa-check.md) | Four screenshots and the education category in the install manifest; pwa-check pinned in CI with its understood warnings listed | Accepted |
+| [0094](0094-type-follows-its-tokens-at-every-size.md) | Letter spacing follows each text's own size (`--tracking`), the Pix key reads as its card's value, row labels are balanced, and type values come only from the tokens | Accepted |

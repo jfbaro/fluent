@@ -140,7 +140,7 @@
    */
   --fs-display: clamp(44px, 15vw, 60px); /* the expression on a card */
   --fs-screen: clamp(40px, 12.2vw, 50px); /* sign-in titles, an expression's own page */
-  --fs-display-sm: 38px; /* the pronunciation preview */
+  --fs-display-sm: 38px; /* the pronunciation preview, the welcome's card */
   --fs-numeral: 72px; /* the Progress estimate */
   --fs-numeral-sm: 58px; /* the download percentage */
   --fs-title: 34px; /* sheet and state titles */
@@ -157,6 +157,7 @@
   --fs-caption: 14px; /* the smallest text: keyboard hints, the support line */
   --fs-tab: 11px; /* the names under the tab icons, as on iPhone and Android (0084) */
 
+  /* Set through --tracking, never letter-spacing, so each text is tracked at its own size (base.css, decision 0094) */
   --track-numeral: -0.04em; /* the large figures on Progress and Downloads */
   --track-display: -0.036em;
   --track-title: -0.028em;
@@ -164,6 +165,7 @@
   --track-list: -0.016em; /* 22 to 24 px: expression names in lists, list headings, filled buttons */
   --track-text: -0.011em;
   --track-small: -0.004em;
+  --track-caps: 0.04em; /* a short label in capitals, such as the accent's US or UK */
 
   /* Motion: transforms and opacity only */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);

@@ -258,7 +258,7 @@
     display: grid;
     justify-items: center;
     padding: 14px 16px 18px;
-    border-radius: 16px;
+    border-radius: var(--radius-control);
     background: var(--field);
     text-align: center;
   }
@@ -270,13 +270,18 @@
     margin-top: 18px;
     border-radius: 12px;
   }
-  /* A key longer than the sheet is wide breaks where it must (line-breaks.css): its cell may be narrower than it */
+  /*
+   * The key is what the card is for, so it reads larger than its label, in the app's own figures, as an address does
+   * under "Signed in as" (decision 0094). A random key is one long word joined by hyphens: it breaks only after a
+   * hyphen, into lines of about the same length, and its cell may be narrower than it (line-breaks.css).
+   */
   .key {
     max-width: 100%;
-    margin-top: 2px;
-    font-size: var(--fs-footnote);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
+    margin-top: 4px;
+    font-size: var(--fs-row);
+    font-weight: 500;
+    line-height: 1.3;
+    text-wrap: balance;
     user-select: all;
   }
   /* On the grey of its card the button takes the sheet's own colour, so it still reads as a button */

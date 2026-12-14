@@ -12,6 +12,6 @@
     gap: 10px;
     font-size: var(--fs-heading);
     font-weight: 780;
-    letter-spacing: -0.026em;
+    --tracking: var(--track-title);
   }
 </style>

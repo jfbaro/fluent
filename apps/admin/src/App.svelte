@@ -141,7 +141,7 @@
     min-height: 56px;
     font-size: var(--fs-row);
     font-weight: 750;
-    letter-spacing: var(--track-list);
+    --tracking: var(--track-list);
   }
   .brand img {
     border-radius: 8px;

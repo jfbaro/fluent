@@ -133,7 +133,6 @@
     }
     .tab {
       font-size: calc(var(--fs-tab) - 1px);
-      letter-spacing: -0.01em;
     }
   }
 </style>

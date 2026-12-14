@@ -50,6 +50,6 @@
     font-size: var(--fs-footnote);
     font-weight: 500;
     color: var(--ink-2);
-    letter-spacing: 0.04em;
+    --tracking: var(--track-caps);
   }
 </style>

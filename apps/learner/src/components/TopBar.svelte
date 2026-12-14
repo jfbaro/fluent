@@ -52,7 +52,7 @@
     margin: 0;
     font-size: calc(var(--fs-bar) * var(--fit, 1));
     font-weight: 780;
-    letter-spacing: var(--track-heading);
+    --tracking: var(--track-heading);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

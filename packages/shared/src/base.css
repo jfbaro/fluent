@@ -17,7 +17,6 @@ body {
   background: var(--page);
   color: var(--ink);
   font-family: var(--font);
-  letter-spacing: var(--track-text);
   font-optical-sizing: auto;
   font-kerning: normal;
   text-rendering: optimizeLegibility;
@@ -34,7 +33,19 @@ textarea,
 select {
   font: inherit;
   color: inherit;
-  letter-spacing: inherit;
+}
+
+/*
+ * Letter spacing follows each text's own size (decision 0094). A role sets --tracking to one of the --track-* tokens,
+ * and every element draws it at its own font size. Setting letter-spacing in em instead fixes it in pixels for every
+ * element inside, so a 15 px caption in a 20 px row would be tracked as if it were 20 px.
+ */
+:root {
+  --tracking: var(--track-text);
+}
+
+:where(*, *::before, *::after) {
+  letter-spacing: var(--tracking);
 }
 
 /* Paragraphs avoid a lone last word. Headings keep greedy breaks, as in the mockups ("Sign in to / Fluent"). */
@@ -69,7 +80,7 @@ button {
 /* The large figures: the Progress estimate, the download percentage, the admin's counts */
 .numeral {
   font-weight: 800;
-  letter-spacing: var(--track-numeral);
+  --tracking: var(--track-numeral);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }

@@ -98,7 +98,7 @@
     margin: 0 0 12px;
     font-size: var(--fs-list-title);
     font-weight: 700;
-    letter-spacing: var(--track-list);
+    --tracking: var(--track-list);
   }
   .choice-note {
     margin: 12px 0 32px;

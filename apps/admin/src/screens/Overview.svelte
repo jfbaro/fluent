@@ -269,7 +269,7 @@
     margin: 0 0 8px;
     font-size: var(--fs-title);
     font-weight: 800;
-    letter-spacing: var(--track-title);
+    --tracking: var(--track-title);
     line-height: 1.1;
   }
   .sign-ups-state .dot {

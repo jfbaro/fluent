@@ -104,7 +104,7 @@
     margin: 0;
     font-size: var(--fs-list-title);
     font-weight: 700;
-    letter-spacing: var(--track-list);
+    --tracking: var(--track-list);
     line-height: 1.2;
   }
   .on {

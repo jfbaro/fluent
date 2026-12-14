@@ -2,6 +2,7 @@
   export type IconName =
     | 'back'
     | 'chevron'
+    | 'chevron-down'
     | 'plus'
     | 'more'
     | 'more-vertical'
@@ -61,6 +62,7 @@
 >
   {#if name === 'back'}<path d="M15 4.5 7.5 12l7.5 7.5" />
   {:else if name === 'chevron'}<path d="m9 5 7 7-7 7" />
+  {:else if name === 'chevron-down'}<path d="m5 8.5 7 7 7-7" />
   {:else if name === 'plus'}<path d="M12 4.5v15M4.5 12h15" />
   {:else if name === 'more'}<circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none" /><circle
       cx="12"

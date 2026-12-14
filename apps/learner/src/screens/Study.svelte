@@ -846,7 +846,7 @@
     gap: 10px;
     font-size: var(--fs-row);
     font-weight: 500;
-    letter-spacing: 0;
+    --tracking: 0;
     font-variant-numeric: tabular-nums;
     color: var(--ink);
   }
@@ -942,7 +942,6 @@
     margin: 0;
     font-size: var(--fs-reading);
     line-height: 1.4;
-    letter-spacing: var(--track-text);
   }
   .example {
     color: var(--ink-2);
@@ -1030,7 +1029,7 @@
     color: var(--accent-text);
     font-size: calc(var(--fs-row) * var(--fit, 1));
     font-weight: 680;
-    letter-spacing: -0.016em;
+    --tracking: var(--track-list);
     line-height: 1.15;
     text-align: center;
     transition: transform var(--dur-fast) var(--ease-out);

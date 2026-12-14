@@ -28,8 +28,10 @@
 </li>
 
 <style>
+  /* The line under the label reads as a paragraph, so it is not balanced like the label above it */
   .note {
     display: block;
     margin-top: 4px;
+    text-wrap: pretty;
   }
 </style>

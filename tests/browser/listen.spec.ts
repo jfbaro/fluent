@@ -331,14 +331,14 @@ test.describe('small phones and long translations', () => {
     await page.locator('.foot .btn-primary').waitFor();
   }
 
-  /** For each button, the lines its words take (the caret beside them aside) and whether any part is cut */
+  /** For each button, the lines its words take and whether any part is cut */
   const lines = (page: Page, selector: string) =>
     page.locator(selector).evaluateAll((els) =>
       els.map((el) => {
         const tops = new Set<number>();
         const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
         for (let node = words.nextNode(); node; node = words.nextNode()) {
-          if (!node.textContent?.trim() || node.parentElement?.closest('.caret')) continue;
+          if (!node.textContent?.trim()) continue;
           const range = document.createRange();
           range.selectNodeContents(node);
           for (const box of range.getClientRects()) if (box.width > 0) tops.add(Math.round(box.top));

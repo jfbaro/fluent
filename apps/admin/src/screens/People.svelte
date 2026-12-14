@@ -214,7 +214,7 @@
   .code {
     font-size: var(--fs-row);
     font-weight: 700;
-    letter-spacing: 0.12em;
+    --tracking: 0.12em;
   }
   :global(.people) td {
     vertical-align: middle;

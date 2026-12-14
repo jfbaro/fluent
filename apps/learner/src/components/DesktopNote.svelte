@@ -40,7 +40,7 @@
     margin: 8px 0 0;
     font-size: var(--fs-title);
     font-weight: 800;
-    letter-spacing: var(--track-title);
+    --tracking: var(--track-title);
     line-height: 1.1;
     text-wrap: balance;
   }

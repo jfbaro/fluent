@@ -39,7 +39,7 @@ body {
   margin: 0;
   font-size: var(--fs-title);
   font-weight: 800;
-  letter-spacing: var(--track-title);
+  --tracking: var(--track-title);
   line-height: 1.1;
 }
 
@@ -53,7 +53,7 @@ body {
   margin: 0;
   font-size: var(--fs-row);
   font-weight: 720;
-  letter-spacing: var(--track-list);
+  --tracking: var(--track-list);
   line-height: 1.25;
 }
 
@@ -82,7 +82,7 @@ body {
 code {
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-size: 0.88em;
-  letter-spacing: 0;
+  --tracking: 0;
   padding: 1px 6px;
   border-radius: 6px;
   background: var(--field);

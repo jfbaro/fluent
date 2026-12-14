@@ -147,12 +147,12 @@
           <Icon name="clock" size={22} />
           <span class="chip-text">
             <span class="long">{thinkText}</span><span class="short">{t('secondsShort', { n: think })}</span>
-          </span><span class="caret" aria-hidden="true">⌄</span>
+          </span><Icon name="chevron-down" size={16} stroke={2.2} />
         </button>
         <button class="chip" aria-label={speedText} onclick={() => (optionsOpen = true)}>
           <span class="chip-text">
             <span class="long">{speedText}</span><span class="short">{formatSpeed(speed)}</span>
-          </span><span class="caret" aria-hidden="true">⌄</span>
+          </span><Icon name="chevron-down" size={16} stroke={2.2} />
         </button>
       </div>
     </div>
@@ -255,7 +255,6 @@
     margin: 0 0 16px;
     font-size: var(--fs-reading);
     line-height: 1.4;
-    letter-spacing: var(--track-text);
   }
   .example {
     color: var(--ink-2);
@@ -333,8 +332,7 @@
     font-weight: 600;
     color: var(--accent-text);
   }
-  .chip :global(svg),
-  .caret {
+  .chip :global(svg) {
     flex: none;
   }
   .chip-text {
@@ -353,11 +351,6 @@
   }
   .options:global([data-overfull]) .short {
     display: inline;
-  }
-  .caret {
-    font-size: 0.9em;
-    line-height: 1;
-    transform: translateY(-0.2em);
   }
   .choices :global(.group-title:first-child) {
     margin-top: 0;
