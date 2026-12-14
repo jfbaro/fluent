@@ -22,8 +22,10 @@ commit is `b4f0a6b062ed6166`. Production must get the bytes the owner tested.
 - **GitHub runs the same deploy the Mac runs.** The button starts `.github/workflows/promote.yml`, which runs
   `npm run deploy` for production, with the same gate. The Cloudflare token, the account id and a copy of the site
   files (`.fluent/` configuration, deployment records and publish tokens) are secrets of a GitHub environment named
-  `production` that only `main` may use. One run at a time. The repository is public, so the run masks every
-  token and id in its log.
+  `production` that only `main` may use. One run at a time. Before it installs or runs anything from the commit, plain git in the
+  workflow (which comes from `main`) checks that `main` contains the commit, since the gate is code inside the commit
+  and GitHub serves a fork's commits through this repository too (R80). The repository is public, so the run masks
+  every token and id in its log.
 - **Production copies staging's release** byte for byte instead of building its own: the HTML, the manifest, every
   file and recording they name. Each digest is checked, and only what production lacks is copied, from staging's
   bucket, so the recordings never pass through GitHub. The Worker and the admin are still built from the commit.
