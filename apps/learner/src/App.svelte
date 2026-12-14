@@ -1,5 +1,6 @@
 <script lang="ts">
   import Brand from './components/Brand.svelte';
+  import appIcon from './assets/icons/icon.svg';
   import DesktopNote from './components/DesktopNote.svelte';
   import Toast, { dismissToast } from './components/Toast.svelte';
   import Account from './screens/Account.svelte';
@@ -27,7 +28,7 @@
   import { tick } from 'svelte';
   import { fade } from 'svelte/transition';
   import { usage } from './lib/usage.ts';
-  import { DESKTOP_QUERY, prefersReducedMotion } from './lib/platform.ts';
+  import { DESKTOP_QUERY, prefersReducedMotion, standalone } from './lib/platform.ts';
   import { reminders } from './lib/reminders.svelte.ts';
   import { homeScreen } from './lib/home-screen.svelte.ts';
   import { endListen } from './lib/listen-entry.ts';
@@ -41,6 +42,8 @@
   const Topics = () => import('./screens/Topics.svelte');
 
   const route = $derived(router.route);
+  /** Opened from the Home Screen, where an iPhone has just shown the launch image */
+  const installed = standalone();
   /** The tab of the screen on show, so the tab bar shows under it (decision 0084); none while signed out */
   const tab = $derived(app.boot === 'ready' ? tabOf(route) : null);
 
@@ -251,6 +254,9 @@
       {t('tryAgain')}
     </button>
   </div>
+{:else if installed}
+  <!-- Opened from the Home Screen: the launch image's icon stays where it was until the first screen (decision 0087) -->
+  <div class="splash launch" aria-busy="true"><img src={appIcon} alt="" width="112" height="112" /></div>
 {:else}
   <div class="splash" aria-busy="true"><Brand /></div>
 {/if}
@@ -309,6 +315,10 @@
     color: var(--ink-2);
     font-size: var(--fs-callout);
     animation: fade-in var(--dur-slow) var(--dur-slow) both;
+  }
+  /* Under the launch image, so no fade: the same icon in the same place */
+  .splash.launch {
+    animation: none;
   }
   @media (prefers-reduced-motion: reduce) {
     .splash {

@@ -13,6 +13,7 @@
 | 26 | The invitation code way in, where an administrator relays codes | `mockups/day/26-invitation-code.png` |
 | 27 to 31 | The welcome (in Safari on an iPhone, and elsewhere), Your way, the guided first card on its front and back | `mockups/day/27-welcome-iphone-safari.png`, `28-welcome.png`, `29-your-way.png`, `30-first-card-tip.png`, `31-first-card-tip-back.png` |
 | 32 to 36 | The tab bar on Study, Listen, Library, Progress and Settings | `mockups/day/32-study-tabs.png`, `33-listen-tabs.png`, `34-library-tabs.png`, `35-progress-tabs.png`, `36-settings-tabs.png` |
+| 37 | The launch image an iPhone shows while Fluent opens from the Home Screen | `mockups/day/37-launch.png` |
 
 Mockups 03, 05 and 06 come from ChatGPT's handoff of 13 December 2026 and show the two-grade card
 ([0052](../decisions/0052-two-grade-card-as-built.md)); mockup 04, the old gesture guide, is gone. Since
@@ -48,6 +49,9 @@ Mockups 32 to 36 are the tab bar of [0084](../decisions/0084-tabs-at-the-bottom.
 drawn in Portuguese on the real app and approved on 13 December 2026. Renders 32 to 36 show the same screens in
 Portuguese; the other renders show the bar in English. Where a mockup from before 0084 (03, 08, 11, 12, 19) has a
 Library or Back button at the top left or no tabs, mockups 32 to 36 win.
+
+Mockup 37 is the launch image of [0087](../decisions/0087-an-iphone-launch-image.md), drawn and approved on 13
+December 2026. Render 37 is the picture the release links for a 390 x 844 pt iPhone, in Day and Night.
 
 Mockup 25 extends mockup 11 with what [0065](../decisions/0065-progress-shows-the-learner-their-own-use.md) adds.
 It was drawn on the real screen and approved on 13 December 2026; render 25 shows the whole page at once.

@@ -68,6 +68,31 @@ test.describe('offline', () => {
     await context.setOffline(false);
   });
 
+  for (const [locale, lang, words] of [
+    ['pt-BR', 'pt-BR', 'O Fluent precisa de conexão para terminar de se preparar. Conecte-se e abra de novo.'],
+    ['es-ES', 'es', 'Fluent necesita conexión para terminar de prepararse. Conéctate y ábrelo de nuevo.'],
+    ['fr-FR', 'fr', 'Fluent a besoin d’une connexion pour finir de se préparer. Connectez-vous et rouvrez-le.'],
+    ['en-US', 'en', 'Fluent needs a connection to finish setting up. Connect and open it again.']
+  ] as const)
+    test(
+      `before Fluent has finished setting up, its page for no connection speaks the phone’s language, ${locale} (R85)`,
+      { tag: '@regression' },
+      async ({ browser, browserName }) => {
+        test.skip(browserName !== 'chromium', 'Playwright holds back a service worker’s downloads only in Chrome');
+        const context = await browser.newContext({ locale });
+        // The release never finishes downloading, so the phone has no copy of Fluent to open yet
+        await context.route('**/content/**', (route) => route.abort());
+        const page = await context.newPage();
+        await page.goto('/');
+        await page.evaluate(() => navigator.serviceWorker.ready);
+        await context.setOffline(true);
+        await page.reload();
+        await expect(page.locator('body')).toHaveText(words);
+        await expect(page.locator('html')).toHaveAttribute('lang', lang);
+        await context.close();
+      }
+    );
+
   test('signing in needs a connection and says so', async ({ page, context }) => {
     await page.goto('/sign-in');
     await toCodeSignIn(page);

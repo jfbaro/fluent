@@ -32,6 +32,7 @@ import {
   type WorkerMessage
 } from '../lib/sw-protocol.ts';
 import { uploadIfDue } from '../lib/usage-store.ts';
+import { needsConnectionPage } from './offline-page.ts';
 import { sha256Hex } from '@fluent/shared/digest';
 import { documentHeaders } from '@fluent/shared/security';
 
@@ -474,10 +475,10 @@ async function navigate(event: FetchEvent): Promise<Response> {
   try {
     return await fetch(event.request);
   } catch {
-    return new Response(
-      '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Fluent</title><body style="font:18px system-ui;padding:48px 28px;background:#eef0f5;color:#141622">Fluent needs a connection to finish setting up. Connect and open it again.</body>',
-      { status: 503, headers: documentHeaders() }
-    );
+    return new Response(needsConnectionPage(self.navigator.languages ?? []), {
+      status: 503,
+      headers: documentHeaders()
+    });
   }
 }
 
