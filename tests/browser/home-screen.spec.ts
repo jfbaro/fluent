@@ -229,6 +229,62 @@ test.describe('installed iPhone app', () => {
     await expect(page.getByText('Reminders')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add to Home Screen' })).toHaveCount(0);
   });
+
+  test('opening, the icon of the launch image stays where it was, without a fade, until the first screen (decision 0087)', async ({
+    learner: { page }
+  }) => {
+    // What the opening screen showed, noted the moment it appears: boot is too quick to look at it afterwards
+    await page.addInitScript(() => {
+      new MutationObserver((_, observer) => {
+        const icon = document.querySelector<HTMLElement>('.splash.launch img');
+        if (!icon) return;
+        const box = icon.getBoundingClientRect();
+        (window as unknown as { launch: unknown }).launch = {
+          centre: [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)],
+          size: [box.width, box.height],
+          animation: getComputedStyle(icon.parentElement!).animationName,
+          brand: document.querySelectorAll('.splash .brand').length
+        };
+        observer.disconnect();
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.reload();
+    await page.waitForSelector('article.card');
+    const { width, height } = page.viewportSize()!;
+    expect(await page.evaluate(() => (window as unknown as { launch: unknown }).launch)).toEqual({
+      centre: [Math.round(width / 2), Math.round(height / 2)],
+      size: [112, 112],
+      animation: 'none',
+      brand: 0
+    });
+  });
+});
+
+test('an iPhone gets a launch image for its screen in Day and Night, and the app never downloads them (decision 0087)', async ({
+  learner: { page },
+  request
+}) => {
+  const html = await (await request.get('/')).text();
+  const links = [...html.matchAll(/<link rel="apple-touch-startup-image" media="([^"]+)" href="([^"]+)" \/>/g)];
+  // 13 iPhone screen sizes, each in Day and Night
+  expect(links).toHaveLength(26);
+  const media = links.map(([, query]) => query);
+  for (const scheme of ['light', 'dark'])
+    expect(media).toContain(
+      'screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and ' +
+        `(orientation: portrait) and (prefers-color-scheme: ${scheme})`
+    );
+  for (const [, , href = ''] of links.slice(0, 2)) {
+    const image = await request.get(href);
+    expect([href, image.status(), image.headers()['content-type']]).toEqual([href, 200, 'image/png']);
+  }
+  const downloads = await page.evaluate(async () => {
+    const manifestUrl = document.querySelector<HTMLMetaElement>('meta[name="fluent-release-manifest"]')!.content;
+    const manifest = await (await fetch(manifestUrl)).json();
+    return manifest.assets.map((a: { url: string }) => a.url);
+  });
+  expect(downloads.length).toBeGreaterThan(0);
+  expect(downloads.filter((url: string) => url.includes('/launch-'))).toEqual([]);
 });
 
 test.describe('Android', () => {
