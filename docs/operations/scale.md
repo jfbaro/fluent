@@ -71,7 +71,7 @@ third of the daily limit, before anyone studies.
 | Workers Logs: 0.5 GB a day | 1.3 sampled events (10% sample) | far more than the request limit | Logging stops for the day |
 | CPU: 10 ms per request | Admin › Usage: about 23 µs per stored day | about 15 daily learners for a 30-day report, 5 for 90 days | Error 1102 on that page |
 | Cron: 40 reminders every 10 minutes | 1, if reminders are on | 5,760 a day, 240 an hour, possibly fewer (below) | Reminders arrive late |
-| 1,000 calls to R2 or D1 in one request | Publishing only | Not per learner | Publishing fails; batches of 500 keep it under (below) |
+| 1,000 calls to R2 or D1 in one request | Publishing only | Not per learner | Publishing fails; batches of 100 keep it under (below) |
 
 While the Worker is stopped, installed phones keep studying offline. New installs, sign-ins, updates, statistics
 uploads and reminders wait for the next UTC day.
@@ -113,7 +113,9 @@ uploads and reminders wait for the next UTC day.
   of about 2,700 cards), more with Listen. **About 12 full downloads use up the whole day** for everyone.
 - Publishing: `publish.mjs` asked the Worker about 2,000 objects per call and the Worker checks each one in R2, but
   the free plan allows 1,000 calls to R2 and D1 in one request. Fixed with the audio work: batches of 500, and the
-  Worker refuses more (pull request 23, regression R25).
+  Worker refuses more (pull request 23, regression R25). On 14 December 2026, with 8,439 clips, a batch of 500 went
+  over the 10 ms of CPU a request may use (error 1102) and the staging deploy stopped: batches are now 100, and a
+  check the Worker still refuses is asked again in halves, down to 25 (regression R87).
 
 ## 6. What to change, and when
 

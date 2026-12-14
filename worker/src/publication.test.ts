@@ -1,6 +1,6 @@
 // Publishing asks R2 which objects it already has, one R2 call per object. Workers Free allows 1,000 calls to
-// Cloudflare services in one request, so a check holds at most LIMITS.maxObjectsPerCheck objects, and the publish
-// tool sends them in batches of that size (tools/release/batches.mjs).
+// Cloudflare services and 10 ms of CPU in one request, so a check holds at most LIMITS.maxObjectsPerCheck objects
+// (R25, R87), and the publish tool sends them in batches of that size (tools/release/batches.mjs).
 //
 // Link previews need absolute addresses (decision 0047). The release does not know where it is served, so its tags
 // carry __FLUENT_ORIGIN__ (tools/release/link-preview.mjs) and the learner page fills in the address it was asked on.
