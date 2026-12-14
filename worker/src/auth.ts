@@ -327,7 +327,21 @@ export async function openSession(env: Env, userId: string, now: number, method:
     ).bind(tokenMac, now, now + SESSION_TTL_MS, now, method, userId)
   ]);
   if (!session?.meta.changes) throw new HttpError(401, 'SIGNED_OUT', 'Sign in to continue.');
-  return setCookie(env, SESSION_COOKIE, token, { maxAgeS: SESSION_TTL_MS / 1000, sameSite: 'Lax' });
+  return sessionCookie(env, token);
+}
+
+const sessionCookie = (env: Env, token: string) =>
+  setCookie(env, SESSION_COOKIE, token, { maxAgeS: SESSION_TTL_MS / 1000, sameSite: 'Lax' });
+
+/**
+ * The cookie of a session that getUser() has just accepted, for another 180 days. The server already keeps a session
+ * for 180 days after its last use; without this the browser still dropped the cookie 180 days after sign-in, however
+ * often the app was used, and the phone stopped taking new releases with no word (R108, decision 0106). The token is
+ * the same, so the session's life on the server is unchanged.
+ */
+export function renewedSessionCookie(request: Request, env: Env): string | null {
+  const token = readCookie(request, env, SESSION_COOKIE);
+  return token && /^[0-9a-f]{64}$/.test(token) ? sessionCookie(env, token) : null;
 }
 
 export async function getUser(request: Request, env: Env): Promise<User | null> {

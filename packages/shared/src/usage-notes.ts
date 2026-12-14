@@ -107,6 +107,9 @@ export const COUNTER_NOTES: Record<string, string> = {
   'reminders.notNow': 'Reminder offer put off with Not now',
   'reminders.denied': 'Notification permission refused by the learner or the phone',
   'reminders.failed': 'Reminders that could not be turned on (no connection or push service error)',
+  'signIn.ended':
+    'Launches where the daily sign-in check found that the Worker no longer knows this phone’s session (decision 0106)',
+  'signIn.again': 'Sign in tapped to sign in again, on All done or after Check for updates (decision 0106)',
   'share.settings': 'Share Fluent tapped in Settings › About',
   'share.invitation': 'Share Fluent tapped on the invitation after a strong day',
   'share.offered': 'Invitation to share Fluent shown on the All done card (once per phone)',

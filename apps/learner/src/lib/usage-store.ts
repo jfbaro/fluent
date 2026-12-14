@@ -23,6 +23,7 @@ import {
   type UsageUploadResult
 } from '@fluent/shared/usage';
 import { utcDay } from '@fluent/shared/time';
+import { done } from './db.ts';
 
 export interface DayRecord {
   /** `${accountId}|${day}` */
@@ -87,14 +88,6 @@ function wrap<T>(req: IDBRequest<T>): Promise<T> {
   });
 }
 
-function finished(tx: IDBTransaction): Promise<void> {
-  return new Promise((resolve, reject) => {
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error ?? new Error('usage transaction failed'));
-    tx.onabort = () => reject(tx.error ?? new Error('usage transaction aborted'));
-  });
-}
-
 export async function getKv<T>(key: string): Promise<T | undefined> {
   const db = await openDb();
   return (await wrap(db.transaction(KV).objectStore(KV).get(key))) as T | undefined;
@@ -105,7 +98,7 @@ export async function setKv(key: string, value: unknown): Promise<void> {
   const tx = db.transaction(KV, 'readwrite');
   if (value === undefined || value === null) tx.objectStore(KV).delete(key);
   else tx.objectStore(KV).put(value, key);
-  await finished(tx);
+  await done(tx);
 }
 
 /** Random id for this install, created on first use */
@@ -143,7 +136,7 @@ export async function addDelta(accountId: string, delta: UsageDay, localOnly = f
     if (localOnly) record.localOnly = true;
     store.put(record);
   };
-  await finished(tx);
+  await done(tx);
 }
 
 export async function records(accountId: string): Promise<DayRecord[]> {
@@ -176,7 +169,7 @@ async function eachRecord(accountId: string, visit: (r: DayRecord, store: IDBObj
   all.onsuccess = () => {
     for (const r of all.result as DayRecord[]) visit(r, store);
   };
-  await finished(tx);
+  await done(tx);
 }
 
 /**

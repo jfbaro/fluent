@@ -17,8 +17,8 @@
   let error = $state('');
   let refusedTitle: HTMLHeadingElement | undefined = $state();
   const options = $derived(app.signInOptions);
-  /** Opened from the welcome, which Back returns to (decision 0079) */
-  const fromWelcome = router.backTarget() === '/welcome';
+  /** Opened from the welcome, which Back returns to (decision 0079), or to sign in again over study (decision 0106) */
+  const withBack = router.backTarget() === '/welcome' || app.boot === 'ready';
   /** Codes come from the person who invited you, not by email */
   const relayed = $derived(options?.signUp === 'invite');
 
@@ -73,7 +73,7 @@
 
 <div class="screen">
   <TopBar>
-    {#snippet left()}{#if fromWelcome}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}>
+    {#snippet left()}{#if withBack}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}>
           <Icon name="back" size={28} />
         </button>{/if}{/snippet}
     {#snippet center()}<Brand />{/snippet}

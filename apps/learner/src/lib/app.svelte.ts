@@ -9,6 +9,7 @@ import { ApiFailure, api } from './api.ts';
 import { prepareInterface, uiLanguage } from './i18n.svelte.ts';
 import { BUILD_MARK } from './build-mark.ts';
 import {
+  done,
   readLocalAccount,
   writeLocalAccount,
   UserDb,
@@ -30,6 +31,7 @@ import { whenIdle } from './idle.ts';
 import { preloadHighlight } from './translations.svelte.ts';
 import { watchForReleases } from './release-watch.ts';
 import { signUpPaused } from './sign-in.ts';
+import { SIGN_IN_CHECKED_KEY, confirmSignIn, signInCheckDue } from './sign-in-check.ts';
 import { typeset } from '@fluent/shared/typeset';
 import { router } from './router.svelte.ts';
 import { settings } from './settings.svelte.ts';
@@ -62,6 +64,8 @@ class AppState {
   signInOptions = $state<SignInOptions | null>(null);
   /** The last sign-in was refused because sign-up is paused and the person has no account: Sign in says why (decision 0045) */
   signUpRefused = $state(false);
+  /** The Worker said this phone's session has ended: All done offers Sign in, and new releases wait for it (0106) */
+  sessionEnded = $state(false);
   online = $state(navigator.onLine);
   db: UserDb | null = null;
 
@@ -75,6 +79,12 @@ class AppState {
     addEventListener('offline', () => (this.online = false));
     void sw.register();
     watchForReleases(() => router.route.name);
+    // The worker was refused a new release: ask the Worker whether this phone's session has ended (decision 0106)
+    $effect.root(() => {
+      $effect(() => {
+        if (sw.status.updateWaitsFor === 'sign-in' && this.boot === 'ready') void this.checkSignIn(true);
+      });
+    });
     let readable = true;
     // The phone's language, loaded while the account is read: what someone signed out sees (decision 0083)
     const copy = prepareInterface();
@@ -141,14 +151,16 @@ class AppState {
       await study.init(this.db, account.id);
       await copy;
       this.boot = 'ready';
-      // Right after the first sign-in on this phone, Your way comes before the first card (decision 0079).
-      if (router.route.name.startsWith('sign-in'))
+      // Right after the first sign-in on this phone, Your way comes before the first card (decision 0079). Google's
+      // answer to Sign in again stays, so its screen collects it (decision 0106).
+      if (router.route.name.startsWith('sign-in') && !(router.route.name === 'sign-in-google' && this.googlePending()))
         router.go(firstRun() ? '/your-way' : '/', { replace: true, direction: 'none' });
       this.started();
       // Everything below is background work after the first card is on screen.
       requestAnimationFrame(() => {
         usage.launched();
         void sw.request({ type: 'setup' });
+        void this.checkSignIn();
         void this.flushOutbox();
         void this.refreshSubmissions();
         void sw.persist();
@@ -251,6 +263,16 @@ class AppState {
   private async signedIn(res: MeResponse): Promise<void> {
     const previous = await readLocalAccount();
     const account: LocalAccount = { ...res.user, signedInAt: Date.now(), locked: false };
+    if (this.boot === 'ready' && this.account?.id === account.id) {
+      // Signed in again while studying (decision 0106): the open profile stays, and the waiting release downloads now.
+      await writeLocalAccount(account);
+      this.account = account;
+      this.sessionEnded = false;
+      void this.db?.setMeta(SIGN_IN_CHECKED_KEY, Date.now()).catch(() => undefined);
+      router.go('/', { replace: true, direction: 'back' });
+      void sw.request({ type: 'setup' });
+      return;
+    }
     if (previous && previous.id !== account.id) {
       // Another account signs in on this device: close the previous profile without deleting it.
       endListen();
@@ -260,6 +282,45 @@ class AppState {
     }
     await writeLocalAccount(account);
     await this.open(account);
+  }
+
+  /**
+   * Once a day online, after the first card, confirms with the Worker that this phone is still signed in, which also
+   * keeps the session and its cookie for another 180 days (decision 0106, R108). `force` asks now, when the service
+   * worker was refused a new release; at most once a minute.
+   */
+  private signInCheck: { at: number; running: boolean } = { at: 0, running: false };
+  private async checkSignIn(force = false): Promise<void> {
+    const db = this.db;
+    if (!db || !navigator.onLine || this.signInCheck.running) return;
+    if (force ? Date.now() - this.signInCheck.at < 60_000 : !signInCheckDue(await db.meta<number>(SIGN_IN_CHECKED_KEY)))
+      return;
+    this.signInCheck = { at: Date.now(), running: true };
+    try {
+      const result = await confirmSignIn();
+      if (this.db !== db) return;
+      if (result === 'signed-in') {
+        this.sessionEnded = false;
+        await db.setMeta(SIGN_IN_CHECKED_KEY, Date.now());
+      } else if (result === 'ended' && !this.sessionEnded) {
+        this.sessionEnded = true;
+        usage.count('signIn.ended');
+      }
+    } catch (err) {
+      console.warn('sign-in check failed', err);
+    } finally {
+      this.signInCheck.running = false;
+    }
+  }
+
+  /** Sign in again after the session ended, from All done or Check for updates. Study stays open behind Sign in. */
+  signInAgain(): void {
+    if (!this.account) return;
+    usage.count('signIn.again');
+    // Check for updates may ask before the Worker's answer is in: the worker was already refused the release
+    this.sessionEnded = true;
+    this.pendingEmail = this.account.email;
+    router.go('/sign-in');
   }
 
   /** Locks the local profile; study data stays on the device for the next sign-in with the same email. */
@@ -326,10 +387,7 @@ class AppState {
       };
       tx.objectStore('outbox').put(outbox);
     }
-    await new Promise<void>((resolve, reject) => {
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
+    await done(tx);
     this.personal = [record, ...this.personal];
     registerPersonal([toCard(record)]);
     usage.count('expression.added');
@@ -346,11 +404,7 @@ class AppState {
     tx.objectStore('outbox').delete(id);
     tx.objectStore('cards').delete(id);
     // Nothing on screen changes until the deletion is on disk; an aborted transaction rejects.
-    await new Promise<void>((resolve, reject) => {
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error ?? new Error('aborted'));
-    });
+    await done(tx);
     const rec = this.personal.find((m) => m.id === id);
     this.personal = this.personal.filter((m) => m.id !== id);
     unregisterPersonal(id);
