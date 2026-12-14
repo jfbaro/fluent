@@ -12,6 +12,27 @@ body {
   line-height: 1.45;
 }
 
+/* The admin's geometry (decision 0078). On a phone the brand, the first tab's word, the page title and the panels
+   all start on the gutter, and a panel's words start one padding further in. A desk keeps the learner's margins. */
+:root {
+  --gutter: 16px;
+  --pad: 20px;
+}
+
+@media (max-width: 359.98px) {
+  :root {
+    --gutter: 12px;
+    --pad: 16px;
+  }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: 24px;
+    --pad: 24px;
+  }
+}
+
 /* ---------- Type roles ---------- */
 
 .page-title {
@@ -168,12 +189,34 @@ code {
   display: block;
 }
 
+/* A wide panel sets its facts in two columns, so a value stays near its label instead of a screen's width away */
+@container (min-width: 44rem) {
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 48px;
+  }
+  .facts > div:nth-child(2) {
+    border-top: 1px solid var(--line);
+  }
+}
+
 /* ---------- Tables ---------- */
 
 .table-wrap {
   position: relative;
   overflow-x: auto;
   overscroll-behavior-x: contain;
+}
+
+/* A table with more columns past the panel's edge fades there, and its fixed first column casts a line over the
+   columns that slid under it */
+.table-wrap.more-after {
+  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+}
+
+.table-wrap.more-before .table.sticky :is(th, td):first-child:not([colspan]) {
+  box-shadow: inset -1px 0 var(--line);
 }
 
 .table {
@@ -197,6 +240,12 @@ code {
   font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--ink-2);
+}
+
+/* A heading over a column of figures may take two lines, so the column is as wide as its figures */
+.table thead th.num {
+  white-space: normal;
+  text-wrap: balance;
 }
 
 /* Figures in columns line up digit under digit. Only figures and dates: Inter's tabular forms also widen the hyphen,
@@ -254,6 +303,18 @@ code {
   }
 }
 
+/* Column headings for the wide columns only: read aloud in a narrow panel, where one heading over a list says nothing */
+@container (width < 56rem) {
+  .head-when-wide {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
 /* ---------- Controls: one height, one radius ---------- */
 
 .button {
@@ -291,6 +352,28 @@ code {
 
 .button.danger {
   color: var(--danger);
+}
+
+/* An action repeated on every row: its words alone, so a list is not a wall of buttons; the tap size stays */
+.button.quiet {
+  padding: 0 12px;
+  background: transparent;
+  color: var(--accent-text);
+}
+
+.button.quiet:hover {
+  background: var(--chip);
+}
+
+.button.quiet.danger {
+  color: var(--danger);
+}
+
+/* The one big action of a panel: Resume sign-ups, Publish to production */
+.button.big {
+  min-height: 56px;
+  padding: 0 28px;
+  font-size: var(--fs-row);
 }
 
 /* The red button: pauses sign-ups, after a confirmation (decision 0045) */

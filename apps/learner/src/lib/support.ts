@@ -16,8 +16,8 @@ export interface SupportConfig {
 
 export const SUPPORT: SupportConfig = {
   creator: 'Jean',
-  kofi: '',
-  pixKey: ''
+  kofi: 'jfbaro',
+  pixKey: '022ca4df-05c7-4c2f-b966-a28cd1f8b24b'
 };
 
 const KOFI_NAME = /^[A-Za-z0-9_]{2,40}$/;

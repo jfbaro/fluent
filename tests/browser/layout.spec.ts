@@ -6,7 +6,15 @@
  */
 import type { Page } from '@playwright/test';
 import { seedDemoHistory } from '../support/demo-history.ts';
-import { addExpression, showMeaning, signIn, uniqueEmail, useInterface, wait } from '../support/fluent.ts';
+import {
+  addExpression,
+  showMeaning,
+  signIn,
+  toCodeSignIn,
+  uniqueEmail,
+  useInterface,
+  wait
+} from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const SCREENS = [
@@ -356,8 +364,9 @@ test(
     expect(await page.locator('.meta').textContent()).toMatch(spaced);
     await page.goto('/progress');
     await page.getByRole('radio', { name: 'Today' }).click();
-    await expect(page.locator('.m-sub').first()).toContainText('·');
-    expect(await page.locator('.m-sub').first().textContent()).toMatch(spaced);
+    const recall = page.locator('.metric', { has: page.getByText('Recall retention', { exact: true }) });
+    await expect(recall.locator('.m-sub').first()).toContainText('·');
+    expect(await recall.locator('.m-sub').first().textContent()).toMatch(spaced);
   }
 );
 
@@ -368,6 +377,7 @@ test(
     await page.setViewportSize({ width: 320, height: 640 });
     const email = uniqueEmail('a much longer address than most people have');
     await page.goto('/sign-in');
+    await toCodeSignIn(page);
     await page.fill('#email', email);
     await page.click('button[type=submit]');
     await page.waitForURL('**/sign-in/code');
@@ -486,3 +496,35 @@ test(
     }
   }
 );
+
+test('the welcome and Your way fit a 320 pt screen in every language: nothing cut off, no word broken, buttons whole', async ({
+  browser,
+  learner: { page }
+}) => {
+  /** Safari on an iPhone: the welcome's longest buttons (Add to Home Screen, Continue in Safari) */
+  const iphoneSafari =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
+  for (const [language, code] of LANGUAGES) {
+    for (const userAgent of [undefined, iphoneSafari]) {
+      const context = await browser.newContext({ viewport: { width: 320, height: 568 }, locale: code, userAgent });
+      const welcome = await context.newPage();
+      await welcome.goto('/');
+      await welcome.waitForURL('**/welcome');
+      await welcome.locator('.welcome .btn-primary').waitFor();
+      await wait(350);
+      const where = `${code} welcome${userAgent ? ' in Safari on an iPhone' : ''}`;
+      expect(await cutOff(welcome), where).toEqual([]);
+      expect(await brokenWords(welcome), where).toEqual([]);
+      expect(await buttonFaults(welcome, 2), where).toEqual([]);
+      await context.close();
+    }
+    if (code !== 'en') await useInterface(page, language, code);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/your-way');
+    await page.locator('.your-way .btn-primary').waitFor();
+    await wait(350);
+    expect(await cutOff(page), `${code} Your way`).toEqual([]);
+    expect(await brokenWords(page), `${code} Your way`).toEqual([]);
+    expect(await buttonFaults(page, 2), `${code} Your way`).toEqual([]);
+  }
+});

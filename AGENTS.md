@@ -5,9 +5,9 @@ repetition and pronunciation audio, plus an online-only admin at `/admin`, all s
 
 ## Read first
 
-1. [`docs/commandments.md`](docs/commandments.md): the rules every change follows. Above all: look for existing
-   code before writing new code, and turn behaviour used in two or more places into one well-named function,
-   module or component with a single job.
+1. [`docs/commandments.md`](docs/commandments.md): the rules every change follows, including the binding priority order and
+   sustained performance rules. Look for existing code before writing new code. For performance or platform-specific
+   work, read `docs/quality/performance-protocol.md` and `docs/quality/platform-optimisations.md`.
 2. `docs/README.md` for which document wins when they disagree.
 3. `docs/decisions/` for choices that override the specifications.
 4. `docs/product/requirements.md` for what the app does and the quality bar.
@@ -45,13 +45,18 @@ npm run test:smoke                       # the journeys tagged @smoke, as a pull
 npm run test:regressions                 # only the tests that keep fixed bugs fixed
 npm run render:screens                   # every screen with a month of history, beside its mockup
 npm run render:link-preview              # the link preview image, after a change to the study card's look
+npm run render:pix-qr                    # the Pix QR code, after a change to the Pix key (decision 0080)
 npm run test:perf                        # frame pacing with a slowed CPU
+npm run test:network                     # requests, bytes and waits behind a stand-in Cloudflare edge (decision 0073)
 npm run test:lighthouse                  # Lighthouse on a phone and installability, against npm run dev
 npm run check:size                       # download size budgets (after npm run build)
 npm run check:headers                    # security headers, against npm run dev
 npm run check:code-scan                  # Semgrep security rules (needs: pipx install semgrep)
+npm run check:pwa                        # pwa-check on the install manifest, launch images and worker, against npm run dev
 npm run deploy -- --staging --note "..." # staging first (after npm run setup:cloudflare -- --staging)
-npm run deploy -- --note "..."           # production: only main, green on GitHub, and passed on staging
+npm run deploy -- --note "..."           # production: on main, green on GitHub, and passed on staging
+npm run setup:promote                    # once: staging's Publish to production button runs that on GitHub (0081)
+npm run check:parity                     # every difference between staging and production (decision 0077)
 npm run check:site -- --url http://127.0.0.1:8787 --learner   # the outside check a deploy runs, against npm run dev
 ```
 
@@ -68,9 +73,11 @@ npm run check:site -- --url http://127.0.0.1:8787 --learner   # the outside chec
   check or update check before the first card renders.
 - Learning history never leaves the device (decision 0002). No endpoint may accept ratings of a card, memory
   states, progress or private notes. Usage statistics are daily counts with no card or text (decision 0011);
-  add a counter to `COUNTER_NOTES` with its meaning when you add one.
+  add a counter to `COUNTER_NOTES` (`packages/shared/src/usage-notes.ts`) with its meaning when you add one.
 - A release reaches production only through staging (decision 0063): `npm run deploy` refuses a commit that is
-  not `main`, not green on GitHub with every journey, or not passed on staging. Never work around it.
+  not on `main`, not green on GitHub with every journey, or not passed on staging. Never work around it. Staging runs
+  like production (decision 0077): a setting, secret or switch added to one site is added to the other (only staging
+  holds `GITHUB_PROMOTE_TOKEN`, decision 0081).
 - Published objects are immutable and content-addressed. Never overwrite bytes under an existing key; a
   change gets a new digest and a new URL. The learner HTML is the only mutable pointer.
 - A new release becomes active only after every required object is verified, and only at a navigation.
@@ -83,8 +90,11 @@ npm run check:site -- --url http://127.0.0.1:8787 --learner   # the outside chec
 - Swipe motion writes only `transform`, `opacity` and CSS variables during a drag. No layout work per frame.
 - Every swipe has an equivalent button on the card and a key; Undo always works. Swipes go through
   the learner's swipe layout (`lib/gestures.ts`); never hard-code a direction to an action.
-- User-facing copy lives in `apps/learner/src/lib/strings.ts` in English, Brazilian Portuguese, Spanish and
-  French. Keep terms consistent across screens.
+- User-facing copy lives in `apps/learner/src/lib/strings.ts` (English, the source of every key) and beside it in
+  `strings-pt-br.ts`, `strings-es.ts` and `strings-fr.ts`, each loaded only for its own language (decision 0083).
+  Every key in all four, written naturally, not word for word. Keep terms consistent across screens. The one
+  sentence the service worker shows on its own (no connection before the first setup) is in `src/sw/offline-page.ts`,
+  in the same four languages.
 - Write copy and documentation in plain language. Do not use em dashes.
 
 ## Naming

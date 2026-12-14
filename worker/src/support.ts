@@ -11,7 +11,7 @@
 import type { SupportReport } from '@fluent/shared/api';
 import type { Env } from './env.ts';
 import { hmac, safeEqual } from './crypto.ts';
-import { HttpError, json, str } from './http.ts';
+import { HttpError, json, parseJsonObject, readBody, str } from './http.ts';
 
 const TYPES = new Set(['Donation', 'Subscription', 'Shop Order', 'Commission']);
 const DAY_MS = 86_400_000;
@@ -39,11 +39,13 @@ async function sameSecret(env: Env, given: string, expected: string): Promise<bo
 
 export async function receiveKofi(request: Request, env: Env): Promise<Response> {
   if (!env.KOFI_VERIFICATION_TOKEN) throw new HttpError(404, 'NOT_FOUND');
-  if (Number(request.headers.get('Content-Length') ?? 0) > 65_536) throw new HttpError(413, 'BODY_TOO_LARGE');
+  const body = await readBody(request, 65_536);
   let payment: KofiPayment;
   try {
-    const form = await request.formData();
-    payment = JSON.parse(String(form.get('data') ?? '')) as KofiPayment;
+    const form = await new Response(body, {
+      headers: { 'Content-Type': request.headers.get('Content-Type') ?? '' }
+    }).formData();
+    payment = parseJsonObject<KofiPayment>(String(form.get('data') ?? ''));
   } catch {
     throw new HttpError(400, 'INVALID_PAYLOAD');
   }

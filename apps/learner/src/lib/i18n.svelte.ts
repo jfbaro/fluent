@@ -1,9 +1,53 @@
 import { languageNameIn } from '@fluent/shared/languages';
-import { en, es, fr, ptBR, type Dictionary, type StringKey } from './strings.ts';
+import { en, type Dictionary, type StringKey } from './strings.ts';
 import type { PersonalStatus } from './db.ts';
+import { interfaceFor, type InterfaceLanguage } from './interface-language.ts';
 import { settings } from './settings.svelte.ts';
 
-const dictionaries: Record<string, Dictionary> = { en, 'pt-BR': ptBR, es, fr };
+/** Each language but English is a module of its own, so a phone downloads and reads only its own (decision 0083) */
+function importCopy(lang: Exclude<InterfaceLanguage, 'en'>): Promise<{ default: Dictionary }> {
+  switch (lang) {
+    case 'pt-BR':
+      return import('./strings-pt-br.ts');
+    case 'es':
+      return import('./strings-es.ts');
+    case 'fr':
+      return import('./strings-fr.ts');
+  }
+}
+
+/** The copy loaded so far. A language that arrives replaces the record, so every t() reads again. */
+let loaded = $state.raw<Partial<Record<InterfaceLanguage, Dictionary>>>({ en });
+/** The language last ready, still shown for the moment a newly chosen one takes to load */
+let shown: InterfaceLanguage = 'en';
+const loading = new Map<InterfaceLanguage, Promise<void>>();
+
+/**
+ * Loads the copy of the interface language. Fluent waits for it before its first screen, so nothing shows in English
+ * first; a language chosen later replaces the old one as soon as it has loaded. The modules are part of the release,
+ * so this works offline. Copy that cannot load leaves English on screen, never an error.
+ */
+export function prepareInterface(lang: InterfaceLanguage = uiLanguage()): Promise<void> {
+  if (lang === 'en' || loaded[lang]) {
+    shown = lang;
+    return Promise.resolve();
+  }
+  let pending = loading.get(lang);
+  if (!pending) {
+    pending = importCopy(lang).then(
+      (module) => {
+        shown = lang;
+        loaded = { ...loaded, [lang]: module.default };
+      },
+      (err: unknown) => {
+        loading.delete(lang);
+        console.warn('Interface copy did not load:', lang, err);
+      }
+    );
+    loading.set(lang, pending);
+  }
+  return pending;
+}
 
 export const LANGUAGE_NAMES: Record<string, string> = {
   en: 'English',
@@ -12,31 +56,25 @@ export const LANGUAGE_NAMES: Record<string, string> = {
   fr: 'Français'
 };
 
-/** A language's name in the interface language ("Brazilian Portuguese", "portugais (Brésil)") */
+/**
+ * A language's name in the interface language, as it reads inside a sentence ("Brazilian Portuguese", "portugais
+ * (Brésil)"). Portuguese, Spanish and French write language names in lower case, but Safari gives them capitalised,
+ * as for a menu ("Francês"), so their first letter is lowered (R92). English keeps its capital.
+ */
 export function languageName(code: string): string {
-  return languageNameIn(code, uiLanguage()) ?? LANGUAGE_NAMES[code] ?? code;
+  const ui = uiLanguage();
+  const name = languageNameIn(code, ui) ?? LANGUAGE_NAMES[code] ?? code;
+  return ui === 'en' ? name : name.charAt(0).toLocaleLowerCase(ui) + name.slice(1);
 }
 
-function deviceInterface(): 'en' | 'pt-BR' | 'es' | 'fr' {
-  for (const lang of navigator.languages ?? []) {
-    const l = lang.toLowerCase();
-    if (l.startsWith('pt')) return 'pt-BR';
-    if (l.startsWith('es')) return 'es';
-    if (l.startsWith('fr')) return 'fr';
-    if (l.startsWith('en')) return 'en';
-  }
-  return 'en';
-}
-
-export function uiLanguage(): 'en' | 'pt-BR' | 'es' | 'fr' {
+export function uiLanguage(): InterfaceLanguage {
   const v = settings.prefs.interface;
-  return v === 'auto' ? deviceInterface() : v;
+  return v === 'auto' ? interfaceFor(navigator.languages ?? []) : v;
 }
 
 /** Translate a key with {placeholders}. Reactive: reads settings.prefs.interface. */
 export function t(key: StringKey, params?: Record<string, string | number>): string {
-  const lang = uiLanguage();
-  let text = dictionaries[lang]?.[key] ?? en[key];
+  let text = (loaded[uiLanguage()] ?? loaded[shown])?.[key] ?? en[key];
   if (params) for (const [k, v] of Object.entries(params)) text = text.replaceAll(`{${k}}`, String(v));
   return text;
 }
@@ -58,6 +96,15 @@ export function formatBytes(bytes: number): string {
   const fmt = new Intl.NumberFormat(lang, { maximumFractionDigits: mb < 10 ? 1 : 0 });
   // A size never wraps between its number and its unit
   return `${fmt.format(mb)}\u00a0MB`;
+}
+
+/** A length of time in whole minutes, or hours and minutes from an hour on; a moment of study reads 1 min, not 0 */
+export function formatDuration(ms: number): string {
+  const minutes = ms > 0 ? Math.max(1, Math.round(ms / 60_000)) : 0;
+  if (minutes < 60) return t('minutes', { n: minutes });
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m ? t('hoursMinutes', { h, m }) : t('hours', { n: h });
 }
 
 export function formatDate(ms: number): string {

@@ -1,10 +1,12 @@
 /**
- * What Listen says and plays, in order (decision 0051). Pure: the same list, settings and position always give the
- * same script, so a test can read it like a transcript. The cue IDs are those of content/audio/listen-prompts.csv.
+ * What Listen says and plays, in order (decisions 0051 and 0071). Pure: the same list, settings and position always
+ * give the same script, so a test can read it like a transcript. The cue IDs are those of
+ * content/audio/listen-prompts.csv.
  *
  * A track is one expression: a soft cue, the English expression, a silent wait to recall its meaning, a reveal cue,
  * the meaning in the learner's Meaning language, the English example and the expression once more. Guided adds
- * short spoken guides; Minimal lets sounds carry the sequence. Between tracks: an occasional bridge or landmark.
+ * short spoken guides; Minimal lets sounds carry the sequence. Between tracks: an occasional bridge or landmark. A
+ * script covers a block of the playlist; the block that ends a pass closes it.
  */
 
 import { THINK_CHOICES, type Guidance, type ThinkSeconds } from './listen-choices.ts';
@@ -42,22 +44,22 @@ export type Opening =
   'welcome' | 'none' | 'resume.interrupted' | 'resume.session' | 'resume.restart' | 'resume.retry' | 'resume.replay';
 
 export interface ScriptInput {
-  /** The frozen list, in playing order */
+  /** The pass, in playing order */
   cards: readonly string[];
   /** Index of the first track to play */
   from: number;
+  /** Index after the last track of this block; the pass closes when it is the end of `cards` */
+  to: number;
   guidance: Guidance;
   think: ThinkSeconds;
   opening: Opening;
   /** A changed wait not yet announced: said once before the first track of this script */
   announceWait: boolean;
-  /** Expressions heard in full before this script, plus every track this script plays to its end; null if unknown */
+  /** Expressions heard in full this session, plus every track this script plays to its end; null if unknown */
   heardAtEnd: number | null;
-  /** A track was skipped this playthrough, so "halfway" would claim something untrue */
-  skipped: boolean;
-  /** Landmarks already said this playthrough */
+  /** Landmarks already said in this pass */
   said: ReadonlySet<string>;
-  /** Variety: picks where the bridge and closing rotations start */
+  /** Variety: picks where the bridge rotation starts */
   seed: number;
   /** Whether a recording of a cue exists; a missing one is replaced by its sibling or left out */
   has: (cue: string) => boolean;
@@ -75,7 +77,6 @@ const BRIDGES = [
   'bridge.keepGoing',
   'bridge.recall'
 ] as const;
-const CLOSINGS = ['close.company', 'close.soon', 'close.practice', 'close.anytime'] as const;
 /** Recorded session summaries: "In this session, you heard N expressions in English." */
 export const SUMMARY_MAX = 30;
 
@@ -83,17 +84,16 @@ export const SUMMARY_MAX = 30;
 export const waitCue = (seconds: ThinkSeconds) => `wait.${seconds}`;
 
 /**
- * The landmark before each position (1-based) of a list, or none. Highest priority first: the last expression, three
- * left, halfway. Two landmarks are never next to each other; the higher priority one stays. "Now for the hardest
- * ones" and "Five expressions left" are recorded for longer lists: in a list of ten, the first would always sit
- * next to "the last expression", and five left is not yet a milestone.
+ * The landmark before each position (1-based) of a pass, or none. Highest priority first: the last expression, three
+ * left, five left. Two landmarks are never next to each other; the higher priority one stays. The pass plays the
+ * hardest first and may hold hundreds, so "halfway" and "now for the hardest ones" are not said (decision 0071).
  */
 export function landmarks(size: number): (string | null)[] {
   const at: (string | null)[] = Array.from({ length: size + 1 }, () => null);
   const candidates: [number, string][] = [];
   if (size >= 3) candidates.push([size, 'progress.last']);
   if (size >= 7) candidates.push([size - 2, 'progress.three']);
-  if (size >= 6 && size % 2 === 0) candidates.push([size / 2 + 1, 'progress.half']);
+  if (size >= 12) candidates.push([size - 4, 'progress.five']);
   for (const [pos, cue] of candidates) {
     if (pos < 2 || at[pos] || at[pos - 1] || at[pos + 1]) continue;
     at[pos] = cue;
@@ -121,7 +121,7 @@ function leadIn(input: ScriptInput, index: number, first: boolean, marks: (strin
     return size >= 8 && pos === Math.floor(size / 2) + 1 ? pick(BRIDGES, input.seed + pos, has) : null;
   }
   const mark = marks[pos];
-  if (mark && !input.said.has(mark) && !(mark === 'progress.half' && input.skipped) && has(mark)) return mark;
+  if (mark && !input.said.has(mark) && has(mark)) return mark;
   return pos % 2 === 0 ? pick(BRIDGES, input.seed + pos / 2 - 1, has) : null;
 }
 
@@ -177,7 +177,8 @@ function openingPieces(input: ScriptInput): Piece[] {
   if (opening === 'welcome') {
     if (guidance === 'guided') {
       lines.push(
-        ...(input.cards.length === 1 ? ['intro.single'] : ['intro.focus', 'intro.order']),
+        // The pass plays the hardest first, so "we'll save the hardest ones for last" is not said (0071).
+        input.cards.length === 1 ? 'intro.single' : 'intro.focus',
         'instruction.recall',
         'instruction.sequence',
         'instruction.handsFree',
@@ -203,17 +204,16 @@ function openingPieces(input: ScriptInput): Piece[] {
   return out;
 }
 
-/** The summary and goodbye at the natural end of a list (handoff 6.4) */
-export function closingCues(heard: number | null, seed: number, has: (cue: string) => boolean): string[] {
+/**
+ * What is said at the end of a pass, before the next one begins: how many expressions this session heard, when it is
+ * known and recorded (1 to 30). No goodbye: Listen goes on with the next pass (decision 0071).
+ */
+export function closingCues(heard: number | null, has: (cue: string) => boolean): string[] {
   const summary = heard !== null && heard >= 1 && heard <= SUMMARY_MAX ? `summary.${heard}` : null;
-  if (summary && has(summary)) {
-    const close = pick(CLOSINGS, seed, has);
-    return close ? [summary, close] : [summary];
-  }
-  return has('close.generic') ? ['close.generic'] : [];
+  return summary && has(summary) ? [summary] : [];
 }
 
-/** The whole script from one track to the end of the list */
+/** The script of one block of the pass: its tracks from `from` to `to`, and the end of the pass if it is there */
 export function buildScript(input: ScriptInput): Script {
   // Opening lines replace the first track's announcement, so the wait is never said twice in a row.
   const opening = openingPieces(input);
@@ -221,13 +221,19 @@ export function buildScript(input: ScriptInput): Script {
   const marks = landmarks(input.cards.length);
   const rest = { ...input, announceWait: input.announceWait && !announced };
   const tracks: TrackScript[] = [];
-  for (let index = input.from; index < input.cards.length; index++) {
+  const to = Math.min(input.to, input.cards.length);
+  for (let index = input.from; index < to; index++) {
     tracks.push({ index, card: input.cards[index]!, pieces: trackPieces(rest, index, index === input.from, marks) });
   }
   const closing: Piece[] = [];
-  for (const cue of closingCues(input.heardAtEnd, input.seed, input.has))
-    closing.push({ kind: 'cue', cue, phase: 'closing' }, { kind: 'beat', ms: GAP.sentence, phase: 'closing' });
-  closing.push({ kind: 'sound', sound: 'finish', phase: 'closing' });
+  if (to === input.cards.length) {
+    for (const cue of closingCues(input.heardAtEnd, input.has))
+      closing.push({ kind: 'cue', cue, phase: 'closing' }, { kind: 'beat', ms: GAP.sentence, phase: 'closing' });
+    closing.push(
+      { kind: 'sound', sound: 'finish', phase: 'closing' },
+      { kind: 'beat', ms: GAP.lead, phase: 'closing' }
+    );
+  }
   return { opening, tracks, closing };
 }
 
@@ -247,12 +253,32 @@ export function instructions(think: ThinkSeconds, has: (cue: string) => boolean)
   ]);
 }
 
-/** Every cue a session in this language may need, fetched as one set so the requests never reveal the list */
+/**
+ * Recorded for the ten-expression list of decision 0050 and no longer said by a pass (decision 0071): the hello before
+ * the welcome, "the hardest come last", the halfway and hardest landmarks and the goodbyes. They stay in the recording
+ * script and the published indexes, so this change needs no new recordings and no new download.
+ */
+const RETIRED_CUES = [
+  'intro.hello',
+  'intro.order',
+  'progress.half',
+  'progress.hardest',
+  'close.company',
+  'close.soon',
+  'close.practice',
+  'close.anytime',
+  'close.generic'
+];
+
+/** Every cue of the recording script, content/audio/listen-prompts.csv: what the release tools publish */
 export function allCues(): string[] {
+  return [...spokenCues(), ...RETIRED_CUES];
+}
+
+/** Every cue a pass in this language may say, fetched as one set so the requests never reveal the list */
+export function spokenCues(): string[] {
   return [
-    'intro.hello',
     'intro.focus',
-    'intro.order',
     'intro.short',
     'intro.single',
     'instruction.recall',
@@ -268,13 +294,9 @@ export function allCues(): string[] {
     'guide.exampleB',
     'guide.repeatA',
     'guide.repeatB',
-    'progress.half',
-    'progress.hardest',
     'progress.five',
     'progress.three',
     'progress.last',
-    ...CLOSINGS,
-    'close.generic',
     'resume.interrupted',
     'resume.session',
     'resume.restart',

@@ -1,5 +1,10 @@
 # Worker routes
 
+The Worker counts actual bytes before parsing request bodies, including chunked uploads.
+JSON defaults to 16 KiB. Reminders use 4 KiB, usage statistics 256 KiB, the missing-object
+list 200,000 bytes and payment forms 64 KiB. An oversized body returns 413. Invalid JSON
+or invalid UTF-8 in JSON returns 400.
+
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |
 | GET | `/`, any learner path | Public | Current publication HTML |
@@ -28,10 +33,13 @@
 | GET | `/api/v1/admin/usage/export?days=7\|30\|90` | Admin | Raw daily summaries as a JSON download |
 | GET | `/api/v1/admin/support` | Admin | Ko-fi totals and latest supporters |
 | GET | `/api/v1/admin/audit` | Admin | Last 100 administrative events |
+| GET, POST | `/api/v1/admin/promotion` | Admin, staging only | Publish to production (decision 0081): what staging serves, its pass, the checks and the last run; POST `{ commit }` asks GitHub to publish that commit once every check says yes |
 | POST | `/api/v1/publish/missing` | Publish token | Which objects are not stored yet |
 | PUT | `/api/v1/publish/objects/<key>` | Publish token | Store one immutable object (digest checked, never overwritten) |
 | POST | `/api/v1/publish/commit` | Publish token | Verify a release and make it the next generation |
-| GET | `/api/v1/publish/status` | Publish token | Current generation |
+| GET | `/api/v1/publish/objects/<key>` | Publish token | Read one stored object with its digest in `X-Content-SHA256` (production copies staging's release) |
+| GET | `/api/v1/publish/status` | Publish token | Current generation, its manifest, HTML key and note |
+| GET, POST | `/api/v1/publish/records/<kind>` | Publish token | Read or keep (`{ value }`) staging's `staging-pass`, `production-release` or `site-files` record |
 
 Cookie-authenticated writes must carry the Worker's own `Origin` (the Ko-fi webhook is authenticated by its token instead).
 A refused request answers 429 with `Retry-After` and `retryAfter` (seconds) in the body. Sign-in errors are
@@ -40,3 +48,14 @@ A refused request answers 429 with `Retry-After` and `retryAfter` (seconds) in t
 `INVALID_CODE` and `CODE_EXPIRED` (401); the learner app shows each in the interface language. Every response carries `nosniff`, a
 `same-origin` referrer policy, `X-Frame-Options: DENY` and HSTS; HTML also carries the Content Security Policy.
 The learner service worker adds the same headers to the HTML it serves offline.
+
+## Sign-in and blocking
+
+Email and Google use the same final check in `worker/src/auth.ts`. The D1 batches are atomic.
+Whichever batch runs first, a blocked account has no usable server session. A block cannot
+erase a phone's offline copy.
+
+```text
+Proof of address -> [activate eligible account -> insert only for active user] -> cookie on insert
+Admin block      -> [block account -> revoke all its sessions]
+```

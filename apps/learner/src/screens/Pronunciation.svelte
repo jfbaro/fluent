@@ -14,7 +14,7 @@
   import { usage } from '../lib/usage.ts';
 
   const sample = catalogCards().find((c) => c.t.toLowerCase() === 'tried and true') ?? catalogCards()[0];
-  const parts = sample ? highlight(sample.x, sample.t) : null;
+  const parts = $derived(sample ? highlight(sample.x, sample.t) : null);
 </script>
 
 <div class="screen">

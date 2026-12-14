@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { MemoryState, ReviewRecord } from './db.ts';
-import { estimateChange, periodStats } from './progress.ts';
+import type { CardState, MemoryState, ReviewRecord } from './db.ts';
+import { dueForecast, estimateChange, periodStats, studyTime } from './progress.ts';
 import { dayKey } from './scheduler.ts';
 
 const NOW = new Date('2026-12-12T18:00:00').getTime();
@@ -59,5 +59,54 @@ describe('progress', () => {
     ];
     expect(estimateChange(snaps, 427.2, NOW)).toEqual({ delta: 18, days: 30 });
     expect(estimateChange([], 10, NOW)).toBeNull();
+  });
+});
+
+describe('time and days studied, and what comes up (decision 0065)', () => {
+  const MIN = 60_000;
+
+  it('counts the time from one rating to the next, at most two minutes a card, and a new sitting by its own card', () => {
+    const t = NOW - 3 * 3_600_000;
+    const reviews = [
+      rev('a', 3, t, null),
+      rev('b', 3, t + 20_000, null),
+      rev('c', 1, t + 20_000 + 4 * MIN, null), // left on screen: two minutes count
+      { ...rev('d', 3, t + 2 * 3_600_000, null), durationMs: 7000 } // a later sitting
+    ];
+    // The first card of a sitting counts its own 1 s; then 20 s, 2 min, and 7 s.
+    expect(studyTime(reviews)).toBe(1000 + 20_000 + 120_000 + 7000);
+    const today = periodStats(reviews, 'today', NOW, () => '');
+    expect(today.studyMs).toBe(148_000);
+    expect(today).toMatchObject({ studyDays: 1, days: 1 });
+  });
+
+  it('counts the days with a rating in the period', () => {
+    const reviews = [0, 1, 1, 3, 9].map((d, i) => rev(`c${i}`, 3, NOW - d * 86_400_000 - 3_600_000, null));
+    expect(periodStats(reviews, '7', NOW, () => '')).toMatchObject({ studyDays: 3, days: 7 });
+    expect(periodStats(reviews, '30', NOW, () => '')).toMatchObject({ studyDays: 4, days: 30 });
+  });
+
+  it('forecasts reviews due on each of the next seven days, overdue ones today', () => {
+    const day = 86_400_000;
+    const state = (id: string, memory: MemoryState | null, hidden = false): CardState => ({
+      id,
+      memory,
+      hidden,
+      updatedAt: 0
+    });
+    const states = [
+      state('overdue', mem(2, NOW - 3 * day)),
+      state('today', mem(2, NOW + 3_600_000)),
+      state('step', mem(1, NOW + 10 * MIN)),
+      state('tomorrow', mem(2, NOW + day)),
+      state('in6', mem(2, NOW + 6 * day)),
+      state('in7', mem(2, NOW + 7 * day)),
+      state('new', mem(0, NOW)),
+      state('hidden', mem(2, NOW), true),
+      state('unseen', null)
+    ];
+    const bars = dueForecast(states, NOW, (d) => String(d.getDate()));
+    expect(bars.map((b) => b.value)).toEqual([3, 1, 0, 0, 0, 0, 1]);
+    expect(bars[0]!.label).toBe(String(new Date(NOW).getDate()));
   });
 });

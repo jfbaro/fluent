@@ -4,9 +4,8 @@
 
 ## Working in this repository with Claude Code
 
-- Follow [`docs/commandments.md`](docs/commandments.md) in every change. Before writing a function, search for one
-  that already does the job; when behaviour appears in a second place, extract it into one well-named module and
-  use it from both.
+- Follow [`docs/commandments.md`](docs/commandments.md) in every change, including its priority order and sustained
+  performance rules. For performance or platform-specific work, follow the protocol and dated register linked there.
 - Start every task by reading the decision records that touch it (`docs/decisions/`) and, for UI work, the
   matching mockup in `docs/design/mockups/day/` and render in `docs/design/rendered/night/`.
 - Plan first for anything that touches `apps/learner/src/sw/`, `worker/src/publication.ts`, the release tools or

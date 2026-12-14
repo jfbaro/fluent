@@ -1,7 +1,8 @@
 /**
- * Studying (requirements: Study, Gestures, Scheduling; decision 0059): a tap turns the card either way, left and right
- * rate Missed it or Knew it from either face, up is Know it by heart, Hide card works on both faces, Undo, the
- * keyboard and the end states.
+ * Studying (requirements: Study, Gestures, Scheduling; decisions 0059 and 0070): a tap turns the card either way, left
+ * and right rate Missed it or Knew it from either face (Missed it on a front not turned yet shows the meaning first),
+ * up is Know it by heart, down and Hide card hide on both faces, Undo, the keyboard, the count, the cards that come
+ * back and the end states; new cards at the learner's level (decision 0082).
  */
 import type { Page } from '@playwright/test';
 import {
@@ -9,18 +10,29 @@ import {
   cardAtRest,
   comeBackAfter,
   finishSession,
+  gradeCatalog,
   heroText,
   localCount,
+  openTab,
+  putTipsAway,
   runFromAfternoon,
   screenSettled,
   settled,
   showMeaning,
+  signIn,
   swipeCard,
-  wait
+  tabLink,
+  todaysPlan,
+  uniqueEmail,
+  wait,
+  WHOLE_IPHONE_15,
+  type Graded
 } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
-const count = (page: Page) => page.locator('.count span');
+const count = (page: Page) => page.locator('.count > span').first();
+/** The small number beside the count: missed cards that come back today, or '' when none */
+const comingBack = async (page: Page) => ((await page.locator('.count .again').allTextContents())[0] ?? '').trim();
 /** How much of the plan count's ring is filled, from 0 to 1, as drawn (an arc hidden at 0 counts as 0) */
 const ringFilled = (page: Page) =>
   page
@@ -90,12 +102,9 @@ async function refuseWrites(page: Page, store: string, times?: number): Promise<
 const allowDiskFull = (consoleErrors: string[]) =>
   consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter((e) => !e.includes('Disk full')));
 
-/** Changes the daily limit the way a learner does: Settings, choose, then back to study inside the app */
+/** Changes the daily limit the way a learner does: the Settings tab, choose, then the Study tab */
 async function setNewCardsPerDay(page: Page, n: number): Promise<void> {
-  await page.getByRole('button', { name: 'More actions' }).click();
-  await page.locator('dialog[open]').getByText('Settings').click();
-  await page.waitForURL('**/settings');
-  await screenSettled(page);
+  await openTab(page, 'Settings');
   await page.locator('.row', { hasText: 'New cards per day' }).click();
   await page.waitForURL('**/settings/new-cards');
   await page.getByRole('radio', { name: String(n), exact: true }).click();
@@ -104,8 +113,7 @@ async function setNewCardsPerDay(page: Page, n: number): Promise<void> {
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.waitForURL('**/settings');
   await screenSettled(page);
-  await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await page.waitForURL((url) => url.pathname === '/');
+  await openTab(page, 'Study');
   await page.waitForSelector('article.card');
 }
 
@@ -228,31 +236,58 @@ test.describe('faces', () => {
 });
 
 test.describe('rating', () => {
-  // On a new card Knew it finishes the card for today, and Missed it brings it back after 10 minutes (decision 0057).
-  for (const [dx, label, grade, counted] of [
-    [-260, 'Missed it', 1, '0 / 10'],
-    [260, 'Knew it', 3, '1 / 10']
+  // Every rating counts in the plan; Missed it brings the card back once the round is over (decision 0070).
+  for (const [dx, label, grade, faces] of [
+    [-260, 'Missed it', 1, ['back', 'front turned and back'] as const],
+    [260, 'Knew it', 3, ['front', 'back'] as const]
   ] as const) {
-    for (const face of ['front', 'back'] as const) {
+    for (const face of faces) {
       test(`a ${label} swipe on the ${face} rates the card, moves on and offers Undo`, async ({
         learner: { page }
       }) => {
         await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
         await page.waitForSelector('article.card');
         const term = await heroText(page);
-        if (face === 'back') await showMeaning(page);
+        if (face !== 'front') await showMeaning(page);
+        if (face === 'front turned and back') await page.locator('article.card .meaning').click();
+        if (face === 'front turned and back')
+          await expect(page.locator('article.card')).toHaveAttribute('data-face', 'question');
         await swipeCard(page, dx, 0);
         await expect(toast(page)).toContainText(label);
         await expect(toast(page).getByRole('button', { name: 'Undo' })).toBeVisible();
         expect(await heroText(page)).not.toBe(term);
-        await expect(count(page)).toHaveText(counted);
+        await expect(count(page)).toHaveText('1 / 10');
         expect(await savedGrades(page), 'one saved rating, with the FSRS grade of the one chosen').toEqual([grade]);
       });
     }
   }
 
+  test('Missed it on a front not turned yet turns the card to its meaning first; the next Missed it rates', async ({
+    learner: { page }
+  }) => {
+    await runFromAfternoon(page);
+    await page.waitForSelector('article.card');
+    for (const how of ['swipe', 'button', 'key'] as const) {
+      const term = await heroText(page);
+      await cardAtRest(page);
+      if (how === 'swipe') await swipeCard(page, -260, 0);
+      else if (how === 'button') await page.locator('article.card button.rating-left').click();
+      else await page.keyboard.press('1');
+      await expect(page.locator('article.card'), `${how}: the meaning first`).toHaveAttribute('data-face', 'answer');
+      await expect(page.locator('article.card .meaning')).toBeVisible();
+      await expect(toast(page)).toHaveCount(0);
+      await cardAtRest(page);
+      await page.keyboard.press('1');
+      await expect(toast(page)).toContainText('Missed it');
+      await expect.poll(() => heroText(page)).not.toBe(term);
+      await settle();
+    }
+    expect(await savedGrades(page), 'one rating per card').toEqual([1, 1, 1]);
+    await expect.poll(() => localCount(page, 'reveal.swipe')).toBe(1);
+  });
+
   test(
-    'Knew it on a new card finishes it for today, so the count and its ring go up at once; a missed card is not done yet (R56)',
+    'Knew it on a new card finishes it for today, so the count and its ring go up at once (R56)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
@@ -261,11 +296,30 @@ test.describe('rating', () => {
       await rateWithKeys(page, ['2']);
       await expect(count(page)).toHaveText('1 / 10');
       await expect.poll(() => ringFilled(page)).toBeCloseTo(0.1, 2);
-      await rateWithKeys(page, ['1']);
-      await expect(count(page), 'missed, the card comes back later today').toHaveText('1 / 10');
       await rateWithKeys(page, ['2', '2']);
       await expect(count(page)).toHaveText('3 / 10');
       await expect.poll(() => ringFilled(page)).toBeCloseTo(0.3, 2);
+      expect(await comingBack(page), 'nothing missed, nothing comes back').toBe('');
+    }
+  );
+
+  test(
+    'the count and its ring go up with every answer, Missed it too, and a small number says how many come back (R69)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
+      await rateWithKeys(page, ['1']);
+      await expect(count(page), 'a missed card is answered: it counts').toHaveText('1 / 10');
+      await expect.poll(() => ringFilled(page)).toBeCloseTo(0.1, 2);
+      expect(await comingBack(page)).toBe('1');
+      await expect(page.locator('.count')).toHaveAttribute(
+        'aria-label',
+        '1 of 10 cards done today. Coming back today: 1'
+      );
+      await rateWithKeys(page, ['1', '2']);
+      await expect(count(page)).toHaveText('3 / 10');
+      await expect.poll(() => ringFilled(page)).toBeCloseTo(0.3, 2);
+      expect(await comingBack(page)).toBe('2');
     }
   );
 
@@ -273,8 +327,8 @@ test.describe('rating', () => {
     learner: { page }
   }) => {
     for (const [face, button, label] of [
-      ['front', 'button.rating-left', 'Missed it'],
-      ['back', 'button.rating-right', 'Knew it'],
+      ['back', 'button.rating-left', 'Missed it'],
+      ['front', 'button.rating-right', 'Knew it'],
       ['front', 'button.known', 'Know it by heart'],
       ['back', 'button.known', 'Know it by heart']
     ] as const) {
@@ -309,11 +363,14 @@ test.describe('rating', () => {
   test('Undo brings the card back on the face it was rated from and takes the rating back @smoke', async ({
     learner: { page }
   }) => {
-    for (const face of ['question', 'answer'] as const) {
+    for (const [face, dx, label] of [
+      ['question', 260, 'Knew it'],
+      ['answer', -260, 'Missed it']
+    ] as const) {
       const term = await heroText(page);
       if (face === 'answer') await showMeaning(page);
-      await swipeCard(page, -260, 0);
-      await expect(toast(page)).toContainText('Missed it');
+      await swipeCard(page, dx, 0);
+      await expect(toast(page)).toContainText(label);
       await toast(page).getByRole('button', { name: 'Undo' }).click();
       await expect(page.locator('article.card .hero')).toHaveText(term);
       await expect(page.locator('article.card')).toHaveAttribute('data-face', face);
@@ -369,25 +426,61 @@ test.describe('rating', () => {
     }
   );
 
-  test('a swipe up rates Know it by heart from either face, and a swipe down does nothing', async ({
-    learner: { page }
-  }) => {
-    for (const [face, rated] of [
-      ['front', 0],
-      ['back', 1]
-    ] as const) {
+  test.describe('on a whole iPhone screen, where the back fits', () => {
+    test.use({ viewport: WHOLE_IPHONE_15 });
+
+    test(
+      'a swipe up rates Know it by heart from either face, while the text fits (R90)',
+      { tag: '@regression' },
+      async ({ learner: { page } }) => {
+        await putTipsAway(page);
+        for (const face of ['front', 'back'] as const) {
+          const term = await heroText(page);
+          if (face === 'back') await showMeaning(page);
+          await expect(page.locator('article.card.text-scrolls'), 'the text fits, so up is the card’s').toHaveCount(0);
+          await swipeCard(page, 0, -220);
+          await expect(toast(page)).toContainText('Know it by heart');
+          await expect.poll(() => heroText(page)).not.toBe(term);
+          await settle();
+        }
+        expect(await savedGrades(page), 'Know it by heart is the FSRS grade Easy').toEqual([4, 4]);
+      }
+    );
+
+    test('a swipe down hides the card from either face, asking first as Hide card does; Cancel keeps it', async ({
+      learner: { page }
+    }) => {
+      await putTipsAway(page);
       const term = await heroText(page);
-      if (face === 'back') await showMeaning(page);
+      await cardAtRest(page);
+      const box = (await page.locator('article.card').boundingBox())!;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height * 0.3;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      for (let i = 1; i <= 12; i++) await page.mouse.move(x, y + i * 22);
+      await expect(page.locator('article.card')).toHaveAttribute('data-swipe', 'down');
+      await expect(page.locator('article.card .label-down')).toContainText('Hide card');
+      await expect(page.locator('article.card .label-down')).toContainText('Release to hide');
+      await page.mouse.up();
+      const sheet = page.locator('dialog[open]');
+      await expect(sheet.getByText('Hide this card?')).toBeVisible();
+      await sheet.getByRole('button', { name: 'Cancel' }).click();
+      await expect(sheet).toHaveCount(0);
+      await cardAtRest(page);
+      expect(await heroText(page), 'Cancel brings the card back').toBe(term);
+      await showMeaning(page);
+      await expect(page.locator('article.card.text-scrolls'), 'the text fits, so down is the card’s').toHaveCount(0);
       await swipeCard(page, 0, 260);
-      expect(await heroText(page), 'down does nothing').toBe(term);
-      await expect(page.locator('dialog[open]')).toHaveCount(0);
-      expect(await savedGrades(page)).toHaveLength(rated);
-      await swipeCard(page, 0, -220);
-      await expect(toast(page)).toContainText('Know it by heart');
+      await page.locator('dialog[open] .btn-primary').click();
+      await expect(toast(page)).toContainText('Card hidden');
       await expect.poll(() => heroText(page)).not.toBe(term);
-      await settle();
-    }
-    expect(await savedGrades(page), 'Know it by heart is the FSRS grade Easy').toEqual([4, 4]);
+      await expect(count(page)).toHaveText(/^0 \/ 9$/);
+      expect(await savedGrades(page), 'hiding is not a rating').toEqual([]);
+      await expect.poll(() => localCount(page, 'swipe.down')).toBe(1);
+      await toast(page).getByRole('button', { name: 'Undo' }).click();
+      await expect(page.locator('article.card .hero')).toHaveText(term);
+    });
   });
 
   test('while the back has more text than fits, up and down are the text’s, and the button still rates', async ({
@@ -398,7 +491,9 @@ test.describe('rating', () => {
     await showMeaning(page);
     await expect(page.locator('article.card.text-scrolls')).toHaveCount(1);
     await swipeCard(page, 0, -220);
+    await swipeCard(page, 0, 220);
     expect(await heroText(page)).toBe(term);
+    await expect(page.locator('dialog[open]'), 'down did not ask to hide').toHaveCount(0);
     await expect(toast(page)).toHaveCount(0);
     expect(await savedGrades(page)).toEqual([]);
     await page.getByRole('button', { name: 'Know it by heart' }).click();
@@ -418,7 +513,7 @@ test.describe('rating', () => {
   });
 
   test(
-    'a sideways swipe on the front turns the card with the finger and rates it, so a swipe never does nothing (R9)',
+    'a sideways swipe on the front moves the card with the finger and rates it, so a swipe never does nothing (R9)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       const term = await heroText(page);
@@ -432,15 +527,11 @@ test.describe('rating', () => {
         await page.mouse.move(x + i * 22, y);
         await wait(16);
       }
-      // The card turns around its upright axis under the finger. It is painted on the next animation frame, which
-      // a busy browser can run late.
-      const turned = () =>
-        page.locator('article.card').evaluate((el) => {
-          const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
-          return (Math.acos(Math.max(-1, Math.min(1, m.m11))) * 180) / Math.PI;
-        });
-      await expect.poll(turned).toBeGreaterThan(15);
-      expect(await turned()).toBeLessThan(75);
+      // The card moves with the finger (decision 0072). It is painted on the next animation frame, which a busy
+      // browser can run late.
+      const moved = () =>
+        page.locator('article.card').evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m41);
+      await expect.poll(moved).toBeGreaterThan(200);
       await expect(page.locator('article.card')).toHaveAttribute('data-swipe', 'right');
       await page.mouse.up();
       await expect(toast(page)).toContainText('Knew it');
@@ -506,8 +597,8 @@ test.describe('rating', () => {
     expect(await heroText(page)).toBe(before);
     await expect(toast(page)).toHaveCount(0);
     for (const [key, label, face] of [
-      ['1', 'Missed it', 'question'],
-      ['2', 'Knew it', 'answer'],
+      ['1', 'Missed it', 'answer'],
+      ['2', 'Knew it', 'question'],
       ['3', 'Know it by heart', 'question'],
       ['3', 'Know it by heart', 'answer']
     ] as const) {
@@ -640,7 +731,7 @@ test.describe('keyboard and Undo', () => {
     'Enter on a focused control does what the control says, not Show meaning (R16)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
-      await page.getByRole('button', { name: 'Library' }).focus();
+      await tabLink(page, 'Library').focus();
       await page.keyboard.press('Enter');
       await page.waitForURL('**/library');
       await page.goto('/');
@@ -687,11 +778,10 @@ test.describe('keyboard and Undo', () => {
     async ({ learner: { page } }) => {
       await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
       await setNewCardsPerDay(page, 5);
-      // Four new cards known and the fifth missed: with nothing else left, its learning step comes at once, early
-      await rateWithKeys(page, ['2', '2', '2', '2']);
+      // The first new card missed and the other four known: once the round is over, the missed card's learning step
+      // comes at once, early
       const missed = await heroText(page);
-      await showMeaning(page);
-      await page.keyboard.press('1');
+      await rateWithKeys(page, ['1', '2', '2', '2', '2']);
       await expect(page.locator('article.card .meaning'), 'back on its front').toHaveCount(0);
       await expect(page.locator('article.card .hero')).toHaveText(missed);
       await settle();
@@ -706,7 +796,8 @@ test.describe('keyboard and Undo', () => {
       await page.getByRole('button', { name: 'More actions' }).click();
       await page.locator('dialog[open]').getByRole('button', { name: 'Undo' }).click();
       await expect(page.locator('article.card .meaning'), 'back on its answer').toBeVisible();
-      await expect(count(page)).toHaveText('4 / 5');
+      await expect(count(page), 'answered once today, it still counts').toHaveText('5 / 5');
+      expect(await comingBack(page), 'and it comes back again').toBe('1');
       const card = (await accountRecords(page, 'cards')).find((c) => c.id === last.cardId);
       expect(card?.memory, 'the memory it had before').toEqual(last.before);
       expect(await savedGrades(page)).toHaveLength(5);
@@ -718,6 +809,23 @@ test.describe('keyboard and Undo', () => {
         { cardId: again.cardId, grade: again.grade, early: again.early },
         'given again, it is the same card and still the early review it was'
       ).toEqual({ cardId: last.cardId, grade: 3, early: true });
+    }
+  );
+
+  test(
+    'Undo tapped on the last toast while the next card is still leaving brings that card back (R89)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await rateWithKeys(page, ['3']); // its toast, with Undo, stays for 5 s
+      const before = await savedGrades(page);
+      const term = await heroText(page);
+      await showMeaning(page);
+      await page.keyboard.press('3');
+      // The tap lands as the card starts to leave, on the toast of the rating before
+      await toast(page).getByRole('button', { name: 'Undo' }).dispatchEvent('click');
+      await expect.poll(() => savedGrades(page), 'the rating just given is taken back').toEqual(before);
+      await expect(page.locator('article.card .hero')).toHaveText(term);
+      await expect(page.locator('article.card .meaning')).toBeVisible();
     }
   );
 
@@ -774,6 +882,31 @@ test.describe('keyboard and Undo', () => {
   );
 
   test(
+    'tests wait for a motion that starts a frame after the tap, as a sheet sliding in does (R100)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      // Just after a frame, as after a tap on More actions: the motion starts on the next frame, and settled() is
+      // asked before then
+      await page.evaluate(
+        () =>
+          new Promise<void>((done) =>
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                (window as unknown as { r100: Animation }).r100 = document.body.animate(
+                  [{ opacity: 1 }, { opacity: 0.99 }],
+                  400
+                );
+              });
+              done();
+            })
+          )
+      );
+      await settled(page);
+      expect(await page.evaluate(() => (window as unknown as { r100?: Animation }).r100?.playState)).toBe('finished');
+    }
+  );
+
+  test(
     'a double tap on Undo brings a card hidden from its front back on its front, not turned over (R38)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
@@ -798,7 +931,7 @@ test.describe('keyboard and Undo', () => {
     async ({ learner: { page } }) => {
       await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
       await setNewCardsPerDay(page, 5);
-      // Missed it starts a 10-minute learning step for each card; with nothing else left, the first comes back early
+      // Missed it starts a 10-minute learning step for each card; once the round is over, the first comes back early
       await rateWithKeys(page, ['1', '1', '1', '1', '1']);
       await page.keyboard.press('z');
       await expect(page.locator('article.card .meaning')).toBeVisible();
@@ -914,14 +1047,14 @@ test.describe('end of a session', () => {
       const missed = await heroText(page);
       await rateWithKeys(page, ['1']);
       const seen = [missed];
-      for (let done = 1; done <= 4; done++) {
+      for (let done = 2; done <= 5; done++) {
         const term = await heroText(page);
         expect(seen, 'the next new card, not one already seen').not.toContain(term);
         seen.push(term);
         await rateWithKeys(page, ['2']);
         await expect(count(page)).toHaveText(`${done} / 5`);
       }
-      // Its 10-minute step is not due yet, but nothing else is left, so the missed card comes at once
+      // Its 10-minute step is not due yet, but the round is over, so the missed card comes at once
       await expect(page.locator('article.card .hero')).toHaveText(missed);
       await expect(page.locator('article.card[data-face="question"] .hero')).toBeVisible();
       await showMeaning(page);
@@ -930,6 +1063,53 @@ test.describe('end of a session', () => {
       await expect(count(page)).toHaveText('5 / 5');
     }
   );
+
+  test(
+    'a missed card comes back only after the other cards, never twice in a row, and at most three times a day (R68)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
+      await setNewCardsPerDay(page, 5);
+      const allDone = page.getByText('All done for today');
+      // Jean's session: every card missed, again and again
+      const shown: string[] = [];
+      while (shown.length < 20) {
+        await expect(page.locator('article.card[data-face="question"] .hero').or(allDone).first()).toBeVisible();
+        if (await allDone.isVisible()) break;
+        shown.push(await heroText(page));
+        await rateWithKeys(page, ['1']);
+      }
+      expect(shown, 'five cards, three times each, then All done').toHaveLength(15);
+      shown.forEach((term, n) => {
+        const before = shown.slice(0, n).lastIndexOf(term);
+        if (before < 0) return;
+        expect(n - before, `${term} never twice in a row`).toBeGreaterThan(1);
+        // While all five can come back, each waits for the four others
+        if (n < 10) expect(n - before, `${term} came back after the four others`).toBe(5);
+      });
+      for (const term of new Set(shown)) expect(shown.filter((t) => t === term)).toHaveLength(3);
+      await expect(count(page)).toHaveText('5 / 5');
+      expect(await comingBack(page)).toBe('');
+    }
+  );
+
+  test('the last card of a session, missed, waits for a later visit instead of coming straight back', async ({
+    learner: { page }
+  }) => {
+    await runFromAfternoon(page);
+    await setNewCardsPerDay(page, 5);
+    await rateWithKeys(page, ['2', '2', '2', '2']);
+    const last = await heroText(page);
+    await rateWithKeys(page, ['1']);
+    await expect(page.getByText('All done for today')).toBeVisible();
+    await expect(
+      page.getByText(/^Your next review is in (9|10)\u00a0min\.$/),
+      'when its learning step is due'
+    ).toBeVisible();
+    await expect(count(page)).toHaveText('5 / 5');
+    await comeBackAfter(page, 11 * 60_000);
+    await expect(page.locator('article.card .hero')).toHaveText(last);
+  });
 
   test('All done offers Learn 10 more: another round of new cards, and the count goes on from where it was', async ({
     learner: { page }
@@ -970,5 +1150,81 @@ test.describe('end of a session', () => {
   test('raising the daily limit adds new cards to today’s plan', async ({ learner: { page } }) => {
     await setNewCardsPerDay(page, 15);
     await expect(count(page)).toHaveText(/^0 \/ 15$/);
+  });
+});
+
+test.describe('new cards at the learner’s level (decision 0082)', () => {
+  // The catalog is graded on its way to the page, which Safari allows only without the service worker
+  test.use({ serviceWorkers: 'block' });
+
+  /** The learner's level as saved on the phone */
+  const savedLevel = async (page: Page) =>
+    (await accountRecords<{ cardsRated?: number; rating?: number }>(page, 'meta')).find((m) => 'cardsRated' in m);
+  const levelRow = (page: Page) => page.locator('.metric', { hasText: 'Your level' });
+
+  test('the first 10 new cards are general ones that find the level, Undo takes an answer back, and then every topic comes @smoke', async ({
+    page,
+    context
+  }) => {
+    const graded = new Map<string, Graded>();
+    await gradeCatalog(context, graded);
+    await signIn(page, uniqueEmail('level'));
+    await page.goto('/progress');
+    // Before the first rating, Progress says what it will show (decision 0090)
+    await expect(page.getByRole('heading', { name: 'Your progress starts here' })).toBeVisible();
+    await expect(levelRow(page)).toHaveCount(0);
+
+    await page.goto('/');
+    await showMeaning(page);
+    await page.keyboard.press('2');
+    await expect(count(page)).toHaveText('1 / 10');
+    await showMeaning(page);
+    await page.keyboard.press('1');
+    await expect(count(page)).toHaveText('2 / 10');
+    await expect.poll(async () => (await savedLevel(page))?.cardsRated).toBe(2);
+    await cardAtRest(page);
+    await page.keyboard.press('z');
+    await expect(count(page)).toHaveText('1 / 10');
+    await expect.poll(async () => (await savedLevel(page))?.cardsRated, 'Undo puts the level back').toBe(1);
+    // Undo brings the card back on its back, where it was rated
+    await expect(page.locator('article.card .meaning')).toBeVisible();
+    await page.keyboard.press('2');
+    await expect(count(page)).toHaveText('2 / 10');
+    await page.goto('/progress');
+    await expect(levelRow(page)).toContainText('Finding your level: 2 of 10 new cards');
+    await page.goto('/');
+    await expect(count(page)).toHaveText('2 / 10');
+
+    const allDone = page.getByText('All done for today');
+    for (let n = 0; n < 8; n++) {
+      await showMeaning(page);
+      await wait(400);
+      await page.keyboard.press('2');
+      await wait(400);
+    }
+    await expect(allDone).toBeVisible();
+    const firstAnswers = (await accountRecords<{ cardId: string; before: unknown }>(page, 'reviews')).filter(
+      (r) => !r.before
+    );
+    expect(firstAnswers).toHaveLength(10);
+    expect(
+      firstAnswers.map((r) => graded.get(r.cardId)?.k ?? 'general'),
+      'placement shows general cards only'
+    ).toEqual(Array(10).fill('general'));
+    expect((await savedLevel(page))?.rating, 'knowing every card keeps the top level').toBeGreaterThan(1625);
+
+    await page.getByRole('button', { name: 'Learn 10 more' }).click();
+    await expect(page.locator('article.card[data-face="question"] .hero')).toBeVisible();
+    const answered = new Set(firstAnswers.map((r) => r.cardId));
+    const next = (await todaysPlan(page)).filter((id) => !answered.has(id));
+    expect(next).toHaveLength(10);
+    expect(
+      next.some((id) => graded.get(id)?.k),
+      'after placement, new cards come from every topic'
+    ).toBe(true);
+
+    await page.goto('/progress');
+    await expect(levelRow(page)).toContainText('New cards follow your level');
+    await expect(levelRow(page).locator('.m-value')).toHaveText('Very difficult');
   });
 });

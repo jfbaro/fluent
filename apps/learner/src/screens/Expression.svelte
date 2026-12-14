@@ -11,7 +11,7 @@
   import { LANGUAGE_NAMES, personalStatus, t, when } from '../lib/i18n.svelte.ts';
   import { overflows } from '../lib/overflow.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { settings } from '../lib/settings.svelte.ts';
+  import { settings, translateLanguage } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
   import { highlight, translations } from '../lib/translations.svelte.ts';
   import { joinMeta } from '@fluent/shared/typeset';
@@ -30,7 +30,9 @@
   const hidden = $derived(!!cardState?.hidden);
   const record = $derived(app.personal.find((m) => m.id === id));
   const parts = $derived(c ? highlight(c.x, c.t) : null);
-  const tr = $derived(c && !c.personal ? translations.get(settings.prefs.translateTo, c.i) : null);
+  /** The language Translate shows; with none, the page shows no translation (decision 0093) */
+  const translateTo = $derived(translateLanguage());
+  const tr = $derived(c && translateTo && !c.personal ? translations.get(translateTo, c.i) : null);
   const meaning = $derived.by(() => {
     if (!c) return '';
     const lang = settings.prefs.explanations;
@@ -134,9 +136,9 @@
             <MiniPlay cardId={c.i} slot="example" label={t('playExample')} />
           </div>
         {/if}
-        {#if tr}
-          <div class="translation">
-            <p class="lang">{LANGUAGE_NAMES[settings.prefs.translateTo]}</p>
+        {#if tr && translateTo}
+          <div class="translation" lang={translateTo}>
+            <p class="lang">{LANGUAGE_NAMES[translateTo]}</p>
             <p class="tr">{tr[0]}</p>
             <p class="tr muted">{tr[1]}</p>
           </div>

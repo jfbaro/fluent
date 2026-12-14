@@ -10,3 +10,9 @@ export const DAY_MS = 86_400_000;
 export function utcDay(ms = Date.now()): string {
   return new Date(ms).toISOString().slice(0, 10);
 }
+
+/** Monday of the UTC week of a moment, YYYY-MM-DD */
+export function utcWeek(ms = Date.now()): string {
+  const sinceMonday = (new Date(ms).getUTCDay() + 6) % 7;
+  return utcDay(ms - sinceMonday * DAY_MS);
+}

@@ -24,12 +24,32 @@ export interface CardRecord {
   c: number;
   /** Editorial priority, 1 is highest */
   p: number;
-  /** Tier: 1 = c1_c2_core, 2 = everyday_p2 */
+  /** Tier: 1 = c1_c2_core, 2 = everyday_p2 or basic_optional */
   r: 1 | 2;
   /** Usage note, optional */
   n?: string;
+  /**
+   * Difficulty when the catalog gives one: 1 basic, 2 medium, 3 difficult, 4 very difficult. New cards come at the
+   * learner's level (decision 0082).
+   */
+  d?: 1 | 2 | 3 | 4;
+  /** Topic, as an index into TOPICS, when it is not the general one (decision 0082) */
+  k?: 1 | 2;
   /** US IPA when it differs from UK */
   u?: string;
+}
+
+/**
+ * The catalog's topics, from its `editorial_track` column: general_professional, specialized_industry and
+ * specialized_business_legal. A learner chooses the topics new cards come from (decision 0082).
+ * tools/catalog/build-content.mjs lists the same column values in the same order; a test keeps them equal.
+ */
+export const TOPICS = ['general', 'operations', 'legal'] as const;
+export type Topic = (typeof TOPICS)[number];
+
+/** A card's topic */
+export function topicOf(card: Pick<CardRecord, 'k'>): Topic {
+  return TOPICS[card.k ?? 0];
 }
 
 export interface LocaleShard {

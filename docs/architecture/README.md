@@ -10,14 +10,14 @@ How the code implements the specifications. Normative behaviour is in the
 | --- | --- | --- |
 | `apps/learner` | Learner PWA, phone only. Svelte 5, TypeScript, Vite. FSRS-6 via `ts-fsrs`. IndexedDB for all study data. | The learner's phone |
 | `apps/learner/src/sw` | Learner service worker, served at the stable URL `/sw.js` | The learner's phone |
-| `apps/admin` | Admin PWA at `/admin`, for a computer first and fine on a phone, online only ([0062](../decisions/0062-the-admin-looks-like-fluent.md)) | Any browser |
+| `apps/admin` | Admin PWA at `/admin`, for a computer first and fine on a phone, online only ([0062](../decisions/0062-the-admin-looks-like-fluent.md), [0078](../decisions/0078-the-admin-lines-up-and-says-failures-in-words.md)) | Any browser |
 | `worker` | The only server code: routing, sign-in, admin API, publication, immutable objects | Cloudflare Workers |
 | `worker/migrations` | D1 schema: accounts, sessions, codes, submissions, publications, audit, usage statistics | Cloudflare D1 |
 | `packages/shared` | Contracts shared by all three: release manifest, content shards, API types, usage statistics format, security headers, design tokens; base styles, text fitting, punctuation and the components both apps use | Build time |
 | `tools/catalog` | Catalog CSV to content-addressed text shards | Developer machine |
 | `tools/release` | Release assembly, publishing, deployment to staging and production with its gate and outside check, local development | Developer machine |
 | `tools/audio` | Recording (Google Chirp 3 HD, or ElevenLabs later), the Whisper check of every clip, app audio mastering | Owner's Mac |
-| `tools/design` | App icon PNGs from the SVG sources, and the admin's copies | Developer machine |
+| `tools/design` | App icon PNGs from the SVG sources, and the admin's copies; the Pix QR code | Developer machine |
 | `tests` | Browser tests (`browser/`), shared helpers (`support/`) and frame timing (`perf/`) against a local Worker | Developer machine and CI |
 
 ## Storage
@@ -38,9 +38,12 @@ npm run build
   content shards ─┐
   learner bundle ─┼─> assemble-release ─> build/release/objects/<key>   (every object named by its digest)
   icons, install  ─┘                     release.json                    (HTML key, manifest key, object list)
-npm run deploy
+npm run deploy -- --staging
   wrangler deploy (Worker code, /sw.js, /admin)
   publish: POST /publish/missing ─> PUT missing objects ─> POST /publish/commit (verifies, then generation + 1)
+npm run deploy  (on the Mac, or on GitHub from staging's Publish to production, decision 0081)
+  wrangler deploy (Worker code, /sw.js, /admin)
+  copy staging's release: GET staging's objects ─> PUT the ones production lacks ─> POST /publish/commit
 ```
 
 The Worker verifies that the HTML and manifest exist, that the HTML points at that manifest, that the
@@ -66,12 +69,14 @@ then does it insert the next generation. A rollback republishes an older HTML ob
    0, 1 and 2. Full library downloads use priority 4 and pause on cellular unless allowed.
 6. **Cleanup.** After a healthy boot, objects not reachable from the active, previous, candidate or
    live-pinned releases are deleted.
-7. **Listen** ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md)).
-   Study's menu reads the reviews when it opens to show whether Listen is open (`lib/listen-entry.ts`). Listen's
-   screens and player load on demand. Pure modules choose the list (`listen-selection.ts`), write the script
-   (`listen-script.ts`) and place it in time (`listen-timeline.ts`); `listen-media.ts` fetches, verifies and decodes
-   clips and joins them into one WAV; `listen-player.svelte.ts` plays it through one `<audio>` element and the
-   Media Session. Listen indexes and clips are optional release objects, kept by cleanup while their release is.
+7. **Listen** ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md),
+   [0071](../decisions/0071-listen-plays-one-long-playlist.md)). Study's menu reads the reviews when it opens to show
+   whether Listen is open (`lib/listen-entry.ts`). Listen's screens and player load on demand. Pure modules choose
+   the playlist (`listen-selection.ts`), rebuild a pass from its saved place (`listen-pass.ts`), write the script of
+   a block (`listen-script.ts`) and place it in time (`listen-timeline.ts`); `listen-media.ts` fetches, verifies and
+   decodes clips and joins them into one WAV; `listen-recordings.ts` keeps the indexes, decodes what the blocks
+   around the playing one need and downloads ahead; `listen-player.svelte.ts` plays block after block through one
+   `<audio>` element and the Media Session. Listen indexes and clips are optional release objects, kept by cleanup while their release is.
 
 ## Spec coverage
 
@@ -84,7 +89,7 @@ then does it insert the next generation. A rollback republishes an older HTML ob
 | 6 Startup and routing | `sw/service-worker.ts` (`navigate`, `immutable`) |
 | 6.2 Range requests | `sw/service-worker.ts` (`sliceRange`), `worker/src/objects.ts` |
 | 7 Atomic promotion, health, rollback | `sw/service-worker.ts` (`discover`, `stage`, `promote`, `rollback`, `acknowledge`) |
-| 8 Publish and rollback | `tools/release/publish.mjs`, `worker/src/publication.ts`; staging first: `tools/release/deploy.mjs`, `release-gate.mjs`, `check-site.mjs` ([0063](../decisions/0063-staging-before-production.md)) |
+| 8 Publish and rollback | `tools/release/publish.mjs`, `worker/src/publication.ts`; staging first: `tools/release/deploy.mjs`, `release-gate.mjs`, `check-site.mjs` ([0063](../decisions/0063-staging-before-production.md)); production copies staging's release: `copy-release.mjs`, `.github/workflows/promote.yml`, `worker/src/promotion.ts` ([0081](../decisions/0081-publish-to-production-from-staging.md)) |
 | 9 Smart and full downloads | `sw/service-worker.ts` (coordinator, `startBulk`), `apps/learner/src/lib/app.svelte.ts` (`prefetch`) |
 | 10 Storage and GC | `sw/service-worker.ts` (`collectGarbage`) |
 | 11 Recovery, privacy | stable `/sw.js`, `apps/learner/src/lib/backup.ts`, decision 0002 |
@@ -92,13 +97,26 @@ then does it insert the next generation. A rollback republishes an older HTML ob
 ## Learner study engine
 
 - `lib/scheduler.ts`: FSRS-6 with 90% retention, 365-day maximum, one learning and one relearning step of 10
-  minutes; the next card never waits for a step (decision 0057). Daily plan: due work first, then new cards up to the daily limit, capped at 100.
-- `lib/study.svelte.ts`: one rating writes the card state and the review event in a single transaction.
-  Undo restores the previous state, face and counts. Hiding never creates a review event.
-- `lib/swipe.ts`: sideways pointer gesture with axis lock, velocity and distance thresholds, return to rest on an
-  ambiguous or reversed drag, act on release. On the front it turns the card, on the back it rates. Frames only
-  write `transform` and two CSS variables.
-- `lib/card-turn.ts`: the coin turn between the faces (decisions 0021 and 0030), and its Reduce Motion fade.
+  minutes; the next card never waits for a step (decision 0057). Daily plan: due work first, then new cards up to
+  the daily limit, capped at 100. `pickNext` serves the round first, then the cards missed today, spaced by
+  `returnGap`, shuffled and at most `maxShowsPerDay` times; `countProgress` counts answered cards and those coming
+  back (decision 0070). Both read today's ratings in order.
+- `lib/level.ts`: the learner's level (decision 0082), an online Elo / 1PL IRT rating moved only by a card's first
+  answer: placement from the top with large steps, smaller ones later, a five-card window a week after the last
+  calibration, and the level worked out again from the saved ratings when none is saved.
+- `lib/new-card-choice.ts`: which catalog cards come new (decision 0082): a band drawn from a bell on the level
+  (basic at 3% at least), then the next card of that band in the learner's own order (shuffled by a hash of the
+  account and card id, priority first, categories spread, decision 0070), the nearest band when one runs out, and
+  general cards only while placing. `lib/seeded.ts` holds the seeded hash both this and the scheduler use.
+- `lib/study.svelte.ts`: one rating writes the card state, the review event and, for a first answer, the level in a
+  single transaction, and then chooses again the plan's new cards not yet shown.
+  Undo restores the previous state, face and counts. Hiding never creates a review event. It keeps today's
+  ratings in order for the scheduler.
+- `lib/swipe.ts`: pointer gesture with axis lock, velocity and distance thresholds, return to rest on an ambiguous
+  or reversed drag, act on release: sideways and up rate, down hides, on either face; a release can turn the card
+  instead (Missed it on a front not turned yet). Frames only write `transform` and two CSS variables.
+- `lib/card-turn.ts`: the coin turn between the faces (decisions 0021 and 0059), the slide that takes a rated card
+  away, the next card rising in and Undo sliding it back (decision 0072), and their Reduce Motion fades.
 - `lib/gestures.ts`: the swipe layout (which side gives Knew it and which Missed it, swapped together) and the
   rating keys. `screens/SwipeGuide.svelte` explains both faces and swaps the sides (decision 0052).
 - `lib/motion.ts`: easing and duration for animations run from script, equal to the CSS motion tokens.
@@ -146,9 +164,12 @@ into four parts per browser, and for a pull request that changes the offline or 
 | `npm run test:regressions` | Only the tests that keep fixed bugs fixed ([register](../quality/regressions.md)) |
 | `npm run render:screens` | Every screen with a month of study history, Day and Night, beside its mockup in `docs/design/rendered/compare/` |
 | `npm run render:link-preview` | The link preview image, a close-up of the real study card ([0047](../decisions/0047-link-previews.md)) |
+| `npm run render:pix-qr` | The Pix QR code in Support Fluent, from the key in `lib/support.ts` ([0080](../decisions/0080-pix-in-support-fluent.md)) |
 | `npm run test:perf` | Frame pacing and layout counts with the CPU slowed four times |
+| `npm run test:network` | Requests, bytes and waits of a first install, a launch and Download library behind a stand-in for Cloudflare's edge (HTTP/2, compression, a delay per answer) |
 | `npm run test:lighthouse` | Lighthouse scores and lab Web Vitals on a phone within budget, and both apps installable ([0025](../decisions/0025-quality-and-security-checks.md)) |
 | `npm run check:size` | Scripts, styles, fonts, service worker, the offline release and the link preview image within their size budgets |
+| `npm run check:pwa` | pwa-check, pinned, on the install manifest, its icons and screenshots, the launch images and the service worker; fails on any warning not listed with its reason ([0091](../decisions/0091-install-screenshots-and-pwa-check.md)) |
 | `npm run check:headers` | Content Security Policy and the other security headers on documents, assets, the service worker and the API |
 | `npm run check:site` | What every deploy checks on staging and production from outside: headers, sign-in, the service worker, the release refused when signed out, the admin; on staging and in CI also a learner who signs in and studies offline ([0063](../decisions/0063-staging-before-production.md)) |
 | `npm run check:code-scan` | No Semgrep security finding; in CI also gitleaks, `npm audit`, `npm audit signatures` and zizmor |
@@ -163,13 +184,13 @@ into four parts per browser, and for a pull request that changes the offline or 
 | `progress.spec.ts` | Estimate and its change, scheduled recall, reviews and new cards for Today, 7 and 30 days |
 | `settings.spec.ts` | Appearance, interface language, explanations and Translate, pronunciation, advanced, the Settings list |
 | `audio.spec.ts` | The phone's voice at each speed, recorded clips offline by byte range, offline downloads |
-| `listen.spec.ts` | Listen locked until five expressions were missed, the hands-free list, moving between expressions, the wait, languages without recordings, refused recordings, offline |
+| `listen.spec.ts` | Listen locked until five expressions were missed, the hands-free playlist hardest first, moving between expressions, passes that start again, Resume and Start from the beginning, new misses joining, the wait, languages without recordings, refused recordings, offline |
 | `data.spec.ts` | Offline study, library and progress; the offline sign-in message; backup across phones and its refusals |
 | `usage.spec.ts` | Usage statistics kept offline and uploaded, the admin report and export, switching statistics off |
-| `home-screen.spec.ts` | The Add to Home Screen note on iPhone, Install on Android, weekly reminders by Web Push, the note on computers |
+| `home-screen.spec.ts` | The Add to Home Screen note and its steps for each iPhone browser, Install on Android, weekly reminders by Web Push, the note on computers |
 | `updates.spec.ts` | Partial updates, next-launch adoption, owner rollback, automatic rollback after two failed starts |
 | `admin.spec.ts` | Console sign-in, the sign-up red button and daily cap, people (block, invite, roles), catalog, releases |
-| `support.spec.ts` | Ko-fi webhook checks and privacy, the Support card, the hidden Support line |
+| `support.spec.ts` | Ko-fi webhook checks and privacy, the Support card, the Support line and its note in Settings |
 | `share.spec.ts` | Settings › About: Share Fluent and its copy fallback, Report an issue on GitHub; the one-time invitation after a strong day |
 | `accessibility.spec.ts` | axe-core WCAG 2.2 A and AA on every screen, sheet and guide, Day, Night and 320 pt, and the admin console |
 | `layout.spec.ts` | No sideways overflow on any screen at 320 pt or with 130% text |

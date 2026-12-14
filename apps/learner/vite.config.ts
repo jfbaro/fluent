@@ -1,6 +1,20 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 
+/**
+ * What the main script and the scripts loaded on demand (Listen, the signed-out screens) both use, in a script of its
+ * own. On demand scripts then import from it, not from the main script, so a change to the main script changes only
+ * the on-demand scripts that need it (updates.spec.ts counts what a new release downloads). Left to itself, the
+ * bundler moves these between scripts whenever the imports change.
+ */
+const SHARED = [
+  /\/lib\/(strings|gestures|listen-choices)\.ts$/,
+  /\/lib\/(i18n|settings|router)\.svelte\.ts$/,
+  /\/components\/(Icon|TopBar)\.svelte/,
+  /\/packages\/shared\/src\/(fit-text|fsrs-settings|languages|typeset)\.ts$/,
+  /\/packages\/shared\/src\/components\/Segmented\.svelte/
+];
+
 // Content-addressed output: every emitted file name carries a hash of its bytes, so unchanged code keeps
 // its URL across releases (docs/architecture/cache-offline-release-spec.md, section 3.2).
 export default defineConfig({
@@ -20,15 +34,16 @@ export default defineConfig({
         chunkFileNames: 'assets/[name]-[hash].js',
         assetFileNames: 'assets/[name]-[hash][extname]',
         // Third-party code lives in its own chunk so an app change does not cascade into the lazily
-        // loaded scheduler models, which import shared helpers from it.
-        manualChunks(id: string) {
-          if (
-            id.includes('node_modules/ts-fsrs') ||
-            id.includes('node_modules/@open-spaced-repetition') ||
-            id.includes('node_modules/svelte')
-          )
-            return 'vendor';
-          return undefined;
+        // loaded scheduler models, which import shared helpers from it. Taken first, so `shared` never pulls it in.
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor',
+              test: /node_modules\/(ts-fsrs|@open-spaced-repetition|svelte)/,
+              priority: 2
+            },
+            { name: 'shared', test: (id: string) => SHARED.some((path) => path.test(id)), priority: 1 }
+          ]
         }
       }
     }

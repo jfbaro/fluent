@@ -12,7 +12,7 @@
   import ScrollTable from '../components/ScrollTable.svelte';
   import { api } from '../lib/api.ts';
   import { flash } from '../lib/feedback.svelte.ts';
-  import { formatDate, formatDateInUtc, formatDay, plural } from '../lib/format.ts';
+  import { formatCountry, formatDate, formatDateInUtc, formatDay, plural } from '../lib/format.ts';
   import { peopleShown, type PeopleFilter } from '../lib/people.ts';
   import { fail } from '../lib/session.svelte.ts';
 
@@ -75,12 +75,12 @@
   {#if u.id !== self}
     <div class="buttons">
       {#if u.status === 'blocked'}
-        <button class="button only" onclick={() => update(u, { status: 'active' })}>Unblock</button>
+        <button class="button quiet only" onclick={() => update(u, { status: 'active' })}>Unblock</button>
       {:else}
-        <button class="button" onclick={() => update(u, { role: u.role === 'admin' ? 'learner' : 'admin' })}>
+        <button class="button quiet" onclick={() => update(u, { role: u.role === 'admin' ? 'learner' : 'admin' })}>
           {u.role === 'admin' ? 'Make learner' : 'Make admin'}
         </button>
-        <button class="button danger" onclick={() => update(u, { status: 'blocked' })}>Block</button>
+        <button class="button quiet danger" onclick={() => update(u, { status: 'blocked' })}>Block</button>
       {/if}
     </div>
   {/if}
@@ -136,7 +136,7 @@
     </Panel>
   {/if}
 
-  <Panel title="Everyone" note={plural(users.length, 'account', 'accounts')}>
+  <Panel title="Accounts" note={plural(users.length, 'account', 'accounts')}>
     {#snippet action()}
       <Segmented
         size="sm"
@@ -145,7 +145,7 @@
         onchange={(v) => (filter = v)}
         options={[
           { value: 'all', label: 'Everyone' },
-          { value: 'new', label: 'Joined this week' },
+          { value: 'new', label: 'This week' },
           { value: 'blocked', label: 'Blocked' }
         ]}
       />
@@ -161,7 +161,7 @@
       <p class="empty">Nobody here.</p>
     {:else}
       <ScrollTable label="People" class="people">
-        <thead>
+        <thead class="head-when-wide">
           <tr>
             <th scope="col">Person</th>
             <th scope="col" class="when-wide">Status</th>
@@ -175,12 +175,12 @@
             <tr>
               <td class="person">
                 <span class="email"><EmailAddress address={u.email} /></span>
-                <div class="meta when-wide">{joinMeta([ROLE[u.role], u.country])}</div>
+                <div class="meta when-wide">{joinMeta([ROLE[u.role], u.country && formatCountry(u.country)])}</div>
                 <div class="meta when-narrow">
                   {@render status(u)}{' '}{joinMeta([
                     ROLE[u.role],
-                    u.country,
-                    u.lastSeenAt ? `seen ${formatDay(u.lastSeenAt)}` : null
+                    u.country && formatCountry(u.country),
+                    u.lastSeenAt ? `seen\u00a0${formatDay(u.lastSeenAt)}` : null
                   ])}
                 </div>
                 <div class="when-narrow">{@render actions(u)}</div>
@@ -230,24 +230,23 @@
   .person .meta .badge {
     margin-right: 2px;
   }
-  /* Two columns of one width in every row, so each button lines up with the same button above it; Unblock takes
-     the place of Block. In a narrow panel the buttons sit under the person instead of in a column of their own. */
+  /* Two columns of one width in every row, so each action lines up with the same action above it; Unblock takes
+     the place of Block. The actions are words, not filled buttons, so the list reads as people, not as buttons. In a
+     narrow panel they sit under the person, their words on the left edge of the email above. */
   .actions {
     width: 1%;
   }
   .buttons {
     display: grid;
-    grid-template-columns: 9rem 7rem;
-    gap: 8px;
-  }
-  .buttons .button {
-    padding: 0 12px;
+    grid-template-columns: 8.5rem 6rem;
+    justify-items: end;
   }
   .actions .only {
     grid-column: 2;
   }
   .when-narrow .buttons {
-    margin-top: 12px;
-    grid-template-columns: repeat(2, minmax(0, 9rem));
+    display: flex;
+    gap: 8px;
+    margin: 4px 0 -8px -12px;
   }
 </style>

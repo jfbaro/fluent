@@ -11,6 +11,8 @@
   import { RESEND_AFTER_S, resendLabel, signInError } from '../lib/sign-in.ts';
 
   let code = $state('');
+  /** An administrator relays codes (decision 0076): the person who invited you gives it, no email comes */
+  const relayed = $derived(app.signInOptions?.signUp === 'invite');
   let busy = $state(false);
   let focused = $state(false);
   let error = $state('');
@@ -93,8 +95,12 @@
   </TopBar>
   <div class="surface">
     <form class="scroll screen-intro form" onsubmit={submit}>
-      <h1 class="screen-title">{t('checkEmailTitle')}</h1>
-      <p class="screen-lead">{t('codeLead')}<br /><strong><EmailAddress address={app.pendingEmail} /></strong></p>
+      <h1 class="screen-title">{relayed ? t('relayedCodeTitle') : t('checkEmailTitle')}</h1>
+      <p class="screen-lead">
+        {relayed ? t('relayedCodeLead') : t('codeLead')}<br /><strong>
+          <EmailAddress address={app.pendingEmail} />
+        </strong>
+      </p>
       <label class="boxes" aria-label={t('codeLabel')}>
         <input
           bind:this={input}
@@ -125,8 +131,12 @@
       <!-- Said once when a new code can be asked for, not every second of the countdown -->
       <span class="visually-hidden" aria-live="polite">{resendReady ? t('resendCode') : ''}</span>
       <button type="button" class="btn-plain link" onclick={() => router.back()}>{t('changeEmail')}</button>
-      <!-- A new address gets no code while sign-up is paused, and the answer cannot say so (decision 0014) -->
-      {#if app.signInOptions?.signUp === 'paused'}<p class="note">{t('signUpPausedCodeNote')}</p>{/if}
+      <!-- A new address gets no code while sign-up is paused, or while codes are relayed by invitation, and the answer
+           cannot say so (decision 0014); the screen says why a code may not come, and where else to go (R72) -->
+      {#if app.signInOptions?.signUp === 'paused'}<p class="note">{t('signUpPausedCodeNote')}</p>
+      {:else if relayed && app.signInOptions?.google}<p class="note">
+          {app.signInOptions.google.signUp === 'open' ? t('relayedCodeNote') : t('noInvitationPausedNote')}
+        </p>{/if}
     </form>
   </div>
 </div>

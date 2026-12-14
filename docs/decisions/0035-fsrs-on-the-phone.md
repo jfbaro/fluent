@@ -1,7 +1,9 @@
 # 0035 Scheduling with FSRS-6 on the phone
 
 **Status.** Accepted. Recorded on 13 December 2026; the choice predates the decision records. Grades change with
-[0030](0030-two-grade-study-card.md); learning steps change with [0057](0057-studying-never-stops-to-wait.md).
+[0030](0030-two-grade-study-card.md); learning steps change with [0057](0057-studying-never-stops-to-wait.md); the order of new cards and when a missed card
+comes back change with [0070](0070-a-round-then-the-missed-cards.md); which new cards come, at the learner's level, changes with
+[0082](0082-new-cards-at-the-learners-level.md).
 
 **Context.** Spaced repetition is the core of Fluent. Learning history must stay on the phone
 ([0002](0002-learning-history-stays-on-the-device.md)), so the scheduler must run there too.

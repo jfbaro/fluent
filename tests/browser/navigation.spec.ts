@@ -1,0 +1,180 @@
+/**
+ * Getting around (decision 0084): five tabs at the bottom, Study, Listen, Library, Progress and Settings, always in
+ * sight on their screens and the screens under them. History keeps Study at its foot, so Back leads home.
+ */
+import type { Page } from '@playwright/test';
+import {
+  heroText,
+  openTab,
+  screenSettled,
+  showMeaning,
+  signOutInApp,
+  tabLink,
+  useInterface
+} from '../support/fluent.ts';
+import { expect, test } from './fixtures.ts';
+
+const tabs = (page: Page) => page.locator('nav.tabs');
+const path = (page: Page) => new URL(page.url()).pathname;
+
+test('five tabs at the bottom name the sections, and the one on show is marked @smoke', async ({
+  learner: { page }
+}) => {
+  await expect(tabs(page)).toHaveAccessibleName('Sections');
+  await expect(tabs(page).getByRole('link')).toHaveText(['Study', 'Listen', 'Library', 'Progress', 'Settings']);
+  await expect(tabLink(page, 'Study')).toHaveAttribute('aria-current', 'page');
+
+  for (const [name, heading] of [
+    ['Library', 'Library'],
+    ['Progress', 'Progress'],
+    ['Settings', 'Settings'],
+    ['Listen', 'Listen']
+  ] as const) {
+    await openTab(page, name);
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+    await expect(tabLink(page, name)).toHaveAttribute('aria-current', 'page');
+    await expect(tabs(page).locator('[aria-current]')).toHaveCount(1);
+    await expect(
+      page.getByRole('button', { name: 'Back', exact: true }),
+      'a tab’s first screen has no Back'
+    ).toHaveCount(0);
+  }
+
+  // A change of tab takes the place of the one before it, so Back, Android's included, goes home in one step.
+  await page.goBack();
+  await page.waitForURL((url) => url.pathname === '/');
+  await expect(page.locator('article.card')).toBeVisible();
+  await expect(tabLink(page, 'Study')).toHaveAttribute('aria-current', 'page');
+});
+
+test('Study keeps its card while another tab is open', async ({ learner: { page } }) => {
+  const term = await heroText(page);
+  const count = await page.locator('.count > span').first().textContent();
+  await openTab(page, 'Library');
+  await openTab(page, 'Progress');
+  await openTab(page, 'Study');
+  expect(await heroText(page)).toBe(term);
+  await expect(page.locator('.count > span').first()).toHaveText(count!);
+  await showMeaning(page);
+});
+
+test('the tab of the screen on show goes back to its first screen, and Back still leads home', async ({
+  learner: { page }
+}) => {
+  await openTab(page, 'Settings');
+  await page.locator('.row', { hasText: 'Account' }).first().click();
+  await page.waitForURL('**/settings/account');
+  await screenSettled(page);
+  await expect(tabLink(page, 'Settings'), 'the screens under a tab keep it').toHaveAttribute('aria-current', 'true');
+  await openTab(page, 'Settings');
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+
+  await openTab(page, 'Library');
+  await page.locator('.entry').first().click();
+  await page.waitForURL(/\/library\/en-/);
+  await screenSettled(page);
+  // Another tab from a screen inside Library: Library's screens are left, and Back from Progress goes home.
+  await openTab(page, 'Progress');
+  await page.goBack();
+  await page.waitForURL((url) => url.pathname === '/');
+  await expect(page.locator('article.card')).toBeVisible();
+
+  // Study's tab from deep inside a tab goes straight home too.
+  await openTab(page, 'Library');
+  await page.locator('.entry').first().click();
+  await page.waitForURL(/\/library\/en-/);
+  await screenSettled(page);
+  await openTab(page, 'Study');
+  await expect(page.locator('article.card')).toBeVisible();
+  await page.goForward();
+  await page.waitForURL('**/library');
+  expect(path(page), 'nothing deeper was left above Study').toBe('/library');
+});
+
+test('a tap on the tab on show scrolls its first screen back to the top', async ({ learner: { page } }) => {
+  await openTab(page, 'Settings');
+  const scroll = page.locator('.layer .scroll').first();
+  await scroll.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
+  await expect.poll(() => scroll.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
+  await tabLink(page, 'Settings').click();
+  await expect.poll(() => scroll.evaluate((el) => el.scrollTop)).toBe(0);
+  expect(path(page)).toBe('/settings');
+});
+
+test('the tabs stay out of the way of the screen above them', async ({ learner: { page } }) => {
+  const bar = (await tabs(page).boundingBox())!;
+  const ratings = (await page.locator('article.card .ratings').boundingBox())!;
+  expect(ratings.y + ratings.height, 'the card ends above the tabs').toBeLessThanOrEqual(bar.y);
+
+  await openTab(page, 'Settings');
+  const scroll = page.locator('.layer .scroll').first();
+  await scroll.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
+  const last = page.locator('.layer .scroll .row').last();
+  await expect(last).toBeInViewport();
+  const box = (await last.boundingBox())!;
+  expect(box.y + box.height, 'the last row scrolls clear of the tabs').toBeLessThanOrEqual(bar.y);
+});
+
+test('no tabs while signed out, on Add expression or in the Listen player', async ({ learner: { page } }) => {
+  await openTab(page, 'Library');
+  await page.getByRole('button', { name: 'Add expression' }).click();
+  await page.waitForURL('**/library/new');
+  await screenSettled(page);
+  await expect(tabs(page)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.waitForURL('**/library');
+  await expect(tabs(page)).toBeVisible();
+
+  await page.goto('/listen/player');
+  await expect(tabs(page)).toHaveCount(0);
+
+  await page.goto('/');
+  await page.waitForSelector('article.card');
+  await signOutInApp(page);
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+  await expect(tabs(page)).toHaveCount(0);
+});
+
+test.describe('a screen that loads when it is opened', () => {
+  // The service worker would answer from its copy; the test needs the network to refuse the screen's file
+  test.use({ serviceWorkers: 'block' });
+
+  test(
+    'says so when its file does not come, instead of a blank page and an unhandled error, and Try again opens it (R93)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      const file = '**/assets/ListenPlayer-*.js';
+      await page.route(file, (route) => route.fulfill({ status: 503, body: '' }));
+      await page.goto('/listen/player');
+      const failed = page.getByText('This screen couldn’t open. Check your connection and try again.');
+      await expect(failed).toBeVisible();
+      await page.unroute(file);
+      await page.getByRole('button', { name: 'Try again' }).click();
+      await expect(failed).toHaveCount(0);
+      await expect(page).toHaveURL(/\/listen/);
+    }
+  );
+});
+
+for (const [language, code, names] of [
+  ['Português', 'pt-BR', ['Estudar', 'Ouvir', 'Biblioteca', 'Progresso', 'Ajustes']],
+  ['Español', 'es', ['Estudiar', 'Escuchar', 'Biblioteca', 'Progreso', 'Ajustes']],
+  ['Français', 'fr', ['Étudier', 'Écouter', 'Bibliothèque', 'Progrès', 'Réglages']],
+  ['English', 'en', ['Study', 'Listen', 'Library', 'Progress', 'Settings']]
+] as const) {
+  test(`at 320 pt every tab name fits whole, in ${language}`, async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await useInterface(page, language, code);
+    await expect(tabs(page).getByRole('link')).toHaveText([...names]);
+    const fits = await tabs(page)
+      .locator('.name')
+      .evaluateAll((els) => els.map((el) => el.scrollWidth <= el.clientWidth + 0.5));
+    expect(fits).toEqual(names.map(() => true));
+    const widths = await tabs(page)
+      .getByRole('link')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+    expect(Math.min(...widths), 'each tab is a whole target').toBeGreaterThanOrEqual(44);
+    const height = (await tabs(page).getByRole('link').first().boundingBox())!.height;
+    expect(height).toBeGreaterThanOrEqual(44);
+  });
+}

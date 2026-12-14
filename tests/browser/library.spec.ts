@@ -6,7 +6,10 @@ import {
   fadesAtEnd,
   footShowsEdge,
   nextCode,
+  openTab,
   signOutInApp,
+  toCodeSignIn,
+  toFirstCard,
   uniqueEmail,
   wait
 } from '../support/fluent.ts';
@@ -16,8 +19,7 @@ const terms = async (page: Page) => (await page.locator('.entry .term').allTextC
 const filter = (page: Page, name: 'All' | 'Mine' | 'Hidden') => page.getByRole('radio', { name, exact: true }).click();
 
 async function openLibrary(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Library' }).click();
-  await page.waitForURL('**/library');
+  await openTab(page, 'Library');
   await expect(page.locator('.entry').first()).toBeVisible();
 }
 
@@ -84,7 +86,8 @@ test('hiding from the expression page, the Hidden filter, and restoring', async 
 test('a hidden expression fades its words above Restore to study only when they run under it', async ({
   learner: { page }
 }) => {
-  await page.setViewportSize({ width: 430, height: 1000 });
+  // Tall enough for the whole page above the tab bar (decision 0084)
+  await page.setViewportSize({ width: 430, height: 1100 });
   await openLibrary(page);
   await page.locator('.entry').first().click();
   await page.waitForURL(/\/library\/en-/);
@@ -228,18 +231,18 @@ test(
     await openLibrary(page);
     await page.fill('input[type=search]', 'first learner query');
     await expect(page.getByText('No expressions match', { exact: false })).toBeVisible();
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
-    await page.waitForURL((u) => u.pathname === '/');
+    await openTab(page, 'Study');
     // Sign out inside the app, with no reload, and sign in as someone else in the same tab
     await signOutInApp(page);
     const other = uniqueEmail('library-second');
+    await toCodeSignIn(page);
     await page.fill('#email', other);
     await expect(page.locator('#email')).toHaveValue(other);
     const seen = codeCount(other);
     await page.click('button[type=submit]');
     await page.waitForURL('**/sign-in/code');
     await page.locator('.hidden-input').fill(await nextCode(other, seen));
-    await page.waitForSelector('article.card', { timeout: 20_000 });
+    await toFirstCard(page); // a new account answers Your way first
     await wait(400);
     await openLibrary(page);
     await expect(page.locator('input[type=search]')).toHaveValue('');

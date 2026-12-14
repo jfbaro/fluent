@@ -8,8 +8,8 @@
 
 <script lang="ts">
   import { untrack } from 'svelte';
-  import InstallNote from '../components/InstallNote.svelte';
   import Offer from '../components/Offer.svelte';
+  import CoachTip from '../components/CoachTip.svelte';
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
   import ProgressRing from '../components/ProgressRing.svelte';
@@ -25,22 +25,25 @@
   import { card as cardById } from '../lib/content.ts';
   import { LANGUAGE_NAMES, t, when } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { settings, TIPS_SHOWN, type TwoRatingsNote } from '../lib/settings.svelte.ts';
+  import { settings, TIPS_SHOWN, translateLanguage, type TwoRatingsNote } from '../lib/settings.svelte.ts';
   import { study, type Face } from '../lib/study.svelte.ts';
   import { swipe, type MotionResult, type SwipeNode } from '../lib/swipe.ts';
   import { highlight, meaningOf, translations } from '../lib/translations.svelte.ts';
   import { frameProbe } from '../lib/frames.ts';
   import { whenIdle } from '../lib/idle.ts';
-  import { CardTurn, opposite, reachOf } from '../lib/card-turn.ts';
+  import { CardTurn, reachOf, type Flight, type TurnStart } from '../lib/card-turn.ts';
   import {
     HIDE_KEY,
+    HIDE_WAY,
     RATING_KEYS,
     RATING_LABELS,
     SIDES,
     SWIPE_ICONS,
     UP_RATING,
     ratingOf,
+    sideOf,
     swipeOf,
+    turnsFirst,
     type Exit,
     type Swipe
   } from '../lib/gestures.ts';
@@ -48,29 +51,45 @@
   import { homeScreen } from '../lib/home-screen.svelte.ts';
   import { prefersReducedMotion, readPrompts } from '../lib/platform.ts';
   import { reminders } from '../lib/reminders.svelte.ts';
-  import { listenAccess, listenPublished, readListenList, type ListenAccess } from '../lib/listen-entry.ts';
   import { shareFluent } from '../lib/share.ts';
   import { declineInvitation, invitationDue, markInvited } from '../lib/share-invitation.ts';
+  import { backupOfferDue, markBackupOffered } from '../lib/backup-offer.ts';
+  import { saveBackup } from '../lib/backup.ts';
   import { DUR_TURN_MS } from '../lib/motion.ts';
   import { fitText } from '@fluent/shared/fit-text';
+  import { fitFront } from '../lib/front-fit.ts';
 
   /** The rating each side carries (Settings › Swipe guide) */
   const layout = $derived(settings.prefs.gestures);
   /** The swipes that rate, each with its label on the card, in the order they are read */
   const SWIPES: readonly Swipe[] = [...SIDES, 'up'];
-  /** The hints on the card, for a learner's first ratings and after Show tips (decision 0030) */
-  const tips = $derived(settings.prefs.tipsLeft > 0);
 
   let cardEl: SwipeNode | undefined = $state();
   let resultLayer: SwipeResult | undefined = $state();
   let shownId = $state<string | null>(study.currentId);
   let shownFace = $state<Face>(study.face);
+  /**
+   * The guided first card (decisions 0030, 0079), and again after Show tips: try to remember, then tap (on the front);
+   * which button or swipe says how it went (on the back); on the next card, Know it by heart, once.
+   */
+  const tipStep = $derived(
+    study.status !== 'card' || settings.prefs.tipsLeft <= 0
+      ? 0
+      : settings.prefs.tipsLeft >= TIPS_SHOWN
+        ? shownFace === 'question'
+          ? 1
+          : 2
+        : 3
+  );
+  const sideName = (side: 'left' | 'right') => t(side === 'left' ? 'sideLeft' : 'sideRight');
   let translationOpen = $state(false);
   /** Counts each card that arrives, the same card coming back included, so Play automatically plays it again */
   let arrivals = $state(0);
   let animating = false;
   /** Undo is bringing a card back: the session may show it before undo() goes on */
   let undoing = false;
+  /** An Undo that came while a card was leaving: it takes that card back once it has gone (R89) */
+  let undoOnLanding = false;
   /**
    * Taps and releases right after the card turns, or comes back with Undo, are ignored: a double tap never turns the
    * card over and straight back or becomes a rating, and the second tap of a double tap on Undo never turns over the
@@ -82,17 +101,6 @@
   let stopProbe: (() => void) | null = null;
 
   let menuOpen = $state(false);
-  /** Whether Listen is open for this learner, read when the menu opens (decision 0050) */
-  let listenState = $state<ListenAccess | null>(null);
-  const listenShown = listenPublished();
-  $effect(() => {
-    if (!menuOpen || !listenShown || !app.db) return;
-    let current = true;
-    void readListenList(app.db, study.states).then((list) => {
-      if (current) listenState = listenAccess(list);
-    });
-    return () => (current = false);
-  });
   let hideOpen = $state(false);
   let dontAsk = $state(false);
   let hideResolve: ((ok: boolean) => void) | null = null;
@@ -103,10 +111,14 @@
   const current = $derived(shownId ? cardById(shownId) : undefined);
   const meaning = $derived(current ? meaningOf(current, settings.prefs.explanations) : null);
   const parts = $derived(current ? highlight(current.x, current.t) : null);
+  /** The language Translate shows; null when the learner has none, and then the card has no Translate (decision 0093) */
+  const translateTo = $derived(translateLanguage());
   const translation = $derived(
-    translationOpen && current && !current.personal ? translations.get(settings.prefs.translateTo, current.i) : null
+    translationOpen && translateTo && current && !current.personal ? translations.get(translateTo, current.i) : null
   );
   const ratio = $derived(study.progress.total ? study.progress.done / study.progress.total : 0);
+  /** Whether a swipe or a press of Missed it now turns the card to its meaning instead of rating it (decision 0070) */
+  const missedTurns = $derived(turnsFirst('missed', shownFace, study.checked));
 
   // Follow the session whenever no swipe animation owns the card.
   $effect(() => {
@@ -205,16 +217,17 @@
 
   const active = () => study.status === 'card' && !!shownId && !hideOpen && !menuOpen && !noteOpen;
 
-  /** How the card moves: like a coin, or a slide when Coin animations is off (decision 0059) */
+  /** How the card moves: it turns like a coin between its faces and slides away when rated (decision 0072) */
   const turn = new CardTurn(() => settings.prefs.coinAnimations);
 
   /**
    * Turns the card to its other face (decisions 0021 and 0059): to the back toward the right, back to the front
-   * toward the left. An action that arrives mid-turn lands it.
+   * toward the left. An action that arrives mid-turn lands it. A swipe of Missed it on a front not turned yet turns it
+   * from where the finger left it (`from`, decision 0070), back to the middle as it turns.
    */
-  function turnOver(how: 'tap' | 'button' | 'key'): void {
+  function turnOver(how: 'tap' | 'button' | 'key' | 'swipe', from?: TurnStart): boolean {
     // Not while a rating or a hide is taking the card away, or a sheet is open
-    if (animating || !active() || !cardEl) return;
+    if (animating || !active() || !cardEl) return false;
     const toBack = shownFace === 'question';
     const copy = turn.cover(cardEl);
     if (toBack) {
@@ -227,7 +240,8 @@
     shownFace = toBack ? 'answer' : 'question';
     lockedUntil = performance.now() + DUR_TURN_MS;
     const way = toBack ? 'right' : 'left';
-    void turn.play(cardEl, copy, { way, from: 0, mode: turn.mode(), reach: reachOf(cardEl, way) });
+    void turn.play(cardEl, copy, from ?? { way, mode: turn.mode(), reach: reachOf(cardEl, way) });
+    return true;
   }
 
   /** A click from a finger or a mouse right after the card turned, rather than from the keyboard */
@@ -236,14 +250,23 @@
   async function commit(exit: Exit): Promise<boolean> {
     animating = true;
     player.stop();
-    const ok = exit === 'down' ? await study.hide() : await study.rate(ratingOf(layout, exit));
+    // A swipe down asks first, as Hide card does, while the card waits where it went
+    if (exit === HIDE_WAY && via === 'swipe' && !(await confirmHide())) {
+      animating = false;
+      undoOnLanding = false;
+      return false;
+    }
+    const ok = exit === HIDE_WAY ? await study.hide() : await study.rate(ratingOf(layout, exit));
     if (!ok) {
       animating = false;
+      undoOnLanding = false;
       toast(t('saveFailed'));
       return false;
     }
-    if (exit === 'down' && dontAsk) void settings.set('confirmHide', false);
-    if (exit !== 'down' && settings.prefs.tipsLeft > 0) void settings.set('tipsLeft', settings.prefs.tipsLeft - 1);
+    if (exit === HIDE_WAY && dontAsk) void settings.set('confirmHide', false);
+    // The first answer moves the tips on to Know it by heart; the answer after that tip ends them
+    if (exit !== HIDE_WAY && settings.prefs.tipsLeft > 0)
+      void settings.set('tipsLeft', tipStep === 3 ? 0 : settings.prefs.tipsLeft - 1);
     usage.count(`via.${via}`);
     if (via === 'swipe') usage.count(`swipe.${exit}`);
     return true;
@@ -268,34 +291,55 @@
     shownFace = study.face;
     translationOpen = false;
     animating = false;
-    const result = exit === 'down' ? 'hide' : ratingOf(layout, exit);
+    const result = exit === HIDE_WAY ? 'hide' : ratingOf(layout, exit);
     if (settings.prefs.swipeFeedback) resultLayer?.show(exit, result);
     toast(result === 'hide' ? t('cardHidden') : t(RATING_LABELS[result]), { label: t('undo'), run: undo });
+    if (undoOnLanding) {
+      undoOnLanding = false;
+      void undo();
+    }
   }
 
-  /** Rates the card with a button or a key, on either face: the card leaves the way that rating's swipe goes */
+  /**
+   * Rates the card with a button or a key, on either face: the card leaves the way that rating's swipe goes. Missed it
+   * on a front not turned yet shows the meaning first (decision 0070).
+   */
   function rate(source: 'button' | 'key', outcome: Outcome): void {
     if (!cardEl?.swipeRun || !active()) return;
     turn.land();
+    if (turnsFirst(outcome, shownFace, study.checked)) {
+      turnOver(source);
+      return;
+    }
     via = source;
     void cardEl.swipeRun(swipeOf(layout, outcome));
   }
 
-  /** Hide card, on either face: asks first unless the learner chose "Don't ask me again" */
+  /** A swipe of Missed it on a front not turned yet turns the card on to its meaning instead of rating it */
+  function turnInstead(exit: Exit, held: Flight): boolean {
+    if (exit === HIDE_WAY || !turnsFirst(ratingOf(layout, exit), shownFace, study.checked)) return false;
+    return turnOver('swipe', { way: exit, mode: turn.mode(), reach: held.reach, held: held.offset });
+  }
+
+  /** Asks before a hide unless the learner chose "Don't ask me again"; resolves whether to hide */
+  async function confirmHide(): Promise<boolean> {
+    if (!settings.prefs.confirmHide) return true;
+    dismissToast();
+    dontAsk = false;
+    hideOpen = true;
+    return new Promise<boolean>((resolve) => (hideResolve = resolve));
+  }
+
+  /** Hide card, on either face, with its button or its key */
   async function hide(source: 'button' | 'key'): Promise<void> {
     if (!cardEl?.swipeRun || !active()) return;
     turn.land();
-    if (settings.prefs.confirmHide) {
-      dismissToast();
-      dontAsk = false;
-      hideOpen = true;
-      const ok = await new Promise<boolean>((resolve) => (hideResolve = resolve));
-      if (!ok) return;
-      // The card leaves once the sheet has gone, so it never departs under a half-closed sheet
-      await new Promise((r) => setTimeout(r, prefersReducedMotion() ? 0 : SHEET_CLOSE_MS));
-    }
+    const asks = settings.prefs.confirmHide;
+    if (!(await confirmHide())) return;
+    // The card leaves once the sheet has gone, so it never departs under a half-closed sheet
+    if (asks) await new Promise((r) => setTimeout(r, prefersReducedMotion() ? 0 : SHEET_CLOSE_MS));
     via = source;
-    await cardEl.swipeRun('down');
+    await cardEl.swipeRun(HIDE_WAY);
   }
 
   function answerHide(ok: boolean): void {
@@ -304,11 +348,17 @@
     hideResolve = null;
   }
 
-  /** Takes back the latest rating or hide: the card comes back the way it left, as if the motion ran backwards */
+  /** Takes back the latest rating or hide: the card slides back in from where it left, over the card it replaces */
   async function undo(): Promise<void> {
-    if (animating || !study.canUndo || !cardEl) return;
+    // Undo on the toast before, or Z, while the next card is still leaving: that card comes back once it has gone, so
+    // the tap is never lost (R89)
+    if (animating) {
+      undoOnLanding = true;
+      return;
+    }
+    if (!study.canUndo || !cardEl) return;
     const card = cardEl;
-    const leaving = turn.cover(card);
+    const leaving = turn.cover(card, true);
     let restored: Awaited<ReturnType<typeof study.undo>> = null;
     undoing = true;
     try {
@@ -331,8 +381,19 @@
     shownFace = study.face;
     translationOpen = false;
     lockedUntil = performance.now() + DUR_TURN_MS;
-    const way = restored === 'hide' ? 'down' : opposite(swipeOf(layout, restored));
-    void turn.play(card, leaving, { way, from: 0, mode: turn.mode(restored === 'hide'), reach: reachOf(card, way) });
+    const way = restored === 'hide' ? HIDE_WAY : swipeOf(layout, restored);
+    const flight: Flight = { way, mode: turn.slideMode(), offset: 0, speed: 0, reach: reachOf(card, way) };
+    void turn.comeBack(card, leaving, flight);
+  }
+
+  /** Skip tips puts the guided first card away; Show tips in the menu brings it back */
+  function skipTips(): void {
+    usage.count('tips.skipped');
+    void settings.set('tipsLeft', 0);
+  }
+
+  function endTips(): void {
+    void settings.set('tipsLeft', 0);
   }
 
   function showTips(): void {
@@ -374,23 +435,30 @@
     if (outcome) rate('key', outcome);
   }
 
-  // After a finished session, the All done card makes at most one offer in a visit: a weekly reminder, once per phone
-  // (decision 0024); otherwise, once per phone and right after a strong day, an invitation to share Fluent (decision
-  // 0044), which never shows beside the Add to Home Screen note.
-  let offer = $state<'reminders' | 'share' | null>(null);
+  // After a finished session, the All done card makes at most one offer in a visit: in a browser tab, adding Fluent to
+  // the Home Screen, which never sits under the card (decision 0075, R73); then a weekly reminder, once per phone
+  // (decision 0024); then, after two weeks of study without one, a backup (decision 0089); otherwise, once per phone
+  // and right after a strong day, an invitation to share Fluent (decision 0044).
+  let offer = $state<'install' | 'reminders' | 'backup' | 'share' | null>(null);
   let offerAnswered = $state(false);
   let turningOn = $state(false);
+  let savingBackup = $state(false);
   /** A card was on screen during this visit, so All done means the learner has just finished */
   let finishedHere = false;
-  /** The invitation was considered for this All done; it is considered again only after another card */
-  let invitationChecked = false;
+  /** The backup and the invitation were considered for this All done; again only after another card */
+  let laterOffersChecked = false;
   $effect(() => {
     if (study.status !== 'card') return;
     finishedHere = true;
-    invitationChecked = false;
+    laterOffersChecked = false;
   });
   $effect(() => {
     if (study.status !== 'done' || study.progress.total === 0 || offer) return;
+    if (homeScreen.offerDue) {
+      offer = 'install';
+      usage.count('install.shown');
+      return;
+    }
     if (reminders.choice === 'off' && !readPrompts().remindersAsked && reminders.askable) {
       void reminders.prepare().then((ready) => {
         if (!ready || study.status !== 'done' || offer) return;
@@ -400,13 +468,19 @@
       return;
     }
     const db = app.db;
-    if (!db || invitationChecked) return;
-    invitationChecked = true;
-    void invitationDue(db, { finishedHere, otherOffer: homeScreen.noteVisible }).then((due) => {
-      if (!due || study.status !== 'done' || offer) return;
+    if (!db || laterOffersChecked) return;
+    laterOffersChecked = true;
+    void (async () => {
+      if (finishedHere && (await backupOfferDue(db))) {
+        if (study.status !== 'done' || offer) return;
+        offer = 'backup';
+        return void markBackupOffered(db);
+      }
+      if (!(await invitationDue(db, { finishedHere, otherOffer: homeScreen.offerDue }))) return;
+      if (study.status !== 'done' || offer) return;
       offer = 'share';
       markInvited();
-    });
+    })();
   });
 
   async function remindWeekly(): Promise<void> {
@@ -418,8 +492,37 @@
     toast(result === 'on' ? t('remindersOnToast') : t('remindersDenied'));
   }
 
+  /** One tap: the browser's own prompt on Android, the steps on iPhone. The steps stay open over All done. */
+  function addToHomeScreen(): void {
+    if (homeScreen.way === 'prompt') offerAnswered = true;
+    void homeScreen.add();
+  }
+
+  function notInstallingNow(): void {
+    homeScreen.notNow();
+    offerAnswered = true;
+  }
+
   function noReminder(): void {
     reminders.notNow();
+    offerAnswered = true;
+  }
+
+  async function saveBackupNow(): Promise<void> {
+    const db = app.db;
+    const account = app.account;
+    if (!db || !account || savingBackup) return;
+    savingBackup = true;
+    const result = await saveBackup(db, account.id);
+    savingBackup = false;
+    if (result === 'failed') return toast(t('backupFailed'));
+    if (result === 'cancelled') return;
+    offerAnswered = true;
+    toast(t('backupSaved'));
+  }
+
+  function noBackup(): void {
+    usage.count('backup.notNow');
     offerAnswered = true;
   }
 
@@ -435,9 +538,10 @@
 
   const swipeOptions = {
     active,
-    upAllowed: () => !readingScrolls,
-    tap: () => turnOver('tap'),
+    verticalAllowed: () => !readingScrolls,
+    tap: () => void turnOver('tap'),
     turn,
+    turnInstead,
     commit,
     flown,
     lockedUntil: () => lockedUntil,
@@ -457,19 +561,20 @@
 
 <div class="screen study">
   <TopBar>
-    {#snippet left()}
-      <button class="icon-btn" aria-label={t('library')} onclick={() => router.go('/library')}>
-        <Icon name="cards" size={26} />
-      </button>
-    {/snippet}
     {#snippet center()}
+      <!-- Every card answered today counts; the small number is how many missed ones come back (decision 0070) -->
       <div
         class="count"
         role="img"
-        aria-label={t('progressCount', { done: study.progress.done, total: study.progress.total })}
+        aria-label={study.progress.again
+          ? `${t('progressCount', { done: study.progress.done, total: study.progress.total })}. ${t('comingBack', { n: study.progress.again })}`
+          : t('progressCount', { done: study.progress.done, total: study.progress.total })}
       >
         <ProgressRing value={ratio} size={26} />
         <span>{study.progress.done} / {study.progress.total}</span>
+        {#if study.progress.again}<span class="again">
+            <Icon name="repeat" size={16} stroke={2.2} />{study.progress.again}
+          </span>{/if}
       </div>
     {/snippet}
     {#snippet right()}
@@ -479,7 +584,7 @@
     {/snippet}
   </TopBar>
 
-  <div class="stage" class:with-note={homeScreen.noteVisible}>
+  <div class="stage">
     <article
       class="card"
       class:text-scrolls={readingScrolls}
@@ -491,9 +596,15 @@
       {#each SWIPES as way (way)}
         <span class="label label-{way}" aria-hidden="true">
           <span class="label-name">{@render swipeRating(way, 2.4)}</span>
-          <span class="label-armed">{t('releaseToRate')}</span>
+          <span class="label-armed">
+            {missedTurns && ratingOf(layout, way) === 'missed' ? t('releaseToSeeMeaning') : t('releaseToRate')}
+          </span>
         </span>
       {/each}
+      <span class="label label-{HIDE_WAY}" aria-hidden="true">
+        <span class="label-name"><Icon name="eye-off" size={22} stroke={2.4} />{t('hideCard')}</span>
+        <span class="label-armed">{t('releaseToHide')}</span>
+      </span>
 
       {#if study.status === 'card' && current}
         <!-- A tap on the card turns it over; this button does the same for the keyboard and screen readers. -->
@@ -504,9 +615,15 @@
         <div class="reading" class:scrolls={readingScrolls} bind:this={readingEl}>
           <div class="reading-inner">
             {#if shownFace === 'question'}
-              <div class="head">
+              <div class="head" use:fitFront={{ active: tipStep === 1, cardId: current.i }}>
                 <ExpressionTitle text={current.t} />
                 <div class="player"><AudioRow cardId={current.i} /></div>
+                <!-- The first tip points up at the card it is about, under its sound (mockup 30) -->
+                {#if tipStep === 1}
+                  <div class="tip-up">
+                    <CoachTip text={t('tipFront')} step={1} total={3} point="up" onskip={skipTips} />
+                  </div>
+                {/if}
               </div>
             {:else}
               <!-- The back leaves the expression to the front (decision 0059); a screen reader still hears it first. -->
@@ -528,7 +645,7 @@
                     <MiniPlay cardId={current.i} slot="example" label={t('playExample')} />
                   </div>
                 {/if}
-                {#if !current.personal}
+                {#if translateTo && !current.personal}
                   <button
                     class="translate"
                     onclick={() => {
@@ -540,11 +657,11 @@
                     <Icon name="translate" size={22} />{translationOpen ? t('hideTranslation') : t('translate')}
                   </button>
                 {/if}
-                {#if translationOpen}
-                  <div class="translation" lang={settings.prefs.translateTo} bind:this={translationEl}>
-                    <p class="lang">{LANGUAGE_NAMES[settings.prefs.translateTo]}</p>
+                {#if translationOpen && translateTo}
+                  <div class="translation" lang={translateTo} bind:this={translationEl}>
+                    <p class="lang">{LANGUAGE_NAMES[translateTo]}</p>
                     {#if translation}
-                      {#if settings.prefs.explanations !== settings.prefs.translateTo}<p class="tr">
+                      {#if settings.prefs.explanations !== translateTo}<p class="tr">
                           {translation[0]}
                         </p>{/if}
                       <p class="tr muted">{translation[1]}</p>
@@ -559,8 +676,21 @@
         </div>
         <!-- The same buttons on both faces, as the swipes are the same on both (decision 0059) -->
         <div class="foot">
-          {#if tips}<p class="tip">{shownFace === 'question' ? t('checkHint') : t('rememberedIt')}</p>{/if}
+          {#if tipStep === 2}
+            <CoachTip
+              text={t('tipBack', {
+                knewSide: sideName(sideOf(layout, 'knew')),
+                missedSide: sideName(sideOf(layout, 'missed'))
+              })}
+              bold={{ knew: t('knewIt') }}
+              step={2}
+              total={3}
+              point="down"
+              onskip={skipTips}
+            />
+          {/if}
           <div
+            class:quiet={tipStep === 1}
             class="ratings"
             use:fitText={{
               min: 0.8,
@@ -581,7 +711,18 @@
               </button>
             {/each}
           </div>
-          <div class="extras">
+          {#if tipStep === 3}
+            <CoachTip
+              text={t('tipHeart')}
+              bold={{ heart: t('knowItByHeart') }}
+              step={3}
+              total={3}
+              point="down"
+              onskip={skipTips}
+              ondone={endTips}
+            />
+          {/if}
+          <div class="extras" class:quiet={tipStep === 1}>
             <button
               class="known"
               aria-keyshortcuts={RATING_KEYS[UP_RATING]}
@@ -608,7 +749,16 @@
               {t('learnMore', { n: SCHEDULER_DEFAULTS.moreNewCards })}
             </button>
           {/if}
-          {#if offer === 'reminders' && !offerAnswered}
+          {#if offer === 'install' && !offerAnswered}
+            <Offer
+              icon="phone"
+              title={t('installTitle')}
+              body={t('installBody')}
+              action={homeScreen.way === 'prompt' ? t('install') : t('showMe')}
+              onaction={addToHomeScreen}
+              onnotnow={notInstallingNow}
+            />
+          {:else if offer === 'reminders' && !offerAnswered}
             <Offer
               icon="bell"
               title={t('reminderOfferTitle')}
@@ -617,6 +767,16 @@
               busy={turningOn}
               onaction={remindWeekly}
               onnotnow={noReminder}
+            />
+          {:else if offer === 'backup' && !offerAnswered}
+            <Offer
+              icon="download"
+              title={t('backupOfferTitle')}
+              body={t('backupOfferBody')}
+              action={t('saveBackup')}
+              busy={savingBackup}
+              onaction={saveBackupNow}
+              onnotnow={noBackup}
             />
           {:else if offer === 'share' && !offerAnswered}
             <Offer
@@ -638,7 +798,6 @@
     </article>
     <SwipeResult bind:this={resultLayer} />
   </div>
-  <InstallNote />
 </div>
 
 <Sheet open={noteOpen} onclose={closeNote} label={t('twoRatingsTitle')}>
@@ -660,62 +819,9 @@
   <button class="btn-plain sheet-cancel" onclick={() => answerHide(false)}>{t('cancel')}</button>
 </Sheet>
 
+<!-- The card's own actions; the rest of Fluent is in the tabs (decision 0084) -->
 <Sheet open={menuOpen} onclose={() => (menuOpen = false)} label={t('moreActions')}>
   <ul class="rows menu">
-    <li>
-      <button
-        class="row"
-        onclick={() => {
-          menuOpen = false;
-          router.go('/library');
-        }}
-      >
-        <Icon name="cards" />{t('library')}
-      </button>
-    </li>
-    {#if listenShown}
-      <li>
-        <!-- Locked, it stays focusable so its explanation can be read; it does nothing until open. -->
-        <button
-          class="row"
-          aria-disabled={!listenState?.open}
-          onclick={() => {
-            if (!listenState?.open) return;
-            menuOpen = false;
-            router.go('/listen');
-          }}
-        >
-          <Icon name="headphones" /><span class="grow">
-            <span class="title">{t('listen')}</span>
-            {#if listenState && !listenState.open}<span class="locked">
-                {t('listenLockedRow', { n: listenState.have })}
-              </span>{/if}
-          </span>
-        </button>
-      </li>
-    {/if}
-    <li>
-      <button
-        class="row"
-        onclick={() => {
-          menuOpen = false;
-          router.go('/progress');
-        }}
-      >
-        <Icon name="chart" />{t('progress')}
-      </button>
-    </li>
-    <li>
-      <button
-        class="row"
-        onclick={() => {
-          menuOpen = false;
-          router.go('/settings');
-        }}
-      >
-        <Icon name="gear" />{t('settings')}
-      </button>
-    </li>
     <li>
       <button class="row" onclick={showTips}>
         <Icon name="help" />{t('showTips')}
@@ -747,14 +853,18 @@
     font-variant-numeric: tabular-nums;
     color: var(--ink);
   }
+  .again {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: var(--fs-subhead);
+    color: var(--ink-2);
+  }
   .stage {
     position: relative;
     flex: 1;
     min-height: 0;
-    margin: 0 var(--inset) calc(var(--inset) + env(safe-area-inset-bottom));
-  }
-  .stage.with-note {
-    margin-bottom: 12px;
+    margin: 0 var(--inset) calc(var(--inset) + var(--below, env(safe-area-inset-bottom)));
   }
   .card {
     position: absolute;
@@ -808,6 +918,13 @@
   }
   .head {
     flex: none;
+    /* Clears the fade when the front scrolls (the first tip on the smallest phones), as .body does on the back (R91).
+       Not tied to the fade, which comes and goes with the scrolling it would change. While the first tip shows,
+       lib/front-fit.ts sets this room and the room above the expression to make the front fit (R94). */
+    padding-bottom: 28px;
+  }
+  .tip-up {
+    margin-top: 26px;
   }
   .player {
     margin-top: 32px;
@@ -873,13 +990,9 @@
     gap: 10px;
     padding: 8px var(--pad) 10px;
   }
-  .tip {
-    margin: 0 0 2px;
-    text-align: center;
-    font-size: var(--fs-subhead);
-    font-weight: 500;
-    color: var(--ink-2);
-    animation: rise var(--dur) var(--ease-out) both;
+  /* While the first tip asks to remember and tap the card, the buttons step back; they still work */
+  .quiet {
+    opacity: 0.45;
   }
   /* Out of sight until the keyboard reaches it; a screen reader finds it before the card's text */
   .turn {
@@ -1017,7 +1130,8 @@
     left: 24px;
     justify-items: start;
   }
-  .label-up {
+  .label-up,
+  .label-down {
     left: 24px;
     right: 24px;
     justify-items: center;
@@ -1037,16 +1151,22 @@
   }
   .card:global([data-swipe='left']) .label-left,
   .card:global([data-swipe='right']) .label-right,
-  .card:global([data-swipe='up']) .label-up {
+  .card:global([data-swipe='up']) .label-up,
+  .card:global([data-swipe='down']) .label-down {
     opacity: var(--swipe);
   }
   .card:global([data-armed='true']) .label-armed {
     opacity: 1;
   }
 
+  /* All done with an offer can be taller than a small phone's card: it scrolls, by finger too, rather than cut off */
   .state {
     margin: auto 0;
-    padding: 0 var(--pad);
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    padding: 24px var(--pad);
     display: grid;
     gap: 14px;
     justify-items: start;
@@ -1062,19 +1182,8 @@
     gap: 18px;
     font-size: var(--fs-row);
   }
-  .menu .row:disabled,
-  .menu .row[aria-disabled='true'] {
+  .menu .row:disabled {
     color: var(--ink-3);
-  }
-  .menu .title {
-    display: block;
-  }
-  .menu .locked {
-    display: block;
-    margin-top: 2px;
-    font-size: var(--fs-subhead);
-    line-height: 1.35;
-    color: var(--ink-2);
   }
   .check {
     position: relative;

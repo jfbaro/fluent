@@ -1,29 +1,38 @@
 <script lang="ts">
+  /**
+   * Sign in (decision 0076). Google comes first: it is the one way in that needs nobody else. A code comes second, and
+   * says where it comes from: by email where the Worker sends codes, from the person who invited you where an
+   * administrator relays them (sign-up mode 'invite'), so nobody waits for an email that never comes (R72).
+   */
   import Brand from '../components/Brand.svelte';
   import ButtonLabel from '../components/ButtonLabel.svelte';
-  import HumanCheck from '../components/HumanCheck.svelte';
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { app } from '../lib/app.svelte.ts';
   import { t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { signInError } from '../lib/sign-in.ts';
-  import { EMAIL_RE } from '@fluent/shared/api';
 
-  let email = $state(app.pendingEmail);
   let busy = $state(false);
   let error = $state('');
-  let check: HumanCheck | undefined = $state();
   let refusedTitle: HTMLHeadingElement | undefined = $state();
   const options = $derived(app.signInOptions);
-  /** With Google on, the note follows Google's sign-up mode: email codes relayed by an admin are always invite only */
-  const signUp = $derived(options?.google?.signUp ?? options?.signUp);
+  /** Opened from the welcome, which Back returns to (decision 0079) */
+  const fromWelcome = router.backTarget() === '/welcome';
+  /** Codes come from the person who invited you, not by email */
+  const relayed = $derived(options?.signUp === 'invite');
 
   $effect(() => {
     void app.loadSignInOptions();
   });
 
-  // A refusal replaces the form, so a screen reader starts at its title.
+  // Without Google, a code is the only way in: straight to it.
+  $effect(() => {
+    if (options && !options.google && !app.signUpRefused)
+      router.go('/sign-in/email', { replace: true, direction: 'none' });
+  });
+
+  // A refusal replaces the screen, so a screen reader starts at its title.
   $effect(() => {
     if (app.signUpRefused) refusedTitle?.focus();
   });
@@ -60,39 +69,13 @@
       busy = false;
     }
   }
-
-  async function submit(e: SubmitEvent) {
-    e.preventDefault();
-    error = '';
-    const value = email.trim().toLowerCase();
-    if (!EMAIL_RE.test(value)) {
-      error = t('errInvalidEmail');
-      return;
-    }
-    if (!navigator.onLine) {
-      error = t('offlineSignIn');
-      return;
-    }
-    busy = true;
-    try {
-      const opts = options ?? (await app.loadSignInOptions());
-      const token = opts?.humanCheck ? await check?.token() : undefined;
-      if (token === null) {
-        error = t('errHumanCheck');
-        return;
-      }
-      await app.requestCode(value, token ?? null);
-      router.go('/sign-in/code');
-    } catch (err) {
-      error = signInError(err);
-    } finally {
-      busy = false;
-    }
-  }
 </script>
 
 <div class="screen">
   <TopBar>
+    {#snippet left()}{#if fromWelcome}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}>
+          <Icon name="back" size={28} />
+        </button>{/if}{/snippet}
     {#snippet center()}<Brand />{/snippet}
   </TopBar>
   <div class="surface">
@@ -108,36 +91,12 @@
         </button>
       </div>
     {:else}
-      <form class="scroll screen-intro" onsubmit={submit} novalidate>
+      <div class="scroll screen-intro ways">
         <h1 class="screen-title">{t('signInTitle')}</h1>
-        <p class="screen-lead">{t('signInLead')}</p>
-        {#if signUp === 'paused'}<p class="note">
-            {t('signUpPausedNote')}
-          </p>{:else if signUp === 'invite'}<p class="note">{t('invitationOnlyNote')}</p>{/if}
-        <label class="label" for="email">{t('emailLabel')}</label>
-        <div class="field" class:invalid={!!error}>
-          <Icon name="mail" size={24} />
-          <input
-            id="email"
-            type="email"
-            inputmode="email"
-            autocomplete="email"
-            autocapitalize="off"
-            spellcheck="false"
-            placeholder={t('emailPlaceholder')}
-            bind:value={email}
-            aria-invalid={!!error}
-            aria-describedby={error ? 'email-error' : undefined}
-          />
-        </div>
-        {#if error}<p class="error" id="email-error" role="alert">{error}</p>{/if}
-        <HumanCheck bind:this={check} siteKey={options?.humanCheck?.siteKey ?? null} />
-        <button class="btn-primary submit" type="submit" disabled={busy} aria-busy={busy}>
-          {busy ? t('sendingCode') : t('sendCode')}
-        </button>
-        {#if options?.google}
-          <p class="or" aria-hidden="true"><span>{t('orDivider')}</span></p>
-          <button class="btn-secondary google" type="button" disabled={busy} onclick={google}>
+        <p class="screen-lead">{t('signInGoogleLead')}</p>
+        {#if options?.google?.signUp === 'paused'}<p class="note">{t('signUpPausedNote')}</p>{/if}
+        <button class="btn-primary google" type="button" disabled={busy} aria-busy={busy} onclick={google}>
+          <span class="g-mark" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
               <path
                 fill="#EA4335"
@@ -156,10 +115,16 @@
                 d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
               />
             </svg>
-            <ButtonLabel text={t('continueWithGoogle')} />
-          </button>
-        {/if}
-      </form>
+          </span>
+          <ButtonLabel text={t('continueWithGoogle')} />
+        </button>
+        {#if error}<p class="error" role="alert">{error}</p>{/if}
+        <p class="or" aria-hidden="true"><span>{t('orDivider')}</span></p>
+        <button class="btn-text to-email" type="button" onclick={() => router.go('/sign-in/email')}>
+          {relayed ? t('haveInvitationCode') : t('signInWithEmail')}
+        </button>
+        <p class="privacy">{t('signInPrivacy')}</p>
+      </div>
     {/if}
   </div>
 </div>
@@ -167,6 +132,10 @@
 <style>
   .screen-title:focus {
     outline: none;
+  }
+  .ways {
+    display: flex;
+    flex-direction: column;
   }
   .existing {
     margin: 0 0 16px;
@@ -183,53 +152,29 @@
     line-height: 1.4;
     color: var(--ink-2);
   }
-  .label {
-    display: block;
-    font-size: var(--fs-row);
-    font-weight: 650;
-    margin-bottom: 12px;
+  .google {
+    flex: none;
   }
-  .field {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    min-height: 62px;
-    padding: 0 18px;
-    border-radius: var(--radius-field);
-    background: var(--field);
-    color: var(--ink);
-    border: 1.5px solid transparent;
-  }
-  .field.invalid {
-    border-color: var(--danger);
-  }
-  .field input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    font-size: var(--fs-row);
-  }
-  .field input::placeholder {
-    color: var(--ink-2);
-  }
-  .field:focus-within {
-    border-color: var(--accent);
+  /* Google's mark keeps its own colours, on the surface colour: white by day, dark at night, as Google's own buttons */
+  .g-mark {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--surface);
   }
   .error {
-    margin: 10px 0 0;
+    margin: 12px 0 0;
     color: var(--danger);
     font-size: var(--fs-subhead);
-  }
-  .submit {
-    margin-top: 40px;
   }
   .or {
     display: flex;
     align-items: center;
     gap: 14px;
-    margin: 20px 0;
+    margin: 20px 0 4px;
     color: var(--ink-2);
     font-size: var(--fs-subhead);
   }
@@ -240,7 +185,17 @@
     height: 1px;
     background: var(--line);
   }
-  .google {
-    min-height: 60px;
+  .to-email {
+    align-self: center;
+  }
+  /* What Fluent does with the address, at the foot of the screen */
+  .privacy {
+    margin: auto 0 0;
+    padding-top: 32px;
+    font-size: var(--fs-footnote);
+    line-height: 1.4;
+    color: var(--ink-2);
+    text-align: center;
+    text-wrap: balance;
   }
 </style>

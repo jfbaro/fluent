@@ -7,14 +7,13 @@ import type { ReleaseManifest } from '@fluent/shared/release';
 import { ApiFailure } from './api.ts';
 
 export interface PublishedCatalog {
-  releaseId: string;
   cards: CardRecord[];
   categories: string[];
   audio: AudioIndexShard['clips'];
 }
 
-/** How many cards a search shows at most */
-export const SHOWN_MAX = 200;
+/** How many cards the list shows at first, and how many more each "Show more" adds */
+export const PAGE_SIZE = 50;
 
 export async function loadCatalog(): Promise<PublishedCatalog> {
   const read = (url: string) => fetch(url, { credentials: 'same-origin' });
@@ -26,16 +25,13 @@ export async function loadCatalog(): Promise<PublishedCatalog> {
     read(manifest.content.catalog).then((r) => r.json() as Promise<CatalogShard>),
     read(manifest.content.audioIndex).then((r) => r.json() as Promise<AudioIndexShard>)
   ]);
-  return { releaseId: manifest.releaseId, cards: catalog.cards, categories: catalog.categories, audio: audio.clips };
+  return { cards: catalog.cards, categories: catalog.categories, audio: audio.clips };
 }
 
-/** Cards whose expression or meaning holds the query, or whose ID is the query; the first SHOWN_MAX */
+/** Cards whose expression or meaning holds the query, or whose ID is the query; every card for an empty query */
 export function searchCards(cards: CardRecord[], query: string): CardRecord[] {
   const q = query.trim().toLowerCase();
-  const found = q
-    ? cards.filter((c) => c.t.toLowerCase().includes(q) || c.m.toLowerCase().includes(q) || c.i === q)
-    : cards;
-  return found.slice(0, SHOWN_MAX);
+  return q ? cards.filter((c) => c.t.toLowerCase().includes(q) || c.m.toLowerCase().includes(q) || c.i === q) : cards;
 }
 
 /** Recorded clips of a card, of the three it can have (expression, meaning, example) */

@@ -4,9 +4,14 @@
  * - Change: against the snapshot nearest to N days ago, when one exists.
  * - Scheduled recall: first eligible due review per card per local day; a grade of 3 or more succeeds (Knew it, and
  *   Recalled or Effortless before decision 0030).
+ * - Time and days studied, and reviews coming up (decision 0065).
  */
-import type { ReviewRecord, Snapshot } from './db.ts';
+import type { CardState, ReviewRecord, Snapshot } from './db.ts';
 import { dayKey, endOfDay, startOfDay } from './scheduler.ts';
+import { NEW_SESSION_AFTER_MS } from './session.ts';
+
+/** One card never counts for more than this, however long it stayed on screen */
+const CARD_MAX_MS = 120_000;
 
 export type Period = 'today' | '7' | '30';
 
@@ -22,6 +27,11 @@ export interface PeriodStats {
   recallSuccess: number;
   recallTotal: number;
   bars: Bar[];
+  /** Time spent on cards (studyTime) */
+  studyMs: number;
+  /** Days with at least one rating, of the period's `days` */
+  studyDays: number;
+  days: number;
 }
 
 function periodStart(period: Period, now: number): number {
@@ -78,7 +88,53 @@ export function periodStats(
       if (i !== undefined) bars[i]!.value++;
     }
   }
-  return { reviews: inPeriod.length, newCards, recallSuccess, recallTotal: eligible.length, bars };
+  return {
+    reviews: inPeriod.length,
+    newCards,
+    recallSuccess,
+    recallTotal: eligible.length,
+    bars,
+    studyMs: studyTime(inPeriod),
+    studyDays: new Set(inPeriod.map((r) => r.day)).size,
+    days: period === 'today' ? 1 : Number(period)
+  };
+}
+
+/**
+ * Time spent on cards: from one rating to the next, each card at most two minutes. After a break that would start
+ * a new session (five minutes or more), a card counts only its own time from the meaning to the rating.
+ */
+export function studyTime(reviews: readonly ReviewRecord[]): number {
+  let total = 0;
+  let previous: number | null = null;
+  for (const r of [...reviews].sort((a, b) => a.at - b.at)) {
+    const gap = previous === null ? Infinity : r.at - previous;
+    total += Math.min(CARD_MAX_MS, gap < NEW_SESSION_AFTER_MS ? gap : r.durationMs);
+    previous = r.at;
+  }
+  return total;
+}
+
+/**
+ * Reviews due on each of the next `days` local days, today first; a card already overdue counts today. New and
+ * hidden cards are left out.
+ */
+export function dueForecast(states: Iterable<CardState>, now: number, weekday: (d: Date) => string, days = 7): Bar[] {
+  const bars: Bar[] = Array.from({ length: days }, (_, i) => {
+    const d = new Date(startOfDay(now));
+    d.setDate(d.getDate() + i);
+    return { label: weekday(d), value: 0, date: d.getTime() };
+  });
+  const index = new Map(bars.map((b, i) => [dayKey(b.date), i]));
+  const today = dayKey(now);
+  for (const s of states) {
+    const m = s.memory;
+    if (s.hidden || !m || m.state === 0) continue;
+    const due = dayKey(m.dueAt.getTime());
+    const i = due <= today ? 0 : index.get(due);
+    if (i !== undefined) bars[i]!.value++;
+  }
+  return bars;
 }
 
 /** Change in estimated recall against the snapshot closest to `days` ago, or the earliest one. */

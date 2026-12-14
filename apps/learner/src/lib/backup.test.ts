@@ -1,7 +1,10 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
-import { applyBackup, createBackup, readBackup } from './backup.ts';
+
+vi.mock('./usage.ts', () => ({ usage: { count: () => undefined } }));
+const { applyBackup, createBackup, readBackup } = await import('./backup.ts');
 import { UserDb, type CardState, type ReviewRecord } from './db.ts';
+import { LEVEL_KEY } from './level.ts';
 
 const memory = (reviewedAt: string) => ({
   stability: 3,
@@ -78,6 +81,17 @@ describe('study backup', () => {
     // Restoring the same file again adds nothing.
     await applyBackup(target, preview.file);
     expect(await target.all('reviews')).toHaveLength(1);
+  });
+
+  it('leaves the level to be worked out again from the merged ratings (decision 0082)', async () => {
+    const source = await seed('backup-level-a');
+    const { blob } = await createBackup(source, 'acct');
+    const target = await UserDb.open('backup-level-b');
+    await target.setMeta(LEVEL_KEY, { rating: 1200, cardsRated: 12, recalibrationRemaining: 0, lastCalibratedAt: 1 });
+    const preview = await readBackup(await blob.text(), 'acct');
+    if (!preview.ok) throw new Error('preview failed');
+    await applyBackup(target, preview.file);
+    expect(await target.meta(LEVEL_KEY)).toBeUndefined();
   });
 
   it('keeps the newer local memory of a card', async () => {

@@ -1,6 +1,7 @@
 # 0026 Free tiers only
 
-**Status.** Accepted.
+**Status.** Accepted, amended by [0046](0046-recorded-voice.md) (recorded audio on a free tier). One paid run of recordings
+is an exception: [0092](0092-one-paid-run-for-english.md).
 
 **Context.** Fluent is a personal project with no revenue. The owner will not pay for services while it grows.
 

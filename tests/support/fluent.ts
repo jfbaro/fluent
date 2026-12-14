@@ -37,28 +37,67 @@ export const PHONE = {
 export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
+ * Makes every page of `context` list `languages` as the browser's languages (navigator.languages), as Chrome does for
+ * someone who added a second language: an English phone that also lists Portuguese, say. Playwright's locale sets
+ * only one. Fluent's own language, the one Translate shows, comes from this list (decision 0093).
+ */
+export async function speaks(context: BrowserContext, languages: readonly string[]): Promise<void> {
+  await context.addInitScript((list) => {
+    Object.defineProperty(Navigator.prototype, 'language', { configurable: true, get: () => list[0] });
+    Object.defineProperty(Navigator.prototype, 'languages', {
+      configurable: true,
+      get: () => Object.freeze([...list])
+    });
+  }, languages);
+}
+
+/** An English phone that also lists Portuguese: English copy, and Translate in Portuguese (decision 0093) */
+export const ENGLISH_AND_PORTUGUESE = ['en-US', 'pt-BR'] as const;
+
+/**
  * Waits until every finite animation and transition on the page has finished (endless ones, like the gesture
  * guide's drift, are left running). Slower machines finish a 400 ms motion later than 400 ms after it starts.
+ * It first lets two frames pass, because some motion starts a frame after the tap: a sheet opens its dialog at
+ * once but starts sliding in on the next frame, and looking before then found nothing to wait for (R100).
  */
 export async function settled(page: Page, timeoutMs = 5000): Promise<void> {
-  await page.evaluate(
-    (timeoutMs) =>
-      Promise.race([
-        Promise.all(
-          document
-            .getAnimations()
-            .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
-            .map((a) => a.finished.catch(() => undefined))
-        ),
-        new Promise((r) => setTimeout(r, timeoutMs))
-      ]),
-    timeoutMs
-  );
+  await page.evaluate(async (timeoutMs) => {
+    for (let i = 0; i < 2; i++) await new Promise((r) => requestAnimationFrame(r));
+    await Promise.race([
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+          .map((a) => a.finished.catch(() => undefined))
+      ),
+      new Promise((r) => setTimeout(r, timeoutMs))
+    ]);
+  }, timeoutMs);
 }
 
 /** Waits until a push or pop between screens has ended and only the new screen is left in the page */
 export async function screenSettled(page: Page): Promise<void> {
   await expect(page.locator('.layer')).toHaveCount(1);
+}
+
+/** The sections in the tab bar, by the path of each one's first screen (decision 0084) */
+const TAB_PATHS = {
+  Study: '/',
+  Listen: '/listen',
+  Library: '/library',
+  Progress: '/progress',
+  Settings: '/settings'
+} as const;
+export type TabName = keyof typeof TAB_PATHS;
+
+/** The tab bar's tab named `name` */
+export const tabLink = (page: Page, name: TabName) => page.locator('nav.tabs').getByRole('link', { name, exact: true });
+
+/** Taps a tab in the bar at the bottom and waits for its first screen to settle */
+export async function openTab(page: Page, name: TabName): Promise<void> {
+  await tabLink(page, name).click();
+  await page.waitForURL((url) => url.pathname === TAB_PATHS[name]);
+  await screenSettled(page);
 }
 
 export function chromiumLaunchOptions(): LaunchOptions {
@@ -119,7 +158,7 @@ const UNREACHABLE_SCRIPT = `(() => {
 
 export async function fakeHumanCheck(
   context: BrowserContext,
-  { fail = false, unreachable = false } = {}
+  { fail = false, unreachable = false, route = true } = {}
 ): Promise<void> {
   // The stand-in is in place before the app's own code runs, so the app never fetches api.js. Routing alone is
   // not enough: once the service worker controls the page, Safari (WebKit) sends the page's requests past
@@ -127,6 +166,8 @@ export async function fakeHumanCheck(
   // so the latest call decides.
   await context.addInitScript({ content: unreachable ? UNREACHABLE_SCRIPT : humanCheckScript(fail) });
   await context.unroute('https://challenges.cloudflare.com/**').catch(() => undefined);
+  // Any route turns Chromium's HTTP cache off, which a measurement of downloads must keep (tests/perf/network.mjs).
+  if (!route) return;
   await context.route('https://challenges.cloudflare.com/**', (route) =>
     unreachable
       ? route.abort('internetdisconnected')
@@ -303,11 +344,18 @@ async function codeScreenOrError(page: Page, email: string, answers: string[]): 
 /**
  * Signs a learner in through the real screens and waits for the first card. The code comes from the local Worker's
  * log, or from `sentCode` on a Worker that keeps it elsewhere (staging's check, tools/release/check-site.mjs).
+ * `httpCache` keeps the browser's HTTP cache on, as on a phone, by leaving the human check without a route.
  */
-export async function signIn(page: Page, email: string, sentCode = loggedCode(email)): Promise<void> {
-  await fakeHumanCheck(page.context());
+export async function signIn(
+  page: Page,
+  email: string,
+  sentCode = loggedCode(email),
+  { httpCache = false } = {}
+): Promise<void> {
+  await fakeHumanCheck(page.context(), { route: !httpCache });
   await page.goto(`${BASE}/`);
-  await page.waitForURL('**/sign-in');
+  await toSignIn(page);
+  await toCodeSignIn(page);
   await page.fill('#email', email);
   const answers: string[] = [];
   const noteAnswer = (res: Response) => {
@@ -321,7 +369,45 @@ export async function signIn(page: Page, email: string, sentCode = loggedCode(em
     page.off('response', noteAnswer);
   }
   await page.locator('.hidden-input').fill(await sentCode());
+  await toFirstCard(page);
+}
+
+/**
+ * From the first screen of someone new on this phone (decision 0079) to Sign in: Get started, or Continue in Safari
+ * where the welcome offers Add to Home Screen first. A profile that signed out opens on Sign in itself.
+ */
+export async function toSignIn(page: Page): Promise<void> {
+  await page.waitForURL(/\/(welcome|sign-in)$/);
+  if (new URL(page.url()).pathname !== '/welcome') return;
+  await page.getByRole('button', { name: /^(Get started|Continue in .+)$/ }).click();
+  await page.waitForURL('**/sign-in');
+}
+
+/**
+ * After signing in, waits for the first card. The first sign-in on a phone asks Your way first (decision 0079): the
+ * helper skips it, so the defaults stay, as they were before that screen.
+ */
+export async function toFirstCard(page: Page): Promise<void> {
+  await page.locator('article.card, .your-way').first().waitFor({ timeout: 20_000 });
+  if (new URL(page.url()).pathname === '/your-way') {
+    await page.getByRole('button', { name: 'Skip', exact: true }).click();
+    await page.waitForSelector('article.card', { timeout: 20_000 });
+    // Study slides in over Your way: the card is where a finger finds it once the slide is over
+    await screenSettled(page);
+  }
   await page.waitForSelector('article.card', { timeout: 20_000 });
+}
+
+/**
+ * From Sign in to the code way in (decision 0076): Google comes first, and a code is the text button under it, named
+ * after where the code comes from (by email, or from the person who invited you where an admin relays codes).
+ */
+export async function toCodeSignIn(page: Page): Promise<void> {
+  await page.locator('button.to-email').click();
+  await page.waitForURL('**/sign-in/email');
+  await page.locator('#email').waitFor();
+  // The screen change finishes, so Sign in no longer shows beside it
+  await page.waitForFunction(() => document.querySelectorAll('.stack > .layer').length === 1);
 }
 
 /** The next code the local Worker logs for `email`, counted from now: take it before the code is asked for */
@@ -332,10 +418,7 @@ function loggedCode(email: string): () => Promise<string> {
 
 /** Signs out from Settings › Account inside the app, with no page load, and waits for Sign in */
 export async function signOutInApp(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'More actions' }).click();
-  await page.locator('dialog[open]').getByText('Settings').click();
-  await page.waitForURL('**/settings');
-  await wait(450);
+  await openTab(page, 'Settings');
   await page.locator('.row', { hasText: 'Account' }).first().click();
   await page.waitForURL('**/settings/account');
   await wait(450);
@@ -359,6 +442,26 @@ export async function comeBackAfter(page: Page, awayMs: number): Promise<void> {
     document.dispatchEvent(new Event('visibilitychange'));
   }, awayMs);
 }
+
+/**
+ * Puts the tips of the first cards away, as Skip tips does (decision 0079). A tip takes room on the card, so on a
+ * short screen a long back scrolls with it, and up and down are then the text's. A test of a swipe up or down on
+ * the first cards starts from a card without a tip; the tips have tests of their own in gestures.spec.ts.
+ */
+export async function putTipsAway(page: Page): Promise<void> {
+  await cardAtRest(page);
+  const tip = page.locator('article.card .coach');
+  if ((await tip.count()) === 0) return;
+  await tip.getByRole('button', { name: /^(Skip tips|Got it)$/ }).click();
+  await expect(tip).toHaveCount(0);
+}
+
+/**
+ * An installed iPhone 15's whole screen. Safari's test screen (393 x 659, without Safari's bars) is short enough that a
+ * long back scrolls, and then a swipe up or down scrolls the text instead of rating or hiding (decision 0059): tests
+ * that swipe up or down on the back open on this screen, so they do not pass or fail with the card that comes up (R90).
+ */
+export const WHOLE_IPHONE_15 = { width: 393, height: 852 };
 
 /** Waits until the study card is at rest: no turn, arrival or return still moving it, so it takes a finger again */
 export async function cardAtRest(page: Page): Promise<void> {
@@ -407,6 +510,7 @@ export async function finishSession(page: Page, cards = 5): Promise<void> {
   await option.click();
   await expect(option).toHaveAttribute('aria-checked', 'true');
   await settingsSaved(page, { newPerDay: cards });
+  await planSaved(page, cards);
   await page.goto(`${BASE}/`);
   const allDone = page.getByText('All done for today');
   for (let ratings = 0; ratings < cards; ratings++) {
@@ -418,6 +522,38 @@ export async function finishSession(page: Page, cards = 5): Promise<void> {
     await wait(500);
   }
   await expect(allDone).toBeVisible();
+}
+
+/** A catalog card's difficulty band (1 basic to 4 very difficult) and topic (none for general), decision 0082 */
+export interface Graded {
+  d: 1 | 2 | 3 | 4;
+  k?: 1 | 2;
+}
+
+/**
+ * Grades the catalog on its way to the page, as catalog v10 does (decision 0082): each card gets a band and, for two
+ * cards in three, a specialized topic, by its place in the file. Fills `graded` with each card's band and topic as the
+ * catalog arrives. Safari lets no test change an answer the service worker gives, so a test that uses this blocks
+ * service workers.
+ */
+export async function gradeCatalog(context: BrowserContext, graded: Map<string, Graded>): Promise<void> {
+  await context.route('**/content/catalog.*.json', async (route) => {
+    const response = await route.fetch();
+    const catalog = (await response.json()) as { cards: ({ i: string } & Partial<Graded>)[] };
+    catalog.cards.forEach((card, n) => {
+      const grade: Graded = { d: (1 + (n % 4)) as Graded['d'], ...(n % 3 ? { k: (n % 3) as 1 | 2 } : {}) };
+      Object.assign(card, grade);
+      if (!grade.k) delete card.k;
+      graded.set(card.i, grade);
+    });
+    await route.fulfill({ response, json: catalog });
+  });
+}
+
+/** Today's plan on the phone: the card IDs in order (the account's meta record `plan`) */
+export async function todaysPlan(page: Page): Promise<string[]> {
+  const meta = await accountRecords<{ day?: string; ids?: string[] }>(page, 'meta');
+  return meta.find((m) => Array.isArray(m?.ids) && typeof m.day === 'string')?.ids ?? [];
 }
 
 /**
@@ -510,7 +646,7 @@ export interface StoredUsageDay {
   revision: number;
   sentRevision: number;
   localOnly?: boolean;
-  data: { counters: Record<string, number> };
+  data: { counters: Record<string, number>; timings: Record<string, number[]>; context: Record<string, unknown> };
 }
 
 /** Every day of usage statistics stored on the phone */
@@ -567,6 +703,43 @@ async function storedSettings(page: Page): Promise<Record<string, unknown>> {
  */
 export async function settingsSaved(page: Page, expected: Record<string, unknown>): Promise<void> {
   await expect.poll(() => storedSettings(page)).toMatchObject(expected);
+}
+
+/**
+ * Waits until today's plan, made again for a new-card limit, is written to the phone: at most `limit` of its cards
+ * were never studied. The limit is written first and the plan a moment later, so a `page.goto` right after
+ * settingsSaved could drop the plan, and the study screen then opened on the plan made for the old limit (R86).
+ */
+export async function planSaved(page: Page, limit: number): Promise<void> {
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const open = (name: string) =>
+          new Promise<IDBDatabase>((resolve, reject) => {
+            const r = indexedDB.open(name);
+            r.onsuccess = () => resolve(r.result);
+            r.onerror = () => reject(r.error);
+          });
+        const read = <T>(db: IDBDatabase, store: string, query: IDBValidKey | null) =>
+          new Promise<T>((resolve, reject) => {
+            const os = db.transaction(store).objectStore(store);
+            const r = query === null ? os.getAll() : os.get(query);
+            r.onsuccess = () => resolve(r.result as T);
+            r.onerror = () => reject(r.error);
+          });
+        const shell = await open('fluent-shell');
+        const account = await read<{ id: string } | undefined>(shell, 'kv', 'account');
+        shell.close();
+        if (!account) return Infinity;
+        const db = await open(`fluent-user-${account.id}`);
+        const plan = await read<{ ids: string[] } | undefined>(db, 'meta', 'plan');
+        const cards = await read<{ id: string; memory?: unknown }[]>(db, 'cards', null);
+        db.close();
+        const studied = new Set(cards.filter((c) => c.memory).map((c) => c.id));
+        return plan ? plan.ids.filter((id) => !studied.has(id)).length : Infinity;
+      })
+    )
+    .toBeLessThanOrEqual(limit);
 }
 
 /** Switches the interface language the way a learner does (Português, pt-BR), and waits until it is saved */

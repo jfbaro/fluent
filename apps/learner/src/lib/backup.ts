@@ -2,12 +2,16 @@
  * Portable, checksummed study backup. The file holds readable personal material, so it is only ever
  * saved where the learner chooses. Restore validates account, format and checksum, then merges in one
  * transaction: the newer memory state of each card wins, review events are de-duplicated, personal
- * expressions and progress snapshots are added, and the backup's settings replace the phone's.
+ * expressions and progress snapshots are added, and the backup's settings replace the phone's. The learner's level is
+ * worked out again from the merged ratings on the next start (decision 0082).
  */
 import { sha256Hex } from '@fluent/shared/digest';
 import type { CardState, MemoryState, PersonalExpression, ReviewRecord, Snapshot, UserDb } from './db.ts';
 import { done } from './db.ts';
+import { LAST_BACKUP_KEY } from './backup-offer.ts';
+import { LEVEL_KEY } from './level.ts';
 import { dayKey } from './scheduler.ts';
+import { usage } from './usage.ts';
 
 const FORMAT = 'fluent-study-backup';
 const VERSION = 1;
@@ -66,6 +70,38 @@ export async function createBackup(db: UserDb, accountId: string): Promise<{ blo
   };
 }
 
+/**
+ * Hands a new backup file to the share sheet on a phone, or downloads it elsewhere, and notes when. A dismissed share
+ * sheet saved nothing, so the date stays. Settings › Account & backup and the offer on All done (decision 0089).
+ */
+export async function saveBackup(db: UserDb, accountId: string): Promise<'saved' | 'cancelled' | 'failed'> {
+  let made: Awaited<ReturnType<typeof createBackup>>;
+  try {
+    made = await createBackup(db, accountId);
+  } catch (err) {
+    console.warn('backup failed', err);
+    return 'failed';
+  }
+  const { blob, filename } = made;
+  const file = new File([blob], filename, { type: 'application/json' });
+  const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
+  try {
+    if (nav.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
+      await navigator.share({ files: [file], title: filename });
+    } else {
+      const url = URL.createObjectURL(blob);
+      const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    }
+  } catch {
+    return 'cancelled';
+  }
+  await db.setMeta(LAST_BACKUP_KEY, Date.now()).catch(() => undefined);
+  usage.count('backup.export');
+  return 'saved';
+}
+
 export type RestorePreview =
   | { ok: true; file: BackupFile; cards: number; reviews: number; personal: number }
   | { ok: false; reason: 'invalid' | 'account' };
@@ -114,6 +150,7 @@ export async function applyBackup(db: UserDb, source: BackupFile): Promise<void>
     for (const s of file.data.snapshots) tx.objectStore('snapshots').put(s);
     if (file.data.settings && typeof file.data.settings === 'object')
       tx.objectStore('meta').put(file.data.settings, 'settings');
+    tx.objectStore('meta').delete(LEVEL_KEY);
   } catch (err) {
     tx.abort();
     throw err;

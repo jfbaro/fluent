@@ -4,11 +4,16 @@
 
 | Pages | Screens | Files |
 | --- | --- | --- |
-| 1, 2 | Email sign-in, one-time code | `mockups/day/01-email-sign-in.png`, `02-one-time-code.png` |
+| 1, 2 | Sign in with Google first, the email way in, one-time code | `mockups/day/01-sign-in.png`, `01-email-sign-in.png`, `02-one-time-code.png` |
 | 3, 5 to 7 | Question, answer, left swipe (Missed it), hide confirmation | `mockups/day/03`, `05` to `07` |
 | 8 to 11 | Library, hidden expression, add expression, Progress | `mockups/day/08` to `11` |
 | 12 to 15 | Settings, pronunciation, offline downloads, account and backup | `mockups/day/12` to `15` |
 | 19 to 21 | Listen: its list, the wait, the meaning | `mockups/day/19-listen.png`, `20-listen-player.png`, `21-listen-meaning.png` |
+| 25 | Progress as one long page: target, time and days studied, the new-cards suggestion, Coming up, Hardest for you | `mockups/day/25-progress-whole.png` |
+| 26 | The invitation code way in, where an administrator relays codes | `mockups/day/26-invitation-code.png` |
+| 27 to 31 | The welcome (in Safari on an iPhone, and elsewhere), Your way, the guided first card on its front and back | `mockups/day/27-welcome-iphone-safari.png`, `28-welcome.png`, `29-your-way.png`, `30-first-card-tip.png`, `31-first-card-tip-back.png` |
+| 32 to 36 | The tab bar on Study, Listen, Library, Progress and Settings | `mockups/day/32-study-tabs.png`, `33-listen-tabs.png`, `34-library-tabs.png`, `35-progress-tabs.png`, `36-settings-tabs.png` |
+| 37 | The launch image an iPhone shows while Fluent opens from the Home Screen | `mockups/day/37-launch.png` |
 
 Mockups 03, 05 and 06 come from ChatGPT's handoff of 13 December 2026 and show the two-grade card
 ([0052](../decisions/0052-two-grade-card-as-built.md)); mockup 04, the old gesture guide, is gone. Since
@@ -24,12 +29,38 @@ counts, sizes, dates) are illustrative.
 The Listen mockups come from the ChatGPT handoff (12 December 2026); its player is "option 2", which shows a large
 dial and two times. The app follows the handoff's refinements of it instead: the same left-aligned expression as
 Study, a compact 44 pt ring beside "Meaning in 7s", the countdown as the only time on screen, no waveform
-([0051](../decisions/0051-listen-plays-one-recording.md)). Renders 17 to 24 show Listen locked, ready, playing,
-revealed, its list, complete and its settings, for a second learner whose misses are on the cards with test
+([0051](../decisions/0051-listen-plays-one-recording.md)). Renders 18 to 24 show Listen locked, ready, playing,
+revealed, its list with the expressions played in this pass, its place kept with Resume and Start from the beginning
+([0071](../decisions/0071-listen-plays-one-long-playlist.md)) and its settings, for a second learner whose misses are on the cards with test
 recordings (the Worker must run with `--audio-fixtures`).
 
+Mockups 01-sign-in and 26 replace the email-first sign-in
+([0076](../decisions/0076-sign-in-says-where-the-code-comes-from.md)): they were drawn on the real app in Portuguese
+and approved on 13 December 2026 with the rest of the first-open screens
+([0075](../decisions/0075-first-open-like-a-finished-app.md)). The older `01-email-sign-in.png` still gives the layout
+of the email screen, now titled "Sign in with email" and reached from Sign in. Render 26 shows the production wording,
+with the sign-in options changed to relayed codes on their way to the page.
+
+Mockups 27 to 31 are the first-open screens of [0079](../decisions/0079-a-welcome-your-way-and-a-guided-first-card.md),
+drawn in Portuguese and approved on 13 December 2026. Mockups 30 and 31 also show the bottom tab bar; they give the
+tip bubble, the dimmed answers and the card around them.
+
+Mockups 32 to 36 are the tab bar of [0084](../decisions/0084-tabs-at-the-bottom.md) on each tab's first screen,
+drawn in Portuguese on the real app and approved on 13 December 2026. Renders 32 to 36 show the same screens in
+Portuguese; the other renders show the bar in English. Where a mockup from before 0084 (03, 08, 11, 12, 19) has a
+Library or Back button at the top left or no tabs, mockups 32 to 36 win.
+
+Mockup 37 is the launch image of [0087](../decisions/0087-an-iphone-launch-image.md), drawn and approved on 13
+December 2026. Render 37 is the picture the release links for a 390 x 844 pt iPhone, in Day and Night.
+
+Mockup 25 extends mockup 11 with what [0065](../decisions/0065-progress-shows-the-learner-their-own-use.md) adds.
+It was drawn on the real screen and approved on 13 December 2026; render 25 shows the whole page at once.
+
 Built without a mockup, in the same language: Settings › Swipe guide ([0052](../decisions/0052-two-grade-card-as-built.md)),
-the one-time note about two ratings, the usage statistics switch (0011) and the Support Fluent line and sheet (0013).
+the one-time note about two ratings, the usage statistics switch (0011), the Support Fluent line and sheet (0013),
+the Home Screen steps for Android and Copy link (0088), the backup offer on All done (0089) and Progress before the
+first rating (0090), which follows Listen's locked screen (mockup 18). The install manifest's screenshots (0091) are
+Day renders 03, 05, 19 and 11, written by `npm run render:screens`.
 The admin has no mockup either: it uses the learner's tokens and type one step denser, in panels, rows and tables
 that share one left edge ([0062](../decisions/0062-the-admin-looks-like-fluent.md)).
 
@@ -46,7 +77,7 @@ which puts each mockup beside its Day and Night render. Look at the comparison s
 change. The renders use Inter; an iPhone shows the same layout in SF Pro.
 
 `npm run render:link-preview` (local Worker running) draws the image other apps show when someone shares Fluent's
-address: the study card for "in the same breath", answer face, on the accent colour
+address: the study card for "in the same breath", front face, on the accent colour
 ([0047](../decisions/0047-link-previews.md)). Run it again after a change to the study card's look and commit
 `apps/learner/src/assets/link-preview.png`.
 

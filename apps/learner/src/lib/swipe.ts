@@ -1,10 +1,12 @@
 /**
- * The study card's swipe (docs/decisions/0059-card-turns-both-ways.md).
+ * The study card's swipe (docs/decisions/0059-card-turns-both-ways.md, 0070-a-round-then-the-missed-cards.md and
+ * 0072-swipes-slide-away.md).
  *
- * The same on both faces. A sideways drag turns the card under the finger toward the rating its side carries
- * (lib/gestures.ts); a drag up turns it toward Know it by heart. Released past the threshold, it rates. A drag up is
- * the card's only while its text fits: when the text scrolls, up and down belong to scrolling and the button stays.
- * Down does nothing. A short touch that does not move is a tap.
+ * The same on both faces. The card follows the finger: a sideways drag heads for the rating its side carries
+ * (lib/gestures.ts), a drag up for Know it by heart, and a drag down for Hide card. Released past the threshold, it
+ * acts and the card slides away. Up and down are the card's only while its text fits: when the text scrolls, they belong to
+ * scrolling and the buttons stay. A release can turn the card over instead of leaving (Missed it on a front not
+ * turned yet). A short touch that does not move is a tap.
  *
  * Performance: pointer moves never touch Svelte state. The card follows the finger through one requestAnimationFrame
  * write of `transform` (or `opacity` with Reduce Motion) and a CSS custom property that drives the rating label, so
@@ -15,25 +17,30 @@
  * ambiguous, reversed or interrupted drag to rest without recording it, and act once on release.
  */
 
-import { depart, pose, reachOf, type CardMotion, type CardTurn, type TurnStart } from './card-turn.ts';
+import { fly, reachOf, slid, type CardTurn, type Flight, type SlideMotion } from './card-turn.ts';
 import type { Exit } from './gestures.ts';
 import { hapticTick } from './haptics.ts';
 
 /**
  * How a motion ended. `committed`: the card left and the next one entered. `returned`: a drag released short, back
- * at rest. `declined`: the commit said no.
+ * at rest. `declined`: the commit said no. `turned`: the release turned the card over instead.
  */
-export type MotionResult = 'committed' | 'returned' | 'declined';
+export type MotionResult = 'committed' | 'returned' | 'declined' | 'turned';
 
 export interface SwipeOptions {
   /** Whether the card takes gestures now: a card is showing and no sheet is open */
   active: () => boolean;
-  /** Whether a drag up is the card's: its text fits, so up and down are not needed to scroll it */
-  upAllowed: () => boolean;
+  /** Whether a drag up or down is the card's: its text fits, so up and down are not needed to scroll it */
+  verticalAllowed: () => boolean;
   /** A tap on the card, away from its buttons */
   tap?: () => void;
   /** The card's motion, shared with the turn a tap makes */
   turn: CardTurn;
+  /**
+   * A release that would leave through `exit` turns the card over instead: return true once the turn has started from
+   * `held`, where the finger left the card
+   */
+  turnInstead?: (exit: Exit, held: Flight) => boolean;
   /** Saves what leaving through `exit` means. Resolve true to leave, false to return to rest. */
   commit: (exit: Exit) => Promise<boolean>;
   /** The card left and the next one is about to enter; swap the card content here */
@@ -65,12 +72,8 @@ const FLICK_SPEED = 0.55;
 const FLICK_MIN_PX = 44;
 /** A touch lifted within this time, without moving, is a tap */
 const TAP_MS = 500;
-/** The card never turns past this angle under the finger, so it stays readable until the turn takes over */
-const MAX_TURN_DEG = 70;
-/** How far, as a share of the width, the finger travels to turn the card most of the way */
-const TURN_SPAN = 0.4;
-/** With Coin animations off, the card slides this share of the finger's travel, so both edges stay in view */
-const SLIDE_SHARE = 0.25;
+/** The closest the top of a card dragged up comes to the top of the screen, in px, so its label stays in sight */
+const TOP_GAP = 8;
 /** With Reduce Motion, the card fades at most this much under the finger, so it never looks frozen */
 const MAX_FADE = 0.18;
 
@@ -112,12 +115,7 @@ export function releaseActs(distance: number, velocity: number, width: number): 
   return sameWay && (far || flick);
 }
 
-/** How far the card has turned, in degrees, after the finger moved `travel` px on a card `width` px wide */
-export function turnAngle(travel: number, width: number): number {
-  return MAX_TURN_DEG * Math.tanh(travel / (width * TURN_SPAN));
-}
-
-/** Where a drag of `travel` px along `axis` heads: a side, up, or down (which does nothing) */
+/** Where a drag of `travel` px along `axis` heads: a side, up, or down */
 export function wayOf(axis: 'x' | 'y', travel: number): Exit {
   if (axis === 'x') return travel < 0 ? 'left' : 'right';
   return travel < 0 ? 'up' : 'down';
@@ -136,7 +134,9 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
   let width = 0;
   /** Half the card's size along the drag, read with the width */
   let reach = 0;
-  let mode: CardMotion = 'coin';
+  /** How far the card can rise before its top reaches TOP_GAP from the top of the screen, read with the width */
+  let headroom = 0;
+  let mode: SlideMotion = 'slide';
   let dragging = false;
   let frame = 0;
   let busy = false;
@@ -153,20 +153,24 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     if (a !== labelArmed) node.dataset.armed = labelArmed = a;
   }
 
-  /** How far the card has gone under the finger: degrees for a coin, pixels for a slide, the share faded for a fade */
+  /**
+   * How far the card has gone under the finger: pixels, or the share faded with Reduce Motion. Dragged up, it follows
+   * the finger and then slows as its top nears the top of the screen, so the label at its top never leaves it.
+   */
   function progress(): number {
     if (mode === 'fade') return Math.min(MAX_FADE, Math.abs(travel) / width);
-    return mode === 'coin' ? turnAngle(travel, width) : travel * SLIDE_SHARE;
+    if (axis === 'x' || travel >= 0 || headroom <= 0) return travel;
+    return -headroom * Math.tanh(-travel / headroom);
   }
 
   function paint(): void {
     frame = 0;
     const way = wayOf(axis, travel);
     if (mode === 'fade') node.style.opacity = String(1 - progress());
-    else node.style.transform = pose(mode, way, progress(), reach);
-    const rates = travel !== 0 && way !== 'down';
-    node.style.setProperty('--swipe', rates ? String(Math.min(1, Math.abs(travel) / (width * COMMIT_SHARE))) : '0');
-    showLabel(rates ? way : '', rates && armed);
+    else node.style.transform = slid(way, progress(), reach);
+    const moved = travel !== 0;
+    node.style.setProperty('--swipe', moved ? String(Math.min(1, Math.abs(travel) / (width * COMMIT_SHARE))) : '0');
+    showLabel(moved ? way : '', moved && armed);
   }
 
   function schedule(): void {
@@ -183,7 +187,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
 
   /** Springs back to rest from wherever the card is, along the same kind of motion it followed */
   function settle(): Promise<void> {
-    const returning = opts.turn.settle(node, mode, wayOf(axis, travel), reach);
+    const returning = opts.turn.settle(node, wayOf(axis, travel), reach);
     reset();
     return returning;
   }
@@ -193,11 +197,11 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
    * fails retraces the motion from where it is and returns to rest, so a rating that did not count never looks as if
    * it left. The card is busy until it is at rest.
    */
-  async function leave(exit: Exit, start: TurnStart): Promise<boolean> {
+  async function leave(exit: Exit, start: Flight): Promise<boolean> {
     busy = true;
     let result: MotionResult = 'declined';
     try {
-      const flight = depart(node, start);
+      const flight = fly(node, start);
       const ok = await opts.commit(exit).catch(() => false);
       if (!ok) {
         flight.reverse();
@@ -209,9 +213,9 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
       await flight.finished.catch(() => undefined);
       opts.flown?.(exit);
       reset();
-      // The next card starts edge-on (or faded) in the same frame the outgoing one is released, so it never flashes
+      // The next card starts hidden beneath in the same frame the outgoing one is released, so it never flashes
       flight.cancel();
-      await opts.turn.enter(node, start);
+      await opts.turn.arrive(node, start.mode);
       result = 'committed';
       return true;
     } finally {
@@ -226,8 +230,8 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     if (busy) return false;
     if (dragging) abandon();
     opts.motionStart?.();
-    mode = opts.turn.mode(exit === 'down');
-    return leave(exit, { way: exit, from: 0, mode, reach: reachOf(node, exit) });
+    mode = opts.turn.slideMode();
+    return leave(exit, { way: exit, mode, offset: 0, speed: 0, reach: reachOf(node, exit) });
   }
 
   /** Drops a drag in progress without acting, for an action that arrives from somewhere else */
@@ -271,8 +275,8 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     if (!dragging) {
       const locked = axisOf(x, y);
       if (!locked) return;
-      if (locked === 'y' && (y > 0 || !opts.upAllowed())) {
-        // Down does nothing, and while the text scrolls up and down are the text's.
+      if (locked === 'y' && !opts.verticalAllowed()) {
+        // While the text scrolls, up and down are the text's.
         pointerId = null;
         return;
       }
@@ -280,7 +284,8 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
       dragging = true;
       width = node.offsetWidth || innerWidth;
       reach = axis === 'x' ? width / 2 : (node.offsetHeight || innerHeight) / 2;
-      mode = opts.turn.mode();
+      headroom = axis === 'y' ? node.getBoundingClientRect().top - TOP_GAP : 0;
+      mode = opts.turn.slideMode();
       node.setPointerCapture(e.pointerId);
       node.style.willChange = mode === 'fade' ? 'opacity' : 'transform';
       opts.motionStart?.();
@@ -289,7 +294,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     samples.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
     while (samples.length > 2 && e.timeStamp - samples[0]!.t > VELOCITY_WINDOW_MS) samples.shift();
     e.preventDefault();
-    const past = Math.abs(travel) >= width * COMMIT_SHARE && wayOf(axis, travel) !== 'down';
+    const past = Math.abs(travel) >= width * COMMIT_SHARE;
     if (past !== armed) {
       armed = past;
       if (past) hapticTick();
@@ -317,20 +322,22 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     }
     const way = wayOf(axis, travel);
     const v = releaseVelocity(samples, { x: e.clientX, y: e.clientY, t: e.timeStamp }, axis);
-    const acts =
-      e.type === 'pointerup' &&
-      way !== 'down' &&
-      releaseActs(travel, v, width) &&
-      !locked(e.timeStamp) &&
-      opts.active();
+    const acts = e.type === 'pointerup' && releaseActs(travel, v, width) && !locked(e.timeStamp) && opts.active();
     if (!acts) {
       dragging = false;
       await settle();
       opts.motionEnd?.('returned');
       return;
     }
-    const start = { way, from: progress(), mode, reach };
+    const start: Flight = { way, mode, offset: progress(), speed: v, reach };
     dragging = false;
+    if (opts.turnInstead?.(way, start)) {
+      // The turn carries on from where the finger left the card, on a still copy over it
+      reset();
+      travel = 0;
+      opts.motionEnd?.('turned');
+      return;
+    }
     await leave(way, start);
   }
 

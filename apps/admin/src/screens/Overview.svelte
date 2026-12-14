@@ -115,12 +115,19 @@
           <dd>{formatCount(security.newAddressCodesToday)} of {formatCount(security.dailyCap)}</dd>
         </div>
         <div>
-          <dt>Human check</dt>
-          <dd>{security.humanCheck ? 'On (Cloudflare Turnstile)' : 'Off'}</dd>
+          <dt>Human check <span class="meta">Cloudflare Turnstile</span></dt>
+          <dd>{security.humanCheck ? 'On' : 'Off'}</dd>
         </div>
         <div>
-          <dt>Email codes</dt>
-          <dd>{overview.otpDelivery === 'email' ? 'Emailed' : 'Relayed through People'}</dd>
+          <dt>Google sign-in</dt>
+          <dd>{security.google ? 'On' : 'Not set up'}</dd>
+        </div>
+        <div>
+          <dt>
+            Email codes
+            {#if overview.otpDelivery !== 'email'}<span class="meta">You pass them on under People</span>{/if}
+          </dt>
+          <dd>{overview.otpDelivery === 'email' ? 'Emailed' : 'Relayed'}</dd>
         </div>
       </dl>
       <form class="inline-form cap" onsubmit={saveCap}>
@@ -153,7 +160,7 @@
         : 'The last 14 days, by UTC day.'}
     >
       {#if activity?.groups.length}
-        <ScrollTable label="Sign-in activity by day" class="activity">
+        <ScrollTable label="Sign-in activity by day" class="activity" startAtEnd>
           <thead>
             <tr>
               <th scope="col">Event</th>
@@ -171,7 +178,7 @@
           {#each activity.groups as group (group.title)}
             <tbody>
               <tr class="group-row">
-                <th scope="rowgroup" colspan={activity.days.length + 2}>{group.title}</th>
+                <th scope="rowgroup" colspan={activity.days.length + 2}><span>{group.title}</span></th>
               </tr>
               {#each group.rows as row (row.event)}
                 <tr>
@@ -184,7 +191,10 @@
           {/each}
         </ScrollTable>
         {#if activity.quiet.length}
-          <p class="note quiet">None in these days: {activity.quiet.join(', ')}.</p>
+          <details class="quiet">
+            <summary class="note">{plural(activity.quiet.length, 'other event', 'other events')} had none</summary>
+            <p class="note">{activity.quiet.join(', ')}.</p>
+          </details>
         {/if}
       {:else}
         <p class="empty">No sign-in activity in the last 14 days.</p>
@@ -271,11 +281,6 @@
   .paused .sign-ups-state .dot {
     color: var(--danger);
   }
-  .big {
-    min-height: 56px;
-    padding: 0 28px;
-    font-size: var(--fs-row);
-  }
   @media (min-width: 768px) {
     .sign-ups {
       grid-template-columns: minmax(0, 1fr) auto;
@@ -308,6 +313,12 @@
   :global(.activity) tbody th[scope='row'] {
     min-width: 11rem;
   }
+  /* A group's name spans the whole row, and stays in view on the left while the days scroll sideways */
+  .group-row th span {
+    position: sticky;
+    left: 0;
+    display: inline-block;
+  }
   .group-row th {
     padding-top: 18px;
     font-size: var(--fs-caption);
@@ -321,7 +332,19 @@
     font-weight: 650;
   }
   .quiet {
-    margin-top: 14px;
+    margin-top: 12px;
+  }
+  .quiet summary {
+    display: flex;
+    align-items: center;
+    min-height: var(--tap);
+    cursor: pointer;
+    color: var(--accent-text);
+    font-weight: 600;
+    list-style: none;
+  }
+  .quiet summary::-webkit-details-marker {
+    display: none;
   }
 
   .latest {
@@ -333,6 +356,7 @@
   }
   .who {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2px;
     min-width: 0;
   }

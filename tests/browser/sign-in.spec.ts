@@ -12,9 +12,13 @@ import {
   fakeHumanCheck,
   heroText,
   nextCode,
+  openTab,
+  screenSettled,
   showMeaning,
   signIn,
   swipeCard,
+  toCodeSignIn,
+  toFirstCard,
   uniqueEmail,
   wait
 } from '../support/fluent.ts';
@@ -26,8 +30,10 @@ const request = (email: string, humanCheck: string | null = DUMMY_TOKEN) => ({
   ...(humanCheck ? { humanCheck } : {})
 });
 
+/** Opens the code way in: Sign in, then the text button under Continue with Google */
 async function openSignIn(page: Page): Promise<void> {
   await page.goto('/sign-in');
+  await toCodeSignIn(page);
   await expect(page.locator('#email')).toBeVisible();
 }
 
@@ -50,7 +56,9 @@ async function setSignUp(
 }
 
 test.describe('open sign-up', () => {
-  test('a new address becomes an account by confirming its code @smoke', async ({ page }) => {
+  test('a new address becomes an account by confirming its code, and Your way comes before the first card @smoke', async ({
+    page
+  }) => {
     const email = uniqueEmail('new-learner');
     await openSignIn(page);
     await expect(page.getByText('New sign-ups are paused')).toHaveCount(0);
@@ -59,7 +67,8 @@ test.describe('open sign-up', () => {
     await page.waitForURL('**/sign-in/code');
     await expect(page.getByText(email)).toBeVisible();
     await page.locator('.hidden-input').fill(await nextCode(email, seen));
-    await expect(page.locator('article.card .hero')).toBeVisible({ timeout: 20_000 });
+    await page.waitForURL('**/your-way');
+    await toFirstCard(page);
     const [row] = d1(`SELECT role, status FROM users WHERE email = '${email}'`) as { role: string; status: string }[];
     expect(row).toEqual({ role: 'learner', status: 'active' });
   });
@@ -133,7 +142,7 @@ test.describe('open sign-up', () => {
     const call = apiCaller(page);
     if (second !== first) expect((await call('POST', '/api/v1/auth/verify', { email, code: first })).status).toBe(401);
     await page.locator('.hidden-input').fill(second);
-    await expect(page.locator('article.card .hero')).toBeVisible({ timeout: 20_000 });
+    await toFirstCard(page);
   });
 });
 
@@ -245,7 +254,7 @@ test.describe('limits', () => {
     await sendCode(page, email);
     await page.waitForURL('**/sign-in/code');
     await page.getByText('Change email').click();
-    await page.waitForURL('**/sign-in');
+    await page.waitForURL('**/sign-in/email');
     await page.click('button[type=submit]');
     await expect(page.getByRole('alert')).toHaveText(/^Too many codes for now\. Try again in \d+\u00a0s\.$/);
     const res = await apiCaller(page)('POST', '/api/v1/auth/request', request(email));
@@ -281,7 +290,7 @@ test.describe('limits', () => {
         await page.waitForURL('**/sign-in/code');
         await nextCode(email, seen);
         await page.getByText('Change email').click();
-        await page.waitForURL('**/sign-in');
+        await page.waitForURL('**/sign-in/email');
       }
       expect((await context.cookies()).some((c) => c.name.endsWith('fluent_browser') && c.httpOnly)).toBe(true);
       await sendCode(page, third);
@@ -394,6 +403,90 @@ test.describe('limits', () => {
     // Malformed requests get 400 while the edge limiter lets them through (20 a minute), then 429.
     expect(statuses.slice(0, 20)).toEqual(Array(20).fill(400));
     expect(statuses.slice(20)).toEqual(Array(10).fill(429));
+  });
+});
+
+/**
+ * Production's sign-in options while an administrator relays codes (OTP_DELIVERY admin-relay): email codes are by
+ * invitation only. The local Worker logs codes instead, so the answer is changed on the way to the page.
+ */
+async function codesRelayed(context: BrowserContext): Promise<void> {
+  await context.route('**/api/v1/auth/options', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), signUp: 'invite' } });
+  });
+}
+
+test.describe('codes relayed by an administrator', () => {
+  // Safari lets no test change an answer once the service worker controls the page, and each sign-in screen asks
+  // for the options again, so the routed answer would reach only the first screen.
+  test.use({ serviceWorkers: 'block' });
+
+  test(
+    'Sign in leads with Google, and a new address learns the code comes from whoever invited it, not by email (R72)',
+    { tag: '@regression' },
+    async ({ page, context }) => {
+      await codesRelayed(context);
+      await page.goto('/sign-in');
+      await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+      await expect(page.locator('#email'), 'no email field that promises a code by email').toHaveCount(0);
+      await page.getByRole('button', { name: 'I have an invitation code' }).click();
+      await page.waitForURL('**/sign-in/email');
+      await expect(page.getByRole('heading', { name: 'Invitation code' })).toBeVisible();
+      await expect(page.getByText('The person who invited you will give you a 6-digit code.')).toBeVisible();
+      await expect(page.getByText('No invitation? Use Continue with Google on the previous screen.')).toBeVisible();
+      await page.fill('#email', uniqueEmail('not-invited'));
+      await page.click('button[type=submit]');
+      await page.waitForURL('**/sign-in/code');
+      await expect(page.getByRole('heading', { name: 'Enter your code' })).toBeVisible();
+      await expect(page.getByText('Check your email')).toHaveCount(0);
+      await expect(page.getByText('The person who invited you will give you the 6-digit code for')).toBeVisible();
+      await expect(page.getByText('No invitation? Go back and use Continue with Google.')).toBeVisible();
+    }
+  );
+  test(
+    'where Google sign-ups are paused too, the invitation screens send no one to Google: they say sign-ups are paused (R79)',
+    { tag: '@regression' },
+    async ({ page, context }) => {
+      await context.route('**/api/v1/auth/options', async (route) => {
+        const response = await route.fetch();
+        const options = await response.json();
+        await route.fulfill({ response, json: { ...options, signUp: 'invite', google: { signUp: 'paused' } } });
+      });
+      await page.goto('/sign-in');
+      await page.getByRole('button', { name: 'I have an invitation code' }).click();
+      await page.waitForURL('**/sign-in/email');
+      await expect(page.getByRole('heading', { name: 'Invitation code' })).toBeVisible();
+      await expect(page.getByText('No invitation? New sign-ups are paused for now.')).toBeVisible();
+      await expect(page.getByText('Continue with Google', { exact: false })).toHaveCount(0);
+      await page.fill('#email', uniqueEmail('paused-not-invited'));
+      await page.click('button[type=submit]');
+      await page.waitForURL('**/sign-in/code');
+      await screenSettled(page);
+      await expect(page.getByText('No invitation? New sign-ups are paused for now.')).toBeVisible();
+      await expect(page.getByText('Continue with Google', { exact: false })).toHaveCount(0);
+    }
+  );
+});
+
+test.describe('a site without a Google client', () => {
+  // Safari lets no test change an answer once the service worker controls the page, and each sign-in screen asks
+  // for the options again, so the routed answer would reach only the first screen.
+  test.use({ serviceWorkers: 'block' });
+
+  test('Sign in goes straight to the code way in, its only one, with no way back to a Google button', async ({
+    page,
+    context
+  }) => {
+    await context.route('**/api/v1/auth/options', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), google: null } });
+    });
+    await page.goto('/sign-in');
+    await page.waitForURL('**/sign-in/email');
+    await expect(page.locator('#email')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continue with Google' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Back' })).toHaveCount(0);
   });
 });
 
@@ -531,6 +624,7 @@ test.describe('signing out', () => {
     await page.locator('button.signout').click();
     await page.locator('dialog[open] .btn-primary').click();
     await page.waitForURL('**/sign-in');
+    await toCodeSignIn(page);
     await expect(page.locator('#email')).toHaveValue(email);
     expect((await apiCaller(page)('GET', '/api/v1/me')).status).toBe(401);
     await signIn(page, email);
@@ -543,10 +637,7 @@ test.describe('signing out', () => {
     { tag: '@regression' },
     async ({ learner }) => {
       const { page } = learner;
-      await page.getByRole('button', { name: 'More actions' }).click();
-      await page.locator('dialog[open]').getByText('Settings').click();
-      await page.waitForURL('**/settings');
-      await wait(450);
+      await openTab(page, 'Settings');
       await page.locator('.row', { hasText: 'Account' }).first().click();
       await page.waitForURL('**/settings/account');
       await wait(450);
@@ -554,7 +645,7 @@ test.describe('signing out', () => {
       await page.locator('dialog[open] .btn-primary').click();
       await page.waitForURL('**/sign-in');
       await page.goBack();
-      await expect(page.locator('#email')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
       expect(new URL(page.url()).pathname).toBe('/sign-in');
     }
   );

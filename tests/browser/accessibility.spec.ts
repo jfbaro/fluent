@@ -5,8 +5,21 @@
  */
 import { createRequire } from 'node:module';
 import type { Page } from '@playwright/test';
-import { adminSession, OWNER, settled, showMeaning, signIn, uniqueEmail, wait } from '../support/fluent.ts';
-import { listenRow, mediaTrace, recordedCards, saveMisses, traceMedia } from '../support/listen.ts';
+import {
+  adminSession,
+  codeCount,
+  nextCode,
+  openTab,
+  OWNER,
+  screenSettled,
+  settled,
+  showMeaning,
+  signIn,
+  toCodeSignIn,
+  uniqueEmail,
+  wait
+} from '../support/fluent.ts';
+import { mediaTrace, recordedCards, saveMisses, traceMedia } from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
 
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
@@ -94,17 +107,16 @@ test.afterEach(async ({ page }, testInfo) => {
 });
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`Listen, locked, ready, playing, revealed, its sheets and complete, ${scheme === 'light' ? 'Day' : 'Night'}`, async ({
+  test(`Listen, locked, ready, playing, revealed, its sheets and its saved place, ${scheme === 'light' ? 'Day' : 'Night'}`, async ({
     page
   }) => {
     await page.setViewportSize({ width: 390, height: 760 });
     await page.emulateMedia({ colorScheme: scheme });
     await traceMedia(page);
     await signIn(page, uniqueEmail(`a11y-listen-${scheme}`));
-    await listenRow(page);
-    await wait(400);
-    expect(await violations(page), 'Study menu with Listen locked').toEqual([]);
-    await page.keyboard.press('Escape');
+    await openTab(page, 'Listen');
+    await page.getByText('0 of 5 expressions').waitFor();
+    expect(await violations(page), 'Listen locked').toEqual([]);
     await saveMisses(page, (await recordedCards(page)).slice(0, 5));
     await page.goto('/listen');
     await page.getByRole('button', { name: 'Play my list' }).waitFor();
@@ -126,27 +138,51 @@ for (const scheme of ['light', 'dark'] as const) {
     await wait(400);
     expect(await violations(page), 'Listening list sheet').toEqual([]);
     await page.getByRole('dialog').getByRole('listitem').last().getByRole('button').click();
-    await page.getByRole('button', { name: 'Next expression' }).click();
-    await page.getByRole('heading', { name: 'List complete' }).waitFor();
-    expect(await violations(page), 'Listen complete').toEqual([]);
+    await page.getByText('5 of 5 expressions').waitFor();
+    await page.getByRole('button', { name: 'Listening list' }).click();
+    await page.getByRole('dialog').locator('.played').first().waitFor();
+    await wait(400);
+    expect(await violations(page), 'Listening list with played expressions').toEqual([]);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.getByRole('button', { name: 'Start from the beginning' }).waitFor();
+    expect(await violations(page), 'Listen paused, with Resume and Start from the beginning').toEqual([]);
   });
 }
 
-test('signed-out screens @smoke', async ({ page }) => {
-  await page.goto('/sign-in');
-  await page.waitForSelector('#email');
+test('the first open: welcome, sign-in screens, Your way and the guided first card @smoke', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForURL('**/welcome');
+  expect(await violations(page), 'welcome').toEqual([]);
+  await page.getByRole('button', { name: /^(Get started|Continue in .+)$/ }).click();
+  await page.waitForURL('**/sign-in');
+  await page.locator('button.google').waitFor();
+  expect(await violations(page), 'sign-in').toEqual([]);
+  await toCodeSignIn(page);
   expect(await violations(page), 'email sign-in').toEqual([]);
-  await page.fill('#email', uniqueEmail('a11y-code'));
+  const email = uniqueEmail('a11y-code');
+  const seen = codeCount(email);
+  await page.fill('#email', email);
   await page.click('button[type=submit]');
   await page.waitForURL('**/sign-in/code');
   expect(await violations(page), 'one-time code').toEqual([]);
+  await page.locator('.hidden-input').fill(await nextCode(email, seen));
+  await page.waitForURL('**/your-way');
+  await screenSettled(page);
+  expect(await violations(page), 'Your way').toEqual([]);
+  await page.getByRole('button', { name: 'Start studying' }).click();
+  await page.locator('article.card .coach').waitFor();
+  await screenSettled(page);
+  expect(await violations(page), 'guided first card, front').toEqual([]);
+  await showMeaning(page);
+  expect(await violations(page), 'guided first card, back').toEqual([]);
 });
 
 test('the kind no when sign-up is paused, Day and Night', async ({ page, admin }) => {
   await admin.call('PATCH', '/api/v1/admin/settings', { signUp: 'paused' });
   try {
     await page.goto('/sign-in');
-    await page.waitForSelector('#email');
+    await page.getByText('New sign-ups are paused for now.').waitFor();
     expect(await violations(page), 'sign-in with the paused note').toEqual([]);
     await page.locator('button.google').click();
     await page.waitForURL('**/api/v1/auth/google/dev-account**');

@@ -1,6 +1,7 @@
 /**
- * Listen (decisions 0050 and 0051): locked until five expressions were not remembered, then a hands-free list of the
- * hardest ones, played as one recording. The tests publish short tones as recordings for twelve cards
+ * Listen (decisions 0050, 0051 and 0071): locked until five expressions were not remembered, then a hands-free
+ * playlist of every expression missed lately, hardest first, played in blocks that are made while the one before plays.
+ * It keeps its place across visits, and once a pass ends the next one starts by itself. The tests publish short tones as recordings for twelve cards
  * (tools/audio/fixture-recordings.mjs), with narration in English, Portuguese and Spanish and none in French.
  */
 import type { Page } from '@playwright/test';
@@ -8,14 +9,16 @@ import {
   fadesAtEnd,
   footShowsEdge,
   idbAll,
+  localCount,
   offlineReady,
+  openTab,
   screenSettled,
   settled,
   settingsSaved,
   useInterface,
   wait
 } from '../support/fluent.ts';
-import { failingRecordings, listenRow, mediaTrace, recordedCards, saveMisses, traceMedia } from '../support/listen.ts';
+import { cardTerms, failingRecordings, mediaTrace, recordedCards, saveMisses, traceMedia } from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
 
 test.beforeEach(async ({ learner: { page } }) => traceMedia(page));
@@ -25,13 +28,13 @@ test.afterEach(async ({ learner: { page } }, testInfo) => {
   if (testInfo.status !== testInfo.expectedStatus) console.log(`Audio trace:\n${await mediaTrace(page)}`);
 });
 
-/** Saves misses on the first `n` recorded cards and opens Listen from Study's menu */
+/** Saves misses on the first `n` recorded cards and opens Listen's tab */
 async function openListen(page: Page, n = 5): Promise<string[]> {
   const ids = (await recordedCards(page)).slice(0, n);
   await saveMisses(page, ids);
   await page.reload();
   await page.waitForSelector('article.card');
-  await (await listenRow(page)).click();
+  await openTab(page, 'Listen');
   await expect(page).toHaveURL(/\/listen$/);
   return ids;
 }
@@ -43,40 +46,27 @@ async function shortWait(page: Page): Promise<void> {
 }
 
 test.describe('unlocking', () => {
-  test('Listen is greyed out with its progress until five expressions were not remembered', async ({
+  test('Listen shows how far it is from unlocking until five expressions were not remembered, then the list', async ({
     learner: { page }
   }) => {
     const ids = await recordedCards(page);
-    let row = await listenRow(page);
-    await expect(row).toHaveAttribute('aria-disabled', 'true');
-    await expect(row).toContainText('Unlocks after 5 expressions you didn’t remember · 0 of 5');
-    // Playwright waits for an enabled control, so the tap is forced: a locked row does nothing. A forced tap also
-    // skips the wait for a still target, so let the sheet finish sliding in first; 50 ms into the slide, a tap
-    // aimed at Listen can land on Progress below it.
-    await expect(row).toBeInViewport({ ratio: 1 });
-    await settled(page);
-    await row.click({ force: true });
-    await expect(page).toHaveURL(/\/$/);
-    await expect(row).toBeVisible();
+    await openTab(page, 'Listen');
+    await expect(page.getByText(/It unlocks once you’ve chosen Missed it for 5 different expressions/)).toBeVisible();
+    await expect(page.getByText('0 of 5 expressions')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Play my list' })).toHaveCount(0);
 
-    await page.keyboard.press('Escape');
     await saveMisses(page, ids.slice(0, 4));
     await page.reload();
-    await page.waitForSelector('article.card');
-    row = await listenRow(page);
-    await expect(row).toContainText('4 of 5');
+    await expect(page.getByText('4 of 5 expressions')).toBeVisible();
 
-    await page.keyboard.press('Escape');
     await saveMisses(page, ids.slice(4, 5));
     await page.reload();
-    await page.waitForSelector('article.card');
-    row = await listenRow(page);
-    await expect(row).toHaveAttribute('aria-disabled', 'false');
-    await expect(row).not.toContainText('of 5');
-    await row.click();
     await expect(page.getByRole('heading', { name: 'Your listening list' })).toBeVisible();
     await expect(page.getByText(/^5 expressions\s· /)).toBeVisible();
-    await expect(page.getByText('Practice expressions you’ve found difficult. The hardest come last.')).toBeVisible();
+    await expect(
+      page.getByText('Every expression you didn’t remember lately, hardest first. It picks up where you left off.')
+    ).toBeVisible();
+    await expect(page.getByText(/of 5 expressions/)).toHaveCount(0);
   });
 
   test('a direct visit before then explains how Listen unlocks', async ({ learner: { page } }) => {
@@ -84,6 +74,9 @@ test.describe('unlocking', () => {
     await expect(page.getByText(/It unlocks once you’ve chosen Missed it for 5 different expressions/)).toBeVisible();
     await expect(page.getByText('0 of 5 expressions')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Play my list' })).toHaveCount(0);
+    // Counted (decision 0064): Listen was opened while still locked.
+    await expect.poll(() => localCount(page, 'listen.locked')).toBe(1);
+    expect(await localCount(page, 'listen.opened')).toBe(1);
   });
 });
 
@@ -134,22 +127,58 @@ test.describe('playing', () => {
     await sheet.getByRole('listitem').nth(4).getByRole('button').click();
     await expect(page.getByText('5 of 5 expressions')).toBeVisible();
 
-    // Next on the last expression ends the list at once, without the goodbye.
+    // The expressions before the one playing are marked as played in this pass.
+    await page.getByRole('button', { name: 'Listening list' }).click();
+    await expect(sheet.locator('.played')).toHaveCount(4);
+    await page.keyboard.press('Escape');
+
+    // Next on the last expression starts the next pass at once: the list never ends (decision 0071).
     await page.getByRole('button', { name: 'Next expression' }).click();
-    await expect(page.getByRole('heading', { name: 'List complete' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Play again' })).toBeVisible();
+    await expect(page.getByText(/^(Introduction|1 of 5 expressions)$/)).toBeVisible();
+    await page.getByRole('button', { name: 'Listening list' }).click();
+    await expect(sheet.locator('.played')).toHaveCount(0);
+    // Counted (decision 0064): one pass started by the learner and one played to its end.
+    await expect.poll(() => localCount(page, 'listen.finished')).toBe(1);
+    expect(await localCount(page, 'listen.started')).toBe(1);
   });
 
-  test('a list played to its end says how many expressions were heard in full', async ({ learner: { page } }) => {
+  test('a pass played to its end starts again from the hardest by itself', async ({ learner: { page } }) => {
     await openListen(page);
     await shortWait(page);
     await page.getByRole('button', { name: 'Play my list' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
+    await expect(page.getByText('1 of 5 expressions')).toBeVisible();
+    const first = (await page.locator('.hero').textContent())!.trim();
     await page.getByRole('button', { name: 'Listening list' }).click();
     await page.getByRole('dialog').getByRole('listitem').nth(4).getByRole('button').click();
     await expect(page.getByText('5 of 5 expressions')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'List complete' })).toBeVisible({ timeout: 25_000 });
-    await expect(page.getByText('You heard one expression in this session.')).toBeVisible();
+    // The last expression, how many were heard and the finish sound play, then the first expression again.
+    await expect(page.getByText('1 of 5 expressions')).toBeVisible({ timeout: 40_000 });
+    await expect(page.locator('.hero')).toHaveText(first);
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+    expect(await localCount(page, 'listen.finished')).toBe(1);
+  });
+
+  test('plays every expression missed lately, hardest first, more than ten of them', async ({ learner: { page } }) => {
+    const ids = await recordedCards(page);
+    expect(ids.length).toBe(12);
+    await saveMisses(page, ids);
+    // Missed on two days, the first card is the hardest; of the rest, the latest miss comes first.
+    await saveMisses(page, ids.slice(0, 1), 2);
+    await page.reload();
+    await page.waitForSelector('article.card');
+    await openTab(page, 'Listen');
+    await expect(page.getByText(/^12 expressions\s· /)).toBeVisible();
+    await page.getByRole('button', { name: 'Play my list' }).click();
+    await page.getByRole('button', { name: 'Skip intro' }).click();
+    await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+    const terms = await cardTerms(page, [ids[0]!, ids[11]!, ids[10]!]);
+    await expect(page.locator('.hero')).toHaveText(terms[0]!);
+    await page.getByRole('button', { name: 'Listening list' }).click();
+    const rows = page.getByRole('dialog').getByRole('listitem');
+    await expect(rows).toHaveCount(12);
+    await expect(rows.nth(1)).toContainText(terms[1]!);
+    await expect(rows.nth(2)).toContainText(terms[2]!);
   });
 
   test('a change to the wait applies from the next expression', async ({ learner: { page } }) => {
@@ -178,6 +207,52 @@ test.describe('playing', () => {
     await expect(page.getByText('2 of 5 expressions')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
   });
+
+  test('Start from the beginning plays the list again from the hardest', async ({ learner: { page } }) => {
+    await openListen(page);
+    await page.getByRole('button', { name: 'Play my list' }).click();
+    await page.getByRole('button', { name: 'Skip intro' }).click();
+    await expect(page.getByText('1 of 5 expressions')).toBeVisible();
+    const first = (await page.locator('.hero').textContent())!.trim();
+    await page.getByRole('button', { name: 'Next expression' }).click();
+    await page.getByRole('button', { name: 'Next expression' }).click();
+    await expect(page.getByText('3 of 5 expressions')).toBeVisible();
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(page.getByText('Paused at expression 3 of 5')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Start from the beginning' }).click();
+    await expect(page).toHaveURL(/\/listen\/player$/);
+    await page.getByRole('button', { name: 'Skip intro' }).click();
+    await expect(page.getByText('1 of 5 expressions')).toBeVisible();
+    await expect(page.locator('.hero')).toHaveText(first);
+    // Counted (decision 0064): two passes started by the learner.
+    await expect.poll(() => localCount(page, 'listen.started')).toBe(2);
+  });
+
+  test('expressions missed since then join the rest of the pass, and the place is kept', async ({
+    learner: { page }
+  }) => {
+    const ids = await openListen(page);
+    await page.getByRole('button', { name: 'Play my list' }).click();
+    await page.getByRole('button', { name: 'Skip intro' }).click();
+    await expect(page.getByText('1 of 5 expressions')).toBeVisible();
+    await page.getByRole('button', { name: 'Next expression' }).click();
+    await expect(page.getByText('2 of 5 expressions')).toBeVisible();
+    const playing = (await page.locator('.hero').textContent())!.trim();
+    await page.getByRole('button', { name: 'Pause' }).click();
+
+    // Three more expressions missed in Study, then Listen opened again.
+    const more = (await recordedCards(page)).filter((id) => !ids.includes(id)).slice(0, 3);
+    await saveMisses(page, more, 0);
+    await page.goto('/');
+    await page.waitForSelector('article.card');
+    await openTab(page, 'Listen');
+    await expect(page.getByText(/^8 expressions\s· /)).toBeVisible();
+    await expect(page.getByText('Paused at expression 2 of 8')).toBeVisible();
+    await page.getByRole('button', { name: 'Resume' }).click();
+    await expect(page.getByText('2 of 8 expressions')).toBeVisible();
+    await expect(page.locator('.hero')).toHaveText(playing);
+  });
 });
 
 test.describe('languages and recordings', () => {
@@ -192,6 +267,37 @@ test.describe('languages and recordings', () => {
     await expect(page.getByText('To listen now, choose another language in Settings.')).toBeVisible();
   });
 
+  test(
+    'inside a sentence a language is written in lower case in Portuguese, Spanish and French, as Safari does not (R92)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      // Safari names languages capitalised, as for a menu ("Francês"); Chrome already writes "francês"
+      await page.addInitScript(() => {
+        const of = Intl.DisplayNames.prototype.of;
+        Intl.DisplayNames.prototype.of = function (code: string) {
+          const name = of.call(this, code);
+          return name && name.charAt(0).toLocaleUpperCase() + name.slice(1);
+        };
+      });
+      await page.goto('/settings/explanations');
+      await page.getByRole('radiogroup', { name: 'Meaning language' }).getByRole('radio', { name: 'Français' }).click();
+      await settingsSaved(page, { explanations: 'fr' });
+      await page.goto('/');
+      await page.waitForSelector('article.card');
+      await openListen(page);
+      for (const [name, code, missing] of [
+        ['Português', 'pt-BR', 'As gravações em francês ainda não estão disponíveis.'],
+        ['Español', 'es', 'Las grabaciones en francés aún no están disponibles.'],
+        ['Français', 'fr', 'Les enregistrements en français ne sont pas encore disponibles.'],
+        ['English', 'en', 'Recordings in French aren’t available yet.']
+      ] as const) {
+        await useInterface(page, name, code);
+        await page.goto('/listen');
+        await expect(page.getByText(missing, { exact: true })).toBeVisible();
+      }
+    }
+  );
+
   test('an expression without its meaning recorded is left out, and the screen says so', async ({
     learner: { page }
   }) => {
@@ -205,16 +311,22 @@ test.describe('languages and recordings', () => {
     await saveMisses(page, ids);
     await page.reload();
     await page.waitForSelector('article.card');
-    await (await listenRow(page)).click();
+    await openTab(page, 'Listen');
     await expect(page.getByText(/^5 expressions\s· /)).toBeVisible();
     await expect(page.getByText('1 expression has no recording yet and is left out.')).toBeVisible();
   });
 });
 
 test.describe('small phones and long translations', () => {
-  /** Opens Listen straight from its address, for a learner who reads another language */
+  /**
+   * Opens Listen straight from its address, for a learner who reads another language. The first card, missed on two
+   * days, is the hardest and plays first: its meaning and example run well past the buttons on a 320 by 568 phone,
+   * which R44 needs (a card whose text only just reaches them fades in one engine and fits in another).
+   */
   async function listenWithMisses(page: Page, n = 10): Promise<void> {
-    await saveMisses(page, (await recordedCards(page)).slice(0, n));
+    const ids = (await recordedCards(page)).slice(0, n);
+    await saveMisses(page, ids);
+    await saveMisses(page, ids.slice(0, 1), 2);
     await page.goto('/listen');
     await page.locator('.foot .btn-primary').waitFor();
   }
@@ -401,7 +513,7 @@ test.describe('a recording the phone ends at once', () => {
       await expect(page.getByText('1 of 5 expressions')).toBeVisible();
       await expect(page.getByRole('button', { name: 'Hear meaning now' })).toBeVisible({ timeout: 10_000 });
       await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
-      await expect(page.getByText('List complete')).toHaveCount(0);
+      await expect(page.getByText('1 of 5 expressions'), 'still on the expression it stopped in').toBeVisible();
     }
   );
 
@@ -421,7 +533,7 @@ test.describe('a recording the phone ends at once', () => {
 });
 
 test.describe('offline', () => {
-  test('a list prepared once resumes with no network, after the app was closed', async ({
+  test('a list played once resumes with no network, after the app was closed', async ({
     learner: { page },
     context
   }) => {
@@ -437,18 +549,20 @@ test.describe('offline', () => {
     await context.setOffline(true);
     await page.goto('/');
     await page.waitForSelector('article.card .hero', { timeout: 15_000 });
-    await (await listenRow(page)).click();
+    await openTab(page, 'Listen');
     await expect(page.getByText('Paused at expression 2 of 5')).toBeVisible();
     await page.getByRole('button', { name: 'Resume' }).click();
     await expect(page).toHaveURL(/\/listen\/player$/);
     await expect(page.getByText('2 of 5 expressions')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
     await context.setOffline(false);
+    // Counted (decision 0064): the list resumed from its saved place.
+    await expect.poll(() => localCount(page, 'listen.resumed')).toBe(1);
   });
 });
 
 test.describe('privacy', () => {
-  test('Listen saves no rating, counts no statistics and sends nothing about the list', async ({
+  test('Listen saves no rating, counts only its own use and sends nothing about the list', async ({
     learner: { page }
   }) => {
     const ids = await openListen(page);
@@ -464,23 +578,29 @@ test.describe('privacy', () => {
     await page.getByRole('button', { name: 'Next expression' }).click();
     await page.getByRole('button', { name: 'Back' }).click();
     await expect(page).toHaveURL(/\/listen$/);
-    // One screen again once the player has slid away.
-    await expect(page.getByRole('button', { name: 'Back' })).toHaveCount(1);
-    await page.getByRole('button', { name: 'Back' }).click();
+    await screenSettled(page);
+    await openTab(page, 'Study');
     await page.waitForSelector('article.card');
 
     expect((await idbAll(page, await userDb(page), 'reviews')).length).toBe(reviewsBefore);
-    // No request names a card, and the only thing sent is the daily usage summary, which says nothing about Listen.
+    // No request names a card, and the only thing sent is the daily usage summary, which names Listen only in its
+    // own counters (decision 0064): never an expression, a position or the size of the list.
     expect(requests.filter((r) => ids.some((id) => r.line.includes(id) || r.body.includes(id)))).toEqual([]);
     const posts = requests.filter((r) => !r.line.startsWith('GET '));
     expect(posts.map((r) => r.line).filter((l) => l !== 'POST /api/v1/usage')).toEqual([]);
-    expect(posts.filter((r) => /listen/i.test(r.body))).toEqual([]);
+    const ownCounters = /"(listen\.[a-zA-Z]+|setting\.listen[a-zA-Z]+)"/g;
+    expect(posts.filter((r) => /listen/i.test(r.body.replace(ownCounters, '')))).toEqual([]);
     // Counts reach the phone's usage store within two seconds.
     await page.waitForTimeout(2_500);
     const days = await idbAll<{ data: { counters: Record<string, number> } }>(page, 'fluent-usage', 'days');
-    const counted = days.flatMap((d) => Object.keys(d.data.counters));
+    const counted = [...new Set(days.flatMap((d) => Object.keys(d.data.counters)))];
     expect(counted).toContain('screen.study');
-    expect(counted.filter((k) => k.includes('listen'))).toEqual([]);
+    expect(counted.filter((k) => /listen/i.test(k)).sort()).toEqual([
+      'listen.opened',
+      'listen.playMs',
+      'listen.started',
+      'setting.listenThink'
+    ]);
   });
 });
 

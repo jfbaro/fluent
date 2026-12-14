@@ -9,7 +9,7 @@
   let { title, rows }: { title: string; rows: Share[] } = $props();
 </script>
 
-<div class="group">
+<div class="group shares-group">
   <h3 class="group-title">{title}</h3>
   {#if rows.every((r) => r.value === 0)}
     <p class="note">No data yet.</p>
@@ -30,6 +30,10 @@
 </div>
 
 <style>
+  /* The group is its own container, so its columns fit the column it stands in, not the whole panel */
+  .shares-group {
+    container-type: inline-size;
+  }
   .shares {
     list-style: none;
     margin: 0;
@@ -38,8 +42,8 @@
     row-gap: 10px;
     font-size: var(--fs-footnote);
   }
-  /* Fixed columns, so every row and every group puts its bar and numbers in the same place. In a narrow panel the
-     label takes its own line over the bar. */
+  /* Columns in fixed proportions, so every row and every group of one width puts its bar and numbers in the same
+     place, and a label has room for its words on one line. In a narrow group the label takes its own line. */
   li {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 2.8rem 3.4rem;
@@ -52,13 +56,13 @@
   }
   @container (min-width: 26rem) {
     li {
-      grid-template-columns: 8.5rem minmax(2.5rem, 1fr) 2.8rem 3.4rem;
+      grid-template-columns: minmax(8.5rem, 3fr) minmax(2.5rem, 2fr) 2.8rem 3.4rem;
       grid-template-areas: 'label track share count';
     }
   }
   @container (min-width: 40rem) {
     li {
-      grid-template-columns: 11rem minmax(4rem, 1fr) 3.2rem 4rem;
+      grid-template-columns: minmax(11rem, 3fr) minmax(4rem, 2fr) 3.2rem 4rem;
       column-gap: 12px;
     }
   }

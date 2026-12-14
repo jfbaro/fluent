@@ -5,7 +5,8 @@
  */
 import { card, currentRelease } from './content.ts';
 import type { CardState, ReviewRecord, UserDb } from './db.ts';
-import { listenList, listenUnlock, type Difficulty } from './listen-selection.ts';
+import type { Difficulty } from './difficulty.ts';
+import { listenList, listenUnlock } from './listen-selection.ts';
 import { settings } from './settings.svelte.ts';
 
 /** Listen is offered once its recordings are published in the release this page runs */
@@ -21,7 +22,7 @@ export function listenEligible(states: ReadonlyMap<string, CardState>): (id: str
   };
 }
 
-/** The learner's listening list as of now: up to ten catalog cards with a recent miss, hardest last */
+/** The learner's playlist as of now: every catalog card with a recent miss, hardest first (decision 0071) */
 export async function readListenList(db: UserDb, states: ReadonlyMap<string, CardState>): Promise<Difficulty[]> {
   return listenList(await db.all<ReviewRecord>('reviews'), listenEligible(states));
 }

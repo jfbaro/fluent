@@ -38,6 +38,17 @@ export function withSecurityHeaders(response: Response, extra: Record<string, st
   return res;
 }
 
+/**
+ * Whether a conditional GET or HEAD can be answered 304 Not Modified: the request's If-None-Match names `etag`, or is
+ * `*`. Tags are compared weakly, as RFC 9110 requires for If-None-Match: Cloudflare turns a strong ETag into a weak one
+ * (W/"...") when it compresses a response, and the browser sends that weak tag back (R71, decision 0073).
+ */
+export function notModified(request: Request, etag: string): boolean {
+  const tags = request.headers.get('If-None-Match')?.match(/\*|(?:W\/)?"[^"]*"/g) ?? [];
+  const opaque = (tag: string) => tag.replace(/^W\//, '');
+  return tags.some((tag) => tag === '*' || opaque(tag) === opaque(etag));
+}
+
 export function json(data: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(data), {
     status,
@@ -63,17 +74,56 @@ export class HttpError extends Error {
   }
 }
 
-/** Reads a JSON body with a size cap. Throws HttpError on malformed input. */
-export async function readJson<T = Record<string, unknown>>(request: Request, maxBytes = 16_384): Promise<T> {
-  const text = await request.text();
-  if (text.length > maxBytes) throw new HttpError(413, 'BODY_TOO_LARGE');
+/** Count bytes even on streams with no declared length. A short declaration cannot raise the limit. */
+export async function readBody(request: Request, maxBytes: number): Promise<Uint8Array<ArrayBuffer>> {
+  const declared = Number(request.headers.get('Content-Length'));
+  if (declared > maxBytes) throw new HttpError(413, 'BODY_TOO_LARGE');
+  const reader = request.body?.getReader();
+  if (!reader) return new Uint8Array();
+  let buffer = new Uint8Array(Math.min(maxBytes, 16384));
+  let size = 0;
   try {
-    const value = JSON.parse(text) as unknown;
-    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('not an object');
-    return value as T;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return buffer.subarray(0, size);
+      const next = size + value.byteLength;
+      if (next > maxBytes) {
+        void reader.cancel().catch(() => undefined); // A failed cancellation must not hide the 413.
+        throw new HttpError(413, 'BODY_TOO_LARGE');
+      }
+      if (next > buffer.length) {
+        const larger = new Uint8Array(Math.min(maxBytes, Math.max(next, buffer.length * 2)));
+        larger.set(buffer);
+        buffer = larger;
+      }
+      buffer.set(value, size);
+      size = next;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+export function parseJsonObject<T>(text: string): T {
+  try {
+    const value: unknown = JSON.parse(text);
+    if (value && typeof value === 'object' && !Array.isArray(value)) return value as T;
+  } catch {
+    // Malformed and non-object inputs have the same public error.
+  }
+  throw new HttpError(400, 'INVALID_JSON');
+}
+
+/** Reads a JSON object with a limit in UTF-8 bytes. */
+export async function readJson<T = Record<string, unknown>>(request: Request, maxBytes = 16_384): Promise<T> {
+  const body = await readBody(request, maxBytes);
+  let text: string;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(body);
   } catch {
     throw new HttpError(400, 'INVALID_JSON');
   }
+  return parseJsonObject<T>(text);
 }
 
 export function str(value: unknown, max: number): string | null {

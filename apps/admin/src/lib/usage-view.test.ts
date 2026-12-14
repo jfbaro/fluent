@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { UsageReport } from '@fluent/shared/api';
-import { dailySeries, layoutName, scaleTop, shares, sharesKeeping, timing, timingPair } from './usage-view.ts';
+import {
+  choicesChanged,
+  dailySeries,
+  layoutName,
+  planShares,
+  scaleTop,
+  shares,
+  sharesKeeping,
+  timing,
+  timingCell,
+  releaseName
+} from './usage-view.ts';
 
 describe('usage page', () => {
   it('gives each entry its share of the group', () => {
@@ -37,10 +48,20 @@ describe('usage page', () => {
   it('says timings and layouts in words', () => {
     expect(timing({ counts: null, p50: null, p90: null })).toBe('–');
     expect(timing({ counts: [1], p50: 250, p90: 1000 })).toBe('≤\u00a0250\u00a0ms median, ≤\u00a01\u00a0s for 9 in 10');
-    expect(timingPair({ counts: [1], p50: 250, p90: 1000 })).toBe('≤\u00a0250\u00a0ms, ≤\u00a01\u00a0s');
-    expect(timingPair(undefined)).toBe('–');
-    expect(layoutName('missed,knew')).toBe('Left: Missed it\u00a0· Right: Knew it');
+    expect(timing({ counts: [1], p50: 600_000, p90: null })).toBe('≤\u00a010\u00a0min median');
+    expect(timingCell({ counts: [1], p50: 250, p90: 1000 })).toEqual({
+      median: '≤\u00a0250\u00a0ms',
+      most: '9 in 10 ≤\u00a01\u00a0s'
+    });
+    expect(timingCell({ counts: [1], p50: 250, p90: null })).toEqual({ median: '≤\u00a0250\u00a0ms', most: null });
+    expect(timingCell(undefined)).toEqual({ median: '–', most: null });
+    expect(layoutName('missed,knew')).toBe('Left:\u00a0Missed\u00a0it\u00a0· Right:\u00a0Knew\u00a0it');
     expect(layoutName('unknown')).toBe('Not reported yet');
+  });
+
+  it('names a release by its generation', () => {
+    expect(releaseName('8·09fbd17a')).toBe('Generation 8');
+    expect(releaseName('unknown')).toBe('unknown');
   });
 
   it('rounds the scale of a chart up to a top whose half is whole too', () => {
@@ -50,5 +71,26 @@ describe('usage page', () => {
     expect(scaleTop(42)).toBe(60);
     expect(scaleTop(172)).toBe(200);
     expect(scaleTop(200)).toBe(200);
+  });
+
+  it('names the choices learners changed, most changed first, and leaves out the rest', () => {
+    const s = { counters: { 'setting.newPerDay': 1, 'setting.appearance': 3, 'setting.tipsLeft': 9 }, timings: {} };
+    expect(choicesChanged(s as never).map((r) => [r.label, r.value])).toEqual([
+      ['Appearance', 3],
+      ['New cards per day', 1]
+    ]);
+    expect(choicesChanged(undefined)).toEqual([]);
+  });
+
+  it('lists days with a plan from finished to none done', () => {
+    const rows = planShares({ finished: 6, most: 1, half: 1, some: 1, none: 1 });
+    expect(rows.map((r) => r.label)).toEqual([
+      'Finished',
+      'Three quarters or more',
+      'Half or more',
+      'Less than half',
+      'None done'
+    ]);
+    expect(rows[0]?.share).toBe(0.6);
   });
 });

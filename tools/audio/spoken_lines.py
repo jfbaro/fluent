@@ -25,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 # Another catalog or narration file can be read instead, for a trial or a test
-CATALOG = Path(os.environ.get("FLUENT_AUDIO_CATALOG") or ROOT / "content/catalog/candidates-v8.1.0.csv")
+CATALOG = Path(os.environ.get("FLUENT_AUDIO_CATALOG") or ROOT / "content/catalog/catalog.csv")
 LISTEN_PROMPTS = Path(os.environ.get("FLUENT_AUDIO_PROMPTS") or ROOT / "content/audio/listen-prompts.csv")
 
 LANGUAGES = ("en", "pt-BR", "es", "fr")
@@ -39,7 +39,7 @@ SPELLED_OUT = {
     "FBA": "F-B-A", "ASN": "A-S-N", "FFP": "F-F-P", "DEA": "D-E-A", "DPMO": "D-P-M-O", "PR FAQ": "P-R, F-A-Q",
     "WBR": "W-B-R", "COE": "C-O-E", "OEE": "O-E-E", "QBR": "Q-B-R", "SOW": "S-O-W", "RFP": "R-F-P",
     "MOQ": "M-O-Q", "UAT": "U-A-T", "FCL": "F-C-L", "HS code": "H-S code", "DDP": "D-D-P", "VTO": "V-T-O",
-    "RTV": "R-T-V",
+    "RTV": "R-T-V", "MTTR": "M-T-T-R", "RTO": "R-T-O", "RPO": "R-P-O",
 }
 
 # Words and acronyms a voice often gets wrong, with how to say them. "ipa" uses only the en-US symbols that
@@ -65,6 +65,41 @@ PRONUNCIATIONS = {
     "gemba": {"ipa": "ˈɡɛm.bə"},
     "andon": {"ipa": "ˈæn.dɑːn"},
     "vis-à-vis": {"ipa": "ˌviː.zəˈviː"},
+    # Latin and French in catalog v10, as American dictionaries say them
+    "a fortiori": {"ipa": "ˌeɪˌfɔːɹ.tiːˈɔːɹ.iː"},
+    "a priori": {"ipa": "ˌɑː.pɹiːˈɔːɹ.iː"},
+    "apropos": {"ipa": "ˌæ.pɹəˈpoʊ"},
+    "bête noire": {"ipa": "ˌbɛtˈnwɑːɹ"},
+    "cause célèbre": {"ipa": "ˌkɔːz.səˈlɛ.bɹə"},
+    "ceteris paribus": {"ipa": "ˌkeɪ.tə.ɹɪsˈpæ.ɹə.bəs"},
+    "coup de grâce": {"ipa": "ˌkuː.dəˈɡɹɑːs"},
+    "cui bono": {"ipa": "ˌkwiːˈboʊ.noʊ"},
+    "de jure": {"ipa": "ˌdeɪˈʤʊɹ.iː"},
+    "de minimis": {"ipa": "ˌdeɪˈmɪ.nə.mɪs"},
+    "esprit de corps": {"ipa": "ɪˌspɹiː.dəˈkɔːɹ"},
+    "ex gratia": {"ipa": "ˌɛksˈɡɹeɪ.ʃə"},
+    "fait accompli": {"ipa": "ˌfeɪt.ə.kɑːmˈpliː"},
+    "force majeure": {"ipa": "ˌfɔːɹs.mɑːˈʒɚ"},
+    "inter alia": {"ipa": "ˌɪn.tɚˈeɪ.liː.ə"},
+    "mutatis mutandis": {"ipa": "muːˌtɑː.tɪs.muːˈtɑːn.dɪs"},
+    "noblesse oblige": {"ipa": "noʊˌblɛs.əˈbliːʒ"},
+    "pari passu": {"ipa": "ˌpæ.ɹiːˈpæ.suː"},
+    "prima facie": {"ipa": "ˌpɹaɪ.məˈfeɪ.ʃə"},
+    "raison d'être": {"ipa": "ˌɹeɪ.zoʊnˈdɛ.tɹə"},
+    "rapprochement": {"ipa": "ˌɹæ.pɹoʊʃˈmɑːn"},
+    "sangfroid": {"ipa": "ˌsɑːŋˈfɹwɑː"},
+    "sine qua non": {"ipa": "ˌsɪ.nɪ.kwɑːˈnoʊn"},
+    "sui generis": {"ipa": "ˌsuː.aɪˈʤɛ.nə.ɹɪs"},
+    "ultra vires": {"ipa": "ˌʌl.tɹəˈvaɪ.ɹiːz"},
+    "volte-face": {"ipa": "ˌvɔːltˈfɑːs"},
+    # Words of catalog v10 that are easy to misread
+    "chimera": {"ipa": "kaɪˈmɪ.ɹə"},
+    "ersatz": {"ipa": "ˈɛɹ.zɑːts"},
+    "imbroglio": {"ipa": "ɪmˈbɹoʊl.joʊ"},
+    "internecine": {"ipa": "ˌɪn.tɚˈnɛ.siːn"},
+    "inveigh": {"ipa": "ɪnˈveɪ"},
+    "loath": {"ipa": "ˈloʊθ"},
+    "Sisyphean": {"ipa": "ˌsɪ.səˈfiː.ən"},
     # Acronyms said as a word
     "SKU": {"ipa": "ˈskjuː", "respelled": "skew"},
     "COGS": {"ipa": "ˈkɑːɡz", "respelled": "cogs"},
@@ -73,8 +108,21 @@ PRONUNCIATIONS = {
     "MAPE": {"ipa": "ˈmeɪp", "respelled": "mayp"},
     "FEFO": {"ipa": "ˈfiː.foʊ", "respelled": "fee-foe"},
     "TI-HI": {"ipa": "ˈtaɪ.haɪ", "respelled": "tie high"},
+    "BATNA": {"ipa": "ˈbæt.nə", "respelled": "batna"},
+    "BLUF": {"ipa": "ˈblʌf", "respelled": "bluff"},
+    "BOPIS": {"ipa": "ˈboʊ.pɪs", "respelled": "bo-piss"},
+    "CAGR": {"ipa": "ˈkeɪ.ɡɚ", "respelled": "kay-gur"},
+    "EBITDA": {"ipa": "ˈiː.bɪt.dɑː", "respelled": "ee-bit-dah"},
+    "MECE": {"ipa": "ˈmiː.siː", "respelled": "mee-see"},
+    "RACI": {"ipa": "ˈɹeɪ.siː", "respelled": "racy"},
+    "RAG": {"ipa": "ˈɹæɡ", "respelled": "rag"},
+    "TAM": {"ipa": "ˈtæm", "respelled": "tam"},
+    "ZOPA": {"ipa": "ˈzoʊ.pə", "respelled": "zopa"},
 }
-CASE_SENSITIVE = {"SKU", "COGS", "SLAM", "PIT", "MAPE", "FEFO", "TI-HI"}
+CASE_SENSITIVE = {
+    "SKU", "COGS", "SLAM", "PIT", "MAPE", "FEFO", "TI-HI", "BATNA", "BLUF", "BOPIS", "CAGR", "EBITDA", "MECE", "RACI",
+    "RAG", "TAM", "ZOPA",
+}
 
 # Expressions whose words are said two ways (heteronyms), with the way that fits the expression. Applied to the
 # expression alone; meanings and examples are full sentences, and the sentence decides.
@@ -87,11 +135,9 @@ TERM_HINTS = {
     "go live": {"live": "ˈlaɪv"},
     "live load": {"live": "ˈlaɪv"},
     "live unload": {"live": "ˈlaɪv"},
-    "live down": {"live": "ˈlɪv"},
     "live up to": {"live": "ˈlɪv"},
     "bow out": {"bow": "ˈbaʊ"},
     "bow to": {"bow": "ˈbaʊ"},
-    "another string to your bow": {"bow": "ˈboʊ"},
     "go down like a lead balloon": {"lead": "ˈlɛd"},
     "lead time": {"lead": "ˈliːd"},
     "supplier lead time": {"lead": "ˈliːd"},
@@ -99,19 +145,27 @@ TERM_HINTS = {
     "demand lead time": {"lead": "ˈliːd"},
     "lead by example": {"lead": "ˈliːd"},
     "tear apart": {"tear": "ˈtɛɹ"},
-    "make a silk purse out of a sow's ear": {"sow's": "ˈsaʊz"},
     "close the loop": {"close": "ˈkloʊz"},
     "a close call": {"close": "ˈkloʊs"},
     "too close to call": {"close": "ˈkloʊs"},
-    "hit close to home": {"close": "ˈkloʊs"},
     "keep your cards close to your chest": {"close": "ˈkloʊs"},
+    "resume": {"resume": "ɹɪˈzuːm"},
+    "plight": {"plight": "ˈplaɪt"},  # heard as "plate" in three takes without it
+    "take something as read": {"read": "ˈɹɛd"},
+    "separate the wheat from the chaff": {"separate": "ˈsɛ.pə.ɹeɪt"},
 }
 
 # Slashes that belong to a name, read as a pause; any other slash between words is read as "or"
 SLASH_NAMES = {"PR/FAQ": "PR FAQ", "lockout/tagout": "lockout, tagout"}
 # Abbreviations a voice reads as some other word, said in full instead. In December 2026, Whisper heard Google's
 # Portuguese voice read "EUA" as "eu há"; its Spanish voices already say "EE. UU." as "Estados Unidos".
-SAID_IN_FULL = {"pt-BR": {"EUA": "Estados Unidos"}}
+SAID_IN_FULL = {
+    "en": {
+        "4PL": "4-P-L", "ARR": "A-R-R", "TTM": "T-T-M", "$10M": "10 million dollars", "$40M": "40 million dollars",
+        "Friend-shoring": "Friendshoring",
+    },
+    "pt-BR": {"EUA": "Estados Unidos"},
+}
 SENTENCE_END = re.compile(r"[.!?…][\"”’»)]*$")
 
 

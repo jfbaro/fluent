@@ -1,6 +1,7 @@
 # 0047 A shared link shows a close-up of a study card
 
-**Status.** Accepted. Recorded on 13 December 2026.
+**Status.** Accepted. Recorded on 13 December 2026. The image moved to the card's front with
+[0059](0059-card-turns-both-ways.md), which leaves the expression to the front.
 
 **Context.** When someone pastes Fluent's address into WhatsApp, LinkedIn or any other app, that app reads the page
 to build a preview: a title, a line of text and an image. Fluent's page had no preview tags and its `robots.txt`
@@ -17,9 +18,10 @@ app that builds previews, and the image must be tiny so it always loads.
 - **Copy.** English only, because preview services read it and the app never shows it. Title "Fluent: for English
   that's already good". The description names what is inside: 2,700 idioms and expressions, each with its
   meaning, a real example and audio, and spaced repetition.
-- **Image.** A close-up of the study card for "in the same breath", answer face, drawn by the app and placed on the
-  app's accent colour, 1200 by 630. `npm run render:link-preview` renders it from the running app, so it follows
-  the card's look; run it again when that look changes. It is a 16-colour PNG of about 21 KB, kept under a 60 KB
+- **Image.** A close-up of the study card for "in the same breath", front face (the expression, its player, and
+  Missed it and Knew it), drawn by the app and placed on the app's accent colour, 1200 by 630.
+  `npm run render:link-preview` renders it from the running app, so it follows the card's look; run it again when
+  that look changes. It is a 16-colour PNG of about 11 KB, kept under a 60 KB
   budget by `npm run check:size`. PNG, not WebP, because some preview services do not read WebP, and PNG keeps text
   edges clean where JPEG blurs them.
 - **Addresses.** Previews need absolute addresses, and a release does not know where it will be served. The tags
@@ -31,7 +33,7 @@ app that builds previews, and the image must be tiny so it always loads.
   search results as before. Crawlers stay out of the API, the admin, `/privacy` and the R2 objects, which would cost
   reads ([0019](0019-cost-ceiling.md)).
 
-**Consequences.** Every published release carries one more object of about 21 KB in R2. Preview services cache what
+**Consequences.** Every published release carries one more object of about 11 KB in R2. Preview services cache what
 they read, often for days, so a changed title or image shows in new shares only after their cache expires or after
 the address is checked again in their own tools (LinkedIn Post Inspector, Facebook Sharing Debugger). Showing Fluent
 in search results later means removing the `noindex` tag; nothing else changes. Share Fluent

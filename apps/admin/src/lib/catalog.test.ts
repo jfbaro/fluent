@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardRecord } from '@fluent/shared/catalog';
-import { SHOWN_MAX, clipCount, searchCards } from './catalog.ts';
+import { clipCount, searchCards } from './catalog.ts';
 
 const card = (i: string, t: string, m: string): CardRecord => ({ i, t, m, x: '', c: 0, p: 1, r: 1 });
 
@@ -14,9 +14,8 @@ describe('catalog', () => {
     expect(searchCards(cards, 'en-')).toEqual([]);
   });
 
-  it('shows at most the first SHOWN_MAX', () => {
-    const many = Array.from({ length: SHOWN_MAX + 5 }, (_, n) => card(`en-${n}`, `term ${n}`, ''));
-    expect(searchCards(many, '')).toHaveLength(SHOWN_MAX);
+  it('finds every card for an empty search; the list shows them a page at a time', () => {
+    expect(searchCards(cards, '  ')).toHaveLength(2);
   });
 
   it('counts the recorded clips of a card', () => {

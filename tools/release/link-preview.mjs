@@ -20,7 +20,7 @@ export const LINK_PREVIEW = {
     width: 1200,
     height: 630,
     type: 'image/png',
-    alt: 'A Fluent study card for “in the same breath”, with its pronunciation, meaning and an example.'
+    alt: 'A Fluent study card for “in the same breath”, with its pronunciation and the Missed it and Knew it buttons.'
   }
 };
 

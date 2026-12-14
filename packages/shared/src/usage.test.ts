@@ -10,9 +10,11 @@ import {
   quantile,
   ratingsIn,
   sanitizeDay,
+  COUNTED_CHOICES,
   MAX_ERRORS,
   USAGE_SCHEMA
 } from './usage.ts';
+import { COUNTER_NOTES } from './usage-notes.ts';
 
 describe('usage summaries', () => {
   it('buckets timings by inclusive upper bound, with an open last bucket', () => {
@@ -143,5 +145,32 @@ describe('study statistics', () => {
     expect(clean?.timings.sessionMs?.[bucketOf('sessionMs', 400_000)]).toBe(1);
     const bad = sanitizeDay({ ...JSON.parse(JSON.stringify(day)), context: { planSize: -1, learned: 1e9 } });
     expect(bad?.context).toEqual({});
+  });
+});
+
+describe('statistics from decision 0064', () => {
+  it('keeps how much of the plan was done, and tap response', () => {
+    const day = emptyDay('2026-12-13');
+    addTiming(day, 'tapMs', 180);
+    day.context = { planDone: 7, planTotal: 20 };
+    const clean = sanitizeDay(JSON.parse(JSON.stringify(day)));
+    expect(clean?.context).toEqual({ planDone: 7, planTotal: 20 });
+    expect(clean?.timings.tapMs?.[bucketOf('tapMs', 180)]).toBe(1);
+    expect(sanitizeDay({ ...JSON.parse(JSON.stringify(day)), context: { planDone: -2 } })?.context).toEqual({});
+  });
+
+  it('explains every setting and Listen counter, and names no expression or list', () => {
+    for (const key of COUNTED_CHOICES) expect(COUNTER_NOTES[`setting.${key}`]).toBeTruthy();
+    const listen = Object.keys(COUNTER_NOTES).filter((name) => name.startsWith('listen.'));
+    expect(listen.sort()).toEqual(
+      ['listen.finished', 'listen.locked', 'listen.opened', 'listen.playMs', 'listen.resumed', 'listen.started'].sort()
+    );
+  });
+
+  it('accepts a busy day that uses more counters than before', () => {
+    const day = emptyDay('2026-12-13');
+    const letters = (i: number) => String.fromCharCode(97 + Math.floor(i / 26), 97 + (i % 26));
+    for (let i = 0; i < 200; i++) addCount(day, `screen.${letters(i)}`);
+    expect(Object.keys(sanitizeDay(JSON.parse(JSON.stringify(day)))?.counters ?? {})).toHaveLength(200);
   });
 });

@@ -3,11 +3,12 @@
    * Usage statistics (decision 0011): what learners do, how fast the app is on their phones and what goes wrong.
    * Counts and timings only; no card, note or answer is ever uploaded, so none can appear here.
    */
-  import type { UsageReport, UsageSummary } from '@fluent/shared/api';
+  import type { UsageReport, UsageSummary, UsageTiming } from '@fluent/shared/api';
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import { joinMeta } from '@fluent/shared/typeset';
-  import { COUNTER_NOTES, FRAME_KINDS, ratingsIn, type FrameKind } from '@fluent/shared/usage';
+  import { FRAME_KINDS, ratingsIn, type FrameKind } from '@fluent/shared/usage';
+  import { COUNTER_NOTES } from '@fluent/shared/usage-notes';
   import DailyChart from '../components/DailyChart.svelte';
   import Facts from '../components/Facts.svelte';
   import Figures from '../components/Figures.svelte';
@@ -19,6 +20,7 @@
   import {
     formatCount,
     formatDate,
+    formatDay,
     formatDayShort,
     formatDuration,
     formatLabel,
@@ -28,13 +30,16 @@
   } from '../lib/format.ts';
   import {
     PLATFORM_NAMES,
+    choicesChanged,
     counter as c,
     dailySeries,
     layoutName,
+    planShares,
+    releaseName,
     shares,
     sharesKeeping,
     timing,
-    timingPair
+    timingCell
   } from '../lib/usage-view.ts';
 
   const PERIODS = [7, 30, 90] as const;
@@ -74,6 +79,8 @@
   const activeLearners = $derived(report?.learners.filter((l) => l.activeDays > 0).length ?? 0);
   const series = $derived(report ? dailySeries(report) : []);
   const platforms = $derived(Object.entries(report?.platforms ?? {}) as [string, UsageSummary][]);
+  const plans = $derived(planShares(report?.plans));
+  const choices = $derived(choicesChanged(totals));
 
   /** Ratings, inputs and swipes the app no longer offers show only while the period still holds some */
   const outcomes = $derived(
@@ -141,6 +148,13 @@
     )
   );
 </script>
+
+{#snippet time(t: UsageTiming | undefined)}
+  {@const cell = timingCell(t)}
+  <td class="num">
+    {cell.median}{#if cell.most}<span class="meta sub">{cell.most}</span>{/if}
+  </td>
+{/snippet}
 
 <PageHeader title="Usage" lead="What learners do, and how fast Fluent runs on their phones. Counts and timings only.">
   {#snippet actions()}
@@ -213,6 +227,81 @@
         {/if}
       </Panel>
 
+      <Panel
+        title="Coming back"
+        note="Learners by the week they signed up (UTC), all time. Of those whose phones share statistics: who studied again on a later day, a week or more after signing up, and a month or more after. A dash means too soon to tell."
+      >
+        {#if !report.cohorts.length}
+          <p class="empty">No one has signed up yet.</p>
+        {:else}
+          <ScrollTable label="Coming back">
+            <thead>
+              <tr>
+                <th scope="col" class="nowrap">Week of</th>
+                <th scope="col" class="num when-wide">Signed up</th>
+                <th scope="col" class="num when-wide">Sharing statistics</th>
+                <th scope="col" class="num">Came back</th>
+                <th scope="col" class="num">After a week</th>
+                <th scope="col" class="num">After a month</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each report.cohorts as w (w.week)}
+                <tr>
+                  <th scope="row">
+                    <time datetime={w.week}>{formatDayShort(w.week)}</time>
+                    <div class="meta when-narrow nowrap">{w.signedUp} signed up</div>
+                    <div class="meta when-narrow nowrap">{w.reporting} sharing</div>
+                  </th>
+                  <td class="num when-wide">{w.signedUp}</td>
+                  <td class="num when-wide">{w.reporting}</td>
+                  {#each w.returned as r (r.afterDays)}
+                    <td class="num">
+                      {formatShare(r.learners, r.of)}{#if r.of}<span class="meta sub">{r.learners} of {r.of}</span>{/if}
+                    </td>
+                  {/each}
+                </tr>
+              {/each}
+            </tbody>
+          </ScrollTable>
+        {/if}
+      </Panel>
+
+      <Panel title="Who stopped" note="Learners neither seen nor studying for 7 days or more, the most recent first.">
+        {#if !report.stopped.length}
+          <p class="empty">Every learner was seen in the last 7 days.</p>
+        {:else}
+          <ScrollTable label="Who stopped">
+            <thead>
+              <tr>
+                <th scope="col">Learner</th>
+                <th scope="col" class="when-wide">Signed up</th>
+                <th scope="col" class="when-wide">Last active</th>
+                <th scope="col" class="num when-wide">Days studied</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each report.stopped as l (l.email)}
+                <tr>
+                  <td class="learner">
+                    <EmailAddress address={l.email} />
+                    <div class="meta when-narrow">
+                      {joinMeta([
+                        `Last active ${formatDayShort(l.lastActive)}`,
+                        plural(l.studyDays, 'day studied', 'days studied')
+                      ])}
+                    </div>
+                  </td>
+                  <td class="when-wide nowrap">{formatDay(l.signedUpAt)}</td>
+                  <td class="when-wide nowrap"><time datetime={l.lastActive}>{formatDayShort(l.lastActive)}</time></td>
+                  <td class="num when-wide">{l.studyDays}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </ScrollTable>
+        {/if}
+      </Panel>
+
       <Panel title="Study">
         <div class="share-grid">
           <Shares title="Ratings" rows={outcomes} />
@@ -220,6 +309,7 @@
           <Shares title="Swipes by direction" rows={directions} />
           <Shares title="How cards were turned over" rows={reveals} />
           <Shares title="When sessions start (local time)" rows={dayparts} />
+          <Shares title="How far the day’s plan got (days, per phone)" rows={plans} />
         </div>
         <div class="group">
           <Facts
@@ -237,6 +327,14 @@
                 note: 'The card returned to rest'
               },
               { label: 'Days with the plan finished', value: formatCount(c(totals, 'study.done')) },
+              {
+                label: 'New-cards suggestion shown on Progress',
+                value: formatCount(c(totals, 'suggestion.shown')),
+                note: joinMeta([
+                  `${formatCount(c(totals, 'suggestion.accepted'))} taken`,
+                  `${formatCount(c(totals, 'suggestion.dismissed'))} put off`
+                ])
+              },
               { label: 'Translations opened', value: formatCount(c(totals, 'study.translate')) },
               {
                 label: 'Actual recall on due learned cards',
@@ -302,67 +400,110 @@
         </Panel>
       </div>
 
+      <Panel title="Listen" note="Listen counts only these while it is open (decisions 0050, 0064 and 0071).">
+        <Facts
+          items={[
+            {
+              label: 'Opened',
+              value: formatCount(c(totals, 'listen.opened')),
+              note: `${plural(c(totals, 'listen.locked'), 'time', 'times')} while still locked`
+            },
+            {
+              label: 'Passes started',
+              value: formatCount(c(totals, 'listen.started')),
+              note: `${formatCount(c(totals, 'listen.resumed'))} resumed from a saved place`
+            },
+            { label: 'Passes played to the end', value: formatCount(c(totals, 'listen.finished')) },
+            { label: 'Time playing', value: formatDuration(c(totals, 'listen.playMs')) }
+          ]}
+        />
+      </Panel>
+
       <Panel
         title="Speed on learners’ phones"
-        note="“On time” is the share of frames drawn within one and a half refresh intervals while the motion runs. Above 99% feels smooth."
+        note="Times are medians, with the time 9 in 10 stay under beneath. “On time” is the share of frames drawn within one and a half refresh intervals while the motion runs; above 99% feels smooth."
       >
-        <ScrollTable label="Speed on learners’ phones">
-          <thead>
-            <tr>
-              <th scope="col">Platform</th>
-              <th scope="col">Launch to first card<span class="meta sub">median, 9 in 10</span></th>
-              {#each FRAME_KINDS as k (k)}<th scope="col" class="num">{FRAME_NAMES[k]} on time</th>{/each}
-              <th scope="col" class="num">Frames over 50 ms</th>
-              <th scope="col">Saving a rating<span class="meta sub">median, 9 in 10</span></th>
-              <th scope="col">Displays</th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each platforms as [name, s] (name)}
-              <tr>
-                <th scope="row" class="nowrap">{PLATFORM_NAMES[name] ?? name}</th>
-                <td class="nowrap">{timingPair(s.timings.launchMs)}</td>
-                {#each FRAME_KINDS as k (k)}<td class="num">{onTime(s, k)}</td>{/each}
-                <td class="num">{formatCount(FRAME_KINDS.reduce((n, k) => n + c(s, `frames.${k}.severe`), 0))}</td>
-                <td class="nowrap">{timingPair(s.timings.saveMs)}</td>
-                <td class="nowrap">
-                  {[60, 90, 120]
-                    .filter((hz) => c(s, `display.hz${hz}`))
-                    .map((hz) => `${hz} Hz`)
-                    .join(', ') || '–'}
-                </td>
-              </tr>
-            {/each}
-          </tbody>
-        </ScrollTable>
-        <div class="group">
-          <Facts
-            items={[
-              {
-                label: 'Launches without a connection',
-                value: `${formatCount(c(totals, 'launch.offline'))} of ${formatCount(c(totals, 'launch.count'))}`
-              },
-              { label: 'Launches that moved to a newer release', value: formatCount(c(totals, 'update.adopted')) },
-              ...(c(totals, 'loaf.count')
-                ? [
-                    {
-                      label: 'Long animation frames on Android',
-                      value: formatCount(c(totals, 'loaf.count')),
-                      note: `${formatDuration(c(totals, 'loaf.ms'))} in total`
-                    }
-                  ]
-                : []),
-              ...(c(totals, 'usage.droppedDays')
-                ? [
-                    {
-                      label: 'Days of statistics dropped',
-                      value: formatCount(c(totals, 'usage.droppedDays')),
-                      note: 'After 45 days without a connection'
-                    }
-                  ]
-                : [])
-            ]}
-          />
+        <div class="split">
+          {#if !platforms.length}
+            <p class="empty">No phone has reported its speed yet.</p>
+          {:else}
+            <ScrollTable label="Speed on learners’ phones" class="speed">
+              <thead>
+                <tr>
+                  <th scope="col">Measure</th>
+                  {#each platforms as [name] (name)}<th scope="col" class="num">
+                      {PLATFORM_NAMES[name] ?? name}
+                    </th>{/each}
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Launch to first card</th>
+                  {#each platforms as [name, s] (name)}{@render time(s.timings.launchMs)}{/each}
+                </tr>
+                {#each FRAME_KINDS as k (k)}
+                  <tr>
+                    <th scope="row">{FRAME_NAMES[k]} on time</th>
+                    {#each platforms as [name, s] (name)}<td class="num">{onTime(s, k)}</td>{/each}
+                  </tr>
+                {/each}
+                <tr>
+                  <th scope="row">Frames over 50&nbsp;ms</th>
+                  {#each platforms as [name, s] (name)}
+                    <td class="num">{formatCount(FRAME_KINDS.reduce((n, k) => n + c(s, `frames.${k}.severe`), 0))}</td>
+                  {/each}
+                </tr>
+                <tr>
+                  <th scope="row">Saving a rating</th>
+                  {#each platforms as [name, s] (name)}{@render time(s.timings.saveMs)}{/each}
+                </tr>
+                <tr>
+                  <th scope="row">Tap to next frame</th>
+                  {#each platforms as [name, s] (name)}{@render time(s.timings.tapMs)}{/each}
+                </tr>
+                <tr>
+                  <th scope="row">Displays</th>
+                  {#each platforms as [name, s] (name)}
+                    <td class="num">
+                      {[60, 90, 120]
+                        .filter((hz) => c(s, `display.hz${hz}`))
+                        .map((hz) => `${hz}\u00a0Hz`)
+                        .join(', ') || '–'}
+                    </td>
+                  {/each}
+                </tr>
+              </tbody>
+            </ScrollTable>
+          {/if}
+          <div class="group">
+            <Facts
+              items={[
+                {
+                  label: 'Launches without a connection',
+                  value: `${formatCount(c(totals, 'launch.offline'))} of ${formatCount(c(totals, 'launch.count'))}`
+                },
+                { label: 'Launches that moved to a newer release', value: formatCount(c(totals, 'update.adopted')) },
+                ...(c(totals, 'loaf.count')
+                  ? [
+                      {
+                        label: 'Long animation frames on Android',
+                        value: formatCount(c(totals, 'loaf.count')),
+                        note: `${formatDuration(c(totals, 'loaf.ms'))} in total`
+                      }
+                    ]
+                  : []),
+                ...(c(totals, 'usage.droppedDays')
+                  ? [
+                      {
+                        label: 'Days of statistics dropped',
+                        value: formatCount(c(totals, 'usage.droppedDays')),
+                        note: 'After 45 days without a connection'
+                      }
+                    ]
+                  : [])
+              ]}
+            />
+          </div>
         </div>
       </Panel>
 
@@ -392,7 +533,7 @@
                 <td class="num">{formatDuration(l.activeMs)}</td>
                 <td class="num">{formatCount(l.reviews)}</td>
                 <td class="nowrap">{PLATFORM_NAMES[l.platform ?? ''] ?? '–'}</td>
-                <td class="nowrap">{l.release ?? '–'}</td>
+                <td class="nowrap">{l.release ? releaseName(l.release) : '–'}</td>
                 <td class="nowrap">{formatDate(l.lastUploadAt)}</td>
               </tr>
             {/each}
@@ -410,8 +551,12 @@
             title="Meaning language"
             rows={shares(report.explanations.map((r) => [formatLanguage(r.value), r.installs]))}
           />
-          <Shares title="Release in use" rows={shares(report.releases.map((r) => [r.value, r.installs]))} />
+          <Shares
+            title="Release in use"
+            rows={shares(report.releases.map((r) => [releaseName(r.value), r.installs]))}
+          />
           <Shares title="Screens opened" rows={screens} />
+          <Shares title="Choices changed" rows={choices} />
         </div>
       </Panel>
 
@@ -461,17 +606,40 @@
     opacity: 0.55;
     transition: opacity var(--dur-fast);
   }
+  /* Bar groups flow down two columns in a wide panel, each group whole, so a short group leaves no hole beside a
+     long one */
   .share-grid {
-    display: grid;
-    gap: 28px 48px;
-    margin-bottom: 24px;
+    column-gap: 48px;
   }
-  .share-grid :global(.group + .group) {
+  .share-grid :global(.group) {
+    break-inside: avoid;
+    margin: 0 0 28px;
+  }
+  @container (min-width: 50rem) {
+    .share-grid {
+      columns: 2;
+    }
+  }
+  .share-grid + :global(.group) {
     margin-top: 0;
   }
-  @media (min-width: 1100px) {
-    .share-grid {
+  /* Speed: the table and the facts side by side in a wide panel, so the two platform columns stay near their rows */
+  .split > :global(*) {
+    min-width: 0;
+    container-type: inline-size;
+  }
+  .split > :global(.group) {
+    margin-top: 24px;
+  }
+  @container (min-width: 56rem) {
+    .split {
+      display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 48px;
+      align-items: start;
+    }
+    .split > :global(.group) {
+      margin-top: 0;
     }
   }
   .pair {
@@ -490,6 +658,7 @@
     flex: 1 1 0;
     min-width: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2px;
   }
   .sub {

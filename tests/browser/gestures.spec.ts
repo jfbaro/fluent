@@ -1,9 +1,21 @@
 /**
- * Gestures (decisions 0030 and 0059): hints on the card instead of a tour, the swipe layout, the note for learners
+ * Gestures (decisions 0030, 0059 and 0079): a guided first card instead of a tour, the swipe layout, the note for learners
  * who used the four swipes, edge swipe back, haptics, and what each rating did (decision 0020).
  */
 import type { Page } from '@playwright/test';
-import { cardAtRest, heroText, screenSettled, settingsSaved, showMeaning, swipeCard, wait } from '../support/fluent.ts';
+import {
+  addExpression,
+  cardAtRest,
+  heroText,
+  openTab,
+  putTipsAway,
+  screenSettled,
+  settingsSaved,
+  showMeaning,
+  swipeCard,
+  useInterface,
+  wait
+} from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const IPHONE_UA =
@@ -11,26 +23,126 @@ const IPHONE_UA =
 
 /** A new card ignores input for a moment after it arrives */
 const settle = () => wait(600);
-const tip = (page: Page) => page.locator('article.card .foot .tip');
+const coach = (page: Page) => page.locator('article.card .coach');
 
-test.describe('hints on the card', () => {
-  test('the first cards carry short hints instead of a tour, and Show tips brings them back', async ({
+test.describe('the guided first card', () => {
+  test('the first card guides in three short tips instead of a tour, and Show tips brings them back', async ({
     learner: { page }
   }) => {
     await expect(page.locator('dialog[open]'), 'no tour to close first').toHaveCount(0);
-    await expect(tip(page)).toHaveText('Tap the card to check.');
-    for (let i = 0; i < 3; i++) {
-      await showMeaning(page);
-      await expect(tip(page)).toHaveText('Did you remember it?');
-      await page.locator('article.card button.rating-right').click();
-      await expect(page.locator('.toast')).toContainText('Knew it');
-      await settle();
-    }
-    await expect(tip(page), 'gone after three ratings').toHaveCount(0);
+    await expect(coach(page)).toContainText('Try to remember what this expression means. Then tap the card to check.');
+    await expect(coach(page)).toContainText('1 of 3');
+    await expect(page.locator('article.card .ratings'), 'the answers wait, quieter, while it says to tap').toHaveCSS(
+      'opacity',
+      '0.45'
+    );
+    await showMeaning(page);
+    await expect(coach(page)).toContainText(
+      'Remembered it? Tap Knew it or swipe the card right. Missed it? Swipe left.'
+    );
+    await expect(coach(page).locator('strong')).toHaveText('Knew it');
+    await expect(coach(page)).toContainText('2 of 3');
+    await expect(page.locator('article.card .ratings')).toHaveCSS('opacity', '1');
+    await page.locator('article.card button.rating-right').click();
+    await expect(page.locator('.toast')).toContainText('Knew it');
+    await settle();
+    await expect(coach(page)).toContainText('Know it well already? Tap Know it by heart or swipe up');
+    await expect(coach(page)).toContainText('3 of 3');
+    await showMeaning(page);
+    await page.locator('article.card button.rating-right').click();
+    await settle();
+    await expect(coach(page), 'the answer after the third tip ends them').toHaveCount(0);
     await settingsSaved(page, { tipsLeft: 0 });
     await page.getByRole('button', { name: 'More actions' }).click();
     await page.locator('dialog[open]').getByText('Show tips').click();
-    await expect(tip(page)).toHaveText('Tap the card to check.');
+    await expect(coach(page)).toContainText('1 of 3');
+  });
+
+  test(
+    'on a small phone the first tip, scrolled to its end, stays clear of the fade at the card’s foot (R91)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      // The smallest phone: since R94 the front makes room for its tip on an iPhone SE, and only here does it scroll
+      await page.setViewportSize({ width: 320, height: 480 });
+      await useInterface(page, 'Português', 'pt-BR');
+      await page.goto('/');
+      await cardAtRest(page);
+      const reading = page.locator('article.card .reading');
+      await expect(reading, 'the front with its tip needs more room than the card has').toHaveClass(/\bscrolls\b/);
+      await reading.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+      const area = (await reading.boundingBox())!;
+      const tip = (await coach(page).boundingBox())!;
+      const fade = 22; // the reading area's mask (Study.svelte, .reading.scrolls)
+      expect(tip.y + tip.height, '“1 de 3” and Pular dicas above the fade').toBeLessThanOrEqual(
+        area.y + area.height - fade
+      );
+    }
+  );
+
+  test(
+    'on a short phone the whole first tip is in sight as the card opens, under the whole expression (R94)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      // A personal expression with a meaning leads the plan: a long one, as about one card in six is
+      const term = 'read between the lines of a contract';
+      await addExpression(page, term, 'Find what is meant but not said');
+      await useInterface(page, 'Português', 'pt-BR');
+      const box = async (selector: string) => (await page.locator(`article.card ${selector}`).boundingBox())!;
+      for (const [where, size, zoom] of [
+        ['an installed iPhone SE', { width: 375, height: 667 }, 1],
+        ['an iPhone SE in Safari, under its bars', { width: 375, height: 553 }, 1],
+        ['an iPhone 16 Pro in Safari, under its bars', { width: 402, height: 720 }, 1],
+        ['the smallest phone', { width: 320, height: 480 }, 1],
+        ['130% text', { width: 390, height: 640 }, 1.3]
+      ] as const) {
+        await page.setViewportSize(size);
+        await page.goto('/');
+        if (zoom !== 1) await page.evaluate((z) => (document.documentElement.style.zoom = String(z)), zoom);
+        await cardAtRest(page);
+        expect(await heroText(page)).toBe(term);
+        const reading = page.locator('article.card .reading');
+        const scrolls = await reading.evaluate((el) => el.classList.contains('scrolls'));
+        const area = await box('.reading');
+        const end = area.y + area.height - (scrolls ? 22 : 0); // a reading area that scrolls fades out its last 22 px
+        const hero = await box('.hero');
+        expect(hero.y >= area.y && hero.y + hero.height <= end, `${where}: the whole expression in sight`).toBe(true);
+        await page.locator('article.card .hero').click({ trial: true }); // nothing covers it: a tap turns the card
+        if (where === 'the smallest phone' || zoom !== 1) continue; // no room for all of it: the tip scrolls (R91)
+        expect(scrolls, `${where}: nothing to scroll, so no fade`).toBe(false);
+        const tip = await box('.coach');
+        expect(tip.y + tip.height, `${where}: “1 de 3” and Pular dicas in sight`).toBeLessThanOrEqual(end);
+        const play = page.locator('article.card .play');
+        if (await play.isVisible()) {
+          const sound = await box('.play');
+          expect(tip.y - (sound.y + sound.height), `${where}: room between the sound and the tip`).toBeGreaterThan(20);
+        }
+      }
+    }
+  );
+
+  test('the second tip names the sides of the learner’s own swipe layout', async ({ learner: { page } }) => {
+    await page.goto('/settings/swipe-guide');
+    await page.locator('button.row', { hasText: 'Swipe left' }).click();
+    await page.locator('dialog[open] button[role=radio]', { hasText: 'Knew it' }).click();
+    await settingsSaved(page, { gestures: { left: 'knew', right: 'missed' } });
+    await page.goto('/');
+    await page.waitForSelector('article.card');
+    await showMeaning(page);
+    await expect(coach(page)).toContainText('Tap Knew it or swipe the card left. Missed it? Swipe right.');
+  });
+
+  test('Skip tips puts them away at once, and Got it ends the last one', async ({ learner: { page } }) => {
+    await coach(page).getByRole('button', { name: 'Skip tips' }).click();
+    await expect(coach(page)).toHaveCount(0);
+    await settingsSaved(page, { tipsLeft: 0 });
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.locator('dialog[open]').getByText('Show tips').click();
+    await showMeaning(page);
+    await page.locator('article.card button.rating-right').click();
+    await settle();
+    await coach(page).getByRole('button', { name: 'Got it' }).click();
+    await expect(coach(page)).toHaveCount(0);
+    await settingsSaved(page, { tipsLeft: 0 });
   });
 });
 
@@ -44,14 +156,16 @@ test.describe('swipe layout', () => {
     await expect(
       page.getByText('Tap the card to turn it over, and again to turn it back.', { exact: false })
     ).toBeVisible();
-    await expect(page.locator('.rows .value')).toHaveText(['Missed it', 'Knew it', 'Know it by heart']);
+    await expect(page.locator('.rows .value')).toHaveText(['Missed it', 'Knew it', 'Know it by heart', 'Hide card']);
     await expect(page.locator('li.row', { hasText: 'Swipe up' }).locator('button'), 'up is not a choice').toHaveCount(
       0
     );
+    await expect(page.locator('li.row', { hasText: 'Swipe down' }), 'down hides the card').toContainText('Hide card');
+    await expect(page.locator('li.row', { hasText: 'Swipe down' }).locator('button'), 'nor is down').toHaveCount(0);
     await expect(page.getByText('Reset to the default layout')).toHaveCount(0);
     await page.locator('button.row', { hasText: 'Swipe left' }).click();
     await page.locator('dialog[open] button[role=radio]', { hasText: 'Knew it' }).click();
-    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it', 'Know it by heart']);
+    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it', 'Know it by heart', 'Hide card']);
     await settingsSaved(page, { gestures: { left: 'knew', right: 'missed' } });
     await page.goto('/');
     await page.waitForSelector('article.card');
@@ -73,9 +187,9 @@ test.describe('swipe layout', () => {
     await page.goto('/settings/swipe-guide');
     await page.locator('button.row', { hasText: 'Swipe right' }).click();
     await page.locator('dialog[open] button[role=radio]', { hasText: 'Missed it' }).click();
-    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it', 'Know it by heart']);
+    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it', 'Know it by heart', 'Hide card']);
     await page.getByText('Reset to the default layout').click();
-    await expect(page.locator('.rows .value')).toHaveText(['Missed it', 'Knew it', 'Know it by heart']);
+    await expect(page.locator('.rows .value')).toHaveText(['Missed it', 'Knew it', 'Know it by heart', 'Hide card']);
     await expect(page.getByText('Reset to the default layout')).toHaveCount(0);
   });
 });
@@ -141,11 +255,7 @@ test.describe('installed iPhone app', () => {
   }
 
   test('a drag from the left edge pulls the screen back like a native app', async ({ learner: { page } }) => {
-    await page.getByRole('button', { name: 'More actions' }).click();
-    await page.locator('dialog[open]').getByText('Settings').click();
-    await page.waitForURL('**/settings');
-    // The study screen, with its closing menu, leaves when the push motion ends
-    await screenSettled(page);
+    await openTab(page, 'Settings');
     await page.getByText('Swipe guide').click();
     await page.waitForURL('**/settings/swipe-guide');
     await screenSettled(page);
@@ -174,8 +284,11 @@ test.describe('installed iPhone app', () => {
     await page.waitForURL(/\/settings$/);
     await expect(page.locator('.layer')).toHaveCount(1);
 
+    // A tab's first screen has no Back, so the drag leaves it where it is (decision 0084)
     await edgeDrag(page, 260);
-    await page.waitForURL((url) => url.pathname === '/');
+    expect(new URL(page.url()).pathname).toBe('/settings');
+    await expect(page.locator('.layer')).toHaveCount(1);
+    await openTab(page, 'Study');
     await edgeDrag(page, 260);
     expect(new URL(page.url()).pathname).toBe('/');
     await expect(page.locator('.layer')).toHaveCount(1);
@@ -256,6 +369,7 @@ test.describe('what each swipe did (decision 0020)', () => {
   test('a swipe up rises from the middle as Know it by heart, in the tone of a rating you knew', async ({
     learner: { page }
   }) => {
+    await putTipsAway(page);
     await swipeCard(page, 0, -240, { settle: 0 });
     await expect(results(page)).toHaveText('Know it by heart');
     await expect(results(page)).toHaveAttribute('data-exit', 'up');
@@ -267,7 +381,7 @@ test.describe('what each swipe did (decision 0020)', () => {
     await page.goto('/settings/swipe-guide');
     await page.locator('button.row', { hasText: 'Swipe right' }).click();
     await page.locator('dialog[open] button[role=radio]', { hasText: 'Missed it' }).click();
-    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it', 'Know it by heart']);
+    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it', 'Know it by heart', 'Hide card']);
     await settingsSaved(page, { gestures: { left: 'knew', right: 'missed' } });
     await page.goto('/');
     await page.waitForSelector('article.card');
@@ -304,7 +418,7 @@ test.describe('what each swipe did (decision 0020)', () => {
       'aria-checked',
       'false'
     );
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await openTab(page, 'Study');
     await page.waitForSelector('article.card');
     await wait(500);
     await showMeaning(page);
@@ -323,7 +437,7 @@ test.describe('what each swipe did (decision 0020)', () => {
   });
 });
 
-test.describe('coin animations (decision 0059)', () => {
+test.describe('card motion: a coin turn between the faces, a slide for every rating (decisions 0059 and 0072)', () => {
   /**
    * Records the keyframes of every motion of the study card and its turning copy, as `transform` or `fade` per frame,
    * so a release too fast to sample is still seen.
@@ -348,51 +462,117 @@ test.describe('coin animations (decision 0059)', () => {
       });
   }
 
-  for (const [rating, dx] of [
-    ['Missed it', -120],
-    ['Knew it', 120]
+  /** Every distance a recorded motion moves the card along `axis`, in px */
+  const moves = (frames: string, axis: 'x' | 'y') =>
+    [...frames.matchAll(axis === 'x' ? /translate3d\((-?[\d.]+)px, 0/g : /translate3d\(0(?:px)?, (-?[\d.]+)px/g)].map(
+      (m) => Number(m[1])
+    );
+
+  // Missed it is swiped from the back: on a front not turned yet it turns the card over instead (decision 0070).
+  // Down hides, after the same question Hide card asks.
+  for (const [action, dx, dy, face] of [
+    ['Knew it', 160, 0, 'question'],
+    ['Missed it', -160, 0, 'answer'],
+    ['Know it by heart', 0, -200, 'question'],
+    ['Card hidden', 0, 200, 'answer']
   ] as const) {
-    test(`the card turns under the finger for ${rating} without growing past its place, and Undo turns it back from that side`, async ({
-      learner: { page }
-    }) => {
-      const term = await heroText(page);
-      const card = page.locator('article.card');
-      await cardAtRest(page);
-      const read = await watchCard(page);
-      const box = (await card.boundingBox())!;
-      const x = box.x + box.width / 2;
-      const y = box.y + box.height / 3;
-      await page.mouse.move(x, y);
-      await page.mouse.down();
-      await page.mouse.move(x + dx, y, { steps: 8 });
-      const held = () => card.evaluate((el) => (el as HTMLElement).style.transform);
-      await expect.poll(held).toContain('rotateY(');
-      const angle = parseFloat((await held()).split('rotateY(')[1]!);
-      expect(angle * Math.sign(dx), 'turned toward the finger').toBeGreaterThan(20);
-      const moving = (await card.boundingBox())!;
-      expect(moving.y, 'the near edge never grows above the card').toBeGreaterThanOrEqual(box.y - 1);
-      expect(moving.y + moving.height, 'nor below it').toBeLessThanOrEqual(box.y + box.height + 1);
-      await page.mouse.up();
-      await expect(page.locator('.toast')).toContainText(rating);
-      const out = `rotateY(${Math.sign(dx) * 90}deg)`;
-      const into = `rotateY(${-Math.sign(dx) * 90}deg)`;
-      const frames = await read();
-      expect(frames, 'leaves edge-on toward the swipe').toContain(out);
-      expect(frames, 'the next card turns in from the other edge').toContain(into);
-      await cardAtRest(page);
-      await page.keyboard.press('z');
-      await expect(card.locator('.hero')).toHaveText(term);
-      await expect(card).toHaveAttribute('data-face', 'question');
-      expect(await read(), 'Undo brings it back from the side it left by').toContain(out);
-      await expect(page.locator('.card-copy')).toHaveCount(0);
-    });
+    test(
+      `a swipe for ${action} slides the card away with the finger, the next card rises in, and Undo slides it back from that side; none of it turns like a coin (R70)`,
+      { tag: '@regression' },
+      async ({ learner: { page } }) => {
+        await putTipsAway(page);
+        const term = await heroText(page);
+        const card = page.locator('article.card');
+        if (face === 'answer') await showMeaning(page);
+        await cardAtRest(page);
+        const read = await watchCard(page);
+        const box = (await card.boundingBox())!;
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 3;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + dx, y + dy, { steps: 8 });
+        const held = () =>
+          card.evaluate((el) => {
+            const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+            return { x: Math.round(m.m41), y: Math.round(m.m42), flat: m.is2D };
+          });
+        // Sideways and down the card is where the finger is; up it slows near the top, so its label stays in sight
+        const toward = (moved: number, finger: number) =>
+          finger > 0
+            ? moved === finger
+            : finger < 0
+              ? moved < 0 && Math.abs(moved) >= Math.abs(finger) / 4
+              : moved === 0;
+        await expect
+          .poll(async () => {
+            const at = await held();
+            return { sideways: dx ? at.x === dx : at.x === 0, vertical: toward(at.y, dy), flat: at.flat };
+          }, 'the card moves with the finger, flat on the screen')
+          .toEqual({ sideways: true, vertical: true, flat: true });
+        if (dy < 0) {
+          const label = (await card.locator('.label-up').boundingBox())!;
+          expect(label.y, 'the label of a swipe up stays on the screen').toBeGreaterThanOrEqual(0);
+        }
+        await page.mouse.up();
+        if (action === 'Card hidden') await page.locator('dialog[open] .btn-primary').click();
+        await expect(page.locator('.toast')).toContainText(action);
+        const axis = dx ? 'x' : 'y';
+        const away = dx || dy;
+        const screen = axis === 'x' ? page.viewportSize()!.width : page.viewportSize()!.height;
+        const frames = await read();
+        expect(frames, 'no coin turn').not.toMatch(/rotate[XY]|perspective/);
+        expect(
+          moves(frames, axis).some((d) => Math.sign(d) === Math.sign(away) && Math.abs(d) >= screen),
+          'it slides off the screen the way the finger went'
+        ).toBe(true);
+        expect(frames, 'the next card rises in from beneath').toContain('scale(');
+        await cardAtRest(page);
+        await page.keyboard.press('z');
+        await expect(card.locator('.hero')).toHaveText(term);
+        await expect(card).toHaveAttribute('data-face', face);
+        const back = await read();
+        expect(back, 'no coin turn').not.toMatch(/rotate[XY]|perspective/);
+        expect(
+          moves(back, axis).some((d) => Math.sign(d) === Math.sign(away) && Math.abs(d) >= screen),
+          'Undo brings it back from the side it left by'
+        ).toBe(true);
+        await expect(page.locator('.card-copy')).toHaveCount(0);
+      }
+    );
   }
+
+  test('Missed it swiped on a front not turned yet says so, and the card turns on to its meaning from under the finger', async ({
+    learner: { page }
+  }) => {
+    const term = await heroText(page);
+    const card = page.locator('article.card');
+    await cardAtRest(page);
+    const read = await watchCard(page);
+    const box = (await card.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 3;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 200, y, { steps: 10 });
+    await expect(card).toHaveAttribute('data-armed', 'true');
+    await expect(card.locator('.label-left .label-armed')).toHaveText('Release to see the meaning');
+    await page.mouse.up();
+    await expect(card).toHaveAttribute('data-face', 'answer');
+    await expect(page.locator('.toast')).toHaveCount(0);
+    expect(await read(), 'the face turns away toward the swipe').toContain('rotateY(-90deg)');
+    await cardAtRest(page);
+    expect(await heroText(page), 'the same card, now on its back').toBe(term);
+    await expect(card.locator('.label-left .label-armed'), 'from the back, the swipe rates').toHaveText(
+      'Release to rate'
+    );
+  });
 
   for (const reduced of [false, true]) {
     test(
       reduced
-        ? 'Reduce Motion fades every turn and leaves the Coin animations switch as it was'
-        : 'turning Coin animations off slides instead of turning, keeps every action, and is kept',
+        ? 'Reduce Motion fades every motion and leaves the Coin animations switch as it was'
+        : 'turning Coin animations off slides the turn between the faces instead of turning it, and is kept',
       async ({ learner: { page } }) => {
         await page.goto('/settings');
         const toggle = page.getByRole('switch', { name: 'Coin animations' });
@@ -418,7 +598,7 @@ test.describe('coin animations (decision 0059)', () => {
         await expect(page.locator('article.card .hero')).toHaveText(term);
         await expect(page.locator('article.card .meaning')).toBeVisible();
         const frames = await read();
-        expect(frames).not.toContain('rotate');
+        expect(frames).not.toMatch(/rotate[XY]|perspective/);
         if (reduced)
           expect(
             frames

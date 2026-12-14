@@ -4,7 +4,7 @@
  * Google confirmed. Everything on Fluent's side (the attempt, the handoff, the session) is the production code.
  */
 import type { Page } from '@playwright/test';
-import { apiCaller, offlineReady, uniqueEmail, type Call } from '../support/fluent.ts';
+import { apiCaller, offlineReady, toFirstCard, uniqueEmail, type Call } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const google = (page: Page) => page.getByRole('button', { name: 'Continue with Google' });
@@ -35,13 +35,17 @@ test.describe('sign in with Google', () => {
     await setSignUp(admin.call, 'open');
   });
 
-  test('a new person continues with Google and lands on their first card @smoke', async ({ page, admin }) => {
+  test('a new person continues with Google, chooses Your way and lands on their first card @smoke', async ({
+    page,
+    admin
+  }) => {
     const email = uniqueEmail('google-new');
     await page.goto('/sign-in');
     await google(page).click();
     await chooseAccount(page, email);
     await page.waitForURL('**/sign-in/google');
-    await expect(page.locator('article.card .hero')).toBeVisible({ timeout: 20_000 });
+    await page.waitForURL('**/your-way', { timeout: 20_000 });
+    await toFirstCard(page);
     expect((await apiCaller(page)('GET', '/api/v1/me')).json().user.email).toBe(email);
     expect((await userRow(email, admin.call))?.status).toBe('active');
   });
@@ -53,7 +57,7 @@ test.describe('sign in with Google', () => {
     await page.goto('/sign-in');
     await google(page).click();
     await chooseAccount(page, learner.email);
-    await expect(page.locator('article.card .hero')).toBeVisible({ timeout: 20_000 });
+    await toFirstCard(page);
     expect((await apiCaller(page)('GET', '/api/v1/me')).json().user.id).toBe(before!.id);
     await ctx.close();
   });
@@ -98,7 +102,7 @@ test.describe('sign in with Google', () => {
 
     // Back in the app: it collects the sign-in when it is shown again.
     await page.evaluate(() => dispatchEvent(new Event('focus')));
-    await expect(page.locator('article.card .hero')).toBeVisible({ timeout: 20_000 });
+    await toFirstCard(page);
     expect((await apiCaller(page)('GET', '/api/v1/me')).json().user.email).toBe(email);
   });
 
@@ -111,7 +115,7 @@ test.describe('sign in with Google', () => {
     const answered = page.waitForRequest('**/api/v1/auth/google/callback**');
     await page.getByRole('button', { name: 'Continue' }).click();
     const callback = (await answered).url();
-    await expect(page.locator('article.card .hero')).toBeVisible({ timeout: 20_000 });
+    await toFirstCard(page);
     const repeat = await page.request.get(callback, { maxRedirects: 0 });
     expect(repeat.status()).toBe(303);
     expect(repeat.headers().location).toMatch(/\/sign-in\/google$/);
@@ -153,7 +157,7 @@ test.describe('sign in with Google', () => {
       await expect(page.getByText('New sign-ups are paused for now.', { exact: false })).toBeVisible();
       await google(page).click();
       await chooseAccount(page, email);
-      if (signsIn) await expect(page.locator('article.card .hero')).toBeVisible({ timeout: 20_000 });
+      if (signsIn) await toFirstCard(page);
       else {
         await expect(page.getByRole('heading', { name: 'New sign-ups are paused' })).toBeVisible();
         await expect(page).toHaveURL(/\/sign-in$/);

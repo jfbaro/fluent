@@ -22,11 +22,12 @@ import {
   type UsageDay,
   type UsageUploadResult
 } from '@fluent/shared/usage';
-import type { UsageReport, UsageSummary } from '@fluent/shared/api';
+import type { PlanReach, UsageReport, UsageSummary } from '@fluent/shared/api';
 import type { Env } from './env.ts';
 import { requireUser } from './auth.ts';
 import { exceededLimit } from './protection.ts';
 import { HttpError, json, readJson } from './http.ts';
+import { cohorts, stopped, type LearnerActivity } from './retention.ts';
 import { DAY_MS, utcDay } from '@fluent/shared/time';
 
 const INSTALL_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -119,10 +120,46 @@ function summary(day: UsageDay): UsageSummary {
 
 const reviews = (d: UsageDay) => ratingsIn(d.counters);
 
+/** How far one phone's daily plan got on a day (decision 0066), or null when the day has no plan to count */
+export function planReach(day: UsageDay): PlanReach | null {
+  const { planDone = 0, planTotal } = day.context;
+  if (!planTotal) return null;
+  if ((day.counters['study.done'] ?? 0) > 0 || planDone >= planTotal) return 'finished';
+  const share = planDone / planTotal;
+  return share >= 0.75 ? 'most' : share >= 0.5 ? 'half' : share > 0 ? 'some' : 'none';
+}
+
+/**
+ * Every learner who signed up (administrators and invitations never accepted are left out), with the days their
+ * phones reported a session, all time (decision 0066)
+ */
+async function learnerActivity(env: Env): Promise<LearnerActivity[]> {
+  const [users, days] = await Promise.all([
+    env.DB.prepare(
+      `SELECT id, email, status, created_at, last_seen_at FROM users WHERE role = 'learner' AND status != 'invited'`
+    ).all<{ id: string; email: string; status: string; created_at: number; last_seen_at: number | null }>(),
+    env.DB.prepare(
+      `SELECT DISTINCT user_id, day FROM usage_days WHERE json_extract(data, '$.counters."session.count"') > 0`
+    ).all<{ user_id: string; day: string }>()
+  ]);
+  const studied = new Map<string, string[]>();
+  for (const { user_id, day } of days.results)
+    (studied.get(user_id) ?? studied.set(user_id, []).get(user_id)!).push(day);
+  return users.results.map((u) => ({
+    email: u.email,
+    createdAt: u.created_at,
+    lastSeenAt: u.last_seen_at,
+    blocked: u.status === 'blocked',
+    studyDays: studied.get(u.id) ?? []
+  }));
+}
+
 export async function usageReport(env: Env, url: URL): Promise<Response> {
   const { days, from } = periodOf(url);
-  const rows = await rowsSince(env, from);
+  const [rows, activity] = await Promise.all([rowsSince(env, from), learnerActivity(env)]);
+  const now = Date.now();
   const totals = emptyDay(from);
+  const plans: Record<PlanReach, number> = { finished: 0, most: 0, half: 0, some: 0, none: 0 };
   const platforms = new Map<Platform, UsageDay>();
   const daily = new Map<string, { learners: Set<string>; sessions: number; activeMs: number; reviews: number }>();
   const learners = new Map<
@@ -136,6 +173,8 @@ export async function usageReport(env: Env, url: URL): Promise<Response> {
     const data = parse(row);
     if (!data) continue;
     mergeDay(totals, data);
+    const reach = planReach(data);
+    if (reach) plans[reach]++;
     const platform = data.context.platform ?? 'other';
     mergeDay(platforms.get(platform) ?? platforms.set(platform, emptyDay(from)).get(platform)!, data);
 
@@ -209,7 +248,10 @@ export async function usageReport(env: Env, url: URL): Promise<Response> {
     errors: [...errors.values()]
       .map(({ learners: who, ...e }) => ({ ...e, learners: who.size }))
       .sort((a, b) => b.count - a.count)
-      .slice(0, 30)
+      .slice(0, 30),
+    plans,
+    cohorts: cohorts(activity, now),
+    stopped: stopped(activity, now)
   };
   return json(report);
 }
