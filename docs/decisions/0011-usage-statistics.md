@@ -8,7 +8,8 @@ it about once every 24 hours so the owner can improve the app.
   changes, audio plays by source and slot, screens opened, backups, updates adopted, errors), timing histograms
   (launch to first card, saving a rating, audio start, slowest frame of each motion), frame pacing of swipes,
   screen changes and library scroll, and the device context (platform, installed or tab, viewport, theme,
-  language and study settings, swipe layout, release, storage). Up to ten distinct error messages a day. Every
+  language and study settings, swipe layout, release, storage). Errors are counts only, never their text
+  ([0069](0069-error-counts.md)). Every
   counter is listed with its meaning in `COUNTER_NOTES` (`packages/shared/src/usage-notes.ts`) and in the admin.
 - **What is never recorded**: which card, card text, personal expressions, notes, typed text or answers.
 - **Offline**: counting is in memory; changes reach IndexedDB `fluent-usage` within two seconds (and through
@@ -23,7 +24,7 @@ it about once every 24 hours so the owner can improve the app.
 - **Switch**: on by default; Settings › Advanced › Share usage statistics turns uploads off. Collection goes on
   and stays on the phone ([0023](0023-learner-profile-on-the-phone.md)).
 
-**Amended by** [0023](0023-learner-profile-on-the-phone.md), [0064](0064-more-usage-statistics-and-listen-counts.md) and [0066](0066-admin-shows-who-comes-back.md).
+**Amended by** [0023](0023-learner-profile-on-the-phone.md), [0064](0064-more-usage-statistics-and-listen-counts.md), [0066](0066-admin-shows-who-comes-back.md) and [0069](0069-error-counts.md).
 
 **Amends.** [0002](0002-learning-history-stays-on-the-device.md): daily aggregates now reach the server. Per-card
 learning history still does not. The earlier product guide's exclusion of remote learning analytics no longer applies.

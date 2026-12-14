@@ -427,11 +427,12 @@
     if (outcome) rate('key', outcome);
   }
 
-  // After a finished session, the All done card makes at most one offer in a visit: in a browser tab, adding Fluent to
-  // the Home Screen, which never sits under the card (decision 0075, R73); then a weekly reminder, once per phone
-  // (decision 0024); then, after two weeks of study without one, a backup (decision 0089); otherwise, once per phone
-  // and right after a strong day, an invitation to share Fluent (decision 0044).
-  let offer = $state<'install' | 'reminders' | 'backup' | 'share' | null>(null);
+  // After a finished session, the All done card makes at most one offer in a visit: first Sign in again, when the Worker
+  // said this phone's session has ended, so new releases and recordings come again (decision 0106, R108); in a browser
+  // tab, adding Fluent to the Home Screen, which never sits under the card (decision 0075, R73); then a weekly
+  // reminder, once per phone (decision 0024); then, after two weeks of study without one, a backup (decision 0089);
+  // otherwise, once per phone and right after a strong day, an invitation to share Fluent (decision 0044).
+  let offer = $state<'sign-in' | 'install' | 'reminders' | 'backup' | 'share' | null>(null);
   let offerAnswered = $state(false);
   let turningOn = $state(false);
   let savingBackup = $state(false);
@@ -446,6 +447,10 @@
   });
   $effect(() => {
     if (study.status !== 'done' || study.progress.total === 0 || offer) return;
+    if (app.sessionEnded) {
+      offer = 'sign-in';
+      return;
+    }
     if (homeScreen.offerDue) {
       offer = 'install';
       usage.count('install.shown');
@@ -738,7 +743,16 @@
               {t('learnMore', { n: SCHEDULER_DEFAULTS.moreNewCards })}
             </button>
           {/if}
-          {#if offer === 'install' && !offerAnswered}
+          {#if offer === 'sign-in' && !offerAnswered}
+            <Offer
+              icon="person"
+              title={t('signInAgainTitle')}
+              body={t('signInAgainBody')}
+              action={t('signIn')}
+              onaction={() => app.signInAgain()}
+              onnotnow={() => (offerAnswered = true)}
+            />
+          {:else if offer === 'install' && !offerAnswered}
             <Offer
               icon="phone"
               title={t('installTitle')}

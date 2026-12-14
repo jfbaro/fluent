@@ -326,6 +326,9 @@ const dictionary: Dictionary = {
   backupOfferTitle: 'Guarde uma cópia do seu progresso',
   backupOfferBody:
     'Seu progresso fica só neste celular. Salve um backup nos seus arquivos ou no email, para nunca perder nada.',
+  signInAgainTitle: 'Entre de novo',
+  signInAgainBody:
+    'Seu progresso continua neste celular. Entre de novo para receber as novas versões do Fluent e as novas gravações.',
   backupSaved: 'Backup salvo.',
   restoreFailed: 'Não foi possível restaurar este backup. Nada foi alterado.',
   backupFailed: 'Não foi possível criar o arquivo de backup. Tente de novo.',
@@ -347,6 +350,10 @@ const dictionary: Dictionary = {
   updateCheckFailed: 'Não foi possível procurar atualizações. Tente mais tarde.',
   storageUnknown: 'Verificando se o armazenamento está protegido…',
   updateReady: 'Há uma atualização pronta. Ela entra na próxima vez que você abrir o Fluent.',
+  updateNeedsSignIn: 'Saiu uma nova versão do Fluent. Entre de novo para recebê-la.',
+  updateNeedsSpace:
+    'Saiu uma nova versão, mas o celular está sem espaço. Libere um pouco de espaço e ela baixa sozinha.',
+  updateDownloading: 'Uma nova versão está a caminho. O Fluent termina de baixá-la sozinho.',
   checking: 'Verificando…',
   storageProtected: 'Armazenamento protegido contra limpeza automática',
   storageNotProtected: 'O navegador pode limpar o armazenamento se faltar espaço',

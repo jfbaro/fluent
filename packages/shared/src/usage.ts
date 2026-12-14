@@ -1,8 +1,8 @@
 /**
  * Usage statistics (docs/decisions/0011-usage-statistics.md).
  *
- * The learner app keeps one summary per install per local day: counters, fixed-bucket timing
- * histograms, the device context and a short error list. Summaries are uploaded about once a day and
+ * The learner app keeps one summary per install per UTC day: counters, fixed-bucket timing
+ * histograms, the device context and error counts. Summaries are uploaded about once a day and
  * merged on the server. Nothing here identifies a card, and no card text, note or typed answer is ever
  * part of a summary.
  */
@@ -312,16 +312,14 @@ export function sanitizeDay(input: unknown): UsageDay | null {
     if (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max) target[key] = v;
   }
 
-  if (Array.isArray(raw.errors)) {
-    for (const e of raw.errors.slice(0, MAX_ERRORS)) {
-      if (!e || typeof e !== 'object' || typeof e.message !== 'string' || typeof e.count !== 'number') continue;
-      addError(
-        out,
-        e.message,
-        typeof e.source === 'string' ? e.source : '',
-        Math.max(1, Math.min(MAX_COUNTER, Math.round(e.count)))
-      );
-    }
+  // Ignore legacy messages at ingestion and on reads, including the admin export.
+  // Build the same report shape from fixed labels and validated counters.
+  for (const [kind, label] of [
+    ['error.js', 'Script error'],
+    ['error.promise', 'Unhandled promise rejection']
+  ] as const) {
+    const count = out.counters[kind];
+    if (count) addError(out, label, kind, count);
   }
   return out;
 }
