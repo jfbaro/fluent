@@ -112,7 +112,7 @@ test('the last lines of Settings offer Support Fluent: a short note, a coffee on
   expect(new URL((await qr.getAttribute('src'))!, page.url()).origin).toBe(new URL(page.url()).origin);
   await expect(sheet.getByText(PIX_KEY)).toBeVisible();
   await sheet.getByRole('button', { name: 'Copy key' }).click();
-  await expect(sheet.getByRole('button', { name: 'Copied' })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Key copied' })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { copied: string[] }).copied)).toEqual([PIX_KEY]);
   await expect.poll(() => localCount(page, 'support.pix')).toBe(1);
 });

@@ -194,7 +194,7 @@
         <img class="qr" src={pixQr} alt={t('pixQr')} width="152" height="152" />
         <span class="caption">{t('pixKey')}</span>
         <span class="key">{support.pixKey}</span>
-        <button class="btn-secondary copy" onclick={copyPix}>{copied ? t('copied') : t('copyKey')}</button>
+        <button class="btn-secondary copy" onclick={copyPix}>{copied ? t('keyCopied') : t('copyKey')}</button>
       </div>
     {/if}
   </Sheet>
