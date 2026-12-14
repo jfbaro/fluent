@@ -129,8 +129,9 @@ address: the study card for "in the same breath", front face, on the accent colo
 - The card turns over like a coin in 380 ms: the face being left folds away to edge-on, then the other face
   unfolds; the buttons at the foot stay where they were, the same on both faces
   ([0021](../decisions/0021-card-turns-over.md), [0059](../decisions/0059-card-turns-both-ways.md)). Missed it and
-  Knew it are pale indigo buttons with an arrow toward their swipe; Know it by heart (arrow up) and Hide card are
-  quiet text buttons under them. As it turns, the card moves back by as much as its near edge comes forward, so
+  Knew it are pale indigo buttons with an arrow toward their swipe; Know it by heart (arrow up) and Hide card (arrow
+  down) are indigo text buttons in one type, one above the other under them, their arrows in one column
+  ([0095](../decisions/0095-hide-card-reads-like-the-other-gestures.md)). As it turns, the card moves back by as much as its near edge comes forward, so
   it never grows past its place.
 - No tab bar, no permanent arrows around the card, no confetti or streaks.
 - Motion uses transform and opacity only, follows the finger, and respects Reduce Motion. Pushes slide in from

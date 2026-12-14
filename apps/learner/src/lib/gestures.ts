@@ -58,6 +58,17 @@ export const SWIPE_ICONS = {
   down: 'arrow-down'
 } as const satisfies Record<Exit, string>;
 
+/** Every way a card leaves, in the order the card names them: the two sides, up, then down for Hide card */
+export const EXITS: readonly Exit[] = [...SIDES, 'up', HIDE_WAY];
+
+/**
+ * String key of what a swipe does: the rating it gives, or Hide card for down. The card's buttons, its drag labels and
+ * what a swipe did all name a swipe this way, each with the swipe's arrow, so Hide card reads like the others (R99).
+ */
+export function exitLabel(layout: SwipeLayout, exit: Exit) {
+  return exit === HIDE_WAY ? 'hideCard' : RATING_LABELS[ratingOf(layout, exit)];
+}
+
 /** The side that carries `rating` */
 export function sideOf(layout: SwipeLayout, rating: SideRating): Side {
   return SIDES.find((s) => layout[s] === rating) ?? 'left';
