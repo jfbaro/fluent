@@ -1,7 +1,7 @@
 /**
- * What GitHub must say about a commit before production takes it (decisions 0061, 0063 and 0081). The deploy tool
- * (tools/release/release-gate.mjs) and the staging admin's Publish to production panel (worker/src/promotion.ts) read
- * a commit's check runs the same way, with this one function.
+ * What GitHub must say about a commit before production takes it (decisions 0061, 0063, 0081 and 0108). The deploy
+ * tool (tools/release/release-gate.mjs) and the staging admin's Publish to production panel (worker/src/promotion.ts)
+ * read a commit's check runs the same way, with this one function.
  */
 
 /** The workflow that publishes to production (.github/workflows/promote.yml) and the name of its one job */
@@ -19,14 +19,23 @@ export interface CheckRun {
 const BROWSERS = ['chrome', 'safari'] as const;
 /** The full browser run's jobs, as ci.yml and browser.yml name them */
 const JOURNEY = /^Every journey \/ (chrome|safari), part \d+$/;
+/** The update rehearsal's jobs, one per browser and production generation still on phones (rehearsal.yml, 0108) */
+const REHEARSAL = /^Update rehearsal \/ (chrome|safari) from generation (\d+)$/;
+
+/** The name of the update rehearsal's job for one browser and one production generation */
+export const rehearsalJob = (browser: (typeof BROWSERS)[number], generation: number) =>
+  `Update rehearsal / ${browser} from generation ${generation}`;
 const GREEN = new Set(['success', 'skipped', 'neutral']);
 
 /**
- * Problems with the checks GitHub ran on one commit. A check run again counts by its latest attempt. Journeys must
- * have passed, not been skipped. A publish to production of the commit is not a check of it, so it never counts:
- * otherwise a running or failed publish would hold up the next one.
+ * Problems with the checks GitHub ran on one commit. A check run again counts by its latest attempt. Journeys and the
+ * update rehearsal must have passed, not been skipped, in both browsers. A publish to production of the commit is not
+ * a check of it, so it never counts: otherwise a running or failed publish would hold up the next one.
+ *
+ * `generations`, when known (the deploy reads them from tools/release/upgrade-bases.json), are the production
+ * generations the rehearsal must have started from, each in both browsers.
  */
-export function checkProblems(checkRuns: CheckRun[]): string[] {
+export function checkProblems(checkRuns: CheckRun[], generations: number[] = []): string[] {
   const latest = new Map<string, CheckRun>();
   for (const run of checkRuns) {
     if (run.name === PROMOTE_JOB) continue;
@@ -36,14 +45,22 @@ export function checkProblems(checkRuns: CheckRun[]): string[] {
   const runs = [...latest.values()];
   const problems: string[] = [];
   for (const run of runs) {
-    const journey = JOURNEY.test(run.name);
+    const mustPass = JOURNEY.test(run.name) || REHEARSAL.test(run.name);
     if (run.status !== 'completed') problems.push(`${run.name} has not finished`);
-    else if (journey ? run.conclusion !== 'success' : !GREEN.has(run.conclusion ?? ''))
+    else if (mustPass ? run.conclusion !== 'success' : !GREEN.has(run.conclusion ?? ''))
       problems.push(`${run.name}: ${run.conclusion}`);
   }
-  for (const browser of BROWSERS)
+  const named = (browser: string) => (browser === 'chrome' ? 'Chrome' : 'Safari');
+  for (const browser of BROWSERS) {
     if (!runs.some((run) => JOURNEY.exec(run.name)?.[1] === browser))
-      problems.push(`every journey has not run in ${browser === 'chrome' ? 'Chrome' : 'Safari'} on this commit`);
+      problems.push(`every journey has not run in ${named(browser)} on this commit`);
+    if (!runs.some((run) => REHEARSAL.exec(run.name)?.[1] === browser))
+      problems.push(`the update rehearsal has not run in ${named(browser)} on this commit`);
+    else
+      for (const generation of generations)
+        if (!runs.some((run) => run.name === rehearsalJob(browser, generation)))
+          problems.push(`the update rehearsal has not started from generation ${generation} in ${named(browser)}`);
+  }
   return problems;
 }
 

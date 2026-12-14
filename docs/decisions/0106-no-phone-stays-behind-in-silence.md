@@ -1,7 +1,8 @@
 # 0106 No phone stays behind on an old release in silence
 
 **Status.** Accepted. Recorded on 14 December 2026. Amends [0038](0038-backup-file-not-sync.md) (180-day sessions)
-and [0055](0055-updates-reach-an-app-left-open.md).
+and [0055](0055-updates-reach-an-app-left-open.md). Since [0113](0113-releases-need-no-session.md) releases and catalog
+text need no session, so an ended session no longer holds a release back; it still holds back recordings.
 
 **Context.** The owner asked whether an installed Fluent could stop updating for good, even after new releases. An
 audit of the service worker, the release code and sign-in found two ways it could, both proved by a test that failed

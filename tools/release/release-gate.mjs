@@ -1,15 +1,19 @@
 /**
- * What a commit needs before production gets it (decisions 0061, 0063 and 0081). `deploy` asks before it builds
+ * What a commit needs before production gets it (decisions 0061, 0063, 0081 and 0108). `deploy` asks before it builds
  * anything, on the Mac or on GitHub, and stops with every reason that is missing:
  *
  *   1. this checkout is a commit on main as GitHub has it, with no change to a tracked file;
- *   2. every check GitHub ran on that commit is green, and every journey ran in Chrome and Safari;
- *   3. staging passed its check on the same commit, and still serves the release that passed.
+ *   2. every check GitHub ran on that commit is green, every journey ran in Chrome and Safari, and the update
+ *      rehearsal took a phone from every production generation in upgrade-bases.json to it, in both browsers;
+ *   3. the generation production serves now is one of those bases;
+ *   4. staging passed its check on the same commit, and still serves the release that passed.
  *
  * The staging admin's Publish to production panel shows the same conditions (worker/src/promotion.ts) and reads the
  * checks with the same function, checkProblems.
  */
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { checkProblems } from '../../packages/shared/src/release-checks.ts';
 
 const short = (commit) => commit.slice(0, 7);
@@ -33,6 +37,28 @@ export function stagingProblems(pass, served, commit) {
   return [];
 }
 
+/**
+ * The production generations phones may still run, which the update rehearsal starts from (decision 0108)
+ * @returns {{ generation: number, commit: string }[]}
+ */
+export function upgradeBases(root) {
+  return JSON.parse(readFileSync(join(root, 'tools/release/upgrade-bases.json'), 'utf8')).production;
+}
+
+/**
+ * Problems with the bases for the generation production serves now: the rehearsal must have started from it, or
+ * the phones that run it were never shown to take this commit
+ * @param {{ generation: number }[]} bases
+ * @param {{ generation: number } | null} live
+ */
+export function basesProblems(bases, live) {
+  if (!live?.generation || bases.some((base) => base.generation === live.generation)) return [];
+  return [
+    `production serves generation ${live.generation}, which the update rehearsal does not start from: add it to ` +
+      'tools/release/upgrade-bases.json with the commit it came from, merge, and let the rehearsal run on main'
+  ];
+}
+
 /** The commit this checkout is at, with "+changes" when a tracked file differs from it */
 export function checkoutCommit(root) {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
@@ -44,16 +70,27 @@ export function checkoutCommit(root) {
  * The commit, staging's pass and the problems that keep the commit from production
  * @param {string} root
  * @param {ReturnType<import('./publisher.mjs').publisher>} staging
+ * @param {ReturnType<import('./publisher.mjs').publisher>} production
  */
-export async function productionProblems(root, staging) {
+export async function productionProblems(root, staging, production) {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
   git('fetch', '--quiet', 'origin', 'main');
   const commit = checkoutCommit(root);
   const problems = [];
+  const bases = upgradeBases(root);
   if (commit.endsWith('+changes')) problems.push('a tracked file has changes that are not committed');
   else if (!onMain(root, commit))
     problems.push(`${short(commit)} is not on main as GitHub has it: production takes only commits from main`);
-  else problems.push(...checkProblems(await checkRuns(repository(git('remote', 'get-url', 'origin')), commit)));
+  else {
+    const runs = await checkRuns(repository(git('remote', 'get-url', 'origin')), commit);
+    problems.push(
+      ...checkProblems(
+        runs,
+        bases.map((base) => base.generation)
+      )
+    );
+  }
+  problems.push(...basesProblems(bases, await production.status()));
   const [pass, served] = await Promise.all([staging.record('staging-pass'), staging.status()]);
   problems.push(...stagingProblems(pass, served, commit));
   return { commit, pass, problems };

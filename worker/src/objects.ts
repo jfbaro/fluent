@@ -1,9 +1,13 @@
 /**
  * Immutable, content-addressed objects stored in R2 and never overwritten.
  *   /assets/*    learner code, styles, icons, install manifest (public)
- *   /content/*   text shards (signed-in learners only)
- *   /releases/*  release manifests (signed-in learners only)
+ *   /content/*   text shards (public)
+ *   /releases/*  release manifests (public)
  *   /audio/*     pronunciation clips (signed-in learners only), with single-range support
+ *
+ * Everything but the recordings is built from the public repository, so it needs no session. A phone whose session
+ * ended must still take every new release: a page from before decision 0106 cannot ask to sign in again, and would
+ * stay on its release for good (decision 0113, R112). Only the recordings cost money to serve.
  */
 import type { Env } from './env.ts';
 import { getUser } from './auth.ts';
@@ -22,7 +26,7 @@ const TYPES: Record<string, string> = {
 };
 
 const OBJECT_PREFIXES = ['/assets/', '/content/', '/releases/', '/audio/'] as const;
-const GATED = ['/content/', '/releases/', '/audio/'];
+const GATED = ['/audio/'];
 
 export function contentTypeFor(path: string): string {
   const ext = path.slice(path.lastIndexOf('.') + 1).toLowerCase();
