@@ -253,9 +253,21 @@ async function markSent(accountId: string, accepted: UsageUploadResult['accepted
  * Whether an upload may go now. No wait is ever longer than a day, so a next time further ahead than that comes from
  * a clock that was set back: the upload goes rather than wait for the clock to catch up (R123).
  */
-function due(state: UploadState, now: number, urgent: boolean): boolean {
-  if (now >= state.nextAttemptAt || state.nextAttemptAt - now > USAGE_UPLOAD_INTERVAL_MS) return true;
-  return urgent && state.attempts === 0 && now - state.lastUploadAt >= USAGE_FAULT_UPLOAD_INTERVAL_MS;
+function due(state: UploadState, now: number): boolean {
+  return now >= state.nextAttemptAt || state.nextAttemptAt - now > USAGE_UPLOAD_INTERVAL_MS;
+}
+
+/** A fault may go before the day's upload: an hour after the last upload, unless the last attempt failed (0116) */
+const soonAllowed = (state: UploadState, now: number): boolean =>
+  state.attempts === 0 && now - state.lastUploadAt >= USAGE_FAULT_UPLOAD_INTERVAL_MS;
+
+/**
+ * A stored day holds a fault the server has not had, and the owner has fault details on. Read from the days
+ * themselves, so a fault kept before the app closed still goes soon after it opens again.
+ */
+async function faultWaits(accountId: string): Promise<boolean> {
+  if ((await getKv<boolean>('diagnostics')) === false) return false;
+  return (await records(accountId)).some((r) => isPending(r) && !!r.data.faults?.length);
 }
 
 export interface UploadOptions {
@@ -263,8 +275,6 @@ export interface UploadOptions {
   accountId?: string;
   /** Ignore the 24-hour cadence (used by tests and after a manual retry) */
   force?: boolean;
-  /** A fault waits to be sent: an hour after the last upload is enough, unless the last attempt failed (0116) */
-  urgent?: boolean;
   now?: number;
   fetchFn?: typeof fetch;
   online?: boolean;
@@ -281,7 +291,8 @@ export async function uploadIfDue(options: UploadOptions = {}): Promise<UploadOu
   if (!accountId) return 'disabled';
   const stateKey = `upload:${accountId}`;
   const state: UploadState = (await getKv<UploadState>(stateKey)) ?? { lastUploadAt: 0, nextAttemptAt: 0, attempts: 0 };
-  if (!options.force && !due(state, now, options.urgent === true)) return 'not-due';
+  if (!options.force && !due(state, now) && !(soonAllowed(state, now) && (await faultWaits(accountId))))
+    return 'not-due';
   await prune(accountId, now);
   let pending = (await records(accountId)).filter(isPending);
   if (!pending.length) return 'nothing';

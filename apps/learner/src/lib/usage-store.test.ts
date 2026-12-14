@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   addCount,
+  addFault,
   emptyDay,
   sanitizeDay,
   USAGE_FAULT_UPLOAD_INTERVAL_MS,
@@ -27,6 +28,13 @@ const ACCOUNT = 'acct-1';
 function delta(day: string, name = 'rate.recalled', n = 1) {
   const d = emptyDay(day);
   addCount(d, name, n);
+  return d;
+}
+
+/** A day with one fault on it (decision 0116) */
+function withFault(day: string) {
+  const d = delta(day);
+  addFault(d, { kind: 'save', name: 'QuotaExceededError', where: 'rate', generation: 9 });
   return d;
 }
 
@@ -240,21 +248,44 @@ it('uploads again after the phone’s clock was set back from a date far ahead (
 
 describe('faults (decision 0116)', () => {
   it('sends a fault an hour after the last upload instead of a day, unless the last attempt failed', async () => {
+    await setKv('diagnostics', null);
     const now = Date.now();
     await addDelta(ACCOUNT, delta(utcDay(now)));
     const api = server();
     expect(await uploadIfDue({ accountId: ACCOUNT, now, fetchFn: api.fetchFn, online: true })).toBe('sent');
+    // A count alone waits for the day's upload
     await addDelta(ACCOUNT, delta(utcDay(now)));
-    const soon = now + USAGE_FAULT_UPLOAD_INTERVAL_MS - 1000;
-    expect(await uploadIfDue({ accountId: ACCOUNT, now: soon, fetchFn: api.fetchFn, urgent: true })).toBe('not-due');
     const later = now + USAGE_FAULT_UPLOAD_INTERVAL_MS;
-    expect(await uploadIfDue({ accountId: ACCOUNT, now: later, fetchFn: api.fetchFn })).toBe('not-due');
+    expect(await uploadIfDue({ accountId: ACCOUNT, now: later, fetchFn: api.fetchFn, online: true })).toBe('not-due');
+    // A stored fault goes an hour after the last upload, not sooner, even from a new launch: the days say so
+    await addDelta(ACCOUNT, withFault(utcDay(now)));
+    const soon = later - 1000;
+    expect(await uploadIfDue({ accountId: ACCOUNT, now: soon, fetchFn: api.fetchFn, online: true })).toBe('not-due');
     const failing = server(500);
-    expect(
-      await uploadIfDue({ accountId: ACCOUNT, now: later, fetchFn: failing.fetchFn, urgent: true, online: true })
-    ).toBe('failed');
+    expect(await uploadIfDue({ accountId: ACCOUNT, now: later, fetchFn: failing.fetchFn, online: true })).toBe(
+      'failed'
+    );
     // After a failure the back-off holds, fault or not
-    expect(await uploadIfDue({ accountId: ACCOUNT, now: later + 1000, fetchFn: api.fetchFn, urgent: true })).toBe(
+    expect(await uploadIfDue({ accountId: ACCOUNT, now: later + 1000, fetchFn: api.fetchFn, online: true })).toBe(
+      'not-due'
+    );
+    expect(api.calls).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends a stored fault within the hour, and waits for the day when fault details are off', async () => {
+    const now = Date.now();
+    await addDelta(ACCOUNT, delta(utcDay(now)));
+    const api = server();
+    expect(await uploadIfDue({ accountId: ACCOUNT, now, fetchFn: api.fetchFn, online: true })).toBe('sent');
+    await addDelta(ACCOUNT, withFault(utcDay(now)));
+    const later = now + USAGE_FAULT_UPLOAD_INTERVAL_MS;
+    await setKv('diagnostics', false);
+    expect(await uploadIfDue({ accountId: ACCOUNT, now: later, fetchFn: api.fetchFn, online: true })).toBe('not-due');
+    await setKv('diagnostics', null);
+    expect(await uploadIfDue({ accountId: ACCOUNT, now: later, fetchFn: api.fetchFn, online: true })).toBe('sent');
+    // Sent: the next fault waits another hour
+    await addDelta(ACCOUNT, withFault(utcDay(now)));
+    expect(await uploadIfDue({ accountId: ACCOUNT, now: later + 1000, fetchFn: api.fetchFn, online: true })).toBe(
       'not-due'
     );
   });

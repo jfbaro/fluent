@@ -137,9 +137,8 @@ class UsageCollector {
   /** Fault details worked out by this page, and the faults it already kept at once */
   private details = 0;
   private kept = new Set<string>();
-  /** A fault waits to be sent */
-  private urgent = false;
-  private urgentTimer: ReturnType<typeof setTimeout> | null = null;
+  /** An upload asked for soon after a fault */
+  private faultTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     settings.onChange((key) => this.choiceChanged(key));
@@ -229,10 +228,9 @@ class UsageCollector {
 
   /** Sends faults soon while the app stays open: an hour after the last upload at the earliest (usage-store.ts) */
   private faultToSend(): void {
-    this.urgent = true;
-    if (this.urgentTimer || !this.sharing || !this.diagnostics) return;
-    this.urgentTimer = setTimeout(() => {
-      this.urgentTimer = null;
+    if (this.faultTimer || !this.sharing || !this.diagnostics) return;
+    this.faultTimer = setTimeout(() => {
+      this.faultTimer = null;
       void this.upload();
     }, FAULT_UPLOAD_DELAY_MS);
   }
@@ -283,9 +281,8 @@ class UsageCollector {
     this.taps?.disconnect();
     this.taps = null;
     this.interactions = new Interactions();
-    if (this.urgentTimer) clearTimeout(this.urgentTimer);
-    this.urgentTimer = null;
-    this.urgent = false;
+    if (this.faultTimer) clearTimeout(this.faultTimer);
+    this.faultTimer = null;
     this.accountId = null;
     this.sharing = false;
     this.delta = null;
@@ -508,7 +505,6 @@ class UsageCollector {
     const unclaimed = [...takeFromStorage(UNCLAIMED_KEY), ...(await takeUnclaimed().catch(() => []))];
     for (const day of unclaimed) {
       if (!this.diagnostics) delete day.faults;
-      if (day.faults?.length) this.urgent = true;
       days.push(day);
     }
     // A full phone refuses the store too (decision 0116): what it refused waits in localStorage for the next try
@@ -520,7 +516,6 @@ class UsageCollector {
   private async readSwitch(): Promise<void> {
     const on = await getKv<boolean>('diagnostics').catch(() => undefined);
     this.diagnostics = on !== false;
-    if (!this.diagnostics) this.urgent = false;
   }
   private onOnline = (): void => void this.upload();
 
@@ -633,9 +628,7 @@ class UsageCollector {
       this.refreshContext();
       await this.recover();
       await this.flush();
-      const urgent = this.urgent && this.diagnostics;
-      const outcome = await uploadIfDue({ accountId, force, urgent }).catch(() => 'failed' as const);
-      if (outcome === 'sent') this.urgent = false;
+      const outcome = await uploadIfDue({ accountId, force }).catch(() => 'failed' as const);
       if (outcome === 'offline' || outcome === 'failed') void this.registerBackgroundSync();
       await this.readSwitch();
       return outcome;
