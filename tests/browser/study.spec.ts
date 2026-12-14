@@ -271,6 +271,9 @@ test.describe('rating', () => {
       const term = await heroText(page);
       await cardAtRest(page);
       if (how === 'key after turning back') {
+        // The click on Missed it left focus there, and Space presses a focused button as it does anywhere: start from
+        // the page, where Space turns the card
+        await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
         await page.keyboard.press('Space');
         await expect(page.locator('article.card .meaning')).toBeVisible();
         await cardAtRest(page);
