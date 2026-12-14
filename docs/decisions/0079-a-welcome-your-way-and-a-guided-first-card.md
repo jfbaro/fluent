@@ -37,7 +37,7 @@ screens for this stage on 13 December 2026 (mockups 27 to 31, drawn in Portugues
 
 **Sizes.** Welcome and Your way are in the script of the signed-out screens, which goes from 5.3 to 6.9 KB gzip;
 Your way loads with it after the first sign-in. The copy in four languages and the tip bubble are in the launch
-scripts, which go from 116.2 to 118.8 KB of their 120 KB. All learner scripts go from 140.4 to 144.6 KB, so that
+scripts, which go from 116.6 to 119.3 KB of their 120 KB. All learner scripts go from 140.8 to 145.1 KB, so that
 budget goes from 141 to 146 KB; the one stylesheet (Vite's CSS split is off) goes from 9.9 to 10.5 KB, so its budget
 goes from 10 to 11 KB. The launch budget stays at 120 KB. The tab bar (stage 3) needs room there: the copy of all
 four languages is about 25 KB of the launch scripts, and loading only the interface language's copy is how stage 3
