@@ -53,14 +53,20 @@ export function edgeBack(node: HTMLElement, options: EdgeBackOptions) {
   let top: HTMLElement | null = null;
   let under: HTMLElement | null = null;
   let frame = 0;
+  let gestures = 0;
   const samples: { x: number; t: number }[] = [];
 
-  // The stack fills the viewport. Read its geometry at gesture start and on resize, never in paint().
+  // The stack fills the viewport. Its width is read once when a drag starts, and again only if the viewport changes
+  // while the finger is down (rotation, Safari's bars): never in paint() and never at release.
   const measureWidth = () => Math.max(1, node.clientWidth || innerWidth);
   function onResize(): void {
-    if (!dragging) return;
     width = measureWidth();
     if (!frame) frame = requestAnimationFrame(paint);
+  }
+  /** The drag has ended or never started: nothing more to follow */
+  function endDrag(): void {
+    dragging = false;
+    removeEventListener('resize', onResize);
   }
 
   function paint(): void {
@@ -93,12 +99,16 @@ export function edgeBack(node: HTMLElement, options: EdgeBackOptions) {
       }
       width = measureWidth();
       dragging = true;
+      addEventListener('resize', onResize);
       top = opts.current();
       node.setPointerCapture(e.pointerId);
       if (top) top.style.willChange = 'transform';
+      const gesture = ++gestures;
       void opts.reveal().then((el) => {
+        // A screen revealed after the finger has lifted belongs to a gesture that has already ended
+        if (gesture !== gestures || !dragging) return;
         under = el;
-        if (under && dragging) {
+        if (under) {
           under.style.willChange = 'transform, opacity';
           paint();
         }
@@ -116,12 +126,19 @@ export function edgeBack(node: HTMLElement, options: EdgeBackOptions) {
     pointerId = null;
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
-    if (!dragging || !top) return;
-    dragging = false;
+    if (!dragging) return;
+    endDrag();
+    if (!top) {
+      // No screen to move: let the underlay that reveal() may have rendered go
+      if (under) under.style.willChange = '';
+      under = null;
+      opts.cancel();
+      return;
+    }
     const first = samples[0];
     const last = samples[samples.length - 1];
     const v = first && last && last.t > first.t ? (last.x - first.x) / (last.t - first.t) : 0;
-    const p = Math.min(1, dx / measureWidth());
+    const p = Math.min(1, dx / width);
     const layer = top;
     const below = under;
     top = under = null;
@@ -154,7 +171,6 @@ export function edgeBack(node: HTMLElement, options: EdgeBackOptions) {
   node.addEventListener('pointermove', onMove, { passive: false });
   node.addEventListener('pointerup', onUp);
   node.addEventListener('pointercancel', onUp);
-  addEventListener('resize', onResize);
 
   return {
     update(next: EdgeBackOptions) {
