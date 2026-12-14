@@ -111,9 +111,10 @@ test.describe('someone new, anywhere but Safari on an iPhone', () => {
     // English meanings and 10 new cards a day are chosen at first, as in Settings
     await expect(page.getByRole('radio', { name: 'English', exact: true })).toBeChecked();
     await expect(page.getByRole('radio', { name: '10', exact: true })).toBeChecked();
-    // The browser lists Portuguese after English: the other choice is Portuguese, and the copy says "your language"
+    // The browser lists Portuguese after English: the other choice is Portuguese, and the copy says "your language".
+    // In English, Translate waits for Translation assistance, so the note says where to turn it on (decision 0118).
     await expect(
-      page.getByText('When you need it, Translate shows the meaning in your language.', { exact: false })
+      page.getByText('If you need help, turn on Translation assistance in Settings.', { exact: false })
     ).toBeVisible();
 
     await page.getByRole('radio', { name: 'Portuguese', exact: true }).click();

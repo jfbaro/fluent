@@ -4,7 +4,7 @@ import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
 import type { LocaleCode } from '@fluent/shared/release';
 import type { UserDb } from './db.ts';
 import { DEFAULT_LAYOUT, readSavedLayout, type SwipeLayout } from './gestures.ts';
-import { ownLanguageFor, pickedBefore0093, translateLanguageFor } from './interface-language.ts';
+import { assistedLanguageFor, ownLanguageFor, pickedBefore0093, translateLanguageFor } from './interface-language.ts';
 import { SPEED_CHOICES, THINK_CHOICES, type Guidance, type ListenSpeed, type ThinkSeconds } from './listen-choices.ts';
 
 export type Appearance = 'auto' | 'day' | 'night';
@@ -15,9 +15,15 @@ export interface Preferences {
   appearance: Appearance;
   interface: InterfaceLanguage;
   explanations: ContentLanguage;
-  /** What Translate shows once the learner picks it in Settings: a language, or nothing (decision 0093) */
+  /**
+   * What Translate shows once the learner picks it in Settings: a language, or nothing (decision 0093). Without a pick
+   * it keeps the language picked last, for Translation assistance to start from (decision 0118).
+   */
   translateTo: LocaleCode | 'off';
-  /** Translate to was picked in Settings; until then Translate follows the learner's own language (decision 0093) */
+  /**
+   * Translate to was picked in Settings, or Translation assistance is on. Until then Translate follows the interface
+   * language: none in English (decision 0118), the learner's own language in the others (decision 0093).
+   */
   translateToChosen: boolean;
   accent: 'us' | 'uk';
   speed: 1 | 0.75 | 0.5;
@@ -201,12 +207,26 @@ class Settings {
     this.changed.push(listener);
   }
 
-  /** Translate to, picked in Settings: from then on Translate shows that language, or nothing (decision 0093) */
+  /**
+   * Translate to, picked in Settings, or Translation assistance switched on with a language: from then on Translate
+   * shows that language, or nothing (decisions 0093 and 0118)
+   */
   async chooseTranslation(value: LocaleCode | 'off'): Promise<void> {
-    const shown = value === 'off' ? null : value;
+    await this.translate({ translateTo: value, translateToChosen: true });
+  }
+
+  /**
+   * Translation assistance switched off (decision 0118): the pick is forgotten, so Translate follows the interface
+   * language again, which in English means none. The language stays, for the next time it is switched on.
+   */
+  async clearTranslationChoice(): Promise<void> {
+    await this.translate({ translateToChosen: false });
+  }
+
+  private async translate(choice: Partial<Pick<Preferences, 'translateTo' | 'translateToChosen'>>): Promise<void> {
+    const shown = translateLanguage();
+    Object.assign(this.prefs, choice);
     if (translateLanguage() !== shown) for (const listener of this.changed) listener('translateTo');
-    this.prefs.translateTo = value;
-    this.prefs.translateToChosen = true;
     await this.persist();
   }
 
@@ -258,7 +278,15 @@ export function ownLanguage(): LocaleCode | null {
   return ownLanguageFor(navigator.languages ?? [], settings.prefs.interface);
 }
 
-/** The language Translate shows, or null when there is no Translate: the one picked in Settings, else the own one */
+/**
+ * The language Translate shows, or null when there is no Translate: the one picked in Settings; without a pick, none
+ * in an English interface (decision 0118) and the learner's own language in the others (decision 0093)
+ */
 export function translateLanguage(): LocaleCode | null {
   return translateLanguageFor(settings.prefs, navigator.languages ?? []);
+}
+
+/** The language Translation assistance shows once switched on: the one picked last, the own one, or Portuguese (0118) */
+export function assistedLanguage(): LocaleCode {
+  return assistedLanguageFor(settings.prefs, navigator.languages ?? []);
 }

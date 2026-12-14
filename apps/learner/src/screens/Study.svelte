@@ -23,7 +23,7 @@
   import { app } from '../lib/app.svelte.ts';
   import { player } from '../lib/audio.svelte.ts';
   import { card as cardById } from '../lib/content.ts';
-  import { LANGUAGE_NAMES, t, when } from '../lib/i18n.svelte.ts';
+  import { LANGUAGE_NAMES, t, uiLanguage, when } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings, TIPS_SHOWN, translateLanguage, type TwoRatingsNote } from '../lib/settings.svelte.ts';
   import { study, type Face } from '../lib/study.svelte.ts';
@@ -61,6 +61,8 @@
 
   /** The rating each side carries (Settings › Swipe guide) */
   const layout = $derived(settings.prefs.gestures);
+  /** Shows or hides the translation on the back, as Translate does */
+  const TRANSLATE_KEY = 'T';
 
   let cardEl: SwipeNode | undefined = $state();
   let resultLayer: SwipeResult | undefined = $state();
@@ -109,11 +111,21 @@
   const current = $derived(shownId ? cardById(shownId) : undefined);
   const meaning = $derived(current ? meaningOf(current, settings.prefs.explanations) : null);
   const parts = $derived(current ? highlight(current.x, current.t) : null);
-  /** The language Translate shows; null when the learner has none, and then the card has no Translate (decision 0093) */
+  /** The language Translate shows; null when the learner has none, and then the card has no Translate (0093, 0118) */
   const translateTo = $derived(translateLanguage());
+  /**
+   * In an English interface Translate shows the meaning and example in place of the English, and back (decision 0118);
+   * in the others it shows them under the English (decision 0093)
+   */
+  const inPlace = $derived(uiLanguage() === 'en');
+  /** The card's meaning and example in that language: kept ready in place, read when asked for under the English */
   const translation = $derived(
-    translationOpen && translateTo && current && !current.personal ? translations.get(translateTo, current.i) : null
+    translateTo && current && !current.personal && (inPlace || translationOpen)
+      ? translations.get(translateTo, current.i)
+      : null
   );
+  /** The back offers Translate: a catalog card, a language to show and, in place, its translation ready to swap in */
+  const translatable = $derived(!!translateTo && !!current && !current.personal && (!inPlace || !!translation));
   const ratio = $derived(study.progress.total ? study.progress.done / study.progress.total : 0);
 
   /** What letting go does once a drag has gone far enough, under the drag's label */
@@ -173,6 +185,21 @@
     void shownFace;
     readingEl?.scrollTo({ top: 0 });
   });
+
+  // The languages of the back load while the phone is idle after the first card, so a back never shows English and
+  // then, a moment later, its meaning in the Meaning language (R124) or the Translate it offers in place (0118).
+  $effect(() => {
+    const languages = [settings.prefs.explanations, inPlace ? translateTo : null];
+    whenIdle(() => {
+      for (const lang of languages) if (lang && lang !== 'en') translations.ensure(lang);
+    });
+  });
+
+  /** Translate on the back: in place of the English and back in an English interface (0118), else under it (0093) */
+  function toggleTranslation(): void {
+    translationOpen = !translationOpen;
+    if (translationOpen) usage.count('study.translate');
+  }
 
   // Settings › Pronunciation › Play automatically (decision 0059): the expression once when a card arrives, the
   // meaning once when its back first shows. Turning the card back and forth, or Undo, never plays them again.
@@ -422,6 +449,10 @@
     }
     const key = e.key.toUpperCase();
     if (key === HIDE_KEY) return void hide('key');
+    if (key === TRANSLATE_KEY) {
+      if (active() && !animating && shownFace === 'answer' && translatable) toggleTranslation();
+      return;
+    }
     const outcome = (Object.keys(RATING_KEYS) as Outcome[]).find((r) => RATING_KEYS[r] === key);
     if (outcome) rate('key', outcome);
   }
@@ -621,35 +652,56 @@
               <!-- The back leaves the expression to the front (decision 0059); a screen reader still hears it first. -->
               <div class="body">
                 <h2 class="hero visually-hidden" lang="en">{current.t}</h2>
-                {#if meaning?.text}
-                  <div class="line">
-                    <p class="meaning" lang={meaning.lang}>
-                      {meaning.text}
-                    </p>
-                    <MiniPlay cardId={current.i} slot="meaning" label={t('playMeaning')} />
+                <!-- In place (0118), the translation lies under the English in the same room, and they change places -->
+                {#key current.i}
+                  <div class="lines" class:translated={inPlace && translationOpen}>
+                    <div class="original">
+                      {#if meaning?.text}
+                        <div class="line" class:kept={meaning.lang === translateTo}>
+                          <p class="meaning" lang={meaning.lang}>
+                            {meaning.text}
+                          </p>
+                          <MiniPlay cardId={current.i} slot="meaning" label={t('playMeaning')} />
+                        </div>
+                      {/if}
+                      {#if current.x}
+                        <div class="line">
+                          <p class="example" lang="en">
+                            {#if parts}{parts.before}<strong>{parts.match}</strong>{parts.after}{:else}{current.x}{/if}
+                          </p>
+                          <MiniPlay cardId={current.i} slot="example" label={t('playExample')} />
+                        </div>
+                      {/if}
+                    </div>
+                    {#if inPlace && translation}
+                      <div class="in-translation" lang={translateTo}>
+                        {#if meaning?.text}
+                          <div class="line" class:kept={meaning.lang === translateTo}>
+                            <p class="tr-meaning">{translation[0]}</p>
+                            <MiniPlay cardId={current.i} slot="meaning" label={t('playMeaning')} />
+                          </div>
+                        {/if}
+                        {#if current.x}
+                          <div class="line">
+                            <p class="tr-example">{translation[1]}</p>
+                            <MiniPlay cardId={current.i} slot="example" label={t('playExample')} />
+                          </div>
+                        {/if}
+                      </div>
+                    {/if}
                   </div>
-                {/if}
-                {#if current.x}
-                  <div class="line">
-                    <p class="example" lang="en">
-                      {#if parts}{parts.before}<strong>{parts.match}</strong>{parts.after}{:else}{current.x}{/if}
-                    </p>
-                    <MiniPlay cardId={current.i} slot="example" label={t('playExample')} />
-                  </div>
-                {/if}
-                {#if translateTo && !current.personal}
+                {/key}
+                {#if translatable}
                   <button
                     class="translate"
-                    onclick={() => {
-                      translationOpen = !translationOpen;
-                      if (translationOpen) usage.count('study.translate');
-                    }}
-                    aria-expanded={translationOpen}
+                    aria-keyshortcuts={TRANSLATE_KEY}
+                    aria-expanded={inPlace ? undefined : translationOpen}
+                    onclick={toggleTranslation}
                   >
                     <Icon name="translate" size={22} />{translationOpen ? t('hideTranslation') : t('translate')}
                   </button>
                 {/if}
-                {#if translationOpen && translateTo}
+                {#if translationOpen && translateTo && !inPlace}
                   <div class="translation" lang={translateTo} bind:this={translationEl}>
                     <p class="lang">{LANGUAGE_NAMES[translateTo]}</p>
                     {#if translation}
@@ -944,18 +996,65 @@
     margin-bottom: 24px;
   }
   .meaning,
-  .example {
+  .example,
+  .tr-meaning,
+  .tr-example {
     margin: 0;
     font-size: var(--fs-reading);
     line-height: 1.4;
     letter-spacing: var(--track-text);
   }
-  .example {
+  .example,
+  .tr-example {
     color: var(--ink-2);
   }
   .example strong {
     color: var(--accent-text);
     font-weight: 700;
+  }
+  /*
+   * Translate in place (decision 0118): the card's lines and their translation lie in one cell, as tall as the taller
+   * of the two, so nothing on the card moves when they change places. The words leave with a short lift and fade, and
+   * the others rise in once they have gone, as a face's words do when the card turns (0100); back to English, the
+   * same in reverse. With Reduce Motion the durations are 1 ms, so the lines simply change places. The play buttons,
+   * which play English, go with the English and keep their room in the translation, so both wrap alike. A line
+   * already in the language stays.
+   */
+  .lines {
+    display: grid;
+  }
+  .lines > div {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+  .lines .line {
+    transition:
+      opacity var(--dur) var(--ease-out) var(--dur-fast),
+      transform var(--dur) var(--ease-out) var(--dur-fast);
+  }
+  .in-translation .line,
+  .translated .original .line:not(.kept) {
+    opacity: 0;
+    visibility: hidden;
+    transform: translate3d(0, calc(var(--face-rise) / 4), 0);
+    transition:
+      opacity var(--dur-fast) var(--ease-in),
+      transform var(--dur-fast) var(--ease-in),
+      visibility 0s linear var(--dur-fast);
+  }
+  .translated .original .line:not(.kept) {
+    transform: translate3d(0, calc(var(--face-rise) / -4), 0);
+  }
+  .translated .in-translation .line:not(.kept) {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+      opacity var(--dur) var(--ease-out) var(--dur-fast),
+      transform var(--dur) var(--ease-out) var(--dur-fast);
+  }
+  .in-translation :global(.mini) {
+    visibility: hidden;
   }
   @keyframes rise {
     from {

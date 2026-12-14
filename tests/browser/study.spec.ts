@@ -12,17 +12,22 @@ import {
   finishSession,
   gradeCatalog,
   heroText,
+  linesIn,
   localCount,
+  offlineReady,
   openTab,
   putTipsAway,
   runFromAfternoon,
   screenSettled,
+  settingsSaved,
   settled,
   showMeaning,
+  shownLines,
   signIn,
   swipeCard,
   tabLink,
   todaysPlan,
+  turnOnTranslationAssistance,
   uniqueEmail,
   useInterface,
   wait,
@@ -143,7 +148,7 @@ test.describe('faces', () => {
     await expect(page.locator('article.card .meaning')).toHaveCount(0);
   });
 
-  test('a tap turns the card to its back: meaning, example with the expression in bold, Translate and the same buttons, with no heading for the expression @smoke', async ({
+  test('a tap turns the card to its back: meaning, example with the expression in bold and the same buttons, with no heading for the expression @smoke', async ({
     learner: { page }
   }) => {
     const term = await heroText(page);
@@ -153,7 +158,8 @@ test.describe('faces', () => {
     await expect(page.locator('article.card .example strong')).not.toBeEmpty();
     await expect(page.getByRole('button', { name: 'Play meaning' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Play example' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Translate' })).toBeVisible();
+    // In English, Translate waits for Translation assistance (decision 0118)
+    await expect(page.getByRole('button', { name: 'Translate' })).toHaveCount(0);
     await expect(page.locator('article.card button.rating')).toHaveText(['Missed it', 'Knew it']);
     await expect(page.locator('article.card button.rating-left')).toHaveAttribute('aria-keyshortcuts', '1');
     await expect(page.locator('article.card button.rating-right')).toHaveAttribute('aria-keyshortcuts', '2');
@@ -303,21 +309,232 @@ test.describe('faces', () => {
     expect(await heroText(page)).not.toBe(term);
   });
 
-  test('Translate shows the meaning and example in the chosen language', async ({ learner: { page } }) => {
-    await showMeaning(page);
-    await page.getByRole('button', { name: 'Translate' }).click();
-    await expect(page.locator('.translation .lang')).toHaveText('Português');
-    await expect(page.locator('.translation .tr').first()).not.toHaveText('…');
-    await page.getByRole('button', { name: 'Hide translation' }).click();
-    await expect(page.locator('.translation')).toHaveCount(0);
-  });
-
   test('a revealed card returns to its question after two minutes away', async ({ learner: { page } }) => {
     await showMeaning(page);
     await comeBackAfter(page, 121_000);
     await expect(page.locator('article.card')).toHaveAttribute('data-face', 'question');
     await expect(page.locator('article.card .meaning')).toHaveCount(0);
   });
+});
+
+test.describe('Translation assistance in English (decision 0118)', () => {
+  /** Where Translate, Knew it and the card are, which showing a translation must not move */
+  const places = async (page: Page) => {
+    const place = async (selector: string) => {
+      const box = (await page.locator(selector).boundingBox())!;
+      return [box.x, box.y, box.height].map(Math.round);
+    };
+    return {
+      translate: await place('article.card button.translate'),
+      knewIt: await place('article.card button.rating-right'),
+      card: await place('article.card')
+    };
+  };
+  const translate = (page: Page) => page.getByRole('button', { name: 'Translate', exact: true });
+
+  /** Translation assistance on in Portuguese, and the first card's back in sight */
+  async function toBack(page: Page): Promise<void> {
+    await turnOnTranslationAssistance(page);
+    await page.goto('/');
+    await putTipsAway(page);
+    await showMeaning(page);
+  }
+
+  test('Translate shows the meaning and example in Portuguese in place of the English, and the English again, and nothing else on the card moves @smoke', async ({
+    learner: { page }
+  }) => {
+    await turnOnTranslationAssistance(page);
+    await page.goto('/');
+    await putTipsAway(page);
+    const term = await heroText(page);
+    await showMeaning(page);
+    const english = await shownLines(page);
+    expect(english).toEqual(linesIn('en'));
+    await expect(page.getByRole('button', { name: 'Play example' })).toBeVisible();
+    await translate(page).scrollIntoViewIfNeeded();
+    const before = await places(page);
+
+    await translate(page).click();
+    await settled(page);
+    expect(await shownLines(page)).toEqual(linesIn('pt-BR'));
+    await expect(page.getByRole('button', { name: 'Hide translation' })).toBeVisible();
+    // The play buttons play English, so they go with it
+    await expect(page.getByRole('button', { name: 'Play example' })).toHaveCount(0);
+    expect(await places(page), 'nothing on the card moved').toEqual(before);
+    await expect(page.locator('article.card')).toHaveAttribute('data-face', 'answer');
+    expect(await heroText(page), 'the expression stays in English').toBe(term);
+
+    await page.getByRole('button', { name: 'Hide translation' }).click();
+    await settled(page);
+    expect(await shownLines(page)).toEqual(english);
+    expect(await places(page)).toEqual(before);
+    await expect(page.getByRole('button', { name: 'Play example' })).toBeVisible();
+  });
+
+  test('every card starts in English: the next card, and the card that Undo brings back', async ({
+    learner: { page }
+  }) => {
+    await turnOnTranslationAssistance(page);
+    await page.goto('/');
+    await putTipsAway(page);
+    const term = await heroText(page);
+    await showMeaning(page);
+    const english = await shownLines(page);
+    await translate(page).click();
+    await settled(page);
+    expect(await shownLines(page)).toEqual(linesIn('pt-BR'));
+    await page.getByRole('button', { name: 'Knew it', exact: true }).click();
+    await expect.poll(() => heroText(page)).not.toBe(term);
+    await settle();
+    await showMeaning(page);
+    expect(await shownLines(page)).toEqual(linesIn('en'));
+    await expect(translate(page)).toBeVisible();
+
+    await page.keyboard.press('z');
+    await expect.poll(() => heroText(page)).toBe(term);
+    await cardAtRest(page);
+    if ((await page.locator('article.card').getAttribute('data-face')) === 'question') await showMeaning(page);
+    expect(await shownLines(page)).toEqual(english);
+    await expect(translate(page)).toBeVisible();
+  });
+
+  test('a tap on Translate never turns, rates or hides the card, a drag that starts on it moves nothing, and T does what a tap does', async ({
+    learner: { page }
+  }) => {
+    await toBack(page);
+    const button = page.locator('article.card button.translate');
+    await button.tap();
+    await settled(page);
+    await expect(button).toHaveText('Hide translation');
+    await expect(page.locator('article.card')).toHaveAttribute('data-face', 'answer');
+    // A finger that lands on Translate and slides off drags nothing and lets go of nothing
+    const box = (await button.boundingBox())!;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + 12, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 12; i++) await page.mouse.move(box.x + 12 + i * 22, y);
+    await page.mouse.up();
+    await wait(700);
+    await expect(page.locator('article.card')).toHaveAttribute('data-face', 'answer');
+    await expect(toast(page)).toHaveCount(0);
+    await expect(count(page)).toHaveText(/^0 \//);
+    expect(await savedGrades(page)).toEqual([]);
+    await expect(button).toHaveText('Hide translation');
+    // The keyboard
+    await expect(button).toHaveAttribute('aria-keyshortcuts', 'T');
+    await page.keyboard.press('t');
+    await expect(button).toHaveText('Translate');
+    await page.keyboard.press('T');
+    await expect(button).toHaveText('Hide translation');
+  });
+
+  test('a meaning already in the Translate language stays, and only the example changes', async ({
+    learner: { page }
+  }) => {
+    await page.goto('/settings/explanations');
+    await page.getByRole('radiogroup', { name: 'Meaning language' }).getByRole('radio', { name: 'Português' }).click();
+    await settingsSaved(page, { explanations: 'pt-BR' });
+    await toBack(page);
+    const [meaning, example] = await shownLines(page);
+    expect(meaning).toMatch(/^pt-BR: \S/);
+    expect(example).toMatch(/^en: \S/);
+    await translate(page).click();
+    await settled(page);
+    expect(await shownLines(page)).toEqual([meaning, expect.stringMatching(/^pt-BR: \S/)]);
+    // The meaning has no recording in Portuguese; the English example's goes with the English
+    await expect(page.getByRole('button', { name: /^Play/ })).toHaveCount(0);
+  });
+
+  test('Translate works with no network', async ({ learner: { page }, context }) => {
+    await turnOnTranslationAssistance(page, 'es');
+    await page.goto('/');
+    await offlineReady(page);
+    await context.setOffline(true);
+    await page.reload();
+    await page.waitForSelector('article.card .hero', { timeout: 15_000 });
+    await putTipsAway(page);
+    await showMeaning(page);
+    await translate(page).click();
+    await settled(page);
+    expect(await shownLines(page)).toEqual(linesIn('es'));
+    await context.setOffline(false);
+  });
+
+  test('the lines change places by opacity and transform alone, in about a third of a second, and at once with Reduce Motion', async ({
+    learner: { page }
+  }) => {
+    await toBack(page);
+    /** The motions running on the back's lines: property, then delay and duration in milliseconds */
+    const motions = () =>
+      page.evaluate(() =>
+        document
+          .getAnimations()
+          .filter((a) => a instanceof CSSTransition && (a.effect as KeyframeEffect).target?.closest('.lines'))
+          .map((a) => {
+            const timing = a.effect!.getComputedTiming();
+            return {
+              property: (a as CSSTransition).transitionProperty,
+              end: Number(timing.delay) + Number(timing.duration)
+            };
+          })
+      );
+    await translate(page).click();
+    const running = await motions();
+    expect(new Set(running.map((m) => m.property))).toEqual(new Set(['opacity', 'transform', 'visibility']));
+    expect(Math.max(...running.map((m) => m.end))).toBeLessThanOrEqual(400);
+    await settled(page);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.getByRole('button', { name: 'Hide translation' }).click();
+    for (const motion of await motions()) expect(motion.end, 'no motion with Reduce Motion').toBeLessThanOrEqual(2);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    expect(await shownLines(page), 'the English two frames later').toEqual(linesIn('en'));
+  });
+
+  test(
+    'the back shows its meaning in the Meaning language from the first moment, never in English first (R124)',
+    {
+      tag: '@regression'
+    },
+    async ({ learner: { page } }) => {
+      await putTipsAway(page);
+      await page.goto('/settings/explanations');
+      await page
+        .getByRole('radiogroup', { name: 'Meaning language' })
+        .getByRole('radio', { name: 'Português' })
+        .click();
+      await settingsSaved(page, { explanations: 'pt-BR' });
+      // Portuguese takes a second to load, as on a slow phone, and the page notes every meaning the back shows
+      await page.addInitScript(() => {
+        const w = window as unknown as { portugueseLoaded: boolean; meaningsShown: string[] };
+        w.portugueseLoaded = false;
+        w.meaningsShown = [];
+        const load = window.fetch.bind(window);
+        window.fetch = async (input, init) => {
+          const url = input instanceof Request ? input.url : String(input);
+          if (!/\/content\/pt-BR\.[^/]*\.json/.test(url)) return load(input, init);
+          await new Promise((r) => setTimeout(r, 1000));
+          const response = await load(input, init);
+          w.portugueseLoaded = true;
+          return response;
+        };
+        new MutationObserver(() => {
+          const meaning = document.querySelector('article.card .meaning');
+          if (meaning) w.meaningsShown.push(`${meaning.getAttribute('lang')}: ${meaning.textContent?.trim()}`);
+        }).observe(document, { childList: true, subtree: true, characterData: true });
+      });
+      await page.goto('/');
+      // The learner reads the front for a while, long enough for the Portuguese of the back to load if it is asked for
+      const loaded = () => (window as unknown as { portugueseLoaded: boolean }).portugueseLoaded;
+      await page.waitForFunction(loaded, null, { timeout: 5_000 }).catch(() => undefined);
+      await showMeaning(page);
+      await page.waitForFunction(loaded);
+      await wait(300);
+      const shown = await page.evaluate(() => (window as unknown as { meaningsShown: string[] }).meaningsShown);
+      expect(shown.length).toBeGreaterThan(0);
+      expect([...new Set(shown)]).toEqual([expect.stringMatching(/^pt-BR: \S/)]);
+    }
+  );
 });
 
 test.describe('rating', () => {

@@ -9,9 +9,13 @@ import { seedDemoHistory } from '../support/demo-history.ts';
 import {
   addExpression,
   openTab,
+  putTipsAway,
+  settled,
   showMeaning,
+  shownLines,
   signIn,
   toCodeSignIn,
+  turnOnTranslationAssistance,
   uniqueEmail,
   useInterface,
   wait
@@ -189,6 +193,43 @@ for (const [label, width, zoom, regression] of [
     });
   }
 }
+
+test('Translate in place fits a 320 pt phone and 130% text in Portuguese and Spanish: no word broken or cut off, nothing past the edge, and Translate stays where it was (decision 0118)', async ({
+  learner: { page }
+}) => {
+  await putTipsAway(page);
+  for (const language of ['pt-BR', 'es'] as const) {
+    await turnOnTranslationAssistance(page, language);
+    for (const [width, zoom] of [
+      [320, 1],
+      [390, 1.3]
+    ] as const) {
+      const where = `${language} at ${width} pt, ${zoom * 100}% text`;
+      await page.setViewportSize({ width, height: 640 });
+      await page.goto('/');
+      await page.waitForSelector('article.card .hero');
+      await page.evaluate((z) => (document.documentElement.style.zoom = String(z)), zoom);
+      await wait(350);
+      await showMeaning(page);
+      const translate = page.locator('article.card button.translate');
+      await translate.scrollIntoViewIfNeeded();
+      const before = await translate.boundingBox();
+      for (const state of ['English', 'translated']) {
+        if (state === 'translated') {
+          await translate.click();
+          await settled(page);
+          expect(await shownLines(page), where).toEqual([
+            expect.stringMatching(new RegExp(`^${language}: `)),
+            expect.stringMatching(new RegExp(`^${language}: `))
+          ]);
+        }
+        expect(await overflowing(page), `${where}, ${state}`).toEqual([]);
+        expect(await brokenWords(page), `${where}, ${state}`).toEqual([]);
+        expect((await translate.boundingBox())?.y, `${where}, ${state}`).toBe(before?.y);
+      }
+    }
+  }
+});
 
 test(
   'titles and segmented labels shrink to fit instead of being cut off, in French and Portuguese at 320 pt (R27)',

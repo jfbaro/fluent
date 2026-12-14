@@ -82,6 +82,8 @@ const dictionary: Dictionary = {
     'En anglais, vous pensez directement en anglais. Au besoin, Traduire affiche le sens dans votre langue.',
   meaningsOwnNote:
     'Dans votre langue, vous comprenez tout de suite. L’expression, sa prononciation et l’exemple restent en anglais.',
+  meaningsEnglishAssistNote:
+    'En anglais, vous pensez directement en anglais. Au besoin, activez l’Aide à la traduction dans Réglages.',
   newPerDayFewNote: 'Un début en douceur. Une fois fini, vous pourrez en apprendre 10 de plus.',
   newPerDayGoodNote: 'Un bon début. Une fois fini, vous pourrez en apprendre 10 de plus.',
   newPerDayManyNote: 'Un rythme soutenu\u00a0: plus de révisions reviennent chaque jour.',
@@ -296,6 +298,8 @@ const dictionary: Dictionary = {
   meaningLanguage: 'Langue du sens',
   translateTo: 'Traduire en',
   dontTranslate: 'Ne pas traduire',
+  translationAssistance: 'Aide à la traduction',
+  translationAssistanceNote: 'Ajoute Traduire au verso de chaque carte. Chaque carte commence toujours en anglais.',
   preferredAccent: 'Accent préféré',
   ukNote:
     'Les enregistrements britanniques ne sont pas encore prêts\u00a0: Fluent joue l’anglais américain pour l’instant. Votre choix est gardé pour leur arrivée.',
