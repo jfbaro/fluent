@@ -1,12 +1,11 @@
 /**
  * Test fixtures: every page gets the human-check stand-in and has answered the install and reminder prompts, console errors fail the test, `learner` is a
- * fresh learner signed in on a phone, and `admin` is the owner signed in to /admin on a desktop. The phone's browser
- * lists English, then Portuguese, unless a test sets `languages`.
+ * fresh learner signed in on a phone, and `admin` is the owner signed in to /admin on a desktop. An English phone's
+ * browser lists Portuguese after English, unless a test sets `languages`.
  */
 import { test as base, expect, type ConsoleMessage, type Page } from '@playwright/test';
 import {
   adminSession,
-  ENGLISH_AND_PORTUGUESE,
   fakeHumanCheck,
   quietPrompts,
   signIn,
@@ -30,11 +29,11 @@ interface Fixtures {
   /** Show the Add to Home Screen note and the reminder offer; off by default, as for a learner who answered them */
   prompts: boolean;
   /**
-   * The browser's languages (speaks in tests/support/fluent.ts). English with Portuguese after it by default, as the
-   * tests were written for: English copy, and Translate in Portuguese. ['en-US'] for a phone that speaks only English,
-   * which has no Translate (decision 0093).
+   * The browser's languages (speaks in tests/support/fluent.ts). By default an English locale lists Portuguese after
+   * it, as the tests were written for: English copy, and Translate in Portuguese; another locale is left as it is.
+   * ['en-US'] for a phone that speaks only English, which has no Translate (decision 0093).
    */
-  languages: readonly string[];
+  languages: readonly string[] | null;
   consoleErrors: string[];
   learner: { page: Page; email: string };
   admin: { page: Page; call: Call };
@@ -42,11 +41,13 @@ interface Fixtures {
 
 export const test = base.extend<Fixtures>({
   prompts: [false, { option: true }],
-  languages: [ENGLISH_AND_PORTUGUESE, { option: true }],
-  context: async ({ context, prompts, languages }, use) => {
+  languages: [null, { option: true }],
+  context: async ({ context, prompts, languages, locale }, use) => {
     await fakeHumanCheck(context);
     if (!prompts) await quietPrompts(context);
-    await speaks(context, languages);
+    const english = !locale || locale.startsWith('en');
+    const list = languages ?? (english ? [locale ?? 'en-US', 'pt-BR'] : null);
+    if (list) await speaks(context, list);
     await use(context);
   },
   consoleErrors: [
