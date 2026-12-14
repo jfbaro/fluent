@@ -4,7 +4,8 @@
  * Builds and publishes its own variants by changing apps/learner/src/lib/build-mark.ts, then restores it.
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { fixtureEnv } from '../../tools/audio/audio-folders.mjs';
@@ -12,6 +13,10 @@ import {
   BASE,
   ROOT,
   codeCount,
+  fakeHumanCheck,
+  quietPrompts,
+  signIn,
+  uniqueEmail,
   comeBackAfter,
   finishSession,
   nextCode,
@@ -23,6 +28,7 @@ import {
   workerStatus
 } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
+import { historyCount, openPhone, phonePage, workerRecords, type PhoneProject } from '../upgrade/phone.ts';
 
 const MARK_FILE = join(ROOT, 'apps/learner/src/lib/build-mark.ts');
 const MARK_HEADER = '/** Changes only to prove partial updates in tests/browser/updates.spec.ts. */\n';
@@ -198,6 +204,11 @@ test('a release that fails to start twice rolls back by itself', async ({
   await expect(page.locator('article.card .hero')).toBeVisible({ timeout: 15_000 });
   expect(await publication(page)).toBe(genA);
   await context.setOffline(false);
+  // Back online, the release that failed to start stays refused: only a cut-off download is taken afresh (R113)
+  await checkForUpdate(page);
+  await page.reload();
+  await expect(page.locator('article.card .hero')).toBeVisible({ timeout: 15_000 });
+  expect(await publication(page)).toBe(genA);
   // B's missing code fails to load on purpose. Chrome reports it as a network error (expected by the fixture);
   // Safari words it differently and names the script.
   const damaged = (e: string) =>
@@ -278,30 +289,107 @@ test(
 );
 
 test(
-  'a phone whose session ended keeps studying, asks to sign in again, and then takes the new release (R108)',
+  'a release an older service worker refused because its download was cut off is taken all the same (R113)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    const genA = await publish('A9');
+    await adopt(page, genA);
+    const genB = await publish('B9');
+    await checkForUpdate(page);
+    await updateReady(page);
+    // What a worker from before decision 0055 (generation 3) left when the connection dropped while it read the new
+    // release: the release marked refused, though it never started. The worker of today reads the same records.
+    await page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const open = indexedDB.open('fluent-release');
+        open.onsuccess = () => resolve(open.result);
+        open.onerror = () => reject(open.error);
+      });
+      const done = (tx: IDBTransaction) =>
+        new Promise<void>((resolve, reject) => {
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      const control = await new Promise<{ candidate: string }>((resolve) => {
+        const get = db.transaction('kv').objectStore('kv').get('control');
+        get.onsuccess = () => resolve(get.result);
+      });
+      const releases = db.transaction('releases', 'readwrite');
+      const store = releases.objectStore('releases');
+      const get = store.get(control.candidate);
+      get.onsuccess = () => store.put({ ...get.result, state: 'quarantined', bootAttempts: 0 });
+      await done(releases);
+      db.close();
+    });
+    expect((await workerStatus(page)).updateReady).toBe(false);
+    await checkForUpdate(page);
+    await updateReady(page);
+    await page.reload();
+    await page.waitForSelector('article.card');
+    expect(await publication(page)).toBe(genB);
+  }
+);
+
+test('someone who has not signed in downloads no release, and signing in sets the app up for offline (0113)', async ({
+  page
+}) => {
+  // The Worker serves releases without a session, so the service worker itself waits for the signed-in app to ask
+  await page.goto(`${BASE}/`);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await wait(5000);
+  expect(await workerRecords(page)).toEqual({ active: null, candidate: null });
+  const kept = await page.evaluate(async () =>
+    (await caches.has('fluent-assets-v1'))
+      ? (await (await caches.open('fluent-assets-v1')).keys()).map((r) => new URL(r.url).pathname)
+      : []
+  );
+  expect(kept.filter((path) => /^\/(releases|content)\//.test(path))).toEqual([]);
+  await signIn(page, uniqueEmail('visitor'));
+  await offlineReady(page);
+});
+
+/** Makes the once-a-day sign-in check due now, as it is on a phone whose cookie ran out months after the last one */
+const signInCheckDue = (page: Page) =>
+  page.evaluate(async () => {
+    const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('fluent-user-'))!.name!;
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open(name);
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction('meta', 'readwrite');
+      tx.objectStore('meta').put(Date.now() - 2 * 24 * 60 * 60_000, 'signInCheckedAt');
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+
+test(
+  'a phone whose session ended keeps studying, still takes every new release, and asks to sign in again (R108)',
   { tag: '@regression' },
   async ({ learner: { page, email }, context }) => {
     const genA = await publish('A6');
     await adopt(page, genA);
     // The browser no longer sends a session: its cookie ran out (180 days after sign-in before decision 0106), or the
-    // session ended on the server. Study needs no network, so nothing on screen changes.
+    // session ended on the server. Study needs no network, so nothing on screen changes. The new release still comes:
+    // a page from before 0106 has no way to ask for a sign-in, so a release that needed one would never reach it (R112).
     await context.clearCookies();
     const genB = await publish('B6');
-    const refused = await checkForUpdate(page);
-    expect(refused.updateReady).toBe(false);
-    expect(refused.updateWaitsFor).toBe('sign-in');
+    const found = await checkForUpdate(page);
+    expect(found.updateWaitsFor ?? null).not.toBe('sign-in');
+    await updateReady(page);
+    await page.reload();
+    await page.waitForSelector('article.card');
+    expect(await publication(page)).toBe(genB);
+    await wait(1500); // the release confirms it started
 
-    // Check for updates says what the new release waits for, never that Fluent is up to date
-    await page.goto(`${BASE}/settings/advanced`);
-    await page.getByRole('button', { name: 'Check for updates' }).click();
-    await expect(page.locator('.toast')).toContainText('Sign in again to get it.', { timeout: 60_000 });
-    // A long message wraps beside its button, whose label stays on one line
-    const lines = await page.locator('.toast button').evaluate((button) => {
-      const range = document.createRange();
-      range.selectNodeContents(button);
-      return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
-    });
-    expect(lines).toBe(1);
+    // The first launch a day after the last check asks the Worker, which says the session has ended
+    await signInCheckDue(page);
+    await page.reload();
+    await page.waitForSelector('article.card');
 
     // All done offers Sign in; Back from Sign in returns to study as it was
     await finishSession(page);
@@ -312,7 +400,7 @@ test(
     await page.getByRole('button', { name: 'Back' }).click();
     await expect(offer).toBeVisible();
 
-    // Signing in again with the same address keeps the progress and brings the new release
+    // Signing in again with the same address keeps the progress, on the release it has
     await offer.getByRole('button', { name: 'Sign in', exact: true }).click();
     await page.waitForURL('**/sign-in');
     await toCodeSignIn(page);
@@ -322,12 +410,46 @@ test(
     await page.locator('.hidden-input').fill(await nextCode(email, seen));
     await expect(page.getByText('All done for today')).toBeVisible({ timeout: 20_000 });
     await expect(offer).toHaveCount(0);
-    await updateReady(page);
     await page.reload();
     await expect(page.getByText('All done for today')).toBeVisible();
     expect(await publication(page)).toBe(genB);
   }
 );
+
+test('Check for updates says a new release waits for a sign-in when the Worker refuses it', async ({
+  learner: { page },
+  context,
+  browserName
+}) => {
+  // Only Chrome lets a test answer the service worker's own requests. The Worker since decision 0113 serves releases
+  // without a session; one rolled back to before it still refuses them, and the phone must say so.
+  test.skip(browserName !== 'chromium', "only Chrome routes the service worker's requests");
+  const genA = await publish('A7');
+  await adopt(page, genA);
+  await context.route('**/releases/**', (route) =>
+    route.fulfill({ status: 401, json: { error: { code: 'SIGNED_OUT', message: 'Sign in to continue.' } } })
+  );
+  await publish('B7');
+  const refused = await checkForUpdate(page);
+  expect(refused.updateReady).toBe(false);
+  expect(refused.updateWaitsFor).toBe('sign-in');
+
+  // Check for updates says what the new release waits for, never that Fluent is up to date
+  await page.goto(`${BASE}/settings/advanced`);
+  await page.getByRole('button', { name: 'Check for updates' }).click();
+  await expect(page.locator('.toast')).toContainText('Sign in again to get it.', { timeout: 60_000 });
+  // A long message wraps beside its button, whose label stays on one line
+  const lines = await page.locator('.toast button').evaluate((button) => {
+    const range = document.createRange();
+    range.selectNodeContents(button);
+    return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+  });
+  expect(lines).toBe(1);
+
+  await context.unrouteAll({ behavior: 'ignoreErrors' });
+  await checkForUpdate(page);
+  await updateReady(page);
+});
 
 test(
   'a phone out of space says so when it checks for updates, and takes the release once there is room (R110)',
@@ -358,3 +480,57 @@ test(
     expect(await publication(page)).toBe(genB);
   }
 );
+
+test('with the page unable to run any code, the browser alone installs a repaired service worker on the next launch, and the learner keeps everything (escape hatch, 0109)', async ({
+  browserName
+}, testInfo) => {
+  const project: PhoneProject = browserName === 'webkit' ? 'safari' : 'chrome';
+  const profile = mkdtempSync(join(tmpdir(), 'fluent-escape-'));
+  const served = join(ROOT, 'build/worker-assets/sw.js');
+  const worker = readFileSync(served);
+  try {
+    let phone = await openPhone(project, profile);
+    await fakeHumanCheck(phone);
+    await quietPrompts(phone);
+    let page = await phonePage(phone);
+    await signIn(page, uniqueEmail(testInfo.title));
+    await finishSession(page);
+    await offlineReady(page);
+    const history = await historyCount(page);
+    expect(history).toBeGreaterThan(0);
+    await phone.close();
+
+    // A repaired worker, as a fix to a broken one would be: it says it took over by asking the Worker for a mark
+    const mark = `/rescued-${Date.now().toString(36)}`;
+    writeFileSync(
+      served,
+      `${worker}\nself.addEventListener('activate', (e) => e.waitUntil(fetch('${mark}').catch(() => undefined)));\n`
+    );
+    // The page's own code cannot run: no registration, no update check, nothing from the release
+    phone = await openPhone(project, profile, { javaScriptEnabled: false });
+    page = await phonePage(phone);
+    const from = readLog().length;
+    await page.goto(`${BASE}/`);
+    await expect
+      .poll(() => readLog().slice(from).includes(`GET ${mark}`), {
+        timeout: 30_000,
+        message: 'the browser installed the repaired worker by itself'
+      })
+      .toBe(true);
+    await phone.close();
+
+    // The page's code runs again: the app opens with everything the learner had, offline too
+    phone = await openPhone(project, profile);
+    page = await phonePage(phone);
+    await page.goto(`${BASE}/`);
+    await page.locator('article.card, h2.state-title').first().waitFor();
+    expect(await historyCount(page)).toBe(history);
+    await phone.setOffline(true);
+    await page.reload();
+    await page.locator('article.card, h2.state-title').first().waitFor();
+    await phone.close();
+  } finally {
+    writeFileSync(served, worker);
+    rmSync(profile, { recursive: true, force: true });
+  }
+});

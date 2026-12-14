@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PromotionView } from '@fluent/shared/api';
 import type { Env, User } from './env.ts';
+import { rehearsalJob } from '@fluent/shared/release-checks';
 import { GREEN, ON_MAIN, handleRecord, promotionChecks, promotionView, runState, startPromotion } from './promotion.ts';
 
 const TOKEN = 't'.repeat(40);
@@ -160,12 +161,10 @@ describe('the Publish to production button', () => {
 
   beforeEach(() => {
     github = [];
-    checkRuns = ['chrome', 'safari'].map((browser, i) => ({
-      id: i + 1,
-      name: `Every journey / ${browser}, part 1`,
-      status: 'completed',
-      conclusion: 'success'
-    }));
+    checkRuns = (['chrome', 'safari'] as const).flatMap((browser, i) => [
+      { id: i + 1, name: `Every journey / ${browser}, part 1`, status: 'completed', conclusion: 'success' },
+      { id: i + 3, name: rehearsalJob(browser, 8), status: 'completed', conclusion: 'success' }
+    ]);
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
       github.push({ url, method: init.method ?? 'GET', body: init.body ? JSON.parse(String(init.body)) : null });
       if (url.includes('/compare/')) return Response.json({ ahead_by: 0 });
@@ -216,7 +215,7 @@ describe('the Publish to production button', () => {
     const { env } = site();
     await keep(env, 'staging-pass', PASS);
     await expect(press(env, 'd'.repeat(40))).rejects.toMatchObject({ status: 409, code: 'STAGING_CHANGED' });
-    checkRuns[1]!.conclusion = 'failure';
+    checkRuns[2]!.conclusion = 'failure';
     await expect(press(env, COMMIT)).rejects.toMatchObject({
       status: 409,
       code: 'NOT_READY',
