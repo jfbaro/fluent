@@ -149,7 +149,9 @@ test.describe('a small iPhone in a browser tab', () => {
         'nothing under the card while studying'
       ).toHaveCount(0);
       const card = (await page.locator('article.card').boundingBox())!;
-      expect(553 - (card.y + card.height), 'the card reaches the foot of the screen').toBeLessThan(40);
+      // The tab bar is the foot of the screen since decision 0084
+      const tabs = (await page.locator('nav.tabs').boundingBox())!;
+      expect(tabs.y - (card.y + card.height), 'the card reaches the foot of the screen').toBeLessThan(40);
 
       await finishSession(page);
       const offer = page.locator('.offer', { hasText: 'Get Fluent on your Home Screen' });

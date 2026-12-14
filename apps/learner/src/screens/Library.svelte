@@ -109,9 +109,6 @@
 
 <div class="screen">
   <TopBar title={t('library')}>
-    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}>
-        <Icon name="back" size={28} />
-      </button>{/snippet}
     {#snippet right()}<button
         class="icon-btn add"
         aria-label={t('addExpression')}

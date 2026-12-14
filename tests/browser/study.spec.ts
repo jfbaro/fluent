@@ -13,6 +13,7 @@ import {
   gradeCatalog,
   heroText,
   localCount,
+  openTab,
   putTipsAway,
   runFromAfternoon,
   screenSettled,
@@ -20,6 +21,7 @@ import {
   showMeaning,
   signIn,
   swipeCard,
+  tabLink,
   todaysPlan,
   uniqueEmail,
   wait,
@@ -99,12 +101,9 @@ async function refuseWrites(page: Page, store: string, times?: number): Promise<
 const allowDiskFull = (consoleErrors: string[]) =>
   consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter((e) => !e.includes('Disk full')));
 
-/** Changes the daily limit the way a learner does: Settings, choose, then back to study inside the app */
+/** Changes the daily limit the way a learner does: the Settings tab, choose, then the Study tab */
 async function setNewCardsPerDay(page: Page, n: number): Promise<void> {
-  await page.getByRole('button', { name: 'More actions' }).click();
-  await page.locator('dialog[open]').getByText('Settings').click();
-  await page.waitForURL('**/settings');
-  await screenSettled(page);
+  await openTab(page, 'Settings');
   await page.locator('.row', { hasText: 'New cards per day' }).click();
   await page.waitForURL('**/settings/new-cards');
   await page.getByRole('radio', { name: String(n), exact: true }).click();
@@ -113,8 +112,7 @@ async function setNewCardsPerDay(page: Page, n: number): Promise<void> {
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.waitForURL('**/settings');
   await screenSettled(page);
-  await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await page.waitForURL((url) => url.pathname === '/');
+  await openTab(page, 'Study');
   await page.waitForSelector('article.card');
 }
 
@@ -722,7 +720,7 @@ test.describe('keyboard and Undo', () => {
     'Enter on a focused control does what the control says, not Show meaning (R16)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
-      await page.getByRole('button', { name: 'Library' }).focus();
+      await tabLink(page, 'Library').focus();
       await page.keyboard.press('Enter');
       await page.waitForURL('**/library');
       await page.goto('/');

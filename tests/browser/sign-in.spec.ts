@@ -12,6 +12,7 @@ import {
   fakeHumanCheck,
   heroText,
   nextCode,
+  openTab,
   screenSettled,
   showMeaning,
   signIn,
@@ -636,10 +637,7 @@ test.describe('signing out', () => {
     { tag: '@regression' },
     async ({ learner }) => {
       const { page } = learner;
-      await page.getByRole('button', { name: 'More actions' }).click();
-      await page.locator('dialog[open]').getByText('Settings').click();
-      await page.waitForURL('**/settings');
-      await wait(450);
+      await openTab(page, 'Settings');
       await page.locator('.row', { hasText: 'Account' }).first().click();
       await page.waitForURL('**/settings/account');
       await wait(450);

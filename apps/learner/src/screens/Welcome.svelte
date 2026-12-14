@@ -13,6 +13,7 @@
   import { homeScreen } from '../lib/home-screen.svelte.ts';
   import { t } from '../lib/i18n.svelte.ts';
   import { homeScreenPath } from '../lib/platform.ts';
+  import { overflows } from '../lib/overflow.ts';
   import { router } from '../lib/router.svelte.ts';
 
   /** The card to try: one of the first expressions a learner meets */
@@ -25,18 +26,22 @@
   const installFirst = $derived(homeScreen.way === 'ios');
   const inSafari = ['more-menu', 'toolbar'].includes(homeScreenPath());
 
+  /** The reading runs under the buttons on a short screen: it fades there */
+  let cut = $state(false);
+  const fade = (more: boolean) => (cut = more);
+
   function signIn() {
     player.stop();
     router.go('/sign-in');
   }
 </script>
 
-<div class="screen">
+<div class="screen welcome">
   <TopBar>
     {#snippet center()}<Brand />{/snippet}
   </TopBar>
   <div class="surface">
-    <div class="scroll welcome">
+    <div class="scroll" class:fade-end={cut} use:overflows={fade}>
       <!-- A card to try: a tap turns it to the meaning and back; the play button says it without turning it -->
       <div class="deck">
         <div class="card" class:turned>
@@ -69,31 +74,28 @@
       </div>
       <h1 class="title">{t('welcomeTitle')}</h1>
       <p class="lead">{t('welcomeBody')}</p>
-      <div class="actions">
-        {#if installFirst}
-          <button class="btn-primary" type="button" onclick={() => homeScreen.add()}>
-            <Icon name="phone" size={24} /><ButtonLabel text={t('addToHomeScreen')} />
-          </button>
-          <p class="note">{t('welcomeInstallNote')}</p>
-          <button class="btn-text" type="button" onclick={signIn}>
-            {inSafari ? t('continueInSafari') : t('continueInBrowser')}
-          </button>
-        {:else}
-          <button class="btn-primary" type="button" onclick={signIn}>
-            <ButtonLabel text={t('getStarted')} />
-          </button>
-          <p class="note">{t('welcomeFreeNote')}</p>
-        {/if}
-      </div>
+    </div>
+    <!-- The ways on stay at the foot, in sight on every phone; what is above them scrolls if it must (R83) -->
+    <div class="foot actions">
+      {#if installFirst}
+        <button class="btn-primary" type="button" onclick={() => homeScreen.add()}>
+          <Icon name="phone" size={24} /><ButtonLabel text={t('addToHomeScreen')} />
+        </button>
+        <p class="note">{t('welcomeInstallNote')}</p>
+        <button class="btn-text" type="button" onclick={signIn}>
+          {inSafari ? t('continueInSafari') : t('continueInBrowser')}
+        </button>
+      {:else}
+        <button class="btn-primary" type="button" onclick={signIn}>
+          <ButtonLabel text={t('getStarted')} />
+        </button>
+        <p class="note">{t('welcomeFreeNote')}</p>
+      {/if}
     </div>
   </div>
 </div>
 
 <style>
-  .welcome {
-    display: flex;
-    flex-direction: column;
-  }
   /* The card to try, on two more cards fanned out behind it, as on the app icon */
   .deck {
     position: relative;
@@ -205,14 +207,54 @@
     line-height: 1.45;
     color: var(--ink-2);
   }
-  /* The way on sits at the foot of the screen, under the reading */
+  /* The way on sits at the foot of the screen, under the reading, always in sight */
   .actions {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
     gap: 12px;
-    margin-top: auto;
-    padding-top: 28px;
+    padding-top: 16px;
+  }
+  .actions .btn-primary {
+    justify-self: stretch;
+  }
+  /* Short screens (Safari's bars on a 15 Pro or an SE, and 320 pt phones): a smaller card, so the title and the
+     line under it fit above the buttons too */
+  @media (max-height: 720px) {
+    .scroll {
+      padding-top: 16px;
+      padding-bottom: 12px;
+    }
+    .deck {
+      margin: 0 0 22px;
+    }
+    .card {
+      min-height: 0;
+    }
+    .face {
+      gap: 10px;
+      padding: 16px 20px 12px;
+    }
+    .expression {
+      font-size: 30px;
+    }
+    .title {
+      margin-bottom: 8px;
+      font-size: 30px;
+    }
+    .actions {
+      gap: 8px;
+      padding-top: 12px;
+      padding-bottom: 16px;
+    }
+  }
+  @media (max-height: 600px) {
+    .face {
+      gap: 8px;
+    }
+    .expression,
+    .title {
+      font-size: 28px;
+    }
   }
   .note {
     margin: 0;

@@ -9,6 +9,7 @@ import {
   adminSession,
   codeCount,
   nextCode,
+  openTab,
   OWNER,
   screenSettled,
   settled,
@@ -18,7 +19,7 @@ import {
   uniqueEmail,
   wait
 } from '../support/fluent.ts';
-import { listenRow, mediaTrace, recordedCards, saveMisses, traceMedia } from '../support/listen.ts';
+import { mediaTrace, recordedCards, saveMisses, traceMedia } from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
 
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
@@ -113,10 +114,9 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await traceMedia(page);
     await signIn(page, uniqueEmail(`a11y-listen-${scheme}`));
-    await listenRow(page);
-    await wait(400);
-    expect(await violations(page), 'Study menu with Listen locked').toEqual([]);
-    await page.keyboard.press('Escape');
+    await openTab(page, 'Listen');
+    await page.getByText('0 of 5 expressions').waitFor();
+    expect(await violations(page), 'Listen locked').toEqual([]);
     await saveMisses(page, (await recordedCards(page)).slice(0, 5));
     await page.goto('/listen');
     await page.getByRole('button', { name: 'Play my list' }).waitFor();

@@ -113,9 +113,6 @@
 
 <div class="screen">
   <TopBar title={t('progress')}>
-    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}>
-        <Icon name="back" size={28} />
-      </button>{/snippet}
     {#snippet right()}<button class="icon-btn" aria-label={t('settings')} onclick={() => router.go('/settings')}>
         <Icon name="sliders" size={26} />
       </button>{/snippet}
