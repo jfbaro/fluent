@@ -14,7 +14,8 @@ import {
   showMeaning,
   swipeCard,
   useInterface,
-  wait
+  wait,
+  WHOLE_IPHONE_15
 } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
@@ -546,10 +547,14 @@ test.describe('card motion: a coin turn between the faces, a slide for every rat
       { tag: '@regression' },
       async ({ learner: { page } }) => {
         await putTipsAway(page);
+        // Up and down move the card only while its text fits (decision 0059); Safari's test screen is short enough
+        // for a long back to scroll, so the vertical swipes run on a whole iPhone screen, as in study.spec.ts
+        if (dy) await page.setViewportSize(WHOLE_IPHONE_15);
         const term = await heroText(page);
         const card = page.locator('article.card');
         if (face === 'answer') await showMeaning(page);
         await cardAtRest(page);
+        if (dy) await expect(page.locator('article.card.text-scrolls'), 'the text fits').toHaveCount(0);
         const read = await watchCard(page);
         const box = (await card.boundingBox())!;
         const x = box.x + box.width / 2;
