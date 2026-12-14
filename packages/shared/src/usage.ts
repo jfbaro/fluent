@@ -17,6 +17,8 @@ export const USAGE_KEEP_UNSENT_DAYS = 45;
 export const USAGE_KEEP_LOCAL_DAYS = 90;
 export const USAGE_MAX_DAYS_PER_UPLOAD = 14;
 export const USAGE_MAX_BODY_BYTES = 262_144;
+/** After a fault the phone may upload again this soon, so the owner sees it within the hour (decision 0116) */
+export const USAGE_FAULT_UPLOAD_INTERVAL_MS = 60 * 60 * 1000;
 
 /**
  * Histogram upper bounds in milliseconds. Each histogram has bounds.length + 1 buckets; the last one
@@ -89,6 +91,51 @@ export interface UsageContext {
   planDone?: number;
   /** Cards in today's plan as the progress ring counts them at that moment (hidden left out, Learn 10 more added) */
   planTotal?: number;
+  /** Browser and its major version, for example "safari 26" or "chrome 143" (decision 0116) */
+  browser?: string;
+  /** System and, where the browser tells it, its major version, for example "ios 26" or "android" (decision 0116) */
+  os?: string;
+  /** What a newer release found by the service worker waits for, while one does (decisions 0106, 0116) */
+  updateWaits?: 'download' | 'sign-in' | 'space';
+}
+
+/**
+ * Kinds of fault the app records with their details (decision 0116). Each is explained in FAULT_NOTES
+ * (`usage-notes.ts`). The first five are also counted as before, as error.js, error.promise, error.boot, error.save
+ * and audio.failed.
+ */
+export const FAULT_KINDS = [
+  'script',
+  'promise',
+  'boot',
+  'save',
+  'audio',
+  'crash',
+  'launch',
+  'worker',
+  'rollback',
+  'integrity',
+  'offline',
+  'space'
+] as const;
+export type FaultKind = (typeof FAULT_KINDS)[number];
+
+/**
+ * One fault, as often as it happened in a day (decision 0116). Never the error's text, stack or an address: those
+ * can hold a note, an email or a sign-in detail (decision 0069).
+ */
+export interface UsageFault {
+  kind: FaultKind;
+  /** The error's name, one word such as TypeError or QuotaExceededError; empty when it had none */
+  name: string;
+  /**
+   * Where: a place in Fluent's own scripts as file:line:column ("index-B1c2D3e4.js:1:2345", "sw.js:1:300"), the screen
+   * the app stopped on ("study"), or the kind of file a download was ("assets"); empty when unknown
+   */
+  where: string;
+  /** The release generation that was running; 0 when unknown */
+  generation: number;
+  count: number;
 }
 
 export interface UsageError {
@@ -109,6 +156,8 @@ export interface UsageDay {
   timings: Partial<Record<HistogramName, number[]>>;
   context: UsageContext;
   errors: UsageError[];
+  /** Faults with their details (decision 0116); days from before it have none */
+  faults?: UsageFault[];
 }
 
 /**
@@ -172,6 +221,13 @@ export function ratingsIn(counters: Readonly<Record<string, number>>): number {
 const MAX_COUNTERS = 256;
 const MAX_COUNTER = 1e10;
 export const MAX_ERRORS = 10;
+/** Distinct faults a day keeps; more of one already kept only add to its count (decision 0116) */
+export const MAX_FAULTS = 20;
+
+/** An error's name: one word of letters, as every built-in error and every one of Fluent's own is named */
+export const FAULT_NAME_RE = /^[A-Z][A-Za-z]{0,39}$/;
+/** A place in one of Fluent's own scripts, file:line:column, or a word: a screen or a kind of file */
+const FAULT_WHERE_RE = /^([\w.-]{1,80}\.js:\d{1,7}:\d{1,7}|[a-z][a-z-]{0,23})$/;
 
 /** Part of the learner's local day, for when sessions start */
 export function daypart(hour: number): 'morning' | 'afternoon' | 'evening' | 'night' {
@@ -211,6 +267,19 @@ export function addError(day: UsageDay, message: string, source: string, count =
   else if (day.errors.length < MAX_ERRORS) day.errors.push({ message: m, source: s, count });
 }
 
+/** Adds a fault to its day: one more of the same kind, name, place and release, or a new one while there is room */
+export function addFault(day: UsageDay, fault: Omit<UsageFault, 'count'>, count = 1): void {
+  if (!Number.isFinite(count) || count <= 0) return;
+  const faults = (day.faults ??= []);
+  const same = faults.find(
+    (f) =>
+      f.kind === fault.kind && f.name === fault.name && f.where === fault.where && f.generation === fault.generation
+  );
+  if (same) same.count = Math.min(MAX_COUNTER, same.count + count);
+  else if (faults.length < MAX_FAULTS)
+    faults.push({ kind: fault.kind, name: fault.name, where: fault.where, generation: fault.generation, count });
+}
+
 /** Adds `from` into `into`. The context of `from` wins field by field, as it is the newer one. */
 export function mergeDay(into: UsageDay, from: UsageDay): UsageDay {
   for (const [k, v] of Object.entries(from.counters)) addCount(into, k, v);
@@ -221,7 +290,8 @@ export function mergeDay(into: UsageDay, from: UsageDay): UsageDay {
     for (let i = 0; i < dst.length; i++) dst[i]! += src[i] ?? 0;
   }
   into.context = { ...into.context, ...from.context };
-  for (const e of from.errors) addError(into, e.message, e.source, e.count);
+  for (const e of from.errors ?? []) addError(into, e.message, e.source, e.count);
+  for (const f of from.faults ?? []) addFault(into, f, f.count);
   return into;
 }
 
@@ -256,8 +326,11 @@ const ENUMS: Partial<Record<keyof UsageContext, readonly unknown[]>> = {
   appearance: ['auto', 'day', 'night'],
   interfaceLanguage: ['auto', 'en', 'pt-BR', 'es', 'fr'],
   explanations: ['en', 'pt-BR', 'es', 'fr'],
-  speed: [1, 0.75, 0.5]
+  speed: [1, 0.75, 0.5],
+  updateWaits: ['download', 'sign-in', 'space']
 };
+/** Browser or system as platform.ts names it: a short lowercase name, and a major version when there is one */
+const BROWSER_RE = /^[a-z][a-z-]{1,15}( \d{1,4})?$/;
 const BOOLEANS: (keyof UsageContext)[] = ['standalone', 'reducedMotion', 'persisted', 'offlineReady', 'fullLibrary'];
 const NUMBERS: Partial<Record<keyof UsageContext, [number, number]>> = {
   viewport: [0, 4000],
@@ -302,6 +375,10 @@ export function sanitizeDay(input: unknown): UsageDay | null {
   const target = out.context as Record<string, unknown>;
   if (typeof context.release === 'string' && RELEASE_RE.test(context.release)) target.release = context.release;
   if (isReportedLayout(context.gestures)) target.gestures = context.gestures;
+  for (const key of ['browser', 'os'] as const) {
+    const v = context[key];
+    if (typeof v === 'string' && BROWSER_RE.test(v)) target[key] = v;
+  }
   for (const [key, allowed] of Object.entries(ENUMS) as [keyof UsageContext, readonly unknown[]][]) {
     if (allowed.includes(context[key])) target[key] = context[key];
   }
@@ -320,7 +397,22 @@ export function sanitizeDay(input: unknown): UsageDay | null {
     const count = out.counters[kind];
     if (count) addError(out, label, kind, count);
   }
+
+  // Faults keep only names, places and kinds that fit their patterns (decision 0116); anything else is dropped.
+  if (Array.isArray(raw.faults)) for (const f of raw.faults.slice(0, MAX_FAULTS)) keepFault(out, f);
   return out;
+}
+
+/** Adds a fault received from a device when every field fits its pattern */
+function keepFault(day: UsageDay, input: unknown): void {
+  if (!input || typeof input !== 'object') return;
+  const { kind, name, where, generation, count } = input as Record<string, unknown>;
+  if (!(FAULT_KINDS as readonly unknown[]).includes(kind)) return;
+  if (typeof name !== 'string' || (name !== '' && !FAULT_NAME_RE.test(name))) return;
+  if (typeof where !== 'string' || (where !== '' && !FAULT_WHERE_RE.test(where))) return;
+  if (typeof generation !== 'number' || !Number.isInteger(generation) || generation < 0 || generation > 1e9) return;
+  if (typeof count !== 'number' || !Number.isInteger(count) || count < 1 || count > MAX_COUNTER) return;
+  addFault(day, { kind: kind as FaultKind, name, where, generation }, count);
 }
 
 /** Upload request and response */
@@ -334,4 +426,9 @@ export interface UsageUpload {
 
 export interface UsageUploadResult {
   accepted: { day: string; revision: number }[];
+  /**
+   * False while the owner has diagnostics switched off in the admin (decision 0116): phones then record no fault
+   * details and send nothing early. A Worker older than 0116 leaves it out.
+   */
+  diagnostics?: boolean;
 }

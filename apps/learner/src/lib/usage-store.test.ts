@@ -1,8 +1,25 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { addCount, emptyDay, sanitizeDay, USAGE_UPLOAD_INTERVAL_MS } from '@fluent/shared/usage';
+import {
+  addCount,
+  emptyDay,
+  sanitizeDay,
+  USAGE_FAULT_UPLOAD_INTERVAL_MS,
+  USAGE_UPLOAD_INTERVAL_MS
+} from '@fluent/shared/usage';
 import { utcDay } from '@fluent/shared/time';
-import { addDelta, clearAccount, getKv, keepLocal, prune, records, uploadIfDue } from './usage-store.ts';
+import {
+  addDelta,
+  addUnclaimed,
+  clearAccount,
+  getKv,
+  keepLocal,
+  prune,
+  records,
+  setKv,
+  takeUnclaimed,
+  uploadIfDue
+} from './usage-store.ts';
 
 const DAY = 86_400_000;
 const ACCOUNT = 'acct-1';
@@ -207,4 +224,70 @@ it('keeps no exception text on the phone either: storing a day again drops what 
   expect(stored!.data.counters['error.js']).toBe(2);
   expect(stored!.data.errors).toEqual([]);
   expect(JSON.stringify(stored)).not.toMatch(PRIVATE_TEXT);
+});
+
+it('uploads again after the phone’s clock was set back from a date far ahead (R123)', async () => {
+  const now = Date.now();
+  const ahead = now + 300 * DAY; // the clock was wrong by months when the last upload happened
+  await addDelta(ACCOUNT, delta(utcDay(ahead)));
+  const api = server();
+  expect(await uploadIfDue({ accountId: ACCOUNT, now: ahead, fetchFn: api.fetchFn, online: true })).toBe('sent');
+  await addDelta(ACCOUNT, delta(utcDay(now)));
+  // Back on the right date, the next upload is not 300 days away: no wait is ever longer than a day.
+  expect(await uploadIfDue({ accountId: ACCOUNT, now: now + 60_000, fetchFn: api.fetchFn, online: true })).toBe('sent');
+  expect(api.calls).toHaveBeenCalledTimes(2);
+});
+
+describe('faults (decision 0116)', () => {
+  it('sends a fault an hour after the last upload instead of a day, unless the last attempt failed', async () => {
+    const now = Date.now();
+    await addDelta(ACCOUNT, delta(utcDay(now)));
+    const api = server();
+    expect(await uploadIfDue({ accountId: ACCOUNT, now, fetchFn: api.fetchFn, online: true })).toBe('sent');
+    await addDelta(ACCOUNT, delta(utcDay(now)));
+    const soon = now + USAGE_FAULT_UPLOAD_INTERVAL_MS - 1000;
+    expect(await uploadIfDue({ accountId: ACCOUNT, now: soon, fetchFn: api.fetchFn, urgent: true })).toBe('not-due');
+    const later = now + USAGE_FAULT_UPLOAD_INTERVAL_MS;
+    expect(await uploadIfDue({ accountId: ACCOUNT, now: later, fetchFn: api.fetchFn })).toBe('not-due');
+    const failing = server(500);
+    expect(
+      await uploadIfDue({ accountId: ACCOUNT, now: later, fetchFn: failing.fetchFn, urgent: true, online: true })
+    ).toBe('failed');
+    // After a failure the back-off holds, fault or not
+    expect(await uploadIfDue({ accountId: ACCOUNT, now: later + 1000, fetchFn: api.fetchFn, urgent: true })).toBe(
+      'not-due'
+    );
+  });
+
+  it('keeps the owner’s switch from the Worker’s answer', async () => {
+    await setKv('diagnostics', null);
+    await addDelta(ACCOUNT, delta(utcDay()));
+    const fetchFn = (async () =>
+      new Response(JSON.stringify({ accepted: [], diagnostics: false }), { status: 200 })) as unknown as typeof fetch;
+    await uploadIfDue({ accountId: ACCOUNT, fetchFn, online: true });
+    expect(await getKv('diagnostics')).toBe(false);
+  });
+
+  it('keeps the service worker’s faults, one record per kind, until the app takes them', async () => {
+    const now = Date.now();
+    const fault = { kind: 'offline', name: 'TypeError', where: 'assets', generation: 9 } as const;
+    await addUnclaimed(fault, now);
+    await addUnclaimed(fault, now);
+    await addUnclaimed({ ...fault, kind: 'rollback', name: '', where: '' }, now - DAY);
+    const days = await takeUnclaimed();
+    expect(days.map((d) => [d.day, d.faults])).toEqual([
+      [utcDay(now), [{ ...fault, count: 2 }]],
+      [utcDay(now - DAY), [{ ...fault, kind: 'rollback', name: '', where: '', count: 1 }]]
+    ]);
+    expect(await takeUnclaimed()).toEqual([]);
+  });
+
+  it('keeps a week of the service worker’s faults at most', async () => {
+    const now = Date.now();
+    for (let i = 10; i >= 0; i--)
+      await addUnclaimed({ kind: 'worker', name: 'TypeError', where: 'sw.js:1:2', generation: 1 }, now - i * DAY);
+    const days = await takeUnclaimed();
+    expect(days).toHaveLength(7);
+    expect(days.at(-1)?.day).toBe(utcDay(now));
+  });
 });

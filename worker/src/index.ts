@@ -164,7 +164,8 @@ export default {
       return withSecurityHeaders(await route(request, env, ctx));
     } catch (err) {
       if (err instanceof HttpError) return withSecurityHeaders(fail(err.status, err.code, err.message, err.retryAfter));
-      console.error('unhandled', err instanceof Error ? err.message : String(err));
+      // The error itself, so Workers Logs keeps its stack and groups it under Issues (decision 0116)
+      console.error('unhandled', err instanceof Error ? err : String(err));
       return withSecurityHeaders(fail(500, 'SERVER_ERROR', 'Something went wrong. Try again.'));
     }
   },

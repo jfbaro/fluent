@@ -26,6 +26,7 @@ import { uiLanguage, t } from './i18n.svelte.ts';
 import { guidanceFor, type Guidance, type ListenSpeed, type ThinkSeconds } from './listen-choices.ts';
 import { addHeard, HeardSpans } from './listen-count.ts';
 import { whenListenEnds } from './listen-entry.ts';
+import { mediaFault } from './faults.ts';
 import {
   assemble,
   estimatedSamples,
@@ -322,6 +323,9 @@ class ListenPlayer {
       const problem = err instanceof ListenProblem ? err : storageProblem(err) ? new ListenProblem('storage') : null;
       this.problem = { kind: problem?.kind ?? 'failed', language: problem?.language ?? null };
       this.stage = 'problem';
+      // No connection and recordings not published yet are what the screen explains; the rest are faults (0116)
+      if (this.problem.kind === 'storage') usage.fault('space', err, 'listen');
+      else if (this.problem.kind !== 'offline' && this.problem.kind !== 'missing') usage.fault('audio', err, 'listen');
       return false;
     }
     if (abort.signal.aborted) return false;
@@ -683,7 +687,10 @@ class ListenPlayer {
       if (name === 'AbortError') return;
       this.stage = 'paused';
       if (name === 'NotAllowedError') this.needsTap = true;
-      else this.interrupted = true;
+      else {
+        this.interrupted = true;
+        usage.fault('audio', err, 'listen');
+      }
     }
   }
 
@@ -794,6 +801,7 @@ class ListenPlayer {
 
   private onError = (): void => {
     if (!this.source || this.stage === 'idle' || this.loading) return;
+    usage.fault('audio', mediaFault(this.el?.error), 'listen');
     this.stage = 'paused';
     this.interrupted = true;
   };

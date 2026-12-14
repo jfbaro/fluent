@@ -2,7 +2,7 @@
  * The public privacy policy at /privacy, linked from Google's sign-in screen (decision 0022). It is served by
  * the Worker, not by the learner app, so it opens without signing in and without the app. Keep it in step with
  * decisions 0002 (learning history stays on the device), 0011 (usage statistics), 0013 (Ko-fi), 0014 (sign-up
- * protection) and 0022 (Google sign-in).
+ * protection) and 0022 (Google sign-in). Fault reports (decision 0116) are part of usage statistics.
  */
 
 const HEAD = `<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -11,7 +11,7 @@ const HEAD = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 
 const BODY = `</style></head><body>
 <h1>Fluent privacy policy</h1>
-<p class="muted">Last updated 2026-12-13</p>
+<p class="muted">Last updated 2026-12-14</p>
 
 <p>Fluent is a small app for learning advanced English expressions. It is built to keep as little about you as
 possible. This page says what reaches Fluent's server and why.</p>
@@ -30,8 +30,10 @@ is a file you keep yourself.</p>
     within a day), and for each device you sign in on, a session that lasts up to 180 days. Codes and session
     keys are stored only as one-way fingerprints.</li>
   <li><strong>Usage statistics</strong>, unless you turn them off in Settings › Advanced: one summary per phone per
-    day with counts and timings (for example how many cards were rated, how fast the app opened, which errors
-    happened), and the phone's general settings. Never which card, card text, your notes or anything you type.</li>
+    day with counts and timings (for example how many cards were rated and how fast the app opened), the phone's
+    general settings, its browser and system with their main version numbers (for example Safari 26 on iOS 26), and
+    the faults that happened: the kind of error, its one-word name and the place in Fluent's own code where it
+    happened, never its message. Never which card, card text, your notes or anything you type.</li>
   <li><strong>Expressions you choose to share</strong> with the editor: the expression and meaning you sent, and
     whether the editor accepted it.</li>
   <li><strong>Tips through Ko-fi</strong>, if you leave one: the amount, the name you gave Ko-fi and your
@@ -52,7 +54,8 @@ ads, sells nothing about you and shares nothing with anyone else.</p>
 
 <h2>Your choices</h2>
 <ul>
-  <li>Turn usage statistics off in Settings › Advanced; the days not yet sent are deleted.</li>
+  <li>Turn usage statistics off in Settings › Advanced: nothing more is sent, not even the days recorded but not
+    sent yet. They stay on your phone.</li>
   <li>Sign out in Settings › Account. Your study data stays on the phone for when you sign in again.</li>
   <li>To have your account and everything the server keeps about it deleted, write to the support address shown
     on Google's sign-in screen for Fluent, or ask the person who invited you. It is done within 30 days.</li>

@@ -1,10 +1,11 @@
 /** The admin's sections, in the order of its navigation; the address keeps the open one after #, as in /admin/#users */
 
-export type Section = 'overview' | 'usage' | 'users' | 'submissions' | 'catalog' | 'releases';
+export type Section = 'overview' | 'usage' | 'health' | 'users' | 'submissions' | 'catalog' | 'releases';
 
 export const SECTIONS: { id: Section; label: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'usage', label: 'Usage' },
+  { id: 'health', label: 'Health' },
   { id: 'users', label: 'People' },
   { id: 'submissions', label: 'Submissions' },
   { id: 'catalog', label: 'Catalog' },

@@ -1,6 +1,6 @@
 /** Usage statistics (decision 0011): counted on the phone, kept while offline, uploaded, reported to the admin. */
 import type { Page } from '@playwright/test';
-import { localCount, localUsageDays, showMeaning, swipeCard, wait } from '../support/fluent.ts';
+import { localCount, localUsageDays, offlineReady, showMeaning, swipeCard, wait } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 /** Forgets when the last upload happened, so the next chance to upload takes it */
@@ -250,4 +250,216 @@ test('the admin sees who comes back by sign-up week, how far plans get, Listen a
   await expect(admin.page.getByText('How far the day’s plan got (days, per phone)')).toBeVisible();
   await expect(admin.page.getByRole('heading', { name: 'Listen', exact: true })).toBeVisible();
   await expect(admin.page.getByRole('rowheader', { name: 'Tap to next frame' })).toBeVisible();
+});
+
+/** Every fault stored on the phone, from every day (decision 0116) */
+const localFaults = async (page: Page) => (await localUsageDays(page)).flatMap((d) => d.data.faults ?? []);
+
+/** Asks the app to take what it kept aside (faults from before an account, the worker's) until `found` holds */
+const untilFound = (page: Page, found: (faults: Awaited<ReturnType<typeof localFaults>>) => boolean) =>
+  expect
+    .poll(
+      async () => {
+        if (found(await localFaults(page))) return true;
+        await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+        return false;
+      },
+      { timeout: 20_000, intervals: [500] }
+    )
+    .toBe(true);
+
+/** The owner's switch for fault details, as the phone last heard it (undefined until an upload answered) */
+const storedSwitch = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<unknown>((resolve) => {
+        const r = indexedDB.open('fluent-usage');
+        r.onsuccess = () => {
+          const get = r.result.transaction('kv').objectStore('kv').get('diagnostics');
+          get.onsuccess = () => {
+            r.result.close();
+            resolve(get.result);
+          };
+          get.onerror = () => resolve(undefined);
+        };
+        r.onerror = () => resolve(undefined);
+      })
+  );
+
+/** An uncaught error as Fluent's own code would throw it, with a message that must never leave the phone */
+const throwInFluent = (page: Page, file: string) =>
+  page.evaluate((file) => {
+    const err = new TypeError('jean@example.com wrote a private note');
+    const url = `${location.origin}/assets/${file}`;
+    err.stack = `TypeError: ${err.message}\n    at rate (${url}:1:2345)\n    at ${url}:1:99`;
+    dispatchEvent(new ErrorEvent('error', { error: err, message: err.message, filename: url, lineno: 1, colno: 2345 }));
+  }, file);
+
+test.describe('faults (decision 0116)', () => {
+  test.describe.configure({ mode: 'serial' });
+
+  test('a fault reaches Health with its name and its place in Fluent’s code, never its message', async ({
+    learner: { page },
+    admin
+  }) => {
+    const bodies: string[] = [];
+    await page.route('**/api/v1/usage', async (route) => {
+      bodies.push(route.request().postData() ?? '');
+      await route.continue();
+    });
+    // A name of its own: the local Worker's database keeps what earlier runs sent
+    const file = `index-${Date.now().toString(36)}.js`;
+    await throwInFluent(page, file);
+    await untilFound(page, (faults) => faults.some((f) => f.where === `${file}:1:2345`));
+    await uploadEverything(page);
+    expect(bodies.length).toBeGreaterThan(0);
+    expect(bodies.join('\n')).not.toContain('jean@example.com');
+    expect(bodies.join('\n')).toContain(`${file}:1:2345`);
+
+    const health = (await admin.call('GET', '/api/v1/admin/health?days=7')).json();
+    expect(health.diagnostics).toBe(true);
+    expect(health.faults).toContainEqual(
+      expect.objectContaining({ kind: 'script', name: 'TypeError', where: `${file}:1:2345`, phones: 1 })
+    );
+    const release = health.releases.find((r: { problems: { errors: number } }) => r.problems.errors > 0);
+    expect(release.launches).toBeGreaterThanOrEqual(1);
+    expect(health.platforms.length).toBeGreaterThan(0);
+    expect(health.storage.phones).toBeGreaterThanOrEqual(1);
+
+    await admin.page.goto('/admin/#health');
+    await admin.page.reload();
+    const faults = admin.page.getByRole('region', { name: 'Faults' });
+    await expect(faults.getByRole('rowheader', { name: 'Script error' }).first()).toBeVisible();
+    await expect(faults.getByText(`${file}:1:2345`)).toBeVisible();
+    await expect(admin.page.getByRole('heading', { name: 'Releases' })).toBeVisible();
+    await expect(admin.page.getByRole('heading', { name: 'Storage and updates' })).toBeVisible();
+  });
+
+  test(
+    'a launch that could not open the learner’s data is counted at the next launch that does (R122)',
+    { tag: '@regression' },
+    async ({ learner: { page }, consoleErrors }) => {
+      // The learner's database refuses to open once, as a broken or blocked IndexedDB does
+      await page.addInitScript(() => {
+        if (sessionStorage.getItem('fluent.test.failOpen') !== 'once') return;
+        sessionStorage.setItem('fluent.test.failOpen', 'done');
+        const open = IDBFactory.prototype.open;
+        IDBFactory.prototype.open = function (this: IDBFactory, name: string, version?: number) {
+          if (name.startsWith('fluent-user-')) throw new DOMException('The data store is unavailable', 'UnknownError');
+          return version === undefined ? open.call(this, name) : open.call(this, name, version);
+        };
+      });
+      await page.evaluate(() => sessionStorage.setItem('fluent.test.failOpen', 'once'));
+      await page.reload();
+      await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+      consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter((e) => !e.startsWith('boot failed')));
+
+      await page.reload();
+      await expect(page.locator('article.card .hero')).toBeVisible();
+      await untilFound(page, (faults) => faults.some((f) => f.kind === 'boot' && f.name === 'UnknownError'));
+      expect(await localCount(page, 'error.boot')).toBe(1);
+    }
+  );
+
+  test('a page the browser ends on screen is reported as a crash at the next launch, with its screen', async ({
+    learner: { page },
+    context,
+    browserName
+  }) => {
+    test.skip(browserName !== 'chromium', 'only Chrome can end a page on request');
+    await page.goto('/library');
+    await expect(page.getByRole('heading', { name: 'Library' })).toBeVisible();
+    await wait(500);
+    const cdp = await context.newCDPSession(page);
+    // The page never answers this request: its process is gone
+    const crashed = page.waitForEvent('crash');
+    void cdp.send('Page.crash').catch(() => undefined);
+    await crashed;
+
+    const next = await context.newPage();
+    await next.goto('/');
+    await expect(next.locator('article.card .hero')).toBeVisible();
+    await untilFound(next, (faults) => faults.some((f) => f.kind === 'crash' && f.where === 'library'));
+    expect((await localFaults(next)).find((f) => f.kind === 'crash')?.generation).toBeGreaterThan(0);
+  });
+
+  test('a rating a full phone refused is kept with its error and stored once there is room', async ({
+    learner: { page },
+    consoleErrors
+  }) => {
+    // The phone is full: every write to IndexedDB fails, as both browsers fail it. Chrome's quota override
+    // (Storage.overrideQuotaForOrigin) limits Cache Storage only, not IndexedDB, so the page refuses the writes itself.
+    await page.evaluate(() => {
+      const phone = window as unknown as { fluentFull?: boolean };
+      phone.fluentFull = true;
+      for (const name of ['put', 'add'] as const) {
+        const write = IDBObjectStore.prototype[name] as (...args: unknown[]) => IDBRequest;
+        IDBObjectStore.prototype[name] = function (this: IDBObjectStore, ...args: unknown[]) {
+          if (phone.fluentFull) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+          return write.apply(this, args);
+        };
+      }
+    });
+    await showMeaning(page);
+    await page.keyboard.press('2');
+    await wait(1000);
+    // Nothing reached the store: the fault waits in localStorage
+    expect((await localFaults(page)).some((f) => f.kind === 'save')).toBe(false);
+
+    await page.evaluate(() => ((window as unknown as { fluentFull?: boolean }).fluentFull = false));
+    await untilFound(page, (faults) => faults.some((f) => f.kind === 'save' && f.name === 'QuotaExceededError'));
+    expect((await localFaults(page)).find((f) => f.kind === 'save')?.where).toBe('rate');
+    consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter((e) => !e.startsWith('rate failed')));
+  });
+
+  test('an installed app whose page the browser removed is reported by its service worker', async ({
+    learner: { page }
+  }) => {
+    await offlineReady(page);
+    // The browser cleared Fluent's page from Cache Storage, while the worker's records of it stayed
+    await page.evaluate(async () => {
+      const html = await caches.open('fluent-html-v1');
+      for (const req of await html.keys()) await html.delete(req);
+    });
+    await page.reload();
+    await expect(page.locator('article.card .hero')).toBeVisible();
+    await untilFound(page, (faults) => faults.some((f) => f.kind === 'offline' && f.where === 'page'));
+  });
+
+  test('with fault details switched off the server keeps none, and phones stop recording them', async ({
+    learner: { page },
+    admin
+  }) => {
+    await admin.page.goto('/admin/#health');
+    await admin.page.reload();
+    admin.page.on('dialog', (d) => void d.accept());
+    const details = admin.page.getByRole('region', { name: 'Fault details' });
+    await details.getByRole('button', { name: 'Switch off' }).click();
+    await expect(details.getByRole('button', { name: 'Switch on' })).toBeVisible();
+    const stamp = Date.now().toString(36);
+    const [first, second] = [`index-a${stamp}.js`, `index-b${stamp}.js`] as const;
+    try {
+      await throwInFluent(page, first);
+      await untilFound(page, (faults) => faults.some((f) => f.where === `${first}:1:2345`));
+      await uploadEverything(page);
+      // The phone heard the switch with that upload's answer and keeps it for its next launches
+      await expect.poll(() => storedSwitch(page)).toBe(false);
+      await page.reload();
+      await expect(page.locator('article.card .hero')).toBeVisible();
+      // The next error is counted, without details
+      await throwInFluent(page, second);
+      await expect.poll(() => localCount(page, 'error.js'), { timeout: 10_000 }).toBe(2);
+      await uploadEverything(page);
+      const kept = (await localFaults(page)).map((f) => f.where);
+      expect(kept).not.toContain(`${second}:1:2345`);
+      expect(await localCount(page, 'error.js')).toBe(2);
+      const health = (await admin.call('GET', '/api/v1/admin/health?days=7')).json();
+      expect(health.diagnostics).toBe(false);
+      const places = health.faults.map((f: { where: string }) => f.where);
+      expect(places).not.toContain(`${first}:1:2345`);
+      expect(places).not.toContain(`${second}:1:2345`);
+    } finally {
+      await admin.call('PATCH', '/api/v1/admin/settings', { diagnostics: 'on' });
+    }
+  });
 });

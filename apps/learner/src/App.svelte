@@ -24,6 +24,7 @@
   import { prepareInterface, t, uiLanguage } from './lib/i18n.svelte.ts';
   import { edgeBack, edgeBackSupported } from './lib/edge-back.ts';
   import { frameProbe } from './lib/frames.ts';
+  import { runScreen } from './lib/last-run.ts';
   import { parse, router, tabOf, TABS, type Route, type Tab } from './lib/router.svelte.ts';
   import { tick } from 'svelte';
   import { fade } from 'svelte/transition';
@@ -102,6 +103,9 @@
     study.holdClock(listening);
     if (!listening) endListen();
   });
+
+  // The screen a crash would name (decision 0116)
+  $effect(() => runScreen(route.name));
 
   // Usage statistics: which screens open, and how smooth the push and pop motion is.
   $effect(() => {

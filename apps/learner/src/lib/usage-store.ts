@@ -10,15 +10,18 @@
  * Every day stays on the phone for 90 days so the learner profile (profile.ts) can read it.
  */
 import {
+  USAGE_FAULT_UPLOAD_INTERVAL_MS,
   USAGE_KEEP_LOCAL_DAYS,
   USAGE_KEEP_UNSENT_DAYS,
   USAGE_MAX_BODY_BYTES,
   USAGE_MAX_DAYS_PER_UPLOAD,
   USAGE_UPLOAD_INTERVAL_MS,
   addCount,
+  addFault,
   emptyDay,
   mergeDay,
   type UsageDay,
+  type UsageFault,
   type UsageUpload,
   type UsageUploadResult
 } from '@fluent/shared/usage';
@@ -108,6 +111,43 @@ async function installId(): Promise<string> {
   const id = crypto.randomUUID();
   await setKv('installId', id);
   return id;
+}
+
+/** Days of faults kept for the next account to start, at most (decision 0116) */
+const UNCLAIMED_DAYS = 7;
+
+/**
+ * Keeps a fault the service worker met for the app to count at its next start (decision 0116): the worker knows no
+ * account. One readwrite transaction, so the page taking them at the same moment never loses one.
+ */
+export async function addUnclaimed(fault: Omit<UsageFault, 'count'>, now = Date.now()): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(KV, 'readwrite');
+  const store = tx.objectStore(KV);
+  const get = store.get('unclaimed');
+  get.onsuccess = () => {
+    const days = Array.isArray(get.result) ? (get.result as UsageDay[]) : [];
+    const day = utcDay(now);
+    const same = days.find((d) => d.day === day) ?? days[days.push(emptyDay(day)) - 1]!;
+    addFault(same, fault);
+    store.put(days.slice(-UNCLAIMED_DAYS), 'unclaimed');
+  };
+  await done(tx);
+}
+
+/** Takes the faults the service worker kept, emptying the list in the same transaction */
+export async function takeUnclaimed(): Promise<UsageDay[]> {
+  const db = await openDb();
+  const tx = db.transaction(KV, 'readwrite');
+  const store = tx.objectStore(KV);
+  let days: UsageDay[] = [];
+  const get = store.get('unclaimed');
+  get.onsuccess = () => {
+    if (Array.isArray(get.result)) days = get.result as UsageDay[];
+    if (get.result !== undefined) store.delete('unclaimed');
+  };
+  await done(tx);
+  return days;
 }
 
 /** The account whose statistics may be uploaded in the background; null when signed out or switched off */
@@ -209,11 +249,22 @@ async function markSent(accountId: string, accepted: UsageUploadResult['accepted
   });
 }
 
+/**
+ * Whether an upload may go now. No wait is ever longer than a day, so a next time further ahead than that comes from
+ * a clock that was set back: the upload goes rather than wait for the clock to catch up (R123).
+ */
+function due(state: UploadState, now: number, urgent: boolean): boolean {
+  if (now >= state.nextAttemptAt || state.nextAttemptAt - now > USAGE_UPLOAD_INTERVAL_MS) return true;
+  return urgent && state.attempts === 0 && now - state.lastUploadAt >= USAGE_FAULT_UPLOAD_INTERVAL_MS;
+}
+
 export interface UploadOptions {
   /** Defaults to the active account written by the page */
   accountId?: string;
   /** Ignore the 24-hour cadence (used by tests and after a manual retry) */
   force?: boolean;
+  /** A fault waits to be sent: an hour after the last upload is enough, unless the last attempt failed (0116) */
+  urgent?: boolean;
   now?: number;
   fetchFn?: typeof fetch;
   online?: boolean;
@@ -230,7 +281,7 @@ export async function uploadIfDue(options: UploadOptions = {}): Promise<UploadOu
   if (!accountId) return 'disabled';
   const stateKey = `upload:${accountId}`;
   const state: UploadState = (await getKv<UploadState>(stateKey)) ?? { lastUploadAt: 0, nextAttemptAt: 0, attempts: 0 };
-  if (!options.force && now < state.nextAttemptAt) return 'not-due';
+  if (!options.force && !due(state, now, options.urgent === true)) return 'not-due';
   await prune(accountId, now);
   let pending = (await records(accountId)).filter(isPending);
   if (!pending.length) return 'nothing';
@@ -288,6 +339,8 @@ export async function uploadIfDue(options: UploadOptions = {}): Promise<UploadOu
     }
     const result = (await res.json().catch(() => ({ accepted: [] }))) as UsageUploadResult;
     await markSent(accountId, result.accepted ?? []);
+    // The owner's switch for fault details (decision 0116); a Worker from before it says nothing, which means on
+    if (typeof result.diagnostics === 'boolean') await setKv('diagnostics', result.diagnostics).catch(() => undefined);
     sentAny = true;
     const sentDays = new Set(batch.map((r) => r.day));
     pending = pending.filter((r) => !sentDays.has(r.day));

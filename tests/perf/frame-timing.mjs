@@ -107,8 +107,9 @@ try {
   await measure('turn the card over (tap)', async () => {
     await showMeaning(page);
   });
-  await measure('push: study to library', async () => {
-    await page.click('button[aria-label="Library"]');
+  // Study and Library are tabs since decision 0084: the tab bar switches between them
+  await measure('tab: study to library', async () => {
+    await page.click('nav.tabs a[href="/library"]');
     await wait(600);
   });
   await measure('library scroll (fling)', async () => {
@@ -118,8 +119,8 @@ try {
     }
     await wait(300);
   });
-  await measure('pop: library to study', async () => {
-    await page.click('button[aria-label="Back"]');
+  await measure('tab: library to study', async () => {
+    await page.click('nav.tabs a[href="/"]');
     await wait(600);
   });
 
