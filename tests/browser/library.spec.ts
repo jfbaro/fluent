@@ -8,6 +8,7 @@ import {
   nextCode,
   signOutInApp,
   toCodeSignIn,
+  toFirstCard,
   uniqueEmail,
   wait
 } from '../support/fluent.ts';
@@ -241,7 +242,7 @@ test(
     await page.click('button[type=submit]');
     await page.waitForURL('**/sign-in/code');
     await page.locator('.hidden-input').fill(await nextCode(other, seen));
-    await page.waitForSelector('article.card', { timeout: 20_000 });
+    await toFirstCard(page); // a new account answers Your way first
     await wait(400);
     await openLibrary(page);
     await expect(page.locator('input[type=search]')).toHaveValue('');

@@ -315,7 +315,7 @@ export async function signIn(
 ): Promise<void> {
   await fakeHumanCheck(page.context(), { route: !httpCache });
   await page.goto(`${BASE}/`);
-  await page.waitForURL('**/sign-in');
+  await toSignIn(page);
   await toCodeSignIn(page);
   await page.fill('#email', email);
   const answers: string[] = [];
@@ -330,6 +330,32 @@ export async function signIn(
     page.off('response', noteAnswer);
   }
   await page.locator('.hidden-input').fill(await sentCode());
+  await toFirstCard(page);
+}
+
+/**
+ * From the first screen of someone new on this phone (decision 0079) to Sign in: Get started, or Continue in Safari
+ * where the welcome offers Add to Home Screen first. A profile that signed out opens on Sign in itself.
+ */
+export async function toSignIn(page: Page): Promise<void> {
+  await page.waitForURL(/\/(welcome|sign-in)$/);
+  if (new URL(page.url()).pathname !== '/welcome') return;
+  await page.getByRole('button', { name: /^(Get started|Continue in .+)$/ }).click();
+  await page.waitForURL('**/sign-in');
+}
+
+/**
+ * After signing in, waits for the first card. The first sign-in on a phone asks Your way first (decision 0079): the
+ * helper skips it, so the defaults stay, as they were before that screen.
+ */
+export async function toFirstCard(page: Page): Promise<void> {
+  await page.locator('article.card, .your-way').first().waitFor({ timeout: 20_000 });
+  if (new URL(page.url()).pathname === '/your-way') {
+    await page.getByRole('button', { name: 'Skip', exact: true }).click();
+    await page.waitForSelector('article.card', { timeout: 20_000 });
+    // Study slides in over Your way: the card is where a finger finds it once the slide is over
+    await screenSettled(page);
+  }
   await page.waitForSelector('article.card', { timeout: 20_000 });
 }
 
@@ -379,6 +405,19 @@ export async function comeBackAfter(page: Page, awayMs: number): Promise<void> {
     Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
   }, awayMs);
+}
+
+/**
+ * Puts the tips of the first cards away, as Skip tips does (decision 0079). A tip takes room on the card, so on a
+ * short screen a long back scrolls with it, and up and down are then the text's. A test of a swipe up or down on
+ * the first cards starts from a card without a tip; the tips have tests of their own in gestures.spec.ts.
+ */
+export async function putTipsAway(page: Page): Promise<void> {
+  await cardAtRest(page);
+  const tip = page.locator('article.card .coach');
+  if ((await tip.count()) === 0) return;
+  await tip.getByRole('button', { name: /^(Skip tips|Got it)$/ }).click();
+  await expect(tip).toHaveCount(0);
 }
 
 /** Waits until the study card is at rest: no turn, arrival or return still moving it, so it takes a finger again */

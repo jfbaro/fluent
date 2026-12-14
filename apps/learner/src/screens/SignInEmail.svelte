@@ -89,7 +89,10 @@
       <button class="btn-primary submit" type="submit" disabled={busy} aria-busy={busy}>
         {relayed ? t('continue') : busy ? t('sendingCode') : t('sendCode')}
       </button>
-      {#if relayed && options?.google}<p class="aside">{t('noInvitationNote')}</p>{/if}
+      <!-- Without an invitation, Google is the way in only while its sign-ups are open (R79) -->
+      {#if relayed && options?.google}<p class="aside">
+          {options.google.signUp === 'open' ? t('noInvitationNote') : t('noInvitationPausedNote')}
+        </p>{/if}
     </form>
   </div>
 </div>

@@ -26,6 +26,9 @@ import {
 import { listenRow, recordedCards, saveMisses } from '../../tests/support/listen.ts';
 
 const OUT = process.env.OUT ?? `${ROOT}/docs/design/rendered`;
+/** Safari 26 on an iPhone, which offers the Home Screen before signing in (decision 0079) */
+const IPHONE_SAFARI_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
 const EMAIL = process.env.EMAIL || 'alex@example.com';
 for (const theme of ['day', 'night']) mkdirSync(`${OUT}/${theme}`, { recursive: true });
 
@@ -39,6 +42,8 @@ const ids = await seedDemoHistory(page);
 await seedUsageDays(page, ids.accountId, { used: 10, finished: 9 });
 await page.reload();
 await page.waitForSelector('article.card');
+// A month of history is not a first visit: no guided first card on these renders (renders 30 and 31 show it)
+await page.getByRole('button', { name: 'Skip tips' }).click();
 await page.goto(`${BASE}/progress`);
 await page.waitForSelector('.num');
 const estimate = Number((await page.locator('.num').first().textContent())?.replace(/\D/g, ''));
@@ -148,7 +153,20 @@ for (const scheme of ['light', 'dark']) {
   const signedOut = await browser.newContext({ ...PHONE, colorScheme: scheme });
   await fakeHumanCheck(signedOut);
   const p = await signedOut.newPage();
-  await p.goto(`${BASE}/sign-in`);
+  // The welcome of someone new on this phone (decision 0079); in Safari on an iPhone it offers the Home Screen first
+  await p.goto(`${BASE}/`);
+  await p.waitForURL('**/welcome');
+  await wait(500);
+  await p.screenshot({ path: `${OUT}/${theme}/28-welcome.png` });
+  const iphone = await browser.newContext({ ...PHONE, colorScheme: scheme, userAgent: IPHONE_SAFARI_UA });
+  const w = await iphone.newPage();
+  await w.goto(`${BASE}/`);
+  await w.waitForURL('**/welcome');
+  await wait(500);
+  await w.screenshot({ path: `${OUT}/${theme}/27-welcome-iphone-safari.png` });
+  await iphone.close();
+  await p.getByRole('button', { name: 'Get started' }).click();
+  await p.waitForURL('**/sign-in');
   await p.locator('button.google').waitFor();
   await wait(500);
   await p.screenshot({ path: `${OUT}/${theme}/01-sign-in.png` });
@@ -162,10 +180,35 @@ for (const scheme of ['light', 'dark']) {
   await p.click('button[type=submit]');
   await p.waitForURL('**/sign-in/code');
   await wait(600);
-  await p.locator('.hidden-input').fill((await nextCode(EMAIL, seen)).slice(0, 5));
+  const code = await nextCode(EMAIL, seen);
+  await p.locator('.hidden-input').fill(code.slice(0, 5));
   await wait(500);
   await p.screenshot({ path: `${OUT}/${theme}/02-one-time-code.png` });
   await signedOut.close();
+
+  // Your way and the guided first card, for someone signing in on this phone for the first time
+  const first = await browser.newContext({ ...PHONE, colorScheme: scheme });
+  await fakeHumanCheck(first);
+  const f = await first.newPage();
+  const newEmail = `first-${theme}-${Date.now()}@example.com`;
+  await f.goto(`${BASE}/sign-in/email`);
+  await f.fill('#email', newEmail);
+  const before = codeCount(newEmail);
+  await f.click('button[type=submit]');
+  await f.waitForURL('**/sign-in/code');
+  await f.locator('.hidden-input').fill(await nextCode(newEmail, before));
+  await f.waitForURL('**/your-way');
+  await wait(600);
+  await f.screenshot({ path: `${OUT}/${theme}/29-your-way.png` });
+  await f.getByRole('button', { name: 'Start studying' }).click();
+  await f.locator('article.card .coach').waitFor();
+  await wait(700);
+  await f.screenshot({ path: `${OUT}/${theme}/30-first-card-tip.png` });
+  await f.locator('article.card .hero').click();
+  await f.locator('article.card .meaning').waitFor();
+  await wait(900);
+  await f.screenshot({ path: `${OUT}/${theme}/31-first-card-tip-back.png` });
+  await first.close();
 
   // Production's code way in, where an administrator relays codes by invitation (decision 0076)
   const relayed = await browser.newContext({ ...PHONE, colorScheme: scheme });
@@ -191,6 +234,7 @@ for (const scheme of ['light', 'dark']) {
   await quietPrompts(listenCtx);
   const p = await listenCtx.newPage();
   await signIn(p, `listen-${theme}@example.com`);
+  await p.getByRole('button', { name: 'Skip tips' }).click();
   const recorded = await recordedCards(p);
   if (!recorded.length) {
     console.log('Listen skipped: start the Worker with --audio-fixtures to render it');

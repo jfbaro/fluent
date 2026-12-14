@@ -6,6 +6,7 @@
    */
   import Brand from '../components/Brand.svelte';
   import ButtonLabel from '../components/ButtonLabel.svelte';
+  import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { app } from '../lib/app.svelte.ts';
   import { t } from '../lib/i18n.svelte.ts';
@@ -16,6 +17,8 @@
   let error = $state('');
   let refusedTitle: HTMLHeadingElement | undefined = $state();
   const options = $derived(app.signInOptions);
+  /** Opened from the welcome, which Back returns to (decision 0079) */
+  const fromWelcome = router.backTarget() === '/welcome';
   /** Codes come from the person who invited you, not by email */
   const relayed = $derived(options?.signUp === 'invite');
 
@@ -70,6 +73,9 @@
 
 <div class="screen">
   <TopBar>
+    {#snippet left()}{#if fromWelcome}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}>
+          <Icon name="back" size={28} />
+        </button>{/if}{/snippet}
     {#snippet center()}<Brand />{/snippet}
   </TopBar>
   <div class="surface">
