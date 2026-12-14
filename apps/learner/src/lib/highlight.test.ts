@@ -49,4 +49,14 @@ describe('highlight', () => {
     // A short word is not found inside a longer one
     expect(highlight('We acted only once.', 'act on')).toBeNull();
   });
+
+  it('reads "..." in a pattern as the words that fill it, and keeps the words around it', () => {
+    expect(match('The problem is not so much cost as uncertainty.', 'not so much ... as ...')).toBe(
+      'not so much cost as'
+    );
+    expect(match('Every change needs an owner, be it a small fix or a major release.', 'be it ... or ...')).toBe(
+      'be it a small fix or'
+    );
+    expect(match('Not that I oppose the proposal, but it needs testing.', 'not that ...')).toBe('Not that');
+  });
 });

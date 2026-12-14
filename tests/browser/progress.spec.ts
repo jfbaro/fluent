@@ -1,7 +1,11 @@
 /** Progress, computed on the phone from local history (requirements: Progress). */
+import type { Page } from '@playwright/test';
 import { seedDemoHistory, seedUsageDays, setEstimateGain } from '../support/demo-history.ts';
 import { localCount, settingsSaved, showMeaning } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
+
+/** The row of Progress with this title: "Your level" also says "new cards", so a row is found by its title alone */
+const metric = (page: Page, title: string) => page.locator('.metric', { has: page.getByText(title, { exact: true }) });
 
 test('a new learner sees what will appear once they study', async ({ learner: { page } }) => {
   await page.goto('/progress');
@@ -29,23 +33,21 @@ test(
     await expect(page.getByRole('radio', { name: '7 days' })).toHaveAttribute('aria-checked', 'true');
     const reviewsChart = page.locator('.chart').first();
     await expect(reviewsChart.locator('.axis-tick')).toHaveCount(7);
-    await expect(page.locator('.metric').first()).toContainText('90%');
-    await expect(page.locator('.metric').first()).toContainText('45 of 50 scheduled recalls');
-    await expect(page.locator('.metric', { hasText: 'Reviews' })).toContainText('72');
-    await expect(page.locator('.metric', { hasText: 'New cards' })).toContainText('12');
+    await expect(metric(page, 'Recall retention')).toContainText('90%');
+    await expect(metric(page, 'Recall retention')).toContainText('45 of 50 scheduled recalls');
+    await expect(metric(page, 'Reviews')).toContainText('72');
+    await expect(metric(page, 'New cards')).toContainText('12');
     // Every bar is drawn in proportion to the busiest day, and the table holds the same numbers
     const values = (await page.locator('table.visually-hidden').first().locator('td').allTextContents()).map(Number);
     expect(values).toEqual([6, 10, 15, 10, 6, 11, 14]);
 
     await page.getByRole('radio', { name: 'Today' }).click();
     await expect(page.locator('h2.group')).toHaveText('Reviews by hour');
-    await expect(page.locator('.metric', { hasText: 'Reviews' })).toContainText('14');
+    await expect(metric(page, 'Reviews')).toContainText('14');
 
     await page.getByRole('radio', { name: '30 days' }).click();
     await expect(reviewsChart.locator('.col')).toHaveCount(30);
-    const month = Number(
-      (await page.locator('.metric', { hasText: 'Reviews' }).locator('.m-value').textContent())?.replace(/\D/g, '')
-    );
+    const month = Number((await metric(page, 'Reviews').locator('.m-value').textContent())?.replace(/\D/g, ''));
     expect(month).toBeGreaterThan(72);
   }
 );
@@ -56,8 +58,8 @@ test('rating a card updates Progress straight away @smoke', async ({ learner: { 
   await page.waitForTimeout(800);
   await page.goto('/progress');
   await page.getByRole('radio', { name: 'Today' }).click();
-  await expect(page.locator('.metric', { hasText: 'Reviews' })).toContainText('1');
-  await expect(page.locator('.metric', { hasText: 'New cards' })).toContainText('1');
+  await expect(metric(page, 'Reviews')).toContainText('1');
+  await expect(metric(page, 'New cards')).toContainText('1');
 });
 
 test('Progress shows the target, time and days studied, what comes up and the hardest expressions (decision 0065)', async ({
@@ -65,12 +67,12 @@ test('Progress shows the target, time and days studied, what comes up and the ha
 }) => {
   await seedDemoHistory(page);
   await page.goto('/progress');
-  await expect(page.locator('.metric').first()).toContainText('Your target: 90%');
-  await expect(page.locator('.metric', { hasText: 'Days studied' })).toContainText('7 of 7');
-  await expect(page.locator('.metric', { hasText: 'Time studied' }).locator('.m-value')).toHaveText(/^\d+\smin$/);
+  await expect(metric(page, 'Recall retention')).toContainText('Your target: 90%');
+  await expect(metric(page, 'Days studied')).toContainText('7 of 7');
+  await expect(metric(page, 'Time studied').locator('.m-value')).toHaveText(/^\d+\smin$/);
   await page.getByRole('radio', { name: 'Today' }).click();
-  await expect(page.locator('.metric', { hasText: 'Days studied' })).toHaveCount(0);
-  await expect(page.locator('.metric', { hasText: 'Time studied' })).toBeVisible();
+  await expect(metric(page, 'Days studied')).toHaveCount(0);
+  await expect(metric(page, 'Time studied')).toBeVisible();
 
   // Coming up: seven days from today, today's 14 cards still due in the plan among them.
   const coming = page.locator('.chart').nth(1);
@@ -110,7 +112,7 @@ test(
     await expect(page.getByText('Make your plan lighter?')).toHaveCount(0);
     await expect.poll(() => localCount(page, 'suggestion.dismissed')).toBe(1);
     await page.reload();
-    await expect(page.locator('.metric').first()).toBeVisible();
+    await expect(metric(page, 'Recall retention')).toBeVisible();
     await expect(page.getByText('Make your plan lighter?')).toHaveCount(0);
   }
 );

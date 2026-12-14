@@ -20,7 +20,8 @@ Commands, each safe to re-run:
   compare   Measure the sample of each voice: how well Whisper understands it in each language, its pitch, how much
             the pitch moves, how statements end, and its pace. Adds the table to the sample page.
   generate  Record into audio/seed/<voice>/ (16-bit WAV). Resumable: a line whose words, voice and settings did not change is
-            skipped. Keeps a count of characters per provider and month in audio/characters.json and stops before
+            skipped, and clips that say old words come first. Keeps a count of characters per provider and month in
+            audio/characters.json and stops before
             the free tier runs out (--monthly-cap). --dry-run checks the key and voice and records nothing.
             --retake records again, with a small change, the clips the check failed (three takes at most).
   check     Measure every recorded clip and transcribe it back with Whisper; write audio/seed/<voice>/check.json
@@ -31,7 +32,8 @@ Commands, each safe to re-run:
   master    From the seed only: trim silence, two-pass loudness normalisation to -16 LUFS, a 60 ms tail, mono MP3 at
             a constant 64 kbps, named by the SHA-256 of its bytes (audio/app/<sha>.mp3). Study's English clips go
             into content/audio/audio-manifest.json; Listen's other meanings and narration into
-            content/audio/listen-manifest.json. Clips that failed the check are left out.
+            content/audio/listen-manifest.json. Clips that failed the check, that say words the catalog has since
+            changed, or whose card left the catalog are left out; their recordings stay in the seed.
 
 On the Mac (Python 3.9+, ffmpeg; Whisper in ~/.venvs/fluent-audio for the check):
   npm run audio:plan
@@ -115,11 +117,16 @@ def read_json(path: Path, default):
     return json.loads(path.read_text("utf-8")) if path.exists() else default
 
 
-def write_json(path: Path, value):
+def replace_text(path: Path, text: str):
+    """Writes the file whole: a reader gets the old text or the new one, never half of one"""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.tmp")
-    tmp.write_text(json.dumps(value, ensure_ascii=False, indent=1, sort_keys=True), "utf-8")
+    tmp.write_text(text, "utf-8")
     tmp.replace(path)
+
+
+def write_json(path: Path, value):
+    replace_text(path, json.dumps(value, ensure_ascii=False, indent=1, sort_keys=True))
 
 
 def shown(path: Path) -> str:
@@ -198,6 +205,11 @@ def is_recorded(x: dict, manifest: dict, voice, folder: Path) -> bool:
     out = folder / x["name"]
     entry = manifest.get(x["name"], {})
     return entry.get("hash") == line_hash(x, voice) and out.exists() and out.stat().st_size > 44
+
+
+def says_old_words(entry: dict | None, text: str | None) -> bool:
+    """Whether a clip was recorded from words the catalog or the narration has since changed"""
+    return entry is not None and text is not None and entry.get("text") != text
 
 
 def lines_to_record(store, manifest: dict, languages, retake: bool = False) -> list[dict]:
@@ -535,6 +547,8 @@ def cmd_generate(args):
     lines = lines_to_record(store, manifest, args.languages, args.retake)
     if args.retake:
         lines = [x for x in lines if x.get("take", 1) > manifest.get(x["name"], {}).get("take", 1)]
+    # Under a monthly cap, a clip that says old words comes before a line with no clip yet (decision 0086)
+    lines.sort(key=lambda x: not says_old_words(manifest.get(x["name"]), x["text"]))
     title = "Retakes of clips that failed the check" if args.retake else "This run"
     todo = report(lines, voice, store.dir, manifest,
                   f"{title} ({'dry run, records nothing' if args.dry_run else 'recording'})")
@@ -711,7 +725,13 @@ def cmd_master(args):
     cache = read_json(cache_path, {})
     if args.archive_flac:
         store.flac.mkdir(parents=True, exist_ok=True)
-    wanted = {n: m for n, m in seed.items() if (is_study_clip(m) or is_listen_clip(m)) and (store.dir / n).exists()}
+    # A clip is named in the manifests only while it says what its card says now: an edited line goes back to the
+    # device voice until it is recorded again, and a retired card's clips stay in the seed but leave the app (R84).
+    said_now = {x["name"]: x["text"] for x in build_lines(load_cards(), load_prompts(), LANGUAGES)}
+    recorded = {n: m for n, m in seed.items() if (is_study_clip(m) or is_listen_clip(m)) and (store.dir / n).exists()}
+    old_words = sum(1 for n, m in recorded.items() if says_old_words(m, said_now.get(n)))
+    retired = sum(1 for n in recorded if n not in said_now)
+    wanted = {n: m for n, m in recorded.items() if said_now.get(n) == m["text"]}
     failed = sorted(n for n, m in wanted.items()
                     if checks.get(n, {}).get("hash") == m["hash"] and checks[n]["status"] == "fail")
     unchecked = sum(1 for n, m in wanted.items() if checks.get(n, {}).get("hash") != m["hash"])
@@ -729,7 +749,7 @@ def cmd_master(args):
             digest, size, rate = master_one(src, args.bitrate)
         if args.archive_flac:
             flac = store.flac / f"{src.stem}.flac"
-            if not flac.exists():
+            if not flac.exists() or flac.stat().st_mtime_ns < src.stat().st_mtime_ns:
                 ffmpeg("-i", str(src), "-c:a", "flac", "-compression_level", "8", str(flac))
         with lock:
             cache[key] = {"sha256": digest, "bytes": size, "rate": rate}
@@ -758,13 +778,16 @@ def cmd_master(args):
           f" Files in {APP_DIR}.")
     if failed:
         print(f"  Left out {len(failed):,} clips that failed the check (see {store.review}).")
+    if old_words:
+        print(f"  Left out {old_words:,} clips that say old words: generate records them again.")
+    if retired:
+        print(f"  Left out {retired:,} clips of retired cards; their recordings are kept in {store.dir}.")
     if unchecked:
         print(f"  {unchecked:,} clips have not been checked yet: run the check command.")
 
 
 def write_manifest(path: Path, value: dict):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=1) + "\n", "utf-8")
+    replace_text(path, json.dumps(value, ensure_ascii=False, indent=1) + "\n")
 
 
 def main(argv=None):

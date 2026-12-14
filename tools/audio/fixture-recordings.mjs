@@ -54,7 +54,7 @@ rmSync(folders.clips, { recursive: true, force: true });
 mkdirSync(folders.clips, { recursive: true });
 const files = Object.fromEntries(Object.entries(TONES).map(([kind, spec]) => [kind, tone(spec)]));
 
-const catalog = parseCsv(readFileSync(join(root, 'content/catalog/candidates-v8.1.0.csv'), 'utf8'));
+const catalog = parseCsv(readFileSync(join(root, 'content/catalog/catalog.csv'), 'utf8'));
 const cards = catalog.slice(-CARD_COUNT).map((r) => ({ id: r.id, term: r.term }));
 const sortById = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
