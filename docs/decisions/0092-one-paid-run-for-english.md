@@ -32,6 +32,6 @@ catalog's recordings are served only to someone signed in.
 US$0.84. Whisper failed none of the clips in the end; it lists the doubtful ones to listen to.
 
 **Consequences.** Every catalog card has its three English recordings: 9,696 of 9,696. The manifests name 14,853 clips.
-The full library grows from 253 to 294 MB, as 0086 expected. January still records 4,817 lines (362,672 characters): the
+The full library grows from 253 to 294 MB, as 0086 expected. The index of the recordings is complete too, which brings what a phone needs offline to 5.0 MB, so that budget goes from 5,000 to 5,200 KB. January still records 4,817 lines (362,672 characters): the
 new cards' meanings in Portuguese and Spanish, all of French, and its narration. Six Portuguese and Spanish meanings wait
 for a person to listen ([0053](0053-a-person-decides-a-doubtful-clip.md)).
