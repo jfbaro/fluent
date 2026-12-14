@@ -18,7 +18,7 @@ const SMALLEST_CHECK = 25;
  * @param {string} base the site's address
  * @param {string} token its publish token
  */
-export function publisher(base, token, { fetch: get = fetch, wait = pause } = {}) {
+export function publisher(base, token, { fetch: get = fetch, wait = pause, log = console.log } = {}) {
   const site = base.replace(/\/$/, '');
   if (token.length < 32) throw new Error(`Missing the publish token of ${site}.`);
   const auth = { Authorization: `Bearer ${token}` };
@@ -35,6 +35,7 @@ export function publisher(base, token, { fetch: get = fetch, wait = pause } = {}
         res = await get(`${site}${path}`, { ...init, headers: { ...auth, ...(init.headers ?? {}) } });
       } catch (error) {
         if (attempt < 4) {
+          log(`  ${init.method ?? 'GET'} ${path}: ${error.message}; trying again`);
           await wait(1000 * 2 ** attempt);
           continue;
         }
@@ -46,6 +47,7 @@ export function publisher(base, token, { fetch: get = fetch, wait = pause } = {}
       if (res.ok) return res;
       const text = await res.text();
       if (attempt < 4 && (res.status === 429 || res.status >= 500)) {
+        log(`  ${init.method ?? 'GET'} ${path}: HTTP ${res.status}; trying again`);
         await wait(1000 * 2 ** attempt);
         continue;
       }
@@ -80,6 +82,7 @@ export function publisher(base, token, { fetch: get = fetch, wait = pause } = {}
         } catch (error) {
           if (error.status !== 503 || chunk.length <= SMALLEST_CHECK) throw error;
           const half = Math.ceil(chunk.length / 2);
+          log(`  the site refused a check of ${chunk.length} objects; asking about ${half} at a time`);
           await check(chunk.slice(0, half));
           await check(chunk.slice(half));
           return;

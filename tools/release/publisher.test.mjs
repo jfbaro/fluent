@@ -7,6 +7,7 @@ import { CHECK_BATCH } from './batches.mjs';
 import { publisher } from './publisher.mjs';
 
 const BASE = 'https://fluent-staging.example';
+const log = () => {};
 const TOKEN = 't'.repeat(40);
 
 const objects = (count) =>
@@ -26,7 +27,7 @@ function site(most) {
     const missing = asked.filter((o) => parseInt(o.key.slice(6, 70), 16) % 2).map((o) => o.key);
     return Response.json({ missing, conflicts: [] });
   };
-  return { checks, api: publisher(BASE, TOKEN, { fetch, wait: async () => {} }) };
+  return { checks, api: publisher(BASE, TOKEN, { fetch, wait: async () => {}, log }) };
 }
 
 describe('asking a site which objects it lacks', () => {
@@ -36,6 +37,22 @@ describe('asking a site which objects it lacks', () => {
     const missing = await api.missing(all);
     expect([...missing].sort()).toEqual(all.filter((_, i) => i % 2).map((o) => o.key));
     expect(Math.max(...checks)).toBeLessThanOrEqual(CHECK_BATCH);
+  });
+
+  it('says on the console when a check is split and when a call is tried again', async () => {
+    const lines = [];
+    const checks = [];
+    const fetch = async (url, init) => {
+      const asked = JSON.parse(init.body).objects;
+      checks.push(asked.length);
+      if (asked.length > 50) return new Response('error code: 1102', { status: 503 });
+      return Response.json({ missing: [], conflicts: [] });
+    };
+    await publisher(BASE, TOKEN, { fetch, wait: async () => {}, log: (line) => lines.push(line) }).missing(
+      objects(CHECK_BATCH)
+    );
+    expect(lines).toContain('  the site refused a check of 100 objects; asking about 50 at a time');
+    expect(lines.filter((l) => l.endsWith('HTTP 503; trying again'))).toHaveLength(4);
   });
 
   it('stops with the site’s answer when it refuses even a small check, without splitting it further', async () => {
@@ -57,7 +74,7 @@ describe('asking a site which objects it lacks', () => {
       if (++calls === 1) throw new TypeError('fetch failed', { cause: { code: 'ECONNRESET' } });
       return Response.json({ missing: JSON.parse(init.body).objects.map((o) => o.key), conflicts: [] });
     };
-    const api = publisher(BASE, TOKEN, { fetch, wait: async () => {} });
+    const api = publisher(BASE, TOKEN, { fetch, wait: async () => {}, log });
     expect(await api.missing(objects(3))).toEqual(new Set(objects(3).map((o) => o.key)));
     expect(calls).toBe(2);
   });
@@ -68,7 +85,7 @@ describe('asking a site which objects it lacks', () => {
       calls++;
       throw new TypeError('fetch failed', { cause: { code: 'ECONNRESET' } });
     };
-    const api = publisher(BASE, TOKEN, { fetch, wait: async () => {} });
+    const api = publisher(BASE, TOKEN, { fetch, wait: async () => {}, log });
     await expect(api.missing(objects(3))).rejects.toThrow(/missing: fetch failed \(ECONNRESET\)/);
     expect(calls).toBe(5);
   });
