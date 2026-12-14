@@ -4,7 +4,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Env } from './env.ts';
 
-vi.mock('./auth.ts', () => ({ getUser: async () => ({ id: 'u1', role: 'learner', status: 'active' }) }));
+const session = vi.hoisted(() => ({ user: { id: 'u1', role: 'learner', status: 'active' } as object | null }));
+vi.mock('./auth.ts', () => ({ getUser: async () => session.user }));
 const { serveObject } = await import('./objects.ts');
 const { serveLearnerHtml } = await import('./publication.ts');
 
@@ -87,5 +88,26 @@ describe('a phone that already has the file gets 304 behind Cloudflare', () => {
     expect((await ask('*')).status).toBe(304);
     expect((await ask('W/"abd"')).status).toBe(200);
     expect((await ask('"ab"c"')).status).toBe(200);
+  });
+});
+
+// A phone whose session ended (its cookie ran out, or the account signed out on the server) must still take a new
+// release, or an app whose page cannot ask to sign in again stays on it for good. Code, manifests and catalog text are
+// all built from the public repository; only the recordings cost money to serve, so only they need a session.
+describe('what a phone without a session gets', () => {
+  it('release manifests, code and catalog text, but no recordings (R112)', async () => {
+    const { env } = r2();
+    session.user = null;
+    try {
+      for (const path of ['/releases/abc.json', '/assets/app.js', '/content/catalog-en.json']) {
+        const res = await serveObject(request(path), env, path);
+        expect(res.status, path).toBe(200);
+        expect(res.headers.get('Cache-Control'), path).toBe('public, max-age=31536000, immutable');
+      }
+      const clip = await serveObject(request('/audio/clip.mp3'), env, '/audio/clip.mp3');
+      expect(clip.status).toBe(401);
+    } finally {
+      session.user = { id: 'u1', role: 'learner', status: 'active' };
+    }
   });
 });

@@ -565,6 +565,8 @@ async function sliceRange(full: Response, header: string): Promise<Response> {
 // ---------------------------------------------------------------------------------------------
 
 let discovering: Promise<void> | null = null;
+/** Whether the look in progress may begin a first installation */
+let discoveringInstall = false;
 let lastDiscovery = 0;
 
 function meta(html: string, name: string): string | null {
@@ -573,13 +575,22 @@ function meta(html: string, name: string): string | null {
   return re.exec(html)?.[1] ?? null;
 }
 
-function discover(force = false): Promise<void> {
-  if (discovering) return discovering;
+/**
+ * Looks for a new release and downloads it. `install` comes only from the signed-in app's setup: the Worker serves
+ * releases without a session (decision 0113), so a phone with nothing installed yet waits for it, and someone who never
+ * signs in downloads nothing. A first installation that stopped halfway, and every update, go on at any look.
+ */
+function discover(force = false, install = false): Promise<void> {
+  // The app's setup arriving during a look that may not install looks again right after it
+  if (discovering) return install && !discoveringInstall ? discovering.then(() => discover(true, true)) : discovering;
   if (!force && Date.now() - lastDiscovery < 60_000) return Promise.resolve();
+  discoveringInstall = install;
   discovering = (async () => {
     lastDiscovery = Date.now();
     updateStopped = null;
     try {
+      const before = await control();
+      if (!before.active && !before.candidate && !install) return;
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 15_000);
       // A worker-initiated request is not intercepted by this worker's navigation handler. The timer covers the whole
@@ -610,12 +621,14 @@ function discover(force = false): Promise<void> {
       const ctl = await control();
       if (generation < ctl.highestGeneration) return; // stale edge response: never downgrade
       const snapshotId = await sha256Hex(html);
-      if (snapshotId === ctl.active || snapshotId === ctl.candidate) {
+      const existing = await getRelease(snapshotId);
+      // Only a release that failed to start is refused for good. Workers before decision 0055 (generation 3) also
+      // refused one whose download a dropped connection cut off (R51), which never started: take that one afresh (R113).
+      if (existing?.state === 'quarantined' && existing.bootAttempts > 0) return;
+      if (existing?.state !== 'quarantined' && (snapshotId === ctl.active || snapshotId === ctl.candidate)) {
         if (snapshotId === ctl.candidate) await stage(snapshotId);
         return;
       }
-      const existing = await getRelease(snapshotId);
-      if (existing?.state === 'quarantined') return;
       await (
         await caches.open(HTML_CACHE)
       ).put(
@@ -873,7 +886,7 @@ self.addEventListener('message', (event) => {
         if (bulk === 'waiting-wifi' && !onCellular()) void startBulk();
         return reply();
       case 'setup':
-        await discover(true);
+        await discover(true, true);
         return reply();
       case 'check-update':
         await discover(true);

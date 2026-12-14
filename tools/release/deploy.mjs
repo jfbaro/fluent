@@ -50,7 +50,7 @@ const staging = sitePublisher(root, siteOf({ staging: true }));
 const commit = checkoutCommit(root);
 let pass = null;
 if (site.name === 'production') {
-  const gate = await productionProblems(root, staging);
+  const gate = await productionProblems(root, staging, sitePublisher(root, site));
   if (onGitHub) gate.problems.push(...(await siteFilesProblems()));
   if (gate.problems.length) {
     console.error(
