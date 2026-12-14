@@ -271,7 +271,7 @@ test('releases on staging: Publish to production says what is missing, asks firs
     check('Staging runs like production'),
     check('The commit is on main'),
     check(
-      'Every check on GitHub is green, with every journey in Chrome and Safari',
+      'Every check on GitHub is green, with every journey and the update rehearsal in Chrome and Safari',
       green ? null : 'Every journey / safari, part 2: failure.'
     ),
     check('Production does not serve this release yet')
