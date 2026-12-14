@@ -1,6 +1,6 @@
 /**
  * Studying (requirements: Study, Gestures, Scheduling; decisions 0059 and 0070): a tap turns the card either way, left
- * and right rate Missed it or Knew it from either face (Missed it on a front not turned yet shows the meaning first),
+ * and right rate Missed it or Knew it from either face (decision 0096: Missed it rates from the front too),
  * up is Know it by heart, down and Hide card hide on both faces, Undo, the keyboard, the count, the cards that come
  * back and the end states; new cards at the learner's level (decision 0082).
  */
@@ -24,6 +24,7 @@ import {
   tabLink,
   todaysPlan,
   uniqueEmail,
+  useInterface,
   wait,
   WHOLE_IPHONE_15,
   type Graded
@@ -165,6 +166,69 @@ test.describe('faces', () => {
     await expect(count(page)).toHaveText(/^0 \//);
   });
 
+  test(
+    'Hide card shows its swipe as the other gestures do: the down arrow on its button, its drag label and what it did, in the type of Know it by heart, under it, in every language (R99)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await putTipsAway(page);
+      // The arrow of each swipe, as the Swipe guide draws it: left, right, up, down
+      await page.goto('/settings/swipe-guide');
+      await expect(page.locator('.rows .arrow svg')).toHaveCount(4);
+      const arrows = await page.locator('.rows .arrow svg').evaluateAll((svgs) => svgs.map((s) => s.innerHTML));
+      const [up, down] = arrows.slice(2);
+      expect(down, 'up and down have their own arrows').not.toBe(up);
+      const svgOf = (selector: string) => page.locator(selector).locator('svg').first().innerHTML();
+      const look = (selector: string) =>
+        page.locator(selector).evaluate((el) => {
+          const s = getComputedStyle(el);
+          return { color: s.color, size: s.fontSize, weight: s.fontWeight };
+        });
+      for (const [language, code] of [
+        ['Español', 'es'],
+        ['Français', 'fr'],
+        ['Português', 'pt-BR'],
+        ['English', 'en']
+      ] as const) {
+        await useInterface(page, language, code);
+        await page.goto('/');
+        await cardAtRest(page);
+        for (const face of ['front', 'back'] as const) {
+          if (face === 'back') await showMeaning(page);
+          const where = `${code}, ${face}`;
+          expect(await svgOf('article.card button.known'), `${where}: Know it by heart shows the up arrow`).toBe(up);
+          expect(await svgOf('article.card button.hide'), `${where}: Hide card shows the down arrow`).toBe(down);
+          expect(await look('article.card button.hide'), `${where}: one type for both`).toEqual(
+            await look('article.card button.known')
+          );
+          const known = (await page.locator('article.card button.known').boundingBox())!;
+          const hide = (await page.locator('article.card button.hide').boundingBox())!;
+          expect(hide.y, `${where}: up above down`).toBeGreaterThanOrEqual(known.y + known.height - 1);
+          const knownArrow = (await page.locator('article.card button.known svg').boundingBox())!;
+          const hideArrow = (await page.locator('article.card button.hide svg').boundingBox())!;
+          expect(Math.abs(hideArrow.x - knownArrow.x), `${where}: the two arrows line up`).toBeLessThan(1);
+        }
+      }
+      // A drag down names Hide card with the down arrow, as a drag up names Know it by heart with the up arrow
+      await page.goto('/');
+      await cardAtRest(page);
+      const box = (await page.locator('article.card').boundingBox())!;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height * 0.3;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      for (let i = 1; i <= 12; i++) await page.mouse.move(x, y + i * 22);
+      await expect(page.locator('article.card')).toHaveAttribute('data-swipe', 'down');
+      expect(await svgOf('article.card .label-down'), 'the drag label shows the down arrow').toBe(down);
+      expect(await svgOf('article.card .label-up'), 'the drag label up shows the up arrow').toBe(up);
+      await page.mouse.up();
+      await page.locator('dialog[open]').getByRole('button', { name: 'Hide card' }).click();
+      // What it did rises from where the card went, with the arrow of its swipe, as a rating's does
+      const result = page.locator('.results .result[data-action="hide"]');
+      await expect(result).toHaveCount(1);
+      expect(await result.locator('svg').innerHTML(), 'Card hidden shows the down arrow').toBe(down);
+    }
+  );
+
   test('a tap on the back turns it back to the front, and another tap shows the meaning again, without rating', async ({
     learner: { page }
   }) => {
@@ -262,28 +326,38 @@ test.describe('rating', () => {
     }
   }
 
-  test('Missed it on a front not turned yet turns the card to its meaning first; the next Missed it rates', async ({
+  test('Missed it rates from the front at once, by swipe, button or key, as Knew it does; the card leaves without turning (0096)', async ({
     learner: { page }
   }) => {
     await runFromAfternoon(page);
     await page.waitForSelector('article.card');
-    for (const how of ['swipe', 'button', 'key'] as const) {
+    for (const how of ['swipe', 'button', 'key', 'key after turning back'] as const) {
       const term = await heroText(page);
       await cardAtRest(page);
+      if (how === 'key after turning back') {
+        // The click on Missed it left focus there, and Space presses a focused button as it does anywhere: start from
+        // the page, where Space turns the card
+        await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+        await page.keyboard.press('Space');
+        await expect(page.locator('article.card .meaning')).toBeVisible();
+        await cardAtRest(page);
+        await page.keyboard.press('Space');
+        await cardAtRest(page);
+      }
+      await expect(page.locator('article.card'), `${how}: on the front`).toHaveAttribute('data-face', 'question');
       if (how === 'swipe') await swipeCard(page, -260, 0);
       else if (how === 'button') await page.locator('article.card button.rating-left').click();
       else await page.keyboard.press('1');
-      await expect(page.locator('article.card'), `${how}: the meaning first`).toHaveAttribute('data-face', 'answer');
-      await expect(page.locator('article.card .meaning')).toBeVisible();
-      await expect(toast(page)).toHaveCount(0);
-      await cardAtRest(page);
-      await page.keyboard.press('1');
-      await expect(toast(page)).toContainText('Missed it');
+      await expect(toast(page), `${how}: rated at once`).toContainText('Missed it');
       await expect.poll(() => heroText(page)).not.toBe(term);
       await settle();
     }
-    expect(await savedGrades(page), 'one rating per card').toEqual([1, 1, 1]);
-    await expect.poll(() => localCount(page, 'reveal.swipe')).toBe(1);
+    expect(await savedGrades(page), 'one rating per card, each given from the front').toEqual([1, 1, 1, 1]);
+    await expect.poll(() => localCount(page, 'swipe.left')).toBe(1);
+    expect(await localCount(page, 'reveal.swipe'), 'no swipe turned a card').toBe(0);
+    expect(await localCount(page, 'reveal.button'), 'no button turned a card').toBe(0);
+    // Counters reach the phone's database in batches, so wait for the Space that turned the card before turning back
+    await expect.poll(() => localCount(page, 'reveal.key'), 'only the Space before turning back').toBe(1);
   });
 
   test(

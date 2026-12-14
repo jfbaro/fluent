@@ -1,7 +1,8 @@
 # 0070 A round first, then the missed cards; every answer counts; a shuffled catalog; Hide on swipe down
 
 **Status.** Accepted. The hardest-early rule is superseded by [0082](0082-new-cards-at-the-learners-level.md): new
-cards now come at the learner's level. Amends [0057](0057-studying-never-stops-to-wait.md) (when a missed card comes back, and what
+cards now come at the learner's level. The rule that Missed it on a front not turned yet shows the meaning first is
+superseded by [0096](0096-missed-it-rates-from-the-front.md): Missed it now rates from either face. Amends [0057](0057-studying-never-stops-to-wait.md) (when a missed card comes back, and what
 the count counts), [0059](0059-card-turns-both-ways.md) (down hides the card, and Missed it on a front not turned yet
 shows the meaning first), [0035](0035-fsrs-on-the-phone.md) (the order of new cards) and
 [0003](0003-mockups-are-the-visual-authority.md) (the swipe guide mockup has no row for down; render 16 shows it).

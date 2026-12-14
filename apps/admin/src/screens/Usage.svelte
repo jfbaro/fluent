@@ -104,7 +104,7 @@
   const reveals = $derived(
     shares([
       ['Tap on the card', c(totals, 'reveal.tap')],
-      ['Swipe on the front (before front swipes rated)', c(totals, 'reveal.swipe')],
+      ['Swipe on the front (until every swipe rated there)', c(totals, 'reveal.swipe')],
       ['Show meaning', c(totals, 'reveal.button')],
       ['Keyboard', c(totals, 'reveal.key')]
     ])

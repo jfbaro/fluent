@@ -16,6 +16,7 @@ import {
   ROOT,
   chromiumLaunchOptions,
   heroText,
+  putTipsAway,
   quietPrompts,
   settled,
   signIn,
@@ -64,6 +65,8 @@ for (let attempt = 1; (await heroText(page)) !== TERM; attempt++) {
   await page.waitForSelector('article.card .hero');
 }
 await page.waitForSelector('article.card .player');
+// A new account opens on the guided first card (decision 0079); the preview shows the card as it is every day after
+await putTipsAway(page);
 await settled(page);
 
 const card = await page.evaluate(() => {
