@@ -267,6 +267,37 @@ test.describe('languages and recordings', () => {
     await expect(page.getByText('To listen now, choose another language in Settings.')).toBeVisible();
   });
 
+  test(
+    'inside a sentence a language is written in lower case in Portuguese, Spanish and French, as Safari does not (R92)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      // Safari names languages capitalised, as for a menu ("Francês"); Chrome already writes "francês"
+      await page.addInitScript(() => {
+        const of = Intl.DisplayNames.prototype.of;
+        Intl.DisplayNames.prototype.of = function (code: string) {
+          const name = of.call(this, code);
+          return name && name.charAt(0).toLocaleUpperCase() + name.slice(1);
+        };
+      });
+      await page.goto('/settings/explanations');
+      await page.getByRole('radiogroup', { name: 'Meaning language' }).getByRole('radio', { name: 'Français' }).click();
+      await settingsSaved(page, { explanations: 'fr' });
+      await page.goto('/');
+      await page.waitForSelector('article.card');
+      await openListen(page);
+      for (const [name, code, missing] of [
+        ['Português', 'pt-BR', 'As gravações em francês ainda não estão disponíveis.'],
+        ['Español', 'es', 'Las grabaciones en francés aún no están disponibles.'],
+        ['Français', 'fr', 'Les enregistrements en français ne sont pas encore disponibles.'],
+        ['English', 'en', 'Recordings in French aren’t available yet.']
+      ] as const) {
+        await useInterface(page, name, code);
+        await page.goto('/listen');
+        await expect(page.getByText(missing, { exact: true })).toBeVisible();
+      }
+    }
+  );
+
   test('an expression without its meaning recorded is left out, and the screen says so', async ({
     learner: { page }
   }) => {

@@ -203,6 +203,15 @@
   }
 </script>
 
+<!-- A screen that loads when opened, whose file did not come: say so rather than leave a blank page (R93) -->
+{#snippet couldNotOpen()}
+  <div class="splash">
+    <Brand />
+    <p>{t('screenFailed')}</p>
+    <button class="btn-primary" onclick={() => location.reload()}>{t('tryAgain')}</button>
+  </div>
+{/snippet}
+
 {#snippet screen(r: Route)}
   {#if r.name === 'study'}<Study />
   {:else if r.name === 'welcome' && signedOut}<signedOut.Welcome />
@@ -222,10 +231,12 @@
   {:else if r.name === 'advanced'}<Advanced />
   {:else if r.name === 'swipe-guide'}<SwipeGuide />
   {:else if r.name === 'reminders'}<Reminders />
-  {:else if r.name === 'listen'}{#await ListenSetup() then m}<m.default />{/await}
-  {:else if r.name === 'listen-player'}{#await ListenPlayer() then m}<m.default />{/await}
-  {:else if r.name === 'settings-listen'}{#await ListenSettings() then m}<m.default />{/await}
-  {:else if r.name === 'topics'}{#await Topics() then m}<m.default />{/await}
+  {:else if r.name === 'listen'}{#await ListenSetup() then m}<m.default />{:catch}{@render couldNotOpen()}{/await}
+  {:else if r.name === 'listen-player'}{#await ListenPlayer() then m}<m.default
+      />{:catch}{@render couldNotOpen()}{/await}
+  {:else if r.name === 'settings-listen'}{#await ListenSettings() then m}<m.default
+      />{:catch}{@render couldNotOpen()}{/await}
+  {:else if r.name === 'topics'}{#await Topics() then m}<m.default />{:catch}{@render couldNotOpen()}{/await}
   {:else if r.name === 'appearance' || r.name === 'interface' || r.name === 'explanations' || r.name === 'new-cards'}<Choice
       kind={r.name}
     />

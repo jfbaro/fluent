@@ -135,6 +135,27 @@ test('no tabs while signed out, on Add expression or in the Listen player', asyn
   await expect(tabs(page)).toHaveCount(0);
 });
 
+test.describe('a screen that loads when it is opened', () => {
+  // The service worker would answer from its copy; the test needs the network to refuse the screen's file
+  test.use({ serviceWorkers: 'block' });
+
+  test(
+    'says so when its file does not come, instead of a blank page and an unhandled error, and Try again opens it (R93)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      const file = '**/assets/ListenPlayer-*.js';
+      await page.route(file, (route) => route.fulfill({ status: 503, body: '' }));
+      await page.goto('/listen/player');
+      const failed = page.getByText('This screen couldn’t open. Check your connection and try again.');
+      await expect(failed).toBeVisible();
+      await page.unroute(file);
+      await page.getByRole('button', { name: 'Try again' }).click();
+      await expect(failed).toHaveCount(0);
+      await expect(page).toHaveURL(/\/listen/);
+    }
+  );
+});
+
 for (const [language, code, names] of [
   ['Português', 'pt-BR', ['Estudar', 'Ouvir', 'Biblioteca', 'Progresso', 'Ajustes']],
   ['Español', 'es', ['Estudiar', 'Escuchar', 'Biblioteca', 'Progreso', 'Ajustes']],

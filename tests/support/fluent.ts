@@ -437,6 +437,16 @@ export async function putTipsAway(page: Page): Promise<void> {
   await expect(tip).toHaveCount(0);
 }
 
+/**
+ * Gives the study card an installed iPhone 15's whole height (852 pt), so a card's back fits and up and down are the
+ * card's. Safari's test screen (393 x 659, without Safari's bars) is short enough that a long back scrolls, and then a
+ * swipe up or down scrolls the text instead of rating or hiding (decision 0059): a test that swiped up or down on the
+ * back passed or failed with the card that came up (R90).
+ */
+export async function roomForUpAndDown(page: Page): Promise<void> {
+  await page.setViewportSize({ width: page.viewportSize()?.width ?? 393, height: 852 });
+}
+
 /** Waits until the study card is at rest: no turn, arrival or return still moving it, so it takes a finger again */
 export async function cardAtRest(page: Page): Promise<void> {
   await page.waitForFunction(() => {

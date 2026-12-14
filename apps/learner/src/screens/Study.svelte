@@ -916,6 +916,10 @@
   .head {
     flex: none;
   }
+  /* A front that scrolls (the first tip on a small phone) also ends clear of the fade (R91) */
+  .reading.scrolls .head {
+    padding-bottom: 28px;
+  }
   .tip-up {
     margin-top: 26px;
   }

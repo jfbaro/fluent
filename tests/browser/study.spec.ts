@@ -15,6 +15,7 @@ import {
   localCount,
   openTab,
   putTipsAway,
+  roomForUpAndDown,
   runFromAfternoon,
   screenSettled,
   settled,
@@ -425,22 +426,29 @@ test.describe('rating', () => {
     }
   );
 
-  test('a swipe up rates Know it by heart from either face', async ({ learner: { page } }) => {
-    await putTipsAway(page);
-    for (const face of ['front', 'back'] as const) {
-      const term = await heroText(page);
-      if (face === 'back') await showMeaning(page);
-      await swipeCard(page, 0, -220);
-      await expect(toast(page)).toContainText('Know it by heart');
-      await expect.poll(() => heroText(page)).not.toBe(term);
-      await settle();
+  test(
+    'a swipe up rates Know it by heart from either face, while the text fits (R90)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await roomForUpAndDown(page);
+      await putTipsAway(page);
+      for (const face of ['front', 'back'] as const) {
+        const term = await heroText(page);
+        if (face === 'back') await showMeaning(page);
+        await expect(page.locator('article.card.text-scrolls'), 'the text fits, so up is the card’s').toHaveCount(0);
+        await swipeCard(page, 0, -220);
+        await expect(toast(page)).toContainText('Know it by heart');
+        await expect.poll(() => heroText(page)).not.toBe(term);
+        await settle();
+      }
+      expect(await savedGrades(page), 'Know it by heart is the FSRS grade Easy').toEqual([4, 4]);
     }
-    expect(await savedGrades(page), 'Know it by heart is the FSRS grade Easy').toEqual([4, 4]);
-  });
+  );
 
   test('a swipe down hides the card from either face, asking first as Hide card does; Cancel keeps it', async ({
     learner: { page }
   }) => {
+    await roomForUpAndDown(page);
     await putTipsAway(page);
     const term = await heroText(page);
     await cardAtRest(page);
@@ -461,6 +469,7 @@ test.describe('rating', () => {
     await cardAtRest(page);
     expect(await heroText(page), 'Cancel brings the card back').toBe(term);
     await showMeaning(page);
+    await expect(page.locator('article.card.text-scrolls'), 'the text fits, so down is the card’s').toHaveCount(0);
     await swipeCard(page, 0, 260);
     await page.locator('dialog[open] .btn-primary').click();
     await expect(toast(page)).toContainText('Card hidden');
