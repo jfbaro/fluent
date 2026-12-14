@@ -46,7 +46,8 @@ newest release afresh. The learner page's 304 compares weak and strong ETags wit
   space and it downloads by itself."; "A new version is on its way. Fluent finishes downloading it by itself."), and
   says "up to date" only when nothing newer was found.
 - **A toast with a button wraps its message, not the button.** The button's label stays whole and the toast keeps
-  clear of the screen's edges, as the rule for words asks ([0048](0048-text-fits-instead-of-being-cut.md)) (the long Sign in toast showed "Ent/rar" before).
+  clear of the screen's edges, as the rule for words asks ([0048](0048-text-fits-instead-of-being-cut.md)) (the long
+  Sign in toast showed "Ent/rar" before).
 - **A full phone is not retried in vain.** A write refused for space ends that download at once; the next check tries
   again, and takes the release once there is room.
 - **Smaller repairs in the service worker.** Its IndexedDB writes use the one `done()` helper of `lib/db.ts`, which also
@@ -64,3 +65,10 @@ passed the old number (`docs/operations/deploy.md` says so).
 **Consequences.** One small request a day per learner, after the first card, which reads D1 once. New copy in all
 four languages. No learner has reached 180 days yet, so nobody should see the offer for that reason; it is for ended
 sessions.
+
+**Size budgets.** This adds 1.0 KB of gzipped scripts (the daily check, the update answer and five sentences in each
+of four languages) and 25 bytes of styles. Main was at 159.3 of 160 KB and 10.99 of 11 KB, so
+`tools/quality/budgets.json` moves learner scripts from 160 to 164 KB and learner styles from 11 to 11.5 KB (the styles
+value PRs 95 and 98 also set). A trial merge of main with PRs 60, 94, 95, 96 and this change measured 162.6 KB and
+11.01 KB; PR 98 adds a little more, so 163 KB would leave the batch no room. Before the first card stays at 117 of
+120 KB.
