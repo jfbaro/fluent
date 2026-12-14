@@ -240,6 +240,11 @@ export async function seedUsageDays(
       });
       await new Promise((resolve, reject) => {
         const tx = db.transaction('days', 'readwrite');
+        // The learner signed in on the real clock, before the page's clock went back to this afternoon. From 21:00
+        // to midnight in São Paulo the real UTC day is already tomorrow's, so that day is dropped: only the page's
+        // own days count.
+        const today = new Date().toISOString().slice(0, 10);
+        tx.objectStore('days').delete(IDBKeyRange.bound(`${accountId}|${today}`, `${accountId}|\uffff`, true));
         for (let i = 1; i <= used; i++) {
           const day = new Date(Date.now() - i * 86_400_000).toISOString().slice(0, 10);
           const counters = { 'session.count': 1, ...(i <= finished ? { 'study.done': 1 } : {}) };
