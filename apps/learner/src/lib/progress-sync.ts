@@ -1,0 +1,267 @@
+/**
+ * Progress sync's engine (decision 0114): when a round runs and what a failed one waits for. Loaded after the first
+ * card by sync-status.svelte.ts; nothing here is on the way to it, and study never waits for it.
+ *
+ * Automatic rounds run 3 seconds after the app opens, at most 4 minutes after a change is queued (so a change
+ * reaches the server within 5 minutes while the phone is online), every 5 minutes while the learner uses the app,
+ * 2 seconds after the phone is back online or the app back on screen, and as the app leaves the screen, when a
+ * request can still go out. With automatic sync off, only Sync now runs one. Changes stay queued on the phone
+ * whatever happens: offline, signed out or refused, they go out with a later round.
+ */
+import type { ProgressSyncRequest, ProgressSyncResponse } from '@fluent/shared/progress-sync';
+import { ApiFailure, api } from './api.ts';
+import type { UserDb } from './db.ts';
+import { onQueued } from './progress-log.ts';
+import { readState, syncRound, type MergeHooks, type Replay } from './progress-merge.ts';
+
+export const SYNC_TIMES = {
+  afterStart: 3_000,
+  /** A change waits at most this long to go out: with the request, within the 5-minute recovery point */
+  afterChange: 4 * 60_000,
+  /** Rounds while the learner uses the app, for what other phones send */
+  whileUsed: 5 * 60_000,
+  /** The learner counts as using the app this long after a touch, a key or a change */
+  usedFor: 10 * 60_000,
+  /** After the phone is back online or the app back on screen; iOS refuses a request sent at once (Load failed) */
+  afterReturn: 2_000,
+  firstRetry: 30_000,
+  longestRetry: 15 * 60_000,
+  /** After the Worker refused a batch as not valid: a fixed release is needed, so no hurry */
+  refusedRetry: 60 * 60_000
+} as const;
+
+/** A request that still goes out if the page goes away must stay under the browser's 64 KiB for such requests */
+const KEEPALIVE_BYTES = 60_000;
+const ROUNDS_PER_RUN = 20;
+const PATH = '/api/v1/progress/sync';
+
+/** What keeps progress from syncing now, shown in Settings */
+export type SyncProblem = 'offline' | 'signedOut' | 'update' | 'failed' | null;
+
+export interface SyncReport {
+  running: boolean;
+  lastSyncedAt: number | null;
+  problem: SyncProblem;
+}
+
+export interface SyncHost {
+  db: UserDb;
+  accountId: string;
+  /** Automatic sync is on (Settings) */
+  auto(): boolean;
+  hooks: MergeHooks;
+  replay: Replay;
+  report(report: Partial<SyncReport>): void;
+  /** The Worker said this phone's session has ended */
+  signedOut(): void;
+}
+
+type Post = (request: ProgressSyncRequest, keepalive: boolean) => Promise<ProgressSyncResponse>;
+
+const encoder = new TextEncoder();
+
+const post: Post = (request, keepalive) =>
+  api<ProgressSyncResponse>(PATH, {
+    body: request,
+    timeoutMs: 30_000,
+    keepalive: keepalive && encoder.encode(JSON.stringify(request)).length <= KEEPALIVE_BYTES
+  });
+
+/** One round at a time for an account, across tabs: a tab that finds the lock taken leaves the round to the other */
+async function locked<T>(accountId: string, wait: boolean, work: () => Promise<T>): Promise<T | null> {
+  const locks = (navigator as Navigator & { locks?: LockManager }).locks;
+  if (!locks) return work();
+  return locks.request(`fluent-progress-sync:${accountId}`, { ifAvailable: !wait }, (lock) =>
+    lock ? work() : null
+  );
+}
+
+export class SyncEngine {
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private dueAt = Infinity;
+  private running: Promise<boolean> | null = null;
+  private failures = 0;
+  private stopped = false;
+  /** Signed out: no automatic round until the learner signs in again or asks */
+  private blocked = false;
+  private usedAt = Date.now();
+  /** When a change was last queued, and when the last round that worked began: what is newer is not sent yet */
+  private changedAt = 0;
+  private syncedFrom = 0;
+  private flushAfter = false;
+  private flushing = false;
+
+  constructor(
+    private readonly host: SyncHost,
+    private readonly send: Post = post
+  ) {}
+
+  start(): void {
+    addEventListener('online', this.onOnline);
+    addEventListener('pagehide', this.onLeave);
+    addEventListener('pointerdown', this.onUse, { capture: true, passive: true });
+    addEventListener('keydown', this.onUse, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', this.onVisibility);
+    onQueued(this.onChange);
+    void readState(this.host.db)
+      .then((s) => this.host.report({ lastSyncedAt: s.lastSyncedAt }))
+      .catch(() => undefined);
+    this.soon(SYNC_TIMES.afterStart);
+  }
+
+  stop(): void {
+    this.stopped = true;
+    removeEventListener('online', this.onOnline);
+    removeEventListener('pagehide', this.onLeave);
+    removeEventListener('pointerdown', this.onUse, { capture: true });
+    removeEventListener('keydown', this.onUse, { capture: true });
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    onQueued(null);
+    this.clear();
+  }
+
+  /** Automatic sync was switched on or off in Settings */
+  autoChanged(): void {
+    if (this.host.auto()) this.soon(SYNC_TIMES.afterReturn);
+    else this.clear();
+  }
+
+  /** Signed in again: automatic rounds go on */
+  resume(): void {
+    this.blocked = false;
+    this.failures = 0;
+    this.soon(SYNC_TIMES.afterReturn);
+  }
+
+  /** Sync now, from Settings: runs with automatic sync off too, and waits for another tab's round */
+  now(): Promise<boolean> {
+    this.blocked = false;
+    return this.run(true);
+  }
+
+  private onChange = (): void => {
+    this.usedAt = this.changedAt = Date.now();
+    this.soon(SYNC_TIMES.afterChange);
+  };
+
+  private onUse = (): void => {
+    this.usedAt = Date.now();
+  };
+
+  private onOnline = (): void => this.soon(SYNC_TIMES.afterReturn);
+
+  private onVisibility = (): void => {
+    if (document.visibilityState === 'visible') {
+      this.usedAt = Date.now();
+      this.soon(SYNC_TIMES.afterReturn);
+    } else this.flush();
+  };
+
+  private onLeave = (): void => this.flush();
+
+  /**
+   * The app leaves the screen: a change not sent yet goes out now, with a request that outlives the page when it is
+   * small enough. A change queued while a round runs goes with one more round after it.
+   */
+  private flush(): void {
+    if (this.stopped || this.blocked || !this.host.auto() || !navigator.onLine) return;
+    if (this.changedAt < this.syncedFrom) return;
+    if (this.running) {
+      this.flushAfter = true;
+      return;
+    }
+    this.flushing = true;
+    void this.run(false).finally(() => (this.flushing = false));
+  }
+
+  private clear(): void {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    this.dueAt = Infinity;
+  }
+
+  /** A round at the latest in `ms`, unless one is due sooner */
+  private soon(ms: number): void {
+    if (this.stopped || this.blocked || !this.host.auto()) return;
+    const at = Date.now() + ms;
+    if (at >= this.dueAt) return;
+    this.clear();
+    this.dueAt = at;
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.dueAt = Infinity;
+      void this.run(false);
+    }, ms);
+  }
+
+  private run(manual: boolean): Promise<boolean> {
+    if (this.running) return manual ? this.running.then(() => this.run(true)) : this.running;
+    const run = this.rounds(manual).finally(() => {
+      this.running = null;
+      if (this.flushAfter && document.visibilityState === 'hidden') this.flush();
+      this.flushAfter = false;
+    });
+    this.running = run;
+    return run;
+  }
+
+  private async rounds(manual: boolean): Promise<boolean> {
+    const { db, accountId, hooks, replay } = this.host;
+    if (!navigator.onLine) {
+      this.host.report({ problem: 'offline' });
+      return false;
+    }
+    this.host.report({ running: true });
+    const startedAt = Date.now();
+    let needsUpdate = false;
+    try {
+      const done = await locked(accountId, manual, async () => {
+        const send = (request: ProgressSyncRequest) => this.send(request, this.flushing);
+        for (let i = 0; i < ROUNDS_PER_RUN && !this.stopped; i++) {
+          const round = await syncRound(db, accountId, send, hooks, replay);
+          needsUpdate ||= round.needsUpdate;
+          if (!round.again) break;
+        }
+        return true;
+      });
+      if (done === null) return true;
+      this.failures = 0;
+      this.syncedFrom = startedAt;
+      const state = await readState(db);
+      this.host.report({ lastSyncedAt: state.lastSyncedAt, problem: needsUpdate ? 'update' : null });
+      if (Date.now() - this.usedAt < SYNC_TIMES.usedFor && document.visibilityState === 'visible')
+        this.soon(SYNC_TIMES.whileUsed);
+      return true;
+    } catch (err) {
+      this.failed(err);
+      return false;
+    } finally {
+      this.host.report({ running: false });
+    }
+  }
+
+  private failed(err: unknown): void {
+    const status = err instanceof ApiFailure ? err.status : -1;
+    if (status === 401) {
+      this.blocked = true;
+      this.host.report({ problem: 'signedOut' });
+      this.host.signedOut();
+      return;
+    }
+    if (status === 0 && !navigator.onLine) {
+      this.host.report({ problem: 'offline' });
+      return;
+    }
+    if (status !== 0) console.warn('progress sync failed', err);
+    this.host.report({ problem: 'failed' });
+    this.failures++;
+    const backoff = Math.min(SYNC_TIMES.longestRetry, SYNC_TIMES.firstRetry * 2 ** (this.failures - 1));
+    const wait =
+      status === 429
+        ? Math.max(60_000, ((err as ApiFailure).retryAfter ?? 60) * 1000)
+        : status === 400 || status === 409 || status === 413
+          ? SYNC_TIMES.refusedRetry
+          : backoff;
+    this.soon(wait);
+  }
+}

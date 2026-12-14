@@ -4,14 +4,27 @@
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import Icon from '../components/Icon.svelte';
   import Sheet from '../components/Sheet.svelte';
+  import ToggleRow from '../components/ToggleRow.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
   import { app } from '../lib/app.svelte.ts';
   import { applyBackup, readBackup, saveBackup, type RestorePreview } from '../lib/backup.ts';
   import { LAST_BACKUP_KEY } from '../lib/backup-offer.ts';
-  import { formatDate, t } from '../lib/i18n.svelte.ts';
+  import { formatDate, formatMoment, t } from '../lib/i18n.svelte.ts';
+  import type { SyncProblem } from '../lib/progress-sync.ts';
   import { router } from '../lib/router.svelte.ts';
+  import { settings } from '../lib/settings.svelte.ts';
+  import type { StringKey } from '../lib/strings.ts';
   import { study } from '../lib/study.svelte.ts';
+  import { autoSyncChanged, syncNow, syncStatus } from '../lib/sync-status.svelte.ts';
+
+  /** What keeps the progress from syncing now, in the learner's words (decision 0114) */
+  const PROBLEM: Record<NonNullable<SyncProblem>, StringKey> = {
+    offline: 'syncOffline',
+    signedOut: 'syncSignedOut',
+    update: 'syncUpdate',
+    failed: 'syncFailed'
+  };
 
   let lastBackup = $state<number | null>(null);
   // Raw: the parsed file is handed to IndexedDB as it is, never wrapped in reactive state.
@@ -24,6 +37,21 @@
   });
 
   let saving = $state(false);
+
+  async function setAutoSync(on: boolean) {
+    await settings.set('autoSync', on);
+    autoSyncChanged();
+  }
+
+  /** Sync now: says how it went, and offers Sign in when the session has ended */
+  async function sync() {
+    if (syncStatus.running) return;
+    const ok = await syncNow();
+    const problem = syncStatus.problem;
+    if (ok && problem !== 'update') toast(t('syncDone'));
+    else if (problem === 'signedOut') toast(t('syncSignedOut'), { label: t('signIn'), run: () => app.signInAgain() });
+    else toast(t(problem ? PROBLEM[problem] : 'syncFailed'));
+  }
 
   async function save() {
     if (!app.db || !app.account || saving) return;
@@ -82,6 +110,34 @@
         </div>
       </div>
       <hr class="divider" />
+      <h2 class="group-title section">{t('progressSync')}</h2>
+      <p class="body">{t('progressSyncBody')}</p>
+      <ul class="rows">
+        <ToggleRow
+          label={t('syncAutomatically')}
+          note={t('syncAutomaticallyNote')}
+          checked={settings.prefs.autoSync}
+          onchange={setAutoSync}
+        />
+      </ul>
+      <div class="row last synced">
+        <Icon name="clock" size={26} />
+        <span class="pair">
+          <span class="grow">{t('lastSynced')}</span>
+          <span class="value">{syncStatus.lastSyncedAt ? formatMoment(syncStatus.lastSyncedAt) : t('never')}</span>
+        </span>
+      </div>
+      {#if syncStatus.problem}
+        <p class="caption problem" role="status">
+          {t(PROBLEM[syncStatus.problem])}
+          {#if syncStatus.problem === 'signedOut'}
+            <button class="btn-text sign-in" onclick={() => app.signInAgain()}>{t('signIn')}</button>
+          {/if}
+        </p>
+      {/if}
+      <button class="btn-secondary" disabled={syncStatus.running} aria-busy={syncStatus.running} onclick={sync}>
+        <Icon name="repeat" size={26} /><ButtonLabel text={syncStatus.running ? t('syncing') : t('syncNow')} />
+      </button>
       <h2 class="group-title section">{t('studyBackup')}</h2>
       <p class="body">{t('backupBody')}</p>
       <div class="row last">
@@ -171,6 +227,18 @@
     margin-bottom: 26px;
     padding: 0;
     border-bottom: 0;
+  }
+  .synced {
+    margin-top: 18px;
+  }
+  .problem {
+    margin: -12px 0 22px;
+  }
+  .sign-in {
+    display: block;
+    margin-left: -4px;
+    font-size: var(--fs-row);
+    font-weight: 600;
   }
   .restore {
     margin-top: 16px;

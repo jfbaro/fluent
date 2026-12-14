@@ -1,8 +1,10 @@
 /** Learner preferences, persisted in the account database and applied immediately. */
 import { TOPICS, type Topic } from '@fluent/shared/catalog';
 import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
+import { SYNCED_SETTINGS, type SettingChange, type SyncedSetting } from '@fluent/shared/progress-sync';
 import type { LocaleCode } from '@fluent/shared/release';
-import type { UserDb } from './db.ts';
+import { done, type UserDb } from './db.ts';
+import { queue, queued, settingChange, winningSettings, type SettingTimes } from './progress-log.ts';
 import { DEFAULT_LAYOUT, readSavedLayout, type SwipeLayout } from './gestures.ts';
 import { ownLanguageFor, pickedBefore0093, translateLanguageFor } from './interface-language.ts';
 import { SPEED_CHOICES, THINK_CHOICES, type Guidance, type ListenSpeed, type ThinkSeconds } from './listen-choices.ts';
@@ -55,7 +57,13 @@ export interface Preferences {
   listenIntroHeard: boolean;
   /** A Listen session has played: from then on Listen stays open even with fewer than five missed expressions */
   listenStarted: boolean;
+  /** Progress sync runs on its own (decision 0114); off, only Sync now sends and receives. Each phone's own choice. */
+  autoSync: boolean;
+  /** When each study setting that syncs was chosen, so the latest choice wins on every phone (decision 0115) */
+  syncAt: SettingTimes;
 }
+
+const isSynced = (key: keyof Preferences): key is SyncedSetting => SYNCED_SETTINGS.includes(key as SyncedSetting);
 
 /** Settings saved before decision 0093 have no translateToChosen: it is worked out from the language they kept */
 function translateToPicked<T extends Partial<Preferences>>(saved: T): T {
@@ -68,7 +76,10 @@ export type TwoRatingsNote = 'none' | 'pending' | 'pendingLeftChanged';
 /** How many ratings the study card shows its hints for, and again after Show tips */
 export const TIPS_SHOWN = 3;
 
-/** Defaults. `gestures` and `topics` are copied wherever DEFAULTS is spread, so they are never shared by reference. */
+/**
+ * Defaults. `gestures`, `topics` and `syncAt` are copied wherever DEFAULTS is spread, so they are never shared by
+ * reference.
+ */
 const DEFAULTS: Preferences = {
   appearance: 'auto',
   interface: 'auto',
@@ -96,8 +107,12 @@ const DEFAULTS: Preferences = {
   listenSpeed: 1,
   listenGuidance: 'auto',
   listenIntroHeard: false,
-  listenStarted: false
+  listenStarted: false,
+  autoSync: true,
+  syncAt: {}
 };
+
+const fresh = (): Preferences => ({ ...DEFAULTS, gestures: { ...DEFAULT_LAYOUT }, topics: [...TOPICS], syncAt: {} });
 
 /** Keeps the known topics a backup or an older version saved, once each; every topic when none is left */
 function validTopics(p: Preferences): void {
@@ -151,7 +166,7 @@ export function applyStoredAppearance(): void {
 const PENDING_PREFIX = 'fluent.prefs.pending.';
 
 class Settings {
-  prefs = $state<Preferences>({ ...DEFAULTS, gestures: { ...DEFAULT_LAYOUT }, topics: [...TOPICS] });
+  prefs = $state<Preferences>(fresh());
   private db: UserDb | null = null;
   /** Writes run one after another, so an older one never lands after a newer one */
   private writes: Promise<void> = Promise.resolve();
@@ -186,14 +201,19 @@ class Settings {
       ...(pending ?? {})
     });
     const swipes = readSavedLayout(stored.gestures);
-    this.prefs = { ...DEFAULTS, ...stored, gestures: swipes.layout };
+    this.prefs = { ...DEFAULTS, ...stored, gestures: swipes.layout, syncAt: { ...stored.syncAt } };
     // Learners who studied with the four swipes from before 0030 hear once what changed (0030).
     const upgraded = swipes.fourWay && swipeGuideSeen !== false;
     if (upgraded) this.prefs.twoRatingsNote = swipes.leftWasEffortless ? 'pendingLeftChanged' : 'pending';
     validListen(this.prefs);
     validTopics(this.prefs);
     applyAppearance(this.prefs.appearance);
-    if (pending || swipes.fourWay) await this.persist();
+    // A study setting chosen just before the page went away reached only the copy in localStorage: it is queued now
+    const unsent = SYNCED_SETTINGS.filter((key) => {
+      const at = pending?.syncAt?.[key];
+      return at !== undefined && at !== saved?.syncAt?.[key];
+    }).map((key) => settingChange(key, $state.snapshot(this.prefs[key]) as never, this.prefs.syncAt[key]!));
+    if (pending || swipes.fourWay) await this.persist(unsent);
   }
 
   /** Calls `listener` with the key of each preference set to a new value */
@@ -214,10 +234,36 @@ class Settings {
     if (this.prefs[key] !== value) for (const listener of this.changed) listener(key);
     this.prefs[key] = value;
     if (key === 'appearance') applyAppearance(value as Appearance);
-    await this.persist();
+    if (!isSynced(key)) return this.persist();
+    // A study setting goes to the learner's other phones with the time it was chosen (decision 0114)
+    const at = Date.now();
+    this.prefs.syncAt = { ...this.prefs.syncAt, [key]: at };
+    await this.persist([settingChange(key, $state.snapshot(this.prefs[key]) as never, at)]);
   }
 
-  private persist(): Promise<void> {
+  /**
+   * Study settings from the learner's other phones: each one chosen later than this phone's choice replaces it
+   * (decision 0115). Returns the settings that changed. Not counted in usage statistics: chosen elsewhere.
+   */
+  async applySynced(db: UserDb, changes: readonly SettingChange[]): Promise<SyncedSetting[]> {
+    if (this.db !== db) return [];
+    const wins = winningSettings($state.snapshot(this.prefs), changes);
+    if (!wins.length) return [];
+    const times = { ...this.prefs.syncAt };
+    for (const change of wins) {
+      (this.prefs as Record<SyncedSetting, unknown>)[change.key] = Array.isArray(change.value)
+        ? [...change.value]
+        : change.value;
+      times[change.key] = change.at;
+    }
+    this.prefs.syncAt = times;
+    validTopics(this.prefs);
+    await this.persist();
+    return wins.map((change) => change.key);
+  }
+
+  /** Saves the preferences, with study settings to queue for progress sync in the same transaction */
+  private persist(changes: readonly SettingChange[] = []): Promise<void> {
     const db = this.db;
     if (!db) return Promise.resolve();
     const snapshot = $state.snapshot(this.prefs);
@@ -229,7 +275,11 @@ class Settings {
       /* storage may be unavailable; the database write below still runs */
     }
     const write = this.writes.then(async () => {
-      await db.setMeta('settings', snapshot);
+      const tx = db.tx(['meta'], 'readwrite');
+      tx.objectStore('meta').put(snapshot, 'settings');
+      if (changes.length) queue(tx, ...changes);
+      await done(tx);
+      if (changes.length) queued();
       if (revision === this.revision) {
         try {
           localStorage.removeItem(key);
@@ -244,7 +294,7 @@ class Settings {
 
   reset(): void {
     this.db = null;
-    this.prefs = { ...DEFAULTS, gestures: { ...DEFAULT_LAYOUT }, topics: [...TOPICS] };
+    this.prefs = fresh();
   }
 }
 

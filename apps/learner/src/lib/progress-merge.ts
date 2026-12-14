@@ -40,8 +40,11 @@ import {
 import { levelFromHistory, type Band, type Level } from './level.ts';
 import {
   DELETED,
+  OUT_KEY,
   PENDING,
+  SEEDED_KEY,
   SHOWN_AT,
+  STATE_KEY,
   UNDONE,
   cardVersion,
   fromWire,
@@ -57,16 +60,6 @@ import {
   type SettingTimes
 } from './progress-log.ts';
 import { CardMoved, commit, expectCard } from './study-writes.ts';
-
-/** Where sync keeps its place, in the meta store */
-export const STATE_KEY = 'sync:state';
-/** Batches sealed for the server and not yet confirmed: sent again, unchanged, until they are */
-export const OUT_KEY = 'sync:out';
-/**
- * Set once every rating from before sync has its origin and everything else this phone holds is queued. A restored
- * backup and a server that lost batches clear it, and the next round does it again.
- */
-export const SEEDED_KEY = 'sync:seeded';
 
 export interface SyncState {
   /** Number and id of the last server batch merged here */

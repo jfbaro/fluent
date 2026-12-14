@@ -108,7 +108,7 @@ export async function syncProgress(request: Request, env: Env, now = Date.now())
     bytes += row.changes.length;
     parts.push(`{"id":${JSON.stringify(row.id)},"seq":${row.seq},"v":${row.v},"changes":${row.changes}}`);
   }
-  // Batches this request stored past the page are skipped by number on the phone; it knows them already
+  // A batch this request stored past the page comes back with a later page: merged again, it changes nothing (0115)
   return answer({ stored, pull: parts.join(','), cursor: next, cursorId: nextId, more });
 }
 

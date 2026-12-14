@@ -47,7 +47,7 @@ const dictionary: Dictionary = {
   haveInvitationCode: 'J’ai un code d’invitation',
   signInWithEmail: 'Se connecter avec un code par e-mail',
   signInPrivacy:
-    'Fluent utilise votre e-mail uniquement pour vous connecter. Votre historique d’étude ne quitte jamais ce téléphone.',
+    'Fluent utilise votre e-mail uniquement pour vous connecter. Votre progression est gardée avec votre compte, pour vos téléphones seulement.',
   emailSignInTitle: 'Connexion par e-mail',
   invitationTitle: 'Code d’invitation',
   invitationLead:
@@ -68,13 +68,13 @@ const dictionary: Dictionary = {
   continueInBrowser: 'Continuer dans le navigateur',
   browserWarningTitle: 'Mieux sur l’écran d’accueil',
   browserWarningSafari:
-    'Dans Safari, Fluent ne peut pas vous rappeler d’étudier. Et ce que vous étudiez ici reste dans Safari\u00a0: l’app de l’écran d’accueil démarre sans ces progrès.',
+    'Dans Safari, Fluent ne peut pas vous rappeler d’étudier. Sur l’écran d’accueil, il s’ouvre comme une app, et votre progression vous suit quand vous vous y connectez.',
   browserWarningBrowser:
-    'Dans le navigateur, Fluent ne peut pas vous rappeler d’étudier. Et ce que vous étudiez ici reste dans ce navigateur\u00a0: l’app de l’écran d’accueil démarre sans ces progrès.',
+    'Dans le navigateur, Fluent ne peut pas vous rappeler d’étudier. Sur l’écran d’accueil, il s’ouvre comme une app, et votre progression vous suit quand vous vous y connectez.',
   continueInSafariAnyway: 'Continuer dans Safari quand même',
   continueInBrowserAnyway: 'Continuer dans le navigateur quand même',
   getStarted: 'Commencer',
-  welcomeFreeNote: 'Gratuit. Sans publicité. Votre historique d’étude reste sur ce téléphone.',
+  welcomeFreeNote: 'Gratuit. Sans publicité. Votre progression vous suit sur un nouveau téléphone.',
   yourWayTitle: 'À votre façon',
   yourWayLead: 'Deux choix rapides. Vous pourrez les changer plus tard dans Réglages.',
   yourWayLeadOne: 'Un choix rapide. Vous pourrez le changer plus tard dans Réglages.',
@@ -176,7 +176,7 @@ const dictionary: Dictionary = {
   statusWithdrawn: 'Retirée',
   deleteExpression: 'Supprimer l’expression',
   deleteTitle: 'Supprimer «\u00a0{term}\u00a0»\u00a0?',
-  deleteBody: 'Cela retire l’expression, votre note et son historique d’étude de cet appareil. C’est définitif.',
+  deleteBody: 'Cela retire l’expression et votre note de tous vos téléphones. C’est définitif.',
   deleteWithdraws: 'Elle est aussi retirée de l’examen par les éditeurs.',
   deleteFailed: 'Impossible de supprimer cette expression. Rien n’a été modifié.',
   restored: 'Rétablie dans l’étude',
@@ -187,7 +187,7 @@ const dictionary: Dictionary = {
   meaning: 'Sens',
   privateNote: 'Note privée',
   keepPrivate: 'Garder privée',
-  savedOnDevice: 'Enregistrée uniquement sur cet appareil.',
+  savedOnDevice: 'Elle n’est visible que par vous et n’est jamais envoyée à l’éditeur.',
   sharedWithEditor: 'Partagée avec l’éditeur pour relecture. Votre note privée reste sur cet appareil.',
   alreadyInFluent: 'Déjà dans Fluent',
   meaningNeeded: 'Ajoutez un sens pour étudier cette expression.',
@@ -326,9 +326,26 @@ const dictionary: Dictionary = {
   signedInAs: 'Connecté en tant que',
   studyBackup: 'Sauvegarde de l’étude',
   backupBody:
-    'Votre progression et vos notes privées restent sur cet appareil. Faites une sauvegarde avant de changer de téléphone.',
+    'Une sauvegarde est un fichier de votre progression que vous gardez vous-même. Si la synchronisation est désactivée, faites-en une avant de changer de téléphone.',
   lastBackup: 'Dernière sauvegarde',
   never: 'Jamais',
+  progressSync: 'Synchronisation de la progression',
+  progressSyncBody:
+    'Fluent garde une copie de votre progression et de vos expressions, notes privées comprises, avec votre compte. Ainsi, un nouveau téléphone ou vos autres téléphones les ont aussi. Elles ne sont qu’à vous\u00a0: l’éditeur ne voit jamais vos notes privées.',
+  syncAutomatically: 'Synchroniser automatiquement',
+  syncAutomaticallyNote:
+    'Désactivée, votre progression reste sur ce téléphone jusqu’à ce que vous touchiez Synchroniser maintenant.',
+  lastSynced: 'Dernière synchronisation',
+  syncNow: 'Synchroniser maintenant',
+  syncing: 'Synchronisation…',
+  syncDone: 'Progression synchronisée.',
+  syncOffline: 'Vous êtes hors ligne. Votre progression se synchronise dès le retour de la connexion.',
+  syncSignedOut: 'Reconnectez-vous pour synchroniser votre progression.',
+  syncUpdate:
+    'Une partie de votre progression demande une version plus récente de Fluent. Cherchez les mises à jour dans Réglages › Avancé.',
+  syncFailed:
+    'Synchronisation impossible pour l’instant. Votre progression est en sécurité sur ce téléphone, et Fluent réessaie tout seul.',
+  restoringProgress: 'Récupération de votre progression…',
   saveBackup: 'Sauvegarder',
   restoreFromFile: 'Restaurer depuis un fichier',
   signOut: 'Se déconnecter',
@@ -338,10 +355,10 @@ const dictionary: Dictionary = {
   restoreDone: 'Sauvegarde restaurée.',
   backupOfferTitle: 'Gardez une copie de votre progression',
   backupOfferBody:
-    'Votre progression n’existe que sur ce téléphone. Enregistrez une sauvegarde dans vos fichiers ou vos e-mails pour ne jamais la perdre.',
+    'Votre progression la plus récente n’existe que sur ce téléphone. Enregistrez une sauvegarde dans vos fichiers ou vos e-mails pour ne jamais la perdre.',
   signInAgainTitle: 'Reconnectez-vous',
   signInAgainBody:
-    'Votre progression reste sur ce téléphone. Reconnectez-vous pour recevoir les nouvelles versions de Fluent et les nouveaux enregistrements.',
+    'Votre progression reste sur ce téléphone. Reconnectez-vous pour la synchroniser et recevoir les nouvelles versions de Fluent et les nouveaux enregistrements.',
   backupSaved: 'Sauvegarde enregistrée.',
   restoreFailed: 'Impossible de restaurer cette sauvegarde. Rien n’a été modifié.',
   backupFailed: 'Impossible de créer le fichier de sauvegarde. Réessayez.',

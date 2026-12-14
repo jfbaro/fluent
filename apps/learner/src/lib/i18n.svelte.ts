@@ -111,6 +111,16 @@ export function formatDate(ms: number): string {
   return new Intl.DateTimeFormat(uiLanguage(), { month: 'short', day: 'numeric', year: 'numeric' }).format(ms);
 }
 
+/** A moment the learner may look back on (Last synced): the time alone today, the day before it on other days */
+export function formatMoment(ms: number, now = Date.now()): string {
+  const at = new Date(ms);
+  const today = new Date(now);
+  const time: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
+  if (at.toDateString() === today.toDateString()) return new Intl.DateTimeFormat(uiLanguage(), time).format(ms);
+  const year = at.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' as const };
+  return new Intl.DateTimeFormat(uiLanguage(), { month: 'short', day: 'numeric', ...year, ...time }).format(ms);
+}
+
 export function weekdayShort(date: Date): string {
   return new Intl.DateTimeFormat(uiLanguage(), { weekday: 'short' }).format(date).replace('.', '');
 }

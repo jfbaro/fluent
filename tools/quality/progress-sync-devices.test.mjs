@@ -11,6 +11,8 @@ import { SYNCED_SETTINGS } from '../../packages/shared/src/progress-sync.ts';
 import { UserDb } from '../../apps/learner/src/lib/db.ts';
 import { dayKey, review } from '../../apps/learner/src/lib/scheduler.ts';
 import {
+  OUT_KEY,
+  SEEDED_KEY,
   cardVersion,
   hashOf,
   later,
@@ -19,8 +21,6 @@ import {
   winningSettings
 } from '../../apps/learner/src/lib/progress-log.ts';
 import {
-  OUT_KEY,
-  SEEDED_KEY,
   readState,
   seal,
   syncRound,

@@ -31,6 +31,15 @@ export const SHOWN_AT = 'sync:h:';
 export const UNDONE = 'sync:u:';
 /** A deleted personal expression, so a copy that arrives later never brings it back: `sync:d:<id>` */
 export const DELETED = 'sync:d:';
+/** Where sync keeps its place (progress-merge.ts SyncState) */
+export const STATE_KEY = 'sync:state';
+/** Batches sealed for the server and not yet confirmed: sent again, unchanged, until they are */
+export const OUT_KEY = 'sync:out';
+/**
+ * Set once every rating from before sync has its origin and everything else this phone holds is queued. A restored
+ * backup and a server that lost batches clear it, and the next round does it all again.
+ */
+export const SEEDED_KEY = 'sync:seeded';
 
 export function toWire(m: MemoryState): WireMemory {
   return {
