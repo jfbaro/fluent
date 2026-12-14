@@ -67,8 +67,11 @@ export interface ReviewChange {
   /** How long the answer took, in milliseconds */
   ms: number;
   early: boolean;
-  /** When the rating this one followed was given, or null for the card's first: tells the merge whether `after` still holds */
-  prev: number | null;
+  /**
+   * `memoryHash` of the memory the rating started from (0 for a card's first). A phone whose memory before this rating
+   * has the same hash takes `after` as it is; any other phone computes it again with FSRS from its own (0115).
+   */
+  b: number;
   after: WireMemory;
 }
 
@@ -247,13 +250,13 @@ export function parseChange(v: unknown): ProgressChange | null {
   if (!isObj(v)) return null;
   switch (v.k) {
     case 'review': {
-      const { card, at, day, grade, ms, early, prev } = v;
+      const { card, at, day, grade, ms, early, b } = v;
       if (typeof card !== 'string' || !CARD_ID.test(card) || !time(at)) return null;
       if (typeof day !== 'string' || !DAY.test(day) || !int(grade, 1, 4) || !int(ms, 0, 86_400_000)) return null;
-      if (typeof early !== 'boolean' || (prev !== null && !time(prev))) return null;
+      if (typeof early !== 'boolean' || !int(b, 0, 0xffffffff)) return null;
       const after = parseMemory(v.after);
       if (!after) return null;
-      return { k: 'review', card, at, day, grade: grade as ReviewChange['grade'], ms, early, prev, after };
+      return { k: 'review', card, at, day, grade: grade as ReviewChange['grade'], ms, early, b, after };
     }
     case 'undo': {
       const { card, at } = v;
@@ -289,6 +292,18 @@ export function parseChange(v: unknown): ProgressChange | null {
   }
 }
 
+/**
+ * A 32-bit FNV-1a hash of a memory, 0 for none. Numbers are written as JavaScript writes them, which every browser
+ * does the same way, so two phones holding the same memory get the same hash.
+ */
+export function memoryHash(m: WireMemory | null): number {
+  if (!m) return 0;
+  const text = `${m.s}|${m.d}|${m.due}|${m.last}|${m.st}|${m.ss}|${m.reps}|${m.lapses}|${m.sd}|${m.ls}`;
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return (h >>> 0) || 1;
+}
+
 const encoder = new TextEncoder();
 
 /** UTF-8 bytes of a batch's changes as JSON, the size the Worker limits */
@@ -307,22 +322,4 @@ export function parseBatch(v: unknown): ProgressBatch | null {
     changes.push(change);
   }
   return changesBytes(changes) <= PROGRESS_LIMITS.batchBytes ? { id: v.id, changes } : null;
-}
-
-/** The key a change replaces earlier changes under, on the phone that waits to send them */
-export function changeKey(change: ProgressChange): string {
-  switch (change.k) {
-    case 'review':
-      return `review:${change.card}@${change.at}`;
-    case 'undo':
-      return `undo:${change.card}@${change.at}`;
-    case 'hide':
-      return `hide:${change.card}`;
-    case 'personal':
-      return `personal:${change.id}`;
-    case 'snapshot':
-      return `snapshot:${change.day}`;
-    case 'setting':
-      return `setting:${change.key}`;
-  }
 }

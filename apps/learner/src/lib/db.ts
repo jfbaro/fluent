@@ -1,5 +1,6 @@
 /**
- * Account-scoped IndexedDB. Learning history lives here and nowhere else (docs/decisions/0002).
+ * Account-scoped IndexedDB. Learning history lives here first: study reads and writes only this, with or without a
+ * network, and progress sync keeps a copy on the server (decision 0114, which replaced 0002).
  * One database per account: fluent-user-<accountId>. A small shell database remembers the last account.
  */
 
@@ -35,6 +36,12 @@ export interface ReviewRecord {
   before: MemoryState | null;
   early: boolean;
   durationMs: number;
+  /** Memory state after this review, as the phone that gave it computed it (decision 0115); none before sync */
+  after?: MemoryState;
+  /** Hash of the memory that phone started from (progress-log.ts hashOf); `before` here can change in a merge */
+  b?: number;
+  /** Came from another phone through progress sync, so it is never sent back */
+  remote?: true;
 }
 
 export type PersonalStatus = 'private' | 'queued' | 'with_editor' | 'accepted' | 'rejected' | 'withdrawn';
@@ -48,6 +55,8 @@ export interface PersonalExpression {
   status: PersonalStatus;
   createdAt: number;
   updatedAt: number;
+  /** The updatedAt that progress sync last queued: a record changed without it is queued again (decision 0114) */
+  loggedAt?: number;
 }
 
 export interface OutboxRecord {
@@ -62,6 +71,8 @@ export interface Snapshot {
   day: string;
   estimate: number;
   studied: number;
+  /** When it was written; the latest of a day wins across phones (decision 0115). Older snapshots have none. */
+  at?: number;
 }
 
 export type StoreName = 'cards' | 'reviews' | 'personal' | 'outbox' | 'snapshots' | 'meta';
@@ -81,7 +92,7 @@ function upgrade(db: IDBDatabase): void {
   if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
 }
 
-function req<T>(request: IDBRequest<T>): Promise<T> {
+export function req<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
@@ -142,6 +153,10 @@ export class UserDb {
       };
       cursor.onerror = () => reject(cursor.error);
     });
+  }
+
+  count(store: StoreName): Promise<number> {
+    return req(this.tx([store]).objectStore(store).count());
   }
 
   async get<T>(store: StoreName, key: IDBValidKey): Promise<T | undefined> {

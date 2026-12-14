@@ -1,62 +1,18 @@
-// The progress sync endpoint on the real D1 schema (decision 0114): every migration runs on SQLite, and a small
-// stand-in gives the Worker D1's prepare, bind, first, all and batch, with a batch run as one transaction.
-import { DatabaseSync } from 'node:sqlite';
-import { readdirSync, readFileSync } from 'node:fs';
+// The progress sync endpoint on the real D1 schema (decision 0114), with every migration run on SQLite
+// (support/d1-sqlite.mjs).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openSession } from '../../worker/src/auth.ts';
 import { syncProgress } from '../../worker/src/progress.ts';
 import { PROGRESS_LIMITS, parseChange } from '../../packages/shared/src/progress-sync.ts';
+import { d1, migratedDatabase } from './support/d1-sqlite.mjs';
 
 const NOW = Date.UTC(2026, 11, 14, 12);
-
-function d1(db) {
-  const counts = { queries: 0 };
-  const run = (sql, args) => {
-    counts.queries++;
-    const statement = db.prepare(sql);
-    if (/^\s*select/i.test(sql) || /returning/i.test(sql)) return { results: statement.all(...args), meta: {} };
-    const info = statement.run(...args);
-    return { results: [], meta: { changes: Number(info.changes) } };
-  };
-  const bound = (sql, args = []) => ({
-    bind: (...values) => bound(sql, values),
-    first: async () => run(sql, args).results[0] ?? null,
-    all: async () => run(sql, args),
-    run: async () => run(sql, args),
-    now: () => run(sql, args)
-  });
-  return {
-    counts,
-    prepare: (sql) => bound(sql),
-    batch: async (statements) => {
-      db.exec('BEGIN');
-      try {
-        const results = statements.map((s) => s.now());
-        db.exec('COMMIT');
-        return results;
-      } catch (err) {
-        db.exec('ROLLBACK');
-        throw err;
-      }
-    }
-  };
-}
 
 let db;
 let env;
 
 beforeEach(() => {
-  db = new DatabaseSync(':memory:');
-  db.exec('PRAGMA foreign_keys = ON');
-  const migrations = new URL('../../worker/migrations/', import.meta.url);
-  for (const name of readdirSync(migrations)
-    .filter((f) => f.endsWith('.sql'))
-    .sort())
-    db.exec(readFileSync(new URL(name, migrations), 'utf8'));
-  for (const id of ['ana', 'bob'])
-    db.exec(
-      `INSERT INTO users(id,email,role,status,created_at,updated_at) VALUES ('${id}','${id}@example.com','learner','active',0,0)`
-    );
+  db = migratedDatabase(['ana', 'bob']);
   env = { SESSION_PEPPER: 'fixture'.repeat(6), OTP_DELIVERY: 'dev-log', DB: d1(db) };
 });
 
@@ -94,7 +50,7 @@ const memory = (at) => ({
   sd: 2,
   ls: 0
 });
-const review = (card, at, prev = null) => ({
+const review = (card, at, b = 0) => ({
   k: 'review',
   card,
   at,
@@ -102,7 +58,7 @@ const review = (card, at, prev = null) => ({
   grade: 3,
   ms: 1800,
   early: false,
-  prev,
+  b,
   after: memory(at)
 });
 const batch = (id, changes) => ({ id: id.padEnd(16, '0'), changes });
