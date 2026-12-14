@@ -53,10 +53,10 @@ record that names the one it supersedes.
 | [0045](0045-sign-up-red-button.md) | A red button pauses sign-ups; the person turned away is told kindly, in their language | Accepted, amended by 0076 |
 | [0046](0046-recorded-voice.md) | Recorded audio from Google Chirp 3 HD on its free tier, one voice in four languages, every clip checked | Accepted, amended by 0053 and 0086 |
 | [0047](0047-link-previews.md) | A shared link shows a close-up of a study card, in every app that builds link previews | Accepted, built |
-| [0048](0048-text-fits-instead-of-being-cut.md) | Text fits the screen instead of being cut: titles and labels get smaller, expressions are never hyphenated | Accepted, extended by 0060 |
+| [0048](0048-text-fits-instead-of-being-cut.md) | Text fits the screen instead of being cut: titles and labels get smaller, expressions are never hyphenated | Accepted, extended by 0060, Library exception ended by 0103 |
 | [0049](0049-source-code-link.md) | A link to Fluent's source code at the end of Settings | Accepted |
 | [0050](0050-listen-on-the-phone.md) | Listen: the 10 expressions a learner misses most, hands-free, chosen on the phone; opens after 5 recent misses | Accepted, amended by 0064, 0071 and 0084 |
-| [0051](0051-listen-plays-one-recording.md) | Listen plays one recording assembled on the phone, narrated in short recorded lines; its code loads on demand | Accepted, amended by 0071 |
+| [0051](0051-listen-plays-one-recording.md) | Listen plays one recording assembled on the phone, narrated in short recorded lines; its code loads on demand | Accepted, amended by 0071 and 0102 |
 | [0052](0052-two-grade-card-as-built.md) | The two-grade study card as built: buttons and hints on the card, no Review sheet or gesture guide | Accepted, amended by 0057, front rules superseded by 0059, study menu amended by 0084 |
 | [0053](0053-a-person-decides-a-doubtful-clip.md) | A person who listens decides a doubtful recording: kept if it sounds right, recorded again if not | Accepted |
 | [0054](0054-the-repository-is-public.md) | The repository is public: free runner minutes, and GitHub can enforce the checks once the owner turns it on | Accepted |
@@ -69,7 +69,7 @@ record that names the one it supersedes.
 | [0062](0062-the-admin-looks-like-fluent.md) | The admin looks like Fluent: the learner's type and tokens, panels, rows and tables that line up, shared code in `packages/shared` | Accepted |
 | [0063](0063-staging-before-production.md) | Every release goes to staging (`fluent-staging`) first and passes an outside check there; production takes only that commit, once GitHub's checks are green | Accepted, amended by 0077 and 0081 |
 | [0064](0064-more-usage-statistics-and-listen-counts.md) | More usage statistics: choices changed, how far the day's plan got, tap response, and Listen's own counts | Accepted, amended by 0071 |
-| [0065](0065-progress-shows-the-learner-their-own-use.md) | Progress shows the learner their own use: recall against the target, time and days studied, a new-cards suggestion, what comes up, the hardest five | Accepted, first day amended by 0090 |
+| [0065](0065-progress-shows-the-learner-their-own-use.md) | Progress shows the learner their own use: recall against the target, time and days studied, a new-cards suggestion, what comes up, the hardest five | Accepted, first day amended by 0090, Coming up and Hardest for you by 0104 |
 | [0066](0066-admin-shows-who-comes-back.md) | The admin shows who comes back by sign-up week, who stopped, how far plans get, Listen, choices changed and tap response | Accepted |
 | [0067](0067-the-app-icon.md) | The app icon is three stacked cards with a check, on the Home Screen, the browser tab, Sign in and the admin alike | Accepted |
 | [0068](0068-engineering-priorities-and-performance.md) | Ordered engineering priorities, sustained performance and dated platform-dependent optimisations | Accepted |
@@ -99,3 +99,7 @@ record that names the one it supersedes.
 | [0093](0093-translate-follows-the-browsers-language.md) | Translate shows the browser's Portuguese, Spanish or French and is off without one; the copy says "your language"; Settings can still pick a language or turn it off | Accepted |
 | [0095](0095-hide-card-reads-like-the-other-gestures.md) | Hide card shows its down arrow on its button, drag label and result, in the type of Know it by heart, under it in every language | Accepted |
 | [0096](0096-missed-it-rates-from-the-front.md) | Missed it rates from the front by swipe, button or key, as the other ratings do; a swipe never turns the card | Accepted |
+| [0102](0102-the-lock-screen-names-the-expression.md) | While Listen plays, the lock screen names the expression playing, by Fluent, over the app icon drawn as a full square | Accepted |
+| [0103](0103-library-rows-show-whole-names-and-meanings.md) | Library rows show the whole expression and the whole meaning; each row is as tall as its text and the list still draws only the rows near the screen | Accepted |
+| [0104](0104-progress-charts-line-up.md) | Progress: Coming up starts the day after today so both charts show the same days, bars show their numbers, Hardest for you shows meanings and says why once | Accepted |
+| [0105](0105-no-accent-choice-before-uk-recordings.md) | Pronunciation offers no accent choice until UK recordings are published | Accepted |

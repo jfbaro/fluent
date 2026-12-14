@@ -17,7 +17,9 @@
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
+  import { fitText } from '@fluent/shared/fit-text';
   import { joinMeta } from '@fluent/shared/typeset';
+  import { overflows } from '../lib/overflow.ts';
   import { usage } from '../lib/usage.ts';
 
   const LEVEL_NAMES: Record<Band, StringKey> = {
@@ -39,6 +41,8 @@
   let estimate = $state<{ estimate: number; studied: number } | null>(null);
   let dismissed = $state<DismissedSuggestion | null>(null);
   let loaded = $state(false);
+  /** The page holds more than it shows: its last line fades instead of being cut (decision 0104) */
+  let cut = $state(false);
 
   $effect(() => {
     const db = app.db;
@@ -106,9 +110,6 @@
     dismissed = record;
     await app.db?.setMeta(DISMISSED_KEY, record);
   }
-
-  const missedLine = (d: Difficulty) =>
-    d.days === 1 ? t('missedOnlyDay') : t('missedDays', { n: d.misses, days: d.days });
 </script>
 
 <div class="screen">
@@ -131,7 +132,7 @@
         <button class="btn-secondary" onclick={() => router.toTab('/')}>{t('goToStudy')}</button>
       </div>
     {:else}
-      <div class="scroll">
+      <div class="scroll" class:fade-end={cut} use:overflows={(more) => (cut = more)}>
         <p class="kicker">{t('estimatedRecall')}</p>
         {#if estimate && estimate.studied > 0}
           <p class="big">
@@ -180,7 +181,11 @@
         </div>
 
         <h2 class="group-title group">{period === 'today' ? t('hourlyReviews') : t('dailyReviews')}</h2>
-        <BarChart bars={stats.bars} caption={period === 'today' ? t('hourlyReviews') : t('dailyReviews')} />
+        <BarChart
+          bars={stats.bars}
+          caption={period === 'today' ? t('hourlyReviews') : t('dailyReviews')}
+          today={period === 'today' ? undefined : stats.bars.length - 1}
+        />
 
         <div class="metric">
           <div>
@@ -228,14 +233,19 @@
         {/if}
 
         {#if hard.length}
+          <!-- Decision 0104: why they are here, said once; each row says what its expression means -->
           <h2 class="group-title section">{t('hardestForYou')}</h2>
+          <p class="m-sub lead">{t('hardestLead')}</p>
           <ul class="rows hardest">
             {#each hard as d (d.cardId)}
+              {@const c = card(d.cardId)}
               <li>
                 <button class="row" onclick={() => router.go(`/library/${d.cardId}`)}>
                   <span class="grow two-lines">
-                    <span class="term" lang="en">{card(d.cardId)?.t}</span>
-                    <span class="missed">{missedLine(d)}</span>
+                    <span class="term whole-words" lang="en" use:fitText={{ min: 0.75, text: c?.t }}>{c?.t}</span>
+                    {#if c?.m}<span class="meaning whole-words" lang="en" use:fitText={{ min: 0.75, text: c.m }}>
+                        {c.m}
+                      </span>{/if}
                   </span>
                   <span class="chev"><Icon name="chevron" size={22} stroke={2.1} /></span>
                 </button>
@@ -356,11 +366,14 @@
     display: grid;
     gap: 3px;
   }
+  /* Whole words, never cut: a word too wide for the line makes its line smaller first (decision 0104) */
   .term {
+    font-size: calc(var(--fs-row) * var(--fit, 1));
     font-weight: 650;
   }
-  .missed {
-    font-size: var(--fs-subhead);
+  .meaning {
+    font-size: calc(var(--fs-subhead) * var(--fit, 1));
+    line-height: 1.35;
     color: var(--ink-2);
   }
 </style>

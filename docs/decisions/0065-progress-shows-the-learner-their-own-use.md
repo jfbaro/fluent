@@ -1,6 +1,8 @@
 # 0065 Progress shows the learner their own use: target, time, days, a new-cards suggestion, what comes up, the hardest five
 
-**Status.** Accepted, 13 December 2026. Amends [0023](0023-learner-profile-on-the-phone.md).
+**Status.** Accepted, 13 December 2026. Amends [0023](0023-learner-profile-on-the-phone.md). Amended by
+[0104](0104-progress-charts-line-up.md): Coming up starts the day after today, bars show their numbers, and Hardest for
+you shows meanings instead of a count per row.
 
 **Context.** [0023](0023-learner-profile-on-the-phone.md) built a learner profile on the phone and left showing it for
 later, once a mockup existed. The owner asked whether a learner looking at their own use could help them too. A

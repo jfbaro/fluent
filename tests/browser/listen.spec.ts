@@ -105,6 +105,56 @@ test.describe('playing', () => {
     await expect(page.locator('.hero')).not.toHaveText(first);
   });
 
+  test(
+    'the lock screen names the expression playing, over the app icon filling its square (R106)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      test.skip(!(await page.evaluate(() => 'mediaSession' in navigator)), 'this browser has no lock screen controls');
+      const nowPlaying = () =>
+        page.evaluate(() => {
+          const m = navigator.mediaSession.metadata;
+          return m && { title: m.title, artist: m.artist, album: m.album, artwork: m.artwork.map((a) => a.src) };
+        });
+      await openListen(page);
+      await page.getByRole('button', { name: 'Play my list' }).click();
+      await expect(page.getByText('Introduction')).toBeVisible();
+      await expect.poll(async () => (await nowPlaying())?.title).toBe('Listen');
+      await page.getByRole('button', { name: 'Skip intro' }).click();
+      await expect(page.getByText('1 of 5 expressions')).toBeVisible();
+      const first = (await page.locator('.hero').textContent())!.trim();
+      await expect.poll(async () => (await nowPlaying())?.title).toBe(first);
+      expect(await nowPlaying()).toMatchObject({ artist: 'Fluent', album: 'Listen' });
+
+      // The picture is a full square with no see-through or white corners, which the phone rounds itself.
+      const picture = await page.evaluate(async () => {
+        const [art] = navigator.mediaSession.metadata!.artwork;
+        const image = await createImageBitmap(await (await fetch(art!.src)).blob());
+        const canvas = new OffscreenCanvas(image.width, image.height);
+        const g = canvas.getContext('2d')!;
+        g.drawImage(image, 0, 0);
+        const corners = [
+          [0, 0],
+          [image.width - 1, 0],
+          [0, image.height - 1],
+          [image.width - 1, image.height - 1]
+        ].map(([x, y]) => [...g.getImageData(x!, y!, 1, 1).data]);
+        return { width: image.width, height: image.height, corners };
+      });
+      expect(picture.width).toBe(picture.height);
+      expect(picture.width).toBeGreaterThanOrEqual(1024);
+      for (const [r, g, b, a] of picture.corners) {
+        expect(a).toBe(255);
+        expect(Math.min(r!, g!, b!)).toBeLessThan(200);
+      }
+
+      // Next names the next expression there too
+      await page.getByRole('button', { name: 'Next expression' }).click();
+      await expect(page.getByText('2 of 5 expressions')).toBeVisible();
+      const second = (await page.locator('.hero').textContent())!.trim();
+      await expect.poll(async () => (await nowPlaying())?.title).toBe(second);
+    }
+  );
+
   test('Previous, Next, the list sheet and Pause move between expressions', async ({ learner: { page } }) => {
     await openListen(page);
     await page.getByRole('button', { name: 'Play my list' }).click();
