@@ -31,4 +31,6 @@ edited from never had. Asked, the owner chose to bring them back.
 **Consequences.** 3,232 cards: 346 basic, 847 medium, 1,321 difficult and 718 very difficult. Learners keep their
 history of the 244 cards that leave, which no longer appear. Six expressions are patterns ("not so much ... as ..."),
 so the bold in an example reads the dots as the words that fill them. 12 cards have an example without their
-expression, and show no bold.
+expression, and show no bold. A fifth more cards make the text and indexes a phone needs to work offline larger: 4.7 MB
+now and about 5.0 MB once every line is recorded, so that budget goes from 4,400 to 5,000 KB
+(`tools/quality/budgets.json`).

@@ -34,9 +34,10 @@
 | fr | narration, meaning | 71 + 3,232 | 249,883 | `listen-{cue}-fr.wav`, `{id}-meaning-fr.wav` |
 | **All** | | **19,676** | **1,249,919** | |
 
-English, Portuguese and Spanish are about 821,000 characters, so they fit December's free tier with the sample and
-the retakes. French follows on 1 January 2027 (Pacific time). Study's names are unchanged, so Study's clips keep
-working whatever voice made them.
+December's free tier held the first run (821,000 characters, catalog v8.1.0) and 96,000 characters of catalog v10. The
+441,000 left, French among them, follow from 1 January 2027 (Pacific time): decision
+[0084](../decisions/0084-a-clip-says-what-its-card-says.md) has the table. Study's names are unchanged, so Study's clips
+keep working whatever voice made them.
 
 Lines are recorded in the order a learner meets them: the narration first, then card by card (editorial priority,
 then catalog order), so a run that stops part way leaves whole cards. Clips whose words the catalog has changed since
@@ -56,9 +57,9 @@ All wording is decided in `tools/audio/spoken_lines.py`, so every voice reads ex
 - A slash between words is read as the language's "or"; `PR/FAQ` and `lockout/tagout` are names, read with a pause.
 - An abbreviation a voice reads as some other word is said in full: "EUA" in Portuguese is "Estados Unidos"
   (Whisper heard it as "eu há"). Spanish voices already say "EE. UU." as "Estados Unidos".
-- **Hints.** 25 words and acronyms said as words (`mezzanine`, `chassis`, `SKU` as "skew") carry IPA wherever they
-  appear in an English line. 26 expressions with a heteronym carry the reading that fits them on the expression only
-  (`wind down` with /waɪnd/, `get wind of` with /wɪnd/, `go down like a lead balloon` with /lɛd/). The IPA uses only
+- **Hints.** 68 words, acronyms said as words and Latin or French phrases (`mezzanine`, `SKU` as "skew", `prima facie`)
+  carry IPA wherever they appear in an English line. 25 expressions with a heteronym carry the reading that fits them
+  on the expression only (`wind down` with /waɪnd/, `get wind of` with /wɪnd/, `go down like a lead balloon` with /lɛd/). The IPA uses only
   the en-US symbols Google lists; a test checks it. If Google refuses a hint, the line is recorded without it and
   listed for listening.
 - Voices: `en-US`, `pt-BR`, `es-US` and `fr-FR`, each `{locale}-Chirp3-HD-{name}`, LINEAR16 at 24 kHz.
@@ -148,7 +149,7 @@ npm run deploy                                             # uploads only clips 
 ```
 
 `--voice NAME` picks a voice other than the chosen one (decision 0046). In January: the same commands with
-`--languages fr`, then `master` and `npm run deploy` again.
+`--languages en,pt-BR,es,fr`, then `master` and `npm run deploy` again.
 
 After deploy, the admin Catalog view shows clip coverage per card, and learners' phones replace the device voice
 (decision 0006) with the recordings as clips arrive.
