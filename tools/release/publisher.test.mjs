@@ -1,0 +1,52 @@
+// Publishing asks the site which objects it lacks, in batches (tools/release/batches.mjs). On Workers Free one
+// request may use 10 ms of CPU: on 14 December 2026 a check of 500 objects went over it, and Cloudflare answered
+// HTTP 503 with its error 1102 ("Worker exceeded resource limits") until the staging deploy gave up (R87).
+import { describe, expect, it } from 'vitest';
+import { CHECK_BATCH } from './batches.mjs';
+import { publisher } from './publisher.mjs';
+
+const BASE = 'https://fluent-staging.example';
+const TOKEN = 't'.repeat(40);
+
+const objects = (count) =>
+  Array.from({ length: count }, (_, i) => ({
+    key: `audio/${i.toString(16).padStart(64, '0')}.mp3`,
+    sha256: 'a'.repeat(64)
+  }));
+
+/** A site that holds the even-numbered objects and refuses, as too much work, any check of more than `most` */
+function site(most) {
+  const checks = [];
+  const fetch = async (url, init) => {
+    expect(url).toBe(`${BASE}/api/v1/publish/missing`);
+    const asked = JSON.parse(init.body).objects;
+    checks.push(asked.length);
+    if (asked.length > most) return new Response('error code: 1102', { status: 503 });
+    const missing = asked.filter((o) => parseInt(o.key.slice(6, 70), 16) % 2).map((o) => o.key);
+    return Response.json({ missing, conflicts: [] });
+  };
+  return { checks, api: publisher(BASE, TOKEN, { fetch, wait: async () => {} }) };
+}
+
+describe('asking a site which objects it lacks', () => {
+  it('asks again in halves when the site refuses a check as too much work for one request, and finds every missing object (R87)', async () => {
+    const { api, checks } = site(40);
+    const all = objects(250);
+    const missing = await api.missing(all);
+    expect([...missing].sort()).toEqual(all.filter((_, i) => i % 2).map((o) => o.key));
+    expect(Math.max(...checks)).toBeLessThanOrEqual(CHECK_BATCH);
+  });
+
+  it('stops with the site’s answer when it refuses even a small check, without splitting it further', async () => {
+    const { api, checks } = site(0);
+    await expect(api.missing(objects(CHECK_BATCH))).rejects.toMatchObject({ status: 503 });
+    // Five tries each of the batch, its half and its quarter
+    expect(checks).toEqual([...Array(5).fill(100), ...Array(5).fill(50), ...Array(5).fill(25)]);
+  });
+
+  it('never needs a split while the site keeps up with a whole batch', async () => {
+    const { api, checks } = site(CHECK_BATCH);
+    await api.missing(objects(CHECK_BATCH * 2 + 1));
+    expect(checks).toEqual([CHECK_BATCH, CHECK_BATCH, 1]);
+  });
+});

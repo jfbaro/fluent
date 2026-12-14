@@ -11,12 +11,14 @@ import { waitUntilServing } from './serving.mjs';
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+/** The fewest objects a refused check is split into: a site that refuses this few is failing, not busy (R87) */
+const SMALLEST_CHECK = 25;
 
 /**
  * @param {string} base the site's address
  * @param {string} token its publish token
  */
-export function publisher(base, token, { fetch: get = fetch } = {}) {
+export function publisher(base, token, { fetch: get = fetch, wait = pause } = {}) {
   const site = base.replace(/\/$/, '');
   if (token.length < 32) throw new Error(`Missing the publish token of ${site}.`);
   const auth = { Authorization: `Bearer ${token}` };
@@ -28,7 +30,7 @@ export function publisher(base, token, { fetch: get = fetch } = {}) {
       if (res.ok) return res;
       const text = await res.text();
       if (attempt < 4 && (res.status === 429 || res.status >= 500)) {
-        await pause(1000 * 2 ** attempt);
+        await wait(1000 * 2 ** attempt);
         continue;
       }
       throw Object.assign(new Error(`${init.method ?? 'GET'} ${site}${path}: HTTP ${res.status} ${text}`), {
@@ -46,17 +48,31 @@ export function publisher(base, token, { fetch: get = fetch } = {}) {
     /** The live generation and the release it serves: { generation, releaseId, htmlKey, manifestKey, note } */
     status: () => json('/api/v1/publish/status'),
 
-    /** The keys of these objects ({ key, sha256 }) the site does not hold yet; stops if one holds other bytes */
+    /**
+     * The keys of these objects ({ key, sha256 }) the site does not hold yet; stops if one holds other bytes. A
+     * check the site still refuses as too much work for one request (HTTP 503, Cloudflare error 1102) is asked
+     * again in halves, down to SMALLEST_CHECK objects (R87).
+     */
     async missing(objects) {
       const missing = new Set();
-      for (const chunk of inBatches(objects, CHECK_BATCH)) {
-        const res = await post('/api/v1/publish/missing', {
-          objects: chunk.map(({ key, sha256: digest }) => ({ key, sha256: digest }))
-        });
+      const check = async (chunk) => {
+        let res;
+        try {
+          res = await post('/api/v1/publish/missing', {
+            objects: chunk.map(({ key, sha256: digest }) => ({ key, sha256: digest }))
+          });
+        } catch (error) {
+          if (error.status !== 503 || chunk.length <= SMALLEST_CHECK) throw error;
+          const half = Math.ceil(chunk.length / 2);
+          await check(chunk.slice(0, half));
+          await check(chunk.slice(half));
+          return;
+        }
         if (res.conflicts.length)
           throw new Error(`Refusing to publish: different bytes already stored under ${res.conflicts.join(', ')}`);
         for (const key of res.missing) missing.add(key);
-      }
+      };
+      for (const chunk of inBatches(objects, CHECK_BATCH)) await check(chunk);
       return missing;
     },
 
