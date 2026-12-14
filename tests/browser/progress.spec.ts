@@ -92,26 +92,28 @@ test('Progress shows the target, time and days studied, what comes up and the ha
   await expect(page.getByText(term, { exact: true }).first()).toBeVisible();
 });
 
-test('a learner who rarely finishes the plan is offered fewer new cards, and Not now keeps it away', async ({
-  learner: { page }
-}) => {
-  const { accountId } = await seedDemoHistory(page);
-  await seedUsageDays(page, accountId, { used: 10, finished: 2 });
-  await page.reload();
-  await page.waitForSelector('article.card');
-  await page.goto('/progress');
-  await expect(page.getByText('Make your plan lighter?')).toBeVisible();
-  // The ten seeded days, and today's, on which the plan is not finished yet.
-  await expect(
-    page.getByText(/^You finished your plan on 2 of the last 11\u00a0days you opened Fluent\./)
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Not now' }).click();
-  await expect(page.getByText('Make your plan lighter?')).toHaveCount(0);
-  await expect.poll(() => localCount(page, 'suggestion.dismissed')).toBe(1);
-  await page.reload();
-  await expect(page.locator('.metric').first()).toBeVisible();
-  await expect(page.getByText('Make your plan lighter?')).toHaveCount(0);
-});
+test(
+  'a learner who rarely finishes the plan is offered fewer new cards, and Not now keeps it away, at any time of day (R82)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    const { accountId } = await seedDemoHistory(page);
+    await seedUsageDays(page, accountId, { used: 10, finished: 2 });
+    await page.reload();
+    await page.waitForSelector('article.card');
+    await page.goto('/progress');
+    await expect(page.getByText('Make your plan lighter?')).toBeVisible();
+    // The ten seeded days, and today's, on which the plan is not finished yet.
+    await expect(
+      page.getByText(/^You finished your plan on 2 of the last 11\u00a0days you opened Fluent\./)
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Not now' }).click();
+    await expect(page.getByText('Make your plan lighter?')).toHaveCount(0);
+    await expect.poll(() => localCount(page, 'suggestion.dismissed')).toBe(1);
+    await page.reload();
+    await expect(page.locator('.metric').first()).toBeVisible();
+    await expect(page.getByText('Make your plan lighter?')).toHaveCount(0);
+  }
+);
 
 test('taking the suggestion changes new cards per day at once', async ({ learner: { page } }) => {
   const { accountId } = await seedDemoHistory(page);

@@ -203,12 +203,13 @@
       </a>
     {/if}
     {#if support.pixKey}
-      <!-- Pix: the QR code for another phone's bank app, and the key to paste into this one's (decision 0080) -->
+      <!-- Pix: the key to paste into this phone's bank app first, where it shows without scrolling, then the QR code
+           for another phone's (decision 0080) -->
       <div class="pix" class:after={!!support.kofiUrl}>
-        <img class="qr" src={pixQr} alt={t('pixQr')} width="152" height="152" />
         <span class="caption">{t('pixKey')}</span>
         <span class="key">{support.pixKey}</span>
         <button class="btn-secondary copy" onclick={copyPix}>{copied ? t('keyCopied') : t('copyKey')}</button>
+        <img class="qr" src={pixQr} alt={t('pixQr')} width="152" height="152" />
       </div>
     {/if}
   </Sheet>
@@ -259,7 +260,7 @@
   .pix {
     display: grid;
     justify-items: center;
-    padding: 18px 16px 16px;
+    padding: 14px 16px 18px;
     border-radius: 16px;
     background: var(--field);
     text-align: center;
@@ -269,7 +270,7 @@
     display: block;
     width: 152px;
     height: 152px;
-    margin-bottom: 12px;
+    margin-top: 18px;
     border-radius: 12px;
   }
   /* A key longer than the sheet is wide breaks where it must (line-breaks.css): its cell may be narrower than it */
