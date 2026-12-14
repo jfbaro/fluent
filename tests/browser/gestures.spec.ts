@@ -14,7 +14,8 @@ import {
   showMeaning,
   swipeCard,
   useInterface,
-  wait
+  wait,
+  WHOLE_IPHONE_15
 } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
@@ -506,11 +507,15 @@ test.describe('card motion: the words fly up to turn the card, it slides away fo
       `a swipe for ${action} slides the card away with the finger, the next card rises in, and Undo slides it back from that side; none of it turns like a coin (R70)`,
       { tag: '@regression' },
       async ({ learner: { page } }) => {
+        // On Safari's short test screen a long back scrolls, and then down is the text's, not the card's (R90)
+        const downOnTheBack = face === 'answer' && dy !== 0;
+        if (downOnTheBack) await page.setViewportSize(WHOLE_IPHONE_15);
         await putTipsAway(page);
         const term = await heroText(page);
         const card = page.locator('article.card');
         if (face === 'answer') await showMeaning(page);
         await cardAtRest(page);
+        if (downOnTheBack) await expect(card, 'the back fits, so down is the card’s').not.toHaveClass(/text-scrolls/);
         const read = await watchCard(page);
         const box = (await card.boundingBox())!;
         const x = box.x + box.width / 2;
