@@ -1,4 +1,5 @@
 /** Learner preferences, persisted in the account database and applied immediately. */
+import { TOPICS, type Topic } from '@fluent/shared/catalog';
 import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
 import type { LocaleCode } from '@fluent/shared/release';
 import type { UserDb } from './db.ts';
@@ -20,6 +21,8 @@ export interface Preferences {
   autoPlayExpression: boolean;
   autoPlayMeaning: boolean;
   newPerDay: number;
+  /** The topics new catalog cards come from, at least one (decision 0082) */
+  topics: Topic[];
   confirmHide: boolean;
   /** The study card turns like a coin; off, it slides and fades (docs/decisions/0059) */
   coinAnimations: boolean;
@@ -65,7 +68,7 @@ export type TwoRatingsNote = 'none' | 'pending' | 'pendingLeftChanged';
 /** How many ratings the study card shows its hints for, and again after Show tips */
 export const TIPS_SHOWN = 3;
 
-/** Defaults. `gestures` is copied wherever DEFAULTS is spread, so a layout is never shared by reference. */
+/** Defaults. `gestures` and `topics` are copied wherever DEFAULTS is spread, so they are never shared by reference. */
 const DEFAULTS: Preferences = {
   appearance: 'auto',
   interface: 'auto',
@@ -76,6 +79,7 @@ const DEFAULTS: Preferences = {
   autoPlayExpression: false,
   autoPlayMeaning: false,
   newPerDay: SCHEDULER_DEFAULTS.newCardsPerDay,
+  topics: [...TOPICS],
   confirmHide: true,
   coinAnimations: true,
   swipeFeedback: true,
@@ -93,6 +97,12 @@ const DEFAULTS: Preferences = {
   listenIntroHeard: false,
   listenStarted: false
 };
+
+/** Keeps the known topics a backup or an older version saved, once each; every topic when none is left */
+function validTopics(p: Preferences): void {
+  const known = TOPICS.filter((topic) => Array.isArray(p.topics) && p.topics.includes(topic));
+  p.topics = known.length ? known : [...TOPICS];
+}
 
 /** Puts back the default of any Listen choice a backup or an older version saved in another form */
 function validListen(p: Preferences): void {
@@ -140,7 +150,12 @@ export function applyStoredAppearance(): void {
 const PENDING_PREFIX = 'fluent.prefs.pending.';
 
 class Settings {
-  prefs = $state<Preferences>({ ...DEFAULTS, gestures: { ...DEFAULT_LAYOUT }, translateTo: deviceTranslation() });
+  prefs = $state<Preferences>({
+    ...DEFAULTS,
+    gestures: { ...DEFAULT_LAYOUT },
+    topics: [...TOPICS],
+    translateTo: deviceTranslation()
+  });
   private db: UserDb | null = null;
   /** Writes run one after another, so an older one never lands after a newer one */
   private writes: Promise<void> = Promise.resolve();
@@ -175,6 +190,7 @@ class Settings {
     const upgraded = swipes.fourWay && swipeGuideSeen !== false;
     if (upgraded) this.prefs.twoRatingsNote = swipes.leftWasEffortless ? 'pendingLeftChanged' : 'pending';
     validListen(this.prefs);
+    validTopics(this.prefs);
     applyAppearance(this.prefs.appearance);
     if (pending || swipes.fourWay) await this.persist();
   }
@@ -218,7 +234,12 @@ class Settings {
 
   reset(): void {
     this.db = null;
-    this.prefs = { ...DEFAULTS, gestures: { ...DEFAULT_LAYOUT }, translateTo: deviceTranslation() };
+    this.prefs = {
+      ...DEFAULTS,
+      gestures: { ...DEFAULT_LAYOUT },
+      topics: [...TOPICS],
+      translateTo: deviceTranslation()
+    };
   }
 }
 

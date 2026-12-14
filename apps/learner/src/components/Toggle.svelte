@@ -1,5 +1,10 @@
 <script lang="ts">
-  let { checked, label, onchange }: { checked: boolean; label: string; onchange: (value: boolean) => void } = $props();
+  let {
+    checked,
+    label,
+    disabled = false,
+    onchange
+  }: { checked: boolean; label: string; disabled?: boolean; onchange: (value: boolean) => void } = $props();
 </script>
 
 <button
@@ -8,6 +13,7 @@
   role="switch"
   aria-checked={checked}
   aria-label={label}
+  {disabled}
   onclick={() => onchange(!checked)}
 >
   <span class="knob"></span>
@@ -45,6 +51,10 @@
     background: var(--knob);
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
     transition: transform var(--dur) var(--ease-spring);
+  }
+  /* A switch that cannot change now, like the last topic left on (decision 0082) */
+  .toggle:disabled {
+    opacity: 0.45;
   }
   .on .knob {
     transform: translateX(26px);

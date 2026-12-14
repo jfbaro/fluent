@@ -35,6 +35,8 @@
   const ListenSetup = () => import('./screens/Listen.svelte');
   const ListenPlayer = () => import('./screens/ListenPlayer.svelte');
   const ListenSettings = () => import('./screens/ListenSettings.svelte');
+  // Rarely opened, so it waits until it is (decision 0082)
+  const Topics = () => import('./screens/Topics.svelte');
 
   const route = $derived(router.route);
 
@@ -206,6 +208,7 @@
   {:else if r.name === 'listen'}{#await ListenSetup() then m}<m.default />{/await}
   {:else if r.name === 'listen-player'}{#await ListenPlayer() then m}<m.default />{/await}
   {:else if r.name === 'settings-listen'}{#await ListenSettings() then m}<m.default />{/await}
+  {:else if r.name === 'topics'}{#await Topics() then m}<m.default />{/await}
   {:else if r.name === 'appearance' || r.name === 'interface' || r.name === 'explanations' || r.name === 'new-cards'}<Choice
       kind={r.name}
     />

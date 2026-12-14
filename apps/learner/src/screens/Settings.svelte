@@ -18,8 +18,13 @@
   import { shareFluent } from '../lib/share.ts';
   import { toast } from '../components/Toast.svelte';
   import { joinMeta } from '@fluent/shared/typeset';
+  import { TOPICS } from '@fluent/shared/catalog';
+  import { catalogCards } from '../lib/content.ts';
+  import { catalogTopics } from '../lib/new-card-choice.ts';
 
   const p = $derived(settings.prefs);
+  /** Topics show once the catalog has cards in more than one (decision 0082) */
+  const topicsOffered = catalogTopics(catalogCards()).size > 1;
   const appearance = $derived(
     p.appearance === 'day' ? t('day') : p.appearance === 'night' ? t('night') : t('automatic')
   );
@@ -90,6 +95,15 @@
       <h2 class="group-title">{t('study')}</h2>
       <ul class="rows">
         {@render link(t('newCardsPerDay'), String(p.newPerDay), '/settings/new-cards')}
+        {#if topicsOffered}
+          {@render link(
+            t('topics'),
+            p.topics.length === TOPICS.length
+              ? t('topicsAll')
+              : t('countOf', { n: p.topics.length, total: TOPICS.length }),
+            '/settings/topics'
+          )}
+        {/if}
         <ToggleRow
           label={t('confirmBeforeHiding')}
           checked={p.confirmHide}
