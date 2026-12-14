@@ -44,7 +44,8 @@ frame pacing per release, and kept Worker logs (0017). What it could not do:
   screen, which screen) is rewritten when it changes, synchronously, about 5 µs. Leaving the app, locking the phone
   or a reload hide the page first, so a page that ended while still on screen was ended by the browser or the system.
   The next launch reports a `crash` (with its screen) or, if no first screen was ever shown, a `launch`. A page ended
-  in the background says nothing: phones do that all the time.
+  in the background says nothing: phones do that all the time. Phones only: a computer can show two Fluent windows
+  at once, and the one still open would read as the other's crash.
 - **Before an account, and in the service worker.** Faults met before an account opens wait in localStorage, those of
   the service worker (which knows no account) in the usage database; the next start of the app counts them, for at
   most 7 days.
@@ -88,7 +89,8 @@ Turning usage statistics off in Settings › Advanced still stops every upload; 
 
 **Limits that remain.**
 
-- A crash is read from the page's last state: in a split screen a page can be "on screen" when the system ends it.
+- A crash is read from the page's last state: two Fluent pages on screen at once (two windows of one browser in a
+  phone's split screen) can count a crash that did not happen.
 - A phone reports only when it uploads: one never online again, signed out for more than 7 days, or with statistics
   off never reports.
 - file:line:column points into minified code. Old releases stay published, so the live `/assets/` file still has it;
