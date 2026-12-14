@@ -233,6 +233,7 @@ test('update rehearsal: a phone on a live release takes this commit, and goes ba
       const n = await launchUntil(page, base.onScreen.manifest);
       expect(n, `the previous release back on screen within ${LAUNCHES} launches`).toBeGreaterThan(0);
       await acknowledged(page);
+      note(`with no session, the republished previous release on screen at launch ${n}`);
       expect(await historyCount(page)).toBeGreaterThanOrEqual(base.history);
       await phone.setOffline(true);
       expect((await launch(page)).manifest).toBe(base.onScreen.manifest);
@@ -245,6 +246,7 @@ test('update rehearsal: a phone on a live release takes this commit, and goes ba
       const n = await launchUntil(page, candidate);
       expect(n, `this release back on screen within ${LAUNCHES} launches`).toBeGreaterThan(0);
       await acknowledged(page);
+      note(`with no session, this release republished on screen at launch ${n}`);
       expect(await historyCount(page)).toBeGreaterThanOrEqual(base.history);
     });
 
@@ -262,6 +264,7 @@ test('update rehearsal: a phone on a live release takes this commit, and goes ba
       writeFileSync(SERVED_WORKER, candidateWorker);
       expect(await launchUntilWorkerChanges(page), 'this service worker came back').toBeGreaterThan(0);
       expect((await launch(page)).manifest).toBe(candidate);
+      note('under the previous worker after a Worker rollback this release kept opening, offline too, and back after');
     });
   } finally {
     writeFileSync(SERVED_WORKER, candidateWorker);

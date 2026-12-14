@@ -4,7 +4,7 @@
  * tests/browser/upgrade-base.spec.ts, and runs it there with that commit's own Worker and sign-in helpers, so the
  * phone holds exactly what that release writes. It uses only helpers every release since generation 3 has.
  */
-import { writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { test } from '@playwright/test';
 import * as fluent from '../support/fluent.ts';
 import { historyCount, onScreen, openPhone, phonePage, type BaseResult, type PhoneProject } from './phone.ts';
@@ -18,6 +18,8 @@ test('update rehearsal: a learner installs the base release and studies', async 
   const profile = process.env.REHEARSAL_PROFILE;
   const resultFile = process.env.REHEARSAL_RESULT;
   if (!profile || !resultFile) throw new Error('run this through tools/release/rehearse-upgrade.mjs');
+  // Every attempt starts on a new phone
+  rmSync(profile, { recursive: true, force: true });
   const phone = await openPhone(testInfo.project.name as PhoneProject, profile);
   try {
     await fluent.fakeHumanCheck(phone);
