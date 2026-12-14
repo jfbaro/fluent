@@ -38,9 +38,12 @@ npm run build
   content shards ─┐
   learner bundle ─┼─> assemble-release ─> build/release/objects/<key>   (every object named by its digest)
   icons, install  ─┘                     release.json                    (HTML key, manifest key, object list)
-npm run deploy
+npm run deploy -- --staging
   wrangler deploy (Worker code, /sw.js, /admin)
   publish: POST /publish/missing ─> PUT missing objects ─> POST /publish/commit (verifies, then generation + 1)
+npm run deploy  (on the Mac, or on GitHub from staging's Publish to production, decision 0081)
+  wrangler deploy (Worker code, /sw.js, /admin)
+  copy staging's release: GET staging's objects ─> PUT the ones production lacks ─> POST /publish/commit
 ```
 
 The Worker verifies that the HTML and manifest exist, that the HTML points at that manifest, that the
@@ -86,7 +89,7 @@ then does it insert the next generation. A rollback republishes an older HTML ob
 | 6 Startup and routing | `sw/service-worker.ts` (`navigate`, `immutable`) |
 | 6.2 Range requests | `sw/service-worker.ts` (`sliceRange`), `worker/src/objects.ts` |
 | 7 Atomic promotion, health, rollback | `sw/service-worker.ts` (`discover`, `stage`, `promote`, `rollback`, `acknowledge`) |
-| 8 Publish and rollback | `tools/release/publish.mjs`, `worker/src/publication.ts`; staging first: `tools/release/deploy.mjs`, `release-gate.mjs`, `check-site.mjs` ([0063](../decisions/0063-staging-before-production.md)) |
+| 8 Publish and rollback | `tools/release/publish.mjs`, `worker/src/publication.ts`; staging first: `tools/release/deploy.mjs`, `release-gate.mjs`, `check-site.mjs` ([0063](../decisions/0063-staging-before-production.md)); production copies staging's release: `copy-release.mjs`, `.github/workflows/promote.yml`, `worker/src/promotion.ts` ([0081](../decisions/0081-publish-to-production-from-staging.md)) |
 | 9 Smart and full downloads | `sw/service-worker.ts` (coordinator, `startBulk`), `apps/learner/src/lib/app.svelte.ts` (`prefetch`) |
 | 10 Storage and GC | `sw/service-worker.ts` (`collectGarbage`) |
 | 11 Recovery, privacy | stable `/sw.js`, `apps/learner/src/lib/backup.ts`, decision 0002 |

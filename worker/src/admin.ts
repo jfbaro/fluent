@@ -1,4 +1,4 @@
-/** Administrator API: people and sign-up, sign-in protection, submissions, publications, usage statistics and support payments. Every handler requires the admin role. */
+/** Administrator API: people and sign-up, sign-in protection, submissions, publications and Publish to production, usage statistics and support payments. Every handler requires the admin role. */
 import { googleEnabled } from './google.ts';
 import {
   SECURITY_EVENTS,
@@ -9,19 +9,17 @@ import {
 } from '@fluent/shared/api';
 import type { Env, User } from './env.ts';
 import { accountByEmail, normalizeEmail, requireAdmin } from './auth.ts';
+import { recordEvent } from './audit.ts';
 import { utcDay } from '@fluent/shared/time';
 import { signUpSettings } from './protection.ts';
 import { randomId } from './crypto.ts';
 import { HttpError, json, readJson, str } from './http.ts';
+import { promotionView, startPromotion } from './promotion.ts';
 import { listPublications, republish } from './publication.ts';
 import { supportReport } from './support.ts';
 import { usageExport, usageReport } from './usage.ts';
 
-async function audit(env: Env, actor: User, action: string, detail: unknown): Promise<void> {
-  await env.DB.prepare(`INSERT INTO audit_events (at, actor, action, detail) VALUES (?, ?, ?, ?)`)
-    .bind(Date.now(), actor.email, action, JSON.stringify(detail))
-    .run();
-}
+const audit = (env: Env, actor: User, action: string, detail: unknown) => recordEvent(env, actor.email, action, detail);
 
 export async function handleAdmin(request: Request, env: Env, path: string): Promise<Response> {
   const admin = await requireAdmin(request, env);
@@ -212,6 +210,12 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
       const generation = await republish(env, Number(id), admin.email);
       return json({ generation }, 201);
     }
+  }
+
+  // Publish to production, on staging only (decision 0081)
+  if (section === 'promotion' && !id) {
+    if (method === 'GET') return json(await promotionView(env));
+    if (method === 'POST') return startPromotion(request, env, admin);
   }
 
   if (section === 'support' && method === 'GET' && !id) return supportReport(env);

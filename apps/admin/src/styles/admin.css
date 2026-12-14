@@ -369,6 +369,13 @@ code {
   color: var(--danger);
 }
 
+/* The one big action of a panel: Resume sign-ups, Publish to production */
+.button.big {
+  min-height: 56px;
+  padding: 0 28px;
+  font-size: var(--fs-row);
+}
+
 /* The red button: pauses sign-ups, after a confirmation (decision 0045) */
 .button.red {
   min-height: 56px;

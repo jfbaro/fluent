@@ -6,7 +6,7 @@ import { endListen } from './listen-entry.ts';
 import type { CodeRequest, GoogleHandoff, GoogleStart, MeResponse, SignInOptions } from '@fluent/shared/api';
 import { beginHandoff, clearHandoff, pendingHandoff } from '@fluent/shared/google-sign-in';
 import { ApiFailure, api } from './api.ts';
-import { uiLanguage } from './i18n.svelte.ts';
+import { prepareInterface, uiLanguage } from './i18n.svelte.ts';
 import { BUILD_MARK } from './build-mark.ts';
 import {
   readLocalAccount,
@@ -76,9 +76,12 @@ class AppState {
     void sw.register();
     watchForReleases(() => router.route.name);
     let readable = true;
+    // The phone's language, loaded while the account is read: what someone signed out sees (decision 0083)
+    const copy = prepareInterface();
     const account = await readLocalAccount().catch(() => ((readable = false), undefined));
     if (!account || account.locked) {
       this.pendingEmail = account?.email ?? '';
+      await copy;
       this.boot = 'signed-out';
       // Someone new on this phone starts at the welcome; someone who signed out goes straight to Sign in (0079).
       const name = router.route.name;
@@ -130,10 +133,13 @@ class AppState {
       this.account = account;
       this.db = await UserDb.open(account.id);
       await settings.load(this.db);
+      // The learner's interface language loads beside the content, never after it (decision 0083)
+      const copy = prepareInterface();
       void usage.start(account.id, settings.prefs.shareUsage);
       await loadContent();
       await this.loadPersonal();
       await study.init(this.db, account.id);
+      await copy;
       this.boot = 'ready';
       // Right after the first sign-in on this phone, Your way comes before the first card (decision 0079).
       if (router.route.name.startsWith('sign-in'))

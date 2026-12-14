@@ -52,6 +52,6 @@ the right band for 75% to 100% of them, and from then on half to two thirds of t
 nearly all the rest one band away; a C2 learner still meets about 3% basic ones. Choosing 10 new cards takes about
 0.02 ms once the catalog is sorted for the learner, which takes a few milliseconds once a session. Until catalog v10 is published every card is ungraded, so new cards
 come in the shuffled order of 0070 without its hard-early rule, and neither the level nor Topics shows. The level, the
-choice and the Topics screen add about 2.4 KB gzipped to the scripts a launch loads (116.6 to 119.0 KB of 120); the
-Topics screen loads only when opened. The budget for all the learner's scripts goes from 141 to 144 KB
-(`tools/quality/budgets.json`).
+choice and the Topics screen add about 2.2 KB gzipped to the scripts a launch loads (110.0 to 112.2 KB of 120 on a
+phone in French, the largest language of decision 0083); the Topics screen loads only when opened. All the learner's
+scripts grow from 151.4 to 154.7 KB, so their budget goes from 152 to 156 KB (`tools/quality/budgets.json`).

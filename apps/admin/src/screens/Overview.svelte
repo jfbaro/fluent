@@ -281,11 +281,6 @@
   .paused .sign-ups-state .dot {
     color: var(--danger);
   }
-  .big {
-    min-height: 56px;
-    padding: 0 28px;
-    font-size: var(--fs-row);
-  }
   @media (min-width: 768px) {
     .sign-ups {
       grid-template-columns: minmax(0, 1fr) auto;

@@ -18,7 +18,15 @@ import { privacyPage } from './privacy.ts';
 import { HttpError, fail, json, withSecurityHeaders } from './http.ts';
 import type { MeResponse, SignInOptions } from '@fluent/shared/api';
 import { isObjectPath, serveObject } from './objects.ts';
-import { commitRelease, listMissing, publicationStatus, putObject, serveLearnerHtml } from './publication.ts';
+import { handleRecord } from './promotion.ts';
+import {
+  commitRelease,
+  listMissing,
+  publicationStatus,
+  putObject,
+  readObject,
+  serveLearnerHtml
+} from './publication.ts';
 import { handleSubmissions } from './submissions.ts';
 import { receiveKofi } from './support.ts';
 import { receiveUsage } from './usage.ts';
@@ -36,6 +44,10 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
     if (path === '/api/v1/publish/status' && method === 'GET') return publicationStatus(request, env);
     if (path.startsWith('/api/v1/publish/objects/') && method === 'PUT')
       return putObject(request, env, path.slice('/api/v1/publish/objects/'.length));
+    if (path.startsWith('/api/v1/publish/objects/') && method === 'GET')
+      return readObject(request, env, path.slice('/api/v1/publish/objects/'.length));
+    if (path.startsWith('/api/v1/publish/records/') && (method === 'GET' || method === 'POST'))
+      return handleRecord(request, env, path.slice('/api/v1/publish/records/'.length));
     throw new HttpError(404, 'NOT_FOUND');
   }
 
