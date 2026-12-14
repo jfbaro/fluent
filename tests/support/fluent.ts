@@ -39,21 +39,22 @@ export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /**
  * Waits until every finite animation and transition on the page has finished (endless ones, like the gesture
  * guide's drift, are left running). Slower machines finish a 400 ms motion later than 400 ms after it starts.
+ * It first lets two frames pass, because some motion starts a frame after the tap: a sheet opens its dialog at
+ * once but starts sliding in on the next frame, and looking before then found nothing to wait for (R100).
  */
 export async function settled(page: Page, timeoutMs = 5000): Promise<void> {
-  await page.evaluate(
-    (timeoutMs) =>
-      Promise.race([
-        Promise.all(
-          document
-            .getAnimations()
-            .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
-            .map((a) => a.finished.catch(() => undefined))
-        ),
-        new Promise((r) => setTimeout(r, timeoutMs))
-      ]),
-    timeoutMs
-  );
+  await page.evaluate(async (timeoutMs) => {
+    for (let i = 0; i < 2; i++) await new Promise((r) => requestAnimationFrame(r));
+    await Promise.race([
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+          .map((a) => a.finished.catch(() => undefined))
+      ),
+      new Promise((r) => setTimeout(r, timeoutMs))
+    ]);
+  }, timeoutMs);
 }
 
 /** Waits until a push or pop between screens has ended and only the new screen is left in the page */
