@@ -15,7 +15,6 @@ import {
   localCount,
   openTab,
   putTipsAway,
-  roomForUpAndDown,
   runFromAfternoon,
   screenSettled,
   settled,
@@ -26,6 +25,7 @@ import {
   todaysPlan,
   uniqueEmail,
   wait,
+  WHOLE_IPHONE_15,
   type Graded
 } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
@@ -426,59 +426,61 @@ test.describe('rating', () => {
     }
   );
 
-  test(
-    'a swipe up rates Know it by heart from either face, while the text fits (R90)',
-    { tag: '@regression' },
-    async ({ learner: { page } }) => {
-      await roomForUpAndDown(page);
-      await putTipsAway(page);
-      for (const face of ['front', 'back'] as const) {
-        const term = await heroText(page);
-        if (face === 'back') await showMeaning(page);
-        await expect(page.locator('article.card.text-scrolls'), 'the text fits, so up is the card’s').toHaveCount(0);
-        await swipeCard(page, 0, -220);
-        await expect(toast(page)).toContainText('Know it by heart');
-        await expect.poll(() => heroText(page)).not.toBe(term);
-        await settle();
-      }
-      expect(await savedGrades(page), 'Know it by heart is the FSRS grade Easy').toEqual([4, 4]);
-    }
-  );
+  test.describe('on a whole iPhone screen, where the back fits', () => {
+    test.use({ viewport: WHOLE_IPHONE_15 });
 
-  test('a swipe down hides the card from either face, asking first as Hide card does; Cancel keeps it', async ({
-    learner: { page }
-  }) => {
-    await roomForUpAndDown(page);
-    await putTipsAway(page);
-    const term = await heroText(page);
-    await cardAtRest(page);
-    const box = (await page.locator('article.card').boundingBox())!;
-    const x = box.x + box.width / 2;
-    const y = box.y + box.height * 0.3;
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    for (let i = 1; i <= 12; i++) await page.mouse.move(x, y + i * 22);
-    await expect(page.locator('article.card')).toHaveAttribute('data-swipe', 'down');
-    await expect(page.locator('article.card .label-down')).toContainText('Hide card');
-    await expect(page.locator('article.card .label-down')).toContainText('Release to hide');
-    await page.mouse.up();
-    const sheet = page.locator('dialog[open]');
-    await expect(sheet.getByText('Hide this card?')).toBeVisible();
-    await sheet.getByRole('button', { name: 'Cancel' }).click();
-    await expect(sheet).toHaveCount(0);
-    await cardAtRest(page);
-    expect(await heroText(page), 'Cancel brings the card back').toBe(term);
-    await showMeaning(page);
-    await expect(page.locator('article.card.text-scrolls'), 'the text fits, so down is the card’s').toHaveCount(0);
-    await swipeCard(page, 0, 260);
-    await page.locator('dialog[open] .btn-primary').click();
-    await expect(toast(page)).toContainText('Card hidden');
-    await expect.poll(() => heroText(page)).not.toBe(term);
-    await expect(count(page)).toHaveText(/^0 \/ 9$/);
-    expect(await savedGrades(page), 'hiding is not a rating').toEqual([]);
-    await expect.poll(() => localCount(page, 'swipe.down')).toBe(1);
-    await toast(page).getByRole('button', { name: 'Undo' }).click();
-    await expect(page.locator('article.card .hero')).toHaveText(term);
+    test(
+      'a swipe up rates Know it by heart from either face, while the text fits (R90)',
+      { tag: '@regression' },
+      async ({ learner: { page } }) => {
+        await putTipsAway(page);
+        for (const face of ['front', 'back'] as const) {
+          const term = await heroText(page);
+          if (face === 'back') await showMeaning(page);
+          await expect(page.locator('article.card.text-scrolls'), 'the text fits, so up is the card’s').toHaveCount(0);
+          await swipeCard(page, 0, -220);
+          await expect(toast(page)).toContainText('Know it by heart');
+          await expect.poll(() => heroText(page)).not.toBe(term);
+          await settle();
+        }
+        expect(await savedGrades(page), 'Know it by heart is the FSRS grade Easy').toEqual([4, 4]);
+      }
+    );
+
+    test('a swipe down hides the card from either face, asking first as Hide card does; Cancel keeps it', async ({
+      learner: { page }
+    }) => {
+      await putTipsAway(page);
+      const term = await heroText(page);
+      await cardAtRest(page);
+      const box = (await page.locator('article.card').boundingBox())!;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height * 0.3;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      for (let i = 1; i <= 12; i++) await page.mouse.move(x, y + i * 22);
+      await expect(page.locator('article.card')).toHaveAttribute('data-swipe', 'down');
+      await expect(page.locator('article.card .label-down')).toContainText('Hide card');
+      await expect(page.locator('article.card .label-down')).toContainText('Release to hide');
+      await page.mouse.up();
+      const sheet = page.locator('dialog[open]');
+      await expect(sheet.getByText('Hide this card?')).toBeVisible();
+      await sheet.getByRole('button', { name: 'Cancel' }).click();
+      await expect(sheet).toHaveCount(0);
+      await cardAtRest(page);
+      expect(await heroText(page), 'Cancel brings the card back').toBe(term);
+      await showMeaning(page);
+      await expect(page.locator('article.card.text-scrolls'), 'the text fits, so down is the card’s').toHaveCount(0);
+      await swipeCard(page, 0, 260);
+      await page.locator('dialog[open] .btn-primary').click();
+      await expect(toast(page)).toContainText('Card hidden');
+      await expect.poll(() => heroText(page)).not.toBe(term);
+      await expect(count(page)).toHaveText(/^0 \/ 9$/);
+      expect(await savedGrades(page), 'hiding is not a rating').toEqual([]);
+      await expect.poll(() => localCount(page, 'swipe.down')).toBe(1);
+      await toast(page).getByRole('button', { name: 'Undo' }).click();
+      await expect(page.locator('article.card .hero')).toHaveText(term);
+    });
   });
 
   test('while the back has more text than fits, up and down are the text’s, and the button still rates', async ({

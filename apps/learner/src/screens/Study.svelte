@@ -915,9 +915,8 @@
   }
   .head {
     flex: none;
-  }
-  /* A front that scrolls (the first tip on a small phone) also ends clear of the fade (R91) */
-  .reading.scrolls .head {
+    /* Clears the fade when the front scrolls (the first tip on a small phone), as .body does on the back (R91). Kept
+       whether or not it scrolls: room that came and went with the fade would resize what decides it. */
     padding-bottom: 28px;
   }
   .tip-up {
