@@ -1,9 +1,49 @@
 import { languageNameIn } from '@fluent/shared/languages';
-import { en, es, fr, ptBR, type Dictionary, type StringKey } from './strings.ts';
+import { en, type Dictionary, type StringKey } from './strings.ts';
 import type { PersonalStatus } from './db.ts';
 import { settings } from './settings.svelte.ts';
 
-const dictionaries: Record<string, Dictionary> = { en, 'pt-BR': ptBR, es, fr };
+type InterfaceLanguage = 'en' | 'pt-BR' | 'es' | 'fr';
+
+/** Each language but English is a module of its own, so a phone downloads and reads only its own (decision 0083) */
+const TRANSLATIONS: Record<Exclude<InterfaceLanguage, 'en'>, () => Promise<{ default: Dictionary }>> = {
+  'pt-BR': () => import('./strings-pt-br.ts'),
+  es: () => import('./strings-es.ts'),
+  fr: () => import('./strings-fr.ts')
+};
+
+/** The copy loaded so far. A language that arrives replaces the record, so every t() reads again. */
+let loaded = $state.raw<Partial<Record<InterfaceLanguage, Dictionary>>>({ en });
+/** The language last ready, still shown for the moment a newly chosen one takes to load */
+let shown: InterfaceLanguage = 'en';
+const loading = new Map<InterfaceLanguage, Promise<void>>();
+
+/**
+ * Loads the copy of the interface language. Fluent waits for it before its first screen, so nothing shows in English
+ * first; a language chosen later replaces the old one as soon as it has loaded. The modules are part of the release,
+ * so this works offline. Copy that cannot load leaves English on screen, never an error.
+ */
+export function prepareInterface(lang: InterfaceLanguage = uiLanguage()): Promise<void> {
+  if (lang === 'en' || loaded[lang]) {
+    shown = lang;
+    return Promise.resolve();
+  }
+  let pending = loading.get(lang);
+  if (!pending) {
+    pending = TRANSLATIONS[lang]().then(
+      (module) => {
+        shown = lang;
+        loaded = { ...loaded, [lang]: module.default };
+      },
+      (err: unknown) => {
+        loading.delete(lang);
+        console.warn(`the ${lang} interface copy did not load`, err);
+      }
+    );
+    loading.set(lang, pending);
+  }
+  return pending;
+}
 
 export const LANGUAGE_NAMES: Record<string, string> = {
   en: 'English',
@@ -17,7 +57,7 @@ export function languageName(code: string): string {
   return languageNameIn(code, uiLanguage()) ?? LANGUAGE_NAMES[code] ?? code;
 }
 
-function deviceInterface(): 'en' | 'pt-BR' | 'es' | 'fr' {
+function deviceInterface(): InterfaceLanguage {
   for (const lang of navigator.languages ?? []) {
     const l = lang.toLowerCase();
     if (l.startsWith('pt')) return 'pt-BR';
@@ -28,15 +68,14 @@ function deviceInterface(): 'en' | 'pt-BR' | 'es' | 'fr' {
   return 'en';
 }
 
-export function uiLanguage(): 'en' | 'pt-BR' | 'es' | 'fr' {
+export function uiLanguage(): InterfaceLanguage {
   const v = settings.prefs.interface;
   return v === 'auto' ? deviceInterface() : v;
 }
 
 /** Translate a key with {placeholders}. Reactive: reads settings.prefs.interface. */
 export function t(key: StringKey, params?: Record<string, string | number>): string {
-  const lang = uiLanguage();
-  let text = dictionaries[lang]?.[key] ?? en[key];
+  let text = (loaded[uiLanguage()] ?? loaded[shown])?.[key] ?? en[key];
   if (params) for (const [k, v] of Object.entries(params)) text = text.replaceAll(`{${k}}`, String(v));
   return text;
 }
