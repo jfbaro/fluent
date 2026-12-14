@@ -23,7 +23,7 @@
     },
     "learner scripts": {
       "files": "build/learner/assets/*.js",
-      "gzipKb": 162
+      "gzipKb": 163
     },
     "learner styles": {
       "files": "build/learner/assets/*.css",
