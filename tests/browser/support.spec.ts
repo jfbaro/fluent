@@ -69,7 +69,7 @@ test('Ko-fi payments are verified, stored once, keep private messages private an
 
 const PIX_KEY = '022ca4df-05c7-4c2f-b966-a28cd1f8b24b';
 
-test('the last lines of Settings offer Support Fluent: a short note, a button to Jean’s Ko-fi page outside the app, and Pix with its QR code and Copy key', async ({
+test('the last lines of Settings offer Support Fluent: a short note, a coffee on Jean’s Ko-fi page outside the app, and Pix with its QR code and Copy key', async ({
   context,
   learner: { page }
 }) => {
@@ -93,8 +93,8 @@ test('the last lines of Settings offer Support Fluent: a short note, a button to
   await line.click();
 
   const sheet = page.getByRole('dialog', { name: 'Support Fluent' });
-  await expect(sheet.getByText('Fluent is made by one person, Jean.', { exact: false })).toBeVisible();
-  const kofi = sheet.getByRole('link', { name: 'Leave a tip on Ko-fi' });
+  await expect(sheet.getByText('I’m Jean, and I make Fluent', { exact: false })).toBeVisible();
+  const kofi = sheet.getByRole('link', { name: 'Buy a coffee on Ko-fi' });
   await expect(kofi).toHaveAttribute('href', 'https://ko-fi.com/jfbaro');
   await expect(kofi).toHaveAttribute('target', '_blank');
   await expect(kofi).toHaveAttribute('rel', 'noopener noreferrer');

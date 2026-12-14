@@ -22,7 +22,7 @@ export const PIX_QR = join(resolve(dirname(self), '../..'), 'apps/learner/src/as
  * Name and city written in the code. Banks show the name registered with the key, not these; the BR Code still
  * requires both, in plain letters, at most 25 and 15 of them.
  */
-export const PIX_RECEIVER = { name: 'Jean Baro', city: 'BRASIL' };
+export const PIX_RECEIVER = { name: 'Jean Baro', city: 'JUNDIAI' };
 
 /** Modules of white around the code, as the QR standard asks */
 const QUIET_ZONE = 4;

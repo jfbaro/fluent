@@ -185,7 +185,7 @@
         rel="noopener noreferrer"
         onclick={() => usage.count('support.kofi')}
       >
-        {t('tipOnKofi')}
+        {t('coffeeOnKofi')}
       </a>
     {/if}
     {#if support.pixKey}
