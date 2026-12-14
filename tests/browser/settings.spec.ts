@@ -114,7 +114,7 @@ test('Explanations: the meaning in another language, and Translate to a third', 
   await page.goto('/settings/explanations');
   await page.getByRole('radiogroup', { name: 'Meaning language' }).getByRole('radio', { name: 'Português' }).click();
   await page.getByRole('radiogroup', { name: 'Translate to' }).getByRole('radio', { name: 'Español' }).click();
-  await settingsSaved(page, { explanations: 'pt-BR', translateTo: 'es' });
+  await settingsSaved(page, { explanations: 'pt-BR', translateTo: 'es', translateToChosen: true });
   await page.goto('/');
   await showMeaning(page);
   const meaning = page.locator('article.card .meaning');
@@ -123,6 +123,85 @@ test('Explanations: the meaning in another language, and Translate to a third', 
   await expect(page.locator('article.card .example')).toHaveAttribute('lang', 'en');
   await page.getByRole('button', { name: 'Translate' }).click();
   await expect(page.locator('.translation .lang')).toHaveText('Español');
+});
+
+test('Translate follows the phone’s Portuguese, and Don’t translate takes it off the card and the expression page', async ({
+  learner: { page }
+}) => {
+  await page.goto('/settings/explanations');
+  const translateTo = page.getByRole('radiogroup', { name: 'Translate to' });
+  await expect(translateTo.getByRole('radio', { name: 'Português' })).toHaveAttribute('aria-checked', 'true');
+  await translateTo.getByRole('radio', { name: 'Don’t translate' }).click();
+  await expect(translateTo.getByRole('radio', { name: 'Don’t translate' })).toHaveAttribute('aria-checked', 'true');
+  await settingsSaved(page, { translateTo: 'off', translateToChosen: true });
+  await page.goto('/');
+  await showMeaning(page);
+  await expect(page.getByRole('button', { name: 'Translate' })).toHaveCount(0);
+  await page.goto('/library');
+  await page.locator('.entry').first().click();
+  await page.waitForURL(/\/library\/en-/);
+  await expect(page.locator('.meaning').first()).not.toBeEmpty();
+  await expect(page.locator('.translation', { hasText: 'Português' })).toHaveCount(0);
+});
+
+test.describe('Translate on a phone that speaks only English (decision 0093)', () => {
+  test.use({ languages: ['en-US'] });
+
+  /** Saves Translate to as Fluent kept it before decision 0093, with no word on whether it was picked, and reopens */
+  async function savedBefore0093(page: Page, translateTo: string): Promise<void> {
+    await settingsSaved(page, { choicesMade: true });
+    await page.evaluate(async (translateTo) => {
+      const name = (await indexedDB.databases()).map((d) => d.name ?? '').find((n) => n.startsWith('fluent-user-'))!;
+      await new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open(name);
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction('meta', 'readwrite');
+          const meta = tx.objectStore('meta');
+          const read = meta.get('settings');
+          read.onsuccess = () => {
+            const { translateToChosen: _, ...saved } = (read.result ?? {}) as Record<string, unknown>;
+            meta.put({ ...saved, translateTo }, 'settings');
+          };
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+      });
+    }, translateTo);
+    await page.reload();
+    await page.waitForSelector('article.card');
+  }
+
+  test('the card has no Translate until a language is picked in Settings', async ({ learner: { page } }) => {
+    await showMeaning(page);
+    await expect(page.getByRole('button', { name: 'Translate' })).toHaveCount(0);
+    await page.goto('/settings/explanations');
+    const translateTo = page.getByRole('radiogroup', { name: 'Translate to' });
+    await expect(translateTo.getByRole('radio', { name: 'Don’t translate' })).toHaveAttribute('aria-checked', 'true');
+    await translateTo.getByRole('radio', { name: 'Português' }).click();
+    await settingsSaved(page, { translateTo: 'pt-BR', translateToChosen: true });
+    await page.goto('/');
+    await showMeaning(page);
+    await page.getByRole('button', { name: 'Translate' }).click();
+    await expect(page.locator('.translation .lang')).toHaveText('Português');
+  });
+
+  test('Portuguese saved only because the phone spoke none of the three goes; a language the learner picked stays', async ({
+    learner: { page }
+  }) => {
+    await savedBefore0093(page, 'pt-BR');
+    await showMeaning(page);
+    await expect(page.getByRole('button', { name: 'Translate' })).toHaveCount(0);
+
+    await savedBefore0093(page, 'es');
+    await showMeaning(page);
+    await page.getByRole('button', { name: 'Translate' }).click();
+    await expect(page.locator('.translation .lang')).toHaveText('Español');
+  });
 });
 
 test('Pronunciation: accent and speed are kept, and the preview plays', async ({ learner: { page } }) => {

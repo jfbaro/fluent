@@ -4,6 +4,7 @@ import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
 import type { LocaleCode } from '@fluent/shared/release';
 import type { UserDb } from './db.ts';
 import { DEFAULT_LAYOUT, readSavedLayout, type SwipeLayout } from './gestures.ts';
+import { ownLanguageFor, pickedBefore0093, translateLanguageFor } from './interface-language.ts';
 import { SPEED_CHOICES, THINK_CHOICES, type Guidance, type ListenSpeed, type ThinkSeconds } from './listen-choices.ts';
 
 export type Appearance = 'auto' | 'day' | 'night';
@@ -14,7 +15,10 @@ export interface Preferences {
   appearance: Appearance;
   interface: InterfaceLanguage;
   explanations: ContentLanguage;
-  translateTo: LocaleCode;
+  /** What Translate shows once the learner picks it in Settings: a language, or nothing (decision 0093) */
+  translateTo: LocaleCode | 'off';
+  /** Translate to was picked in Settings; until then Translate follows the learner's own language (decision 0093) */
+  translateToChosen: boolean;
   accent: 'us' | 'uk';
   speed: 1 | 0.75 | 0.5;
   /** Plays a card's expression once when it appears, and its meaning once when its back first shows (decision 0059) */
@@ -55,14 +59,10 @@ export interface Preferences {
   listenStarted: boolean;
 }
 
-function deviceTranslation(): LocaleCode {
-  for (const lang of navigator.languages ?? []) {
-    const l = lang.toLowerCase();
-    if (l.startsWith('pt')) return 'pt-BR';
-    if (l.startsWith('es')) return 'es';
-    if (l.startsWith('fr')) return 'fr';
-  }
-  return 'pt-BR';
+/** Settings saved before decision 0093 have no translateToChosen: it is worked out from the language they kept */
+function translateToPicked<T extends Partial<Preferences>>(saved: T): T {
+  if (saved.translateToChosen !== undefined || !saved.translateTo || saved.translateTo === 'off') return saved;
+  return { ...saved, translateToChosen: pickedBefore0093(saved.translateTo, navigator.languages ?? []) };
 }
 
 export type TwoRatingsNote = 'none' | 'pending' | 'pendingLeftChanged';
@@ -75,7 +75,8 @@ const DEFAULTS: Preferences = {
   appearance: 'auto',
   interface: 'auto',
   explanations: 'en',
-  translateTo: 'pt-BR',
+  translateTo: 'off',
+  translateToChosen: false,
   accent: 'us',
   speed: 1,
   autoPlayExpression: false,
@@ -153,12 +154,7 @@ export function applyStoredAppearance(): void {
 const PENDING_PREFIX = 'fluent.prefs.pending.';
 
 class Settings {
-  prefs = $state<Preferences>({
-    ...DEFAULTS,
-    gestures: { ...DEFAULT_LAYOUT },
-    topics: [...TOPICS],
-    translateTo: deviceTranslation()
-  });
+  prefs = $state<Preferences>({ ...DEFAULTS, gestures: { ...DEFAULT_LAYOUT }, topics: [...TOPICS] });
   private db: UserDb | null = null;
   /** Writes run one after another, so an older one never lands after a newer one */
   private writes: Promise<void> = Promise.resolve();
@@ -183,12 +179,12 @@ class Settings {
     } catch {
       pending = null;
     }
-    const { swipeGuideSeen, ...stored }: Partial<Preferences> & { swipeGuideSeen?: boolean } = {
+    const { swipeGuideSeen, ...stored }: Partial<Preferences> & { swipeGuideSeen?: boolean } = translateToPicked({
       ...(saved ?? {}),
       ...(pending ?? {})
-    };
+    });
     const swipes = readSavedLayout(stored.gestures);
-    this.prefs = { ...DEFAULTS, translateTo: deviceTranslation(), ...stored, gestures: swipes.layout };
+    this.prefs = { ...DEFAULTS, ...stored, gestures: swipes.layout };
     // Learners who studied with the four swipes from before 0030 hear once what changed (0030).
     const upgraded = swipes.fourWay && swipeGuideSeen !== false;
     if (upgraded) this.prefs.twoRatingsNote = swipes.leftWasEffortless ? 'pendingLeftChanged' : 'pending';
@@ -201,6 +197,15 @@ class Settings {
   /** Calls `listener` with the key of each preference set to a new value */
   onChange(listener: (key: keyof Preferences) => void): void {
     this.changed.push(listener);
+  }
+
+  /** Translate to, picked in Settings: from then on Translate shows that language, or nothing (decision 0093) */
+  async chooseTranslation(value: LocaleCode | 'off'): Promise<void> {
+    const shown = value === 'off' ? null : value;
+    if (translateLanguage() !== shown) for (const listener of this.changed) listener('translateTo');
+    this.prefs.translateTo = value;
+    this.prefs.translateToChosen = true;
+    await this.persist();
   }
 
   async set<K extends keyof Preferences>(key: K, value: Preferences[K]): Promise<void> {
@@ -237,13 +242,21 @@ class Settings {
 
   reset(): void {
     this.db = null;
-    this.prefs = {
-      ...DEFAULTS,
-      gestures: { ...DEFAULT_LAYOUT },
-      topics: [...TOPICS],
-      translateTo: deviceTranslation()
-    };
+    this.prefs = { ...DEFAULTS, gestures: { ...DEFAULT_LAYOUT }, topics: [...TOPICS] };
   }
 }
 
 export const settings = new Settings();
+
+/**
+ * The learner's own language, "your language" in the copy (decision 0093): the browser's Portuguese, Spanish or
+ * French, or the one chosen for the interface. Null on a phone that speaks none of them.
+ */
+export function ownLanguage(): LocaleCode | null {
+  return ownLanguageFor(navigator.languages ?? [], settings.prefs.interface);
+}
+
+/** The language Translate shows, or null when there is no Translate: the one picked in Settings, else the own one */
+export function translateLanguage(): LocaleCode | null {
+  return translateLanguageFor(settings.prefs, navigator.languages ?? []);
+}
