@@ -480,6 +480,38 @@ export async function finishSession(page: Page, cards = 5): Promise<void> {
   await expect(allDone).toBeVisible();
 }
 
+/** A catalog card's difficulty band (1 basic to 4 very difficult) and topic (none for general), decision 0082 */
+export interface Graded {
+  d: 1 | 2 | 3 | 4;
+  k?: 1 | 2;
+}
+
+/**
+ * Grades the catalog on its way to the page, as catalog v10 does (decision 0082): each card gets a band and, for two
+ * cards in three, a specialized topic, by its place in the file. Fills `graded` with each card's band and topic as the
+ * catalog arrives. Safari lets no test change an answer the service worker gives, so a test that uses this blocks
+ * service workers.
+ */
+export async function gradeCatalog(context: BrowserContext, graded: Map<string, Graded>): Promise<void> {
+  await context.route('**/content/catalog.*.json', async (route) => {
+    const response = await route.fetch();
+    const catalog = (await response.json()) as { cards: ({ i: string } & Partial<Graded>)[] };
+    catalog.cards.forEach((card, n) => {
+      const grade: Graded = { d: (1 + (n % 4)) as Graded['d'], ...(n % 3 ? { k: (n % 3) as 1 | 2 } : {}) };
+      Object.assign(card, grade);
+      if (!grade.k) delete card.k;
+      graded.set(card.i, grade);
+    });
+    await route.fulfill({ response, json: catalog });
+  });
+}
+
+/** Today's plan on the phone: the card IDs in order (the account's meta record `plan`) */
+export async function todaysPlan(page: Page): Promise<string[]> {
+  const meta = await accountRecords<{ day?: string; ids?: string[] }>(page, 'meta');
+  return meta.find((m) => Array.isArray(m?.ids) && typeof m.day === 'string')?.ids ?? [];
+}
+
 /**
  * Adds a personal expression in Library › Add expression, with a meaning and a private note when given, and waits for
  * its page. A personal expression with a meaning comes before catalog cards in the plan.

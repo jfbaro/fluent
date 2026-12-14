@@ -6,7 +6,7 @@
 import { DefaultScheduler } from 'ts-fsrs';
 import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
 import type { CardState, MemoryState } from './db.ts';
-import { hash32 } from './new-card-order.ts';
+import { hash32 } from './seeded.ts';
 
 type Scheduler = Awaited<ReturnType<typeof DefaultScheduler<'FSRS-6'>>>;
 const cache = new Map<string, Promise<Scheduler>>();
@@ -91,8 +91,11 @@ export function isDue(state: CardState | undefined, now: number): boolean {
 
 export interface PlanInput {
   states: Map<string, CardState>;
-  /** New-card candidates in introduction order (personal expressions first, then editorial priority) */
-  newOrder: readonly string[];
+  /**
+   * The next `count` new cards, never studied or hidden: personal expressions first, then the catalog at the
+   * learner's level (decision 0082)
+   */
+  newCards: (count: number) => string[];
   newPerDay: number;
   introducedToday: number;
   now: number;
@@ -121,7 +124,7 @@ export function nextNewCards(
 /** Today's plan: due cards first, then new ones up to the daily limit plus any rounds asked for, within the cap */
 export function buildPlan({
   states,
-  newOrder,
+  newCards,
   newPerDay,
   introducedToday,
   now,
@@ -140,7 +143,7 @@ export function buildPlan({
     .map((s) => s.id)
     .slice(0, cap);
   const allowance = Math.max(0, Math.min(newPerDay + more - introducedToday, cap + more - due.length));
-  return [...due, ...nextNewCards(newOrder, states, allowance)];
+  return allowance > 0 ? [...due, ...newCards(allowance)] : due;
 }
 
 /** Adds cards that became due after the plan was made (for example yesterday's learning steps). */

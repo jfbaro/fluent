@@ -101,9 +101,15 @@ then does it insert the next generation. A rollback republishes an older HTML ob
   the daily limit, capped at 100. `pickNext` serves the round first, then the cards missed today, spaced by
   `returnGap`, shuffled and at most `maxShowsPerDay` times; `countProgress` counts answered cards and those coming
   back (decision 0070). Both read today's ratings in order.
-- `lib/new-card-order.ts`: the learner's own order of catalog cards, shuffled by a hash of the account and card id,
-  priority first, categories spread, the hardest graded cards early (decision 0070).
-- `lib/study.svelte.ts`: one rating writes the card state and the review event in a single transaction.
+- `lib/level.ts`: the learner's level (decision 0082), an online Elo / 1PL IRT rating moved only by a card's first
+  answer: placement from the top with large steps, smaller ones later, a five-card window a week after the last
+  calibration, and the level worked out again from the saved ratings when none is saved.
+- `lib/new-card-choice.ts`: which catalog cards come new (decision 0082): a band drawn from a bell on the level
+  (basic at 3% at least), then the next card of that band in the learner's own order (shuffled by a hash of the
+  account and card id, priority first, categories spread, decision 0070), the nearest band when one runs out, and
+  general cards only while placing. `lib/seeded.ts` holds the seeded hash both this and the scheduler use.
+- `lib/study.svelte.ts`: one rating writes the card state, the review event and, for a first answer, the level in a
+  single transaction, and then chooses again the plan's new cards not yet shown.
   Undo restores the previous state, face and counts. Hiding never creates a review event. It keeps today's
   ratings in order for the scheduler.
 - `lib/swipe.ts`: pointer gesture with axis lock, velocity and distance thresholds, return to rest on an ambiguous

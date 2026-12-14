@@ -2,11 +2,13 @@
  * Portable, checksummed study backup. The file holds readable personal material, so it is only ever
  * saved where the learner chooses. Restore validates account, format and checksum, then merges in one
  * transaction: the newer memory state of each card wins, review events are de-duplicated, personal
- * expressions and progress snapshots are added, and the backup's settings replace the phone's.
+ * expressions and progress snapshots are added, and the backup's settings replace the phone's. The learner's level is
+ * worked out again from the merged ratings on the next start (decision 0082).
  */
 import { sha256Hex } from '@fluent/shared/digest';
 import type { CardState, MemoryState, PersonalExpression, ReviewRecord, Snapshot, UserDb } from './db.ts';
 import { done } from './db.ts';
+import { LEVEL_KEY } from './level.ts';
 import { dayKey } from './scheduler.ts';
 
 const FORMAT = 'fluent-study-backup';
@@ -114,6 +116,7 @@ export async function applyBackup(db: UserDb, source: BackupFile): Promise<void>
     for (const s of file.data.snapshots) tx.objectStore('snapshots').put(s);
     if (file.data.settings && typeof file.data.settings === 'object')
       tx.objectStore('meta').put(file.data.settings, 'settings');
+    tx.objectStore('meta').delete(LEVEL_KEY);
   } catch (err) {
     tx.abort();
     throw err;

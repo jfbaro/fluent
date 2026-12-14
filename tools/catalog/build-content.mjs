@@ -48,19 +48,46 @@ const REQUIRED_COLUMNS = [
 ];
 
 /**
- * The optional difficulty column, named `difficulty` or `dificuldade`, grades how uncommon an expression is: a few
- * of the hardest come early in every learner's new cards (decision 0070). Its values are read without case or accents.
+ * The optional difficulty column, named `difficulty` or `dificuldade`, grades how hard an expression is. New cards come
+ * at the learner's level (decision 0082). Its values are read without case or accents: basic, medium, difficult and
+ * very difficult, as catalog v10 has them, or the Portuguese and earlier English names (decision 0070).
  */
 const DIFFICULTY_COLUMNS = ['difficulty', 'dificuldade'];
-const DIFFICULTY_LEVELS = { medio: 1, medium: 1, dificil: 2, hard: 2, 'muito dificil': 3, 'very hard': 3 };
+const DIFFICULTY_LEVELS = {
+  basic: 1,
+  basico: 1,
+  medium: 2,
+  medio: 2,
+  difficult: 3,
+  hard: 3,
+  dificil: 3,
+  'very difficult': 4,
+  'very hard': 4,
+  'muito dificil': 4
+};
 const plain = (s) => clean(s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-/** A row's difficulty: 1 to 3, 0 when it has none, undefined when its value is not one of the levels */
+/** A row's difficulty: 1 to 4, 0 when it has none, undefined when its value is not one of the levels */
 function difficultyOf(row) {
   const column = Object.keys(row).find((c) => DIFFICULTY_COLUMNS.includes(plain(c)));
   const value = column ? plain(row[column]) : '';
   return value ? DIFFICULTY_LEVELS[value] : 0;
 }
+
+/**
+ * The optional `editorial_track` column: the topic of each card, in the order of TOPICS in
+ * packages/shared/src/catalog.ts (general, operations, legal). Empty is general.
+ */
+export const EDITORIAL_TRACKS = ['general_professional', 'specialized_industry', 'specialized_business_legal'];
+
+/** A row's topic: its index in EDITORIAL_TRACKS, -1 when its value is not one of them */
+function topicOf(row) {
+  const value = clean(row.editorial_track).toLowerCase();
+  return value ? EDITORIAL_TRACKS.indexOf(value) : 0;
+}
+
+/** Tiers read as everyday rather than C1/C2 core */
+const EVERYDAY_TIERS = new Set(['everyday_p2', 'basic_optional']);
 
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 const clean = (s) => (s ?? '').replace(/\s+/g, ' ').trim();
@@ -104,6 +131,7 @@ export function buildContent({
     if (difficultyOf(r) === undefined) {
       problems.push(`line ${line}: difficulty must be ${Object.keys(DIFFICULTY_LEVELS).join(', ')} or empty`);
     }
+    if (topicOf(r) < 0) problems.push(`line ${line}: editorial_track must be ${EDITORIAL_TRACKS.join(', ')} or empty`);
   });
   if (problems.length) throw new Error(`catalog validation failed:\n${problems.slice(0, 20).join('\n')}`);
 
@@ -122,7 +150,7 @@ export function buildContent({
       x: clean(r.example),
       c: categories.indexOf(clean(r.category)),
       p: Number(r.priority) || 9,
-      r: r.anki_tier === 'everyday_p2' ? 2 : 1
+      r: EVERYDAY_TIERS.has(clean(r.anki_tier)) ? 2 : 1
     };
     const note = clean(r.note);
     if (note) card.n = note;
@@ -130,6 +158,8 @@ export function buildContent({
     if (ipa) card.u = ipa;
     const difficulty = difficultyOf(r);
     if (difficulty) card.d = difficulty;
+    const topic = topicOf(r);
+    if (topic) card.k = topic;
     return card;
   });
 

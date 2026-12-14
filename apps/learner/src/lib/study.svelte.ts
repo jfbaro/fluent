@@ -1,12 +1,14 @@
 /**
  * The study session: today's plan, the visible card and face, transactional ratings, hiding and Undo.
- * Every rating writes the card state and the review event in one IndexedDB transaction before the
- * session advances. A failed write keeps the answer on screen for retry.
+ * Every rating writes the card state, the review event and the learner's level in one IndexedDB transaction before
+ * the session advances. A failed write keeps the answer on screen for retry.
  */
+import type { Topic } from '@fluent/shared/catalog';
 import { OUTCOMES, SCHEDULER_DEFAULTS, type Outcome } from '@fluent/shared/fsrs-settings';
 import { done as txDone, type CardState, type PersonalExpression, type ReviewRecord, type UserDb } from './db.ts';
-import { catalogCards, type Card } from './content.ts';
-import { newCardOrder } from './new-card-order.ts';
+import { card as contentCard, catalogCards } from './content.ts';
+import { LEVEL_KEY, levelAfterRating, levelFromHistory, START_LEVEL, type Level } from './level.ts';
+import { catalogGraded, chooseNewCards } from './new-card-choice.ts';
 import {
   answeredToday,
   buildPlan,
@@ -40,6 +42,8 @@ type Action =
       face: Face;
       checked: boolean;
       early: boolean;
+      /** The learner's level before this rating, when it was the card's first answer and moved the level */
+      level: Level | null;
     }
   | { kind: 'hide'; cardId: string; before: CardState | undefined; face: Face; checked: boolean; early: boolean };
 
@@ -65,6 +69,8 @@ class Study {
   canUndo = $state(false);
   /** Bumped on every state change so views can react to card-state edits */
   revision = $state(0);
+  /** The learner's level, which the first answer to each graded catalog card moves (decision 0082) */
+  level = $state<Level>({ ...START_LEVEL });
 
   states = new Map<string, CardState>();
   private db: UserDb | null = null;
@@ -75,7 +81,6 @@ class Study {
   private ratedDay = '';
   /** Whose order new cards come in: the account (decision 0070) */
   private orderSeed = '';
-  private catalogOrder: { cards: readonly Card[]; ids: string[] } | null = null;
   private shownAt = 0;
   private revealedAt = 0;
   private snapshotTimer: ReturnType<typeof setTimeout> | null = null;
@@ -86,11 +91,15 @@ class Study {
   async init(db: UserDb, accountId: string): Promise<void> {
     this.db = db;
     this.orderSeed = accountId;
-    this.catalogOrder = null;
     this.ratedDay = '';
-    const states = await db.all<CardState>('cards');
+    const [states, plan, level] = await Promise.all([
+      db.all<CardState>('cards'),
+      db.meta<Plan>('plan'),
+      db.meta<Level>(LEVEL_KEY)
+    ]);
     this.states = new Map(states.map((s) => [s.id, s]));
-    this.plan = (await db.meta<Plan>('plan')) ?? { day: '', ids: [] };
+    this.plan = plan ?? { day: '', ids: [] };
+    this.level = level ?? (await this.levelFromHistory(db));
     await this.ensurePlan();
     this.advance();
     this.scheduleSnapshot(0);
@@ -104,6 +113,7 @@ class Study {
     this.undoStack = [];
     this.rated = [];
     this.ratedDay = '';
+    this.level = { ...START_LEVEL };
     this.status = 'loading';
     this.currentId = null;
   }
@@ -140,16 +150,56 @@ class Study {
     });
   };
 
-  /** New-card order: personal expressions with a meaning first, then the catalog in this learner's order. */
-  private async newOrder(): Promise<string[]> {
+  /**
+   * The level the saved ratings give, for a learner without a saved level: one who studied before levels existed, or
+   * restored a backup. Saved once the catalog grades its cards, so it is worked out only once (decision 0082).
+   */
+  private async levelFromHistory(db: UserDb): Promise<Level> {
+    if (!catalogGraded(catalogCards())) return { ...START_LEVEL };
+    const level = levelFromHistory(await db.all<ReviewRecord>('reviews'), (id) => contentCard(id)?.d);
+    await db.setMeta(LEVEL_KEY, level);
+    return level;
+  }
+
+  /** Personal expressions with a meaning, oldest first: they come before catalog cards */
+  private async personalOrder(): Promise<string[]> {
     const expressions = this.db ? await this.db.all<PersonalExpression>('personal') : [];
-    const personal = expressions
+    return expressions
       .filter((m) => m.meaning.trim())
       .sort((a, b) => a.createdAt - b.createdAt)
       .map((m) => m.id);
-    const cards = catalogCards();
-    if (this.catalogOrder?.cards !== cards) this.catalogOrder = { cards, ids: newCardOrder(cards, this.orderSeed) };
-    return [...personal, ...this.catalogOrder.ids];
+  }
+
+  /**
+   * The next `count` new cards, leaving out those in `skip`: personal expressions in `personal` first, then catalog
+   * cards at the learner's level from the topics they chose (decision 0082)
+   */
+  private chooseNew(personal: readonly string[], count: number, skip?: ReadonlySet<string>): string[] {
+    const mine = nextNewCards(personal, this.states, count, skip);
+    const catalog = chooseNewCards({
+      cards: catalogCards(),
+      seed: this.orderSeed,
+      level: this.level,
+      topics: settings.prefs.topics,
+      states: this.states,
+      count: count - mine.length,
+      skip
+    });
+    return [...mine, ...catalog];
+  }
+
+  /**
+   * Today's plan with the catalog cards not yet shown chosen again, after an answer moved the learner's level, so the
+   * next new card is the right one for the level now (decision 0082). The plan keeps its length.
+   */
+  private rechooseNew(): string[] {
+    const waiting = (id: string) => {
+      const s = this.states.get(id);
+      return !s?.memory && !s?.hidden && !contentCard(id)?.personal;
+    };
+    const kept = this.plan.ids.filter((id) => !waiting(id));
+    const count = this.plan.ids.length - kept.length;
+    return count ? [...kept, ...this.chooseNew([], count, new Set(kept))] : this.plan.ids;
   }
 
   /**
@@ -172,9 +222,10 @@ class Study {
       // Cards answered today stay in a plan made again, so its count never goes back
       const finished = sameDay ? this.plan.ids.filter((id) => answeredToday(this.states.get(id), now)) : [];
       const introduced = new Set(todays.filter((r) => !r.before || r.before.state === 0).map((r) => r.cardId)).size;
+      const personal = await this.personalOrder();
       const planned = buildPlan({
         states: this.states,
-        newOrder: await this.newOrder(),
+        newCards: (count) => this.chooseNew(personal, count),
         newPerDay: settings.prefs.newPerDay,
         introducedToday: introduced,
         now,
@@ -191,6 +242,12 @@ class Study {
   /** Changes the new-card limit and rebuilds today's plan with it */
   async setNewPerDay(n: number): Promise<void> {
     await settings.set('newPerDay', n);
+    await this.replan();
+  }
+
+  /** Changes the topics new cards come from and chooses today's new cards again (decision 0082) */
+  async setTopics(topics: Topic[]): Promise<void> {
+    await settings.set('topics', topics);
     await this.replan();
   }
 
@@ -212,7 +269,7 @@ class Study {
     const fresh =
       this.plan.day !== day
         ? []
-        : nextNewCards(await this.newOrder(), this.states, SCHEDULER_DEFAULTS.moreNewCards, new Set(this.plan.ids));
+        : this.chooseNew(await this.personalOrder(), SCHEDULER_DEFAULTS.moreNewCards, new Set(this.plan.ids));
     if (fresh.length) {
       this.plan = { ...this.plan, ids: [...this.plan.ids, ...fresh], more: (this.plan.more ?? 0) + fresh.length };
       await this.db.setMeta('plan', $state.snapshot(this.plan));
@@ -242,7 +299,7 @@ class Study {
       this.status = next.kind;
       if (next.kind === 'done') {
         this.nextDueAt = whenNextDue(this.states, now, this.rated);
-        void this.newOrder().then((order) => (this.canLearnMore = nextNewCards(order, this.states, 1).length > 0));
+        void this.personalOrder().then((personal) => (this.canLearnMore = this.chooseNew(personal, 1).length > 0));
         if (this.progress.total > 0 && this.doneCountedFor !== this.plan.day) {
           this.doneCountedFor = this.plan.day;
           usage.count('study.done');
@@ -308,6 +365,8 @@ class Study {
         settings.prefs.maxInterval
       );
       const after: CardState = { id, memory, hidden: false, updatedAt: now };
+      // Only a card's first answer moves the level; the scheduler alone decides when cards come back (decision 0082)
+      const level = levelAfterRating(this.level, before?.memory, contentCard(id)?.d, grade, now);
       const record: ReviewRecord = {
         cardId: id,
         grade,
@@ -318,9 +377,10 @@ class Study {
         durationMs: Math.min(120_000, Math.max(0, now - (this.checked ? this.revealedAt : this.shownAt)))
       };
       const saveStarted = performance.now();
-      const tx = this.db.tx(['cards', 'reviews'], 'readwrite');
+      const tx = this.db.tx(['cards', 'reviews', 'meta'], 'readwrite');
       tx.objectStore('cards').put(after);
       const keyReq = tx.objectStore('reviews').add(record);
+      if (level) tx.objectStore('meta').put(level, LEVEL_KEY);
       await txDone(tx);
       usage.timing('saveMs', performance.now() - saveStarted);
       usage.count(`rate.${outcome}`);
@@ -338,8 +398,14 @@ class Study {
         outcome,
         face: this.face,
         checked: this.checked,
-        early: record.early
+        early: record.early,
+        level: level ? $state.snapshot(this.level) : null
       });
+      if (level) {
+        this.level = level;
+        this.plan = { ...this.plan, ids: this.rechooseNew() };
+        void this.db.setMeta('plan', $state.snapshot(this.plan)).catch(() => usage.count('error.save'));
+      }
       this.currentId = null;
       this.advance();
       this.scheduleSnapshot();
@@ -419,10 +485,11 @@ class Study {
     if (!this.db || !action || this.undoing) return null;
     this.undoing = true;
     try {
-      const tx = this.db.tx(['cards', 'reviews'], 'readwrite');
+      const tx = this.db.tx(['cards', 'reviews', 'meta'], 'readwrite');
       if (action.before) tx.objectStore('cards').put(action.before);
       else tx.objectStore('cards').delete(action.cardId);
       if (action.kind === 'rate') tx.objectStore('reviews').delete(action.reviewId);
+      if (action.kind === 'rate' && action.level) tx.objectStore('meta').put(action.level, LEVEL_KEY);
       try {
         await txDone(tx);
       } catch (err) {
@@ -440,6 +507,7 @@ class Study {
     if (action.kind === 'rate') {
       const at = this.rated.lastIndexOf(action.cardId);
       if (at >= 0) this.rated.splice(at, 1);
+      if (action.level) this.level = action.level;
     }
     if (!this.plan.ids.includes(action.cardId)) this.plan.ids.push(action.cardId);
     this.progress = countProgress(this.plan.ids, this.states, Date.now(), this.rated);
