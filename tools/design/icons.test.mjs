@@ -2,12 +2,14 @@
 // background its platform needs, and the admin shows the same files.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { LAUNCH_ICON_PT, LAUNCH_SCREENS, LAUNCH_THEMES, launchFile, launchMedia } from './launch-screens.mjs';
 import { loadSharp } from './sharp.mjs';
 
 const sharp = loadSharp();
 const ICONS = new URL('../../apps/learner/src/assets/icons/', import.meta.url);
 const ADMIN = new URL('../../apps/admin/public/', import.meta.url);
 const TOKENS = readFileSync(new URL('../../packages/shared/src/tokens.css', import.meta.url), 'utf8').toLowerCase();
+const LAUNCH = new URL('../../apps/learner/src/assets/launch/', import.meta.url);
 const file = (name, dir = ICONS) => readFileSync(new URL(name, dir));
 
 /** name: [size, SVG source]; the touch icon is the standard drawing on a square, because iOS rounds it itself */
@@ -85,5 +87,57 @@ describe('app icon', () => {
   it('the admin shows the same icon files', () => {
     for (const name of ['icon.svg', 'icon-192.png', 'icon-512.png'])
       expect([name, file(name, ADMIN).equals(file(name))]).toEqual([name, true]);
+  });
+});
+
+describe('iPhone launch images (decision 0087)', () => {
+  const hex = (px, i) => '#' + [px[i], px[i + 1], px[i + 2]].map((c) => c.toString(16).padStart(2, '0')).join('');
+
+  it('each look uses the page colour of the design tokens', () => {
+    for (const { page } of Object.values(LAUNCH_THEMES))
+      expect([page, TOKENS.includes(`--page: ${page}`)]).toEqual([page, true]);
+  });
+
+  it('one image per screen size and look, at the size of the screen, the icon in the middle of the page colour', async () => {
+    for (const screen of LAUNCH_SCREENS) {
+      const [width, height] = [screen.width * screen.scale, screen.height * screen.scale];
+      for (const [theme, { page }] of Object.entries(LAUNCH_THEMES)) {
+        const name = launchFile(screen, theme);
+        const { data, info } = await sharp(file(name, LAUNCH))
+          .removeAlpha()
+          .raw()
+          .toBuffer({ resolveWithObject: true });
+        expect([name, info.width, info.height]).toEqual([name, width, height]);
+        // The corners and the middle of each edge are the page colour; along the middle row and column the icon
+        // spans LAUNCH_ICON_PT points, centred.
+        const at = (x, y) => hex(data, (y * width + x) * 3);
+        const [cx, cy] = [width >> 1, height >> 1];
+        for (const [x, y] of [
+          [0, 0],
+          [width - 1, 0],
+          [0, height - 1],
+          [width - 1, height - 1],
+          [cx, 0],
+          [0, cy]
+        ])
+          expect([name, x, y, at(x, y)]).toEqual([name, x, y, page]);
+        const row = [...Array(width).keys()].filter((x) => at(x, cy) !== page);
+        const col = [...Array(height).keys()].filter((y) => at(cx, y) !== page);
+        const [left, right, top, bottom] = [row[0], row.at(-1), col[0], col.at(-1)];
+        const side = LAUNCH_ICON_PT * screen.scale;
+        const near = (a, b) => Math.abs(a - b) <= screen.scale * 2;
+        expect([name, near(right - left + 1, side), near(bottom - top + 1, side)]).toEqual([name, true, true]);
+        expect([name, near(left + right, width - 1), near(top + bottom, height - 1)]).toEqual([name, true, true]);
+      }
+    }
+  }, 60_000);
+
+  it('Safari picks each image only on its own screen, in portrait, in its look', () => {
+    const queries = LAUNCH_SCREENS.flatMap((screen) => Object.keys(LAUNCH_THEMES).map((t) => launchMedia(screen, t)));
+    expect(new Set(queries).size).toBe(queries.length);
+    expect(launchMedia({ width: 393, height: 852, scale: 3 }, 'night')).toBe(
+      'screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and ' +
+        '(orientation: portrait) and (prefers-color-scheme: dark)'
+    );
   });
 });

@@ -3,6 +3,8 @@
  * Assembles one learner release from the Vite output and the content shards:
  *  - copies icons and writes the install manifest under content-addressed names,
  *  - adds the link preview image and its head tags (link-preview.mjs); phones never download the image,
+ *  - adds the iPhone launch images with their media queries (decision 0087); read by iOS when Fluent is added to
+ *    the Home Screen, never downloaded by the app,
  *  - writes the release inventory (releases/manifest.<sha>.json) listing every object with its SHA-256,
  *  - writes the HTML template (html/learner.<sha>.html) that points at that inventory,
  *  - lays out every immutable object under build/release/objects/<key> for publishing,
@@ -13,6 +15,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LAUNCH_SCREENS, LAUNCH_THEMES, launchFile, launchMedia } from '../design/launch-screens.mjs';
 import { LINK_PREVIEW, ROBOTS_TXT, linkPreviewTags } from './link-preview.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -20,6 +23,7 @@ const LEARNER = join(root, 'build/learner');
 const CONTENT = join(root, 'build/content');
 const ADMIN = join(root, 'build/admin');
 const ICONS = join(root, 'apps/learner/src/assets/icons');
+const LAUNCH = join(root, 'apps/learner/src/assets/launch');
 const OUT = join(root, 'build/release');
 const OBJECTS = join(OUT, 'objects');
 const WORKER_ASSETS = join(root, 'build/worker-assets');
@@ -124,6 +128,13 @@ const installBytes = Buffer.from(JSON.stringify(install));
 const installUrl = addObject(`assets/install.${sha(installBytes).slice(0, 16)}.webmanifest`, installBytes).url;
 // Read by link previews on other services, never by the app, so phones do not download it (decision 0047).
 const previewUrl = addFile(join(root, LINK_PREVIEW.image.source), { forPhones: false });
+// What an iPhone shows while Fluent opens from the Home Screen (decision 0087); iOS keeps its own copy.
+const launchImages = LAUNCH_SCREENS.flatMap((screen) =>
+  Object.keys(LAUNCH_THEMES).map((theme) => ({
+    href: addFile(join(LAUNCH, launchFile(screen, theme)), { forPhones: false }),
+    media: launchMedia(screen, theme)
+  }))
+);
 
 // 3. Content shards (text is required offline; the audio index is required, clips are optional; Listen's indexes
 //    are optional and load only when Listen opens)
@@ -171,12 +182,14 @@ const manifestKey = `releases/manifest.${manifestSha.slice(0, 32)}.json`;
 addObject(manifestKey, manifestBytes);
 
 // 5. HTML template with the publication placeholder kept for the Worker
-// nosemgrep: javascript.lang.security.html-in-template-string -- build-time, content-addressed paths we made
-const link = (rel, href, type) => `<link rel="${rel}" href="${href}"${type ? ` type="${type}"` : ''} />`;
+const link = (rel, href, { type, media } = {}) =>
+  // nosemgrep: javascript.lang.security.html-in-template-string -- build-time, content-addressed paths we made
+  `<link rel="${rel}"${media ? ` media="${media}"` : ''} href="${href}"${type ? ` type="${type}"` : ''} />`;
 const headLinks = [
   link('manifest', installUrl),
-  link('icon', icons.svg, 'image/svg+xml'),
-  link('apple-touch-icon', icons.touch)
+  link('icon', icons.svg, { type: 'image/svg+xml' }),
+  link('apple-touch-icon', icons.touch),
+  ...launchImages.map(({ href, media }) => link('apple-touch-startup-image', href, { media }))
 ];
 let html = readFileSync(join(LEARNER, 'index.html'), 'utf8');
 html = html

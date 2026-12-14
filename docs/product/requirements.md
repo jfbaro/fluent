@@ -238,6 +238,9 @@ and Copy key ([0080](../decisions/0080-pix-in-support-fluent.md)).
   Share in earlier Safari, then Add to Home Screen) with an arrow at the first one, and Safari first for a page
   opened inside an app ([0074](../decisions/0074-home-screen-steps-point-at-the-button.md)).
   Not now waits two weeks, at most three times. Never shown once installed.
+- **Opening from the Home Screen.** An iPhone shows the app icon in the middle of the page colour, in the phone's
+  Day or Night look, and the app keeps that icon in place until its first screen
+  ([0087](../decisions/0087-an-iphone-launch-image.md)). Android draws the same from the install manifest.
 - **Reminders.** After a finished session, once per phone: Remind me weekly or Not now. On iPhone only in the
   Home Screen app. Notifications carry no card or progress.
 - **Computers.** A wide window with a mouse shows "Fluent is made for phones", with Continue in this browser.

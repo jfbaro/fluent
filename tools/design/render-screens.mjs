@@ -24,6 +24,8 @@ import {
   wait
 } from '../../tests/support/fluent.ts';
 import { recordedCards, saveMisses } from '../../tests/support/listen.ts';
+import { launchFile } from './launch-screens.mjs';
+import { loadSharp } from './sharp.mjs';
 
 const OUT = process.env.OUT ?? `${ROOT}/docs/design/rendered`;
 /** Safari 26 on an iPhone, which offers the Home Screen before signing in (decision 0079) */
@@ -310,6 +312,13 @@ for (const scheme of ['light', 'dark']) {
   await listenCtx.close();
 }
 await browser.close();
+
+// The iPhone launch image (decision 0087) of the phone the renders use, at their size
+const sharp = loadSharp();
+for (const theme of ['day', 'night'])
+  await sharp(`${ROOT}/apps/learner/src/assets/launch/${launchFile({ width: 390, height: 844, scale: 3 }, theme)}`)
+    .resize(PHONE.viewport.width * 2, PHONE.viewport.height * 2)
+    .toFile(`${OUT}/${theme}/37-launch.png`);
 
 execFileSync('python3', ['tools/design/compare-mockups.py', OUT], { cwd: ROOT, stdio: 'inherit' });
 console.log(`rendered into ${OUT}`);
