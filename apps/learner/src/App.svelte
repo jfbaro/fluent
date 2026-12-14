@@ -49,12 +49,20 @@
 
   // The screens of someone signed out load only for them, so a signed-in learner's first card never waits for them
   // (decision 0075). Account, where a learner signs out, fetches them ahead, so Sign in slides in at once. Your way,
-  // right after the first sign-in, comes with them (decision 0079).
+  // right after the first sign-in, comes with them (decision 0079). So does a session that ended, for Sign in
+  // again (decision 0106).
   let signedOut = $state.raw<typeof import('./screens/signed-out-screens.ts') | null>(null);
   let signedOutFailed = $state(false);
   $effect(() => {
     if (signedOut || signedOutFailed) return;
-    if (app.boot !== 'signed-out' && route.name !== 'account' && route.name !== 'your-way') return;
+    if (
+      app.boot !== 'signed-out' &&
+      route.name !== 'account' &&
+      route.name !== 'your-way' &&
+      !app.sessionEnded &&
+      !route.name.startsWith('sign-in')
+    )
+      return;
     import('./screens/signed-out-screens.ts').then(
       (screens) => (signedOut = screens),
       () => (signedOutFailed = true)
@@ -125,12 +133,17 @@
   });
   /** The screens of someone signed out: the welcome and the ways to sign in */
   const authRoute = $derived(route.name === 'welcome' || route.name.startsWith('sign-in'));
+  /** A learner whose session ended signs in again over the open profile, Google's answer included (decision 0106) */
+  const signingInAgain = $derived(
+    route.name.startsWith('sign-in') && (app.sessionEnded || (route.name === 'sign-in-google' && app.googlePending()))
+  );
 
   // History can lead anywhere (Back after signing out, Back after signing in). A locked profile always lands on
-  // Sign in, never on a blank protected screen, and a signed-in learner never lands on the sign-in screens.
+  // Sign in, never on a blank protected screen, and a signed-in learner never lands on the sign-in screens, unless
+  // signing in again.
   $effect(() => {
     if (app.boot === 'signed-out' && !authRoute) router.go('/sign-in', { replace: true, direction: 'none' });
-    else if (app.boot === 'ready' && authRoute) router.go('/', { replace: true, direction: 'none' });
+    else if (app.boot === 'ready' && authRoute && !signingInAgain) router.go('/', { replace: true, direction: 'none' });
   });
 
   /** A native push or pop: how long the screens slide, and their easing (a long, soft landing) */

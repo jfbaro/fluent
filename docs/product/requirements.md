@@ -56,7 +56,9 @@ when its code is confirmed. An invisible human check runs on the email screens; 
 then waits 15 minutes before a third (resends never count); limits per address and per network, and a daily cap on codes to new addresses, keep one person or
 script from flooding inboxes or the email quota ([0014](../decisions/0014-open-sign-up-and-abuse-protection.md)). Continue with Google
 signs in to the account with the same address, or creates one when sign-up is open; it needs no email
-([0022](../decisions/0022-sign-in-with-google.md)). A session lasts 180 days, so learners rarely see these screens.
+([0022](../decisions/0022-sign-in-with-google.md)). A session lasts 180 days after its last use, and the app renews it once a day, so learners rarely see these
+screens. When a session has ended, study goes on and All done offers Sign in again, so new releases come again
+([0106](../decisions/0106-no-phone-stays-behind-in-silence.md)).
 Blocking an account ends its sessions and takes precedence over a sign-in already under way.
 
 ## Getting around ([0084](../decisions/0084-tabs-at-the-bottom.md))

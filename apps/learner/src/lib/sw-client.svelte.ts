@@ -5,6 +5,7 @@ const EMPTY: SwStatus = {
   protocol: SW_PROTOCOL,
   activeGeneration: 0,
   updateReady: false,
+  updateWaitsFor: null,
   offlineReady: false,
   verifiedBytes: 0,
   totalBytes: 0,

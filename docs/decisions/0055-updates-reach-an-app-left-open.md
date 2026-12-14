@@ -1,5 +1,8 @@
 # 0055 Updates reach an app left open
 
+**Amended by** [0106](0106-no-phone-stays-behind-in-silence.md): Check for updates says what a found release waits
+for (its download, a sign-in or room on the phone), and an ended session offers Sign in again on All done.
+
 **Status.** Accepted. Amends [0004](0004-lookahead-and-update-discovery.md) and
 [0039](0039-immutable-releases.md).
 

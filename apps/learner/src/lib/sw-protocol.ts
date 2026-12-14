@@ -13,12 +13,20 @@ export interface WantItem {
 
 export type BulkState = 'idle' | 'running' | 'paused' | 'waiting-wifi' | 'offline' | 'complete';
 
+/**
+ * What a newer release that is not ready yet waits for (decision 0106): its download (in progress, or tried again at
+ * the next check), a sign-in (the Worker refused it: this phone's session has ended) or room on the phone.
+ */
+export type UpdateWait = 'download' | 'sign-in' | 'space';
+
 export interface SwStatus {
   protocol: number;
   /** Generation of the committed release served on navigation, 0 before setup */
   activeGeneration: number;
   /** A newer release is staged and verified, and applies at the next launch */
   updateReady: boolean;
+  /** A newer release was found and is not ready yet; null when there is none. A worker older than 0106 leaves it out. */
+  updateWaitsFor?: UpdateWait | null;
   /** Required app and text resources verified locally */
   offlineReady: boolean;
   verifiedBytes: number;

@@ -1,5 +1,8 @@
 # 0038 A backup file instead of sync
 
+**Amended by** [0106](0106-no-phone-stays-behind-in-silence.md): a session lasts 180 days after its last use, and
+the app renews its cookie once a day; an ended session offers Sign in again on All done.
+
 **Status.** Accepted. Recorded on 13 December 2026; the choice predates the decision records.
 
 **Context.** Learning history stays on the phone ([0002](0002-learning-history-stays-on-the-device.md)), but
