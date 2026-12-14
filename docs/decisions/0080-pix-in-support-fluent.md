@@ -13,9 +13,9 @@ Brazil, where Pix is how people send money.
   without pressure: a coffee if Fluent helps, any amount helps the owner keep doing what they love, and nothing
   changes in the app either way. The Ko-fi button says "Buy a coffee on Ko-fi" in all four languages; the line and
   the title stay "Support Fluent".
-- **The note offers both.** Ko-fi first, as a button that leaves the app. Below it, a Pix card: the QR code, the key
-  and a Copy key button. Copying is counted as `support.pix` (0011). Nothing else changes: the line stays at the end
-  of Settings and never appears while studying.
+- **The note offers both.** Ko-fi first, as a button that leaves the app. Below it, a Pix card: the key and a Copy
+  key button first, where a phone shows them without scrolling, then the QR code. Copying is counted as
+  `support.pix` (0011). Nothing else changes: the line stays at the end of Settings and never appears while studying.
 - **A static BR Code, no amount.** The QR code holds the Banco Central's static Pix payload: the key, a name and a
   city, reais, Brazil, no transaction id, and the CRC. The payer's bank looks the key up and shows the owner's
   registered name; the payer types the amount. Name and city in the code are "Jean Baro" and "SAO PAULO" (the owner's
