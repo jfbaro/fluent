@@ -66,8 +66,10 @@ const dictionary: Dictionary = {
   welcomeFreeNote: 'Grátis. Sem anúncios. Seu histórico de estudo fica neste celular.',
   yourWayTitle: 'Do seu jeito',
   yourWayLead: 'Duas escolhas rápidas. Dá para mudar depois em Ajustes.',
-  meaningsEnglishNote: 'Em inglês você pensa direto em inglês. O botão Traduzir mostra o {lang} quando precisar.',
-  meaningsOwnNote: 'Em {lang} você entende na hora. A expressão, o som e o exemplo continuam em inglês.',
+  yourWayLeadOne: 'Uma escolha rápida. Dá para mudar depois em Ajustes.',
+  meaningsEnglishNote:
+    'Em inglês você pensa direto em inglês. Quando precisar, o botão Traduzir mostra o significado no seu idioma.',
+  meaningsOwnNote: 'No seu idioma você entende na hora. A expressão, o som e o exemplo continuam em inglês.',
   newPerDayFewNote: 'Um começo leve. Quando terminar, dá para aprender mais 10.',
   newPerDayGoodNote: 'Um bom começo. Quando terminar, dá para aprender mais 10.',
   newPerDayManyNote: 'Ritmo forte: mais revisões voltam a cada dia.',
@@ -277,6 +279,7 @@ const dictionary: Dictionary = {
   deviceLanguage: 'Idioma do aparelho',
   meaningLanguage: 'Idioma do significado',
   translateTo: 'Traduzir para',
+  dontTranslate: 'Não traduzir',
   preferredAccent: 'Sotaque preferido',
   ukNote:
     'As gravações britânicas ainda não estão prontas, então o Fluent toca inglês americano por enquanto. Sua escolha fica guardada para quando chegarem.',

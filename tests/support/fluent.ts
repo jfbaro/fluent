@@ -37,23 +37,42 @@ export const PHONE = {
 export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
+ * Makes every page of `context` list `languages` as the browser's languages (navigator.languages), as Chrome does for
+ * someone who added a second language: an English phone that also lists Portuguese, say. Playwright's locale sets
+ * only one. Fluent's own language, the one Translate shows, comes from this list (decision 0093).
+ */
+export async function speaks(context: BrowserContext, languages: readonly string[]): Promise<void> {
+  await context.addInitScript((list) => {
+    Object.defineProperty(Navigator.prototype, 'language', { configurable: true, get: () => list[0] });
+    Object.defineProperty(Navigator.prototype, 'languages', {
+      configurable: true,
+      get: () => Object.freeze([...list])
+    });
+  }, languages);
+}
+
+/** An English phone that also lists Portuguese: English copy, and Translate in Portuguese (decision 0093) */
+export const ENGLISH_AND_PORTUGUESE = ['en-US', 'pt-BR'] as const;
+
+/**
  * Waits until every finite animation and transition on the page has finished (endless ones, like the gesture
  * guide's drift, are left running). Slower machines finish a 400 ms motion later than 400 ms after it starts.
+ * It first lets two frames pass, because some motion starts a frame after the tap: a sheet opens its dialog at
+ * once but starts sliding in on the next frame, and looking before then found nothing to wait for (R100).
  */
 export async function settled(page: Page, timeoutMs = 5000): Promise<void> {
-  await page.evaluate(
-    (timeoutMs) =>
-      Promise.race([
-        Promise.all(
-          document
-            .getAnimations()
-            .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
-            .map((a) => a.finished.catch(() => undefined))
-        ),
-        new Promise((r) => setTimeout(r, timeoutMs))
-      ]),
-    timeoutMs
-  );
+  await page.evaluate(async (timeoutMs) => {
+    for (let i = 0; i < 2; i++) await new Promise((r) => requestAnimationFrame(r));
+    await Promise.race([
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+          .map((a) => a.finished.catch(() => undefined))
+      ),
+      new Promise((r) => setTimeout(r, timeoutMs))
+    ]);
+  }, timeoutMs);
 }
 
 /** Waits until a push or pop between screens has ended and only the new screen is left in the page */

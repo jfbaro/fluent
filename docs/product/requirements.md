@@ -38,8 +38,9 @@ This document says what Fluent does today and the bar it must meet. Choices made
   and Get started. In a browser tab on an iPhone it recommends Add to Home Screen first, with Continue in Safari (or
   Continue in the browser) as the second choice. A learner who signed out opens on Sign in, not on the welcome.
 - **Your way.** After the first sign-in on this phone, before the first card: meanings in English or in the
-  learner's own language, and 5, 10 or 20 new cards a day (10 at first). Skip keeps the defaults; both stay in
-  Settings. Shown once per phone, never to a learner who has studied on it.
+  learner's own language (the browser's Portuguese, Spanish or French; only the next choice without one, 0093), and
+  5, 10 or 20 new cards a day (10 at first). Skip keeps the defaults; both stay in Settings. Shown once per phone,
+  never to a learner who has studied on it.
 - **Guided first card.** Three short tips instead of a tour: on the front, try to remember and tap the card (the
   answers wait, dimmed); on the back, which button or side means Knew it and Missed it, in the learner's swipe
   layout; on the next card, Know it by heart. Each says "1 of 3" and has Skip tips; the last has Got it. They end
@@ -75,7 +76,8 @@ Blocking an account ends its sessions and takes precedence over a sign-in alread
    it back ([0021](../decisions/0021-card-turns-over.md), [0059](../decisions/0059-card-turns-both-ways.md)). For
    the keyboard and screen readers a Show meaning button (Show expression on the back) does the same.
 2. **Answer face.** The meaning (with its own play button), an English example with the expression in bold
-   (with a play button) and Translate. It does not repeat the expression as a heading, so the meaning and example
+   (with a play button) and Translate, in the learner's own language (none without one,
+   [0093](../decisions/0093-translate-follows-the-browsers-language.md)). It does not repeat the expression as a heading, so the meaning and example
    have the room; a screen reader still hears the expression first.
 3. **Rate, from either face.** Both faces end with the same buttons: Missed it and Knew it side by side as the
    swipe layout places them, then Know it by heart and Hide card. A button, a swipe or a key rates the card in one
@@ -159,8 +161,8 @@ meaning, carrying on the turn the finger started.
 
 - Alphabetical list of every card (ignoring accents, case and a leading "a", "an" or "the") with All, Mine and
   Hidden filters. Search ranks exact terms, then prefixes, then terms containing the query, then meanings.
-- An expression's page shows its meaning, example, translation, category and review state, and can hide or
-  restore it.
+- An expression's page shows its meaning, example, translation (when there is a Translate language), category and
+  review state, and can hide or restore it.
 - **Add an expression**: the English term is required; meaning and a private note are optional. Similar catalog
   cards are suggested. Keep private (default on) keeps it on the phone. Switched off, the term, meaning and
   meaning language are sent to the editor; the status shows Queued, With editor, Accepted, Not accepted or
@@ -220,7 +222,8 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 ## Settings
 
 Appearance (Automatic, Day, Night), interface language (device, English, Português, Español, Français),
-explanations (meaning language and Translate to, [0009](../decisions/0009-meaning-language-and-translation.md)),
+explanations (meaning language and Translate to, [0009](../decisions/0009-meaning-language-and-translation.md); Translate
+follows the browser's Portuguese, Spanish or French and is off without one, unless picked here, [0093](../decisions/0093-translate-follows-the-browsers-language.md)),
 pronunciation (accent, speed and Play automatically), Listen (time to think, speed, guidance), new cards per day, topics of new cards (General executive, Supply chain &
 operations, Contracts & legal, at least one on; decision 0082), confirm before hiding, coin animations, show what each swipe did, swipe guide, advanced (retention,
 maximum interval, mobile data for downloads, share usage statistics, check for updates, storage protection,
