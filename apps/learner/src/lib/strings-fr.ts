@@ -110,7 +110,6 @@ const dictionary: Dictionary = {
   knewIt: 'Retrouvé',
   knowItByHeart: 'Su par cœur',
   releaseToRate: 'Relâchez pour évaluer',
-  releaseToSeeMeaning: 'Relâchez pour voir le sens',
   releaseToHide: 'Relâchez pour masquer',
   showTips: 'Afficher les astuces',
   twoRatingsTitle: 'Désormais, deux évaluations',

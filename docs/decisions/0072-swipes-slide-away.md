@@ -3,6 +3,7 @@
 **Status.** Accepted. Amends [0059](0059-card-turns-both-ways.md) (its Motion and Coin animations rules) and keeps
 [0021](0021-card-turns-over.md) (the card turns over like a coin). Builds on
 [0070](0070-a-round-then-the-missed-cards.md) (down hides the card).
+[0096](0096-missed-it-rates-from-the-front.md) supersedes its front turn: a swipe never turns the card.
 
 **Context.** On 13 December 2026 the owner tried generation 6 on an iPhone. Every swipe turned the card like a coin,
 the same motion as a tap, so rating a card looked like turning it over. The owner asked for the sides, up and down to
@@ -22,6 +23,8 @@ be a natural motion that slides the card away, and for only the tap turn to be a
 - **Undo** slides the card back in from where it left, over the card it replaces, which sinks back beneath.
 - **A turn between the faces stays a coin**: a tap, Space or Enter, and Missed it on a front not turned yet (0070).
   For that last one the card turns from where the finger held it and comes back to the middle as it turns.
+  (Superseded by [0096](0096-missed-it-rates-from-the-front.md): Missed it rates from the front, so no swipe turns
+  the card.)
 - **Coin animations** (Settings › Study) now only changes the turn between the faces: off, it is a short slide and
   fade. Swipes slide whatever the switch says. **Reduce Motion** fades every motion, as before.
 - Only transform and opacity move; a drag writes one `transform` per frame (commandment on sustained performance).

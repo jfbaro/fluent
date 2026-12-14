@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_LAYOUT,
+  EXITS,
+  SWIPE_ICONS,
   assign,
   encodeLayout,
+  exitLabel,
   isDefault,
   isLayout,
   RATING_KEYS,
@@ -92,5 +95,22 @@ describe('swipes and ratings', () => {
 
   it('keeps one key per rating: 1 Missed it, 2 Knew it, 3 Know it by heart', () => {
     expect(RATING_KEYS).toEqual({ missed: '1', knew: '2', known: '3' });
+  });
+
+  it('names every way a card leaves as the card does, Hide card for down, each with an arrow of its own', () => {
+    expect(EXITS).toEqual(['left', 'right', 'up', 'down']);
+    expect(EXITS.map((exit) => exitLabel(DEFAULT_LAYOUT, exit))).toEqual([
+      'missedIt',
+      'knewIt',
+      'knowItByHeart',
+      'hideCard'
+    ]);
+    expect(EXITS.map((exit) => exitLabel({ left: 'knew', right: 'missed' }, exit))).toEqual([
+      'knewIt',
+      'missedIt',
+      'knowItByHeart',
+      'hideCard'
+    ]);
+    expect(new Set(EXITS.map((exit) => SWIPE_ICONS[exit])).size).toBe(EXITS.length);
   });
 });
