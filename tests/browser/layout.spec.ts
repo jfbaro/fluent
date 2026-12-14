@@ -419,7 +419,7 @@ for (const width of [320, 390])
       await page.goto('/');
       await showMeaning(page);
       await page.waitForFunction(() => !document.querySelector('.card-copy'));
-      const names = await page.locator('.rating .rating-name').evaluateAll((els) =>
+      const names = await page.locator('.rating .swipe-name').evaluateAll((els) =>
         els.map((el) => {
           const lineHeight = parseFloat(getComputedStyle(el).lineHeight);
           return {

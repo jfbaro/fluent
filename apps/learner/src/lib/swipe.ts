@@ -5,8 +5,7 @@
  * The same on both faces. The card follows the finger: a sideways drag heads for the rating its side carries
  * (lib/gestures.ts), a drag up for Know it by heart, and a drag down for Hide card. Released past the threshold, it
  * acts and the card slides away. Up and down are the card's only while its text fits: when the text scrolls, they belong to
- * scrolling and the buttons stay. A release can turn the card over instead of leaving (Missed it on a front not
- * turned yet). A short touch that does not move is a tap.
+ * scrolling and the buttons stay. A short touch that does not move is a tap.
  *
  * Performance: pointer moves never touch Svelte state. The card follows the finger through one requestAnimationFrame
  * write of `transform` (or `opacity` with Reduce Motion) and a CSS custom property that drives the rating label, so
@@ -23,9 +22,9 @@ import { hapticTick } from './haptics.ts';
 
 /**
  * How a motion ended. `committed`: the card left and the next one entered. `returned`: a drag released short, back
- * at rest. `declined`: the commit said no. `turned`: the release turned the card over instead.
+ * at rest. `declined`: the commit said no.
  */
-export type MotionResult = 'committed' | 'returned' | 'declined' | 'turned';
+export type MotionResult = 'committed' | 'returned' | 'declined';
 
 export interface SwipeOptions {
   /** Whether the card takes gestures now: a card is showing and no sheet is open */
@@ -36,11 +35,6 @@ export interface SwipeOptions {
   tap?: () => void;
   /** The card's motion, shared with the turn a tap makes */
   turn: CardTurn;
-  /**
-   * A release that would leave through `exit` turns the card over instead: return true once the turn has started from
-   * `held`, where the finger left the card
-   */
-  turnInstead?: (exit: Exit, held: Flight) => boolean;
   /** Saves what leaving through `exit` means. Resolve true to leave, false to return to rest. */
   commit: (exit: Exit) => Promise<boolean>;
   /** The card left and the next one is about to enter; swap the card content here */
@@ -331,13 +325,6 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     }
     const start: Flight = { way, mode, offset: progress(), speed: v, reach };
     dragging = false;
-    if (opts.turnInstead?.(way, start)) {
-      // The turn carries on from where the finger left the card, on a still copy over it
-      reset();
-      travel = 0;
-      opts.motionEnd?.('turned');
-      return;
-    }
     await leave(way, start);
   }
 

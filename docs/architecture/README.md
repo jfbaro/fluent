@@ -115,8 +115,8 @@ then does it insert the next generation. A rollback republishes an older HTML ob
   Undo restores the previous state, face and counts. Hiding never creates a review event. It keeps today's
   ratings in order for the scheduler.
 - `lib/swipe.ts`: pointer gesture with axis lock, velocity and distance thresholds, return to rest on an ambiguous
-  or reversed drag, act on release: sideways and up rate, down hides, on either face; a release can turn the card
-  instead (Missed it on a front not turned yet). Frames only write `transform` and two CSS variables.
+  or reversed drag, act on release: sideways and up rate, down hides, on either face (decision 0096). Frames only
+  write `transform` and two CSS variables.
 - `lib/card-turn.ts`: the coin turn between the faces (decisions 0021 and 0059), the slide that takes a rated card
   away, the next card rising in and Undo sliding it back (decision 0072), and their Reduce Motion fades.
 - `lib/gestures.ts`: the swipe layout (which side gives Knew it and which Missed it, swapped together) and the

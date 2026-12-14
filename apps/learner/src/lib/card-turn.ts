@@ -2,7 +2,7 @@
  * How the study card moves (docs/decisions/0072-swipes-slide-away.md, which amends 0059 and keeps 0021: the card
  * turns over like a coin).
  *
- * - A turn between the faces is the only coin: a tap, Space or Enter, or Missed it on a front not turned yet. A still
+ * - A turn between the faces is the only coin: a tap, Space or Enter, or Show meaning. A still
  *   copy of the face being left turns away to edge-on and the other face, already rendered underneath, turns in. With
  *   Coin animations off it is a short slide and fade instead.
  * - A rating or a hide slides the card away the way its swipe goes. Under the finger the card follows it, tilting a
@@ -43,11 +43,6 @@ export interface TurnStart {
   mode: CardMotion;
   /** Half the card's size across the turn: its width sideways, its height up and down */
   reach: number;
-  /**
-   * Where the finger held the card when a swipe turned it instead of rating it: pixels along the swipe, or the share
-   * faded with Reduce Motion
-   */
-  held?: number;
 }
 
 /** A card sliding away, or back in for Undo */
@@ -143,21 +138,10 @@ export function fly(node: HTMLElement, { way, mode, offset, speed, reach }: Flig
   );
 }
 
-/** A face turning away from where the finger held it, or from rest: to edge-on, slid away, or faded out */
-function goingAway({ mode, way, reach, held = 0 }: TurnStart): Keyframe[] {
+/** A face turning away from rest: to edge-on, slid away, or faded out */
+function goingAway({ mode, way, reach }: TurnStart): Keyframe[] {
   const sign = signOf(way);
-  if (mode === 'fade') return [{ opacity: 1 - held }, { opacity: 0 }];
-  if (held && mode === 'coin')
-    // One list of functions at both ends, so the card comes back to the middle as it turns
-    return [
-      { transform: `${slid(way, held, reach)} ${pose(mode, way, 0, reach)}` },
-      { transform: `${slid(way, 0, reach)} ${pose(mode, way, sign * EDGE_DEG, reach)}` }
-    ];
-  if (held)
-    return [
-      { transform: slid(way, held, reach), opacity: 1 },
-      { transform: slid(way, sign * CARD_SLIDE_PX, reach), opacity: 0 }
-    ];
+  if (mode === 'fade') return [{ opacity: 1 }, { opacity: 0 }];
   if (mode === 'coin')
     return [{ transform: pose(mode, way, 0, reach) }, { transform: pose(mode, way, sign * EDGE_DEG, reach) }];
   return [
@@ -279,7 +263,7 @@ export class CardTurn {
   /** Brings the other face in from the edge opposite `start.way`, after `away` has turned to edge-on */
   private async enter(card: HTMLElement, start: TurnStart, away: Animation): Promise<void> {
     const { mode } = start;
-    const frames = goingAway({ ...start, way: opposite(start.way), held: 0 }).reverse();
+    const frames = goingAway({ ...start, way: opposite(start.way) }).reverse();
     const incoming = card.animate(frames, {
       duration: mode === 'coin' ? HALF_MS : DUR_FAST_MS,
       delay: mode === 'coin' ? awayTime(mode) : 0,
@@ -293,7 +277,7 @@ export class CardTurn {
   async play(card: HTMLElement, copy: HTMLElement, start: TurnStart): Promise<void> {
     const away = copy.animate(goingAway(start), {
       duration: awayTime(start.mode),
-      easing: start.held ? EASE_FOLLOW : EASE_IN,
+      easing: EASE_IN,
       fill: 'forwards'
     });
     try {

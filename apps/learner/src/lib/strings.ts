@@ -105,7 +105,6 @@ export const en = {
   knewIt: 'Knew it',
   knowItByHeart: 'Know it by heart',
   releaseToRate: 'Release to rate',
-  releaseToSeeMeaning: 'Release to see the meaning',
   releaseToHide: 'Release to hide',
   showTips: 'Show tips',
   twoRatingsTitle: 'Two ratings now',

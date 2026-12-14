@@ -31,8 +31,9 @@
   import { highlight, meaningOf, translations } from '../lib/translations.svelte.ts';
   import { frameProbe } from '../lib/frames.ts';
   import { whenIdle } from '../lib/idle.ts';
-  import { CardTurn, reachOf, type Flight, type TurnStart } from '../lib/card-turn.ts';
+  import { CardTurn, reachOf, type Flight } from '../lib/card-turn.ts';
   import {
+    EXITS,
     HIDE_KEY,
     HIDE_WAY,
     RATING_KEYS,
@@ -40,12 +41,11 @@
     SIDES,
     SWIPE_ICONS,
     UP_RATING,
+    exitLabel,
     ratingOf,
     sideOf,
     swipeOf,
-    turnsFirst,
-    type Exit,
-    type Swipe
+    type Exit
   } from '../lib/gestures.ts';
   import { usage } from '../lib/usage.ts';
   import { homeScreen } from '../lib/home-screen.svelte.ts';
@@ -61,8 +61,6 @@
 
   /** The rating each side carries (Settings › Swipe guide) */
   const layout = $derived(settings.prefs.gestures);
-  /** The swipes that rate, each with its label on the card, in the order they are read */
-  const SWIPES: readonly Swipe[] = [...SIDES, 'up'];
 
   let cardEl: SwipeNode | undefined = $state();
   let resultLayer: SwipeResult | undefined = $state();
@@ -117,8 +115,11 @@
     translationOpen && translateTo && current && !current.personal ? translations.get(translateTo, current.i) : null
   );
   const ratio = $derived(study.progress.total ? study.progress.done / study.progress.total : 0);
-  /** Whether a swipe or a press of Missed it now turns the card to its meaning instead of rating it (decision 0070) */
-  const missedTurns = $derived(turnsFirst('missed', shownFace, study.checked));
+
+  /** What letting go does once a drag has gone far enough, under the drag's label */
+  function releaseText(way: Exit): string {
+    return way === HIDE_WAY ? t('releaseToHide') : t('releaseToRate');
+  }
 
   // Follow the session whenever no swipe animation owns the card.
   $effect(() => {
@@ -222,10 +223,9 @@
 
   /**
    * Turns the card to its other face (decisions 0021 and 0059): to the back toward the right, back to the front
-   * toward the left. An action that arrives mid-turn lands it. A swipe of Missed it on a front not turned yet turns it
-   * from where the finger left it (`from`, decision 0070), back to the middle as it turns.
+   * toward the left. An action that arrives mid-turn lands it.
    */
-  function turnOver(how: 'tap' | 'button' | 'key' | 'swipe', from?: TurnStart): boolean {
+  function turnOver(how: 'tap' | 'button' | 'key'): boolean {
     // Not while a rating or a hide is taking the card away, or a sheet is open
     if (animating || !active() || !cardEl) return false;
     const toBack = shownFace === 'question';
@@ -240,7 +240,7 @@
     shownFace = toBack ? 'answer' : 'question';
     lockedUntil = performance.now() + DUR_TURN_MS;
     const way = toBack ? 'right' : 'left';
-    void turn.play(cardEl, copy, from ?? { way, mode: turn.mode(), reach: reachOf(cardEl, way) });
+    void turn.play(cardEl, copy, { way, mode: turn.mode(), reach: reachOf(cardEl, way) });
     return true;
   }
 
@@ -301,24 +301,14 @@
   }
 
   /**
-   * Rates the card with a button or a key, on either face: the card leaves the way that rating's swipe goes. Missed it
-   * on a front not turned yet shows the meaning first (decision 0070).
+   * Rates the card with a button or a key, on either face, a front not turned yet included (decision 0096): the card
+   * leaves the way that rating's swipe goes.
    */
   function rate(source: 'button' | 'key', outcome: Outcome): void {
     if (!cardEl?.swipeRun || !active()) return;
     turn.land();
-    if (turnsFirst(outcome, shownFace, study.checked)) {
-      turnOver(source);
-      return;
-    }
     via = source;
     void cardEl.swipeRun(swipeOf(layout, outcome));
-  }
-
-  /** A swipe of Missed it on a front not turned yet turns the card on to its meaning instead of rating it */
-  function turnInstead(exit: Exit, held: Flight): boolean {
-    if (exit === HIDE_WAY || !turnsFirst(ratingOf(layout, exit), shownFace, study.checked)) return false;
-    return turnOver('swipe', { way: exit, mode: turn.mode(), reach: held.reach, held: held.offset });
   }
 
   /** Asks before a hide unless the learner chose "Don't ask me again"; resolves whether to hide */
@@ -541,7 +531,6 @@
     verticalAllowed: () => !readingScrolls,
     tap: () => void turnOver('tap'),
     turn,
-    turnInstead,
     commit,
     flown,
     lockedUntil: () => lockedUntil,
@@ -552,10 +541,13 @@
 
 <svelte:window onkeydown={onKey} onpointerup={allowSound} ontouchend={allowSound} onclick={allowSound} />
 
-<!-- A rating's name with the arrow of its swipe on the outer side (before it for up), on its button and its label -->
-{#snippet swipeRating(way: Swipe, stroke: number)}
+<!--
+  What a swipe does, with the arrow of its swipe on the outer side (before it for up and down), on its button and its
+  label: every gesture, Hide card too, is named the same way (R99)
+-->
+{#snippet swipeName(way: Exit, stroke: number)}
   {#if way !== 'right'}<Icon name={SWIPE_ICONS[way]} size={22} {stroke} />{/if}
-  <span class="rating-name">{t(RATING_LABELS[ratingOf(layout, way)])}</span>
+  <span class="swipe-name">{t(exitLabel(layout, way))}</span>
   {#if way === 'right'}<Icon name={SWIPE_ICONS[way]} size={22} {stroke} />{/if}
 {/snippet}
 
@@ -593,18 +585,12 @@
       data-face={shownFace}
       aria-live="polite"
     >
-      {#each SWIPES as way (way)}
+      {#each EXITS as way (way)}
         <span class="label label-{way}" aria-hidden="true">
-          <span class="label-name">{@render swipeRating(way, 2.4)}</span>
-          <span class="label-armed">
-            {missedTurns && ratingOf(layout, way) === 'missed' ? t('releaseToSeeMeaning') : t('releaseToRate')}
-          </span>
+          <span class="label-name">{@render swipeName(way, 2.4)}</span>
+          <span class="label-armed">{releaseText(way)}</span>
         </span>
       {/each}
-      <span class="label label-{HIDE_WAY}" aria-hidden="true">
-        <span class="label-name"><Icon name="eye-off" size={22} stroke={2.4} />{t('hideCard')}</span>
-        <span class="label-armed">{t('releaseToHide')}</span>
-      </span>
 
       {#if study.status === 'card' && current}
         <!-- A tap on the card turns it over; this button does the same for the keyboard and screen readers. -->
@@ -694,7 +680,7 @@
             class="ratings"
             use:fitText={{
               min: 0.8,
-              parts: '.rating-name',
+              parts: '.swipe-name',
               text: SIDES.map((side) => t(RATING_LABELS[layout[side]])).join(' ')
             }}
           >
@@ -707,7 +693,7 @@
                   if (!tooSoon(e)) rate('button', outcome);
                 }}
               >
-                {@render swipeRating(side, 2.2)}
+                {@render swipeName(side, 2.2)}
               </button>
             {/each}
           </div>
@@ -722,6 +708,7 @@
               ondone={endTips}
             />
           {/if}
+          <!-- Up above down, as the swipes go, in one type with their arrows in one column (R99) -->
           <div class="extras" class:quiet={tipStep === 1}>
             <button
               class="known"
@@ -730,10 +717,10 @@
                 if (!tooSoon(e)) rate('button', UP_RATING);
               }}
             >
-              <Icon name={SWIPE_ICONS.up} size={22} stroke={2.2} />{t(RATING_LABELS[UP_RATING])}
+              {@render swipeName('up', 2.2)}
             </button>
             <button class="hide" aria-keyshortcuts={HIDE_KEY} onclick={() => void hide('button')}>
-              <Icon name="eye-off" size={22} />{t('hideCard')}
+              {@render swipeName(HIDE_WAY, 2.2)}
             </button>
           </div>
         </div>
@@ -1043,7 +1030,7 @@
     transform: scale(0.97);
   }
   /* Both names share one size that fits on one line (fitText, decision 0048) */
-  .rating .rating-name {
+  .rating .swipe-name {
     min-width: 0;
     overflow: hidden;
     white-space: nowrap;
@@ -1052,33 +1039,35 @@
   .ratings:global([data-overfull]) .rating :global(svg) {
     display: none;
   }
-  .ratings:global([data-overfull]) .rating .rating-name {
+  .ratings:global([data-overfull]) .rating .swipe-name {
     white-space: normal;
     text-wrap: balance;
   }
-  /* Know it by heart and Hide card side by side, and one above the other when they do not fit */
+  /*
+   * Know it by heart above Hide card, as up is above down, in every language: one column as wide as the wider of the
+   * two, centred under the ratings, so both arrows stand one over the other and both names start at the same place
+   * (R99). A name too long for the card's width wraps between words.
+   */
   .extras {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, max-content);
     justify-content: center;
-    column-gap: 8px;
   }
   .known,
   .hide {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: 10px;
     min-height: var(--tap);
     padding: 0 12px;
-    font-size: var(--fs-subhead);
-    font-weight: 500;
-  }
-  .known {
     color: var(--accent-text);
+    font-size: var(--fs-subhead);
     font-weight: 600;
+    text-align: start;
   }
-  .hide {
-    color: var(--ink-2);
+  .known :global(svg),
+  .hide :global(svg) {
+    flex: none;
   }
   .stage :global(.card-copy) {
     pointer-events: none;
@@ -1109,9 +1098,9 @@
   }
 
   /*
-   * The rating a drag is heading for, at the top edge the card leaves from (its corner sideways, its middle going
-   * up), with "Release to rate" once the drag has gone far enough. Both follow --swipe and data-armed, written by the
-   * gesture engine without re-rendering.
+   * What a drag is heading for (a rating, or Hide card going down), named as its button names it, at the top edge of
+   * the card (its corner sideways, its middle going up or down), with "Release to rate" or "Release to hide" once the
+   * drag has gone far enough. Both follow --swipe and data-armed, written by the gesture engine without re-rendering.
    */
   .label {
     position: absolute;

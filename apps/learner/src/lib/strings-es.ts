@@ -105,7 +105,6 @@ const dictionary: Dictionary = {
   knewIt: 'Lo recordé',
   knowItByHeart: 'Ya me lo sé',
   releaseToRate: 'Suelta para evaluar',
-  releaseToSeeMeaning: 'Suelta para ver el significado',
   releaseToHide: 'Suelta para ocultar',
   showTips: 'Mostrar consejos',
   twoRatingsTitle: 'Ahora hay dos evaluaciones',

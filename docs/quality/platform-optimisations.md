@@ -44,7 +44,7 @@ and energy benefit remain unknown. Record them with the next device pass.
 
 | Change and reason | Evidence, fallback and removal |
 | --- | --- |
-| `apps/learner/src/lib/edge-back.ts` (0fcf3ce) supplies the missing installed iOS back gesture | `tests/browser/gestures.spec.ts` checks return and cancellation. The Back button works without it. Remove when the installed shell provides equivalent navigation. |
+| `apps/learner/src/lib/edge-back.ts` (0fcf3ce) supplies the missing installed iOS back gesture | `tests/browser/gestures.spec.ts` checks return and cancellation, and that a drag reads the screen width once (again only if the viewport changes mid-drag). The Back button works without it. Remove when the installed shell provides equivalent navigation. |
 | `apps/learner/src/lib/swipe.ts` (19369fc) cancels touch scrolling only during a captured drag | `tests/browser/study.spec.ts` checks touch and long text. Preserve scrolling, buttons and keys. Remove the non-passive listener when touch-action alone passes nested scroll and swipe checks on both phones. |
 
 ## Listen playback
