@@ -179,7 +179,58 @@ test.describe('someone new in Safari on an iPhone', () => {
     await sheet.getByRole('button', { name: 'Got it' }).click();
     await expect(sheet).toHaveCount(0);
     await page.getByRole('button', { name: 'Continue in Safari' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Continue in Safari anyway' }).click();
     await page.waitForURL('**/sign-in');
+  });
+
+  test('Continue in Safari first says, in plain words, what Safari can’t do, and either way on still works', async ({
+    page
+  }) => {
+    await page.goto('/');
+    await page.waitForURL('**/welcome');
+    // A step quieter than Add to Home Screen, still a text button a finger can hit
+    const onward = page.getByRole('button', { name: 'Continue in Safari', exact: true });
+    const look = await onward.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { color: s.color, size: parseFloat(s.fontSize), height: el.getBoundingClientRect().height };
+    });
+    const ink2 = await page.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--ink-2)';
+      document.body.append(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    });
+    expect(look.color).toBe(ink2);
+    expect(look.size).toBeLessThan(21);
+    expect(look.height).toBeGreaterThanOrEqual(44);
+
+    await onward.click();
+    const warning = page.getByRole('dialog', { name: 'Better on your Home Screen' });
+    await expect(warning.getByText('In Safari, Fluent can’t remind you to study.', { exact: false })).toBeVisible();
+    await expect(
+      warning.getByText('the app on your Home Screen starts without that progress.', { exact: false })
+    ).toBeVisible();
+    // Add to Home Screen: the warning goes, and the steps take its place
+    await warning.getByRole('button', { name: 'Add to Home Screen' }).click();
+    const steps = page.getByRole('dialog', { name: 'Add Fluent to your Home Screen' });
+    await expect(steps).toBeVisible();
+    await expect(warning).toHaveCount(0);
+    await steps.getByRole('button', { name: 'Got it' }).click();
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/welcome$/);
+    // Asked again, the warning comes back; Escape keeps the welcome
+    await onward.click();
+    await expect(warning).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(warning).toHaveCount(0);
+    await expect(page).toHaveURL(/\/welcome$/);
+    // Continue in Safari anyway: Sign in
+    await onward.click();
+    await warning.getByRole('button', { name: 'Continue in Safari anyway' }).click();
+    await page.waitForURL('**/sign-in');
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
   });
 });
 
@@ -223,6 +274,11 @@ test.describe('someone new in another browser on an iPhone', () => {
     await page.waitForURL('**/welcome');
     await expect(page.getByRole('button', { name: 'Continue in Safari' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Continue in the browser' }).click();
+    const warning = page.getByRole('dialog', { name: 'Better on your Home Screen' });
+    await expect(
+      warning.getByText('In the browser, Fluent can’t remind you to study.', { exact: false })
+    ).toBeVisible();
+    await warning.getByRole('button', { name: 'Continue in the browser anyway' }).click();
     await page.waitForURL('**/sign-in');
   });
 });
