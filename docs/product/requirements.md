@@ -10,7 +10,9 @@ This document says what Fluent does today and the bar it must meet. Choices made
 
 ## Audience and scope
 
-- **Learners**: adults, mostly Portuguese, Spanish or French speakers, on an iPhone or Android phone. Anyone can
+- **Learners**: adults who speak English well but not as their first language, usually executives and
+  professionals in senior roles who use English at work ([0120](../decisions/0120-who-fluent-is-for.md)); mostly
+  Portuguese, Spanish or French speakers, on an iPhone or Android phone. Anyone can
   sign up by confirming a code sent to their email ([0014](../decisions/0014-open-sign-up-and-abuse-protection.md)).
   The learner app is phone-only and installs to the home screen.
 - **Administrators**: control sign-up, block or invite people, relay sign-in codes, review shared expressions,
