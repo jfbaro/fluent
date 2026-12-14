@@ -39,7 +39,8 @@ const TYPES = {
   webmanifest: 'application/manifest+json',
   svg: 'image/svg+xml',
   png: 'image/png',
-  woff2: 'font/woff2'
+  woff2: 'font/woff2',
+  mp3: 'audio/mpeg'
 };
 const KIND = {
   js: 'script',
@@ -48,7 +49,8 @@ const KIND = {
   webmanifest: 'manifest',
   svg: 'image',
   png: 'image',
-  woff2: 'font'
+  woff2: 'font',
+  mp3: 'audio'
 };
 const ext = (f) => f.slice(f.lastIndexOf('.') + 1);
 
