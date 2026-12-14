@@ -75,9 +75,10 @@ that a new speed only applied from the next recording.
 - The saved place grows to about one entry per expression heard, about 100 KB for the whole catalog, written on the
   phone at each expression. Not measured on a phone.
 - Size: the new order, Shuffle and the speed switch add 2.8 KB (gzipped) of script, almost all in Listen's own
-  chunks that load only when Listen opens. With 0101 also in, every learner script together is 162.1 KB, so that
-  budget goes from 160 to 163 KB; a phone loads 116.3 KB before the first card (115.3 before both, mostly new words in
-  its language; budget 120 KB). Styles were already at 10.99 KB of 11 and now take 11.02 KB, so that budget goes to 11.5 KB.
+  chunks that load only when Listen opens, and 35 bytes of styles. The budgets this needed (learner scripts 164 KB,
+  styles 11.5 KB) were set by 0106, which measured this change in. With 0097, 0101 and 0106 also on main, every
+  learner script together is 162.9 KB and styles 11.0 KB; a phone loads 116.8 KB before the first card (budget
+  120 KB).
 - Over weeks the phone keeps the recordings of every expression heard, up to about 250 MB in Portuguese for the whole
   catalog.
 - The intro still says "Let's practice a few expressions you've found difficult". It is true of the first part and of
