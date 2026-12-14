@@ -57,6 +57,10 @@ are not known by commit, so no base starts there; a phone that still runs them t
 generation 3 does, which has the same service worker protocol. A data change that an older release cannot read now
 fails step 5; such a change needs a release that reads both first.
 
+**What it found at once.** Its first run in Safari, from generation 3, caught a phone that would never take the new
+release: generation 3's worker had marked a release whose download was cut off as refused, and the new worker kept
+that refusal (R113, fixed in this change: only a release that started and failed stays refused).
+
 **Consequences.** Twelve more jobs on every merge to main (six bases, two browsers), about ten minutes each, in
 parallel. A production deploy waits for them, and for the list to name what production serves. Adding a base is one
 line in a pull request.

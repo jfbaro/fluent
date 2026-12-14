@@ -621,12 +621,14 @@ function discover(force = false, install = false): Promise<void> {
       const ctl = await control();
       if (generation < ctl.highestGeneration) return; // stale edge response: never downgrade
       const snapshotId = await sha256Hex(html);
-      if (snapshotId === ctl.active || snapshotId === ctl.candidate) {
+      const existing = await getRelease(snapshotId);
+      // Only a release that failed to start is refused for good. Workers before decision 0055 (generation 3) also
+      // refused one whose download a dropped connection cut off (R51), which never started: take that one afresh (R113).
+      if (existing?.state === 'quarantined' && existing.bootAttempts > 0) return;
+      if (existing?.state !== 'quarantined' && (snapshotId === ctl.active || snapshotId === ctl.candidate)) {
         if (snapshotId === ctl.candidate) await stage(snapshotId);
         return;
       }
-      const existing = await getRelease(snapshotId);
-      if (existing?.state === 'quarantined') return;
       await (
         await caches.open(HTML_CACHE)
       ).put(

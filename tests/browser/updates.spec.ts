@@ -204,6 +204,11 @@ test('a release that fails to start twice rolls back by itself', async ({
   await expect(page.locator('article.card .hero')).toBeVisible({ timeout: 15_000 });
   expect(await publication(page)).toBe(genA);
   await context.setOffline(false);
+  // Back online, the release that failed to start stays refused: only a cut-off download is taken afresh (R113)
+  await checkForUpdate(page);
+  await page.reload();
+  await expect(page.locator('article.card .hero')).toBeVisible({ timeout: 15_000 });
+  expect(await publication(page)).toBe(genA);
   // B's missing code fails to load on purpose. Chrome reports it as a network error (expected by the fixture);
   // Safari words it differently and names the script.
   const damaged = (e: string) =>
@@ -279,6 +284,48 @@ test(
       await page.locator('button.google').waitFor();
       await wait(1500); // the release confirms it started
     }
+    expect(await publication(page)).toBe(genB);
+  }
+);
+
+test(
+  'a release an older service worker refused because its download was cut off is taken all the same (R113)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    const genA = await publish('A9');
+    await adopt(page, genA);
+    const genB = await publish('B9');
+    await checkForUpdate(page);
+    await updateReady(page);
+    // What a worker from before decision 0055 (generation 3) left when the connection dropped while it read the new
+    // release: the release marked refused, though it never started. The worker of today reads the same records.
+    await page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const open = indexedDB.open('fluent-release');
+        open.onsuccess = () => resolve(open.result);
+        open.onerror = () => reject(open.error);
+      });
+      const done = (tx: IDBTransaction) =>
+        new Promise<void>((resolve, reject) => {
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      const control = await new Promise<{ candidate: string }>((resolve) => {
+        const get = db.transaction('kv').objectStore('kv').get('control');
+        get.onsuccess = () => resolve(get.result);
+      });
+      const releases = db.transaction('releases', 'readwrite');
+      const store = releases.objectStore('releases');
+      const get = store.get(control.candidate);
+      get.onsuccess = () => store.put({ ...get.result, state: 'quarantined', bootAttempts: 0 });
+      await done(releases);
+      db.close();
+    });
+    expect((await workerStatus(page)).updateReady).toBe(false);
+    await checkForUpdate(page);
+    await updateReady(page);
+    await page.reload();
+    await page.waitForSelector('article.card');
     expect(await publication(page)).toBe(genB);
   }
 );
