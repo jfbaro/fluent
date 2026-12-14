@@ -136,16 +136,18 @@
   /** The heading and answer need more room than the card has, so they scroll under a fade */
   let readingScrolls = $state(false);
 
+  /** Measured when the reading area or its content changes size, and each time the first tip's front is fitted */
+  function measureReading(): void {
+    if (readingEl) readingScrolls = readingEl.scrollHeight > readingEl.clientHeight + 1;
+  }
+
   $effect(() => {
     const el = readingEl;
     if (!el) return;
-    const measure = () => {
-      readingScrolls = el.scrollHeight > el.clientHeight + 1;
-    };
-    const observer = new ResizeObserver(measure);
+    const observer = new ResizeObserver(measureReading);
     observer.observe(el);
     if (el.firstElementChild) observer.observe(el.firstElementChild);
-    measure();
+    measureReading();
     return () => observer.disconnect();
   });
 
@@ -600,7 +602,7 @@
         <div class="reading" class:scrolls={readingScrolls} bind:this={readingEl}>
           <div class="reading-inner">
             {#if shownFace === 'question'}
-              <div class="head" use:fitFront={{ active: tipStep === 1, cardId: current.i }}>
+              <div class="head" use:fitFront={{ active: tipStep === 1, cardId: current.i, fitted: measureReading }}>
                 <ExpressionTitle text={current.t} />
                 <div class="player"><AudioRow cardId={current.i} /></div>
                 <!-- The first tip points up at the card it is about, under its sound (mockup 30) -->
