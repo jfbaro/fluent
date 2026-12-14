@@ -38,7 +38,7 @@
     {#each parts as part, i (i)}{#if part.strong}<strong>{part.text}</strong>{:else}{part.text}{/if}{/each}
   </p>
   <div class="coach-foot">
-    <span class="count">{t('tipCount', { n: step, total })}</span>
+    <span class="coach-count">{t('tipCount', { n: step, total })}</span>
     {#if ondone}
       <button class="action" type="button" onclick={ondone}>{t('gotIt')}</button>
     {:else}
@@ -88,7 +88,7 @@
     justify-content: space-between;
     gap: 12px;
   }
-  .count {
+  .coach-count {
     font-size: var(--fs-caption);
     opacity: 0.85;
   }

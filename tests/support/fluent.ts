@@ -407,6 +407,19 @@ export async function comeBackAfter(page: Page, awayMs: number): Promise<void> {
   }, awayMs);
 }
 
+/**
+ * Puts the tips of the first cards away, as Skip tips does (decision 0079). A tip takes room on the card, so on a
+ * short screen a long back scrolls with it, and up and down are then the text's. A test of a swipe up or down on
+ * the first cards starts from a card without a tip; the tips have tests of their own in gestures.spec.ts.
+ */
+export async function putTipsAway(page: Page): Promise<void> {
+  await cardAtRest(page);
+  const tip = page.locator('article.card .coach');
+  if ((await tip.count()) === 0) return;
+  await tip.getByRole('button', { name: /^(Skip tips|Got it)$/ }).click();
+  await expect(tip).toHaveCount(0);
+}
+
 /** Waits until the study card is at rest: no turn, arrival or return still moving it, so it takes a finger again */
 export async function cardAtRest(page: Page): Promise<void> {
   await page.waitForFunction(() => {

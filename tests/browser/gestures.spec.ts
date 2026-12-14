@@ -3,7 +3,16 @@
  * who used the four swipes, edge swipe back, haptics, and what each rating did (decision 0020).
  */
 import type { Page } from '@playwright/test';
-import { cardAtRest, heroText, screenSettled, settingsSaved, showMeaning, swipeCard, wait } from '../support/fluent.ts';
+import {
+  cardAtRest,
+  heroText,
+  putTipsAway,
+  screenSettled,
+  settingsSaved,
+  showMeaning,
+  swipeCard,
+  wait
+} from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const IPHONE_UA =
@@ -282,6 +291,7 @@ test.describe('what each swipe did (decision 0020)', () => {
   test('a swipe up rises from the middle as Know it by heart, in the tone of a rating you knew', async ({
     learner: { page }
   }) => {
+    await putTipsAway(page);
     await swipeCard(page, 0, -240, { settle: 0 });
     await expect(results(page)).toHaveText('Know it by heart');
     await expect(results(page)).toHaveAttribute('data-exit', 'up');
@@ -392,6 +402,7 @@ test.describe('card motion: a coin turn between the faces, a slide for every rat
       `a swipe for ${action} slides the card away with the finger, the next card rises in, and Undo slides it back from that side; none of it turns like a coin (R70)`,
       { tag: '@regression' },
       async ({ learner: { page } }) => {
+        await putTipsAway(page);
         const term = await heroText(page);
         const card = page.locator('article.card');
         if (face === 'answer') await showMeaning(page);
