@@ -1,5 +1,8 @@
 # 0006 The device voice plays until a recorded clip exists
 
+**Status.** Accepted, amended by [0092](0092-one-paid-run-for-english.md): every catalog card has a recording of its
+expression.
+
 **Decision.** When a card has no published recording for a slot, the play button uses the phone's built-in
 English (US) voice through the Web Speech API. A published recording always wins. No network or server
 synthesis is involved, so it works offline.
