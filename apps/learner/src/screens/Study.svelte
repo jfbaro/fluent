@@ -611,12 +611,18 @@
           {shownFace === 'question' ? t('showMeaning') : t('showExpression')}
         </button>
         <!-- A face scrolls when it needs more room than the card has; the buttons stay pinned. -->
-        <div class="reading" class:scrolls={readingScrolls} class:before-tip={tipStep === 1} bind:this={readingEl}>
+        <div class="reading" class:scrolls={readingScrolls} bind:this={readingEl}>
           <div class="reading-inner">
             {#if shownFace === 'question'}
               <div class="head">
                 <ExpressionTitle text={current.t} />
                 <div class="player"><AudioRow cardId={current.i} /></div>
+                <!-- The first tip points up at the card it is about, under its sound (mockup 30) -->
+                {#if tipStep === 1}
+                  <div class="tip-up">
+                    <CoachTip text={t('tipFront')} step={1} total={3} point="up" onskip={skipTips} />
+                  </div>
+                {/if}
               </div>
             {:else}
               <!-- The back leaves the expression to the front (decision 0059); a screen reader still hears it first. -->
@@ -667,15 +673,6 @@
             {/if}
           </div>
         </div>
-        <!--
-          The first tip points up at the card it is about, under its sound (mockup 30). It stands outside the scrolling
-          text, so a long expression or a short phone scrolls the text and never the tip (R94).
-        -->
-        {#if tipStep === 1}
-          <div class="first-tip">
-            <CoachTip text={t('tipFront')} step={1} total={3} point="up" onskip={skipTips} />
-          </div>
-        {/if}
         <!-- The same buttons on both faces, as the swipes are the same on both (decision 0059) -->
         <div class="foot">
           {#if tipStep === 2}
@@ -920,23 +917,12 @@
   }
   .head {
     flex: none;
-    /* Clears the fade when the front scrolls (a long expression under the first tip on a small phone), as .body does on
-       the back (R91), and is the gap above that tip. Kept whether or not it scrolls: room that came and went with the
-       fade would resize what decides it. */
+    /* Clears the fade when the front scrolls (the first tip on a small phone), as .body does on the back (R91). Kept
+       whether or not it scrolls: room that came and went with the fade would resize what decides it. */
     padding-bottom: 28px;
   }
-  /*
-   * While the first tip shows, the front's text takes only the room it needs and the tip follows it, under the sound
-   * (mockup 30); the room left over goes below the tip, so the buttons stay where they always are. When nothing is
-   * left over (a long expression, a short phone) the text gives way and scrolls, and the whole tip stays in sight (R94).
-   */
-  .reading.before-tip {
-    flex: 0 1 auto;
-  }
-  .first-tip {
-    flex: none;
-    margin-bottom: auto;
-    padding: 0 var(--pad);
+  .tip-up {
+    margin-top: 26px;
   }
   .player {
     margin-top: 32px;
