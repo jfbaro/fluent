@@ -63,7 +63,7 @@ export const EXITS: readonly Exit[] = [...SIDES, 'up', HIDE_WAY];
 
 /**
  * String key of what a swipe does: the rating it gives, or Hide card for down. The card's buttons, its drag labels and
- * what a swipe did all name a swipe this way, each with the swipe's arrow, so Hide card reads like the others (R95).
+ * what a swipe did all name a swipe this way, each with the swipe's arrow, so Hide card reads like the others (R99).
  */
 export function exitLabel(layout: SwipeLayout, exit: Exit) {
   return exit === HIDE_WAY ? 'hideCard' : RATING_LABELS[ratingOf(layout, exit)];

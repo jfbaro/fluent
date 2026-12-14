@@ -1,4 +1,4 @@
-# 0092 Hide card reads like the other gestures
+# 0095 Hide card reads like the other gestures
 
 **Status.** Accepted. Recorded on 14 December 2026. Amends [0003](0003-mockups-are-the-visual-authority.md) (mockup 05
 draws Hide card grey with an eye) and [0070](0070-a-round-then-the-missed-cards.md) (how the swipe down is shown).
@@ -27,4 +27,4 @@ down as it teaches the others. Hide card is as easy to see as Know it by heart; 
 chose not to be asked) and Undo brings the card back. In Spanish the two links now take two lines, as they already did
 in English, Portuguese and French. The renders, the two install screenshots and the link preview show the new card;
 the link preview script now puts the first card's tips away first, as a new account opens on them since 0079.
-Regression test R95.
+Regression test R99.

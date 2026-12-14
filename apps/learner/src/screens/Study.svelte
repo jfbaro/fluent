@@ -556,7 +556,7 @@
 
 <!--
   What a swipe does, with the arrow of its swipe on the outer side (before it for up and down), on its button and its
-  label: every gesture, Hide card too, is named the same way (R95)
+  label: every gesture, Hide card too, is named the same way (R99)
 -->
 {#snippet swipeName(way: Exit, stroke: number)}
   {#if way !== 'right'}<Icon name={SWIPE_ICONS[way]} size={22} {stroke} />{/if}
@@ -721,7 +721,7 @@
               ondone={endTips}
             />
           {/if}
-          <!-- Up above down, as the swipes go, in one type with their arrows in one column (R95) -->
+          <!-- Up above down, as the swipes go, in one type with their arrows in one column (R99) -->
           <div class="extras" class:quiet={tipStep === 1}>
             <button
               class="known"
@@ -1058,7 +1058,7 @@
   /*
    * Know it by heart above Hide card, as up is above down, in every language: one column as wide as the wider of the
    * two, centred under the ratings, so both arrows stand one over the other and both names start at the same place
-   * (R95). A name too long for the card's width wraps between words.
+   * (R99). A name too long for the card's width wraps between words.
    */
   .extras {
     display: grid;

@@ -29,7 +29,7 @@
   {#each results as r (r.id)}
     <div class="slot slot-{r.exit}">
       <span class="result" data-exit={r.exit} data-action={r.action} onanimationend={() => finished(r.id)}>
-        <!-- The arrow of the swipe, Hide card's down arrow too, as the card's buttons and labels show it (R95) -->
+        <!-- The arrow of the swipe, Hide card's down arrow too, as the card's buttons and labels show it (R99) -->
         <Icon name={SWIPE_ICONS[r.exit]} size={20} stroke={2.5} />
         {r.action === 'hide' ? t('cardHidden') : t(RATING_LABELS[r.action])}
       </span>

@@ -167,7 +167,7 @@ test.describe('faces', () => {
   });
 
   test(
-    'Hide card shows its swipe as the other gestures do: the down arrow on its button, its drag label and what it did, in the type of Know it by heart, under it, in every language (R95)',
+    'Hide card shows its swipe as the other gestures do: the down arrow on its button, its drag label and what it did, in the type of Know it by heart, under it, in every language (R99)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       await putTipsAway(page);

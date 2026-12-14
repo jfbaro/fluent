@@ -131,7 +131,7 @@ address: the study card for "in the same breath", front face, on the accent colo
   ([0021](../decisions/0021-card-turns-over.md), [0059](../decisions/0059-card-turns-both-ways.md)). Missed it and
   Knew it are pale indigo buttons with an arrow toward their swipe; Know it by heart (arrow up) and Hide card (arrow
   down) are indigo text buttons in one type, one above the other under them, their arrows in one column
-  ([0092](../decisions/0092-hide-card-reads-like-the-other-gestures.md)). As it turns, the card moves back by as much as its near edge comes forward, so
+  ([0095](../decisions/0095-hide-card-reads-like-the-other-gestures.md)). As it turns, the card moves back by as much as its near edge comes forward, so
   it never grows past its place.
 - No tab bar, no permanent arrows around the card, no confetti or streaks.
 - Motion uses transform and opacity only, follows the finger, and respects Reduce Motion. Pushes slide in from
