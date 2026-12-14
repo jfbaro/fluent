@@ -19,14 +19,14 @@
   import Sheet, { SHEET_CLOSE_MS } from '../components/Sheet.svelte';
   import SwipeResult from '../components/SwipeResult.svelte';
   import { dismissToast, toast } from '../components/Toast.svelte';
-  import { SCHEDULER_DEFAULTS, type Outcome } from '@fluent/shared/fsrs-settings';
+  import type { Outcome } from '@fluent/shared/fsrs-settings';
   import { app } from '../lib/app.svelte.ts';
   import { player } from '../lib/audio.svelte.ts';
   import { card as cardById } from '../lib/content.ts';
   import { LANGUAGE_NAMES, t, when } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings, TIPS_SHOWN, translateLanguage, type TwoRatingsNote } from '../lib/settings.svelte.ts';
-  import { study, type Face } from '../lib/study.svelte.ts';
+  import { study, type Answers, type Face } from '../lib/study.svelte.ts';
   import { swipe, type MotionResult, type SwipeNode } from '../lib/swipe.ts';
   import { highlight, meaningOf, translations } from '../lib/translations.svelte.ts';
   import { frameProbe } from '../lib/frames.ts';
@@ -49,13 +49,13 @@
   } from '../lib/gestures.ts';
   import { usage } from '../lib/usage.ts';
   import { homeScreen } from '../lib/home-screen.svelte.ts';
-  import { prefersReducedMotion, readPrompts } from '../lib/platform.ts';
+  import { prefersReducedMotion } from '../lib/platform.ts';
   import { reminders } from '../lib/reminders.svelte.ts';
   import { shareFluent } from '../lib/share.ts';
   import { declineInvitation, invitationDue, markInvited } from '../lib/share-invitation.ts';
   import { backupOfferDue, markBackupOffered } from '../lib/backup-offer.ts';
   import { saveBackup } from '../lib/backup.ts';
-  import { DUR_TURN_MS } from '../lib/motion.ts';
+  import { DUR_BUMP_MS, DUR_TURN_MS, EASE_OUT } from '../lib/motion.ts';
   import { fitText } from '@fluent/shared/fit-text';
   import { fitFront } from '../lib/front-fit.ts';
 
@@ -115,6 +115,32 @@
     translationOpen && translateTo && current && !current.personal ? translations.get(translateTo, current.i) : null
   );
   const ratio = $derived(study.progress.total ? study.progress.done / study.progress.total : 0);
+
+  /**
+   * The counter at the top (decision 0111): today's answers by gesture, in the order the swipes point (left, up,
+   * right, down), each under the arrow of its swipe in the learner's layout. What a swipe did flies into its count,
+   * which goes up as it lands.
+   */
+  const TALLY_WAYS: readonly Exit[] = ['left', 'up', 'right', HIDE_WAY];
+  const kindOf = (way: Exit): keyof Answers => (way === HIDE_WAY ? 'hide' : ratingOf(layout, way));
+  const tallyName = (kind: keyof Answers) => (kind === 'hide' ? t('hiddenToday') : t(RATING_LABELS[kind]));
+  const tallyEls: Partial<Record<keyof Answers, HTMLElement>> = $state({});
+  /** Answers on their way to the counter, not counted on screen until they land */
+  let inFlight = $state<Answers>({ missed: 0, knew: 0, known: 0, hide: 0 });
+  const shownCount = (kind: keyof Answers) => Math.max(0, study.answers[kind] - inFlight[kind]);
+  const planLabel = $derived(
+    (study.planDone ? t('planDone') : t('progressCount', { done: study.progress.done, total: study.progress.total })) +
+      (study.progress.again ? `. ${t('comingBack', { n: study.progress.again })}` : '')
+  );
+
+  /** A count goes up with a small bump as what a swipe did lands in it */
+  function landed(kind: keyof Answers): void {
+    inFlight[kind] = Math.max(0, inFlight[kind] - 1);
+    tallyEls[kind]?.animate(
+      [{ transform: 'scale(1)' }, { transform: 'scale(1.3)', offset: 0.35 }, { transform: 'scale(1)' }],
+      { duration: DUR_BUMP_MS, easing: EASE_OUT }
+    );
+  }
 
   /** What letting go does once a drag has gone far enough, under the drag's label */
   function releaseText(way: Exit): string {
@@ -265,6 +291,8 @@
       return false;
     }
     if (exit === HIDE_WAY && dontAsk) void settings.set('confirmHide', false);
+    // "After a day without studying" moves its next reminder to a day from now (decision 0112)
+    if (exit !== HIDE_WAY) reminders.studied();
     // The first answer moves the tips on to Know it by heart; the answer after that tip ends them
     if (exit !== HIDE_WAY && settings.prefs.tipsLeft > 0)
       void settings.set('tipsLeft', tipStep === 3 ? 0 : settings.prefs.tipsLeft - 1);
@@ -293,7 +321,12 @@
     translationOpen = false;
     animating = false;
     const result = exit === HIDE_WAY ? 'hide' : ratingOf(layout, exit);
-    if (settings.prefs.swipeFeedback) resultLayer?.show(exit, result);
+    // What the swipe did flies into its count (decision 0111); with Reduce Motion it fades where it is
+    if (settings.prefs.swipeFeedback && resultLayer) {
+      const flies = !prefersReducedMotion() && !!tallyEls[result];
+      if (flies) inFlight[result]++;
+      resultLayer.show(exit, result, flies ? { to: () => tallyEls[result], landed: () => landed(result) } : undefined);
+    }
     toast(result === 'hide' ? t('cardHidden') : t(RATING_LABELS[result]), { label: t('undo'), run: undo });
     if (undoOnLanding) {
       undoOnLanding = false;
@@ -366,6 +399,7 @@
     }
     // Whichever way Undo came (toast, Z, More actions), the toast for the action it took back goes with it.
     dismissToast();
+    inFlight = { missed: 0, knew: 0, known: 0, hide: 0 };
     // The learner has already heard this card
     Object.assign(autoPlayed, { id: study.currentId ?? '', term: true, meaning: true });
     shownId = study.currentId;
@@ -428,12 +462,12 @@
 
   // After a finished session, the All done card makes at most one offer in a visit: first Sign in again, when the Worker
   // said this phone's session has ended, so new releases and recordings come again (decision 0106, R108); in a browser
-  // tab, adding Fluent to the Home Screen, which never sits under the card (decision 0075, R73); then a weekly
-  // reminder, once per phone (decision 0024); then, after two weeks of study without one, a backup (decision 0089);
-  // otherwise, once per phone and right after a strong day, an invitation to share Fluent (decision 0044).
-  let offer = $state<'sign-in' | 'install' | 'reminders' | 'backup' | 'share' | null>(null);
+  // tab, adding Fluent to the Home Screen, which never sits under the card (decision 0075, R73); then, after two weeks
+  // of study without one, a backup (decision 0089); otherwise, once per phone and right after a strong day, an
+  // invitation to share Fluent (decision 0044). Reminders are never offered: they are on only when the learner turns
+  // them on in Settings (decision 0112).
+  let offer = $state<'sign-in' | 'install' | 'backup' | 'share' | null>(null);
   let offerAnswered = $state(false);
-  let turningOn = $state(false);
   let savingBackup = $state(false);
   /** A card was on screen during this visit, so All done means the learner has just finished */
   let finishedHere = false;
@@ -455,14 +489,6 @@
       usage.count('install.shown');
       return;
     }
-    if (reminders.choice === 'off' && !readPrompts().remindersAsked && reminders.askable) {
-      void reminders.prepare().then((ready) => {
-        if (!ready || study.status !== 'done' || offer) return;
-        offer = 'reminders';
-        usage.count('reminders.asked');
-      });
-      return;
-    }
     const db = app.db;
     if (!db || laterOffersChecked) return;
     laterOffersChecked = true;
@@ -479,15 +505,6 @@
     })();
   });
 
-  async function remindWeekly(): Promise<void> {
-    turningOn = true;
-    const result = await reminders.turnOn('weekly');
-    turningOn = false;
-    if (result === 'failed') return toast(t('remindersFailed'));
-    offerAnswered = true;
-    toast(result === 'on' ? t('remindersOnToast') : t('remindersDenied'));
-  }
-
   /** One tap: the browser's own prompt on Android, the steps on iPhone. The steps stay open over All done. */
   function addToHomeScreen(): void {
     if (homeScreen.way === 'prompt') offerAnswered = true;
@@ -496,11 +513,6 @@
 
   function notInstallingNow(): void {
     homeScreen.notNow();
-    offerAnswered = true;
-  }
-
-  function noReminder(): void {
-    reminders.notNow();
     offerAnswered = true;
   }
 
@@ -560,19 +572,29 @@
 <div class="screen study">
   <TopBar>
     {#snippet center()}
-      <!-- Every card answered today counts; the small number is how many missed ones come back (decision 0070) -->
-      <div
-        class="count"
-        role="img"
-        aria-label={study.progress.again
-          ? `${t('progressCount', { done: study.progress.done, total: study.progress.total })}. ${t('comingBack', { n: study.progress.again })}`
-          : t('progressCount', { done: study.progress.done, total: study.progress.total })}
-      >
-        <ProgressRing value={ratio} size={26} />
-        <span>{study.progress.done} / {study.progress.total}</span>
-        {#if study.progress.again}<span class="again">
-            <Icon name="repeat" size={16} stroke={2.2} />{study.progress.again}
-          </span>{/if}
+      <!--
+        The ring is today's plan: due reviews and the day's new cards, each answered card counting (decision 0070); a
+        check once it is done, while extra cards go on (0110). Beside it, today's answers by gesture (0111).
+      -->
+      <div class="count" role="group" aria-label={t('todaysAnswers')}>
+        <span class="plan" class:done={study.planDone} role="img" aria-label={planLabel}>
+          {#if study.planDone}<Icon name="check" size={18} stroke={2.8} />{:else}<ProgressRing
+              value={ratio}
+              size={26}
+            />{/if}
+        </span>
+        {#each TALLY_WAYS as way (way)}
+          {@const kind = kindOf(way)}
+          <span
+            class="tally"
+            data-kind={kind}
+            role="img"
+            aria-label={`${tallyName(kind)}: ${shownCount(kind)}`}
+            bind:this={tallyEls[kind]}
+          >
+            <Icon name={SWIPE_ICONS[way]} size={15} stroke={2.6} /><span class="n">{shownCount(kind)}</span>
+          </span>
+        {/each}
       </div>
     {/snippet}
     {#snippet right()}
@@ -737,10 +759,11 @@
           <p class="state-body">
             {study.nextDueAt ? t('allDoneNext', { when: when(study.nextDueAt) }) : t('allDoneTomorrow')}
           </p>
-          {#if study.canLearnMore}
-            <button class="btn-secondary" onclick={() => void study.learnMore()}>
-              {t('learnMore', { n: SCHEDULER_DEFAULTS.moreNewCards })}
-            </button>
+          {#if study.canKeepGoing}
+            <!-- The daily limit is a goal (0057): new cards go on in rounds while the next days have room (0110) -->
+            <button class="btn-secondary" onclick={() => void study.keepGoing()}>{t('keepGoing')}</button>
+          {:else if study.noRoom}
+            <p class="state-body no-room">{t('noRoomForNew')}</p>
           {/if}
           {#if offer === 'sign-in' && !offerAnswered}
             <Offer
@@ -759,16 +782,6 @@
               action={homeScreen.way === 'prompt' ? t('install') : t('showMe')}
               onaction={addToHomeScreen}
               onnotnow={notInstallingNow}
-            />
-          {:else if offer === 'reminders' && !offerAnswered}
-            <Offer
-              icon="bell"
-              title={t('reminderOfferTitle')}
-              body={t('reminderOfferBody')}
-              action={t('remindWeekly')}
-              busy={turningOn}
-              onaction={remindWeekly}
-              onnotnow={noReminder}
             />
           {:else if offer === 'backup' && !offerAnswered}
             <Offer
@@ -848,19 +861,38 @@
   .count {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     font-size: var(--fs-row);
-    font-weight: 500;
+    font-weight: 650;
     letter-spacing: 0;
     font-variant-numeric: tabular-nums;
-    color: var(--ink);
   }
-  .again {
+  .plan {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+  }
+  /* The plan's check, in a filled ring of the accent */
+  .plan.done {
+    border-radius: 50%;
+    color: var(--on-accent);
+    background: var(--accent);
+  }
+  .tally {
+    --tone: var(--act-knew);
     display: inline-flex;
     align-items: center;
-    gap: 3px;
-    font-size: var(--fs-subhead);
-    color: var(--ink-2);
+    gap: 2px;
+    color: var(--tone);
+    /* The count grows from its middle as what a swipe did lands in it */
+    transform-origin: 50% 50%;
+  }
+  .tally[data-kind='missed'] {
+    --tone: var(--act-missed);
+  }
+  .tally[data-kind='hide'] {
+    --tone: var(--act-hide);
   }
   .stage {
     position: relative;

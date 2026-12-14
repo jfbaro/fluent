@@ -88,11 +88,13 @@
     }
   }
 
-  // The service worker writes reminder notifications in the interface language (decision 0024).
+  // The service worker writes reminder notifications in the interface language (decision 0024); monthly reminders,
+  // no longer offered, become weekly (decision 0112).
   $effect(() => {
     if (app.boot !== 'ready' || reminders.choice === 'off') return;
     void t('reminderTitle');
     void reminders.sendCopy();
+    void reminders.moveOffMonthly();
   });
 
   // Listen keeps only its own counts and holds Study's card clock; leaving it stops its sound (decisions 0050, 0064).

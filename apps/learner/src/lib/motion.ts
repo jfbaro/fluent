@@ -40,3 +40,9 @@ export const FACE_LIFT_PX = 96;
 
 /** `--face-rise` in pixels: how far below its place the other face starts as it rises in */
 export const FACE_RISE_PX = 24;
+
+/** `--dur-fly` in milliseconds: what a swipe did popping in where the card left, then flying into its count (0111) */
+export const DUR_FLY_MS = 820;
+
+/** `--dur-bump` in milliseconds: a count growing for a moment as what a swipe did lands in it (0111) */
+export const DUR_BUMP_MS = 260;
