@@ -51,7 +51,9 @@ This document says what Fluent does today and the bar it must meet. Choices made
 Sign in leads with Continue with Google; a code is the text button under it, named after where the code comes from
 ([0076](../decisions/0076-sign-in-says-where-the-code-comes-from.md)). Where an administrator relays codes, they are
 by invitation only: the screens say the person who invited you gives the code, and send everyone else back to Google.
-Email, then a six-digit code ([0008](../decisions/0008-sign-in-code-delivery.md)), sent in the language the sign-in screen shows. A new address becomes an account
+Email, then a six-digit code ([0008](../decisions/0008-sign-in-code-delivery.md)), sent in the language the sign-in screen shows, through Resend once a
+domain is verified there ([0107](../decisions/0107-resend-emails-sign-in-codes.md)). A code pasted, or filled in at once from Mail or a keyboard's
+suggestion, signs in as copied: with its space or dash, or in a line of the email. A new address becomes an account
 when its code is confirmed. An invisible human check runs on the email screens; Resend waits a minute; one browser can ask codes for two addresses,
 then waits 15 minutes before a third (resends never count); limits per address and per network, and a daily cap on codes to new addresses, keep one person or
 script from flooding inboxes or the email quota ([0014](../decisions/0014-open-sign-up-and-abuse-protection.md)). Continue with Google

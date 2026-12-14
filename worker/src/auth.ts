@@ -1,16 +1,17 @@
 /**
- * Email one-time-code sign-in with open sign-up (docs/decisions/0008, 0014).
+ * Email one-time-code sign-in with open sign-up (docs/decisions/0008, 0014, 0107).
  * Codes are 6 digits, expire in 10 minutes and allow 5 attempts. An address without an account gets a code
  * like any other; its account is created only when that code is verified, so a script that requests codes
- * creates nothing. Only HMACs are stored, except in admin-relay mode where the live code is kept until it
- * expires so an admin can relay it.
+ * creates nothing. Only HMACs are stored, except for a code an admin relays (admin-relay mode, or an account on a
+ * domain no email reaches), which is kept until it expires.
  */
-import { EMAIL_RE, type InterfaceLanguage } from '@fluent/shared/api';
+import { EMAIL_RE } from '@fluent/shared/api';
 import type { Env, User } from './env.ts';
 import { hmac, randomCode, randomId, randomToken, safeEqual } from './crypto.ts';
 import { utcDay } from '@fluent/shared/time';
-import { emailLanguage, signInEmail } from './emails.ts';
+import { capReachedEmail, codeDelivery, emailLanguage, signInEmail } from './emails.ts';
 import { HttpError, json, readCookie, readJson, setCookie, str } from './http.ts';
+import { EmailQuotaReached, sendEmail } from './resend.ts';
 import {
   DAY,
   browserAllows,
@@ -194,7 +195,8 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   const id = randomId();
   const code = randomCode();
   const mac = await hmac(env.OTP_PEPPER, `${id}:${emailMac}:${code}`);
-  const relay = env.OTP_DELIVERY === 'admin-relay' && user ? code : null;
+  const delivery = codeDelivery(env, email);
+  const relay = delivery === 'relay' && user ? code : null;
   await env.DB.batch([
     env.DB.prepare(`UPDATE otp_challenges SET consumed_at = ? WHERE email_mac = ? AND consumed_at IS NULL`).bind(
       now,
@@ -204,44 +206,28 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
       `INSERT INTO otp_challenges (id, email_mac, user_id, code_mac, relay_code, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`
     ).bind(id, emailMac, user?.id ?? null, mac, relay, now + CODE_TTL_MS, now)
   ]);
+  const language = emailLanguage(body.language, request.headers.get('Accept-Language'));
   try {
-    await deliver(env, email, code, emailLanguage(body.language, request.headers.get('Accept-Language')));
+    if (delivery === 'email') await sendEmail(env, { to: email, ...signInEmail(language, code) }, `sign-in-code/${id}`);
+    else if (delivery === 'log') console.log(`[fluent dev] sign-in code for ${email}: ${code} (${language})`);
+    // relay: administrators see the code in /admin until it expires
   } catch (err) {
-    later(countEvent(env, 'email.failed', now));
+    const quota = err instanceof EmailQuotaReached;
+    later(countEvent(env, quota ? 'email.quotaReached' : 'email.failed', now));
     console.error('code delivery failed', err instanceof Error ? err.message : String(err));
+    if (quota) throw new HttpError(503, 'EMAIL_QUOTA_REACHED', 'No more email codes can be sent today.');
     throw new HttpError(503, 'EMAIL_UNAVAILABLE', 'We cannot send codes right now. Try again later.');
   }
   later(countEvent(env, isNew ? 'code.sentNew' : 'code.sentExisting', now));
   return json({ accepted: true }, 200, setBrowser);
 }
 
-async function deliver(env: Env, to: string, code: string, language: InterfaceLanguage): Promise<void> {
-  if (env.OTP_DELIVERY === 'email') {
-    if (!env.EMAIL || !env.SENDER_EMAIL) throw new Error('email delivery is not configured');
-    await env.EMAIL.send({ from: env.SENDER_EMAIL, to, ...signInEmail(language, code) });
-  } else if (env.OTP_DELIVERY === 'dev-log') {
-    console.log(`[fluent dev] sign-in code for ${to}: ${code} (${language})`);
-  }
-  // admin-relay: the code is visible to administrators in /admin until it expires.
-}
-
-/**
- * Tells the owner, once a UTC day, that the daily cap on codes to new addresses was reached. Sent to the
- * owner's own address, which costs nothing when it is a verified destination in Email Routing.
- */
+/** Tells the owner, once a UTC day, that the daily cap on codes to new addresses was reached */
 async function alertOwner(env: Env, now: number): Promise<void> {
-  if (env.OTP_DELIVERY !== 'email' || !env.EMAIL || !env.SENDER_EMAIL || !env.OWNER_EMAIL) return;
+  if (env.OTP_DELIVERY !== 'email' || !env.OWNER_EMAIL) return;
   const once = await exceededLimit(env, [{ bucket: `alert-cap:${utcDay(now)}`, max: 1, windowMs: 2 * DAY }], now);
   if (once) return;
-  await env.EMAIL.send({
-    from: env.SENDER_EMAIL,
-    to: env.OWNER_EMAIL,
-    subject: 'Fluent: new sign-ups paused for today',
-    text:
-      'Fluent reached its daily cap on sign-in codes to new addresses, so new sign-ups wait until midnight UTC.\n' +
-      'People who already have an account are not affected.\n\n' +
-      'If this is a real wave of new learners, raise the cap under Overview in /admin. If it looks like abuse, pause sign-ups there.'
-  });
+  await sendEmail(env, { to: env.OWNER_EMAIL, ...capReachedEmail() }, `cap-reached/${randomId()}`);
 }
 
 export async function verifyCode(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {

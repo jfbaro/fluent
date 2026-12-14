@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { INTERFACE_LANGUAGES } from '@fluent/shared/api';
-import { emailLanguage, signInEmail } from './emails.ts';
+import { codeDelivery, emailLanguage, signInEmail } from './emails.ts';
 
 describe('sign-in email', () => {
   it('is written in every interface language, with the code in the subject, text and HTML', () => {
@@ -23,5 +23,37 @@ describe('sign-in email', () => {
     expect(emailLanguage('de', 'de-DE,es;q=0.8')).toBe('es');
     expect(emailLanguage(null, 'de-DE')).toBe('en');
     expect(emailLanguage(undefined, null)).toBe('en');
+  });
+});
+
+describe('where a code goes', () => {
+  it('is emailed in email mode, except to a domain kept for examples and tests, which no email reaches', () => {
+    const email = { OTP_DELIVERY: 'email' } as const;
+    expect(codeDelivery(email, 'ana@gmail.com')).toBe('email');
+    expect(codeDelivery(email, 'ana@exemplo.com.br')).toBe('email');
+    expect(codeDelivery(email, 'ana@example.community')).toBe('email');
+    for (const address of [
+      'site-check@example.com',
+      'a@mail.example.org',
+      'b@fluent.test',
+      'c@x.invalid',
+      'd@EXAMPLE.NET'
+    ])
+      expect(codeDelivery(email, address), address).toBe('relay');
+  });
+
+  it('is relayed by an administrator in admin-relay mode, and printed in local development', () => {
+    expect(codeDelivery({ OTP_DELIVERY: 'admin-relay' }, 'ana@gmail.com')).toBe('relay');
+    expect(codeDelivery({ OTP_DELIVERY: 'dev-log' }, 'ana@example.com')).toBe('log');
+  });
+});
+
+describe('the sign-in email’s look', () => {
+  it('leads the inbox preview with what to do, follows a dark setting and has nothing to click or fetch', () => {
+    const { html } = signInEmail('pt-BR', '482916');
+    expect(html).toMatch(/<div style="display:none[^"]*">Digite este código no Fluent para entrar\./);
+    expect(html).toContain('<meta name="color-scheme" content="light dark">');
+    expect(html).toContain('@media (prefers-color-scheme: dark)');
+    expect(html).not.toMatch(/<a\s|<img\s|https?:\/\//);
   });
 });

@@ -1,8 +1,10 @@
 /**
  * Emails Fluent sends, in the language of the screen that asked for them (the browser's language, or the one
- * chosen in Settings). Plain text with a simple HTML version: the code first and large, nothing to click.
+ * chosen in Settings). Plain text with an HTML version in Fluent's colours: the code first and large, nothing to
+ * click, no image to fetch, and Night colours where the mail app follows a dark setting (decision 0107).
  */
 import { INTERFACE_LANGUAGES, type InterfaceLanguage } from '@fluent/shared/api';
+import type { Env } from './env.ts';
 
 interface SignInCopy {
   subject: string;
@@ -10,6 +12,8 @@ interface SignInCopy {
   body: string;
   expiry: string;
   ignore: string;
+  /** Under the card, as the welcome screen says it */
+  tagline: string;
 }
 
 const SIGN_IN: Record<InterfaceLanguage, SignInCopy> = {
@@ -18,28 +22,33 @@ const SIGN_IN: Record<InterfaceLanguage, SignInCopy> = {
     heading: 'Your sign-in code',
     body: 'Enter this code in Fluent to sign in.',
     expiry: 'It expires in 10 minutes and works once.',
-    ignore: 'If you didn’t ask for it, you can ignore this email. Nobody can sign in without the code.'
+    ignore: 'If you didn’t ask for it, you can ignore this email. Nobody can sign in without the code.',
+    tagline: 'Advanced English, one expression at a time'
   },
   'pt-BR': {
     subject: '{code} é o seu código do Fluent',
     heading: 'Seu código de acesso',
     body: 'Digite este código no Fluent para entrar.',
     expiry: 'Ele expira em 10 minutos e só pode ser usado uma vez.',
-    ignore: 'Se você não pediu este código, pode ignorar este email. Ninguém entra sem ele.'
+    ignore: 'Se você não pediu este código, pode ignorar este email. Ninguém entra sem ele.',
+    tagline: 'Inglês avançado, uma expressão por vez'
   },
   es: {
     subject: '{code} es tu código de Fluent',
     heading: 'Tu código de acceso',
     body: 'Escribe este código en Fluent para iniciar sesión.',
     expiry: 'Caduca en 10 minutos y solo sirve una vez.',
-    ignore: 'Si no lo pediste, puedes ignorar este correo. Nadie puede entrar sin el código.'
+    ignore: 'Si no lo pediste, puedes ignorar este correo. Nadie puede entrar sin el código.',
+    tagline: 'Inglés avanzado, una expresión a la vez'
   },
   fr: {
     subject: '{code} est votre code Fluent',
     heading: 'Votre code de connexion',
     body: 'Saisissez ce code dans Fluent pour vous connecter.',
     expiry: 'Il expire dans 10 minutes et ne sert qu’une fois.',
-    ignore: 'Si vous ne l’avez pas demandé, vous pouvez ignorer cet e-mail. Personne ne peut se connecter sans le code.'
+    ignore:
+      'Si vous ne l’avez pas demandé, vous pouvez ignorer cet e-mail. Personne ne peut se connecter sans le code.',
+    tagline: 'L’anglais avancé, une expression à la fois'
   }
 };
 
@@ -60,30 +69,112 @@ export function emailLanguage(requested: unknown, acceptLanguage: string | null)
   return 'en';
 }
 
+/** Top-level names kept for examples and tests (RFC 2606 and 6761): no mail server answers for them */
+const RESERVED_TOP = new Set(['example', 'invalid', 'localhost', 'test']);
+const RESERVED_DOMAINS = new Set(['example.com', 'example.net', 'example.org']);
+
+/**
+ * True for an address on a domain kept for examples and tests, which no email can reach. Emailing one only bounces,
+ * and bounces count against the sending domain, so such a code is relayed instead. Staging's test learner,
+ * site-check@example.com, signs in this way at every deploy (tools/release/check-site.mjs).
+ */
+export function unreachableAddress(address: string): boolean {
+  const domain = address.slice(address.lastIndexOf('@') + 1).toLowerCase();
+  const labels = domain.split('.');
+  return RESERVED_TOP.has(labels.at(-1)!) || RESERVED_DOMAINS.has(labels.slice(-2).join('.'));
+}
+
+/**
+ * How a code reaches the person who asked (decision 0107): emailed through Resend, kept for an administrator to relay
+ * (admin-relay mode, or an address no email reaches), or printed in the terminal (local development).
+ */
+export function codeDelivery(env: Pick<Env, 'OTP_DELIVERY'>, address: string): 'email' | 'relay' | 'log' {
+  if (env.OTP_DELIVERY === 'dev-log') return 'log';
+  return env.OTP_DELIVERY === 'email' && !unreachableAddress(address) ? 'email' : 'relay';
+}
+
+/** Light colours from the Day tokens and dark ones from Night (packages/shared/src/tokens.css) */
+const DAY = {
+  page: '#eef0f5',
+  surface: '#ffffff',
+  ink: '#141622',
+  ink2: '#535a6c',
+  line: '#e6e8ee',
+  accent: '#4858ca',
+  accentText: '#4050c0',
+  accentSoft: '#e8ebfc'
+};
+const NIGHT = {
+  page: '#0b0b10',
+  surface: '#171921',
+  ink: '#ffffff',
+  ink2: '#bebec6',
+  line: '#34353c',
+  accentText: '#a9b6fd',
+  accentSoft: '#23252d'
+};
+const FONT = `-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif`;
+
 export function signInEmail(
   language: InterfaceLanguage,
   code: string
 ): { subject: string; text: string; html: string } {
   const c = SIGN_IN[language];
   const spaced = `${code.slice(0, 3)} ${code.slice(3)}`;
-  const text = `${c.heading}: ${code}\n\n${c.body} ${c.expiry}\n\n${c.ignore}\n\nFluent`;
-  // nosemgrep: javascript.lang.security.html-in-template-string -- fixed copy, a language code and digits only
+  const text = `${c.heading}: ${code}\n\n${c.body} ${c.expiry}\n\n${c.ignore}\n\nFluent\n${c.tagline}`;
+  // nosemgrep: javascript.lang.security.html-in-template-string -- fixed copy, colours, a language code and digits only
   const html = `<!doctype html>
 <html lang="${language}">
-<body style="margin:0;padding:0;background:#eef0f5;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef0f5;padding:32px 12px;">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>${c.heading}</title>
+<style>
+@media (prefers-color-scheme: dark) {
+  .page { background: ${NIGHT.page} !important; }
+  .card { background: ${NIGHT.surface} !important; }
+  .ink { color: ${NIGHT.ink} !important; }
+  .ink2 { color: ${NIGHT.ink2} !important; }
+  .code { background: ${NIGHT.accentSoft} !important; color: ${NIGHT.accentText} !important; }
+  .rule { border-color: ${NIGHT.line} !important; }
+}
+</style>
+</head>
+<body class="page" style="margin:0;padding:0;background:${DAY.page};">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${c.body} ${c.expiry}</div>
+<table role="presentation" class="page" width="100%" cellpadding="0" cellspacing="0" style="background:${DAY.page};padding:32px 12px;font-family:${FONT};">
 <tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;background:#ffffff;border-radius:24px;padding:32px 28px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#141622;">
-<tr><td style="font-size:20px;font-weight:700;letter-spacing:-0.02em;color:#4858ca;padding-bottom:24px;">Fluent</td></tr>
-<tr><td style="font-size:26px;font-weight:800;letter-spacing:-0.025em;line-height:1.15;padding-bottom:12px;">${c.heading}</td></tr>
-<tr><td style="font-size:17px;line-height:1.45;color:#535a6c;padding-bottom:24px;">${c.body}</td></tr>
-<tr><td style="font-size:40px;font-weight:700;letter-spacing:0.12em;font-variant-numeric:tabular-nums;padding:18px 0;text-align:center;background:#f1f3f7;border-radius:16px;" aria-label="${code.split('').join(' ')}">${spaced}</td></tr>
-<tr><td style="font-size:15px;line-height:1.45;color:#535a6c;padding-top:24px;">${c.expiry}</td></tr>
-<tr><td style="font-size:15px;line-height:1.45;color:#535a6c;padding-top:12px;">${c.ignore}</td></tr>
+<table role="presentation" class="card" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;background:${DAY.surface};border-radius:24px;padding:32px 28px;color:${DAY.ink};">
+<tr><td style="padding-bottom:28px;">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td width="32" height="32" align="center" valign="middle" style="width:32px;height:32px;background:${DAY.accent};border-radius:9px;color:#ffffff;font-size:19px;font-weight:800;line-height:32px;">&#10003;</td>
+<td class="ink" style="padding-left:10px;font-size:21px;font-weight:800;letter-spacing:-0.026em;color:${DAY.ink};">Fluent</td>
+</tr></table>
+</td></tr>
+<tr><td class="ink" style="font-size:26px;font-weight:800;letter-spacing:-0.025em;line-height:1.15;padding-bottom:10px;color:${DAY.ink};">${c.heading}</td></tr>
+<tr><td class="ink2" style="font-size:17px;line-height:1.45;color:${DAY.ink2};padding-bottom:24px;">${c.body}</td></tr>
+<tr><td class="code" align="center" style="font-size:40px;font-weight:700;letter-spacing:0.14em;font-variant-numeric:tabular-nums;padding:20px 0 20px 0.14em;background:${DAY.accentSoft};color:${DAY.accentText};border-radius:16px;" aria-label="${code.split('').join(' ')}">${spaced}</td></tr>
+<tr><td class="ink2" style="font-size:15px;line-height:1.45;color:${DAY.ink2};padding-top:20px;">${c.expiry}</td></tr>
+<tr><td style="padding-top:24px;"><div class="rule" style="border-top:1px solid ${DAY.line};"></div></td></tr>
+<tr><td class="ink2" style="font-size:14px;line-height:1.45;color:${DAY.ink2};padding-top:20px;">${c.ignore}</td></tr>
 </table>
+<p class="ink2" style="margin:20px 0 0;font-size:13px;line-height:1.4;color:${DAY.ink2};">Fluent · ${c.tagline}</p>
 </td></tr>
 </table>
 </body>
 </html>`;
   return { subject: c.subject.replace('{code}', code), text, html };
+}
+
+/** The owner's note, once a UTC day, when the cap on codes to new addresses is reached (decision 0014) */
+export function capReachedEmail(): { subject: string; text: string } {
+  return {
+    subject: 'Fluent: new sign-ups paused for today',
+    text:
+      'Fluent reached its daily cap on sign-in codes to new addresses, so new sign-ups wait until midnight UTC.\n' +
+      'People who already have an account are not affected.\n\n' +
+      'If this is a real wave of new learners, raise the cap under Overview in /admin. If it looks like abuse, pause sign-ups there.'
+  };
 }

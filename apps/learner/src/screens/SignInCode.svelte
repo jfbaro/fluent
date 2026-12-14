@@ -9,6 +9,7 @@
   import { t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { RESEND_AFTER_S, resendLabel, signInError } from '../lib/sign-in.ts';
+  import { CODE_LENGTH, codeFrom } from '../lib/sign-in-code.ts';
 
   let code = $state('');
   /** An administrator relays codes (decision 0076): the person who invited you gives it, no email comes */
@@ -17,7 +18,7 @@
   let focused = $state(false);
   let error = $state('');
   let input: HTMLInputElement | undefined = $state();
-  const digits = $derived(Array.from({ length: 6 }, (_, i) => code[i] ?? ''));
+  const digits = $derived(Array.from({ length: CODE_LENGTH }, (_, i) => code[i] ?? ''));
   let check: HumanCheck | undefined = $state();
   let now = $state(Date.now());
   let resending = $state(false);
@@ -42,15 +43,31 @@
     input?.focus();
   });
 
-  function onInput() {
-    code = code.replace(/\D/g, '').slice(0, 6);
+  /** The field holds only the code, and a whole code signs in at once */
+  function take(value: string) {
+    code = value;
     error = '';
-    if (code.length === 6) void submit();
+    if (code.length === CODE_LENGTH) void submit();
+  }
+
+  function onInput(e: Event) {
+    // A keyboard's suggestion or a code from Mail or Messages arrives in one piece, after any digits already typed:
+    // that piece is the code (R111)
+    const inserted = (e as InputEvent).data;
+    const piece = inserted && inserted.length > 1 ? codeFrom(inserted) : '';
+    take(piece.length === CODE_LENGTH ? piece : codeFrom(code));
+  }
+
+  /** A paste replaces what was typed with the code in the copied text: "482 916", or a line of the email (R111) */
+  function onPaste(e: ClipboardEvent) {
+    const pasted = codeFrom(e.clipboardData?.getData('text/plain') ?? '');
+    e.preventDefault();
+    if (pasted) take(pasted);
   }
 
   async function submit(e?: SubmitEvent) {
     e?.preventDefault();
-    if (code.length !== 6 || busy) return;
+    if (code.length !== CODE_LENGTH || busy) return;
     busy = true;
     try {
       await app.verify(app.pendingEmail, code);
@@ -108,9 +125,9 @@
           inputmode="numeric"
           autocomplete="one-time-code"
           pattern="[0-9]*"
-          maxlength="6"
           bind:value={code}
           oninput={onInput}
+          onpaste={onPaste}
           onfocus={() => (focused = true)}
           onblur={() => (focused = false)}
           aria-invalid={!!error}
@@ -121,7 +138,7 @@
         {/each}
       </label>
       {#if error}<p class="error" id="code-error" role="alert">{error}</p>{/if}
-      <button class="btn-primary submit" type="submit" disabled={busy || code.length !== 6} aria-busy={busy}>
+      <button class="btn-primary submit" type="submit" disabled={busy || code.length !== CODE_LENGTH} aria-busy={busy}>
         {busy ? t('checkingCode') : t('signIn')}
       </button>
       <HumanCheck bind:this={check} siteKey={app.signInOptions?.humanCheck?.siteKey ?? null} />
