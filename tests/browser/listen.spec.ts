@@ -118,7 +118,7 @@ test.describe('playing', () => {
     await expect(page.locator('.hero')).not.toHaveText(first);
   });
 
-  test('how long Play my list took to the first sound is counted, with no card or text (0127)', async ({
+  test('how long Play my list took to the first sound is counted, with no card or text (0128)', async ({
     learner: { page }
   }) => {
     await openListen(page);

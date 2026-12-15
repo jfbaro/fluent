@@ -379,7 +379,7 @@ class ListenPlayer {
     this.setUpMediaSession();
     void app.db?.delete('meta', OLD_CHECKPOINT).catch(() => undefined);
     await this.load(first, 0, true);
-    // Only now does the phone fetch what plays later: nothing competes with the first sound (decision 0127).
+    // Only now does the phone fetch what plays later: nothing competes with the first sound (decision 0128).
     void this.downloadAhead();
     // The stage changed while loading; the compiler only remembers 'starting' from above.
     const stage: string = this.stage;
@@ -492,7 +492,7 @@ class ListenPlayer {
       if (from >= list.length) throw new ListenProblem(navigator.onLine ? 'failed' : 'offline');
       const ids = list.slice(from, Math.min(list.length, from + size));
       // The narration these expressions will be played with is fetched and decoded in the same breath as their clips
-      // (decision 0127), not after them. A failure here is left to the final preparation below, which reports it.
+      // (decision 0128), not after them. A failure here is left to the final preparation below, which reports it.
       void this.recordings
         .prepare(
           this.refsOf(

@@ -1,4 +1,4 @@
-# 0128 The first tap anywhere lets the phone play by itself
+# 0129 The first tap anywhere lets the phone play by itself
 
 **Status.** Accepted, 15 December 2026. Amends [0059](0059-card-turns-both-ways.md) (Play
 automatically).

@@ -173,7 +173,7 @@ export const player = new Player();
 /**
  * A phone plays sound that no tap started only once a tap has played some (iOS Safari above all). With Play
  * automatically on, the first tap anywhere in the app lets it, so the first card's expression can play as it arrives
- * even when the learner came to Study through its tab or after switching the option on (decision 0128, R137).
+ * even when the learner came to Study through its tab or after switching the option on (decision 0129, R137).
  */
 export function allowSoundOnTap(): void {
   if (settings.prefs.autoPlayExpression || settings.prefs.autoPlayMeaning) player.unlock();
