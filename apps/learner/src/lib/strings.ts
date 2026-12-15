@@ -173,6 +173,10 @@ export const en = {
   statusAccepted: 'Accepted',
   statusRejected: 'Not accepted',
   statusWithdrawn: 'Withdrawn',
+  officialNow: 'Now in Fluent',
+  officialNowBody:
+    'Thank you for sharing it. The official card has translations, examples and audio. You can delete yours and study that one.',
+  seeOfficialCard: 'See the official card',
   deleteExpression: 'Delete expression',
   deleteTitle: 'Delete “{term}”?',
   deleteBody: 'This removes the expression, your note and its study history from this phone. It can’t be undone.',
@@ -188,7 +192,8 @@ export const en = {
   privateNote: 'Private note',
   keepPrivate: 'Keep private',
   savedOnDevice: 'Saved only on this device.',
-  sharedWithEditor: 'Shared with the editor for review. Your private note stays on this device.',
+  sharedWithEditor:
+    'Sent to the editor. If it meets Fluent’s standards, it joins the official list with translations, examples and audio, and its page will tell you. The editor never sees your private note.',
   alreadyInFluent: 'Already in Fluent',
   meaningNeeded: 'Add a meaning to study this expression.',
 

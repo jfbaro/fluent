@@ -181,9 +181,10 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
 - An expression's page shows its meaning, example, translation (when there is a Translate language), category and
   review state, and can hide or restore it.
 - **Add an expression**: the English term is required; meaning and a private note are optional. Similar catalog
-  cards are suggested. Keep private (default on) keeps it on the phone. Switched off, the term, meaning and
+  cards are suggested. Keep private (default off, [0117](../decisions/0117-keep-private-starts-off.md)) keeps it on the phone. Switched off, the term, meaning and
   meaning language are sent to the editor; the status shows Queued, With editor, Accepted, Not accepted or
-  Withdrawn. The note never leaves the phone.
+  Withdrawn. Once a release has a catalog card with the same words, a shared expression's page says it is now in
+  Fluent and links to the official card; the learner may delete their own. The note never leaves the phone.
 
 ## Progress
 
