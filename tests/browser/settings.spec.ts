@@ -204,29 +204,53 @@ test.describe('Translate on a phone that speaks only English (decision 0093)', (
   });
 });
 
-test('Pronunciation: accent and speed are kept, and the preview plays', async ({ learner: { page } }) => {
+test('Pronunciation: speed is kept, no accent is offered before UK recordings exist, and the preview plays (decision 0105)', async ({
+  learner: { page }
+}) => {
   await page.goto('/settings/pronunciation');
   await page.getByRole('radio', { name: '0.75×' }).click();
   await settingsSaved(page, { speed: 0.75 });
   await page.reload();
   await expect(page.getByRole('radio', { name: '0.75×' })).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByRole('radio', { name: 'US' })).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByText('Fluent plays US English for now', { exact: false })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Preferred accent' })).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: 'UK' })).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: 'US' })).toHaveCount(0);
   await expect(page.locator('.preview')).not.toBeEmpty();
   await page.goto('/settings');
   await expect(page.locator('.row', { hasText: 'Pronunciation' }).locator('.value')).toHaveText('US · 0.75×');
 });
 
 test(
-  'choosing UK says US English plays for now, and Settings shows the accent that plays (R22)',
+  'a learner who chose UK before still hears US, and Settings shows the accent that plays (R22)',
   {
     tag: '@regression'
   },
   async ({ learner: { page } }) => {
-    await page.goto('/settings/pronunciation');
-    await page.getByRole('radio', { name: 'UK' }).click();
+    // UK can no longer be chosen (decision 0105); a choice saved before then is still on the phone.
+    await settingsSaved(page, { choicesMade: true });
+    await page.evaluate(async () => {
+      const name = (await indexedDB.databases()).map((d) => d.name ?? '').find((n) => n.startsWith('fluent-user-'))!;
+      await new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open(name);
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction('meta', 'readwrite');
+          const meta = tx.objectStore('meta');
+          const read = meta.get('settings');
+          read.onsuccess = () => meta.put({ ...((read.result ?? {}) as object), accent: 'uk' }, 'settings');
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+      });
+    });
+    await page.reload();
     await settingsSaved(page, { accent: 'uk' });
-    await expect(page.getByText('Fluent plays US English for now', { exact: false })).toBeVisible();
+    await page.goto('/settings/pronunciation');
+    await expect(page.getByRole('radio', { name: 'UK' })).toHaveCount(0);
     await expect(page.locator('.accent-label').first()).toHaveText('US');
     await page.goto('/settings');
     await expect(page.locator('.row', { hasText: 'Pronunciation' }).locator('.value')).toHaveText('US · 1×');

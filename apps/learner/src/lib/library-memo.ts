@@ -3,7 +3,9 @@
  *
  * Search text is private: it belongs to one account and one visit. It is kept in memory only, tied to the
  * account that typed it, given back only on Back into the Library, and dropped at sign-out and account change.
+ * The rows' heights are kept for the whole visit, so the Library opens with every row where it was (decision 0103).
  */
+import { RowHeights } from './row-heights.ts';
 
 export type LibraryFilter = 'all' | 'mine' | 'hidden';
 
@@ -14,6 +16,12 @@ export interface LibraryView {
 }
 
 const FRESH: LibraryView = { q: '', f: 'all', top: 0 };
+
+/** A row not drawn yet counts as a one-line name over a three-line meaning, the commonest row at 390 pt */
+const ROW_ESTIMATE = 140;
+
+/** Library rows as tall as their text, measured as they are drawn */
+export const rowHeights = new RowHeights(ROW_ESTIMATE);
 
 let memo: (LibraryView & { account: string }) | null = null;
 

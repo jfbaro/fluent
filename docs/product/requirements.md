@@ -177,7 +177,8 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
 ## Library and personal expressions
 
 - Alphabetical list of every card (ignoring accents, case and a leading "a", "an" or "the") with All, Mine and
-  Hidden filters. Search ranks exact terms, then prefixes, then terms containing the query, then meanings.
+  Hidden filters. Each row shows the whole expression and the whole meaning
+  ([0103](../decisions/0103-library-rows-show-whole-names-and-meanings.md)). Search ranks exact terms, then prefixes, then terms containing the query, then meanings.
 - An expression's page shows its meaning, example, translation (when there is a Translate language), category and
   review state, and can hide or restore it.
 - **Add an expression**: the English term is required; meaning and a private note are optional. Similar catalog
@@ -200,8 +201,10 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 - **New-cards suggestion** (decision 0065): when the learner profile suggests a different number of new cards per
   day, one sentence says why, with Try N a day (changes the setting and today's plan at once) and Not now (quiet for
   14 days).
-- **Coming up**: reviews due on each of the next 7 days, overdue cards counted today.
-- **Hardest for you**: the five expressions missed most lately, by the measure Listen uses; each opens its card.
+- **Coming up**: reviews due on each of the 7 days after today, so it shows the same days as the 7-day chart; today's
+  and overdue reviews are Study's ([0104](../decisions/0104-progress-charts-line-up.md)). Each bar shows its number.
+- **Hardest for you**: the five expressions missed most lately, by the measure Listen uses, each with its meaning;
+  one line says why they are there; each opens its card.
 - **Your level** (decision 0082): Basic, Medium, Difficult or Very difficult, under the estimate; while the first 10
   new cards place the learner it says how many have been answered.
 
@@ -210,7 +213,8 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 - Three slots per card: the expression, its English meaning and its English example
   ([0005](../decisions/0005-audio-scope-and-format.md)). A published recording always plays when it exists;
   otherwise the phone's own English voice reads the text, offline ([0006](../decisions/0006-device-voice-until-recordings-exist.md)).
-- Speeds 1×, 0.75× and 0.5× with the pitch kept. US accent; UK is parked.
+- Speeds 1×, 0.75× and 0.5× with the pitch kept. US accent; UK is parked, and Pronunciation offers no accent choice
+  until it is published ([0105](../decisions/0105-no-accent-choice-before-uk-recordings.md)).
 - **Play automatically** (Settings › Pronunciation, both off by default, [0059](../decisions/0059-card-turns-both-ways.md)):
   the expression once when a card arrives, the meaning once when its back first shows. Turning the card back and
   forth or Undo never plays them again, and the play buttons stay. A phone may keep the first card of a visit
@@ -233,7 +237,8 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
   expressions missed since then come right after the one playing, even if the pass played them already. At the end
   of a pass the next one starts by itself in a new order; the list sheet marks the expressions played in this pass.
 - Previous, Play or Pause and Next, the list in a sheet, Hear meaning now, Skip intro, Replay instructions; the lock
-  screen controls the same list. Speed 1×, 0.75× or 0.5× with the pitch kept, applied at once; waits stay exact at
+  screen controls the same list and shows the expression playing over the app icon
+  ([0102](../decisions/0102-the-lock-screen-names-the-expression.md)). Speed 1×, 0.75× or 0.5× with the pitch kept, applied at once; waits stay exact at
   every speed. Guided narration on the first list, Minimal afterwards unless chosen. Shuffle (in the player's top
   bar and Listen's choices) plays the missed expressions in a shuffled order. The wait, guidance and Shuffle apply
   from the next expression.
