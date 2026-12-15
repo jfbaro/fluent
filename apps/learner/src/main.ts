@@ -5,8 +5,15 @@ import { app } from './lib/app.svelte.ts';
 import { applyStoredAppearance } from './lib/settings.svelte.ts';
 import { usage } from './lib/usage.ts';
 import { homeScreen } from './lib/home-screen.svelte.ts';
+import { pageGeneration } from './lib/content.ts';
+import { beginRun } from './lib/last-run.ts';
+import { platform } from './lib/platform.ts';
 
 usage.installGlobalHandlers();
+// A crash, or a launch that never got to its first screen, is found here at the next launch (decision 0116). Phones
+// only: a computer can show two Fluent windows at once, and the one still open would read as the other's crash.
+const last = platform() === 'other' ? null : beginRun(pageGeneration());
+if (last) usage.fault(last.kind, null, last.where, last.generation);
 applyStoredAppearance();
 // Chrome's install prompt fires early; it is kept for the Add to Home Screen note (decision 0024).
 homeScreen.listen();

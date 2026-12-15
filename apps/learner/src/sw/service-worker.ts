@@ -12,6 +12,8 @@
  *    roll back to the previous healthy snapshot and quarantine the candidate.
  *  - Downloads: one coordinator with priorities (current card, next two cards, update staging, bulk).
  *  - Cleanup: reachability-based garbage collection, never age-based.
+ *  - Faults: a rollback, a refused download, a full phone, an installed app missing its own files, and the worker's
+ *    own errors are kept for the app to count at its next start (decision 0116), never awaited on a fetch.
  *
  * The script URL /sw.js is stable; it changes only for worker fixes, never per content release.
  */
@@ -33,7 +35,9 @@ import {
   type WorkerMessage
 } from '../lib/sw-protocol.ts';
 import { done } from '../lib/db.ts';
-import { uploadIfDue } from '../lib/usage-store.ts';
+import { codePlace, eventPlace, faultName, fileKind } from '../lib/faults.ts';
+import { addUnclaimed, uploadIfDue } from '../lib/usage-store.ts';
+import type { FaultKind } from '@fluent/shared/usage';
 import { needsConnectionPage } from './offline-page.ts';
 import { sha256Hex } from '@fluent/shared/digest';
 import { documentHeaders } from '@fluent/shared/security';
@@ -319,10 +323,14 @@ async function runJob(job: Job): Promise<void> {
         authBlocked = true;
         break;
       }
-      if (err instanceof IntegrityError) break; // a deployment fault: never retry into a poisoned store
+      if (err instanceof IntegrityError) {
+        noteFault('integrity', null, fileKind(job.url), 'candidate');
+        break; // a deployment fault: never retry into a poisoned store
+      }
       if (isStorageFull(err)) {
         // Trying again fills nothing: the status says so until the next check finds room (R110, decision 0106)
         storageFull = true;
+        noteFault('space', err, 'download', 'candidate');
         break;
       }
       if (!navigator.onLine) {
@@ -465,6 +473,7 @@ async function navigate(event: FetchEvent): Promise<Response> {
         rec.bootAttempts += 1;
         if (rec.bootAttempts > MAX_BOOT_ATTEMPTS && ctl.previous) {
           ctl = await rollback(ctl, rec);
+          noteFault('rollback', null, '', rec.generation);
         } else {
           await putRelease(rec);
         }
@@ -479,9 +488,12 @@ async function navigate(event: FetchEvent): Promise<Response> {
           headers: documentHeaders({ 'X-Fluent-Publication': html.headers.get('X-Fluent-Publication') ?? '' })
         });
       }
+      // An installed app without its own page: the browser removed it while its records stayed (decision 0116)
+      noteFault('offline', null, 'page');
     }
   } catch (err) {
     console.warn('navigation fallback', err);
+    noteFault('worker', err, 'navigate');
   }
   // No committed snapshot yet (first visit) or metadata damage: use the network.
   try {
@@ -524,7 +536,11 @@ async function immutable(req: Request, path: string): Promise<Response> {
     }
     if (!full) {
       // Unknown or unverifiable object: pass through without storing it as a trusted dependency.
-      return fetch(req);
+      return fetch(req).catch((err: unknown) => {
+        // A file the app needs was neither on the phone nor reachable; a clip not downloaded is not a fault (0116)
+        if (!path.startsWith('/audio/')) noteFault('offline', err, fileKind(path));
+        throw err;
+      });
     }
   }
   if (range && path.startsWith('/audio/')) return sliceRange(full, range);
@@ -939,6 +955,44 @@ void kvGet<{ state: BulkState; allowCellular: boolean }>('bulk').then((s) => {
 // Usage statistics upload after the app closed (docs/decisions/0011). Chrome on Android only;
 // elsewhere the page uploads at the next launch. The page registers both tags.
 // ---------------------------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------------------------
+// Faults (decision 0116): kept in the usage store for the app to count at its next start, as the worker knows no
+// account. Each is kept once per kind, name and place in this worker's life, and never awaited where a page waits.
+// ---------------------------------------------------------------------------------------------
+
+const noted = new Set<string>();
+
+/** Keeps a fault with the release it concerns: the one running, the one being downloaded, or a given generation */
+function noteFault(
+  kind: FaultKind,
+  err: unknown,
+  where: string,
+  release: 'active' | 'candidate' | number = 'active'
+): void {
+  try {
+    const name = faultName(err);
+    const key = `${kind}|${name}|${where}`;
+    if (noted.has(key) || noted.size >= 50) return;
+    noted.add(key);
+    void (async () => {
+      let generation = typeof release === 'number' ? release : 0;
+      if (typeof release !== 'number') {
+        const ctl = await control();
+        generation =
+          (await getRelease(release === 'candidate' ? (ctl.candidate ?? ctl.active) : ctl.active))?.generation ?? 0;
+      }
+      await addUnclaimed({ kind, name, where, generation });
+    })().catch(() => undefined);
+  } catch {
+    /* keeping a fault must never become one */
+  }
+}
+
+self.addEventListener('error', (e) => noteFault('worker', e.error, eventPlace(e, self.location.origin)));
+self.addEventListener('unhandledrejection', (e) =>
+  noteFault('worker', e.reason, codePlace((e.reason as { stack?: unknown } | null)?.stack, self.location.origin))
+);
 
 interface SyncEventLike extends ExtendableEvent {
   readonly tag: string;

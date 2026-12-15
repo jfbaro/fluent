@@ -8,21 +8,31 @@
  * store. Days are uploaded about once every 24 hours. Without a connection the app keeps collecting; the store holds the days until
  * an upload succeeds. Collection never stops: switching Share usage statistics off in Advanced only stops
  * uploads, and what is recorded while it is off stays on the phone for good (usage-store.ts, localOnly).
+ *
+ * Faults (decision 0116) carry an error's name and where it happened in Fluent's own code, never its text. One met
+ * before an account is open (a launch that could not read the learner's data, a crash found at the next launch) is
+ * kept in localStorage at once, and one the service worker met waits in the store; the next start counts both. A day
+ * with a fault is sent an hour after the last upload rather than a day. Recording a fault can never break the app:
+ * every step is guarded, and the owner can switch details off from the admin (the Worker's answer to an upload).
  */
 import {
   addCount,
+  addFault,
   addTiming,
   COUNTED_CHOICES,
   daypart,
   emptyDay,
   mergeDay,
+  type FaultKind,
   type FrameKind,
   type HistogramName,
   type ListenCounter,
   type UsageContext,
-  type UsageDay
+  type UsageDay,
+  type UsageFault
 } from '@fluent/shared/usage';
-import { currentRelease, releaseName } from './content.ts';
+import { currentRelease, pageGeneration, releaseName } from './content.ts';
+import { codePlace, eventPlace, faultName } from './faults.ts';
 import { encodeLayout } from './gestures.ts';
 import { Interactions } from './interactions.ts';
 import { platform, prefersReducedMotion, standalone } from './platform.ts';
@@ -30,7 +40,16 @@ import { nightShown, settings } from './settings.svelte.ts';
 import { startsNewSession } from './session.ts';
 import { sw } from './sw-client.svelte.ts';
 import { utcDay } from '@fluent/shared/time';
-import { addDelta, getKv, keepLocal, setActiveAccount, setKv, uploadIfDue, type UploadOutcome } from './usage-store.ts';
+import {
+  addDelta,
+  getKv,
+  keepLocal,
+  setActiveAccount,
+  setKv,
+  takeUnclaimed,
+  uploadIfDue,
+  type UploadOutcome
+} from './usage-store.ts';
 
 const COUNTED = new Set<string>(COUNTED_CHOICES);
 
@@ -52,7 +71,48 @@ export interface FrameStats {
   hz: 60 | 90 | 120;
 }
 
-type ErrorKind = 'error.js' | 'error.promise';
+/** The counters that counted the first five kinds of fault before details existed; they go on counting (0069, 0116) */
+const COUNTED_AS: Partial<Record<FaultKind, string>> = {
+  script: 'error.js',
+  promise: 'error.promise',
+  boot: 'error.boot',
+  save: 'error.save',
+  audio: 'audio.failed'
+};
+/** Faults met before an account is open, kept for the next start to count (decision 0116) */
+const UNCLAIMED_KEY = 'fluent.usage.unclaimed';
+/** Faults whose details one page works out; past that only their counters go on (a fault in a loop costs nothing) */
+const MAX_DETAILS = 100;
+/** A fault is sent this long after it happened, while the app stays open */
+const FAULT_UPLOAD_DELAY_MS = 10_000;
+
+/**
+ * Adds a change to a list of days kept synchronously in localStorage, for the paths where IndexedDB may not finish
+ * in time or at all. Returns false when localStorage refused it.
+ */
+function keepInStorage(key: string, delta: UsageDay, maxDays = 60): boolean {
+  try {
+    const days = JSON.parse(localStorage.getItem(key) ?? '[]') as UsageDay[];
+    const same = days.find((d) => d.day === delta.day);
+    if (same) mergeDay(same, delta);
+    else days.push(delta);
+    localStorage.setItem(key, JSON.stringify(days.slice(-maxDays)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Takes the days kept under a localStorage key, emptying it */
+function takeFromStorage(key: string): UsageDay[] {
+  try {
+    const days = JSON.parse(localStorage.getItem(key) ?? '[]') as UsageDay[];
+    localStorage.removeItem(key);
+    return Array.isArray(days) ? days : [];
+  } catch {
+    return [];
+  }
+}
 
 class UsageCollector {
   private accountId: string | null = null;
@@ -67,12 +127,18 @@ class UsageCollector {
   private lastInput = 0;
   private storageDay = '';
   private uploading: Promise<UploadOutcome> | null = null;
-  private early: ErrorKind[] = [];
   private loaf: PerformanceObserver | null = null;
   private taps: PerformanceObserver | null = null;
   private interactions = new Interactions();
   /** When Listen opened, while it is open (quiet); else 0 */
   private quietSince = 0;
+  /** The owner's switch for fault details, as the Worker last said (decision 0116) */
+  private diagnostics = true;
+  /** Fault details worked out by this page, and the faults it already kept at once */
+  private details = 0;
+  private kept = new Set<string>();
+  /** An upload asked for soon after a fault */
+  private faultTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     settings.onChange((key) => this.choiceChanged(key));
@@ -115,18 +181,58 @@ class UsageCollector {
   installGlobalHandlers(): void {
     addEventListener('error', (e: ErrorEvent) => {
       if (!(e instanceof ErrorEvent)) return; // resource load errors carry no message
-      this.recordError('error.js');
+      this.fault('script', e.error, eventPlace(e, location.origin));
     });
-    addEventListener('unhandledrejection', () => this.recordError('error.promise'));
+    addEventListener('unhandledrejection', (e: PromiseRejectionEvent) => this.fault('promise', e.reason));
   }
 
-  private recordError(kind: ErrorKind): void {
-    if (this.quietSince) return;
-    if (!this.accountId) {
-      if (this.early.length < 10) this.early.push(kind);
-      return;
+  /**
+   * Records a fault (decision 0116): its kind, the error's name, where it happened (a word, or by default the first
+   * place in Fluent's own scripts its stack names) and the release. The first five kinds are counted as before too.
+   * Kept while Listen is open, where only the counter is left out, and before an account is open, in localStorage
+   * until the next start. Never throws.
+   */
+  fault(kind: FaultKind, err?: unknown, where?: string, generation?: number): void {
+    try {
+      const counter = COUNTED_AS[kind];
+      let fault: Omit<UsageFault, 'count'> | null = null;
+      if (this.diagnostics && this.details < MAX_DETAILS) {
+        this.details++;
+        const place = where ?? codePlace((err as { stack?: unknown } | null | undefined)?.stack, location.origin);
+        fault = { kind, name: faultName(err), where: place, generation: generation ?? this.generation() };
+      }
+      const day = this.accountId ? this.today() : emptyDay(utcDay());
+      if (counter && !this.quietSince) addCount(day, counter);
+      if (fault) addFault(day, fault);
+      if (!this.accountId) {
+        keepInStorage(UNCLAIMED_KEY, day, 7);
+        return;
+      }
+      if (!fault) return;
+      // The first of each fault is stored at once: the page may be about to end
+      const key = `${fault.kind}|${fault.name}|${fault.where}|${fault.generation}`;
+      if (!this.kept.has(key)) {
+        this.kept.add(key);
+        this.stash();
+      }
+      this.faultToSend();
+    } catch {
+      /* recording a fault must never become one */
     }
-    this.count(kind);
+  }
+
+  /** The release this page runs: the one loaded, else the one its page names */
+  private generation(): number {
+    return currentRelease()?.generation ?? pageGeneration();
+  }
+
+  /** Sends faults soon while the app stays open: an hour after the last upload at the earliest (usage-store.ts) */
+  private faultToSend(): void {
+    if (this.faultTimer || !this.sharing || !this.diagnostics) return;
+    this.faultTimer = setTimeout(() => {
+      this.faultTimer = null;
+      void this.upload();
+    }, FAULT_UPLOAD_DELAY_MS);
   }
 
   /**
@@ -141,8 +247,8 @@ class UsageCollector {
     if (this.accountId) await this.stop();
     this.accountId = accountId;
     this.sharing = sharing;
+    await this.readSwitch();
     await this.recover();
-    for (const kind of this.early.splice(0)) this.recordError(kind);
     this.newSession();
     // The app opened straight into Listen, before there was an account to count it for.
     if (this.quietSince) this.listen('opened');
@@ -175,6 +281,8 @@ class UsageCollector {
     this.taps?.disconnect();
     this.taps = null;
     this.interactions = new Interactions();
+    if (this.faultTimer) clearTimeout(this.faultTimer);
+    this.faultTimer = null;
     this.accountId = null;
     this.sharing = false;
     this.delta = null;
@@ -362,8 +470,8 @@ class UsageCollector {
     this.stash();
   };
 
-  private stashKey(): string {
-    return `fluent.usage.pending.${this.accountId}`;
+  private stashKey(accountId = this.accountId): string {
+    return `fluent.usage.pending.${accountId}`;
   }
 
   /** Synchronous save of pending changes for the unload path (see the file comment). */
@@ -386,18 +494,28 @@ class UsageCollector {
     }
   }
 
-  /** Moves stashed changes into the local store. */
+  /**
+   * Moves stashed changes into the local store, with the faults met before an account was open and those the service
+   * worker kept (decision 0116). Fault details are dropped while the owner has them switched off.
+   */
   private async recover(): Promise<void> {
     if (!this.accountId) return;
-    let days: UsageDay[] = [];
-    const key = this.stashKey();
-    try {
-      days = JSON.parse(localStorage.getItem(key) ?? '[]') as UsageDay[];
-      localStorage.removeItem(key);
-    } catch {
-      return;
+    const accountId = this.accountId;
+    const days = takeFromStorage(this.stashKey());
+    const unclaimed = [...takeFromStorage(UNCLAIMED_KEY), ...(await takeUnclaimed().catch(() => []))];
+    for (const day of unclaimed) {
+      if (!this.diagnostics) delete day.faults;
+      days.push(day);
     }
-    for (const day of days) await addDelta(this.accountId, day, !this.sharing).catch(() => undefined);
+    // A full phone refuses the store too (decision 0116): what it refused waits in localStorage for the next try
+    for (const day of days)
+      await addDelta(accountId, day, !this.sharing).catch(() => keepInStorage(this.stashKey(accountId), day));
+  }
+
+  /** The owner's switch for fault details, as the last upload's answer left it (usage-store.ts) */
+  private async readSwitch(): Promise<void> {
+    const on = await getKv<boolean>('diagnostics').catch(() => undefined);
+    this.diagnostics = on !== false;
   }
   private onOnline = (): void => void this.upload();
 
@@ -461,6 +579,8 @@ class UsageCollector {
     };
     const release = releaseName('·');
     if (release) context.release = release;
+    // Why a newer release waits (decision 0116). The browser and system come from the upload's User-Agent (Worker).
+    if (sw.status.updateWaitsFor) context.updateWaits = sw.status.updateWaitsFor;
     day.context = { ...day.context, ...context };
     if (this.storageDay !== day.day) {
       this.storageDay = day.day;
@@ -505,9 +625,11 @@ class UsageCollector {
     const accountId = this.accountId;
     this.uploading = (async () => {
       this.refreshContext();
+      await this.recover();
       await this.flush();
       const outcome = await uploadIfDue({ accountId, force }).catch(() => 'failed' as const);
       if (outcome === 'offline' || outcome === 'failed') void this.registerBackgroundSync();
+      await this.readSwitch();
       return outcome;
     })().finally(() => (this.uploading = null));
     return this.uploading;

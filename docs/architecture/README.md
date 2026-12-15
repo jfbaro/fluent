@@ -29,7 +29,7 @@ How the code implements the specifications. Normative behaviour is in the
 | Phone: Cache Storage | Verified immutable objects (`fluent-assets-v1`) and committed HTML snapshots (`fluent-html-v1`) | API responses |
 | Phone: IndexedDB `fluent-release` | Active, previous and candidate snapshot pointers, verification records, client pins | Study data |
 | Phone: IndexedDB `fluent-user-<account>` | Card memory states, review events, daily plan, snapshots, personal expressions, outbox, settings | Anything from other accounts |
-| Phone: IndexedDB `fluent-usage` | Daily usage summaries per account with local and confirmed revisions, install ID, upload schedule | Card IDs, text, answers |
+| Phone: IndexedDB `fluent-usage` | Daily usage summaries per account with local and confirmed revisions, install ID, upload schedule, the service worker's faults until the app counts them, the owner's fault-details switch | Card IDs, text, answers, error messages |
 
 ## Release flow
 
@@ -132,17 +132,24 @@ then does it insert the next generation. A rollback republishes an older HTML ob
 ## Usage statistics (decision 0011)
 
 ```text
-screens, study, audio, swipe, error categories ──count()──> usage.ts (no messages or paths)
+screens, study, audio, swipe, error categories ──count()──> usage.ts (no messages or stacks)
+crashes, failed launches, saves, audio, worker ──fault()──┘ (kind, one-word name, place in Fluent's own code, release)
                                              │ every 2 s, or localStorage when the page hides
                                              ▼
                                usage-store.ts: IndexedDB fluent-usage, one record per account and day
-                                             │ at most once per 24 h after a success; page or service worker
+                                             │ about once per 24 h; within the hour for a fault; page or service worker
                                              ▼
                POST /api/v1/usage ──sanitizeDay (fixed labels from counts)──> D1 usage_days (highest revision per user, install, day)
                                              │
                                              ▼
-                      GET /api/v1/admin/usage ──> Admin › Usage (totals, daily chart, speed, learners, errors)
+                      GET /api/v1/admin/usage ──> Admin › Usage (totals, daily chart, speed, learners)
+                      GET /api/v1/admin/health ──> Admin › Health (faults by release, browser and system; storage)
 ```
+
+Faults (decision 0116): `lib/faults.ts` keeps an error's one-word name and the first place in Fluent's own scripts
+its stack names; `lib/last-run.ts` keeps a small record in localStorage that tells the next launch whether the last
+one crashed on screen or never showed its first screen; the service worker keeps its own faults in `fluent-usage`
+for the app to count. `worker/src/health.ts` builds the Health report from `usage_days`.
 
 `lib/frames.ts` measures frame pacing during swipes, screen changes and library scroll with a
 requestAnimationFrame loop; the refresh rate is estimated per motion (60, 90 or 120 Hz).
@@ -189,7 +196,7 @@ into four parts per browser, and for a pull request that changes the offline or 
 | `audio.spec.ts` | The phone's voice at each speed, recorded clips offline by byte range, offline downloads |
 | `listen.spec.ts` | Listen locked until five expressions were missed, the hands-free playlist hardest first, moving between expressions, passes that start again, Resume and Start from the beginning, new misses joining, the wait, languages without recordings, refused recordings, offline |
 | `data.spec.ts` | Offline study, library and progress; the offline sign-in message; backup across phones and its refusals |
-| `usage.spec.ts` | Usage statistics kept offline and uploaded, the admin report and export, switching statistics off |
+| `usage.spec.ts` | Usage statistics kept offline and uploaded, the admin report and export, switching statistics off; faults reaching Health without their message, a launch that could not open the learner's data, a real crash, a full phone, a missing page, the fault-details switch |
 | `home-screen.spec.ts` | The Add to Home Screen note and its steps for each iPhone browser, Install on Android, weekly reminders by Web Push, the note on computers |
 | `updates.spec.ts` | Partial updates, next-launch adoption, owner rollback, automatic rollback after two failed starts |
 | `admin.spec.ts` | Console sign-in, the sign-up red button and daily cap, people (block, invite, roles), catalog, releases |

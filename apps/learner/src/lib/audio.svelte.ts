@@ -5,6 +5,7 @@
  */
 import type { ClipSlot } from '@fluent/shared/catalog';
 import { card, clip } from './content.ts';
+import { speechFault } from './faults.ts';
 import { settings } from './settings.svelte.ts';
 import { usage } from './usage.ts';
 import { unlockAudio } from './wav.ts';
@@ -140,7 +141,7 @@ class Player {
       // A newer tap interrupting this one is not a failure, nor a phone refusing sound before the first tap.
       const name = (err as DOMException)?.name;
       if (name === 'NotAllowedError' && auto) usage.count('audio.autoRefused');
-      else if (name !== 'AbortError') usage.count('audio.failed');
+      else if (name !== 'AbortError') usage.fault('audio', err, 'recorded');
     }
   }
 
@@ -157,7 +158,7 @@ class Player {
     u.onerror = (e) => {
       if (this.playing === key) this.playing = null;
       if (e.error === 'not-allowed' && auto) usage.count('audio.autoRefused');
-      else if (e.error !== 'interrupted' && e.error !== 'canceled') usage.count('audio.failed');
+      else if (e.error !== 'interrupted' && e.error !== 'canceled') usage.fault('audio', speechFault(e.error), 'voice');
     };
     u.onstart = () => heard('voice');
     this.playing = key;

@@ -1,5 +1,6 @@
-/** Administrator API: people and sign-up, sign-in protection, submissions, publications and Publish to production, usage statistics and support payments. Every handler requires the admin role. */
+/** Administrator API: people and sign-up, sign-in protection, submissions, publications and Publish to production, usage statistics, health on phones and support payments. Every handler requires the admin role. */
 import { googleEnabled } from './google.ts';
+import { healthReport } from './health.ts';
 import {
   SECURITY_EVENTS,
   type SecurityEvent,
@@ -150,6 +151,16 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
         ).bind(body.signUp, now, admin.email)
       );
     }
+    if (body.diagnostics !== undefined) {
+      if (body.diagnostics !== 'on' && body.diagnostics !== 'off')
+        throw new HttpError(400, 'INVALID_SETTING', 'Fault details are on or off.');
+      // Each site keeps its own (tools/release/parity.mjs): switching details off in a hurry blocks no deploy
+      writes.push(
+        env.DB.prepare(
+          `INSERT INTO app_settings (key, value, updated_at, updated_by) VALUES ('diagnostics', ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by`
+        ).bind(body.diagnostics, now, admin.email)
+      );
+    }
     if (body.dailyCap !== undefined) {
       if (!Number.isInteger(body.dailyCap) || (body.dailyCap as number) < 0 || (body.dailyCap as number) > 100_000)
         throw new HttpError(400, 'INVALID_SETTING', 'The daily cap is a whole number from 0 to 100,000.');
@@ -161,7 +172,11 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
     }
     if (writes.length === 0) throw new HttpError(400, 'INVALID_SETTING', 'Nothing to change.');
     await env.DB.batch(writes);
-    await audit(env, admin, 'settings.update', { signUp: body.signUp, dailyCap: body.dailyCap });
+    await audit(env, admin, 'settings.update', {
+      signUp: body.signUp,
+      dailyCap: body.dailyCap,
+      diagnostics: body.diagnostics
+    });
     return json({ updated: true });
   }
 
@@ -219,6 +234,8 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
   }
 
   if (section === 'support' && method === 'GET' && !id) return supportReport(env);
+
+  if (section === 'health' && method === 'GET' && !id) return healthReport(env, new URL(request.url));
 
   if (section === 'usage' && method === 'GET') {
     const url = new URL(request.url);

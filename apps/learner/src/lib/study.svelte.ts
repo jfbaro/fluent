@@ -469,7 +469,7 @@ class Study {
       if (level) {
         this.level = level;
         this.plan = { ...this.plan, ids: this.rechooseNew() };
-        void this.db.setMeta('plan', $state.snapshot(this.plan)).catch(() => usage.count('error.save'));
+        void this.db.setMeta('plan', $state.snapshot(this.plan)).catch((err) => usage.fault('save', err, 'plan'));
       }
       this.currentId = null;
       await this.moreIfDone();
@@ -478,7 +478,7 @@ class Study {
       return true;
     } catch (err) {
       console.error('rate failed', err);
-      usage.count('error.save');
+      usage.fault('save', err, 'rate');
       return false;
     } finally {
       this.busy = false;
@@ -514,8 +514,8 @@ class Study {
       await this.moreIfDone();
       this.advance();
       return true;
-    } catch {
-      usage.count('error.save');
+    } catch (err) {
+      usage.fault('save', err, 'hide');
       return false;
     } finally {
       this.busy = false;
@@ -560,7 +560,7 @@ class Study {
       try {
         await txDone(tx);
       } catch (err) {
-        usage.count('error.save');
+        usage.fault('save', err, 'undo');
         throw err;
       }
       this.undoStack.pop();

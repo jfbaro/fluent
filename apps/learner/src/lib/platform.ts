@@ -1,5 +1,6 @@
 /** Which phone and browser the learner app runs in, read once per call and never sent with any card or text. */
 import type { Platform } from '@fluent/shared/usage';
+import { IN_APP } from '@fluent/shared/user-agent';
 
 export function platform(): Platform {
   const ua = navigator.userAgent;
@@ -21,9 +22,6 @@ export function platform(): Platform {
  * - `android-in-app`: a page opened inside an app on Android, which must open it in a browser first.
  */
 export type HomeScreenPath = 'more-menu' | 'toolbar' | 'other-browser' | 'in-app' | 'android-menu' | 'android-in-app';
-
-/** Apps that open links inside themselves and name themselves in the user agent */
-const IN_APP = /FBAN|FBAV|FB_IAB|Instagram|LinkedInApp|TikTok|musical_ly|Snapchat|Line\//;
 
 /**
  * Safari 26 reports iOS 18.6 whatever the system is, so its own `Version/` is what tells the layouts apart. Other
