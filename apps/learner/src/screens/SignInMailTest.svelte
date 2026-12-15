@@ -82,9 +82,6 @@
     flex-direction: column;
     gap: 18px;
   }
-  .screen-lead {
-    margin-bottom: 4px;
-  }
   .link {
     display: flex;
     flex-direction: column;
@@ -94,7 +91,6 @@
     text-decoration: none;
   }
   .form {
-    font-size: var(--fs-subhead);
     overflow-wrap: anywhere;
   }
   .choices {
@@ -113,8 +109,5 @@
   .choice.picked {
     background: var(--accent);
     color: var(--on-accent, #fff);
-  }
-  .copy {
-    margin-top: 8px;
   }
 </style>
