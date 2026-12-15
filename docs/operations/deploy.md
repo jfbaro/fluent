@@ -248,6 +248,12 @@ Codes are relayed by an administrator until a domain is verified in Resend. Rese
 7. In `/admin` > Overview on each site, set the daily cap on codes to new addresses well under 100, Resend's free
    daily quota for both sites together (codes to existing accounts count too). 50 leaves room for them.
 
+Keep Resend's open and click tracking off on the sending domain (its default; Domains > the domain > Configuration shows
+"Enable tracking metrics" while it is off). Open tracking adds an image to the email and click tracking rewrites its
+links, and the sign-in email promises neither ([0147](../decisions/0147-the-code-emails-header-and-tracking.md)).
+`npm run email:test -- ... --origin https://fluent.yourdomain.dev` sends the `OTP-Token` header too; Gmail's Show original
+lists it.
+
 To go back to relayed codes: `npm run setup:cloudflare -- --otp-delivery admin-relay` (staging first).
 
 ## Own domain ([0123](../decisions/0123-fluent-has-its-own-address-and-the-old-one-stays.md))

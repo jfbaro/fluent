@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { INTERFACE_LANGUAGES } from '@fluent/shared/api';
-import { codeDelivery, emailLanguage, signInEmail } from './emails.ts';
+import { codeDelivery, emailLanguage, otpTokenHeaders, signInEmail } from './emails.ts';
 
 describe('sign-in email', () => {
   it('is written in every interface language, with the code in the subject, text and HTML', () => {
@@ -90,5 +90,45 @@ describe('the sign-in email for mail apps that find codes (decision 0121)', () =
       expect(html).toMatch(/<td class="code"[^>]*letter-spacing:[^>]*>482916<\/td>/);
       expect(html).not.toMatch(/482[\s\u00a0-]916/);
     }
+  });
+});
+
+describe('the OTP-Token header (decision 0147)', () => {
+  it('binds the code to the address it is typed at, as the draft writes it', () => {
+    expect(otpTokenHeaders('482916', 'https://fluent.barolab.dev')).toEqual({
+      'OTP-Token': '"482916"; origin="https://fluent.barolab.dev"'
+    });
+    expect(signInEmail('pt-BR', '482916', 'https://fluent.jfbaro.workers.dev').headers).toEqual({
+      'OTP-Token': '"482916"; origin="https://fluent.jfbaro.workers.dev"'
+    });
+  });
+
+  it('is left out unless the address is exactly an https origin and the code is only digits', () => {
+    for (const origin of [
+      undefined,
+      '',
+      'http://fluent.barolab.dev',
+      'http://127.0.0.1:8787',
+      'https://fluent.barolab.dev/',
+      'https://fluent.barolab.dev/study',
+      'https://Fluent.barolab.dev',
+      'https://fluent.barolab.dev:443',
+      'https://user@fluent.barolab.dev',
+      'null',
+      'not a url'
+    ])
+      expect(otpTokenHeaders('482916', origin), String(origin)).toEqual({});
+    for (const code of ['', '12', '48291a', '482916"; origin="https://evil.example', '482916\r\nBcc: a@b.example'])
+      expect(otpTokenHeaders(code, 'https://fluent.barolab.dev'), code).toEqual({});
+    expect(signInEmail('en', '482916').headers).toBeUndefined();
+    expect(signInEmail('en', '482916', 'http://127.0.0.1:8787').headers).toBeUndefined();
+  });
+
+  it('keeps the code in the subject, text and HTML, and adds no link or image for it', () => {
+    const mail = signInEmail('es', '482916', 'https://fluent.barolab.dev');
+    expect(mail.subject).toContain('482916');
+    expect(mail.text).toContain('482916');
+    expect(mail.html).not.toMatch(/OTP-Token|<a\s|<img\s|https?:\/\//);
+    expect(mail.text).not.toMatch(/OTP-Token|https?:\/\//);
   });
 });

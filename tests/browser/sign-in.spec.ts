@@ -146,17 +146,33 @@ test.describe('open sign-up', () => {
   });
 });
 
-test.describe('pasting a code', () => {
-  /** Opens the code screen for a new address and returns the code the Worker sent it */
-  async function codeScreen(page: Page, name: string): Promise<string> {
-    const email = uniqueEmail(name);
-    await openSignIn(page);
-    const seen = codeCount(email);
-    await sendCode(page, email);
-    await page.waitForURL('**/sign-in/code');
-    return nextCode(email, seen);
-  }
+/** Opens the code screen for a new address and returns the code the Worker sent it */
+async function codeScreen(page: Page, name: string): Promise<string> {
+  const email = uniqueEmail(name);
+  await openSignIn(page);
+  const seen = codeCount(email);
+  await sendCode(page, email);
+  await page.waitForURL('**/sign-in/code');
+  return nextCode(email, seen);
+}
 
+test.describe('the code field', () => {
+  test('opens the phone’s number keyboard, never zooms in on iOS and keeps only digits', async ({ page }) => {
+    await codeScreen(page, 'digits-only');
+    const field = page.locator('.hidden-input');
+    await expect(field).toHaveAttribute('inputmode', 'numeric');
+    await expect(field).toHaveAttribute('autocomplete', 'one-time-code');
+    await expect(field).toHaveAttribute('enterkeyhint', 'done');
+    // iOS zooms into a field whose text is under 16px
+    expect(await field.evaluate((input) => parseFloat(getComputedStyle(input).fontSize))).toBeGreaterThanOrEqual(16);
+    // An Android keyboard's dash and dot keys, and a letter from a hardware keyboard, put nothing in the field
+    await field.pressSequentially('4-a8.2 b');
+    await expect(field).toHaveValue('482');
+    await expect(page.locator('.box.filled')).toHaveCount(3);
+  });
+});
+
+test.describe('pasting a code', () => {
   test(
     'a code pasted with Ctrl or Cmd+V signs in as copied from the email: with its space, among other words, over digits already typed (R111)',
     { tag: '@regression' },
