@@ -87,7 +87,7 @@
     sharesKeeping(3, [
       ['Knew it', c(totals, 'rate.knew')],
       ['Missed it', c(totals, 'rate.missed')],
-      ['Know it by heart', c(totals, 'rate.known')],
+      ['Mastered', c(totals, 'rate.known')],
       ['Effortless (before two ratings)', c(totals, 'rate.effortless')],
       ['Recalled (before two ratings)', c(totals, 'rate.recalled')],
       ['Really hard (before two ratings)', c(totals, 'rate.reallyHard')]
@@ -414,7 +414,8 @@
               note: `${formatCount(c(totals, 'listen.resumed'))} resumed from a saved place`
             },
             { label: 'Passes played to the end', value: formatCount(c(totals, 'listen.finished')) },
-            { label: 'Time playing', value: formatDuration(c(totals, 'listen.playMs')) }
+            { label: 'Time playing', value: formatDuration(c(totals, 'listen.playMs')) },
+            { label: 'Start time', value: timing(totals?.timings.listenStartMs) }
           ]}
         />
       </Panel>

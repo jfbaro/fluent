@@ -20,6 +20,7 @@
   // After the screens on purpose: imported first, it pulls the strings and settings into the main script, and every
   // release would download them again with it (updates.spec.ts counts the files a new release fetches).
   import InstallSteps from './components/InstallSteps.svelte';
+  import { allowSoundOnTap } from './lib/audio.svelte.ts';
   import { app } from './lib/app.svelte.ts';
   import { prepareInterface, t, uiLanguage } from './lib/i18n.svelte.ts';
   import { edgeBack, edgeBackSupported } from './lib/edge-back.ts';
@@ -297,6 +298,8 @@
   <div class="splash" aria-busy="true"><Brand /></div>
 {/if}
 
+<!-- The first tap anywhere lets the phone play sound that no tap starts, such as Play automatically (R137) -->
+<svelte:window onpointerup={allowSoundOnTap} ontouchend={allowSoundOnTap} onclick={allowSoundOnTap} />
 <Toast />
 <!-- One sheet of steps where the browser has no one-step prompt, from the welcome, All done, Settings and Reminders (0074, 0088) -->
 {#if homeScreen.guided}<InstallSteps />{/if}

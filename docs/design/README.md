@@ -18,7 +18,7 @@
 Mockups 03, 05 and 06 come from ChatGPT's handoff of 13 December 2026 and show the two-grade card
 ([0052](../decisions/0052-two-grade-card-as-built.md)); mockup 04, the old gesture guide, is gone. Since
 [0059](../decisions/0059-card-turns-both-ways.md) the owner's own choices decide the study card instead: the
-ratings, Know it by heart and Hide card on both faces, no expression heading on the back, and an up swipe. Renders
+ratings, Mastered and Hide card on both faces, no expression heading on the back, and an up swipe. Renders
 03 to 06 show it (04 is the card mid-swipe up); for those screens the mockups only give the type, colours and
 spacing. The PDF
 (`mockups/fluent-mobile-day.pdf`), the comparison sheets (`mockups/sheets/`) and the only Night mockup
@@ -143,9 +143,9 @@ address: the study card for "in the same breath", front face, on the accent colo
   face's words rise into their place; the card and the buttons at its foot stay still, the same on both faces
   ([0021](../decisions/0021-card-turns-over.md), [0059](../decisions/0059-card-turns-both-ways.md),
   [0100](../decisions/0100-the-face-flies-up.md)). Missed it and
-  Knew it are pale indigo buttons with an arrow toward their swipe; Know it by heart (arrow up) and Hide card (arrow
-  down) are indigo text buttons in one type, one above the other under them, their arrows in one column
-  ([0095](../decisions/0095-hide-card-reads-like-the-other-gestures.md)).
+  Knew it are pale indigo buttons with an arrow toward their swipe; Mastered (arrow up) is a line of indigo
+  text above them and Hide card (arrow down) a quieter line below them, both centred on the card, where their swipes
+  go ([0095](../decisions/0095-hide-card-reads-like-the-other-gestures.md), [0130](../decisions/0130-the-four-swipes-are-the-learners-to-assign.md)).
 - No tab bar, no permanent arrows around the card, no confetti or streaks.
 - Motion uses transform and opacity only, follows the finger, and respects Reduce Motion. Pushes slide in from
   the right over 360 ms; a rated card slides away the way its swipe goes and the next one rises in
