@@ -89,7 +89,7 @@ const dictionary: Dictionary = {
   skip: 'Pular',
   tipFront: 'Tente lembrar o que esta expressão significa. Depois toque no cartão para conferir.',
   tipBack: 'Lembrou? Toque em {knew} ou deslize o cartão {knewSide}. Não lembrou? Deslize {missedSide}.',
-  tipHeart: 'Já sabe de cor? Toque em {heart} ou deslize {heartSide}: ela só volta bem mais tarde.',
+  tipHeart: 'Já domina a expressão? Toque em {heart} ou deslize {heartSide}: ela só volta bem mais tarde.',
   tipCount: '{n} de {total}',
   skipTips: 'Pular dicas',
   sideLeft: 'para a esquerda',
@@ -115,7 +115,7 @@ const dictionary: Dictionary = {
   hideCard: 'Ocultar cartão',
   missedIt: 'Não lembrei',
   knewIt: 'Lembrei',
-  knowItByHeart: 'Já sei de cor',
+  knowItByHeart: 'Dominei',
   releaseToRate: 'Solte para avaliar',
   releaseToHide: 'Solte para ocultar',
   showTips: 'Mostrar dicas',
@@ -275,7 +275,7 @@ const dictionary: Dictionary = {
   tapToTurn: 'Toque no cartão para virá-lo, e toque de novo para voltar. Deslize para avaliar, na frente ou no verso.',
   swipes: 'Gestos',
   swipeSwapNote:
-    'Escolher uma ação que outro gesto já tem troca os dois, e assim toda ação mantém um gesto. Os botões seguem seus gestos, e as teclas não mudam: 1 para Não lembrei, 2 para Lembrei, 3 para Já sei de cor, H para Ocultar cartão.',
+    'Escolher uma ação que outro gesto já tem troca os dois, e assim toda ação mantém um gesto. Os botões seguem seus gestos, e as teclas não mudam: 1 para Não lembrei, 2 para Lembrei, 3 para Dominei, H para Ocultar cartão.',
   upDownNote:
     'Quando o texto de um cartão é longo o bastante para rolar, deslizar para cima ou para baixo rola o texto. Os botões e as teclas continuam fazendo essas ações.',
   resetLayout: 'Restaurar o padrão',

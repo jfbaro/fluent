@@ -70,7 +70,7 @@ export function releaseName(value: string): string {
 const ACTION_NAMES: Record<string, string> = {
   knew: 'Knew it',
   missed: 'Missed it',
-  known: 'Know it by heart',
+  known: 'Mastered',
   effortless: 'Effortless',
   recalled: 'Recalled',
   reallyHard: 'Really hard',

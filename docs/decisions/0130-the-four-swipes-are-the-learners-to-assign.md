@@ -2,7 +2,9 @@
 
 **Status.** Accepted. Recorded on 15 December 2026. Amends [0059](0059-card-turns-both-ways.md) and
 [0070](0070-a-round-then-the-missed-cards.md) (up always meant Know it by heart and down always hid the card) and
-[0030](0030-two-grade-study-card.md) (only the two sideways swipes could swap).
+[0030](0030-two-grade-study-card.md) (only the two sideways swipes could swap) and
+[0095](0095-hide-card-reads-like-the-other-gestures.md) (the card's last two actions were plain text in a column,
+now up above and down below the buttons).
 
 **Context.** Since 0030 the learner could swap Missed it and Knew it between left and right. Up was always Know it by
 heart and down was always Hide card. On 15 December 2026 the owner asked that all four directions can be set. A
@@ -15,13 +17,20 @@ their thumb is.
   Each direction (left, right, up, down) carries one action and every action sits on exactly one direction. Choosing
   an action for a direction gives the direction that action had the action this one leaves, so nothing is ever left
   without a swipe and the layout is never in a state that needs an explanation.
+- **Know it by heart is now Mastered** (Dominei, Lo dominé, Maîtrisé), the owner's word: a past-tense verb like Missed
+  it and Knew it, short enough for a button. It is the same action (FSRS Easy, comes back much later).
 - **Defaults stay.** Left Missed it, right Knew it, up Know it by heart, down Hide card. Reset to the default layout
   stays in the Swipe guide.
 - **Where.** Settings › Swipe guide. All four rows open the same choice of four actions; the other actions say
   which swipe they are on now.
-- **The buttons follow the swipes.** The two buttons side by side belong to left and right, the two lines under them
-  to up and down, whatever they carry, each with the arrow of its swipe (0095). Keys belong to actions and never
-  move: 1 Missed it, 2 Knew it, 3 Know it by heart, H Hide card.
+- **The actions sit where their swipes go.** Left and right are two pill buttons side by side; up is a line of text
+  above them and down a line of text below, all centred on the card, each with the arrow of its swipe (0095). Up is in
+  the accent colour and down quieter, by where they stand and not by what they carry. The names stand on the card's
+  middle line, the buttons are equal, and the space above and below the buttons is equal. This was the owner's own
+  sketch, after the first layout (two buttons, two texts under them) and a 2 by 2 grid did not please. A button's name
+  shrinks to 17 px at most (a button's standard size) to stay on one line; if it still does not fit, the arrow of the
+  button gives way, as before, and only then does a name wrap, between words. Keys belong to actions and never move:
+  1 Missed it, 2 Knew it, 3 Mastered, H Hide card.
 - **Up and down keep their rule.** The rule that up and down belong to the card only while its text fits (0059) is
   about the direction, so it holds whatever they carry. When the text scrolls, the action on up or down is its button
   and its key.

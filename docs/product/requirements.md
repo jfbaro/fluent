@@ -26,10 +26,10 @@ This document says what Fluent does today and the bar it must meet. Choices made
 | --- | --- |
 | Card | One sense of an English expression in the catalog, with a stable ID |
 | Personal expression | An expression the learner added; Private is never sent to the editor, shared goes to the editor |
-| Rating | Missed it, Knew it or Know it by heart, given on either face ([0030](../decisions/0030-two-grade-study-card.md), [0059](../decisions/0059-card-turns-both-ways.md)) |
+| Rating | Missed it, Knew it or Mastered, given on either face ([0030](../decisions/0030-two-grade-study-card.md), [0059](../decisions/0059-card-turns-both-ways.md)) |
 | Hide | Removes a card from study without a rating; reversible in Library |
 | Daily plan | The cards set for today: due cards first, then new ones |
-| Swipe layout | Which of Missed it, Knew it, Know it by heart and Hide card each of the four swipes gives, on both faces |
+| Swipe layout | Which of Missed it, Knew it, Mastered and Hide card each of the four swipes gives, on both faces |
 | Release | One published version of the app and its content, named by a generation number |
 | Usage statistics | Daily counts, timings and error counts a phone uploads about once a day |
 
@@ -48,7 +48,7 @@ This document says what Fluent does today and the bar it must meet. Choices made
   never to a learner who has studied on it.
 - **Guided first card.** Three short tips instead of a tour: on the front, try to remember and tap the card (the
   answers wait, dimmed); on the back, which button or side means Knew it and Missed it, in the learner's swipe
-  layout; on the next card, Know it by heart. Each says "1 of 3" and has Skip tips; the last has Got it. They end
+  layout; on the next card, Mastered. Each says "1 of 3" and has Skip tips; the last has Got it. They end
   after the answer to the next card. Show tips in the study menu shows them again.
 
 ## Sign-in
@@ -92,10 +92,10 @@ Blocking an account ends its sessions and takes precedence over a sign-in alread
    English, and back; every card starts in English, and nothing on the card moves
    ([0118](../decisions/0118-translation-assistance-in-english.md)). It does not repeat the expression as a heading, so the meaning and example
    have the room; a screen reader still hears the expression first.
-3. **Rate, from either face.** Both faces end with the same buttons: the actions of the left and right swipes side by side,
-   then those of up above down, as the swipe layout places them (by default Missed it, Knew it, Know it by heart and Hide card), each with the arrow of its swipe. A button, a swipe or a key rates the card in one
+3. **Rate, from either face.** Both faces end with the actions where their swipes go: the action of up as a line of text above,
+   the actions of left and right as two buttons side by side, and the action of down as a line of text below, as the swipe layout places them (by default Missed it, Knew it, Mastered and Hide card), each with the arrow of its swipe. A button, a swipe or a key rates the card in one
    local transaction, the card slides away to its side, the next card rises in, and a toast offers Undo for five
-   seconds. Keys: Space or Enter turns the card, 1 Missed it, 2 Knew it, 3 Know it by heart, H hides, Z undoes,
+   seconds. Keys: Space or Enter turns the card, 1 Missed it, 2 Knew it, 3 Mastered, H hides, Z undoes,
    T shows or hides the translation on the back.
    Missed it rates from the front too, by swipe, button or key, as the other ratings do
    ([0096](../decisions/0096-missed-it-rates-from-the-front.md)); a tap turns the card first for the meaning.
@@ -122,11 +122,11 @@ card has settled, and a tap that turns the card cannot become a rating.
 | Tap | Turns the card over, front to back and back to front | none |
 | Left | Missed it | 1 (Again) |
 | Right | Knew it | 3 (Good) |
-| Up | Know it by heart: the card comes back much later | 4 (Easy) |
+| Up | Mastered: the card comes back much later | 4 (Easy) |
 | Down | Hide card, asking first as its button does | none |
 
 Up and down act only while the face's text fits the card; when it needs to scroll, up and down are the text's and
-the buttons of their actions act (by default Know it by heart and Hide card). A swipe never turns the card: Missed it rates from the front as from
+the buttons of their actions act (by default Mastered and Hide card). A swipe never turns the card: Missed it rates from the front as from
 the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
 
 - The card follows the finger, flat on the screen, tilting a little sideways as a card held in the hand does (dragged

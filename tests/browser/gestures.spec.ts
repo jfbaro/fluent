@@ -33,7 +33,7 @@ test.describe('the guided first card', () => {
     await expect(page.locator('dialog[open]'), 'no tour to close first').toHaveCount(0);
     await expect(coach(page)).toContainText('Try to remember what this expression means. Then tap the card to check.');
     await expect(coach(page)).toContainText('1 of 3');
-    await expect(page.locator('article.card .ratings'), 'the answers wait, quieter, while it says to tap').toHaveCSS(
+    await expect(page.locator('article.card .pad'), 'the answers wait, quieter, while it says to tap').toHaveCSS(
       'opacity',
       '0.45'
     );
@@ -43,11 +43,11 @@ test.describe('the guided first card', () => {
     );
     await expect(coach(page).locator('strong')).toHaveText('Knew it');
     await expect(coach(page)).toContainText('2 of 3');
-    await expect(page.locator('article.card .ratings')).toHaveCSS('opacity', '1');
+    await expect(page.locator('article.card .pad')).toHaveCSS('opacity', '1');
     await page.locator('article.card button.rating-right').click();
     await expect(page.locator('.toast')).toContainText('Knew it');
     await settle();
-    await expect(coach(page)).toContainText('Know it well already? Tap Know it by heart or swipe up');
+    await expect(coach(page)).toContainText('Already mastered it? Tap Mastered or swipe up');
     await expect(coach(page)).toContainText('3 of 3');
     await showMeaning(page);
     await page.locator('article.card button.rating-right').click();
@@ -196,15 +196,13 @@ test.describe('swipe layout', () => {
     await expect(
       page.getByText('Tap the card to turn it over, and again to turn it back.', { exact: false })
     ).toBeVisible();
-    await expect(page.locator('.rows .value')).toHaveText(['Missed it', 'Knew it', 'Know it by heart', 'Hide card']);
-    await expect(page.locator('button.row', { hasText: 'Swipe up' }), 'up is a choice too').toContainText(
-      'Know it by heart'
-    );
+    await expect(page.locator('.rows .value')).toHaveText(['Missed it', 'Knew it', 'Mastered', 'Hide card']);
+    await expect(page.locator('button.row', { hasText: 'Swipe up' }), 'up is a choice too').toContainText('Mastered');
     await expect(page.locator('button.row', { hasText: 'Swipe down' }), 'and so is down').toContainText('Hide card');
     await expect(page.getByText('Reset to the default layout')).toHaveCount(0);
     await page.locator('button.row', { hasText: 'Swipe left' }).click();
     await page.locator('dialog[open] button[role=radio]', { hasText: 'Knew it' }).click();
-    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it', 'Know it by heart', 'Hide card']);
+    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it', 'Mastered', 'Hide card']);
     await settingsSaved(page, { gestures: { left: 'knew', right: 'missed', up: 'known', down: 'hide' } });
     await page.goto('/');
     await page.waitForSelector('article.card');
@@ -228,21 +226,16 @@ test.describe('swipe layout', () => {
     await page.goto('/settings/swipe-guide');
     await page.locator('button.row', { hasText: 'Swipe left' }).click();
     const choices = page.locator('dialog[open] button[role=radio]');
-    await expect(choices, 'the four actions are offered').toHaveText([
-      /Missed it/,
-      /Knew it/,
-      /Know it by heart/,
-      /Hide card/
-    ]);
+    await expect(choices, 'the four actions are offered').toHaveText([/Missed it/, /Knew it/, /Mastered/, /Hide card/]);
     await expect(choices.nth(0)).toHaveAttribute('aria-checked', 'true');
     await expect(choices.nth(3), 'an action says where it is now').toContainText('Swipe down');
     await choices.nth(3).click();
     // Hide card moves to the left, and Missed it takes the swipe down that Hide card left
-    await expect(page.locator('.rows .value')).toHaveText(['Hide card', 'Knew it', 'Know it by heart', 'Missed it']);
+    await expect(page.locator('.rows .value')).toHaveText(['Hide card', 'Knew it', 'Mastered', 'Missed it']);
     await settingsSaved(page, { gestures: { left: 'hide', right: 'knew', up: 'known', down: 'missed' } });
     await page.locator('button.row', { hasText: 'Swipe up' }).click();
     await page.locator('dialog[open] button[role=radio]', { hasText: 'Knew it' }).click();
-    await expect(page.locator('.rows .value')).toHaveText(['Hide card', 'Know it by heart', 'Knew it', 'Missed it']);
+    await expect(page.locator('.rows .value')).toHaveText(['Hide card', 'Mastered', 'Knew it', 'Missed it']);
     await settingsSaved(page, { gestures: { left: 'hide', right: 'known', up: 'knew', down: 'missed' } });
   });
 
@@ -258,9 +251,9 @@ test.describe('swipe layout', () => {
     await putTipsAway(page);
     await showMeaning(page);
     await expect(page.locator('article.card button.rating')).toHaveText(['Hide card', 'Knew it']);
-    await expect(page.locator('article.card button.extra')).toHaveText(['Know it by heart', 'Missed it']);
+    await expect(page.locator('article.card button.slot')).toHaveText(['Mastered', 'Missed it']);
     await expect(page.locator('article.card button.rating-left')).toHaveAttribute('aria-keyshortcuts', 'H');
-    await expect(page.locator('article.card button.extra-down')).toHaveAttribute('aria-keyshortcuts', '1');
+    await expect(page.locator('article.card button.slot-down')).toHaveAttribute('aria-keyshortcuts', '1');
     // A drag left now names Hide card and asks first, as Hide card does
     const term = await heroText(page);
     await swipeCard(page, -260, 0);
@@ -273,10 +266,10 @@ test.describe('swipe layout', () => {
     await swipeCard(page, 0, 260);
     await expect(page.locator('.toast')).toContainText('Missed it');
     await settle();
-    // Keys belong to actions: 3 is Know it by heart, H hides, wherever they live
+    // Keys belong to actions: 3 is Mastered, H hides, wherever they live
     await showMeaning(page);
     await page.keyboard.press('3');
-    await expect(page.locator('.toast')).toContainText('Know it by heart');
+    await expect(page.locator('.toast')).toContainText('Mastered');
     await settle();
     await page.keyboard.press('H');
     await page.locator('dialog[open] .btn-primary').click();
@@ -304,7 +297,7 @@ test.describe('swipe layout', () => {
     await expect(page.locator('.toast')).toContainText('Missed it');
   });
 
-  test('a layout saved with two sides keeps them, with Know it by heart up and Hide card down as before', async ({
+  test('a layout saved with two sides keeps them, with Mastered up and Hide card down as before', async ({
     learner: { page }
   }) => {
     await page.evaluate(() =>
@@ -321,16 +314,16 @@ test.describe('swipe layout', () => {
     await expect(page.locator('dialog[open]'), 'nothing to tell: nothing changed for them').toHaveCount(0);
     await showMeaning(page);
     await expect(page.locator('article.card button.rating')).toHaveText(['Knew it', 'Missed it']);
-    await expect(page.locator('article.card button.extra')).toHaveText(['Know it by heart', 'Hide card']);
+    await expect(page.locator('article.card button.slot')).toHaveText(['Mastered', 'Hide card']);
   });
 
   test('Reset restores the default layout', async ({ learner: { page } }) => {
     await page.goto('/settings/swipe-guide');
     await page.locator('button.row', { hasText: 'Swipe right' }).click();
     await page.locator('dialog[open] button[role=radio]', { hasText: 'Missed it' }).click();
-    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it', 'Know it by heart', 'Hide card']);
+    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it', 'Mastered', 'Hide card']);
     await page.getByText('Reset to the default layout').click();
-    await expect(page.locator('.rows .value')).toHaveText(['Missed it', 'Knew it', 'Know it by heart', 'Hide card']);
+    await expect(page.locator('.rows .value')).toHaveText(['Missed it', 'Knew it', 'Mastered', 'Hide card']);
     await expect(page.getByText('Reset to the default layout')).toHaveCount(0);
   });
 });
@@ -542,22 +535,22 @@ test.describe('what each swipe did (decision 0020)', () => {
     expect(await results(page).evaluate((el) => getComputedStyle(el).color)).toBe(await tone(page, '--act-missed'));
   });
 
-  test('a swipe up rises from the middle as Know it by heart, in the tone of a rating you knew', async ({
+  test('a swipe up rises from the middle as Mastered, in the tone of a rating you knew', async ({
     learner: { page }
   }) => {
     await putTipsAway(page);
     await swipeCard(page, 0, -240, { settle: 0 });
-    await expect(results(page)).toHaveText('Know it by heart');
+    await expect(results(page)).toHaveText('Mastered');
     await expect(results(page)).toHaveAttribute('data-exit', 'up');
     expect(await results(page).evaluate((el) => getComputedStyle(el).color)).toBe(await tone(page, '--act-knew'));
-    await expect(page.locator('.toast')).toContainText('Know it by heart');
+    await expect(page.locator('.toast')).toContainText('Mastered');
   });
 
   test('it follows the swipe layout, for the buttons and the keyboard too', async ({ learner: { page } }) => {
     await page.goto('/settings/swipe-guide');
     await page.locator('button.row', { hasText: 'Swipe right' }).click();
     await page.locator('dialog[open] button[role=radio]', { hasText: 'Missed it' }).click();
-    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it', 'Know it by heart', 'Hide card']);
+    await expect(page.locator('.rows .value')).toHaveText(['Knew it', 'Missed it', 'Mastered', 'Hide card']);
     await settingsSaved(page, { gestures: { left: 'knew', right: 'missed' } });
     await page.goto('/');
     await page.waitForSelector('article.card');
@@ -649,7 +642,7 @@ test.describe('card motion: the words fly up to turn the card, it slides away fo
   for (const [action, dx, dy, face] of [
     ['Knew it', 160, 0, 'question'],
     ['Missed it', -160, 0, 'answer'],
-    ['Know it by heart', 0, -200, 'question'],
+    ['Mastered', 0, -200, 'question'],
     ['Card hidden', 0, 200, 'answer']
   ] as const) {
     // Up and down move the card only while its text fits (decision 0059). Safari's test screen is short enough for a

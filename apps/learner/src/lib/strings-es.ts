@@ -90,7 +90,7 @@ const dictionary: Dictionary = {
   skip: 'Omitir',
   tipFront: 'Intenta recordar qué significa esta expresión. Después toca la tarjeta para comprobarlo.',
   tipBack: '¿Lo recordaste? Toca {knew} o desliza la tarjeta {knewSide}. ¿No? Desliza {missedSide}.',
-  tipHeart: '¿Ya te la sabes? Toca {heart} o desliza {heartSide}: vuelve solo mucho más tarde.',
+  tipHeart: '¿Ya la dominas? Toca {heart} o desliza {heartSide}: vuelve solo mucho más tarde.',
   tipCount: '{n} de {total}',
   skipTips: 'Omitir consejos',
   sideLeft: 'hacia la izquierda',
@@ -116,7 +116,7 @@ const dictionary: Dictionary = {
   hideCard: 'Ocultar tarjeta',
   missedIt: 'No lo recordé',
   knewIt: 'Lo recordé',
-  knowItByHeart: 'Ya me lo sé',
+  knowItByHeart: 'Lo dominé',
   releaseToRate: 'Suelta para evaluar',
   releaseToHide: 'Suelta para ocultar',
   showTips: 'Mostrar consejos',
@@ -277,7 +277,7 @@ const dictionary: Dictionary = {
     'Toca la tarjeta para darle la vuelta, y otra vez para volver. Deslízala para evaluar, por delante o por detrás.',
   swipes: 'Gestos',
   swipeSwapNote:
-    'Elegir una acción que otro gesto ya tiene intercambia los dos, así cada acción conserva un gesto. Los botones siguen tus gestos, y las teclas no cambian: 1 para No lo recordé, 2 para Lo recordé, 3 para Ya me lo sé, H para Ocultar tarjeta.',
+    'Elegir una acción que otro gesto ya tiene intercambia los dos, así cada acción conserva un gesto. Los botones siguen tus gestos, y las teclas no cambian: 1 para No lo recordé, 2 para Lo recordé, 3 para Lo dominé, H para Ocultar tarjeta.',
   upDownNote:
     'Cuando el texto de una tarjeta es lo bastante largo para desplazarse, deslizar hacia arriba o hacia abajo lo desplaza. Los botones y las teclas siguen haciendo esas acciones.',
   resetLayout: 'Restablecer la combinación predeterminada',

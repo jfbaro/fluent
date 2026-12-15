@@ -110,7 +110,7 @@ async function studyScreens() {
   await open('/');
   await page.waitForSelector('article.card .hero');
   await shot('03-study-question');
-  // Mid-swipe up on the front: the card tips back under the finger and shows Know it by heart (decision 0059).
+  // Mid-swipe up on the front: the card tips back under the finger and shows Mastered (decision 0059).
   let release = await holdSwipe(0, -9);
   await shot('04-up-swipe-know-it-by-heart');
   await release();
@@ -127,7 +127,7 @@ async function studyScreens() {
   await shot('06-left-swipe-missed-it');
   await release();
   // Hide card asks first
-  await page.click('article.card button.extra-down');
+  await page.click('article.card button.slot-down');
   await page.waitForSelector('dialog[open] >> text=Hide this card?');
   await shot('07-hide-confirmation');
   await page.click('dialog[open] >> text=Cancel');

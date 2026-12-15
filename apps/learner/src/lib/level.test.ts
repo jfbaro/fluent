@@ -46,7 +46,7 @@ describe('the learner level (decision 0082)', () => {
     expect(expectedSuccess(1100, 1500)).toBeCloseTo(1 / 11, 10);
   });
 
-  it('counts Knew it and Know it by heart as known, Missed it as not, and a Hard from elsewhere as half', () => {
+  it('counts Knew it and Mastered as known, Missed it as not, and a Hard from elsewhere as half', () => {
     expect([1, 2, 3, 4].map((g) => outcomeOf(g as 1 | 2 | 3 | 4))).toEqual([0, 0.5, 1, 1]);
   });
 

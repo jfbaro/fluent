@@ -68,7 +68,7 @@
   let shownFace = $state<Face>(study.face);
   /**
    * The guided first card (decisions 0030, 0079), and again after Show tips: try to remember, then tap (on the front);
-   * which button or swipe says how it went (on the back); on the next card, Know it by heart, once.
+   * which button or swipe says how it went (on the back); on the next card, Mastered, once.
    */
   const tipStep = $derived(
     study.status !== 'card' || settings.prefs.tipsLeft <= 0
@@ -304,7 +304,6 @@
 
   /** The buttons of the two sideways swipes sit side by side, those of up and down one above the other (R99) */
   const SIDE_EXITS: readonly Exit[] = ['left', 'right'];
-  const LEVEL_EXITS: readonly Exit[] = ['up', 'down'];
   const keyOf = (action: Action) => (action === 'hide' ? HIDE_KEY : RATING_KEYS[action]);
 
   /** A button does what its swipe does: rates, or hides the card (which asks first) */
@@ -337,7 +336,7 @@
     if (action === 'hide' && dontAsk) void settings.set('confirmHide', false);
     // "After a day without studying" moves its next reminder to a day from now (decision 0112)
     if (action !== 'hide') reminders.studied();
-    // The first answer moves the tips on to Know it by heart; the answer after that tip ends them
+    // The first answer moves the tips on to Mastered; the answer after that tip ends them
     if (action !== 'hide' && settings.prefs.tipsLeft > 0)
       void settings.set('tipsLeft', tipStep === 3 ? 0 : settings.prefs.tipsLeft - 1);
     usage.count(`via.${via}`);
@@ -611,10 +610,10 @@
   What a swipe does, with the arrow of its swipe on the outer side (before it for up and down), on its button and its
   label: every gesture, Hide card too, is named the same way (R99)
 -->
-{#snippet swipeName(way: Exit, stroke: number)}
-  {#if way !== 'right'}<Icon name={SWIPE_ICONS[way]} size={22} {stroke} />{/if}
+{#snippet swipeName(way: Exit, stroke: number, size = 22)}
+  {#if way !== 'right'}<Icon name={SWIPE_ICONS[way]} {size} {stroke} />{/if}
   <span class="swipe-name">{t(exitLabel(layout, way))}</span>
-  {#if way === 'right'}<Icon name={SWIPE_ICONS[way]} size={22} {stroke} />{/if}
+  {#if way === 'right'}<Icon name={SWIPE_ICONS[way]} {size} {stroke} />{/if}
 {/snippet}
 
 <div class="screen study">
@@ -777,25 +776,6 @@
               onskip={skipTips}
             />
           {/if}
-          <div
-            class:quiet={tipStep === 1}
-            class="ratings"
-            use:fitText={{
-              min: 0.8,
-              parts: '.swipe-name',
-              text: SIDE_EXITS.map((way) => t(exitLabel(layout, way))).join(' ')
-            }}
-          >
-            {#each SIDE_EXITS as way (way)}
-              <button
-                class="rating rating-{way}"
-                aria-keyshortcuts={keyOf(actionOf(layout, way))}
-                onclick={(e) => act(e, way)}
-              >
-                {@render swipeName(way, 2.2)}
-              </button>
-            {/each}
-          </div>
           {#if tipStep === 3}
             <CoachTip
               text={t('tipHeart', { heartSide: directionName(exitOf(layout, 'known')) })}
@@ -807,17 +787,44 @@
               ondone={endTips}
             />
           {/if}
-          <!-- Up above down, as the swipes go, in one type with their arrows in one column (R99) -->
-          <div class="extras" class:quiet={tipStep === 1}>
-            {#each LEVEL_EXITS as way (way)}
-              <button
-                class="extra extra-{way}"
-                aria-keyshortcuts={keyOf(actionOf(layout, way))}
-                onclick={(e) => act(e, way)}
-              >
-                {@render swipeName(way, 2.2)}
-              </button>
-            {/each}
+          <!--
+            The actions sit where their swipes go (decision 0130): up above, left and right as buttons side by side, down
+            below, centred, each with the arrow of its swipe. What a swipe carries is the learner's to choose, so a
+            slot shows whichever action its swipe carries.
+          -->
+          <div class="pad" class:quiet={tipStep === 1}>
+            <button
+              class="slot slot-up"
+              aria-keyshortcuts={keyOf(actionOf(layout, 'up'))}
+              onclick={(e) => act(e, 'up')}
+            >
+              {@render swipeName('up', 2.2, 18)}
+            </button>
+            <div
+              class="ratings"
+              use:fitText={{
+                min: 0.85,
+                parts: '.swipe-name',
+                text: SIDE_EXITS.map((way) => t(exitLabel(layout, way))).join(' ')
+              }}
+            >
+              {#each SIDE_EXITS as way (way)}
+                <button
+                  class="rating rating-{way}"
+                  aria-keyshortcuts={keyOf(actionOf(layout, way))}
+                  onclick={(e) => act(e, way)}
+                >
+                  {@render swipeName(way, 2.2, 20)}
+                </button>
+              {/each}
+            </div>
+            <button
+              class="slot slot-down"
+              aria-keyshortcuts={keyOf(actionOf(layout, 'down'))}
+              onclick={(e) => act(e, 'down')}
+            >
+              {@render swipeName('down', 2.2, 18)}
+            </button>
           </div>
         </div>
       {:else if study.status === 'done'}
@@ -1177,10 +1184,10 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    min-height: 64px;
-    padding: 0 10px;
-    border-radius: var(--radius-control);
+    gap: 6px;
+    min-height: 60px;
+    padding: 0 8px;
+    border-radius: var(--radius-pill);
     background: var(--accent-soft);
     color: var(--accent-text);
     font-size: calc(var(--fs-row) * var(--fit, 1));
@@ -1193,7 +1200,7 @@
   .rating:active {
     transform: scale(0.97);
   }
-  /* Both names share one size that fits on one line (fitText, decision 0048) */
+  /* Both names share one size that fits on one line, down to the standard 17 px of a button (fitText, decision 0048) */
   .rating .swipe-name {
     min-width: 0;
     overflow: hidden;
@@ -1208,28 +1215,37 @@
     text-wrap: balance;
   }
   /*
-   * Know it by heart above Hide card, as up is above down, in every language: one column as wide as the wider of the
-   * two, centred under the ratings, so both arrows stand one over the other and both names start at the same place
-   * (R99). A name too long for the card's width wraps between words.
+   * The pad (decision 0130): up above, left and right as buttons, down below, centred. Up and down are plain text,
+   * up in the accent colour and down quieter, by where they stand and not by what they carry. A name too long for
+   * the card's width wraps between words.
    */
-  .extras {
+  .pad {
     display: grid;
-    grid-template-columns: minmax(0, max-content);
-    justify-content: center;
+    gap: 4px;
   }
-  .extra {
+  .slot {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 10px;
     min-height: var(--tap);
     padding: 0 12px;
     color: var(--accent-text);
     font-size: var(--fs-subhead);
     font-weight: 600;
-    text-align: start;
+    text-align: center;
   }
-  .extra :global(svg) {
+  .slot-down {
+    color: var(--ink-2);
+  }
+  .slot :global(svg) {
     flex: none;
+  }
+  /* An empty twin of the arrow on the other side, so the name stands on the card's middle line and up and down line up */
+  .slot::after {
+    content: '';
+    flex: none;
+    width: 18px;
   }
   .stage :global(.card-copy) {
     pointer-events: none;
@@ -1262,7 +1278,7 @@
       padding-bottom: 4px;
     }
     .rating {
-      min-height: 56px;
+      min-height: 52px;
     }
   }
 

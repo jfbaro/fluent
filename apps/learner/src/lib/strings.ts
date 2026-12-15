@@ -90,7 +90,7 @@ export const en = {
   skip: 'Skip',
   tipFront: 'Try to remember what this expression means. Then tap the card to check.',
   tipBack: 'Remembered it? Tap {knew} or swipe the card {knewSide}. Missed it? Swipe {missedSide}.',
-  tipHeart: 'Know it well already? Tap {heart} or swipe {heartSide}: it comes back only much later.',
+  tipHeart: 'Already mastered it? Tap {heart} or swipe {heartSide}: it comes back only much later.',
   tipCount: '{n} of {total}',
   skipTips: 'Skip tips',
   sideLeft: 'left',
@@ -117,7 +117,7 @@ export const en = {
   hideCard: 'Hide card',
   missedIt: 'Missed it',
   knewIt: 'Knew it',
-  knowItByHeart: 'Know it by heart',
+  knowItByHeart: 'Mastered',
   releaseToRate: 'Release to rate',
   releaseToHide: 'Release to hide',
   showTips: 'Show tips',
@@ -281,7 +281,7 @@ export const en = {
   tapToTurn: 'Tap the card to turn it over, and again to turn it back. Swipe it to rate, on the front or the back.',
   swipes: 'Swipes',
   swipeSwapNote:
-    'Choosing an action that another swipe already has swaps the two, so every action keeps a swipe. The buttons follow your swipes, and the keys stay the same: 1 for Missed it, 2 for Knew it, 3 for Know it by heart, H for Hide card.',
+    'Choosing an action that another swipe already has swaps the two, so every action keeps a swipe. The buttons follow your swipes, and the keys stay the same: 1 for Missed it, 2 for Knew it, 3 for Mastered, H for Hide card.',
   upDownNote:
     'When a card’s text is long enough to scroll, swiping up or down scrolls it instead. The buttons and keys still do those actions.',
   resetLayout: 'Reset to the default layout',

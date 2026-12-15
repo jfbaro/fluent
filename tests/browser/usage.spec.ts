@@ -66,7 +66,7 @@ test('statistics are kept while offline, uploaded when back, and reported to the
   await page.locator('article.card button.rating-right').click();
   await wait(800);
 
-  // A swipe on the front rates without turning the card over: up is Know it by heart
+  // A swipe on the front rates without turning the card over: up is Mastered
   await context.setOffline(true);
   await swipeCard(page, 0, -240);
   await swipeCard(page, 260, 0);

@@ -18,7 +18,7 @@ import {
 } from './gestures.ts';
 
 describe('swipe layout', () => {
-  it('puts Missed it left, Knew it right, Know it by heart up and Hide card down by default', () => {
+  it('puts Missed it left, Knew it right, Mastered up and Hide card down by default', () => {
     expect(DEFAULT_LAYOUT).toEqual({ left: 'missed', right: 'knew', up: 'known', down: 'hide' });
     expect(exitOf(DEFAULT_LAYOUT, 'missed')).toBe('left');
     expect(isDefault({ ...DEFAULT_LAYOUT })).toBe(true);
@@ -119,7 +119,7 @@ describe('swipes and actions', () => {
     expect(exitOf(mine, 'hide')).toBe('left');
   });
 
-  it('keeps one key per rating: 1 Missed it, 2 Knew it, 3 Know it by heart', () => {
+  it('keeps one key per rating: 1 Missed it, 2 Knew it, 3 Mastered', () => {
     expect(RATING_KEYS).toEqual({ missed: '1', knew: '2', known: '3' });
   });
 

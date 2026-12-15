@@ -5,7 +5,7 @@
  *
  * A tap turns the card over, and a tap on the back turns it back. A swipe acts, on either face, a front not turned yet
  * included (decision 0096). The swipe layout says which of the four actions each of the four directions carries: by
- * default left is Missed it, right is Knew it, up is Know it by heart and down is Hide card, and the learner can
+ * default left is Missed it, right is Knew it, up is Mastered and down is Hide card, and the learner can
  * assign them differently, each action to exactly one direction (decision 0130). Keys belong to actions and never
  * move with the layout. Everything that names or performs a swipe (the card, its buttons, the hints, Settings and
  * usage statistics) reads it from here, so no screen hard-codes a direction.
@@ -26,7 +26,7 @@ export const ACTIONS: readonly Action[] = ['missed', 'knew', 'known', 'hide'];
 
 export const DEFAULT_LAYOUT: Readonly<SwipeLayout> = { left: 'missed', right: 'knew', up: 'known', down: 'hide' };
 
-/** Keyboard shortcuts: 1 Missed it, 2 Knew it, 3 Know it by heart, whichever way carries them */
+/** Keyboard shortcuts: 1 Missed it, 2 Knew it, 3 Mastered, whichever way carries them */
 export const RATING_KEYS: Record<Outcome, string> = { missed: '1', knew: '2', known: '3' };
 export const HIDE_KEY = 'H';
 
@@ -108,7 +108,7 @@ export interface SavedLayout {
 
 /**
  * Reads a saved swipe layout. A four-action layout is kept. The two-rating layout saved between 0030 and 0130 (only
- * left and right) keeps its two sides, and up and down stay as they were: Know it by heart and Hide card. The
+ * left and right) keeps its two sides, and up and down stay as they were: Mastered and Hide card. The
  * four-way layouts saved before 0030 do not carry over: their ratings no longer exist, so the learner starts from the
  * default, and the caller can tell them.
  */

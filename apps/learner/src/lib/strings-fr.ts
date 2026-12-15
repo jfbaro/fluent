@@ -95,7 +95,7 @@ const dictionary: Dictionary = {
   tipBack:
     'Vous vous en souveniez\u00a0? Touchez {knew} ou faites glisser la carte {knewSide}. Sinon, faites-la glisser {missedSide}.',
   tipHeart:
-    'Vous la connaissez déjà\u00a0? Touchez {heart} ou faites glisser {heartSide}\u00a0: elle ne revient que bien plus tard.',
+    'Vous la maîtrisez déjà\u00a0? Touchez {heart} ou faites glisser {heartSide}\u00a0: elle ne revient que bien plus tard.',
   tipCount: '{n} sur {total}',
   skipTips: 'Passer les astuces',
   sideLeft: 'vers la gauche',
@@ -121,7 +121,7 @@ const dictionary: Dictionary = {
   hideCard: 'Masquer la carte',
   missedIt: 'Oublié',
   knewIt: 'Retrouvé',
-  knowItByHeart: 'Su par cœur',
+  knowItByHeart: 'Maîtrisé',
   releaseToRate: 'Relâchez pour évaluer',
   releaseToHide: 'Relâchez pour masquer',
   showTips: 'Afficher les astuces',
@@ -284,7 +284,7 @@ const dictionary: Dictionary = {
     'Touchez la carte pour la retourner, et encore pour revenir. Balayez-la pour évaluer, au recto comme au verso.',
   swipes: 'Gestes',
   swipeSwapNote:
-    'Choisir une action qu’un autre geste a déjà échange les deux, de sorte que chaque action garde un geste. Les boutons suivent vos gestes, et les touches ne changent pas\u00a0: 1 pour Oublié, 2 pour Retrouvé, 3 pour Su par cœur, H pour Masquer la carte.',
+    'Choisir une action qu’un autre geste a déjà échange les deux, de sorte que chaque action garde un geste. Les boutons suivent vos gestes, et les touches ne changent pas\u00a0: 1 pour Oublié, 2 pour Retrouvé, 3 pour Maîtrisé, H pour Masquer la carte.',
   upDownNote:
     'Quand le texte d’une carte est assez long pour défiler, balayer vers le haut ou vers le bas le fait défiler. Les boutons et les touches font toujours ces actions.',
   resetLayout: 'Rétablir la combinaison par défaut',

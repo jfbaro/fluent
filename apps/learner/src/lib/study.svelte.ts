@@ -72,7 +72,7 @@ export type Answers = Record<Outcome | 'hide', number>;
 
 const NO_ANSWERS: Answers = { missed: 0, knew: 0, known: 0, hide: 0 };
 
-/** The rating a saved grade stands for: 2 (Hard, never offered) counts as Knew it, 4 as Know it by heart */
+/** The rating a saved grade stands for: 2 (Hard, never offered) counts as Knew it, 4 as Mastered */
 const outcomeOf = (grade: number): Outcome => (grade <= 1 ? 'missed' : grade >= 4 ? 'known' : 'knew');
 
 class Study {
