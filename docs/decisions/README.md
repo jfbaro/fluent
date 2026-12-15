@@ -13,13 +13,13 @@ record that names the one it supersedes.
 | [0005](0005-audio-scope-and-format.md) | US audio for expression, meaning and example; content-addressed 64 kbps MP3 | Accepted, amended by 0046 |
 | [0006](0006-device-voice-until-recordings-exist.md) | The device voice plays until a recorded clip exists | Accepted, amended by 0092 |
 | [0007](0007-catalog-v8-1-0-is-the-published-source.md) | `candidates-v8.1.0.csv` is the published catalog | Superseded by 0085 |
-| [0008](0008-sign-in-code-delivery.md) | Email codes in the learner's language, with admin relay until a sending domain exists | Accepted, amended by 0014 and 0076 |
-| [0009](0009-meaning-language-and-translation.md) | Meaning language and Translate language are separate settings | Accepted, amended by 0093 |
+| [0008](0008-sign-in-code-delivery.md) | Email codes in the learner's language, with admin relay until a sending domain exists | Accepted, amended by 0014, 0076 and 0107 |
+| [0009](0009-meaning-language-and-translation.md) | Meaning language and Translate language are separate settings | Accepted, amended by 0093 and 0118 |
 | [0010](0010-parked-items.md) | Parked items | Open |
 | [0011](0011-usage-statistics.md) | Usage statistics: daily aggregates on the phone, uploaded about once a day | Accepted, amended by 0015, 0023, 0064, 0066, 0069 and 0116 |
 | [0012](0012-gestures.md) | Gesture guide overlay, swipe layout, edge swipe back and haptics | Accepted, amended by 0020; ratings and swipes superseded by 0030, guide removed by 0052 |
 | [0013](0013-support-the-creator.md) | Support Fluent through Ko-fi: a quiet line in Settings, tips listed in the admin | Accepted, built; Ko-fi page `jfbaro`, extended by 0080 |
-| [0014](0014-open-sign-up-and-abuse-protection.md) | Open sign-up with blocking; layered protection against abuse | Accepted, limits to confirm, amended by 0022 and 0045 |
+| [0014](0014-open-sign-up-and-abuse-protection.md) | Open sign-up with blocking; layered protection against abuse | Accepted, limits to confirm, amended by 0022, 0045 and 0107 |
 | [0015](0015-server-time-is-utc.md) | Server time is UTC; only the learner app shows local time | Accepted |
 | [0016](0016-repository-ci-and-no-regressions.md) | Private GitHub repository, CI on every change, a test for every fixed bug | Accepted, amended by 0054 and 0061 |
 | [0017](0017-metrics-and-alerts.md) | Metrics and alerts: phone, sign-in, Worker logs; alerts and server metrics next | Accepted, limits to confirm, amended by 0116 |
@@ -31,7 +31,7 @@ record that names the one it supersedes.
 | [0023](0023-learner-profile-on-the-phone.md) | Collection never stops; a learner profile stays on the phone; more study statistics uploaded | Accepted, amended by 0065 |
 | [0024](0024-home-screen-and-reminders.md) | Add to Home Screen note, study reminders by free Web Push, and a note on computers | Accepted, amended by 0074, 0075, 0079 and 0088; reminders amended by 0112 |
 | [0025](0025-quality-and-security-checks.md) | Lighthouse, installability, security headers, size budgets and free security scans in CI | Accepted, amended by 0054 |
-| [0026](0026-free-tiers-only.md) | Free tiers only: no paid service while Fluent grows | Accepted, amended by 0046; one paid run of recordings in 0092 |
+| [0026](0026-free-tiers-only.md) | Free tiers only: no paid service while Fluent grows | Accepted, amended by 0046; one paid run of recordings in 0092; email codes through Resend from a paid domain in 0107 |
 | [0027](0027-workers-dev-address.md) | Fluent lives at fluent.jfbaro.workers.dev, no custom domain for now | Accepted |
 | [0028](0028-google-testing-until-privacy-page.md) | Google sign-in stays in Testing until the privacy page at `/privacy` is live | Accepted |
 | [0029](0029-sign-in-methods.md) | Learners sign in with Google or an email code; the admin with Google only | Accepted, built |
@@ -53,10 +53,10 @@ record that names the one it supersedes.
 | [0045](0045-sign-up-red-button.md) | A red button pauses sign-ups; the person turned away is told kindly, in their language | Accepted, amended by 0076 |
 | [0046](0046-recorded-voice.md) | Recorded audio from Google Chirp 3 HD on its free tier, one voice in four languages, every clip checked | Accepted, amended by 0053 and 0086 |
 | [0047](0047-link-previews.md) | A shared link shows a close-up of a study card, in every app that builds link previews | Accepted, built |
-| [0048](0048-text-fits-instead-of-being-cut.md) | Text fits the screen instead of being cut: titles and labels get smaller, expressions are never hyphenated | Accepted, extended by 0060 |
-| [0049](0049-source-code-link.md) | A link to Fluent's source code at the end of Settings | Accepted |
+| [0048](0048-text-fits-instead-of-being-cut.md) | Text fits the screen instead of being cut: titles and labels get smaller, expressions are never hyphenated | Accepted, extended by 0060, Library exception ended by 0103 |
+| [0049](0049-source-code-link.md) | A link to Fluent's source code at the end of Settings | Accepted, amended by 0122 |
 | [0050](0050-listen-on-the-phone.md) | Listen: the 10 expressions a learner misses most, hands-free, chosen on the phone; opens after 5 recent misses | Accepted, amended by 0064, 0071, 0084 and 0099 |
-| [0051](0051-listen-plays-one-recording.md) | Listen plays one recording assembled on the phone, narrated in short recorded lines; its code loads on demand | Accepted, amended by 0071 and 0099 |
+| [0051](0051-listen-plays-one-recording.md) | Listen plays one recording assembled on the phone, narrated in short recorded lines; its code loads on demand | Accepted, amended by 0071, 0099 and 0102 |
 | [0052](0052-two-grade-card-as-built.md) | The two-grade study card as built: buttons and hints on the card, no Review sheet or gesture guide | Accepted, amended by 0057, front rules superseded by 0059, study menu amended by 0084 |
 | [0053](0053-a-person-decides-a-doubtful-clip.md) | A person who listens decides a doubtful recording: kept if it sounds right, recorded again if not | Accepted |
 | [0054](0054-the-repository-is-public.md) | The repository is public: free runner minutes, and GitHub can enforce the checks once the owner turns it on | Accepted |
@@ -69,7 +69,7 @@ record that names the one it supersedes.
 | [0062](0062-the-admin-looks-like-fluent.md) | The admin looks like Fluent: the learner's type and tokens, panels, rows and tables that line up, shared code in `packages/shared` | Accepted |
 | [0063](0063-staging-before-production.md) | Every release goes to staging (`fluent-staging`) first and passes an outside check there; production takes only that commit, once GitHub's checks are green | Accepted, amended by 0077 and 0081 |
 | [0064](0064-more-usage-statistics-and-listen-counts.md) | More usage statistics: choices changed, how far the day's plan got, tap response, and Listen's own counts | Accepted, amended by 0071 |
-| [0065](0065-progress-shows-the-learner-their-own-use.md) | Progress shows the learner their own use: recall against the target, time and days studied, a new-cards suggestion, what comes up, the hardest five | Accepted, first day amended by 0090 |
+| [0065](0065-progress-shows-the-learner-their-own-use.md) | Progress shows the learner their own use: recall against the target, time and days studied, a new-cards suggestion, what comes up, the hardest five | Accepted, first day amended by 0090, Coming up and Hardest for you by 0104 |
 | [0066](0066-admin-shows-who-comes-back.md) | The admin shows who comes back by sign-up week, who stopped, how far plans get, Listen, choices changed and tap response | Accepted |
 | [0067](0067-the-app-icon.md) | The app icon is three stacked cards with a check, on the Home Screen, the browser tab, Sign in and the admin alike | Accepted |
 | [0068](0068-engineering-priorities-and-performance.md) | Ordered engineering priorities, sustained performance and dated platform-dependent optimisations | Accepted |
@@ -97,13 +97,17 @@ record that names the one it supersedes.
 | [0090](0090-progress-on-the-first-day.md) | Before the first rating, Progress says what it will show and leads to Study, instead of empty charts | Accepted |
 | [0091](0091-install-screenshots-and-pwa-check.md) | Four screenshots and the education category in the install manifest; pwa-check pinned in CI with its understood warnings listed | Accepted |
 | [0092](0092-one-paid-run-for-english.md) | One paid run completes the English recordings of catalog v10, and the front of a card, the welcome's too, is never read by the phone's voice | Accepted |
-| [0093](0093-translate-follows-the-browsers-language.md) | Translate shows the browser's Portuguese, Spanish or French and is off without one; the copy says "your language"; Settings can still pick a language or turn it off | Accepted |
+| [0093](0093-translate-follows-the-browsers-language.md) | Translate shows the browser's Portuguese, Spanish or French and is off without one; the copy says "your language"; Settings can still pick a language or turn it off | Accepted, amended by 0118 (English interface) |
 | [0095](0095-hide-card-reads-like-the-other-gestures.md) | Hide card shows its down arrow on its button, drag label and result, in the type of Know it by heart, under it in every language | Accepted |
 | [0096](0096-missed-it-rates-from-the-front.md) | Missed it rates from the front by swipe, button or key, as the other ratings do; a swipe never turns the card | Accepted |
 | [0097](0097-the-play-triangle-centres-by-its-weight.md) | The play triangle is drawn with its weight on the middle of its box, so it looks centred in any circle; no button nudges it | Accepted |
 | [0099](0099-listen-plays-missed-expressions-then-the-whole-catalog.md) | Listen plays the missed expressions not heard since, hardest first or shuffled, then the whole catalog, hard cards first and easier ones coming in after 30%; a new speed applies at once | Accepted |
 | [0100](0100-the-face-flies-up.md) | A turn flies the words of the face left up and fades them while the other face rises in; the card and its buttons stay still; no Coin animations switch | Accepted |
 | [0101](0101-continue-in-safari-warns-first.md) | Continue in Safari is a step quieter on the welcome, and opens a short warning (no reminders, progress stays in the browser) with Add to Home Screen first | Accepted |
+| [0102](0102-the-lock-screen-names-the-expression.md) | While Listen plays, the lock screen names the expression playing, by Fluent, over the app icon drawn as a full square | Accepted |
+| [0103](0103-library-rows-show-whole-names-and-meanings.md) | Library rows show the whole expression and the whole meaning; each row is as tall as its text and the list still draws only the rows near the screen | Accepted |
+| [0104](0104-progress-charts-line-up.md) | Progress: Coming up starts the day after today so both charts show the same days, bars show their numbers, Hardest for you shows meanings and says why once | Accepted |
+| [0105](0105-no-accent-choice-before-uk-recordings.md) | Pronunciation offers no accent choice until UK recordings are published | Accepted |
 | [0106](0106-no-phone-stays-behind-in-silence.md) | No phone stays behind in silence: a session in use renews its cookie daily, an ended one offers Sign in again on All done, and Check for updates says what a new release waits for | Accepted |
 | [0108](0108-every-release-is-rehearsed-on-old-phones.md) | Every release is rehearsed on old phones: production refuses a commit unless a phone on each live production generation takes it in Chrome and Safari, offline cases and Republish included; offline first gains rules 55 to 57 | Accepted |
 | [0109](0109-the-way-out-of-a-bad-release.md) | The way out of a bad release: rollback and Republish for a bad page, a fixed /sw.js the browser installs on its own for a bad worker; never deletes learner data | Accepted |
@@ -113,4 +117,8 @@ record that names the one it supersedes.
 | [0113](0113-releases-need-no-session.md) | Releases need no session: release manifests and catalog text are public like the code, so a phone whose session ended still updates; the first setup waits for the signed-in app | Accepted |
 | [0116](0116-faults-reach-admin-health.md) | Faults from phones (the error's one-word name, its place in Fluent's own code, the release, the browser and system; never its message) ride in the usage statistics to a new Admin › Health, with crashes and failed launches seen at the next launch, a remote switch, and Worker errors left in Workers Logs | Accepted |
 | [0117](0117-keep-private-starts-off.md) | Keep private starts off on Add expression; the line under it says the editor may add it to the official list, and once a release does, the expression's page points to the official card | Accepted |
+| [0118](0118-translation-assistance-in-english.md) | In English, Translate waits for a Translation assistance switch (off by default; Portuguese or Spanish) and shows the meaning and example in place of the English, without moving anything; every card starts in English | Accepted |
 | [0120](0120-who-fluent-is-for.md) | Who Fluent is for: advanced, non-native English speakers, usually executives with little time; every feature and line of copy is judged by whether they would want it | Accepted |
+| [0107](0107-resend-emails-sign-in-codes.md) | Email codes go through Resend from a domain verified there; a code for an address on an example or test domain is relayed, never emailed | Accepted, amended by 0121 |
+| [0121](0121-sign-in-emails-for-mail-apps-that-find-codes.md) | Sign-in emails for mail apps that find codes: "verification code" in the subject, preview and text of every language, one code of six digits in a row spaced by CSS; no OTP-Token header until something reads it | Accepted |
+| [0122](0122-fluent-is-open-source.md) | Fluent's code is open source under the MIT license (not the catalog, audio, name or icon); Support Fluent and the end of Settings say so, with the GitHub link | Accepted |

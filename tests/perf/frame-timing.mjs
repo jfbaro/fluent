@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Frame pacing of the study swipe, screen changes, library scroll and the card's turn with the CPU slowed down
- * (CPU_SLOWDOWN, default 4: roughly a mid-range Android phone against a laptop). Also reports layout and
+ * Frame pacing of the study swipe, screen changes, library scroll, the card's turn and Translate in place with the CPU
+ * slowed down (CPU_SLOWDOWN, default 4: roughly a mid-range Android phone against a laptop). Also reports layout and
  * style recalculation counts during a drag, which should stay near zero because a drag only composites.
  *
  * Mouse input and rAF intervals are proxies. Only physical tests can establish touch-to-display latency.
@@ -12,12 +12,15 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
 import {
+  BASE,
   cardAtRest,
   showMeaning,
   heroText,
   PHONE,
   chromiumLaunchOptions,
   signIn,
+  tabLink,
+  turnOnTranslationAssistance,
   uniqueEmail,
   wait
 } from '../support/fluent.ts';
@@ -29,9 +32,13 @@ const startedAt = new Date().toISOString();
 
 const browser = await chromium.launch(chromiumLaunchOptions());
 try {
-  const ctx = await browser.newContext(PHONE);
+  const ctx = await browser.newContext({ ...PHONE, baseURL: BASE });
   const page = await ctx.newPage();
   await signIn(page, email);
+  // The back of each card offers Translate, which the last rows measure (decision 0118)
+  await turnOnTranslationAssistance(page);
+  await page.goto('/');
+  await page.waitForSelector('article.card .hero');
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Performance.enable');
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOWDOWN });
@@ -107,9 +114,18 @@ try {
   await measure('turn the card over (tap)', async () => {
     await showMeaning(page);
   });
-  // Study and Library are tabs since decision 0084: the tab bar switches between them
+  // The meaning and example change places with their translation: opacity and transform only
+  await measure('translate in place (tap)', async () => {
+    await page.click('article.card button.translate');
+    await wait(500);
+  });
+  await measure('back to English (tap)', async () => {
+    await page.click('article.card button.translate');
+    await wait(500);
+  });
+  // Study and Library are tabs since decision 0084
   await measure('tab: study to library', async () => {
-    await page.click('nav.tabs a[href="/library"]');
+    await tabLink(page, 'Library').click();
     await wait(600);
   });
   await measure('library scroll (fling)', async () => {
@@ -120,7 +136,7 @@ try {
     await wait(300);
   });
   await measure('tab: library to study', async () => {
-    await page.click('nav.tabs a[href="/"]');
+    await tabLink(page, 'Study').click();
     await wait(600);
   });
 

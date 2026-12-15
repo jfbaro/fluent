@@ -108,6 +108,7 @@ export const SECURITY_EVENTS = [
   'code.blockedAccount',
   'verify.wrongCode',
   'email.failed',
+  'email.quotaReached',
   'google.signedIn',
   'google.cancelled',
   'google.unverified',

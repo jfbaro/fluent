@@ -25,6 +25,7 @@ const dictionary: Dictionary = {
   errTooManySeconds: 'Muitos códigos por agora. Tente de novo em {n}\u00a0s.',
   errHumanCheck: 'Não conseguimos confirmar este pedido. Verifique sua conexão e tente de novo.',
   errSignInUnavailable: 'O acesso está indisponível por instantes. Tente de novo em um minuto.',
+  errEmailCodesUsedUp: 'O Fluent não consegue enviar mais códigos por email hoje. Tente de novo amanhã.',
   errWrongCode: 'Esse código não está certo. Confira e tente de novo.',
   errCodeExpired: 'Este código expirou. Peça um novo.',
   resendIn: 'Reenviar código em {n}\u00a0s',
@@ -77,6 +78,8 @@ const dictionary: Dictionary = {
   meaningsEnglishNote:
     'Em inglês você pensa direto em inglês. Quando precisar, o botão Traduzir mostra o significado no seu idioma.',
   meaningsOwnNote: 'No seu idioma você entende na hora. A expressão, o som e o exemplo continuam em inglês.',
+  meaningsEnglishAssistNote:
+    'Em inglês você pensa direto em inglês. Se precisar de ajuda, ative a Ajuda de tradução em Ajustes.',
   newPerDayFewNote: 'Um começo leve. Quando terminar, dá para aprender mais 10.',
   newPerDayGoodNote: 'Um bom começo. Quando terminar, dá para aprender mais 10.',
   newPerDayManyNote: 'Ritmo forte: mais revisões voltam a cada dia.',
@@ -235,8 +238,7 @@ const dictionary: Dictionary = {
   dueNextWeekOne: '1 revisão nos próximos 7\u00a0dias',
   dueNextWeekNone: 'Nada para revisar nos próximos 7\u00a0dias',
   hardestForYou: 'Mais difíceis para você',
-  missedDays: 'Não lembrou em {n} dos últimos {days}\u00a0dias em que estudou',
-  missedOnlyDay: 'Não lembrou no único dia em que estudou',
+  hardestLead: 'As que você menos lembrou ultimamente, a mais difícil primeiro.',
   yourLevel: 'Seu nível',
   levelBasic: 'Básico',
   levelMedium: 'Médio',
@@ -276,7 +278,7 @@ const dictionary: Dictionary = {
   advanced: 'Avançado',
   yourData: 'Seus dados',
   supportLine: 'Feito por {name}\u00a0· Apoie o Fluent',
-  sourceCode: 'Código-fonte no GitHub',
+  openSourceOnGitHub: 'Código aberto no GitHub',
   supportTitle: 'Apoie o Fluent',
   supportBody:
     'Oi! Eu sou {name} e faço o Fluent com muito carinho. Se ele está ajudando o seu inglês, que tal me pagar um café? Qualquer valor me ajuda a continuar fazendo o que eu amo. Sem pressão: o app continua igualzinho para você. Valeu por estar aqui!',
@@ -285,6 +287,8 @@ const dictionary: Dictionary = {
   copyKey: 'Copiar chave',
   keyCopied: 'Chave copiada',
   coffeeOnKofi: 'Pagar um café no Ko-fi',
+  openSourceNote: 'O código do app é aberto.',
+  seeOnGitHub: 'Veja no GitHub',
   offlineDownloads: 'Downloads offline',
   accountBackup: 'Conta e backup',
   day: 'Dia',
@@ -294,6 +298,8 @@ const dictionary: Dictionary = {
   meaningLanguage: 'Idioma do significado',
   translateTo: 'Traduzir para',
   dontTranslate: 'Não traduzir',
+  translationAssistance: 'Ajuda de tradução',
+  translationAssistanceNote: 'Adiciona Traduzir ao verso de cada cartão. Cada cartão continua começando em inglês.',
   preferredAccent: 'Sotaque preferido',
   ukNote:
     'As gravações britânicas ainda não estão prontas, então o Fluent toca inglês americano por enquanto. Sua escolha fica guardada para quando chegarem.',

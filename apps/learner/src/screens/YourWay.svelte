@@ -3,6 +3,7 @@
    * Your way (decision 0079): two choices after the first sign-in on this phone, before the first card. Both can be
    * skipped, and both stay in Settings. Meanings in English or in the learner's own language, and new cards per day.
    * On a phone with no own language (none of Portuguese, Spanish or French), only new cards per day (decision 0093).
+   * In an English interface, the note under English meanings points to Translation assistance (decision 0118).
    */
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import { languageNameIn } from '@fluent/shared/languages';
@@ -24,6 +25,9 @@
     const name = languageNameIn(code.split('-')[0]!, uiLanguage()) ?? code;
     return name.charAt(0).toLocaleUpperCase(uiLanguage()) + name.slice(1);
   };
+
+  /** In English, Translate waits for Translation assistance (decision 0118), so the note says where to find it */
+  const englishNote = $derived(uiLanguage() === 'en' ? t('meaningsEnglishAssistNote') : t('meaningsEnglishNote'));
 
   let meanings = $state<ContentLanguage>(settings.prefs.explanations === 'en' || !own ? 'en' : own);
   let perDay = $state<PerDay>(
@@ -66,7 +70,7 @@
           value={meanings}
           onchange={(v) => (meanings = v)}
         />
-        <p class="choice-note">{meanings === 'en' ? t('meaningsEnglishNote') : t('meaningsOwnNote')}</p>
+        <p class="choice-note">{meanings === 'en' ? englishNote : t('meaningsOwnNote')}</p>
       {/if}
       <h2 class="choice-title">{t('newCardsPerDay')}</h2>
       <Segmented

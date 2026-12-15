@@ -25,6 +25,7 @@ export const en = {
   errTooManySeconds: 'Too many codes for now. Try again in {n}\u00a0s.',
   errHumanCheck: 'We couldn’t confirm this request. Check your connection and try again.',
   errSignInUnavailable: 'Sign-in is briefly unavailable. Try again in a minute.',
+  errEmailCodesUsedUp: 'Fluent can’t email more codes today. Try again tomorrow.',
   errWrongCode: 'That code isn’t right. Check it and try again.',
   errCodeExpired: 'This code has expired. Request a new one.',
   resendIn: 'Resend code in {n}\u00a0s',
@@ -78,6 +79,8 @@ export const en = {
     'In English you think straight in English. When you need it, Translate shows the meaning in your language.',
   meaningsOwnNote:
     'In your language you understand at once. The expression, its sound and the example stay in English.',
+  meaningsEnglishAssistNote:
+    'In English you think straight in English. If you need help, turn on Translation assistance in Settings.',
   newPerDayFewNote: 'A light start. When you finish, you can learn 10 more.',
   newPerDayGoodNote: 'A good start. When you finish, you can learn 10 more.',
   newPerDayManyNote: 'A brisk pace: more reviews come back each day.',
@@ -240,8 +243,7 @@ export const en = {
   dueNextWeekOne: '1 review due in the next 7\u00a0days',
   dueNextWeekNone: 'Nothing due in the next 7\u00a0days',
   hardestForYou: 'Hardest for you',
-  missedDays: 'Missed on {n} of the last {days}\u00a0days you studied it',
-  missedOnlyDay: 'Missed the one day you studied it',
+  hardestLead: 'The ones you missed most lately, hardest first.',
   yourLevel: 'Your level',
   levelBasic: 'Basic',
   levelMedium: 'Medium',
@@ -282,7 +284,7 @@ export const en = {
   advanced: 'Advanced',
   yourData: 'Your data',
   supportLine: 'Made by {name}\u00a0· Support Fluent',
-  sourceCode: 'Source code on GitHub',
+  openSourceOnGitHub: 'Open source on GitHub',
   supportTitle: 'Support Fluent',
   supportBody:
     'Hi! I’m {name}, and I make Fluent with a lot of care. If it’s helping your English, how about buying me a coffee? Any amount helps me keep doing what I love. No pressure: the app stays exactly the same for you. Thanks for being here!',
@@ -291,6 +293,8 @@ export const en = {
   copyKey: 'Copy key',
   keyCopied: 'Key copied',
   coffeeOnKofi: 'Buy a coffee on Ko-fi',
+  openSourceNote: 'The app’s code is open source.',
+  seeOnGitHub: 'See it on GitHub',
   offlineDownloads: 'Offline downloads',
   accountBackup: 'Account & backup',
   day: 'Day',
@@ -300,6 +304,8 @@ export const en = {
   meaningLanguage: 'Meaning language',
   translateTo: 'Translate to',
   dontTranslate: 'Don’t translate',
+  translationAssistance: 'Translation assistance',
+  translationAssistanceNote: 'Adds Translate to the back of every card. Each card still starts in English.',
 
   preferredAccent: 'Preferred accent',
   ukNote:

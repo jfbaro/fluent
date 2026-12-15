@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  assistedChoices,
+  assistedLanguageFor,
   browserTranslation,
   interfaceFor,
+  interfaceOf,
   ownLanguageFor,
   pickedBefore0093,
   translateLanguageFor
@@ -16,6 +19,13 @@ describe('the interface language', () => {
     expect(interfaceFor(['de-DE', 'fr-FR'])).toBe('fr');
     expect(interfaceFor(['ja-JP'])).toBe('en');
     expect(interfaceFor([])).toBe('en');
+  });
+
+  it('is the one chosen in Settings, and the phone’s while the choice is Automatic', () => {
+    expect(interfaceOf('en', ['pt-BR'])).toBe('en');
+    expect(interfaceOf('es', ['en-US'])).toBe('es');
+    expect(interfaceOf('auto', ['pt-BR'])).toBe('pt-BR');
+    expect(interfaceOf('auto', ['en-US', 'pt-BR'])).toBe('en');
   });
 });
 
@@ -45,23 +55,58 @@ describe('the learner’s own language (decision 0093)', () => {
   });
 });
 
-describe('the language Translate shows (decision 0093)', () => {
+describe('the language Translate shows (decisions 0093 and 0118)', () => {
   const choice = (translateTo: 'pt-BR' | 'es' | 'fr' | 'off', translateToChosen: boolean, iface = 'auto') => ({
     translateTo,
     translateToChosen,
     interface: iface
   });
 
-  it('follows the learner’s own language until one is picked in Settings', () => {
+  it('follows the learner’s own language until one is picked in Settings, in Portuguese, Spanish or French', () => {
     expect(translateLanguageFor(choice('off', false), ['es-MX'])).toBe('es');
+    expect(translateLanguageFor(choice('off', false), ['fr-FR', 'en-US'])).toBe('fr');
+    expect(translateLanguageFor(choice('off', false, 'pt-BR'), ['en-US'])).toBe('pt-BR');
+  });
+
+  it('is none in English until Translation assistance is switched on, whatever else the browser speaks (0118)', () => {
     expect(translateLanguageFor(choice('off', false), ['en-US'])).toBeNull();
     expect(translateLanguageFor(choice('pt-BR', false), ['en-US'])).toBeNull();
+    // Chrome lists the language the learner added after English; an English interface still starts without Translate
+    expect(translateLanguageFor(choice('pt-BR', false), ['en-US', 'en', 'pt-BR'])).toBeNull();
+    // English chosen on a Brazilian phone, to read more English
+    expect(translateLanguageFor(choice('pt-BR', false, 'en'), ['pt-BR'])).toBeNull();
   });
 
   it('is the one picked in Settings, or none, whatever the browser speaks', () => {
     expect(translateLanguageFor(choice('pt-BR', true), ['en-US'])).toBe('pt-BR');
+    expect(translateLanguageFor(choice('es', true, 'en'), ['pt-BR'])).toBe('es');
     expect(translateLanguageFor(choice('fr', true), ['pt-BR'])).toBe('fr');
     expect(translateLanguageFor(choice('off', true), ['pt-BR'])).toBeNull();
+  });
+});
+
+describe('Translation assistance in English (decision 0118)', () => {
+  const choice = (translateTo: 'pt-BR' | 'es' | 'fr' | 'off', iface = 'en') => ({
+    translateTo,
+    translateToChosen: false,
+    interface: iface
+  });
+
+  it('starts with the language picked last, then the learner’s own, then Portuguese', () => {
+    expect(assistedLanguageFor(choice('es'), ['pt-BR'])).toBe('es');
+    expect(assistedLanguageFor(choice('off'), ['en-US', 'es-419'])).toBe('es');
+    expect(assistedLanguageFor(choice('off'), ['en-US'])).toBe('pt-BR');
+  });
+
+  it('offers only Portuguese and Spanish: French picked before gives way to the learner’s own or Portuguese', () => {
+    expect(assistedLanguageFor(choice('fr'), ['fr-FR', 'es-ES'])).toBe('es');
+    expect(assistedLanguageFor(choice('fr'), ['fr-FR'])).toBe('pt-BR');
+  });
+
+  it('lists Portuguese and Spanish, and a language picked before that it does not offer, so the pick shows', () => {
+    expect(assistedChoices(null)).toEqual(['pt-BR', 'es']);
+    expect(assistedChoices('es')).toEqual(['pt-BR', 'es']);
+    expect(assistedChoices('fr')).toEqual(['pt-BR', 'es', 'fr']);
   });
 });
 

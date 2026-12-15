@@ -19,3 +19,7 @@ cannot exceed the limit. A code signs in once. Only HMACs are stored, except the
 
 **Amended by [0014](0014-open-sign-up-and-abuse-protection.md):** sign-up is open (an account is created when
 its first code is verified), accounts can be blocked, and the limits and human check described there apply.
+
+**Amended by [0107](0107-resend-emails-sign-in-codes.md):** `email` mode sends through Resend, from a domain verified
+there, instead of Cloudflare Email Service, and a code for an address on a domain kept for examples and tests is
+relayed, never emailed.

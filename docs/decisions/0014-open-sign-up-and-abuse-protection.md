@@ -56,3 +56,7 @@ work is never slowed. `dev-log` is never deployed (setup refuses it).
 **Assumptions to confirm.** The limits and the 200-a-day cap above, including two addresses per browser every 15 minutes. The country an account signed up from is
 kept as Cloudflare's two-letter code, to spot waves of sign-ups. Open sign-up requires email delivery, which
 requires a sending domain and Workers Paid ([0008](0008-sign-in-code-delivery.md)).
+
+**Amended by [0107](0107-resend-emails-sign-in-codes.md):** emails go through Resend's free plan (100 a day for both
+sites), so the owner sets the daily cap well under that; a used-up quota answers `EMAIL_QUOTA_REACHED`, which the
+learner reads as no more email codes today.

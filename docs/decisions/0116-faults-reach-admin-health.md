@@ -138,4 +138,3 @@ Turning usage statistics off in Settings › Advanced still stops every upload; 
   2 µs.
 - At most one more request an hour, only after a fault. D1 keeps one row per phone and day, a few hundred bytes more
   on a day with faults.
-- `tests/perf/frame-timing.mjs` now uses the tab bar (0084): it still looked for a Library button that is gone.
