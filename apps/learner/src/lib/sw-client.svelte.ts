@@ -16,7 +16,8 @@ class ServiceWorkerClient {
   status = $state<SwStatus>({ ...EMPTY });
   supported = 'serviceWorker' in navigator;
 
-  async register(): Promise<void> {
+  /** Registers the worker; `failed` hears why it could not be (decision 0116 counts it) */
+  async register(failed?: (err: unknown) => void): Promise<void> {
     if (!this.supported) return;
     try {
       await navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
@@ -37,6 +38,7 @@ class ServiceWorkerClient {
       );
     } catch (err) {
       console.warn('service worker registration failed', err);
+      failed?.(err);
     }
   }
 

@@ -77,7 +77,8 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
       signUp: settings.mode,
       humanCheck: humanCheckEnabled(env) ? { siteKey: env.TURNSTILE_SITE_KEY! } : null,
       google: googleEnabled(env) ? { signUp: settings.chosen } : null,
-      adminCodes: await adminCodesAllowed(env)
+      adminCodes: await adminCodesAllowed(env),
+      emailSender: env.OTP_DELIVERY === 'email' && env.SENDER_EMAIL ? env.SENDER_EMAIL : null
     };
     return json(options);
   }
@@ -164,7 +165,8 @@ export default {
       return withSecurityHeaders(await route(request, env, ctx));
     } catch (err) {
       if (err instanceof HttpError) return withSecurityHeaders(fail(err.status, err.code, err.message, err.retryAfter));
-      console.error('unhandled', err instanceof Error ? err.message : String(err));
+      // The error itself, so Workers Logs keeps its stack and groups it under Issues (decision 0116)
+      console.error('unhandled', err instanceof Error ? err : String(err));
       return withSecurityHeaders(fail(500, 'SERVER_ERROR', 'Something went wrong. Try again.'));
     }
   },

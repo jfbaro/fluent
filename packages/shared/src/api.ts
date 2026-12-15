@@ -1,6 +1,6 @@
 /** JSON contracts between the PWAs and the Worker under /api/v1. */
 
-import type { HistogramName } from './usage.ts';
+import type { FaultKind, HistogramName, UsageContext } from './usage.ts';
 
 export type Role = 'learner' | 'admin';
 
@@ -39,6 +39,8 @@ export interface SignInOptions {
   google: { signUp: SignUpChoice } | null;
   /** The owner opened the break-glass window: the admin accepts email codes for now (decision 0022) */
   adminCodes: boolean;
+  /** The address sign-in emails come from, only where codes are emailed (decision 0124); null when an administrator relays them */
+  emailSender: string | null;
 }
 
 /** POST /api/v1/auth/google/start: the app goes to this address to sign in with Google */
@@ -253,13 +255,71 @@ export interface UsageReport {
   gestures: { value: string; installs: number }[];
   explanations: { value: string; installs: number }[];
   standalone: { value: string; installs: number }[];
-  errors: { message: string; source: string; count: number; learners: number }[];
   /** Days of the period with a plan, per phone, by how far the plan got */
   plans: Record<PlanReach, number>;
   /** Sign-up weeks, newest first, all time rather than the period */
   cohorts: UsageCohort[];
   /** Learners who stopped, the most recent first, all time rather than the period */
   stopped: StoppedLearner[];
+}
+
+/**
+ * What the Health page sums for each release and each browser (decision 0116). Each comes from its faults and, for
+ * phones on a release from before 0116 that send no faults, from the counter that already counted it.
+ */
+export const HEALTH_PROBLEMS = ['crashes', 'launches', 'errors', 'saves', 'audio', 'offline', 'space'] as const;
+export type HealthProblem = (typeof HEALTH_PROBLEMS)[number];
+
+export interface HealthRow {
+  /** A release as phones report it ("12·a1b2c3d4"), or a browser and system ("safari 26 · ios 26") */
+  key: string;
+  phones: number;
+  launches: number;
+  /** Launch to the first screen */
+  launchMs: UsageTiming;
+  /** Frames drawn while the study card, screens and the library moved, and of them the ones drawn late */
+  frames: { total: number; slow: number };
+  problems: Record<HealthProblem, number>;
+}
+
+/** One fault as phones reported it, over the period */
+export interface HealthFault {
+  kind: FaultKind;
+  name: string;
+  where: string;
+  count: number;
+  phones: number;
+  /** Release generations it happened on, newest first; 0 when the phone could not tell */
+  generations: number[];
+  /** Browsers and systems it happened on, the most phones first */
+  platforms: string[];
+}
+
+/** GET /api/v1/admin/health: how releases run on learners' phones (decision 0116) */
+export interface HealthReport {
+  days: number;
+  /** First day included, YYYY-MM-DD */
+  from: string;
+  /** Phones record fault details: the switch on this page */
+  diagnostics: boolean;
+  /** Newest release first */
+  releases: HealthRow[];
+  /** The most phones first */
+  platforms: HealthRow[];
+  /** The most frequent first, at most 50 */
+  faults: HealthFault[];
+  /** From each phone's latest day in the period */
+  storage: {
+    phones: number;
+    /** Less than a tenth of what the browser allows this site is left */
+    nearlyFull: number;
+    /** The browser has not promised to keep this site's data when the phone runs short of space */
+    notPersisted: number;
+    /** iPhones in a browser tab: Safari may delete a site's data after 7 days without a visit */
+    iphoneTab: number;
+    /** A newer release found by the phone waits for this */
+    waiting: Record<NonNullable<UsageContext['updateWaits']>, number>;
+  };
 }
 
 /** GET /api/v1/admin/support: Ko-fi payments (docs/decisions/0013) */

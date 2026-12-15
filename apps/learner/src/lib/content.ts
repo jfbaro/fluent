@@ -35,6 +35,11 @@ function readReleaseMeta(): { generation: number; manifestUrl: string } | null {
   return { generation: Number(gen) || 0, manifestUrl: url };
 }
 
+/** The release generation this page was published with, before its content loads; 0 when the page names none */
+export function pageGeneration(): number {
+  return readReleaseMeta()?.generation ?? 0;
+}
+
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { credentials: 'same-origin' });
   if (res.status === 401) throw new SignedOutError('signed out');

@@ -10,6 +10,7 @@
   import { SECTIONS, sectionOf, type Section } from './lib/sections.ts';
   import { needsSignIn, session, signOut, startSession } from './lib/session.svelte.ts';
   import Catalog from './screens/Catalog.svelte';
+  import Health from './screens/Health.svelte';
   import Overview from './screens/Overview.svelte';
   import People from './screens/People.svelte';
   import Releases from './screens/Releases.svelte';
@@ -90,6 +91,7 @@
       {#if feedback.error}<p class="alert" role="alert">{feedback.error}</p>{/if}
       {#if section === 'overview'}<Overview />
       {:else if section === 'usage'}<Usage />
+      {:else if section === 'health'}<Health />
       {:else if section === 'users'}<People self={session.me.id} />
       {:else if section === 'submissions'}<Submissions />
       {:else if section === 'catalog'}<Catalog />

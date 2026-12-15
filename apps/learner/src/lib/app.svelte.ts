@@ -40,6 +40,7 @@ import { study } from './study.svelte.ts';
 import { forgetLibrary } from './library-memo.ts';
 import { forgetDraft } from './add-draft.ts';
 import { homeScreen } from './home-screen.svelte.ts';
+import { runShown } from './last-run.ts';
 import { sw } from './sw-client.svelte.ts';
 import { usage } from './usage.ts';
 import { records as usageRecords } from './usage-store.ts';
@@ -78,7 +79,7 @@ class AppState {
       void this.flushOutbox();
     });
     addEventListener('offline', () => (this.online = false));
-    void sw.register();
+    void sw.register((err) => usage.fault('worker', err, 'register'));
     watchForReleases(() => router.route.name);
     // The worker was refused a new release: ask the Worker whether this phone's session has ended (decision 0106)
     $effect.root(() => {
@@ -89,7 +90,12 @@ class AppState {
     let readable = true;
     // The phone's language, loaded while the account is read: what someone signed out sees (decision 0083)
     const copy = prepareInterface();
-    const account = await readLocalAccount().catch(() => ((readable = false), undefined));
+    const account = await readLocalAccount().catch((err: unknown) => {
+      // The learner's data could not be read: Sign in shows, as if signed out (decision 0116 counts it)
+      readable = false;
+      usage.fault('boot', err, 'account');
+      return undefined;
+    });
     if (!account || account.locked) {
       this.pendingEmail = account?.email ?? '';
       await copy;
@@ -99,6 +105,7 @@ class AppState {
       if (!name.startsWith('sign-in') && name !== 'welcome')
         router.go(account ? '/sign-in' : '/welcome', { replace: true, direction: 'none' });
       if (readable) this.started();
+      else runShown();
       return;
     }
     await this.open(account);
@@ -110,6 +117,7 @@ class AppState {
    * opening Fluent three times (R53).
    */
   private started(): void {
+    runShown();
     requestAnimationFrame(() => sw.booted());
   }
 
@@ -183,7 +191,9 @@ class AppState {
         return;
       }
       console.error('boot failed', err);
-      usage.count('error.boot');
+      // Before usage.start this is kept for the next launch to count, as the learner's data may not have opened (R122)
+      usage.fault('boot', err);
+      runShown();
       this.boot = 'failed';
     }
   }

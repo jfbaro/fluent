@@ -6,7 +6,9 @@
  *   GET  /api/v1/admin/usage/export    raw daily summaries as JSON, for deeper analysis
  *
  * Each (user, install, day) keeps only its highest revision, so retries and repeated uploads of a
- * day that is still growing are harmless.
+ * day that is still growing are harmless. Faults (decision 0116) arrive inside the days and are read by health.ts;
+ * while the owner has their details switched off, they are dropped here and the answer tells phones to stop. The
+ * browser and system each day names are read here from the upload's User-Agent header.
  */
 import {
   HISTOGRAM_NAMES,
@@ -18,7 +20,6 @@ import {
   ratingsIn,
   sanitizeDay,
   type Platform,
-  type UsageError,
   type UsageDay,
   type UsageUploadResult
 } from '@fluent/shared/usage';
@@ -29,9 +30,18 @@ import { exceededLimit } from './protection.ts';
 import { HttpError, json, readJson } from './http.ts';
 import { cohorts, stopped, type LearnerActivity } from './retention.ts';
 import { DAY_MS, utcDay } from '@fluent/shared/time';
+import { browserAndSystem } from '@fluent/shared/user-agent';
 
 const INSTALL_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const REPORT_DAYS = [7, 30, 90];
+
+/** The owner's switch for fault details (decision 0116): on unless switched off in the admin */
+export async function diagnosticsOn(env: Env): Promise<boolean> {
+  const row = await env.DB.prepare(`SELECT value FROM app_settings WHERE key = 'diagnostics'`).first<{
+    value: string;
+  }>();
+  return row?.value !== 'off';
+}
 
 export async function receiveUsage(request: Request, env: Env): Promise<Response> {
   const user = await requireUser(request, env);
@@ -49,6 +59,9 @@ export async function receiveUsage(request: Request, env: Env): Promise<Response
     throw new HttpError(400, 'INVALID_DAYS');
 
   const now = Date.now();
+  const diagnostics = await diagnosticsOn(env);
+  // The browser and system come from the upload's own header (decision 0116), so no phone carries a parser for them
+  const agent = request.headers.get('User-Agent') ?? '';
   // Days are UTC days (decision 0015). Device clocks drift; a day more than one day ahead of the server, or older
   // than the device keeps, is refused.
   const latest = utcDay(now + DAY_MS);
@@ -60,6 +73,10 @@ export async function receiveUsage(request: Request, env: Env): Promise<Response
     const revision = entry?.revision;
     if (!data || data.day !== entry.day || typeof revision !== 'number' || !Number.isInteger(revision) || revision < 1)
       continue;
+    if (!diagnostics) delete data.faults;
+    const { browser, os } = browserAndSystem(agent, data.context.platform);
+    data.context.browser = browser;
+    data.context.os = os;
     if (data.day > latest || data.day < earliest) {
       accepted.push({ day: data.day, revision }); // acknowledged so the device stops resending it
       continue;
@@ -74,10 +91,10 @@ export async function receiveUsage(request: Request, env: Env): Promise<Response
     accepted.push({ day: data.day, revision });
   }
   if (statements.length) await env.DB.batch(statements);
-  return json({ accepted } satisfies UsageUploadResult);
+  return json({ accepted, diagnostics } satisfies UsageUploadResult);
 }
 
-interface Row {
+export interface Row {
   email: string;
   install_id: string;
   day: string;
@@ -85,13 +102,13 @@ interface Row {
   data: string;
 }
 
-function periodOf(url: URL): { days: number; from: string } {
+export function periodOf(url: URL): { days: number; from: string } {
   const asked = Number(url.searchParams.get('days'));
   const days = REPORT_DAYS.includes(asked) ? asked : 30;
   return { days, from: utcDay(Date.now() - (days - 1) * DAY_MS) };
 }
 
-async function rowsSince(env: Env, from: string): Promise<Row[]> {
+export async function rowsSince(env: Env, from: string): Promise<Row[]> {
   const { results } = await env.DB.prepare(
     `SELECT u.email, d.install_id, d.day, d.received_at, d.data FROM usage_days d JOIN users u ON u.id = d.user_id
       WHERE d.day >= ? ORDER BY d.day`
@@ -101,7 +118,7 @@ async function rowsSince(env: Env, from: string): Promise<Row[]> {
   return results;
 }
 
-function parse(row: Row): UsageDay | null {
+export function parse(row: Row): UsageDay | null {
   try {
     return sanitizeDay(JSON.parse(row.data));
   } catch {
@@ -167,7 +184,6 @@ export async function usageReport(env: Env, url: URL): Promise<Response> {
     { installs: Set<string>; days: Set<string>; data: UsageDay; lastUploadAt: number }
   >();
   const latestByInstall = new Map<string, UsageDay>();
-  const errors = new Map<string, UsageError & { learners: Set<string> }>();
 
   for (const row of rows) {
     const data = parse(row);
@@ -196,12 +212,6 @@ export async function usageReport(env: Env, url: URL): Promise<Response> {
     mergeDay(l.data, data);
     l.lastUploadAt = Math.max(l.lastUploadAt, row.received_at);
     latestByInstall.set(row.install_id, data); // rows are ordered by day, so the last one wins
-    for (const e of data.errors) {
-      const key = `${e.message}\u0000${e.source}`;
-      const found = errors.get(key) ?? errors.set(key, { ...e, count: 0, learners: new Set() }).get(key)!;
-      found.count += e.count;
-      found.learners.add(row.email);
-    }
   }
 
   const tally = (pick: (d: UsageDay) => string | undefined) => {
@@ -245,10 +255,6 @@ export async function usageReport(env: Env, url: URL): Promise<Response> {
     standalone: tally((d) =>
       d.context.standalone === undefined ? undefined : d.context.standalone ? 'installed' : 'browser tab'
     ),
-    errors: [...errors.values()]
-      .map(({ learners: who, ...e }) => ({ ...e, learners: who.size }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 30),
     plans,
     cohorts: cohorts(activity, now),
     stopped: stopped(activity, now)

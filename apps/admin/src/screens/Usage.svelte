@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
-   * Usage statistics (decision 0011): what learners do, how fast the app is on their phones and what goes wrong.
-   * Counts and timings only; no card, note or answer is ever uploaded, so none can appear here.
+   * Usage statistics (decision 0011): what learners do and how fast the app is on their phones; what goes wrong is on
+   * Health (decision 0116). Counts and timings only; no card, note or answer is ever uploaded, so none can appear here.
    */
   import type { UsageReport, UsageSummary, UsageTiming } from '@fluent/shared/api';
   import Segmented from '@fluent/shared/components/Segmented.svelte';
@@ -560,26 +560,6 @@
         </div>
       </Panel>
 
-      <Panel title="Errors">
-        {#if !report.errors.length}
-          <p class="empty">No errors reported in this period.</p>
-        {:else}
-          <ul class="rows">
-            {#each report.errors as e (e.message + e.source)}
-              <li>
-                <div class="error">
-                  <strong>{e.message}</strong>
-                  <span class="meta">
-                    {joinMeta([e.source || 'unknown source', plural(e.learners, 'learner', 'learners')])}
-                  </span>
-                </div>
-                <span class="value">{formatCount(e.count)}×</span>
-              </li>
-            {/each}
-          </ul>
-        {/if}
-      </Panel>
-
       <details class="panel notes" bind:open={notesOpen}>
         <summary>
           <span class="panel-title">What each number means</span>
@@ -653,13 +633,6 @@
   /* The row's words wrap, so its count stays on the right */
   .layout {
     flex: 1 1 0;
-  }
-  .error {
-    flex: 1 1 0;
-    min-width: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
   }
   .sub {
     display: block;

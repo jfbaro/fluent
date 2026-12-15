@@ -6,6 +6,7 @@
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
   import { app } from '../lib/app.svelte.ts';
+  import { mailboxFor } from '../lib/mailbox.ts';
   import { t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { RESEND_AFTER_S, resendLabel, signInError } from '../lib/sign-in.ts';
@@ -14,6 +15,10 @@
   let code = $state('');
   /** An administrator relays codes (decision 0076): the person who invited you gives it, no email comes */
   const relayed = $derived(app.signInOptions?.signUp === 'invite');
+  /** The learner's mailbox, when the code is emailed and the address is on a provider we know (decision 0124) */
+  const mailbox = $derived(
+    relayed || !app.signInOptions?.emailSender ? null : mailboxFor(app.pendingEmail, app.signInOptions.emailSender)
+  );
   let busy = $state(false);
   let focused = $state(false);
   let error = $state('');
@@ -118,6 +123,11 @@
           <EmailAddress address={app.pendingEmail} />
         </strong>
       </p>
+      {#if mailbox}
+        <a class="btn-secondary mailbox" href={mailbox.url} target="_blank" rel="noopener noreferrer">
+          <Icon name="mail" size={22} />{t('openMailbox', { name: mailbox.name })}
+        </a>
+      {/if}
       <label class="boxes" aria-label={t('codeLabel')}>
         <input
           bind:this={input}
@@ -169,6 +179,10 @@
   .screen-lead strong {
     color: var(--ink);
     font-weight: 700;
+  }
+  .mailbox {
+    margin: -8px 0 26px;
+    text-decoration: none;
   }
   .boxes {
     position: relative;

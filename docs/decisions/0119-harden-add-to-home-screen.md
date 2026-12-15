@@ -96,12 +96,13 @@ phone. The audit found six faults, one wrong sentence and one gap.
 - First open of the Home Screen app on an iPhone is counted once in Admin › Usage.
 
 **Cost.** One more line in the steps (the quiet line about other apps, hidden on short screens), 0.5 KB gzipped on the
-scripts the first card waits for (120.06 KB on main, 120.54 KB here), and one more place to revalidate with each iOS
-release ([platform register](../quality/platform-optimisations.md)). That is a little over the budget of 120.5 KB, so
-the budget `learner launch scripts` goes to 121 KB. The new lines of copy in the four languages, the Safari 27 path
-and the failure and dismissal handling are what the half kilobyte buys; no dependency is added. `layout.spec.ts` checks the sheet at 393 x 659, what is
-left of an iPhone 15 Pro under Safari's bars: in four languages and for Safari 27, 26 and earlier it shows whole,
-with Got it and the arrow in sight. At 375 x 553, an SE under Safari's bars, the Safari 27 sheet is 5 pt taller than
-the screen and scrolls; shortening its first step to one line would gain 8 pt. A learner who chose Safari's Bottom or
-Top layout still sees an arrow at the corner while Share stands elsewhere, as before. A stale `installed` flag can
-hide Settings' row on Android if Chrome stays silent after the app is removed.
+scripts the first card waits for (121.72 KB on main, 122.21 KB here), and one more place to revalidate with each iOS
+release ([platform register](../quality/platform-optimisations.md)). That is over the budgets of 122 KB for those
+scripts and 170 KB for all learner scripts (170.03 KB here), so they go to 122.5 and 170.5 KB. The new lines of copy in
+the four languages, the Safari 27 path and the failure and dismissal handling are what the half kilobyte buys; no
+dependency is added. `layout.spec.ts` checks the sheet at 393 x 659, what is left of an iPhone 15 Pro under Safari's
+bars: in four languages and for Safari 27, 26 and earlier it shows whole, with Got it and the arrow in sight. At 375 x
+553, an SE under Safari's bars, the Safari 27 sheet is 5 pt taller than the screen and scrolls; shortening its first
+step to one line would gain 8 pt. A learner who chose Safari's Bottom or Top layout still sees an arrow at the corner
+while Share stands elsewhere, as before. A stale `installed` flag can hide Settings' row on Android if Chrome stays
+silent after the app is removed.
