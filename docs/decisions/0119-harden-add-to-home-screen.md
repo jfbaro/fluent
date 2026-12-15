@@ -95,9 +95,11 @@ phone. The audit found six faults, one wrong sentence and one gap.
   the app, it does again.
 - First open of the Home Screen app on an iPhone is counted once in Admin › Usage.
 
-**Cost.** One more line in the steps (the quiet line about other apps, hidden on short screens), about 1 KB of the
-learner script, and one more place to revalidate with each iOS release
-([platform register](../quality/platform-optimisations.md)). `layout.spec.ts` checks the sheet at 393 x 659, what is
+**Cost.** One more line in the steps (the quiet line about other apps, hidden on short screens), 0.5 KB gzipped on the
+scripts the first card waits for (120.06 KB on main, 120.54 KB here), and one more place to revalidate with each iOS
+release ([platform register](../quality/platform-optimisations.md)). That is a little over the budget of 120.5 KB, so
+the budget `learner launch scripts` goes to 121 KB. The new lines of copy in the four languages, the Safari 27 path
+and the failure and dismissal handling are what the half kilobyte buys; no dependency is added. `layout.spec.ts` checks the sheet at 393 x 659, what is
 left of an iPhone 15 Pro under Safari's bars: in four languages and for Safari 27, 26 and earlier it shows whole,
 with Got it and the arrow in sight. At 375 x 553, an SE under Safari's bars, the Safari 27 sheet is 5 pt taller than
 the screen and scrolls; shortening its first step to one line would gain 8 pt. A learner who chose Safari's Bottom or
