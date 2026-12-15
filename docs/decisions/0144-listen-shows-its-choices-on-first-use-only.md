@@ -34,5 +34,5 @@ at once. The browser tests that changed a choice on the returning screen now do 
 
 **Amended the same day: the player's buttons.** In the player, Speed and Time to think each opened one sheet with every
 Listen choice. On a phone that sheet filled the screen, left no backdrop to tap and had no button, so the owner could
-not close it (R163). Each of the two buttons now opens only its own choice, with a Close button; Replay instructions
+not close it (R169). Each of the two buttons now opens only its own choice, with a Close button; Replay instructions
 sits with Time to think. Guidance and the order of the missed expressions are changed in Settings › Listen only.
