@@ -34,6 +34,11 @@ Commands, each safe to re-run:
             into content/audio/audio-manifest.json; Listen's other meanings and narration into
             content/audio/listen-manifest.json. Clips that failed the check, that say words the catalog has since
             changed, or whose card left the catalog are left out; their recordings stay in the seed.
+  archive   Write audio/archive/fluent-recordings-<date>.tar: the seed as FLAC, what was recorded, checked and heard,
+            the character count and the app clips the manifests name, each with its SHA-256 (decision 0146). The
+            recordings never go into Git; this file goes to Google Drive.
+  restore   Put an archive back into the work folder (or --into another), checking every file; never overwrites a
+            file that differs. Decodes the seed back to WAV, so every command above works as before.
 
 On the Mac (Python 3.9+, ffmpeg; Whisper in ~/.venvs/fluent-audio for the check):
   npm run audio:plan
@@ -46,6 +51,7 @@ On the Mac (Python 3.9+, ffmpeg; Whisper in ~/.venvs/fluent-audio for the check)
   python3 tools/audio/generate_audio.py verdict --ok NAME.wav --redo OTHER.wav   # after listening to review.html
   python3 tools/audio/generate_audio.py master --archive-flac
   npm run deploy                                                       # uploads only new clips
+  npm run audio:archive                                                # then upload the file to Google Drive
 The Google key is read from GOOGLE_TTS_API_KEY or ~/.config/fluent/google-tts-key; ElevenLabs from
 ELEVENLABS_API_KEY. Never put a key in this repository or on the command line.
 """
@@ -72,6 +78,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import clip_check  # noqa: E402
 import listening_pages  # noqa: E402
+import recordings_archive  # noqa: E402
 from spoken_lines import (  # noqa: E402
     CATALOG, KINDS, LANGUAGES, LISTEN_PROMPTS, ROOT, accepted_forms, build_lines, card_lines, load_cards,
     load_prompts, prompt_lines, sample_cards, sample_prompts,
@@ -83,6 +90,7 @@ SEED_ROOT = AUDIO_DIR / "seed"
 SAMPLES_DIR = AUDIO_DIR / "samples"
 FLAC_ROOT = AUDIO_DIR / "seed-flac"
 APP_DIR = AUDIO_DIR / "app"
+ARCHIVE_DIR = AUDIO_DIR / "archive"
 LEDGER = AUDIO_DIR / "characters.json"
 COMPARISON = SAMPLES_DIR / "compare.json"
 AUDIO_MANIFEST = ROOT / "content/audio/audio-manifest.json"
@@ -676,6 +684,15 @@ def loudness(src: Path) -> dict:
     return json.loads(log[log.rfind("{"): log.rfind("}") + 1])
 
 
+def flac_copy(src: Path, flac_dir: Path) -> Path:
+    """The seed clip's lossless FLAC copy, written again only when the clip is newer than it"""
+    flac = flac_dir / f"{src.stem}.flac"
+    if not flac.exists() or flac.stat().st_mtime_ns < src.stat().st_mtime_ns:
+        flac_dir.mkdir(parents=True, exist_ok=True)
+        ffmpeg("-i", str(src), "-c:a", "flac", "-compression_level", "8", str(flac))
+    return flac
+
+
 def master_one(src: Path, bitrate: int) -> tuple[str, int, int]:
     with wave.open(str(src), "rb") as w:
         rate = w.getframerate()
@@ -748,9 +765,7 @@ def cmd_master(args):
         else:
             digest, size, rate = master_one(src, args.bitrate)
         if args.archive_flac:
-            flac = store.flac / f"{src.stem}.flac"
-            if not flac.exists() or flac.stat().st_mtime_ns < src.stat().st_mtime_ns:
-                ffmpeg("-i", str(src), "-c:a", "flac", "-compression_level", "8", str(flac))
+            flac_copy(src, store.flac)
         with lock:
             cache[key] = {"sha256": digest, "bytes": size, "rate": rate}
             rates.add(rate)
@@ -786,6 +801,61 @@ def cmd_master(args):
         print(f"  {unchecked:,} clips have not been checked yet: run the check command.")
 
 
+def manifest_clips() -> set[str]:
+    """The SHA-256 of every app clip the manifests in Git name: Study's, Listen's meanings and its narration"""
+    study = read_json(AUDIO_MANIFEST, {})
+    listen = read_json(LISTEN_MANIFEST, {})
+    return {c["sha256"] for c in study.get("clips", []) + listen.get("clips", []) + listen.get("prompts", [])}
+
+
+def cmd_archive(args):
+    if not shutil.which("ffmpeg"):
+        sys.exit("ffmpeg not found. On macOS: brew install ffmpeg")
+    voice_dirs = sorted(p for p in SEED_ROOT.glob("*") if p.is_dir())
+    if not voice_dirs:
+        sys.exit(f"Nothing recorded in {SEED_ROOT}: there is nothing to archive.")
+    for voice in voice_dirs:
+        wavs = sorted(voice.glob("*.wav"))
+        with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
+            list(pool.map(lambda src: flac_copy(src, FLAC_ROOT / voice.name), wavs))
+        print(f"{voice.name}: {len(wavs):,} seed clips have a current FLAC copy in {shown(FLAC_ROOT / voice.name)}.")
+    named = manifest_clips()
+    absent = sorted(sha for sha in named if not (APP_DIR / f"{sha}.mp3").exists())
+    members = recordings_archive.archive_members(AUDIO_DIR, named)
+    out = Path(args.out) if args.out else ARCHIVE_DIR / f"fluent-recordings-{datetime.now():%Y-%m-%d}.tar"
+    size = recordings_archive.write_archive(AUDIO_DIR, members, out)
+    print(f"Archive: {out} ({size / 1e6:,.1f} MB, {len(members):,} files and their SHA-256).")
+    if absent:
+        print(f"  {len(absent):,} app clips the manifests name are not in {APP_DIR}, such as {absent[0]}.mp3;"
+              " master makes them again from the seed.")
+    print("  Upload it to the \"Fluent recordings\" folder in Google Drive, then delete all but the two newest there"
+          " (docs/audio/audio-pipeline-spec.md, section 9).")
+
+
+def cmd_restore(args):
+    if not shutil.which("ffmpeg"):
+        sys.exit("ffmpeg not found. On macOS: brew install ffmpeg")
+    into = Path(args.into).resolve() if args.into else AUDIO_DIR
+    try:
+        done = recordings_archive.restore_archive(Path(args.archive), into)
+    except (ValueError, OSError) as error:
+        sys.exit(f"Nothing restored: {error}")
+    decoded = 0
+    for flac_dir in sorted(p for p in (into / "seed-flac").glob("*") if p.is_dir()):
+        for flac in sorted(flac_dir.glob("*.flac")):
+            wav = into / "seed" / flac_dir.name / f"{flac.stem}.wav"
+            if wav.exists():
+                continue
+            wav.parent.mkdir(parents=True, exist_ok=True)
+            ffmpeg("-i", str(flac), "-c:a", "pcm_s16le", "-map_metadata", "-1", str(wav))
+            # As old as its FLAC copy, so the next archive does not encode it again
+            stamp = flac.stat()
+            os.utime(wav, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+            decoded += 1
+    print(f"Restored into {into}: {done.written:,} files written, {done.unchanged:,} already there and identical,"
+          f" {decoded:,} seed clips decoded from FLAC to WAV.")
+
+
 def write_manifest(path: Path, value: dict):
     replace_text(path, json.dumps(value, ensure_ascii=False, indent=1) + "\n")
 
@@ -793,7 +863,7 @@ def write_manifest(path: Path, value: dict):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
-    for name in ("plan", "sample", "compare", "generate", "check", "verdict", "master"):
+    for name in ("plan", "sample", "compare", "generate", "check", "verdict", "master", "archive", "restore"):
         s = sub.add_parser(name)
         s.add_argument("--workers", type=int, default=4)
         s.add_argument("--provider", choices=sorted(PROVIDERS), default="google")
@@ -830,9 +900,14 @@ def main(argv=None):
         if name == "master":
             s.add_argument("--bitrate", type=int, choices=[48, 64, 96, 128], default=64)
             s.add_argument("--archive-flac", action="store_true", help="also write lossless FLAC copies")
+        if name == "archive":
+            s.add_argument("--out", help="where to write the archive (default: audio/archive/fluent-recordings-DATE.tar)")
+        if name == "restore":
+            s.add_argument("archive", help="the archive file, as downloaded from Google Drive")
+            s.add_argument("--into", help="the work folder to restore into (default: FLUENT_AUDIO_DIR or audio/)")
     args = p.parse_args(argv)
     {"plan": cmd_plan, "sample": cmd_sample, "compare": cmd_compare, "generate": cmd_generate, "check": cmd_check,
-     "verdict": cmd_verdict, "master": cmd_master}[args.command](args)
+     "verdict": cmd_verdict, "master": cmd_master, "archive": cmd_archive, "restore": cmd_restore}[args.command](args)
 
 
 if __name__ == "__main__":
