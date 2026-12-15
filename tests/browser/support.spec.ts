@@ -69,7 +69,7 @@ test('Ko-fi payments are verified, stored once, keep private messages private an
 
 const PIX_KEY = '022ca4df-05c7-4c2f-b966-a28cd1f8b24b';
 
-test('the last lines of Settings offer Support Fluent: a short note, a coffee on Jean’s Ko-fi page outside the app, and Pix with its QR code and Copy key', async ({
+test('the last lines of Settings offer Support Fluent: a short note, that the code is open source, a coffee on Jean’s Ko-fi page outside the app, and Pix with its QR code and Copy key', async ({
   context,
   learner: { page }
 }) => {
@@ -94,12 +94,20 @@ test('the last lines of Settings offer Support Fluent: a short note, a coffee on
 
   const sheet = page.getByRole('dialog', { name: 'Support Fluent' });
   await expect(sheet.getByText('I’m Jean, and I make Fluent', { exact: false })).toBeVisible();
+  // Before the ways to give, a line under the note says the code is open source and leads to it (decision 0122)
+  const code = sheet.getByRole('link', { name: 'The app’s code is open source. See it on GitHub' });
+  await expect(code).toBeInViewport();
+  await expect(code).toHaveAttribute('href', 'https://github.com/jfbaro/fluent');
+  await expect(code).toHaveAttribute('target', '_blank');
+  await expect(code).toHaveAttribute('rel', 'noopener noreferrer');
+  expect((await code.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   // On a phone the key's Copy button shows as the note opens; the QR code, for another phone, comes after it
   const copy = sheet.getByRole('button', { name: 'Copy key' });
   await expect(copy).toBeInViewport();
   const qr = sheet.getByRole('img', { name: 'Pix QR code' });
   expect((await copy.boundingBox())!.y).toBeLessThan((await qr.boundingBox())!.y);
   const kofi = sheet.getByRole('link', { name: 'Buy a coffee on Ko-fi' });
+  expect((await code.boundingBox())!.y).toBeLessThan((await kofi.boundingBox())!.y);
   await expect(kofi).toHaveAttribute('href', 'https://ko-fi.com/jfbaro');
   await expect(kofi).toHaveAttribute('target', '_blank');
   await expect(kofi).toHaveAttribute('rel', 'noopener noreferrer');

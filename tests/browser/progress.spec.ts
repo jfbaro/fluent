@@ -1,7 +1,7 @@
 /** Progress, computed on the phone from local history (requirements: Progress). */
 import type { Page } from '@playwright/test';
 import { seedDemoHistory, seedUsageDays, setEstimateGain } from '../support/demo-history.ts';
-import { localCount, settingsSaved, showMeaning } from '../support/fluent.ts';
+import { fadesAtEnd, localCount, settingsSaved, showMeaning } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 /** The row of Progress with this title: "Your level" also says "new cards", so a row is found by its title alone */
@@ -84,25 +84,63 @@ test('Progress shows the target, time and days studied, what comes up and the ha
   await expect(metric(page, 'Days studied')).toHaveCount(0);
   await expect(metric(page, 'Time studied')).toBeVisible();
 
-  // Coming up: seven days from today, today's 14 cards still due in the plan among them.
+  // Coming up: the seven days after today (decision 0104); what is due today is Study's.
   const coming = page.locator('.chart').nth(1);
   await expect(coming.locator('.col')).toHaveCount(7);
   const due = (await page.locator('table.visually-hidden').nth(1).locator('td').allTextContents()).map(Number);
-  expect(due[0]).toBeGreaterThanOrEqual(14);
   const total = due.reduce((a, b) => a + b, 0);
+  expect(total).toBeGreaterThan(0);
   await expect(page.getByText(`${total} reviews due in the next 7 days`)).toBeVisible();
 
-  // The expressions missed most lately, hardest first; one opens its page.
+  // The expressions missed most lately, hardest first, each with its meaning (decision 0104); one opens its page.
+  await expect(page.getByText('The ones you missed most lately, hardest first.')).toBeVisible();
   const hardest = page.locator('ul.hardest li');
   await expect(hardest).toHaveCount(5);
-  await expect(hardest.first()).toContainText(
-    /Missed (on \d of the last \d\u00a0days you studied it|the one day you studied it)/
-  );
+  const meanings = (await hardest.locator('.meaning').allTextContents()).map((m) => m.trim());
+  expect(meanings).toHaveLength(5);
+  expect(new Set(meanings).size, 'each row says something of its own').toBe(5);
   const term = (await hardest.first().locator('.term').textContent())?.trim() ?? '';
   await hardest.first().getByRole('button').click();
   await expect(page).toHaveURL(/\/library\/[^/]+$/);
   await expect(page.getByText(term, { exact: true }).first()).toBeVisible();
 });
+
+test(
+  'the reviews done and the reviews coming up show the same days in the same order, each bar with its number (R107)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await seedDemoHistory(page);
+    await page.goto('/progress');
+    const charts = page.locator('.chart');
+    await expect(charts).toHaveCount(2);
+    // The page runs on under the bottom of the card: its last line in view fades out instead of being cut through.
+    await expect.poll(() => fadesAtEnd(page)).toBe(true);
+    const days = (chart: number) => charts.nth(chart).locator('.axis-tick').allTextContents();
+    expect(await days(1)).toEqual(await days(0));
+    // Today closes the reviews done, and stands out; Coming up starts the day after.
+    await expect(charts.first().locator('.axis-tick').last()).toHaveClass(/\bnow\b/);
+    await expect(charts.nth(1).locator('.axis-tick.now')).toHaveCount(0);
+
+    for (const chart of [0, 1]) {
+      // Each bar shows the number the table for screen readers holds; a day with none shows no number.
+      const shown = await charts
+        .nth(chart)
+        .locator('.col')
+        .evaluateAll((cols) => cols.map((col) => col.querySelector('.value')?.textContent?.trim() ?? '0'));
+      const table = await page.locator('table.visually-hidden').nth(chart).locator('td').allTextContents();
+      expect(shown).toEqual(table);
+      // The tallest bar leaves room for its number: nothing reaches the top of its chart.
+      const room = await charts.nth(chart).evaluate((el) => {
+        const top = el.getBoundingClientRect().top;
+        const value = Math.min(...[...el.querySelectorAll('.value')].map((v) => v.getBoundingClientRect().top - top));
+        const fill = Math.min(...[...el.querySelectorAll('.fill')].map((f) => f.getBoundingClientRect().top - top));
+        return { value, fill };
+      });
+      expect(room.value).toBeGreaterThanOrEqual(0);
+      expect(room.fill).toBeGreaterThan(room.value);
+    }
+  }
+);
 
 test(
   'a learner who rarely finishes the plan is offered fewer new cards, and Not now keeps it away, at any time of day (R82)',

@@ -2,7 +2,7 @@
  * The public privacy policy at /privacy, linked from Google's sign-in screen (decision 0022). It is served by
  * the Worker, not by the learner app, so it opens without signing in and without the app. Keep it in step with
  * decisions 0114 (progress kept in the learner's account; it replaces 0002), 0011 (usage statistics), 0013 (Ko-fi),
- * 0014 (sign-up protection) and 0022 (Google sign-in).
+ * 0014 (sign-up protection), 0022 (Google sign-in) and 0107 (Resend emails codes).
  */
 
 const HEAD = `<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -55,7 +55,9 @@ uses the address only to sign you in to your Fluent account.</p>
 
 <h2>Who else is involved</h2>
 <p>Fluent runs on Cloudflare, which carries every request and keeps its own technical logs; its human check
-(Turnstile) may run on the sign-in screen. Google handles Sign in with Google. Ko-fi handles tips. Fluent shows no
+(Turnstile) may run on the sign-in screen. When Fluent emails you a sign-in code, Resend delivers that email: it
+receives your address and the code, and keeps its own delivery logs. Google handles Sign in with Google. Ko-fi handles
+tips. Fluent shows no
 ads, sells nothing about you and shares nothing with anyone else.</p>
 
 <h2>Your choices</h2>

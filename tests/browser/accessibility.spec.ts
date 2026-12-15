@@ -13,9 +13,11 @@ import {
   OWNER,
   screenSettled,
   settled,
+  putTipsAway,
   showMeaning,
   signIn,
   toCodeSignIn,
+  turnOnTranslationAssistance,
   uniqueEmail,
   wait
 } from '../support/fluent.ts';
@@ -99,6 +101,26 @@ for (const [scheme, width] of [
     expect(await violations(page), 'study menu').toEqual([]);
   });
 }
+
+test('Translation assistance: Explanations with the switch on, and the back of a card in English and translated, Day and Night (decision 0118)', async ({
+  learner: { page }
+}) => {
+  await turnOnTranslationAssistance(page);
+  await page.goto('/');
+  await putTipsAway(page);
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/settings/explanations');
+    await wait(400);
+    expect(await violations(page), `Explanations, ${scheme}`).toEqual([]);
+    await page.goto('/');
+    await showMeaning(page);
+    expect(await violations(page), `back in English, ${scheme}`).toEqual([]);
+    await page.getByRole('button', { name: 'Translate', exact: true }).click();
+    await settled(page);
+    expect(await violations(page), `back translated, ${scheme}`).toEqual([]);
+  }
+});
 
 // A failed Listen test prints what the audio element did: Safari's audio runs only in CI.
 test.afterEach(async ({ page }, testInfo) => {

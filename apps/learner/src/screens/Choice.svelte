@@ -1,11 +1,16 @@
 <script lang="ts">
-  /** Generic single-choice settings page (appearance, interface, explanations, new cards per day). */
+  /**
+   * Settings pages of choices (appearance, interface, explanations, new cards per day): lists of options with one
+   * chosen, and on Explanations in English the switch of Translation assistance (decision 0118).
+   */
   import { NEW_PER_DAY_CHOICES } from '@fluent/shared/fsrs-settings';
   import Icon from '../components/Icon.svelte';
+  import ToggleRow from '../components/ToggleRow.svelte';
   import TopBar from '../components/TopBar.svelte';
-  import { LANGUAGE_NAMES, t } from '../lib/i18n.svelte.ts';
+  import { LANGUAGE_NAMES, t, uiLanguage } from '../lib/i18n.svelte.ts';
+  import { assistedChoices } from '../lib/interface-language.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { settings, translateLanguage, type Preferences } from '../lib/settings.svelte.ts';
+  import { assistedLanguage, settings, translateLanguage, type Preferences } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
 
   let { kind }: { kind: 'appearance' | 'interface' | 'explanations' | 'new-cards' } = $props();
@@ -16,6 +21,8 @@
     options: { value: string | number; label: string }[];
     /** The option shown as chosen, when it is not simply the preference's value */
     chosen?: string | number;
+    /** A switch above the list, which the list follows: shown only while it is on (Translation assistance, 0118) */
+    switch?: { label: string; note: string; on: boolean; onchange: (on: boolean) => void };
   };
 
   const sections = $derived.by((): { title: string; sections: Section[] } => {
@@ -39,20 +46,44 @@
         title: t('interface'),
         sections: [{ key: 'interface', options: [{ value: 'auto', label: t('deviceLanguage') }, ...langs] }]
       };
-    if (kind === 'explanations')
+    if (kind === 'explanations') {
+      const shown = translateLanguage();
+      const meanings: Section = { title: t('meaningLanguage'), key: 'explanations', options: langs };
+      // In English, Translate is Translation assistance: off until switched on, then Portuguese or Spanish (0118)
+      if (uiLanguage() === 'en')
+        return {
+          title: t('explanations'),
+          sections: [
+            meanings,
+            {
+              title: t('translateTo'),
+              key: 'translateTo',
+              options: assistedChoices(shown).map((v) => ({ value: v, label: LANGUAGE_NAMES[v]! })),
+              chosen: shown ?? undefined,
+              switch: {
+                label: t('translationAssistance'),
+                note: t('translationAssistanceNote'),
+                on: !!shown,
+                onchange: (on) =>
+                  void (on ? settings.chooseTranslation(assistedLanguage()) : settings.clearTranslationChoice())
+              }
+            }
+          ]
+        };
       return {
         title: t('explanations'),
         sections: [
-          { title: t('meaningLanguage'), key: 'explanations', options: langs },
+          meanings,
           {
             // Follows the learner's own language until one is picked here, and is off without one (decision 0093)
             title: t('translateTo'),
             key: 'translateTo',
             options: [...langs.slice(1), { value: 'off', label: t('dontTranslate') }],
-            chosen: translateLanguage() ?? 'off'
+            chosen: shown ?? 'off'
           }
         ]
       };
+    }
     return {
       title: t('newCardsPerDay'),
       sections: [{ key: 'newPerDay', options: NEW_PER_DAY_CHOICES.map((n) => ({ value: n, label: String(n) })) }]
@@ -75,18 +106,25 @@
   <div class="surface">
     <div class="scroll">
       {#each sections.sections as s (s.key)}
-        {#if s.title}<h2 class="group-title">{s.title}</h2>{/if}
-        <ul class="rows" role="radiogroup" aria-label={s.title ?? sections.title}>
-          {#each s.options as o (o.value)}
-            {@const selected = (s.chosen ?? settings.prefs[s.key]) === o.value}
-            <li role="none">
-              <button class="row" role="radio" aria-checked={selected} onclick={() => pick(s.key, o.value)}>
-                <span class="grow">{o.label}</span>
-                {#if selected}<span class="tick"><Icon name="check" size={24} stroke={2.4} /></span>{/if}
-              </button>
-            </li>
-          {/each}
-        </ul>
+        {#if s.switch}
+          <ul class="rows switch">
+            <ToggleRow label={s.switch.label} note={s.switch.note} checked={s.switch.on} onchange={s.switch.onchange} />
+          </ul>
+        {/if}
+        {#if !s.switch || s.switch.on}
+          {#if s.title}<h2 class="group-title">{s.title}</h2>{/if}
+          <ul class="rows" role="radiogroup" aria-label={s.title ?? sections.title}>
+            {#each s.options as o (o.value)}
+              {@const selected = (s.chosen ?? settings.prefs[s.key]) === o.value}
+              <li role="none">
+                <button class="row" role="radio" aria-checked={selected} onclick={() => pick(s.key, o.value)}>
+                  <span class="grow">{o.label}</span>
+                  {#if selected}<span class="tick"><Icon name="check" size={24} stroke={2.4} /></span>{/if}
+                </button>
+              </li>
+            {/each}
+          </ul>
+        {/if}
       {/each}
     </div>
   </div>
@@ -96,5 +134,12 @@
   .row {
     min-height: 60px;
     font-size: var(--fs-row);
+  }
+  /* A switch stands apart from the list above it, as Advanced's do */
+  .switch {
+    margin-top: 26px;
+  }
+  .switch :global(.row) {
+    min-height: 60px;
   }
 </style>

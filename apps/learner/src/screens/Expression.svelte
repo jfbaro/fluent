@@ -7,7 +7,7 @@
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
   import { app } from '../lib/app.svelte.ts';
-  import { card as cardById, categoryName } from '../lib/content.ts';
+  import { card as cardById, categoryName, officialCard } from '../lib/content.ts';
   import { LANGUAGE_NAMES, personalStatus, t, when } from '../lib/i18n.svelte.ts';
   import { overflows } from '../lib/overflow.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -29,6 +29,8 @@
   });
   const hidden = $derived(!!cardState?.hidden);
   const record = $derived(app.personal.find((m) => m.id === id));
+  /** A shared expression the editor has made part of the catalog: point to that card (decision 0117) */
+  const official = $derived(record && !record.private ? officialCard(record.term) : undefined);
   const parts = $derived(c ? highlight(c.x, c.t) : null);
   /** The language Translate shows; with none, the page shows no translation (decision 0093) */
   const translateTo = $derived(translateLanguage());
@@ -155,6 +157,15 @@
           </div>
         {/if}
         <p class="meta">{meta}</p>
+        {#if official}
+          <div class="translation official">
+            <p class="lang">{t('officialNow')}</p>
+            <p class="tr">{t('officialNowBody')}</p>
+            <button class="btn-plain see-official" onclick={() => router.go(`/library/${official.i}`)}>
+              {t('seeOfficialCard')}
+            </button>
+          </div>
+        {/if}
       </div>
       {#if hidden}
         <div class="foot"><button class="btn-primary" onclick={restore}>{t('restoreToStudy')}</button></div>
@@ -246,6 +257,13 @@
     margin: 26px 0 0;
     font-size: var(--fs-footnote);
     color: var(--ink-2);
+  }
+  .official {
+    margin-top: 26px;
+  }
+  .see-official {
+    padding: 0;
+    color: var(--accent-text);
   }
   .menu .row {
     gap: 18px;

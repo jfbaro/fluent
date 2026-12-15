@@ -30,8 +30,8 @@ interface Fixtures {
   prompts: boolean;
   /**
    * The browser's languages (speaks in tests/support/fluent.ts). By default an English locale lists Portuguese after
-   * it, as the tests were written for: English copy, and Translate in Portuguese; another locale is left as it is.
-   * ['en-US'] for a phone that speaks only English, which has no Translate (decision 0093).
+   * it, as the tests were written for: English copy, and Portuguese for Translation assistance once it is on
+   * (decision 0118); another locale is left as it is. ['en-US'] for a phone that speaks only English (decision 0093).
    */
   languages: readonly string[] | null;
   consoleErrors: string[];

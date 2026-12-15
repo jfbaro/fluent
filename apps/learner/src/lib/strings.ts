@@ -25,6 +25,7 @@ export const en = {
   errTooManySeconds: 'Too many codes for now. Try again in {n}\u00a0s.',
   errHumanCheck: 'We couldn’t confirm this request. Check your connection and try again.',
   errSignInUnavailable: 'Sign-in is briefly unavailable. Try again in a minute.',
+  errEmailCodesUsedUp: 'Fluent can’t email more codes today. Try again tomorrow.',
   errWrongCode: 'That code isn’t right. Check it and try again.',
   errCodeExpired: 'This code has expired. Request a new one.',
   resendIn: 'Resend code in {n}\u00a0s',
@@ -79,6 +80,8 @@ export const en = {
     'In English you think straight in English. When you need it, Translate shows the meaning in your language.',
   meaningsOwnNote:
     'In your language you understand at once. The expression, its sound and the example stay in English.',
+  meaningsEnglishAssistNote:
+    'In English you think straight in English. If you need help, turn on Translation assistance in Settings.',
   newPerDayFewNote: 'A light start. When you finish, you can learn 10 more.',
   newPerDayGoodNote: 'A good start. When you finish, you can learn 10 more.',
   newPerDayManyNote: 'A brisk pace: more reviews come back each day.',
@@ -174,6 +177,10 @@ export const en = {
   statusAccepted: 'Accepted',
   statusRejected: 'Not accepted',
   statusWithdrawn: 'Withdrawn',
+  officialNow: 'Now in Fluent',
+  officialNowBody:
+    'Thank you for sharing it. The official card has translations, examples and audio. You can delete yours and study that one.',
+  seeOfficialCard: 'See the official card',
   deleteExpression: 'Delete expression',
   deleteTitle: 'Delete “{term}”?',
   deleteBody: 'This removes the expression and your note from this phone and your account. It can’t be undone.',
@@ -189,7 +196,8 @@ export const en = {
   privateNote: 'Private note',
   keepPrivate: 'Keep private',
   savedOnDevice: 'Only you see it. It’s never sent to the editor.',
-  sharedWithEditor: 'Shared with the editor for review. Your private note stays on this device.',
+  sharedWithEditor:
+    'Sent to the editor. If it meets Fluent’s standards, it joins the official list with translations, examples and audio, and its page will tell you. The editor never sees your private note.',
   alreadyInFluent: 'Already in Fluent',
   meaningNeeded: 'Add a meaning to study this expression.',
 
@@ -236,8 +244,7 @@ export const en = {
   dueNextWeekOne: '1 review due in the next 7\u00a0days',
   dueNextWeekNone: 'Nothing due in the next 7\u00a0days',
   hardestForYou: 'Hardest for you',
-  missedDays: 'Missed on {n} of the last {days}\u00a0days you studied it',
-  missedOnlyDay: 'Missed the one day you studied it',
+  hardestLead: 'The ones you missed most lately, hardest first.',
   yourLevel: 'Your level',
   levelBasic: 'Basic',
   levelMedium: 'Medium',
@@ -278,7 +285,7 @@ export const en = {
   advanced: 'Advanced',
   yourData: 'Your data',
   supportLine: 'Made by {name}\u00a0· Support Fluent',
-  sourceCode: 'Source code on GitHub',
+  openSourceOnGitHub: 'Open source on GitHub',
   supportTitle: 'Support Fluent',
   supportBody:
     'Hi! I’m {name}, and I make Fluent with a lot of care. If it’s helping your English, how about buying me a coffee? Any amount helps me keep doing what I love. No pressure: the app stays exactly the same for you. Thanks for being here!',
@@ -287,6 +294,8 @@ export const en = {
   copyKey: 'Copy key',
   keyCopied: 'Key copied',
   coffeeOnKofi: 'Buy a coffee on Ko-fi',
+  openSourceNote: 'The app’s code is open source.',
+  seeOnGitHub: 'See it on GitHub',
   offlineDownloads: 'Offline downloads',
   accountBackup: 'Account & backup',
   day: 'Day',
@@ -296,6 +305,8 @@ export const en = {
   meaningLanguage: 'Meaning language',
   translateTo: 'Translate to',
   dontTranslate: 'Don’t translate',
+  translationAssistance: 'Translation assistance',
+  translationAssistanceNote: 'Adds Translate to the back of every card. Each card still starts in English.',
 
   preferredAccent: 'Preferred accent',
   ukNote:

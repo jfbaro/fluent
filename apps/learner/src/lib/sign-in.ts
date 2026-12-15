@@ -33,6 +33,8 @@ export function signInError(err: unknown): string {
     case 'HUMAN_CHECK_UNAVAILABLE':
     case 'EMAIL_UNAVAILABLE':
       return t('errSignInUnavailable');
+    case 'EMAIL_QUOTA_REACHED':
+      return t('errEmailCodesUsedUp');
     case 'INVALID_CODE':
       return t('errWrongCode');
     case 'CODE_EXPIRED':

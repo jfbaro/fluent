@@ -4,7 +4,7 @@
 
 - macOS with Node 22 or newer (`node -v`), npm, Python 3.9+ and `ffmpeg` (audio only).
 - A Cloudflare account. Workers Free, D1 and R2 are enough for an invitation-only audience. Open sign-up needs
-  emailed codes, so a domain and Workers Paid (decisions 0008 and 0014).
+  emailed codes, so a domain verified in Resend, on its free plan (decisions 0008, 0014 and 0107).
 
 ## Current state of the account (13 December 2026)
 
@@ -101,8 +101,8 @@ With it on, the sign-up switch under Overview applies to Google accounts even in
    over 10 seconds with a 10-second block): when URI Path starts with `/api/v1/auth/`, more than 10 requests
    in 10 seconds from one IP, Block. A person signing in makes three or four such requests; a script making
    more is turned away before it reaches the Worker.
-3. **Owner alert.** Email Routing > Destination addresses: verify the owner address, so the daily-cap alert is
-   free. The owner address comes from `--owner`.
+3. **Owner alert.** Where codes are emailed, the owner gets one email the day the daily cap is reached, sent through
+   Resend like the codes. The owner address comes from `--owner`.
 4. Everything else (in-memory limits, limits in D1, the daily cap) is on as soon as the Worker is deployed.
    Watch it under `/admin` > Overview > Sign-in protection.
 
@@ -224,7 +224,31 @@ sign-in (Sign in again, also offered on All done), or a phone that is full. Read
 or on the study card after five minutes away (decision 0055). A learner who saw "Fluent is up to date" on a phone
 whose page shows an older version than the admin's Releases is the case to report.
 
-## Own domain and email codes
+## Email codes through Resend (decision 0107)
+
+Codes are relayed by an administrator until a domain is verified in Resend. Resend's own test address
+(`onboarding@resend.dev`) delivers only to the Resend account's inbox, so learners need a domain of yours.
+
+1. Buy a domain in Cloudflare Registrar (Domain Registration > Register Domains), about US$ 10 a year for a `.com`.
+   It lands in the same account, with its DNS at Cloudflare. The app keeps its address; the domain only sends email.
+2. In Resend, Domains > Add domain: a subdomain kept for Fluent, such as `fluent.yourdomain.dev` (Resend advises a
+   subdomain, so Fluent's sending reputation stays apart from your own mail). Choose Sign in to Cloudflare to add the
+   DNS records for you, or add them by hand (DKIM as DNS only), then Verify. It usually takes minutes.
+3. In Resend, API Keys > Create API key: name `Fluent`, permission Sending access, domain the one from step 2. Copy it
+   and, without pasting it anywhere else, save it on the Mac:
+   `mkdir -p ~/.config/fluent && pbpaste > ~/.config/fluent/resend-key && chmod 600 ~/.config/fluent/resend-key`.
+4. Check the domain and key with a real email to yourself:
+   `npm run email:test -- --to you@example.com --sender auth@fluent.yourdomain.dev --language pt-BR`.
+5. Staging first: `npm run setup:cloudflare -- --staging --sender auth@fluent.yourdomain.dev`, then
+   `npm run deploy -- --staging --note "Email codes"`, and sign in on staging with an email code.
+6. Production, the same way (it asks what a production deploy asks):
+   `npm run setup:cloudflare -- --sender auth@fluent.yourdomain.dev`.
+7. In `/admin` > Overview on each site, set the daily cap on codes to new addresses well under 100, Resend's free
+   daily quota for both sites together (codes to existing accounts count too). 50 leaves room for them.
+
+To go back to relayed codes: `npm run setup:cloudflare -- --otp-delivery admin-relay` (staging first).
+
+## Own domain for the app
 
 Installed apps belong to the address they were installed from. Keep `fluent.jfbaro.workers.dev` serving the app as it
 is after a domain is added: never turn `workers.dev` off and never redirect it, or every phone installed from it stays
@@ -233,8 +257,6 @@ address needs its own plan (a backup on the old address, a restore on the new on
 
 1. Buy the domain in Cloudflare Registrar (Domain Registration > Register Domains). It lands in the same account.
 2. `npm run setup:cloudflare -- --domain yourdomain.app` attaches it to the Worker as a custom domain.
-3. For emailed codes: upgrade to Workers Paid, onboard the domain in Email Service > Email Sending, then
-   `npm run setup:cloudflare -- --otp-delivery email --sender fluent@yourdomain.app`.
 
 ## Local development
 
