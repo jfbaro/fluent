@@ -77,12 +77,18 @@ async function leaveAndComeBack(page: Page): Promise<void> {
 }
 
 /** Another phone: nothing stored, as a new phone, a reinstall or a browser that cleared its storage */
-async function newPhone(browser: Browser): Promise<{ phone: BrowserContext; page: Page; errors: string[] }> {
+async function newPhone(
+  browser: Browser,
+  { serviceWorkers = 'allow' }: { serviceWorkers?: 'allow' | 'block' } = {}
+): Promise<{ phone: BrowserContext; page: Page; errors: string[] }> {
+  // A test that slows the account's answers blocks the service worker: once it controls the page, Safari's requests
+  // to /api no longer pass the test's route (webkit quirk, R72)
   const phone = await browser.newContext({
     viewport: { width: 390, height: 844 },
     isMobile: true,
     hasTouch: true,
-    locale: 'en-US'
+    locale: 'en-US',
+    serviceWorkers
   });
   await fakeHumanCheck(phone);
   await quietPrompts(phone);
@@ -242,7 +248,7 @@ test.describe('progress in your account', () => {
     await knewIt(page, 1);
     await leaveAndComeBack(page);
     await expect.poll(() => changesOnServer(email).some((c) => c.k === 'review')).toBe(true);
-    const { phone, page: other } = await newPhone(browser);
+    const { phone, page: other } = await newPhone(browser, { serviceWorkers: 'block' });
     // The account answers slowly for now: the first card does not wait for it
     let slow = true;
     await phone.route(`**${SYNC}`, async (route) => {
@@ -272,7 +278,7 @@ test.describe('progress in your account', () => {
     'a new account opens Your way at once, with no wait for progress it cannot have (R151)',
     { tag: '@regression' },
     async ({ browser }) => {
-      const { phone, page } = await newPhone(browser);
+      const { phone, page } = await newPhone(browser, { serviceWorkers: 'block' });
       // A slow account would hold the first screen for 15 seconds if the phone waited for it
       await phone.route(`**${SYNC}`, async (route) => {
         await wait(25_000);

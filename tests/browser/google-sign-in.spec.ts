@@ -82,16 +82,20 @@ test.describe('sign in with Google', () => {
     }
   );
 
-  test('a Google sign-in that fails offers Try again and the email code', async ({ page }) => {
-    await page.route('**/api/v1/auth/google/collect', (route) =>
-      route.fulfill({ status: 400, json: { error: 'GOOGLE_FAILED', message: 'Google sign-in did not work.' } })
-    );
-    await page.goto('/sign-in');
-    await google(page).click();
-    await chooseAccount(page, uniqueEmail('google-failed'));
-    await expect(page.getByRole('alert')).toHaveText('Google sign-in didn’t work. Try again.');
-    await page.getByRole('button', { name: 'Sign in with an email code' }).click();
-    await expect(page).toHaveURL(/\/sign-in\/email$/);
+  test.describe('with a failing answer from the server', () => {
+    // Once the service worker controls the page, Safari's requests to /api no longer pass the test's route (R72)
+    test.use({ serviceWorkers: 'block' });
+    test('a Google sign-in that fails offers Try again and the email code', async ({ page }) => {
+      await page.route('**/api/v1/auth/google/collect', (route) =>
+        route.fulfill({ status: 400, json: { error: 'GOOGLE_FAILED', message: 'Google sign-in did not work.' } })
+      );
+      await page.goto('/sign-in');
+      await google(page).click();
+      await chooseAccount(page, uniqueEmail('google-failed'));
+      await expect(page.getByRole('alert')).toHaveText('Google sign-in didn’t work. Try again.');
+      await page.getByRole('button', { name: 'Sign in with an email code' }).click();
+      await expect(page).toHaveURL(/\/sign-in\/email$/);
+    });
   });
 
   test('when Google finishes in another browser view, the app that started it is signed in', async ({
