@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
    * Settings › Listen: the four choices of Listen's first screen (decision 0050), and where they live once a pass has
-   * played (decision 0143). A pass in progress takes them up at once, as in the player's options.
+   * played (decision 0144). A pass in progress takes them up at once, as in the player's options.
    */
   import Icon from '../components/Icon.svelte';
   import ListenChoices from '../components/ListenChoices.svelte';

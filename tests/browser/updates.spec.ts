@@ -134,7 +134,7 @@ test('a new release downloads only what changed, waits for the next launch, and 
   ).toHaveLength(0);
   const assets = fetched.filter((l) => l.includes('/assets/'));
   // A change to the app's own code: its main script, plus the scripts loaded on demand that import from it (Listen's
-  // four and Settings › Listen, which tells a pass in progress about a change (decision 0143), the signed-out screens
+  // four and Settings › Listen, which tells a pass in progress about a change (decision 0144), the signed-out screens
   // and Topics, decision 0075, and progress sync's two, decision 0114). Shared libraries, styles, fonts and icons are
   // reused.
   expect(assets.length).toBeGreaterThanOrEqual(1);

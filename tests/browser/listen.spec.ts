@@ -332,7 +332,7 @@ test.describe('playing', () => {
     await expect(page.getByText('2 of 12 expressions')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('.hero')).toHaveText(shuffled[1]!);
 
-    // The choices have left Listen's screen (decision 0143); Settings › Listen shows the same one.
+    // The choices have left Listen's screen (decision 0144); Settings › Listen shows the same one.
     await page.getByRole('button', { name: 'Back' }).click();
     await expect(page.getByRole('radio', { name: 'Shuffle' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Listening settings' }).click();
@@ -359,7 +359,7 @@ test.describe('playing', () => {
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
   });
 
-  test('the choices show on the first screen once; afterwards an icon opens them in Settings › Listen (0143)', async ({
+  test('the choices show on the first screen once; afterwards an icon opens them in Settings › Listen (0144)', async ({
     learner: { page }
   }) => {
     await openListen(page);

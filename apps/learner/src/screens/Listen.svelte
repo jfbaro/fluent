@@ -4,7 +4,7 @@
    * or why it cannot play yet. The pass plays the missed expressions first, then the whole catalog. It prepares the
    * first expression while it is open, so Play starts at once; Resume picks up the pass where it stopped, and Start
    * from the beginning starts a new pass. The choices (think time, speed, guidance, order) show on the first screen only
-   * until a pass has played; after that the top bar's icon opens them in Settings › Listen (decision 0143).
+   * until a pass has played; after that the top bar's icon opens them in Settings › Listen (decision 0144).
    */
   import ButtonLabel from '../components/ButtonLabel.svelte';
   import Icon from '../components/Icon.svelte';
@@ -208,7 +208,7 @@
             ? t('audioStorage')
             : t('listFailed');
 
-  /** No pass has played yet: the choices show once here, then live in Settings › Listen (decision 0143) */
+  /** No pass has played yet: the choices show once here, then live in Settings › Listen (decision 0144) */
   const firstUse = $derived(!settings.prefs.listenStarted);
   /** How far into the pass the place is, as a share of its list */
   const placeShare = $derived(

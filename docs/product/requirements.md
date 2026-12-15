@@ -242,7 +242,7 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 - The first sound comes at once: the first expression is prepared while Listen's screen is open, and the rest
   downloads while it plays. Listen's four choices show on its first screen until a pass has played; after that the
   screen shows where the pass stopped, Resume and Start from the beginning, and an icon in the top bar opens the
-  choices in Settings › Listen ([0143](../decisions/0143-listen-shows-its-choices-on-first-use-only.md)). The place in the pass is kept: Listen offers Resume and Start from the beginning, and
+  choices in Settings › Listen ([0144](../decisions/0144-listen-shows-its-choices-on-first-use-only.md)). The place in the pass is kept: Listen offers Resume and Start from the beginning, and
   expressions missed since then come right after the one playing, even if the pass played them already. At the end
   of a pass the next one starts by itself in a new order; the list sheet marks the expressions played in this pass.
 - Previous, Play or Pause and Next, the list in a sheet, Hear meaning now, Skip intro, Replay instructions; the lock
