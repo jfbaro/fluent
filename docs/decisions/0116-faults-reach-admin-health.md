@@ -126,11 +126,12 @@ Turning usage statistics off in Settings › Advanced still stops every upload; 
 
 **Consequences.**
 
-- Size, against main at c6d7438: the scripts before the first card grow 1.6 KB gzipped (117.8 to 119.4 of 120 KB),
-  all learner scripts 164.1 to 165.7 of 166 KB, the service worker 8.7 to 9.6 of 12 KB. Naming the browser in the
-  Worker rather than on the phone keeps 0.4 KB of that off the phone. Admin scripts go from 45.3 to 48.2 KB, so
-  `tools/quality/budgets.json` moves the admin from 48 to 50 KB: the admin is online only and never on a learner's
-  path.
+- Size, against main at dac000e: the scripts before the first card grow 1.6 KB gzipped (118.2 to 119.8 of 120 KB, a
+  budget that stays), all learner scripts 164.7 to 166.4 KB, the service worker 8.7 to 9.6 of 12 KB. Naming the
+  browser in the Worker rather than on the phone keeps 0.4 KB of that off the phone. `tools/quality/budgets.json`
+  moves two budgets, each by a step: all learner scripts from 166 to 168 KB (the faults need 1.6 KB; 0.4 KB over
+  the old limit), and the admin from 48 to 50 KB (45.3 to 48.2 KB; online only, never on a learner's path). The
+  first-card budget has 0.2 KB left, so the next learner change must trim code or say why it raises it.
 - Speed: frame pacing with the CPU slowed 4 times (`npm run test:perf`, twice on main and twice with this change):
   the 95th percentile frame is 16.7 to 16.8 ms in every scenario on both; frames over 20 ms were 3 of 668 on main and
   5 of 663 here, single frames in different scenarios on each run. Finding the place in a 12-frame stack takes about
