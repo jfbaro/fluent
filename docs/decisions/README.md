@@ -54,7 +54,7 @@ record that names the one it supersedes.
 | [0046](0046-recorded-voice.md) | Recorded audio from Google Chirp 3 HD on its free tier, one voice in four languages, every clip checked | Accepted, amended by 0053 and 0086 |
 | [0047](0047-link-previews.md) | A shared link shows a close-up of a study card, in every app that builds link previews | Accepted, built |
 | [0048](0048-text-fits-instead-of-being-cut.md) | Text fits the screen instead of being cut: titles and labels get smaller, expressions are never hyphenated | Accepted, extended by 0060 |
-| [0049](0049-source-code-link.md) | A link to Fluent's source code at the end of Settings | Accepted |
+| [0049](0049-source-code-link.md) | A link to Fluent's source code at the end of Settings | Accepted, amended by 0122 |
 | [0050](0050-listen-on-the-phone.md) | Listen: the 10 expressions a learner misses most, hands-free, chosen on the phone; opens after 5 recent misses | Accepted, amended by 0064, 0071, 0084 and 0099 |
 | [0051](0051-listen-plays-one-recording.md) | Listen plays one recording assembled on the phone, narrated in short recorded lines; its code loads on demand | Accepted, amended by 0071 and 0099 |
 | [0052](0052-two-grade-card-as-built.md) | The two-grade study card as built: buttons and hints on the card, no Review sheet or gesture guide | Accepted, amended by 0057, front rules superseded by 0059, study menu amended by 0084 |
@@ -112,3 +112,4 @@ record that names the one it supersedes.
 | [0112](0112-reminders-only-when-asked.md) | Reminders only when the learner turns them on: after a day without studying, or every week; never offered on All done | Accepted |
 | [0113](0113-releases-need-no-session.md) | Releases need no session: release manifests and catalog text are public like the code, so a phone whose session ended still updates; the first setup waits for the signed-in app | Accepted |
 | [0120](0120-who-fluent-is-for.md) | Who Fluent is for: advanced, non-native English speakers, usually executives with little time; every feature and line of copy is judged by whether they would want it | Accepted |
+| [0122](0122-fluent-is-open-source.md) | Fluent's code is open source under the MIT license (not the catalog, audio, name or icon); Support Fluent and the end of Settings say so, with the GitHub link | Accepted |

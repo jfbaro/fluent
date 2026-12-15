@@ -274,7 +274,7 @@ const dictionary: Dictionary = {
   advanced: 'Avanzado',
   yourData: 'Tus datos',
   supportLine: 'Hecho por {name}\u00a0· Apoya Fluent',
-  sourceCode: 'Código fuente en GitHub',
+  openSourceOnGitHub: 'Código abierto en GitHub',
   supportTitle: 'Apoya Fluent',
   supportBody:
     '¡Hola! Soy {name} y hago Fluent con mucho cariño. Si te está ayudando con el inglés, ¿me invitas a un café? Cualquier cantidad me ayuda a seguir haciendo lo que me encanta. Sin presión: la app sigue igual para ti. ¡Gracias por estar aquí!',
@@ -283,6 +283,8 @@ const dictionary: Dictionary = {
   copyKey: 'Copiar clave',
   keyCopied: 'Clave copiada',
   coffeeOnKofi: 'Invítame a un café en Ko-fi',
+  openSourceNote: 'El código de la app es abierto.',
+  seeOnGitHub: 'Míralo en GitHub',
   offlineDownloads: 'Descargas sin conexión',
   accountBackup: 'Cuenta y copia',
   day: 'Día',

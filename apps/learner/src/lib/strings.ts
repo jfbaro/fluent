@@ -277,7 +277,7 @@ export const en = {
   advanced: 'Advanced',
   yourData: 'Your data',
   supportLine: 'Made by {name}\u00a0· Support Fluent',
-  sourceCode: 'Source code on GitHub',
+  openSourceOnGitHub: 'Open source on GitHub',
   supportTitle: 'Support Fluent',
   supportBody:
     'Hi! I’m {name}, and I make Fluent with a lot of care. If it’s helping your English, how about buying me a coffee? Any amount helps me keep doing what I love. No pressure: the app stays exactly the same for you. Thanks for being here!',
@@ -286,6 +286,8 @@ export const en = {
   copyKey: 'Copy key',
   keyCopied: 'Key copied',
   coffeeOnKofi: 'Buy a coffee on Ko-fi',
+  openSourceNote: 'The app’s code is open source.',
+  seeOnGitHub: 'See it on GitHub',
   offlineDownloads: 'Offline downloads',
   accountBackup: 'Account & backup',
   day: 'Day',
