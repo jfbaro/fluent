@@ -250,11 +250,6 @@
     });
   });
 
-  /** A phone plays sound on its own only after a tap has played some: the learner's first tap lets it (iOS Safari) */
-  function allowSound(): void {
-    if (settings.prefs.autoPlayExpression || settings.prefs.autoPlayMeaning) player.unlock();
-  }
-
   // Keep the next two cards' audio ready (spec 9.3), off the critical path.
   $effect(() => {
     void shownId;
@@ -593,7 +588,7 @@
   };
 </script>
 
-<svelte:window onkeydown={onKey} onpointerup={allowSound} ontouchend={allowSound} onclick={allowSound} />
+<svelte:window onkeydown={onKey} />
 
 <!--
   What a swipe does, with the arrow of its swipe on the outer side (before it for up and down), on its button and its
