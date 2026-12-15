@@ -33,6 +33,38 @@ body {
   }
 }
 
+/* Sizes that follow the screen. A phone keeps the learner's large type and 44 pt targets. A desk, where the
+   sections sit in a column on the left, sets the same tokens one step down, as a Mac app does: text of 14 px, titles
+   of 28, targets of 36 and smaller corners. Every role below and every shared component reads these tokens, so
+   nothing else needs a desk variant (decision 0142). */
+:root {
+  --row-height: 52px;
+  --button-big: 56px;
+  --badge-height: 26px;
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --tap: 36px;
+    --row-height: 44px;
+    --button-big: 40px;
+    --badge-height: 22px;
+    --radius-surface: 16px;
+    --radius-control: 10px;
+    --radius-field: 10px;
+    --seg-radius: 10px;
+    --seg-thumb-radius: 7px;
+    --fs-title: 28px;
+    --fs-list-title: 20px;
+    --fs-button: 15px;
+    --fs-row: 16px;
+    --fs-callout: 15px;
+    --fs-subhead: 14px;
+    --fs-footnote: 13px;
+    --fs-caption: 12px;
+  }
+}
+
 /* ---------- Type roles ---------- */
 
 .page-title {
@@ -156,7 +188,7 @@ code {
   justify-content: space-between;
   gap: 4px 24px;
   flex-wrap: wrap;
-  min-height: 52px;
+  min-height: var(--row-height);
   padding: 13px 0;
   border-bottom: 1px solid var(--line);
 }
@@ -371,14 +403,14 @@ code {
 
 /* The one big action of a panel: Resume sign-ups, Publish to production */
 .button.big {
-  min-height: 56px;
+  min-height: var(--button-big);
   padding: 0 28px;
   font-size: var(--fs-row);
 }
 
 /* The red button: pauses sign-ups, after a confirmation (decision 0045) */
 .button.red {
-  min-height: 56px;
+  min-height: var(--button-big);
   padding: 0 28px;
   background: var(--danger);
   color: var(--danger-ink);
@@ -446,7 +478,7 @@ code {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 26px;
+  min-height: var(--badge-height);
   padding: 0 10px;
   border-radius: 999px;
   background: var(--chip);
@@ -489,6 +521,6 @@ code {
 
 .empty {
   margin: 0;
-  padding: 20px 0 4px;
+  padding: 12px 0 4px;
   color: var(--ink-2);
 }
