@@ -18,6 +18,7 @@ import re
 import shutil
 import struct
 import sys
+import tarfile
 import tempfile
 import threading
 import unittest
@@ -56,6 +57,7 @@ sys.path.insert(0, str(HERE))
 
 import clip_check  # noqa: E402
 import generate_audio  # noqa: E402
+import recordings_archive  # noqa: E402
 import spoken_lines  # noqa: E402
 import voices  # noqa: E402
 
@@ -474,8 +476,6 @@ class RecordingRunTest(unittest.TestCase):
         self.assertFalse((into / "app").exists())
 
     def test_a_restore_refuses_a_file_that_is_not_a_recordings_archive(self):
-        import tarfile
-
         bad = WORK / "archive-test" / "escape.tar"
         bad.parent.mkdir(parents=True, exist_ok=True)
         with tarfile.open(bad, "w") as tar:
@@ -485,9 +485,8 @@ class RecordingRunTest(unittest.TestCase):
                 info.size = len(data)
                 tar.addfile(info, io.BytesIO(data))
         into = Path(tempfile.mkdtemp(prefix="fluent-restore-"))
-        code, out = run("restore", str(bad), "--into", str(into / "audio"))
-        self.assertEqual(code, 1, out)
-        self.assertIn("unexpected entry: ../x", out)
+        with self.assertRaisesRegex(ValueError, r"unexpected entry: \.\./x"):
+            recordings_archive.restore_archive(bad, into / "audio")
         self.assertFalse((into / "x").exists())
 
     def test_a_verdict_names_clips_that_were_recorded(self):
