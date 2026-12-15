@@ -8,7 +8,7 @@ Errors of the Worker itself are in Cloudflare's logs (last section).
 
 Each phone keeps a summary of its day and uploads it about once a day; a day with a fault goes within the hour, as
 soon as the app is open with a connection. So a new release shows its first numbers the same day, and a phone that
-stays offline shows them when it is back. Phones with usage statistics off in Settings › Advanced never report.
+stays offline shows them when it is back. Phones with usage statistics off in Settings › Account & data never report.
 Faults from a phone with nobody signed in wait on that phone up to 7 days for a sign-in.
 
 Choose 7, 30 or 90 days at the top. Each table counts phones (installs), not people.

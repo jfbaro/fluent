@@ -23,7 +23,7 @@ them, when they are due, the cards you hid, your Progress estimates, four study 
 desired retention and longest interval) and the expressions you added, with their private notes. Only your own
 phones receive that copy: nobody else can read it, the editor never sees it, and it does not appear in the admin
 screens. A private note is never sent to the editor; only an expression you choose to share is, and without its
-note. You can turn the copy off in Settings › Account &amp; backup (Save automatically); then nothing is sent until you
+note. You can turn the copy off in Settings › Account &amp; data (Save automatically); then nothing is sent until you
 tap Save now. A backup file you make is a file you keep yourself.</p>
 
 <h2>What the server keeps</h2>
@@ -34,7 +34,7 @@ tap Save now. A backup file you make is a file you keep yourself.</p>
   <li><strong>Sign-in:</strong> while you sign in, a short-lived record of the code or Google sign-in (removed
     within a day), and for each device you sign in on, a session that lasts up to 180 days. Codes and session
     keys are stored only as one-way fingerprints.</li>
-  <li><strong>Usage statistics</strong>, unless you turn them off in Settings › Advanced: one summary per phone per
+  <li><strong>Usage statistics</strong>, unless you turn them off in Settings › Account &amp; data: one summary per phone per
     day with counts and timings (for example how many cards were rated and how fast the app opened), the phone's
     general settings, its browser and system with their main version numbers (for example Safari 26 on iOS 26), and
     the faults that happened: the kind of error, its one-word name and the place in Fluent's own code where it
@@ -64,9 +64,9 @@ ads, sells nothing about you and shares nothing with anyone else.</p>
 
 <h2>Your choices</h2>
 <ul>
-  <li>Turn usage statistics off in Settings › Advanced: nothing more is sent, not even the days recorded but not
+  <li>Turn usage statistics off in Settings › Account &amp; data: nothing more is sent, not even the days recorded but not
     sent yet. They stay on your phone.</li>
-  <li>Turn the copy of your progress off in Settings › Account &amp; backup. What is already in your account stays
+  <li>Turn the copy of your progress off in Settings › Account &amp; data. What is already in your account stays
     there until your account is deleted.</li>
   <li>Sign out in Settings › Account. Your study data stays on the phone for when you sign in again.</li>
   <li>To have your account and everything the server keeps about it deleted, write to the support address shown

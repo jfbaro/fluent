@@ -74,7 +74,7 @@ export async function createBackup(db: UserDb, accountId: string): Promise<{ blo
 
 /**
  * Hands a new backup file to the share sheet on a phone, or downloads it elsewhere, and notes when. A dismissed share
- * sheet saved nothing, so the date stays. Settings › Account & backup and the offer on All done (decision 0089).
+ * sheet saved nothing, so the date stays. Settings › Account & data and the offer on All done (decision 0089).
  */
 export async function saveBackup(db: UserDb, accountId: string): Promise<'saved' | 'cancelled' | 'failed'> {
   let made: Awaited<ReturnType<typeof createBackup>>;

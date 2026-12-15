@@ -752,7 +752,7 @@ test.describe('signing out', () => {
     async ({ learner }) => {
       const { page } = learner;
       await openTab(page, 'Settings');
-      await page.locator('.row', { hasText: 'Account' }).first().click();
+      await page.locator('.account').click();
       await page.waitForURL('**/settings/account');
       await wait(450);
       await page.locator('button.signout').click();

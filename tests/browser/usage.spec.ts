@@ -159,7 +159,7 @@ test('with statistics off the phone keeps counting but uploads nothing, even aft
     await route.continue();
   });
   await showMeaning(page);
-  await page.goto('/settings/advanced');
+  await page.goto('/settings/account');
   await page.getByRole('switch', { name: 'Share usage statistics' }).click();
   await expect
     .poll(async () => {
@@ -175,7 +175,7 @@ test('with statistics off the phone keeps counting but uploads nothing, even aft
   await expect.poll(() => localCount(page, 'rate.knew')).toBeGreaterThanOrEqual(1);
   expect((await localUsageDays(page)).every((d) => d.localOnly)).toBe(true);
 
-  await page.goto('/settings/advanced');
+  await page.goto('/settings/account');
   await page.getByRole('switch', { name: 'Share usage statistics' }).click();
   await makeUploadDue(page);
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));

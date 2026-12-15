@@ -1311,7 +1311,7 @@ test.describe('hiding', () => {
     await expect(toast(page)).toContainText('Card hidden');
     await toast(page).getByRole('button', { name: 'Undo' }).click();
     await expect(page.locator('article.card .hero')).toHaveText(term);
-    await page.goto('/settings');
+    await page.goto('/settings/study');
     await expect(page.getByRole('switch', { name: 'Confirm before hiding' })).toHaveAttribute('aria-checked', 'false');
   });
   test('More actions › Undo still brings a hidden card back after its toast has gone, on the face it left from', async ({

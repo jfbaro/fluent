@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * A settings row: what it turns on, an optional line under it, and its switch (Settings, Pronunciation, Advanced,
+   * A settings row: what it turns on, an optional line under it, and its switch (Settings, Pronunciation, Study,
    * Topics). A disabled switch keeps its value.
    */
   import Toggle from './Toggle.svelte';

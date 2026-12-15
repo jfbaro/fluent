@@ -37,7 +37,8 @@ const SCREENS = [
   '/settings/explanations',
   '/settings/new-cards',
   '/settings/swipe-guide',
-  '/settings/advanced',
+  '/settings/study',
+  '/settings/about',
   '/settings/reminders'
 ];
 

@@ -190,7 +190,7 @@ test.describe('swipe layout', () => {
   test('the Swipe guide shows the three swipes; choosing the other rating swaps the sides, up stays, and study follows', async ({
     learner: { page }
   }) => {
-    await page.goto('/settings');
+    await page.goto('/settings/study');
     await page.getByText('Swipe guide').click();
     await page.waitForURL('**/settings/swipe-guide');
     await expect(
@@ -281,11 +281,11 @@ test.describe('installed iPhone app', () => {
     });
   });
 
-  async function edgeDrag(page: Page, to: number, { release = true } = {}): Promise<void> {
-    await page.mouse.move(6, 420);
+  async function edgeDrag(page: Page, to: number, { release = true, y = 420 } = {}): Promise<void> {
+    await page.mouse.move(6, y);
     await page.mouse.down();
     for (let i = 1; i <= 14; i++) {
-      await page.mouse.move(6 + ((to - 6) * i) / 14, 420 + i);
+      await page.mouse.move(6 + ((to - 6) * i) / 14, y + i);
       await wait(16);
     }
     if (release) {
@@ -296,6 +296,8 @@ test.describe('installed iPhone app', () => {
 
   test('a drag from the left edge pulls the screen back like a native app', async ({ learner: { page } }) => {
     await openTab(page, 'Settings');
+    await page.locator('.row', { hasText: 'Study' }).first().click();
+    await page.waitForURL('**/settings/study');
     await page.getByText('Swipe guide').click();
     await page.waitForURL('**/settings/swipe-guide');
     await screenSettled(page);
@@ -330,7 +332,7 @@ test.describe('installed iPhone app', () => {
     await expect(page.locator('.layer.under')).toHaveCount(1);
     await expect(page.locator('.stack')).toHaveAttribute('data-test-width-reads', '1');
     await page.mouse.up();
-    await page.waitForURL(/\/settings$/);
+    await page.waitForURL(/\/settings\/study$/);
     await expect(page.locator('.layer')).toHaveCount(1);
     await expect(page.locator('.stack')).toHaveAttribute('data-test-width-reads', '1');
 
@@ -346,12 +348,17 @@ test.describe('installed iPhone app', () => {
     await expect.poll(reads).toBeGreaterThanOrEqual(3);
     await expect(page.locator('.layer.under')).toHaveCount(1);
     await page.mouse.up();
-    await page.waitForURL(/\/settings$/);
+    await page.waitForURL(/\/settings\/study$/);
     await expect(page.locator('.layer')).toHaveCount(1);
     await page.setViewportSize(size);
+    await page.getByRole('button', { name: 'Back' }).click();
+    await page.waitForURL(/\/settings$/);
 
-    // A tab's first screen has no Back, so the drag leaves it where it is (decision 0084)
-    await edgeDrag(page, 260);
+    // A tab's first screen has no Back, so the drag leaves it where it is (decision 0084). It starts on a group's
+    // title, so a mouse that goes up over a row does not tap it.
+    await screenSettled(page);
+    const title = (await page.locator('.group-title').first().boundingBox())!;
+    await edgeDrag(page, 260, { y: Math.round(title.y + title.height / 2) - 7 });
     expect(new URL(page.url()).pathname).toBe('/settings');
     await expect(page.locator('.layer')).toHaveCount(1);
     await openTab(page, 'Study');
@@ -479,7 +486,7 @@ test.describe('what each swipe did (decision 0020)', () => {
   });
 
   test('Settings turns it off, and the choice is kept', async ({ learner: { page } }) => {
-    await page.goto('/settings');
+    await page.goto('/settings/study');
     const toggle = page.getByRole('switch', { name: 'Show what each swipe did' });
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
     await toggle.click();
@@ -713,7 +720,7 @@ test.describe('card motion: the words fly up to turn the card, it slides away fo
   test('every learner gets the same turn: Settings has no Coin animations switch any more (0100)', async ({
     learner: { page }
   }) => {
-    await page.goto('/settings');
+    await page.goto('/settings/study');
     await expect(page.getByRole('switch', { name: 'Confirm before hiding' })).toBeVisible();
     await expect(page.getByRole('switch', { name: 'Coin animations' })).toHaveCount(0);
     await expect(page.getByText(/coin/i)).toHaveCount(0);
