@@ -14,7 +14,7 @@
   import TopBar from '../components/TopBar.svelte';
   import Waveform from '../components/Waveform.svelte';
   import { player } from '../lib/audio.svelte.ts';
-  import { swapFaces } from '../lib/card-turn.ts';
+  import { turnInPlace } from '../lib/card-turn.ts';
   import { homeScreen } from '../lib/home-screen.svelte.ts';
   import { t } from '../lib/i18n.svelte.ts';
   import { prefersReducedMotion, safariTab } from '../lib/platform.ts';
@@ -28,16 +28,24 @@
   let turned = $state(false);
   const playing = $derived(player.playing === SAY_KEY);
 
-  let front: HTMLElement;
-  let back: HTMLElement;
-  let turning: Animation[] = [];
+  let card: HTMLElement;
+  let turning = false;
 
-  /** Turns the card to try as the study card turns (decision 0100): the words fly up and the other face rises in */
+  /**
+   * Turns the card to try over like the study card does (decision 0127): to the meaning toward the right, back to the
+   * expression toward the left. A tap while it is turning is ignored. The face changes while the card is edge-on.
+   */
   async function turnOver(): Promise<void> {
-    for (const motion of turning) motion.cancel();
-    turned = !turned;
-    await tick();
-    turning = turned ? swapFaces(front, back) : swapFaces(back, front);
+    if (turning) return;
+    turning = true;
+    try {
+      await turnInPlace(card, turned ? 'left' : 'right', async () => {
+        turned = !turned;
+        await tick();
+      });
+    } finally {
+      turning = false;
+    }
   }
 
   /**
@@ -88,14 +96,14 @@
     <div class="scroll" class:fade-end={cut} use:overflows={fade}>
       <!-- A card to try: a tap turns it to the meaning and back; the play button says it without turning it -->
       <div class="deck">
-        <div class="card" class:turned>
+        <div class="card" class:turned bind:this={card}>
           <button
             class="turn"
             type="button"
             aria-label={turned ? t('showExpression') : t('showMeaning')}
             onclick={turnOver}
           ></button>
-          <div class="face front" inert={turned} bind:this={front}>
+          <div class="face front" inert={turned}>
             <p class="expression" lang="en">{EXPRESSION}</p>
             <div class="audio">
               <button
@@ -111,7 +119,7 @@
             </div>
             <p class="hint" aria-hidden="true">{t('welcomeTapHint')}</p>
           </div>
-          <div class="face back" inert={!turned} bind:this={back}>
+          <div class="face back" inert={!turned}>
             <p class="meaning">{t('welcomeMeaning')}</p>
           </div>
         </div>
@@ -183,17 +191,11 @@
     border-radius: 24px;
     background: var(--surface);
     box-shadow: var(--surface-shadow);
-    /* The words flying up as the card turns leave through its top edge (decision 0100) */
-    overflow: hidden;
   }
   .turn {
     position: absolute;
     inset: 0;
     border-radius: inherit;
-  }
-  /* Inside the card, which clips what goes past its edge */
-  .turn:focus-visible {
-    outline-offset: -4px;
   }
   /* Over the turn button, which takes every tap but the play button's: the faces let taps through */
   .face {

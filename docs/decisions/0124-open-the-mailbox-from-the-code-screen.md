@@ -77,9 +77,9 @@ the plain inbox (R135). Staging gets a **Gmail link test page** for the owner to
   answer is `mailTest: null`, so the line and the page never appear there, though both sites run the same release.
   A browser test covers both.
 - The page's text is in all four languages like any screen. The page, `lib/gmail-test-links.ts` and the `mailTest`
-  option are removed when the owner has chosen. It adds 1.1 KB gzipped to the learner scripts, which were at their
-  budget, so that budget is raised from 182.5 to 184 KB for as long as the page exists, and goes back to 182.5 KB
-  with it.
+  option are removed when the owner has chosen. It adds about 1.1 KB gzipped to the learner scripts and about 0.3 KB to the launch scripts (its English
+  text is in the first file), both already at their budgets, so those budgets are raised for as long as the page exists
+  (learner scripts to 185 KB, launch scripts to 128 KB) and go back with it, to what main holds then.
 
 What to try: iPhone Safari and Chrome, the app installed on the Home Screen, Android Chrome and the installed app,
 and a computer, each signed in to Gmail and not. The owner reports the copied results here, and this decision is then
