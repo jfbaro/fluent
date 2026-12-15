@@ -20,6 +20,12 @@ await sharp(icon).resize(512, 512).png().toFile(join(dir, 'icon-512.png'));
 await sharp(maskable).resize(512, 512).png().toFile(join(dir, 'icon-maskable-512.png'));
 // iOS applies its own rounded mask, so the touch icon is a full square.
 await sharp(flat).resize(180, 180).png().toFile(join(dir, 'apple-touch-icon-180.png'));
+// Listen's picture on the lock screen (decision 0102): a full square too, large enough for the biggest iPhone, in a
+// few colours so it stays small (about 12 KB).
+await sharp(flat, { density: (72 * 1024) / 512 })
+  .resize(1024, 1024)
+  .png({ compressionLevel: 9, palette: true, colours: 64, effort: 10 })
+  .toFile(join(dir, 'listen-artwork-1024.png'));
 // The admin shows the same icon from its own folder (it is served at fixed URLs under /admin).
 const admin = resolve(dir, '../../../../admin/public');
 for (const name of ['icon.svg', 'icon-192.png', 'icon-512.png']) copyFileSync(join(dir, name), join(admin, name));

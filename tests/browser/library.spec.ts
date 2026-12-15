@@ -7,9 +7,11 @@ import {
   footShowsEdge,
   nextCode,
   openTab,
+  screenSettled,
   signOutInApp,
   toCodeSignIn,
   toFirstCard,
+  turnOnTranslationAssistance,
   uniqueEmail,
   wait
 } from '../support/fluent.ts';
@@ -22,6 +24,42 @@ async function openLibrary(page: Page): Promise<void> {
   await openTab(page, 'Library');
   await expect(page.locator('.entry').first()).toBeVisible();
 }
+
+/** Names and meanings on screen that are cut: ended with an ellipsis, or running past their own box or their row's */
+const cutRows = (page: Page) =>
+  page
+    .locator('.vlist li')
+    .evaluateAll((rows) =>
+      rows.flatMap((row) =>
+        [...row.querySelectorAll<HTMLElement>('.term, .meaning')]
+          .filter(
+            (el) =>
+              getComputedStyle(el).textOverflow === 'ellipsis' ||
+              el.scrollWidth > el.clientWidth + 1 ||
+              el.scrollHeight > el.clientHeight + 1 ||
+              el.getBoundingClientRect().bottom > row.getBoundingClientRect().bottom + 1
+          )
+          .map((el) => el.textContent!.trim())
+      )
+    );
+
+/** Whether the drawn rows lie one right under the other, none on top of another and no gap between them */
+const rowsStack = (page: Page) =>
+  page.locator('.vlist li').evaluateAll((rows) => {
+    const boxes = rows.map((r) => r.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+    return boxes.every((box, i) => i === 0 || Math.abs(box.top - boxes[i - 1]!.bottom) < 1);
+  });
+
+/** The first row whose top is in view, and where its top is */
+const rowInView = (page: Page) =>
+  page.locator('.list').evaluate((list) => {
+    const top = list.getBoundingClientRect().top;
+    const row = [...list.querySelectorAll<HTMLElement>('.vlist li')]
+      .map((li) => ({ id: li.dataset.id!, top: li.getBoundingClientRect().top - top }))
+      .sort((a, b) => a.top - b.top)
+      .find((r) => r.top >= 0)!;
+    return { id: row.id, top: Math.round(row.top) };
+  });
 
 test('the list is alphabetical, ignoring accents, case and a leading “a”, “an” or “the”', async ({
   learner: { page }
@@ -54,6 +92,8 @@ test('search puts exact terms first, then terms that start with the query, then 
 test('an expression’s page shows meaning, example, translation, category and review state @smoke', async ({
   learner: { page }
 }) => {
+  // In English the translation shows with Translation assistance on (decision 0118)
+  await turnOnTranslationAssistance(page);
   await openLibrary(page);
   await page.fill('input[type=search]', 'circle back');
   await page.locator('.entry').first().click();
@@ -111,6 +151,13 @@ test('adding a private expression: suggestions, Mine, a private note, studied fi
   await page.fill('#term', 'circle back');
   await expect(page.getByText('Already in Fluent')).toBeVisible();
   await expect(page.locator('button.match').first()).toContainText('circle back');
+  // Keep private starts off, and the line under it says it goes to the editor and may join Fluent (0117)
+  await expect(page.getByRole('switch', { name: 'Keep private' })).not.toBeChecked();
+  await expect(
+    page.getByText(/Sent to the editor\. If it meets Fluent’s standards, it joins the official list/)
+  ).toBeVisible();
+  await page.getByRole('switch', { name: 'Keep private' }).click();
+  await expect(page.getByText('Saved only on this device.')).toBeVisible();
   await addExpression(page, 'off the cuff', 'Without preparation', { note: 'heard it at standup' });
   await expect(page.getByText('heard it at standup')).toBeVisible();
   await expect(page.locator('.meta')).toContainText('Private');
@@ -189,6 +236,21 @@ test('sharing with the editor: queued, with editor, then the admin’s decision 
   await expect(page.locator('.meta')).toContainText('Accepted', { timeout: 15_000 });
 });
 
+test('a shared expression that is now in the catalog points to the official card (0117)', async ({
+  learner: { page }
+}) => {
+  await addExpression(page, 'Circle back', 'Talk about it again later', { keepPrivate: false });
+  await expect(page.getByText('Now in Fluent')).toBeVisible();
+  await expect(page.getByText('You can delete yours and study that one.')).toBeVisible();
+  await page.getByRole('button', { name: 'See the official card' }).click();
+  await page.waitForURL(/\/library\/en-/);
+  await expect(page.getByText('Now in Fluent')).toHaveCount(0);
+  // A private expression stays the learner's own business: no pointer
+  await addExpression(page, 'circle back', 'Talk about it again later', { keepPrivate: true });
+  await expect(page.locator('.meta')).toContainText('Private');
+  await expect(page.getByText('Now in Fluent')).toHaveCount(0);
+});
+
 test(
   'deleting a personal expression asks first, names it, and Cancel keeps it (R13)',
   { tag: '@regression' },
@@ -259,3 +321,41 @@ test('a new search starts at the top of its results, and Clear search empties it
   await page.getByRole('button', { name: 'Clear search' }).click();
   await expect(page.locator('input[type=search]')).toHaveValue('');
 });
+
+test(
+  'names and meanings are whole on the smallest phone, never cut with an ellipsis, and rows keep their places (R105)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openLibrary(page);
+    await expect.poll(() => cutRows(page)).toEqual([]);
+    expect(await rowsStack(page)).toBe(true);
+    // A row grows with its text: two lines of a name and three of a meaning are taller than one of each
+    const heights = await page
+      .locator('.vlist li')
+      .evaluateAll((rows) => rows.map((r) => (r as HTMLElement).offsetHeight));
+    expect(Math.max(...heights)).toBeGreaterThan(Math.min(...heights));
+
+    // Far down the list, and back up to the top, rows are still whole and in order
+    await page.locator('.list').evaluate((el) => el.scrollTo({ top: 8000 }));
+    await wait(300);
+    expect(await cutRows(page)).toEqual([]);
+    expect(await rowsStack(page)).toBe(true);
+
+    // Back from an expression puts the list where it was
+    const before = await rowInView(page);
+    await page.locator(`.vlist li[data-id="${before.id}"] .entry`).click();
+    await page.waitForURL(/\/library\/en-/);
+    await screenSettled(page);
+    await page.goBack();
+    await page.waitForURL('**/library');
+    await screenSettled(page);
+    await expect.poll(() => rowInView(page)).toEqual(before);
+    expect(await rowsStack(page)).toBe(true);
+
+    await page.locator('.list').evaluate((el) => el.scrollTo({ top: 0 }));
+    await wait(300);
+    expect(await cutRows(page)).toEqual([]);
+    expect(await rowsStack(page)).toBe(true);
+  }
+);

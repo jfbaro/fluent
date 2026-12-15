@@ -40,7 +40,7 @@ for (const theme of ['day', 'night']) mkdirSync(`${OUT}/${theme}`, { recursive: 
 const browser = await chromium.launch(chromiumLaunchOptions());
 const ctx = await browser.newContext({ ...PHONE, colorScheme: 'light' });
 await quietPrompts(ctx);
-// An English phone that also lists Portuguese, as the mockups were drawn: the back of a card offers Translate (0093)
+// An English phone that also lists Portuguese, as the mockups were drawn: Translation assistance starts in Portuguese
 await speaks(ctx, ENGLISH_AND_PORTUGUESE);
 const page = await ctx.newPage();
 await signIn(page, EMAIL);
@@ -55,6 +55,11 @@ await page.goto(`${BASE}/progress`);
 await page.waitForSelector('.num');
 const estimate = Number((await page.locator('.num').first().textContent())?.replace(/\D/g, ''));
 await setEstimateGain(page, ids.accountId, estimate, 18);
+// Translation assistance on: the mockups show Translate on the back of a card and a translation on an expression's
+// page (decisions 0093 and 0118)
+await page.goto(`${BASE}/settings/explanations`);
+await page.getByRole('switch', { name: 'Translation assistance' }).click();
+await wait(300);
 
 const settle = (ms = 550) => wait(ms);
 let theme = 'day';
@@ -112,6 +117,11 @@ async function studyScreens() {
   await page.click('article.card .hero'); // a tap turns the card over
   await settle(); // the card finishes turning over
   await shot('05-study-answer');
+  // Translate shows the meaning and example in Portuguese in their place, and nothing else moves (decision 0118)
+  await page.click('article.card button.translate');
+  await shot('40-study-answer-translated');
+  await page.click('article.card button.translate');
+  await settle();
   // Mid-swipe to the left on the answer: the card follows the finger and shows Missed it, ready to rate.
   release = await holdSwipe(-9, 0.5);
   await shot('06-left-swipe-missed-it');
@@ -158,6 +168,8 @@ async function otherScreens() {
   await shotWhole('25-progress-whole');
   await open('/settings');
   await shot('12-settings');
+  await open('/settings/explanations');
+  await shot('39-explanations-translation-assistance');
   await open('/settings/pronunciation');
   await shot('13-pronunciation');
   await open('/settings/downloads');

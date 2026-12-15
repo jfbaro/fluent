@@ -14,7 +14,7 @@
   let term = $state(restored?.term ?? '');
   let meaning = $state(restored?.meaning ?? '');
   let note = $state(restored?.note ?? '');
-  let keepPrivate = $state(restored?.keepPrivate ?? true);
+  let keepPrivate = $state(restored?.keepPrivate ?? false);
   let showMeaning = $state(restored?.showMeaning ?? false);
   let showNote = $state(restored?.showNote ?? false);
 

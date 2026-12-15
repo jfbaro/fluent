@@ -1,15 +1,13 @@
-export interface SendEmailBinding {
-  send(message: { from: string; to: string; subject: string; text: string; html?: string }): Promise<unknown>;
-}
-
 export interface Env {
   DB: D1Database;
   OBJECTS: R2Bucket;
   ASSETS: Fetcher;
-  EMAIL?: SendEmailBinding;
-  /** 'email' sends through Cloudflare Email Service; 'admin-relay' shows codes to admins; 'dev-log' logs them (local only) */
+  /** 'email' sends codes through Resend (decision 0107); 'admin-relay' shows them to admins; 'dev-log' logs them (local only) */
   OTP_DELIVERY: 'email' | 'admin-relay' | 'dev-log';
+  /** The address emails come from, on a domain verified in Resend, such as codigo@example.com; empty without email */
   SENDER_EMAIL: string;
+  /** Resend API key with sending access only, for that domain only; email delivery needs it */
+  RESEND_API_KEY?: string;
   OTP_PEPPER: string;
   SESSION_PEPPER: string;
   PUBLISH_TOKEN: string;

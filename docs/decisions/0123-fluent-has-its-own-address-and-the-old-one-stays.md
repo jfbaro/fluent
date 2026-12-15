@@ -47,7 +47,7 @@ because the service worker refuses a redirected page and a redirected `/sw.js` (
   Whether the consent screen then shows the name Fluent is for the owner to look at; it is not promised here.
 - A learner who runs Fluent from both addresses has two separate apps. They stay apart until a backup is restored, and
   reminders come from each that has them turned on, so a learner who moved should turn them off in the old copy.
-- The email sender (`login@fluent.barolab.dev`) is not touched: its records live under `send.fluent` and
+- The email sender (an address at `fluent.barolab.dev`, decision 0107) is not touched: its records live under `send.fluent` and
   `resend._domainkey.fluent`, and the Custom Domain adds one record named `fluent`. Cloudflare refuses to add the
   domain if that name already has a CNAME, and the setup stops with its message.
 

@@ -23,10 +23,12 @@ import type { ClipRef } from '@fluent/shared/catalog';
 import type { ListenLocale } from '@fluent/shared/release';
 import { app } from './app.svelte.ts';
 import { keepPitch, player as studyPlayer } from './audio.svelte.ts';
+import { card } from './content.ts';
 import { uiLanguage, t } from './i18n.svelte.ts';
 import { guidanceFor, type Guidance, type ListenSpeed, type ThinkSeconds } from './listen-choices.ts';
 import { addHeard, HeardSpans } from './listen-count.ts';
 import { whenListenEnds } from './listen-entry.ts';
+import { nowPlaying } from './listen-lock-screen.ts';
 import {
   assemble,
   estimatedSamples,
@@ -966,6 +968,7 @@ class ListenPlayer {
     if (track !== this.notedTrack) {
       this.notedTrack = track;
       if (track !== this.track) this.track = track;
+      this.showNowPlaying();
       if (track > this.furthest) {
         markHeard(this.place, this.list, this.furthest, track, Date.now());
         this.furthest = track;
@@ -1123,7 +1126,10 @@ class ListenPlayer {
     if (this.matches(this.upcoming, want)) return this.load(this.upcoming.source, 0, play, this.upcoming);
     this.holdStill();
     this.moving = true;
-    if (!nextPass) this.track = index;
+    if (!nextPass) {
+      this.track = index;
+      this.showNowPlaying();
+    }
     try {
       const { cards, place } = nextPass ? await this.nextPass(session) : { cards: this.list, place: session.place };
       const changedWait = !nextPass && this.currentChoices().think !== session.think;
@@ -1212,8 +1218,7 @@ class ListenPlayer {
   private setUpMediaSession(): void {
     if (!('mediaSession' in navigator)) return;
     const ms = navigator.mediaSession;
-    // Neutral words on the lock screen: never the expression being practised.
-    ms.metadata = new MediaMetadata({ title: t('listen'), artist: 'Fluent' });
+    this.showNowPlaying();
     const handlers: [MediaSessionAction, () => void][] = [
       ['play', () => void this.play()],
       ['pause', () => this.pause()],
@@ -1227,6 +1232,15 @@ class ListenPlayer {
         /* an action this browser does not support */
       }
     }
+  }
+
+  /** The expression playing on the lock screen, or Listen before the first one (decision 0102) */
+  private showNowPlaying(): void {
+    if (!('mediaSession' in navigator) || !this.abort) return;
+    const id = this.track >= 0 ? this.list[this.track] : undefined;
+    navigator.mediaSession.metadata = new MediaMetadata(
+      nowPlaying(id ? card(id)?.t : undefined, t('listen'), t('appName'))
+    );
   }
 
   private clearMediaSession(): void {

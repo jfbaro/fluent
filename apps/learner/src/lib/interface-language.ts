@@ -1,6 +1,6 @@
 /**
  * The interface languages (decision 0036) and the one a phone's own languages ask for; the learner's own language and
- * the one Translate shows (decision 0093)
+ * the one Translate shows (decisions 0093 and 0118)
  */
 import type { LocaleCode } from '@fluent/shared/release';
 
@@ -23,6 +23,11 @@ export function interfaceFor(languages: readonly string[]): InterfaceLanguage {
     if (lang.toLowerCase().startsWith('en')) return 'en';
   }
   return 'en';
+}
+
+/** The interface language on show: the one chosen in Settings, or the phone's when the choice is 'auto' */
+export function interfaceOf(chosen: string, languages: readonly string[]): InterfaceLanguage {
+  return chosen === 'en' ? 'en' : (translationFor(chosen) ?? interfaceFor(languages));
 }
 
 /** The first of the browser's languages that Fluent translates into, anywhere in the list; null when there is none */
@@ -51,10 +56,34 @@ export interface TranslateChoice {
   interface: string;
 }
 
-/** The language Translate shows, or null for no Translate: the one picked in Settings, else the learner's own */
+/**
+ * The language Translate shows, or null for no Translate: the one picked in Settings; until then, none in an English
+ * interface, where Translate waits for Translation assistance (decision 0118), and the learner's own language in the
+ * others (decision 0093)
+ */
 export function translateLanguageFor(choice: TranslateChoice, languages: readonly string[]): LocaleCode | null {
-  if (!choice.translateToChosen) return ownLanguageFor(languages, choice.interface);
-  return choice.translateTo === 'off' ? null : choice.translateTo;
+  if (choice.translateToChosen) return choice.translateTo === 'off' ? null : choice.translateTo;
+  if (interfaceOf(choice.interface, languages) === 'en') return null;
+  return ownLanguageFor(languages, choice.interface);
+}
+
+/** The languages Translation assistance offers in an English interface (decision 0118). French waits, as its audio does. */
+export const ASSISTED_LANGUAGES: readonly LocaleCode[] = ['pt-BR', 'es'];
+
+/**
+ * The language Translation assistance starts with when it is switched on (decision 0118): the one picked last, then the
+ * first of the browser's languages that it offers, and else Portuguese
+ */
+export function assistedLanguageFor(choice: TranslateChoice, languages: readonly string[]): LocaleCode {
+  const offered = (lang: LocaleCode | 'off' | null): lang is LocaleCode =>
+    lang !== null && lang !== 'off' && ASSISTED_LANGUAGES.includes(lang);
+  if (offered(choice.translateTo)) return choice.translateTo;
+  return languages.map(translationFor).find(offered) ?? ASSISTED_LANGUAGES[0]!;
+}
+
+/** The languages listed under Translation assistance: its own two, and one picked before that it does not offer */
+export function assistedChoices(shown: LocaleCode | null): readonly LocaleCode[] {
+  return !shown || ASSISTED_LANGUAGES.includes(shown) ? ASSISTED_LANGUAGES : [...ASSISTED_LANGUAGES, shown];
 }
 
 /**

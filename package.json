@@ -41,6 +41,7 @@
     "render:pix-qr": "node tools/design/pix-qr.mjs",
     "dev": "node tools/release/dev.mjs",
     "admin:break-glass": "node tools/release/admin-break-glass.mjs",
+    "email:test": "node tools/release/send-test-email.mjs",
     "audio:plan": "python3 tools/audio/generate_audio.py plan",
     "setup:cloudflare": "node tools/release/setup-cloudflare.mjs",
     "setup:promote": "node tools/release/setup-promote.mjs",

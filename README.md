@@ -32,3 +32,11 @@ See [docs/operations/deploy.md](docs/operations/deploy.md). In short: `npx wrang
 
 Start at [docs/README.md](docs/README.md). What comes next: [docs/backlog.md](docs/backlog.md). Coding agents
 read [AGENTS.md](AGENTS.md).
+
+## License
+
+Fluent's code is open source under the [MIT license](LICENSE)
+([decision 0122](docs/decisions/0122-fluent-is-open-source.md)). The license covers the code only. The expression
+catalog and its texts in `content/`, the audio recordings, and the Fluent name, icon and brand are not covered: all
+rights reserved. Files from others keep their own license, such as the Inter font
+([`OFL-Inter.txt`](packages/shared/src/fonts/OFL-Inter.txt)).
