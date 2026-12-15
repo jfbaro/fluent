@@ -3,6 +3,8 @@
 **Status.** Accepted. Recorded on 14 December 2026. Amends [0011](0011-usage-statistics.md) (a day's record gains
 faults, the browser and the system), [0017](0017-metrics-and-alerts.md) (its step 3, health per release, is done here)
 and [0069](0069-error-counts.md) (the place in Fluent's own code is kept; the message and stack still never are).
+A kind for a failed save to the account, `sync`, and its column in Health come from
+[0141](0141-a-failed-save-to-the-account-reaches-health.md).
 
 **Context.** The owner asked for the smallest reliable way to see problems on real phones before learners report
 them: errors, crashes, launches that fail, audio that does not play, storage that runs out, offline and update

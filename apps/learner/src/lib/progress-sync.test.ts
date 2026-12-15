@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProgressSyncRequest, ProgressSyncResponse } from '@fluent/shared/progress-sync';
 import type { UserDb } from './db.ts';
 import type { MergeHooks } from './progress-merge.ts';
-import type { SyncReport } from './progress-sync.ts';
+import type { SyncHost, SyncReport } from './progress-sync.ts';
 
 // The engine decides when a round runs; what a round does is tested in tools/quality/progress-sync-devices.test.mjs.
 const merge = vi.hoisted(() => ({
@@ -11,7 +11,9 @@ const merge = vi.hoisted(() => ({
   /** Each round waits for this, when set */
   gate: null as Promise<void> | null,
   again: [] as boolean[],
-  needsUpdate: false
+  needsUpdate: false,
+  /** The phone could not read or write its own data in a round */
+  error: null as Error | null
 }));
 const api = vi.hoisted(() => ({
   calls: [] as { request: ProgressSyncRequest; keepalive: boolean }[],
@@ -29,6 +31,7 @@ vi.mock('./progress-merge.ts', () => ({
   }),
   syncRound: async (_db: UserDb, accountId: string, send: (r: ProgressSyncRequest) => Promise<unknown>) => {
     if (merge.gate) await merge.gate;
+    if (merge.error) throw merge.error;
     await send(merge.request ?? { accountId, cursor: 0, cursorId: null, push: [] });
     merge.lastSyncedAt = Date.now();
     return { again: merge.again.shift() ?? false, needsUpdate: merge.needsUpdate };
@@ -76,23 +79,26 @@ function online(): void {
 
 const touch = () => win.dispatchEvent(new Event('pointerdown'));
 
-function phone(auto = true) {
+function phone(auto = true, withFault = false) {
   let autoOn = auto;
   const status: SyncReport = { running: false, lastSyncedAt: null, problem: null };
   const signedOut = vi.fn();
+  const fault = vi.fn<NonNullable<SyncHost['fault']>>();
   const engine = new SyncEngine({
     db: {} as UserDb,
     accountId: 'account-1',
     auto: () => autoOn,
     hooks: {} as MergeHooks,
     report: (r) => Object.assign(status, r),
-    signedOut
+    signedOut,
+    ...(withFault ? { fault } : {})
   });
   engines.push(engine);
   return {
     engine,
     status,
     signedOut,
+    fault,
     setAuto(on: boolean) {
       autoOn = on;
       engine.autoChanged();
@@ -124,7 +130,7 @@ beforeEach(() => {
   vi.stubGlobal('document', doc);
   vi.stubGlobal('navigator', nav);
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-  Object.assign(merge, { lastSyncedAt: null, request: null, gate: null, again: [], needsUpdate: false });
+  Object.assign(merge, { lastSyncedAt: null, request: null, gate: null, again: [], needsUpdate: false, error: null });
   Object.assign(api, { calls: [], fail: [] });
   doc.visibilityState = 'visible';
   nav.onLine = true;
@@ -457,6 +463,110 @@ describe('when a round fails (decision 0114)', () => {
     online();
     await tick(SYNC_TIMES.afterReturn);
     expect(sent()).toBe(2);
+  });
+});
+
+describe('when a round fails, the owner hears why (decision 0141)', () => {
+  it('names the reason in one word: the Worker refused the batch, limited the uploads, or failed itself', async () => {
+    const { engine, fault } = phone(true, true);
+    api.fail = [
+      new ApiFailure(503, 'UNAVAILABLE', 'D1 is down'),
+      new ApiFailure(500, 'INTERNAL', 'broke'),
+      new ApiFailure(429, 'RATE_LIMITED', 'slow down', 600),
+      new ApiFailure(400, 'INVALID_BATCH', 'Batch 1 is not valid.'),
+      new ApiFailure(413, 'TOO_LARGE', 'too big'),
+      new ApiFailure(404, 'NOT_FOUND', 'no such path')
+    ];
+    for (let i = 0; i < 6; i++) await expect(engine.now()).resolves.toBe(false);
+    // The error itself stays here: the owner needs the reason, not a message that may hold anything
+    expect(fault.mock.calls).toEqual([
+      ['server', undefined],
+      ['server', undefined],
+      ['limit', undefined],
+      ['refused', undefined],
+      ['refused', undefined],
+      ['refused', undefined]
+    ]);
+  });
+
+  it('a request that fails by itself is a bad connection: only the third round in a row says so, once', async () => {
+    const { engine, fault } = phone(true, true);
+    api.fail = Array.from({ length: 5 }, () => new ApiFailure(0, 'NETWORK', 'Load failed'));
+    await engine.now();
+    await engine.now();
+    expect(fault).not.toHaveBeenCalled();
+    await engine.now();
+    expect(fault.mock.calls).toEqual([['network', undefined]]);
+    await engine.now();
+    await engine.now();
+    expect(fault).toHaveBeenCalledOnce();
+
+    // A round that works ends the run of failures: the next three say so again
+    await engine.now();
+    api.fail = Array.from({ length: 3 }, () => new ApiFailure(0, 'NETWORK', 'Load failed'));
+    await engine.now();
+    await engine.now();
+    await engine.now();
+    expect(fault.mock.calls).toEqual([
+      ['network', undefined],
+      ['network', undefined]
+    ]);
+  });
+
+  it('a failure of the phone itself carries the error, as the browser names it', async () => {
+    const { engine, fault, status } = phone(true, true);
+    const full = new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+    merge.error = full;
+    await expect(engine.now()).resolves.toBe(false);
+    expect(fault.mock.calls).toEqual([['local', full]]);
+    expect(status.problem).toBe('failed');
+  });
+
+  it('says nothing about being offline, being signed out, or a batch that needs a newer release', async () => {
+    const { engine, fault, status } = phone(true, true);
+    nav.onLine = false;
+    await engine.now();
+    nav.onLine = true;
+    api.fail = [new ApiFailure(0, 'NETWORK', 'The network connection was lost.')];
+    const round = engine.now();
+    nav.onLine = false;
+    await round;
+    nav.onLine = true;
+    api.fail = [new ApiFailure(401, 'UNAUTHENTICATED', 'Sign in again')];
+    await engine.now();
+    expect(status.problem).toBe('signedOut');
+    merge.needsUpdate = true;
+    await engine.now();
+    expect(status.problem).toBe('update');
+    expect(fault).not.toHaveBeenCalled();
+  });
+
+  it('saves the same whether the owner is told, no one is, or telling throws', async () => {
+    const answer = async (host: 'told' | 'silent' | 'throws') => {
+      const { engine, fault, status } = phone(true, host !== 'silent');
+      if (host === 'throws')
+        fault.mockImplementation(() => {
+          throw new Error('usage statistics are broken');
+        });
+      api.fail = [new ApiFailure(503, 'UNAVAILABLE', 'down')];
+      engine.start();
+      const before = sent();
+      await tick(SYNC_TIMES.afterStart);
+      const failedAt = status.problem;
+      await tick(SYNC_TIMES.firstRetry);
+      const result = {
+        failedAt,
+        sentAfter: sent() - before,
+        problem: status.problem,
+        saved: status.lastSyncedAt !== null
+      };
+      engine.stop();
+      return result;
+    };
+    const told = await answer('told');
+    expect(told).toEqual({ failedAt: 'failed', sentAfter: 2, problem: null, saved: true });
+    expect(await answer('silent')).toEqual(told);
+    expect(await answer('throws')).toEqual(told);
   });
 });
 

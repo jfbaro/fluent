@@ -4,7 +4,8 @@
 [0002](0002-learning-history-stays-on-the-device.md) (history stays on the phone), changes the "no cloud sync" line
 of [0037](0037-what-fluent-does-not-do.md) and the backup file of [0038](0038-backup-file-not-sync.md) from the only
 copy to the second one, and changes when [0089](0089-a-backup-reminder-on-all-done.md) offers a backup. How phones
-agree is [0115](0115-one-rule-for-progress-conflicts.md).
+agree is [0115](0115-one-rule-for-progress-conflicts.md). A save that fails reaches Admin › Health through an
+optional hook of the engine ([0141](0141-a-failed-save-to-the-account-reaches-health.md)).
 
 **Context.** A learner's progress lived only in the phone's IndexedDB. Deleting the Home Screen app, losing the phone,
 letting the browser clear a site's storage or changing phones took it all, and the only protection was a backup file

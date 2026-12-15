@@ -49,6 +49,13 @@ const PATH = '/api/v1/progress/sync';
 /** What keeps progress from syncing now, shown in Settings */
 export type SyncProblem = 'offline' | 'signedOut' | 'update' | 'failed' | null;
 
+/**
+ * Why a round failed, in one word, for Admin › Health (decision 0141): the Worker refused the batch (`refused`), limited
+ * the uploads (`limit`), failed itself (`server`), the request failed three rounds in a row while the phone was online
+ * (`network`), or the phone could not read or write its own data in the round (`local`).
+ */
+export type SyncFault = 'refused' | 'limit' | 'server' | 'network' | 'local';
+
 export interface SyncReport {
   running: boolean;
   lastSyncedAt: number | null;
@@ -64,6 +71,12 @@ export interface SyncHost {
   report(report: Partial<SyncReport>): void;
   /** The Worker said this phone's session has ended */
   signedOut(): void;
+  /**
+   * A round failed for a reason worth the owner's eyes, with the error only when it came from the phone itself (its
+   * name is all that is kept). Optional and never awaited: saving does not depend on whether anyone is told
+   * (decision 0141).
+   */
+  fault?(why: SyncFault, err?: unknown): void;
 }
 
 type Post = (request: ProgressSyncRequest, keepalive: boolean) => Promise<ProgressSyncResponse>;
@@ -290,6 +303,7 @@ export class SyncEngine {
     if (status !== 0) console.warn('progress sync failed', err);
     this.host.report({ problem: 'failed' });
     this.failures++;
+    this.tell(err, status);
     const asked =
       status === 429
         ? Math.max(60_000, ((err as ApiFailure).retryAfter ?? 60) * 1000)
@@ -298,5 +312,29 @@ export class SyncEngine {
           : 0;
     this.quietUntil = asked ? Date.now() + asked : 0;
     this.soon(asked || Math.min(SYNC_TIMES.longestRetry, SYNC_TIMES.firstRetry * 2 ** (this.failures - 1)));
+  }
+
+  /**
+   * Tells the host why a round failed (decision 0141). A request that fails by itself is a bad connection, which a
+   * phone has all the time: only the third round in a row that fails says so, once. Whatever the host does with it,
+   * saving goes on.
+   */
+  private tell(err: unknown, status: number): void {
+    if (status === 0 && this.failures !== 3) return;
+    const why: SyncFault =
+      status === 0
+        ? 'network'
+        : status === -1
+          ? 'local'
+          : status === 429
+            ? 'limit'
+            : status >= 500
+              ? 'server'
+              : 'refused';
+    try {
+      this.host.fault?.(why, status === -1 ? err : undefined);
+    } catch {
+      /* telling the owner must never become a failure of saving */
+    }
   }
 }

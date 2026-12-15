@@ -62,6 +62,22 @@ describe('health of releases on phones (decision 0116)', () => {
     expect(health.platforms.map((p) => p.key).sort()).toEqual(['android', 'chrome 143 · android']);
   });
 
+  it('counts a failed save to the account as its own problem, and keeps why it failed (decision 0141)', () => {
+    const phone = day('2026-12-15', { ...CHROME, release: '22·dddddddd' }, (d) => {
+      addCount(d, 'launch.count', 2);
+      addFault(d, { kind: 'sync', name: '', where: 'server', generation: 22 }, 2);
+      addFault(d, { kind: 'sync', name: 'QuotaExceededError', where: 'local', generation: 22 });
+      addFault(d, { kind: 'save', name: 'QuotaExceededError', where: 'rate', generation: 22 });
+    });
+    const health = buildHealth([{ install: 'phone-1', data: phone }]);
+    // Not a failed save on the phone (a rating that could not be stored), which stays its own column
+    expect(health.releases[0]?.problems).toMatchObject({ cloud: 3, saves: 1, errors: 0 });
+    expect(health.faults.filter((f) => f.kind === 'sync').map((f) => [f.name, f.where, f.count])).toEqual([
+      ['', 'server', 2],
+      ['QuotaExceededError', 'local', 1]
+    ]);
+  });
+
   it('lists each fault once with its phones, releases and browsers, the most phones first', () => {
     const fault = { kind: 'save', name: 'QuotaExceededError', where: 'rate', generation: 12 } as const;
     const days = [
