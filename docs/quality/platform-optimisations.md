@@ -67,9 +67,23 @@ Share; Share directly in the Bottom and Top layouts), the View More step used by
 [Safari 26's user agent](https://nielsleenheer.com/articles/2025/the-user-agent-string-of-safari-on-ios-26-and-macos-26/)
 (reports iOS 18.6, `Version/26`). Not yet checked on a real iPhone: do that in the next device pass.
 
+Updated 15 December 2026 with [decision 0119](../decisions/0119-harden-add-to-home-screen.md). Sources, read 14 and
+15 December 2026: Apple's iOS 27 guide pages
+[Bookmark a website in Safari on iPhone](https://support.apple.com/guide/iphone/bookmark-a-website-iph42ab2f3a7/ios)
+(the Page Menu, then Share; Share alone in the Bottom and Top layouts),
+[Turn a website into an app](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios) (Apple's steps
+include turning on Open as Web App), WebKit's
+[News from WWDC25](https://webkit.org/?p=16993) ("By default, every website added to the Home Screen opens as a web
+app", so Fluent's steps do not add it), Chrome's guide
+[Installing web applications](https://developer.chrome.com/docs/modern-web-guidance/guides/pwa/install-web-app) (the
+Web Install API is "volatile", `beforeinstallprompt` is the fallback) and a
+[report on Chrome and Edge 158](https://helpdeskgeek.com/edge-chrome-web-install-api-install-web-apps/) (desktop only).
+
 | Change and reason | Evidence, fallback and removal |
 | --- | --- |
-| `homeScreenPath()` in `apps/learner/src/lib/platform.ts` reads Safari's `Version/` to place the Add to Home Screen arrow (⋯ at the bottom right from Safari 26, Share in the middle before it) and add the View More step, and knows in-app views by name | `platform.test.ts` and `tests/browser/home-screen.spec.ts` check each browser. Fallback: any other browser, an iPad or an unknown string gets the steps without an arrow. Revalidate with each iOS release; remove the arrow if Safari moves its buttons again, or the whole guide if Safari gains an install prompt. |
+| `homeScreenPath()` in `apps/learner/src/lib/platform.ts` reads Safari's `Version/` to place the Add to Home Screen arrow (the Page Menu at the left of the address bar from Safari 27, ⋯ at the bottom right in Safari 26, Share in the middle before it) and add the View More step, and knows in-app views by name | `platform.test.ts` and `tests/browser/home-screen.spec.ts` check each browser. Fallback: any other browser, an iPad or an unknown string gets the steps without an arrow. Revalidate with each iOS release; remove the arrow if Safari moves its buttons again, or the whole guide if Safari gains an install prompt. Not yet checked on a real iPhone: where the arrow lands on the Page Menu (about 116 pt from the left edge, measured on Apple's picture) on an SE and a Pro Max, and that the Open as Web App toggle shows on when Fluent is added. |
+| `InstallSteps.svelte` shows the arrow only up to 449 pt wide: the iPhone Duo's outer screen is about 466 pt, its inner screen 626 pt, and a phone on its side is wider than 560 pt, and Safari lays its bar out another way on each (R128) | `home-screen.spec.ts` › a wide screen gets the steps without the arrow. Not yet checked on a real Duo or a rotated iPhone. Fallback: raise the limit. Retire with the arrow. |
+| `home-screen.svelte.ts` takes Chrome's `beforeinstallprompt` on phones only, once per event, and never awaits before `prompt()`, which Chrome opens only during a tap; a refusal shows the browser's menu steps, closing the prompt waits two weeks, and an install is remembered in `fluent.prompts` (R126, R127, R129, R130) | `home-screen.spec.ts` with a stand-in prompt that accepts, closes or refuses. Not yet checked on a real Android phone in Chrome or Samsung Internet. Fallback: show the menu steps. Retire the `beforeinstallprompt` path if the browser's own install button is enough. |
 
 ## Adopted network delivery
 

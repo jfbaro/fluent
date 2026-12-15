@@ -48,7 +48,7 @@ frame pacing per release, and kept Worker logs (0017). What it could not do:
   at once, and the one still open would read as the other's crash.
 - **Before an account, and in the service worker.** Faults met before an account opens wait in localStorage, those of
   the service worker (which knows no account) in the usage database; the next start of the app counts them, for at
-  most 7 days.
+  most 7 days. The counts of the Add to Home Screen steps wait beside them (0119).
 - **Bounds.** At most 20 different faults per phone and day, each counted rather than repeated (the Worker keeps 20
   too); details for 100 faults per page, then counters only; the service worker keeps each fault once per life, at
   most 50; Listen's quiet rule (0050, 0064) still drops the counter but keeps the fault, as a broken Listen is what it
