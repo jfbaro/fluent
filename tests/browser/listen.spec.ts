@@ -769,7 +769,8 @@ test.describe('privacy', () => {
     expect(requests.filter((r) => ids.some((id) => r.line.includes(id) || r.body.includes(id)))).toEqual([]);
     const posts = requests.filter((r) => !r.line.startsWith('GET '));
     expect(posts.map((r) => r.line).filter((l) => l !== 'POST /api/v1/usage')).toEqual([]);
-    const ownCounters = /"(listen\.[a-zA-Z]+|setting\.listen[a-zA-Z]+)"/g;
+    // listenStartMs is Listen's one timing, a single number a start (decision 0128)
+    const ownCounters = /"(listen\.[a-zA-Z]+|setting\.listen[a-zA-Z]+|listenStartMs)"/g;
     expect(posts.filter((r) => /listen/i.test(r.body.replace(ownCounters, '')))).toEqual([]);
     // Counts reach the phone's usage store within two seconds.
     await page.waitForTimeout(2_500);
