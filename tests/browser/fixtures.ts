@@ -70,7 +70,8 @@ export const test = base.extend<Fixtures>({
         const resource = m.text().startsWith('Failed to load resource') && m.location().url;
         errors.push(resource ? `${m.text()} (${resource})` : m.text());
       });
-      page.on('pageerror', (e) => errors.push(String(e)));
+      // An uncaught error keeps its stack, so a failure says where it was thrown
+      page.on('pageerror', (e) => errors.push(e.stack ? `${String(e)}\n${e.stack}` : String(e)));
       await use(errors);
       expect(errors, 'console errors on the learner page').toEqual([]);
     },
