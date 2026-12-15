@@ -67,3 +67,12 @@ the dashboard.
 `robots.txt` before it publishes, and the outside check runs against the new address. An installed phone's behaviour
 on the old address is covered by the update rehearsal ([0108](0108-every-release-is-rehearsed-on-old-phones.md)),
 which does not depend on the address.
+
+**Amendment, 15 December 2026: the outside check skips Cloudflare's analytics beacon.** On staging's new address the
+check failed "learner sign-in on a phone, with no script error". Cloudflare adds its Web Analytics beacon at the edge
+to a name that goes through its proxy, never to workers.dev, and Fluent's Content Security Policy refuses that script.
+The policy stays as it is, and so does the app: the refusal is the policy doing its job. `tools/release/check-site.mjs`
+now skips that one console line, the refusal of `https://static.cloudflareinsights.com/beacon.min.js` (with or without
+the version or token after it, and in either wording Chrome uses for a blocked script), and prints that it did. Every other script error, other refused script and other
+policy refusal still fails the check (R161). Turning off Web Analytics' automatic setup in the dashboard is the lasting
+fix and is listed in [deploy.md](../operations/deploy.md); the check does not depend on it.
