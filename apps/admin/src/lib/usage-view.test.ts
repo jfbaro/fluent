@@ -56,6 +56,9 @@ describe('usage page', () => {
     expect(timingCell({ counts: [1], p50: 250, p90: null })).toEqual({ median: '≤\u00a0250\u00a0ms', most: null });
     expect(timingCell(undefined)).toEqual({ median: '–', most: null });
     expect(layoutName('missed,knew')).toBe('Left:\u00a0Missed\u00a0it\u00a0· Right:\u00a0Knew\u00a0it');
+    expect(layoutName('knew,hide,known,missed')).toBe(
+      'Left:\u00a0Knew\u00a0it\u00a0· Right:\u00a0Hide\u00a0· Up:\u00a0Mastered\u00a0· Down:\u00a0Missed\u00a0it'
+    );
     expect(layoutName('unknown')).toBe('Not reported yet');
   });
 
