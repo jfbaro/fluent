@@ -4,7 +4,7 @@ Kept out of the first build on the owner's instruction ("leave the UK accents an
 
 | Item | Where it is specified | What unparks it |
 | --- | --- | --- |
-| UK audio for expressions | Audio spec v2, decision 0005 | `--accents us,uk` in the audio tool and a UK voice ID |
+| UK audio for expressions | Audio spec v2, decision 0005 | `--accents us,uk` in the audio tool and a UK voice ID; then `UK_RECORDINGS` brings back the accent choice ([0105](0105-no-accent-choice-before-uk-recordings.md)) |
 | Anki export | Audio spec v1 | An owner decision that Anki is in scope |
 | Custom domain and email sending | Decision 0008 | A domain on the Cloudflare account |
 | In-app catalog editing and audio approval | Earlier v7 product guide | Editorial workflow decision; today the CSV is the editor |

@@ -25,6 +25,7 @@ export const en = {
   errTooManySeconds: 'Too many codes for now. Try again in {n}\u00a0s.',
   errHumanCheck: 'We couldn’t confirm this request. Check your connection and try again.',
   errSignInUnavailable: 'Sign-in is briefly unavailable. Try again in a minute.',
+  errEmailCodesUsedUp: 'Fluent can’t email more codes today. Try again tomorrow.',
   errWrongCode: 'That code isn’t right. Check it and try again.',
   errCodeExpired: 'This code has expired. Request a new one.',
   resendIn: 'Resend code in {n}\u00a0s',
@@ -173,6 +174,10 @@ export const en = {
   statusAccepted: 'Accepted',
   statusRejected: 'Not accepted',
   statusWithdrawn: 'Withdrawn',
+  officialNow: 'Now in Fluent',
+  officialNowBody:
+    'Thank you for sharing it. The official card has translations, examples and audio. You can delete yours and study that one.',
+  seeOfficialCard: 'See the official card',
   deleteExpression: 'Delete expression',
   deleteTitle: 'Delete “{term}”?',
   deleteBody: 'This removes the expression, your note and its study history from this phone. It can’t be undone.',
@@ -188,7 +193,8 @@ export const en = {
   privateNote: 'Private note',
   keepPrivate: 'Keep private',
   savedOnDevice: 'Saved only on this device.',
-  sharedWithEditor: 'Shared with the editor for review. Your private note stays on this device.',
+  sharedWithEditor:
+    'Sent to the editor. If it meets Fluent’s standards, it joins the official list with translations, examples and audio, and its page will tell you. The editor never sees your private note.',
   alreadyInFluent: 'Already in Fluent',
   meaningNeeded: 'Add a meaning to study this expression.',
 
@@ -235,8 +241,7 @@ export const en = {
   dueNextWeekOne: '1 review due in the next 7\u00a0days',
   dueNextWeekNone: 'Nothing due in the next 7\u00a0days',
   hardestForYou: 'Hardest for you',
-  missedDays: 'Missed on {n} of the last {days}\u00a0days you studied it',
-  missedOnlyDay: 'Missed the one day you studied it',
+  hardestLead: 'The ones you missed most lately, hardest first.',
   yourLevel: 'Your level',
   levelBasic: 'Basic',
   levelMedium: 'Medium',

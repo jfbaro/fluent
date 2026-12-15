@@ -100,7 +100,9 @@ address: the study card for "in the same breath", front face, on the accent colo
   word; leads, centred titles and row values are balanced.
 - Text is never cut off ([0048](../decisions/0048-text-fits-instead-of-being-cut.md)). A top bar title or a
   segmented label that does not fit gets smaller (`packages/shared/src/fit-text.ts`), then wraps; an ellipsis is the last resort.
-  Library rows are the exception: each keeps one line for the expression and one for its meaning.
+  Library rows show the whole expression and the whole meaning, as many lines as they take, and a row is as tall as
+  its text ([0103](../decisions/0103-library-rows-show-whole-names-and-meanings.md)); so do the rows of Hardest for
+  you on Progress ([0104](../decisions/0104-progress-charts-line-up.md)).
 - The words of a wide button that can run long (`components/ButtonLabel.svelte`) get smaller, down to 80%, before
   they take two balanced lines. A wide button keeps 20 pt clear of its sides, and its icon keeps its size
   ([0058](../decisions/0058-text-fits-small-phones-in-every-language.md)).

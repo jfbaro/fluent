@@ -86,7 +86,7 @@ describe('time and days studied, and what comes up (decision 0065)', () => {
     expect(periodStats(reviews, '30', NOW, () => '')).toMatchObject({ studyDays: 4, days: 30 });
   });
 
-  it('forecasts reviews due on each of the next seven days, overdue ones today', () => {
+  it('forecasts reviews due on each of the seven days after today; today and overdue ones are left out (decision 0104)', () => {
     const day = 86_400_000;
     const state = (id: string, memory: MemoryState | null, hidden = false): CardState => ({
       id,
@@ -101,12 +101,21 @@ describe('time and days studied, and what comes up (decision 0065)', () => {
       state('tomorrow', mem(2, NOW + day)),
       state('in6', mem(2, NOW + 6 * day)),
       state('in7', mem(2, NOW + 7 * day)),
-      state('new', mem(0, NOW)),
-      state('hidden', mem(2, NOW), true),
+      state('in8', mem(2, NOW + 8 * day)),
+      state('new', mem(0, NOW + day)),
+      state('hidden', mem(2, NOW + day), true),
       state('unseen', null)
     ];
     const bars = dueForecast(states, NOW, (d) => String(d.getDate()));
-    expect(bars.map((b) => b.value)).toEqual([3, 1, 0, 0, 0, 0, 1]);
-    expect(bars[0]!.label).toBe(String(new Date(NOW).getDate()));
+    expect(bars.map((b) => b.value)).toEqual([1, 0, 0, 0, 0, 1, 1]);
+    expect(bars[0]!.label).toBe(String(new Date(NOW + day).getDate()));
+  });
+
+  it('shows the same days, in the same order, as the 7-day chart of reviews done (decision 0104)', () => {
+    const weekday = (d: Date) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()]!;
+    const done = periodStats([], '7', NOW, weekday).bars.map((b) => b.label);
+    const coming = dueForecast([], NOW, weekday).map((b) => b.label);
+    expect(coming).toEqual(done);
+    expect(done.at(-1)).toBe(weekday(new Date(NOW)));
   });
 });

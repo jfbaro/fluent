@@ -56,7 +56,10 @@ This document says what Fluent does today and the bar it must meet. Choices made
 Sign in leads with Continue with Google; a code is the text button under it, named after where the code comes from
 ([0076](../decisions/0076-sign-in-says-where-the-code-comes-from.md)). Where an administrator relays codes, they are
 by invitation only: the screens say the person who invited you gives the code, and send everyone else back to Google.
-Email, then a six-digit code ([0008](../decisions/0008-sign-in-code-delivery.md)), sent in the language the sign-in screen shows. A new address becomes an account
+Email, then a six-digit code ([0008](../decisions/0008-sign-in-code-delivery.md)), sent in the language the sign-in screen shows, through Resend once a
+domain is verified there ([0107](../decisions/0107-resend-emails-sign-in-codes.md)), as a verification code that Gmail's Copy code and
+Apple Mail's AutoFill can find ([0121](../decisions/0121-sign-in-emails-for-mail-apps-that-find-codes.md)). A code pasted, or filled in at once from Mail or a keyboard's
+suggestion, signs in as copied: with its space or dash, or in a line of the email. A new address becomes an account
 when its code is confirmed. An invisible human check runs on the email screens; Resend waits a minute; one browser can ask codes for two addresses,
 then waits 15 minutes before a third (resends never count); limits per address and per network, and a daily cap on codes to new addresses, keep one person or
 script from flooding inboxes or the email quota ([0014](../decisions/0014-open-sign-up-and-abuse-protection.md)). Continue with Google
@@ -177,13 +180,15 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
 ## Library and personal expressions
 
 - Alphabetical list of every card (ignoring accents, case and a leading "a", "an" or "the") with All, Mine and
-  Hidden filters. Search ranks exact terms, then prefixes, then terms containing the query, then meanings.
+  Hidden filters. Each row shows the whole expression and the whole meaning
+  ([0103](../decisions/0103-library-rows-show-whole-names-and-meanings.md)). Search ranks exact terms, then prefixes, then terms containing the query, then meanings.
 - An expression's page shows its meaning, example, translation (when there is a Translate language), category and
   review state, and can hide or restore it.
 - **Add an expression**: the English term is required; meaning and a private note are optional. Similar catalog
-  cards are suggested. Keep private (default on) keeps it on the phone. Switched off, the term, meaning and
+  cards are suggested. Keep private (default off, [0117](../decisions/0117-keep-private-starts-off.md)) keeps it on the phone. Switched off, the term, meaning and
   meaning language are sent to the editor; the status shows Queued, With editor, Accepted, Not accepted or
-  Withdrawn. The note never leaves the phone.
+  Withdrawn. Once a release has a catalog card with the same words, a shared expression's page says it is now in
+  Fluent and links to the official card; the learner may delete their own. The note never leaves the phone.
 
 ## Progress
 
@@ -199,8 +204,10 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 - **New-cards suggestion** (decision 0065): when the learner profile suggests a different number of new cards per
   day, one sentence says why, with Try N a day (changes the setting and today's plan at once) and Not now (quiet for
   14 days).
-- **Coming up**: reviews due on each of the next 7 days, overdue cards counted today.
-- **Hardest for you**: the five expressions missed most lately, by the measure Listen uses; each opens its card.
+- **Coming up**: reviews due on each of the 7 days after today, so it shows the same days as the 7-day chart; today's
+  and overdue reviews are Study's ([0104](../decisions/0104-progress-charts-line-up.md)). Each bar shows its number.
+- **Hardest for you**: the five expressions missed most lately, by the measure Listen uses, each with its meaning;
+  one line says why they are there; each opens its card.
 - **Your level** (decision 0082): Basic, Medium, Difficult or Very difficult, under the estimate; while the first 10
   new cards place the learner it says how many have been answered.
 
@@ -209,7 +216,8 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 - Three slots per card: the expression, its English meaning and its English example
   ([0005](../decisions/0005-audio-scope-and-format.md)). A published recording always plays when it exists;
   otherwise the phone's own English voice reads the text, offline ([0006](../decisions/0006-device-voice-until-recordings-exist.md)).
-- Speeds 1×, 0.75× and 0.5× with the pitch kept. US accent; UK is parked.
+- Speeds 1×, 0.75× and 0.5× with the pitch kept. US accent; UK is parked, and Pronunciation offers no accent choice
+  until it is published ([0105](../decisions/0105-no-accent-choice-before-uk-recordings.md)).
 - **Play automatically** (Settings › Pronunciation, both off by default, [0059](../decisions/0059-card-turns-both-ways.md)):
   the expression once when a card arrives, the meaning once when its back first shows. Turning the card back and
   forth or Undo never plays them again, and the play buttons stay. A phone may keep the first card of a visit
@@ -232,7 +240,8 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
   expressions missed since then come right after the one playing, even if the pass played them already. At the end
   of a pass the next one starts by itself in a new order; the list sheet marks the expressions played in this pass.
 - Previous, Play or Pause and Next, the list in a sheet, Hear meaning now, Skip intro, Replay instructions; the lock
-  screen controls the same list. Speed 1×, 0.75× or 0.5× with the pitch kept, applied at once; waits stay exact at
+  screen controls the same list and shows the expression playing over the app icon
+  ([0102](../decisions/0102-the-lock-screen-names-the-expression.md)). Speed 1×, 0.75× or 0.5× with the pitch kept, applied at once; waits stay exact at
   every speed. Guided narration on the first list, Minimal afterwards unless chosen. Shuffle (in the player's top
   bar and Listen's choices) plays the missed expressions in a shuffled order. The wait, guidance and Shuffle apply
   from the next expression.

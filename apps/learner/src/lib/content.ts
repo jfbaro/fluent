@@ -80,6 +80,12 @@ export function catalogCards(): readonly Card[] {
   return ordered;
 }
 
+/** The catalog card with the same words as a learner's own expression, once the editor has added it (decision 0117) */
+export function officialCard(term: string): Card | undefined {
+  const q = normalize(term);
+  return q ? ordered.find((c) => normalize(c.t) === q) : undefined;
+}
+
 export function card(id: string): Card | undefined {
   return byId.get(id);
 }

@@ -1,5 +1,6 @@
 <script lang="ts">
   import AudioRow from '../components/AudioRow.svelte';
+  import { UK_RECORDINGS } from '../lib/audio.svelte.ts';
   import Icon from '../components/Icon.svelte';
   import MiniPlay from '../components/MiniPlay.svelte';
   import Segmented from '@fluent/shared/components/Segmented.svelte';
@@ -25,19 +26,21 @@
   </TopBar>
   <div class="surface">
     <div class="scroll">
-      <h2 class="group-title">{t('preferredAccent')}</h2>
-      <Segmented
-        size="lg"
-        label={t('preferredAccent')}
-        value={settings.prefs.accent}
-        onchange={(v) => settings.set('accent', v)}
-        options={[
-          { value: 'us', label: 'US' },
-          { value: 'uk', label: 'UK' }
-        ]}
-      />
-      <!-- UK recordings are parked (decision 0010): say plainly what plays now -->
-      <p class="caption note">{t('ukNote')}</p>
+      <!-- UK recordings are parked (decision 0010): no accent to choose until they are published (decision 0105) -->
+      {#if UK_RECORDINGS}
+        <h2 class="group-title">{t('preferredAccent')}</h2>
+        <Segmented
+          size="lg"
+          label={t('preferredAccent')}
+          value={settings.prefs.accent}
+          onchange={(v) => settings.set('accent', v)}
+          options={[
+            { value: 'us', label: 'US' },
+            { value: 'uk', label: 'UK' }
+          ]}
+        />
+        <p class="caption note">{t('ukNote')}</p>
+      {/if}
       <h2 class="group-title">{t('playbackSpeed')}</h2>
       <Segmented
         size="lg"

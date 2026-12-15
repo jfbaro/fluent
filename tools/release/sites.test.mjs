@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { codeDelivery } from '../../worker/src/emails.ts';
 import { siteOf } from './sites.mjs';
 
 describe('the two copies of Fluent on Cloudflare', () => {
@@ -23,5 +24,10 @@ describe('the two copies of Fluent on Cloudflare', () => {
     for (const name of names(staging)) expect(names(production)).not.toContain(name);
     for (const file of files(staging)) expect(files(production)).not.toContain(file);
     expect(staging.checkAccount).toBe('site-check@example.com');
+  });
+
+  it('gives staging a test learner no email reaches, so a site that emails codes relays its code (decision 0107)', () => {
+    const staging = siteOf({ staging: true });
+    expect(codeDelivery({ OTP_DELIVERY: 'email' }, staging.checkAccount)).toBe('relay');
   });
 });

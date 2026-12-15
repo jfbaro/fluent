@@ -13,12 +13,16 @@ const TOKENS = readFileSync(new URL('../../packages/shared/src/tokens.css', impo
 const LAUNCH = new URL('../../apps/learner/src/assets/launch/', import.meta.url);
 const file = (name, dir = ICONS) => readFileSync(new URL(name, dir));
 
-/** name: [size, SVG source]; the touch icon is the standard drawing on a square, because iOS rounds it itself */
+/**
+ * name: [size, SVG source]; the touch icon and Listen's lock screen picture are the standard drawing on a square,
+ * because iOS rounds them itself (decision 0102)
+ */
 const PNGS = {
   'icon-192.png': [192, 'icon.svg'],
   'icon-512.png': [512, 'icon.svg'],
   'icon-maskable-512.png': [512, 'icon-maskable.svg'],
-  'apple-touch-icon-180.png': [180, 'icon.svg']
+  'apple-touch-icon-180.png': [180, 'icon.svg'],
+  'listen-artwork-1024.png': [1024, 'icon.svg']
 };
 
 /** RGBA bytes of an image at a size */
@@ -39,8 +43,8 @@ describe('app icon', () => {
     }
   });
 
-  it('the iPhone and maskable icons are opaque squares; the standard icons have rounded, see-through corners', async () => {
-    for (const name of ['apple-touch-icon-180.png', 'icon-maskable-512.png'])
+  it('the iPhone, maskable and lock screen icons are opaque squares; the standard icons have rounded, see-through corners', async () => {
+    for (const name of ['apple-touch-icon-180.png', 'icon-maskable-512.png', 'listen-artwork-1024.png'])
       expect([name, (await sharp(file(name)).stats()).isOpaque]).toEqual([name, true]);
     for (const name of ['icon-192.png', 'icon-512.png']) {
       const [size] = PNGS[name];
