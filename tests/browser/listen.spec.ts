@@ -724,6 +724,8 @@ test.describe('a recording the phone ends at once', () => {
 });
 
 test.describe('offline', () => {
+  // Listen asks for its list's file with no connection, which Safari reports as console errors
+  test.use({ offlineFetch: true });
   test('with no connection and nothing on the phone, Listen says to start before leaving, offers Study and gets ready by itself once back online', async ({
     learner: { page },
     context
