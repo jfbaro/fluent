@@ -18,8 +18,10 @@
  *
  * Own domain (the domain must already be in this Cloudflare account, for example bought in Registrar):
  *   npm run setup:cloudflare -- --owner you@example.com --domain fluentenglish.app
- * Email codes (domain onboarded in Email Service; sending to any address needs Workers Paid):
- *   npm run setup:cloudflare -- --otp-delivery email --sender fluent@fluentenglish.app
+ * Email codes through Resend (decision 0107; free up to 100 emails a day): verify a domain at resend.com/domains,
+ * save an API key with sending access to ~/.config/fluent/resend-key (tools/release/resend-setup.mjs), then
+ *   npm run setup:cloudflare -- --sender auth@fluent.example.com
+ * (--resend-key-file <path> reads the key from elsewhere; --otp-delivery admin-relay goes back to relayed codes)
  * Ko-fi tips in the admin (token from Ko-fi › More › API › Webhooks):
  *   npm run setup:cloudflare -- --kofi-token <verification token>
  * Human check on sign-in (a Turnstile widget for your domain, Managed mode; docs/operations/deploy.md):
@@ -42,6 +44,7 @@ import { listed, parityGaps } from './parity.mjs';
 import { shareSiteFiles } from './promotion.mjs';
 import { sitePublisher } from './publisher.mjs';
 import { checkoutCommit, productionProblems } from './release-gate.mjs';
+import { RESEND_KEY_FILE, resendKey, senderProblem } from './resend-setup.mjs';
 import { siteOf } from './sites.mjs';
 import { newVapidKeys, REMINDER_CRON } from './vapid.mjs';
 
@@ -52,6 +55,7 @@ const { values } = parseArgs({
     domain: { type: 'string' },
     'otp-delivery': { type: 'string' },
     sender: { type: 'string' },
+    'resend-key-file': { type: 'string' },
     'kofi-token': { type: 'string' },
     'turnstile-site-key': { type: 'string' },
     'turnstile-secret': { type: 'string' },
@@ -131,13 +135,23 @@ try {
 }
 
 const domain = (values.domain ?? deployment.domain ?? '').trim().toLowerCase() || null;
-const delivery = values['otp-delivery'] ?? deployment.otpDelivery ?? (values.sender ? 'email' : 'admin-relay');
-const sender = values.sender ?? deployment.sender ?? '';
+const delivery = values['otp-delivery'] ?? (values.sender ? 'email' : (deployment.otpDelivery ?? 'admin-relay'));
+const sender = (values.sender ?? deployment.sender ?? '').trim().toLowerCase();
 const turnstileSiteKey = values['turnstile-site-key']?.trim() ?? deployment.turnstileSiteKey ?? '';
 const google = googleClient(values);
 const googleClientId = google.id || deployment.googleClientId || '';
 const owner = values.owner?.trim().toLowerCase() ?? deployment.owner ?? '';
 if (delivery === 'dev-log') throw new Error('dev-log prints codes and is for local development only.');
+if (!['email', 'admin-relay'].includes(delivery)) throw new Error(`--otp-delivery is email or admin-relay.`);
+// Emailed codes go through Resend (decision 0107): a sender on a verified domain, and the API key the first time
+const resend =
+  delivery === 'email' && (values['resend-key-file'] || !deployment.resend)
+    ? resendKey(values['resend-key-file'] ?? RESEND_KEY_FILE)
+    : null;
+if (delivery === 'email') {
+  const problem = senderProblem(sender);
+  if (problem) throw new Error(sender ? problem : 'Emailed codes need --sender, an address on your Resend domain.');
+}
 // Web Push keys for study reminders (decision 0024): the public key is a plain variable, the private key a secret.
 const vapid = deployment.vapidPublicKey ? null : newVapidKeys();
 if (vapid) deployment.vapidPublicKey = vapid.publicKey;
@@ -173,12 +187,19 @@ const wranglerConfig = {
     { name: 'AUTH_LIMITER', namespace_id: site.limiters.auth, simple: { limit: 20, period: 60 } },
     { name: 'REQUEST_LIMITER', namespace_id: site.limiters.requests, simple: { limit: 600, period: 60 } }
   ],
-  ...(delivery === 'email' ? { send_email: [{ name: 'EMAIL' }] } : {}),
   observability: { enabled: true, head_sampling_rate: 0.1 }
 };
 writeFileSync(config, JSON.stringify(wranglerConfig, null, 2));
 
 wrangler(['d1', 'migrations', 'apply', 'DB', '--remote', '--config', config]);
+
+// The Resend key, never written to disk by setup. A Worker that exists gets it before the deploy that turns email on, so
+// no code request meets email delivery without its key; a new Worker gets it once the deploy has made it.
+const putResendKey = () => {
+  wrangler(['secret', 'put', 'RESEND_API_KEY', '--config', config], { input: resend });
+  deployment.resend = true;
+};
+if (resend && !firstSetup) putResendKey();
 
 // Build and deploy so the Worker exists before secrets are attached. The version carries the commit, as a release's
 // does, so a Worker set up from another commit than the other site's shows in `wrangler deployments list`.
@@ -213,6 +234,7 @@ if (!deployment.secretsSet) {
 }
 
 if (vapid) wrangler(['secret', 'put', 'VAPID_PRIVATE_KEY', '--config', config], { input: vapid.privateKey });
+if (resend && firstSetup) putResendKey();
 
 // Ko-fi webhook verification token (Ko-fi › More › API › Webhooks › Advanced). Never written to disk.
 if (values['kofi-token']) {
@@ -273,7 +295,7 @@ else execFileSync('node', ['tools/release/publish.mjs', ...siteFlag, '--note', n
 // The same outside check a deploy runs (decision 0063); on staging it does not record a pass, a deploy does.
 execFileSync('node', ['tools/release/check-site.mjs', ...siteFlag], { cwd: root, stdio: 'inherit' });
 console.log(
-  `\nFluent ${site.name} is live at ${url}\nAdmin: ${url}/admin\nSign-in codes: ${delivery === 'email' ? `emailed from ${sender}` : 'shown to administrators in /admin (no email domain yet)'}`
+  `\nFluent ${site.name} is live at ${url}\nAdmin: ${url}/admin\nSign-in codes: ${delivery === 'email' ? `emailed through Resend from Fluent <${sender}>` : 'shown to administrators in /admin (no email domain yet)'}`
 );
 
 // Publish to production on GitHub deploys with a copy of these files: give it the new ones (decision 0081)

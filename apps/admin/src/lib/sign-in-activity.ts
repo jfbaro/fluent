@@ -19,6 +19,7 @@ const EVENT_LABELS: Record<SecurityEvent, string> = {
   'code.blockedAccount': 'Blocked addresses asking for codes',
   'verify.wrongCode': 'Wrong codes entered',
   'email.failed': 'Emails that failed to send',
+  'email.quotaReached': 'Codes refused: Resend’s daily or monthly quota used up',
   'google.signedIn': 'Google sign-ins',
   'google.cancelled': 'Google sign-ins cancelled',
   'google.unverified': 'Google accounts without a confirmed address',
@@ -30,7 +31,10 @@ const EVENT_LABELS: Record<SecurityEvent, string> = {
 /** Every event belongs to one group; a test keeps it that way when an event is added */
 export const ACTIVITY_GROUPS: { title: string; events: SecurityEvent[] }[] = [
   { title: 'Accounts', events: ['account.created'] },
-  { title: 'Email codes', events: ['code.sentExisting', 'code.sentNew', 'verify.wrongCode', 'email.failed'] },
+  {
+    title: 'Email codes',
+    events: ['code.sentExisting', 'code.sentNew', 'verify.wrongCode', 'email.failed', 'email.quotaReached']
+  },
   {
     title: 'Stopped or slowed',
     events: [

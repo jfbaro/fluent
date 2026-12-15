@@ -25,6 +25,7 @@ export const en = {
   errTooManySeconds: 'Too many codes for now. Try again in {n}\u00a0s.',
   errHumanCheck: 'We couldn’t confirm this request. Check your connection and try again.',
   errSignInUnavailable: 'Sign-in is briefly unavailable. Try again in a minute.',
+  errEmailCodesUsedUp: 'Fluent can’t email more codes today. Try again tomorrow.',
   errWrongCode: 'That code isn’t right. Check it and try again.',
   errCodeExpired: 'This code has expired. Request a new one.',
   resendIn: 'Resend code in {n}\u00a0s',

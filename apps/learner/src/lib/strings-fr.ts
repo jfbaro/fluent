@@ -25,6 +25,7 @@ const dictionary: Dictionary = {
   errTooManySeconds: 'Trop de codes pour le moment. Réessayez dans {n}\u00a0s.',
   errHumanCheck: 'Nous n’avons pas pu confirmer cette demande. Vérifiez votre connexion et réessayez.',
   errSignInUnavailable: 'La connexion est momentanément indisponible. Réessayez dans une minute.',
+  errEmailCodesUsedUp: 'Fluent ne peut plus envoyer de codes par e-mail aujourd’hui. Réessayez demain.',
   errWrongCode: 'Ce code n’est pas le bon. Vérifiez-le et réessayez.',
   errCodeExpired: 'Ce code a expiré. Demandez-en un nouveau.',
   resendIn: 'Renvoyer le code dans {n}\u00a0s',
