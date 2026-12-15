@@ -24,6 +24,10 @@ source, because it gives people who might support Fluent a reason to trust it.
 - **In every language.** Both lines are in all four interface languages, in the interface language: "código aberto"
   in Portuguese, "código abierto" in Spanish, "open source" in French, as each language says it.
 - Neither link is counted in usage statistics, as in 0049. Nothing from GitHub runs inside Fluent.
+- **One size budget moves.** The learner scripts, all languages together, were at 165,820 bytes gzipped on main,
+  180 under their 166 KB budget. The two lines add 220 bytes (eight short strings and the markup), 40 over. The
+  budget in `tools/quality/budgets.json` moves from 166 to 167 KB. The launch scripts, which load one language, stay
+  under their 120 KB.
 
 **Why.** Sober and verifiable: a learner who wonders what an app does with their phone, or where a gift goes, can
 read every line. MIT is the license most people know, and the parts that make Fluent valuable to learners, the
