@@ -470,6 +470,8 @@ export const en = {
   listenNoMissedWaiting: 'No missed expressions waiting: the catalog plays on.',
   listenSingle: 'Practice one expression you’ve found difficult.',
   noStudyChange: 'Listening won’t change your daily plan or Progress.',
+  listenSettings: 'Listening settings',
+  listenChoicesLater: 'You can change these choices later in Settings › Listen.',
   playMyList: 'Play my list',
   goToStudy: 'Go to Study',
   oneExpression: '1 expression',

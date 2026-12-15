@@ -1,9 +1,13 @@
 <script lang="ts">
-  /** Settings › Listen: the same three choices as Listen's own screen (decision 0050) */
+  /**
+   * Settings › Listen: the four choices of Listen's first screen (decision 0050), and where they live once a pass has
+   * played (decision 0143). A pass in progress takes them up at once, as in the player's options.
+   */
   import Icon from '../components/Icon.svelte';
   import ListenChoices from '../components/ListenChoices.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { t } from '../lib/i18n.svelte.ts';
+  import { listen } from '../lib/listen-player.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
 </script>
 
@@ -15,7 +19,7 @@
   </TopBar>
   <div class="surface">
     <div class="scroll">
-      <ListenChoices />
+      <ListenChoices onchange={() => listen.choicesChanged()} />
     </div>
   </div>
 </div>

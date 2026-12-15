@@ -477,6 +477,8 @@ const dictionary: Dictionary = {
   listenNoMissedWaiting: 'Aucune expression oubliée en attente\u00a0: le catalogue continue.',
   listenSingle: 'Travaillez une expression qui vous a posé problème.',
   noStudyChange: 'L’écoute ne modifie ni votre programme quotidien ni votre progression.',
+  listenSettings: 'Réglages d’écoute',
+  listenChoicesLater: 'Vous pourrez modifier ces choix plus tard, dans Réglages › Écouter.',
   playMyList: 'Écouter ma liste',
   goToStudy: 'Aller étudier',
   oneExpression: '1 expression',

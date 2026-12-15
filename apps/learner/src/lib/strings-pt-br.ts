@@ -462,6 +462,8 @@ const dictionary: Dictionary = {
   listenNoMissedWaiting: 'Nenhuma expressão errada esperando: o catálogo continua.',
   listenSingle: 'Pratique uma expressão que você achou difícil.',
   noStudyChange: 'Ouvir não altera seu plano diário nem seu progresso.',
+  listenSettings: 'Ajustes de áudio',
+  listenChoicesLater: 'Você pode mudar essas escolhas depois, em Ajustes › Ouvir.',
   playMyList: 'Ouvir minha lista',
   goToStudy: 'Ir estudar',
   oneExpression: '1 expressão',

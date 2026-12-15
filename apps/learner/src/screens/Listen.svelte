@@ -3,11 +3,13 @@
    * Listen's first screen (decisions 0050, 0051, 0071 and 0099): the learner's pass, how long it lasts and the choices,
    * or why it cannot play yet. The pass plays the missed expressions first, then the whole catalog. It prepares the
    * first expression while it is open, so Play starts at once; Resume picks up the pass where it stopped, and Start
-   * from the beginning starts a new pass.
+   * from the beginning starts a new pass. The choices (think time, speed, guidance, order) show on the first screen only
+   * until a pass has played; after that the top bar's icon opens them in Settings › Listen (decision 0143).
    */
   import ButtonLabel from '../components/ButtonLabel.svelte';
   import Icon from '../components/Icon.svelte';
   import ListenChoices from '../components/ListenChoices.svelte';
+  import ProgressBar from '../components/ProgressBar.svelte';
   import ProgressRing from '../components/ProgressRing.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { app } from '../lib/app.svelte.ts';
@@ -206,6 +208,17 @@
             ? t('audioStorage')
             : t('listFailed');
 
+  /** No pass has played yet: the choices show once here, then live in Settings › Listen (decision 0143) */
+  const firstUse = $derived(!settings.prefs.listenStarted);
+  /** How far into the pass the place is, as a share of its list */
+  const placeShare = $derived(
+    listen.resumable
+      ? (listen.track + 1) / Math.max(1, listen.list.length)
+      : view.kind === 'ready' && !view.order.fresh
+        ? (view.order.from + 1) / Math.max(1, view.order.cards.length)
+        : 0
+  );
+
   const starting = $derived(listen.stage === 'starting');
   const failed = $derived(listen.stage === 'problem' && listen.problem ? listen.problem : null);
 </script>
@@ -215,7 +228,15 @@
 {/snippet}
 
 <div class="screen">
-  <TopBar title={t('listen')} />
+  <TopBar title={t('listen')}>
+    {#snippet right()}
+      {#if view.kind === 'ready'}
+        <button class="icon-btn" aria-label={t('listenSettings')} onclick={() => router.go('/settings/listen')}>
+          <Icon name="sliders" size={28} />
+        </button>
+      {/if}
+    {/snippet}
+  </TopBar>
   <div class="surface">
     {#if failed || view.kind === 'problem'}
       {@const p = failed
@@ -248,16 +269,21 @@
       <div class="scroll" class:fade-end={cut} use:overflows={fade}>
         <p class="meta"><Icon name="headphones" size={26} />{length(v.order.cards.length, v.seconds)}</p>
         <h2 class="state-title">{t('yourListeningList')}</h2>
-        <p class="lead">{v.order.cards.length === 1 ? t('listenSingle') : t('listenReady')}</p>
+        {#if firstUse}<p class="lead">{v.order.cards.length === 1 ? t('listenSingle') : t('listenReady')}</p>{/if}
         <p class="fact">{missedText(v.order.missed)}</p>
         {#if v.leftOut === 1}<p class="fact">{t('listenLeftOutOne')}</p>
         {:else if v.leftOut > 1}<p class="fact">{t('listenLeftOutMany', { n: v.leftOut })}</p>{/if}
-        {#if resumeAt}<p class="paused">{t('listenPausedAt', resumeAt)}</p>{/if}
-        <hr class="divider sep" />
-        <ListenChoices onchange={() => listen.choicesChanged()} />
+        {#if resumeAt}
+          <p class="paused">{t('listenPausedAt', resumeAt)}</p>
+          <div class="place"><ProgressBar thin percent={placeShare * 100} label={t('listenPausedAt', resumeAt)} /></div>
+        {/if}
+        {#if firstUse}
+          <hr class="divider sep" />
+          <ListenChoices onchange={() => listen.choicesChanged()} />
+        {/if}
       </div>
       <div class="foot">
-        <p class="note">{t('noStudyChange')}</p>
+        {#if firstUse}<p class="note">{t('noStudyChange')} {t('listenChoicesLater')}</p>{/if}
         <button class="btn-primary" disabled={starting} aria-busy={starting} onclick={() => play(v)}>
           <Icon name="play" size={24} /><ButtonLabel
             text={starting ? t('preparingAudio') : resumeAt ? t('resumeList') : t('playMyList')}
@@ -313,6 +339,9 @@
   }
   .sep {
     margin: 24px 0 4px;
+  }
+  .place {
+    margin-top: 12px;
   }
   .count {
     display: flex;

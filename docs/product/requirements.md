@@ -240,14 +240,16 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
   that its tab opens a screen that explains the rule with the progress ("2 of 5 expressions"). Stays open once a
   list has played.
 - The first sound comes at once: the first expression is prepared while Listen's screen is open, and the rest
-  downloads while it plays. The place in the pass is kept: Listen offers Resume and Start from the beginning, and
+  downloads while it plays. Listen's four choices show on its first screen until a pass has played; after that the
+  screen shows where the pass stopped, Resume and Start from the beginning, and an icon in the top bar opens the
+  choices in Settings › Listen ([0143](../decisions/0143-listen-shows-its-choices-on-first-use-only.md)). The place in the pass is kept: Listen offers Resume and Start from the beginning, and
   expressions missed since then come right after the one playing, even if the pass played them already. At the end
   of a pass the next one starts by itself in a new order; the list sheet marks the expressions played in this pass.
 - Previous, Play or Pause and Next, the list in a sheet, Hear meaning now, Skip intro, Replay instructions; the lock
   screen controls the same list and shows the expression playing over the app icon
   ([0102](../decisions/0102-the-lock-screen-names-the-expression.md)). Speed 1×, 0.75× or 0.5× with the pitch kept, applied at once; waits stay exact at
   every speed. Guided narration on the first list, Minimal afterwards unless chosen. Shuffle (in the player's top
-  bar and Listen's choices) plays the missed expressions in a shuffled order. The wait, guidance and Shuffle apply
+  bar and the choices) plays the missed expressions in a shuffled order. The wait, guidance and Shuffle apply
   from the next expression.
 - Plays with no network as far as it was downloaded (20 expressions ahead, about an hour off mobile data). Saves no rating, leaves the daily plan and Progress unchanged, and sends
   nothing about the list. Usage statistics count only how Listen is used: opened, passes started, resumed and
