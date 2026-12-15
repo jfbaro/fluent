@@ -1,5 +1,5 @@
 /**
- * Progress sync (docs/decisions/0114-progress-sync.md and 0115-progress-merge-rules.md).
+ * Progress sync (docs/decisions/0114-progress-is-kept-in-the-learners-account.md and 0115-one-rule-for-progress-conflicts.md).
  *
  * Every phone keeps its whole study history in IndexedDB and works without a network. It sends what changed as
  * batches to POST /api/v1/progress/sync and receives the batches the account's other phones sent. The Worker checks

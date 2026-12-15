@@ -1,5 +1,5 @@
 /**
- * Progress sync (docs/decisions/0114-progress-sync.md).
+ * Progress sync (docs/decisions/0114-progress-is-kept-in-the-learners-account.md).
  *
  *   POST /api/v1/progress/sync   a phone sends its new batches of changes and receives the ones it does not have
  *

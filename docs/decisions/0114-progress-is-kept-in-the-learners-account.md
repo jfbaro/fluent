@@ -85,10 +85,11 @@ job). Background Sync or Periodic Sync (not on iOS, which is where the loss happ
   84 ms. Before the work on `seal`, `fillAfter`, the parts of 500 and the runs of 20 rounds, the same history cost
   37 to 65 long tasks (up to 400 ms) and stopped after 13,752 ratings (R131). Two years of daily study is the
   worst case, and the first upload happens once per phone.
-- Download size, measured on `main` at 216f966 and with this work: the launch scripts go from 120.1 to 124.5 KB
-  gzipped (the queue, written on the way to every rating, the four study settings and the Account section's copy)
-  and all the scripts from 167.1 to 178.9 KB (the merge, the engine and the Account screen, which load after the first
-  card). The budgets in `tools/quality/budgets.json` rise from 120.5 to 125 KB and from 168 to 180 KB for it.
+- Download size, measured on `main` at 216f966 and with this work added: the launch scripts go from 120.1 to
+  124.5 KB gzipped (the queue, written on the way to every rating, the four study settings and the Account section's
+  copy) and all the scripts from 167.1 to 178.9 KB (the merge, the engine and the Account screen, which load after
+  the first card). The budgets in `tools/quality/budgets.json` rise by 4.5 and 12 KB for it, from 122 to 126.5 KB and
+  from 170 to 182 KB.
 - Known limits: a release from before this decision that is put back after one that has it does not queue the hides,
   Progress estimates or settings changed meanwhile, so those do not reach the account (answers and expressions are
   found by what is stored and do). iOS has no background work: a phone the system kills before the app leaves the
