@@ -15,10 +15,12 @@
   import { personalStatus, t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
-  import { recallLibrary, rememberLibrary, type LibraryFilter } from '../lib/library-memo.ts';
+  import { recallLibrary, rememberLibrary, rowHeights, type LibraryFilter } from '../lib/library-memo.ts';
+  import { rowAt } from '../lib/row-heights.ts';
+  import { fitText } from '@fluent/shared/fit-text';
+  import { untrack } from 'svelte';
 
   type Filter = LibraryFilter;
-  const ROW = 92;
   const OVERSCAN = 6;
 
   // The query, filter and place come back only on Back from an expression, for the same account.
@@ -29,9 +31,12 @@
   let searchInput: HTMLInputElement | undefined = $state();
   /** Exact scroll offset, kept for coming back; not reactive, so scrolling within a row re-renders nothing */
   let scrollTop = 0;
-  /** First row at the top of the list: the rendered window changes only when this does */
+  /** First row at the top of the list, and the last one in view: the rendered window changes only when these do */
   let topRow = $state(0);
+  let bottomRow = $state(0);
   let viewport = $state(600);
+  /** Counts the rows measured anew, so their places are worked out again (decision 0103) */
+  let measured = $state(0);
 
   const sorted = $derived.by(() => {
     void study.revision;
@@ -46,24 +51,100 @@
       : all.filter((c) => !study.card(c.i)?.hidden);
   });
   const results = $derived(query.trim() ? search(query, sorted) : sorted);
+  /** Where each row starts, as tall as its text: whole names and meanings, never cut (decision 0103) */
+  const offsets = $derived.by(() => {
+    void measured;
+    return rowHeights.offsets(results.map((c) => c.i));
+  });
   const first = $derived(Math.max(0, topRow - OVERSCAN));
-  const last = $derived(Math.min(results.length, topRow + Math.ceil(viewport / ROW) + 1 + OVERSCAN));
+  const last = $derived(Math.min(results.length, bottomRow + 1 + OVERSCAN));
   const visible = $derived(results.slice(first, last));
+
+  /** The rows at the top and the bottom of the view, from the scroll position */
+  function placeView(): void {
+    const top = rowAt(offsets, scrollTop);
+    const bottom = rowAt(offsets, scrollTop + viewport);
+    if (top !== topRow) topRow = top;
+    if (bottom !== bottomRow) bottomRow = bottom;
+  }
+
+  $effect(() => {
+    void offsets;
+    void viewport;
+    untrack(placeView);
+  });
+
+  /**
+   * Each drawn row reports its height once it is laid out, and again when it changes (a font arriving, a word made
+   * smaller). A row above the view that turns out taller or shorter than its estimate moves the scroll position by
+   * as much, so the rows in view stay where they are.
+   */
+  const sizes = new ResizeObserver((entries) => {
+    if (scroller) newWidth(scroller);
+    let above = 0;
+    let changed = false;
+    for (const entry of entries) {
+      const row = entry.target as HTMLElement;
+      const height = entry.borderBoxSize?.[0]?.blockSize ?? row.offsetHeight;
+      const change = rowHeights.set(row.dataset.id!, height);
+      if (!change) continue;
+      changed = true;
+      if (Number(row.dataset.index) < topRow) above += change;
+    }
+    if (!changed) return;
+    if (above && scroller) {
+      scrollTop += above;
+      scroller.scrollTop = scrollTop;
+    }
+    measured++;
+  });
+
+  function sized(row: HTMLElement) {
+    sizes.observe(row);
+    return { destroy: () => sizes.unobserve(row) };
+  }
+
+  /**
+   * At another width (a rotation, Safari's text size) text wraps anew: every row is measured again, drawn rows at
+   * once, and the row at the top stays at the top.
+   */
+  function newWidth(list: HTMLElement): void {
+    if (!rowHeights.setWidth(list.clientWidth)) return;
+    const row = topRow;
+    measured++;
+    scrollTop = offsets[row] ?? 0;
+    list.scrollTop = scrollTop;
+    for (const drawn of list.querySelectorAll('li')) {
+      sizes.unobserve(drawn);
+      sizes.observe(drawn);
+    }
+  }
 
   $effect(() => {
     if (!scroller) return;
-    viewport = scroller.clientHeight;
-    scroller.scrollTop = memo.top;
-    scrollTop = memo.top;
-    topRow = Math.floor(memo.top / ROW);
-    const ro = new ResizeObserver(() => scroller && (viewport = scroller.clientHeight));
-    ro.observe(scroller);
+    const list = scroller;
+    const ro = untrack(() => {
+      viewport = list.clientHeight;
+      rowHeights.setWidth(list.clientWidth);
+      list.scrollTop = memo.top;
+      scrollTop = memo.top;
+      placeView();
+      return new ResizeObserver(() => {
+        viewport = list.clientHeight;
+        newWidth(list);
+      });
+    });
+    ro.observe(list);
     return () => ro.disconnect();
   });
+  $effect(() => () => sizes.disconnect());
 
   $effect(() => {
     void topRow;
-    rememberLibrary(app.account?.id, { q: query, f: filter, top: scrollTop });
+    const remember = () => rememberLibrary(app.account?.id, { q: query, f: filter, top: scrollTop });
+    remember();
+    // On leaving, the exact place: a row measured above the view may have moved it since the top row last changed
+    return () => untrack(remember);
   });
 
   /** A new search starts at the top of its results */
@@ -85,8 +166,7 @@
   function onScroll() {
     if (!scroller) return;
     scrollTop = scroller.scrollTop;
-    const row = Math.floor(scrollTop / ROW);
-    if (row !== topRow) topRow = row;
+    placeView();
     stopScrollProbe ??= frameProbe('scroll');
     clearTimeout(scrollIdle);
     scrollIdle = setTimeout(() => {
@@ -164,13 +244,18 @@
             </button>{:else}{filter === 'mine' ? t('emptyMine') : filter === 'hidden' ? t('emptyHidden') : ''}{/if}
         </p>
       {:else}
-        <ul class="vlist" style="height:{results.length * ROW}px" aria-label={t('library')}>
+        <ul class="vlist" style="height:{offsets[results.length]}px" aria-label={t('library')}>
           {#each visible as c, i (c.i)}
-            <li style="transform:translate3d(0,{(first + i) * ROW}px,0)">
+            <li
+              data-id={c.i}
+              data-index={first + i}
+              style="transform:translate3d(0,{offsets[first + i]}px,0)"
+              use:sized
+            >
               <button class="entry" onclick={() => router.go(`/library/${c.i}`)}>
                 <span class="text">
-                  <span class="term" lang="en">{c.t}</span>
-                  <span class="meaning">
+                  <span class="term whole-words" lang="en" use:fitText={{ min: 0.75, text: c.t }}>{c.t}</span>
+                  <span class="meaning whole-words" use:fitText={{ min: 0.75, text: c.m }}>
                     {#if c.personal}{@const m = app.personal.find((x) => x.id === c.i)}{#if m}<span class="status">
                           {personalStatus(m.status)}
                         </span>{/if}{/if}
@@ -256,6 +341,8 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* The list keeps its rows in view itself when one above them is measured (decision 0103) */
+    overflow-anchor: none;
     padding: 0 var(--pad);
     contain: strict;
   }
@@ -270,16 +357,17 @@
     left: 0;
     right: 0;
     top: 0;
-    height: 92px;
     /* Each row is laid out and painted on its own; no permanent layer per row */
     contain: layout paint;
   }
+  /* As tall as its text: a one-line name and meaning make the row of the mockup */
   .entry {
     display: flex;
     align-items: center;
     gap: 12px;
     width: 100%;
-    height: 100%;
+    min-height: 92px;
+    padding: 16px 0;
     border-bottom: 1px solid var(--line);
     text-align: left;
   }
@@ -292,20 +380,20 @@
     display: grid;
     gap: 4px;
   }
+  /*
+   * Names and meanings are whole, never cut with an ellipsis: they wrap between words, and a word too wide for the
+   * line makes its line a little smaller first, down to 75% (decision 0103)
+   */
   .term {
-    font-size: var(--fs-list-title);
+    font-size: calc(var(--fs-list-title) * var(--fit, 1));
     font-weight: 760;
     letter-spacing: var(--track-heading);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.2;
   }
   .meaning {
-    font-size: var(--fs-callout);
+    font-size: calc(var(--fs-callout) * var(--fit, 1));
+    line-height: 1.35;
     color: var(--ink-2);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
   .status {
     color: var(--accent-text);

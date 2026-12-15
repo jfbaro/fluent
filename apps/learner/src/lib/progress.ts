@@ -4,7 +4,7 @@
  * - Change: against the snapshot nearest to N days ago, when one exists.
  * - Scheduled recall: first eligible due review per card per local day; a grade of 3 or more succeeds (Knew it, and
  *   Recalled or Effortless before decision 0030).
- * - Time and days studied, and reviews coming up (decision 0065).
+ * - Time and days studied, and reviews coming up (decisions 0065 and 0104).
  */
 import type { CardState, ReviewRecord, Snapshot } from './db.ts';
 import { dayKey, endOfDay, startOfDay } from './scheduler.ts';
@@ -116,22 +116,21 @@ export function studyTime(reviews: readonly ReviewRecord[]): number {
 }
 
 /**
- * Reviews due on each of the next `days` local days, today first; a card already overdue counts today. New and
- * hidden cards are left out.
+ * Reviews due on each of the next `days` local days after today (decision 0104). They start on the weekday after
+ * today, as the 7-day chart of reviews done starts six days ago, so the two charts show the same days in the same
+ * order. What is due today, overdue cards with it, is Study's today and is left out; so are new and hidden cards.
  */
 export function dueForecast(states: Iterable<CardState>, now: number, weekday: (d: Date) => string, days = 7): Bar[] {
   const bars: Bar[] = Array.from({ length: days }, (_, i) => {
     const d = new Date(startOfDay(now));
-    d.setDate(d.getDate() + i);
+    d.setDate(d.getDate() + i + 1);
     return { label: weekday(d), value: 0, date: d.getTime() };
   });
   const index = new Map(bars.map((b, i) => [dayKey(b.date), i]));
-  const today = dayKey(now);
   for (const s of states) {
     const m = s.memory;
     if (s.hidden || !m || m.state === 0) continue;
-    const due = dayKey(m.dueAt.getTime());
-    const i = due <= today ? 0 : index.get(due);
+    const i = index.get(dayKey(m.dueAt.getTime()));
     if (i !== undefined) bars[i]!.value++;
   }
   return bars;

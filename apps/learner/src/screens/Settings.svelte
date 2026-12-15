@@ -164,12 +164,12 @@
           </button>
         </li>
       </ul>
-      <!-- The quiet last lines: who made Fluent and where its code is (decisions 0013 and 0049) -->
+      <!-- The quiet last lines: who made Fluent, and where its open source code is (decisions 0013, 0049 and 0122) -->
       <footer class="colophon">
         {#if support}
           <button class="quiet" onclick={openSupport}>{t('supportLine', { name: SUPPORT.creator })}</button>
         {/if}
-        <a class="quiet" href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">{t('sourceCode')}</a>
+        <a class="quiet" href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">{t('openSourceOnGitHub')}</a>
       </footer>
     </div>
   </div>
@@ -179,6 +179,10 @@
   <Sheet open={supportOpen} onclose={() => (supportOpen = false)} label={t('supportTitle')}>
     <h2 class="sheet-title">{t('supportTitle')}</h2>
     <p class="sheet-body">{t('supportBody', { name: SUPPORT.creator })}</p>
+    <!-- Before the ways to give: anyone can read every line of the app they are supporting (decision 0122) -->
+    <a class="open-source" href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">
+      {t('openSourceNote')} <span class="see">{t('seeOnGitHub')}</span>
+    </a>
     {#if support.kofiUrl}
       <a
         class="btn-primary"
@@ -244,6 +248,23 @@
     color: var(--ink-2);
     text-align: center;
     text-decoration: none;
+  }
+  /* A postscript to the note, in its ink and one size smaller; the part that leaves the app is in link colour */
+  .open-source {
+    display: block;
+    min-height: var(--tap);
+    margin: -16px 0 14px;
+    padding: 10px 0;
+    font-size: var(--fs-footnote);
+    line-height: 1.4;
+    color: var(--ink-2);
+    text-decoration: none;
+  }
+  /* Kept in one piece: where the whole line does not fit, it starts the second line on its own */
+  .see {
+    color: var(--accent-text);
+    font-weight: 600;
+    white-space: nowrap;
   }
   .pix {
     display: grid;

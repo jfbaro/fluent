@@ -146,6 +146,53 @@ test.describe('open sign-up', () => {
   });
 });
 
+test.describe('pasting a code', () => {
+  /** Opens the code screen for a new address and returns the code the Worker sent it */
+  async function codeScreen(page: Page, name: string): Promise<string> {
+    const email = uniqueEmail(name);
+    await openSignIn(page);
+    const seen = codeCount(email);
+    await sendCode(page, email);
+    await page.waitForURL('**/sign-in/code');
+    return nextCode(email, seen);
+  }
+
+  test(
+    'a code pasted with Ctrl or Cmd+V signs in as copied from the email: with its space, among other words, over digits already typed (R111)',
+    { tag: '@regression' },
+    async ({ page, context, browserName }) => {
+      const code = await codeScreen(page, 'paste-code');
+      const field = page.locator('.hidden-input');
+      await field.pressSequentially('99');
+      await expect(page.locator('.box.filled')).toHaveCount(2);
+      // A code shown as two groups of three, copied with the line around it, which brings words and other numbers
+      const copied = `Your verification code: ${code.slice(0, 3)} ${code.slice(3)}\n\nIt expires in 10 minutes and works once.`;
+      if (browserName === 'chromium') {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+        await page.evaluate((text) => navigator.clipboard.writeText(text), copied);
+        await field.press('ControlOrMeta+V');
+      } else {
+        // WebKit's test browser cannot reach the system clipboard: the page gets the same paste event Safari sends
+        await field.evaluate((input, text) => {
+          const data = new DataTransfer();
+          data.setData('text/plain', text);
+          input.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+        }, copied);
+      }
+      await page.waitForURL('**/your-way');
+    }
+  );
+
+  test('a code a keyboard or the phone fills in at once signs in, with a dash or spaces in it', async ({ page }) => {
+    const code = await codeScreen(page, 'autofill-code');
+    // Android keyboards offer a copied code as a suggestion, and iOS offers a code from Mail or Messages above the
+    // keyboard: either inserts the whole text in one go, as it was copied
+    await page.locator('.hidden-input').focus();
+    await page.keyboard.insertText(` ${code.slice(0, 3)}-${code.slice(3)} `);
+    await page.waitForURL('**/your-way');
+  });
+});
+
 test.describe('sign-in email language', () => {
   test.use({ locale: 'pt-BR' });
 

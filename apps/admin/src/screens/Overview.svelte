@@ -127,7 +127,7 @@
             Email codes
             {#if overview.otpDelivery !== 'email'}<span class="meta">You pass them on under People</span>{/if}
           </dt>
-          <dd>{overview.otpDelivery === 'email' ? 'Emailed' : 'Relayed'}</dd>
+          <dd>{overview.otpDelivery === 'email' ? 'Emailed by Resend' : 'Relayed'}</dd>
         </div>
       </dl>
       <form class="inline-form cap" onsubmit={saveCap}>
@@ -148,6 +148,9 @@
         {/if}
         {#if overview.otpDelivery !== 'email'}
           No sending domain is configured yet, so learners’ codes appear under People for you to pass on.
+        {:else}
+          Resend’s free plan sends 100 emails a day for staging and production together, codes to existing accounts
+          included, so keep the cap well under that.
         {/if}
         Learning history never reaches this console.
       </p>

@@ -62,7 +62,9 @@ It was drawn on the real screen and approved on 13 December 2026; render 25 show
 Built without a mockup, in the same language: Settings › Swipe guide ([0052](../decisions/0052-two-grade-card-as-built.md)),
 the one-time note about two ratings, the usage statistics switch (0011), the Support Fluent line and sheet (0013),
 the Home Screen steps for Android and Copy link (0088), the backup offer on All done (0089) and Progress before the
-first rating (0090), which follows Listen's locked screen (mockup 18). The install manifest's screenshots (0091) are
+first rating (0090), which follows Listen's locked screen (mockup 18), and Translation assistance (0118): its switch
+on Explanations follows the switch rows of Advanced (render 39), and the back of a card translated in place keeps the
+answer face's layout (render 40). The install manifest's screenshots (0091) are
 Day renders 03, 05, 19 and 11, written by `npm run render:screens`.
 The admin has no mockup either: it uses the learner's tokens and type one step denser, in panels, rows and tables
 that share one left edge ([0062](../decisions/0062-the-admin-looks-like-fluent.md)).
@@ -100,7 +102,9 @@ address: the study card for "in the same breath", front face, on the accent colo
   word; leads, centred titles and row values are balanced.
 - Text is never cut off ([0048](../decisions/0048-text-fits-instead-of-being-cut.md)). A top bar title or a
   segmented label that does not fit gets smaller (`packages/shared/src/fit-text.ts`), then wraps; an ellipsis is the last resort.
-  Library rows are the exception: each keeps one line for the expression and one for its meaning.
+  Library rows show the whole expression and the whole meaning, as many lines as they take, and a row is as tall as
+  its text ([0103](../decisions/0103-library-rows-show-whole-names-and-meanings.md)); so do the rows of Hardest for
+  you on Progress ([0104](../decisions/0104-progress-charts-line-up.md)).
 - The words of a wide button that can run long (`components/ButtonLabel.svelte`) get smaller, down to 80%, before
   they take two balanced lines. A wide button keeps 20 pt clear of its sides, and its icon keeps its size
   ([0058](../decisions/0058-text-fits-small-phones-in-every-language.md)).
