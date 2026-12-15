@@ -29,17 +29,30 @@
       submissions = (await api<{ submissions: SubmissionView[] }>(`/api/v1/admin/submissions?status=${status}`))
         .submissions;
     } catch (err) {
-      fail(err);
+      fail(err, () => load(filter));
     }
   }
 
+  /** The questions before a decision, which cannot be taken back: accepting does not publish anything (0133) */
+  const DECISIONS = {
+    accepted: (term: string) =>
+      `Accept “${term}”?\n\nThe learner’s phone shows it as accepted. It joins the catalog only when you add it to content/catalog, record its audio and publish a release.`,
+    rejected: (term: string) =>
+      `Reject “${term}”?\n\nThe learner’s phone shows it was not accepted. Their own expression stays on their phone.`
+  };
+  let deciding = $state<string | null>(null);
+
   async function resolve(s: SubmissionView, status: 'accepted' | 'rejected') {
+    if (deciding || !confirm(DECISIONS[status](s.term))) return;
+    deciding = s.id;
     try {
       await api(`/api/v1/admin/submissions/${s.id}/resolve`, { body: { status } });
       flash(`“${s.term}” marked ${status}.`);
       await load(filter);
     } catch (err) {
-      fail(err);
+      fail(err, () => load(filter));
+    } finally {
+      deciding = null;
     }
   }
 
@@ -80,8 +93,8 @@
           </div>
           {#if s.status === 'with_editor'}
             <div class="decide">
-              <button class="button" onclick={() => resolve(s, 'accepted')}>Accept</button>
-              <button class="button danger" onclick={() => resolve(s, 'rejected')}>Reject</button>
+              <button class="button" disabled={!!deciding} onclick={() => resolve(s, 'accepted')}>Accept</button>
+              <button class="button danger" disabled={!!deciding} onclick={() => resolve(s, 'rejected')}>Reject</button>
             </div>
           {:else}
             <span class="badge" class:accent={s.status === 'accepted'}>{TITLES[s.status as Filter] ?? s.status}</span>

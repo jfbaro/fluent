@@ -16,7 +16,8 @@
   import Panel from '../components/Panel.svelte';
   import ScrollTable from '../components/ScrollTable.svelte';
   import Shares from '../components/Shares.svelte';
-  import { api, ApiFailure } from '../lib/api.ts';
+  import { api } from '../lib/api.ts';
+  import { clearError } from '../lib/feedback.svelte.ts';
   import {
     formatCount,
     formatDate,
@@ -41,6 +42,7 @@
     timing,
     timingCell
   } from '../lib/usage-view.ts';
+  import { fail } from '../lib/session.svelte.ts';
 
   const PERIODS = [7, 30, 90] as const;
   const FRAME_NAMES: Record<FrameKind, string> = { swipe: 'Swipes', nav: 'Screen changes', scroll: 'Library scroll' };
@@ -48,17 +50,16 @@
   let days = $state<(typeof PERIODS)[number]>(30);
   let report = $state<UsageReport | null>(null);
   let loading = $state(false);
-  let error = $state('');
   let showTable = $state(false);
   let notesOpen = $state(false);
 
   async function load(period: number) {
     loading = true;
-    error = '';
+    clearError();
     try {
       report = await api<UsageReport>(`/api/v1/admin/usage?days=${period}`);
     } catch (err) {
-      error = err instanceof ApiFailure ? err.message : 'Could not load usage statistics.';
+      fail(err, () => load(period));
     } finally {
       loading = false;
     }
@@ -170,8 +171,6 @@
     <a class="button" href="/api/v1/admin/usage/export?days={days}" download>Export JSON</a>
   {/snippet}
 </PageHeader>
-
-{#if error}<p class="alert" role="alert">{error}</p>{/if}
 
 {#if report}
   <div class="stack usage" class:refreshing={loading}>

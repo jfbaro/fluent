@@ -1,4 +1,4 @@
-import { errorMessage } from './errors.ts';
+import { errorMessage, unansweredCode } from './errors.ts';
 
 export class ApiFailure extends Error {
   constructor(
@@ -10,17 +10,26 @@ export class ApiFailure extends Error {
   }
 }
 
-export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+/**
+ * One request to the Worker. `safeToRepeat` marks a request that changes nothing worth checking before it is sent
+ * again, such as asking for a sign-in code; any other request that is not a GET is a change.
+ */
+export async function api<T>(
+  path: string,
+  init: { method?: string; body?: unknown; safeToRepeat?: boolean } = {}
+): Promise<T> {
+  const method = init.method ?? (init.body !== undefined ? 'POST' : 'GET');
   let res: Response;
   try {
     res = await fetch(path, {
-      method: init.method ?? (init.body !== undefined ? 'POST' : 'GET'),
+      method,
       credentials: 'same-origin',
       headers: init.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined
     });
   } catch {
-    throw new ApiFailure(0, 'NETWORK', errorMessage(0, 'NETWORK'));
+    const code = unansweredCode(method !== 'GET' && !init.safeToRepeat, navigator.onLine);
+    throw new ApiFailure(0, code, errorMessage(0, code));
   }
   const data = (await res.json().catch(() => ({}))) as T & { error?: string; message?: string };
   if (!res.ok) {

@@ -338,7 +338,10 @@ Overview (the red button that pauses sign-ups, the daily cap, sign-in activity, 
 sign-up week and who stopped, decision 0066), People (search, joined this week,
 block and unblock, invite, roles, sign-in codes in relay mode), Submissions (accept or reject; the words only, never
 who sent them),
-Catalog (read-only, with audio coverage) and Releases (history and rollback). Online only.
+Catalog (read-only, with audio coverage) and Releases (history and rollback). Online only. Anything that cannot be
+taken back asks first (giving administrator access, Accept and Reject, a daily cap of 0), Back moves between the
+sections opened, and a request that got no answer says so and offers Reload, never "offline" unless the device is
+(decision 0133).
 
 ## Quality bar
 

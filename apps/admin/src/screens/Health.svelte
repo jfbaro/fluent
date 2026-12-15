@@ -13,8 +13,8 @@
   import PageHeader from '../components/PageHeader.svelte';
   import Panel from '../components/Panel.svelte';
   import ScrollTable from '../components/ScrollTable.svelte';
-  import { api, ApiFailure } from '../lib/api.ts';
-  import { flash } from '../lib/feedback.svelte.ts';
+  import { api } from '../lib/api.ts';
+  import { clearError, flash } from '../lib/feedback.svelte.ts';
   import { formatCount, formatShare } from '../lib/format.ts';
   import { fail } from '../lib/session.svelte.ts';
   import { timingCell } from '../lib/usage-view.ts';
@@ -47,16 +47,15 @@
   let days = $state<(typeof PERIODS)[number]>(7);
   let report = $state<HealthReport | null>(null);
   let loading = $state(false);
-  let error = $state('');
   let notesOpen = $state(false);
 
   async function load(period: number) {
     loading = true;
-    error = '';
+    clearError();
     try {
       report = await api<HealthReport>(`/api/v1/admin/health?days=${period}`);
     } catch (err) {
-      error = err instanceof ApiFailure ? err.message : 'Could not load the health of releases.';
+      fail(err, () => load(period));
     } finally {
       loading = false;
     }
@@ -77,7 +76,7 @@
       flash(on ? 'Fault details are on.' : 'Fault details are off.');
       await load(days);
     } catch (err) {
-      fail(err);
+      fail(err, () => load(days));
     }
   }
 
@@ -104,18 +103,17 @@
   {/snippet}
 </PageHeader>
 
-{#if error}<p class="alert" role="alert">{error}</p>{/if}
-
 {#snippet table(label: string, first: string, rows: HealthRow[], name: (key: string) => string)}
   <ScrollTable {label}>
     <thead>
       <tr>
+        <!-- The problems first, so a phone shows them before any scrolling; then how many and how fast (0133) -->
         <th scope="col">{first}</th>
+        {#each HEALTH_PROBLEMS as p (p)}<th scope="col" class="num">{PROBLEM_NAMES[p]}</th>{/each}
         <th scope="col" class="num">Phones</th>
         <th scope="col" class="num">Launches</th>
         <th scope="col" class="num">Launch time</th>
         <th scope="col" class="num">Smooth frames</th>
-        {#each HEALTH_PROBLEMS as p (p)}<th scope="col" class="num">{PROBLEM_NAMES[p]}</th>{/each}
       </tr>
     </thead>
     <tbody>
@@ -123,15 +121,15 @@
         {@const launch = timingCell(r.launchMs)}
         <tr>
           <th scope="row" class="nowrap">{name(r.key)}</th>
+          {#each HEALTH_PROBLEMS as p (p)}
+            <td class="num" class:zero={!r.problems[p]}>{formatCount(r.problems[p])}</td>
+          {/each}
           <td class="num">{formatCount(r.phones)}</td>
           <td class="num">{formatCount(r.launches)}</td>
           <td class="num nowrap">
             {launch.median}{#if launch.most}<span class="sub meta">{launch.most}</span>{/if}
           </td>
           <td class="num">{smooth(r)}</td>
-          {#each HEALTH_PROBLEMS as p (p)}
-            <td class="num" class:zero={!r.problems[p]}>{formatCount(r.problems[p])}</td>
-          {/each}
         </tr>
       {/each}
     </tbody>
@@ -150,7 +148,7 @@
     {:else}
       <Panel
         title="Releases"
-        note="Newest first. A crash or a launch that never finished counts for the release it happened on; launch time is the median, with the time 9 in 10 launches stay under."
+        note="Newest first, problems first. A crash or a launch that never finished counts for the release it happened on; launch time is the median, with the time 9 in 10 launches stay under."
       >
         {@render table('Releases', 'Release', report.releases, releaseLabel)}
       </Panel>

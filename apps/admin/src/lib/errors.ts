@@ -5,7 +5,9 @@
 
 /** Sentences for the codes the Worker sends without one of its own */
 const MESSAGES: Record<string, string> = {
-  NETWORK: 'You are offline. The admin needs a connection.',
+  OFFLINE: 'You are offline. The admin needs a connection.',
+  NO_RESPONSE: 'The server did not answer. Check the connection and try again.',
+  UNCONFIRMED: 'We could not confirm the change. Reload to check it before trying again.',
   NOT_FOUND: 'The server does not have that. Reload the page and try again.',
   GOOGLE_OFF: 'Google sign-in is not set up on this server yet.',
   UNAUTHORIZED: 'Your session has ended. Sign in again.',
@@ -18,6 +20,16 @@ const MESSAGES: Record<string, string> = {
   BODY_TOO_LARGE: 'That is too much to send at once.',
   METHOD_NOT_ALLOWED: 'The server does not do that here. Reload the page and try again.'
 };
+
+/**
+ * The code for a request that got no answer at all. A change may still have been made on the server, so it never
+ * reads as plain "offline": the person checks before repeating it (design audit D08). A read, or a request that is
+ * safe to repeat such as asking for a sign-in code, says whether this device is offline or the server stayed silent.
+ */
+export function unansweredCode(change: boolean, online: boolean): 'UNCONFIRMED' | 'OFFLINE' | 'NO_RESPONSE' {
+  if (change) return 'UNCONFIRMED';
+  return online ? 'NO_RESPONSE' : 'OFFLINE';
+}
 
 /** A message that is only a code: capitals, digits and underscores, as the Worker writes codes */
 const isCode = (text: string) => /^[A-Z][A-Z0-9_]*$/.test(text) || /^HTTP \d+$/.test(text);

@@ -1,6 +1,7 @@
 # 0078 The admin lines up on one edge and says failures in words
 
-**Status.** Accepted. Recorded on 13 December 2026. Amends [0062](0062-the-admin-looks-like-fluent.md).
+**Status.** Accepted. Recorded on 13 December 2026. Amends [0062](0062-the-admin-looks-like-fluent.md). Amended by
+[0133](0133-the-admin-asks-before-what-it-cannot-take-back.md): a request with no answer is never called offline.
 
 **Context.** After generation 8 the owner opened the admin again and called it poor and misaligned. Staging showed
 the sign-in screen with `NOT_FOUND` in a loose box under the panel: Google sign-in was not set up there yet, the
