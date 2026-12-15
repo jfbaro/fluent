@@ -9,7 +9,7 @@ export type MailboxName = 'Gmail' | 'Outlook' | 'Yahoo Mail' | 'iCloud Mail' | '
 
 export interface Mailbox {
   name: MailboxName;
-  /** An https address: it opens the provider's web mail, which also works from an installed app on a phone */
+  /** The provider's web inbox, an https address that also works from an installed app on a phone */
   url: string;
 }
 
@@ -38,8 +38,13 @@ const DOMAINS: Record<MailboxName, readonly string[]> = {
   'Proton Mail': ['proton.me', 'protonmail.com', 'pm.me']
 };
 
-/** Only Gmail documents a link that searches by sender; the others open the inbox, where the newest email is first */
-const INBOX: Record<Exclude<MailboxName, 'Gmail'>, string> = {
+/**
+ * Each provider's web inbox, where the newest email is first. No link carries an account or a search: Gmail's
+ * `/mail/u/<address>/#search/…` showed "Temporary Error (404)" in Chrome on an iPhone (R135), and none of the others
+ * publishes one we could confirm.
+ */
+const INBOX: Record<MailboxName, string> = {
+  Gmail: 'https://mail.google.com/mail/',
   Outlook: 'https://outlook.live.com/mail/',
   'Yahoo Mail': 'https://mail.yahoo.com/',
   'iCloud Mail': 'https://www.icloud.com/mail',
@@ -49,16 +54,9 @@ const INBOX: Record<Exclude<MailboxName, 'Gmail'>, string> = {
 const ADDRESS = /^[^\s@]+@([^\s@]+)$/;
 
 /** The mailbox to open for this address, or null when the provider is not one we are sure of */
-export function mailboxFor(email: string, sender: string | null | undefined): Mailbox | null {
+export function mailboxFor(email: string): Mailbox | null {
   const domain = ADDRESS.exec(email.trim())?.[1]?.toLowerCase();
   if (!domain) return null;
-  for (const name of Object.keys(DOMAINS) as MailboxName[]) {
-    if (!DOMAINS[name].includes(domain)) continue;
-    if (name !== 'Gmail') return { name, url: INBOX[name] };
-    // The account in the path picks the right one for someone signed in to several; the search finds our email in any folder
-    const from = sender && ADDRESS.test(sender) ? `from:${sender.trim()}` : '';
-    const search = from ? `#search/${encodeURIComponent(`${from} in:anywhere`)}` : '';
-    return { name, url: `https://mail.google.com/mail/u/${encodeURIComponent(email.trim())}/${search}` };
-  }
-  return null;
+  const name = (Object.keys(DOMAINS) as MailboxName[]).find((n) => DOMAINS[n].includes(domain));
+  return name ? { name, url: INBOX[name] } : null;
 }
