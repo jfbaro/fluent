@@ -12,6 +12,7 @@ import {
   footShowsEdge,
   idbAll,
   localCount,
+  localUsageDays,
   offlineReady,
   openTab,
   screenSettled,
@@ -115,6 +116,22 @@ test.describe('playing', () => {
     // The next expression starts by itself once this one has played.
     await expect(page.getByText('2 of 12 expressions')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('.hero')).not.toHaveText(first);
+  });
+
+  test('how long Play my list took to the first sound is counted, with no card or text (0128)', async ({
+    learner: { page }
+  }) => {
+    await openListen(page);
+    await page.getByRole('button', { name: 'Play my list' }).click();
+    await expect(page.getByText('Introduction')).toBeVisible();
+    await expect
+      .poll(async () =>
+        (await localUsageDays(page)).reduce(
+          (n, d) => n + (d.data.timings.listenStartMs ?? []).reduce((a, b) => a + b, 0),
+          0
+        )
+      )
+      .toBe(1);
   });
 
   test(
@@ -814,7 +831,8 @@ test.describe('privacy', () => {
     expect(requests.filter((r) => ids.some((id) => r.line.includes(id) || r.body.includes(id)))).toEqual([]);
     const posts = requests.filter((r) => !r.line.startsWith('GET '));
     expect(posts.map((r) => r.line).filter((l) => l !== 'POST /api/v1/usage')).toEqual([]);
-    const ownCounters = /"(listen\.[a-zA-Z]+|setting\.listen[a-zA-Z]+)"/g;
+    // listenStartMs is Listen's one timing, a single number a start (decision 0128)
+    const ownCounters = /"(listen\.[a-zA-Z]+|setting\.listen[a-zA-Z]+|listenStartMs)"/g;
     expect(posts.filter((r) => /listen/i.test(r.body.replace(ownCounters, '')))).toEqual([]);
     // Counts reach the phone's usage store within two seconds.
     await page.waitForTimeout(2_500);
