@@ -58,7 +58,7 @@ npm run deploy -- --note "..."           # production: on main, green on GitHub,
 npm run setup:promote                    # once: staging's Publish to production button runs that on GitHub (0081)
 npm run check:parity                     # every difference between staging and production (decision 0077)
 npm run check:site -- --url http://127.0.0.1:8787 --learner   # the outside check a deploy runs, against npm run dev
-npm run email:test -- --to you@example.com --sender login@fluent.example.com   # one sign-in email through Resend (0107)
+npm run email:test -- --to you@example.com --sender auth@fluent.example.com   # one sign-in email through Resend (0107)
 ```
 
 ## Rules that must not be broken

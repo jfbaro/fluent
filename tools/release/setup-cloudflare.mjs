@@ -20,7 +20,7 @@
  *   npm run setup:cloudflare -- --owner you@example.com --domain fluentenglish.app
  * Email codes through Resend (decision 0107; free up to 100 emails a day): verify a domain at resend.com/domains,
  * save an API key with sending access to ~/.config/fluent/resend-key (tools/release/resend-setup.mjs), then
- *   npm run setup:cloudflare -- --sender login@fluent.example.com
+ *   npm run setup:cloudflare -- --sender auth@fluent.example.com
  * (--resend-key-file <path> reads the key from elsewhere; --otp-delivery admin-relay goes back to relayed codes)
  * Ko-fi tips in the admin (token from Ko-fi › More › API › Webhooks):
  *   npm run setup:cloudflare -- --kofi-token <verification token>

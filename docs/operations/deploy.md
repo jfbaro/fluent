@@ -238,11 +238,11 @@ Codes are relayed by an administrator until a domain is verified in Resend. Rese
    and, without pasting it anywhere else, save it on the Mac:
    `mkdir -p ~/.config/fluent && pbpaste > ~/.config/fluent/resend-key && chmod 600 ~/.config/fluent/resend-key`.
 4. Check the domain and key with a real email to yourself:
-   `npm run email:test -- --to you@example.com --sender login@fluent.yourdomain.dev --language pt-BR`.
-5. Staging first: `npm run setup:cloudflare -- --staging --sender login@fluent.yourdomain.dev`, then
+   `npm run email:test -- --to you@example.com --sender auth@fluent.yourdomain.dev --language pt-BR`.
+5. Staging first: `npm run setup:cloudflare -- --staging --sender auth@fluent.yourdomain.dev`, then
    `npm run deploy -- --staging --note "Email codes"`, and sign in on staging with an email code.
 6. Production, the same way (it asks what a production deploy asks):
-   `npm run setup:cloudflare -- --sender login@fluent.yourdomain.dev`.
+   `npm run setup:cloudflare -- --sender auth@fluent.yourdomain.dev`.
 7. In `/admin` > Overview on each site, set the daily cap on codes to new addresses well under 100, Resend's free
    daily quota for both sites together (codes to existing accounts count too). 50 leaves room for them.
 

@@ -13,7 +13,7 @@ code on by hand. The owner wants people without a Google account to get their co
 language of their browser, and already has a free Resend account. Resend's test address, `onboarding@resend.dev`,
 delivers only to the Resend account's own inbox (any other address is refused with 403), so emailing learners needs a
 domain of the owner's verified in Resend. The owner chose to register one (about US$ 10 a year at Cloudflare
-Registrar) and to send from a subdomain kept for Fluent, such as `login@fluent.<domain>`.
+Registrar) and to send from a subdomain kept for Fluent, such as `auth@fluent.<domain>`.
 
 **Decision.**
 

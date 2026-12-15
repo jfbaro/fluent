@@ -3,7 +3,7 @@
  * Sends one sign-in email with a made-up code through Resend, from this computer, to see it in a real inbox and to
  * prove a domain and key work before a site emails codes (decision 0107). No site changes and no code is valid.
  *
- *   npm run email:test -- --to you@example.com --sender login@fluent.example.com
+ *   npm run email:test -- --to you@example.com --sender auth@fluent.example.com
  *   npm run email:test -- --to you@example.com --sender onboarding@resend.dev --language pt-BR
  *
  * Resend's test address, onboarding@resend.dev, works here before any domain is verified, but only to the inbox of
@@ -25,7 +25,7 @@ const { values } = parseArgs({
 });
 if (!values.to || !values.sender) {
   console.error(
-    'Usage: npm run email:test -- --to you@example.com --sender login@your-resend-domain [--language pt-BR]'
+    'Usage: npm run email:test -- --to you@example.com --sender auth@your-resend-domain [--language pt-BR]'
   );
   process.exit(1);
 }

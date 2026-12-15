@@ -33,7 +33,7 @@ export function resendKey(path = RESEND_KEY_FILE, read = (file) => readFileSync(
  */
 export function senderProblem(sender) {
   if (!EMAIL_RE.test(sender))
-    return `"${sender}" is not a plain email address, such as login@fluent.example.com (Fluent adds its name).`;
+    return `"${sender}" is not a plain email address, such as auth@fluent.example.com (Fluent adds its name).`;
   if (/@(.+\.)?resend\.dev$/i.test(sender))
     return `${sender} is Resend's test address, which delivers only to the Resend account's own inbox. Verify your domain at resend.com/domains and send from an address on it.`;
   return null;
