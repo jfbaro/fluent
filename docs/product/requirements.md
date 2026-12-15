@@ -87,12 +87,16 @@ Blocking an account ends its sessions and takes precedence over a sign-in alread
    the keyboard and screen readers a Show meaning button (Show expression on the back) does the same.
 2. **Answer face.** The meaning (with its own play button), an English example with the expression in bold
    (with a play button) and Translate, in the learner's own language (none without one,
-   [0093](../decisions/0093-translate-follows-the-browsers-language.md)). It does not repeat the expression as a heading, so the meaning and example
+   [0093](../decisions/0093-translate-follows-the-browsers-language.md)). In English, Translate shows only with
+   Translation assistance on, and a tap shows the meaning and example in Portuguese or Spanish in place of the
+   English, and back; every card starts in English, and nothing on the card moves
+   ([0118](../decisions/0118-translation-assistance-in-english.md)). It does not repeat the expression as a heading, so the meaning and example
    have the room; a screen reader still hears the expression first.
 3. **Rate, from either face.** Both faces end with the same buttons: Missed it and Knew it side by side as the
    swipe layout places them, then Know it by heart above Hide card, each with the arrow of its swipe. A button, a swipe or a key rates the card in one
    local transaction, the card slides away to its side, the next card rises in, and a toast offers Undo for five
-   seconds. Keys: Space or Enter turns the card, 1 Missed it, 2 Knew it, 3 Know it by heart, H hides, Z undoes.
+   seconds. Keys: Space or Enter turns the card, 1 Missed it, 2 Knew it, 3 Know it by heart, H hides, Z undoes,
+   T shows or hides the translation on the back.
    Missed it rates from the front too, by swipe, button or key, as the other ratings do
    ([0096](../decisions/0096-missed-it-rates-from-the-front.md)); a tap turns the card first for the meaning.
    What the swipe did rises from its side in the rating's colour and fades
@@ -253,7 +257,8 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 
 Appearance (Automatic, Day, Night), interface language (device, English, Português, Español, Français),
 explanations (meaning language and Translate to, [0009](../decisions/0009-meaning-language-and-translation.md); Translate
-follows the browser's Portuguese, Spanish or French and is off without one, unless picked here, [0093](../decisions/0093-translate-follows-the-browsers-language.md)),
+follows the browser's Portuguese, Spanish or French and is off without one, unless picked here, [0093](../decisions/0093-translate-follows-the-browsers-language.md);
+in English it is the Translation assistance switch, off by default, with Português or Español, [0118](../decisions/0118-translation-assistance-in-english.md)),
 pronunciation (accent, speed and Play automatically), Listen (time to think, speed, guidance, order of the missed expressions), new cards per day, topics of new cards (General executive, Supply chain &
 operations, Contracts & legal, at least one on; decision 0082), confirm before hiding, show what each swipe did, swipe guide, advanced (retention,
 maximum interval, mobile data for downloads, share usage statistics, check for updates, storage protection,

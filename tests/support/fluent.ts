@@ -39,7 +39,7 @@ export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /**
  * Makes every page of `context` list `languages` as the browser's languages (navigator.languages), as Chrome does for
  * someone who added a second language: an English phone that also lists Portuguese, say. Playwright's locale sets
- * only one. Fluent's own language, the one Translate shows, comes from this list (decision 0093).
+ * only one. Fluent's own language, the one Translate shows outside English, comes from this list (decision 0093).
  */
 export async function speaks(context: BrowserContext, languages: readonly string[]): Promise<void> {
   await context.addInitScript((list) => {
@@ -51,7 +51,10 @@ export async function speaks(context: BrowserContext, languages: readonly string
   }, languages);
 }
 
-/** An English phone that also lists Portuguese: English copy, and Translate in Portuguese (decision 0093) */
+/**
+ * An English phone that also lists Portuguese: English copy, and Portuguese for Translation assistance once it is on
+ * (decisions 0093 and 0118)
+ */
 export const ENGLISH_AND_PORTUGUESE = ['en-US', 'pt-BR'] as const;
 
 /**
@@ -709,6 +712,37 @@ async function storedSettings(page: Page): Promise<Record<string, unknown>> {
  */
 export async function settingsSaved(page: Page, expected: Record<string, unknown>): Promise<void> {
   await expect.poll(() => storedSettings(page)).toMatchObject(expected);
+}
+
+/** Turns on Translation assistance in Settings › Explanations, an English interface's Translate (decision 0118) */
+export async function turnOnTranslationAssistance(page: Page, language: 'pt-BR' | 'es' = 'pt-BR'): Promise<void> {
+  await page.goto('/settings/explanations');
+  const assistance = page.getByRole('switch', { name: 'Translation assistance' });
+  if ((await assistance.getAttribute('aria-checked')) !== 'true') await assistance.click();
+  await page
+    .getByRole('radiogroup', { name: 'Translate to' })
+    .getByRole('radio', { name: language === 'es' ? 'Español' : 'Português' })
+    .click();
+  await settingsSaved(page, { translateTo: language, translateToChosen: true });
+}
+
+/**
+ * The meaning and example the back of the study card shows now, as "language: text", in reading order. Translate in
+ * place (decision 0118) keeps both versions on the card and hides one, so this reads only the lines in sight.
+ */
+export async function shownLines(page: Page): Promise<string[]> {
+  return page
+    .locator('article.card .lines p')
+    .evaluateAll((lines) =>
+      lines
+        .filter((p) => getComputedStyle(p).visibility === 'visible')
+        .map((p) => `${p.closest('[lang]')?.getAttribute('lang')}: ${p.textContent?.trim()}`)
+    );
+}
+
+/** What shownLines reads when the meaning and the example are both in `lang` */
+export function linesIn(lang: string): unknown[] {
+  return [0, 1].map(() => expect.stringMatching(new RegExp(`^${lang}: \\S`)));
 }
 
 /**

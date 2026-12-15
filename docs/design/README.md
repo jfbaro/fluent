@@ -62,7 +62,9 @@ It was drawn on the real screen and approved on 13 December 2026; render 25 show
 Built without a mockup, in the same language: Settings › Swipe guide ([0052](../decisions/0052-two-grade-card-as-built.md)),
 the one-time note about two ratings, the usage statistics switch (0011), the Support Fluent line and sheet (0013),
 the Home Screen steps for Android and Copy link (0088), the backup offer on All done (0089) and Progress before the
-first rating (0090), which follows Listen's locked screen (mockup 18). The install manifest's screenshots (0091) are
+first rating (0090), which follows Listen's locked screen (mockup 18), and Translation assistance (0118): its switch
+on Explanations follows the switch rows of Advanced (render 39), and the back of a card translated in place keeps the
+answer face's layout (render 40). The install manifest's screenshots (0091) are
 Day renders 03, 05, 19 and 11, written by `npm run render:screens`.
 The admin has no mockup either: it uses the learner's tokens and type one step denser, in panels, rows and tables
 that share one left edge ([0062](../decisions/0062-the-admin-looks-like-fluent.md)).

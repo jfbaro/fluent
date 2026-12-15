@@ -80,6 +80,8 @@ const dictionary: Dictionary = {
   meaningsEnglishNote:
     'En inglés piensas directamente en inglés. Cuando lo necesites, Traducir te muestra el significado en tu idioma.',
   meaningsOwnNote: 'En tu idioma lo entiendes al instante. La expresión, su sonido y el ejemplo siguen en inglés.',
+  meaningsEnglishAssistNote:
+    'En inglés piensas directamente en inglés. Si necesitas ayuda, activa la Ayuda de traducción en Ajustes.',
   newPerDayFewNote: 'Un comienzo suave. Cuando termines, puedes aprender 10 más.',
   newPerDayGoodNote: 'Un buen comienzo. Cuando termines, puedes aprender 10 más.',
   newPerDayManyNote: 'Ritmo intenso: vuelven más repasos cada día.',
@@ -297,6 +299,8 @@ const dictionary: Dictionary = {
   meaningLanguage: 'Idioma del significado',
   translateTo: 'Traducir a',
   dontTranslate: 'No traducir',
+  translationAssistance: 'Ayuda de traducción',
+  translationAssistanceNote: 'Añade Traducir al reverso de cada tarjeta. Cada tarjeta sigue empezando en inglés.',
   preferredAccent: 'Acento preferido',
   ukNote:
     'Las grabaciones británicas aún no están listas, así que Fluent reproduce inglés estadounidense por ahora. Tu elección se guarda para cuando lleguen.',

@@ -7,10 +7,11 @@ import {
   footShowsEdge,
   nextCode,
   openTab,
+  screenSettled,
   signOutInApp,
   toCodeSignIn,
   toFirstCard,
-  screenSettled,
+  turnOnTranslationAssistance,
   uniqueEmail,
   wait
 } from '../support/fluent.ts';
@@ -91,6 +92,8 @@ test('search puts exact terms first, then terms that start with the query, then 
 test('an expression’s page shows meaning, example, translation, category and review state @smoke', async ({
   learner: { page }
 }) => {
+  // In English the translation shows with Translation assistance on (decision 0118)
+  await turnOnTranslationAssistance(page);
   await openLibrary(page);
   await page.fill('input[type=search]', 'circle back');
   await page.locator('.entry').first().click();
