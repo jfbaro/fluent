@@ -77,7 +77,7 @@ const card = await page.evaluate(() => {
     y: c.y,
     width: c.width,
     heroTop: box(document.querySelector('article.card .hero')).top - c.y,
-    ratingsBottom: box(document.querySelector('article.card .ratings')).bottom - c.y,
+    ratingsBottom: box(document.querySelector('article.card .pad')).bottom - c.y,
     radius: parseFloat(getComputedStyle(document.querySelector('article.card')).borderTopLeftRadius),
     accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()
   };

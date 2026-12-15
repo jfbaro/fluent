@@ -104,7 +104,7 @@ test('a tap on the tab on show scrolls its first screen back to the top', async 
 
 test('the tabs stay out of the way of the screen above them', async ({ learner: { page } }) => {
   const bar = (await tabs(page).boundingBox())!;
-  const ratings = (await page.locator('article.card .ratings').boundingBox())!;
+  const ratings = (await page.locator('article.card .pad').boundingBox())!;
   expect(ratings.y + ratings.height, 'the card ends above the tabs').toBeLessThanOrEqual(bar.y);
 
   await openTab(page, 'Settings');

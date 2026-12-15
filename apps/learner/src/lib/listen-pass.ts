@@ -66,7 +66,7 @@ export function validPlace(saved: unknown): PassPlace | null {
 /**
  * The pass as it stands now, or null once every expression in it has played. A missed expression not heard since its
  * latest miss waits at the front of what is left, hardest first, or in the pass's shuffled order; one heard since
- * takes its place in the catalog. What left the pool since (hidden, Know it by heart) is gone. The expression the
+ * takes its place in the catalog. What left the pool since (hidden, Mastered) is gone. The expression the
  * pass stopped on comes first among those left.
  */
 export function passOrder(pool: PassPool, place: PassPlace, shuffle: boolean): PassOrder | null {
@@ -110,7 +110,7 @@ export interface ListenSource {
   misses: readonly Difficulty[];
   /** When each card was last missed */
   missedAt: ReadonlyMap<string, number>;
-  /** Cards whose latest rating is Know it by heart: left out of both parts */
+  /** Cards whose latest rating is Mastered: left out of both parts */
   byHeart: ReadonlySet<string>;
   /** Catalog cards that may play: not hidden, of the learner's topics, not known by heart */
   catalog: readonly CatalogEntry[];
