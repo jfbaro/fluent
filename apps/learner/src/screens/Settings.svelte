@@ -32,14 +32,13 @@
   const iface = $derived(p.interface === 'auto' ? LANGUAGE_NAMES[uiLanguage()] : LANGUAGE_NAMES[p.interface]);
   $effect(() => void sw.request({ type: 'status' }));
 
+  // A phone still on monthly reminders shows weekly: it moves to them at its next launch online (decision 0112)
   const reminderLabel = $derived(
     reminders.choice === 'daily'
-      ? t('remindersDaily')
-      : reminders.choice === 'weekly'
-        ? t('remindersWeekly')
-        : reminders.choice === 'monthly'
-          ? t('remindersMonthly')
-          : t('remindersOff')
+      ? t('remindersAfterADay')
+      : reminders.choice === 'off'
+        ? t('remindersOff')
+        : t('remindersWeekly')
   );
   const support = supportDestinations();
   let supportOpen = $state(false);

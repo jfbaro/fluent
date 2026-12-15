@@ -88,7 +88,11 @@ console.log(wrangler(['whoami']).trim());
 // (decisions 0063 and 0077): main as GitHub has it, green with every journey, and passed on staging.
 let pass = null;
 if (site.name === 'production' && deployment.url) {
-  const gate = await productionProblems(root, sitePublisher(root, siteOf({ staging: true })));
+  const gate = await productionProblems(
+    root,
+    sitePublisher(root, siteOf({ staging: true })),
+    sitePublisher(root, site)
+  );
   pass = gate.pass;
   if (gate.problems.length) {
     console.error(

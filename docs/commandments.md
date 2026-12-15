@@ -6,6 +6,19 @@ easy to find your way around and easy to reason about. Each rule says why, so yo
 Decisions in [`decisions/`](decisions/README.md) still win where they are more specific. When a rule here no longer
 fits, change it with a decision record, not by ignoring it ([0040](decisions/0040-engineering-commandments.md)).
 
+## Who Fluent is for
+
+Added 14 December 2026 ([decision 0120](decisions/0120-who-fluent-is-for.md)). Fluent is for people who already
+speak English well but not as their first language: mostly Brazilians and other Latin Americans who use English at
+work, usually executives and professionals in senior roles. They want the expressions, idioms and phrasal verbs that
+make them sound fluent in meetings, negotiations and writing, and they have little time.
+
+Every feature and every line of copy is for that person. Before adding one, ask whether a busy executive who
+already speaks good English would want it, use it and take it seriously. Prefer depth in the English they use at
+work, and a calm, polished and efficient app, over extras that only fill the screen: no beginner content, no
+childish games or rewards, nothing that wastes their time. When a request does not fit them, say so in the pull
+request instead of building it.
+
 ## Order of priorities
 
 Added 13 December 2026 ([decision 0068](decisions/0068-engineering-priorities-and-performance.md)).
@@ -113,10 +126,34 @@ Each rule here answers the same question: when this needs to change, how much el
 
 ## 6. Offline first
 
+Fluent is offline first, always. An installed app opens, studies, saves and undoes with no network, for as long as
+the phone has none. The network only ever adds to it: new releases, recordings, backups, statistics. No change may
+make the installed app wait for the network, need it, or lose anything without it. Rules 55 to 57 were added on 14
+December 2026 ([0108](decisions/0108-every-release-is-rehearsed-on-old-phones.md)); numbers never change, so a new
+rule takes the next free one.
+
 24. **The first card needs no network.** No request, sign-in check or update check before the first card renders.
     Network work starts after it ([architecture](architecture/README.md#on-the-phone)).
 25. **Every write survives.** A rating is one IndexedDB transaction; Undo always works; a failed save says so
     instead of pretending it worked. Updates apply only after every object is verified, and only at a navigation.
+55. **No network is the normal case, not an error.** Every screen and every background job works, or waits quietly,
+    with no network or a network that drops halfway. A failed request never blocks a screen, empties it or loops; a
+    check that cannot reach the Worker keeps the release that works. Test the offline paths of every change: opened
+    offline, the connection lost halfway, days without one.
+56. **Nothing deletes the learner's data to fix something.** No update, rollback, rescue, ended session or message
+    from the server clears IndexedDB, the review log, settings or work not yet sent. A rescue replaces code only:
+    the service worker and release files. The Worker never sends `Clear-Site-Data` and never unregisters the service
+    worker ([0109](decisions/0109-the-way-out-of-a-bad-release.md)).
+57. **Every release reaches every phone, and can leave it.** Before production takes a commit, the update rehearsal
+    proves, in Chrome and Safari, that a phone on each production release still in use takes it: offline right after
+    it is out, with the download cut off halfway, under its old service worker, then with the new one, signed in,
+    with its history, and offline after; and that a Republish of the release before it goes back and forth. `npm run
+    deploy` refuses production without that, and refuses while production serves a release the rehearsal does not
+    start from (`tools/release/upgrade-bases.json`). Everything an old service worker relies on stays readable by it:
+    `/sw.js` at the same address, public, never cached and never redirected; the learner page at `/` with its
+    publication tags; the release manifest's schema; generations that only go up; the learner's address itself. A
+    release needs no session: code, manifests and catalog text are served to anyone, so a phone whose sign-in ended
+    still updates ([0113](decisions/0113-releases-need-no-session.md)).
 
 ## 7. Performance
 
@@ -219,10 +256,13 @@ Each rule here answers the same question: when this needs to change, how much el
 - [ ] I searched for existing code before writing new code, and nothing is now written twice.
 - [ ] Each module I touched still has one purpose; I reshaped what no longer did.
 - [ ] The branch is small and a few hours old; unfinished work is behind a flag that is off.
+- [ ] It fits who Fluent is for: an advanced, non-native English speaker, usually an executive, with little time.
 - [ ] New names use the product's words and the naming table.
 - [ ] No raw colours, sizes or durations; motion is `transform` and `opacity`; Reduce Motion is handled.
 - [ ] Copy is in all four languages.
 - [ ] Inputs are checked on the server; no learning history leaves the phone.
+- [ ] Offline first: it works with no network and with one that drops halfway, and nothing it does deletes the
+      learner's data. A change to how phones update keeps the update rehearsal green (rules 55 to 57).
 - [ ] Tests: a failing test first for a bug, a test for new behaviour; I ran `npm run format`, `check`,
       `check:unused`, `npm test`, and for UI the browser tests of the screens I changed, `test:smoke` and
       `render:screens`.

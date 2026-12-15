@@ -1,34 +1,90 @@
 <!--
-  What a rating or Hide did, rising from the side the card went to and fading, like the coins of a phone game
-  (docs/decisions/0020-swipe-result.md). The rating comes from the learner's swipe layout, never from the side
+  What a rating or Hide did, popping in on the side the card went to, like the coins of a phone game
+  (docs/decisions/0020-swipe-result.md). Given a count to go to, it then flies into it, which goes up as it lands
+  (0111); without one it rises and fades. The rating comes from the learner's swipe layout, never from the side
   (0030). Decorative: the Undo toast already announces the result, so this layer is hidden from assistive
   technology. Only transform and opacity animate, on the compositor.
 -->
+<script lang="ts" module>
+  /** Where a label flies to, and what happens when it gets there (0111) */
+  export interface Destination {
+    to: () => HTMLElement | undefined;
+    landed: () => void;
+  }
+</script>
+
 <script lang="ts">
   import Icon from './Icon.svelte';
   import { t } from '../lib/i18n.svelte.ts';
   import type { Outcome } from '@fluent/shared/fsrs-settings';
   import { RATING_LABELS, SWIPE_ICONS, type Exit } from '../lib/gestures.ts';
+  import { DUR_FLY_MS, EASE_IN, EASE_OUT } from '../lib/motion.ts';
 
-  type Result = { id: number; exit: Exit; action: Outcome | 'hide' };
+  type Result = { id: number; exit: Exit; action: Outcome | 'hide'; destination?: Destination };
 
   let results = $state<Result[]>([]);
   let next = 0;
 
-  /** Shows what a rating or Hide did; quick ones each get their own label, four at most on screen */
-  export function show(exit: Exit, action: Outcome | 'hide'): void {
-    results = [...results.slice(-3), { id: next++, exit, action }];
+  /**
+   * Shows what a rating or Hide did; quick ones each get their own label, four at most on screen. A label pushed out
+   * by a fifth still lands as it goes, so its count is never left behind.
+   */
+  export function show(exit: Exit, action: Outcome | 'hide', destination?: Destination): void {
+    results = [...results.slice(-3), { id: next++, exit, action, destination }];
   }
 
   function finished(id: number): void {
     results = results.filter((r) => r.id !== id);
+  }
+
+  /**
+   * Pops the label in where it is, holds it a moment, then sends it into its count, shrinking as it speeds up
+   * (0111). Measured once, when it starts: the counter does not move while a label flies.
+   */
+  function fly(node: HTMLElement, r: Result) {
+    if (!r.destination) return;
+    let done = false;
+    const land = () => {
+      if (done) return;
+      done = true;
+      r.destination?.landed();
+      finished(r.id);
+    };
+    const target = r.destination.to();
+    if (!target) {
+      land();
+      return;
+    }
+    const from = node.getBoundingClientRect();
+    const to = target.getBoundingClientRect();
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+    const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+    const flight = node.animate(
+      [
+        { opacity: 0, transform: 'translate3d(0, 12px, 0) scale(0.88)', easing: EASE_OUT },
+        { opacity: 0.96, transform: 'translate3d(0, 0, 0) scale(1.04)', offset: 0.18 },
+        { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)', offset: 0.36, easing: EASE_IN },
+        { opacity: 0.9, transform: `translate3d(${dx * 0.9}px, ${dy * 0.9}px, 0) scale(0.42)`, offset: 0.92 },
+        { opacity: 0, transform: `translate3d(${dx}px, ${dy}px, 0) scale(0.3)` }
+      ],
+      { duration: DUR_FLY_MS, fill: 'forwards' }
+    );
+    flight.onfinish = land;
+    return { destroy: land };
   }
 </script>
 
 <div class="results" aria-hidden="true">
   {#each results as r (r.id)}
     <div class="slot slot-{r.exit}">
-      <span class="result" data-exit={r.exit} data-action={r.action} onanimationend={() => finished(r.id)}>
+      <span
+        class="result"
+        class:flies={!!r.destination}
+        data-exit={r.exit}
+        data-action={r.action}
+        use:fly={r}
+        onanimationend={() => finished(r.id)}
+      >
         <!-- The arrow of the swipe, Hide card's down arrow too, as the card's buttons and labels show it (R99) -->
         <Icon name={SWIPE_ICONS[r.exit]} size={20} stroke={2.5} />
         {r.action === 'hide' ? t('cardHidden') : t(RATING_LABELS[r.action])}
@@ -95,6 +151,10 @@
     opacity: 0;
     will-change: transform, opacity;
     animation: result-rise var(--dur-result) var(--ease-out) forwards;
+  }
+  /* Flying into its count runs from script (0111) */
+  .result.flies {
+    animation: none;
   }
   .result[data-action='missed'] {
     --tone: var(--act-missed);

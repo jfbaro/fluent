@@ -139,10 +139,30 @@ Production refuses, before building, and says why, unless:
   ([0061](../decisions/0061-quick-pull-requests-full-tests-before-a-release.md)). That run starts after each merge
   and takes about 8 minutes: `gh run list --workflow ci.yml --branch main --limit 3`. If it is red, fix it with a
   pull request first;
+- the update rehearsal passed on that commit from every production generation in `tools/release/upgrade-bases.json`,
+  in Chrome and Safari, and production's live generation is one of them
+  ([0108](../decisions/0108-every-release-is-rehearsed-on-old-phones.md), below);
 - staging passed its check on the same commit, and still serves the release that passed.
 
 `deploy` reads the checks from GitHub with `gh`'s token when `gh` is signed in, or without one (60 requests an
 hour). The outside check needs Playwright's Chromium on the Mac (`npx playwright install chromium`, once).
+
+### The update rehearsal (decision 0108)
+
+A phone on each production release that phones may still run takes the commit: opened offline right after the
+release, the download cut off halfway, the new release under the old service worker, then the new worker, history
+kept, offline again. From the release production serves now it also republishes that release and this one, and puts
+the previous `/sw.js` back as a Worker rollback would. It runs on `main` after every merge (`Update rehearsal` in the
+Actions tab, about ten minutes, twelve jobs) and on pull requests that change how phones update.
+
+- After every production deploy, add a line to `tools/release/upgrade-bases.json` with the generation the deploy
+  printed and the commit, in a pull request. The next production deploy refuses until it is merged and the
+  rehearsal has run on the commit to deploy. A Republish in production's admin makes a new generation too: add it
+  with the commit of the release it republished.
+- To run it again: Actions › Update rehearsal › Run workflow (it runs on `main`'s newest commit), or re-run the
+  failed jobs of the commit's own run: `gh run list --workflow rehearsal.yml --limit 5`.
+- To run it on a computer, in a fresh clone (it refuses a checkout with its own `worker/.wrangler`):
+  `node tools/release/rehearse-upgrade.mjs --from <commit of a base> --project chrome`.
 
 ### Publish to production from staging (decision 0081)
 
@@ -182,8 +202,15 @@ reminders on: their phones would stop receiving them until they choose a frequen
 
 `/admin` > Releases > Republish on a known-good generation. It becomes a new, higher generation with the old
 content; installed apps never move backwards and adopt it at their next launch. Worker code rollback:
-`npx wrangler rollback --config .fluent/wrangler.production.jsonc`. A rollback skips staging: it goes back to
-something production already ran.
+`npx wrangler rollback --config .fluent/wrangler.production.jsonc` (it also puts the previous `/sw.js` back). A
+rollback skips staging: it goes back to something production already ran. The update rehearsal proves both ways back
+for every release before production takes it.
+
+The way out of a bad release ([0109](../decisions/0109-the-way-out-of-a-bad-release.md)): a learner app that does not
+start rolls back by itself after two launches; one that starts but is wrong is undone with Republish; a bad service
+worker is replaced by deploying a fixed `/sw.js`, which the browser installs on its own at the next launch, even if
+the page's code cannot run. None of these ever deletes what a learner has on the phone. Never send
+`Clear-Site-Data`, never unregister the service worker from the server, and never redirect `/` or `/sw.js`.
 
 Never empty or recreate the `publications` table, on either site. A phone ignores a generation lower than the highest
 it has seen (a stale answer must never take it back), so a table that started again at 1 would be ignored by every
@@ -223,8 +250,13 @@ To go back to relayed codes: `npm run setup:cloudflare -- --otp-delivery admin-r
 
 ## Own domain for the app
 
-`npm run setup:cloudflare -- --domain yourdomain.app` attaches a domain in this Cloudflare account to the Worker as a
-custom domain. Installed apps live at the address they were added from, so moving them needs its own decision.
+Installed apps belong to the address they were installed from. Keep `fluent.jfbaro.workers.dev` serving the app as it
+is after a domain is added: never turn `workers.dev` off and never redirect it, or every phone installed from it stays
+on its last release for good (its service worker refuses a redirected page and `/sw.js`). Moving learners to a new
+address needs its own plan (a backup on the old address, a restore on the new one) and a decision first.
+
+1. Buy the domain in Cloudflare Registrar (Domain Registration > Register Domains). It lands in the same account.
+2. `npm run setup:cloudflare -- --domain yourdomain.app` attaches it to the Worker as a custom domain.
 
 ## Local development
 

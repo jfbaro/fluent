@@ -10,7 +10,8 @@ or invalid UTF-8 in JSON returns 400.
 | GET | `/`, any learner path | Public | Current publication HTML |
 | GET | `/sw.js` | Public | Stable learner service worker |
 | GET | `/assets/*` | Public | Immutable code, styles, icons, install manifest |
-| GET | `/content/*`, `/releases/*`, `/audio/*` | Signed in | Immutable text, manifests and clips (single byte ranges for audio) |
+| GET | `/content/*`, `/releases/*` | Public | Immutable catalog text and release manifests, so a phone whose session ended still updates (decision 0113) |
+| GET | `/audio/*` | Signed in | Immutable clips (single byte ranges) |
 | GET | `/admin/*` | Public shell | Admin PWA; every admin API call requires the admin role |
 | GET | `/api/v1/auth/options` | Public | Sign-up mode and the human check's site key (decision 0014) |
 | POST | `/api/v1/auth/request` | Public, human check, rate limited | Send a sign-in code: `{ email, humanCheck, language }`, the email written in `language` (else Accept-Language, else English); always `{ accepted: true }` once checks pass; sets the browser key cookie |
