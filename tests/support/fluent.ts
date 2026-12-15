@@ -15,6 +15,7 @@ import {
   type Browser,
   type BrowserContext,
   type LaunchOptions,
+  type Locator,
   type Page,
   type Response
 } from '@playwright/test';
@@ -487,6 +488,23 @@ export async function cardAtRest(page: Page): Promise<void> {
     const card = document.querySelector('article.card');
     return !!card && !document.querySelector('.card-copy') && card.getAnimations().length === 0;
   });
+}
+
+/**
+ * Waits until a sheet has finished rising: while it slides up its rows sit at fractions of a pixel, and Safari then
+ * measures a 44 pt row as 43.99998
+ */
+export async function sheetAtRest(sheet: Locator): Promise<void> {
+  await expect(sheet).toBeVisible();
+  await expect
+    .poll(() =>
+      sheet
+        .locator('.panel')
+        .evaluate(
+          (panel) => panel.getAnimations().length + (panel.getBoundingClientRect().bottom > innerHeight + 0.5 ? 1 : 0)
+        )
+    )
+    .toBe(0);
 }
 
 /**

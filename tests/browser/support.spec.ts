@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { APIRequestContext } from '@playwright/test';
-import { localCount, ROOT } from '../support/fluent.ts';
+import { localCount, ROOT, sheetAtRest } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const TOKEN = /KOFI_VERIFICATION_TOKEN=(\S+)/.exec(readFileSync(join(ROOT, 'worker/.dev.vars'), 'utf8'))?.[1];
@@ -93,6 +93,7 @@ test('the last lines of Settings offer Support Fluent: a short note, that the co
   await line.click();
 
   const sheet = page.getByRole('dialog', { name: 'Support Fluent' });
+  await sheetAtRest(sheet);
   // The short note (decision 0137)
   await expect(sheet.getByText('I’m Jean, the creator of Fluent. Thanks for helping keep it free.')).toBeVisible();
   // Before the ways to give, a line under the note says the code is open source and leads to it (decision 0122)
