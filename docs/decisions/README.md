@@ -54,7 +54,7 @@ record that names the one it supersedes.
 | [0046](0046-recorded-voice.md) | Recorded audio from Google Chirp 3 HD on its free tier, one voice in four languages, every clip checked | Accepted, amended by 0053 and 0086 |
 | [0047](0047-link-previews.md) | A shared link shows a close-up of a study card, in every app that builds link previews | Accepted, built |
 | [0048](0048-text-fits-instead-of-being-cut.md) | Text fits the screen instead of being cut: titles and labels get smaller, expressions are never hyphenated | Accepted, extended by 0060, Library exception ended by 0103 |
-| [0049](0049-source-code-link.md) | A link to Fluent's source code at the end of Settings | Accepted |
+| [0049](0049-source-code-link.md) | A link to Fluent's source code at the end of Settings | Accepted, amended by 0122 |
 | [0050](0050-listen-on-the-phone.md) | Listen: the 10 expressions a learner misses most, hands-free, chosen on the phone; opens after 5 recent misses | Accepted, amended by 0064, 0071, 0084 and 0099 |
 | [0051](0051-listen-plays-one-recording.md) | Listen plays one recording assembled on the phone, narrated in short recorded lines; its code loads on demand | Accepted, amended by 0071, 0099 and 0102 |
 | [0052](0052-two-grade-card-as-built.md) | The two-grade study card as built: buttons and hints on the card, no Review sheet or gesture guide | Accepted, amended by 0057, front rules superseded by 0059, study menu amended by 0084 |
@@ -120,3 +120,4 @@ record that names the one it supersedes.
 | [0120](0120-who-fluent-is-for.md) | Who Fluent is for: advanced, non-native English speakers, usually executives with little time; every feature and line of copy is judged by whether they would want it | Accepted |
 | [0107](0107-resend-emails-sign-in-codes.md) | Email codes go through Resend from a domain verified there; a code for an address on an example or test domain is relayed, never emailed | Accepted, amended by 0121 |
 | [0121](0121-sign-in-emails-for-mail-apps-that-find-codes.md) | Sign-in emails for mail apps that find codes: "verification code" in the subject, preview and text of every language, one code of six digits in a row spaced by CSS; no OTP-Token header until something reads it | Accepted |
+| [0122](0122-fluent-is-open-source.md) | Fluent's code is open source under the MIT license (not the catalog, audio, name or icon); Support Fluent and the end of Settings say so, with the GitHub link | Accepted |

@@ -381,9 +381,11 @@ test('Settings lists every section with its current value @smoke', async ({ lear
     await expect(page.locator('.row', { hasText: link }).first()).toBeVisible();
 });
 
-test('the last line of Settings links to the source code on GitHub, outside the app', async ({ learner: { page } }) => {
+test('the last line of Settings says Fluent is open source and links to its code on GitHub, outside the app', async ({
+  learner: { page }
+}) => {
   await page.goto('/settings');
-  const link = page.getByRole('link', { name: 'Source code on GitHub' });
+  const link = page.getByRole('link', { name: 'Open source on GitHub' });
   await link.scrollIntoViewIfNeeded();
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute('href', 'https://github.com/jfbaro/fluent');

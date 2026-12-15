@@ -265,8 +265,10 @@ maximum interval, mobile data for downloads, share usage statistics, check for u
 version), offline downloads, account and backup, and this phone (reminders: Off, After a day without studying, Every
 week; Add to Home Screen while in a browser tab), and about (Report an issue, which opens a GitHub issue, and Share
 Fluent, which opens the phone's share sheet, [0044](../decisions/0044-share-fluent.md)). At the very bottom, a quiet "Support Fluent" line opens a short note
-with a button to the tip page on Ko-fi ([0013](../decisions/0013-support-the-creator.md)) and Pix: a QR code, the key
-and Copy key ([0080](../decisions/0080-pix-in-support-fluent.md)).
+with a line saying that the app's code is open source, which opens it on GitHub, a button to the tip page on
+Ko-fi ([0013](../decisions/0013-support-the-creator.md)) and Pix: a QR code, the key and Copy key
+([0080](../decisions/0080-pix-in-support-fluent.md)). Under it, "Open source on GitHub" opens the repository
+([0049](../decisions/0049-source-code-link.md), [0122](../decisions/0122-fluent-is-open-source.md)).
 
 ## Home Screen and reminders ([0024](../decisions/0024-home-screen-and-reminders.md))
 
