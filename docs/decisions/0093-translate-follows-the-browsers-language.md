@@ -1,7 +1,9 @@
 # 0093 Translate follows the browser's language
 
 **Status.** Accepted. Recorded on 14 December 2026. Amends [0009](0009-meaning-language-and-translation.md) (the
-default of Translate to) and [0079](0079-a-welcome-your-way-and-a-guided-first-card.md) (Your way).
+default of Translate to) and [0079](0079-a-welcome-your-way-and-a-guided-first-card.md) (Your way). Amended by
+[0118](0118-translation-assistance-in-english.md): in an English interface Translate waits for Translation
+assistance.
 
 **Context.** Translate to took the browser's Portuguese, Spanish or French, and Portuguese when the browser had none
 of them. So an English, German or Japanese browser was offered Portuguese, and Your way told it "Translate shows

@@ -79,6 +79,8 @@ export const en = {
     'In English you think straight in English. When you need it, Translate shows the meaning in your language.',
   meaningsOwnNote:
     'In your language you understand at once. The expression, its sound and the example stay in English.',
+  meaningsEnglishAssistNote:
+    'In English you think straight in English. If you need help, turn on Translation assistance in Settings.',
   newPerDayFewNote: 'A light start. When you finish, you can learn 10 more.',
   newPerDayGoodNote: 'A good start. When you finish, you can learn 10 more.',
   newPerDayManyNote: 'A brisk pace: more reviews come back each day.',
@@ -302,6 +304,8 @@ export const en = {
   meaningLanguage: 'Meaning language',
   translateTo: 'Translate to',
   dontTranslate: 'Don’t translate',
+  translationAssistance: 'Translation assistance',
+  translationAssistanceNote: 'Adds Translate to the back of every card. Each card still starts in English.',
 
   preferredAccent: 'Preferred accent',
   ukNote:
