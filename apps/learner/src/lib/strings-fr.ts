@@ -47,7 +47,7 @@ const dictionary: Dictionary = {
   haveInvitationCode: 'J’ai un code d’invitation',
   signInWithEmail: 'Se connecter avec un code par e-mail',
   signInPrivacy:
-    'Fluent utilise votre e-mail uniquement pour vous connecter. Votre progression est gardée avec votre compte, pour vos téléphones seulement.',
+    'Fluent utilise votre e-mail uniquement pour vous connecter. Votre progression est enregistrée dans votre compte, pour changer de téléphone sans rien perdre.',
   emailSignInTitle: 'Connexion par e-mail',
   invitationTitle: 'Code d’invitation',
   invitationLead:
@@ -176,7 +176,7 @@ const dictionary: Dictionary = {
   statusWithdrawn: 'Retirée',
   deleteExpression: 'Supprimer l’expression',
   deleteTitle: 'Supprimer «\u00a0{term}\u00a0»\u00a0?',
-  deleteBody: 'Cela retire l’expression et votre note de tous vos téléphones. C’est définitif.',
+  deleteBody: 'Cela retire l’expression et votre note de ce téléphone et de votre compte. C’est définitif.',
   deleteWithdraws: 'Elle est aussi retirée de l’examen par les éditeurs.',
   deleteFailed: 'Impossible de supprimer cette expression. Rien n’a été modifié.',
   restored: 'Rétablie dans l’étude',
@@ -326,25 +326,26 @@ const dictionary: Dictionary = {
   signedInAs: 'Connecté en tant que',
   studyBackup: 'Sauvegarde de l’étude',
   backupBody:
-    'Une sauvegarde est un fichier de votre progression que vous gardez vous-même. Si la synchronisation est désactivée, faites-en une avant de changer de téléphone.',
+    'Une sauvegarde est un fichier de votre progression que vous gardez vous-même. Si l’enregistrement automatique est désactivé, faites-en une avant de changer de téléphone.',
   lastBackup: 'Dernière sauvegarde',
   never: 'Jamais',
-  progressSync: 'Synchronisation de la progression',
-  progressSyncBody:
-    'Fluent garde une copie de votre progression et de vos expressions, notes privées comprises, avec votre compte. Ainsi, un nouveau téléphone ou vos autres téléphones les ont aussi. Elles ne sont qu’à vous\u00a0: l’éditeur ne voit jamais vos notes privées.',
-  syncAutomatically: 'Synchroniser automatiquement',
-  syncAutomaticallyNote:
-    'Désactivée, votre progression reste sur ce téléphone jusqu’à ce que vous touchiez Synchroniser maintenant.',
-  lastSynced: 'Dernière synchronisation',
-  syncNow: 'Synchroniser maintenant',
-  syncing: 'Synchronisation…',
-  syncDone: 'Progression synchronisée.',
-  syncOffline: 'Vous êtes hors ligne. Votre progression se synchronise dès le retour de la connexion.',
-  syncSignedOut: 'Reconnectez-vous pour synchroniser votre progression.',
-  syncUpdate:
-    'Une partie de votre progression demande une version plus récente de Fluent. Cherchez les mises à jour dans Réglages › Avancé.',
-  syncFailed:
-    'Synchronisation impossible pour l’instant. Votre progression est en sécurité sur ce téléphone, et Fluent réessaie tout seul.',
+  accountProgress: 'Progression enregistrée dans votre compte',
+  accountProgressBody:
+    'Votre progression et vos expressions, notes privées comprises, sont enregistrées dans votre compte. Vous changez ainsi de téléphone sans rien perdre. Vos notes privées ne sont qu’à vous\u00a0: l’éditeur ne les voit jamais.',
+  saveAutomatically: 'Enregistrer automatiquement',
+  saveAutomaticallyNote:
+    'Désactivé, votre progression reste uniquement sur ce téléphone jusqu’à ce que vous touchiez Enregistrer maintenant.',
+  lastSaved: 'Dernier enregistrement',
+  saveNow: 'Enregistrer maintenant',
+  savingNow: 'Enregistrement…',
+  accountSaved: 'Votre progression est enregistrée dans votre compte.',
+  accountSaveOffline:
+    'Vous êtes hors ligne. Votre progression sera enregistrée dans votre compte au retour de la connexion.',
+  accountSaveSignedOut: 'Reconnectez-vous pour enregistrer votre progression dans votre compte.',
+  accountSaveNeedsUpdate:
+    'Une partie de la progression de votre compte demande une version plus récente de Fluent. Cherchez les mises à jour dans Réglages › Avancé.',
+  accountSaveFailed:
+    'Enregistrement impossible pour l’instant. Votre progression est en sécurité sur ce téléphone, et Fluent réessaie tout seul.',
   restoringProgress: 'Récupération de votre progression…',
   saveBackup: 'Sauvegarder',
   restoreFromFile: 'Restaurer depuis un fichier',
@@ -358,7 +359,7 @@ const dictionary: Dictionary = {
     'Votre progression la plus récente n’existe que sur ce téléphone. Enregistrez une sauvegarde dans vos fichiers ou vos e-mails pour ne jamais la perdre.',
   signInAgainTitle: 'Reconnectez-vous',
   signInAgainBody:
-    'Votre progression reste sur ce téléphone. Reconnectez-vous pour la synchroniser et recevoir les nouvelles versions de Fluent et les nouveaux enregistrements.',
+    'Votre progression reste sur ce téléphone. Reconnectez-vous pour l’enregistrer dans votre compte et recevoir les nouvelles versions de Fluent et les nouveaux enregistrements.',
   backupSaved: 'Sauvegarde enregistrée.',
   restoreFailed: 'Impossible de restaurer cette sauvegarde. Rien n’a été modifié.',
   backupFailed: 'Impossible de créer le fichier de sauvegarde. Réessayez.',

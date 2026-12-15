@@ -46,7 +46,7 @@ const dictionary: Dictionary = {
   haveInvitationCode: 'Tengo un código de invitación',
   signInWithEmail: 'Entrar con un código por correo',
   signInPrivacy:
-    'Fluent usa tu correo solo para que inicies sesión. Tu progreso se guarda en tu cuenta, solo para tus teléfonos.',
+    'Fluent usa tu correo solo para que inicies sesión. Tu progreso se guarda en tu cuenta, para que cambies de teléfono sin perderlo.',
   emailSignInTitle: 'Entrar con tu correo',
   invitationTitle: 'Código de invitación',
   invitationLead: 'Escribe el correo de la invitación. Quien te invitó te dará un código de 6 dígitos.',
@@ -170,7 +170,7 @@ const dictionary: Dictionary = {
   statusWithdrawn: 'Retirada',
   deleteExpression: 'Eliminar expresión',
   deleteTitle: '¿Eliminar «{term}»?',
-  deleteBody: 'Esto quita la expresión y tu nota de todos tus teléfonos. No se puede deshacer.',
+  deleteBody: 'Esto quita la expresión y tu nota de este teléfono y de tu cuenta. No se puede deshacer.',
   deleteWithdraws: 'También se retira de la revisión de los editores.',
   deleteFailed: 'No se pudo eliminar esta expresión. No se cambió nada.',
   restored: 'De vuelta al estudio',
@@ -317,24 +317,24 @@ const dictionary: Dictionary = {
   signedInAs: 'Sesión iniciada como',
   studyBackup: 'Copia del estudio',
   backupBody:
-    'Una copia es un archivo con tu progreso que guardas tú. Con la sincronización desactivada, guarda una antes de cambiar de teléfono.',
+    'Una copia es un archivo con tu progreso que guardas tú. Si el guardado automático está desactivado, guarda una antes de cambiar de teléfono.',
   lastBackup: 'Última copia',
   never: 'Nunca',
-  progressSync: 'Sincronización del progreso',
-  progressSyncBody:
-    'Fluent guarda una copia de tu progreso y de tus expresiones, con sus notas privadas, en tu cuenta. Así un teléfono nuevo o tus otros teléfonos también lo tienen todo. Es solo tuyo: el editor nunca ve tus notas privadas.',
-  syncAutomatically: 'Sincronizar automáticamente',
-  syncAutomaticallyNote: 'Si lo desactivas, tu progreso se queda en este teléfono hasta que toques Sincronizar ahora.',
-  lastSynced: 'Última sincronización',
-  syncNow: 'Sincronizar ahora',
-  syncing: 'Sincronizando…',
-  syncDone: 'Progreso sincronizado.',
-  syncOffline: 'No tienes conexión. Tu progreso se sincroniza cuando vuelva.',
-  syncSignedOut: 'Inicia sesión de nuevo para sincronizar tu progreso.',
-  syncUpdate:
-    'Parte de tu progreso necesita una versión más nueva de Fluent. Busca actualizaciones en Ajustes › Avanzado.',
-  syncFailed:
-    'No se pudo sincronizar ahora. Tu progreso está a salvo en este teléfono y Fluent lo vuelve a intentar solo.',
+  accountProgress: 'Progreso guardado en tu cuenta',
+  accountProgressBody:
+    'Tu progreso y tus expresiones, con sus notas privadas, se guardan en tu cuenta. Así cambias de teléfono sin perder nada. Tus notas privadas son solo tuyas: el editor nunca las ve.',
+  saveAutomatically: 'Guardar automáticamente',
+  saveAutomaticallyNote: 'Si lo desactivas, tu progreso se queda solo en este teléfono hasta que toques Guardar ahora.',
+  lastSaved: 'Último guardado',
+  saveNow: 'Guardar ahora',
+  savingNow: 'Guardando…',
+  accountSaved: 'Tu progreso está guardado en tu cuenta.',
+  accountSaveOffline: 'No tienes conexión. Tu progreso se guarda en tu cuenta cuando vuelva.',
+  accountSaveSignedOut: 'Inicia sesión de nuevo para guardar tu progreso en tu cuenta.',
+  accountSaveNeedsUpdate:
+    'Parte del progreso de tu cuenta necesita una versión más nueva de Fluent. Busca actualizaciones en Ajustes › Avanzado.',
+  accountSaveFailed:
+    'No se pudo guardar en tu cuenta ahora. Tu progreso está a salvo en este teléfono y Fluent lo vuelve a intentar solo.',
   restoringProgress: 'Trayendo tu progreso…',
   saveBackup: 'Guardar copia',
   restoreFromFile: 'Restaurar desde archivo',
@@ -348,7 +348,7 @@ const dictionary: Dictionary = {
     'Tu progreso más reciente solo está en este teléfono. Guarda una copia en tus archivos o en tu correo para no perderlo nunca.',
   signInAgainTitle: 'Inicia sesión de nuevo',
   signInAgainBody:
-    'Tu progreso sigue en este teléfono. Inicia sesión de nuevo para sincronizarlo y recibir las nuevas versiones de Fluent y las nuevas grabaciones.',
+    'Tu progreso sigue en este teléfono. Inicia sesión de nuevo para guardarlo en tu cuenta y recibir las nuevas versiones de Fluent y las nuevas grabaciones.',
   backupSaved: 'Copia guardada.',
   restoreFailed: 'No se pudo restaurar esta copia. No se cambió nada.',
   backupFailed: 'No se pudo crear el archivo de copia. Inténtalo de nuevo.',

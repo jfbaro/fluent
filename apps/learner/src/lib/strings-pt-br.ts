@@ -46,7 +46,7 @@ const dictionary: Dictionary = {
   haveInvitationCode: 'Tenho um código de convite',
   signInWithEmail: 'Entrar com um código por email',
   signInPrivacy:
-    'O Fluent usa seu email só para você entrar. Seu progresso fica guardado na sua conta, só para os seus celulares.',
+    'O Fluent usa seu email só para você entrar. Seu progresso fica salvo na sua conta, para você trocar de celular sem perder nada.',
   emailSignInTitle: 'Entrar com email',
   invitationTitle: 'Código de convite',
   invitationLead: 'Digite o email do convite. Quem te convidou vai te passar um código de 6 dígitos.',
@@ -169,7 +169,7 @@ const dictionary: Dictionary = {
   statusWithdrawn: 'Retirada',
   deleteExpression: 'Excluir expressão',
   deleteTitle: 'Excluir “{term}”?',
-  deleteBody: 'Isso remove a expressão e sua nota de todos os seus celulares. Não dá para desfazer.',
+  deleteBody: 'Isso remove a expressão e sua nota deste celular e da sua conta. Não dá para desfazer.',
   deleteWithdraws: 'Ela também é retirada da análise dos editores.',
   deleteFailed: 'Não foi possível excluir esta expressão. Nada foi alterado.',
   restored: 'De volta ao estudo',
@@ -314,24 +314,24 @@ const dictionary: Dictionary = {
   signedInAs: 'Conectado como',
   studyBackup: 'Backup do estudo',
   backupBody:
-    'Um backup é um arquivo com seu progresso que você mesmo guarda. Com a sincronização desligada, salve um antes de trocar de celular.',
+    'Um backup é um arquivo com seu progresso que você mesmo guarda. Se o salvamento automático estiver desligado, salve um antes de trocar de celular.',
   lastBackup: 'Último backup',
   never: 'Nunca',
-  progressSync: 'Sincronização do progresso',
-  progressSyncBody:
-    'O Fluent guarda uma cópia do seu progresso e das suas expressões, com as notas privadas, na sua conta. Assim um celular novo ou seus outros celulares também têm tudo. É só seu: o editor nunca vê suas notas privadas.',
-  syncAutomatically: 'Sincronizar automaticamente',
-  syncAutomaticallyNote: 'Desligado, seu progresso fica neste celular até você tocar em Sincronizar agora.',
-  lastSynced: 'Última sincronização',
-  syncNow: 'Sincronizar agora',
-  syncing: 'Sincronizando…',
-  syncDone: 'Progresso sincronizado.',
-  syncOffline: 'Você está sem internet. Seu progresso sincroniza quando a conexão voltar.',
-  syncSignedOut: 'Entre de novo para sincronizar seu progresso.',
-  syncUpdate:
-    'Parte do seu progresso precisa de uma versão mais nova do Fluent. Procure atualizações em Ajustes › Avançado.',
-  syncFailed:
-    'Não deu para sincronizar agora. Seu progresso está seguro neste celular, e o Fluent tenta de novo sozinho.',
+  accountProgress: 'Progresso salvo na sua conta',
+  accountProgressBody:
+    'Seu progresso e suas expressões, com as notas privadas, ficam salvos na sua conta. Assim você troca de celular sem perder nada. Suas notas privadas são só suas: o editor nunca as vê.',
+  saveAutomatically: 'Salvar automaticamente',
+  saveAutomaticallyNote: 'Desligado, seu progresso fica só neste celular até você tocar em Salvar agora.',
+  lastSaved: 'Último salvamento',
+  saveNow: 'Salvar agora',
+  savingNow: 'Salvando…',
+  accountSaved: 'Seu progresso está salvo na sua conta.',
+  accountSaveOffline: 'Você está sem internet. Seu progresso é salvo na sua conta quando a conexão voltar.',
+  accountSaveSignedOut: 'Entre de novo para salvar seu progresso na sua conta.',
+  accountSaveNeedsUpdate:
+    'Parte do progresso da sua conta precisa de uma versão mais nova do Fluent. Procure atualizações em Ajustes › Avançado.',
+  accountSaveFailed:
+    'Não deu para salvar na sua conta agora. Seu progresso está seguro neste celular, e o Fluent tenta de novo sozinho.',
   restoringProgress: 'Trazendo seu progresso…',
   saveBackup: 'Salvar backup',
   restoreFromFile: 'Restaurar de arquivo',
@@ -345,7 +345,7 @@ const dictionary: Dictionary = {
     'Seu progresso mais recente está só neste celular. Salve um backup nos seus arquivos ou no email, para nunca perder nada.',
   signInAgainTitle: 'Entre de novo',
   signInAgainBody:
-    'Seu progresso continua neste celular. Entre de novo para sincronizá-lo e receber as novas versões do Fluent e as novas gravações.',
+    'Seu progresso continua neste celular. Entre de novo para salvá-lo na sua conta e receber as novas versões do Fluent e as novas gravações.',
   backupSaved: 'Backup salvo.',
   restoreFailed: 'Não foi possível restaurar este backup. Nada foi alterado.',
   backupFailed: 'Não foi possível criar o arquivo de backup. Tente de novo.',

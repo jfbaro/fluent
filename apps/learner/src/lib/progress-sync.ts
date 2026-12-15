@@ -87,6 +87,8 @@ export class SyncEngine {
   private syncedFrom = 0;
   private flushAfter = false;
   private flushing = false;
+  /** The Worker asked for a pause (too many uploads today, or a batch it refused): no automatic round before then */
+  private quietUntil = 0;
 
   constructor(
     private readonly host: SyncHost,
@@ -151,7 +153,11 @@ export class SyncEngine {
     if (document.visibilityState === 'visible') {
       this.usedAt = Date.now();
       this.soon(SYNC_TIMES.afterReturn);
-    } else this.flush();
+    } else {
+      // Off screen the app is not in use: what changed goes now, and the next look waits for the learner's return
+      this.clear();
+      this.flush();
+    }
   };
 
   private onLeave = (): void => this.flush();
@@ -162,7 +168,7 @@ export class SyncEngine {
    */
   private flush(): void {
     if (this.stopped || this.blocked || !this.host.auto() || !navigator.onLine) return;
-    if (this.changedAt < this.syncedFrom) return;
+    if (this.changedAt < this.syncedFrom || Date.now() < this.quietUntil) return;
     if (this.running) {
       this.flushAfter = true;
       return;
@@ -177,10 +183,11 @@ export class SyncEngine {
     this.dueAt = Infinity;
   }
 
-  /** A round at the latest in `ms`, unless one is due sooner */
+  /** A round at the latest in `ms`, unless one is due sooner, and not before a pause the Worker asked for */
   private soon(ms: number): void {
     if (this.stopped || this.blocked || !this.host.auto()) return;
-    const at = Date.now() + ms;
+    const wait = Math.max(ms, this.quietUntil - Date.now());
+    const at = Date.now() + wait;
     if (at >= this.dueAt) return;
     this.clear();
     this.dueAt = at;
@@ -188,7 +195,7 @@ export class SyncEngine {
       this.timer = null;
       this.dueAt = Infinity;
       void this.run(false);
-    }, ms);
+    }, wait);
   }
 
   private run(manual: boolean): Promise<boolean> {
@@ -221,11 +228,14 @@ export class SyncEngine {
         }
         return true;
       });
-      if (done === null) return true;
-      this.failures = 0;
-      this.syncedFrom = startedAt;
-      const state = await readState(db);
-      this.host.report({ lastSyncedAt: state.lastSyncedAt, problem: needsUpdate ? 'update' : null });
+      // Another tab of the app had the round: it syncs for both, and this one looks again later
+      if (done !== null) {
+        this.failures = 0;
+        this.quietUntil = 0;
+        this.syncedFrom = startedAt;
+        const state = await readState(db);
+        this.host.report({ lastSyncedAt: state.lastSyncedAt, problem: needsUpdate ? 'update' : null });
+      }
       if (Date.now() - this.usedAt < SYNC_TIMES.usedFor && document.visibilityState === 'visible')
         this.soon(SYNC_TIMES.whileUsed);
       return true;
@@ -252,13 +262,13 @@ export class SyncEngine {
     if (status !== 0) console.warn('progress sync failed', err);
     this.host.report({ problem: 'failed' });
     this.failures++;
-    const backoff = Math.min(SYNC_TIMES.longestRetry, SYNC_TIMES.firstRetry * 2 ** (this.failures - 1));
-    const wait =
+    const asked =
       status === 429
         ? Math.max(60_000, ((err as ApiFailure).retryAfter ?? 60) * 1000)
         : status === 400 || status === 409 || status === 413
           ? SYNC_TIMES.refusedRetry
-          : backoff;
-    this.soon(wait);
+          : 0;
+    this.quietUntil = asked ? Date.now() + asked : 0;
+    this.soon(asked || Math.min(SYNC_TIMES.longestRetry, SYNC_TIMES.firstRetry * 2 ** (this.failures - 1)));
   }
 }

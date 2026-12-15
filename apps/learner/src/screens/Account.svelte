@@ -18,12 +18,12 @@
   import { study } from '../lib/study.svelte.ts';
   import { autoSyncChanged, syncNow, syncStatus } from '../lib/sync-status.svelte.ts';
 
-  /** What keeps the progress from syncing now, in the learner's words (decision 0114) */
+  /** What keeps the progress from reaching the account now, in the learner's words (decision 0114) */
   const PROBLEM: Record<NonNullable<SyncProblem>, StringKey> = {
-    offline: 'syncOffline',
-    signedOut: 'syncSignedOut',
-    update: 'syncUpdate',
-    failed: 'syncFailed'
+    offline: 'accountSaveOffline',
+    signedOut: 'accountSaveSignedOut',
+    update: 'accountSaveNeedsUpdate',
+    failed: 'accountSaveFailed'
   };
 
   let lastBackup = $state<number | null>(null);
@@ -43,14 +43,15 @@
     autoSyncChanged();
   }
 
-  /** Sync now: says how it went, and offers Sign in when the session has ended */
+  /** Save now: says how it went, and offers Sign in when the session has ended */
   async function sync() {
     if (syncStatus.running) return;
     const ok = await syncNow();
     const problem = syncStatus.problem;
-    if (ok && problem !== 'update') toast(t('syncDone'));
-    else if (problem === 'signedOut') toast(t('syncSignedOut'), { label: t('signIn'), run: () => app.signInAgain() });
-    else toast(t(problem ? PROBLEM[problem] : 'syncFailed'));
+    if (ok && problem !== 'update') toast(t('accountSaved'));
+    else if (problem === 'signedOut')
+      toast(t('accountSaveSignedOut'), { label: t('signIn'), run: () => app.signInAgain() });
+    else toast(t(problem ? PROBLEM[problem] : 'accountSaveFailed'));
   }
 
   async function save() {
@@ -110,20 +111,20 @@
         </div>
       </div>
       <hr class="divider" />
-      <h2 class="group-title section">{t('progressSync')}</h2>
-      <p class="body">{t('progressSyncBody')}</p>
+      <h2 class="group-title section">{t('accountProgress')}</h2>
+      <p class="body">{t('accountProgressBody')}</p>
       <ul class="rows">
         <ToggleRow
-          label={t('syncAutomatically')}
-          note={t('syncAutomaticallyNote')}
+          label={t('saveAutomatically')}
+          note={t('saveAutomaticallyNote')}
           checked={settings.prefs.autoSync}
           onchange={setAutoSync}
         />
       </ul>
-      <div class="row last synced">
+      <div class="row when saved">
         <Icon name="clock" size={26} />
         <span class="pair">
-          <span class="grow">{t('lastSynced')}</span>
+          <span class="grow">{t('lastSaved')}</span>
           <span class="value">{syncStatus.lastSyncedAt ? formatMoment(syncStatus.lastSyncedAt) : t('never')}</span>
         </span>
       </div>
@@ -136,11 +137,11 @@
         </p>
       {/if}
       <button class="btn-secondary" disabled={syncStatus.running} aria-busy={syncStatus.running} onclick={sync}>
-        <Icon name="repeat" size={26} /><ButtonLabel text={syncStatus.running ? t('syncing') : t('syncNow')} />
+        <Icon name="cloud-up" size={26} /><ButtonLabel text={syncStatus.running ? t('savingNow') : t('saveNow')} />
       </button>
       <h2 class="group-title section">{t('studyBackup')}</h2>
       <p class="body">{t('backupBody')}</p>
-      <div class="row last">
+      <div class="row when last">
         <Icon name="clock" size={26} />
         <span class="pair">
           <span class="grow">{t('lastBackup')}</span>
@@ -220,7 +221,7 @@
     color: var(--ink-2);
   }
   /* A row without its rule; the date moves under its label when both do not fit on one line */
-  .last {
+  .when {
     flex: none;
     gap: 14px;
     min-height: 0;
@@ -228,7 +229,7 @@
     padding: 0;
     border-bottom: 0;
   }
-  .synced {
+  .saved {
     margin-top: 18px;
   }
   .problem {

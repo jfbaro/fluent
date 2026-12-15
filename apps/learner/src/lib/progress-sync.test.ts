@@ -1,0 +1,466 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ProgressSyncRequest, ProgressSyncResponse } from '@fluent/shared/progress-sync';
+import type { UserDb } from './db.ts';
+import type { MergeHooks } from './progress-merge.ts';
+import type { SyncReport } from './progress-sync.ts';
+
+// The engine decides when a round runs; what a round does is tested in tools/quality/progress-sync-devices.test.mjs.
+const merge = vi.hoisted(() => ({
+  lastSyncedAt: null as number | null,
+  request: null as ProgressSyncRequest | null,
+  /** Each round waits for this, when set */
+  gate: null as Promise<void> | null,
+  again: [] as boolean[],
+  needsUpdate: false
+}));
+const api = vi.hoisted(() => ({
+  calls: [] as { request: ProgressSyncRequest; keepalive: boolean }[],
+  fail: [] as Error[]
+}));
+
+vi.mock('./progress-merge.ts', () => ({
+  readState: async () => ({
+    cursor: 0,
+    cursorId: null,
+    reviewMark: 0,
+    fullUntil: 0,
+    lastSyncedAt: merge.lastSyncedAt,
+    skipped: 0
+  }),
+  syncRound: async (_db: UserDb, accountId: string, send: (r: ProgressSyncRequest) => Promise<unknown>) => {
+    if (merge.gate) await merge.gate;
+    await send(merge.request ?? { accountId, cursor: 0, cursorId: null, push: [] });
+    merge.lastSyncedAt = Date.now();
+    return { again: merge.again.shift() ?? false, needsUpdate: merge.needsUpdate };
+  }
+}));
+vi.mock('./api.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./api.ts')>()),
+  api: async (_path: string, init: { body: ProgressSyncRequest; keepalive?: boolean }) => {
+    api.calls.push({ request: init.body, keepalive: init.keepalive === true });
+    const failure = api.fail.shift();
+    if (failure) throw failure;
+    return { stored: [], pull: [], cursor: 0, cursorId: null, more: false } satisfies ProgressSyncResponse;
+  }
+}));
+
+const { ApiFailure } = await import('./api.ts');
+const { queued } = await import('./progress-log.ts');
+const { SYNC_TIMES, SyncEngine } = await import('./progress-sync.ts');
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+
+const win = new EventTarget();
+const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' as DocumentVisibilityState });
+const nav: { onLine: boolean; locks?: unknown } = { onLine: true };
+const engines: InstanceType<typeof SyncEngine>[] = [];
+
+const sent = () => api.calls.length;
+const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+
+function hide(): void {
+  doc.visibilityState = 'hidden';
+  doc.dispatchEvent(new Event('visibilitychange'));
+}
+
+function show(): void {
+  doc.visibilityState = 'visible';
+  doc.dispatchEvent(new Event('visibilitychange'));
+}
+
+function online(): void {
+  nav.onLine = true;
+  win.dispatchEvent(new Event('online'));
+}
+
+const touch = () => win.dispatchEvent(new Event('pointerdown'));
+
+function phone(auto = true) {
+  let autoOn = auto;
+  const status: SyncReport = { running: false, lastSyncedAt: null, problem: null };
+  const signedOut = vi.fn();
+  const engine = new SyncEngine({
+    db: {} as UserDb,
+    accountId: 'account-1',
+    auto: () => autoOn,
+    hooks: {} as MergeHooks,
+    report: (r) => Object.assign(status, r),
+    signedOut
+  });
+  engines.push(engine);
+  return {
+    engine,
+    status,
+    signedOut,
+    setAuto(on: boolean) {
+      autoOn = on;
+      engine.autoChanged();
+    }
+  };
+}
+
+/** Another tab of the app, holding the round's lock until `release` */
+class Locks {
+  private held: Promise<void> | null = null;
+  async request<T>(_name: string, options: { ifAvailable?: boolean }, work: (lock: object | null) => Promise<T>) {
+    if (this.held && options.ifAvailable) return work(null);
+    while (this.held) await this.held;
+    let release!: () => void;
+    this.held = new Promise((resolve) => (release = resolve));
+    try {
+      return await work({});
+    } finally {
+      this.held = null;
+      release();
+    }
+  }
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: Date.UTC(2026, 11, 14, 9) });
+  vi.stubGlobal('addEventListener', win.addEventListener.bind(win));
+  vi.stubGlobal('removeEventListener', win.removeEventListener.bind(win));
+  vi.stubGlobal('document', doc);
+  vi.stubGlobal('navigator', nav);
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  Object.assign(merge, { lastSyncedAt: null, request: null, gate: null, again: [], needsUpdate: false });
+  Object.assign(api, { calls: [], fail: [] });
+  doc.visibilityState = 'visible';
+  nav.onLine = true;
+  delete nav.locks;
+});
+
+afterEach(() => {
+  for (const engine of engines.splice(0)) engine.stop();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('when progress syncs (decision 0114)', () => {
+  it('syncs 3 seconds after the app opens, then every 5 minutes while the learner uses it', async () => {
+    phone().engine.start();
+    await tick(SYNC_TIMES.afterStart - 1);
+    expect(sent()).toBe(0);
+    await tick(1);
+    expect(sent()).toBe(1);
+    for (let round = 2; round <= 4; round++) {
+      touch();
+      await tick(SYNC_TIMES.whileUsed);
+      expect(sent()).toBe(round);
+    }
+    // Left alone, it looks once more and then waits for the learner to come back
+    await tick(24 * HOUR);
+    expect(sent()).toBe(5);
+    touch();
+    show();
+    await tick(SYNC_TIMES.afterReturn);
+    expect(sent()).toBe(6);
+  });
+
+  it('sends a change within 4 minutes, so a connected phone loses at most 5 minutes of progress', async () => {
+    phone().engine.start();
+    await tick(SYNC_TIMES.afterStart);
+    queued();
+    await tick(MINUTE);
+    // A later change does not push the round later
+    queued();
+    await tick(SYNC_TIMES.afterChange - MINUTE - 1);
+    expect(sent()).toBe(1);
+    await tick(1);
+    expect(sent()).toBe(2);
+  });
+
+  it('never syncs on its own while automatic sync is off; Sync now still sends once', async () => {
+    const { engine } = phone(false);
+    engine.start();
+    queued();
+    touch();
+    online();
+    hide();
+    win.dispatchEvent(new Event('pagehide'));
+    show();
+    await tick(24 * HOUR);
+    expect(sent()).toBe(0);
+
+    await expect(engine.now()).resolves.toBe(true);
+    expect(sent()).toBe(1);
+    queued();
+    await tick(24 * HOUR);
+    expect(sent()).toBe(1);
+
+    // A Sync now that fails is not tried again on its own either
+    api.fail.push(new ApiFailure(503, 'UNAVAILABLE', 'down'));
+    await expect(engine.now()).resolves.toBe(false);
+    await tick(24 * HOUR);
+    expect(sent()).toBe(2);
+  });
+
+  it('syncs within seconds when automatic sync is switched on, and drops the round that was due when it is switched off', async () => {
+    const p = phone(false);
+    p.engine.start();
+    await tick(HOUR);
+    p.setAuto(true);
+    await tick(SYNC_TIMES.afterReturn);
+    expect(sent()).toBe(1);
+    queued();
+    p.setAuto(false);
+    hide();
+    await tick(24 * HOUR);
+    expect(sent()).toBe(1);
+  });
+
+  it('syncs 2 seconds after the phone is back online or the app back on screen, not at once (iOS refuses that)', async () => {
+    phone().engine.start();
+    await tick(SYNC_TIMES.afterStart);
+    online();
+    await tick(SYNC_TIMES.afterReturn - 1);
+    expect(sent()).toBe(1);
+    await tick(1);
+    expect(sent()).toBe(2);
+    hide();
+    await tick(HOUR);
+    show();
+    await tick(SYNC_TIMES.afterReturn);
+    expect(sent()).toBe(3);
+  });
+
+  it('sends what changed as the app leaves the screen, in a request that outlives the page; with nothing new, nothing', async () => {
+    phone().engine.start();
+    await tick(SYNC_TIMES.afterStart);
+    expect(api.calls[0]?.keepalive).toBe(false);
+    hide();
+    win.dispatchEvent(new Event('pagehide'));
+    await tick(0);
+    expect(sent()).toBe(1);
+
+    show();
+    await tick(SYNC_TIMES.afterReturn);
+    queued();
+    hide();
+    await tick(0);
+    expect(sent()).toBe(3);
+    expect(api.calls[2]?.keepalive).toBe(true);
+
+    // Past 60 KB a request would be refused as the page goes: it goes as a plain one
+    merge.request = { accountId: 'account-1', cursor: 0, cursorId: null, push: [] };
+    merge.request.cursorId = 'x'.repeat(61_000);
+    show();
+    await tick(SYNC_TIMES.afterReturn);
+    queued();
+    hide();
+    await tick(0);
+    expect(sent()).toBe(5);
+    expect(api.calls[4]?.keepalive).toBe(false);
+  });
+
+  it('a change made during a round goes out in one more round when the app leaves the screen', async () => {
+    phone().engine.start();
+    let open!: () => void;
+    merge.gate = new Promise((resolve) => (open = resolve));
+    await tick(SYNC_TIMES.afterStart);
+    await tick(100);
+    queued();
+    hide();
+    expect(sent()).toBe(0);
+    merge.gate = null;
+    open();
+    await tick(0);
+    expect(sent()).toBe(2);
+    expect(api.calls[1]?.keepalive).toBe(true);
+  });
+
+  it('Sync now during a round waits for it, then sends what changed since', async () => {
+    const { engine } = phone();
+    engine.start();
+    let open!: () => void;
+    merge.gate = new Promise((resolve) => (open = resolve));
+    await tick(SYNC_TIMES.afterStart);
+    const now = engine.now();
+    merge.gate = null;
+    open();
+    await expect(now).resolves.toBe(true);
+    expect(sent()).toBe(2);
+  });
+
+  it('keeps going while more waits to go out or come in, at most 20 rounds in a row', async () => {
+    phone().engine.start();
+    merge.again = [true, true];
+    await tick(SYNC_TIMES.afterStart);
+    expect(sent()).toBe(3);
+    merge.again = Array.from({ length: 50 }, () => true);
+    online();
+    await tick(SYNC_TIMES.afterReturn);
+    expect(sent()).toBe(23);
+  });
+
+  it('shows the last sync, and says when the phone needs an update to read what other phones sent', async () => {
+    const { status, engine } = phone();
+    merge.lastSyncedAt = Date.UTC(2026, 11, 13, 20);
+    engine.start();
+    await tick(0);
+    expect(status.lastSyncedAt).toBe(Date.UTC(2026, 11, 13, 20));
+    merge.needsUpdate = true;
+    await tick(SYNC_TIMES.afterStart);
+    expect(status).toEqual({ running: false, lastSyncedAt: Date.now(), problem: 'update' });
+  });
+});
+
+describe('when a round fails (decision 0114)', () => {
+  it('waits 30 seconds, then twice as long each time, at most 15 minutes, and keeps the last sync shown', async () => {
+    const { status, engine } = phone();
+    api.fail = Array.from({ length: 8 }, (_, i) =>
+      i === 0 ? new ApiFailure(0, 'NETWORK', 'Load failed') : new ApiFailure(503, 'UNAVAILABLE', 'down')
+    );
+    engine.start();
+    await tick(SYNC_TIMES.afterStart);
+    expect(status).toEqual({ running: false, lastSyncedAt: null, problem: 'failed' });
+    for (const wait of [30_000, 60_000, 120_000, 240_000, 480_000, 900_000, 900_000]) {
+      const before = sent();
+      await tick(wait - 1);
+      expect(sent()).toBe(before);
+      await tick(1);
+      expect(sent()).toBe(before + 1);
+    }
+    await tick(15 * MINUTE);
+    expect(status.problem).toBeNull();
+    expect(status.lastSyncedAt).toBe(Date.now());
+  });
+
+  it('waits as long as the Worker asks when it limits uploads, and at least a minute, on screen or off', async () => {
+    const { engine } = phone();
+    api.fail = [new ApiFailure(429, 'RATE_LIMITED', 'slow down', 600), new ApiFailure(429, 'RATE_LIMITED', 'slow', 5)];
+    engine.start();
+    await tick(SYNC_TIMES.afterStart);
+    queued();
+    hide();
+    show();
+    online();
+    await tick(600_000 - 1);
+    expect(sent()).toBe(1);
+    await tick(1);
+    expect(sent()).toBe(2);
+    await tick(MINUTE - 1);
+    expect(sent()).toBe(2);
+    await tick(1);
+    expect(sent()).toBe(3);
+  });
+
+  it('waits an hour after the Worker refuses a batch, for a release that fixes it', async () => {
+    const { engine } = phone();
+    api.fail = [new ApiFailure(400, 'INVALID_BATCH', 'Batch 1 is not valid.')];
+    engine.start();
+    await tick(SYNC_TIMES.afterStart);
+    await tick(HOUR - 1);
+    expect(sent()).toBe(1);
+    await tick(1);
+    expect(sent()).toBe(2);
+  });
+
+  it('stops automatic rounds when the session has ended, until the learner signs in again', async () => {
+    const { status, engine, signedOut } = phone();
+    api.fail = [new ApiFailure(401, 'UNAUTHENTICATED', 'Sign in again')];
+    engine.start();
+    await tick(SYNC_TIMES.afterStart);
+    expect(status.problem).toBe('signedOut');
+    expect(signedOut).toHaveBeenCalledOnce();
+    queued();
+    touch();
+    online();
+    hide();
+    show();
+    await tick(24 * HOUR);
+    expect(sent()).toBe(1);
+
+    engine.resume();
+    await tick(SYNC_TIMES.afterReturn);
+    expect(sent()).toBe(2);
+    expect(status.problem).toBeNull();
+  });
+
+  it('sends nothing offline, says so, and syncs 2 seconds after the connection returns', async () => {
+    const { status, engine } = phone();
+    nav.onLine = false;
+    engine.start();
+    await tick(SYNC_TIMES.afterStart);
+    queued();
+    await tick(HOUR);
+    expect(sent()).toBe(0);
+    expect(status.problem).toBe('offline');
+    await expect(engine.now()).resolves.toBe(false);
+    expect(sent()).toBe(0);
+
+    online();
+    await tick(SYNC_TIMES.afterReturn);
+    expect(sent()).toBe(1);
+    expect(status.problem).toBeNull();
+  });
+
+  it('a request cut off as the phone goes offline waits for the connection, not for a retry', async () => {
+    const { status, engine } = phone();
+    engine.start();
+    api.fail = [new ApiFailure(0, 'NETWORK', 'The network connection was lost.')];
+    const round = engine.now();
+    // The request went out online; the phone lost the network before the answer
+    nav.onLine = false;
+    await expect(round).resolves.toBe(false);
+    expect(status.problem).toBe('offline');
+    await tick(HOUR);
+    expect(sent()).toBe(1);
+    online();
+    await tick(SYNC_TIMES.afterReturn);
+    expect(sent()).toBe(2);
+  });
+});
+
+describe('with the app open in two tabs (decision 0114)', () => {
+  it('runs one round at a time: an automatic one leaves it to the other tab, Sync now waits for it', async () => {
+    const locks = new Locks();
+    nav.locks = locks;
+    let open!: () => void;
+    const otherTab = locks.request('fluent-progress-sync:account-1', {}, () => new Promise<void>((r) => (open = r)));
+    const { engine, status } = phone();
+    engine.start();
+    await tick(SYNC_TIMES.afterStart);
+    expect(sent()).toBe(0);
+    expect(status.running).toBe(false);
+
+    const now = engine.now();
+    await tick(0);
+    expect(sent()).toBe(0);
+    open();
+    await otherTab;
+    await expect(now).resolves.toBe(true);
+    expect(sent()).toBe(1);
+  });
+
+  it('keeps looking every 5 minutes while the other tab had the round', async () => {
+    const locks = new Locks();
+    nav.locks = locks;
+    let open!: () => void;
+    void locks.request('fluent-progress-sync:account-1', {}, () => new Promise<void>((r) => (open = r)));
+    phone().engine.start();
+    await tick(SYNC_TIMES.afterStart);
+    expect(sent()).toBe(0);
+    open();
+    touch();
+    await tick(SYNC_TIMES.whileUsed);
+    expect(sent()).toBe(1);
+  });
+});
+
+describe('after sign-out (decision 0114)', () => {
+  it('sends nothing more once sync stops', async () => {
+    const { engine } = phone();
+    engine.start();
+    engine.stop();
+    queued();
+    touch();
+    online();
+    hide();
+    show();
+    await tick(24 * HOUR);
+    expect(sent()).toBe(0);
+  });
+});
