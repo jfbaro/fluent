@@ -7,6 +7,7 @@ import {
   accountRecords,
   addExpression,
   d1,
+  enterCode,
   fakeHumanCheck,
   heroText,
   openTab,
@@ -14,6 +15,8 @@ import {
   settingsSaved,
   showMeaning,
   signIn,
+  toFirstCard,
+  uniqueEmail,
   wait
 } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
@@ -232,7 +235,7 @@ test.describe('progress in your account', () => {
     await page.waitForURL(/\/sign-in/);
   });
 
-  test('a new phone waits at most 15 seconds for the account, then studies, and the progress follows', async ({
+  test('a new phone waits at most 15 seconds for the account, says so when it is slow, then studies, and the progress follows', async ({
     learner: { page, email },
     browser
   }) => {
@@ -247,13 +250,40 @@ test.describe('progress in your account', () => {
       await wait(25_000);
       await route.abort().catch(() => undefined);
     });
+    await enterCode(other, email);
     const started = Date.now();
-    await signIn(other, email);
-    expect(Date.now() - started).toBeLessThan(40_000);
-    await expect(other.locator('article.card')).toBeVisible();
+    await expect(other.getByText('Getting your progress…')).toBeVisible();
+    // A longer wait than usual says Fluent opens anyway (decision 0136)
+    await expect(other.getByText(/^This is taking longer than usual\./)).toBeVisible({ timeout: 8_000 });
+    // The first screen says the progress keeps coming
+    await expect(other.locator('.toast')).toHaveText(
+      'Your progress is still coming in and will show up as soon as it arrives.',
+      { timeout: 20_000 }
+    );
+    expect(Date.now() - started).toBeLessThan(20_000);
+    await toFirstCard(other);
     slow = false;
     await saveNow(other);
     expect(await answersOn(other)).toEqual(await answersOn(page));
     await phone.close();
   });
+
+  test(
+    'a new account opens Your way at once, with no wait for progress it cannot have (R151)',
+    { tag: '@regression' },
+    async ({ browser }) => {
+      const { phone, page } = await newPhone(browser);
+      // A slow account would hold the first screen for 15 seconds if the phone waited for it
+      await phone.route(`**${SYNC}`, async (route) => {
+        await wait(25_000);
+        await route.abort().catch(() => undefined);
+      });
+      const yourWay = page.waitForURL('**/your-way', { timeout: 30_000, waitUntil: 'commit' }).then(() => Date.now());
+      await enterCode(page, uniqueEmail('new account opens at once'));
+      const entered = Date.now();
+      expect((await yourWay) - entered).toBeLessThan(5_000);
+      await expect(page.getByText('Getting your progress…')).toHaveCount(0);
+      await phone.close();
+    }
+  );
 });

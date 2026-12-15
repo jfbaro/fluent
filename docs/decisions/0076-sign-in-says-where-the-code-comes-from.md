@@ -1,6 +1,6 @@
 # 0076 Sign in leads with Google and says where a code comes from
 
-**Status.** Accepted. Recorded on 13 December 2026. Amends [0008](0008-sign-in-code-delivery.md),
+**Status.** Accepted, amended by [0136](0136-sign-in-takes-a-cancel-calmly-and-a-new-account-opens-at-once.md) (the line under Continue with Google). Recorded on 13 December 2026. Amends [0008](0008-sign-in-code-delivery.md),
 [0022](0022-sign-in-with-google.md) and [0045](0045-sign-up-red-button.md) on the sign-in screens. Part of
 [0075](0075-first-open-like-a-finished-app.md), stage 1.
 

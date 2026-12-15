@@ -1,7 +1,7 @@
 // The progress sync endpoint on the real D1 schema (decision 0114), with every migration run on SQLite
 // (support/d1-sqlite.mjs).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { openSession } from '../../worker/src/auth.ts';
+import { openSession, signedIn } from '../../worker/src/auth.ts';
 import { syncProgress } from '../../worker/src/progress.ts';
 import { PROGRESS_LIMITS, parseChange } from '../../packages/shared/src/progress-sync.ts';
 import { d1, migratedDatabase } from './support/d1-sqlite.mjs';
@@ -231,6 +231,27 @@ describe('progress sync on the server', () => {
     // Reading is still allowed: other phones' progress keeps arriving
     const read = await sync('ana', { accountId: 'ana', cursor: 0, cursorId: null, push: [] });
     expect(read.status).toBe(200);
+  });
+
+  it('tells a sign-in whether the account has progress saved, so a new account opens without waiting (0136)', async () => {
+    const answer = async (id) => {
+      const res = await signedIn(
+        env,
+        { id, email: `${id}@example.com`, role: 'learner', status: 'active' },
+        NOW,
+        'code'
+      );
+      expect(res.headers.get('Set-Cookie')).toMatch(/^fluent_session=/);
+      return res.json();
+    };
+    expect(await answer('ana')).toEqual({
+      user: { id: 'ana', email: 'ana@example.com', role: 'learner' },
+      savedProgress: false
+    });
+    await sync('ana', { accountId: 'ana', cursor: 0, cursorId: null, push: [batch('a1', [review('c1', NOW)])] });
+    expect((await answer('ana')).savedProgress).toBe(true);
+    // Another account's progress says nothing about this one
+    expect((await answer('bob')).savedProgress).toBe(false);
   });
 
   it('removes an account’s progress with the account', async () => {

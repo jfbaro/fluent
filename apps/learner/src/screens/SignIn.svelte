@@ -11,11 +11,12 @@
   import { app } from '../lib/app.svelte.ts';
   import { t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { signInError } from '../lib/sign-in.ts';
+  import { googleCancelled, signInError } from '../lib/sign-in.ts';
 
   let busy = $state(false);
   let error = $state('');
   let refusedTitle: HTMLHeadingElement | undefined = $state();
+  let googleButton: HTMLButtonElement | undefined = $state();
   const options = $derived(app.signInOptions);
   /** Opened from the welcome, which Back returns to (decision 0079), or to sign in again over study (decision 0106) */
   const withBack = router.backTarget() === '/welcome' || app.boot === 'ready';
@@ -37,6 +38,21 @@
     if (app.signUpRefused) refusedTitle?.focus();
   });
 
+  // Back from Google without an account chosen: focus where the person left, with the ways in below (decision 0136)
+  $effect(() => {
+    if (app.googleCancelled) googleButton?.focus();
+  });
+
+  function toEmail() {
+    app.googleCancelled = false;
+    router.go('/sign-in/email');
+  }
+
+  /** A sign-in that did not finish: a cancelled one is noted beside the ways in, anything else is an error */
+  function failed(err: unknown) {
+    if (!googleCancelled(err)) error = signInError(err);
+  }
+
   // On an installed iPhone app Google opens in a sheet over this screen. When the sheet closes, collect the
   // sign-in that finished there (decision 0022).
   $effect(() => {
@@ -44,7 +60,7 @@
       if (document.visibilityState !== 'visible' || !app.googlePending() || busy) return;
       void app
         .finishGoogle()
-        .catch((err: unknown) => (error = signInError(err)))
+        .catch(failed)
         .then(() => undefined);
     };
     document.addEventListener('visibilitychange', collect);
@@ -57,6 +73,7 @@
 
   async function google() {
     error = '';
+    app.googleCancelled = false;
     if (!navigator.onLine) {
       error = t('offlineSignIn');
       return;
@@ -65,7 +82,7 @@
     try {
       await app.startGoogle();
     } catch (err) {
-      error = signInError(err);
+      failed(err);
       busy = false;
     }
   }
@@ -84,7 +101,6 @@
       <div class="scroll screen-intro">
         <h1 class="screen-title" tabindex="-1" bind:this={refusedTitle}>{t('signUpPausedTitle')}</h1>
         <p class="screen-lead">{t('signUpPausedBody')}</p>
-        <p class="note">{t('signUpPausedRainCheck')}</p>
         <p class="existing">{t('signUpPausedExisting')}</p>
         <button class="btn-secondary" type="button" onclick={() => (app.signUpRefused = false)}>
           {t('useAnotherAccount')}
@@ -95,7 +111,14 @@
         <h1 class="screen-title">{t('signInTitle')}</h1>
         <p class="screen-lead">{t('signInGoogleLead')}</p>
         {#if options?.google?.signUp === 'paused'}<p class="note">{t('signUpPausedNote')}</p>{/if}
-        <button class="btn-primary google" type="button" disabled={busy} aria-busy={busy} onclick={google}>
+        <button
+          class="btn-primary google"
+          type="button"
+          disabled={busy}
+          aria-busy={busy}
+          onclick={google}
+          bind:this={googleButton}
+        >
           <span class="g-mark" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
               <path
@@ -118,9 +141,10 @@
           </span>
           <ButtonLabel text={t('continueWithGoogle')} />
         </button>
-        {#if error}<p class="error" role="alert">{error}</p>{/if}
+        {#if error}<p class="error" role="alert">{error}</p>
+        {:else if app.googleCancelled}<p class="hint" role="status">{t('googleCancelledNote')}</p>{/if}
         <p class="or" aria-hidden="true"><span>{t('orDivider')}</span></p>
-        <button class="btn-text to-email" type="button" onclick={() => router.go('/sign-in/email')}>
+        <button class="btn-text to-email" type="button" onclick={toEmail}>
           {relayed ? t('haveInvitationCode') : t('signInWithEmail')}
         </button>
         <p class="privacy">{t('signInPrivacy')}</p>
@@ -165,10 +189,15 @@
     border-radius: 50%;
     background: var(--surface);
   }
-  .error {
+  .error,
+  .hint {
     margin: 12px 0 0;
     color: var(--danger);
     font-size: var(--fs-subhead);
+  }
+  .hint {
+    color: var(--ink-2);
+    text-align: center;
   }
   .or {
     display: flex;

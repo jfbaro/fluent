@@ -1,6 +1,7 @@
 # 0114 Progress is kept in the learner's account
 
-**Status.** Accepted. Recorded on 15 December 2026, at the owner's request. It replaces
+**Status.** Accepted, amended by [0136](0136-sign-in-takes-a-cancel-calmly-and-a-new-account-opens-at-once.md) (a new account does not wait; a long wait says so). Recorded on 15
+December 2026, at the owner's request. It replaces
 [0002](0002-learning-history-stays-on-the-device.md) (history stays on the phone), changes the "no cloud sync" line
 of [0037](0037-what-fluent-does-not-do.md) and the backup file of [0038](0038-backup-file-not-sync.md) from the only
 copy to the second one, and changes when [0089](0089-a-backup-reminder-on-all-done.md) offers a backup. How phones

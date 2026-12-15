@@ -36,16 +36,17 @@ This document says what Fluent does today and the bar it must meet. Choices made
 ## First open ([0079](../decisions/0079-a-welcome-your-way-and-a-guided-first-card.md))
 
 - **Welcome.** Someone with no account on this phone opens on a welcome: what Fluent does, in one title and one
-  line, with a card to try (tap to see its meaning and back; its play button says it with the phone's English voice)
-  and Get started. In a browser tab on an iPhone it recommends Add to Home Screen first, with Continue in Safari (or
+  line, with a card to try (tap to see its meaning and a sentence from a meeting that uses it, and back; its play
+  button plays its recording) and Get started. In a browser tab on an iPhone it recommends Add to Home Screen first, with Continue in Safari (or
   Continue in the browser) as the second, quieter choice; that one first says in a sheet that the browser can't
   send reminders and keeps its progress apart from the Home Screen app, with Add to Home Screen and Continue anyway
   ([0101](../decisions/0101-continue-in-safari-warns-first.md)). A learner who signed out opens on Sign in, not on
   the welcome.
 - **Your way.** After the first sign-in on this phone, before the first card: meanings in English or in the
   learner's own language (the browser's Portuguese, Spanish or French; only the next choice without one, 0093), and
-  5, 10 or 20 new cards a day (10 at first). Skip keeps the defaults; both stay in Settings. Shown once per phone,
-  never to a learner who has studied on it.
+  5, 10 or 20 new cards a day (10 at first), each note saying they come on top of the day's reviews
+  ([0136](../decisions/0136-sign-in-takes-a-cancel-calmly-and-a-new-account-opens-at-once.md)). Skip keeps the
+  defaults; both stay in Settings. Shown once per phone, never to a learner who has studied on it.
 - **Guided first card.** Three short tips instead of a tour: on the front, try to remember and tap the card; on the
   back, after the answer and never in its place, which button or side means Knew it and Missed it, in the learner's
   swipe layout ([0134](../decisions/0134-study-keeps-the-answer-in-sight-and-says-what-it-counts.md)); on the next card, Know it by heart. Each says "1 of 3" and has Skip tips; the last has Got it. They end
@@ -64,7 +65,9 @@ when its code is confirmed. An invisible human check runs on the email screens; 
 then waits 15 minutes before a third (resends never count); limits per address and per network, and a daily cap on codes to new addresses, keep one person or
 script from flooding inboxes or the email quota ([0014](../decisions/0014-open-sign-up-and-abuse-protection.md)). Continue with Google
 signs in to the account with the same address, or creates one when sign-up is open; it needs no email
-([0022](../decisions/0022-sign-in-with-google.md)). A session lasts 180 days after its last use, and the app renews it once a day, so learners rarely see these
+([0022](../decisions/0022-sign-in-with-google.md)). Closing Google's page without choosing an account goes back to Sign
+in with a quiet line and Google in focus; a failed check or connection is said beside the button and never marks the
+address wrong ([0136](../decisions/0136-sign-in-takes-a-cancel-calmly-and-a-new-account-opens-at-once.md)). A session lasts 180 days after its last use, and the app renews it once a day, so learners rarely see these
 screens. When a session has ended, study goes on and All done offers Sign in again, so new releases come again
 ([0106](../decisions/0106-no-phone-stays-behind-in-silence.md)).
 Blocking an account ends its sessions and takes precedence over a sign-in already under way.
@@ -323,7 +326,10 @@ Ko-fi ([0013](../decisions/0013-support-the-creator.md)) and Pix: a QR code, the
   off, nothing is sent until **Save now**), **Last saved** and **Save now**. Saving starts 3 seconds after the app
   opens, within 4 minutes of a change, every 5 minutes while the app is used, when the phone is back online or the app
   back on screen, and as the app leaves the screen; a connected phone in use is never more than 5 minutes behind. A
-  phone with nothing stored fetches the account's progress before its first card, for at most 15 seconds. Phones
+  phone with nothing stored fetches the account's progress before its first card, for at most 15 seconds, and only
+  when the account has some: a new account opens at once. After 4 seconds the wait says it is longer than usual, and
+  if it runs out the first screen says the progress is still coming in
+  ([0136](../decisions/0136-sign-in-takes-a-cancel-calmly-and-a-new-account-opens-at-once.md)). Phones
   agree by one rule: an answer is kept once and never changed, and for everything else the most recent change wins.
   Account & backup also saves a checksummed file, which says it holds the private notes, and restores it on another
   phone; a restore never changes Save automatically or Share usage statistics, which stay as the phone has them

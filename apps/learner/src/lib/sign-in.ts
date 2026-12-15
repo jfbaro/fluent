@@ -18,6 +18,16 @@ export function signUpPaused(err: unknown): boolean {
   return err instanceof ApiFailure && SIGN_UP_PAUSED.has(err.code);
 }
 
+/** True when the Worker refused the address itself: only then is the email field marked wrong (decision 0136) */
+export function addressRefused(err: unknown): boolean {
+  return err instanceof ApiFailure && err.code === 'INVALID_EMAIL';
+}
+
+/** True when the person closed Google's page without choosing an account: not a failure (decision 0136) */
+export function googleCancelled(err: unknown): boolean {
+  return err instanceof ApiFailure && err.code === 'GOOGLE_CANCELLED';
+}
+
 export function signInError(err: unknown): string {
   if (!(err instanceof ApiFailure)) return t('errGeneric');
   if (err.status === 0) return t('offlineSignIn');

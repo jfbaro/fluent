@@ -1,6 +1,6 @@
 # 0045 A red button pauses sign-ups, and the person turned away is told kindly
 
-**Status.** Accepted. Amends the sign-up modes of [0014](0014-open-sign-up-and-abuse-protection.md).
+**Status.** Accepted, amended by [0136](0136-sign-in-takes-a-cancel-calmly-and-a-new-account-opens-at-once.md) (no "rain check" line). Amends the sign-up modes of [0014](0014-open-sign-up-and-abuse-protection.md).
 
 **Context.** The owner wants one obvious control that stops new accounts at once, while everyone who already uses
 Fluent keeps going. Sign-up had three small chips with no confirmation: Open, Paused and Invite only. Paused and

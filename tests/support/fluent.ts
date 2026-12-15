@@ -319,7 +319,7 @@ async function codeScreenOrError(page: Page, email: string, answers: string[]): 
   for (;;) {
     if (new URL(page.url()).pathname === '/sign-in/code') return;
     const error = await page
-      .locator('#email-error')
+      .locator('#email-error, .failure')
       .first()
       .textContent({ timeout: 200 })
       .catch(() => null);
@@ -352,6 +352,17 @@ export async function signIn(
   sentCode = loggedCode(email),
   { httpCache = false } = {}
 ): Promise<void> {
+  await enterCode(page, email, sentCode, { httpCache });
+  await toFirstCard(page);
+}
+
+/** signIn() up to typing the code: what comes after it (a wait, Your way, the first card) is left to the caller */
+export async function enterCode(
+  page: Page,
+  email: string,
+  sentCode = loggedCode(email),
+  { httpCache = false } = {}
+): Promise<void> {
   await fakeHumanCheck(page.context(), { route: !httpCache });
   await page.goto(`${BASE}/`);
   await toSignIn(page);
@@ -369,7 +380,6 @@ export async function signIn(
     page.off('response', noteAnswer);
   }
   await page.locator('.hidden-input').fill(await sentCode());
-  await toFirstCard(page);
 }
 
 /**

@@ -10,9 +10,9 @@
  * The ID token comes straight from Google's token endpoint over TLS, so its signature need not be checked
  * (OpenID Connect Core 3.1.3.7); its issuer, audience, expiry and nonce are.
  */
-import type { GoogleStart, MeResponse } from '@fluent/shared/api';
+import type { GoogleStart } from '@fluent/shared/api';
 import type { Env, User } from './env.ts';
-import { accountFor, openSession, normalizeEmail } from './auth.ts';
+import { accountFor, normalizeEmail, signedIn } from './auth.ts';
 import { hmac, randomToken } from './crypto.ts';
 import { HttpError, json, readJson } from './http.ts';
 import { countEvent, edgeAllows, exceededLimit, limitedNetwork, limitsApply } from './protection.ts';
@@ -278,8 +278,7 @@ export async function collectGoogle(request: Request, env: Env): Promise<Respons
     .bind(row.user_id)
     .first<User>();
   if (!user || user.status === 'blocked') throw new HttpError(403, REFUSALS.blocked.code, REFUSALS.blocked.message);
-  const answer: MeResponse = { user: { id: user.id, email: user.email, role: user.role } };
-  return json(answer, 200, { 'Set-Cookie': await openSession(env, user.id, now, 'google') });
+  return signedIn(env, user, now, 'google');
 }
 
 /** Local development only: a stand-in for Google's account chooser, so journeys can be tested with no network */

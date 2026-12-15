@@ -37,14 +37,12 @@ export const en = {
   signUpPausedTitle: 'New sign-ups are paused',
   signUpPausedBody:
     'Fluent isn’t opening new accounts for now, so we couldn’t create yours. Nothing went wrong on your side. Please try again later.',
-  signUpPausedRainCheck:
-    'Call it a rain\u00a0check: a polite “not now, but next time.” Your first expression is on the house.',
   signUpPausedExisting: 'Already use Fluent? Sign in with the account you used before.',
   useAnotherAccount: 'Use another account',
   signUpPausedCodeNote:
     'No code? While new sign-ups are paused, codes go only to addresses that already have a Fluent account.',
   continueWithGoogle: 'Continue with Google',
-  signInGoogleLead: 'With your Google account, in one tap.',
+  signInGoogleLead: 'Choose the account where you want to keep your progress.',
   haveInvitationCode: 'I have an invitation code',
   signInWithEmail: 'Sign in with an email code',
   signInPrivacy:
@@ -59,9 +57,9 @@ export const en = {
   relayedCodeLead: 'The person who invited you will give you the 6-digit code for',
   relayedCodeNote: 'No invitation? Go back and use Continue with Google.',
   welcomeTitle: 'Advanced English, one expression at a time',
-  welcomeBody: 'Try to remember, turn the card and listen. Fluent brings each expression back at the right time.',
-  welcomeTapHint: 'Tap to see the meaning',
-  welcomeMeaning: 'Said right after something that seems to contradict it; at the same time.',
+  welcomeBody: 'Recall the meaning, turn the card and listen. Fluent brings each expression back at the right time.',
+  welcomeTapHint: 'What does it mean? Tap to see.',
+  welcomeMeaning: 'Immediately after saying almost the opposite.',
   welcomeInstallNote: 'Recommended: it opens like an app and keeps your progress on this iPhone.',
   continueInSafari: 'Continue in Safari',
   continueInBrowser: 'Continue in the browser',
@@ -77,15 +75,14 @@ export const en = {
   yourWayTitle: 'Your way',
   yourWayLead: 'Two quick choices. You can change them later in Settings.',
   yourWayLeadOne: 'One quick choice. You can change it later in Settings.',
-  meaningsEnglishNote:
-    'In English you think straight in English. When you need it, Translate shows the meaning in your language.',
+  meaningsEnglishNote: 'See the meaning in English, and tap Translate when you need your language.',
   meaningsOwnNote:
     'In your language you understand at once. The expression, its sound and the example stay in English.',
   meaningsEnglishAssistNote:
-    'In English you think straight in English. If you need help, turn on Translation assistance in Settings.',
-  newPerDayFewNote: 'A light start. When you finish, you can learn 10 more.',
-  newPerDayGoodNote: 'A good start. When you finish, you can learn 10 more.',
-  newPerDayManyNote: 'A brisk pace: more reviews come back each day.',
+    'See the meaning in English. To have it translated, turn on Translation assistance in Settings.',
+  newPerDayFewNote: 'On top of today’s reviews. A light start, and you can keep going when you finish.',
+  newPerDayGoodNote: 'On top of today’s reviews. A good start, and you can keep going when you finish.',
+  newPerDayManyNote: 'On top of today’s reviews. A brisk pace: more reviews come back each day.',
   startStudying: 'Start studying',
   skip: 'Skip',
   tipFront: 'Try to remember what this expression means. Then tap the card to check.',
@@ -100,6 +97,7 @@ export const en = {
   googleReturnTitle: 'You’re signed in with Google',
   googleReturnBody: 'Go back to Fluent to start studying. If it’s still waiting, close this page.',
   errGoogleCancelled: 'Google sign-in was cancelled.',
+  googleCancelledNote: 'No account chosen. Try again, or use a code instead.',
   errGoogleUnverified: 'Google hasn’t confirmed this account’s email address. Use a code by email instead.',
   errGoogleBlocked: 'This account can’t sign in to Fluent.',
   errGoogleFailed: 'Google sign-in didn’t work. Try again.',
@@ -368,6 +366,9 @@ export const en = {
   accountSaveFailed:
     'Couldn’t save to your account just now. Your progress is safe on this phone, and Fluent tries again by itself.',
   restoringProgress: 'Getting your progress…',
+  restoringSlow:
+    'This is taking longer than usual. Fluent opens in a few seconds either way, and the rest of your progress follows.',
+  restoreContinues: 'Your progress is still coming in and will show up as soon as it arrives.',
   saveBackup: 'Save backup',
   restoreFromFile: 'Restore from file',
   signOut: 'Sign out',
