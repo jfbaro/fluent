@@ -13,7 +13,8 @@
   administrator. Study reminders have their keys and 10-minute schedule (decision 0024).
 - R2 is enabled and holds the bucket `fluent-objects`.
 - The Google OAuth client is set on the Worker; it is in Testing until `/privacy` is live (decision 0028).
-- No custom domain (decision 0027).
+- No custom domain yet. Decision 0123 gives production `fluent.barolab.dev` and staging `staging.fluent.barolab.dev`,
+  with the workers.dev addresses kept; the steps are under Own domain below. Change this line when they have been run.
 - Staging (`fluent-staging`, decision 0063) runs like production, Google sign-in included (decision 0077): see
   Staging below.
 
@@ -50,8 +51,8 @@ The admin itself takes **Sign in with Google only** (decision 0022), so set up G
 ## Staging (decision 0063)
 
 Staging is a second copy of Fluent where every release is deployed and checked before production: the Worker
-`fluent-staging` at `https://fluent-staging.jfbaro.workers.dev`, with its own database, bucket and secrets. Set it
-up once, after production:
+`fluent-staging` at `https://fluent-staging.jfbaro.workers.dev` (and at `https://staging.fluent.barolab.dev` once the
+domain below is added), with its own database, bucket and secrets. Set it up once, after production:
 
 ```bash
 npm run setup:cloudflare -- --staging
@@ -230,7 +231,8 @@ Codes are relayed by an administrator until a domain is verified in Resend. Rese
 (`onboarding@resend.dev`) delivers only to the Resend account's inbox, so learners need a domain of yours.
 
 1. Buy a domain in Cloudflare Registrar (Domain Registration > Register Domains), about US$ 10 a year for a `.com`.
-   It lands in the same account, with its DNS at Cloudflare. The app keeps its address; the domain only sends email.
+   It lands in the same account, with its DNS at Cloudflare. The domain sends the email; the app can have its own address
+   on it too (Own domain, below).
 2. In Resend, Domains > Add domain: a subdomain kept for Fluent, such as `fluent.yourdomain.dev` (Resend advises a
    subdomain, so Fluent's sending reputation stays apart from your own mail). Choose Sign in to Cloudflare to add the
    DNS records for you, or add them by hand (DKIM as DNS only), then Verify. It usually takes minutes.
@@ -248,15 +250,55 @@ Codes are relayed by an administrator until a domain is verified in Resend. Rese
 
 To go back to relayed codes: `npm run setup:cloudflare -- --otp-delivery admin-relay` (staging first).
 
-## Own domain for the app
+## Own domain ([0123](../decisions/0123-fluent-has-its-own-address-and-the-old-one-stays.md))
 
-Installed apps belong to the address they were installed from. Keep `fluent.jfbaro.workers.dev` serving the app as it
-is after a domain is added: never turn `workers.dev` off and never redirect it, or every phone installed from it stays
-on its last release for good (its service worker refuses a redirected page and `/sw.js`). Moving learners to a new
-address needs its own plan (a backup on the old address, a restore on the new one) and a decision first.
+Installed apps belong to the address they were installed from: their study history, service worker, sign-in cookie and
+reminders live there. So a domain is **added** to each Worker, and the workers.dev address stays on, serving the same
+app, for as long as any phone uses it. Never turn `workers.dev` off and never redirect it, or every phone installed
+from it stays on its last release for good (its service worker refuses a redirected page and `/sw.js`). Setup always
+writes `"workers_dev": true`, and `npm run deploy` refuses a configuration that does not.
 
-1. Buy the domain in Cloudflare Registrar (Domain Registration > Register Domains). It lands in the same account.
-2. `npm run setup:cloudflare -- --domain yourdomain.app` attaches it to the Worker as a custom domain.
+Production is `https://fluent.barolab.dev`, staging `https://staging.fluent.barolab.dev`. Both are Cloudflare Custom
+Domains, free, with a certificate Cloudflare issues for the name (staging's two-level name included). Do staging first.
+
+**Before.** The domain is in this Cloudflare account. In DNS > Records, the names `fluent` and `staging.fluent` must
+have no record of their own (Cloudflare refuses a Custom Domain on a name that has a CNAME). The email sender's
+records live under other names (`send.fluent`, `resend._domainkey.fluent`, `_dmarc.fluent`) and are not touched.
+
+**Steps, on the Mac** (change merged, `git pull --ff-only`, `npm ci`):
+
+```bash
+npm run setup:cloudflare -- --staging --domain staging.fluent.barolab.dev
+```
+
+It adds the Custom Domain, then waits until `https://staging.fluent.barolab.dev` serves Fluent (DNS and the
+certificate can take a few minutes; if it gives up, nothing was published and workers.dev is untouched: run the same
+command again), publishes, and runs the outside check against the new address. It also sets `PUBLIC_ORIGIN`, the
+address link previews and the app's shared links name.
+
+1. Google Cloud > Clients > the OAuth client > Authorized redirect URIs: add
+   `https://staging.fluent.barolab.dev/api/v1/auth/google/callback` and
+   `https://fluent.barolab.dev/api/v1/auth/google/callback`. Keep the workers.dev ones: a sign-in begun there returns
+   there. Under Branding, the application home page and privacy policy can now be `https://fluent.barolab.dev/` and
+   `https://fluent.barolab.dev/privacy`, with `barolab.dev` under Authorized domains.
+2. `npm run deploy -- --staging --note "Own domain"`: setup on staging cleared its pass, so staging passes again.
+   Open `https://staging.fluent.barolab.dev/admin/`, sign in with Google, and study a card on a phone.
+3. `npm run setup:cloudflare -- --domain fluent.barolab.dev` (it asks what a production deploy asks: main, green, passed
+   on staging) and `npm run check:parity` (no differences).
+4. If the human check (Turnstile) is on: Cloudflare dashboard > Turnstile > the widget > Hostnames: add both new names.
+   If the outside check or a publish is challenged or blocked, look under Security > Bots and Security > WAF for a rule
+   that treats `/api/v1/publish/` or the check's browser as automated, and skip it for those paths.
+5. Ko-fi, when its webhook is turned on: the webhook address is `https://fluent.barolab.dev/api/v1/webhooks/ko-fi`.
+6. Update the addresses in this guide and in `docs/operations/google-sign-in.md`, and the Staging address in `README.md`.
+
+**Learners already installed** stay where they are and keep updating. Friends who open a shared link, and anyone who
+shares from any copy, get the new address. To move a learner: Account and backup > Save backup; open the new address;
+sign in with the same account; Add to Home Screen; Restore. Reminders are per copy: turn them off in the old one. When
+the progress backup on the server ships (decision 0114), signing in at the new address brings the progress back.
+
+**Undo.** Delete the `routes` entry and the `PUBLIC_ORIGIN` variable from `.fluent/wrangler.<site>.jsonc` and the
+`domain` from the site's deployment record, then deploy: the Worker is on workers.dev alone, and no phone notices.
+Remove the two DNS records and certificates in the dashboard if they are not wanted.
 
 ## Local development
 

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { domainConfig } from './domain.mjs';
 import { configGaps, OWN_SWITCHES, SHARED_SWITCHES, secretGaps, settingGaps } from './parity.mjs';
 
 /** A site's Wrangler configuration as setup:cloudflare writes it, with that site's own names and keys */
@@ -73,6 +74,21 @@ describe('staging is as close to production as it can be (decision 0077)', () =>
     expect(configGaps(withDomain, config(staging))).toEqual([
       lacks('routes.0.custom_domain: production has true, staging has nothing'),
       lacks('routes.0.pattern: production has "fluent.app", staging has nothing')
+    ]);
+  });
+
+  it('lets each site have its own address (0123), and still needs both to have one', () => {
+    const [own, trial] = [
+      config(production, domainConfig('fluent.barolab.dev')),
+      config(staging, domainConfig('staging.fluent.barolab.dev'))
+    ];
+    own.vars = { ...config(production).vars, ...domainConfig('fluent.barolab.dev').vars };
+    trial.vars = { ...config(staging).vars, ...domainConfig('staging.fluent.barolab.dev').vars };
+    expect(configGaps(own, trial)).toEqual([]);
+    expect(configGaps(own, config(staging))).toEqual([
+      lacks('routes.0.custom_domain: production has true, staging has nothing'),
+      lacks('routes.0.pattern: production has "fluent.barolab.dev", staging has nothing'),
+      lacks('vars.PUBLIC_ORIGIN: production has "https://fluent.barolab.dev", staging has nothing')
     ]);
   });
 

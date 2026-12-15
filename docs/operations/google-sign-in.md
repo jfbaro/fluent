@@ -1,8 +1,10 @@
 # Set up Sign in with Google (free)
 
 About 10 minutes in a browser, then one command on the Mac. Nothing here needs a credit card or a billing account
-([decision 0022](../decisions/0022-sign-in-with-google.md)). The address below is Fluent's current one; with your own
-domain later, add a second redirect address for it in step 4.
+([decision 0022](../decisions/0022-sign-in-with-google.md)). Fluent is at `https://fluent.barolab.dev` and its staging
+copy at `https://staging.fluent.barolab.dev`. The older `workers.dev` addresses keep working for the phones installed
+from them, so their redirect addresses stay in step 4 too
+([decision 0123](../decisions/0123-fluent-has-its-own-address-and-the-old-one-stays.md)).
 
 ## 1. Open Google Cloud without billing
 
@@ -19,11 +21,11 @@ domain later, add a second redirect address for it in step 4.
 2. **App information**: App name `Fluent`; User support email: your address. **Next**.
 3. **Audience**: **External**. **Next**.
 4. **Contact information**: your address. **Next**, tick the agreement, **Create**.
-5. Open **Branding** and fill in **App domain**: Application home page `https://fluent.jfbaro.workers.dev/` and
-   Application privacy policy link `https://fluent.jfbaro.workers.dev/privacy`. Leave Terms of service empty.
-   Under **Authorized domains** add `fluent.jfbaro.workers.dev` if Google does not add it. **Save**.
-6. Do **not** upload a logo. A logo makes Google ask for brand verification, which needs a domain you own. Without
-   it, Google's screen shows Fluent's address instead of the name, and everything works.
+5. Open **Branding** and fill in **App domain**: Application home page `https://fluent.barolab.dev/` and
+   Application privacy policy link `https://fluent.barolab.dev/privacy`. Leave Terms of service empty.
+   Under **Authorized domains** add `barolab.dev` if Google does not add it. **Save**.
+6. Do **not** upload a logo unless you want brand verification: a logo makes Google ask for it. Without a logo,
+   everything works.
 
 ## 3. Let anyone sign in
 
@@ -35,8 +37,12 @@ domain later, add a second redirect address for it in step 4.
 
 1. Open **Clients** and press **Create client**.
 2. Application type **Web application**, name `Fluent Worker`.
-3. Under **Authorized redirect URIs** press **Add URI** and enter exactly:
+3. Under **Authorized redirect URIs** press **Add URI** once for each address and enter exactly:
+   `https://fluent.barolab.dev/api/v1/auth/google/callback`
+   `https://staging.fluent.barolab.dev/api/v1/auth/google/callback`
    `https://fluent.jfbaro.workers.dev/api/v1/auth/google/callback`
+   `https://fluent-staging.jfbaro.workers.dev/api/v1/auth/google/callback`
+   A sign-in returns to the address it began on, so each address a phone can be on needs its own.
    Leave **Authorized JavaScript origins** empty.
 4. Press **Create**. Copy the **Client ID** and the **Client secret** now (the secret is not shown again; **Download
    JSON** keeps a copy). Keep the secret private: never paste it into a chat, a commit or an issue.
@@ -68,4 +74,5 @@ with Google (Pause sign-ups keeps new Google accounts out; existing accounts alw
 On the phone, open Fluent, tap **Continue with Google**, pick your account. You land on your cards. Under
 `/admin` > Overview > Sign-in protection, "Google sign-ins" counts it.
 
-If Google says `redirect_uri_mismatch`, the address in step 4 differs from Fluent's by a character: copy it again.
+If Google says `redirect_uri_mismatch`, the address in step 4 differs from Fluent's by a character, or the address
+the sign-in began on is not listed: copy it again.
