@@ -18,8 +18,8 @@ until a reload, and an explicit Day or Night could not be told apart from Automa
 - **The bar has one colour per look.** `index.html` has two `theme-color` tags, `#eef0f5` for light and `#0b0b10`
   for dark, each with its own media query, so the browser picks the one that matches the phone at any moment, with
   no script. Day or Night chosen in Settings sets both tags to that look, so the choice wins over the phone.
-- **The Appearance screen says what Automatic does.** One line under the list: Automatic follows the phone's Light or
-  Dark setting, and Day and Night stay as chosen in this browser or app only. It is in English, Portuguese, Spanish
+- **The Appearance screen says what Automatic does.** One line under the list: Automatic follows the phone's appearance,
+  and Day and Night apply in this browser or app only. It is in English, Portuguese, Spanish
   and French.
 
 **Consequences.**
@@ -28,4 +28,6 @@ until a reload, and an explicit Day or Night could not be told apart from Automa
 - Someone who sees different looks in two browsers is told why, on the screen where they would look for it.
 - The choice is still kept per browser or app, not in the account. Moving it to the account would be a new
   decision.
+- The learner scripts budget is nearly spent (182.99 of 183 KB gzipped), so the line is kept short. The next
+  addition to the learner needs room made or the budget raised by its own decision.
 - Regression R136.

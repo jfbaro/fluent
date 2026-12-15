@@ -43,7 +43,7 @@ test(
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto('/settings/appearance');
     await expect(page.getByRole('radio', { name: 'Automatic', exact: true })).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByText('Automatic follows your phone’s Light or Dark setting.')).toBeVisible();
+    await expect(page.getByText('Automatic follows your phone’s appearance.')).toBeVisible();
     await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
     const day = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     expect(await barColour(page)).toBe('#eef0f5');

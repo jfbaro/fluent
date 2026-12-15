@@ -298,8 +298,7 @@ const dictionary: Dictionary = {
   day: 'Dia',
   night: 'Noite',
   automatic: 'Automático',
-  appearanceNote:
-    'Automático segue o modo claro ou escuro do seu celular. Dia e Noite ficam como você escolher, só neste navegador ou app.',
+  appearanceNote: 'Automático segue o modo claro ou escuro do celular. Dia e Noite valem só neste navegador ou app.',
   deviceLanguage: 'Idioma do aparelho',
   meaningLanguage: 'Idioma do significado',
   translateTo: 'Traduzir para',
