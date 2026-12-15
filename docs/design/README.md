@@ -54,7 +54,7 @@ Mockups 32 to 36 are the tab bar of [0084](../decisions/0084-tabs-at-the-bottom.
 drawn in Portuguese on the real app and approved on 13 December 2026. Renders 32 to 36 show the same screens in
 Portuguese; the other renders show the bar in English. Where a mockup from before 0084 (03, 08, 11, 12, 19) has a
 Library or Back button at the top left or no tabs, mockups 32 to 36 win. Mockups 12 and 36 still show a Coin
-animations switch, which [0100](../decisions/0100-the-face-flies-up.md) took away: for that list, renders 12 and 36
+animations switch, which [0100](../decisions/0100-the-face-flies-up.md) took away and [0127](../decisions/0127-the-card-turns-like-a-coin-again.md) keeps away: for that list, renders 12 and 36
 win.
 
 Mockup 37 is the launch image of [0087](../decisions/0087-an-iphone-launch-image.md), drawn and approved on 13
@@ -139,10 +139,10 @@ address: the study card for "in the same breath", front face, on the accent colo
 - Rows in a list are separated by hairlines, including the last row of a group.
 - Large tight expression, graphite text, one indigo accent for actions, playback and selection. Colours come only
   from the tokens.
-- The card turns to its other face in 380 ms: the words of the face being left fly up and fade, then the other
-  face's words rise into their place; the card and the buttons at its foot stay still, the same on both faces
+- The card turns over like a coin in 380 ms: the face being left turns away to edge-on, then the other face
+  turns in; the buttons at the foot stay where they were, the same on both faces
   ([0021](../decisions/0021-card-turns-over.md), [0059](../decisions/0059-card-turns-both-ways.md),
-  [0100](../decisions/0100-the-face-flies-up.md)). Missed it and
+  [0127](../decisions/0127-the-card-turns-like-a-coin-again.md)). As it turns, the card moves back by as much as its near edge comes forward, so it never grows past its place. Missed it and
   Knew it are pale indigo buttons with an arrow toward their swipe; Mastered (arrow up) is a line of indigo
   text above them and Hide card (arrow down) a quieter line below them, both centred on the card, where their swipes
   go ([0095](../decisions/0095-hide-card-reads-like-the-other-gestures.md), [0130](../decisions/0130-the-four-swipes-are-the-learners-to-assign.md)).
