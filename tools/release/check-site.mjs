@@ -60,7 +60,10 @@ async function answers(path, status = 200) {
   return res;
 }
 
-/** The code the site relays for an invited account (admin relay), read from its database, newest first */
+/**
+ * The code the site keeps for its invited test learner, read from its database, newest first: relayed in admin-relay
+ * mode, and never emailed in email mode, because its address is on example.com, which no email reaches (decision 0107)
+ */
 function relayedCode(email) {
   const since = Date.now();
   const d1 = (sql) => d1Rows({ root, config: site.config(root) }, sql);
@@ -73,7 +76,7 @@ function relayedCode(email) {
       if (row?.relay_code) return String(row.relay_code);
       await wait(1000);
     }
-    throw new Error(`no relayed code for ${email}: is ${site.name} in admin-relay mode, with ${email} invited?`);
+    throw new Error(`no relayed code for ${email}: is ${email} invited on ${site.name}?`);
   };
 }
 

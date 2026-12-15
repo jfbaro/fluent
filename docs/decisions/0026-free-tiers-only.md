@@ -1,7 +1,8 @@
 # 0026 Free tiers only
 
 **Status.** Accepted, amended by [0046](0046-recorded-voice.md) (recorded audio on a free tier). One paid run of recordings
-is an exception: [0092](0092-one-paid-run-for-english.md).
+is an exception: [0092](0092-one-paid-run-for-english.md). Email codes go through Resend's free plan, from a domain the owner
+pays for (about US$ 10 a year): [0107](0107-resend-emails-sign-in-codes.md).
 
 **Context.** Fluent is a personal project with no revenue. The owner will not pay for services while it grows.
 
