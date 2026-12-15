@@ -21,6 +21,12 @@ export interface Env {
   GOOGLE_CLIENT_SECRET?: string;
   /** The owner's address, told once a day when the cap on codes to new addresses is reached */
   OWNER_EMAIL?: string;
+  /**
+   * The address this site is known by, `https://fluent.example` (decision 0123). Set by setup:cloudflare --domain.
+   * Link previews and the links the learner app shares name it, so every copy of the app, whichever address it was
+   * installed from, sends people to the one address. Unset, they name the address the page was asked on.
+   */
+  PUBLIC_ORIGIN?: string;
   /** Web Push keys for study reminders (decision 0024): base64url P-256 public point and private scalar */
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;

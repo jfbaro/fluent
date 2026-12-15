@@ -1,6 +1,6 @@
 # 0027 Fluent lives at fluent.jfbaro.workers.dev
 
-**Status.** Accepted. Revisit when a domain is bought.
+**Status.** Superseded by [0123](0123-fluent-has-its-own-address-and-the-old-one-stays.md): Fluent has its own address, and this one stays.
 
 **Context.** A custom domain costs money each year and is needed only for email sending and for Google to show the
 name Fluent on its consent screen.
