@@ -41,4 +41,4 @@ Settings now go to the screen of its subject. Account & backup is now Account & 
 A setting added later goes into the screen of its subject, not into the top list.
 
 **Size.** About and Study load when opened, like Topics, so the launch scripts stay at 126.6 KB. All learner scripts
-rise to 184.5 KB and styles to 11.8 KB, so those two budgets go from 182.5 to 185 KB and from 11.7 to 11.9 KB.
+rise to 184.5 KB and styles to 11.8 KB, so those two budgets go to 185.5 KB and 11.9 KB (with main's Listen and swipe changes in).
