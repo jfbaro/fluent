@@ -81,6 +81,7 @@ export const COUNTER_NOTES: Record<string, string> = {
   'audio.example': 'Example audio played',
   'expression.added': 'Expressions added',
   'expression.shared': 'Expressions shared with the editor',
+  'expression.edited': 'Expressions edited (0137)',
   'backup.export': 'Backups saved',
   'backup.import': 'Backups restored',
   'backup.offered': 'Save backup offered on All done after two weeks of study without one',

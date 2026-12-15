@@ -113,11 +113,8 @@
 </script>
 
 <div class="screen">
-  <TopBar title={t('progress')}>
-    {#snippet right()}<button class="icon-btn" aria-label={t('settings')} onclick={() => router.go('/settings')}>
-        <Icon name="sliders" size={26} />
-      </button>{/snippet}
-  </TopBar>
+  <!-- No shortcut to Settings here: it is a tab already, and sliders read as a filter for the numbers (0137) -->
+  <TopBar title={t('progress')} />
   <div class="surface">
     {#if !loaded}
       <!-- Nothing until the phone's history is read, so a first day never flashes empty charts -->
@@ -133,12 +130,14 @@
       </div>
     {:else}
       <div class="scroll" class:fade-end={cut} use:overflows={(more) => (cut = more)}>
-        <p class="kicker">{t('estimatedRecall')}</p>
+        <!-- Decision 0137: today's estimate, said to be one; the period below changes the activity, never this -->
+        <p class="kicker">{t('estimatedRecallToday')}</p>
         {#if estimate && estimate.studied > 0}
           <p class="big">
             <span class="numeral num">{Math.round(estimate.estimate)}</span>
             <span class="of">{t('ofCards', { n: estimate.studied })}</span>
           </p>
+          <p class="estimate-note">{t('estimateNote')}</p>
           {#if change}
             <p class="change">
               {change.delta > 0
@@ -153,23 +152,24 @@
         {/if}
 
         {#if graded}
-          <!-- Decision 0082: the learner's level, which the first answer to each new card moves -->
+          <!-- Decision 0082: how difficult new cards are, set by the first answer to each new card (named so in 0137) -->
           <div class="metric level">
             <div>
-              <p class="m-title">{t('yourLevel')}</p>
+              <p class="m-title">{t('newCardDifficulty')}</p>
               <p class="m-sub">
                 {placing(study.level)
                   ? t('levelFinding', { n: study.level.cardsRated, total: LEVEL_RULES.placementCards })
-                  : t('levelFollowed')}
+                  : t('levelAdjusted')}
               </p>
             </div>
             <span class="m-value">{study.level.cardsRated ? t(LEVEL_NAMES[shownBand(study.level.rating)]) : '–'}</span>
           </div>
         {/if}
 
+        <h2 class="group-title activity">{t('activityInPeriod')}</h2>
         <div class="seg">
           <Segmented
-            label={t('progress')}
+            label={t('activityInPeriod')}
             value={period}
             onchange={(v) => (period = v)}
             options={[
@@ -180,7 +180,7 @@
           />
         </div>
 
-        <h2 class="group-title group">{period === 'today' ? t('hourlyReviews') : t('dailyReviews')}</h2>
+        <h3 class="group-title group">{period === 'today' ? t('hourlyReviews') : t('dailyReviews')}</h3>
         <BarChart
           bars={stats.bars}
           caption={period === 'today' ? t('hourlyReviews') : t('dailyReviews')}
@@ -290,10 +290,14 @@
     color: var(--ink-2);
     white-space: nowrap;
   }
-  .change {
+  .change,
+  .estimate-note {
     margin: 4px 0 0;
     font-size: var(--fs-row);
     color: var(--ink-2);
+  }
+  .estimate-note {
+    line-height: 1.35;
   }
   .empty {
     margin: 10px 0 0;
@@ -301,8 +305,11 @@
     line-height: 1.4;
     color: var(--ink-2);
   }
+  .activity {
+    margin: 40px 0 14px;
+  }
   .seg {
-    margin: 28px 0 30px;
+    margin: 0 0 30px;
   }
   .level {
     margin-top: 24px;

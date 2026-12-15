@@ -1,6 +1,6 @@
 # 0117 Keep private starts off
 
-**Status.** Accepted. Recorded on 14 December 2026. Changes the default in the requirements' Add an expression, and adds a pointer to the official card. Amended by [0114](0114-progress-is-kept-in-the-learners-account.md): "stays on the phone" now means "never sent to the editor"; a private expression is also in the learner's own account copy, and the line under the switch says so. Amended by [0132](0132-sharing-with-the-editor-asks-first.md): Save asks before it shares, and the editor no longer sees who sent an expression.
+**Status.** Accepted. Recorded on 14 December 2026. Changes the default in the requirements' Add an expression, and adds a pointer to the official card. Amended by [0114](0114-progress-is-kept-in-the-learners-account.md): "stays on the phone" now means "never sent to the editor"; a private expression is also in the learner's own account copy, and the line under the switch says so. Amended by [0132](0132-sharing-with-the-editor-asks-first.md): Save asks before it shares, and the editor no longer sees who sent an expression. Amended by [0137](0137-library-and-progress-say-what-they-mean.md): a saved expression can be edited; where it went does not change.
 
 **Context.** Add expression has a Keep private switch. On, the expression stays on the phone. Off, its term, meaning
 and meaning language go to the editor, who may add it to the catalog for everyone; the private note never leaves

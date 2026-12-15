@@ -1670,7 +1670,7 @@ test.describe('new cards at the learner’s level (decision 0082)', () => {
   /** The learner's level as saved on the phone */
   const savedLevel = async (page: Page) =>
     (await accountRecords<{ cardsRated?: number; rating?: number }>(page, 'meta')).find((m) => 'cardsRated' in m);
-  const levelRow = (page: Page) => page.locator('.metric', { hasText: 'Your level' });
+  const levelRow = (page: Page) => page.locator('.metric', { hasText: 'New card difficulty' });
 
   test('the first 10 new cards are general ones that find the level, Undo takes an answer back, and then every topic comes @smoke', async ({
     page,
@@ -1701,7 +1701,7 @@ test.describe('new cards at the learner’s level (decision 0082)', () => {
     await page.keyboard.press('2');
     await expectCount(page, 2, 10);
     await page.goto('/progress');
-    await expect(levelRow(page)).toContainText('Finding your level: 2 of 10 new cards');
+    await expect(levelRow(page)).toContainText('Adjusting to your answers: 2 of 10 new cards');
     await page.goto('/');
     await expectCount(page, 2, 10);
 
@@ -1734,7 +1734,7 @@ test.describe('new cards at the learner’s level (decision 0082)', () => {
     ).toBe(true);
 
     await page.goto('/progress');
-    await expect(levelRow(page)).toContainText('New cards follow your level');
+    await expect(levelRow(page)).toContainText('Adjusted by your first answer to each new card');
     await expect(levelRow(page).locator('.m-value')).toHaveText('Very difficult');
   });
 });

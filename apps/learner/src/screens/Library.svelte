@@ -234,6 +234,7 @@
     </div>
     <div class="list" bind:this={scroller} onscroll={onScroll}>
       {#if results.length === 0}
+        <!-- An empty Mine leads to the way to add one, as an empty search leads to clearing it (decision 0137) -->
         <p class="empty">
           {#if query.trim()}{t('noResults', { q: query.trim() })}<br /><button
               type="button"
@@ -241,7 +242,13 @@
               onclick={clearQuery}
             >
               {t('clearSearch')}
-            </button>{:else}{filter === 'mine' ? t('emptyMine') : filter === 'hidden' ? t('emptyHidden') : ''}{/if}
+            </button>{:else if filter === 'mine'}{t('emptyMine')}<br /><button
+              type="button"
+              class="clear-text"
+              onclick={() => router.go('/library/new')}
+            >
+              {t('addAnExpression')}
+            </button>{:else if filter === 'hidden'}{t('emptyHidden')}{/if}
         </p>
       {:else}
         <ul class="vlist" style="height:{offsets[results.length]}px" aria-label={t('library')}>

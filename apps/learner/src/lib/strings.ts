@@ -172,6 +172,7 @@ export const en = {
   undoFailed: 'Couldn’t undo that. Try again.',
   changeFailed: 'Couldn’t save that change. Nothing was changed.',
   emptyMine: 'Expressions you add appear here.',
+  addAnExpression: 'Add an expression',
   emptyHidden: 'Cards you hide appear here.',
   nextReview: 'Next review {when}',
   notStudied: 'Not studied yet',
@@ -194,6 +195,8 @@ export const en = {
   restored: 'Restored to study',
 
   addExpression: 'Add expression',
+  editExpression: 'Edit expression',
+  editKeepsSent: 'Your changes stay with you. The editor keeps the version you sent.',
   save: 'Save',
   expression: 'Expression',
   addMeaning: 'Add a meaning',
@@ -208,10 +211,14 @@ export const en = {
     'Fluent’s editor gets the expression, its meaning and the meaning’s language, and may add it to the official list. Your private note stays with you.',
   sendToEditor: 'Send to the editor',
   alreadyInFluent: 'Already in Fluent',
+  similarExpressions: 'Similar expressions',
+  ownVersionNote: 'You can still save your own version, with your own meaning.',
   meaningNeeded: 'Add a meaning to study this expression.',
 
   progress: 'Progress',
-  estimatedRecall: 'Estimated recall',
+  estimatedRecallToday: 'Estimated recall today',
+  estimateNote: 'How many of the cards you have studied you would probably recall right now.',
+  activityInPeriod: 'Activity in the period',
   ofCards: 'of {n} cards',
   upCards: 'Up {n} cards in {days}\u00a0days',
   downCards: 'Down {n} cards in {days}\u00a0days',
@@ -254,13 +261,13 @@ export const en = {
   dueNextWeekNone: 'Nothing due in the next 7\u00a0days',
   hardestForYou: 'Hardest for you',
   hardestLead: 'The ones you missed most lately, hardest first.',
-  yourLevel: 'Your level',
+  newCardDifficulty: 'New card difficulty',
   levelBasic: 'Basic',
   levelMedium: 'Medium',
   levelDifficult: 'Difficult',
   levelVeryDifficult: 'Very difficult',
-  levelFinding: 'Finding your level: {n} of {total} new cards',
-  levelFollowed: 'New cards follow your level',
+  levelFinding: 'Adjusting to your answers: {n} of {total} new cards',
+  levelAdjusted: 'Adjusted by your first answer to each new card',
 
   settings: 'Settings',
   preferences: 'Preferences',
@@ -297,8 +304,7 @@ export const en = {
   supportLine: 'Made by {name}\u00a0· Support Fluent',
   openSourceOnGitHub: 'Open source on GitHub',
   supportTitle: 'Support Fluent',
-  supportBody:
-    'Hi! I’m {name}, and I make Fluent with a lot of care. If it’s helping your English, how about buying me a coffee? Any amount helps me keep doing what I love. No pressure: the app stays exactly the same for you. Thanks for being here!',
+  supportBody: 'I’m {name}, the creator of Fluent. Thanks for helping keep it free.',
   pixKey: 'Pix key',
   pixQr: 'Pix QR code',
   copyKey: 'Copy key',
@@ -316,7 +322,8 @@ export const en = {
   translateTo: 'Translate to',
   dontTranslate: 'Don’t translate',
   translationAssistance: 'Translation assistance',
-  translationAssistanceNote: 'Adds Translate to the back of every card. Each card still starts in English.',
+  translationAssistanceNote:
+    'On catalog cards, tap Translate to switch languages, and tap it again to return to English.',
 
   preferredAccent: 'Preferred accent',
   ukNote:
@@ -382,7 +389,7 @@ export const en = {
     'Your latest progress is only on this phone. Save a backup somewhere safe, so you never lose it. It includes your private notes.',
   signInAgainTitle: 'Sign in again',
   signInAgainBody:
-    'Your progress stays on this phone. Sign in again to save it to your account and to get new versions of Fluent and new recordings.',
+    'Your progress stays on this phone. Sign in again to save it to your account and to download new recordings.',
   backupSaved: 'Backup saved.',
   restoreFailed: 'Couldn’t restore this backup. Nothing was changed.',
   backupFailed: 'Couldn’t make the backup file. Try again.',

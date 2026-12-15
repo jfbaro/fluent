@@ -83,25 +83,28 @@ describe('the bands new cards come from (decision 0082)', () => {
     expect(at1500[3]).toBeGreaterThan(0.5);
     expect(at1500[2]).toBeCloseTo(at1500[4], 12);
     const raw = (b: number) => Math.exp(-0.5 * ((b - 1250) / 180) ** 2);
-    const total = raw(1000) + raw(1250) + raw(1500) + raw(1750);
+    // A medium learner draws no basic card (decision 0137), so the bell is shared by the three bands above it
+    const total = raw(1250) + raw(1500) + raw(1750);
     expect(bandWeights(1250)[2]).toBeCloseTo(raw(1250) / total, 12);
   });
 
-  it('(e) keeps basic at 3% for a C2 executive, scaling the other bands down in proportion', () => {
+  it('(e) draws basic only for a learner whose level is basic (decision 0137)', () => {
     const top = bandWeights(1950);
-    expect(top[1]).toBe(0.03);
+    expect(top[1]).toBe(0);
     expect(Object.values(top).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 12);
     const raw = (b: number) => Math.exp(-0.5 * ((b - 1950) / 180) ** 2);
     expect(top[4] / top[3]).toBeCloseTo(raw(1750) / raw(1500), 10);
     const draws = 40_000;
     let basic = 0;
     for (let n = 0; n < draws; n++) if (drawBand(top, seededUnit(`floor:${n}`)) === 1) basic++;
-    expect(basic / draws).toBeGreaterThan(0.027);
-    expect(basic / draws).toBeLessThan(0.033);
-    expect(bandWeights(1000)[1], 'no floor needed at the bottom').toBeGreaterThan(0.6);
+    expect(basic).toBe(0);
+    // Where the shown level turns medium, basic stops
+    expect(bandWeights(1125)[1]).toBe(0);
+    expect(bandWeights(1124)[1]).toBeGreaterThan(0.3);
+    expect(bandWeights(1000)[1], 'a basic learner gets mostly basic').toBeGreaterThan(0.6);
   });
 
-  it('(e) brings about 3% basic cards to a C2 executive in real choices too', () => {
+  it('(e) brings no basic card to a C2 executive in real choices either', () => {
     const cards = catalog();
     const level: Level = { rating: 1950, cardsRated: 200, recalibrationRemaining: 0, lastCalibratedAt: NOW };
     const card = bandOf(cards);
@@ -118,15 +121,15 @@ describe('the bands new cards come from (decision 0082)', () => {
       });
       basic += ids.filter((id) => card(id).d === 1).length;
     }
-    expect(basic / (days * 10)).toBeGreaterThan(0.02);
-    expect(basic / (days * 10)).toBeLessThan(0.04);
+    expect(basic).toBe(0);
   });
 
   it('(f) falls back to the nearest band that has cards, the more likely first, then to ungraded cards', () => {
     const weights = bandWeights(1300);
-    expect(bandsToTry(2, weights)).toEqual([2, 3, 1, 4, 0]);
-    expect(bandsToTry(4, weights)).toEqual([4, 3, 2, 1, 0]);
-    expect(bandsToTry(1, weights)).toEqual([1, 2, 3, 4, 0]);
+    // Basic is never looked in for a medium learner, even as a fallback (decision 0137)
+    expect(bandsToTry(2, weights)).toEqual([2, 3, 4, 0]);
+    expect(bandsToTry(4, weights)).toEqual([4, 3, 2, 0]);
+    expect(bandsToTry(1, bandWeights(1000))).toEqual([1, 2, 3, 4, 0]);
     const noMedium = catalog({ 1: [40, 0, 0], 2: [0, 0, 0], 3: [40, 0, 0], 4: [40, 0, 0] });
     const medium: Level = { rating: 1250, cardsRated: 50, recalibrationRemaining: 0, lastCalibratedAt: NOW };
     const ids = chooseNewCards({
@@ -140,8 +143,8 @@ describe('the bands new cards come from (decision 0082)', () => {
     expect(ids).toHaveLength(30);
     const bands = ids.map((id) => bandOf(noMedium)(id).d);
     expect(
-      bands.every((b) => b === 1 || b === 3),
-      'neighbours of medium only'
+      bands.every((b) => b === 3),
+      'the neighbour of medium above it, never basic'
     ).toBe(true);
     const onlyVeryDifficult = catalog({ 1: [0, 0, 0], 2: [0, 0, 0], 3: [0, 0, 0], 4: [5, 0, 0] });
     const basicLearner = { ...medium, rating: 900 };

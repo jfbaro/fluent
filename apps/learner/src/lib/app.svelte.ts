@@ -492,6 +492,33 @@ class AppState {
     return record;
   }
 
+  /**
+   * A personal expression's words changed by the learner (decision 0137): saved and queued like any change, so the
+   * most recent one wins across phones (0115). One still waiting to go to the editor goes with the new words; one
+   * already sent stays with the editor as it was sent.
+   */
+  async editPersonal(id: string, input: { term: string; meaning: string; note: string }): Promise<void> {
+    const rec = this.personal.find((m) => m.id === id);
+    if (!rec || !this.db) throw new Error('not found');
+    const next: PersonalExpression = {
+      ...$state.snapshot(rec),
+      term: input.term.trim(),
+      meaning: input.meaning.trim(),
+      note: input.note.trim(),
+      updatedAt: Date.now()
+    };
+    const waiting = rec.status === 'queued' ? await this.db.get<OutboxRecord>('outbox', id) : undefined;
+    const outbox = waiting && { ...waiting, payload: { ...waiting.payload, term: next.term, meaning: next.meaning } };
+    const saved = await savePersonal(this.db, next, outbox);
+    queued();
+    // The card first: the screens read it again when the list changes
+    registerPersonal([toCard(saved)]);
+    this.personal = this.personal.map((m) => (m.id === id ? saved : m));
+    usage.count('expression.edited');
+    if (rec.meaning !== saved.meaning) await study.replan();
+    if (outbox) void this.flushOutbox();
+  }
+
   async deletePersonal(id: string): Promise<void> {
     if (!this.db) return;
     // Nothing on screen changes until the deletion is on disk; an aborted transaction rejects.

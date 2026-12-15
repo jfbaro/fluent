@@ -162,7 +162,8 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   distinct cards. Personal expressions with a meaning come before catalog cards. Catalog cards come at the learner's
   level ([0082](../decisions/0082-new-cards-at-the-learners-level.md)): an Elo (1PL IRT) rating that starts at the
   top and moves only with each card's first answer (10 general cards place the learner) chooses a difficulty band
-  for each new card from a bell around the level, with at least 3% basic ones, from the topics the learner chose.
+  for each new card from a bell around the level, basic ones only at the basic level ([0137](../decisions/0137-library-and-progress-say-what-they-mean.md)), from the
+  topics the learner chose.
   Within a band, cards come in the learner's own shuffled order: the same on every visit and device, each card once,
   priority 1 before priority 2, never two of one category in a row while another can go between
   ([0070](../decisions/0070-a-round-then-the-missed-cards.md)). Reviews follow FSRS alone.
@@ -195,9 +196,13 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   Hidden filters. Each row shows the whole expression and the whole meaning
   ([0103](../decisions/0103-library-rows-show-whole-names-and-meanings.md)). Search ranks exact terms, then prefixes, then terms containing the query, then meanings.
 - An expression's page shows its meaning, example, translation (when there is a Translate language), category and
-  review state, and can hide or restore it.
+  review state, and can hide or restore it. An empty Mine offers Add an expression.
+- A personal expression's page has Edit expression in its menu, and Add a meaning when it has none: the same form,
+  with the words and private note as saved. A private one stays private; one waiting to go to the editor goes with
+  the new words; one already sent stays with the editor as sent, and the form says so ([0137](../decisions/0137-library-and-progress-say-what-they-mean.md)).
 - **Add an expression**: the English term is required; meaning and a private note are optional. Similar catalog
-  cards are suggested. Keep private (default off, [0117](../decisions/0117-keep-private-starts-off.md)) keeps it from the editor. Switched off, the term, meaning and
+  cards are listed as Similar expressions; only a card with the same words is Already in Fluent, with a line that
+  Save still keeps the learner's own version. Keep private (default off, [0117](../decisions/0117-keep-private-starts-off.md)) keeps it from the editor. Switched off, the term, meaning and
   meaning language are sent to the editor, after Save asks first (Send to the editor or Keep private, until Don't ask
   me again; Settings › Confirm before sending to the editor brings it back,
   [0132](../decisions/0132-sharing-with-the-editor-asks-first.md)); the editor sees the words, never who sent them. The
@@ -209,11 +214,12 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
 All computed on the phone from local history. Before the first rating the page says only what it will show, with
 Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 
-- **Estimated recall**: the sum of current recall probabilities over studied, non-hidden cards, with its change
-  against the snapshot nearest to 30 days ago.
+- **Estimated recall today**: the sum of current recall probabilities over studied, non-hidden cards, with a line
+  saying it is how many the learner would probably recall right now, and its change against the snapshot nearest to
+  30 days ago. It does not follow the period below ([0137](../decisions/0137-library-and-progress-say-what-they-mean.md)).
 - **Scheduled recall**: of the first rating per card per day given when a review card was due (not early, not a
   new card), the share rated Knew it (Recalled or Effortless before 0030).
-- **Activity** for Today, 7 days and 30 days: ratings, new cards, time studied, days studied (7 and 30 days) and a
+- **Activity in the period**, a heading over Today, 7 days and 30 days: ratings, new cards, time studied, days studied (7 and 30 days) and a
   bar chart per hour or day. Scheduled recall shows the retention target beside it.
 - **New-cards suggestion** (decision 0065): when the learner profile suggests a different number of new cards per
   day, one sentence says why, with Try N a day (changes the setting and today's plan at once) and Not now (quiet for
@@ -222,8 +228,9 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
   and overdue reviews are Study's ([0104](../decisions/0104-progress-charts-line-up.md)). Each bar shows its number.
 - **Hardest for you**: the five expressions missed most lately, by the measure Listen uses, each with its meaning;
   one line says why they are there; each opens its card.
-- **Your level** (decision 0082): Basic, Medium, Difficult or Very difficult, under the estimate; while the first 10
-  new cards place the learner it says how many have been answered.
+- **New card difficulty** (decision 0082): Basic, Medium, Difficult or Very difficult, under the estimate, adjusted
+  by the first answer to each new card; while the first 10 new cards place the learner it says how many have been
+  answered. Progress has no shortcut to Settings, which is a tab ([0137](../decisions/0137-library-and-progress-say-what-they-mean.md)).
 
 ## Audio
 
