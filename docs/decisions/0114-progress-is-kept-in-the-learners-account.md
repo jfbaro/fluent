@@ -88,8 +88,11 @@ job). Background Sync or Periodic Sync (not on iOS, which is where the loss happ
 - Download size, measured on `main` at 216f966 and with this work added: the launch scripts go from 120.1 to
   124.5 KB gzipped (the queue, written on the way to every rating, the four study settings and the Account section's
   copy) and all the scripts from 167.1 to 178.9 KB (the merge, the engine and the Account screen, which load after
-  the first card). The budgets in `tools/quality/budgets.json` rise by 4.5 and 12 KB for it, from 122 to 126.5 KB and
-  from 170 to 182 KB.
+  the first card). With the other changes that reached `main` the same day (faults, the own address, the Home Screen
+  steps) and the writes that report a refused store as itself (R133), the merged tree measures 126.8 KB for the launch
+  scripts, 182.0 KB for all the scripts and 11.6 KB for the styles (the Account section, a switch that goes under a
+  long label, balanced group titles). The budgets in `tools/quality/budgets.json` rise for it, from 122.5 to 127.5 KB,
+  from 170.5 to 182.5 KB and from 11.5 to 11.7 KB.
 - Known limits: a release from before this decision that is put back after one that has it does not queue the hides,
   Progress estimates or settings changed meanwhile, so those do not reach the account (answers and expressions are
   found by what is stored and do). iOS has no background work: a phone the system kills before the app leaves the

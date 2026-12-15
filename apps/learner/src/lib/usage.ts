@@ -329,6 +329,17 @@ class UsageCollector {
 
   count(name: string, n = 1): void {
     if (this.recording) addCount(this.today(), name, n);
+    else if (!this.accountId && name.startsWith('install.')) this.keepBeforeAccount(name, n);
+  }
+
+  /**
+   * The Add to Home Screen steps, and the first open of the Home Screen app, happen before anyone signs in, so those
+   * counts wait in localStorage beside the faults of decision 0116 until an account is open (decision 0119).
+   */
+  private keepBeforeAccount(name: string, n: number): void {
+    const day = emptyDay(utcDay());
+    addCount(day, name, n);
+    keepInStorage(UNCLAIMED_KEY, day, 7);
   }
 
   timing(name: HistogramName, ms: number): void {

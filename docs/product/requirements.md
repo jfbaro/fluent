@@ -275,14 +275,17 @@ Ko-fi ([0013](../decisions/0013-support-the-creator.md)) and Pix: a QR code, the
 - **Add to Home Screen.** On an iPhone, the welcome recommends it before signing in (0079). In a browser tab, after
   a finished session, the first offer on All done, never under the card
   ([0075](../decisions/0075-first-open-like-a-finished-app.md)): Install on Android (one tap,
-  Chrome's prompt), Show me on iPhone: the browser's own buttons in order (⋯, Share and View More in Safari 26,
-  Share in earlier Safari, then Add to Home Screen) with an arrow at the first one, and Safari first for a page
-  opened inside an app ([0074](../decisions/0074-home-screen-steps-point-at-the-button.md)).
-  Not now waits two weeks, at most three times. Never shown once installed. An Android browser without Chrome's
-  prompt (Firefox, Samsung Internet) gets the steps in its own menu from Settings; a page inside an app gets a
-  browser first and Copy link ([0088](../decisions/0088-home-screen-steps-on-android-and-copy-link.md)). The
-  install manifest shows Android four screenshots of the app
-  ([0091](../decisions/0091-install-screenshots-and-pwa-check.md)).
+  Chrome's prompt), Show me on iPhone: the browser's own buttons in order (the Page Menu and Share in Safari 27, ⋯,
+  Share and View More in Safari 26, Share in earlier Safari, then Add to Home Screen) with an arrow at the first one on
+  a phone held upright, and Safari first for a page opened inside an app
+  ([0074](../decisions/0074-home-screen-steps-point-at-the-button.md),
+  [0119](../decisions/0119-harden-add-to-home-screen.md)).
+  Not now, or closing Chrome's prompt, waits two weeks, at most three times; a prompt Chrome refuses shows the
+  browser's menu steps. Never shown once installed, nor on a computer, which keeps its browser's own install button.
+  An Android browser without Chrome's prompt (Firefox, Samsung Internet) gets the steps in its own menu from Settings;
+  a page inside an app gets a browser first and Copy link
+  ([0088](../decisions/0088-home-screen-steps-on-android-and-copy-link.md)). The install manifest shows Android four
+  screenshots of the app ([0091](../decisions/0091-install-screenshots-and-pwa-check.md)).
 - **Opening from the Home Screen.** An iPhone shows the app icon in the middle of the page colour, in the phone's
   Day or Night look, and the app keeps that icon in place until its first screen
   ([0087](../decisions/0087-an-iphone-launch-image.md)). Android draws the same from the install manifest.

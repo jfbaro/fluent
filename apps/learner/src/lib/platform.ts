@@ -10,8 +10,11 @@ export function platform(): Platform {
 }
 
 /**
- * How a phone's browser adds a page to the Home Screen when it offers no one-step prompt (decisions 0074, 0088):
- * - `more-menu`: Safari 26 or later, Share under ⋯ at the bottom right in the default Compact tabs layout;
+ * How a phone's browser adds a page to the Home Screen when it offers no one-step prompt (decisions 0074, 0088,
+ * 0119):
+ * - `page-menu`: Safari 27 or later, Share in the Page Menu at the left end of the address bar, in the default Compact
+ *   tabs layout;
+ * - `more-menu`: Safari 26, Share under ⋯ at the bottom right in the default Compact tabs layout;
  * - `toolbar`: earlier Safari, Share in the middle of the toolbar at the bottom;
  * - `other-browser`: Chrome, Firefox, Edge and others on an iPhone, or an iPad, where Share sits elsewhere and no
  *   arrow is drawn;
@@ -21,12 +24,13 @@ export function platform(): Platform {
  *   the prompt back): its own menu, ⋮ or ☰, then Add to Home screen or Install;
  * - `android-in-app`: a page opened inside an app on Android, which must open it in a browser first.
  */
-export type HomeScreenPath = 'more-menu' | 'toolbar' | 'other-browser' | 'in-app' | 'android-menu' | 'android-in-app';
+export type HomeScreenPath =
+  'page-menu' | 'more-menu' | 'toolbar' | 'other-browser' | 'in-app' | 'android-menu' | 'android-in-app';
 
 /**
- * Safari 26 reports iOS 18.6 whatever the system is, so its own `Version/` is what tells the layouts apart. Other
- * browsers name themselves (`CriOS`, `FxiOS`, `EdgiOS`); apps that open links inside themselves leave out `Safari/`
- * or name the app. On Android, a page inside an app runs in a WebView, which says `wv`.
+ * Safari 26 and later report iOS 18 whatever the system is, so Safari's own `Version/` is what tells the layouts
+ * apart. Other browsers name themselves (`CriOS`, `FxiOS`, `EdgiOS`); apps that open links inside themselves leave
+ * out `Safari/` or name the app. On Android, a page inside an app runs in a WebView, which says `wv`.
  */
 export function homeScreenPath(ua: string = navigator.userAgent): HomeScreenPath {
   if (/Android/.test(ua)) return IN_APP.test(ua) || /; wv\)/.test(ua) ? 'android-in-app' : 'android-menu';
@@ -35,7 +39,13 @@ export function homeScreenPath(ua: string = navigator.userAgent): HomeScreenPath
   if (/(CriOS|FxiOS|EdgiOS|OPiOS|OPT|GSA|DuckDuckGo)\//.test(ua)) return 'other-browser';
   const version = /Version\/(\d+)/.exec(ua);
   if (!version) return 'other-browser';
-  return Number(version[1]) >= 26 ? 'more-menu' : 'toolbar';
+  const major = Number(version[1]);
+  return major >= 27 ? 'page-menu' : major === 26 ? 'more-menu' : 'toolbar';
+}
+
+/** Safari itself on an iPhone, whose own buttons sit right under the page (decision 0074) */
+export function safariTab(path: HomeScreenPath = homeScreenPath()): boolean {
+  return path === 'page-menu' || path === 'more-menu' || path === 'toolbar';
 }
 
 /** Opened from the home screen rather than in a browser tab */
@@ -62,8 +72,18 @@ export const DESKTOP_QUERY = '(hover: hover) and (pointer: fine) and (min-width:
 export interface PromptState {
   /** Epoch ms before which the Add to Home Screen note stays hidden */
   installSnoozedUntil: number;
-  /** Times the learner chose Not now; after three the note no longer appears (Settings still offers it) */
+  /**
+   * Times the learner chose Not now or closed the browser's own install prompt; after three the note no longer
+   * appears (Settings still offers it)
+   */
   installSnoozes: number;
+  /**
+   * Fluent was installed from this browser, or opened from the Home Screen with its storage (Android), so a browser
+   * tab offers no install until the browser offers its prompt again, which it does only while Fluent is not installed
+   */
+  installed: boolean;
+  /** The first open from the Home Screen with this storage was counted (`install.opened`) */
+  openedInstalled: boolean;
   /** How often this phone is reminded, while it has a push subscription */
   reminders: 'off' | 'daily' | 'weekly' | 'monthly';
   /** The invitation to share Fluent was shown; it never shows again on this phone (Settings keeps the row) */
@@ -74,6 +94,8 @@ const KEY = 'fluent.prompts';
 const EMPTY: PromptState = {
   installSnoozedUntil: 0,
   installSnoozes: 0,
+  installed: false,
+  openedInstalled: false,
   reminders: 'off',
   shareInvited: false
 };

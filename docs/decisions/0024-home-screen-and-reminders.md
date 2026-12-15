@@ -2,6 +2,8 @@
 
 **Status.** Reminders amended by [0112](0112-reminders-only-when-asked.md): off until turned on in Settings, never offered on All done.
 
+The install flow is amended by [0119](0119-harden-add-to-home-screen.md): a refused or closed prompt, nothing on a computer or once installed, and three more counters.
+
 **Decision.** The learner app invites learners to add it to the Home Screen, offers study reminders by Web Push
 after a finished session, and tells visitors on a computer that it is made for phones. Everything runs on the
 free Workers plan with free Web Push (VAPID); no paid service is involved.

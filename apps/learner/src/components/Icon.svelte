@@ -5,6 +5,8 @@
     | 'plus'
     | 'more'
     | 'more-vertical'
+    /** Safari 27's Page Menu, at the left end of its address bar: three lines, the last one shorter */
+    | 'page-menu'
     | 'link'
     | 'search'
     | 'play'
@@ -144,6 +146,7 @@
     /><path d="M12 9.5v4" /><circle cx="12" cy="16.8" r="1.1" fill="currentColor" stroke="none" />
   {:else if name === 'share'}<path d="M12 3.5v11M8 7.5l4-4 4 4" /><path d="M8.5 10.5H6.5v10h11v-10h-2" />
   {:else if name === 'add-square'}<rect x="3.5" y="3.5" width="17" height="17" rx="4" /><path d="M12 8v8M8 12h8" />
+  {:else if name === 'page-menu'}<path d="M4.5 7h15M4.5 12h15M4.5 17h10" />
   {:else if name === 'compass'}<circle cx="12" cy="12" r="8.5" /><path d="m15.5 8.5-2 5-5 2 2-5Z" />
   {:else if name === 'bell'}<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" />
   {:else if name === 'headphones'}<path d="M4.5 15.5V12a7.5 7.5 0 0 1 15 0v3.5" /><rect
