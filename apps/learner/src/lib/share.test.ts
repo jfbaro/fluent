@@ -55,8 +55,17 @@ describe('sending the link', () => {
     expect(await sendLink(DATA, blocked)).toBe('failed');
   });
 
-  it('shares the address Fluent was opened from', () => {
-    expect(fluentAddress('https://fluent.jfbaro.workers.dev')).toBe('https://fluent.jfbaro.workers.dev/');
+  it('shares the address it is given, with a closing slash', () => {
+    expect(fluentAddress('https://fluent.barolab.dev')).toBe('https://fluent.barolab.dev/');
+  });
+
+  it('shares the address the page names, not the one it was opened from (0123)', () => {
+    vi.stubGlobal('location', { origin: 'https://fluent.jfbaro.workers.dev' });
+    vi.stubGlobal('document', {
+      querySelector: () => ({ getAttribute: () => 'https://fluent.barolab.dev/' })
+    });
+    expect(fluentAddress()).toBe('https://fluent.barolab.dev/');
+    vi.unstubAllGlobals();
   });
 });
 

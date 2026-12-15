@@ -16,8 +16,11 @@
  * `deploy -- --staging` sign in and study (tools/release/check-site.mjs). Every option below takes --staging too:
  *   npm run setup:cloudflare -- --staging
  *
- * Own domain (the domain must already be in this Cloudflare account, for example bought in Registrar):
- *   npm run setup:cloudflare -- --owner you@example.com --domain fluentenglish.app
+ * Own domain (the domain must already be in this Cloudflare account, for example bought in Registrar). Give each site
+ * its own address, staging first. The Worker answers on the new address and on its workers.dev address, which stays on
+ * for the phones installed from it (decision 0123, docs/operations/deploy.md):
+ *   npm run setup:cloudflare -- --staging --domain staging.fluent.example.dev
+ *   npm run setup:cloudflare -- --domain fluent.example.dev
  * Email codes (domain onboarded in Email Service; sending to any address needs Workers Paid):
  *   npm run setup:cloudflare -- --otp-delivery email --sender fluent@fluentenglish.app
  * Ko-fi tips in the admin (token from Ko-fi › More › API › Webhooks):
@@ -37,6 +40,7 @@ import { parseArgs } from 'node:util';
 import { releaseClips } from './clips.mjs';
 import { copyRelease } from './copy-release.mjs';
 import { d1Rows } from './d1.mjs';
+import { cleanDomain, domainConfig, waitUntilServing } from './domain.mjs';
 import { googleClient } from './google-client.mjs';
 import { listed, parityGaps } from './parity.mjs';
 import { shareSiteFiles } from './promotion.mjs';
@@ -130,7 +134,8 @@ try {
   console.log(`R2 bucket ${site.bucket} already exists (or creation was refused; check the output above).`);
 }
 
-const domain = (values.domain ?? deployment.domain ?? '').trim().toLowerCase() || null;
+const domain = cleanDomain(values.domain ?? deployment.domain);
+const { routes, vars: domainVars } = domainConfig(domain);
 const delivery = values['otp-delivery'] ?? deployment.otpDelivery ?? (values.sender ? 'email' : 'admin-relay');
 const sender = values.sender ?? deployment.sender ?? '';
 const turnstileSiteKey = values['turnstile-site-key']?.trim() ?? deployment.turnstileSiteKey ?? '';
@@ -146,9 +151,10 @@ const wranglerConfig = {
   name: site.worker,
   main: '../worker/src/index.ts',
   compatibility_date: '2026-12-10',
+  // Never off: phones installed from the workers.dev address stay there and keep updating (decision 0123)
   workers_dev: true,
   assets: { directory: '../build/worker-assets', binding: 'ASSETS', run_worker_first: true },
-  ...(domain ? { routes: [{ pattern: domain, custom_domain: true }] } : {}),
+  ...(routes ? { routes } : {}),
   d1_databases: [
     {
       binding: 'DB',
@@ -164,7 +170,8 @@ const wranglerConfig = {
     OWNER_EMAIL: owner,
     ...(turnstileSiteKey ? { TURNSTILE_SITE_KEY: turnstileSiteKey } : {}),
     ...(googleClientId ? { GOOGLE_CLIENT_ID: googleClientId } : {}),
-    VAPID_PUBLIC_KEY: deployment.vapidPublicKey
+    VAPID_PUBLIC_KEY: deployment.vapidPublicKey,
+    ...domainVars
   },
   // Study reminders that are due go out every 10 minutes (decision 0024).
   triggers: { crons: [REMINDER_CRON] },
@@ -198,6 +205,9 @@ const url = domain
   ? `https://${domain}`
   : (/https:\/\/[a-z0-9.-]+\.workers\.dev/.exec(deployOut)?.[0] ?? deployment.url);
 if (!url) throw new Error('Could not read the workers.dev URL from the deploy output.');
+// A new address can take minutes to answer (DNS, certificate). Nothing is published or saved until it does; the
+// workers.dev address is untouched meanwhile, and running the same command again picks up where this stopped.
+if (domain && url !== deployment.url) await waitUntilServing(url, { log: console.log });
 deployment.url = url;
 
 const tokenFile = site.tokenFile(root);

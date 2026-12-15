@@ -4,10 +4,11 @@
    * /admin is a separate app and never shows this. The learner can still continue in the browser.
    */
   import Brand from './Brand.svelte';
+  import { fluentOrigin } from '../lib/address.ts';
   import { t } from '../lib/i18n.svelte.ts';
 
   let { oncontinue }: { oncontinue: () => void } = $props();
-  const url = location.host;
+  const url = new URL(fluentOrigin()).host;
 </script>
 
 <div class="desktop-note" role="dialog" aria-modal="true" aria-labelledby="desktop-note-title">

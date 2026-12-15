@@ -29,7 +29,9 @@ const OWN_VALUES = [
   /^d1_databases\.\d+\.(database_name|database_id)$/,
   /^r2_buckets\.\d+\.bucket_name$/,
   /^ratelimits\.\d+\.namespace_id$/,
-  /^vars\.VAPID_PUBLIC_KEY$/
+  /^vars\.VAPID_PUBLIC_KEY$/,
+  // The address each site is known by (decision 0123)
+  /^vars\.PUBLIC_ORIGIN$/
 ];
 
 /**

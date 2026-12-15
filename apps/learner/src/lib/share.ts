@@ -6,6 +6,7 @@
  * share sheet, the address is copied instead. Fluent's server takes no part: the phone hands the link to the app
  * the learner picks, and only daily counts of these taps are kept (usage statistics).
  */
+import { fluentOrigin } from './address.ts';
 import { t } from './i18n.svelte.ts';
 import { usage } from './usage.ts';
 
@@ -20,8 +21,8 @@ export interface ShareTarget {
   clipboard?: Pick<Clipboard, 'writeText'>;
 }
 
-/** Fluent's address as the learner opened it, so a friend lands where the learner studies */
-export function fluentAddress(origin = location.origin): string {
+/** Fluent's address as the page names it (decision 0123), so a friend lands at the address Fluent is known by */
+export function fluentAddress(origin = fluentOrigin()): string {
   return `${origin}/`;
 }
 
