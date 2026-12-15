@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { browserAndSystem, homeScreenPath } from './platform.ts';
+import { homeScreenPath } from './platform.ts';
 
 const SAFARI_26 =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
@@ -63,42 +63,5 @@ describe('how an Android phone adds Fluent to the Home Screen without a prompt (
   it('needs a browser first when an app opened the page inside itself', () => {
     for (const ua of [INSTAGRAM_ANDROID, FACEBOOK_ANDROID, WEBVIEW_ANDROID])
       expect(homeScreenPath(ua), ua).toBe('android-in-app');
-  });
-});
-
-describe('browser and system in usage statistics (decision 0116)', () => {
-  it('gives iOS’s version from Safari’s own, as Safari 26 reports iOS 18.6', () => {
-    expect(browserAndSystem(SAFARI_26, false)).toEqual({ browser: 'safari 26', os: 'ios 26' });
-    expect(browserAndSystem(SAFARI_18, false)).toEqual({ browser: 'safari 18', os: 'ios 18' });
-    expect(browserAndSystem(IPAD, true)).toEqual({ browser: 'safari 26', os: 'ios 26' });
-  });
-
-  it('names other iPhone browsers and pages inside apps', () => {
-    expect(browserAndSystem(CHROME_IPHONE, false)).toEqual({ browser: 'chrome 138', os: 'ios 26' });
-    expect(browserAndSystem(FIREFOX_IPHONE, false)).toEqual({ browser: 'firefox 142', os: 'ios 26' });
-    expect(browserAndSystem(EDGE_IPHONE, false)).toEqual({ browser: 'edge 141', os: 'ios 26' });
-    expect(browserAndSystem(DUCKDUCKGO_IPHONE, false)).toEqual({ browser: 'duckduckgo 7', os: 'ios 26' });
-    expect(browserAndSystem(INSTAGRAM_IPHONE, false)).toEqual({ browser: 'in-app', os: 'ios 18' });
-    expect(browserAndSystem(FACEBOOK_IPHONE, false)).toEqual({ browser: 'in-app', os: 'ios 18' });
-  });
-
-  it('gives Android’s version only where the browser tells the real one', () => {
-    expect(browserAndSystem(ANDROID, true)).toEqual({ browser: 'chrome 131', os: 'android 14' });
-    const reduced =
-      'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36';
-    expect(browserAndSystem(reduced, true)).toEqual({ browser: 'chrome 143', os: 'android' });
-    expect(browserAndSystem(FIREFOX_ANDROID, true)).toEqual({ browser: 'firefox 133', os: 'android 14' });
-    expect(browserAndSystem(SAMSUNG_ANDROID, true)).toEqual({ browser: 'samsung 27', os: 'android 14' });
-    expect(browserAndSystem(INSTAGRAM_ANDROID, true)).toEqual({ browser: 'in-app', os: 'android 14' });
-    expect(browserAndSystem(WEBVIEW_ANDROID, true)).toEqual({ browser: 'in-app', os: 'android 14' });
-  });
-
-  it('names a computer’s system without a version', () => {
-    const mac =
-      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15';
-    expect(browserAndSystem(mac, false)).toEqual({ browser: 'safari 26', os: 'mac' });
-    const windows =
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0';
-    expect(browserAndSystem(windows, false)).toEqual({ browser: 'edge 143', os: 'windows' });
   });
 });

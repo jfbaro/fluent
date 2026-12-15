@@ -1,5 +1,6 @@
 /** Which phone and browser the learner app runs in, read once per call and never sent with any card or text. */
 import type { Platform } from '@fluent/shared/usage';
+import { IN_APP } from '@fluent/shared/user-agent';
 
 export function platform(): Platform {
   const ua = navigator.userAgent;
@@ -22,9 +23,6 @@ export function platform(): Platform {
  */
 export type HomeScreenPath = 'more-menu' | 'toolbar' | 'other-browser' | 'in-app' | 'android-menu' | 'android-in-app';
 
-/** Apps that open links inside themselves and name themselves in the user agent */
-const IN_APP = /FBAN|FBAV|FB_IAB|Instagram|LinkedInApp|TikTok|musical_ly|Snapchat|Line\//;
-
 /**
  * Safari 26 reports iOS 18.6 whatever the system is, so its own `Version/` is what tells the layouts apart. Other
  * browsers name themselves (`CriOS`, `FxiOS`, `EdgiOS`); apps that open links inside themselves leave out `Safari/`
@@ -38,48 +36,6 @@ export function homeScreenPath(ua: string = navigator.userAgent): HomeScreenPath
   const version = /Version\/(\d+)/.exec(ua);
   if (!version) return 'other-browser';
   return Number(version[1]) >= 26 ? 'more-menu' : 'toolbar';
-}
-
-/** Browsers that name themselves before the Chrome, Safari or WebKit they are built on, in the order to look for them */
-const BROWSERS: [RegExp, string][] = [
-  [/(?:CriOS)\/(\d+)/, 'chrome'],
-  [/(?:FxiOS|Firefox)\/(\d+)/, 'firefox'],
-  [/(?:EdgiOS|EdgA|Edg)\/(\d+)/, 'edge'],
-  [/(?:OPiOS|OPT|OPR)\/(\d+)/, 'opera'],
-  [/SamsungBrowser\/(\d+)/, 'samsung'],
-  [/DuckDuckGo\/(\d+)/, 'duckduckgo'],
-  [/GSA\/(\d+)/, 'google'],
-  [/Chrome\/(\d+)/, 'chrome'],
-  [/Version\/(\d+)[\d.]* (?:Mobile\/\w+ )?Safari\//, 'safari']
-];
-
-/**
- * The browser and the system with their major versions, as usage statistics report them ("safari 26", "ios 26",
- * "chrome 143", "android 15"): enough to tell which release breaks where, never a model or a full version (decision
- * 0116). Safari 26 reports iOS 18.6 whatever the system is, and its `Version/` follows the system, so it gives iOS's
- * version; Chrome on Android reports Android 10 whatever the system is, so no version is given then. A page inside an
- * app (Instagram, Facebook, a WebView) is "in-app".
- */
-export function browserAndSystem(
-  ua: string = navigator.userAgent,
-  touch: boolean = navigator.maxTouchPoints > 1
-): { browser: string; os: string } {
-  const named = (name: string, version: string | undefined) => (version ? `${name} ${Number(version)}` : name);
-  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touch);
-  let os = 'other';
-  if (ios) os = named('ios', /Version\/(\d+)/.exec(ua)?.[1] ?? /OS (\d+)_/.exec(ua)?.[1]);
-  else if (/Android/.test(ua))
-    os = /Android 10; K\)/.test(ua) ? 'android' : named('android', /Android (\d+)/.exec(ua)?.[1]);
-  else if (/CrOS/.test(ua)) os = 'chromeos';
-  else if (/Windows/.test(ua)) os = 'windows';
-  else if (/Macintosh/.test(ua)) os = 'mac';
-  else if (/Linux/.test(ua)) os = 'linux';
-  if (IN_APP.test(ua) || /; wv\)/.test(ua) || (ios && !/ Safari\//.test(ua))) return { browser: 'in-app', os };
-  for (const [re, name] of BROWSERS) {
-    const version = re.exec(ua)?.[1];
-    if (version) return { browser: named(name, version), os };
-  }
-  return { browser: ios ? 'webkit' : 'other', os };
 }
 
 /** Opened from the home screen rather than in a browser tab */

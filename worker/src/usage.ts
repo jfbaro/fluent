@@ -7,7 +7,8 @@
  *
  * Each (user, install, day) keeps only its highest revision, so retries and repeated uploads of a
  * day that is still growing are harmless. Faults (decision 0116) arrive inside the days and are read by health.ts;
- * while the owner has their details switched off, they are dropped here and the answer tells phones to stop.
+ * while the owner has their details switched off, they are dropped here and the answer tells phones to stop. The
+ * browser and system each day names are read here from the upload's User-Agent header.
  */
 import {
   HISTOGRAM_NAMES,
@@ -29,6 +30,7 @@ import { exceededLimit } from './protection.ts';
 import { HttpError, json, readJson } from './http.ts';
 import { cohorts, stopped, type LearnerActivity } from './retention.ts';
 import { DAY_MS, utcDay } from '@fluent/shared/time';
+import { browserAndSystem } from '@fluent/shared/user-agent';
 
 const INSTALL_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const REPORT_DAYS = [7, 30, 90];
@@ -58,6 +60,8 @@ export async function receiveUsage(request: Request, env: Env): Promise<Response
 
   const now = Date.now();
   const diagnostics = await diagnosticsOn(env);
+  // The browser and system come from the upload's own header (decision 0116), so no phone carries a parser for them
+  const agent = request.headers.get('User-Agent') ?? '';
   // Days are UTC days (decision 0015). Device clocks drift; a day more than one day ahead of the server, or older
   // than the device keeps, is refused.
   const latest = utcDay(now + DAY_MS);
@@ -70,6 +74,7 @@ export async function receiveUsage(request: Request, env: Env): Promise<Response
     if (!data || data.day !== entry.day || typeof revision !== 'number' || !Number.isInteger(revision) || revision < 1)
       continue;
     if (!diagnostics) delete data.faults;
+    Object.assign(data.context, browserAndSystem(agent, data.context.platform));
     if (data.day > latest || data.day < earliest) {
       accepted.push({ day: data.day, revision }); // acknowledged so the device stops resending it
       continue;

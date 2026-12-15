@@ -35,7 +35,7 @@ import { currentRelease, pageGeneration, releaseName } from './content.ts';
 import { codePlace, eventPlace, faultName } from './faults.ts';
 import { encodeLayout } from './gestures.ts';
 import { Interactions } from './interactions.ts';
-import { browserAndSystem, platform, prefersReducedMotion, standalone } from './platform.ts';
+import { platform, prefersReducedMotion, standalone } from './platform.ts';
 import { nightShown, settings } from './settings.svelte.ts';
 import { startsNewSession } from './session.ts';
 import { sw } from './sw-client.svelte.ts';
@@ -579,8 +579,7 @@ class UsageCollector {
     };
     const release = releaseName('·');
     if (release) context.release = release;
-    // Which browser and system a fault happens on, and why a newer release waits (decision 0116)
-    Object.assign(context, browserAndSystem());
+    // Why a newer release waits (decision 0116). The browser and system come from the upload's User-Agent (Worker).
     if (sw.status.updateWaitsFor) context.updateWaits = sw.status.updateWaitsFor;
     day.context = { ...day.context, ...context };
     if (this.storageDay !== day.day) {

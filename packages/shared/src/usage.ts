@@ -91,9 +91,9 @@ export interface UsageContext {
   planDone?: number;
   /** Cards in today's plan as the progress ring counts them at that moment (hidden left out, Keep going rounds added) */
   planTotal?: number;
-  /** Browser and its major version, for example "safari 26" or "chrome 143" (decision 0116) */
+  /** Browser and its major version, for example "safari 26" or "chrome 143", named by the Worker (decision 0116) */
   browser?: string;
-  /** System and, where the browser tells it, its major version, for example "ios 26" or "android" (decision 0116) */
+  /** System and, where the browser tells it, its major version: "ios 26", "android" (Worker, decision 0116) */
   os?: string;
   /** What a newer release found by the service worker waits for, while one does (decisions 0106, 0116) */
   updateWaits?: 'download' | 'sign-in' | 'space';
@@ -330,7 +330,7 @@ const ENUMS: Partial<Record<keyof UsageContext, readonly unknown[]>> = {
   speed: [1, 0.75, 0.5],
   updateWaits: ['download', 'sign-in', 'space']
 };
-/** Browser or system as platform.ts names it: a short lowercase name, and a major version when there is one */
+/** Browser or system as user-agent.ts names it: a short lowercase name, and a major version when there is one */
 const BROWSER_RE = /^[a-z][a-z-]{1,15}( \d{1,4})?$/;
 const BOOLEANS: (keyof UsageContext)[] = ['standalone', 'reducedMotion', 'persisted', 'offlineReady', 'fullLibrary'];
 const NUMBERS: Partial<Record<keyof UsageContext, [number, number]>> = {

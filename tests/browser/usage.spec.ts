@@ -310,16 +310,20 @@ test.describe('faults (decision 0116)', () => {
     const local = JSON.stringify(await localUsageDays(page));
     expect(local).not.toContain('private note');
     expect(local).not.toContain('jean@example.com');
+    // Nor does the phone name its browser: the Worker reads it from the upload's User-Agent header
+    expect(local).not.toContain('"browser"');
     await uploadEverything(page);
 
     // What the server kept, from the admin's export: Safari lets a test see a page's requests only while no service
     // worker controls it, so the upload itself cannot be watched there
     const stored = JSON.parse((await admin.call('GET', '/api/v1/admin/usage/export?days=7')).body) as {
       email: string;
-      data: { faults?: { where: string }[] };
+      data: { faults?: { where: string }[]; context: { browser?: string; os?: string } };
     }[];
-    const places = stored.filter((r) => r.email === email).flatMap((r) => (r.data.faults ?? []).map((f) => f.where));
-    expect(places).toContain(`${file}:1:2345`);
+    const day = stored.find((r) => r.email === email && r.data.faults?.some((f) => f.where === `${file}:1:2345`));
+    expect(day, 'the day with the fault').toBeTruthy();
+    expect(day!.data.context.browser).toMatch(/^[a-z][a-z-]+( \d+)?$/);
+    expect(day!.data.context.os).toMatch(/^[a-z][a-z-]+( \d+)?$/);
     expect(JSON.stringify(stored)).not.toContain('private note');
 
     const health = (await admin.call('GET', '/api/v1/admin/health?days=7')).json();

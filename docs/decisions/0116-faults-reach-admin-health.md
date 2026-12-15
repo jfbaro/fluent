@@ -67,7 +67,11 @@ frame pacing per release, and kept Worker logs (0017). What it could not do:
   early. Counters go on. Each site has its own switch, like `signUp` (decision 0077).
 - **Browser and system.** The day's context gains `browser` and `os` with major versions only ("safari 26",
   "ios 26", "chrome 143", "android 15", "samsung 29", "in-app"), and `updateWaits` (what a newer release waits for,
-  0106). Chrome on Android tells every site Android 10, so then it says only "android". No model, no full version.
+  0106). The Worker names the browser and system from the upload's User-Agent header
+  (`packages/shared/src/user-agent.ts`), so phones carry no parser and a new browser needs only a Worker change. An
+  iPad that asks for the desktop site says Macintosh; the day's `platform`, which the phone works out from its touch
+  screen, still makes it iOS. Chrome on Android tells every site Android 10, so then it says only "android". No
+  model, no full version.
 - **Admin › Health** (new section, English as the admin is, 0036): for each release and each browser and system,
   phones, launches, launch time, smooth frames and the problems (crashes, failed launches, errors, failed saves,
   audio, offline, space); the faults (kind, error, where, times, phones, releases, browsers); storage (nearly full,
@@ -93,6 +97,8 @@ Turning usage statistics off in Settings › Advanced still stops every upload; 
   phone's split screen) can count a crash that did not happen.
 - A phone reports only when it uploads: one never online again, signed out for more than 7 days, or with statistics
   off never reports.
+- A day's browser and system are those of the upload that carries it: a browser updated between a fault and its
+  upload counts the fault on the new version.
 - file:line:column points into minified code. Old releases stay published, so the live `/assets/` file still has it;
   no source maps are published. The runbook shows how to read the code around it.
 - Real phones were not tested (cloud container): Safari behaviour comes from CI's WebKit. Chrome's quota override
@@ -120,8 +126,9 @@ Turning usage statistics off in Settings › Advanced still stops every upload; 
 
 **Consequences.**
 
-- Size: the scripts before the first card grow 1.9 KB gzipped (115.9 to 117.8 of 120 KB), all learner scripts 159.9
-  to 161.8 of 164 KB, the service worker 8.6 to 9.5 of 12 KB. Admin scripts reach 48.0 KB, so
+- Size, against main at c6d7438: the scripts before the first card grow 1.6 KB gzipped (117.8 to 119.4 of 120 KB),
+  all learner scripts 164.1 to 165.7 of 166 KB, the service worker 8.7 to 9.6 of 12 KB. Naming the browser in the
+  Worker rather than on the phone keeps 0.4 KB of that off the phone. Admin scripts go from 45.3 to 48.2 KB, so
   `tools/quality/budgets.json` moves the admin from 48 to 50 KB: the admin is online only and never on a learner's
   path.
 - Speed: frame pacing with the CPU slowed 4 times (`npm run test:perf`, twice on main and twice with this change):
