@@ -1,7 +1,7 @@
 /**
  * Studying (requirements: Study, Gestures, Scheduling; decisions 0059 and 0070): a tap turns the card either way, left
  * and right rate Missed it or Knew it from either face (decision 0096: Missed it rates from the front too),
- * up is Know it by heart, down and Hide card hide on both faces, Undo, the keyboard, the count, the cards that come
+ * up is Mastered, down and Hide card hide on both faces, Undo, the keyboard, the count, the cards that come
  * back and the end states; new cards at the learner's level (decision 0082).
  */
 import { readFileSync } from 'node:fs';
@@ -141,7 +141,43 @@ const heroOutOfSight = (page: Page) =>
   });
 
 test.describe('faces', () => {
-  test('the front shows the expression, its player, both ratings, Know it by heart, Hide card and the plan count @smoke', async ({
+  test('the four actions are aligned: names of up and down on the card’s middle line, two equal buttons, equal space above and below them (decision 0130)', async ({
+    learner: { page }
+  }) => {
+    await putTipsAway(page);
+    await cardAtRest(page);
+    for (const [width, height] of [
+      [390, 844],
+      [320, 568]
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/');
+      await cardAtRest(page);
+      const box = async (selector: string) => (await page.locator(`article.card ${selector}`).boundingBox())!;
+      const card = await box('');
+      const upName = await box('.slot-up .swipe-name');
+      const downName = await box('.slot-down .swipe-name');
+      const up = await box('.slot-up');
+      const down = await box('.slot-down');
+      const left = await box('.rating-left');
+      const right = await box('.rating-right');
+      const middle = card.x + card.width / 2;
+      const where = `${width} pt`;
+      expect(Math.abs(upName.x + upName.width / 2 - middle), `${where}: up on the middle line`).toBeLessThan(1);
+      expect(Math.abs(downName.x + downName.width / 2 - middle), `${where}: down on the middle line`).toBeLessThan(1);
+      expect(Math.abs(left.width - right.width), `${where}: equal buttons`).toBeLessThan(1);
+      expect(Math.abs(left.y - right.y), `${where}: buttons on one row`).toBeLessThan(1);
+      expect(
+        Math.abs(left.x + left.width / 2 + (right.x + right.width / 2) - 2 * middle),
+        `${where}: the buttons are centred on the card`
+      ).toBeLessThan(1);
+      const above = left.y - (up.y + up.height);
+      const below = down.y - (left.y + left.height);
+      expect(Math.abs(above - below), `${where}: equal space above and below the buttons`).toBeLessThan(1);
+    }
+  });
+
+  test('the front shows the expression, its player, both ratings, Mastered, Hide card and the plan count @smoke', async ({
     learner: { page }
   }) => {
     await expect(page.locator('article.card')).toHaveAttribute('data-face', 'question');
@@ -149,8 +185,8 @@ test.describe('faces', () => {
     expect(await heroOutOfSight(page)).toBe(false);
     await expect(page.getByRole('button', { name: 'Play pronunciation' })).toBeVisible();
     await expect(page.locator('article.card button.rating')).toHaveText(['Missed it', 'Knew it']);
-    await expect(page.getByRole('button', { name: 'Know it by heart' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Know it by heart' })).toHaveAttribute('aria-keyshortcuts', '3');
+    await expect(page.getByRole('button', { name: 'Mastered' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Mastered' })).toHaveAttribute('aria-keyshortcuts', '3');
     await expect(page.getByRole('button', { name: 'Hide card' })).toBeVisible();
     // A tap on the card turns it; the keyboard and screen readers have a button that does the same
     await expect(page.getByRole('button', { name: 'Show meaning' })).toHaveCount(1);
@@ -173,7 +209,7 @@ test.describe('faces', () => {
     await expect(page.locator('article.card button.rating')).toHaveText(['Missed it', 'Knew it']);
     await expect(page.locator('article.card button.rating-left')).toHaveAttribute('aria-keyshortcuts', '1');
     await expect(page.locator('article.card button.rating-right')).toHaveAttribute('aria-keyshortcuts', '2');
-    await expect(page.getByRole('button', { name: 'Know it by heart' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Mastered' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Hide card' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Show expression' })).toHaveCount(1);
     await expect(page.getByRole('button', { name: /^Review/ })).toHaveCount(0);
@@ -183,7 +219,7 @@ test.describe('faces', () => {
   });
 
   test(
-    'Hide card shows its swipe as the other gestures do: the down arrow on its button, its drag label and what it did, in the type of Know it by heart, under it, in every language (R99)',
+    'Hide card shows its swipe as the other gestures do: the down arrow on its button, its drag label and what it did, in the type of Mastered, under it, in every language (R99)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       await putTipsAway(page);
@@ -211,20 +247,25 @@ test.describe('faces', () => {
         for (const face of ['front', 'back'] as const) {
           if (face === 'back') await showMeaning(page);
           const where = `${code}, ${face}`;
-          expect(await svgOf('article.card button.known'), `${where}: Know it by heart shows the up arrow`).toBe(up);
-          expect(await svgOf('article.card button.hide'), `${where}: Hide card shows the down arrow`).toBe(down);
-          expect(await look('article.card button.hide'), `${where}: one type for both`).toEqual(
-            await look('article.card button.known')
-          );
-          const known = (await page.locator('article.card button.known').boundingBox())!;
-          const hide = (await page.locator('article.card button.hide').boundingBox())!;
-          expect(hide.y, `${where}: up above down`).toBeGreaterThanOrEqual(known.y + known.height - 1);
-          const knownArrow = (await page.locator('article.card button.known svg').boundingBox())!;
-          const hideArrow = (await page.locator('article.card button.hide svg').boundingBox())!;
-          expect(Math.abs(hideArrow.x - knownArrow.x), `${where}: the two arrows line up`).toBeLessThan(1);
+          expect(await svgOf('article.card button.slot-up'), `${where}: Mastered shows the up arrow`).toBe(up);
+          expect(await svgOf('article.card button.slot-down'), `${where}: Hide card shows the down arrow`).toBe(down);
+          const [upLook, downLook] = [
+            await look('article.card button.slot-up'),
+            await look('article.card button.slot-down')
+          ];
+          expect({ size: downLook.size, weight: downLook.weight }, `${where}: one size and weight for both`).toEqual({
+            size: upLook.size,
+            weight: upLook.weight
+          });
+          // They stand where their swipes go: up above the two buttons, down below them (decision 0130)
+          const upBox = (await page.locator('article.card button.slot-up').boundingBox())!;
+          const downBox = (await page.locator('article.card button.slot-down').boundingBox())!;
+          const left = (await page.locator('article.card button.rating-left').boundingBox())!;
+          expect(left.y, `${where}: Mastered above the buttons`).toBeGreaterThanOrEqual(upBox.y + upBox.height - 1);
+          expect(downBox.y, `${where}: Hide card below the buttons`).toBeGreaterThanOrEqual(left.y + left.height - 1);
         }
       }
-      // A drag down names Hide card with the down arrow, as a drag up names Know it by heart with the up arrow
+      // A drag down names Hide card with the down arrow, as a drag up names Mastered with the up arrow
       await page.goto('/');
       await cardAtRest(page);
       const box = (await page.locator('article.card').boundingBox())!;
@@ -642,14 +683,14 @@ test.describe('rating', () => {
     }
   );
 
-  test('the buttons rate on either face: Missed it on the left, Knew it on the right, Know it by heart below', async ({
+  test('the buttons rate on either face: Missed it on the left, Knew it on the right, Mastered below', async ({
     learner: { page }
   }) => {
     for (const [face, button, label] of [
       ['back', 'button.rating-left', 'Missed it'],
       ['front', 'button.rating-right', 'Knew it'],
-      ['front', 'button.known', 'Know it by heart'],
-      ['back', 'button.known', 'Know it by heart']
+      ['front', 'button.slot-up', 'Mastered'],
+      ['back', 'button.slot-up', 'Mastered']
     ] as const) {
       const term = await heroText(page);
       if (face === 'back') await showMeaning(page);
@@ -659,7 +700,7 @@ test.describe('rating', () => {
       await expect.poll(() => heroText(page)).not.toBe(term);
       await settle();
     }
-    expect(await savedGrades(page), 'Know it by heart is the FSRS grade Easy').toEqual([1, 3, 4, 4]);
+    expect(await savedGrades(page), 'Mastered is the FSRS grade Easy').toEqual([1, 3, 4, 4]);
   });
 
   test('a tap that lands on a rating button while the card is still turning does not rate', async ({
@@ -749,7 +790,7 @@ test.describe('rating', () => {
     test.use({ viewport: WHOLE_IPHONE_15 });
 
     test(
-      'a swipe up rates Know it by heart from either face, while the text fits (R90)',
+      'a swipe up rates Mastered from either face, while the text fits (R90)',
       { tag: '@regression' },
       async ({ learner: { page } }) => {
         await putTipsAway(page);
@@ -758,11 +799,11 @@ test.describe('rating', () => {
           if (face === 'back') await showMeaning(page);
           await expect(page.locator('article.card.text-scrolls'), 'the text fits, so up is the card’s').toHaveCount(0);
           await swipeCard(page, 0, -220);
-          await expect(toast(page)).toContainText('Know it by heart');
+          await expect(toast(page)).toContainText('Mastered');
           await expect.poll(() => heroText(page)).not.toBe(term);
           await settle();
         }
-        expect(await savedGrades(page), 'Know it by heart is the FSRS grade Easy').toEqual([4, 4]);
+        expect(await savedGrades(page), 'Mastered is the FSRS grade Easy').toEqual([4, 4]);
       }
     );
 
@@ -815,8 +856,8 @@ test.describe('rating', () => {
     await expect(page.locator('dialog[open]'), 'down did not ask to hide').toHaveCount(0);
     await expect(toast(page)).toHaveCount(0);
     expect(await savedGrades(page)).toEqual([]);
-    await page.getByRole('button', { name: 'Know it by heart' }).click();
-    await expect(toast(page)).toContainText('Know it by heart');
+    await page.getByRole('button', { name: 'Mastered' }).click();
+    await expect(toast(page)).toContainText('Mastered');
     expect(await savedGrades(page)).toEqual([4]);
   });
 
@@ -918,8 +959,8 @@ test.describe('rating', () => {
     for (const [key, label, face] of [
       ['1', 'Missed it', 'answer'],
       ['2', 'Knew it', 'question'],
-      ['3', 'Know it by heart', 'question'],
-      ['3', 'Know it by heart', 'answer']
+      ['3', 'Mastered', 'question'],
+      ['3', 'Mastered', 'answer']
     ] as const) {
       const term = await heroText(page);
       await cardAtRest(page);
@@ -1377,7 +1418,7 @@ test.describe('the counter at the top (decision 0111)', () => {
     await expect(tally(page, 'knew')).toHaveAttribute('aria-label', 'Knew it: 1');
     await settle();
     await page.keyboard.press('3');
-    await expect(tally(page, 'known')).toHaveAttribute('aria-label', 'Know it by heart: 1');
+    await expect(tally(page, 'known')).toHaveAttribute('aria-label', 'Mastered: 1');
     await settle();
     await page.getByRole('button', { name: 'Hide card' }).click();
     await page.locator('dialog[open] .btn-primary').click();

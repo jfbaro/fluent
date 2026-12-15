@@ -3,7 +3,7 @@
  * 0072-swipes-slide-away.md).
  *
  * The same on both faces. The card follows the finger: a sideways drag heads for the rating its side carries
- * (lib/gestures.ts), a drag up for Know it by heart, and a drag down for Hide card. Released past the threshold, it
+ * (lib/gestures.ts), a drag up for Mastered, and a drag down for Hide card. Released past the threshold, it
  * acts and the card slides away. Up and down are the card's only while its text fits: when the text scrolls, they belong to
  * scrolling and the buttons stay. A short touch that does not move is a tap.
  *

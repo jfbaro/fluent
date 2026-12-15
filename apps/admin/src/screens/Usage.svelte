@@ -87,7 +87,7 @@
     sharesKeeping(3, [
       ['Knew it', c(totals, 'rate.knew')],
       ['Missed it', c(totals, 'rate.missed')],
-      ['Know it by heart', c(totals, 'rate.known')],
+      ['Mastered', c(totals, 'rate.known')],
       ['Effortless (before two ratings)', c(totals, 'rate.effortless')],
       ['Recalled (before two ratings)', c(totals, 'rate.recalled')],
       ['Really hard (before two ratings)', c(totals, 'rate.reallyHard')]

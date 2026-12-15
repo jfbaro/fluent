@@ -314,7 +314,7 @@ async function tappable(page: Page, selector: string): Promise<boolean> {
 }
 
 test(
-  'a long expression on a short phone keeps the meaning, the ratings, Know it by heart and Hide card within reach on both faces (R14)',
+  'a long expression on a short phone keeps the meaning, the ratings, Mastered and Hide card within reach on both faces (R14)',
   { tag: '@regression' },
   async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
@@ -326,7 +326,7 @@ test(
     );
     await page.goto('/');
     await expect(page.locator('article.card .hero')).toContainText('lead a horse');
-    const controls = ['button.rating-left', 'button.rating-right', 'button.known', 'button.hide'];
+    const controls = ['button.rating-left', 'button.rating-right', 'button.slot-up', 'button.slot-down'];
     for (const control of controls) expect(await tappable(page, control), `front: ${control}`).toBe(true);
     await showMeaning(page);
     await page.waitForFunction(() => !document.querySelector('.card-copy'));

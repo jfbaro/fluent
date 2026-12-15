@@ -8,7 +8,7 @@ record that names the one it supersedes.
 | --- | --- | --- |
 | [0001](0001-one-worker-at-one-address.md) | One Cloudflare Worker: learner at `/`, admin at `/admin`, API at `/api/v1` | Accepted, amended by 0123 |
 | [0002](0002-learning-history-stays-on-the-device.md) | Learning history stays on the device | Superseded by 0114 (amended by 0011) |
-| [0003](0003-mockups-are-the-visual-authority.md) | The mockups decide visuals and copy; Night is derived from the paired study screens | Accepted, amended by 0012, 0052, 0059, 0095, 0100 and 0111 |
+| [0003](0003-mockups-are-the-visual-authority.md) | The mockups decide visuals and copy; Night is derived from the paired study screens | Accepted, amended by 0012, 0052, 0059, 0095, 0100, 0111 and 0130 |
 | [0004](0004-lookahead-and-update-discovery.md) | Two-card audio lookahead and background update discovery | Accepted, amended by 0055 |
 | [0005](0005-audio-scope-and-format.md) | US audio for expression, meaning and example; content-addressed 64 kbps MP3 | Accepted, amended by 0046 |
 | [0006](0006-device-voice-until-recordings-exist.md) | The device voice plays until a recorded clip exists | Accepted, amended by 0092 |
@@ -98,7 +98,7 @@ record that names the one it supersedes.
 | [0091](0091-install-screenshots-and-pwa-check.md) | Four screenshots and the education category in the install manifest; pwa-check pinned in CI with its understood warnings listed | Accepted |
 | [0092](0092-one-paid-run-for-english.md) | One paid run completes the English recordings of catalog v10, and the front of a card, the welcome's too, is never read by the phone's voice | Accepted |
 | [0093](0093-translate-follows-the-browsers-language.md) | Translate shows the browser's Portuguese, Spanish or French and is off without one; the copy says "your language"; Settings can still pick a language or turn it off | Accepted, amended by 0118 (English interface) |
-| [0095](0095-hide-card-reads-like-the-other-gestures.md) | Hide card shows its down arrow on its button, drag label and result, in the type of Know it by heart, under it in every language | Accepted |
+| [0095](0095-hide-card-reads-like-the-other-gestures.md) | Hide card shows its down arrow on its button, drag label and result, in the type of Know it by heart, under it in every language | Accepted, buttons amended by 0130 |
 | [0096](0096-missed-it-rates-from-the-front.md) | Missed it rates from the front by swipe, button or key, as the other ratings do; a swipe never turns the card | Accepted |
 | [0097](0097-the-play-triangle-centres-by-its-weight.md) | The play triangle is drawn with its weight on the middle of its box, so it looks centred in any circle; no button nudges it | Accepted |
 | [0099](0099-listen-plays-missed-expressions-then-the-whole-catalog.md) | Listen plays the missed expressions not heard since, hardest first or shuffled, then the whole catalog, hard cards first and easier ones coming in after 30%; a new speed applies at once | Accepted |
@@ -127,6 +127,7 @@ record that names the one it supersedes.
 | [0122](0122-fluent-is-open-source.md) | Fluent's code is open source under the MIT license (not the catalog, audio, name or icon); Support Fluent and the end of Settings say so, with the GitHub link | Accepted |
 | [0123](0123-fluent-has-its-own-address-and-the-old-one-stays.md) | Fluent has its own address (`fluent.barolab.dev`, staging `staging.fluent.barolab.dev`) added to the same Workers; the `workers.dev` addresses keep serving, never redirected, so installed phones keep updating; links the app shares name the new address; a learner moves by backup, or by sign-in once progress sync ships | Accepted |
 | [0124](0124-open-the-mailbox-from-the-code-screen.md) | The code screen has an "Open Gmail" (or Outlook, Yahoo, iCloud, Proton) button that opens the provider's plain web inbox (a Gmail search link failed on an iPhone, R135); unknown domains show none; the sign-in options say whether codes are emailed | Accepted |
+| [0130](0130-the-four-swipes-are-the-learners-to-assign.md) | Each of the four swipes (left, right, up, down) carries one of Missed it, Knew it, Mastered (was Know it by heart) and Hide card, each action once; choosing swaps; the actions sit where their swipes go (up above, two buttons, down below); defaults stay; per phone; the rule that up and down scroll long text stays with the direction | Accepted |
 | [0142](0142-the-admin-is-set-for-a-desk.md) | From 1024 px the admin sets the learner's type, control and corner tokens one step down (14 px text, 36 px controls, 16 px panels); phones and tablets keep the learner's sizes; admin styles budget 7.5 KB | Accepted |
 | [0144](0144-listen-shows-its-choices-on-first-use-only.md) | Listen's four choices show on its first screen until a pass has played; afterwards the screen shows where it stopped, Continue and Start from the beginning, and a top-bar icon opens Settings › Listen | Accepted |
 | [0145](0145-settings-groups-by-subject.md) | Settings has an account card and three groups of eleven rows, none a switch; Study, Appearance & language, Account & data and About Fluent hold the rest, and Advanced is gone | Accepted |

@@ -194,7 +194,7 @@ describe('Listen rating facts', () => {
     expect(missedAt.has('b')).toBe(false);
   });
 
-  it('leaves a card out while its latest rating is Know it by heart', () => {
+  it('leaves a card out while its latest rating is Mastered', () => {
     const rows = history({ a: [4, 1], b: [1, 4], c: [3] });
     expect([...ratingFacts(rows).byHeart]).toEqual(['a']);
   });
