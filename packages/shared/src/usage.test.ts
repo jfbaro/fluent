@@ -64,6 +64,7 @@ describe('usage summaries', () => {
     const d = emptyDay('2026-12-12');
     addCount(d, 'screen.library', 4);
     addTiming(d, 'audioStartMs', 120);
+    addTiming(d, 'listenStartMs', 1200);
     const raw = {
       ...d,
       counters: { ...d.counters, 'BAD NAME': 1, 'rate.recalled': -1 },
@@ -84,6 +85,7 @@ describe('usage summaries', () => {
       viewport: 390
     });
     expect(clean?.timings.audioStartMs?.[2]).toBe(1);
+    expect(clean?.timings.listenStartMs?.[2]).toBe(1);
   });
 
   it('rejects malformed days', () => {

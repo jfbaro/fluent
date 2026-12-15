@@ -12,6 +12,7 @@ import {
   footShowsEdge,
   idbAll,
   localCount,
+  localUsageDays,
   offlineReady,
   openTab,
   screenSettled,
@@ -115,6 +116,22 @@ test.describe('playing', () => {
     // The next expression starts by itself once this one has played.
     await expect(page.getByText('2 of 12 expressions')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('.hero')).not.toHaveText(first);
+  });
+
+  test('how long Play my list took to the first sound is counted, with no card or text (0125)', async ({
+    learner: { page }
+  }) => {
+    await openListen(page);
+    await page.getByRole('button', { name: 'Play my list' }).click();
+    await expect(page.getByText('Introduction')).toBeVisible();
+    await expect
+      .poll(async () =>
+        (await localUsageDays(page)).reduce(
+          (n, d) => n + (d.data.timings.listenStartMs ?? []).reduce((a, b) => a + b, 0),
+          0
+        )
+      )
+      .toBe(1);
   });
 
   test(
