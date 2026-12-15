@@ -1,32 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { mailboxFor } from './mailbox.ts';
 
-const SENDER = 'auth@fluent.barolab.dev';
-
 describe('the mailbox to open for a sign-in address', () => {
-  it('opens Gmail on the right account, searching for our sender in every folder', () => {
-    expect(mailboxFor('jean@gmail.com', SENDER)).toEqual({
-      name: 'Gmail',
-      url: 'https://mail.google.com/mail/u/jean%40gmail.com/#search/from%3Aauth%40fluent.barolab.dev%20in%3Aanywhere'
-    });
-    expect(mailboxFor('Jean@GoogleMail.com', SENDER)?.name).toBe('Gmail');
+  it('opens Gmail’s plain inbox, with no account or search in the link, which showed "Temporary Error (404)" in Chrome on an iPhone (R135)', () => {
+    for (const email of ['jean@gmail.com', 'Jean@GoogleMail.com']) {
+      const mailbox = mailboxFor(email);
+      expect(mailbox, email).toEqual({ name: 'Gmail', url: 'https://mail.google.com/mail/' });
+      expect(mailbox!.url).not.toMatch(/[@#%?]|\/u\//);
+    }
   });
 
-  it('opens plain Gmail when the sender is not known', () => {
-    expect(mailboxFor('jean@gmail.com', null)?.url).toBe('https://mail.google.com/mail/u/jean%40gmail.com/');
-    expect(mailboxFor('jean@gmail.com', 'not an address')?.url).toBe(
-      'https://mail.google.com/mail/u/jean%40gmail.com/'
-    );
-  });
-
-  it('opens the inbox of the other big providers, with no search it could get wrong', () => {
-    expect(mailboxFor('a@outlook.com', SENDER)).toEqual({ name: 'Outlook', url: 'https://outlook.live.com/mail/' });
-    expect(mailboxFor('a@hotmail.com.br', SENDER)?.name).toBe('Outlook');
-    expect(mailboxFor('a@live.com', SENDER)?.name).toBe('Outlook');
-    expect(mailboxFor('a@yahoo.com.br', SENDER)).toEqual({ name: 'Yahoo Mail', url: 'https://mail.yahoo.com/' });
-    expect(mailboxFor('a@icloud.com', SENDER)).toEqual({ name: 'iCloud Mail', url: 'https://www.icloud.com/mail' });
-    expect(mailboxFor('a@me.com', SENDER)?.name).toBe('iCloud Mail');
-    expect(mailboxFor('a@proton.me', SENDER)).toEqual({ name: 'Proton Mail', url: 'https://mail.proton.me/' });
+  it('opens the web inbox of the other big providers', () => {
+    expect(mailboxFor('a@outlook.com')).toEqual({ name: 'Outlook', url: 'https://outlook.live.com/mail/' });
+    expect(mailboxFor('a@hotmail.com.br')?.name).toBe('Outlook');
+    expect(mailboxFor('a@live.com')?.name).toBe('Outlook');
+    expect(mailboxFor('a@yahoo.com.br')).toEqual({ name: 'Yahoo Mail', url: 'https://mail.yahoo.com/' });
+    expect(mailboxFor('a@icloud.com')).toEqual({ name: 'iCloud Mail', url: 'https://www.icloud.com/mail' });
+    expect(mailboxFor('a@me.com')?.name).toBe('iCloud Mail');
+    expect(mailboxFor('a@proton.me')).toEqual({ name: 'Proton Mail', url: 'https://mail.proton.me/' });
   });
 
   it('shows nothing for a provider it is not sure of, a look-alike domain or something that is not an address', () => {
@@ -39,6 +30,6 @@ describe('the mailbox to open for a sign-in address', () => {
       '',
       'a@'
     ])
-      expect(mailboxFor(email, SENDER), email).toBeNull();
+      expect(mailboxFor(email), email).toBeNull();
   });
 });

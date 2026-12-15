@@ -37,7 +37,7 @@ async function barColour(page: Page): Promise<string | null> {
 }
 
 test(
-  'Appearance: Automatic follows the phone, the browser bar included, as it changes (R135)',
+  'Appearance: Automatic follows the phone, the browser bar included, as it changes (R136)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {
     await page.emulateMedia({ colorScheme: 'light' });

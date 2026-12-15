@@ -28,4 +28,4 @@ until a reload, and an explicit Day or Night could not be told apart from Automa
 - Someone who sees different looks in two browsers is told why, on the screen where they would look for it.
 - The choice is still kept per browser or app, not in the account. Moving it to the account would be a new
   decision.
-- Regression R135.
+- Regression R136.
