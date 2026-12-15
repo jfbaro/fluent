@@ -133,12 +133,12 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   up, it slows near the top of the screen, so its label stays in sight).
   Released far or fast enough it slides off the screen at the finger's speed while the rating is saved, and the
   next card rises in from beneath; a button or key sends it the way its swipe goes. Undo slides the card back in
-  from where it left. A turn between the faces (a tap, Space or Enter) moves only the words: those of the face
-  being left fly up and fade, and the other face's rise into their place; the card and its buttons stay still
-  (decision 0100). A short, reversed or
+  from where it left. Only a turn between the faces (a tap, Space or Enter) turns like a coin, and the welcome's card
+  to try turns the same way (decision 0127). A short, reversed or
   interrupted drag returns to rest without recording anything. On Android and on
   iPhone (iOS 18 or later) a light haptic tick marks the point where releasing acts.
-- Reduce Motion fades every motion of the card where it is. Only transform and opacity move.
+- No Coin animations switch (decisions 0100 and 0127). Reduce Motion fades every motion of the card where it is.
+  Only transform and opacity move.
 - A drag that starts on the meaning or the example moves the card too; while the text scrolls, a drag up or down
   scrolls it.
 - **Hints.** The guided first card (see First open) takes the place of the one-line hints. A learner who
@@ -240,14 +240,16 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
   that its tab opens a screen that explains the rule with the progress ("2 of 5 expressions"). Stays open once a
   list has played.
 - The first sound comes at once: the first expression is prepared while Listen's screen is open, and the rest
-  downloads while it plays. The place in the pass is kept: Listen offers Resume and Start from the beginning, and
+  downloads while it plays. Listen's four choices show on its first screen until a pass has played; after that the
+  screen shows where the pass stopped, Resume and Start from the beginning, and an icon in the top bar opens the
+  choices in Settings › Listen ([0144](../decisions/0144-listen-shows-its-choices-on-first-use-only.md)). The place in the pass is kept: Listen offers Resume and Start from the beginning, and
   expressions missed since then come right after the one playing, even if the pass played them already. At the end
   of a pass the next one starts by itself in a new order; the list sheet marks the expressions played in this pass.
 - Previous, Play or Pause and Next, the list in a sheet, Hear meaning now, Skip intro, Replay instructions; the lock
   screen controls the same list and shows the expression playing over the app icon
   ([0102](../decisions/0102-the-lock-screen-names-the-expression.md)). Speed 1×, 0.75× or 0.5× with the pitch kept, applied at once; waits stay exact at
   every speed. Guided narration on the first list, Minimal afterwards unless chosen. Shuffle (in the player's top
-  bar and Listen's choices) plays the missed expressions in a shuffled order. The wait, guidance and Shuffle apply
+  bar and the choices) plays the missed expressions in a shuffled order. The wait, guidance and Shuffle apply
   from the next expression.
 - Plays with no network as far as it was downloaded (20 expressions ahead, about an hour off mobile data). Saves no rating, leaves the daily plan and Progress unchanged, and sends
   nothing about the list. Usage statistics count only how Listen is used: opened, passes started, resumed and

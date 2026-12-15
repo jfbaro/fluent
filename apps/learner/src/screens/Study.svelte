@@ -272,12 +272,12 @@
 
   const active = () => study.status === 'card' && !!shownId && !hideOpen && !menuOpen && !noteOpen;
 
-  /** How the card moves: its words fly up to show the other face (decision 0100), and it slides away when rated (0072) */
+  /** How the card moves: it turns like a coin between its faces (decision 0127) and slides away when rated (0072) */
   const turn = new CardTurn();
 
   /**
-   * Turns the card to its other face (decisions 0021, 0059 and 0100): the words of the face it leaves fly up and fade,
-   * and the other face's rise in. An action that arrives mid-turn lands it.
+   * Turns the card to its other face (decisions 0021, 0059 and 0127): to the back toward the right, back to the front
+   * toward the left. An action that arrives mid-turn lands it.
    */
   function turnOver(how: 'tap' | 'button' | 'key'): boolean {
     // Not while a rating or a hide is taking the card away, or a sheet is open
@@ -293,7 +293,8 @@
     }
     shownFace = toBack ? 'answer' : 'question';
     lockedUntil = performance.now() + DUR_TURN_MS;
-    void turn.play(cardEl, copy);
+    const way = toBack ? 'right' : 'left';
+    void turn.play(cardEl, copy, { way, mode: turn.mode(), reach: reachOf(cardEl, way) });
     return true;
   }
 
@@ -1067,7 +1068,7 @@
   /*
    * Translate in place (decision 0118): the card's lines and their translation lie in one cell, as tall as the taller
    * of the two, so nothing on the card moves when they change places. The words leave with a short lift and fade, and
-   * the others rise in once they have gone, as a face's words do when the card turns (0100); back to English, the
+   * the others rise in once they have gone, as a face's words once did when the card turned (0100); back to English, the
    * same in reverse. With Reduce Motion the durations are 1 ms, so the lines simply change places. The play buttons,
    * which play English, go with the English and keep their room in the translation, so both wrap alike. A line
    * already in the language stays.
@@ -1244,14 +1245,7 @@
   }
   .stage :global(.card-copy) {
     pointer-events: none;
-  }
-  /* A turn moves only the words (decision 0100): its copy shows just the face it leaves, over the still card */
-  .stage :global(.card-copy.turning) {
-    background: none;
-    box-shadow: none;
-  }
-  .stage :global(.card-copy.turning > :not(.reading)) {
-    visibility: hidden;
+    backface-visibility: hidden;
   }
 
   /* Short screens: tighter vertical rhythm first, so most cards fit without scrolling */
