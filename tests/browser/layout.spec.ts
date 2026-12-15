@@ -947,7 +947,17 @@ test(
     await expect(period.nth((from + 1) % 3)).toHaveAttribute('aria-checked', 'true');
     await expect(period.nth((from + 1) % 3)).toBeFocused();
 
-    // Reminders asks the browser for permission, so the arrows only move the focus
+    // Reminders asks the browser for permission, so the arrows only move the focus. Safari's test phone is an iPhone
+    // tab, where Reminders first asks for the Home Screen: here it stands in for the installed app, which has Web Push.
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'standalone', { configurable: true, get: () => true });
+      const phone = window as unknown as { PushManager?: unknown; Notification?: unknown };
+      phone.PushManager ??= class {};
+      phone.Notification ??= class {
+        static permission = 'default';
+        static requestPermission = async () => 'default';
+      };
+    });
     await page.goto('/settings/reminders');
     const reminders = page.locator('.screen [role=radiogroup] [role=radio]');
     await reminders.first().waitFor();
