@@ -156,6 +156,12 @@
       <!-- Said once when a new code can be asked for, not every second of the countdown -->
       <span class="visually-hidden" aria-live="polite">{resendReady ? t('resendCode') : ''}</span>
       <button type="button" class="btn-plain link" onclick={() => router.back()}>{t('changeEmail')}</button>
+      {#if app.signInOptions?.mailTest}
+        <!-- Staging only (decision 0124): the page that tries Gmail's links before one is chosen -->
+        <button type="button" class="btn-plain link" onclick={() => router.go('/sign-in/mail-test')}>
+          {t('mailTestLink')}
+        </button>
+      {/if}
       <!-- A new address gets no code while sign-up is paused, or while codes are relayed by invitation, and the answer
            cannot say so (decision 0014); the screen says why a code may not come, and where else to go (R72) -->
       {#if app.signInOptions?.signUp === 'paused'}<p class="note">{t('signUpPausedCodeNote')}</p>

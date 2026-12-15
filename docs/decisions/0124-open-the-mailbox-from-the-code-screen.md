@@ -1,6 +1,6 @@
 # 0124 Open the mailbox from the code screen
 
-**Status.** Accepted. Recorded on 15 December 2026, changed the same day (see "Changed after the first test"). Builds on [0107](0107-resend-emails-sign-in-codes.md) (codes are
+**Status.** Accepted. Recorded on 15 December 2026, changed the same day (see "Changed after the first test" and "Reopened"). Builds on [0107](0107-resend-emails-sign-in-codes.md) (codes are
 emailed from a sender the owner sets) and [0121](0121-sign-in-emails-for-mail-apps-that-find-codes.md).
 
 **Context.** After "Send code" a learner has to leave Fluent, find the email and come back. Sign-in screens that
@@ -44,6 +44,44 @@ known is that the link failed for a real learner, and that Google documents no s
 plain inbox for every provider, and the search and the account are gone. The Worker no longer sends its sender address,
 only whether it emails codes. A Gmail search can come back only with a link checked on an iPhone and an Android phone
 and a computer.
+
+**Reopened (15 December 2026, evening).** The owner reported that the button still did not take them to Gmail, on a
+phone and on a computer, and suspects the first link broke through a change on Google's side in April 2026. What we
+know and what we do not:
+
+- The build the owner tried was staging's release 22, made before the plain-inbox change (R135), so it still had the
+  first link. A failure on a computer too fits a link that is wrong in itself, not only on phones.
+- Several public projects have fixes with titles such as "open Gmail filters with authuser, not an encoded path" and
+  "open Gmail web links with the authuser parameter", and one issue about Gmail links that open a "Temporary Error
+  (404)" page. They point at the address written into the path, `/mail/u/<address>/`, as the part that stopped working.
+  We could not read those pages (the fetch service refused them), so this is a lead, not a finding, and nothing there
+  says whether `#search` is applied afterwards.
+- No Google page documents any of these links. An address that opens is not proof that the search was applied.
+
+**Decision.** Production does not change until real devices have shown which link is best. Until then the button stays
+the plain inbox (R135). Staging gets a **Gmail link test page** for the owner to try on real devices:
+
+- It lists five links built from the real sender, the learner's address and the sender Resend uses: A
+  `/mail/u/0/#search/from:<sender>`, B `/mail/#search/from:<sender>`, C `/mail/u/?authuser=<address>#search/...`,
+  D the plain inbox, and E `/mail/?authuser=<address>#search/...` (the form the public fixes use, added to the owner's
+  four). No link puts the address in the path.
+- Each link opens in a new tab, as the button does. Under each, three buttons record what the owner saw: **Worked**
+  (no error, the right account, the search box shows `from:<sender>` and the email is listed), **Opened, no search**
+  and **Error**. Copy results puts one line per link, and whether the app was installed and which browser, on the
+  clipboard to paste into the thread.
+- It sits in the app, at `/sign-in/mail-test`, reached from a "Gmail link test" line at the foot of the code screen,
+  so it can be tried from an installed app, and **Back returns to the code screen** where the sign-in is still waiting
+  for the same address.
+- **Only staging offers it.** The Worker adds `mailTest: { sender }` to `GET /api/v1/auth/options` only where codes
+  are emailed and the site holds `GITHUB_PROMOTE_TOKEN`, the one secret only staging has (0081). Production's
+  answer is `mailTest: null`, so the line and the page never appear there, though both sites run the same release.
+  A browser test covers both.
+- The page's text is in all four languages like any screen. The page, `lib/gmail-test-links.ts` and the `mailTest`
+  option are removed when the owner has chosen.
+
+What to try: iPhone Safari and Chrome, the app installed on the Home Screen, Android Chrome and the installed app,
+and a computer, each signed in to Gmail and not. The owner reports the copied results here, and this decision is then
+amended with the chosen link and what was seen.
 
 **Consequences.** One tap from the code screen to the inbox for learners on a large provider, where our email is the
 newest. A provider that changes its web address makes the button land on its start page, never on a wrong mailbox; the
