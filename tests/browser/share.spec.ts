@@ -110,6 +110,23 @@ test.describe('Settings', () => {
     await expect.poll(() => localCount(page, 'share.sent')).toBe(1);
   });
 
+  test('an app opened from the old address shares the address its page names, the new one (0123)', async ({
+    context,
+    learner: { page }
+  }) => {
+    await fakePhone(context, true);
+    await page.goto('/settings');
+    await expect(page.getByRole('heading', { name: 'About' })).toBeVisible();
+    // What the Worker writes when the site has its own address: the page names it, whichever address it was asked on
+    await page.evaluate(() =>
+      document.querySelector('meta[property="og:url"]')?.setAttribute('content', 'https://fluent.barolab.dev/')
+    );
+    await page.getByRole('button', { name: 'Share Fluent' }).click();
+    await expect
+      .poll(async () => (await recorded(page)).shared)
+      .toEqual([{ title: 'Fluent', text: LINE, url: 'https://fluent.barolab.dev/' }]);
+  });
+
   test('without a share sheet, Share Fluent copies the address and says so', async ({ context, learner: { page } }) => {
     await fakePhone(context, false);
     await page.goto('/settings');

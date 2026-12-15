@@ -85,6 +85,38 @@ describe('the learner page for link previews', () => {
     expect(html).not.toContain('__FLUENT_ORIGIN__');
   });
 
+  it("names the site's own address on any address it is asked on, so an app installed from the old one shares the new (0123)", async () => {
+    const env = { ...pageEnv, PUBLIC_ORIGIN: 'https://fluent.barolab.dev' } as unknown as Env;
+    for (const asked of ['https://fluent.jfbaro.workers.dev/', 'https://fluent.barolab.dev/library']) {
+      const html = await (await serveLearnerHtml(new Request(asked), env)).text();
+      expect(html).toContain('<meta property="og:url" content="https://fluent.barolab.dev/" />');
+      expect(html).toContain('content="https://fluent.barolab.dev/assets/link-preview.0123456789abcdef.png"');
+    }
+  });
+
+  it('is not "not modified" for a copy cached before the site had an address of its own (0123)', async () => {
+    const before = await serveLearnerHtml(new Request('https://fluent.example/'), pageEnv);
+    const env = { ...pageEnv, PUBLIC_ORIGIN: 'https://fluent.barolab.dev' } as unknown as Env;
+    const after = await serveLearnerHtml(
+      new Request('https://fluent.example/', { headers: { 'If-None-Match': before.headers.get('ETag')! } }),
+      env
+    );
+    expect(after.status).toBe(200);
+    const again = await serveLearnerHtml(
+      new Request('https://fluent.example/', { headers: { 'If-None-Match': after.headers.get('ETag')! } }),
+      env
+    );
+    expect(again.status).toBe(304);
+  });
+
+  it('ignores a setting that is not a plain https address, and uses the one it was asked on (0123)', async () => {
+    for (const bad of ['http://fluent.barolab.dev', 'https://fluent.barolab.dev/path', 'fluent.barolab.dev', '"><x>']) {
+      const env = { ...pageEnv, PUBLIC_ORIGIN: bad } as unknown as Env;
+      const html = await (await serveLearnerHtml(new Request('https://fluent.example/'), env)).text();
+      expect(html, bad).toContain('<meta property="og:url" content="https://fluent.example/" />');
+    }
+  });
+
   it('cannot be made to break out of an attribute by the host it was asked on', async () => {
     const html = await served('https://a"b.example/');
     expect(html).toContain('content="https://a&#34;b.example/"');

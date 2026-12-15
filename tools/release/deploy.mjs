@@ -26,6 +26,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { releaseClips } from './clips.mjs';
 import { copyRelease } from './copy-release.mjs';
+import { oldAddressProblem } from './domain.mjs';
 import { listed, MATCHES, parityGaps } from './parity.mjs';
 import { shareSiteFiles } from './promotion.mjs';
 import { sitePublisher } from './publisher.mjs';
@@ -74,6 +75,12 @@ if (!deployment.vapidPublicKey) {
   writeFileSync(deploymentFile, JSON.stringify(deployment, null, 2));
 }
 const wranglerConfig = JSON.parse(readFileSync(config, 'utf8'));
+// Phones installed from the workers.dev address stay there (decision 0123): a deploy never turns it off
+const lost = oldAddressProblem(wranglerConfig);
+if (lost) {
+  console.error(`${site.name} refused: ${lost}`);
+  process.exit(1);
+}
 wranglerConfig.vars = { ...wranglerConfig.vars, VAPID_PUBLIC_KEY: deployment.vapidPublicKey };
 wranglerConfig.triggers = { crons: [REMINDER_CRON] };
 writeFileSync(config, JSON.stringify(wranglerConfig, null, 2));

@@ -29,6 +29,29 @@ const PLACEHOLDER = '__FLUENT_PUBLICATION__';
 /** Link preview tags need absolute addresses; the release leaves the origin to the Worker (decision 0047) */
 const ORIGIN_PLACEHOLDER = /__FLUENT_ORIGIN__/g;
 const inAttribute = (text: string) => text.replace(/[&"'<>]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+const addressTags = new Map<string, string>();
+/** A short digest of the site's address, for the learner page's ETag; the Worker keeps it for its lifetime */
+async function addressTag(origin: string): Promise<string> {
+  let tag = addressTags.get(origin);
+  if (!tag) addressTags.set(origin, (tag = (await sha256Hex(origin)).slice(0, 8)));
+  return tag;
+}
+
+/**
+ * The address the site is known by (decision 0123), or null to use the one the page was asked on. Only a plain
+ * https origin counts: anything else in the setting is ignored rather than written into the page.
+ */
+export function publicOrigin(env: Env): string | null {
+  const text = (env.PUBLIC_ORIGIN ?? '').trim();
+  if (!text) return null;
+  try {
+    const url = new URL(text);
+    return url.protocol === 'https:' && url.origin === text.replace(/\/$/, '') ? url.origin : null;
+  } catch {
+    return null;
+  }
+}
 export const OBJECT_KEY = /^(assets|content|releases|audio|html)\/[A-Za-z0-9][A-Za-z0-9._-]{0,180}$/;
 let cached: { at: number; row: PublicationRow | null } | null = null;
 
@@ -53,7 +76,9 @@ export async function serveLearnerHtml(request: Request, env: Env): Promise<Resp
       }
     );
   }
-  const etag = `"g${pub.generation}-${pub.html_sha256.slice(0, 16)}"`;
+  // The page carries the site's address, so a copy cached before the address was set is not "not modified"
+  const named = publicOrigin(env);
+  const etag = `"g${pub.generation}-${pub.html_sha256.slice(0, 16)}${named ? `-${await addressTag(named)}` : ''}"`;
   const headers = {
     'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'no-cache, max-age=0, must-revalidate',
@@ -64,7 +89,9 @@ export async function serveLearnerHtml(request: Request, env: Env): Promise<Resp
   if (notModified(request, etag)) return new Response(null, { status: 304, headers });
   const obj = await env.OBJECTS.get(pub.html_key);
   if (!obj) return fail(503, 'PUBLICATION_MISSING', 'The current release is unavailable.');
-  const origin = inAttribute(new URL(request.url).origin);
+  // The site's own address when it has one (decision 0123): an app installed from the old workers.dev address then
+  // shares the new one. A request never picks it, so a forged Host header cannot name another site in a preview.
+  const origin = inAttribute(named ?? new URL(request.url).origin);
   const html = (await obj.text())
     .replace(PLACEHOLDER, String(pub.generation))
     .replace(ORIGIN_PLACEHOLDER, () => origin);
