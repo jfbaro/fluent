@@ -1,6 +1,6 @@
 import { OUTCOMES, SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
 import { describe, expect, it } from 'vitest';
-import type { CardState } from './db.ts';
+import type { CardState, MemoryState } from './db.ts';
 import {
   buildPlan,
   countProgress,
@@ -9,6 +9,7 @@ import {
   nextNewCards,
   pickNext,
   review,
+  roomForMore,
   studyContext,
   whenNextDue
 } from './scheduler.ts';
@@ -246,5 +247,38 @@ describe('study context for usage statistics', () => {
     const hidden: CardState = { ...(await rated('hidden', [4], NOW - 60 * 86_400_000)), hidden: true };
     const states = new Map([overdue, fresh, learning, hidden].map((s) => [s.id, s]));
     expect(studyContext(['old', 'n1'], states, NOW)).toEqual({ planSize: 2, overdue: 1, learned: 2 });
+  });
+});
+
+describe('room for extra new cards (decision 0110)', () => {
+  const DAY = 86_400_000;
+  /** A studied card due at `due`, last answered at `last` */
+  const card = (id: string, due: number, last = NOW - 3 * DAY): CardState => ({
+    id,
+    memory: { state: 2, dueAt: new Date(due), lastReviewAt: new Date(last) } as MemoryState,
+    hidden: false,
+    updatedAt: last
+  });
+  const many = (prefix: string, n: number, due: number) =>
+    Array.from({ length: n }, (_, i) => card(`${prefix}${i}`, due));
+  const room = (cards: CardState[], round = 10) => roomForMore(new Map(cards.map((c) => [c.id, c])), NOW, round, 100);
+
+  it('leaves room while every one of the next seven days can take a whole round under the daily cap', () => {
+    expect(room([])).toBe(true);
+    expect(room(many('a', 90, NOW + DAY)), '90 tomorrow + 10 = 100').toBe(true);
+    expect(room(many('a', 91, NOW + DAY)), '91 tomorrow + 10 > 100').toBe(false);
+    expect(room(many('a', 91, NOW + 6 * DAY)), 'the busiest day counts, not only tomorrow').toBe(false);
+    expect(room(many('a', 91, NOW + 8 * DAY)), 'past the seven days').toBe(true);
+    expect(room(many('a', 95, NOW + DAY), 5), 'a smaller round fits').toBe(true);
+  });
+
+  it('spreads nothing: two busy days each need room of their own', () => {
+    expect(room([...many('a', 60, NOW + DAY), ...many('b', 60, NOW + 2 * DAY)])).toBe(true);
+  });
+
+  it('catches up first: a card due today and not answered today leaves no room', () => {
+    expect(room([card('late', NOW - DAY)])).toBe(false);
+    expect(room([card('again', NOW + 10 * MIN, NOW - MIN)]), 'missed today, back later today').toBe(true);
+    expect(room([{ ...card('late', NOW - DAY), hidden: true }]), 'a hidden card is not owed').toBe(true);
   });
 });

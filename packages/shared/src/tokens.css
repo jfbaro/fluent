@@ -183,6 +183,8 @@
   --dur-pulse: 640ms; /* one beat of a playing waveform's bars */
   --dur-result: 950ms; /* what a swipe did, rising from its side and fading (0020) */
   --dur-result-still: 900ms; /* the same label with Reduce Motion: it fades where it is */
+  --dur-fly: 820ms; /* the same label flying into its count at the top (0111) */
+  --dur-bump: 260ms; /* the count it lands in growing for a moment (0111) */
   --dur-nudge: 700ms; /* the arrow under the Home Screen steps, bobbing toward the browser's button (0074) */
 }
 

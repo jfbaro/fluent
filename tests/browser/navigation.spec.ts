@@ -12,6 +12,7 @@ import {
   tabLink,
   useInterface
 } from '../support/fluent.ts';
+import { recordedCards, saveMisses } from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
 
 const tabs = (page: Page) => page.locator('nav.tabs');
@@ -49,12 +50,12 @@ test('five tabs at the bottom name the sections, and the one on show is marked @
 
 test('Study keeps its card while another tab is open', async ({ learner: { page } }) => {
   const term = await heroText(page);
-  const count = await page.locator('.count > span').first().textContent();
+  const count = await page.locator('.count .plan').getAttribute('aria-label');
   await openTab(page, 'Library');
   await openTab(page, 'Progress');
   await openTab(page, 'Study');
   expect(await heroText(page)).toBe(term);
-  await expect(page.locator('.count > span').first()).toHaveText(count!);
+  await expect(page.locator('.count .plan')).toHaveAttribute('aria-label', count!);
   await showMeaning(page);
 });
 
@@ -115,25 +116,37 @@ test('the tabs stay out of the way of the screen above them', async ({ learner: 
   expect(box.y + box.height, 'the last row scrolls clear of the tabs').toBeLessThanOrEqual(bar.y);
 });
 
-test('no tabs while signed out, on Add expression or in the Listen player', async ({ learner: { page } }) => {
-  await openTab(page, 'Library');
-  await page.getByRole('button', { name: 'Add expression' }).click();
-  await page.waitForURL('**/library/new');
-  await screenSettled(page);
-  await expect(tabs(page)).toHaveCount(0);
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await page.waitForURL('**/library');
-  await expect(tabs(page)).toBeVisible();
+test(
+  'no tabs while signed out, on Add expression or in the Listen player while a list plays (R116)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await openTab(page, 'Library');
+    await page.getByRole('button', { name: 'Add expression' }).click();
+    await page.waitForURL('**/library/new');
+    await screenSettled(page);
+    await expect(tabs(page)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page.waitForURL('**/library');
+    await expect(tabs(page)).toBeVisible();
 
-  await page.goto('/listen/player');
-  await expect(tabs(page)).toHaveCount(0);
+    // The player, with a list playing. Opened with none, it goes straight back to Listen's first screen, which has
+    // the tabs: a check made before the app had started used to pass without ever seeing the player (R116).
+    await saveMisses(page, (await recordedCards(page)).slice(0, 5));
+    await page.goto('/');
+    await page.waitForSelector('article.card');
+    await openTab(page, 'Listen');
+    await page.getByRole('button', { name: 'Play my list' }).click();
+    await page.waitForURL('**/listen/player');
+    await expect(page.getByRole('button', { name: 'Skip intro' })).toBeVisible();
+    await expect(tabs(page)).toHaveCount(0);
 
-  await page.goto('/');
-  await page.waitForSelector('article.card');
-  await signOutInApp(page);
-  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
-  await expect(tabs(page)).toHaveCount(0);
-});
+    await page.goto('/');
+    await page.waitForSelector('article.card');
+    await signOutInApp(page);
+    await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+    await expect(tabs(page)).toHaveCount(0);
+  }
+);
 
 test.describe('a screen that loads when it is opened', () => {
   // The service worker would answer from its copy; the test needs the network to refuse the screen's file

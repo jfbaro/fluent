@@ -123,7 +123,7 @@ test.describe('someone new, anywhere but Safari on an iPhone', () => {
     await page.getByRole('button', { name: 'Start studying' }).click();
     await page.waitForURL((url) => url.pathname === '/');
     await expect(page.locator('article.card .hero')).toBeVisible();
-    await expect(page.locator('.count > span').first()).toHaveText(/\/\s*20$/);
+    await expect(page.locator('.count .plan')).toHaveAttribute('aria-label', /^0 of 20 cards done today/);
     await settingsSaved(page, { explanations: 'pt-BR', newPerDay: 20, choicesMade: true });
     await expect.poll(() => localCount(page, 'yourWay.chosen')).toBe(1);
 
@@ -142,7 +142,7 @@ test.describe('someone new, anywhere but Safari on an iPhone', () => {
     await page.getByRole('button', { name: 'Skip', exact: true }).click();
     await page.waitForURL((url) => url.pathname === '/');
     await expect(page.locator('article.card .hero')).toBeVisible();
-    await expect(page.locator('.count > span').first()).toHaveText(/\/\s*10$/);
+    await expect(page.locator('.count .plan')).toHaveAttribute('aria-label', /^0 of 10 cards done today/);
     await settingsSaved(page, { choicesMade: true });
     await expect.poll(() => localCount(page, 'yourWay.skipped')).toBe(1);
   });
