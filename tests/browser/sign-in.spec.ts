@@ -516,6 +516,76 @@ test.describe('codes relayed by an administrator', () => {
   );
 });
 
+/**
+ * Production's sign-in options while codes are emailed (OTP_DELIVERY email, decision 0124): the answer names the address
+ * the email comes from. The local Worker logs codes instead, so the answer is changed on the way to the page.
+ */
+async function codesEmailedFrom(context: BrowserContext, sender: string | null): Promise<void> {
+  await context.route('**/api/v1/auth/options', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), emailSender: sender } });
+  });
+}
+
+test.describe('opening the mailbox from the code screen', () => {
+  // Each sign-in screen asks for the options again; Safari lets no test change an answer once the service worker controls the page
+  test.use({ serviceWorkers: 'block' });
+
+  async function toCodeScreen(page: Page, email: string): Promise<void> {
+    await openSignIn(page);
+    await sendCode(page, email);
+    await page.waitForURL('**/sign-in/code');
+    await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+  }
+
+  test('a Gmail address gets one tap to Gmail, searching for our emails on that account', async ({ page, context }) => {
+    await codesEmailedFrom(context, 'auth@fluent.barolab.dev');
+    const email = uniqueEmail('mailbox').replace('@example.com', '@gmail.com');
+    await toCodeScreen(page, email);
+    const link = page.getByRole('link', { name: 'Open Gmail' });
+    await expect(link).toHaveAttribute(
+      'href',
+      `https://mail.google.com/mail/u/${encodeURIComponent(email)}/#search/from%3Aauth%40fluent.barolab.dev%20in%3Aanywhere`
+    );
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', /noopener/);
+    // The code screen stays where it is, ready for the code
+    await expect(page.locator('input[autocomplete=one-time-code]')).toBeVisible();
+  });
+
+  test('an address on another provider opens that inbox, and an unknown provider gets no button', async ({
+    page,
+    context
+  }) => {
+    await codesEmailedFrom(context, 'auth@fluent.barolab.dev');
+    await toCodeScreen(page, uniqueEmail('inbox').replace('@example.com', '@outlook.com'));
+    await expect(page.getByRole('link', { name: 'Open Outlook' })).toHaveAttribute(
+      'href',
+      'https://outlook.live.com/mail/'
+    );
+    await page.getByRole('button', { name: 'Change email' }).click();
+    await page.waitForURL('**/sign-in/email');
+    await sendCode(page, uniqueEmail('work'));
+    await page.waitForURL('**/sign-in/code');
+    await expect(page.getByRole('link', { name: /^Open / })).toHaveCount(0);
+  });
+
+  test('the Worker names the sender only where it emails codes: the local one logs them, so it names none', async ({
+    page
+  }) => {
+    await page.goto('/sign-in');
+    const res = await apiCaller(page)('GET', '/api/v1/auth/options');
+    expect(res.status, res.body).toBe(200);
+    expect(JSON.parse(res.body)).toMatchObject({ emailSender: null });
+  });
+
+  test('no button where an administrator relays the code, as no email comes', async ({ page, context }) => {
+    await codesEmailedFrom(context, null);
+    await toCodeScreen(page, uniqueEmail('relay').replace('@example.com', '@gmail.com'));
+    await expect(page.getByRole('link', { name: /^Open / })).toHaveCount(0);
+  });
+});
+
 test.describe('a site without a Google client', () => {
   // Safari lets no test change an answer once the service worker controls the page, and each sign-in screen asks
   // for the options again, so the routed answer would reach only the first screen.
