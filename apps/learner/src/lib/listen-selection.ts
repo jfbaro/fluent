@@ -33,11 +33,11 @@ export function listenUnlock(list: readonly Difficulty[]): { have: number; unloc
 export interface RatingFacts {
   /** When each card was last rated Missed it, at any rating of any day, epoch ms */
   missedAt: Map<string, number>;
-  /** Cards whose latest rating is Know it by heart: Listen leaves them out until a later rating says otherwise */
+  /** Cards whose latest rating is Mastered: Listen leaves them out until a later rating says otherwise */
   byHeart: Set<string>;
 }
 
-/** The latest miss of each card, and the cards whose latest rating is Know it by heart */
+/** The latest miss of each card, and the cards whose latest rating is Mastered */
 export function ratingFacts(reviews: readonly Rating[]): RatingFacts {
   const latest = new Map<string, Rating>();
   const missedAt = new Map<string, number>();

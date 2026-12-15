@@ -47,7 +47,7 @@ describe('grades', () => {
     expect(after.state).toBe(2);
   });
 
-  it('Know it by heart (4, also Effortless before two ratings) graduates a new card for a week or more', async () => {
+  it('Mastered (4, also Effortless before two ratings) graduates a new card for a week or more', async () => {
     const easy = await review(null, 'a', OUTCOMES.known, NOW, 0.9, 365);
     expect(easy.state).toBe(2);
     expect(easy.dueAt.getTime()).toBeGreaterThan(endOfDay(NOW));

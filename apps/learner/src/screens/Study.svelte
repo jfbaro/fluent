@@ -33,18 +33,16 @@
   import { whenIdle } from '../lib/idle.ts';
   import { CardTurn, reachOf, type Flight } from '../lib/card-turn.ts';
   import {
+    DIRECTION_WORDS,
     EXITS,
     HIDE_KEY,
-    HIDE_WAY,
     RATING_KEYS,
     RATING_LABELS,
-    SIDES,
     SWIPE_ICONS,
-    UP_RATING,
+    actionOf,
     exitLabel,
-    ratingOf,
-    sideOf,
-    swipeOf,
+    exitOf,
+    type Action,
     type Exit
   } from '../lib/gestures.ts';
   import { usage } from '../lib/usage.ts';
@@ -59,7 +57,7 @@
   import { fitText } from '@fluent/shared/fit-text';
   import { fitFront } from '../lib/front-fit.ts';
 
-  /** The rating each side carries (Settings › Swipe guide) */
+  /** The action each direction carries (Settings › Swipe guide) */
   const layout = $derived(settings.prefs.gestures);
   /** Shows or hides the translation on the back, as Translate does */
   const TRANSLATE_KEY = 'T';
@@ -70,7 +68,7 @@
   let shownFace = $state<Face>(study.face);
   /**
    * The guided first card (decisions 0030, 0079), and again after Show tips: try to remember, then tap (on the front);
-   * which button or swipe says how it went (on the back); on the next card, Know it by heart, once.
+   * which button or swipe says how it went (on the back); on the next card, Mastered, once.
    */
   const tipStep = $derived(
     study.status !== 'card' || settings.prefs.tipsLeft <= 0
@@ -81,7 +79,8 @@
           : 2
         : 3
   );
-  const sideName = (side: 'left' | 'right') => t(side === 'left' ? 'sideLeft' : 'sideRight');
+  /** A direction as a hint says it: "left", "up"; with its preposition where a language needs one */
+  const directionName = (exit: Exit) => t(DIRECTION_WORDS[exit]);
   let translationOpen = $state(false);
   /** Counts each card that arrives, the same card coming back included, so Play automatically plays it again */
   let arrivals = $state(0);
@@ -133,8 +132,8 @@
    * right, down), each under the arrow of its swipe in the learner's layout. What a swipe did flies into its count,
    * which goes up as it lands.
    */
-  const TALLY_WAYS: readonly Exit[] = ['left', 'up', 'right', HIDE_WAY];
-  const kindOf = (way: Exit): keyof Answers => (way === HIDE_WAY ? 'hide' : ratingOf(layout, way));
+  const TALLY_WAYS: readonly Exit[] = ['left', 'up', 'right', 'down'];
+  const kindOf = (way: Exit): keyof Answers => actionOf(layout, way);
   const tallyName = (kind: keyof Answers) => (kind === 'hide' ? t('hiddenToday') : t(RATING_LABELS[kind]));
   const tallyEls: Partial<Record<keyof Answers, HTMLElement>> = $state({});
   /** Answers on their way to the counter, not counted on screen until they land */
@@ -161,7 +160,7 @@
 
   /** What letting go does once a drag has gone far enough, under the drag's label */
   function releaseText(way: Exit): string {
-    return way === HIDE_WAY ? t('releaseToHide') : t('releaseToRate');
+    return actionOf(layout, way) === 'hide' ? t('releaseToHide') : t('releaseToRate');
   }
 
   // Follow the session whenever no swipe animation owns the card.
@@ -304,30 +303,42 @@
     return true;
   }
 
+  /** The buttons of the two sideways swipes sit side by side, those of up and down one above the other (R99) */
+  const SIDE_EXITS: readonly Exit[] = ['left', 'right'];
+  const keyOf = (action: Action) => (action === 'hide' ? HIDE_KEY : RATING_KEYS[action]);
+
+  /** A button does what its swipe does: rates, or hides the card (which asks first) */
+  function act(e: MouseEvent, way: Exit): void {
+    const action = actionOf(layout, way);
+    if (action === 'hide') void hide('button');
+    else if (!tooSoon(e)) rate('button', action);
+  }
+
   /** A click from a finger or a mouse right after the card turned, rather than from the keyboard */
   const tooSoon = (e: MouseEvent) => e.detail > 0 && performance.now() < lockedUntil;
 
   async function commit(exit: Exit): Promise<boolean> {
     animating = true;
     player.stop();
-    // A swipe down asks first, as Hide card does, while the card waits where it went
-    if (exit === HIDE_WAY && via === 'swipe' && !(await confirmHide())) {
+    const action = actionOf(layout, exit);
+    // A swipe that hides asks first, as Hide card does, while the card waits where it went
+    if (action === 'hide' && via === 'swipe' && !(await confirmHide())) {
       animating = false;
       undoOnLanding = false;
       return false;
     }
-    const ok = exit === HIDE_WAY ? await study.hide() : await study.rate(ratingOf(layout, exit));
+    const ok = action === 'hide' ? await study.hide() : await study.rate(action);
     if (!ok) {
       animating = false;
       undoOnLanding = false;
       toast(t('saveFailed'));
       return false;
     }
-    if (exit === HIDE_WAY && dontAsk) void settings.set('confirmHide', false);
+    if (action === 'hide' && dontAsk) void settings.set('confirmHide', false);
     // "After a day without studying" moves its next reminder to a day from now (decision 0112)
-    if (exit !== HIDE_WAY) reminders.studied();
-    // The first answer moves the tips on to Know it by heart; the answer after that tip ends them
-    if (exit !== HIDE_WAY && settings.prefs.tipsLeft > 0)
+    if (action !== 'hide') reminders.studied();
+    // The first answer moves the tips on to Mastered; the answer after that tip ends them
+    if (action !== 'hide' && settings.prefs.tipsLeft > 0)
       void settings.set('tipsLeft', tipStep === 3 ? 0 : settings.prefs.tipsLeft - 1);
     usage.count(`via.${via}`);
     if (via === 'swipe') usage.count(`swipe.${exit}`);
@@ -353,7 +364,7 @@
     shownFace = study.face;
     translationOpen = false;
     animating = false;
-    const result = exit === HIDE_WAY ? 'hide' : ratingOf(layout, exit);
+    const result = actionOf(layout, exit);
     // What the swipe did flies into its count (decision 0111); with Reduce Motion it fades where it is
     if (settings.prefs.swipeFeedback && resultLayer) {
       const flies = !prefersReducedMotion() && !!tallyEls[result];
@@ -375,7 +386,7 @@
     if (!cardEl?.swipeRun || !active()) return;
     turn.land();
     via = source;
-    void cardEl.swipeRun(swipeOf(layout, outcome));
+    void cardEl.swipeRun(exitOf(layout, outcome));
   }
 
   /** Asks before a hide unless the learner chose "Don't ask me again"; resolves whether to hide */
@@ -396,7 +407,7 @@
     // The card leaves once the sheet has gone, so it never departs under a half-closed sheet
     if (asks) await new Promise((r) => setTimeout(r, prefersReducedMotion() ? 0 : SHEET_CLOSE_MS));
     via = source;
-    await cardEl.swipeRun(HIDE_WAY);
+    await cardEl.swipeRun(exitOf(layout, 'hide'));
   }
 
   function answerHide(ok: boolean): void {
@@ -439,7 +450,7 @@
     shownFace = study.face;
     translationOpen = false;
     lockedUntil = performance.now() + DUR_TURN_MS;
-    const way = restored === 'hide' ? HIDE_WAY : swipeOf(layout, restored);
+    const way = exitOf(layout, restored);
     const flight: Flight = { way, mode: turn.slideMode(), offset: 0, speed: 0, reach: reachOf(card, way) };
     void turn.comeBack(card, leaving, flight);
   }
@@ -600,10 +611,10 @@
   What a swipe does, with the arrow of its swipe on the outer side (before it for up and down), on its button and its
   label: every gesture, Hide card too, is named the same way (R99)
 -->
-{#snippet swipeName(way: Exit, stroke: number)}
-  {#if way !== 'right'}<Icon name={SWIPE_ICONS[way]} size={22} {stroke} />{/if}
+{#snippet swipeName(way: Exit, stroke: number, size = 22)}
+  {#if way !== 'right'}<Icon name={SWIPE_ICONS[way]} {size} {stroke} />{/if}
   <span class="swipe-name">{t(exitLabel(layout, way))}</span>
-  {#if way === 'right'}<Icon name={SWIPE_ICONS[way]} size={22} {stroke} />{/if}
+  {#if way === 'right'}<Icon name={SWIPE_ICONS[way]} {size} {stroke} />{/if}
 {/snippet}
 
 <div class="screen study">
@@ -756,8 +767,8 @@
           {#if tipStep === 2}
             <CoachTip
               text={t('tipBack', {
-                knewSide: sideName(sideOf(layout, 'knew')),
-                missedSide: sideName(sideOf(layout, 'missed'))
+                knewSide: directionName(exitOf(layout, 'knew')),
+                missedSide: directionName(exitOf(layout, 'missed'))
               })}
               bold={{ knew: t('knewIt') }}
               step={2}
@@ -766,31 +777,9 @@
               onskip={skipTips}
             />
           {/if}
-          <div
-            class:quiet={tipStep === 1}
-            class="ratings"
-            use:fitText={{
-              min: 0.8,
-              parts: '.swipe-name',
-              text: SIDES.map((side) => t(RATING_LABELS[layout[side]])).join(' ')
-            }}
-          >
-            {#each SIDES as side (side)}
-              {@const outcome = layout[side]}
-              <button
-                class="rating rating-{side}"
-                aria-keyshortcuts={RATING_KEYS[outcome]}
-                onclick={(e) => {
-                  if (!tooSoon(e)) rate('button', outcome);
-                }}
-              >
-                {@render swipeName(side, 2.2)}
-              </button>
-            {/each}
-          </div>
           {#if tipStep === 3}
             <CoachTip
-              text={t('tipHeart')}
+              text={t('tipHeart', { heartSide: directionName(exitOf(layout, 'known')) })}
               bold={{ heart: t('knowItByHeart') }}
               step={3}
               total={3}
@@ -799,19 +788,43 @@
               ondone={endTips}
             />
           {/if}
-          <!-- Up above down, as the swipes go, in one type with their arrows in one column (R99) -->
-          <div class="extras" class:quiet={tipStep === 1}>
+          <!--
+            The actions sit where their swipes go (decision 0130): up above, left and right as buttons side by side, down
+            below, centred, each with the arrow of its swipe. What a swipe carries is the learner's to choose, so a
+            slot shows whichever action its swipe carries.
+          -->
+          <div class="pad" class:quiet={tipStep === 1}>
             <button
-              class="known"
-              aria-keyshortcuts={RATING_KEYS[UP_RATING]}
-              onclick={(e) => {
-                if (!tooSoon(e)) rate('button', UP_RATING);
+              class="slot slot-up"
+              aria-keyshortcuts={keyOf(actionOf(layout, 'up'))}
+              onclick={(e) => act(e, 'up')}
+            >
+              {@render swipeName('up', 2.2, 18)}
+            </button>
+            <div
+              class="ratings"
+              use:fitText={{
+                min: 0.85,
+                parts: '.swipe-name',
+                text: SIDE_EXITS.map((way) => t(exitLabel(layout, way))).join(' ')
               }}
             >
-              {@render swipeName('up', 2.2)}
-            </button>
-            <button class="hide" aria-keyshortcuts={HIDE_KEY} onclick={() => void hide('button')}>
-              {@render swipeName(HIDE_WAY, 2.2)}
+              {#each SIDE_EXITS as way (way)}
+                <button
+                  class="rating rating-{way}"
+                  aria-keyshortcuts={keyOf(actionOf(layout, way))}
+                  onclick={(e) => act(e, way)}
+                >
+                  {@render swipeName(way, 2.2, 20)}
+                </button>
+              {/each}
+            </div>
+            <button
+              class="slot slot-down"
+              aria-keyshortcuts={keyOf(actionOf(layout, 'down'))}
+              onclick={(e) => act(e, 'down')}
+            >
+              {@render swipeName('down', 2.2, 18)}
             </button>
           </div>
         </div>
@@ -980,14 +993,14 @@
     --swipe: 0;
   }
   /*
-   * Every drag is the card's while its text fits: sideways rates, up is Know it by heart (decision 0059). A scroll
+   * Every drag is the card's while its text fits: it does what its direction carries (decisions 0059, 0130). A scroll
    * container decides touches on its own text, so the reading area says the same.
    */
   .card,
   .reading {
     touch-action: none;
   }
-  /* Text that needs more room keeps up and down for scrolling; Know it by heart is then its button */
+  /* Text that needs more room keeps up and down for scrolling; their actions are then their buttons */
   .card.text-scrolls,
   .card.text-scrolls .reading {
     touch-action: pan-y;
@@ -1172,10 +1185,10 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    min-height: 64px;
-    padding: 0 10px;
-    border-radius: var(--radius-control);
+    gap: 6px;
+    min-height: 60px;
+    padding: 0 8px;
+    border-radius: var(--radius-pill);
     background: var(--accent-soft);
     color: var(--accent-text);
     font-size: calc(var(--fs-row) * var(--fit, 1));
@@ -1188,7 +1201,7 @@
   .rating:active {
     transform: scale(0.97);
   }
-  /* Both names share one size that fits on one line (fitText, decision 0048) */
+  /* Both names share one size that fits on one line, down to the standard 17 px of a button (fitText, decision 0048) */
   .rating .swipe-name {
     min-width: 0;
     overflow: hidden;
@@ -1203,30 +1216,37 @@
     text-wrap: balance;
   }
   /*
-   * Know it by heart above Hide card, as up is above down, in every language: one column as wide as the wider of the
-   * two, centred under the ratings, so both arrows stand one over the other and both names start at the same place
-   * (R99). A name too long for the card's width wraps between words.
+   * The pad (decision 0130): up above, left and right as buttons, down below, centred. Up and down are plain text,
+   * up in the accent colour and down quieter, by where they stand and not by what they carry. A name too long for
+   * the card's width wraps between words.
    */
-  .extras {
+  .pad {
     display: grid;
-    grid-template-columns: minmax(0, max-content);
-    justify-content: center;
+    gap: 4px;
   }
-  .known,
-  .hide {
+  .slot {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 10px;
     min-height: var(--tap);
     padding: 0 12px;
     color: var(--accent-text);
     font-size: var(--fs-subhead);
     font-weight: 600;
-    text-align: start;
+    text-align: center;
   }
-  .known :global(svg),
-  .hide :global(svg) {
+  .slot-down {
+    color: var(--ink-2);
+  }
+  .slot :global(svg) {
     flex: none;
+  }
+  /* An empty twin of the arrow on the other side, so the name stands on the card's middle line and up and down line up */
+  .slot::after {
+    content: '';
+    flex: none;
+    width: 18px;
   }
   .stage :global(.card-copy) {
     pointer-events: none;
@@ -1252,7 +1272,7 @@
       padding-bottom: 4px;
     }
     .rating {
-      min-height: 56px;
+      min-height: 52px;
     }
   }
 

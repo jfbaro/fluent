@@ -18,7 +18,7 @@
 Mockups 03, 05 and 06 come from ChatGPT's handoff of 13 December 2026 and show the two-grade card
 ([0052](../decisions/0052-two-grade-card-as-built.md)); mockup 04, the old gesture guide, is gone. Since
 [0059](../decisions/0059-card-turns-both-ways.md) the owner's own choices decide the study card instead: the
-ratings, Know it by heart and Hide card on both faces, no expression heading on the back, and an up swipe. Renders
+ratings, Mastered and Hide card on both faces, no expression heading on the back, and an up swipe. Renders
 03 to 06 show it (04 is the card mid-swipe up); for those screens the mockups only give the type, colours and
 spacing. The PDF
 (`mockups/fluent-mobile-day.pdf`), the comparison sheets (`mockups/sheets/`) and the only Night mockup
@@ -142,11 +142,10 @@ address: the study card for "in the same breath", front face, on the accent colo
 - The card turns over like a coin in 380 ms: the face being left turns away to edge-on, then the other face
   turns in; the buttons at the foot stay where they were, the same on both faces
   ([0021](../decisions/0021-card-turns-over.md), [0059](../decisions/0059-card-turns-both-ways.md),
-  [0127](../decisions/0127-the-card-turns-like-a-coin-again.md)). As it turns, the card moves back by as much as its
-  near edge comes forward, so it never grows past its place. Missed it and
-  Knew it are pale indigo buttons with an arrow toward their swipe; Know it by heart (arrow up) and Hide card (arrow
-  down) are indigo text buttons in one type, one above the other under them, their arrows in one column
-  ([0095](../decisions/0095-hide-card-reads-like-the-other-gestures.md)).
+  [0127](../decisions/0127-the-card-turns-like-a-coin-again.md)). As it turns, the card moves back by as much as its near edge comes forward, so it never grows past its place. Missed it and
+  Knew it are pale indigo buttons with an arrow toward their swipe; Mastered (arrow up) is a line of indigo
+  text above them and Hide card (arrow down) a quieter line below them, both centred on the card, where their swipes
+  go ([0095](../decisions/0095-hide-card-reads-like-the-other-gestures.md), [0130](../decisions/0130-the-four-swipes-are-the-learners-to-assign.md)).
 - No tab bar, no permanent arrows around the card, no confetti or streaks.
 - Motion uses transform and opacity only, follows the finger, and respects Reduce Motion. Pushes slide in from
   the right over 360 ms; a rated card slides away the way its swipe goes and the next one rises in
