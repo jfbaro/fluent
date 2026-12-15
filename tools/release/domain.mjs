@@ -7,14 +7,27 @@
  * (`fluent.example.dev`, `staging.fluent.example.dev`); the Worker answers on both addresses.
  */
 
-/** A host name such as fluent.barolab.dev: two or more labels, letters, digits and hyphens, no scheme, port or path */
-const HOST = /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+/** One label of a host name: letters, digits and inner hyphens, 1 to 63 long */
+const LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+const TOP_LEVEL = /^[a-z]{2,63}$/;
+
+/** A host name such as fluent.barolab.dev: two or more labels, no scheme, port or path (checked label by label) */
+function isHostName(text) {
+  const labels = text.split('.');
+  return (
+    text.length >= 4 &&
+    text.length <= 253 &&
+    labels.length >= 2 &&
+    labels.every((label) => LABEL.test(label)) &&
+    TOP_LEVEL.test(labels[labels.length - 1])
+  );
+}
 
 /** The domain as a bare host name, or null for none; a value that is not a host name throws */
 export function cleanDomain(text) {
   const domain = (text ?? '').trim().toLowerCase();
   if (!domain) return null;
-  if (!HOST.test(domain))
+  if (!isHostName(domain))
     throw new Error(
       `"${text}" is not a host name. Give it bare, for example fluent.example.dev (no https://, no path).`
     );
