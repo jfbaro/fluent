@@ -58,7 +58,7 @@
     /* Equal segments whatever their labels say */
     grid-template-columns: repeat(var(--n), minmax(0, 1fr));
     padding: 4px;
-    border-radius: 14px;
+    border-radius: var(--seg-radius, 14px);
     background: var(--field);
   }
   .thumb {
@@ -67,7 +67,7 @@
     bottom: 4px;
     left: 4px;
     width: calc((100% - 8px) / var(--n));
-    border-radius: 11px;
+    border-radius: var(--seg-thumb-radius, 11px);
     background: var(--surface);
     box-shadow: 0 1px 3px rgba(20, 22, 34, 0.12);
     transform: translateX(calc(100% * var(--i)));
@@ -87,7 +87,7 @@
     position: relative;
     min-height: var(--tap);
     padding: 0 6px;
-    border-radius: 11px;
+    border-radius: var(--seg-thumb-radius, 11px);
     font-size: calc(var(--fs-callout) * var(--fit, 1));
     color: var(--ink);
     font-weight: 500;
