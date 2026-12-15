@@ -73,6 +73,6 @@ check failed "learner sign-in on a phone, with no script error". Cloudflare adds
 to a name that goes through its proxy, never to workers.dev, and Fluent's Content Security Policy refuses that script.
 The policy stays as it is, and so does the app: the refusal is the policy doing its job. `tools/release/check-site.mjs`
 now skips that one console line, the refusal of `https://static.cloudflareinsights.com/beacon.min.js` (with or without
-the version or token after it), and prints that it did. Every other script error, other refused script and other
+the version or token after it, and in either wording Chrome uses for a blocked script), and prints that it did. Every other script error, other refused script and other
 policy refusal still fails the check (R161). Turning off Web Analytics' automatic setup in the dashboard is the lasting
 fix and is listed in [deploy.md](../operations/deploy.md); the check does not depend on it.

@@ -9,13 +9,19 @@
  */
 
 const BEACON = 'https://static.cloudflareinsights.com/beacon.min.js';
-const REFUSED_SCRIPT =
-  /^Refused to load the script '([^']*)' because it violates the following Content Security Policy directive/;
+/**
+ * Chrome words a script the policy blocks in two ways: "Refused to load the script '<url>' because it violates the
+ * following Content Security Policy directive" and, for the beacon Cloudflare adds on staging, "Loading the script
+ * '<url>' violates the following Content Security Policy directive" (the Mac's Chrome, 15 December 2026). Both name the
+ * script first, in single quotes. What follows the policy differs between versions, so it is not read.
+ */
+const BLOCKED_SCRIPT = /^(?:Refused to load|Loading) the script '([^']*)'/;
 
 /** True for Chrome's refusal of Cloudflare's Web Analytics beacon, and for no other message */
 export function isCloudflareBeaconBlock(text) {
-  const url = REFUSED_SCRIPT.exec(text)?.[1];
-  return url !== undefined && (url === BEACON || url.startsWith(`${BEACON}/`) || url.startsWith(`${BEACON}?`));
+  const url = BLOCKED_SCRIPT.exec(text)?.[1];
+  if (url === undefined || !text.includes('Content Security Policy')) return false;
+  return url === BEACON || url.startsWith(`${BEACON}/`) || url.startsWith(`${BEACON}?`);
 }
 
 /**
