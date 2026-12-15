@@ -433,6 +433,63 @@ class RecordingRunTest(unittest.TestCase):
         self.assertIn(("en-a", "example"), kept)
         self.assertNotIn(("en-c", "term"), kept)
 
+    @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
+    def test_an_archive_brings_back_every_recording_into_an_empty_folder(self):
+        """Decision 0146: the recordings never go into Git, so the archive is what survives the loss of the Mac"""
+        generate_audio.AUDIO_MANIFEST = WORK / "audio-manifest.json"
+        generate_audio.LISTEN_MANIFEST = WORK / "listen-manifest.json"
+        self.heard()
+        self.assertEqual(run("master")[0], 0)
+        archive = WORK / "archive-test" / "recordings.tar"
+        code, out = run("archive", "--out", str(archive))
+        self.assertEqual(code, 0, out)
+        self.assertIn("Google Drive", out)
+
+        into = Path(tempfile.mkdtemp(prefix="fluent-restore-"))
+        code, out = run("restore", str(archive), "--into", str(into))
+        self.assertEqual(code, 0, out)
+        seed = generate_audio.SEED_ROOT / "google-Charon"
+        wavs = sorted(p.name for p in seed.glob("*.wav"))
+        self.assertEqual(sorted(p.name for p in (into / "seed/google-Charon").glob("*.wav")), wavs)
+        for name in wavs:  # the same sound, sample for sample
+            with wave.open(str(seed / name)) as a, wave.open(str(into / "seed/google-Charon" / name)) as b:
+                self.assertEqual((a.getframerate(), a.readframes(a.getnframes())),
+                                 (b.getframerate(), b.readframes(b.getnframes())), name)
+        for name in ("seed_manifest.json", "check.json", "verdicts.json"):
+            self.assertEqual((into / "seed/google-Charon" / name).read_bytes(), (seed / name).read_bytes(), name)
+        self.assertEqual((into / "characters.json").read_bytes(), generate_audio.LEDGER.read_bytes())
+        named = generate_audio.manifest_clips()
+        self.assertTrue(named)
+        self.assertEqual({p.stem for p in (into / "app").glob("*.mp3")}, named)
+
+        # Again: nothing to write. Then a file that differs stops it before anything is written.
+        code, out = run("restore", str(archive), "--into", str(into))
+        self.assertEqual(code, 0, out)
+        self.assertIn("0 files written", out)
+        (into / "characters.json").write_text("{}", "utf-8")
+        shutil.rmtree(into / "app")
+        code, out = run("restore", str(archive), "--into", str(into))
+        self.assertEqual(code, 1, out)
+        self.assertIn("differ from the archive, such as characters.json", out)
+        self.assertFalse((into / "app").exists())
+
+    def test_a_restore_refuses_a_file_that_is_not_a_recordings_archive(self):
+        import tarfile
+
+        bad = WORK / "archive-test" / "escape.tar"
+        bad.parent.mkdir(parents=True, exist_ok=True)
+        with tarfile.open(bad, "w") as tar:
+            for name, data in [("SHA256SUMS", f"{hashlib.sha256(b'x').hexdigest()}  ../x\n".encode()),
+                               ("../x", b"x")]:
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                tar.addfile(info, io.BytesIO(data))
+        into = Path(tempfile.mkdtemp(prefix="fluent-restore-"))
+        code, out = run("restore", str(bad), "--into", str(into / "audio"))
+        self.assertEqual(code, 1, out)
+        self.assertIn("unexpected entry: ../x", out)
+        self.assertFalse((into / "x").exists())
+
     def test_a_verdict_names_clips_that_were_recorded(self):
         run("generate", "--languages", "en")
         for argv, says in [
