@@ -410,7 +410,9 @@ test.describe('what each swipe did (decision 0020)', () => {
     }, token);
   }
 
-  test('the action rises from the side of the swipe, in its own colour, and fades', async ({ learner: { page } }) => {
+  test('the action pops in on the side of the swipe, in its own colour, then flies into its count (0111)', async ({
+    learner: { page }
+  }) => {
     await showMeaning(page);
     await swipeCard(page, 260, 0, { settle: 0 });
     const result = results(page);
@@ -421,8 +423,12 @@ test.describe('what each swipe did (decision 0020)', () => {
     const card = (await page.locator('article.card').boundingBox())!;
     expect(box.x + box.width / 2, 'starts on the right of the card').toBeGreaterThan(card.x + card.width / 2);
     expect(await result.evaluate((el) => getComputedStyle(el).color)).toBe(await tone(page, '--act-knew'));
-    expect(await result.evaluate((el) => getComputedStyle(el).animationName)).toMatch(/result-rise$/);
+    // Not the rise and fade of 0020 any more: one flight to the counter at the top, which counts it as it lands
+    await expect(result).toHaveClass(/\bflies\b/);
+    expect(await result.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+    expect(await result.evaluate((el) => el.getAnimations().length)).toBe(1);
     await expect(result, 'gone after about a second').toHaveCount(0, { timeout: 3000 });
+    await expect(page.locator('.count .tally[data-kind="knew"]')).toHaveText('1');
 
     await wait(500);
     await showMeaning(page);

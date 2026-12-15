@@ -160,7 +160,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await wait(400);
     expect(await violations(page), 'Listening list sheet').toEqual([]);
     await page.getByRole('dialog').getByRole('listitem').last().getByRole('button').click();
-    await page.getByText('5 of 5 expressions').waitFor();
+    await page.getByText('12 of 12 expressions').waitFor();
     await page.getByRole('button', { name: 'Listening list' }).click();
     await page.getByRole('dialog').locator('.played').first().waitFor();
     await wait(400);

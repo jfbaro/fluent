@@ -168,7 +168,7 @@ test.describe('backup', () => {
       await downloadsInsteadOfSharing(page);
       await signIn(page, email);
       await knewIt(page, 2);
-      await expect(page.locator('.count span')).toHaveText('2 / 10');
+      await expect(page.locator('.count .plan')).toHaveAttribute('aria-label', '2 of 10 cards done today');
       const file = await saveBackup(page);
 
       const phone = await browser.newContext({
@@ -181,7 +181,7 @@ test.describe('backup', () => {
       await quietPrompts(phone);
       const other = await phone.newPage();
       await signIn(other, email);
-      await expect(other.locator('.count span')).toHaveText('0 / 10');
+      await expect(other.locator('.count .plan')).toHaveAttribute('aria-label', '0 of 10 cards done today');
       await other.goto('/settings/account');
       await other.setInputFiles('input[type=file]', file);
       const sheet = other.locator('dialog[open]');
@@ -189,7 +189,7 @@ test.describe('backup', () => {
       await sheet.getByRole('button', { name: 'Restore' }).click();
       await expect(other.locator('.toast')).toContainText('Backup restored.');
       await other.goto('/');
-      await expect(other.locator('.count span')).toHaveText('2 / 10');
+      await expect(other.locator('.count .plan')).toHaveAttribute('aria-label', '2 of 10 cards done today');
       await phone.close();
     }
   );

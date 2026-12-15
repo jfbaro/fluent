@@ -61,6 +61,8 @@ export interface Preferences {
   listenIntroHeard: boolean;
   /** A Listen session has played: from then on Listen stays open even with fewer than five missed expressions */
   listenStarted: boolean;
+  /** Listen plays the missed expressions in a shuffled order instead of hardest first (decision 0099) */
+  listenShuffle: boolean;
 }
 
 /** Settings saved before decision 0093 have no translateToChosen: it is worked out from the language they kept */
@@ -102,7 +104,8 @@ const DEFAULTS: Preferences = {
   listenSpeed: 1,
   listenGuidance: 'auto',
   listenIntroHeard: false,
-  listenStarted: false
+  listenStarted: false,
+  listenShuffle: false
 };
 
 /** Keeps the known topics a backup or an older version saved, once each; every topic when none is left */
@@ -116,6 +119,7 @@ function validListen(p: Preferences): void {
   if (!THINK_CHOICES.includes(p.listenThink)) p.listenThink = DEFAULTS.listenThink;
   if (!SPEED_CHOICES.includes(p.listenSpeed)) p.listenSpeed = DEFAULTS.listenSpeed;
   if (!['auto', 'guided', 'minimal'].includes(p.listenGuidance)) p.listenGuidance = DEFAULTS.listenGuidance;
+  if (typeof p.listenShuffle !== 'boolean') p.listenShuffle = DEFAULTS.listenShuffle;
 }
 
 const THEME_KEY = 'fluent.appearance';

@@ -187,10 +187,7 @@ export async function quietPrompts(context: BrowserContext): Promise<void> {
   await context.addInitScript(() => {
     try {
       if (!localStorage.getItem('fluent.prompts'))
-        localStorage.setItem(
-          'fluent.prompts',
-          JSON.stringify({ installSnoozes: 3, remindersAsked: true, shareInvited: true })
-        );
+        localStorage.setItem('fluent.prompts', JSON.stringify({ installSnoozes: 3, shareInvited: true }));
     } catch {
       /* pages without storage */
     }

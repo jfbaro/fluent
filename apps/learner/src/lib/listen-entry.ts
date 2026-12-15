@@ -3,10 +3,12 @@
  * and how close it is; that reads the reviews on the phone when the menu opens, never at launch. The ending hook lets
  * the app stop a Listen session (leaving Listen, signing out) without loading Listen's own code.
  */
-import { card, currentRelease } from './content.ts';
+import { topicOf } from '@fluent/shared/catalog';
+import { card, catalogCards, currentRelease } from './content.ts';
 import type { CardState, ReviewRecord, UserDb } from './db.ts';
 import type { Difficulty } from './difficulty.ts';
-import { listenList, listenUnlock } from './listen-selection.ts';
+import type { ListenSource } from './listen-pass.ts';
+import { listenList, listenUnlock, ratingFacts } from './listen-selection.ts';
 import { settings } from './settings.svelte.ts';
 
 /** Listen is offered once its recordings are published in the release this page runs */
@@ -22,9 +24,17 @@ export function listenEligible(states: ReadonlyMap<string, CardState>): (id: str
   };
 }
 
-/** The learner's playlist as of now: every catalog card with a recent miss, hardest first (decision 0071) */
-export async function readListenList(db: UserDb, states: ReadonlyMap<string, CardState>): Promise<Difficulty[]> {
-  return listenList(await db.all<ReviewRecord>('reviews'), listenEligible(states));
+/**
+ * What Listen may play as of now (decision 0099): every catalog card with a recent miss, hardest first, and the
+ * catalog cards of the learner's topics. Hidden cards and cards whose latest rating is Know it by heart stay out.
+ */
+export async function readListenSource(db: UserDb, states: ReadonlyMap<string, CardState>): Promise<ListenSource> {
+  const reviews = await db.all<ReviewRecord>('reviews');
+  const eligible = listenEligible(states);
+  const { missedAt, byHeart } = ratingFacts(reviews);
+  const topics = settings.prefs.topics;
+  const catalog = catalogCards().filter((c) => eligible(c.i) && !byHeart.has(c.i) && topics.includes(topicOf(c)));
+  return { misses: listenList(reviews, eligible), missedAt, byHeart, catalog };
 }
 
 export interface ListenAccess {

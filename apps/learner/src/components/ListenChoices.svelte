@@ -1,7 +1,8 @@
 <script lang="ts">
   /**
-   * Listen's three choices (decision 0050): time to think, playback speed and guidance. The same controls on the
-   * setup screen, in Settings › Listen and in the player's options; each change is saved at once.
+   * Listen's choices (decisions 0050 and 0099): time to think, playback speed, guidance and the order of the missed
+   * expressions. The same controls on the setup screen, in Settings › Listen and in the player's options; each change
+   * is saved at once.
    */
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import { formatSpeed, t } from '../lib/i18n.svelte.ts';
@@ -13,7 +14,10 @@
   const p = $derived(settings.prefs);
   const guidance = $derived(guidanceFor(p.listenGuidance, p.listenIntroHeard));
 
-  async function choose<K extends 'listenThink' | 'listenSpeed' | 'listenGuidance'>(key: K, value: Preferences[K]) {
+  async function choose<K extends 'listenThink' | 'listenSpeed' | 'listenGuidance' | 'listenShuffle'>(
+    key: K,
+    value: Preferences[K]
+  ) {
     await settings.set(key, value);
     onchange?.();
   }
@@ -50,6 +54,19 @@
   ]}
 />
 <p class="caption note">{guidance === 'guided' ? t('guidedHint') : t('minimalHint')}</p>
+
+<h2 class="group-title">{t('missedOrder')}</h2>
+<Segmented
+  size="lg"
+  label={t('missedOrder')}
+  value={p.listenShuffle ? 'shuffle' : 'hardest'}
+  onchange={(v: 'hardest' | 'shuffle') => choose('listenShuffle', v === 'shuffle')}
+  options={[
+    { value: 'hardest', label: t('hardestFirst') },
+    { value: 'shuffle', label: t('shuffle') }
+  ]}
+/>
+<p class="caption note">{t('missedOrderHint')}</p>
 {#if pending}<p class="caption pending" role="status">{t('nextExpressionChange')}</p>{/if}
 
 <style>
