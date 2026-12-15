@@ -703,6 +703,13 @@ class Study {
     return this.states.get(id);
   }
 
+  /** How many cards are hidden from study, read when a screen draws (the states are not reactive) */
+  get hiddenCount(): number {
+    let n = 0;
+    for (const s of this.states.values()) if (s.hidden) n++;
+    return n;
+  }
+
   /** Persists today's recall estimate so Progress can show its change over time. */
   scheduleSnapshot(delay = 3000): void {
     if (this.snapshotTimer) clearTimeout(this.snapshotTimer);

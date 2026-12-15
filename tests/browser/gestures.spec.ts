@@ -33,10 +33,9 @@ test.describe('the guided first card', () => {
     await expect(page.locator('dialog[open]'), 'no tour to close first').toHaveCount(0);
     await expect(coach(page)).toContainText('Try to remember what this expression means. Then tap the card to check.');
     await expect(coach(page)).toContainText('1 of 3');
-    await expect(page.locator('article.card .ratings'), 'the answers wait, quieter, while it says to tap').toHaveCSS(
-      'opacity',
-      '0.45'
-    );
+    // The answers look as they work: dimmed buttons would teach that they do nothing (design audit E02)
+    await expect(page.locator('article.card .ratings')).toHaveCSS('opacity', '1');
+    await expect(page.locator('article.card .extras')).toHaveCSS('opacity', '1');
     await showMeaning(page);
     await expect(coach(page)).toContainText(
       'Remembered it? Tap Knew it or swipe the card right. Missed it? Swipe left.'
@@ -58,6 +57,49 @@ test.describe('the guided first card', () => {
     await page.locator('dialog[open]').getByText('Show tips').click();
     await expect(coach(page)).toContainText('1 of 3');
   });
+
+  test(
+    'the second tip never takes the answer’s place: at 320 pt and 130% text two lines of the meaning stay in sight (R145)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      const term = 'read between the lines of a contract';
+      await addExpression(page, term, 'Find what is meant but not said, in a contract or in a negotiation');
+      await useInterface(page, 'Português', 'pt-BR');
+      // The audit's phone: 320 × 568 with the browser's zoom at 130%
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.goto('/');
+      await page.evaluate(() => (document.documentElement.style.zoom = '1.3'));
+      await cardAtRest(page);
+      expect(await heroText(page)).toBe(term);
+      await showMeaning(page);
+      await expect(coach(page)).toContainText('2 de 3');
+      const seen = await page.evaluate(() => {
+        const reading = document.querySelector<HTMLElement>('article.card .reading')!;
+        const area = reading.getBoundingClientRect();
+        const bottom = area.bottom - (reading.classList.contains('scrolls') ? 22 : 0);
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector('article.card .meaning')!);
+        const rects = [...range.getClientRects()];
+        const tops = [...new Set(rects.map((r) => Math.round(r.top)))];
+        const lines = tops.map((top) => rects.find((r) => Math.round(r.top) === top)!);
+        const card = document.querySelector('article.card')!.getBoundingClientRect();
+        const buttons = [...document.querySelectorAll('article.card .foot button')].map((b) =>
+          b.getBoundingClientRect()
+        );
+        return {
+          lines: lines.length,
+          inSight: lines.filter((r) => r.top >= area.top - 1 && r.bottom <= bottom + 1).length,
+          buttonsInCard: buttons.length === 4 && buttons.every((b) => b.top >= card.top && b.bottom <= card.bottom + 1)
+        };
+      });
+      expect(seen.inSight, 'lines of the meaning in sight').toBeGreaterThanOrEqual(Math.min(2, seen.lines));
+      expect(seen.buttonsInCard, 'the four answers stay on the card').toBe(true);
+      // The tip is still there, after the answer: scrolling reaches it
+      const tip = page.locator('article.card .reading .coach');
+      await tip.scrollIntoViewIfNeeded();
+      await expect(tip).toBeInViewport();
+    }
+  );
 
   test(
     'on a small phone the first tip, scrolled to its end, stays clear of the fade at the card’s foot (R91)',

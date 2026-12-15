@@ -307,7 +307,7 @@ const storedAnswers = (page) =>
 /** One answer on the open card (Knew it); resolves with the time to the answer being stored, in milliseconds */
 async function answerOne(page) {
   // After the day's cards, Keep going brings the next round (decision 0110)
-  const more = page.getByRole('button', { name: 'Keep going', exact: true });
+  const more = page.getByRole('button', { name: 'Keep going in sets of 10', exact: true });
   if (await more.isVisible().catch(() => false)) await more.click();
   await cardAtRest(page);
   await showMeaning(page);

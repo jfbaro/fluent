@@ -1,7 +1,8 @@
 # 0110 New cards go on while the next days have room
 
 **Status.** Accepted. Recorded on 14 December 2026. Amends [0057](0057-studying-never-stops-to-wait.md) (Learn 10
-more becomes Keep going) and [0070](0070-a-round-then-the-missed-cards.md) (what the ring at the top shows).
+more becomes Keep going) and [0070](0070-a-round-then-the-missed-cards.md) (what the ring at the top shows). Amended by
+[0134](0134-study-keeps-the-answer-in-sight-and-says-what-it-counts.md): the button says Keep going in sets of 10.
 
 **Context.** The owner asked for study that does not stop when the day's new cards run out, with reminders only on
 request, and asked that it follow good practice from the Anki world. Anki's manual

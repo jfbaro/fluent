@@ -781,7 +781,7 @@ test.describe('rating', () => {
       await expect(page.locator('article.card .label-down')).toContainText('Release to hide');
       await page.mouse.up();
       const sheet = page.locator('dialog[open]');
-      await expect(sheet.getByText('Hide this card?')).toBeVisible();
+      await expect(sheet.getByText(`Hide “${term}”?`)).toBeVisible();
       await sheet.getByRole('button', { name: 'Cancel' }).click();
       await expect(sheet).toHaveCount(0);
       await cardAtRest(page);
@@ -816,6 +816,47 @@ test.describe('rating', () => {
     await page.getByRole('button', { name: 'Know it by heart' }).click();
     await expect(toast(page)).toContainText('Know it by heart');
     expect(await savedGrades(page)).toEqual([4]);
+  });
+
+  test(
+    'a tap on a rating right after the meaning shows rates the card at once, with or without Reduce Motion (R146)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      for (const motion of ['no-preference', 'reduce'] as const) {
+        await page.emulateMedia({ reducedMotion: motion });
+        const term = await heroText(page);
+        await cardAtRest(page);
+        await page.locator('article.card .hero').click();
+        await expect(page.locator('article.card .meaning')).toBeVisible();
+        // Sooner than the turn's end: a learner who already knows taps early (the audit saw taps at 145 to 270 ms lost)
+        await wait(150);
+        await page.locator('article.card button.rating-right').click();
+        await expect(toast(page), motion).toContainText('Knew it');
+        await expect.poll(() => heroText(page), motion).not.toBe(term);
+        await wait(600);
+      }
+      expect(await savedGrades(page)).toEqual([3, 3]);
+    }
+  );
+
+  test('the counter opens Today’s plan, which says in words what the ring and the counts mean', async ({
+    learner: { page }
+  }) => {
+    await showMeaning(page);
+    await page.locator('article.card button.rating-right').click();
+    await expect(toast(page)).toContainText('Knew it');
+    await page.getByRole('button', { name: /^Today’s plan: 1 of \d+ cards done today/ }).click();
+    const sheet = page.locator('dialog[open]');
+    await expect(sheet.getByRole('heading', { name: 'Today’s plan' })).toBeVisible();
+    await expect(sheet).toContainText(/1 of \d+ cards done today/);
+    await expect(sheet.locator('.answers .row')).toHaveText([
+      /Missed it\s*0/,
+      /Know it by heart\s*0/,
+      /Knew it\s*1/,
+      /Hidden\s*0/
+    ]);
+    await sheet.getByRole('button', { name: 'Got it' }).click();
+    await expect(sheet).toHaveCount(0);
   });
 
   test('a double tap on the card never rates it', async ({ learner: { page } }) => {
@@ -1272,7 +1313,9 @@ test.describe('hiding', () => {
     const term = await heroText(page);
     await page.getByRole('button', { name: 'Hide card' }).click();
     const sheet = page.locator('dialog[open]');
-    await expect(sheet.getByText('Hide this card?')).toBeVisible();
+    // The question names the card, which may be turned to its back under the sheet (design audit E07)
+    await expect(sheet.getByRole('heading', { name: `Hide “${term}”?` })).toBeVisible();
+    await expect(sheet).toContainText('You can restore it in Library › Hidden.');
     await sheet.getByRole('button', { name: 'Cancel' }).click();
     await expect(sheet).toHaveCount(0);
     expect(await heroText(page)).toBe(term);
@@ -1590,12 +1633,28 @@ test.describe('end of a session', () => {
     }
   );
 
-  test('an empty plan explains how to get cards', async ({ learner: { page } }) => {
+  test('an empty plan says why, and each way out is a button (design audit E09)', async ({ learner: { page } }) => {
     await setNewCardsPerDay(page, 0);
-    await expect(page.getByText('Nothing to study yet')).toBeVisible();
-    await expect(
-      page.getByText('Restore hidden cards in Library or raise your daily limit in Settings.')
-    ).toBeVisible();
+    await expect(page.getByText('Nothing to study today')).toBeVisible();
+    await expect(page.getByText('No reviews are due today, and new cards per day is set to 0.')).toBeVisible();
+    // Nothing is hidden, so there is nothing to see there
+    await expect(page.getByRole('button', { name: 'See hidden cards' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Adjust new cards' }).click();
+    await page.waitForURL((url) => url.pathname === '/settings/new-cards');
+  });
+
+  test('with cards hidden, an empty plan opens the Library at Hidden (design audit E09)', async ({
+    learner: { page }
+  }) => {
+    const term = await heroText(page);
+    await page.getByRole('button', { name: 'Hide card' }).click();
+    await page.locator('dialog[open] .btn-primary').click();
+    await expect(toast(page)).toContainText('Card hidden');
+    await setNewCardsPerDay(page, 0);
+    await page.getByRole('button', { name: 'See hidden cards' }).click();
+    await page.waitForURL((url) => url.pathname === '/library');
+    await expect(page.getByRole('radio', { name: 'Hidden' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByText(term, { exact: true }).first()).toBeVisible();
   });
 
   test('raising the daily limit adds new cards to today’s plan', async ({ learner: { page } }) => {

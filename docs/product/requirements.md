@@ -46,9 +46,9 @@ This document says what Fluent does today and the bar it must meet. Choices made
   learner's own language (the browser's Portuguese, Spanish or French; only the next choice without one, 0093), and
   5, 10 or 20 new cards a day (10 at first). Skip keeps the defaults; both stay in Settings. Shown once per phone,
   never to a learner who has studied on it.
-- **Guided first card.** Three short tips instead of a tour: on the front, try to remember and tap the card (the
-  answers wait, dimmed); on the back, which button or side means Knew it and Missed it, in the learner's swipe
-  layout; on the next card, Know it by heart. Each says "1 of 3" and has Skip tips; the last has Got it. They end
+- **Guided first card.** Three short tips instead of a tour: on the front, try to remember and tap the card; on the
+  back, after the answer and never in its place, which button or side means Knew it and Missed it, in the learner's
+  swipe layout ([0134](../decisions/0134-study-keeps-the-answer-in-sight-and-says-what-it-counts.md)); on the next card, Know it by heart. Each says "1 of 3" and has Skip tips; the last has Got it. They end
   after the answer to the next card. Show tips in the study menu shows them again.
 
 ## Sign-in
@@ -101,12 +101,12 @@ Blocking an account ends its sessions and takes precedence over a sign-in alread
    ([0096](../decisions/0096-missed-it-rates-from-the-front.md)); a tap turns the card first for the meaning.
    What the swipe did rises from its side in the rating's colour and fades
    ([0020](../decisions/0020-swipe-result.md)); Settings can turn this off.
-4. **Hide.** A button or a swipe down, on either face. It asks first unless the learner chose "Don't ask me again",
-   and Undo restores the card.
+4. **Hide.** A button or a swipe down, on either face. It asks first, naming the card, unless the learner chose
+   "Don't ask me again", and Undo restores the card.
 5. **End of a session.** The app tells apart a finished plan ("All done for today", with the next review time)
    and an empty plan. It never stops to wait for a learning step
-   ([0057](../decisions/0057-studying-never-stops-to-wait.md)). All done offers Keep going for a learner who
-   wants more: new cards then come in rounds of 10 on their own while the next days have room for their reviews
+   ([0057](../decisions/0057-studying-never-stops-to-wait.md)). All done offers Keep going in sets of 10 for a
+   learner who wants more: new cards then come in rounds of 10 on their own while the next days have room for their reviews
    ([0110](../decisions/0110-new-cards-go-on-while-the-next-days-have-room.md)). It makes at most one offer per
    visit, never a reminder ([0112](../decisions/0112-reminders-only-when-asked.md)): after 14 study days without
    one a backup, or, once per phone after a strong day, an invitation to share Fluent
@@ -178,7 +178,12 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   today's answers did, each under the arrow of its swipe in the learner's layout: left, up, right and down (Hide
   card). What a swipe did flies from where the card left into its count, which goes up as it lands; with Reduce
   Motion, or "Show what each swipe did" off, the count just goes up
-  ([0111](../decisions/0111-a-counter-for-each-gesture.md)).
+  ([0111](../decisions/0111-a-counter-for-each-gesture.md)). A tap on the ring and counts opens Today's plan, which
+  says the same in words ([0134](../decisions/0134-study-keeps-the-answer-in-sight-and-says-what-it-counts.md)).
+- An empty plan says why, with a button for each way out: Adjust new cards when new cards per day is 0, See hidden
+  cards when cards are hidden.
+- A tap on a button counts at once, even just after the card turned; only a second tap at the place of the tap that
+  turned it, or that took an answer back, is ignored while the card turns (0134).
 - After 2 minutes in the background, a revealed card returns to its question face.
 
 ## Library and personal expressions

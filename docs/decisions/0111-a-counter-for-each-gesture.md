@@ -1,6 +1,7 @@
 # 0111 A counter for each gesture, and the result flies into it
 
-**Status.** Accepted. Recorded on 14 December 2026. Amends [0020](0020-swipe-result.md) (where the result goes),
+**Status.** Accepted, amended by [0134](0134-study-keeps-the-answer-in-sight-and-says-what-it-counts.md) (a tap on the
+counter opens Today's plan). Recorded on 14 December 2026. Amends [0020](0020-swipe-result.md) (where the result goes),
 [0070](0070-a-round-then-the-missed-cards.md) (the count at the top) and
 [0003](0003-mockups-are-the-visual-authority.md): mockups 03, 05, 06, 30, 31 and 32 still show "6 / 20"; for the
 top of Study the renders win.

@@ -128,7 +128,7 @@ async function studyScreens() {
   await release();
   // Hide card asks first
   await page.click('article.card button.hide');
-  await page.waitForSelector('dialog[open] >> text=Hide this card?');
+  await page.waitForSelector('dialog[open] >> text=/^Hide “/');
   await shot('07-hide-confirmation');
   await page.click('dialog[open] >> text=Cancel');
 }
