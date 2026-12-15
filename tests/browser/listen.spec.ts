@@ -722,6 +722,13 @@ test.describe('privacy', () => {
   test('Listen saves no rating, counts only its own use and sends nothing about the list', async ({
     learner: { page }
   }) => {
+    // Study progress goes to the account by itself (decision 0114) and names the cards that were rated, which is not
+    // what this test is about: with Save automatically off, the phone sends no progress until Save now
+    await page.goto('/settings/account');
+    await page.getByRole('switch', { name: 'Save automatically' }).click();
+    await settingsSaved(page, { autoSync: false });
+    await page.goto('/');
+    await page.waitForSelector('article.card');
     const ids = await openListen(page);
     const reviewsBefore = (await idbAll(page, await userDb(page), 'reviews')).length;
     const requests: { line: string; body: string }[] = [];

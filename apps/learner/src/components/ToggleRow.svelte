@@ -32,4 +32,20 @@
     display: block;
     margin-top: 4px;
   }
+  /*
+   * The switch never squeezes its label to a column narrower than the label's longest word (a word is not broken
+   * inside, decision 0060): when the row has no room for both, as with larger text and a long word, the switch goes
+   * under the label, at the right. Where they fit, nothing changes.
+   */
+  .row {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .row .grow {
+    flex: 1 1 0;
+    min-width: min-content;
+  }
+  .row > :global(.toggle) {
+    margin-left: auto;
+  }
 </style>
