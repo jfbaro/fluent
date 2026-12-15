@@ -53,10 +53,10 @@ record that names the one it supersedes.
 | [0045](0045-sign-up-red-button.md) | A red button pauses sign-ups; the person turned away is told kindly, in their language | Accepted, amended by 0076 |
 | [0046](0046-recorded-voice.md) | Recorded audio from Google Chirp 3 HD on its free tier, one voice in four languages, every clip checked | Accepted, amended by 0053 and 0086 |
 | [0047](0047-link-previews.md) | A shared link shows a close-up of a study card, in every app that builds link previews | Accepted, built |
-| [0048](0048-text-fits-instead-of-being-cut.md) | Text fits the screen instead of being cut: titles and labels get smaller, expressions are never hyphenated | Accepted, extended by 0060 |
+| [0048](0048-text-fits-instead-of-being-cut.md) | Text fits the screen instead of being cut: titles and labels get smaller, expressions are never hyphenated | Accepted, extended by 0060, Library exception ended by 0103 |
 | [0049](0049-source-code-link.md) | A link to Fluent's source code at the end of Settings | Accepted |
 | [0050](0050-listen-on-the-phone.md) | Listen: the 10 expressions a learner misses most, hands-free, chosen on the phone; opens after 5 recent misses | Accepted, amended by 0064, 0071, 0084 and 0099 |
-| [0051](0051-listen-plays-one-recording.md) | Listen plays one recording assembled on the phone, narrated in short recorded lines; its code loads on demand | Accepted, amended by 0071 and 0099 |
+| [0051](0051-listen-plays-one-recording.md) | Listen plays one recording assembled on the phone, narrated in short recorded lines; its code loads on demand | Accepted, amended by 0071, 0099 and 0102 |
 | [0052](0052-two-grade-card-as-built.md) | The two-grade study card as built: buttons and hints on the card, no Review sheet or gesture guide | Accepted, amended by 0057, front rules superseded by 0059, study menu amended by 0084 |
 | [0053](0053-a-person-decides-a-doubtful-clip.md) | A person who listens decides a doubtful recording: kept if it sounds right, recorded again if not | Accepted |
 | [0054](0054-the-repository-is-public.md) | The repository is public: free runner minutes, and GitHub can enforce the checks once the owner turns it on | Accepted |
@@ -69,7 +69,7 @@ record that names the one it supersedes.
 | [0062](0062-the-admin-looks-like-fluent.md) | The admin looks like Fluent: the learner's type and tokens, panels, rows and tables that line up, shared code in `packages/shared` | Accepted |
 | [0063](0063-staging-before-production.md) | Every release goes to staging (`fluent-staging`) first and passes an outside check there; production takes only that commit, once GitHub's checks are green | Accepted, amended by 0077 and 0081 |
 | [0064](0064-more-usage-statistics-and-listen-counts.md) | More usage statistics: choices changed, how far the day's plan got, tap response, and Listen's own counts | Accepted, amended by 0071 |
-| [0065](0065-progress-shows-the-learner-their-own-use.md) | Progress shows the learner their own use: recall against the target, time and days studied, a new-cards suggestion, what comes up, the hardest five | Accepted, first day amended by 0090 |
+| [0065](0065-progress-shows-the-learner-their-own-use.md) | Progress shows the learner their own use: recall against the target, time and days studied, a new-cards suggestion, what comes up, the hardest five | Accepted, first day amended by 0090, Coming up and Hardest for you by 0104 |
 | [0066](0066-admin-shows-who-comes-back.md) | The admin shows who comes back by sign-up week, who stopped, how far plans get, Listen, choices changed and tap response | Accepted |
 | [0067](0067-the-app-icon.md) | The app icon is three stacked cards with a check, on the Home Screen, the browser tab, Sign in and the admin alike | Accepted |
 | [0068](0068-engineering-priorities-and-performance.md) | Ordered engineering priorities, sustained performance and dated platform-dependent optimisations | Accepted |
@@ -104,6 +104,10 @@ record that names the one it supersedes.
 | [0099](0099-listen-plays-missed-expressions-then-the-whole-catalog.md) | Listen plays the missed expressions not heard since, hardest first or shuffled, then the whole catalog, hard cards first and easier ones coming in after 30%; a new speed applies at once | Accepted |
 | [0100](0100-the-face-flies-up.md) | A turn flies the words of the face left up and fades them while the other face rises in; the card and its buttons stay still; no Coin animations switch | Accepted |
 | [0101](0101-continue-in-safari-warns-first.md) | Continue in Safari is a step quieter on the welcome, and opens a short warning (no reminders, progress stays in the browser) with Add to Home Screen first | Accepted |
+| [0102](0102-the-lock-screen-names-the-expression.md) | While Listen plays, the lock screen names the expression playing, by Fluent, over the app icon drawn as a full square | Accepted |
+| [0103](0103-library-rows-show-whole-names-and-meanings.md) | Library rows show the whole expression and the whole meaning; each row is as tall as its text and the list still draws only the rows near the screen | Accepted |
+| [0104](0104-progress-charts-line-up.md) | Progress: Coming up starts the day after today so both charts show the same days, bars show their numbers, Hardest for you shows meanings and says why once | Accepted |
+| [0105](0105-no-accent-choice-before-uk-recordings.md) | Pronunciation offers no accent choice until UK recordings are published | Accepted |
 | [0106](0106-no-phone-stays-behind-in-silence.md) | No phone stays behind in silence: a session in use renews its cookie daily, an ended one offers Sign in again on All done, and Check for updates says what a new release waits for | Accepted |
 | [0108](0108-every-release-is-rehearsed-on-old-phones.md) | Every release is rehearsed on old phones: production refuses a commit unless a phone on each live production generation takes it in Chrome and Safari, offline cases and Republish included; offline first gains rules 55 to 57 | Accepted |
 | [0109](0109-the-way-out-of-a-bad-release.md) | The way out of a bad release: rollback and Republish for a bad page, a fixed /sw.js the browser installs on its own for a bad worker; never deletes learner data | Accepted |

@@ -9,6 +9,12 @@ import { settings } from './settings.svelte.ts';
 import { usage } from './usage.ts';
 import { unlockAudio } from './wav.ts';
 
+/**
+ * UK recordings are parked (decision 0010). Until they are published, Pronunciation offers no accent choice and US
+ * plays (decision 0105); a UK choice saved before then stays saved. Set to true when UK clips are published.
+ */
+export const UK_RECORDINGS = false;
+
 /** Slower playback keeps the voice's pitch, in every browser (Safari still reads the prefixed name) */
 export function keepPitch(el: HTMLAudioElement): void {
   el.preservesPitch = true;

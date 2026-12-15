@@ -1,31 +1,40 @@
 <script lang="ts">
   /**
-   * Bars on Progress: reviews per day or hour, and reviews coming up (decision 0065). Drawn in proportion to the
-   * largest bar, with the same numbers in a table for screen readers.
+   * Bars on Progress: reviews per day or hour, and reviews coming up (decisions 0065 and 0104). Drawn in proportion
+   * to the largest bar, its number above it, with the same numbers in a table for screen readers. Seven bars each
+   * show their number; on a chart of 24 or 30 narrow bars only the largest does, so the numbers never crowd.
    */
   import type { Bar } from '../lib/progress.ts';
 
   let {
     bars,
     caption,
-    ahead = false
+    ahead = false,
+    today
   }: {
     bars: Bar[];
     caption: string;
-    /** Days still to come: lighter bars, and today's label stands out */
+    /** Days still to come: lighter bars */
     ahead?: boolean;
+    /** Index of today's bar, whose label stands out */
+    today?: number;
   } = $props();
 
   const max = $derived(Math.max(4, ...bars.map((b) => b.value)));
+  const dense = $derived(bars.length > 7);
+  /** The bar a dense chart numbers: the largest, the latest of equals */
+  const largest = $derived(bars.findLastIndex((b) => b.value > 0 && b.value === max));
+  const numbered = (value: number, i: number) => value > 0 && (!dense || i === largest);
 </script>
 
-<div class="chart" class:dense={bars.length > 7} class:ahead aria-hidden="true">
+<div class="chart" class:dense class:ahead aria-hidden="true">
   {#each bars as b, i (b.date)}
     <div class="col">
-      <div class="track">
-        <span class="fill" class:zero={b.value === 0} style="height:{(b.value / max) * 100}%"></span>
+      <div class="track" style="--share:{b.value / max}">
+        {#if numbered(b.value, i)}<span class="value">{b.value}</span>{/if}
+        <span class="fill" class:zero={b.value === 0}></span>
       </div>
-      <span class="axis-tick" class:now={ahead && i === 0}>{b.label}</span>
+      <span class="axis-tick" class:now={i === today}>{b.label}</span>
     </div>
   {/each}
 </div>
@@ -54,15 +63,30 @@
     gap: 10px;
     min-width: 0;
   }
+  /* The tallest bar leaves room above it for its number, so nothing reaches the top of the chart */
   .track {
+    --number-room: 24px;
     position: relative;
     display: flex;
-    align-items: flex-end;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .value {
+    margin-bottom: 6px;
+    font-size: var(--fs-caption);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: var(--track-small);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+    animation: fade-in var(--dur-slow) var(--ease-out) both;
   }
   .fill {
+    flex: none;
     width: 100%;
     max-width: 30px;
+    height: calc((100% - var(--number-room)) * var(--share));
     min-height: 6px;
     border-radius: 8px;
     background: var(--chart-bar);
