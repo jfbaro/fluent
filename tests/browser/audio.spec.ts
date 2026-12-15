@@ -155,6 +155,46 @@ test.describe('Play automatically (decision 0059)', () => {
     await expect(page.getByRole('button', { name: 'Play meaning' }), 'the play buttons stay').toBeVisible();
   });
 
+  test(
+    'the first tap anywhere in the app, not only on the card, lets the phone play the first card’s expression (R137)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await page.goto('/settings/pronunciation');
+      await expressionSwitch(page).click();
+      await meaningSwitch(page).click();
+      await settingsSaved(page, { autoPlayExpression: true, autoPlayMeaning: true });
+      // What the app plays, in order: 'unlock' for the moment of silence a tap plays so the phone allows sound later,
+      // and the clip's address for a recording or `say:` text for the phone's voice (the first card may have no
+      // recording). A phone refuses sound asked for before that silence.
+      await page.context().addInitScript(() => {
+        const log: string[] = [];
+        (window as unknown as { __log: string[] }).__log = log;
+        const play = HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+          log.push(this.src.startsWith('blob:') ? 'unlock' : this.src);
+          return play.call(this);
+        };
+        if ('speechSynthesis' in window) {
+          const speak = SpeechSynthesis.prototype.speak;
+          SpeechSynthesis.prototype.speak = function (this: SpeechSynthesis, u: SpeechSynthesisUtterance) {
+            if (u.text) log.push(`say:${u.text}`);
+            speak.call(this, u);
+          };
+        }
+      });
+      await page.goto('/settings/pronunciation');
+      await expect(expressionSwitch(page)).toHaveAttribute('aria-checked', 'true');
+      await page.getByRole('link', { name: 'Study' }).click();
+      await page.waitForSelector('article.card .hero');
+      await expect
+        .poll(() => page.evaluate(() => (window as unknown as { __log: string[] }).__log.length))
+        .toBeGreaterThanOrEqual(2);
+      const log = await page.evaluate(() => (window as unknown as { __log: string[] }).__log);
+      expect(log[0], 'silence first, played inside the tap on Study’s tab').toBe('unlock');
+      expect(log[1], 'then the expression of the first card').toMatch(/\/audio\/|^say:/);
+    }
+  );
+
   test('each switch works on its own: with only the meaning on, the card stays quiet until it turns over', async ({
     learner: { page }
   }) => {
