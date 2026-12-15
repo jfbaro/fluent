@@ -47,7 +47,8 @@ export const en = {
   signInGoogleLead: 'With your Google account, in one tap.',
   haveInvitationCode: 'I have an invitation code',
   signInWithEmail: 'Sign in with an email code',
-  signInPrivacy: 'Fluent uses your email only to sign you in. Your study history never leaves this phone.',
+  signInPrivacy:
+    'Fluent uses your email only to sign you in. Your progress is saved in your account, so you can change phones without losing it.',
   emailSignInTitle: 'Sign in with email',
   invitationTitle: 'Invitation code',
   invitationLead: 'Enter the email you were invited with. The person who invited you will give you a 6-digit code.',
@@ -66,13 +67,13 @@ export const en = {
   continueInBrowser: 'Continue in the browser',
   browserWarningTitle: 'Better on your Home Screen',
   browserWarningSafari:
-    'In Safari, Fluent can’t remind you to study. And what you study here stays in Safari: the app on your Home Screen starts without that progress.',
+    'In Safari, Fluent can’t remind you to study. On your Home Screen it opens like an app, and your progress comes along when you sign in there.',
   browserWarningBrowser:
-    'In the browser, Fluent can’t remind you to study. And what you study here stays in this browser: the app on your Home Screen starts without that progress.',
+    'In the browser, Fluent can’t remind you to study. On your Home Screen it opens like an app, and your progress comes along when you sign in there.',
   continueInSafariAnyway: 'Continue in Safari anyway',
   continueInBrowserAnyway: 'Continue in the browser anyway',
   getStarted: 'Get started',
-  welcomeFreeNote: 'Free. No ads. Your study history stays on this phone.',
+  welcomeFreeNote: 'Free. No ads. Your progress goes with you to a new phone.',
   yourWayTitle: 'Your way',
   yourWayLead: 'Two quick choices. You can change them later in Settings.',
   yourWayLeadOne: 'One quick choice. You can change it later in Settings.',
@@ -183,7 +184,7 @@ export const en = {
   seeOfficialCard: 'See the official card',
   deleteExpression: 'Delete expression',
   deleteTitle: 'Delete “{term}”?',
-  deleteBody: 'This removes the expression, your note and its study history from this phone. It can’t be undone.',
+  deleteBody: 'This removes the expression and your note from this phone and your account. It can’t be undone.',
   deleteWithdraws: 'It is also withdrawn from review by the editors.',
   deleteFailed: 'Couldn’t delete this expression. Nothing was changed.',
   restored: 'Restored to study',
@@ -195,7 +196,7 @@ export const en = {
   meaning: 'Meaning',
   privateNote: 'Private note',
   keepPrivate: 'Keep private',
-  savedOnDevice: 'Saved only on this device.',
+  savedOnDevice: 'Only you see it. It’s never sent to the editor.',
   sharedWithEditor:
     'Sent to the editor. If it meets Fluent’s standards, it joins the official list with translations, examples and audio, and its page will tell you. The editor never sees your private note.',
   alreadyInFluent: 'Already in Fluent',
@@ -336,9 +337,26 @@ export const en = {
 
   signedInAs: 'Signed in as',
   studyBackup: 'Study backup',
-  backupBody: 'Your progress and private notes stay on this device. Save a backup before switching phones.',
+  backupBody:
+    'A backup is a file of your progress that you keep yourself. If automatic saving is off, save one before you change phones.',
   lastBackup: 'Last backup',
   never: 'Never',
+  accountProgress: 'Save progress to the cloud',
+  accountProgressBody:
+    'Your progress and your expressions, private notes included, are saved in your account, so you can change phones without losing anything. Your private notes are for you alone: the editor never sees them.',
+  saveAutomatically: 'Save automatically',
+  saveAutomaticallyNote: 'When it’s off, your progress stays only on this phone until you tap Save now.',
+  lastSaved: 'Last saved',
+  saveNow: 'Save now',
+  savingNow: 'Saving…',
+  accountSaved: 'Your progress is saved in your account.',
+  accountSaveOffline: 'You’re offline. Your progress is saved to your account once you’re back online.',
+  accountSaveSignedOut: 'Sign in again to save your progress to your account.',
+  accountSaveNeedsUpdate:
+    'Some of the progress in your account needs a newer Fluent. Check for updates in Settings › Advanced.',
+  accountSaveFailed:
+    'Couldn’t save to your account just now. Your progress is safe on this phone, and Fluent tries again by itself.',
+  restoringProgress: 'Getting your progress…',
   saveBackup: 'Save backup',
   restoreFromFile: 'Restore from file',
   signOut: 'Sign out',
@@ -347,9 +365,11 @@ export const en = {
   restore: 'Restore',
   restoreDone: 'Backup restored.',
   backupOfferTitle: 'Keep a copy of your progress',
-  backupOfferBody: 'Your progress is only on this phone. Save a backup to your files or email, so you never lose it.',
+  backupOfferBody:
+    'Your latest progress is only on this phone. Save a backup to your files or email, so you never lose it.',
   signInAgainTitle: 'Sign in again',
-  signInAgainBody: 'Your progress stays on this phone. Sign in again to get new versions of Fluent and new recordings.',
+  signInAgainBody:
+    'Your progress stays on this phone. Sign in again to save it to your account and to get new versions of Fluent and new recordings.',
   backupSaved: 'Backup saved.',
   restoreFailed: 'Couldn’t restore this backup. Nothing was changed.',
   backupFailed: 'Couldn’t make the backup file. Try again.',

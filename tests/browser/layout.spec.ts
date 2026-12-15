@@ -194,6 +194,26 @@ for (const [label, width, zoom, regression] of [
   }
 }
 
+test(
+  'a switch row keeps the longest word of its label whole, and the switch goes under the label when they do not fit (R134)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    // Settings › Account › Save automatically: "automaticamente", "automáticamente" and "automatiquement" are the
+    // longest words of any switch row, and the switch took the width they needed
+    await page.setViewportSize({ width: 360, height: 640 });
+    await signIn(page, uniqueEmail('layout-switch'));
+    for (const [language, code] of LANGUAGES.filter(([, c]) => c !== 'en')) {
+      await useInterface(page, language, code);
+      await page.goto('/settings/account');
+      await page.waitForSelector('.screen');
+      await page.evaluate(() => (document.documentElement.style.zoom = '1.3'));
+      await wait(350);
+      expect(await overflowing(page), language).toEqual([]);
+      expect(await brokenWords(page), language).toEqual([]);
+    }
+  }
+);
+
 test('Translate in place fits a 320 pt phone and 130% text in Portuguese and Spanish: no word broken or cut off, nothing past the edge, and Translate stays where it was (decision 0118)', async ({
   learner: { page }
 }) => {

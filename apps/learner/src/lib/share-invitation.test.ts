@@ -84,7 +84,7 @@ describe('a strong day for the invitation to share', () => {
 describe('when the invitation is due', () => {
   const NOON = new Date(2026, 11, 13, 12).getTime();
   const strong = [...EARLIER, ...ratings(30)];
-  const db = (reviews: ReviewRecord[]) => ({ all: vi.fn(async () => reviews) });
+  const db = (reviews: ReviewRecord[]) => ({ allReviews: vi.fn(async () => reviews) });
 
   beforeEach(() => {
     const store = new Map<string, string>();
@@ -103,13 +103,13 @@ describe('when the invitation is due', () => {
     markInvited();
     const log = db(strong);
     expect(await invitationDue(log as unknown as UserDb, { finishedHere: true, otherOffer: false }, NOON)).toBe(false);
-    expect(log.all).not.toHaveBeenCalled();
+    expect(log.allReviews).not.toHaveBeenCalled();
   });
 
   it('waits when the plan was already done on opening, or another note or offer is on screen', async () => {
     const log = db(strong);
     expect(await invitationDue(log as unknown as UserDb, { finishedHere: false, otherOffer: false }, NOON)).toBe(false);
     expect(await invitationDue(log as unknown as UserDb, { finishedHere: true, otherOffer: true }, NOON)).toBe(false);
-    expect(log.all).not.toHaveBeenCalled();
+    expect(log.allReviews).not.toHaveBeenCalled();
   });
 });

@@ -48,7 +48,7 @@
     const db = app.db;
     if (!db) return;
     void Promise.all([
-      db.all<ReviewRecord>('reviews'),
+      db.allReviews(),
       db.all<Snapshot>('snapshots'),
       study.estimate(),
       db.meta<DismissedSuggestion>(DISMISSED_KEY)

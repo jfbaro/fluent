@@ -1,5 +1,6 @@
 /**
- * Account-scoped IndexedDB. Learning history lives here and nowhere else (docs/decisions/0002).
+ * Account-scoped IndexedDB. Learning history lives here first: study reads and writes only this, with or without a
+ * network, and progress sync keeps a copy on the server (decision 0114, which replaced 0002).
  * One database per account: fluent-user-<accountId>. A small shell database remembers the last account.
  */
 
@@ -35,6 +36,14 @@ export interface ReviewRecord {
   before: MemoryState | null;
   early: boolean;
   durationMs: number;
+  /**
+   * Memory state after this review, as the phone that gave it computed it: the card's schedule while this is its most
+   * recent review (decision 0115). Missing on reviews saved before sync until sync's first round fills it in; null when
+   * that could not be known (its card was deleted), and such a review stays on this phone.
+   */
+  after?: MemoryState | null;
+  /** Came from another phone through progress sync, so it is never sent back */
+  remote?: true;
 }
 
 export type PersonalStatus = 'private' | 'queued' | 'with_editor' | 'accepted' | 'rejected' | 'withdrawn';
@@ -48,6 +57,8 @@ export interface PersonalExpression {
   status: PersonalStatus;
   createdAt: number;
   updatedAt: number;
+  /** The updatedAt that progress sync last queued: a record changed without it is queued again (decision 0114) */
+  loggedAt?: number;
 }
 
 export interface OutboxRecord {
@@ -62,6 +73,8 @@ export interface Snapshot {
   day: string;
   estimate: number;
   studied: number;
+  /** When it was written; the latest of a day wins across phones (decision 0115). Older snapshots have none. */
+  at?: number;
 }
 
 export type StoreName = 'cards' | 'reviews' | 'personal' | 'outbox' | 'snapshots' | 'meta';
@@ -81,7 +94,7 @@ function upgrade(db: IDBDatabase): void {
   if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
 }
 
-function req<T>(request: IDBRequest<T>): Promise<T> {
+export function req<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
@@ -111,6 +124,9 @@ function open(name: string, upgrader: (db: IDBDatabase) => void, version = VERSI
   });
 }
 
+/** Ratings one read hands over: about 20 ms of the page on a phone four times slower than a laptop */
+const REVIEWS_PART = 500;
+
 export class UserDb {
   private constructor(readonly db: IDBDatabase) {}
 
@@ -124,6 +140,24 @@ export class UserDb {
 
   async all<T>(store: StoreName): Promise<T[]> {
     return req(this.tx([store]).objectStore(store).getAll()) as Promise<T[]>;
+  }
+
+  /**
+   * Every rating, in parts: a long history is tens of thousands of records, and one read hands them all over in a
+   * single task that holds the page up for as long as that takes (tests/perf/progress-sync.mjs)
+   */
+  async allReviews(): Promise<ReviewRecord[]> {
+    const all: ReviewRecord[] = [];
+    let after = 0;
+    for (;;) {
+      const part = (await req(
+        this.tx(['reviews']).objectStore('reviews').getAll(IDBKeyRange.lowerBound(after, true), REVIEWS_PART)
+      )) as ReviewRecord[];
+      for (const r of part) all.push(r);
+      const last = part.at(-1);
+      if (!last || part.length < REVIEWS_PART) return all;
+      after = last.id!;
+    }
   }
 
   /** Only the reviews on this local study day, in primary-key order. The index already exists in schema v1. */
@@ -143,6 +177,10 @@ export class UserDb {
       };
       cursor.onerror = () => reject(cursor.error);
     });
+  }
+
+  count(store: StoreName): Promise<number> {
+    return req(this.tx([store]).objectStore(store).count());
   }
 
   async get<T>(store: StoreName, key: IDBValidKey): Promise<T | undefined> {

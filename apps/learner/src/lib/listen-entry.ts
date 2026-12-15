@@ -29,7 +29,7 @@ export function listenEligible(states: ReadonlyMap<string, CardState>): (id: str
  * catalog cards of the learner's topics. Hidden cards and cards whose latest rating is Know it by heart stay out.
  */
 export async function readListenSource(db: UserDb, states: ReadonlyMap<string, CardState>): Promise<ListenSource> {
-  const reviews = await db.all<ReviewRecord>('reviews');
+  const reviews = await db.allReviews();
   const eligible = listenEligible(states);
   const { missedAt, byHeart } = ratingFacts(reviews);
   const topics = settings.prefs.topics;

@@ -25,7 +25,7 @@ This document says what Fluent does today and the bar it must meet. Choices made
 | Term | Meaning |
 | --- | --- |
 | Card | One sense of an English expression in the catalog, with a stable ID |
-| Personal expression | An expression the learner added; Private stays on the phone, shared goes to the editor |
+| Personal expression | An expression the learner added; Private is never sent to the editor, shared goes to the editor |
 | Rating | Missed it, Knew it or Know it by heart, given on either face ([0030](../decisions/0030-two-grade-study-card.md), [0059](../decisions/0059-card-turns-both-ways.md)) |
 | Hide | Removes a card from study without a rating; reversible in Library |
 | Daily plan | The cards set for today: due cards first, then new ones |
@@ -189,10 +189,10 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
 - An expression's page shows its meaning, example, translation (when there is a Translate language), category and
   review state, and can hide or restore it.
 - **Add an expression**: the English term is required; meaning and a private note are optional. Similar catalog
-  cards are suggested. Keep private (default off, [0117](../decisions/0117-keep-private-starts-off.md)) keeps it on the phone. Switched off, the term, meaning and
+  cards are suggested. Keep private (default off, [0117](../decisions/0117-keep-private-starts-off.md)) keeps it from the editor. Switched off, the term, meaning and
   meaning language are sent to the editor; the status shows Queued, With editor, Accepted, Not accepted or
   Withdrawn. Once a release has a catalog card with the same words, a shared expression's page says it is now in
-  Fluent and links to the official card; the learner may delete their own. The note never leaves the phone.
+  Fluent and links to the official card; the learner may delete their own. The note never goes to the editor; it is kept on the phone and in the learner’s own account (0114).
 
 ## Progress
 
@@ -303,10 +303,20 @@ Ko-fi ([0013](../decisions/0013-support-the-creator.md)) and Pix: a QR code, the
   when the learner comes back to study after five minutes away
   ([0055](../decisions/0055-updates-reach-an-app-left-open.md)). A release that fails to start twice rolls back by itself
   ([cache specification](../architecture/cache-offline-release-spec.md)).
-- Learning history, progress, personal notes and settings stay on the phone
-  ([0002](../decisions/0002-learning-history-stays-on-the-device.md)). Account & backup saves a checksummed file
-  and restores it on another phone. After 14 study days without one, All done offers a backup, at most once a month
-  ([0089](../decisions/0089-a-backup-reminder-on-all-done.md)). Signing out locks the profile without deleting it.
+- Learning history, progress, personal notes and settings are written on the phone first, and Fluent never waits for
+  the network to study. **Save progress to the cloud** ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md),
+  [0115](../decisions/0115-one-rule-for-progress-conflicts.md)): a copy of the answers, hidden cards, expressions with
+  their private notes, Progress estimates and four study settings is kept in the account and given to a phone signed in
+  to it, so changing phones loses nothing. Settings › Account & backup has **Save automatically** (on by default;
+  off, nothing is sent until **Save now**), **Last saved** and **Save now**. Saving starts 3 seconds after the app
+  opens, within 4 minutes of a change, every 5 minutes while the app is used, when the phone is back online or the app
+  back on screen, and as the app leaves the screen; a connected phone in use is never more than 5 minutes behind. A
+  phone with nothing stored fetches the account's progress before its first card, for at most 15 seconds. Phones
+  agree by one rule: an answer is kept once and never changed, and for everything else the most recent change wins.
+  Account & backup also saves a checksummed file and restores it on another phone. When the progress has not reached
+  the account for a week and the learner has studied on 14 days since their last backup, All done offers a backup, at
+  most once a month ([0089](../decisions/0089-a-backup-reminder-on-all-done.md)). Signing out saves what waits and
+  locks the profile without deleting it.
 - **Usage statistics** ([0011](../decisions/0011-usage-statistics.md),
   [0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)): daily counts of sessions, ratings,
   gestures, audio, screens, choices changed in Settings, how far the day's plan got, Listen use, speed, tap response

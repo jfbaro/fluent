@@ -3,13 +3,15 @@
  * saved where the learner chooses. Restore validates account, format and checksum, then merges in one
  * transaction: the newer memory state of each card wins, review events are de-duplicated, personal
  * expressions and progress snapshots are added, and the backup's settings replace the phone's. The learner's level is
- * worked out again from the merged ratings on the next start (decision 0082).
+ * worked out again from the merged ratings on the next start (decision 0082). Progress sync then works every card out
+ * from its ratings again and sends what the backup brought (decision 0114).
  */
 import { sha256Hex } from '@fluent/shared/digest';
 import type { CardState, MemoryState, PersonalExpression, ReviewRecord, Snapshot, UserDb } from './db.ts';
 import { done } from './db.ts';
 import { LAST_BACKUP_KEY } from './backup-offer.ts';
 import { LEVEL_KEY } from './level.ts';
+import { SEEDED_KEY } from './progress-log.ts';
 import { dayKey } from './scheduler.ts';
 import { usage } from './usage.ts';
 
@@ -144,13 +146,21 @@ export async function applyBackup(db: UserDb, source: BackupFile): Promise<void>
     }
     for (const r of file.data.reviews) {
       if (seen.has(`${r.cardId}:${r.at}`)) continue;
-      tx.objectStore('reviews').add({ ...r, before: reviveDates(r.before) });
+      // Sent again from this phone, whichever phone the rating came from: the server keeps one of each (0115)
+      const { remote: _remote, after, ...rest } = r;
+      tx.objectStore('reviews').add({
+        ...rest,
+        before: reviveDates(r.before),
+        ...(after ? { after: reviveDates(after) } : {})
+      });
     }
-    for (const m of file.data.personal) if (!personalIds.has(m.id)) tx.objectStore('personal').put(m);
+    for (const { loggedAt: _logged, ...m } of file.data.personal)
+      if (!personalIds.has(m.id)) tx.objectStore('personal').put(m);
     for (const s of file.data.snapshots) tx.objectStore('snapshots').put(s);
     if (file.data.settings && typeof file.data.settings === 'object')
       tx.objectStore('meta').put(file.data.settings, 'settings');
     tx.objectStore('meta').delete(LEVEL_KEY);
+    tx.objectStore('meta').delete(SEEDED_KEY);
   } catch (err) {
     tx.abort();
     throw err;

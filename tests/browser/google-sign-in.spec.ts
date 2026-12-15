@@ -235,7 +235,8 @@ test.describe('privacy policy', () => {
     const res = await page.goto('/privacy');
     expect(res?.status()).toBe(200);
     await expect(page.getByRole('heading', { name: 'Fluent privacy policy' })).toBeVisible();
-    await expect(page.getByText('Your learning history never leaves your phone', { exact: false })).toBeVisible();
+    await expect(page.getByText('Your study progress lives on your phone first', { exact: false })).toBeVisible();
+    await expect(page.getByText('the editor never sees it', { exact: false })).toBeVisible();
   });
 
   test('opens from a phone where the app is installed, instead of the app', async ({ learner: { page } }) => {

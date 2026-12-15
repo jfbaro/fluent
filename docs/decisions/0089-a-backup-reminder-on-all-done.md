@@ -1,5 +1,8 @@
 # 0089 A backup reminder on All done
 
+**Amended by** [0114](0114-progress-is-kept-in-the-learners-account.md): the reminder shows only when the progress has
+not reached the account for a week.
+
 **Status.** Accepted. Recorded on 14 December 2026. Part of the finishing touches of
 [0075](0075-first-open-like-a-finished-app.md).
 

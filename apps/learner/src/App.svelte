@@ -284,6 +284,12 @@
       {t('tryAgain')}
     </button>
   </div>
+{:else if app.restoring}
+  <!-- A new phone right after sign-in: its progress comes from the server first, for at most 15 seconds (0114) -->
+  <div class="splash" aria-busy="true">
+    <Brand />
+    <p role="status">{t('restoringProgress')}</p>
+  </div>
 {:else if installed}
   <!-- Opened from the Home Screen: the launch image's icon stays where it was until the first screen (decision 0087) -->
   <div class="splash launch" aria-busy="true"><img src={appIcon} alt="" width="112" height="112" /></div>

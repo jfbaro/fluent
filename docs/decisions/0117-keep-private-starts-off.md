@@ -1,6 +1,6 @@
 # 0117 Keep private starts off
 
-**Status.** Accepted. Recorded on 14 December 2026. Changes the default in the requirements' Add an expression, and adds a pointer to the official card.
+**Status.** Accepted. Recorded on 14 December 2026. Changes the default in the requirements' Add an expression, and adds a pointer to the official card. Amended by [0114](0114-progress-is-kept-in-the-learners-account.md): "stays on the phone" now means "never sent to the editor"; a private expression is also in the learner's own account copy, and the line under the switch says so.
 
 **Context.** Add expression has a Keep private switch. On, the expression stays on the phone. Off, its term, meaning
 and meaning language go to the editor, who may add it to the catalog for everyone; the private note never leaves
@@ -13,7 +13,8 @@ start off, so that expressions learners add are offered to the editor unless the
   at a suggested match and comes back keeps whatever the learner chose.
 - **The line under the switch says what may happen, without promising.** Off, it reads "Sent to the editor. If it
   meets Fluent's standards, it joins the official list with translations, examples and audio, and its page will
-  tell you. The editor never sees your private note." On, "Saved only on this device." Written naturally in English,
+  tell you. The editor never sees your private note." On, "Only you see it. It's never sent to the editor." (first
+  written "Saved only on this device.", changed by 0114 because the learner's own account holds a copy). Written naturally in English,
   Portuguese, Spanish and French. The editor decides: an expression joins the catalog only when the editor adds it
   with translations and examples, records its audio and publishes a release.
 - **Its page tells the learner.** The status (Queued, With editor, Accepted, Not accepted) already shows on the

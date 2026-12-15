@@ -1,5 +1,9 @@
 # 0002 Learning history stays on the device
 
+**Superseded by** [0114](0114-progress-is-kept-in-the-learners-account.md): progress is also kept in the learner's
+account, switchable off. What stays on the phone alone is the learner's other settings, plan and usage statistics, and
+private notes are still never sent to the editor.
+
 **Decision.** FSRS memory, ratings, review history, plans, progress, private expressions and notes live only
 in the learner's IndexedDB. The server never receives them. Moving to another phone uses the checksummed
 backup file from Account & backup.

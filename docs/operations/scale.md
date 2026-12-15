@@ -6,8 +6,9 @@ it ([0043](../decisions/0043-scale-measure-before-changing.md)). Prices and limi
 on 13 December 2026 (sources at the end).
 
 "Learner" here means someone who opens the app **4 times a day, every day**. Studying itself happens on the phone
-and costs the server nothing ([0002](../decisions/0002-learning-history-stays-on-the-device.md)); what costs is
-what the app asks the Worker for around it.
+and costs the server nothing; what costs is what the app asks the Worker for around it, now including the copy of
+the progress kept in the account ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md): about four
+rows written per round that sends something, ten to thirty such rounds a day).
 
 ## 1. The answer
 

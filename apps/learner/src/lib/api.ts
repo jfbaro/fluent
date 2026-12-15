@@ -15,7 +15,7 @@ export class ApiFailure extends Error {
 
 export async function api<T>(
   path: string,
-  init: { method?: string; body?: unknown; timeoutMs?: number } = {}
+  init: { method?: string; body?: unknown; timeoutMs?: number; keepalive?: boolean } = {}
 ): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), init.timeoutMs ?? 15_000);
@@ -25,6 +25,8 @@ export async function api<T>(
       credentials: 'same-origin',
       headers: init.body ? { 'Content-Type': 'application/json' } : undefined,
       body: init.body ? JSON.stringify(init.body) : undefined,
+      // Finishes even when the page goes away, for a body of at most 64 KiB in flight (progress sync on hide)
+      keepalive: init.keepalive,
       signal: controller.signal
     });
     const data = (await res.json().catch(() => ({}))) as T & Partial<ApiError>;

@@ -1,5 +1,8 @@
 # 0038 A backup file instead of sync
 
+**Amended by** [0114](0114-progress-is-kept-in-the-learners-account.md): the account keeps a copy of the progress
+automatically, so the backup file is the second copy, for those who want one of their own.
+
 **Amended by** [0106](0106-no-phone-stays-behind-in-silence.md): a session lasts 180 days after its last use, and
 the app renews its cookie once a day; an ended session offers Sign in again on All done.
 

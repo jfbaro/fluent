@@ -13,7 +13,7 @@ review from file names or summaries.
 
 A phone-only, offline-first PWA for adults learning advanced English expressions with spaced repetition (FSRS) and
 pronunciation audio. One Cloudflare Worker serves the learner app at `/` (Svelte 5, TypeScript), the admin at `/admin`
-and the API at `/api/v1`, with D1 (SQLite) and R2. Learning history stays on the phone in IndexedDB. Hundreds of
+and the API at `/api/v1`, with D1 (SQLite) and R2. Learning history is written on the phone first, in IndexedDB, and a copy is kept in the learner's account (progress sync, decisions 0114 and 0115). Hundreds of
 thousands of free users are the goal, so robustness, cost and maintainability matter as much as features.
 
 ## Read these first, in this order
@@ -52,8 +52,8 @@ separate "challenge to a decision", not as a defect.
    network and browser, the browser key cookie, session cookies, CSRF, the human check, admin authorisation
    (`worker/src/admin.ts`), the publish token and release integrity (`worker/src/publication.ts`), the Ko-fi webhook
    (`worker/src/support.ts`), the Content Security Policy (`packages/shared/src/security.ts`), XSS through catalog or
-   personal expressions, secrets handling, dependency risks, and privacy (decisions 0002 and 0011: no learning history
-   may reach the server).
+   personal expressions, secrets handling, dependency risks, and privacy (decisions 0114 and 0011: progress reaches the server only through
+   progress sync, is read only by the account's own phones, and no private note may reach the editor or an admin screen).
 5. **Test coverage.** Unit tests (`*.test.ts`, Vitest) and browser tests (`tests/browser/`, Playwright, Chrome and
    WebKit). Which journeys in the requirements have no test, which tests would still pass if the feature broke, which
    are timing-dependent (flaky), and which bugs in `docs/quality/regressions.md` could return through a path the test

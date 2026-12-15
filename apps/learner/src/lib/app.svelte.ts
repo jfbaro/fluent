@@ -1,6 +1,7 @@
 /**
  * Boot and account orchestration. A returning learner opens straight from local storage:
- * no authentication, sync or update request sits on the path to the first card.
+ * no authentication, sync or update request sits on the path to the first card. Only a phone with no history right
+ * after sign-in waits, for at most RESTORE_WAIT_MS, for the progress on the server (decision 0114).
  */
 import { endListen } from './listen-entry.ts';
 import type { CodeRequest, GoogleHandoff, GoogleStart, MeResponse, SignInOptions } from '@fluent/shared/api';
@@ -9,7 +10,6 @@ import { ApiFailure, api } from './api.ts';
 import { prepareInterface, uiLanguage } from './i18n.svelte.ts';
 import { BUILD_MARK } from './build-mark.ts';
 import {
-  done,
   readLocalAccount,
   writeLocalAccount,
   UserDb,
@@ -18,6 +18,10 @@ import {
   type OutboxRecord,
   type ReviewRecord
 } from './db.ts';
+import { queued } from './progress-log.ts';
+import type { SyncHost } from './progress-sync.ts';
+import { removePersonal, savePersonal } from './study-writes.ts';
+import { resumeSync, startSync, stopSync, syncNow } from './sync-status.svelte.ts';
 import {
   alphabeticalCatalog,
   clip,
@@ -46,6 +50,9 @@ import { usage } from './usage.ts';
 import { records as usageRecords } from './usage-store.ts';
 import { buildProfile, type LearnerProfile } from './profile.ts';
 
+/** How long a new phone waits after sign-in for its progress from the server before the first card (decision 0114) */
+const RESTORE_WAIT_MS = 15_000;
+
 /** Nothing studied on this phone yet and Your way never answered: the first sign-in here (decision 0079) */
 function firstRun(): boolean {
   return study.states.size === 0 && !settings.prefs.choicesMade;
@@ -68,6 +75,8 @@ class AppState {
   signUpRefused = $state(false);
   /** The Worker said this phone's session has ended: All done offers Sign in, and new releases wait for it (0106) */
   sessionEnded = $state(false);
+  /** A new phone right after sign-in: the splash says its progress is on the way (decision 0114) */
+  restoring = $state(false);
   online = $state(navigator.onLine);
   db: UserDb | null = null;
 
@@ -131,7 +140,7 @@ class AppState {
     const account = this.account;
     if (!db || !account) return;
     try {
-      const [reviews, days] = await Promise.all([db.all<ReviewRecord>('reviews'), usageRecords(account.id)]);
+      const [reviews, days] = await Promise.all([db.allReviews(), usageRecords(account.id)]);
       const profile = buildProfile({
         reviews,
         days: days.map((d) => d.data),
@@ -146,7 +155,53 @@ class AppState {
     }
   }
 
-  private async open(account: LocalAccount): Promise<void> {
+  /** Progress sync for an open account (decision 0114): what the merge changes, the app takes over */
+  private syncHost(db: UserDb, accountId: string): Omit<SyncHost, 'report'> {
+    return {
+      db,
+      accountId,
+      auto: () => settings.prefs.autoSync,
+      signedOut: () => {
+        if (this.db === db && !this.sessionEnded) {
+          this.sessionEnded = true;
+          usage.count('signIn.ended');
+        }
+      },
+      hooks: {
+        settings: async (changes) => {
+          const changed = await settings.applySynced(db, changes);
+          if (changed.includes('newPerDay') || changed.includes('topics')) study.planChanged();
+        },
+        personal: (saved, deleted) => this.adoptPersonal(db, saved, deleted),
+        cards: (ids) => void study.adopt(db, ids),
+        relevel: () => void study.relevel(db)
+      }
+    };
+  }
+
+  /**
+   * A phone with no history right after sign-in (a new phone, a reinstall, storage the browser cleared): the progress
+   * on the server comes down before the first card, for at most RESTORE_WAIT_MS. What is left keeps coming after.
+   */
+  private async restore(db: UserDb, accountId: string): Promise<void> {
+    if (!settings.prefs.autoSync || !navigator.onLine) return;
+    const counts = await Promise.all((['cards', 'reviews', 'personal'] as const).map((store) => db.count(store)));
+    if (counts.some((n) => n > 0)) return;
+    this.restoring = true;
+    try {
+      const engine = startSync(this.syncHost(db, accountId));
+      await Promise.race([
+        engine.then((e) => e?.now()),
+        new Promise((resolve) => setTimeout(resolve, RESTORE_WAIT_MS))
+      ]);
+    } catch (err) {
+      console.warn('restore failed', err);
+    } finally {
+      this.restoring = false;
+    }
+  }
+
+  private async open(account: LocalAccount, signedIn = false): Promise<void> {
     if (this.account?.id !== account.id) {
       forgetLibrary();
       forgetDraft();
@@ -159,7 +214,9 @@ class AppState {
       // The learner's interface language loads beside the content, never after it (decision 0083)
       const copy = prepareInterface();
       void usage.start(account.id, settings.prefs.shareUsage);
+      const restoring = signedIn ? this.restore(this.db, account.id) : null;
       await loadContent();
+      await restoring;
       await this.loadPersonal();
       await study.init(this.db, account.id);
       await copy;
@@ -170,8 +227,10 @@ class AppState {
         router.go(firstRun() ? '/your-way' : '/', { replace: true, direction: 'none' });
       this.started();
       // Everything below is background work after the first card is on screen.
+      const db = this.db;
       requestAnimationFrame(() => {
         usage.launched();
+        if (this.db === db) void startSync(this.syncHost(db, account.id));
         void sw.request({ type: 'setup' });
         void this.checkSignIn();
         void this.flushOutbox();
@@ -286,17 +345,19 @@ class AppState {
       void this.db?.setMeta(SIGN_IN_CHECKED_KEY, Date.now()).catch(() => undefined);
       router.go('/', { replace: true, direction: 'back' });
       void sw.request({ type: 'setup' });
+      resumeSync();
       return;
     }
     if (previous && previous.id !== account.id) {
       // Another account signs in on this device: close the previous profile without deleting it.
       endListen();
+      stopSync();
       study.dispose();
       this.db?.close();
       this.db = null;
     }
     await writeLocalAccount(account);
-    await this.open(account);
+    await this.open(account, true);
   }
 
   /**
@@ -342,6 +403,10 @@ class AppState {
   async signOut(): Promise<void> {
     // Reminders belong to the account that turned them on; the next one on this phone chooses again.
     if (reminders.choice !== 'off') await reminders.turnOff();
+    // What waits for the server goes now if it can, while the session still lets it; else at the next sign-in
+    if (settings.prefs.autoSync && navigator.onLine)
+      await Promise.race([syncNow(), new Promise((resolve) => setTimeout(resolve, 3000))]);
+    stopSync();
     await api('/api/v1/auth/logout', { method: 'POST' }).catch(() => undefined);
     if (this.account) await writeLocalAccount({ ...this.account, locked: true });
     endListen();
@@ -385,25 +450,24 @@ class AppState {
       createdAt: now,
       updatedAt: now
     };
-    const tx = this.db.tx(['personal', 'outbox'], 'readwrite');
-    tx.objectStore('personal').put(record);
-    if (!record.private) {
-      const outbox: OutboxRecord = {
-        id: record.id,
-        kind: 'submission',
-        payload: {
-          clientId: record.id,
-          term: record.term,
-          meaning: record.meaning,
-          explanationLanguage: settings.prefs.explanations
-        },
-        attempts: 0,
-        nextAttemptAt: now
-      };
-      tx.objectStore('outbox').put(outbox);
-    }
-    await done(tx);
-    this.personal = [record, ...this.personal];
+    // Only the term, its meaning and the meaning's language go to the editor, never the private note (0117)
+    const outbox: OutboxRecord | undefined = record.private
+      ? undefined
+      : {
+          id: record.id,
+          kind: 'submission',
+          payload: {
+            clientId: record.id,
+            term: record.term,
+            meaning: record.meaning,
+            explanationLanguage: settings.prefs.explanations
+          },
+          attempts: 0,
+          nextAttemptAt: now
+        };
+    const saved = await savePersonal(this.db, record, outbox);
+    queued();
+    this.personal = [saved, ...this.personal];
     registerPersonal([toCard(record)]);
     usage.count('expression.added');
     if (!record.private) usage.count('expression.shared');
@@ -414,12 +478,9 @@ class AppState {
 
   async deletePersonal(id: string): Promise<void> {
     if (!this.db) return;
-    const tx = this.db.tx(['personal', 'outbox', 'cards'], 'readwrite');
-    tx.objectStore('personal').delete(id);
-    tx.objectStore('outbox').delete(id);
-    tx.objectStore('cards').delete(id);
     // Nothing on screen changes until the deletion is on disk; an aborted transaction rejects.
-    await done(tx);
+    await removePersonal(this.db, id, Date.now());
+    queued();
     const rec = this.personal.find((m) => m.id === id);
     this.personal = this.personal.filter((m) => m.id !== id);
     unregisterPersonal(id);
@@ -468,9 +529,24 @@ class AppState {
   private async setPersonalStatus(id: string, status: PersonalExpression['status']): Promise<void> {
     const rec = this.personal.find((m) => m.id === id);
     if (!rec || !this.db) return;
-    const next = { ...rec, status, updatedAt: Date.now() };
-    await this.db.put('personal', next);
+    const next = await savePersonal(this.db, { ...$state.snapshot(rec), status, updatedAt: Date.now() });
+    queued();
     this.personal = this.personal.map((m) => (m.id === id ? next : m));
+  }
+
+  /**
+   * Personal expressions another phone saved or deleted, once the merge saved them here (decision 0115). Their cards
+   * are read again: ratings and hides can come before the expression itself.
+   */
+  private adoptPersonal(db: UserDb, saved: PersonalExpression[], deleted: string[]): void {
+    if (this.db !== db) return;
+    const gone = new Set(deleted);
+    const fresh = new Map(saved.map((m) => [m.id, m]));
+    const kept = this.personal.filter((m) => !gone.has(m.id) && !fresh.has(m.id));
+    this.personal = [...saved, ...kept].sort((a, b) => b.createdAt - a.createdAt);
+    for (const id of deleted) unregisterPersonal(id);
+    registerPersonal(saved.map(toCard));
+    void study.adopt(db, [...deleted, ...fresh.keys()]);
   }
 
   /** Two-card audio lookahead (spec 9.3): current card first, then the next two likely cards. */

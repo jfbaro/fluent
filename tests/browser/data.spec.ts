@@ -9,6 +9,7 @@ import {
   heroText,
   offlineReady,
   quietPrompts,
+  settingsSaved,
   showMeaning,
   signIn,
   swipeCard,
@@ -105,6 +106,27 @@ test.describe('offline', () => {
   });
 });
 
+/** The account last had this phone's progress `days` days ago (decision 0114) */
+async function lastSavedDaysAgo(page: Page, days: number): Promise<void> {
+  await page.evaluate(async (days) => {
+    const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('fluent-user-'))!.name!;
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open(name);
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    const tx = db.transaction('meta', 'readwrite');
+    const meta = tx.objectStore('meta');
+    const read = meta.get('sync:state');
+    read.onsuccess = () => meta.put({ ...read.result, lastSyncedAt: Date.now() - days * 86_400_000 }, 'sync:state');
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  }, days);
+}
+
 /** A rating on each of the last `days` days before today, and no backup yet */
 async function studiedOnPastDays(page: Page, days: number): Promise<void> {
   await page.evaluate(async (days) => {
@@ -144,11 +166,16 @@ test.describe('backup', () => {
     learner: { page }
   }) => {
     await downloadsInsteadOfSharing(page);
+    // The account has not had this phone's progress for over a week: saving to it is off (decision 0114)
+    await page.goto('/settings/account');
+    await page.getByRole('switch', { name: 'Save automatically' }).click();
+    await settingsSaved(page, { autoSync: false });
+    await lastSavedDaysAgo(page, 8);
     await studiedOnPastDays(page, 13);
     await finishSession(page);
     const offer = page.locator('.offer', { hasText: 'Keep a copy of your progress' });
     await expect(offer).toBeVisible();
-    await expect(offer).toContainText('Your progress is only on this phone.');
+    await expect(offer).toContainText('Your latest progress is only on this phone.');
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       offer.getByRole('button', { name: 'Save backup' }).click()
@@ -167,6 +194,11 @@ test.describe('backup', () => {
       const email = uniqueEmail('backup');
       await downloadsInsteadOfSharing(page);
       await signIn(page, email);
+      // This phone keeps its progress out of the account, so only the file can bring it to the other (decision 0114)
+      await page.goto('/settings/account');
+      await page.getByRole('switch', { name: 'Save automatically' }).click();
+      await settingsSaved(page, { autoSync: false });
+      await page.goto('/');
       await knewIt(page, 2);
       await expect(page.locator('.count .plan')).toHaveAttribute('aria-label', '2 of 10 cards done today');
       const file = await saveBackup(page);

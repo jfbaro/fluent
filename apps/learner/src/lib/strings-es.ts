@@ -48,7 +48,7 @@ const dictionary: Dictionary = {
   haveInvitationCode: 'Tengo un código de invitación',
   signInWithEmail: 'Entrar con un código por correo',
   signInPrivacy:
-    'Fluent usa tu correo solo para que inicies sesión. Tu historial de estudio nunca sale de este teléfono.',
+    'Fluent usa tu correo solo para que inicies sesión. Tu progreso se guarda en tu cuenta, para que cambies de teléfono sin perderlo.',
   emailSignInTitle: 'Entrar con tu correo',
   invitationTitle: 'Código de invitación',
   invitationLead: 'Escribe el correo de la invitación. Quien te invitó te dará un código de 6 dígitos.',
@@ -68,13 +68,13 @@ const dictionary: Dictionary = {
   continueInBrowser: 'Continuar en el navegador',
   browserWarningTitle: 'Mejor en tu pantalla de inicio',
   browserWarningSafari:
-    'En Safari, Fluent no puede recordarte que estudies. Y lo que estudies aquí se queda en Safari: la app de tu pantalla de inicio empieza sin ese progreso.',
+    'En Safari, Fluent no puede recordarte que estudies. En tu pantalla de inicio se abre como una app, y tu progreso te acompaña cuando inicias sesión ahí.',
   browserWarningBrowser:
-    'En el navegador, Fluent no puede recordarte que estudies. Y lo que estudies aquí se queda en este navegador: la app de tu pantalla de inicio empieza sin ese progreso.',
+    'En el navegador, Fluent no puede recordarte que estudies. En tu pantalla de inicio se abre como una app, y tu progreso te acompaña cuando inicias sesión ahí.',
   continueInSafariAnyway: 'Continuar en Safari de todos modos',
   continueInBrowserAnyway: 'Continuar en el navegador de todos modos',
   getStarted: 'Empezar',
-  welcomeFreeNote: 'Gratis. Sin anuncios. Tu historial de estudio se queda en este teléfono.',
+  welcomeFreeNote: 'Gratis. Sin anuncios. Tu progreso te acompaña a un teléfono nuevo.',
   yourWayTitle: 'A tu manera',
   yourWayLead: 'Dos opciones rápidas. Puedes cambiarlas después en Ajustes.',
   yourWayLeadOne: 'Una opción rápida. Puedes cambiarla después en Ajustes.',
@@ -182,7 +182,7 @@ const dictionary: Dictionary = {
   seeOfficialCard: 'Ver la tarjeta oficial',
   deleteExpression: 'Eliminar expresión',
   deleteTitle: '¿Eliminar «{term}»?',
-  deleteBody: 'Esto quita la expresión, tu nota y su historial de estudio de este dispositivo. No se puede deshacer.',
+  deleteBody: 'Esto quita la expresión y tu nota de este teléfono y de tu cuenta. No se puede deshacer.',
   deleteWithdraws: 'También se retira de la revisión de los editores.',
   deleteFailed: 'No se pudo eliminar esta expresión. No se cambió nada.',
   restored: 'De vuelta al estudio',
@@ -193,7 +193,7 @@ const dictionary: Dictionary = {
   meaning: 'Significado',
   privateNote: 'Nota privada',
   keepPrivate: 'Mantener privada',
-  savedOnDevice: 'Guardada solo en este dispositivo.',
+  savedOnDevice: 'Solo tú la ves. Nunca se envía al editor.',
   sharedWithEditor:
     'Se envía al editor. Si cumple los estándares de Fluent, entra en la lista oficial con traducciones, ejemplos y audio, y su página te lo dirá. El editor nunca ve tu nota privada.',
   alreadyInFluent: 'Ya está en Fluent',
@@ -333,9 +333,25 @@ const dictionary: Dictionary = {
   signedInAs: 'Sesión iniciada como',
   studyBackup: 'Copia del estudio',
   backupBody:
-    'Tu progreso y tus notas privadas se quedan en este dispositivo. Guarda una copia antes de cambiar de teléfono.',
+    'Una copia es un archivo con tu progreso que guardas tú. Si el guardado automático está desactivado, guarda una antes de cambiar de teléfono.',
   lastBackup: 'Última copia',
   never: 'Nunca',
+  accountProgress: 'Guardar el progreso en la nube',
+  accountProgressBody:
+    'Tu progreso y tus expresiones, con sus notas privadas, se guardan en tu cuenta. Así cambias de teléfono sin perder nada. Tus notas privadas son solo tuyas: el editor nunca las ve.',
+  saveAutomatically: 'Guardar automáticamente',
+  saveAutomaticallyNote: 'Si lo desactivas, tu progreso se queda solo en este teléfono hasta que toques Guardar ahora.',
+  lastSaved: 'Último guardado',
+  saveNow: 'Guardar ahora',
+  savingNow: 'Guardando…',
+  accountSaved: 'Tu progreso está guardado en tu cuenta.',
+  accountSaveOffline: 'No tienes conexión. Tu progreso se guarda en tu cuenta cuando vuelva.',
+  accountSaveSignedOut: 'Inicia sesión de nuevo para guardar tu progreso en tu cuenta.',
+  accountSaveNeedsUpdate:
+    'Parte del progreso de tu cuenta necesita una versión más nueva de Fluent. Busca actualizaciones en Ajustes › Avanzado.',
+  accountSaveFailed:
+    'No se pudo guardar en tu cuenta ahora. Tu progreso está a salvo en este teléfono y Fluent lo vuelve a intentar solo.',
+  restoringProgress: 'Trayendo tu progreso…',
   saveBackup: 'Guardar copia',
   restoreFromFile: 'Restaurar desde archivo',
   signOut: 'Cerrar sesión',
@@ -345,10 +361,10 @@ const dictionary: Dictionary = {
   restoreDone: 'Copia restaurada.',
   backupOfferTitle: 'Guarda una copia de tu progreso',
   backupOfferBody:
-    'Tu progreso solo está en este teléfono. Guarda una copia en tus archivos o en tu correo para no perderlo nunca.',
+    'Tu progreso más reciente solo está en este teléfono. Guarda una copia en tus archivos o en tu correo para no perderlo nunca.',
   signInAgainTitle: 'Inicia sesión de nuevo',
   signInAgainBody:
-    'Tu progreso sigue en este teléfono. Inicia sesión de nuevo para recibir las nuevas versiones de Fluent y las nuevas grabaciones.',
+    'Tu progreso sigue en este teléfono. Inicia sesión de nuevo para guardarlo en tu cuenta y recibir las nuevas versiones de Fluent y las nuevas grabaciones.',
   backupSaved: 'Copia guardada.',
   restoreFailed: 'No se pudo restaurar esta copia. No se cambió nada.',
   backupFailed: 'No se pudo crear el archivo de copia. Inténtalo de nuevo.',

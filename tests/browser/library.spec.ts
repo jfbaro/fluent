@@ -157,7 +157,7 @@ test('adding a private expression: suggestions, Mine, a private note, studied fi
     page.getByText(/Sent to the editor\. If it meets Fluent’s standards, it joins the official list/)
   ).toBeVisible();
   await page.getByRole('switch', { name: 'Keep private' }).click();
-  await expect(page.getByText('Saved only on this device.')).toBeVisible();
+  await expect(page.getByText('Only you see it. It’s never sent to the editor.')).toBeVisible();
   await addExpression(page, 'off the cuff', 'Without preparation', { note: 'heard it at standup' });
   await expect(page.getByText('heard it at standup')).toBeVisible();
   await expect(page.locator('.meta')).toContainText('Private');

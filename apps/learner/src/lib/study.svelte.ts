@@ -1,7 +1,8 @@
 /**
  * The study session: today's plan, the visible card and face, transactional ratings, hiding and Undo.
  * Every rating writes the card state, the review event and the learner's level in one IndexedDB transaction before
- * the session advances. A failed write keeps the answer on screen for retry.
+ * the session advances (study-writes.ts); progress sync sends it from there. A failed write keeps the answer on
+ * screen for retry. Cards that another phone's progress changed (decision 0115) are read again from disk.
  */
 import type { Topic } from '@fluent/shared/catalog';
 import { OUTCOMES, SCHEDULER_DEFAULTS, type Outcome } from '@fluent/shared/fsrs-settings';
@@ -9,6 +10,8 @@ import { done as txDone, type CardState, type PersonalExpression, type ReviewRec
 import { card as contentCard, catalogCards } from './content.ts';
 import { LEVEL_KEY, levelAfterRating, levelFromHistory, START_LEVEL, type Level } from './level.ts';
 import { catalogGraded, chooseNewCards } from './new-card-choice.ts';
+import { queued } from './progress-log.ts';
+import { saveRating, saveSnapshot, saveUndoRating, saveVisibility } from './study-writes.ts';
 import {
   answeredToday,
   buildPlan,
@@ -39,15 +42,21 @@ type Action =
       kind: 'rate';
       cardId: string;
       before: CardState | undefined;
-      reviewId: number;
+      /** The rating's time as saved: Undo takes out the card's rating with this time */
+      at: number;
       outcome: Outcome;
       face: Face;
       checked: boolean;
       early: boolean;
       /** The learner's level before this rating, when it was the card's first answer and moved the level */
       level: Level | null;
+      /** Levels worked out from the history so far: after another one, Undo works the level out again too */
+      relevels: number;
     }
   | { kind: 'hide'; cardId: string; before: CardState | undefined; face: Face; checked: boolean; early: boolean };
+
+/** Tries at a read from disk that ratings saved meanwhile keep overtaking (adopt, relevel) */
+const READ_TRIES = 3;
 
 interface Plan {
   day: string;
@@ -107,6 +116,13 @@ class Study {
   private busy = false;
   private hiddenSince = 0;
   private doneCountedFor = '';
+  /** A merge changed cards or personal expressions while a card was on screen: the plan is made again once it goes */
+  private planStale = false;
+  /** Ratings saved since the session opened, so a level worked out meanwhile is not taken over a newer one */
+  private ratingsSaved = 0;
+  /** Cards written here since the session opened, so a card read meanwhile is not taken over a newer one */
+  private writes = 0;
+  private relevels = 0;
 
   async init(db: UserDb, accountId: string): Promise<void> {
     this.db = db;
@@ -117,7 +133,8 @@ class Study {
       db.meta<Plan>('plan'),
       db.meta<Level>(LEVEL_KEY)
     ]);
-    this.states = new Map(states.map((s) => [s.id, s]));
+    // A card this release has no words for (another phone's newer catalog, a deleted expression) never comes up
+    this.states = new Map(states.filter((s) => contentCard(s.id)).map((s) => [s.id, s]));
     this.plan = plan ?? { day: '', ids: [] };
     this.level = level ?? (await this.levelFromHistory(db));
     await this.ensurePlan();
@@ -130,6 +147,7 @@ class Study {
   dispose(): void {
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.db = null;
+    this.planStale = false;
     this.states.clear();
     this.undoStack = [];
     this.rated = [];
@@ -180,7 +198,7 @@ class Study {
    */
   private async levelFromHistory(db: UserDb): Promise<Level> {
     if (!catalogGraded(catalogCards())) return { ...START_LEVEL };
-    const level = levelFromHistory(await db.all<ReviewRecord>('reviews'), (id) => contentCard(id)?.d);
+    const level = levelFromHistory(await db.allReviews(), (id) => contentCard(id)?.d);
     await db.setMeta(LEVEL_KEY, level);
     return level;
   }
@@ -420,57 +438,60 @@ class Study {
       const now = Date.now();
       const before = this.states.get(id);
       const grade = OUTCOMES[outcome];
+      // Never before the card's last rating, even one from a phone whose clock runs ahead: ratings stay in order
+      const at = Math.max(now, (before?.memory?.lastReviewAt?.getTime() ?? 0) + 1);
       const memory = await review(
         before?.memory ?? null,
         id,
         grade,
-        now,
+        at,
         settings.prefs.retention,
         settings.prefs.maxInterval
       );
-      const after: CardState = { id, memory, hidden: false, updatedAt: now };
       // Only a card's first answer moves the level; the scheduler alone decides when cards come back (decision 0082)
-      const level = levelAfterRating(this.level, before?.memory, contentCard(id)?.d, grade, now);
-      const record: ReviewRecord = {
+      const level = levelAfterRating(this.level, before?.memory, contentCard(id)?.d, grade, at);
+      const record: ReviewRecord & { after: typeof memory } = {
         cardId: id,
         grade,
-        at: now,
+        at,
         day: dayKey(now),
         before: before?.memory ?? null,
         early: this.early,
-        durationMs: Math.min(120_000, Math.max(0, now - (this.checked ? this.revealedAt : this.shownAt)))
+        durationMs: Math.min(120_000, Math.max(0, now - (this.checked ? this.revealedAt : this.shownAt))),
+        after: memory
       };
       const saveStarted = performance.now();
-      const tx = this.db.tx(['cards', 'reviews', 'meta'], 'readwrite');
-      tx.objectStore('cards').put(after);
-      const keyReq = tx.objectStore('reviews').add(record);
-      if (level) tx.objectStore('meta').put(level, LEVEL_KEY);
-      await txDone(tx);
+      const saved = await saveRating(this.db, record, level);
       usage.timing('saveMs', performance.now() - saveStarted);
+      this.ratingsSaved++;
+      this.writes++;
+      queued();
       usage.count(`rate.${outcome}`);
       if (!before?.memory || before.memory.state === 0) usage.count('rate.new');
       if (this.face === 'question') usage.count('rate.front');
       if (this.early) usage.count('rate.early');
       else if (before?.memory?.state === 2) usage.recalled(grade === 1);
-      this.states.set(id, after);
+      this.states.set(id, saved.card);
       this.rated.push(id);
       this.grades.push(grade);
       this.push({
         kind: 'rate',
         cardId: id,
         before,
-        reviewId: keyReq.result as number,
+        at: saved.at,
         outcome,
         face: this.face,
         checked: this.checked,
         early: record.early,
-        level: level ? $state.snapshot(this.level) : null
+        level: level ? $state.snapshot(this.level) : null,
+        relevels: this.relevels
       });
       if (level) {
         this.level = level;
         this.plan = { ...this.plan, ids: this.rechooseNew() };
         void this.db.setMeta('plan', $state.snapshot(this.plan)).catch((err) => usage.fault('save', err, 'plan'));
       }
+      if (this.planStale) await this.refreshPlan();
       this.currentId = null;
       await this.moreIfDone();
       this.advance();
@@ -491,15 +512,10 @@ class Study {
     this.busy = true;
     try {
       const before = this.states.get(id);
-      const after: CardState = {
-        id,
-        memory: before?.memory ?? null,
-        hidden: true,
-        hiddenAt: Date.now(),
-        updatedAt: Date.now()
-      };
-      await this.db.put('cards', after);
-      this.states.set(id, after);
+      const after = await saveVisibility(this.db, id, true, Date.now());
+      this.writes++;
+      queued();
+      if (after) this.states.set(id, after);
       const onScreen = id === this.currentId;
       this.push({
         kind: 'hide',
@@ -511,6 +527,7 @@ class Study {
       });
       usage.count('hide.count');
       if (id === this.currentId) this.currentId = null;
+      if (this.planStale) await this.refreshPlan();
       await this.moreIfDone();
       this.advance();
       return true;
@@ -523,12 +540,12 @@ class Study {
   }
 
   async restore(id: string): Promise<void> {
-    if (!this.db) return;
-    const before = this.states.get(id);
-    if (!before?.hidden) return;
-    const after: CardState = { ...before, hidden: false, hiddenAt: undefined, updatedAt: Date.now() };
-    await this.db.put('cards', after);
-    this.states.set(id, after);
+    if (!this.db || !this.states.get(id)?.hidden) return;
+    const after = await saveVisibility(this.db, id, false, Date.now());
+    this.writes++;
+    queued();
+    if (after) this.states.set(id, after);
+    else this.states.delete(id);
     this.plan.ids = extendPlan(this.plan.ids, this.states, Date.now());
     if (this.status !== 'card') this.advance();
     else this.revision++;
@@ -551,14 +568,15 @@ class Study {
     const action = this.undoStack.at(-1);
     if (!this.db || !action || this.undoing) return null;
     this.undoing = true;
+    // The level before the rating, unless the level has been worked out from the history since (a merge)
+    const level = action.kind === 'rate' && action.relevels === this.relevels ? action.level : null;
+    let state: CardState | undefined;
     try {
-      const tx = this.db.tx(['cards', 'reviews', 'meta'], 'readwrite');
-      if (action.before) tx.objectStore('cards').put(action.before);
-      else tx.objectStore('cards').delete(action.cardId);
-      if (action.kind === 'rate') tx.objectStore('reviews').delete(action.reviewId);
-      if (action.kind === 'rate' && action.level) tx.objectStore('meta').put(action.level, LEVEL_KEY);
       try {
-        await txDone(tx);
+        state =
+          action.kind === 'rate'
+            ? await saveUndoRating(this.db, action, action.before?.memory ?? null, level)
+            : await saveVisibility(this.db, action.cardId, false, Date.now());
       } catch (err) {
         usage.fault('save', err, 'undo');
         throw err;
@@ -568,8 +586,10 @@ class Study {
     } finally {
       this.undoing = false;
     }
+    this.writes++;
+    queued();
     usage.count('undo.count');
-    if (action.before) this.states.set(action.cardId, action.before);
+    if (state && contentCard(action.cardId)) this.states.set(action.cardId, state);
     else this.states.delete(action.cardId);
     if (action.kind === 'rate') {
       const at = this.rated.lastIndexOf(action.cardId);
@@ -577,7 +597,8 @@ class Study {
         this.rated.splice(at, 1);
         this.grades.splice(at, 1);
       }
-      if (action.level) this.level = action.level;
+      if (level) this.level = level;
+      else if (action.level) void this.relevel(this.db);
     }
     if (!this.plan.ids.includes(action.cardId)) this.plan.ids.push(action.cardId);
     this.progress = countProgress(this.plan.ids, this.states, Date.now(), this.rated);
@@ -593,6 +614,75 @@ class Study {
     this.revision++;
     this.scheduleSnapshot();
     return action.kind === 'rate' ? action.outcome : 'hide';
+  }
+
+  /**
+   * Cards a merge of another phone's progress changed or removed (decision 0115), read again from disk. A card written
+   * here while they were read is read again, so the newest state stays.
+   */
+  async adopt(db: UserDb, ids: readonly string[]): Promise<void> {
+    for (let attempt = 0; attempt < READ_TRIES && this.db === db && ids.length; attempt++) {
+      const writes = this.writes;
+      const tx = db.tx(['cards']);
+      const reads = ids.map((id) => [id, tx.objectStore('cards').get(id)] as const);
+      await txDone(tx);
+      if (this.db !== db || writes !== this.writes) continue;
+      for (const [id, read] of reads) {
+        const state = read.result as CardState | undefined;
+        if (state && contentCard(id)) this.states.set(id, state);
+        else this.states.delete(id);
+      }
+      // Today's ratings are read again, with those from other phones
+      this.ratedDay = '';
+      this.planChanged();
+      return;
+    }
+  }
+
+  /**
+   * Something the plan is made from changed outside Study (a merge, personal expressions from another phone): the
+   * plan is made again at once, or when the card on screen goes
+   */
+  planChanged(): void {
+    if (!this.db) return;
+    if (this.status === 'card') {
+      this.planStale = true;
+      this.progress = countProgress(this.plan.ids, this.states, Date.now(), this.rated);
+      this.answers = this.countAnswers(Date.now());
+      this.revision++;
+      return;
+    }
+    void this.refreshPlan()
+      .then(() => this.moreIfDone())
+      .then(() => this.advance());
+  }
+
+  private async refreshPlan(): Promise<void> {
+    this.planStale = false;
+    await this.ensurePlan(true).catch((err) => console.warn('plan failed', err));
+  }
+
+  /**
+   * The level from the whole history again, after a merge brought, took or changed a card's first answer (decision
+   * 0082). A rating saved meanwhile moves the level itself, so the history is read again after it.
+   */
+  async relevel(db: UserDb): Promise<void> {
+    if (this.db !== db || !catalogGraded(catalogCards())) return;
+    const { levelFromStore } = await import('./progress-merge.ts');
+    for (let attempt = 0; attempt < READ_TRIES; attempt++) {
+      const ratings = this.ratingsSaved;
+      const level = await levelFromStore(db, (id) => contentCard(id)?.d);
+      if (this.db !== db) return;
+      if (this.busy || ratings !== this.ratingsSaved) {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        continue;
+      }
+      this.level = level;
+      this.relevels++;
+      await db.setMeta(LEVEL_KEY, level);
+      this.planChanged();
+      return;
+    }
   }
 
   /**
@@ -635,7 +725,8 @@ class Study {
     const now = Date.now();
     const { estimate, studied } = await this.estimate(now);
     if (studied === 0) return;
-    await this.db.put('snapshots', { day: dayKey(now), estimate, studied });
+    await saveSnapshot(this.db, { day: dayKey(now), estimate, studied, at: now });
+    queued();
   }
 }
 

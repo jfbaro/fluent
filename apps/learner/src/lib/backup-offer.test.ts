@@ -3,8 +3,15 @@ import { describe, expect, it, vi } from 'vitest';
 import { UserDb, type ReviewRecord } from './db.ts';
 
 vi.mock('./usage.ts', () => ({ usage: { count: () => undefined } }));
-const { BACKUP_OFFER_GAP_MS, BACKUP_OFFER_STUDY_DAYS, LAST_BACKUP_KEY, backupOfferDue, markBackupOffered } =
-  await import('./backup-offer.ts');
+const {
+  BACKUP_OFFER_GAP_MS,
+  BACKUP_OFFER_STUDY_DAYS,
+  BACKUP_OFFER_SYNCED_MS,
+  LAST_BACKUP_KEY,
+  backupOfferDue,
+  markBackupOffered
+} = await import('./backup-offer.ts');
+const { STATE_KEY } = await import('./progress-log.ts');
 
 const DAY_MS = 86_400_000;
 const NOW = Date.parse('2026-12-14T12:00:00');
@@ -46,6 +53,14 @@ describe('the backup offer on All done (decision 0089)', () => {
     const lately = await learner(10);
     await lately.setMeta(LAST_BACKUP_KEY, NOW - 31 * DAY_MS);
     expect(await backupOfferDue(lately, NOW)).toBe(false);
+  });
+
+  it('keeps quiet while the progress syncs, and offers again when sync has not worked for a week (decision 0114)', async () => {
+    const db = await learner(20);
+    await db.setMeta(STATE_KEY, { cursor: 4, lastSyncedAt: NOW - 2 * DAY_MS });
+    expect(await backupOfferDue(db, NOW)).toBe(false);
+    await db.setMeta(STATE_KEY, { cursor: 4, lastSyncedAt: NOW - BACKUP_OFFER_SYNCED_MS });
+    expect(await backupOfferDue(db, NOW)).toBe(true);
   });
 
   it('shows once in 30 days, whatever the answer', async () => {

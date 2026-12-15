@@ -59,6 +59,10 @@ jobs:
       - name: Frame pacing with a 4x slower CPU (report only)
         continue-on-error: true
         run: npm run test:perf
+      - name: Progress saved in the account, a long history and a 4x slower CPU (report only, decision 0114)
+        continue-on-error: true
+        timeout-minutes: 8
+        run: npm run test:perf:sync
       - name: Keep the Lighthouse reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
