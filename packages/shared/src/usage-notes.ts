@@ -188,6 +188,5 @@ export const FAULT_NOTES: Record<FaultKind, string> = {
   rollback: 'A new release that failed to start twice, so the phone went back to the one before',
   integrity: 'A downloaded file whose digest did not match its release: the phone refused it',
   offline: 'A file or page the installed app needed was not on the phone and could not be fetched',
-  space: 'The phone refused to store more: a download or a save hit the storage limit',
-  sync: 'A save of the progress to the learner’s account that failed, though the phone was online and signed in; where says why: refused, limit, server, network (three in a row) or local'
+  space: 'The phone refused to store more: a download or a save hit the storage limit'
 };

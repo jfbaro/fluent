@@ -27,8 +27,7 @@
     saves: 'Failed saves',
     audio: 'Audio',
     offline: 'Offline and updates',
-    space: 'Storage full',
-    cloud: 'Failed cloud saves'
+    space: 'Storage full'
   };
   const KIND_NAMES: Record<FaultKind, string> = {
     script: 'Script error',
@@ -42,8 +41,7 @@
     rollback: 'Rolled back',
     integrity: 'Refused download',
     offline: 'Missing offline',
-    space: 'Storage full',
-    sync: 'Failed cloud save'
+    space: 'Storage full'
   };
 
   let days = $state<(typeof PERIODS)[number]>(7);
@@ -91,7 +89,7 @@
 
 <PageHeader
   title="Health"
-  lead="How each release runs on learners’ phones: crashes, launches that never finished, errors, saves, audio, offline files, storage and the cloud copy of progress."
+  lead="How each release runs on learners’ phones: crashes, launches that never finished, errors, saves, audio, offline files and storage."
 >
   {#snippet actions()}
     <div class="period">

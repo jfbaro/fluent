@@ -436,66 +436,6 @@ test.describe('faults (decision 0116)', () => {
     await untilFound(page, (faults) => faults.some((f) => f.kind === 'offline' && f.where === 'page'));
   });
 
-  test.describe('a save to the account that fails (decision 0141)', () => {
-    // The Worker's answer is changed on its way to the page, which Safari allows only without the service worker
-    test.use({ serviceWorkers: 'block' });
-
-    test('reaches Health with its reason and never a message, and saving goes on', async ({
-      learner: { page, email },
-      context,
-      admin
-    }) => {
-      await showMeaning(page);
-      await page.keyboard.press('2');
-      let failing = true;
-      await context.route('**/api/v1/progress/sync', (route) =>
-        failing
-          ? route.fulfill({
-              status: 503,
-              contentType: 'application/json',
-              body: JSON.stringify({
-                error: 'UNAVAILABLE',
-                message: 'D1 is down, said jean@example.com in a private note'
-              })
-            })
-          : route.continue()
-      );
-      await page.goto('/settings/account');
-      await page.getByRole('button', { name: 'Save now' }).click();
-      await expect(page.locator('.toast')).toContainText('Couldn’t save to your account just now.');
-      await untilFound(page, (faults) => faults.some((f) => f.kind === 'sync' && f.where === 'server'));
-      // The reason is a word of ours: not the Worker's message, not an error's text
-      const local = JSON.stringify(await localUsageDays(page));
-      expect(local).not.toContain('jean@example.com');
-      expect(local).not.toContain('private note');
-      expect((await localFaults(page)).find((f) => f.kind === 'sync')).toMatchObject({ name: '', where: 'server' });
-
-      // Nobody has to hear about it for saving to work: the next try goes through
-      failing = false;
-      await page.getByRole('button', { name: 'Save now' }).click();
-      await expect(page.locator('.toast').filter({ hasText: 'Your progress is saved in your account.' })).toBeVisible();
-      await expect(page.locator('.problem')).toHaveCount(0);
-
-      await uploadEverything(page);
-      const stored = JSON.parse((await admin.call('GET', '/api/v1/admin/usage/export?days=7')).body) as {
-        email: string;
-        data: { faults?: { kind: string; name: string; where: string }[] };
-      }[];
-      const day = stored.find((r) => r.email === email && r.data.faults?.some((f) => f.kind === 'sync'));
-      expect(day?.data.faults?.find((f) => f.kind === 'sync')).toMatchObject({ name: '', where: 'server' });
-      expect(JSON.stringify(stored)).not.toContain('private note');
-
-      const health = (await admin.call('GET', '/api/v1/admin/health?days=7')).json();
-      expect(health.faults).toContainEqual(expect.objectContaining({ kind: 'sync', name: '', where: 'server' }));
-      expect(health.releases.some((r: { problems: { cloud: number } }) => r.problems.cloud > 0)).toBe(true);
-      await admin.page.goto('/admin/#health');
-      await admin.page.reload();
-      await expect(admin.page.getByRole('columnheader', { name: 'Failed cloud saves' }).first()).toBeVisible();
-      const faults = admin.page.getByRole('region', { name: 'Faults' });
-      await expect(faults.getByRole('rowheader', { name: 'Failed cloud save' }).first()).toBeVisible();
-    });
-  });
-
   test('with fault details switched off the server keeps none, and phones stop recording them', async ({
     learner: { page },
     admin

@@ -218,14 +218,9 @@ describe('faults (decision 0116)', () => {
       fault,
       { kind: 'worker', name: '', where: 'sw.js:1:300', generation: 0 },
       { kind: 'offline', name: 'TypeError', where: 'assets', generation: 9 },
-      { kind: 'launch', name: '', where: '', generation: 12 },
-      // A failed save to the account says why in one word (decision 0141)
-      { kind: 'sync', name: '', where: 'server', generation: 22 },
-      { kind: 'sync', name: 'QuotaExceededError', where: 'local', generation: 22 }
+      { kind: 'launch', name: '', where: '', generation: 12 }
     ];
     const bad = [
-      { ...fault, kind: 'sync', where: 'HTTP 500' },
-      { ...fault, kind: 'sync', where: 'jean@example.com' },
       { ...fault, kind: 'other' },
       { ...fault, name: 'Cannot read properties of undefined' },
       { ...fault, name: 'typeError' },

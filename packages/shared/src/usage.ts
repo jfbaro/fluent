@@ -100,7 +100,7 @@ export interface UsageContext {
 }
 
 /**
- * Kinds of fault the app records with their details (decisions 0116 and 0141). Each is explained in FAULT_NOTES
+ * Kinds of fault the app records with their details (decision 0116). Each is explained in FAULT_NOTES
  * (`usage-notes.ts`). The first five are also counted as before, as error.js, error.promise, error.boot, error.save
  * and audio.failed.
  */
@@ -116,8 +116,7 @@ export const FAULT_KINDS = [
   'rollback',
   'integrity',
   'offline',
-  'space',
-  'sync'
+  'space'
 ] as const;
 export type FaultKind = (typeof FAULT_KINDS)[number];
 

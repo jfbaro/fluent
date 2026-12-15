@@ -267,16 +267,7 @@ export interface UsageReport {
  * What the Health page sums for each release and each browser (decision 0116). Each comes from its faults and, for
  * phones on a release from before 0116 that send no faults, from the counter that already counted it.
  */
-export const HEALTH_PROBLEMS = [
-  'crashes',
-  'launches',
-  'errors',
-  'saves',
-  'audio',
-  'offline',
-  'space',
-  'cloud'
-] as const;
+export const HEALTH_PROBLEMS = ['crashes', 'launches', 'errors', 'saves', 'audio', 'offline', 'space'] as const;
 export type HealthProblem = (typeof HEALTH_PROBLEMS)[number];
 
 export interface HealthRow {

@@ -24,7 +24,6 @@ Open Health on the site you deployed (staging first) a few hours later and compa
 | Crashes | More per launch than the release before: the browser or the system ended the app while it was on screen |
 | Errors | Many more per launch than before |
 | Failed saves | Any: a rating, hide, undo or the day's plan could not be stored |
-| Failed cloud saves | Any on a new release, or more than before: Save progress to the cloud failed with the phone online and signed in. The Where column of the fault says why (below) |
 | Audio, Offline and updates, Storage full | More than before. Offline and updates also counts rollbacks and downloaded files that failed their check |
 | Launch time | The median or "9 in 10" much slower than before |
 | Smooth frames | A lower share than before |
@@ -46,15 +45,6 @@ fetched).
   could not be read at launch); `register`, `navigate` (the service worker); `download` (a release download refused
   for space); `page`, `assets`, `content`, `releases` (a file the installed app needed was missing and the network
   failed too); a screen name such as `library` (where a crash happened).
-- Why a save to the account failed (kind Failed cloud save, [decision 0141](../decisions/0141-a-failed-save-to-the-account-reaches-health.md)):
-  `refused` (the Worker said the batch is not valid, too big or not found: a release and the Worker disagree, so
-  look at what changed in `worker/src/progress.ts` or the phone's queue first), `limit` (too many uploads today:
-  the Worker allows 400 a day for an account), `server` (the Worker or D1 failed: look at Workers Logs and, on the
-  Free plan, whether D1 passed a daily limit, which fails queries until midnight UTC), `network` (a phone online
-  whose requests failed three rounds in a row: a captive or filtering network, or a block of `/api/v1/progress/sync`
-  at the edge) and `local` (the phone could not read or write its own data in the round: the error says why, such
-  as `QuotaExceededError` for a full phone). A phone that is offline or whose session ended reports nothing: Settings ›
-  Account & backup tells the learner. Learners' progress is never in this report, only the word.
 - `index-B1c2D3e4.js:1:2345` is line 1, column 2345 of that file of the release. Old files stay published, so read the
   code around it from the live site (they need no sign-in):
 

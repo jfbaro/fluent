@@ -167,8 +167,6 @@ class AppState {
           usage.count('signIn.ended');
         }
       },
-      // Admin › Health hears why a save failed (decision 0141); saving never waits for it or depends on it
-      fault: (why, err) => usage.fault('sync', err, why),
       hooks: {
         settings: async (changes) => {
           const changed = await settings.applySynced(db, changes);

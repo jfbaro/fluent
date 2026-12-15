@@ -32,8 +32,7 @@ const PROBLEM_OF: Record<FaultKind, HealthProblem> = {
   rollback: 'offline',
   integrity: 'offline',
   offline: 'offline',
-  space: 'space',
-  sync: 'cloud'
+  space: 'space'
 };
 
 /** Kinds a counter also counted, before faults existed and since; the larger of the two is what happened */

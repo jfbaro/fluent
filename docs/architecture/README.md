@@ -149,9 +149,7 @@ crashes, failed launches, saves, audio, worker ──fault()──┘ (kind, one
 Faults (decision 0116): `lib/faults.ts` keeps an error's one-word name and the first place in Fluent's own scripts
 its stack names; `lib/last-run.ts` keeps a small record in localStorage that tells the next launch whether the last
 one crashed on screen or never showed its first screen; the service worker keeps its own faults in `fluent-usage`
-for the app to count. `worker/src/health.ts` builds the Health report from `usage_days`. A failed round of progress
-sync is a `sync` fault with its reason in one word (decision 0141): the engine (`lib/progress-sync.ts`) names it and
-hands it to an optional `fault` hook that the app fills in, so saving never depends on observability.
+for the app to count. `worker/src/health.ts` builds the Health report from `usage_days`.
 
 `lib/frames.ts` measures frame pacing during swipes, screen changes and library scroll with a
 requestAnimationFrame loop; the refresh rate is estimated per motion (60, 90 or 120 Hz).
@@ -200,7 +198,7 @@ into four parts per browser, and for a pull request that changes the offline or 
 | `listen.spec.ts` | Listen locked until five expressions were missed, the hands-free playlist hardest first, moving between expressions, passes that start again, Resume and Start from the beginning, new misses joining, the wait, languages without recordings, refused recordings, offline |
 | `data.spec.ts` | Offline study, library and progress; the offline sign-in message; backup across phones and its refusals |
 | `account-progress.spec.ts` | Progress saved in the account: a new phone gets the answers, hidden cards, expressions and notes; Undo across phones; Save automatically off sends nothing; offline; a session that ended; a slow account |
-| `usage.spec.ts` | Usage statistics kept offline and uploaded, the admin report and export, switching statistics off; faults reaching Health without their message, a launch that could not open the learner's data, a real crash, a full phone, a missing page, a failed save to the account reaching Health, the fault-details switch |
+| `usage.spec.ts` | Usage statistics kept offline and uploaded, the admin report and export, switching statistics off; faults reaching Health without their message, a launch that could not open the learner's data, a real crash, a full phone, a missing page, the fault-details switch |
 | `home-screen.spec.ts` | The Add to Home Screen note and its steps for each iPhone browser, Install on Android, weekly reminders by Web Push, the note on computers |
 | `updates.spec.ts` | Partial updates, next-launch adoption, owner rollback, automatic rollback after two failed starts |
 | `admin.spec.ts` | Console sign-in, the sign-up red button and daily cap, people (block, invite, roles), catalog, releases |
