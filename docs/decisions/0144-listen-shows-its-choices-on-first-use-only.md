@@ -36,3 +36,5 @@ at once. The browser tests that changed a choice on the returning screen now do 
 Listen choice. On a phone that sheet filled the screen, left no backdrop to tap and had no button, so the owner could
 not close it (R169). Each of the two buttons now opens only its own choice, with a Close button; Replay instructions
 sits with Time to think. Guidance and the order of the missed expressions are changed in Settings › Listen only.
+
+**Size.** With main's changes the learner scripts reach 182.5 KB gzipped, so that budget goes from 182.5 to 183 KB.
