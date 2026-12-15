@@ -197,6 +197,17 @@ test.describe('iPhone in a browser tab', () => {
     await page.getByRole('button', { name: 'Show me' }).click();
     await expect(page.locator('dialog[open]').getByText('Add Fluent to your Home Screen')).toBeVisible();
   });
+
+  test('the steps opened on the welcome, before anyone has signed in, are counted once someone does (decision 0119)', async ({
+    page
+  }) => {
+    await page.goto('/');
+    await page.waitForURL('**/welcome');
+    await page.getByRole('button', { name: 'Add to Home Screen' }).click();
+    await expect(page.locator('dialog[open]').getByText('Add Fluent to your Home Screen')).toBeVisible();
+    await signIn(page, uniqueEmail('steps-before-sign-in'));
+    await expect.poll(() => localCount(page, 'install.guide')).toBe(1);
+  });
 });
 
 test.describe('a small iPhone in a browser tab', () => {
@@ -410,6 +421,26 @@ test.describe('installed iPhone app', () => {
     await wait(1500);
     expect(await localCount(page, 'install.opened')).toBe(1);
   });
+
+  test(
+    'the first open from the Home Screen is counted even before anyone signs in, and added once they do (R132)',
+    { tag: '@regression' },
+    async ({ page }) => {
+      // The Home Screen app starts with no account: its first screen is the welcome, not a card
+      await page.goto('/');
+      await page.waitForURL(/\/(welcome|sign-in)$/);
+      const waiting = () => page.evaluate(() => localStorage.getItem('fluent.usage.unclaimed') ?? '');
+      await expect.poll(waiting).toContain('install.opened');
+      await signIn(page, uniqueEmail('first-open-from-home-screen'));
+      await expect.poll(() => localCount(page, 'install.opened')).toBe(1);
+      // What waited has moved to the account's days: nothing is counted twice
+      expect(await waiting()).toBe('');
+      await page.reload();
+      await page.waitForSelector('article.card');
+      await wait(1500);
+      expect(await localCount(page, 'install.opened')).toBe(1);
+    }
+  );
 
   test('offers no Add to Home Screen anywhere', async ({ learner: { page } }) => {
     await finishSession(page);

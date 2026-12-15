@@ -27,7 +27,9 @@ phone. The audit found six faults, one wrong sentence and one gap.
 7. **A wrong sentence.** The steps told an Android learner to "sign in" after opening the app. An Android app shares
    the browser's storage and opens signed in; only an iPhone's Home Screen app starts empty.
 8. **Gap: no count before an account.** Every `install.*` count made before sign-in was dropped, so the welcome's
-   Add to Home Screen, Copy link, and an install during onboarding were never seen. (Built after 0116 is in main.)
+   Add to Home Screen, Copy link, and an install during onboarding were never seen. The Home Screen app of an iPhone
+   starts with no account, so its first open, the only sign of an install there, was seen only by those who went on
+   to sign in again (R132).
 
 **Decision.**
 
@@ -58,8 +60,12 @@ phone. The audit found six faults, one wrong sentence and one gap.
 - **Counters.** `install.dismissed`, `install.failed` and `install.opened` are new, each listed in `COUNTER_NOTES`.
   `install.opened` counts the first open from the Home Screen with that storage, once: on an iPhone it is the only
   sign that an install happened, since Safari fires no `appinstalled`. `install.done` also counts an install made
-  from the browser's menu, once. Counting before an account is open follows once the fault store of 0116 is in main,
-  by keeping an allowlist of `install.*` names in its unclaimed days; the sharing switch holds as it does there.
+  from the browser's menu, once.
+- **Counting before an account (R132).** Any count whose name starts with `install.` and is made while no account is
+  open waits in the phone's localStorage with the faults of 0116, for at most 7 days, and is added to the account's
+  days once one is open. Nothing else is kept this way, and nothing leaves the phone before an account decides: the
+  sharing switch holds as it does for every other day. The first open from the Home Screen is counted when the first
+  screen shows, whether that is Sign in or a card, so a learner who opens the app and goes no further is seen.
 - **Android's last line.** "Then open Fluent from your Home Screen." with no "and sign in".
 
 **Not adopted, checked on 14 and 15 December 2026.**
@@ -96,9 +102,9 @@ phone. The audit found six faults, one wrong sentence and one gap.
 - First open of the Home Screen app on an iPhone is counted once in Admin › Usage.
 
 **Cost.** One more line in the steps (the quiet line about other apps, hidden on short screens), 0.5 KB gzipped on the
-scripts the first card waits for (121.72 KB on main, 122.21 KB here), and one more place to revalidate with each iOS
+scripts the first card waits for (121.72 KB on main, 122.25 KB here), and one more place to revalidate with each iOS
 release ([platform register](../quality/platform-optimisations.md)). That is over the budgets of 122 KB for those
-scripts and 170 KB for all learner scripts (170.03 KB here), so they go to 122.5 and 170.5 KB. The new lines of copy in
+scripts and 170 KB for all learner scripts (170.07 KB here), so they go to 122.5 and 170.5 KB. The new lines of copy in
 the four languages, the Safari 27 path and the failure and dismissal handling are what the half kilobyte buys; no
 dependency is added. `layout.spec.ts` checks the sheet at 393 x 659, what is left of an iPhone 15 Pro under Safari's
 bars: in four languages and for Safari 27, 26 and earlier it shows whole, with Got it and the arrow in sight. At 375 x

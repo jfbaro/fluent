@@ -118,7 +118,11 @@ class AppState {
    */
   private started(): void {
     runShown();
-    requestAnimationFrame(() => sw.booted());
+    requestAnimationFrame(() => {
+      sw.booted();
+      // The first open of the Home Screen app counts before anyone has signed in there (decision 0119)
+      homeScreen.launched();
+    });
   }
 
   /** Rebuilds the learner profile from the review log and the stored usage days, once per launch. */
@@ -168,7 +172,6 @@ class AppState {
       // Everything below is background work after the first card is on screen.
       requestAnimationFrame(() => {
         usage.launched();
-        homeScreen.launched();
         void sw.request({ type: 'setup' });
         void this.checkSignIn();
         void this.flushOutbox();
