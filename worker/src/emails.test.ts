@@ -74,7 +74,7 @@ describe('the sign-in email for mail apps that find codes (decision 0121)', () =
       const words = VERIFICATION[language]!;
       expect(subject).toMatch(words);
       expect(text.split('\n')[0]).toMatch(words);
-      expect(html).toMatch(new RegExp(`<div style="display:none[^"]*">[^<]*${words.source}`, 'i'));
+      expect(html.match(/<div style="display:none[^"]*">([^<]*)<\/div>/)?.[1]).toMatch(words);
       expect(shown(html)).toMatch(words);
     }
   });
