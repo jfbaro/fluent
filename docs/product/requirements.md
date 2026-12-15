@@ -315,7 +315,7 @@ Ko-fi ([0013](../decisions/0013-support-the-creator.md)) and Pix: a QR code, the
   ([0112](../decisions/0112-reminders-only-when-asked.md)). After a day without studying: each study moves the next
   reminder to a day later, so a learner who studies every day gets none. Every week: at the time of day they were
   turned on. On iPhone only in the Home Screen app. Notifications carry no card or progress.
-- **Computers.** A wide window with a mouse shows "Fluent is made for phones", with Continue in this browser.
+- **Computers.** A wide window with a mouse shows "Fluent is made for phones", with Continue in this browser, as a modal dialog: the page behind waits and Escape continues (0138).
 
 ## Offline, updates and data
 
@@ -375,7 +375,7 @@ sections opened, and a request that got no answer says so and offers Reload, nev
 | Motion | At least 99% of frames on time during swipes and screen changes on a mid-range phone, at the display's rate |
 | Audio | A cached clip starts within 100 ms |
 | Size | Entry JavaScript and CSS within 150 KB gzip |
-| Accessibility | WCAG 2.2 AA in Day and Night; 44 pt touch targets; usable at 320 pt wide and with larger text; VoiceOver and TalkBack; Reduce Motion respected |
+| Accessibility | WCAG 2.2 AA in Day and Night; 44 pt touch targets; usable at 320 pt wide and with larger text, no interface word split; VoiceOver and TalkBack, English text marked English; a group of choices is one Tab stop and answers the arrow keys; every sheet has a way out in sight and its handle drags it down; Reduce Motion respected ([0138](../decisions/0138-every-word-whole-every-choice-by-keyboard.md)) |
 | Languages | All interface copy in English, Brazilian Portuguese, Spanish and French; headwords and examples in English |
 | Platforms | iOS 16.4 or later (haptics from iOS 18) and Chrome on Android 111 or later, installed to the home screen |
 | Reliability | No lost rating: one transaction per rating; Undo always available; updates atomic with rollback |

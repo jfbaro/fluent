@@ -4,7 +4,7 @@
 [0093](0093-translate-follows-the-browsers-language.md) (Your way speaks of the learner's own language) and
 [0101](0101-continue-in-safari-warns-first.md) (Continue in Safari is quieter and warns first) and
 [0134](0134-study-keeps-the-answer-in-sight-and-says-what-it-counts.md) (the answers are not dimmed; the second tip
-follows the answer) and [0136](0136-sign-in-takes-a-cancel-calmly-and-a-new-account-opens-at-once.md) (the welcome card's sentence, Your way's notes).
+follows the answer) and [0136](0136-sign-in-takes-a-cancel-calmly-and-a-new-account-opens-at-once.md) (the welcome card's sentence, Your way's notes) and [0138](0138-every-word-whole-every-choice-by-keyboard.md) (on a very short screen the note on adding Fluent moves into the reading).
 Recorded on 14 December 2026. Stage 2 of [0075](0075-first-open-like-a-finished-app.md).
 Amends [0030](0030-two-grade-study-card.md) (the hints on the first cards) and
 [0024](0024-home-screen-and-reminders.md) (when an iPhone is asked to add Fluent to the Home Screen).

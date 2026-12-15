@@ -2,7 +2,7 @@
 
 **Status.** Accepted. Recorded on 14 December 2026. Stage 3 of [0075](0075-first-open-like-a-finished-app.md).
 Amends [0050](0050-listen-on-the-phone.md) (where Listen is) and the study menu of
-[0052](0052-two-grade-card-as-built.md).
+[0052](0052-two-grade-card-as-built.md). Amended by [0138](0138-every-word-whole-every-choice-by-keyboard.md): a longer tab name widens its own tab, with 6 px between names.
 
 **Context.** Fluent had five places, but only Study showed a way to them: a Library button at the top left and the
 rest in the ⋯ menu (Listen, Progress, Settings). Someone new did not find Listen or Progress, and every other screen

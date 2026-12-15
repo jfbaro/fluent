@@ -325,7 +325,7 @@ const dictionary: Dictionary = {
   ukNote:
     'Las grabaciones británicas aún no están listas, así que Fluent reproduce inglés estadounidense por ahora. Tu elección se guarda para cuando lleguen.',
   playbackSpeed: 'Velocidad',
-  autoPlay: 'Reproducir automáticamente',
+  autoPlay: 'Audio automático',
   autoPlayExpression: 'La expresión, cuando aparece la tarjeta',
   autoPlayMeaning: 'El significado, cuando giras la tarjeta',
   autoPlayNote:

@@ -3,6 +3,7 @@
    * Settings pages of choices (appearance, interface, explanations, new cards per day): lists of options with one
    * chosen, and on Explanations in English the switch of Translation assistance (decision 0118).
    */
+  import { radioGroup } from '@fluent/shared/radio-group';
   import { NEW_PER_DAY_CHOICES } from '@fluent/shared/fsrs-settings';
   import Icon from '../components/Icon.svelte';
   import ToggleRow from '../components/ToggleRow.svelte';
@@ -113,7 +114,7 @@
         {/if}
         {#if !s.switch || s.switch.on}
           {#if s.title}<h2 class="group-title">{s.title}</h2>{/if}
-          <ul class="rows" role="radiogroup" aria-label={s.title ?? sections.title}>
+          <ul class="rows" role="radiogroup" aria-label={s.title ?? sections.title} use:radioGroup>
             {#each s.options as o (o.value)}
               {@const selected = (s.chosen ?? settings.prefs[s.key]) === o.value}
               <li role="none">

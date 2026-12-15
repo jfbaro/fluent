@@ -673,3 +673,28 @@ test('Back and Forward move between the sections opened, and each names its brow
   await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
   await expect(page).toHaveTitle('People · Fluent Admin');
 });
+
+test(
+  'at 320 pt with 130% text the Submissions filter keeps Accepted and Rejected whole: its options stand one under another (R155)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto('/admin/#submissions');
+    await page.reload();
+    await page.locator('.main .panel').first().waitFor();
+    await page.evaluate(() => (document.documentElement.style.zoom = '1.3'));
+    await wait(400);
+    const filter = page.locator('.main .seg').first();
+    await expect(filter).toHaveAttribute('data-stacked', '');
+    // No word of any option is split over two lines
+    const split = await filter.evaluate((seg) =>
+      [...seg.querySelectorAll<HTMLElement>('[role=radio] .label')].flatMap((label) => {
+        const text = label.firstChild!;
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1 ? [label.textContent] : [];
+      })
+    );
+    expect(split).toEqual([]);
+  }
+);

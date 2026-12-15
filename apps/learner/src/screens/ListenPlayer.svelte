@@ -200,7 +200,7 @@
   </div>
 </div>
 
-<Sheet open={optionsOpen} onclose={() => (optionsOpen = false)} label={t('listenOptions')}>
+<Sheet open={optionsOpen} onclose={() => (optionsOpen = false)} label={t('listenOptions')} close>
   <h2 class="sheet-title">{t('listenOptions')}</h2>
   <div class="choices">
     <ListenChoices onchange={() => listen.choicesChanged()} pending={listen.pending} />
@@ -216,7 +216,7 @@
   </button>
 </Sheet>
 
-<Sheet open={queueOpen} onclose={() => (queueOpen = false)} label={t('listeningList')}>
+<Sheet open={queueOpen} onclose={() => (queueOpen = false)} label={t('listeningList')} close>
   <h2 class="sheet-title">{t('listeningList')}</h2>
   <ol class="rows queue" style="--digits:{formatNumber(shownTo).length}" use:showCurrent={queueOpen}>
     {#each shown as id, k (id)}

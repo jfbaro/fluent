@@ -6,6 +6,7 @@
    * once more, in plain words, what the browser can't do (decision 0101). Anywhere else, Get started.
    */
   import { onMount, tick } from 'svelte';
+  import { MediaQuery } from 'svelte/reactivity';
   import recordingUrl from '../assets/welcome.mp3';
   import Brand from '../components/Brand.svelte';
   import ButtonLabel from '../components/ButtonLabel.svelte';
@@ -60,6 +61,8 @@
   });
   /** In a browser tab on an iPhone: add to the Home Screen first */
   const installFirst = $derived(homeScreen.way === 'ios');
+  /** A very short screen: the reason to add Fluent moves from the foot into the reading (decision 0138) */
+  const short = new MediaQuery('max-height: 600px');
   const inSafari = safariTab();
 
   /** The reading runs under the buttons on a short screen: it fades there */
@@ -120,6 +123,9 @@
       </div>
       <h1 class="title">{t('welcomeTitle')}</h1>
       <p class="lead">{t('welcomeBody')}</p>
+      <!-- On a short screen the reason to add Fluent is read here, after the card, and the foot keeps only the two
+           ways on, so the card stays in sight above them (decision 0138) -->
+      {#if installFirst && short.current}<p class="note in-body">{t('welcomeInstallNote')}</p>{/if}
     </div>
     <!-- The ways on stay at the foot, in sight on every phone; what is above them scrolls if it must (R83) -->
     <div class="foot actions">
@@ -127,7 +133,7 @@
         <button class="btn-primary" type="button" onclick={() => homeScreen.add()}>
           <Icon name="phone" size={24} /><ButtonLabel text={t('addToHomeScreen')} />
         </button>
-        <p class="note">{t('welcomeInstallNote')}</p>
+        {#if !short.current}<p class="note">{t('welcomeInstallNote')}</p>{/if}
         <button class="btn-text quiet" type="button" onclick={() => (warned = true)}>
           {inSafari ? t('continueInSafari') : t('continueInBrowser')}
         </button>
@@ -338,5 +344,21 @@
     color: var(--ink-2);
     text-align: center;
     text-wrap: balance;
+  }
+  /* Very short screens (a 320 pt phone with larger text, Safari's bars showing): the bar with the brand gets lower
+     and the note moves into the reading, so the card, its sound and the tap hint stay together above the buttons */
+  @media (max-height: 600px) {
+    .welcome :global(.bar) {
+      grid-template-rows: 52px;
+      min-height: 52px;
+    }
+    /* The back's lines make the card tall: the hint stays under the sound instead of at the card's foot */
+    .hint {
+      margin-top: 0;
+    }
+  }
+  .note.in-body {
+    margin-top: 12px;
+    text-align: start;
   }
 </style>

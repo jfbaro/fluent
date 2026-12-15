@@ -1,6 +1,8 @@
 # 0060 Words stay whole
 
-**Status.** Accepted. Recorded on 13 December 2026. Extends [0048](0048-text-fits-instead-of-being-cut.md).
+**Status.** Accepted. Recorded on 13 December 2026. Extends [0048](0048-text-fits-instead-of-being-cut.md). Amended by
+[0138](0138-every-word-whole-every-choice-by-keyboard.md): a word of the interface no longer breaks inside even when it is wider than its place; the text moves to a
+line of its own.
 
 **Context.** On an iPhone the owner saw the study card split expressions with added hyphens: "give some- / one a
 heads-up", "you're com- / ing from", "I beg to dif- / fer", "to play dev- / il's advocate". Decision 0048 had already

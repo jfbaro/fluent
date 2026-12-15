@@ -9,25 +9,44 @@
 
   let { oncontinue }: { oncontinue: () => void } = $props();
   const url = new URL(fluentOrigin()).host;
+
+  /**
+   * A real modal dialog (decision 0138): the page behind it is inert, so Tab and a screen reader reach only the note
+   * and its one button, which has the focus. Escape continues, as the button does, and closing gives the focus back
+   * to the page.
+   */
+  function show(dialog: HTMLDialogElement) {
+    dialog.showModal();
+    dialog.querySelector('button')?.focus();
+  }
 </script>
 
-<div class="desktop-note" role="dialog" aria-modal="true" aria-labelledby="desktop-note-title">
+<dialog class="desktop-note" aria-labelledby="desktop-note-title" use:show onclose={oncontinue}>
   <div class="panel">
     <Brand />
     <h1 id="desktop-note-title">{t('desktopTitle')}</h1>
     <p>{t('desktopBody', { url })}</p>
-    <button class="btn-plain" onclick={oncontinue}>{t('continueHere')}</button>
+    <button class="btn-plain" onclick={(e) => e.currentTarget.closest('dialog')?.close()}>{t('continueHere')}</button>
   </div>
-</div>
+</dialog>
 
 <style>
   .desktop-note {
     position: fixed;
     inset: 0;
-    z-index: 50;
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: 100%;
+    margin: 0;
+    border: 0;
     display: grid;
     place-items: center;
     padding: 32px;
+    color: var(--ink);
+    background: var(--page);
+  }
+  .desktop-note::backdrop {
     background: var(--page);
   }
   .panel {

@@ -4,6 +4,7 @@
    * in sight. The current tab is in the accent colour and its icon fills in. A tap on the current tab goes back to
    * its first screen, and on that screen scrolls it to the top.
    */
+  import { fitText } from '@fluent/shared/fit-text';
   import { t } from '../lib/i18n.svelte.ts';
   import { listenPublished } from '../lib/listen-entry.ts';
   import { router, type Tab } from '../lib/router.svelte.ts';
@@ -35,7 +36,11 @@
   }
 </script>
 
-<nav class="tabs" aria-label={t('sections')}>
+<nav
+  class="tabs"
+  aria-label={t('sections')}
+  use:fitText={{ min: 0.9, text: tabs.map((tab) => t(LABELS[tab])).join('\n') }}
+>
   {#each tabs as tab (tab)}
     <a
       class="tab"
@@ -82,7 +87,11 @@
     padding: 0 6px env(safe-area-inset-bottom);
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
+    /* Equal tabs while every name fits its share. A longer name (Biblioteca at 320 pt with larger text) widens its
+       own tab and the others give way, and 6 px always part two names (decision 0138); only when all of them together
+       are too wide do the names get a little smaller. */
+    grid-auto-columns: minmax(max-content, 1fr);
+    column-gap: 6px;
     background: var(--page);
   }
   .tab {
@@ -93,7 +102,7 @@
     min-width: 0;
     /* ink-2, not ink-3: the names are small, and must still read at 4.5:1 */
     color: var(--ink-2);
-    font-size: var(--fs-tab);
+    font-size: calc(var(--fs-tab) * var(--fit, 1));
     font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
@@ -132,7 +141,7 @@
       padding-inline: 2px;
     }
     .tab {
-      font-size: calc(var(--fs-tab) - 1px);
+      font-size: calc((var(--fs-tab) - 1px) * var(--fit, 1));
       letter-spacing: -0.01em;
     }
   }

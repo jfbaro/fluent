@@ -78,7 +78,7 @@
         <AudioRow cardId={sample.i} />
         <hr class="divider sep" />
         <div class="playable">
-          <p class="meaning">{sample.m}</p>
+          <p class="meaning" lang="en">{sample.m}</p>
           <MiniPlay cardId={sample.i} slot="meaning" label={t('playMeaning')} />
         </div>
         <div class="playable">

@@ -1,6 +1,7 @@
 # 0024 Add to Home Screen, study reminders and the note on computers
 
 **Status.** Reminders amended by [0112](0112-reminders-only-when-asked.md): off until turned on in Settings, never offered on All done.
+The computer note amended by [0138](0138-every-word-whole-every-choice-by-keyboard.md): a native modal dialog, Escape continues.
 
 The install flow is amended by [0119](0119-harden-add-to-home-screen.md): a refused or closed prompt, nothing on a computer or once installed, and three more counters.
 

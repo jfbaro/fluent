@@ -14,7 +14,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { settings, translateLanguage } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
-  import { highlight, translations } from '../lib/translations.svelte.ts';
+  import { highlight, meaningOf, translations } from '../lib/translations.svelte.ts';
   import { joinMeta } from '@fluent/shared/typeset';
 
   let { id }: { id: string } = $props();
@@ -40,11 +40,8 @@
   /** The language Translate shows; with none, the page shows no translation (decision 0093) */
   const translateTo = $derived(translateLanguage());
   const tr = $derived(c && translateTo && !c.personal ? translations.get(translateTo, c.i) : null);
-  const meaning = $derived.by(() => {
-    if (!c) return '';
-    const lang = settings.prefs.explanations;
-    return lang === 'en' || c.personal ? c.m : (translations.get(lang, c.i)?.[0] ?? c.m);
-  });
+  /** The meaning in the Meaning language, marked with the language it is really in, as on the card (Study) */
+  const meaning = $derived(c ? meaningOf(c, settings.prefs.explanations) : null);
   const reviewLine = $derived.by(() => {
     const m = cardState?.memory;
     if (!m || m.state === 0) return t('notStudied');
@@ -133,9 +130,9 @@
         <ExpressionTitle text={c.t} place="page" />
         <div class="player"><AudioRow cardId={c.i} /></div>
         <hr class="divider" />
-        {#if meaning}
+        {#if meaning?.text}
           <div class="playable">
-            <p class="meaning">{meaning}</p>
+            <p class="meaning" lang={meaning.lang}>{meaning.text}</p>
             <MiniPlay cardId={c.i} slot="meaning" label={t('playMeaning')} />
           </div>
         {:else if c.personal}
@@ -189,7 +186,7 @@
   </div>
 </div>
 
-<Sheet open={menuOpen} onclose={() => (menuOpen = false)} label={t('moreActions')}>
+<Sheet open={menuOpen} onclose={() => (menuOpen = false)} label={t('moreActions')} close>
   <ul class="rows menu">
     {#if hidden}
       <li>

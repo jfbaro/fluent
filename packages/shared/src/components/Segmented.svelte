@@ -1,5 +1,6 @@
 <script lang="ts" generics="T extends string | number">
   import { fitText } from '../fit-text.ts';
+  import { radioGroup } from '../radio-group.ts';
   import { stackable } from '../typeset.ts';
 
   let {
@@ -34,7 +35,8 @@
   aria-label={label}
   style:--n={options.length}
   style:--i={index}
-  use:fitText={{ min, parts: '.label', text: options.map((o) => o.label).join('\n') }}
+  use:fitText={{ min, parts: '.label', text: options.map((o) => o.label).join('\n'), stack: true }}
+  use:radioGroup
 >
   <span class="thumb" aria-hidden="true"></span>
   {#each options as o (o.value)}
@@ -109,6 +111,18 @@
     white-space: normal;
     text-wrap: balance;
     line-height: 1.15;
+  }
+  /* A label whose word cannot fit its segment even at the smallest size (Accepted at 320 pt with larger text): the
+     options stand one under another, each on a whole line, rather than break a word (decision 0138) */
+  .seg:global([data-stacked]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .seg:global([data-stacked]) .thumb {
+    right: 4px;
+    bottom: auto;
+    width: auto;
+    height: calc((100% - 8px) / var(--n));
+    transform: translateY(calc(100% * var(--i)));
   }
   button.active {
     font-weight: 600;

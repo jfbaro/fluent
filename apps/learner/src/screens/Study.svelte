@@ -961,7 +961,7 @@
 </Sheet>
 
 <!-- The card's own actions; the rest of Fluent is in the tabs (decision 0084) -->
-<Sheet open={menuOpen} onclose={() => (menuOpen = false)} label={t('moreActions')}>
+<Sheet open={menuOpen} onclose={() => (menuOpen = false)} label={t('moreActions')} close>
   <ul class="rows menu">
     <li>
       <button class="row" onclick={showTips}>

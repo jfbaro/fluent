@@ -741,7 +741,7 @@ test('the Add to Home Screen steps fit Safari’s screen in every language: whol
         where
       ).toEqual([]);
       expect(
-        await sheet.locator('.panel').evaluate((panel) => panel.scrollHeight > panel.clientHeight),
+        await sheet.locator('.content').evaluate((content) => content.scrollHeight > content.clientHeight),
         `${where}: the sheet needs scrolling`
       ).toBe(false);
       await expect(sheet.locator('.sheet-cta'), where).toBeInViewport({ ratio: 1 });
@@ -796,3 +796,230 @@ test('the welcome and Your way fit a 320 pt screen in every language: nothing cu
     expect(await buttonFaults(page, 2), `${code} Your way`).toEqual([]);
   }
 });
+
+/** The audit's phone (decision 0138): 320 × 568 with the browser's zoom at 130% */
+async function zoomed(page: Page, path: string): Promise<void> {
+  await page.goto(path);
+  await page.waitForSelector('.screen');
+  await page.evaluate(() => (document.documentElement.style.zoom = '1.3'));
+  await wait(350);
+}
+
+test(
+  'at 320 pt with 130% text a top bar title stays whole at full size, under its actions when they leave it no room, and a bar with no title adds no empty heading (R154)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    for (const [language, code] of LANGUAGES.filter(([, c]) => c === 'pt-BR' || c === 'es')) {
+      await useInterface(page, language, code);
+      await zoomed(page, '/library/new');
+      const title = page.locator('.layer:not(.under) .bar .title');
+      expect(await cutOff(page), language).toEqual([]);
+      expect(await splitWords(page, '.layer:not(.under) .bar'), language).toEqual([]);
+      // Nova expressão was set at 65% between Cancelar and Salvar and still cut to "Nova e…"
+      expect(await title.evaluate((el) => el.style.getPropertyValue('--fit')), language).toBe('');
+      const below = (await title.boundingBox())!;
+      for (const side of ['left', 'right'])
+        expect(below.y, `${language}: the title is under the ${side} action`).toBeGreaterThanOrEqual(
+          (await page.locator(`.layer:not(.under) .bar .${side} button`).boundingBox())!.y +
+            (await page.locator(`.layer:not(.under) .bar .${side} button`).boundingBox())!.height -
+            1
+        );
+    }
+    // An expression's page has only its back and menu buttons in the bar: its one main heading is the expression
+    await page.goto('/library');
+    await page.locator('.screen .vlist button.entry').first().click();
+    await page.waitForURL(/\/library\/.+/);
+    await page.locator('h1.hero.page').waitFor();
+    expect(
+      await page.locator('h1').evaluateAll((all) => all.filter((h) => !h.textContent?.trim()).length),
+      'headings with no name'
+    ).toBe(0);
+  }
+);
+
+test(
+  'at 320 pt with 130% text in Portuguese, Spanish and French the tab names stay apart, at least 6 px, and each tab is still 44 pt wide (R156)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    for (const [language, code] of LANGUAGES.filter(([, c]) => c !== 'en')) {
+      await useInterface(page, language, code);
+      await zoomed(page, '/library');
+      const tabs = await page.locator('nav.tabs').evaluate((nav) => {
+        // Measured on screen, then back in CSS pixels: the zoom scales every box alike
+        const scale = nav.getBoundingClientRect().width / (nav as HTMLElement).offsetWidth;
+        return [...nav.querySelectorAll('.tab')].map((link) => {
+          const name = link.querySelector('.name')!.getBoundingClientRect();
+          const box = link.getBoundingClientRect();
+          // The width a finger meets is the zoomed one
+          return { left: name.left / scale, right: name.right / scale, width: box.width };
+        });
+      });
+      for (let i = 1; i < tabs.length; i++)
+        expect(tabs[i]!.left - tabs[i - 1]!.right, `${language}: tab ${i} and ${i + 1}`).toBeGreaterThanOrEqual(5.9);
+      for (const tab of tabs) expect(tab.width, language).toBeGreaterThanOrEqual(44);
+      expect(await overflowing(page), language).toEqual([]);
+    }
+  }
+);
+
+test(
+  'a sheet without a button to leave by has a Close button, and its handle drags it down to close; a short pull settles it back (R157)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.goto('/settings');
+    const open = async () => {
+      await page.locator('.colophon button.quiet').click();
+      await page.locator('dialog[open] .sheet-title').waitFor();
+      await wait(450);
+    };
+    const sheet = page.locator('dialog[open]');
+    await open();
+    const close = sheet.getByRole('button', { name: 'Close' });
+    const box = (await close.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    await close.click();
+    await expect(sheet).toHaveCount(0);
+
+    const drag = async (dy: number) => {
+      const handle = (await sheet.locator('.grab').boundingBox())!;
+      const x = handle.x + handle.width / 2;
+      const y = handle.y + handle.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      for (let step = 1; step <= 8; step++) await page.mouse.move(x, y + (dy * step) / 8);
+      await page.mouse.up();
+      await wait(450);
+    };
+    await open();
+    await drag(20);
+    await expect(sheet, 'a short pull leaves it open').toHaveCount(1);
+    await expect(sheet.locator('.panel')).toHaveCSS('transform', /matrix\(1, 0, 0, 1, 0, 0\)|none/);
+    await drag(260);
+    await expect(sheet, 'a long pull closes it').toHaveCount(0);
+  }
+);
+
+test(
+  'English text is marked as English beside a Portuguese interface: Library meanings, the expression page and the pronunciation preview (R158)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await useInterface(page, 'Português', 'pt-BR');
+    await page.goto('/settings/explanations');
+    await page.getByRole('radio', { name: /English|Inglês/ }).click();
+    await page.goto('/library');
+    const meaning = page.locator('.screen .vlist .meaning').first();
+    await expect(meaning).toHaveAttribute('lang', 'en');
+    await page.locator('.screen .vlist button.entry').first().click();
+    await expect(page.locator('.layer:not(.under) p.meaning')).toHaveAttribute('lang', 'en');
+    await page.goto('/settings/pronunciation');
+    await expect(page.locator('.screen .playable .meaning')).toHaveAttribute('lang', 'en');
+  }
+);
+
+test(
+  'a group of choices is one Tab stop and the arrow keys move through it, choosing as they go; Reminders only moves until Space chooses (R159)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.goto('/settings/appearance');
+    const radios = page.locator('.screen [role=radiogroup] [role=radio]');
+    await expect(radios.first()).toBeVisible();
+    const chosen = async () =>
+      radios.evaluateAll((all) => all.findIndex((r) => r.getAttribute('aria-checked') === 'true'));
+    const start = await chosen();
+    expect(await radios.evaluateAll((all) => all.filter((r) => (r as HTMLElement).tabIndex === 0).length)).toBe(1);
+    await radios.nth(start).focus();
+    await page.keyboard.press('ArrowDown');
+    const count = await radios.count();
+    await expect.poll(chosen).toBe((start + 1) % count);
+    await expect(radios.nth((start + 1) % count)).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect.poll(chosen).toBe(start);
+
+    // A segmented control: the playback speed
+    await page.goto('/settings/pronunciation');
+    const period = page.locator('.screen .seg [role=radio]');
+    await period.first().waitFor();
+    const from = await period.evaluateAll((all) => all.findIndex((r) => r.getAttribute('aria-checked') === 'true'));
+    await period.nth(from).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(period.nth((from + 1) % 3)).toHaveAttribute('aria-checked', 'true');
+    await expect(period.nth((from + 1) % 3)).toBeFocused();
+
+    // Reminders asks the browser for permission, so the arrows only move the focus
+    await page.goto('/settings/reminders');
+    const reminders = page.locator('.screen [role=radiogroup] [role=radio]');
+    await reminders.first().waitFor();
+    const off = await reminders.evaluateAll((all) => all.findIndex((r) => r.getAttribute('aria-checked') === 'true'));
+    await reminders.nth(off).focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(reminders.nth((off + 1) % (await reminders.count()))).toBeFocused();
+    await expect(reminders.nth(off)).toHaveAttribute('aria-checked', 'true');
+  }
+);
+
+test(
+  'on a computer the note that Fluent is made for phones is a real dialog: Tab stays on Continue here, the page behind cannot be reached, and Escape continues (R160)',
+  { tag: '@regression' },
+  async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 720 },
+      isMobile: false,
+      hasTouch: false
+    });
+    const page = await context.newPage();
+    await page.goto('/');
+    await page.waitForURL('**/welcome');
+    const note = page.getByRole('dialog', { name: /made for phones|phone/i });
+    await expect(note).toBeVisible();
+    const button = note.getByRole('button');
+    await expect(button).toBeFocused();
+    for (const key of ['Tab', 'Tab', 'Shift+Tab']) {
+      await page.keyboard.press(key);
+      expect(
+        await page.evaluate(
+          () => !!document.activeElement?.closest('dialog') || document.activeElement === document.body
+        ),
+        `${key} stays in the note`
+      ).toBe(true);
+    }
+    await expect(page.locator('.welcome .turn')).not.toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(note).toHaveCount(0);
+    await page.locator('.welcome .turn').focus();
+    await expect(page.locator('.welcome .turn')).toBeFocused();
+    await context.close();
+  }
+);
+
+test(
+  'the welcome at 320 pt with 130% text in Safari keeps the card, its sound and the tap hint above the buttons, and the reason to add Fluent in the reading (R163)',
+  { tag: '@regression' },
+  async ({ browser }) => {
+    const iphoneSafari =
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
+    for (const [, code] of LANGUAGES) {
+      const context = await browser.newContext({
+        viewport: { width: 320, height: 568 },
+        locale: code,
+        userAgent: iphoneSafari
+      });
+      const page = await context.newPage();
+      await page.goto('/');
+      await page.waitForURL('**/welcome');
+      await page.locator('.welcome .btn-primary').waitFor();
+      await page.evaluate(() => (document.documentElement.style.zoom = '1.3'));
+      await wait(400);
+      const foot = (await page.locator('.welcome .foot').boundingBox())!;
+      for (const part of ['.front .expression', '.front .play', '.front .hint']) {
+        const box = (await page.locator(`.welcome ${part}`).boundingBox())!;
+        expect(box.y + box.height, `${code}: ${part} is above the buttons`).toBeLessThanOrEqual(foot.y + 1);
+      }
+      await expect(page.locator('.welcome .foot .note')).toHaveCount(0);
+      await expect(page.locator('.welcome .scroll .note')).toHaveCount(1);
+      expect(await brokenWords(page), code).toEqual([]);
+      await context.close();
+    }
+  }
+);

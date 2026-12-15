@@ -6,7 +6,11 @@
  * to a floor, so every letter stays in view. Below the floor the element is marked `data-overfull`, and its own CSS
  * lets it wrap onto a second line (a title), break a word (an expression) or show a shorter form (Listen's option
  * buttons show only their values); with `wrapMin` the wrapped text may get smaller again, down to that second floor.
+ * With `stack`, text that still does not fit is marked `data-stacked` and its CSS gives it a whole line of its own
+ * (a top bar's title moves under the bar, a segmented control becomes a list), where it is measured again.
  * The element's CSS multiplies its font size by `--fit`.
+ *
+ * A word split across two lines never counts as fitting (decision 0060): while measuring, words may not break.
  *
  * Measuring happens when the element appears, when its text changes, when the window or text size changes and when
  * a font finishes loading. Never during a drag.
@@ -21,6 +25,8 @@ export interface FitTextOptions {
   parts?: string;
   /** The text shown. Passing it measures again whenever it changes */
   text?: string;
+  /** When even the wrapped text does not fit, mark the element `data-stacked` so its CSS gives the text more room */
+  stack?: boolean;
 }
 
 /**
@@ -49,8 +55,8 @@ function fitsInside(part: HTMLElement, wrapped: boolean): boolean {
   return part.scrollHeight - part.clientHeight <= parseFloat(getComputedStyle(part).fontSize) / 2;
 }
 
-function measure(node: HTMLElement, options: FitTextOptions): void {
-  const parts = options.parts ? [...node.querySelectorAll<HTMLElement>(options.parts)] : [node];
+/** The size and form that fit, tried in order: smaller on one line, then wrapped, then stacked (with `stack`) */
+function settle(node: HTMLElement, parts: HTMLElement[], options: FitTextOptions): void {
   const set = (scale: number, wrapped: boolean) => {
     if (scale === 1) node.style.removeProperty('--fit');
     else node.style.setProperty('--fit', String(scale));
@@ -60,11 +66,32 @@ function measure(node: HTMLElement, options: FitTextOptions): void {
     set(scale, wrapped);
     return parts.every((part) => fitsInside(part, wrapped));
   };
-  if (fitsAt(false)(1)) return;
-  const single = largestFit(options.min, 0.99, fitsAt(false));
-  if (single !== null) return set(single, false);
-  const wrapped = largestFit(options.wrapMin ?? options.min, options.min, fitsAt(true));
-  set(wrapped ?? options.wrapMin ?? options.min, true);
+  const floor = options.wrapMin ?? options.min;
+  const tryForm = (top: number): boolean => {
+    const single = largestFit(options.min, top, fitsAt(false));
+    if (single !== null) return (set(single, false), true);
+    const wrapped = largestFit(floor, options.min, fitsAt(true));
+    return wrapped !== null && (set(wrapped, true), true);
+  };
+  node.removeAttribute('data-stacked');
+  if (fitsAt(false)(1) || tryForm(0.99)) return;
+  if (options.stack) {
+    node.setAttribute('data-stacked', '');
+    if (tryForm(1)) return;
+  }
+  set(floor, true);
+}
+
+function measure(node: HTMLElement, options: FitTextOptions): void {
+  const parts = options.parts ? [...node.querySelectorAll<HTMLElement>(options.parts)] : [node];
+  // While measuring, a word too long for its line spills out instead of breaking, so it shows as not fitting. Text
+  // left too long at the last floor may still break inside a word (line-breaks.css), rather than leave the screen.
+  for (const part of parts) part.style.overflowWrap = 'normal';
+  try {
+    settle(node, parts, options);
+  } finally {
+    for (const part of parts) part.style.removeProperty('overflow-wrap');
+  }
 }
 
 /** Every fitted element on screen, measured again together when the window, text size or fonts change */

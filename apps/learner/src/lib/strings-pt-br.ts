@@ -322,7 +322,7 @@ const dictionary: Dictionary = {
   ukNote:
     'As gravações britânicas ainda não estão prontas, então o Fluent toca inglês americano por enquanto. Sua escolha fica guardada para quando chegarem.',
   playbackSpeed: 'Velocidade',
-  autoPlay: 'Tocar automaticamente',
+  autoPlay: 'Áudio automático',
   autoPlayExpression: 'A expressão, quando o cartão aparece',
   autoPlayMeaning: 'O significado, quando você vira o cartão',
   autoPlayNote: 'Cada um toca uma vez por cartão, mesmo se você virar e desvirar. Os botões de play continuam.',

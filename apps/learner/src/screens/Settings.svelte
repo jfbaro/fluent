@@ -181,7 +181,7 @@
 </div>
 
 {#if support}
-  <Sheet open={supportOpen} onclose={() => (supportOpen = false)} label={t('supportTitle')}>
+  <Sheet open={supportOpen} onclose={() => (supportOpen = false)} label={t('supportTitle')} close>
     <h2 class="sheet-title">{t('supportTitle')}</h2>
     <p class="sheet-body">{t('supportBody', { name: SUPPORT.creator })}</p>
     <!-- Before the ways to give: anyone can read every line of the app they are supporting (decision 0122) -->
