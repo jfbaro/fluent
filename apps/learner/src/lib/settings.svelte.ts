@@ -1,7 +1,8 @@
 /** Learner preferences, persisted in the account database and applied immediately. */
 import { TOPICS, type Topic } from '@fluent/shared/catalog';
 import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
-import { SYNCED_SETTINGS, type SettingChange, type SyncedSetting } from '@fluent/shared/progress-sync';
+import type { SettingChange } from '@fluent/shared/progress-sync';
+import { SYNCED_SETTINGS, type SyncedSetting } from '@fluent/shared/synced-settings';
 import type { LocaleCode } from '@fluent/shared/release';
 import { done, type UserDb } from './db.ts';
 import { queue, queued, settingChange, winningSettings, type SettingTimes } from './progress-log.ts';

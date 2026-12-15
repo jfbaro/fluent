@@ -120,9 +120,10 @@ Each rule here answers the same question: when this needs to change, how much el
 22. **Headers come from one place.** Security headers and the Content Security Policy come from
     `packages/shared/src/security.ts`, for the Worker and the service worker alike. No inline scripts, no
     `unsafe-eval`, no `{@html}` with text from a person or the network, no new third-party origin without a decision.
-23. **Keep the least data.** Learning history, ratings, memory states and private notes never leave the phone
-    ([0002](decisions/0002-learning-history-stays-on-the-device.md)). Usage statistics are daily counts with no card
-    or text ([0011](decisions/0011-usage-statistics.md)).
+23. **Keep the least data.** The learner's progress is kept in their own account, for changing phones, and read by
+    their own phones only: never by an admin screen, never in a log, and a private note never goes to the editor
+    ([0114](decisions/0114-progress-is-kept-in-the-learners-account.md)). The learner can switch the copy off.
+    Usage statistics are daily counts with no card or text ([0011](decisions/0011-usage-statistics.md)).
 
 ## 6. Offline first
 

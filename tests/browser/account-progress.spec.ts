@@ -1,0 +1,259 @@
+/**
+ * Progress in your account (requirements: Progress in your account; decisions 0114 and 0115): a copy of the progress
+ * kept with the account, for a new phone, switched on by default and off on request.
+ */
+import type { Browser, BrowserContext, Page } from '@playwright/test';
+import {
+  accountRecords,
+  addExpression,
+  d1,
+  fakeHumanCheck,
+  heroText,
+  openTab,
+  quietPrompts,
+  settingsSaved,
+  showMeaning,
+  signIn,
+  wait
+} from '../support/fluent.ts';
+import { expect, test } from './fixtures.ts';
+
+const SYNC = '/api/v1/progress/sync';
+
+/** Knew it on the next n cards; Knew it finishes a new card for today, so each answer brings another card */
+async function knewIt(page: Page, n: number): Promise<void> {
+  for (let i = 0; i < n; i++) {
+    const term = await heroText(page);
+    await showMeaning(page);
+    await page.keyboard.press('2');
+    await expect.poll(() => heroText(page)).not.toBe(term);
+  }
+}
+
+/** Every answer stored on the phone: card, time and grade */
+async function answersOn(page: Page): Promise<string[]> {
+  const reviews = await accountRecords<{ cardId: string; at: number; grade: number }>(page, 'reviews');
+  return reviews.map((r) => `${r.cardId} ${r.at} ${r.grade}`).sort();
+}
+
+/** Every card the phone keeps a state for: hidden or not, and when it comes back */
+async function cardsOn(page: Page): Promise<{ id: string; hidden: boolean; due: number | null }[]> {
+  const cards = await accountRecords<{ id: string; hidden?: boolean; memory: { dueAt: Date } | null }>(page, 'cards');
+  return cards
+    .map((c) => ({ id: c.id, hidden: !!c.hidden, due: c.memory ? new Date(c.memory.dueAt).getTime() : null }))
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/** What the account holds on the server: every change of every batch the learner's phones sent */
+function changesOnServer(email: string): { k: string; card?: string }[] {
+  const rows = d1(
+    `SELECT b.changes FROM progress_batches b JOIN users u ON u.id = b.user_id WHERE u.email = '${email}' ORDER BY b.seq`
+  ) as { changes: string }[];
+  return rows.flatMap((r) => JSON.parse(r.changes) as { k: string; card?: string }[]);
+}
+
+/** Settings › Account › Save now, and the message that it worked */
+async function saveNow(page: Page): Promise<void> {
+  await page.goto('/settings/account');
+  await page.getByRole('button', { name: 'Save now' }).click();
+  await expect(page.locator('.toast')).toContainText('Your progress is saved in your account.');
+}
+
+/** The learner switches to another app and back: what changed goes to the account as Fluent leaves the screen */
+async function leaveAndComeBack(page: Page): Promise<void> {
+  const saved = page.waitForResponse((r) => r.url().endsWith(SYNC));
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  expect((await saved).status()).toBe(200);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+}
+
+/** Another phone: nothing stored, as a new phone, a reinstall or a browser that cleared its storage */
+async function newPhone(browser: Browser): Promise<{ phone: BrowserContext; page: Page; errors: string[] }> {
+  const phone = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    locale: 'en-US'
+  });
+  await fakeHumanCheck(phone);
+  await quietPrompts(phone);
+  const page = await phone.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  return { phone, page, errors };
+}
+
+test.describe('progress in your account', () => {
+  test('a new phone signed in to the account opens with the answers, hidden cards, expressions and notes of the old one @smoke', async ({
+    learner: { page, email },
+    browser
+  }) => {
+    await knewIt(page, 2);
+    await page.getByRole('button', { name: 'Hide card' }).click();
+    await page.locator('dialog[open] .btn-primary').click();
+    await expect(page.locator('.toast')).toContainText('Card hidden');
+    await addExpression(page, 'carry the day', 'to win in the end', { note: 'My manager says it after every deal' });
+    await page.goto('/settings/new-cards');
+    await page.getByRole('radio', { name: '15', exact: true }).click();
+    await settingsSaved(page, { newPerDay: 15 });
+    await saveNow(page);
+    const answers = await answersOn(page);
+    const cards = await cardsOn(page);
+    expect(answers).toHaveLength(2);
+    expect(cards.filter((c) => c.hidden)).toHaveLength(1);
+
+    const { phone, page: other, errors } = await newPhone(browser);
+    await signIn(other, email);
+    expect(new URL(other.url()).pathname, 'no Your way: this account has studied before').toBe('/');
+    expect(await answersOn(other)).toEqual(answers);
+    expect(await cardsOn(other)).toEqual(cards);
+    const [mine] = await accountRecords<{ term: string; meaning: string; note: string }>(other, 'personal');
+    expect(mine).toMatchObject({
+      term: 'carry the day',
+      meaning: 'to win in the end',
+      note: 'My manager says it after every deal'
+    });
+    await other.goto('/settings/new-cards');
+    await expect(other.getByRole('radio', { name: '15', exact: true })).toHaveAttribute('aria-checked', 'true');
+    expect(errors).toEqual([]);
+    await phone.close();
+  });
+
+  test('an answer taken back on one phone is gone from the other, and both phones end with the same history', async ({
+    learner: { page, email },
+    browser
+  }) => {
+    await knewIt(page, 1);
+    await leaveAndComeBack(page);
+    await expect.poll(() => changesOnServer(email).some((c) => c.k === 'review')).toBe(true);
+    const { phone, page: other, errors } = await newPhone(browser);
+    await signIn(other, email);
+    const first = await answersOn(page);
+    expect(await answersOn(other)).toEqual(first);
+
+    // The first phone takes its answer back, and leaves the app
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Undo' }).click();
+    await expect.poll(() => answersOn(page)).toEqual([]);
+    await leaveAndComeBack(page);
+    await expect.poll(() => changesOnServer(email).some((c) => c.k === 'undo')).toBe(true);
+
+    // The second phone answers another card, then both save
+    await knewIt(other, 1);
+    await saveNow(other);
+    await saveNow(page);
+    const answers = await answersOn(page);
+    expect(answers).toHaveLength(1);
+    expect(answers).not.toEqual(first);
+    expect(await answersOn(other)).toEqual(answers);
+    expect(await cardsOn(other)).toEqual(await cardsOn(page));
+    expect(errors).toEqual([]);
+    await phone.close();
+  });
+
+  test(
+    'with Save automatically off, nothing leaves the phone until Save now (R121)',
+    { tag: '@regression' },
+    async ({ learner: { page, email } }) => {
+      await page.goto('/settings/account');
+      const automatic = page.getByRole('switch', { name: 'Save automatically' });
+      await expect(automatic).toHaveAttribute('aria-checked', 'true');
+      await automatic.click();
+      await expect(automatic).toHaveAttribute('aria-checked', 'false');
+      await settingsSaved(page, { autoSync: false });
+
+      const sent: string[] = [];
+      page.on('request', (r) => {
+        if (r.url().endsWith(SYNC)) sent.push(r.method());
+      });
+      await page.goto('/');
+      await knewIt(page, 2);
+      await page.evaluate(() => {
+        for (const state of ['hidden', 'visible']) {
+          Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+          document.dispatchEvent(new Event('visibilitychange'));
+        }
+        dispatchEvent(new Event('online'));
+      });
+      // Past the round after opening (3 s) and the one after coming back (2 s)
+      await wait(4000);
+      await page.goto('/library');
+      await wait(4000);
+      expect(sent, 'nothing sent with automatic saving off').toEqual([]);
+      expect(changesOnServer(email).filter((c) => c.k === 'review')).toEqual([]);
+
+      await saveNow(page);
+      expect(sent).toEqual(['POST']);
+      expect(changesOnServer(email).filter((c) => c.k === 'review')).toHaveLength(2);
+      await expect(page.getByRole('switch', { name: 'Save automatically' })).toHaveAttribute('aria-checked', 'false');
+    }
+  );
+
+  test('offline, Save now says so, and the answers go by themselves once the phone is back online', async ({
+    learner: { page, email },
+    context
+  }) => {
+    await context.setOffline(true);
+    await knewIt(page, 1);
+    // To Settings › Account inside the app: a page load would need the network
+    await openTab(page, 'Settings');
+    await page.locator('.row', { hasText: 'Account' }).first().click();
+    await page.waitForURL('**/settings/account');
+    await page.getByRole('button', { name: 'Save now' }).click();
+    await expect(page.locator('.toast')).toContainText(
+      'You’re offline. Your progress is saved to your account once you’re back online.'
+    );
+    expect(changesOnServer(email).filter((c) => c.k === 'review')).toEqual([]);
+
+    const saved = page.waitForResponse((r) => r.url().endsWith(SYNC), { timeout: 20_000 });
+    await context.setOffline(false);
+    expect((await saved).status()).toBe(200);
+    await expect.poll(() => changesOnServer(email).filter((c) => c.k === 'review').length).toBe(1);
+  });
+
+  test('when the session has ended, Save now says to sign in again and offers it', async ({
+    learner: { page },
+    context
+  }) => {
+    await knewIt(page, 1);
+    await page.goto('/settings/account');
+    await context.clearCookies();
+    await page.getByRole('button', { name: 'Save now' }).click();
+    const toast = page.locator('.toast');
+    await expect(toast).toContainText('Sign in again to save your progress to your account.');
+    await expect(page.locator('.problem')).toContainText('Sign in again to save your progress to your account.');
+    await toast.getByRole('button', { name: 'Sign in' }).click();
+    await page.waitForURL(/\/sign-in/);
+  });
+
+  test('a new phone waits at most 15 seconds for the account, then studies, and the progress follows', async ({
+    learner: { page, email },
+    browser
+  }) => {
+    await knewIt(page, 1);
+    await leaveAndComeBack(page);
+    await expect.poll(() => changesOnServer(email).some((c) => c.k === 'review')).toBe(true);
+    const { phone, page: other } = await newPhone(browser);
+    // The account answers slowly for now: the first card does not wait for it
+    let slow = true;
+    await phone.route(`**${SYNC}`, async (route) => {
+      if (!slow) return route.continue();
+      await wait(25_000);
+      await route.abort().catch(() => undefined);
+    });
+    const started = Date.now();
+    await signIn(other, email);
+    expect(Date.now() - started).toBeLessThan(40_000);
+    await expect(other.locator('article.card')).toBeVisible();
+    slow = false;
+    await saveNow(other);
+    expect(await answersOn(other)).toEqual(await answersOn(page));
+    await phone.close();
+  });
+});

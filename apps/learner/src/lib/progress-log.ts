@@ -12,14 +12,14 @@
  */
 import { TOPICS } from '@fluent/shared/catalog';
 import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
-import {
-  type HideChange,
-  type PersonalChange,
-  type ProgressChange,
-  type SettingChange,
-  type SyncedSetting,
-  type WireMemory
+import type {
+  HideChange,
+  PersonalChange,
+  ProgressChange,
+  SettingChange,
+  WireMemory
 } from '@fluent/shared/progress-sync';
+import type { SyncedSetting } from '@fluent/shared/synced-settings';
 import type { MemoryState, PersonalExpression, Snapshot } from './db.ts';
 
 /** A change waiting to be sent: `sync:c:<what it changes>` */

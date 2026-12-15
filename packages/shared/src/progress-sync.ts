@@ -8,6 +8,7 @@
  * an answer is kept once and never changed, and for everything else the most recent change wins.
  */
 import { TOPICS, type Topic } from './catalog.ts';
+import type { SyncedSetting, SyncedSettings } from './synced-settings.ts';
 
 /** Version of the change format inside a batch. A phone stops at a batch with a newer one until it is updated. */
 export const PROGRESS_FORMAT = 1;
@@ -130,16 +131,6 @@ export interface SnapshotChange {
   estimate: number;
   studied: number;
 }
-
-/** The study settings that shape every phone's plan and schedule. The rest stay on each phone. */
-export interface SyncedSettings {
-  newPerDay: number;
-  topics: Topic[];
-  retention: number;
-  maxInterval: number;
-}
-export type SyncedSetting = keyof SyncedSettings;
-export const SYNCED_SETTINGS: readonly SyncedSetting[] = ['newPerDay', 'topics', 'retention', 'maxInterval'];
 
 /** One study setting chosen at `at`. The latest wins, setting by setting. */
 export type SettingChange = {

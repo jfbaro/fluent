@@ -7,7 +7,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openSession } from '../../worker/src/auth.ts';
 import { syncProgress } from '../../worker/src/progress.ts';
-import { SYNCED_SETTINGS } from '../../packages/shared/src/progress-sync.ts';
+import { SYNCED_SETTINGS } from '../../packages/shared/src/synced-settings.ts';
 import { UserDb } from '../../apps/learner/src/lib/db.ts';
 import { dayKey, review } from '../../apps/learner/src/lib/scheduler.ts';
 import {
@@ -424,7 +424,7 @@ describe('progress sync between phones', () => {
     expect(reviews).toHaveLength(CARDS.length);
   });
 
-  it('an undo on one phone takes the rating back on every phone, also after another phone’s merge', async () => {
+  it('an undo on one phone takes the rating back on every phone, also after another phone’s merge (R120)', async () => {
     const world = new World();
     const a = await Phone.open(world, 'a');
     const b = await Phone.open(world, 'b');
@@ -626,7 +626,7 @@ describe('progress sync between phones', () => {
     await expectConverged(world, [a]);
   });
 
-  it('the latest rating of a card decides its memory, also one given from a card read before a merge', async () => {
+  it('the latest rating of a card decides its memory, also one given from a card read before a merge (R119)', async () => {
     const world = new World();
     const a = await Phone.open(world, 'a');
     // b's clock runs five minutes ahead

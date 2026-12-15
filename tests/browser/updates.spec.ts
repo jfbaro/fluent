@@ -134,9 +134,10 @@ test('a new release downloads only what changed, waits for the next launch, and 
   ).toHaveLength(0);
   const assets = fetched.filter((l) => l.includes('/assets/'));
   // A change to the app's own code: its main script, plus the scripts loaded on demand that import from it (Listen's
-  // four and the signed-out screens, decision 0075). Shared libraries, styles, fonts and icons are reused.
+  // four, the signed-out screens and Topics, decision 0075, and progress sync's two, decision 0114). Shared
+  // libraries, styles, fonts and icons are reused.
   expect(assets.length).toBeGreaterThanOrEqual(1);
-  expect(assets.length).toBeLessThanOrEqual(6);
+  expect(assets.length).toBeLessThanOrEqual(8);
   expect(
     assets.filter((l) => /vendor-|\.css|\.woff2|icon/.test(l)),
     'unchanged files are reused'

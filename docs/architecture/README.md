@@ -12,7 +12,7 @@ How the code implements the specifications. Normative behaviour is in the
 | `apps/learner/src/sw` | Learner service worker, served at the stable URL `/sw.js` | The learner's phone |
 | `apps/admin` | Admin PWA at `/admin`, for a computer first and fine on a phone, online only ([0062](../decisions/0062-the-admin-looks-like-fluent.md), [0078](../decisions/0078-the-admin-lines-up-and-says-failures-in-words.md)) | Any browser |
 | `worker` | The only server code: routing, sign-in, admin API, publication, immutable objects | Cloudflare Workers |
-| `worker/migrations` | D1 schema: accounts, sessions, codes, submissions, publications, audit, usage statistics | Cloudflare D1 |
+| `worker/migrations` | D1 schema: accounts, sessions, codes, submissions, publications, audit, usage statistics, the learners' progress batches ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md)) | Cloudflare D1 |
 | `packages/shared` | Contracts shared by all three: release manifest, content shards, API types, usage statistics format, security headers, design tokens; base styles, text fitting, punctuation and the components both apps use | Build time |
 | `tools/catalog` | Catalog CSV to content-addressed text shards | Developer machine |
 | `tools/release` | Release assembly, publishing, deployment to staging and production with its gate and outside check, local development | Developer machine |
@@ -160,7 +160,7 @@ into four parts per browser, and for a pull request that changes the offline or 
 | `npm run format:check` | Code is formatted by Prettier (Markdown and content are not) |
 | `npm run check` | Type and Svelte checks with zero errors and zero warnings |
 | `npm run check:unused` | No unused files, exports or dependencies (knip) |
-| `npm test` | Unit tests: scheduler, progress, highlight, typography, release manifest, catalog build, usage format and store, swipe layout, frame pacing, backup, sign-in emails, protection, UTC days, the regression register |
+| `npm test` | Unit tests: scheduler, progress, highlight, typography, release manifest, catalog build, usage format and store, swipe layout, frame pacing, backup, progress sync (the Worker's checks, several phones, when rounds run), sign-in emails, protection, UTC days, the regression register |
 | `npm run build` | A full production build |
 | `npm run test:browser` | Every scenario in the product requirements, in Chrome (Android phone) and Safari (iPhone): see the table below |
 | `npm run test:smoke` | The browser tests tagged `@smoke`: the core paths a pull request must prove, in about 2 minutes |
@@ -189,6 +189,7 @@ into four parts per browser, and for a pull request that changes the offline or 
 | `audio.spec.ts` | The phone's voice at each speed, recorded clips offline by byte range, offline downloads |
 | `listen.spec.ts` | Listen locked until five expressions were missed, the hands-free playlist hardest first, moving between expressions, passes that start again, Resume and Start from the beginning, new misses joining, the wait, languages without recordings, refused recordings, offline |
 | `data.spec.ts` | Offline study, library and progress; the offline sign-in message; backup across phones and its refusals |
+| `account-progress.spec.ts` | Progress saved in the account: a new phone gets the answers, hidden cards, expressions and notes; Undo across phones; Save automatically off sends nothing; offline; a session that ended; a slow account |
 | `usage.spec.ts` | Usage statistics kept offline and uploaded, the admin report and export, switching statistics off |
 | `home-screen.spec.ts` | The Add to Home Screen note and its steps for each iPhone browser, Install on Android, weekly reminders by Web Push, the note on computers |
 | `updates.spec.ts` | Partial updates, next-launch adoption, owner rollback, automatic rollback after two failed starts |

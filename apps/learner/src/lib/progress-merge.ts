@@ -11,7 +11,6 @@
 import {
   PROGRESS_FORMAT,
   PROGRESS_LIMITS,
-  SYNCED_SETTINGS,
   parseChange,
   type HideChange,
   type PersonalChange,
@@ -22,9 +21,9 @@ import {
   type PulledBatch,
   type ReviewChange,
   type SettingChange,
-  type SnapshotChange,
-  type SyncedSetting
+  type SnapshotChange
 } from '@fluent/shared/progress-sync';
+import { SYNCED_SETTINGS, type SyncedSetting } from '@fluent/shared/synced-settings';
 import {
   done,
   req,

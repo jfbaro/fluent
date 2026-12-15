@@ -14,7 +14,7 @@
 - [ ] A new journey or screen has a browser test in `tests/browser/`
 - [ ] A choice that changes direction has a decision record in `docs/decisions/` (or amends one)
 - [ ] User-facing copy exists in English, Brazilian Portuguese, Spanish and French
-- [ ] No learning history, private note or card-level data reaches the server (decision 0002)
+- [ ] Learning progress reaches the server only through progress sync, and no private note reaches the editor or an admin screen (decision 0114)
 - [ ] D1 changes are a new migration; published objects are never overwritten
 - [ ] The priority order in `docs/commandments.md` is respected
 - [ ] Performance changes have comparable evidence or explicitly name missing validation

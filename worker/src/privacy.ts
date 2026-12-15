@@ -1,8 +1,8 @@
 /**
  * The public privacy policy at /privacy, linked from Google's sign-in screen (decision 0022). It is served by
  * the Worker, not by the learner app, so it opens without signing in and without the app. Keep it in step with
- * decisions 0002 (learning history stays on the device), 0011 (usage statistics), 0013 (Ko-fi), 0014 (sign-up
- * protection) and 0022 (Google sign-in).
+ * decisions 0114 (progress kept in the learner's account; it replaces 0002), 0011 (usage statistics), 0013 (Ko-fi),
+ * 0014 (sign-up protection) and 0022 (Google sign-in).
  */
 
 const HEAD = `<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -11,15 +11,20 @@ const HEAD = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 
 const BODY = `</style></head><body>
 <h1>Fluent privacy policy</h1>
-<p class="muted">Last updated 2026-12-13</p>
+<p class="muted">Last updated 2026-12-15</p>
 
 <p>Fluent is a small app for learning advanced English expressions. It is built to keep as little about you as
 possible. This page says what reaches Fluent's server and why.</p>
 
-<h2>What stays on your phone</h2>
-<p>Your learning history never leaves your phone: which cards you studied, how you rated them, when they are due,
-your progress, your private expressions and notes. Fluent's server has no way to receive them. A backup you make
-is a file you keep yourself.</p>
+<h2>Your progress</h2>
+<p>Your study progress lives on your phone first, and Fluent works without a connection. By default it also keeps a
+copy in your account, so you can change phones without losing anything: which cards you studied, how you rated
+them, when they are due, the cards you hid, your Progress estimates, four study settings (new cards a day, topics,
+desired retention and longest interval) and the expressions you added, with their private notes. Only your own
+phones receive that copy: nobody else can read it, the editor never sees it, and it does not appear in the admin
+screens. A private note is never sent to the editor; only an expression you choose to share is, and without its
+note. You can turn the copy off in Settings › Account &amp; backup (Save automatically); then nothing is sent until you
+tap Save now. A backup file you make is a file you keep yourself.</p>
 
 <h2>What the server keeps</h2>
 <ul>
@@ -32,6 +37,9 @@ is a file you keep yourself.</p>
   <li><strong>Usage statistics</strong>, unless you turn them off in Settings › Advanced: one summary per phone per
     day with counts and timings (for example how many cards were rated, how fast the app opened, which errors
     happened), and the phone's general settings. Never which card, card text, your notes or anything you type.</li>
+  <li><strong>The copy of your progress</strong>, unless you turn it off: the changes your phones send, as they
+    happened (a rating with its card and time, an expression you added, a card you hid), kept with your account
+    until it is deleted. Fluent's own use of it is to give it back to your phones.</li>
   <li><strong>Expressions you choose to share</strong> with the editor: the expression and meaning you sent, and
     whether the editor accepted it.</li>
   <li><strong>Tips through Ko-fi</strong>, if you leave one: the amount, the name you gave Ko-fi and your
@@ -53,6 +61,8 @@ ads, sells nothing about you and shares nothing with anyone else.</p>
 <h2>Your choices</h2>
 <ul>
   <li>Turn usage statistics off in Settings › Advanced; the days not yet sent are deleted.</li>
+  <li>Turn the copy of your progress off in Settings › Account &amp; backup. What is already in your account stays
+    there until your account is deleted.</li>
   <li>Sign out in Settings › Account. Your study data stays on the phone for when you sign in again.</li>
   <li>To have your account and everything the server keeps about it deleted, write to the support address shown
     on Google's sign-in screen for Fluent, or ask the person who invited you. It is done within 30 days.</li>

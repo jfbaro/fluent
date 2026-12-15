@@ -4,6 +4,8 @@
  * up is Know it by heart, down and Hide card hide on both faces, Undo, the keyboard, the count, the cards that come
  * back and the end states; new cards at the learner's level (decision 0082).
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import {
   accountRecords,
@@ -15,6 +17,7 @@ import {
   localCount,
   openTab,
   putTipsAway,
+  ROOT,
   runFromAfternoon,
   screenSettled,
   settled,
@@ -1311,8 +1314,15 @@ test.describe('end of a session', () => {
   }) => {
     await finishSession(page, 5);
     await expect(page.getByRole('button', { name: 'Keep going' })).toBeVisible();
-    // 95 cards studied earlier, all due tomorrow: a round of 10 would take tomorrow past 100
-    await page.evaluate(async () => {
+    // 95 cards studied earlier, all due tomorrow: a round of 10 would take tomorrow past 100. They are cards of the
+    // catalog: a card this release has no words for never comes up, so it does not weigh on the days ahead (0114).
+    const inPlan = new Set(await todaysPlan(page));
+    const earlier = [...readFileSync(join(ROOT, 'content/catalog/catalog.csv'), 'utf8').matchAll(/^(en-[0-9a-f]+),/gm)]
+      .map((m) => m[1]!)
+      .filter((id) => !inPlan.has(id))
+      .slice(0, 95);
+    expect(earlier).toHaveLength(95);
+    await page.evaluate(async (ids) => {
       const shell = await new Promise<IDBDatabase>((resolve, reject) => {
         const r = indexedDB.open('fluent-shell');
         r.onsuccess = () => resolve(r.result);
@@ -1333,16 +1343,16 @@ test.describe('end of a session', () => {
       tomorrow.setHours(12, 0, 0, 0);
       const before = new Date(Date.now() - 3 * 86_400_000);
       const tx = db.transaction('cards', 'readwrite');
-      for (let i = 0; i < 95; i++)
+      for (const id of ids)
         tx.objectStore('cards').put({
-          id: `earlier-${i}`,
+          id,
           memory: { state: 2, dueAt: tomorrow, lastReviewAt: before, stability: 3, difficulty: 5, reps: 1, lapses: 0 },
           hidden: false,
           updatedAt: before.getTime()
         });
       await new Promise((resolve) => (tx.oncomplete = resolve));
       db.close();
-    });
+    }, earlier);
     await page.reload();
     await expect(page.getByText('All done for today')).toBeVisible();
     await expect(

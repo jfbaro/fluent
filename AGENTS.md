@@ -71,9 +71,12 @@ npm run check:site -- --url http://127.0.0.1:8787 --learner   # the outside chec
   added to that register. Never delete or weaken a regression test to make a change pass.
 - The installed learner opens and studies with no network. Never put a network request, authentication
   check or update check before the first card renders.
-- Learning history never leaves the device (decision 0002). No endpoint may accept ratings of a card, memory
-  states, progress or private notes. Usage statistics are daily counts with no card or text (decision 0011);
-  add a counter to `COUNTER_NOTES` (`packages/shared/src/usage-notes.ts`) with its meaning when you add one.
+- The learner's progress is theirs alone (decisions 0114 and 0115). It goes to the server only as the learner's own
+  batches of changes through `POST /api/v1/progress/sync`, which the account's own phones read and nothing else: no
+  admin screen, endpoint, export or log may show a rating, a memory state or a note, and a private note is never
+  sent to the editor. Automatic saving can be switched off and then sends nothing until Save now. Usage statistics
+  are daily counts with no card or text (decision 0011); add a counter to `COUNTER_NOTES`
+  (`packages/shared/src/usage-notes.ts`) with its meaning when you add one.
 - A release reaches production only through staging (decision 0063): `npm run deploy` refuses a commit that is
   not on `main`, not green on GitHub with every journey, or not passed on staging. Never work around it. Staging runs
   like production (decision 0077): a setting, secret or switch added to one site is added to the other (only staging
