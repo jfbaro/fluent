@@ -100,6 +100,14 @@ export function refit(node: HTMLElement): void {
   if (options) measure(node, options);
 }
 
+/**
+ * Measures again every fitted element inside `root`. For a container that was hidden and is now shown, such as a sheet
+ * whose dialog just opened: hidden, its text had no width to fit, so it kept its normal size (R147).
+ */
+export function refitWithin(root: Element): void {
+  for (const [node, options] of fitted) if (root.contains(node)) measure(node, options);
+}
+
 /** Svelte action: `<h1 use:fitText={{ min: 0.8, text: title }}>` with `font-size: calc(var(--fs-bar) * var(--fit, 1))` */
 export function fitText(node: HTMLElement, options: FitTextOptions) {
   fitted.set(node, options);

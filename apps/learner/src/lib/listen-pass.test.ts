@@ -38,7 +38,14 @@ describe('Listen pass: missed expressions, then the catalog (decision 0099)', ()
       place(),
       false
     )!;
-    expect(order).toEqual({ cards: ['m1', 'm2', 'c1', 'c2'], from: 0, passed: 0, fresh: true, missed: 2 });
+    expect(order).toEqual({
+      cards: ['m1', 'm2', 'c1', 'c2'],
+      from: 0,
+      passed: 0,
+      fresh: true,
+      missed: 2,
+      missedAfter: 2
+    });
   });
 
   it('leaves a missed expression heard since its latest miss to its place in the catalog', () => {
@@ -50,19 +57,35 @@ describe('Listen pass: missed expressions, then the catalog (decision 0099)', ()
   it('brings an expression missed again in Study back to the front, even if this pass played it', () => {
     // c1 played in this pass at 1,200, then was missed in Study at 1,300.
     const order = passOrder(pool([['c1', 1_300]], ['c1', 'c2', 'c3']), place({ c1: 1_200, c2: 1_250 }), false)!;
-    expect(order).toEqual({ cards: ['c2', 'c1', 'c3'], from: 1, passed: 1, fresh: false, missed: 1 });
+    expect(order).toEqual({ cards: ['c2', 'c1', 'c3'], from: 1, passed: 1, fresh: false, missed: 1, missedAfter: 1 });
   });
 
   it('picks up at the expression it stopped on, after those already played', () => {
     const order = passOrder(pool([], ['a', 'b', 'c', 'd']), place({ a: 1_100, b: 1_200 }, 'c'), false)!;
-    expect(order).toEqual({ cards: ['a', 'b', 'c', 'd'], from: 2, passed: 2, fresh: false, missed: 0 });
+    expect(order).toEqual({ cards: ['a', 'b', 'c', 'd'], from: 2, passed: 2, fresh: false, missed: 0, missedAfter: 0 });
     // Stopped part way through the first expression: it plays again, and Listen says it picks up.
     expect(passOrder(pool([], ['a', 'b']), place({}, 'a'), false)).toMatchObject({ from: 0, fresh: false });
   });
 
   it('plays the expression it stopped on before missed expressions that joined since', () => {
     const order = passOrder(pool([['x', 2_000]], ['a', 'b', 'c', 'd']), place({ a: 1_100 }, 'c'), false)!;
-    expect(order).toMatchObject({ cards: ['a', 'c', 'x', 'b', 'd'], from: 1, missed: 1 });
+    expect(order).toMatchObject({ cards: ['a', 'c', 'x', 'b', 'd'], from: 1, missed: 1, missedAfter: 1 });
+  });
+
+  it('counts the missed expressions after the one it stopped on, which Shuffle can reorder (decision 0135)', () => {
+    const misses: [string, number][] = [
+      ['m1', 500],
+      ['m2', 400],
+      ['m3', 300]
+    ];
+    const order = passOrder(pool(misses, ['c1']), place({}, 'm2'), false)!;
+    expect(order).toMatchObject({ cards: ['m2', 'm1', 'm3', 'c1'], missed: 3, missedAfter: 2 });
+    // Stopped on the catalog with every missed expression heard: nothing to shuffle
+    const heard = { m1: 1_100, m2: 1_200, m3: 1_300 };
+    expect(passOrder(pool(misses, ['c1', 'c2']), place(heard, 'c1'), true)).toMatchObject({
+      missed: 0,
+      missedAfter: 0
+    });
   });
 
   it('goes back to an expression already played when it stopped there after Previous', () => {
@@ -73,7 +96,7 @@ describe('Listen pass: missed expressions, then the catalog (decision 0099)', ()
   it('drops expressions that left the pool, played or not', () => {
     // b is hidden now, and c (where it stopped) is known by heart: the pass goes on with d.
     const order = passOrder(pool([], ['a', 'd']), place({ a: 1_100, b: 1_200 }, 'c'), false)!;
-    expect(order).toEqual({ cards: ['a', 'd'], from: 1, passed: 1, fresh: false, missed: 0 });
+    expect(order).toEqual({ cards: ['a', 'd'], from: 1, passed: 1, fresh: false, missed: 0, missedAfter: 0 });
   });
 
   it('counts only what was heard after the pass began as played in it', () => {

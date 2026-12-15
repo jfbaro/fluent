@@ -3,7 +3,8 @@
    * Listen's first screen (decisions 0050, 0051, 0071 and 0099): the learner's pass, how long it lasts and the choices,
    * or why it cannot play yet. The pass plays the missed expressions first, then the whole catalog. It prepares the
    * first expression while it is open, so Play starts at once; Resume picks up the pass where it stopped, and Start
-   * from the beginning starts a new pass.
+   * from the beginning starts a new pass. A paused pass names the expression it stopped on; with no connection and
+   * nothing on the phone yet, it says to start before leaving and gets ready by itself once back online (decision 0135).
    */
   import ButtonLabel from '../components/ButtonLabel.svelte';
   import Icon from '../components/Icon.svelte';
@@ -11,6 +12,7 @@
   import ProgressRing from '../components/ProgressRing.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { app } from '../lib/app.svelte.ts';
+  import { card } from '../lib/content.ts';
   import { formatNumber, languageName, t } from '../lib/i18n.svelte.ts';
   import { listenAccess, readListenSource } from '../lib/listen-entry.ts';
   import { ListenProblem, type ProblemKind } from '../lib/listen-media.ts';
@@ -179,13 +181,20 @@
   let cut = $state(false);
   const fade = (more: boolean) => (cut = more);
 
-  const resumeAt = $derived(
-    listen.resumable
-      ? { i: formatNumber(Math.max(1, listen.track + 1)), n: formatNumber(listen.list.length) }
+  /** Where the pass stopped: the expression, named, and its place in the list (decision 0135) */
+  const resumeAt = $derived.by(() => {
+    const at = listen.resumable
+      ? { cards: listen.list, i: Math.max(0, listen.track) }
       : view.kind === 'ready' && !view.order.fresh
-        ? { i: formatNumber(view.order.from + 1), n: formatNumber(view.order.cards.length) }
-        : null
-  );
+        ? { cards: view.order.cards, i: view.order.from }
+        : null;
+    if (!at) return null;
+    const id = at.cards[at.i];
+    return {
+      term: id ? card(id)?.t : undefined,
+      place: t('listenPlace', { i: formatNumber(at.i + 1), n: formatNumber(at.cards.length) })
+    };
+  });
 
   /** The missed expressions waiting at the front of the pass */
   const missedText = (n: number) =>
@@ -207,7 +216,25 @@
             : t('listFailed');
 
   const starting = $derived(listen.stage === 'starting');
-  const failed = $derived(listen.stage === 'problem' && listen.problem ? listen.problem : null);
+  /** Why the list cannot play: found on opening, or when Play tried to start it */
+  const problem = $derived(
+    listen.stage === 'problem' && listen.problem
+      ? listen.problem
+      : view.kind === 'problem'
+        ? { kind: view.problem, language: view.language }
+        : null
+  );
+
+  // With no connection, Try again could only fail again: the list waits for the connection and, once back online,
+  // gets ready by itself. It plays nothing until the learner taps Play (decision 0135).
+  const waitsForConnection = $derived(problem?.kind === 'offline');
+  $effect(() => {
+    if (!app.online || !waitsForConnection) return;
+    untrack(() => {
+      if (listen.stage === 'problem') listen.dispose();
+      void load();
+    });
+  });
 </script>
 
 {#snippet goToStudy()}
@@ -217,17 +244,15 @@
 <div class="screen">
   <TopBar title={t('listen')} />
   <div class="surface">
-    {#if failed || view.kind === 'problem'}
-      {@const p = failed
-        ? { problem: failed.kind, language: failed.language }
-        : (view as { problem: ProblemKind; language: ListenLocale | null })}
+    {#if problem}
       <div class="scroll state" class:fade-end={cut} use:overflows={fade}>
         <h2 class="state-title">{t('yourListeningList')}</h2>
-        <p class="body" role="alert">{problemText(p.problem, p.language)}</p>
-        {#if p.problem === 'missing'}<p class="body muted">{t('audioMissingHint')}</p>{/if}
+        <p class="body" role="alert">{problemText(problem.kind, problem.language)}</p>
+        {#if problem.kind === 'missing'}<p class="body muted">{t('audioMissingHint')}</p>
+        {:else if problem.kind === 'offline'}<p class="body muted">{t('audioOfflineHint')}</p>{/if}
       </div>
       <div class="foot">
-        {#if p.problem !== 'missing'}
+        {#if problem.kind !== 'missing' && problem.kind !== 'offline'}
           <button class="btn-primary" onclick={retry}>{t('tryAgain')}</button>
         {/if}
         {@render goToStudy()}
@@ -252,7 +277,10 @@
         <p class="fact">{missedText(v.order.missed)}</p>
         {#if v.leftOut === 1}<p class="fact">{t('listenLeftOutOne')}</p>
         {:else if v.leftOut > 1}<p class="fact">{t('listenLeftOutMany', { n: v.leftOut })}</p>{/if}
-        {#if resumeAt}<p class="paused">{t('listenPausedAt', resumeAt)}</p>{/if}
+        {#if resumeAt}
+          {#if resumeAt.term}<p class="paused">{t('listenPausedOn', { term: resumeAt.term })}</p>{/if}
+          <p class="fact">{resumeAt.place}</p>
+        {/if}
         <hr class="divider sep" />
         <ListenChoices onchange={() => listen.choicesChanged()} />
       </div>
@@ -324,13 +352,10 @@
     font-variant-numeric: tabular-nums;
   }
   .note {
-    margin: 0;
+    margin: 0 0 6px;
     font-size: var(--fs-footnote);
     line-height: 1.4;
     color: var(--ink-2);
-  }
-  .note {
-    margin-bottom: 6px;
   }
   .fact {
     margin: 8px 0 0;

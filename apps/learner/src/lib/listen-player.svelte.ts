@@ -50,6 +50,9 @@ import { unlockAudio } from './wav.ts';
 
 export type Stage = 'idle' | 'starting' | 'problem' | 'playing' | 'paused';
 
+/** What a change of Shuffle did (decision 0135) */
+export type OrderChange = 'next' | 'kept' | 'nothing';
+
 interface Choices {
   think: ThinkSeconds;
   speed: ListenSpeed;
@@ -158,6 +161,11 @@ class ListenPlayer {
   waiting = $state(false);
   /** A choice changed (time to think, guidance, Shuffle) and applies from the next expression */
   pending = $state(false);
+  /**
+   * What the last change of Shuffle did, for the expression it was made on (decision 0135): a new order from the next
+   * expression, the order kept because the new one could not be made, or nothing left to shuffle
+   */
+  orderChange = $state<{ kind: OrderChange; track: number } | null>(null);
 
   private el: HTMLAudioElement | null = null;
   private url: string | null = null;
@@ -643,8 +651,14 @@ class ListenPlayer {
     const shuffle = settings.prefs.listenShuffle;
     this.shuffled = shuffle;
     if (!s) return;
-    const order = await this.rank(placeOf(this.place, this.list[this.track] ?? null, Date.now())).catch(() => null);
-    if (!order || this.source?.pass !== s.pass || this.shuffled !== shuffle) return;
+    const track = this.track;
+    const current = this.list[track] ?? null;
+    const order = await this.rank(placeOf(this.place, current, Date.now())).catch(() => null);
+    if (this.source?.pass !== s.pass || this.shuffled !== shuffle) return;
+    // One missed expression still to come, or none, has no other order
+    const change: OrderChange | null = !order ? 'kept' : order.missedAfter > 1 ? 'next' : shuffle ? 'nothing' : null;
+    this.orderChange = change && { kind: change, track };
+    if (!order) return;
     // What has played up to the expression playing stays as it was.
     const keepTo = this.track >= 0 ? this.track + 1 : this.furthest;
     const kept = this.list.slice(0, keepTo);
@@ -1325,6 +1339,7 @@ class ListenPlayer {
     this.needsTap = false;
     this.waiting = false;
     this.pending = false;
+    this.orderChange = null;
   }
 }
 

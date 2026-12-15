@@ -11,6 +11,7 @@
    * and it slides from the bottom over a dimmed backdrop.
    */
   import type { Snippet } from 'svelte';
+  import { refitWithin } from '@fluent/shared/fit-text';
   import { prefersReducedMotion } from '../lib/platform.ts';
   let { open, onclose, label, children }: { open: boolean; onclose: () => void; label: string; children: Snippet } =
     $props();
@@ -27,6 +28,8 @@
       closing = undefined;
       if (!dialog.open) {
         dialog.showModal();
+        // Closed, the sheet had no width: text that fits itself (decision 0048) measures now that it has one
+        refitWithin(dialog);
         // Start focus on the sheet itself, so no control shows a focus ring until the keyboard moves to it
         panel?.focus({ preventScroll: true });
       }

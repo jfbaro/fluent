@@ -244,10 +244,11 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
   heart stay out. Each expression is a soft cue, the English expression, a silent wait to recall its meaning (5, 10
   or 15 s), then the meaning in the Meaning language, the English example and the expression once more.
 - Offered once the release has Listen recordings. Opens after 5 different expressions have a recent miss; before
-  that its tab opens a screen that explains the rule with the progress ("2 of 5 expressions"). Stays open once a
+  that its tab opens a screen that states the rule first, with the progress ("2 of 5 expressions"). Stays open once a
   list has played.
 - The first sound comes at once: the first expression is prepared while Listen's screen is open, and the rest
-  downloads while it plays. The place in the pass is kept: Listen offers Resume and Start from the beginning, and
+  downloads while it plays. The place in the pass is kept and named ("Paused on "…"", "Expression 2 of 12"): Listen
+  offers Resume and Start from the beginning, and
   expressions missed since then come right after the one playing, even if the pass played them already. At the end
   of a pass the next one starts by itself in a new order; the list sheet marks the expressions played in this pass.
 - Previous, Play or Pause and Next, the list in a sheet, Hear meaning now, Skip intro, Replay instructions; the lock
@@ -255,8 +256,12 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
   ([0102](../decisions/0102-the-lock-screen-names-the-expression.md)). Speed 1×, 0.75× or 0.5× with the pitch kept, applied at once; waits stay exact at
   every speed. Guided narration on the first list, Minimal afterwards unless chosen. Shuffle (in the player's top
   bar and Listen's choices) plays the missed expressions in a shuffled order. The wait, guidance and Shuffle apply
-  from the next expression.
-- Plays with no network as far as it was downloaded (20 expressions ahead, about an hour off mobile data). Saves no rating, leaves the daily plan and Progress unchanged, and sends
+  from the next expression; Shuffle says so under the expression, or why the order stays
+  ([0135](../decisions/0135-listen-names-where-it-stopped-and-what-a-change-did.md)). While the list plays, the
+  player's Back is "Pause and go back".
+- Plays with no network as far as it was downloaded (20 expressions ahead, about an hour off mobile data). Offline
+  with nothing on the phone yet, it says to start the list before leaving, offers only Go to Study, and gets the list
+  ready by itself once back online, without playing. Saves no rating, leaves the daily plan and Progress unchanged, and sends
   nothing about the list. Usage statistics count only how Listen is used: opened, passes started, resumed and
   finished, time playing ([0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)). The place in the pass survives closing the app.
 

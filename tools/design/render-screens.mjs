@@ -318,7 +318,7 @@ for (const scheme of ['light', 'dark']) {
   await p.getByRole('button', { name: 'Hear meaning now' }).click();
   await p.locator('.example').waitFor();
   await snap('21-listen-meaning', 250);
-  await p.getByRole('button', { name: 'Pause' }).click();
+  await p.getByRole('button', { name: 'Pause', exact: true }).click();
   // Two expressions on, so the list shows the ones played in this pass.
   await p.getByRole('button', { name: 'Next expression' }).click();
   await p.getByRole('button', { name: 'Next expression' }).click();

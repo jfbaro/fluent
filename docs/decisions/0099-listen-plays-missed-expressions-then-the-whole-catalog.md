@@ -4,7 +4,9 @@
 lista incompleta, embaralhar e playlist de 1 hora". Changes [0071](0071-listen-plays-one-long-playlist.md) (what a
 pass holds, its order and its saved place, how far ahead it downloads) and
 [0051](0051-listen-plays-one-recording.md) (a new speed waited for the next expression). Listen still opens after 5
-recent misses ([0050](0050-listen-on-the-phone.md)).
+recent misses ([0050](0050-listen-on-the-phone.md)). Amended by
+[0135](0135-listen-names-where-it-stopped-and-what-a-change-did.md): Shuffle says what it did, and the saved place
+names its expression.
 
 **Context.** On staging the owner missed many expressions in Study and Listen played few of them. Two causes:
 
