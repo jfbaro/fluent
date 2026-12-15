@@ -393,34 +393,45 @@ test.describe('faults (decision 0116)', () => {
     expect((await localFaults(next)).find((f) => f.kind === 'crash')?.generation).toBeGreaterThan(0);
   });
 
-  test('a rating a full phone refused is kept with its error and stored once there is room', async ({
-    learner: { page },
-    consoleErrors
-  }) => {
-    // The phone is full: every write to IndexedDB fails, as both browsers fail it. Chrome's quota override
-    // (Storage.overrideQuotaForOrigin) limits Cache Storage only, not IndexedDB, so the page refuses the writes itself.
-    await page.evaluate(() => {
-      const phone = window as unknown as { fluentFull?: boolean };
-      phone.fluentFull = true;
-      for (const name of ['put', 'add'] as const) {
-        const write = IDBObjectStore.prototype[name] as (...args: unknown[]) => IDBRequest;
-        IDBObjectStore.prototype[name] = function (this: IDBObjectStore, ...args: unknown[]) {
-          if (phone.fluentFull) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
-          return write.apply(this, args);
-        };
-      }
-    });
-    await showMeaning(page);
-    await page.keyboard.press('2');
-    await wait(1000);
-    // Nothing reached the store: the fault waits in localStorage
-    expect((await localFaults(page)).some((f) => f.kind === 'save')).toBe(false);
+  test(
+    'a rating a full phone refused is kept with its error and stored once there is room (R168)',
+    { tag: '@regression' },
+    async ({ learner: { page }, consoleErrors }) => {
+      // The phone is full: every write to IndexedDB fails, as both browsers fail it. Chrome's quota override
+      // (Storage.overrideQuotaForOrigin) limits Cache Storage only, not IndexedDB, so the page refuses the writes itself.
+      await page.evaluate(() => {
+        const phone = window as unknown as { fluentFull?: boolean };
+        phone.fluentFull = true;
+        for (const name of ['put', 'add'] as const) {
+          const write = IDBObjectStore.prototype[name] as (...args: unknown[]) => IDBRequest;
+          IDBObjectStore.prototype[name] = function (this: IDBObjectStore, ...args: unknown[]) {
+            if (phone.fluentFull) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+            return write.apply(this, args);
+          };
+        }
+      });
+      await showMeaning(page);
+      await page.keyboard.press('2');
+      await wait(1000);
+      // Nothing reached the store: the fault waits in localStorage
+      expect((await localFaults(page)).some((f) => f.kind === 'save')).toBe(false);
 
-    await page.evaluate(() => ((window as unknown as { fluentFull?: boolean }).fluentFull = false));
-    await untilFound(page, (faults) => faults.some((f) => f.kind === 'save' && f.name === 'QuotaExceededError'));
-    expect((await localFaults(page)).find((f) => f.kind === 'save')?.where).toBe('rate');
-    consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter((e) => !e.startsWith('rate failed')));
-  });
+      await page.evaluate(() => ((window as unknown as { fluentFull?: boolean }).fluentFull = false));
+      await untilFound(page, (faults) => faults.some((f) => f.kind === 'save' && f.name === 'QuotaExceededError'));
+      expect((await localFaults(page)).find((f) => f.kind === 'save')?.where).toBe('rate');
+      // The refusals this test makes itself are expected, whichever write met them (R168): the rating's own, logged as
+      // "rate failed", and any other write that fell in the same seconds, such as the first round that saves progress
+      // to the account (3 seconds after launch) or the usage store's save (2 seconds after a count). Those throw from
+      // inside their own request handlers, so the page reports them as errors. Safari in CI, slower than a laptop,
+      // met them in two runs in a row. Every other error on the page still fails the test.
+      const refused = 'QuotaExceededError: The quota has been exceeded.';
+      consoleErrors.splice(
+        0,
+        consoleErrors.length,
+        ...consoleErrors.filter((e) => !e.startsWith('rate failed') && e !== refused)
+      );
+    }
+  );
 
   test('an installed app whose page the browser removed is reported by its service worker', async ({
     learner: { page }
