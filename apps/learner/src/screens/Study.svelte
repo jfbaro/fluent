@@ -978,7 +978,7 @@
     --swipe: 0;
   }
   /*
-   * Every drag is the card's while its text fits: it does what its direction carries (decisions 0059, 0125). A scroll
+   * Every drag is the card's while its text fits: it does what its direction carries (decisions 0059, 0130). A scroll
    * container decides touches on its own text, so the reading area says the same.
    */
   .card,

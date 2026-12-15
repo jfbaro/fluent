@@ -1,12 +1,12 @@
 /**
  * What the study card's gestures do (docs/decisions/0059-card-turns-both-ways.md,
  * docs/decisions/0070-a-round-then-the-missed-cards.md, docs/decisions/0096-missed-it-rates-from-the-front.md and
- * docs/decisions/0125-the-four-swipes-are-the-learners-to-assign.md).
+ * docs/decisions/0130-the-four-swipes-are-the-learners-to-assign.md).
  *
  * A tap turns the card over, and a tap on the back turns it back. A swipe acts, on either face, a front not turned yet
  * included (decision 0096). The swipe layout says which of the four actions each of the four directions carries: by
  * default left is Missed it, right is Knew it, up is Know it by heart and down is Hide card, and the learner can
- * assign them differently, each action to exactly one direction (decision 0125). Keys belong to actions and never
+ * assign them differently, each action to exactly one direction (decision 0130). Keys belong to actions and never
  * move with the layout. Everything that names or performs a swipe (the card, its buttons, the hints, Settings and
  * usage statistics) reads it from here, so no screen hard-codes a direction.
  */
@@ -107,7 +107,7 @@ export interface SavedLayout {
 }
 
 /**
- * Reads a saved swipe layout. A four-action layout is kept. The two-rating layout saved between 0030 and 0125 (only
+ * Reads a saved swipe layout. A four-action layout is kept. The two-rating layout saved between 0030 and 0130 (only
  * left and right) keeps its two sides, and up and down stay as they were: Know it by heart and Hide card. The
  * four-way layouts saved before 0030 do not carry over: their ratings no longer exist, so the learner starts from the
  * default, and the caller can tell them.

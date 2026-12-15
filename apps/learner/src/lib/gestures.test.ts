@@ -71,7 +71,7 @@ describe('swipe layout', () => {
     expect(readSavedLayout(saved)).toEqual({ layout: saved, fourWay: false, leftWasEffortless: false });
   });
 
-  it('keeps a layout saved with two sides (before 0125) as it was: its up and down never moved', () => {
+  it('keeps a layout saved with two sides (before 0130) as it was: its up and down never moved', () => {
     expect(readSavedLayout({ left: 'knew', right: 'missed' })).toEqual({
       layout: { left: 'knew', right: 'missed', up: 'known', down: 'hide' },
       fourWay: false,

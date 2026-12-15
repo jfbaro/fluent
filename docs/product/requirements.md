@@ -115,7 +115,7 @@ Blocking an account ends its sessions and takes precedence over a sign-in alread
 A failed save keeps the card on screen and says so. A rating never appears under the learner's finger before the
 card has settled, and a tap that turns the card cannot become a rating.
 
-## Gestures ([0030](../decisions/0030-two-grade-study-card.md), [0059](../decisions/0059-card-turns-both-ways.md), [0070](../decisions/0070-a-round-then-the-missed-cards.md), [0072](../decisions/0072-swipes-slide-away.md), [0125](../decisions/0125-the-four-swipes-are-the-learners-to-assign.md))
+## Gestures ([0030](../decisions/0030-two-grade-study-card.md), [0059](../decisions/0059-card-turns-both-ways.md), [0070](../decisions/0070-a-round-then-the-missed-cards.md), [0072](../decisions/0072-swipes-slide-away.md), [0130](../decisions/0130-the-four-swipes-are-the-learners-to-assign.md))
 
 | Default | Either face | FSRS grade |
 | --- | --- | --- |
@@ -144,7 +144,7 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
 - **Hints.** The guided first card (see First open) takes the place of the one-line hints. A learner who
   used the four swipes from before 0030 sees a short note about the ratings once.
 - **Swipe layout.** Settings › Swipe guide explains the four swipes and lets the learner choose the action of each:
-  choosing one that another swipe has swaps the two, so every action keeps a swipe ([0125](../decisions/0125-the-four-swipes-are-the-learners-to-assign.md)).
+  choosing one that another swipe has swaps the two, so every action keeps a swipe ([0130](../decisions/0130-the-four-swipes-are-the-learners-to-assign.md)).
   The buttons follow the swipes. Keyboard keys belong to actions and never move. The layout stays on the phone.
 - **Back.** In the installed iPhone app, a drag from the left edge pulls the screen back and reveals the
   previous one, as in native apps. Android uses its system back gesture.

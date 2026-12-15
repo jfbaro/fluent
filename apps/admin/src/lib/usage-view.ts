@@ -77,7 +77,7 @@ const ACTION_NAMES: Record<string, string> = {
   hide: 'Hide'
 };
 
-/** A swipe layout as reported ("missed,knew,known,hide", or two ratings before 0125) in words: "Left: Missed it · Right: Knew it", breaking only at the dot */
+/** A swipe layout as reported ("missed,knew,known,hide", or two ratings before 0130) in words: "Left: Missed it · Right: Knew it", breaking only at the dot */
 export function layoutName(value: string): string {
   if (value === 'unknown') return 'Not reported yet';
   return value

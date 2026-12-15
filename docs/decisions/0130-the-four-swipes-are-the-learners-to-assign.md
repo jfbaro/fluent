@@ -1,4 +1,4 @@
-# 0125 The four swipes are the learner's to assign
+# 0130 The four swipes are the learner's to assign
 
 **Status.** Accepted. Recorded on 15 December 2026. Amends [0059](0059-card-turns-both-ways.md) and
 [0070](0070-a-round-then-the-missed-cards.md) (up always meant Know it by heart and down always hid the card) and

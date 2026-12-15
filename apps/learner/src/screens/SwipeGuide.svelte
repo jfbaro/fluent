@@ -2,7 +2,7 @@
   /**
    * Settings › Swipe guide (docs/decisions/0059-card-turns-both-ways.md): a tap turns the study card, and a swipe acts
    * on either face. It shows which action each of the four swipes carries and lets the learner assign them (decision
-   * 0125), and brings the hints on the card back. Every action always keeps a swipe; picking the action another swipe
+   * 0130), and brings the hints on the card back. Every action always keeps a swipe; picking the action another swipe
    * carries swaps the two.
    */
   import Icon from '../components/Icon.svelte';
