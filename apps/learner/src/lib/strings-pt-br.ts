@@ -172,6 +172,10 @@ const dictionary: Dictionary = {
   statusAccepted: 'Aceita',
   statusRejected: 'Não aceita',
   statusWithdrawn: 'Retirada',
+  officialNow: 'Agora no Fluent',
+  officialNowBody:
+    'Obrigado por compartilhar. O cartão oficial tem traduções, exemplos e áudio. Você pode apagar a sua e estudar o oficial.',
+  seeOfficialCard: 'Ver o cartão oficial',
   deleteExpression: 'Excluir expressão',
   deleteTitle: 'Excluir “{term}”?',
   deleteBody: 'Isso remove a expressão, sua nota e o histórico de estudo dela deste aparelho. Não dá para desfazer.',
@@ -186,7 +190,8 @@ const dictionary: Dictionary = {
   privateNote: 'Nota privada',
   keepPrivate: 'Manter privada',
   savedOnDevice: 'Salva somente neste aparelho.',
-  sharedWithEditor: 'Compartilhada com o editor para revisão. Sua nota privada fica neste aparelho.',
+  sharedWithEditor:
+    'Vai para o editor. Se atender aos padrões do Fluent, entra na lista oficial com traduções, exemplos e áudio, e a página dela vai avisar você. O editor nunca vê sua nota privada.',
   alreadyInFluent: 'Já está no Fluent',
   meaningNeeded: 'Adicione um significado para estudar esta expressão.',
   progress: 'Progresso',

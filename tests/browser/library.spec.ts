@@ -114,6 +114,13 @@ test('adding a private expression: suggestions, Mine, a private note, studied fi
   await page.fill('#term', 'circle back');
   await expect(page.getByText('Already in Fluent')).toBeVisible();
   await expect(page.locator('button.match').first()).toContainText('circle back');
+  // Keep private starts off, and the line under it says it goes to the editor and may join Fluent (0117)
+  await expect(page.getByRole('switch', { name: 'Keep private' })).not.toBeChecked();
+  await expect(
+    page.getByText(/Sent to the editor\. If it meets Fluent’s standards, it joins the official list/)
+  ).toBeVisible();
+  await page.getByRole('switch', { name: 'Keep private' }).click();
+  await expect(page.getByText('Saved only on this device.')).toBeVisible();
   await addExpression(page, 'off the cuff', 'Without preparation', { note: 'heard it at standup' });
   await expect(page.getByText('heard it at standup')).toBeVisible();
   await expect(page.locator('.meta')).toContainText('Private');
@@ -190,6 +197,21 @@ test('sharing with the editor: queued, with editor, then the admin’s decision 
   await page.reload();
   await page.waitForSelector('.meta');
   await expect(page.locator('.meta')).toContainText('Accepted', { timeout: 15_000 });
+});
+
+test('a shared expression that is now in the catalog points to the official card (0117)', async ({
+  learner: { page }
+}) => {
+  await addExpression(page, 'Circle back', 'Talk about it again later', { keepPrivate: false });
+  await expect(page.getByText('Now in Fluent')).toBeVisible();
+  await expect(page.getByText('You can delete yours and study that one.')).toBeVisible();
+  await page.getByRole('button', { name: 'See the official card' }).click();
+  await page.waitForURL(/\/library\/en-/);
+  await expect(page.getByText('Now in Fluent')).toHaveCount(0);
+  // A private expression stays the learner's own business: no pointer
+  await addExpression(page, 'circle back', 'Talk about it again later', { keepPrivate: true });
+  await expect(page.locator('.meta')).toContainText('Private');
+  await expect(page.getByText('Now in Fluent')).toHaveCount(0);
 });
 
 test(
