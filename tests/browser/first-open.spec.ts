@@ -71,17 +71,25 @@ test.describe('someone new, anywhere but Safari on an iPhone', () => {
     await expect(page.getByText('Free. No ads. Your progress goes with you to a new phone.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add to Home Screen' }), 'no install offer here').toHaveCount(0);
 
-    // The card turns to its meaning and back, as a study card does: its words fly up and the meaning rises in (0100)
+    // The card turns over like a coin to its meaning and back, as a study card does (0125): a turn of the whole card
+    const turned = page.evaluate(
+      () =>
+        new Promise<string[]>((resolve) => {
+          const frames: string[] = [];
+          const animate = Element.prototype.animate;
+          Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
+            if (this.matches('.deck .card')) frames.push(...(args[0] as Keyframe[]).map((f) => String(f.transform)));
+            if (frames.length >= 4) setTimeout(() => resolve(frames));
+            return animate.apply(this, args);
+          };
+        })
+    );
     await card(page).getByRole('button', { name: 'Show meaning' }).click();
     await expect(card(page).locator('.meaning')).toBeVisible();
     await expect(card(page).locator('.meaning')).toContainText('at the same time');
-    const lastFrame = (face: string) =>
-      card(page)
-        .locator(face)
-        .evaluate((el) => el.getAnimations().map((a) => (a.effect as KeyframeEffect).getKeyframes().at(-1)?.transform));
-    expect(await lastFrame('.front'), 'the expression flew up and stays gone').toEqual([
-      expect.stringMatching(/^translate(3d)?\(0(px)?, -\d+px/)
-    ]);
+    expect((await turned).join(' '), 'it turned away to edge-on and in again').toMatch(
+      /rotateY\(90deg\).*rotateY\(-90deg\)/
+    );
     await card(page).getByRole('button', { name: 'Show expression' }).click();
     await expect(card(page).locator('.front')).toBeVisible();
     // Its play button plays Fluent's own recording: the first English heard is never the phone's voice (decision 0092)

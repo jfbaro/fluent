@@ -1,30 +1,30 @@
 /**
- * How the study card moves (docs/decisions/0100-the-face-flies-up.md and 0072-swipes-slide-away.md).
+ * How the study card moves (docs/decisions/0125-the-card-turns-like-a-coin-again.md, which brings back the coin of
+ * 0021 and 0059 for a turn only; 0072 keeps every swipe sliding).
  *
- * - A turn between the faces moves only the words: a tap, Space or Enter, or Show meaning. A still copy of the face
- *   being left flies up and fades, and the other face, already rendered underneath, rises in after it. The card and
- *   its buttons stay where they are. The welcome card turns the same way.
+ * - A turn between the faces is the only coin: a tap, Space or Enter, or Show meaning. A still copy of the face being
+ *   left turns away to edge-on and the other face, already rendered underneath, turns in from the other edge. The
+ *   welcome card turns the same way (`turnFaces`, from the same numbers).
  * - A rating or a hide slides the card away the way its swipe goes. Under the finger the card follows it, tilting a
  *   little sideways as a card held in the hand does; let go, it carries on off the screen at the finger's speed while
  *   the rating is saved, and the next card rises in from beneath. Undo slides the card back in from where it left.
  * - Reduce Motion fades every motion where the card is: opacity only.
  *
- * Only transform and opacity move, so the study state never waits for the motion. The card's size is read once, when
- * a motion starts.
+ * Only transform and opacity move, so the study state never waits for the motion, and the motions run on the
+ * compositor. The card's size is read once, when a motion starts.
  */
 import type { Exit } from './gestures.ts';
 import {
-  DUR_FACE_IN_MS,
+  CARD_PERSPECTIVE_PX,
   DUR_FAST_MS,
   DUR_MS,
   DUR_SLOW_MS,
   DUR_TURN_MS,
   EASE_FOLLOW,
   EASE_IN,
+  EASE_LAND,
   EASE_OUT,
-  EASE_SPRING,
-  FACE_LIFT_PX,
-  FACE_RISE_PX
+  EASE_SPRING
 } from './motion.ts';
 import { prefersReducedMotion } from './platform.ts';
 
@@ -46,6 +46,8 @@ export interface Flight {
   reach: number;
 }
 
+const EDGE_DEG = 90;
+const HALF_MS = DUR_TURN_MS / 2;
 /** How far a card dragged sideways by its own width tilts, in degrees, as a card held in the hand does */
 const TILT_DEG = 7;
 /** A card leaving goes at least this fast, in px/ms, so a slow release or a button never drags it off */
@@ -54,8 +56,6 @@ const MIN_FLIGHT_SPEED = 1.8;
 const BEYOND = 1.15;
 /** The scale the next card rises from, as if it was lying under the one that left */
 const UNDER_SCALE = 0.95;
-/** The part of the study card that holds a face's words, which a turn moves; the buttons under it stay */
-const FACE = '.reading';
 
 /** Up and down move along the level axis */
 const level = (way: Way) => way === 'up' || way === 'down';
@@ -68,46 +68,71 @@ export function reachOf(card: HTMLElement, way: Way): number {
   return (level(way) ? card.offsetHeight : card.offsetWidth) / 2;
 }
 
-/** One part of a turn between the faces: its keyframes and timing */
-type FaceMotion = [[Keyframe, Keyframe], KeyframeAnimationOptions];
+/** How the card turns between its faces: like a coin, or a cross-fade with Reduce Motion */
+export type CardMotion = 'coin' | 'fade';
 
-/** Moved `y` px down, or up when negative */
-const raised = (y: number) => `translate3d(0, ${y}px, 0)`;
-
-/**
- * A turn between the faces (decision 0100): the face it leaves (`away`) flies up and fades, speeding up as it goes,
- * and the face it brings (`into`) rises a little into its place after it. With Reduce Motion they cross-fade where
- * they are. The face left keeps its last frame until it is removed or moves again; the face brought shows its first
- * frame from the start, so the two never show at rest together.
- */
-export function faceTurn(fades: boolean): { away: FaceMotion; into: FaceMotion } {
-  if (fades)
-    return {
-      away: [[{ opacity: 1 }, { opacity: 0 }], { duration: DUR_FAST_MS, fill: 'forwards' }],
-      into: [[{ opacity: 0 }, { opacity: 1 }], { duration: DUR_FAST_MS, fill: 'backwards' }]
-    };
-  return {
-    away: [
-      [
-        { transform: raised(0), opacity: 1 },
-        { transform: raised(-FACE_LIFT_PX), opacity: 0 }
-      ],
-      { duration: DUR_MS, easing: EASE_IN, fill: 'forwards' }
-    ],
-    into: [
-      [
-        { transform: raised(FACE_RISE_PX), opacity: 0 },
-        { transform: raised(0), opacity: 1 }
-      ],
-      { duration: DUR_FACE_IN_MS, delay: DUR_TURN_MS - DUR_FACE_IN_MS, easing: EASE_OUT, fill: 'backwards' }
-    ]
-  };
+export interface TurnStart {
+  way: Way;
+  mode: CardMotion;
+  /** Half the card's size across the turn: its width sideways, its height up and down */
+  reach: number;
 }
 
-/** Turns from the face `leaving` to the face `coming`, both already on the screen: the study card and the welcome card */
-export function swapFaces(leaving: HTMLElement, coming: HTMLElement): Animation[] {
-  const { away, into } = faceTurn(prefersReducedMotion());
-  return [leaving.animate(...away), coming.animate(...into)];
+/** The turn reads Reduce Motion once, as it starts */
+export const turnMode = (): CardMotion => (prefersReducedMotion() ? 'fade' : 'coin');
+
+export function opposite(way: Way): Way {
+  return way === 'left' ? 'right' : way === 'right' ? 'left' : way === 'up' ? 'down' : 'up';
+}
+
+/**
+ * The card turned `angle` degrees toward `way` like a coin. A positive angle turns it toward the right or down. As it
+ * turns, the card moves back by as much as its near edge comes forward, so that edge never grows past where it was.
+ * One `transform`, so the turn runs on the compositor and never touches layout.
+ */
+export function pose(way: Way, angle: number, reach: number): string {
+  const depth = reach * Math.abs(Math.sin((angle * Math.PI) / 180));
+  const turn = level(way) ? `rotateX(${-angle}deg)` : `rotateY(${angle}deg)`;
+  return `perspective(${CARD_PERSPECTIVE_PX}px) translateZ(${-depth}px) ${turn}`;
+}
+
+/** A face turning away from rest: to edge-on, or faded out with Reduce Motion */
+function goingAway({ mode, way, reach }: TurnStart): Keyframe[] {
+  if (mode === 'fade') return [{ opacity: 1 }, { opacity: 0 }];
+  return [{ transform: pose(way, 0, reach) }, { transform: pose(way, signOf(way) * EDGE_DEG, reach) }];
+}
+
+/** How long a face takes to turn away: half a coin turn, or a quick fade */
+const awayTime = (mode: CardMotion) => (mode === 'coin' ? HALF_MS : DUR_FAST_MS);
+
+/** The other face coming in from the edge opposite `start.way`, after the first has turned to edge-on */
+function comingIn(start: TurnStart): [Keyframe[], KeyframeAnimationOptions] {
+  const { mode } = start;
+  const frames = goingAway({ ...start, way: opposite(start.way) }).reverse();
+  return [
+    frames,
+    {
+      duration: awayTime(mode),
+      delay: mode === 'coin' ? awayTime(mode) : 0,
+      easing: mode === 'coin' ? EASE_LAND : EASE_OUT,
+      fill: 'backwards'
+    }
+  ];
+}
+
+/**
+ * Turns `card` itself, for a card that has no copy to lay over it (the welcome's card to try, decision 0079): it
+ * turns away to edge-on, `change` swaps its face while it cannot be seen, and it turns in from the other edge. Resolves
+ * when the card is at rest.
+ */
+export async function turnInPlace(card: HTMLElement, way: Way, change: () => Promise<void>): Promise<void> {
+  const start: TurnStart = { way, mode: turnMode(), reach: reachOf(card, way) };
+  const away = card.animate(goingAway(start), { duration: awayTime(start.mode), easing: EASE_IN, fill: 'forwards' });
+  await away.finished.catch(() => undefined);
+  await change();
+  const incoming = card.animate(...comingIn(start));
+  away.cancel();
+  await incoming.finished.catch(() => undefined);
 }
 
 /**
@@ -155,6 +180,11 @@ export function fly(node: HTMLElement, { way, mode, offset, speed, reach }: Flig
 export class CardTurn {
   private running: Animation[] = [];
 
+  /** How the next turn between the faces moves, read once as it starts */
+  mode(): CardMotion {
+    return turnMode();
+  }
+
   /** How the next rating, hide or Undo moves, read once as it starts */
   slideMode(): SlideMotion {
     return prefersReducedMotion() ? 'fade' : 'slide';
@@ -186,7 +216,7 @@ export class CardTurn {
   /**
    * Lays a still, inert copy of the card's current face over the card, or `under` it for Undo, where the card comes
    * back on top. Call it before the face changes; the copy is hidden from assistive technology and removed when the
-   * motion ends or is landed. A turn shows only the copy's words (its `turning` class, styled in Study.svelte).
+   * motion ends or is landed.
    */
   cover(card: HTMLElement, under = false): HTMLElement {
     this.land();
@@ -250,15 +280,15 @@ export class CardTurn {
     }
   }
 
-  /**
-   * Turns from the covering copy to the face beneath it (decision 0100): the copy's words fly up and fade, the card's
-   * new words rise in, and the card itself and its buttons stay still. The copy is removed at the end.
-   */
-  async play(card: HTMLElement, copy: HTMLElement): Promise<void> {
-    copy.classList.add('turning');
-    const face = (el: HTMLElement) => el.querySelector<HTMLElement>(FACE) ?? el;
+  /** Turns from the covering copy to the face beneath it, and removes the copy at the end */
+  async play(card: HTMLElement, copy: HTMLElement, start: TurnStart): Promise<void> {
+    const away = copy.animate(goingAway(start), {
+      duration: awayTime(start.mode),
+      easing: EASE_IN,
+      fill: 'forwards'
+    });
     try {
-      await this.track(swapFaces(face(copy), face(card)));
+      await this.track([away, card.animate(...comingIn(start))]);
     } finally {
       copy.remove();
     }

@@ -1,6 +1,8 @@
 # 0100 A turn flies the words up instead of turning a coin
 
-**Status.** Accepted. Recorded on 14 December 2026. Replaces the motion of [0021](0021-card-turns-over.md) (the card
+**Status.** Superseded by [0125](0125-the-card-turns-like-a-coin-again.md) for the motion of a turn (the owner meant
+the small dots that rise to the counter, not the card); its removal of the Coin animations switch stands. Was:
+accepted. Recorded on 14 December 2026. Replaces the motion of [0021](0021-card-turns-over.md) (the card
 turns over like a coin), the Motion and Coin animations rules of [0059](0059-card-turns-both-ways.md) for the turn
 between the faces, and the turn rule of [0072](0072-swipes-slide-away.md). What a turn does and when it happens stay
 as they are. Amends [0003](0003-mockups-are-the-visual-authority.md) (Settings mockups 12 and 36) and

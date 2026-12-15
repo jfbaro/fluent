@@ -133,12 +133,12 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   up, it slows near the top of the screen, so its label stays in sight).
   Released far or fast enough it slides off the screen at the finger's speed while the rating is saved, and the
   next card rises in from beneath; a button or key sends it the way its swipe goes. Undo slides the card back in
-  from where it left. A turn between the faces (a tap, Space or Enter) moves only the words: those of the face
-  being left fly up and fade, and the other face's rise into their place; the card and its buttons stay still
-  (decision 0100). A short, reversed or
+  from where it left. Only a turn between the faces (a tap, Space or Enter) turns like a coin, and the welcome's card
+  to try turns the same way (decision 0125). A short, reversed or
   interrupted drag returns to rest without recording anything. On Android and on
   iPhone (iOS 18 or later) a light haptic tick marks the point where releasing acts.
-- Reduce Motion fades every motion of the card where it is. Only transform and opacity move.
+- No Coin animations switch (decisions 0100 and 0125). Reduce Motion fades every motion of the card where it is.
+  Only transform and opacity move.
 - A drag that starts on the meaning or the example moves the card too; while the text scrolls, a drag up or down
   scrolls it.
 - **Hints.** The guided first card (see First open) takes the place of the one-line hints. A learner who

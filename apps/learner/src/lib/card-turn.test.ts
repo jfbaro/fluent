@@ -1,40 +1,37 @@
-import { describe, expect, it } from 'vitest';
-import { faceTurn, flightTime, signOf, slid } from './card-turn.ts';
-import { DUR_FAST_MS, DUR_SLOW_MS, DUR_TURN_MS, FACE_LIFT_PX, FACE_RISE_PX } from './motion.ts';
+import { describe, expect, it, vi } from 'vitest';
+import { flightTime, opposite, pose, signOf, slid, turnMode } from './card-turn.ts';
+import { DUR_FAST_MS, DUR_SLOW_MS } from './motion.ts';
 
-describe('a turn between the faces (decision 0100)', () => {
-  const lift = (frame: Keyframe) => Number(/translate3d\(0, (-?[\d.]+)px, 0\)/.exec(String(frame.transform))![1]);
-
-  it('flies the face it leaves up as it fades, speeding up as it goes', () => {
-    const [[from, to], timing] = faceTurn(false).away;
-    expect([lift(from), from.opacity]).toEqual([0, 1]);
-    expect([lift(to), to.opacity]).toEqual([-FACE_LIFT_PX, 0]);
-    expect(timing.easing).toMatch(/^cubic-bezier\(0\.4, 0,/);
-    expect(timing.fill, 'it stays gone until its copy is removed').toBe('forwards');
+describe('the pose of a card turning between its faces (decision 0125)', () => {
+  it('turns around the upright axis sideways and the level axis up and down', () => {
+    expect(pose('right', 30, 180)).toContain('rotateY(30deg)');
+    expect(pose('up', -30, 320)).toContain('rotateX(30deg)');
   });
 
-  it('brings the other face up into its place after it, at rest when the turn ends', () => {
-    const [[from, to], timing] = faceTurn(false).into;
-    expect([lift(from), from.opacity]).toEqual([FACE_RISE_PX, 0]);
-    expect([lift(to), to.opacity]).toEqual([0, 1]);
-    expect(timing.delay! + Number(timing.duration)).toBe(DUR_TURN_MS);
-    expect(timing.fill, 'hidden until it starts, so the two faces never rest together').toBe('backwards');
+  it('moves back as far as its near edge comes forward, so it never grows past the card', () => {
+    const depth = (way: 'right' | 'up', reach: number) =>
+      Number(/translateZ\((-?[\d.]+)px\)/.exec(pose(way, 90, reach))![1]);
+    expect(depth('right', 180)).toBeCloseTo(-180);
+    expect(depth('up', 320)).toBeCloseTo(-320);
+    expect(pose('left', 0, 180)).toContain('translateZ(0px)');
   });
 
-  it('never turns like a coin: no rotation, no depth, and nothing moves sideways', () => {
-    const { away, into } = faceTurn(false);
-    const frames = JSON.stringify([away[0], into[0]]);
-    expect(frames).not.toMatch(/rotate|perspective|scale/);
-    expect(frames).not.toMatch(/translate3d\((?!0,)/);
+  it('is one transform, so a turn stays on the compositor', () => {
+    expect(pose('right', 45, 180)).toMatch(/^perspective\(\d+px\) translateZ\(-?[\d.]+px\) rotateY\(45deg\)$/);
   });
 
-  it('only fades with Reduce Motion, both faces at once', () => {
-    const { away, into } = faceTurn(true);
-    expect(JSON.stringify([away[0], into[0]])).not.toContain('transform');
-    expect([away[1].duration, into[1].duration, into[1].delay ?? 0]).toEqual([DUR_FAST_MS, DUR_FAST_MS, 0]);
+  it('turns like a coin, and only fades with Reduce Motion', () => {
+    const reduced = (matches: boolean) => vi.stubGlobal('matchMedia', () => ({ matches }));
+    reduced(false);
+    expect(turnMode()).toBe('coin');
+    reduced(true);
+    expect(turnMode()).toBe('fade');
+    vi.unstubAllGlobals();
   });
 
-  it('tells each way a card leaves by its sign', () => {
+  it('comes back in from the opposite edge', () => {
+    expect(opposite('left')).toBe('right');
+    expect(opposite('up')).toBe('down');
     expect(signOf('up')).toBe(-1);
     expect(signOf('right')).toBe(1);
   });

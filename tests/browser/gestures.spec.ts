@@ -509,16 +509,16 @@ test.describe('what each swipe did (decision 0020)', () => {
   });
 });
 
-test.describe('card motion: the words fly up to turn the card, it slides away for every rating (decisions 0072 and 0100)', () => {
+test.describe('card motion: a coin turn between the faces, a slide for every rating (decisions 0072 and 0125)', () => {
   /**
-   * Records the keyframes of every motion of the study card, its copy and their words, as `transform` or `fade` per
-   * frame, so a release too fast to sample is still seen.
+   * Records the keyframes of every motion of the study card and its turning copy, as `transform` or `fade` per frame,
+   * so a release too fast to sample is still seen.
    */
   async function watchCard(page: Page): Promise<() => Promise<string>> {
     await page.evaluate(() => {
       const animate = Element.prototype.animate;
       Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
-        if (this.matches('.stage .card, .stage .card .reading')) {
+        if (this.matches('.stage .card')) {
           const frames = args[0] as Keyframe[];
           const log = document.body.dataset.turns ?? '';
           document.body.dataset.turns = log + frames.map((f) => f.transform ?? 'fade').join(' > ') + '\n';
@@ -692,7 +692,7 @@ test.describe('card motion: the words fly up to turn the card, it slides away fo
     );
   });
 
-  test('Reduce Motion fades every motion of the card: the turn, the slide away and Undo (0100)', async ({
+  test('Reduce Motion fades every motion of the card: the turn, the slide away and Undo (0125)', async ({
     learner: { page }
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -710,7 +710,7 @@ test.describe('card motion: the words fly up to turn the card, it slides away fo
     expect(frames, 'opacity only').toMatch(/^(fade( > fade)*\n)+$/);
   });
 
-  test('every learner gets the same turn: Settings has no Coin animations switch any more (0100)', async ({
+  test('every learner gets the same turn: Settings has no Coin animations switch (0100, kept by 0125)', async ({
     learner: { page }
   }) => {
     await page.goto('/settings');
