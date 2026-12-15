@@ -1,4 +1,4 @@
-# 0125 Appearance follows the phone, and says so
+# 0126 Appearance follows the phone, and says so
 
 **Status.** Accepted. Recorded on 15 December 2026. Builds on [0003](0003-mockups-are-the-visual-authority.md) (Night
 derived from the Day mockups) and [0087](0087-an-iphone-launch-image.md) (the launch picture follows the phone).
