@@ -1,4 +1,4 @@
-# 0126 The first tap anywhere lets the phone play by itself
+# 0128 The first tap anywhere lets the phone play by itself
 
 **Status.** Accepted, 15 December 2026. Amends [0059](0059-card-turns-both-ways.md) (Play
 automatically).
@@ -19,4 +19,4 @@ expression would play over the meaning. Playing the silence on every tap: it is 
 
 **Consequences.** The first card's expression now plays when the learner comes to Study from another screen. When
 Fluent opens straight on a card (no tap yet), the phone still refuses the first card's expression; iOS allows nothing
-else. That card plays by its button, and every later card plays by itself. Regression R135.
+else. That card plays by its button, and every later card plays by itself. Regression R137.

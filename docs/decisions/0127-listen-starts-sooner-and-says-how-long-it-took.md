@@ -1,4 +1,4 @@
-# 0125 Listen's first sound comes sooner, and the app now times it
+# 0127 Listen's first sound comes sooner, and the app now times it
 
 **Status.** Accepted, 15 December 2026. Amends [0064](0064-more-usage-statistics-and-listen-counts.md) and
 [0071](0071-listen-plays-one-long-playlist.md).

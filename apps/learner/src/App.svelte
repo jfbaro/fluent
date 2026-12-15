@@ -298,7 +298,7 @@
   <div class="splash" aria-busy="true"><Brand /></div>
 {/if}
 
-<!-- The first tap anywhere lets the phone play sound that no tap starts, such as Play automatically (R135) -->
+<!-- The first tap anywhere lets the phone play sound that no tap starts, such as Play automatically (R137) -->
 <svelte:window onpointerup={allowSoundOnTap} ontouchend={allowSoundOnTap} onclick={allowSoundOnTap} />
 <Toast />
 <!-- One sheet of steps where the browser has no one-step prompt, from the welcome, All done, Settings and Reminders (0074, 0088) -->

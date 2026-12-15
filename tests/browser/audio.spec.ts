@@ -156,7 +156,7 @@ test.describe('Play automatically (decision 0059)', () => {
   });
 
   test(
-    'the first tap anywhere in the app, not only on the card, lets the phone play the first card’s expression (R135)',
+    'the first tap anywhere in the app, not only on the card, lets the phone play the first card’s expression (R137)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       await page.goto('/settings/pronunciation');
