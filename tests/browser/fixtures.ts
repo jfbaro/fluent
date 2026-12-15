@@ -25,6 +25,13 @@ const EXPECTED =
 const offlineUpdateCheck = (m: ConsoleMessage) =>
   m.text().includes('WebKit encountered an internal error') && m.location().url.endsWith('/sw.js');
 
+/**
+ * A file the phone does not have, asked for with no connection: Chrome reports net::ERR_INTERNET_DISCONNECTED
+ * (above), Safari three errors for the service worker's failed fetch. Only for a test that sets `offlineFetch`.
+ */
+const SAFARI_OFFLINE_FETCH =
+  /^FetchEvent\.respondWith received an error: TypeError: Load failed|^Fetch API cannot load |^Failed to load resource: FetchEvent\.respondWith received an error/;
+
 interface Fixtures {
   /** Show the Add to Home Screen note and the reminder offer; off by default, as for a learner who answered them */
   prompts: boolean;
@@ -34,6 +41,8 @@ interface Fixtures {
    * (decision 0118); another locale is left as it is. ['en-US'] for a phone that speaks only English (decision 0093).
    */
   languages: readonly string[] | null;
+  /** The test asks for a file with no connection on purpose (Safari's errors for it are expected) */
+  offlineFetch: boolean;
   consoleErrors: string[];
   learner: { page: Page; email: string };
   admin: { page: Page; call: Call };
@@ -42,6 +51,7 @@ interface Fixtures {
 export const test = base.extend<Fixtures>({
   prompts: [false, { option: true }],
   languages: [null, { option: true }],
+  offlineFetch: [false, { option: true }],
   context: async ({ context, prompts, languages, locale }, use) => {
     await fakeHumanCheck(context);
     if (!prompts) await quietPrompts(context);
@@ -51,10 +61,11 @@ export const test = base.extend<Fixtures>({
     await use(context);
   },
   consoleErrors: [
-    async ({ page }, use) => {
+    async ({ page, offlineFetch }, use) => {
       const errors: string[] = [];
       page.on('console', (m) => {
         if (m.type() !== 'error' || EXPECTED.test(m.text()) || offlineUpdateCheck(m)) return;
+        if (offlineFetch && SAFARI_OFFLINE_FETCH.test(m.text())) return;
         // A resource that failed to load is named, so the error says which one.
         const resource = m.text().startsWith('Failed to load resource') && m.location().url;
         errors.push(resource ? `${m.text()} (${resource})` : m.text());
