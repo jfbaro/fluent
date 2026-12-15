@@ -8,6 +8,7 @@ import {
   nextCode,
   openTab,
   screenSettled,
+  settingsSaved,
   signOutInApp,
   toCodeSignIn,
   toFirstCard,
@@ -196,10 +197,52 @@ test(
 test('without a meaning, an expression is kept but not studied', async ({ learner: { page } }) => {
   await page.goto('/library/new');
   await page.fill('#term', 'up in the air');
+  await page.getByRole('switch', { name: 'Keep private' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
   await page.waitForURL(/\/library\/u-/);
   await expect(page.getByText('Add a meaning to study this expression.')).toBeVisible();
 });
+
+test(
+  'Save asks before an expression goes to the editor; Cancel sends nothing and Keep private keeps it (R139)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    const sent: string[] = [];
+    page.on('request', (r) => {
+      if (r.url().includes('/api/v1/submissions') && r.method() === 'POST') sent.push(r.url());
+    });
+    await page.goto('/library/new');
+    await page.fill('#term', 'hold the line');
+    await page.getByText('Add a meaning').click();
+    await page.locator('textarea').first().fill('Keep prices where they are');
+    await page.getByRole('button', { name: 'Save' }).click();
+    const sheet = page.locator('dialog[open]');
+    await expect(sheet.getByRole('heading')).toHaveText('Share “hold the line” with the editor?');
+    await expect(sheet).toContainText('Your private note stays with you.');
+    // Cancel: still on the form, as it was, and nothing saved or sent
+    await sheet.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/library\/new$/);
+    await expect(page.locator('#term')).toHaveValue('hold the line');
+    // Keep private: saved for the learner alone
+    await page.getByRole('button', { name: 'Save' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Keep private' }).click();
+    await page.waitForURL(/\/library\/u-/);
+    await expect(page.locator('.meta')).toContainText('Private');
+    await wait(1500);
+    expect(sent).toEqual([]);
+    // Don't ask me again, then the next shared one goes at once; Settings brings the question back
+    await page.goto('/library/new');
+    await page.fill('#term', 'touch base');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await page.locator('dialog[open]').getByText('Don’t ask me again').click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Send to the editor' }).click();
+    await page.waitForURL(/\/library\/u-/);
+    await settingsSaved(page, { confirmShare: false });
+    await page.goto('/settings');
+    await expect(page.getByRole('switch', { name: 'Confirm before sending to the editor' })).not.toBeChecked();
+  }
+);
 
 test('sharing with the editor: queued, with editor, then the admin’s decision reaches the phone', async ({
   learner: { page },

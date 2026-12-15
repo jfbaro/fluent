@@ -164,6 +164,8 @@
   <p class="sheet-body">
     {preview ? t('restorePreview', { cards: preview.cards, reviews: preview.reviews, personal: preview.personal }) : ''}
   </p>
+  <!-- What leaves this phone is this phone's choice: a backup never changes it (decision 0131) -->
+  <p class="sheet-body">{t('restoreKeepsChoices')}</p>
   <button class="btn-primary" onclick={restore}>{t('restore')}</button>
   <button class="btn-plain cancel" onclick={() => (preview = null)}>{t('cancel')}</button>
 </Sheet>

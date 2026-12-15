@@ -175,6 +175,7 @@ export const COUNTED_CHOICES = [
   'newPerDay',
   'topics',
   'confirmHide',
+  'confirmShare',
   'retention',
   'maxInterval',
   'bulkOnMobileData',

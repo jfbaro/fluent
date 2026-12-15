@@ -83,6 +83,33 @@ describe('study backup', () => {
     expect(await target.all('reviews')).toHaveLength(1);
   });
 
+  it('keeps this phone’s choices to save to the account and share usage statistics, whatever the file says (R138)', async () => {
+    // The file was saved while both were on, the default; the phone then switched both off (decision 0131)
+    const source = await seed('backup-choices-a');
+    await source.setMeta('settings', { appearance: 'night', autoSync: true, shareUsage: true, newPerDay: 15 });
+    const { blob } = await createBackup(source, 'acct');
+    const preview = await readBackup(await blob.text(), 'acct');
+    if (!preview.ok) throw new Error('preview failed');
+
+    const phone = await UserDb.open('backup-choices-b');
+    await phone.setMeta('settings', { appearance: 'day', autoSync: false, shareUsage: false, newPerDay: 10 });
+    await applyBackup(phone, preview.file);
+    expect(await phone.meta('settings')).toMatchObject({
+      appearance: 'night',
+      newPerDay: 15,
+      autoSync: false,
+      shareUsage: false
+    });
+
+    // A phone that never chose keeps its default, not the file's choice
+    const fresh = await UserDb.open('backup-choices-c');
+    const old = { ...preview.file, data: { ...preview.file.data, settings: { autoSync: false, shareUsage: false } } };
+    await applyBackup(fresh, old);
+    const kept = await fresh.meta<Record<string, unknown>>('settings');
+    expect(kept).not.toHaveProperty('autoSync');
+    expect(kept).not.toHaveProperty('shareUsage');
+  });
+
   it('leaves the level to be worked out again from the merged ratings (decision 0082)', async () => {
     const source = await seed('backup-level-a');
     const { blob } = await createBackup(source, 'acct');

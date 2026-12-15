@@ -195,10 +195,12 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
     if (method === 'GET' && !id) {
       const status = new URL(request.url).searchParams.get('status') ?? 'with_editor';
       const { results } = await env.DB.prepare(
-        `SELECT s.id, s.client_id AS clientId, s.term, s.meaning, s.explanation_language AS explanationLanguage, s.status,
-                s.created_at AS createdAt, s.resolved_at AS resolvedAt, s.resolution_note AS resolutionNote, u.email
-           FROM submissions s JOIN users u ON u.id = s.user_id
-          WHERE (?1 = 'all' OR s.status = ?1) ORDER BY s.created_at DESC LIMIT 200`
+        // Never who sent it: the editor judges the words, and the author is known only by id, to send the decision
+        // back to their phone (decision 0132)
+        `SELECT id, client_id AS clientId, term, meaning, explanation_language AS explanationLanguage, status,
+                created_at AS createdAt, resolved_at AS resolvedAt, resolution_note AS resolutionNote
+           FROM submissions
+          WHERE (?1 = 'all' OR status = ?1) ORDER BY created_at DESC LIMIT 200`
       )
         .bind(status)
         .all<SubmissionView>();

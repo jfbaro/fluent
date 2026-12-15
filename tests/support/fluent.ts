@@ -587,6 +587,8 @@ export async function addExpression(
   // Keep private starts off (decision 0117): a private expression switches it on
   if (keepPrivate) await page.getByRole('switch', { name: 'Keep private' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
+  // A shared one is sent after Save asks first (decision 0132)
+  if (!keepPrivate) await page.locator('dialog[open]').getByRole('button', { name: 'Send to the editor' }).click();
   await page.waitForURL(/\/library\/u-/);
 }
 

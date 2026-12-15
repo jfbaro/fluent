@@ -208,6 +208,43 @@ test.describe('people', () => {
   });
 });
 
+test(
+  'Submissions show the shared words but never who sent them (R140)',
+  { tag: '@regression' },
+  async ({ admin: { page, call }, browser }) => {
+    const email = uniqueEmail('author');
+    const term = `draw on our experience ${Date.now()}`;
+    {
+      const ctx = await browser.newContext();
+      await fakeHumanCheck(ctx);
+      const p = await ctx.newPage();
+      await p.goto('/admin/');
+      const learner = apiCaller(p);
+      expect((await signInByApi(learner, email)).status).toBe(200);
+      const sent = await learner('POST', '/api/v1/submissions', {
+        clientId: `u-${Date.now()}`,
+        term,
+        meaning: 'Use what we have learned',
+        explanationLanguage: 'en'
+      });
+      expect(sent.status).toBe(201);
+      await ctx.close();
+    }
+    const list = (await call('GET', '/api/v1/admin/submissions?status=with_editor')).json().submissions as {
+      term: string;
+    }[];
+    const mine = list.find((s) => s.term === term);
+    expect(mine).toBeDefined();
+    expect(JSON.stringify(mine)).not.toContain(email);
+    expect(Object.keys(mine!)).not.toContain('email');
+    await page.goto('/admin/#submissions');
+    await page.reload();
+    const row = page.locator('li', { hasText: term });
+    await expect(row).toContainText('Use what we have learned');
+    await expect(row).not.toContainText(email);
+  }
+);
+
 test('the catalog: search, audio coverage and a card’s details', async ({ admin: { page } }) => {
   await page.goto('/admin/#catalog');
   await page.reload();

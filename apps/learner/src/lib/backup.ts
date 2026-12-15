@@ -2,7 +2,8 @@
  * Portable, checksummed study backup. The file holds readable personal material, so it is only ever
  * saved where the learner chooses. Restore validates account, format and checksum, then merges in one
  * transaction: the newer memory state of each card wins, review events are de-duplicated, personal
- * expressions and progress snapshots are added, and the backup's settings replace the phone's. The learner's level is
+ * expressions and progress snapshots are added, and the backup's settings replace the phone's, except the choices of
+ * what leaves this phone, which stay as they are (decision 0131). The learner's level is
  * worked out again from the merged ratings on the next start (decision 0082). Progress sync then works every card out
  * from its ratings again and sends what the backup brought (decision 0114).
  */
@@ -35,6 +36,24 @@ interface BackupFile {
 }
 
 const DATE_KEYS = new Set(['dueAt', 'lastReviewAt']);
+
+/**
+ * What each phone chooses for itself about what leaves it: saving progress to the account (decision 0114) and sharing
+ * usage statistics (decision 0011). A backup never changes them, however old the file, so a restore can never switch
+ * either back on (decision 0131).
+ */
+const PHONE_CHOICES = ['autoSync', 'shareUsage'] as const;
+
+/** The backup's settings with this phone's own choices kept: as the phone has them, or left out to keep the default */
+function restoredSettings(incoming: object, current: unknown): Record<string, unknown> {
+  const own = current && typeof current === 'object' ? (current as Record<string, unknown>) : {};
+  const settings: Record<string, unknown> = { ...incoming };
+  for (const key of PHONE_CHOICES) {
+    if (key in own) settings[key] = own[key];
+    else delete settings[key];
+  }
+  return settings;
+}
 
 function reviveDates(m: MemoryState | null): MemoryState | null {
   if (!m) return null;
@@ -126,10 +145,11 @@ export async function readBackup(text: string, accountId: string): Promise<Resto
 export async function applyBackup(db: UserDb, source: BackupFile): Promise<void> {
   // A plain copy: the file may arrive wrapped in reactive state, which IndexedDB cannot store.
   const file = JSON.parse(JSON.stringify(source)) as BackupFile;
-  const [cards, reviews, personal] = await Promise.all([
+  const [cards, reviews, personal, settings] = await Promise.all([
     db.all<CardState>('cards'),
     db.all<ReviewRecord>('reviews'),
-    db.all<PersonalExpression>('personal')
+    db.all<PersonalExpression>('personal'),
+    db.meta('settings')
   ]);
   const current = new Map(cards.map((c) => [c.id, c]));
   const seen = new Set(reviews.map((r) => `${r.cardId}:${r.at}`));
@@ -158,7 +178,7 @@ export async function applyBackup(db: UserDb, source: BackupFile): Promise<void>
       if (!personalIds.has(m.id)) tx.objectStore('personal').put(m);
     for (const s of file.data.snapshots) tx.objectStore('snapshots').put(s);
     if (file.data.settings && typeof file.data.settings === 'object')
-      tx.objectStore('meta').put(file.data.settings, 'settings');
+      tx.objectStore('meta').put(restoredSettings(file.data.settings, settings), 'settings');
     tx.objectStore('meta').delete(LEVEL_KEY);
     tx.objectStore('meta').delete(SEEDED_KEY);
   } catch (err) {

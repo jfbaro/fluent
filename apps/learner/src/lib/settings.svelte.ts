@@ -37,6 +37,8 @@ export interface Preferences {
   /** The topics new catalog cards come from, at least one (decision 0082) */
   topics: Topic[];
   confirmHide: boolean;
+  /** Save asks before an expression goes to the editor, until Don't ask me again (decision 0132) */
+  confirmShare: boolean;
   /** What each swipe did rises from its side and fades (docs/decisions/0020) */
   swipeFeedback: boolean;
   /** The rating each side carries on the study card (docs/decisions/0030, 0059) */
@@ -102,6 +104,7 @@ const DEFAULTS: Preferences = {
   newPerDay: SCHEDULER_DEFAULTS.newCardsPerDay,
   topics: [...TOPICS],
   confirmHide: true,
+  confirmShare: true,
   swipeFeedback: true,
   gestures: { ...DEFAULT_LAYOUT },
   tipsLeft: TIPS_SHOWN,

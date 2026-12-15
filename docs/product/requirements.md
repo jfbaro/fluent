@@ -190,8 +190,10 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   review state, and can hide or restore it.
 - **Add an expression**: the English term is required; meaning and a private note are optional. Similar catalog
   cards are suggested. Keep private (default off, [0117](../decisions/0117-keep-private-starts-off.md)) keeps it from the editor. Switched off, the term, meaning and
-  meaning language are sent to the editor; the status shows Queued, With editor, Accepted, Not accepted or
-  Withdrawn. Once a release has a catalog card with the same words, a shared expression's page says it is now in
+  meaning language are sent to the editor, after Save asks first (Send to the editor or Keep private, until Don't ask
+  me again; Settings › Confirm before sending to the editor brings it back,
+  [0132](../decisions/0132-sharing-with-the-editor-asks-first.md)); the editor sees the words, never who sent them. The
+  status shows Queued, With editor, Accepted, Not accepted or Withdrawn. Once a release has a catalog card with the same words, a shared expression's page says it is now in
   Fluent and links to the official card; the learner may delete their own. The note never goes to the editor; it is kept on the phone and in the learner’s own account (0114).
 
 ## Progress
@@ -313,7 +315,9 @@ Ko-fi ([0013](../decisions/0013-support-the-creator.md)) and Pix: a QR code, the
   back on screen, and as the app leaves the screen; a connected phone in use is never more than 5 minutes behind. A
   phone with nothing stored fetches the account's progress before its first card, for at most 15 seconds. Phones
   agree by one rule: an answer is kept once and never changed, and for everything else the most recent change wins.
-  Account & backup also saves a checksummed file and restores it on another phone. When the progress has not reached
+  Account & backup also saves a checksummed file, which says it holds the private notes, and restores it on another
+  phone; a restore never changes Save automatically or Share usage statistics, which stay as the phone has them
+  ([0131](../decisions/0131-a-backup-never-changes-what-leaves-the-phone.md)). When the progress has not reached
   the account for a week and the learner has studied on 14 days since their last backup, All done offers a backup, at
   most once a month ([0089](../decisions/0089-a-backup-reminder-on-all-done.md)). Signing out saves what waits and
   locks the profile without deleting it.
@@ -332,7 +336,8 @@ phones never download. Search engines can read the page but do not list it.
 
 Overview (the red button that pauses sign-ups, the daily cap, sign-in activity, Ko-fi tips), Usage (with who comes back by
 sign-up week and who stopped, decision 0066), People (search, joined this week,
-block and unblock, invite, roles, sign-in codes in relay mode), Submissions (accept or reject),
+block and unblock, invite, roles, sign-in codes in relay mode), Submissions (accept or reject; the words only, never
+who sent them),
 Catalog (read-only, with audio coverage) and Releases (history and rollback). Online only.
 
 ## Quality bar

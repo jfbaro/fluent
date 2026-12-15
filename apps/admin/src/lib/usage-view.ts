@@ -109,6 +109,7 @@ const CHOICE_NAMES: Record<CountedChoice, string> = {
   newPerDay: 'New cards per day',
   topics: 'Topics of new cards',
   confirmHide: 'Ask before hiding',
+  confirmShare: 'Ask before sending to the editor',
   retention: 'Desired retention',
   maxInterval: 'Maximum interval',
   bulkOnMobileData: 'Download on mobile data',
