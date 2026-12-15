@@ -60,6 +60,15 @@ export function oldAddressProblem(config) {
 }
 
 /**
+ * A computer that looked for the name before Cloudflare created it keeps the answer "no such name" for a while, even
+ * after the name resolves everywhere else (seen on the first staging setup, 15 December 2026).
+ */
+export const CACHED_NOT_FOUND =
+  'If the name already resolves elsewhere (for example at 1.1.1.1), this computer cached "no such name" when it ' +
+  'looked first: that clears by itself in about half an hour, or at once with ' +
+  '`sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder`.';
+
+/**
  * Waits until the address answers with Fluent's own robots.txt: DNS, the certificate and the route can take a few
  * minutes after a domain is added. Resolves with the number of tries; throws when the time is up.
  * @param {string} address such as https://fluent.example.dev
@@ -89,7 +98,8 @@ export async function waitUntilServing(
     if (waited + everyMs > timeoutMs)
       throw new Error(
         `${address} does not answer yet (${last}). The domain is added to the Worker, and the workers.dev address is ` +
-          'untouched and still serving. Wait a few minutes, then run the same command again.'
+          'untouched and still serving. Wait a few minutes, then run the same command again.' +
+          (last === 'ENOTFOUND' ? ` ${CACHED_NOT_FOUND}` : '')
       );
     if (tries === 1) log(`Waiting for ${address} to answer (DNS and the certificate can take a few minutes)...`);
     await sleep(everyMs);

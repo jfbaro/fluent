@@ -39,8 +39,8 @@ export interface SignInOptions {
   google: { signUp: SignUpChoice } | null;
   /** The owner opened the break-glass window: the admin accepts email codes for now (decision 0022) */
   adminCodes: boolean;
-  /** The address sign-in emails come from, only where codes are emailed (decision 0124); null when an administrator relays them */
-  emailSender: string | null;
+  /** Codes are sent by email; false when an administrator relays them (decision 0124) */
+  emailsCodes: boolean;
 }
 
 /** POST /api/v1/auth/google/start: the app goes to this address to sign in with Google */

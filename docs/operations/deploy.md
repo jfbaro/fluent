@@ -273,7 +273,8 @@ npm run setup:cloudflare -- --staging --domain staging.fluent.barolab.dev
 
 It adds the Custom Domain, then waits until `https://staging.fluent.barolab.dev` serves Fluent (DNS and the
 certificate can take a few minutes; if it gives up, nothing was published and workers.dev is untouched: run the same
-command again), publishes, and runs the outside check against the new address. It also sets `PUBLIC_ORIGIN`, the
+command again. If it says `ENOTFOUND` while the name already resolves elsewhere, the Mac cached "no such name": it
+clears in about half an hour, or at once with `sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder`), publishes, and runs the outside check against the new address. It also sets `PUBLIC_ORIGIN`, the
 address link previews and the app's shared links name.
 
 1. Google Cloud > Clients > the OAuth client > Authorized redirect URIs: add
