@@ -36,6 +36,31 @@ function putCard(cards: IDBObjectStore, card: CardState): CardState | undefined 
   return undefined;
 }
 
+/**
+ * The writes of a transaction that depend on what a read finds: they run when the read answers, inside the same
+ * transaction. A write the phone refuses at once (a full phone, in the browsers that throw from put) aborts the whole
+ * transaction, so nothing is half saved, and the caller gets that error itself, as for a write made straight away: it
+ * is reported under its own name and the rating is kept to try again (decision 0116), not lost as an uncaught
+ * exception in an event handler.
+ */
+async function afterRead(tx: IDBTransaction, read: IDBRequest, write: () => void): Promise<void> {
+  const refusal: { error?: unknown; refused?: boolean } = {};
+  read.onsuccess = () => {
+    try {
+      write();
+    } catch (error) {
+      refusal.error = error;
+      refusal.refused = true;
+      tx.abort();
+    }
+  };
+  try {
+    await done(tx);
+  } catch (error) {
+    throw refusal.refused ? refusal.error : error;
+  }
+}
+
 export interface SavedRating {
   id: number;
   /** The rating's time: later than every rating of the card already saved, even another phone's */
@@ -59,7 +84,7 @@ export async function saveRating(
   const stored = cards.get(record.cardId);
   const ratings = reviews.index('cardId').getAll(record.cardId);
   const saved = {} as SavedRating;
-  ratings.onsuccess = () => {
+  await afterRead(tx, ratings, () => {
     const last = latestRating(ratings.result as ReviewRecord[]);
     saved.at = Math.max(record.at, (last?.at ?? 0) + 1);
     const now = stored.result as CardState | undefined;
@@ -74,8 +99,7 @@ export async function saveRating(
     const key = reviews.add({ ...record, at: saved.at });
     key.onsuccess = () => (saved.id = key.result as number);
     if (level) tx.objectStore('meta').put(level, LEVEL_KEY);
-  };
-  await done(tx);
+  });
   return saved;
 }
 
@@ -90,12 +114,11 @@ export async function saveVisibility(
   const cards = tx.objectStore('cards');
   const stored = cards.get(id);
   let card: CardState | undefined;
-  stored.onsuccess = () => {
+  await afterRead(tx, stored, () => {
     const memory = (stored.result as CardState | undefined)?.memory ?? null;
     card = putCard(cards, { id, memory, hidden, ...(hidden ? { hiddenAt: at } : {}), updatedAt: at });
     queueShown(tx, id, hidden, at);
-  };
-  await done(tx);
+  });
   return card;
 }
 
@@ -117,7 +140,7 @@ export async function saveUndoRating(
   const stored = cards.get(rating.cardId);
   const ratings = reviews.index('cardId').getAll(rating.cardId);
   let card: CardState | undefined;
-  ratings.onsuccess = () => {
+  await afterRead(tx, ratings, () => {
     const all = ratings.result as ReviewRecord[];
     for (const r of all) if (r.at === rating.at) reviews.delete(r.id!);
     const last = latestRating(all.filter((r) => r.at !== rating.at));
@@ -132,8 +155,7 @@ export async function saveUndoRating(
     });
     if (level) tx.objectStore('meta').put(level, LEVEL_KEY);
     queueUndone(tx, rating.cardId, rating.at);
-  };
-  await done(tx);
+  });
   return card;
 }
 
