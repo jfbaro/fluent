@@ -294,6 +294,15 @@ address link previews and the app's shared links name.
 5. Ko-fi, when its webhook is turned on: the webhook address is `https://fluent.barolab.dev/api/v1/webhooks/ko-fi`.
 6. Update the addresses in this guide and in `docs/operations/google-sign-in.md`, and the Staging address in `README.md`.
 
+**Cloudflare's analytics beacon.** A name on the `barolab.dev` zone goes through Cloudflare's proxy, and when Web
+Analytics' automatic setup is on for that zone, Cloudflare adds its beacon (`static.cloudflareinsights.com/beacon.min.js`)
+to every page at the edge. workers.dev does not get it. Fluent's Content Security Policy keeps that script out, on
+purpose, so Chrome logs a refusal, and the outside check would have counted it as a script error. It now skips that one
+refusal (the beacon script and nothing else) and prints a line saying so; any other script error, other refused script or
+other policy refusal still fails it. The lasting fix is in the dashboard: Web Analytics > the site > Manage site >
+Automatic setup > Disable. Do not widen the policy to let the beacon in: Fluent counts usage itself, with no tracker
+(decision 0011). See the amendment at the end of [0123](../decisions/0123-fluent-has-its-own-address-and-the-old-one-stays.md).
+
 **Learners already installed** stay where they are and keep updating. Friends who open a shared link, and anyone who
 shares from any copy, get the new address. To move a learner: Account and backup > Save backup; open the new address;
 sign in with the same account; Add to Home Screen; Restore. Reminders are per copy: turn them off in the old one. When

@@ -24,6 +24,7 @@ import { parseArgs } from 'node:util';
 import { chromium, devices } from '@playwright/test';
 import { clearCodeLimits, clearSavedProgress } from './check-account.mjs';
 import { d1Rows } from './d1.mjs';
+import { collectScriptErrors } from './site-errors.mjs';
 import { siteOf } from './sites.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -107,11 +108,7 @@ const browser = await chromium.launch(chromiumLaunchOptions());
 try {
   const context = await browser.newContext({ ...devices['Pixel 7'], ...PHONE });
   const page = await context.newPage();
-  const errors = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
+  const errors = collectScriptErrors(page);
 
   await step('learner sign-in on a phone, with no script error', async () => {
     await page.goto(`${base}/sign-in`);
