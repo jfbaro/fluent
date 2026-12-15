@@ -63,7 +63,7 @@ the translations Fluent already has.
 - **Size.** The switch, its language list, the lines that change places and the idle load add about 1.1 KB gzipped to
   the learner scripts, 0.9 KB of it to the launch scripts. Main was already at 165.5 of 166 KB, so
   `tools/quality/budgets.json` moves the learner scripts from 166 to 168 KB. The launch scripts stay under their
-  120 KB (119.8).
+  120 KB.
 - No mockup shows the switch; it follows the switch rows of Advanced. The renders show the card's back and the
   expression's page with Translation assistance on in Portuguese, as mockups 05 and 09 show Translate, and two new
   renders show Explanations with the switch on and a translated back.
