@@ -209,16 +209,16 @@ test.describe('faces', () => {
         for (const face of ['front', 'back'] as const) {
           if (face === 'back') await showMeaning(page);
           const where = `${code}, ${face}`;
-          expect(await svgOf('article.card button.known'), `${where}: Know it by heart shows the up arrow`).toBe(up);
-          expect(await svgOf('article.card button.hide'), `${where}: Hide card shows the down arrow`).toBe(down);
-          expect(await look('article.card button.hide'), `${where}: one type for both`).toEqual(
-            await look('article.card button.known')
+          expect(await svgOf('article.card button.extra-up'), `${where}: Know it by heart shows the up arrow`).toBe(up);
+          expect(await svgOf('article.card button.extra-down'), `${where}: Hide card shows the down arrow`).toBe(down);
+          expect(await look('article.card button.extra-down'), `${where}: one type for both`).toEqual(
+            await look('article.card button.extra-up')
           );
-          const known = (await page.locator('article.card button.known').boundingBox())!;
-          const hide = (await page.locator('article.card button.hide').boundingBox())!;
+          const known = (await page.locator('article.card button.extra-up').boundingBox())!;
+          const hide = (await page.locator('article.card button.extra-down').boundingBox())!;
           expect(hide.y, `${where}: up above down`).toBeGreaterThanOrEqual(known.y + known.height - 1);
-          const knownArrow = (await page.locator('article.card button.known svg').boundingBox())!;
-          const hideArrow = (await page.locator('article.card button.hide svg').boundingBox())!;
+          const knownArrow = (await page.locator('article.card button.extra-up svg').boundingBox())!;
+          const hideArrow = (await page.locator('article.card button.extra-down svg').boundingBox())!;
           expect(Math.abs(hideArrow.x - knownArrow.x), `${where}: the two arrows line up`).toBeLessThan(1);
         }
       }
@@ -646,8 +646,8 @@ test.describe('rating', () => {
     for (const [face, button, label] of [
       ['back', 'button.rating-left', 'Missed it'],
       ['front', 'button.rating-right', 'Knew it'],
-      ['front', 'button.known', 'Know it by heart'],
-      ['back', 'button.known', 'Know it by heart']
+      ['front', 'button.extra-up', 'Know it by heart'],
+      ['back', 'button.extra-up', 'Know it by heart']
     ] as const) {
       const term = await heroText(page);
       if (face === 'back') await showMeaning(page);

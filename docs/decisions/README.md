@@ -8,7 +8,7 @@ record that names the one it supersedes.
 | --- | --- | --- |
 | [0001](0001-one-worker-at-one-address.md) | One Cloudflare Worker: learner at `/`, admin at `/admin`, API at `/api/v1` | Accepted, amended by 0123 |
 | [0002](0002-learning-history-stays-on-the-device.md) | Learning history stays on the device | Superseded by 0114 (amended by 0011) |
-| [0003](0003-mockups-are-the-visual-authority.md) | The mockups decide visuals and copy; Night is derived from the paired study screens | Accepted, amended by 0012, 0052, 0059, 0095, 0100 and 0111 |
+| [0003](0003-mockups-are-the-visual-authority.md) | The mockups decide visuals and copy; Night is derived from the paired study screens | Accepted, amended by 0012, 0052, 0059, 0095, 0100, 0111 and 0125 |
 | [0004](0004-lookahead-and-update-discovery.md) | Two-card audio lookahead and background update discovery | Accepted, amended by 0055 |
 | [0005](0005-audio-scope-and-format.md) | US audio for expression, meaning and example; content-addressed 64 kbps MP3 | Accepted, amended by 0046 |
 | [0006](0006-device-voice-until-recordings-exist.md) | The device voice plays until a recorded clip exists | Accepted, amended by 0092 |
@@ -127,3 +127,4 @@ record that names the one it supersedes.
 | [0122](0122-fluent-is-open-source.md) | Fluent's code is open source under the MIT license (not the catalog, audio, name or icon); Support Fluent and the end of Settings say so, with the GitHub link | Accepted |
 | [0123](0123-fluent-has-its-own-address-and-the-old-one-stays.md) | Fluent has its own address (`fluent.barolab.dev`, staging `staging.fluent.barolab.dev`) added to the same Workers; the `workers.dev` addresses keep serving, never redirected, so installed phones keep updating; links the app shares name the new address; a learner moves by backup, or by sign-in once progress sync ships | Accepted |
 | [0124](0124-open-the-mailbox-from-the-code-screen.md) | The code screen has an "Open Gmail" (or Outlook, Yahoo, iCloud, Proton) button: Gmail searches for our sender, the others open the inbox; unknown domains show none; the Worker names the sender in the sign-in options | Accepted |
+| [0125](0125-the-four-swipes-are-the-learners-to-assign.md) | Each of the four swipes (left, right, up, down) carries one of Missed it, Knew it, Know it by heart and Hide card, each action once; choosing swaps; defaults stay; per phone; the rule that up and down scroll long text stays with the direction | Accepted |

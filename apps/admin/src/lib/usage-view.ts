@@ -70,13 +70,14 @@ export function releaseName(value: string): string {
 const ACTION_NAMES: Record<string, string> = {
   knew: 'Knew it',
   missed: 'Missed it',
+  known: 'Know it by heart',
   effortless: 'Effortless',
   recalled: 'Recalled',
   reallyHard: 'Really hard',
   hide: 'Hide'
 };
 
-/** A swipe layout as reported ("missed,knew") in words: "Left: Missed it · Right: Knew it", breaking only at the dot */
+/** A swipe layout as reported ("missed,knew,known,hide", or two ratings before 0125) in words: "Left: Missed it · Right: Knew it", breaking only at the dot */
 export function layoutName(value: string): string {
   if (value === 'unknown') return 'Not reported yet';
   return value

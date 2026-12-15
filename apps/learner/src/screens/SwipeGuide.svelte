@@ -1,40 +1,38 @@
 <script lang="ts">
   /**
-   * Settings › Swipe guide (docs/decisions/0059-card-turns-both-ways.md): a tap turns the study card, and a swipe
-   * rates on either face. It shows which rating each side carries, that up is Know it by heart and down hides the
-   * card (decision 0070), how to choose a rating, and brings the hints on the card back. Both side ratings always keep
-   * a side; picking the rating the other side carries swaps the two. Up and down never move.
+   * Settings › Swipe guide (docs/decisions/0059-card-turns-both-ways.md): a tap turns the study card, and a swipe acts
+   * on either face. It shows which action each of the four swipes carries and lets the learner assign them (decision
+   * 0125), and brings the hints on the card back. Every action always keeps a swipe; picking the action another swipe
+   * carries swaps the two.
    */
   import Icon from '../components/Icon.svelte';
   import Sheet from '../components/Sheet.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { t } from '../lib/i18n.svelte.ts';
   import {
+    ACTIONS,
+    ACTION_LABELS,
     DEFAULT_LAYOUT,
-    HIDE_WAY,
-    RATING_LABELS,
-    SIDE_RATINGS,
-    SIDES,
+    EXITS,
     SWIPE_ICONS,
     SWIPE_LABELS,
-    UP_RATING,
     assign,
+    exitOf,
     isDefault,
-    sideOf,
-    type Side,
-    type SideRating
+    type Action,
+    type Exit
   } from '../lib/gestures.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings, TIPS_SHOWN } from '../lib/settings.svelte.ts';
   import { usage } from '../lib/usage.ts';
 
   const layout = $derived(settings.prefs.gestures);
-  let picking = $state<Side | null>(null);
+  let picking = $state<Exit | null>(null);
 
-  async function choose(side: Side, outcome: SideRating) {
+  async function choose(exit: Exit, action: Action) {
     picking = null;
-    if (layout[side] === outcome) return;
-    await settings.set('gestures', assign(layout, side, outcome));
+    if (layout[exit] === action) return;
+    await settings.set('gestures', assign(layout, exit, action));
     usage.count('gestures.changed');
   }
 
@@ -61,39 +59,22 @@
       <p class="caption intro">{t('tapToTurn')}</p>
       <h2 class="group-title">{t('swipes')}</h2>
       <ul class="rows">
-        {#each SIDES as side (side)}
+        {#each EXITS as exit (exit)}
           <li>
-            <button class="row" onclick={() => (picking = side)}>
-              <span class="arrow"><Icon name={SWIPE_ICONS[side]} size={26} /></span>
-              <!-- With larger text the rating moves under the side, so no word of either is broken -->
+            <button class="row" onclick={() => (picking = exit)}>
+              <span class="arrow"><Icon name={SWIPE_ICONS[exit]} size={26} /></span>
+              <!-- With larger text the action moves under the swipe, so no word of either is broken -->
               <span class="pair">
-                <span class="grow">{t(SWIPE_LABELS[side])}</span>
-                <span class="value">{t(RATING_LABELS[layout[side]])}</span>
+                <span class="grow">{t(SWIPE_LABELS[exit])}</span>
+                <span class="value">{t(ACTION_LABELS[layout[exit]])}</span>
               </span>
               <span class="chev"><Icon name="chevron" size={22} stroke={2.1} /></span>
             </button>
           </li>
         {/each}
-        <!-- Up always gives Know it by heart, so its row is not a choice -->
-        <li class="row">
-          <span class="arrow"><Icon name={SWIPE_ICONS.up} size={26} /></span>
-          <span class="pair">
-            <span class="grow">{t(SWIPE_LABELS.up)}</span>
-            <span class="value">{t(RATING_LABELS[UP_RATING])}</span>
-          </span>
-        </li>
-        <!-- Down always hides the card -->
-        <li class="row">
-          <span class="arrow"><Icon name={SWIPE_ICONS[HIDE_WAY]} size={26} /></span>
-          <span class="pair">
-            <span class="grow">{t(SWIPE_LABELS[HIDE_WAY])}</span>
-            <span class="value">{t('hideCard')}</span>
-          </span>
-        </li>
       </ul>
       <p class="caption note">{t('swipeSwapNote')}</p>
-      <p class="caption note">{t('upNote')}</p>
-      <p class="caption note">{t('downNote')}</p>
+      <p class="caption note">{t('upDownNote')}</p>
       <p class="caption note">{t('recallTip')} {t('recognitionTip')}</p>
       <ul class="rows more">
         <li><button class="row" onclick={showTips}><span class="grow">{t('showTips')}</span></button></li>
@@ -111,16 +92,16 @@
   label={picking ? t(SWIPE_LABELS[picking]) : t('swipeGuide')}
 >
   {#if picking}
-    {@const side = picking}
-    <h2 class="sheet-title">{t(SWIPE_LABELS[side])}</h2>
-    <ul class="rows" role="radiogroup" aria-label={t(SWIPE_LABELS[side])}>
-      {#each SIDE_RATINGS as outcome (outcome)}
-        {@const selected = layout[side] === outcome}
-        {@const holder = sideOf(layout, outcome)}
+    {@const exit = picking}
+    <h2 class="sheet-title">{t(SWIPE_LABELS[exit])}</h2>
+    <ul class="rows" role="radiogroup" aria-label={t(SWIPE_LABELS[exit])}>
+      {#each ACTIONS as action (action)}
+        {@const selected = layout[exit] === action}
+        {@const holder = exitOf(layout, action)}
         <li role="none">
-          <button class="row" role="radio" aria-checked={selected} onclick={() => choose(side, outcome)}>
+          <button class="row" role="radio" aria-checked={selected} onclick={() => choose(exit, action)}>
             <span class="grow">
-              {t(RATING_LABELS[outcome])}
+              {t(ACTION_LABELS[action])}
               {#if !selected}<span class="caption sub">
                   <Icon name={SWIPE_ICONS[holder]} size={16} />
                   {t(SWIPE_LABELS[holder])}

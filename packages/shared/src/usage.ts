@@ -193,15 +193,18 @@ export type ListenCounter = 'opened' | 'locked' | 'started' | 'resumed' | 'finis
 const COUNTER_RE = /^(screen\.[a-z-]{1,24}|[a-z]{2,12}\.[a-zA-Z0-9.]{1,32})$/;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const RELEASE_RE = /^\d{1,9}·[a-f0-9]{1,16}$/;
-/** Swipe layout: the ratings of the left and right swipes on the back of the card (decision 0030) */
+/** Swipe layout between decisions 0030 and 0125: the ratings of the left and right swipes (up and down never moved) */
 const LAYOUT_RE = /^(missed,knew|knew,missed)$/;
+/** Swipe layout since 0125: the action of left, right, up and down, each once */
+const ACTION_LAYOUT_RE = /^(missed|knew|known|hide)(,(missed|knew|known|hide)){3}$/;
 /** The four-way layout from before 0030: the action of left, right, up and down, each once */
 const FOUR_WAY_LAYOUT_RE = /^(effortless|recalled|reallyHard|hide)(,(effortless|recalled|reallyHard|hide)){3}$/;
 
-/** A swipe layout as usage statistics report it, today's or one from before decision 0030 */
+/** A swipe layout as usage statistics report it, today's or one from before decisions 0125 or 0030 */
 function isReportedLayout(value: unknown): value is string {
   if (typeof value !== 'string') return false;
-  return LAYOUT_RE.test(value) || (FOUR_WAY_LAYOUT_RE.test(value) && new Set(value.split(',')).size === 4);
+  const onceEach = new Set(value.split(',')).size === 4;
+  return LAYOUT_RE.test(value) || ((FOUR_WAY_LAYOUT_RE.test(value) || ACTION_LAYOUT_RE.test(value)) && onceEach);
 }
 
 /** Counters of every rating, today's three and the three from before decision 0030 */

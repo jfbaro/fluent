@@ -29,7 +29,7 @@ This document says what Fluent does today and the bar it must meet. Choices made
 | Rating | Missed it, Knew it or Know it by heart, given on either face ([0030](../decisions/0030-two-grade-study-card.md), [0059](../decisions/0059-card-turns-both-ways.md)) |
 | Hide | Removes a card from study without a rating; reversible in Library |
 | Daily plan | The cards set for today: due cards first, then new ones |
-| Swipe layout | Which of Missed it and Knew it each sideways swipe gives, on both faces |
+| Swipe layout | Which of Missed it, Knew it, Know it by heart and Hide card each of the four swipes gives, on both faces |
 | Release | One published version of the app and its content, named by a generation number |
 | Usage statistics | Daily counts, timings and error counts a phone uploads about once a day |
 
@@ -92,8 +92,8 @@ Blocking an account ends its sessions and takes precedence over a sign-in alread
    English, and back; every card starts in English, and nothing on the card moves
    ([0118](../decisions/0118-translation-assistance-in-english.md)). It does not repeat the expression as a heading, so the meaning and example
    have the room; a screen reader still hears the expression first.
-3. **Rate, from either face.** Both faces end with the same buttons: Missed it and Knew it side by side as the
-   swipe layout places them, then Know it by heart above Hide card, each with the arrow of its swipe. A button, a swipe or a key rates the card in one
+3. **Rate, from either face.** Both faces end with the same buttons: the actions of the left and right swipes side by side,
+   then those of up above down, as the swipe layout places them (by default Missed it, Knew it, Know it by heart and Hide card), each with the arrow of its swipe. A button, a swipe or a key rates the card in one
    local transaction, the card slides away to its side, the next card rises in, and a toast offers Undo for five
    seconds. Keys: Space or Enter turns the card, 1 Missed it, 2 Knew it, 3 Know it by heart, H hides, Z undoes,
    T shows or hides the translation on the back.
@@ -115,7 +115,7 @@ Blocking an account ends its sessions and takes precedence over a sign-in alread
 A failed save keeps the card on screen and says so. A rating never appears under the learner's finger before the
 card has settled, and a tap that turns the card cannot become a rating.
 
-## Gestures ([0030](../decisions/0030-two-grade-study-card.md), [0059](../decisions/0059-card-turns-both-ways.md), [0070](../decisions/0070-a-round-then-the-missed-cards.md), [0072](../decisions/0072-swipes-slide-away.md))
+## Gestures ([0030](../decisions/0030-two-grade-study-card.md), [0059](../decisions/0059-card-turns-both-ways.md), [0070](../decisions/0070-a-round-then-the-missed-cards.md), [0072](../decisions/0072-swipes-slide-away.md), [0125](../decisions/0125-the-four-swipes-are-the-learners-to-assign.md))
 
 | Default | Either face | FSRS grade |
 | --- | --- | --- |
@@ -126,7 +126,7 @@ card has settled, and a tap that turns the card cannot become a rating.
 | Down | Hide card, asking first as its button does | none |
 
 Up and down act only while the face's text fits the card; when it needs to scroll, up and down are the text's and
-the Know it by heart and Hide card buttons act. A swipe never turns the card: Missed it rates from the front as from
+the buttons of their actions act (by default Know it by heart and Hide card). A swipe never turns the card: Missed it rates from the front as from
 the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
 
 - The card follows the finger, flat on the screen, tilting a little sideways as a card held in the hand does (dragged
@@ -143,9 +143,9 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   scrolls it.
 - **Hints.** The guided first card (see First open) takes the place of the one-line hints. A learner who
   used the four swipes from before 0030 sees a short note about the ratings once.
-- **Swipe layout.** Settings › Swipe guide explains the four swipes and lets the learner swap the sides of Knew
-  it and Missed it; up always means Know it by heart and down Hide card. The buttons follow the swipes. Keyboard keys belong to
-  ratings and never move.
+- **Swipe layout.** Settings › Swipe guide explains the four swipes and lets the learner choose the action of each:
+  choosing one that another swipe has swaps the two, so every action keeps a swipe ([0125](../decisions/0125-the-four-swipes-are-the-learners-to-assign.md)).
+  The buttons follow the swipes. Keyboard keys belong to actions and never move. The layout stays on the phone.
 - **Back.** In the installed iPhone app, a drag from the left edge pulls the screen back and reveals the
   previous one, as in native apps. Android uses its system back gesture.
 

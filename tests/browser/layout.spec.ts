@@ -325,7 +325,7 @@ test(
     );
     await page.goto('/');
     await expect(page.locator('article.card .hero')).toContainText('lead a horse');
-    const controls = ['button.rating-left', 'button.rating-right', 'button.known', 'button.hide'];
+    const controls = ['button.rating-left', 'button.rating-right', 'button.extra-up', 'button.extra-down'];
     for (const control of controls) expect(await tappable(page, control), `front: ${control}`).toBe(true);
     await showMeaning(page);
     await page.waitForFunction(() => !document.querySelector('.card-copy'));
