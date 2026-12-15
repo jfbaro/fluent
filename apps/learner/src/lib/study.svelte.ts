@@ -23,6 +23,8 @@ import {
   pickNext,
   retrievability,
   review,
+  roomForMore,
+  startOfDay,
   studyContext
 } from './scheduler.ts';
 import { settings } from './settings.svelte.ts';
@@ -59,9 +61,19 @@ const READ_TRIES = 3;
 interface Plan {
   day: string;
   ids: string[];
-  /** New cards added today with Learn more, beyond the daily limit */
+  /** New cards added today beyond the daily limit, after the plan was done (decisions 0057 and 0110) */
   more?: number;
+  /** The learner chose Keep going today: rounds of new cards then come on their own while there is room (0110) */
+  extra?: boolean;
 }
+
+/** Today's answers by what they did, for the counter at the top (decision 0111): each answer counts, each hide too */
+export type Answers = Record<Outcome | 'hide', number>;
+
+const NO_ANSWERS: Answers = { missed: 0, knew: 0, known: 0, hide: 0 };
+
+/** The rating a saved grade stands for: 2 (Hard, never offered) counts as Knew it, 4 as Know it by heart */
+const outcomeOf = (grade: number): Outcome => (grade <= 1 ? 'missed' : grade >= 4 ? 'known' : 'knew');
 
 class Study {
   status = $state<StudyStatus>('loading');
@@ -72,9 +84,15 @@ class Study {
   checked = $state(false);
   /** Cards of today's plan rated today, of them all, and how many of those come back today (decision 0070) */
   progress = $state({ done: 0, total: 0, again: 0 });
+  /** Today's answers and hides, by what they did (decision 0111) */
+  answers = $state<Answers>({ ...NO_ANSWERS });
+  /** Today's plan is done: every card answered and none left to come back, or Keep going chosen (decision 0110) */
+  planDone = $state(false);
   nextDueAt = $state<number | null>(null);
-  /** Whether Learn more on All done has new cards left to add */
-  canLearnMore = $state(false);
+  /** Whether Keep going on All done has new cards to bring, with room for them (decision 0110) */
+  canKeepGoing = $state(false);
+  /** New cards are left, but the next days have no room for their reviews (decision 0110) */
+  noRoom = $state(false);
   canUndo = $state(false);
   /** Bumped on every state change so views can react to card-state edits */
   revision = $state(0);
@@ -87,6 +105,8 @@ class Study {
   private undoStack: Action[] = [];
   /** Today's ratings, oldest first: which card came when, for the cards that come back (decision 0070) */
   private rated: string[] = [];
+  /** The grade of each of today's ratings, in the order of `rated` */
+  private grades: number[] = [];
   private ratedDay = '';
   /** Whose order new cards come in: the account (decision 0070) */
   private orderSeed = '';
@@ -118,6 +138,7 @@ class Study {
     this.plan = plan ?? { day: '', ids: [] };
     this.level = level ?? (await this.levelFromHistory(db));
     await this.ensurePlan();
+    await this.moreIfDone();
     this.advance();
     this.scheduleSnapshot(0);
     document.addEventListener('visibilitychange', this.onVisibility);
@@ -130,6 +151,7 @@ class Study {
     this.states.clear();
     this.undoStack = [];
     this.rated = [];
+    this.grades = [];
     this.ratedDay = '';
     this.level = { ...START_LEVEL };
     this.status = 'loading';
@@ -161,10 +183,12 @@ class Study {
     }
     const away = this.hiddenSince ? Date.now() - this.hiddenSince : 0;
     this.hiddenSince = 0;
-    void this.ensurePlan().then(() => {
+    void this.ensurePlan().then(async () => {
       // After a long interruption return to recall, as the product guide requires.
       if (away > SCHEDULER_DEFAULTS.resumeToRecallAfterMs && this.face === 'answer') this.face = 'question';
-      if (this.status !== 'card') this.advance();
+      if (this.status === 'card') return;
+      await this.moreIfDone();
+      this.advance();
     });
   };
 
@@ -231,12 +255,15 @@ class Study {
     const day = dayKey(now);
     const todays = rebuild || this.plan.day !== day || this.ratedDay !== day ? await this.db.reviewsOn(day) : null;
     if (todays) {
-      this.rated = todays.sort((a, b) => a.at - b.at).map((r) => r.cardId);
+      todays.sort((a, b) => a.at - b.at);
+      this.rated = todays.map((r) => r.cardId);
+      this.grades = todays.map((r) => r.grade);
       this.ratedDay = day;
     }
     if (todays && (rebuild || this.plan.day !== day)) {
       const sameDay = this.plan.day === day;
       const more = sameDay ? (this.plan.more ?? 0) : 0;
+      const extra = sameDay && !!this.plan.extra;
       // Cards answered today stay in a plan made again, so its count never goes back
       const finished = sameDay ? this.plan.ids.filter((id) => answeredToday(this.states.get(id), now)) : [];
       const introduced = new Set(todays.filter((r) => !r.before || r.before.state === 0).map((r) => r.cardId)).size;
@@ -249,7 +276,7 @@ class Study {
         now,
         more
       });
-      this.plan = { day, ids: [...new Set([...finished, ...planned])], more };
+      this.plan = { day, ids: [...new Set([...finished, ...planned])], more, ...(extra && { extra }) };
     } else {
       this.plan = { ...this.plan, ids: extendPlan(this.plan.ids, this.states, now) };
     }
@@ -272,28 +299,57 @@ class Study {
   /** Rebuild today's plan, for example after the new-card limit changes. */
   async replan(): Promise<void> {
     await this.ensurePlan(true);
+    await this.moreIfDone();
     this.advance();
   }
 
   /**
-   * Learn more on All done: another round of new cards for today, for a learner who wants to keep going. The daily
-   * limit is a goal, not a wall (decision 0057).
+   * Keep going on All done: the daily limit is a goal, not a wall (decision 0057). A round of new cards comes now, and
+   * after it the next rounds come on their own, without stopping at All done, while the days ahead have room for
+   * their reviews (decision 0110).
    */
-  async learnMore(): Promise<void> {
+  async keepGoing(): Promise<void> {
     if (!this.db || this.status !== 'done') return;
     const day = this.plan.day;
     await this.ensurePlan();
-    // Past midnight the new day's plan is the next round
-    const fresh =
-      this.plan.day !== day
-        ? []
-        : this.chooseNew(await this.personalOrder(), SCHEDULER_DEFAULTS.moreNewCards, new Set(this.plan.ids));
-    if (fresh.length) {
-      this.plan = { ...this.plan, ids: [...this.plan.ids, ...fresh], more: (this.plan.more ?? 0) + fresh.length };
-      await this.db.setMeta('plan', $state.snapshot(this.plan));
-      usage.count('study.more');
+    // Past midnight the new day's plan comes first
+    if (this.plan.day === day) {
+      this.plan = { ...this.plan, extra: true };
+      if (await this.addRound()) usage.count('study.more');
     }
     this.advance();
+  }
+
+  /**
+   * Adds a round of new cards to today's plan when there is room for it (decision 0110). Returns whether any came;
+   * none come when the catalog has no more for this learner.
+   */
+  private async addRound(): Promise<boolean> {
+    if (!this.db || !roomForMore(this.states, Date.now())) return false;
+    const fresh = this.chooseNew(await this.personalOrder(), SCHEDULER_DEFAULTS.moreNewCards, new Set(this.plan.ids));
+    if (!fresh.length) return false;
+    this.plan = { ...this.plan, ids: [...this.plan.ids, ...fresh], more: (this.plan.more ?? 0) + fresh.length };
+    await this.db.setMeta('plan', $state.snapshot(this.plan));
+    return true;
+  }
+
+  /**
+   * After Keep going, the next round comes on its own when the plan runs out, before All done could show (decision
+   * 0110). Called before advance() wherever the plan may have run out.
+   */
+  private async moreIfDone(): Promise<void> {
+    if (!this.plan.extra || this.plan.day !== dayKey(Date.now())) return;
+    if (pickNext(this.plan.ids, this.states, Date.now(), this.rated).kind !== 'done') return;
+    if (await this.addRound()) usage.count('study.round');
+  }
+
+  /** Today's answers by what they did, and today's hides, for the counter (decision 0111) */
+  private countAnswers(now: number): Answers {
+    const answers = { ...NO_ANSWERS };
+    for (const grade of this.grades) answers[outcomeOf(grade)]++;
+    const today = startOfDay(now);
+    for (const s of this.states.values()) if (s.hidden && (s.hiddenAt ?? 0) >= today) answers.hide++;
+    return answers;
   }
 
   private advance(): void {
@@ -304,6 +360,8 @@ class Study {
     this.early = next.kind === 'card' && next.early;
     // A missed card that cannot come back yet waits for a later visit, so All done never shows cards to come back
     this.progress = next.kind === 'card' ? progress : { ...progress, again: 0 };
+    this.answers = this.countAnswers(now);
+    this.planDone = !!this.plan.extra || (next.kind === 'done' && progress.total > 0);
     if (next.kind === 'card') {
       if (this.currentId !== next.id) {
         this.currentId = next.id;
@@ -317,7 +375,13 @@ class Study {
       this.status = next.kind;
       if (next.kind === 'done') {
         this.nextDueAt = whenNextDue(this.states, now, this.rated);
-        void this.personalOrder().then((personal) => (this.canLearnMore = this.chooseNew(personal, 1).length > 0));
+        void this.personalOrder().then((personal) => {
+          const left = this.chooseNew(personal, 1, new Set(this.plan.ids)).length > 0;
+          const room = roomForMore(this.states, Date.now());
+          this.canKeepGoing = left && room;
+          if (left && !room && !this.noRoom && this.plan.extra) usage.count('study.noRoom');
+          this.noRoom = left && !room;
+        });
         if (this.progress.total > 0 && this.doneCountedFor !== this.plan.day) {
           this.doneCountedFor = this.plan.day;
           usage.count('study.done');
@@ -409,6 +473,7 @@ class Study {
       else if (before?.memory?.state === 2) usage.recalled(grade === 1);
       this.states.set(id, saved.card);
       this.rated.push(id);
+      this.grades.push(grade);
       this.push({
         kind: 'rate',
         cardId: id,
@@ -428,6 +493,7 @@ class Study {
       }
       if (this.planStale) await this.refreshPlan();
       this.currentId = null;
+      await this.moreIfDone();
       this.advance();
       this.scheduleSnapshot();
       return true;
@@ -462,6 +528,7 @@ class Study {
       usage.count('hide.count');
       if (id === this.currentId) this.currentId = null;
       if (this.planStale) await this.refreshPlan();
+      await this.moreIfDone();
       this.advance();
       return true;
     } catch {
@@ -526,12 +593,17 @@ class Study {
     else this.states.delete(action.cardId);
     if (action.kind === 'rate') {
       const at = this.rated.lastIndexOf(action.cardId);
-      if (at >= 0) this.rated.splice(at, 1);
+      if (at >= 0) {
+        this.rated.splice(at, 1);
+        this.grades.splice(at, 1);
+      }
       if (level) this.level = level;
       else if (action.level) void this.relevel(this.db);
     }
     if (!this.plan.ids.includes(action.cardId)) this.plan.ids.push(action.cardId);
     this.progress = countProgress(this.plan.ids, this.states, Date.now(), this.rated);
+    this.answers = this.countAnswers(Date.now());
+    this.planDone = !!this.plan.extra;
     this.currentId = action.cardId;
     this.face = action.face;
     this.checked = action.checked;
@@ -576,10 +648,13 @@ class Study {
     if (this.status === 'card') {
       this.planStale = true;
       this.progress = countProgress(this.plan.ids, this.states, Date.now(), this.rated);
+      this.answers = this.countAnswers(Date.now());
       this.revision++;
       return;
     }
-    void this.refreshPlan().then(() => this.advance());
+    void this.refreshPlan()
+      .then(() => this.moreIfDone())
+      .then(() => this.advance());
   }
 
   private async refreshPlan(): Promise<void> {

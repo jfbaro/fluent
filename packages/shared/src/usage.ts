@@ -87,7 +87,7 @@ export interface UsageContext {
   learned?: number;
   /** Cards of today's plan done, as the progress ring counts them, the last time the plan changed that day */
   planDone?: number;
-  /** Cards in today's plan as the progress ring counts them at that moment (hidden left out, Learn 10 more added) */
+  /** Cards in today's plan as the progress ring counts them at that moment (hidden left out, Keep going rounds added) */
   planTotal?: number;
 }
 
@@ -133,7 +133,8 @@ export const COUNTED_CHOICES = [
   'shareUsage',
   'listenThink',
   'listenSpeed',
-  'listenGuidance'
+  'listenGuidance',
+  'listenShuffle'
 ] as const;
 export type CountedChoice = (typeof COUNTED_CHOICES)[number];
 

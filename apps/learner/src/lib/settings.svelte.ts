@@ -57,7 +57,9 @@ export interface Preferences {
   listenIntroHeard: boolean;
   /** A Listen session has played: from then on Listen stays open even with fewer than five missed expressions */
   listenStarted: boolean;
-  /** Progress sync runs on its own (decision 0114); off, only Sync now sends and receives. Each phone's own choice. */
+  /** Listen plays the missed expressions in a shuffled order instead of hardest first (decision 0099) */
+  listenShuffle: boolean;
+  /** Progress goes to the account on its own (decision 0114); off, only Save now sends it. Each phone's own choice. */
   autoSync: boolean;
   /** When each study setting that syncs was chosen, so the latest choice wins on every phone (decision 0115) */
   syncAt: SettingTimes;
@@ -108,6 +110,7 @@ const DEFAULTS: Preferences = {
   listenGuidance: 'auto',
   listenIntroHeard: false,
   listenStarted: false,
+  listenShuffle: false,
   autoSync: true,
   syncAt: {}
 };
@@ -125,6 +128,7 @@ function validListen(p: Preferences): void {
   if (!THINK_CHOICES.includes(p.listenThink)) p.listenThink = DEFAULTS.listenThink;
   if (!SPEED_CHOICES.includes(p.listenSpeed)) p.listenSpeed = DEFAULTS.listenSpeed;
   if (!['auto', 'guided', 'minimal'].includes(p.listenGuidance)) p.listenGuidance = DEFAULTS.listenGuidance;
+  if (typeof p.listenShuffle !== 'boolean') p.listenShuffle = DEFAULTS.listenShuffle;
 }
 
 const THEME_KEY = 'fluent.appearance';

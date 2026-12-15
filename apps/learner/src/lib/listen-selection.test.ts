@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { difficulties } from './difficulty.ts';
-import { listenList, listenUnlock } from './listen-selection.ts';
+import { catalogOrder, HARD_ONLY, listenList, listenUnlock, ratingFacts, seededShuffle } from './listen-selection.ts';
 
 type Grade = 1 | 3 | 4;
 interface R {
@@ -119,5 +119,83 @@ describe('Listen list', () => {
     const eligible = (id: string) => id === 'a';
     expect(ids(listenList(rows, eligible))).toEqual(['a']);
     expect(listenList([], eligible)).toEqual([]);
+  });
+});
+
+describe('Listen catalog order (decision 0099)', () => {
+  // The catalog's own mix: 718 very difficult, 1,321 difficult, 847 medium and 346 basic cards
+  const catalog = [
+    ...Array.from({ length: 718 }, (_, k) => ({ i: `vd${k}`, d: 4 as const })),
+    ...Array.from({ length: 1321 }, (_, k) => ({ i: `d${k}`, d: 3 as const })),
+    ...Array.from({ length: 847 }, (_, k) => ({ i: `m${k}`, d: 2 as const })),
+    ...Array.from({ length: 346 }, (_, k) => ({ i: `b${k}`, d: 1 as const }))
+  ];
+  const easy = (id: string) => id.startsWith('m') || id.startsWith('b');
+
+  it('plays every card once, only very difficult and difficult ones for the first 30%', () => {
+    const order = catalogOrder(catalog, 42);
+    expect(order).toHaveLength(catalog.length);
+    expect(new Set(order).size).toBe(catalog.length);
+    const cut = Math.floor(order.length * HARD_ONLY);
+    expect(order.slice(0, cut).filter(easy)).toEqual([]);
+  });
+
+  it('then brings easier cards in a few at first and more and more toward the end', () => {
+    const order = catalogOrder(catalog, 42);
+    const share = (from: number, to: number) => {
+      const part = order.slice(Math.floor(order.length * from), Math.floor(order.length * to));
+      return part.filter(easy).length / part.length;
+    };
+    // Just after 30%, about one in fifteen; by the last tenth, nearly all.
+    expect(share(0.3, 0.4)).toBeGreaterThan(0.03);
+    expect(share(0.3, 0.4)).toBeLessThan(0.12);
+    expect(share(0.5, 0.6)).toBeGreaterThan(share(0.3, 0.4));
+    expect(share(0.7, 0.8)).toBeGreaterThan(share(0.5, 0.6));
+    expect(share(0.9, 1)).toBeGreaterThan(0.8);
+  });
+
+  it('mixes very difficult and difficult cards from the start, in an order the seed fixes', () => {
+    const order = catalogOrder(catalog, 42);
+    const first = order.slice(0, 100);
+    expect(first.some((id) => id.startsWith('vd'))).toBe(true);
+    expect(first.some((id) => id.startsWith('d'))).toBe(true);
+    expect(catalogOrder(catalog, 42)).toEqual(order);
+    expect(catalogOrder(catalog, 43)).not.toEqual(order);
+  });
+
+  it('keeps the order of the cards left when some leave the catalog', () => {
+    const order = catalogOrder(catalog, 7);
+    const fewer = catalogOrder(
+      catalog.filter((c) => c.i !== order[0] && c.i !== order[5]),
+      7
+    );
+    expect(fewer.filter((id) => !easy(id))).toEqual(
+      order.filter((id) => !easy(id) && id !== order[0] && id !== order[5])
+    );
+  });
+
+  it('copes with a catalog of only one kind, or none', () => {
+    expect(catalogOrder([{ i: 'a', d: 1 }, { i: 'b' }], 1).sort()).toEqual(['a', 'b']);
+    expect(catalogOrder([{ i: 'a', d: 4 }], 1)).toEqual(['a']);
+    expect(catalogOrder([], 1)).toEqual([]);
+  });
+
+  it('shuffles the same way for the same seed', () => {
+    expect(seededShuffle(['a', 'b', 'c', 'd'], 3)).toEqual(seededShuffle(['d', 'c', 'b', 'a'], 3));
+  });
+});
+
+describe('Listen rating facts', () => {
+  it('finds each card’s latest miss, at any rating of the day', () => {
+    const rows = history({ a: [1, 3], b: [3] });
+    rows.push({ id: 99, cardId: 'a', grade: 1, at: T0 + 5000, day: dayKey(0) });
+    const { missedAt } = ratingFacts(rows);
+    expect(missedAt.get('a')).toBe(T0 + 5000);
+    expect(missedAt.has('b')).toBe(false);
+  });
+
+  it('leaves a card out while its latest rating is Know it by heart', () => {
+    const rows = history({ a: [4, 1], b: [1, 4], c: [3] });
+    expect([...ratingFacts(rows).byHeart]).toEqual(['a']);
   });
 });

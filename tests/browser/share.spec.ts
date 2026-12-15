@@ -146,7 +146,7 @@ test.describe('invitation after a strong day', () => {
     // Earlier prompts already answered, so only the invitation can appear.
     await context.addInitScript(() => {
       if (!localStorage.getItem('fluent.prompts'))
-        localStorage.setItem('fluent.prompts', JSON.stringify({ installSnoozes: 3, remindersAsked: true }));
+        localStorage.setItem('fluent.prompts', JSON.stringify({ installSnoozes: 3 }));
     });
     await fakePhone(context, true);
   });
