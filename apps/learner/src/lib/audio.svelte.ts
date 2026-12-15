@@ -121,6 +121,8 @@ class Player {
   private async playRecording(src: string, key: string, heard: () => void, auto = false): Promise<void> {
     this.el ??= new Audio();
     const el = this.el;
+    // A recording a tap started has let this element play on its own from now on
+    if (!auto) this.unlocked = true;
     el.preload = 'auto';
     el.src = src;
     el.playbackRate = settings.prefs.speed;
@@ -167,3 +169,12 @@ class Player {
 }
 
 export const player = new Player();
+
+/**
+ * A phone plays sound that no tap started only once a tap has played some (iOS Safari above all). With Play
+ * automatically on, the first tap anywhere in the app lets it, so the first card's expression can play as it arrives
+ * even when the learner came to Study through its tab or after switching the option on (decision 0129, R137).
+ */
+export function allowSoundOnTap(): void {
+  if (settings.prefs.autoPlayExpression || settings.prefs.autoPlayMeaning) player.unlock();
+}
