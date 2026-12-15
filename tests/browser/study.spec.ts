@@ -660,15 +660,16 @@ test.describe('rating', () => {
     expect(await savedGrades(page), 'Know it by heart is the FSRS grade Easy').toEqual([1, 3, 4, 4]);
   });
 
-  test('a tap that lands on a rating button while the card is still turning does not rate', async ({
+  test('the second tap of a double tap that turned the card neither rates it nor turns it back (decision 0134)', async ({
     learner: { page }
   }) => {
+    // Since 0134 only a tap at the place of the one that turned the card is ignored; a tap elsewhere is a new intent
+    // and counts at once (R146)
     const term = await heroText(page);
-    await page.keyboard.press(' ');
-    const at = await page.locator('article.card button.rating-right').evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-    });
+    await cardAtRest(page);
+    const box = (await page.locator('article.card .hero').boundingBox())!;
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    await page.mouse.click(at.x, at.y);
     await page.mouse.click(at.x, at.y);
     await wait(600);
     expect(await heroText(page)).toBe(term);
