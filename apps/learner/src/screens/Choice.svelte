@@ -21,6 +21,8 @@
     options: { value: string | number; label: string }[];
     /** The option shown as chosen, when it is not simply the preference's value */
     chosen?: string | number;
+    /** A line of explanation under the list */
+    note?: string;
     /** A switch above the list, which the list follows: shown only while it is on (Translation assistance, 0118) */
     switch?: { label: string; note: string; on: boolean; onchange: (on: boolean) => void };
   };
@@ -33,6 +35,7 @@
         sections: [
           {
             key: 'appearance',
+            note: t('appearanceNote'),
             options: [
               { value: 'auto', label: t('automatic') },
               { value: 'day', label: t('day') },
@@ -124,6 +127,7 @@
               </li>
             {/each}
           </ul>
+          {#if s.note}<p class="caption note">{s.note}</p>{/if}
         {/if}
       {/each}
     </div>
@@ -131,6 +135,9 @@
 </div>
 
 <style>
+  .note {
+    margin: 14px 4px 0;
+  }
   .row {
     min-height: 60px;
     font-size: var(--fs-row);

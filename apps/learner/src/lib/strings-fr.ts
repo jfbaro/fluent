@@ -306,6 +306,8 @@ const dictionary: Dictionary = {
   day: 'Jour',
   night: 'Nuit',
   automatic: 'Automatique',
+  appearanceNote:
+    'Automatique suit le mode clair ou sombre de votre téléphone. Jour et Nuit restent tels que vous les choisissez, dans ce navigateur ou cette app seulement.',
   deviceLanguage: 'Langue de l’appareil',
   meaningLanguage: 'Langue du sens',
   translateTo: 'Traduire en',

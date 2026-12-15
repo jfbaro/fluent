@@ -139,6 +139,9 @@ function validListen(p: Preferences): void {
 }
 
 const THEME_KEY = 'fluent.appearance';
+/** The page colour in each look, as in tokens.css; the browser bar and the launch screen use it */
+const PAGE_DAY = '#eef0f5';
+const PAGE_NIGHT = '#0b0b10';
 
 /** Night is showing: the learner chose it, or chose Automatic while the phone is in dark mode */
 export function nightShown(value: Appearance): boolean {
@@ -149,8 +152,11 @@ function applyAppearance(value: Appearance): void {
   const root = document.documentElement;
   if (value === 'auto') root.removeAttribute('data-theme');
   else root.setAttribute('data-theme', value);
-  const pageColor = nightShown(value) ? '#0b0b10' : '#eef0f5';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', pageColor);
+  // Automatic keeps each look's own colour (the tags' media queries pick one as the phone changes); Day or Night
+  // chosen here must win over the phone, so both tags take that colour
+  const [light, dark] = document.querySelectorAll('meta[name="theme-color"]');
+  light?.setAttribute('content', value === 'night' ? PAGE_NIGHT : PAGE_DAY);
+  dark?.setAttribute('content', value === 'day' ? PAGE_DAY : PAGE_NIGHT);
   try {
     localStorage.setItem(THEME_KEY, value);
   } catch {
