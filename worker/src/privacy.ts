@@ -1,8 +1,8 @@
 /**
  * The public privacy policy at /privacy, linked from Google's sign-in screen (decision 0022). It is served by
  * the Worker, not by the learner app, so it opens without signing in and without the app. Keep it in step with
- * decisions 0114 (progress kept in the learner's account; it replaces 0002), 0011 (usage statistics), 0013 (Ko-fi),
- * 0014 (sign-up protection), 0022 (Google sign-in) and 0107 (Resend emails codes).
+ * decisions 0114 (progress kept in the learner's account; it replaces 0002), 0011 (usage statistics), 0116 (faults
+ * ride with them), 0013 (Ko-fi), 0014 (sign-up protection), 0022 (Google sign-in) and 0107 (Resend emails codes).
  */
 
 const HEAD = `<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -35,8 +35,10 @@ tap Save now. A backup file you make is a file you keep yourself.</p>
     within a day), and for each device you sign in on, a session that lasts up to 180 days. Codes and session
     keys are stored only as one-way fingerprints.</li>
   <li><strong>Usage statistics</strong>, unless you turn them off in Settings › Advanced: one summary per phone per
-    day with counts and timings (for example how many cards were rated, how fast the app opened, which errors
-    happened), and the phone's general settings. Never which card, card text, your notes or anything you type.</li>
+    day with counts and timings (for example how many cards were rated and how fast the app opened), the phone's
+    general settings, its browser and system with their main version numbers (for example Safari 26 on iOS 26), and
+    the faults that happened: the kind of error, its one-word name and the place in Fluent's own code where it
+    happened, never its message. Never which card, card text, your notes or anything you type.</li>
   <li><strong>The copy of your progress</strong>, unless you turn it off: the changes your phones send, as they
     happened (a rating with its card and time, an expression you added, a card you hid), kept with your account
     until it is deleted. Fluent's own use of it is to give it back to your phones.</li>
@@ -62,7 +64,8 @@ ads, sells nothing about you and shares nothing with anyone else.</p>
 
 <h2>Your choices</h2>
 <ul>
-  <li>Turn usage statistics off in Settings › Advanced; the days not yet sent are deleted.</li>
+  <li>Turn usage statistics off in Settings › Advanced: nothing more is sent, not even the days recorded but not
+    sent yet. They stay on your phone.</li>
   <li>Turn the copy of your progress off in Settings › Account &amp; backup. What is already in your account stays
     there until your account is deleted.</li>
   <li>Sign out in Settings › Account. Your study data stays on the phone for when you sign in again.</li>

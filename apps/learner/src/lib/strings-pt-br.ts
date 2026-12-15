@@ -13,6 +13,7 @@ const dictionary: Dictionary = {
   sendCode: 'Enviar código',
   checkEmailTitle: 'Confira seu email',
   codeLead: 'Digite o código de 6 dígitos enviado para',
+  openMailbox: 'Abrir o {name}',
   codeLabel: 'Código de acesso',
   signIn: 'Entrar',
   resendCode: 'Reenviar código',

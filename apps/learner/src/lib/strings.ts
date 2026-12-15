@@ -13,6 +13,7 @@ export const en = {
   sendCode: 'Send code',
   checkEmailTitle: 'Check your email',
   codeLead: 'Enter the 6-digit code sent to',
+  openMailbox: 'Open {name}',
   codeLabel: 'One-time code',
   signIn: 'Sign in',
   resendCode: 'Resend code',

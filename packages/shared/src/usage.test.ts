@@ -3,6 +3,7 @@ import {
   daypart,
   addCount,
   addError,
+  addFault,
   addTiming,
   bucketOf,
   emptyDay,
@@ -11,10 +12,12 @@ import {
   ratingsIn,
   sanitizeDay,
   COUNTED_CHOICES,
+  FAULT_KINDS,
   MAX_ERRORS,
+  MAX_FAULTS,
   USAGE_SCHEMA
 } from './usage.ts';
-import { COUNTER_NOTES } from './usage-notes.ts';
+import { COUNTER_NOTES, FAULT_NOTES } from './usage-notes.ts';
 
 describe('usage summaries', () => {
   it('buckets timings by inclusive upper bound, with an open last bucket', () => {
@@ -172,5 +175,104 @@ describe('statistics from decision 0064', () => {
     const letters = (i: number) => String.fromCharCode(97 + Math.floor(i / 26), 97 + (i % 26));
     for (let i = 0; i < 200; i++) addCount(day, `screen.${letters(i)}`);
     expect(Object.keys(sanitizeDay(JSON.parse(JSON.stringify(day)))?.counters ?? {})).toHaveLength(200);
+  });
+});
+
+describe('faults (decision 0116)', () => {
+  const fault = { kind: 'script', name: 'TypeError', where: 'index-B1c2D3e4.js:1:2345', generation: 12 } as const;
+  const roundTrip = (day: unknown) => sanitizeDay(JSON.parse(JSON.stringify(day)));
+
+  it('adds one fault to the same kind, name, place and release, and keeps at most twenty a day', () => {
+    const day = emptyDay('2026-12-14');
+    addFault(day, fault);
+    addFault(day, fault, 2);
+    addFault(day, { ...fault, generation: 13 });
+    expect(day.faults).toEqual([
+      { ...fault, count: 3 },
+      { ...fault, generation: 13, count: 1 }
+    ]);
+    for (let i = 0; i < 30; i++) addFault(day, { ...fault, where: `index-B1c2D3e4.js:1:${i}` });
+    expect(day.faults).toHaveLength(MAX_FAULTS);
+    addFault(day, fault, 0);
+    expect(day.faults?.[0]?.count).toBe(3);
+  });
+
+  it('merges faults, and reads a day stored before faults or errors existed', () => {
+    const a = emptyDay('2026-12-14');
+    addFault(a, fault);
+    const b = emptyDay('2026-12-14');
+    addFault(b, fault, 4);
+    addFault(b, { kind: 'crash', name: '', where: 'study', generation: 12 });
+    const old = { ...emptyDay('2026-12-14') } as Partial<ReturnType<typeof emptyDay>>;
+    delete old.errors;
+    const merged = mergeDay(mergeDay(a, b), old as ReturnType<typeof emptyDay>);
+    expect(merged.faults).toEqual([
+      { ...fault, count: 5 },
+      { kind: 'crash', name: '', where: 'study', generation: 12, count: 1 }
+    ]);
+  });
+
+  it('keeps a fault only when every field fits its pattern, so no text, address or stack gets through', () => {
+    const day = emptyDay('2026-12-14');
+    const ok = [
+      fault,
+      { kind: 'worker', name: '', where: 'sw.js:1:300', generation: 0 },
+      { kind: 'offline', name: 'TypeError', where: 'assets', generation: 9 },
+      { kind: 'launch', name: '', where: '', generation: 12 }
+    ];
+    const bad = [
+      { ...fault, kind: 'other' },
+      { ...fault, name: 'Cannot read properties of undefined' },
+      { ...fault, name: 'typeError' },
+      { ...fault, where: 'https://fluent.example/assets/index.js:1:2' },
+      { ...fault, where: 'jean@example.com' },
+      { ...fault, where: 'index.js' },
+      { ...fault, where: 'Study' },
+      { ...fault, generation: -1 },
+      { ...fault, generation: 1.5 },
+      { ...fault, count: 0 },
+      { ...fault, count: 2.5 },
+      'TypeError',
+      null
+    ];
+    const raw = {
+      ...day,
+      faults: [
+        ...ok.map((f) => ({ ...f, count: 2 })),
+        ...bad.map((f) => (typeof f === 'object' && f ? { count: 1, ...f } : f))
+      ]
+    };
+    expect(roundTrip(raw)?.faults).toEqual(ok.map((f) => ({ ...f, count: 2 })));
+  });
+
+  it('reads at most twenty faults from a phone', () => {
+    const raw = {
+      ...emptyDay('2026-12-14'),
+      faults: Array.from({ length: 40 }, (_, i) => ({ ...fault, where: `index-B1c2D3e4.js:1:${i}`, count: 1 }))
+    };
+    expect(roundTrip(raw)?.faults).toHaveLength(MAX_FAULTS);
+  });
+
+  it('keeps the browser, the system and what an update waits for, in their short forms only', () => {
+    const day = emptyDay('2026-12-14');
+    day.context = { browser: 'safari 26', os: 'ios 26', updateWaits: 'space' };
+    expect(roundTrip(day)?.context).toEqual({ browser: 'safari 26', os: 'ios 26', updateWaits: 'space' });
+    const odd = {
+      ...day,
+      context: {
+        browser: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X)',
+        os: 'ios 18.6.2',
+        updateWaits: 'later'
+      }
+    };
+    expect(roundTrip(odd)?.context).toEqual({});
+    expect(roundTrip({ ...day, context: { browser: 'chrome', os: 'android' } })?.context).toEqual({
+      browser: 'chrome',
+      os: 'android'
+    });
+  });
+
+  it('explains every kind of fault', () => {
+    expect(Object.keys(FAULT_NOTES).sort()).toEqual([...FAULT_KINDS].sort());
   });
 });
