@@ -306,7 +306,6 @@
   const SIDE_EXITS: readonly Exit[] = ['left', 'right'];
   const LEVEL_EXITS: readonly Exit[] = ['up', 'down'];
   const keyOf = (action: Action) => (action === 'hide' ? HIDE_KEY : RATING_KEYS[action]);
-  const actionProps = (way: Exit) => ({ 'aria-keyshortcuts': keyOf(actionOf(layout, way)) });
 
   /** A button does what its swipe does: rates, or hides the card (which asks first) */
   function act(e: MouseEvent, way: Exit): void {
@@ -788,7 +787,11 @@
             }}
           >
             {#each SIDE_EXITS as way (way)}
-              <button class="rating rating-{way}" {...actionProps(way)} onclick={(e) => act(e, way)}>
+              <button
+                class="rating rating-{way}"
+                aria-keyshortcuts={keyOf(actionOf(layout, way))}
+                onclick={(e) => act(e, way)}
+              >
                 {@render swipeName(way, 2.2)}
               </button>
             {/each}
@@ -807,7 +810,11 @@
           <!-- Up above down, as the swipes go, in one type with their arrows in one column (R99) -->
           <div class="extras" class:quiet={tipStep === 1}>
             {#each LEVEL_EXITS as way (way)}
-              <button class="extra extra-{way}" {...actionProps(way)} onclick={(e) => act(e, way)}>
+              <button
+                class="extra extra-{way}"
+                aria-keyshortcuts={keyOf(actionOf(layout, way))}
+                onclick={(e) => act(e, way)}
+              >
                 {@render swipeName(way, 2.2)}
               </button>
             {/each}
