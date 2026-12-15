@@ -304,48 +304,27 @@ test.describe('faces', () => {
     ['front', 'back'],
     ['back', 'front']
   ] as const) {
-    test(`a tap turns the card from its ${from} to its ${to}: its words fly up and fade, the other face rises in, the card and its buttons stay still, then one card is left at rest (0100)`, async ({
+    test(`a tap turns the card like a coin (0127) from its ${from} to its ${to}, then leaves one card at rest`, async ({
       learner: { page }
     }) => {
       if (from === 'back') await showMeaning(page);
       await cardAtRest(page);
-      // Every motion started on the card, kept as it starts: a turn is too quick to sample
-      await page.evaluate(() => {
-        const animate = Element.prototype.animate;
-        const log: { part: string; frames: string[] }[] = [];
-        (window as unknown as { __motions: typeof log }).__motions = log;
-        Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
-          const part = this.matches('.card-copy .reading')
-            ? 'leaving'
-            : this.matches('article.card .reading')
-              ? 'coming'
-              : this.closest('.stage')
-                ? 'card'
-                : '';
-          if (part) log.push({ part, frames: (args[0] as Keyframe[]).map((f) => `${f.transform} ${f.opacity}`) });
-          return animate.apply(this, args);
-        };
-      });
       await page.locator(from === 'front' ? 'article.card .hero' : 'article.card .meaning').click();
+      const turning = await page.locator('article.card').evaluate((el) =>
+        el.getAnimations().some((a) => {
+          const frames = (a.effect as KeyframeEffect).getKeyframes();
+          return frames.some((f) => String(f.transform).includes('rotateY'));
+        })
+      );
+      expect(turning).toBe(true);
+      await expect(page.locator('.card-copy')).toHaveCount(1);
       await expect(page.locator('.card-copy')).toHaveAttribute('aria-hidden', 'true');
       await expect(page.locator('.card-copy')).toHaveCount(0);
-      const motions = await page.evaluate(
-        () => (window as unknown as { __motions: { part: string; frames: string[] }[] }).__motions
-      );
-      expect(motions.map((m) => m.part).sort(), 'only the words move').toEqual(['coming', 'leaving']);
-      const [leaving, coming] = ['leaving', 'coming'].map((part) => motions.find((m) => m.part === part)!.frames);
-      expect(leaving, 'the face it leaves flies up as it fades').toEqual([
-        'translate3d(0, 0px, 0) 1',
-        expect.stringMatching(/^translate3d\(0, -\d+px, 0\) 0$/)
-      ]);
-      expect(coming, 'the other face rises into its place').toEqual([
-        expect.stringMatching(/^translate3d\(0, \d+px, 0\) 0$/),
-        'translate3d(0, 0px, 0) 1'
-      ]);
       await expect(page.locator('article.card')).toHaveCount(1);
       await expect(page.locator('article.card')).toHaveAttribute('data-face', to === 'back' ? 'answer' : 'question');
-      for (const part of ['article.card', 'article.card .reading'])
-        await expect.poll(() => page.locator(part).evaluate((el) => getComputedStyle(el).transform)).toBe('none');
+      await expect
+        .poll(() => page.locator('article.card').evaluate((el) => getComputedStyle(el).transform))
+        .toBe('none');
     });
   }
 
