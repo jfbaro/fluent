@@ -44,6 +44,8 @@
     "admin:break-glass": "node tools/release/admin-break-glass.mjs",
     "email:test": "node tools/release/send-test-email.mjs",
     "audio:plan": "python3 tools/audio/generate_audio.py plan",
+    "audio:archive": "python3 tools/audio/generate_audio.py archive",
+    "audio:restore": "python3 tools/audio/generate_audio.py restore",
     "setup:cloudflare": "node tools/release/setup-cloudflare.mjs",
     "setup:promote": "node tools/release/setup-promote.mjs",
     "deploy": "node tools/release/deploy.mjs",

@@ -17,10 +17,14 @@ coverage/
 !.fluent/.gitkeep
 
 # Audio production: recordings, samples, check results and the character count stay on the Mac (archived in
-# Google Drive, published to R2), never in Git
+# Google Drive with npm run audio:archive, published to R2), never in Git (decision 0146). The welcome clip and the
+# test tones are the only sound files Git tracks (tools/quality/no-recordings.test.mjs).
 /audio/
 __pycache__/
 content/audio/*.mp3
+*.wav
+*.flac
+fluent-recordings-*.tar
 
 # OS and editor noise
 .DS_Store
