@@ -47,6 +47,7 @@ npm run render:screens                   # every screen with a month of history,
 npm run render:link-preview              # the link preview image, after a change to the study card's look
 npm run render:pix-qr                    # the Pix QR code, after a change to the Pix key (decision 0080)
 npm run test:perf                        # frame pacing with a slowed CPU
+npm run test:perf:sync                   # saving a long history to the account with a slowed CPU (decision 0114)
 npm run test:network                     # requests, bytes and waits behind a stand-in Cloudflare edge (decision 0073)
 npm run test:lighthouse                  # Lighthouse on a phone and installability, against npm run dev
 npm run check:size                       # download size budgets (after npm run build)

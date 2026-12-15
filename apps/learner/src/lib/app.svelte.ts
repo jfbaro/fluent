@@ -127,7 +127,7 @@ class AppState {
     const account = this.account;
     if (!db || !account) return;
     try {
-      const [reviews, days] = await Promise.all([db.all<ReviewRecord>('reviews'), usageRecords(account.id)]);
+      const [reviews, days] = await Promise.all([db.allReviews(), usageRecords(account.id)]);
       const profile = buildProfile({
         reviews,
         days: days.map((d) => d.data),

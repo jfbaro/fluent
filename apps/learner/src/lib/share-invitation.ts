@@ -50,7 +50,7 @@ export async function invitationDue(
   now = Date.now()
 ): Promise<boolean> {
   if (!finishedHere || otherOffer || readPrompts().shareInvited) return false;
-  return strongDay(await db.all<ReviewRecord>('reviews'), dayKey(now));
+  return strongDay(await db.allReviews(), dayKey(now));
 }
 
 /** The invitation is on screen: it is never shown again on this phone */

@@ -14,11 +14,11 @@ their progress for changing phones, not as sync between phones.
 
 **Decision.**
 
-- **What the learner sees.** Settings › Account & backup has a section, "Progress saved in your account" (one string,
-  `accountProgress`, so the name changes in one line): a switch **Save automatically**, on by default and each phone's
-  own choice; **Last saved**; and **Save now**, which works with the switch off too. Offline, signed out, a newer
-  Fluent needed, or a failed try each say so in plain words. The backup file stays below it, for those who want a
-  copy of their own.
+- **What the learner sees.** Settings › Account & backup has a section, "Save progress to the cloud" (the owner's
+  choice on 15 December; one string, `accountProgress`, so the name changes in one line): a switch **Save
+  automatically**, on by default and each phone's own choice; **Last saved**; and **Save now**, which works with the
+  switch off too. Offline, signed out, a newer Fluent needed, or a failed try each say so in plain words. The backup
+  file stays below it, for those who want a copy of their own.
 - **A new phone.** Signing in on a phone with nothing stored (a new phone, a reinstall, storage the browser cleared)
   fetches the account's progress before the first card, for at most 15 seconds; the rest keeps coming after it,
   and a slow account never keeps the learner from studying. Signed in, a phone that has history does not wait.
@@ -39,6 +39,14 @@ their progress for changing phones, not as sync between phones.
   A round only sends what is new and brings what other phones sent. A failed round changes nothing: it is done again,
   after 30 seconds, then doubling up to 15 minutes; a session that ended stops the automatic rounds until the learner
   signs in again; the Worker's request to wait is obeyed. Two tabs share one round (Web Locks).
+- **A long history.** Ratings from before this decision have no memory after them. The first rounds give each one its
+  memory, a few cards at a time so that nothing holds the screen, and send them in batches of at most 400 changes and
+  64 KiB. An automatic run does up to 20 rounds; when more is waiting, the next run follows 10 seconds later while the
+  app is on screen (up to 20 runs in a row, then the usual 5 minutes), so two years of study reach the account within
+  about half a minute of use instead of 5 minutes per 20 rounds. Save now keeps going until nothing is left and never
+  says "saved" when it stopped short: it says the save failed. Every read of the whole history (the profile, Progress,
+  the share invitation, Listen's start) goes through `UserDb.allReviews()`, which reads it in parts of 500 so that
+  the page is never held for a whole store at once.
 - **The Worker** stores each batch of changes once, numbered per account, after checking every change; it never
   merges or changes them (one table, `progress_batches`, migration 0009; one endpoint, `POST /api/v1/progress/sync`,
   which sends and receives in one request). A batch has a random id, so one sent twice is stored once. A phone reads
@@ -68,9 +76,19 @@ job). Background Sync or Periodic Sync (not on iOS, which is where the loss happ
 - The privacy page, `AGENTS.md`, the commandments, the requirements and the pull request template say what is kept.
 - 0089's backup reminder shows only when the progress has not reached the account for a week (the switch is off or
   the sync does not work), so it comes up for exactly those who have no other copy.
-- Download size: the learner's launch scripts grow by about 4 KB gzipped (the queue, written on the way to every
-  rating) and the lazy scripts by about 8 KB (the merge and the engine, loaded after the first card). The budgets in
-  `tools/quality/budgets.json` rise by 3 and 11 KB for it.
+- Measured (`npm run test:perf:sync`, headless Chromium, CPU slowed four times, 1,600 cards and 20,000 ratings from the
+  release before sync, 30 seconds of answering): with Save automatically off, p95 frame 16.7 ms and one long task of
+  64 ms (the history read at launch, which was there before). With it on, the first upload of everything took 30
+  requests and about 7 MB, was all on the server after 26 seconds, and added 3 long tasks (the longest 125 ms) and a
+  p95 of 16.8 ms; an answer was stored in a median of 54 ms (slowest 118 ms). A new phone signed in to that account
+  showed its first card after 7.7 seconds with all 20,022 answers merged, in 8 requests and 490 KB, with no frame over
+  84 ms. Before the work on `seal`, `fillAfter`, the parts of 500 and the runs of 20 rounds, the same history cost
+  37 to 65 long tasks (up to 400 ms) and stopped after 13,752 ratings (R131). Two years of daily study is the
+  worst case, and the first upload happens once per phone.
+- Download size, measured on `main` at 216f966 and with this work: the launch scripts go from 120.1 to 124.5 KB
+  gzipped (the queue, written on the way to every rating, the four study settings and the Account section's copy)
+  and all the scripts from 167.1 to 178.9 KB (the merge, the engine and the Account screen, which load after the first
+  card). The budgets in `tools/quality/budgets.json` rise from 120.5 to 125 KB and from 168 to 180 KB for it.
 - Known limits: a release from before this decision that is put back after one that has it does not queue the hides,
   Progress estimates or settings changed meanwhile, so those do not reach the account (answers and expressions are
   found by what is stored and do). iOS has no background work: a phone the system kills before the app leaves the
@@ -79,4 +97,5 @@ job). Background Sync or Periodic Sync (not on iOS, which is where the loss happ
   (several phones, random study and faults, every phone ending the same), `apps/learner/src/lib/progress-sync.test.ts`
   (when rounds run and what a failure waits for), `tests/browser/account-progress.spec.ts` (a new phone, undo across
   phones, the switch off, offline, a session that ended, a slow account), and `tests/perf/progress-sync.mjs`
-  (frames, long tasks and times with a large history).
+  (`npm run test:perf:sync`: frames, long tasks, requests and times with a large history; report only, like the
+  frame timing).

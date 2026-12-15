@@ -613,6 +613,55 @@ describe('progress sync between phones', () => {
     expect(wire((await b.db.get('cards', 'a.1')).memory)).toBe(wire(memory));
   });
 
+  // Cards rated 45 times each, and cards rated once (the smallest ratings: a round's read ends before its batches fill)
+  it.each([
+    [60, 45],
+    [1200, 1]
+  ])(
+    'a long history from before sync (%i cards, %i ratings each) goes out in several rounds, each rating once, and a new phone gets all of it',
+    async (cards, each) => {
+      const world = new World();
+      const a = await Phone.open(world, 'a');
+      const records = [];
+      const latest = new Map();
+      for (let c = 0; c < cards; c++) {
+        let memory = null;
+        for (let j = 0; j < each; j++) {
+          const at = START + (j * cards + c) * MINUTE;
+          const grade = j % 5 === 4 ? 1 : 3;
+          const after = await fsrs(memory, `long.${c}`, grade, at);
+          records.push({
+            cardId: `long.${c}`,
+            grade,
+            at,
+            day: dayKey(at),
+            before: memory,
+            early: false,
+            durationMs: 1500
+          });
+          world.given.set(`long.${c}@${at}`, { card: `long.${c}`, at, grade, after: wire(after) });
+          memory = after;
+        }
+        latest.set(`long.${c}`, memory);
+      }
+      const tx = a.db.tx(['cards', 'reviews'], 'readwrite');
+      for (const r of records) tx.objectStore('reviews').add(r);
+      for (const [id, memory] of latest) tx.objectStore('cards').put({ id, memory, hidden: false, updatedAt: START });
+      await new Promise((resolve) => (tx.oncomplete = resolve));
+      world.time = START + cards * each * MINUTE + DAY;
+
+      let rounds = 0;
+      while ((await a.sync()).again) rounds++;
+      expect(rounds, 'more than one round').toBeGreaterThan(0);
+      expect(server.prepare('SELECT SUM(changes_count) AS n FROM progress_batches').get().n).toBe(cards * each);
+
+      const b = await Phone.open(world, 'b');
+      await b.settle();
+      expect((await b.view()).reviews).toEqual(world.expectedReviews());
+      for (const [id, memory] of latest) expect(wire((await b.db.get('cards', id)).memory), id).toBe(wire(memory));
+    }
+  );
+
   it('a refused request keeps everything for later', async () => {
     const world = new World();
     const a = await Phone.open(world, 'a');

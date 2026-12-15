@@ -1,5 +1,5 @@
 /**
- * Progress in your account (requirements: Progress in your account; decisions 0114 and 0115): a copy of the progress
+ * Progress saved in the cloud (requirements: Save progress to the cloud; decisions 0114 and 0115): a copy of the progress
  * kept with the account, for a new phone, switched on by default and off on request.
  */
 import type { Browser, BrowserContext, Page } from '@playwright/test';

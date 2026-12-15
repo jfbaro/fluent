@@ -284,15 +284,61 @@ describe('when progress syncs (decision 0114)', () => {
     expect(sent()).toBe(2);
   });
 
-  it('keeps going while more waits to go out or come in, at most 20 rounds in a row', async () => {
+  it('keeps going while more waits to go out or come in: 20 rounds in a row, and the next run 10 seconds later', async () => {
     phone().engine.start();
     merge.again = [true, true];
     await tick(SYNC_TIMES.afterStart);
     expect(sent()).toBe(3);
-    merge.again = Array.from({ length: 50 }, () => true);
+    // A long history: the first upload of two years of study is about 30 rounds
+    merge.again = Array.from({ length: 29 }, () => true);
     online();
     await tick(SYNC_TIMES.afterReturn);
     expect(sent()).toBe(23);
+    await tick(SYNC_TIMES.nextRun - 1);
+    expect(sent()).toBe(23);
+    await tick(1);
+    expect(sent()).toBe(33); // the 9 rounds left, and the one that finds nothing more
+    await tick(SYNC_TIMES.whileUsed - 1);
+    expect(sent()).toBe(33);
+  });
+
+  it('does not chain runs forever: after 20 runs that used all their rounds it waits the usual 5 minutes', async () => {
+    phone().engine.start();
+    merge.again = Array.from({ length: 10_000 }, () => true);
+    await tick(SYNC_TIMES.afterStart);
+    for (let run = 1; run <= 20; run++) await tick(SYNC_TIMES.nextRun);
+    const before = sent();
+    expect(before).toBe(20 * 21);
+    await tick(SYNC_TIMES.nextRun * 3);
+    expect(sent()).toBe(before);
+    await tick(SYNC_TIMES.whileUsed);
+    expect(sent()).toBeGreaterThan(before);
+  });
+
+  it('leaves the next run of a long history to the learner’s return when the app is off screen', async () => {
+    phone().engine.start();
+    await tick(SYNC_TIMES.afterStart);
+    queued();
+    merge.again = Array.from({ length: 50 }, () => true);
+    hide();
+    await tick(0);
+    expect(sent()).toBe(21);
+    await tick(SYNC_TIMES.whileUsed);
+    expect(sent()).toBe(21);
+    show();
+    await tick(SYNC_TIMES.afterReturn);
+    expect(sent()).toBe(41);
+  });
+
+  it('Sync now goes on until nothing is left, however many rounds that takes, and never says saved when it stopped short (R131)', async () => {
+    const { status, engine } = phone(false);
+    merge.again = Array.from({ length: 45 }, () => true);
+    await expect(engine.now()).resolves.toBe(true);
+    expect(sent()).toBe(46);
+    merge.again = Array.from({ length: 600 }, () => true);
+    await expect(engine.now()).resolves.toBe(false);
+    expect(sent()).toBe(46 + 500);
+    expect(status.problem).toBe('failed');
   });
 
   it('shows the last sync, and says when the phone needs an update to read what other phones sent', async () => {

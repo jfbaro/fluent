@@ -198,7 +198,7 @@ class Study {
    */
   private async levelFromHistory(db: UserDb): Promise<Level> {
     if (!catalogGraded(catalogCards())) return { ...START_LEVEL };
-    const level = levelFromHistory(await db.all<ReviewRecord>('reviews'), (id) => contentCard(id)?.d);
+    const level = levelFromHistory(await db.allReviews(), (id) => contentCard(id)?.d);
     await db.setMeta(LEVEL_KEY, level);
     return level;
   }

@@ -301,7 +301,7 @@ Ko-fi ([0013](../decisions/0013-support-the-creator.md)) and Pix: a QR code, the
   ([0055](../decisions/0055-updates-reach-an-app-left-open.md)). A release that fails to start twice rolls back by itself
   ([cache specification](../architecture/cache-offline-release-spec.md)).
 - Learning history, progress, personal notes and settings are written on the phone first, and Fluent never waits for
-  the network to study. **Progress saved in your account** ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md),
+  the network to study. **Save progress to the cloud** ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md),
   [0115](../decisions/0115-one-rule-for-progress-conflicts.md)): a copy of the answers, hidden cards, expressions with
   their private notes, Progress estimates and four study settings is kept in the account and given to a phone signed in
   to it, so changing phones loses nothing. Settings › Account & backup has **Save automatically** (on by default;

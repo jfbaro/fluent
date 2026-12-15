@@ -90,10 +90,20 @@ export interface MergeHooks {
 /** Sends a request to POST /api/v1/progress/sync */
 export type Send = (request: ProgressSyncRequest) => Promise<ProgressSyncResponse>;
 
-/** Cards merged in one transaction: small enough that a rating never waits long behind one */
-const CHUNK = 40;
+/**
+ * Cards merged in one transaction: small enough that a rating never waits long behind one, and that none of them
+ * holds the page for 50 ms on a phone four times slower than a laptop (tests/perf/progress-sync.mjs)
+ */
+const CHUNK = 12;
 /** Changes one round seals at most */
 const SEAL_MAX = PROGRESS_LIMITS.pushBatches * PROGRESS_LIMITS.batchChanges;
+/**
+ * Ratings one round reads: four full batches hold about 700 of them, so more would only be read, checked and left
+ * for the next round
+ */
+const REVIEWS_PER_ROUND = 900;
+/** Changes checked before the page is let go for a moment, so a round never holds it for 50 ms */
+const SLICE = 150;
 const encoder = new TextEncoder();
 
 const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -194,25 +204,62 @@ export async function seal(db: UserDb): Promise<Sealed> {
   const read = db.tx(['reviews', 'meta']);
   const keysRead = read.objectStore('meta').getAllKeys(prefix(PENDING), SEAL_MAX + 1);
   const valuesRead = read.objectStore('meta').getAll(prefix(PENDING), SEAL_MAX + 1);
-  const reviewsRead = read.objectStore('reviews').getAll(IDBKeyRange.lowerBound(state.reviewMark, true), SEAL_MAX + 1);
+  const reviewsRead = read
+    .objectStore('reviews')
+    .getAll(IDBKeyRange.lowerBound(state.reviewMark, true), REVIEWS_PER_ROUND + 1);
   await done(read);
   const keys = keysRead.result as string[];
   const values = valuesRead.result as unknown[];
-  const reviews = reviewsRead.result as ReviewRecord[];
-  let complete = keys.length <= SEAL_MAX && reviews.length <= SEAL_MAX;
+  const reviews = (reviewsRead.result as ReviewRecord[]).slice(0, REVIEWS_PER_ROUND);
+  let complete = keys.length <= SEAL_MAX && reviewsRead.result.length <= REVIEWS_PER_ROUND;
   let missingAfter = false;
 
-  const items: { change: ProgressChange; key?: string; raw?: unknown; review?: number }[] = [];
+  // The batches fill as changes are checked: once four are full the rest is left for the next round
+  const batches: ProgressBatch[] = [];
+  const sealed: { change: ProgressChange; key?: string; raw?: unknown; review?: number }[] = [];
+  let changes: ProgressChange[] = [];
+  let bytes = 2;
+  let checked = 0;
+  /** False when the change did not fit and the four batches are full */
+  const add = (item: (typeof sealed)[number]): boolean => {
+    const size = encoder.encode(JSON.stringify(item.change)).length + 1;
+    if (
+      changes.length &&
+      (changes.length === PROGRESS_LIMITS.batchChanges || bytes + size > PROGRESS_LIMITS.batchBytes)
+    ) {
+      batches.push({ id: crypto.randomUUID(), changes });
+      changes = [];
+      bytes = 2;
+      if (batches.length === PROGRESS_LIMITS.pushBatches) {
+        complete = false;
+        return false;
+      }
+    }
+    changes.push(item.change);
+    bytes += size;
+    sealed.push(item);
+    return true;
+  };
+
   const refused: { key: string; raw: unknown }[] = [];
+  let full = false;
   for (const [i, key] of keys.slice(0, SEAL_MAX).entries()) {
+    if (++checked % SLICE === 0) await pause();
     const change = parseChange(values[i]);
-    if (change) items.push({ change, key, raw: values[i] });
-    else refused.push({ key, raw: values[i] });
+    if (!change) {
+      refused.push({ key, raw: values[i] });
+      continue;
+    }
+    if (!add({ change, key, raw: values[i] })) {
+      full = true;
+      break;
+    }
   }
   // What each rating past the mark becomes: sent, or passed (from another phone, or refused by the checks)
   const passed = new Set<number>();
   let skipped = refused.length;
-  for (const r of reviews.slice(0, SEAL_MAX)) {
+  for (const r of full ? [] : reviews) {
+    if (++checked % SLICE === 0) await pause();
     const id = r.id!;
     if (r.remote && id > state.fullUntil) {
       passed.add(id);
@@ -234,30 +281,7 @@ export async function seal(db: UserDb): Promise<Sealed> {
       passed.add(id);
       continue;
     }
-    items.push({ change, review: id });
-  }
-
-  const batches: ProgressBatch[] = [];
-  const sealed: typeof items = [];
-  let changes: ProgressChange[] = [];
-  let bytes = 2;
-  for (const item of items) {
-    const size = encoder.encode(JSON.stringify(item.change)).length + 1;
-    if (
-      changes.length &&
-      (changes.length === PROGRESS_LIMITS.batchChanges || bytes + size > PROGRESS_LIMITS.batchBytes)
-    ) {
-      batches.push({ id: crypto.randomUUID(), changes });
-      changes = [];
-      bytes = 2;
-      if (batches.length === PROGRESS_LIMITS.pushBatches) {
-        complete = false;
-        break;
-      }
-    }
-    changes.push(item.change);
-    bytes += size;
-    sealed.push(item);
+    if (!add({ change, review: id })) break;
   }
   if (changes.length && batches.length < PROGRESS_LIMITS.pushBatches)
     batches.push({ id: crypto.randomUUID(), changes });
@@ -586,8 +610,11 @@ export async function applyPulled(
   const snapshots = new Map<string, SnapshotChange>();
   const cards = new Map<string, CardIncoming>();
   let refused = 0;
+  let checked = 0;
   for (const batch of usable) {
     for (const raw of batch.changes) {
+      // A page can hold thousands of changes: the page is let go between slices of them
+      if (++checked % SLICE === 0) await pause();
       const change = parseChange(raw);
       if (!change) {
         refused++;
@@ -824,23 +851,7 @@ export async function syncRound(
 
 // ---------- The learner's level ----------
 
-/** Every rating, read in parts so no single read holds the page up */
-export async function allReviews(db: UserDb): Promise<ReviewRecord[]> {
-  const all: ReviewRecord[] = [];
-  let after = 0;
-  for (;;) {
-    const part = (await req(
-      db.tx(['reviews']).objectStore('reviews').getAll(IDBKeyRange.lowerBound(after, true), 2000)
-    )) as ReviewRecord[];
-    all.push(...part);
-    const last = part.at(-1);
-    if (!last || part.length < 2000) return all;
-    after = last.id!;
-    await pause();
-  }
-}
-
 /** The level the whole history gives, as on every phone with the same ratings (decision 0082) */
 export async function levelFromStore(db: UserDb, bandOf: (cardId: string) => Band | undefined): Promise<Level> {
-  return levelFromHistory(await allReviews(db), bandOf);
+  return levelFromHistory(await db.allReviews(), bandOf);
 }

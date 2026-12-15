@@ -332,7 +332,7 @@ const dictionary: Dictionary = {
     'Um backup é um arquivo com seu progresso que você mesmo guarda. Se o salvamento automático estiver desligado, salve um antes de trocar de celular.',
   lastBackup: 'Último backup',
   never: 'Nunca',
-  accountProgress: 'Progresso salvo na sua conta',
+  accountProgress: 'Salvar progresso na nuvem',
   accountProgressBody:
     'Seu progresso e suas expressões, com as notas privadas, ficam salvos na sua conta. Assim você troca de celular sem perder nada. Suas notas privadas são só suas: o editor nunca as vê.',
   saveAutomatically: 'Salvar automaticamente',

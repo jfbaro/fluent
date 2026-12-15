@@ -335,7 +335,7 @@ const dictionary: Dictionary = {
     'Una copia es un archivo con tu progreso que guardas tú. Si el guardado automático está desactivado, guarda una antes de cambiar de teléfono.',
   lastBackup: 'Última copia',
   never: 'Nunca',
-  accountProgress: 'Progreso guardado en tu cuenta',
+  accountProgress: 'Guardar el progreso en la nube',
   accountProgressBody:
     'Tu progreso y tus expresiones, con sus notas privadas, se guardan en tu cuenta. Así cambias de teléfono sin perder nada. Tus notas privadas son solo tuyas: el editor nunca las ve.',
   saveAutomatically: 'Guardar automáticamente',

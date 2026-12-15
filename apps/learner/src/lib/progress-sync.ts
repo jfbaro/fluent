@@ -7,6 +7,10 @@
  * 2 seconds after the phone is back online or the app back on screen, and as the app leaves the screen, when a
  * request can still go out. With automatic sync off, only Sync now runs one. Changes stay queued on the phone
  * whatever happens: offline, signed out or refused, they go out with a later round.
+ *
+ * A run goes on while more waits to go out or come in, up to 20 rounds. A long history (the first upload of two
+ * years of study is about 30 rounds) goes in several runs, 10 seconds apart on screen. Sync now never stops at 20: it
+ * goes on until nothing is left, and says it did not finish rather than that it saved.
  */
 import type { ProgressSyncRequest, ProgressSyncResponse } from '@fluent/shared/progress-sync';
 import { ApiFailure, api } from './api.ts';
@@ -27,12 +31,19 @@ export const SYNC_TIMES = {
   firstRetry: 30_000,
   longestRetry: 15 * 60_000,
   /** After the Worker refused a batch as not valid: a fixed release is needed, so no hurry */
-  refusedRetry: 60 * 60_000
+  refusedRetry: 60 * 60_000,
+  /** After a run that used its rounds with more still waiting (a long history), on screen */
+  nextRun: 10_000
 } as const;
 
 /** A request that still goes out if the page goes away must stay under the browser's 64 KiB for such requests */
 const KEEPALIVE_BYTES = 60_000;
+/** Rounds in a row in an automatic run; a long history goes in several runs */
 const ROUNDS_PER_RUN = 20;
+/** Runs in a row that used all their rounds before the usual 5 minutes are waited again: a bug must not make a loop */
+const RUNS_IN_A_ROW = 20;
+/** Rounds Sync now makes at most: far past any history, so it cannot loop */
+const ROUNDS_FOR_SYNC_NOW = 500;
 const PATH = '/api/v1/progress/sync';
 
 /** What keeps progress from syncing now, shown in Settings */
@@ -89,6 +100,8 @@ export class SyncEngine {
   private flushing = false;
   /** The Worker asked for a pause (too many uploads today, or a batch it refused): no automatic round before then */
   private quietUntil = 0;
+  /** Runs in a row that used all their rounds with more waiting */
+  private longRuns = 0;
 
   constructor(
     private readonly host: SyncHost,
@@ -218,13 +231,16 @@ export class SyncEngine {
     this.host.report({ running: true });
     const startedAt = Date.now();
     let needsUpdate = false;
+    let more = false;
     try {
       const done = await locked(accountId, manual, async () => {
         const send = (request: ProgressSyncRequest) => this.send(request, this.flushing);
-        for (let i = 0; i < ROUNDS_PER_RUN && !this.stopped; i++) {
+        const limit = manual ? ROUNDS_FOR_SYNC_NOW : ROUNDS_PER_RUN;
+        for (let i = 0; i < limit && !this.stopped; i++) {
           const round = await syncRound(db, accountId, send, hooks);
           needsUpdate ||= round.needsUpdate;
-          if (!round.again) break;
+          more = round.again;
+          if (!more) break;
         }
         return true;
       });
@@ -236,8 +252,20 @@ export class SyncEngine {
         const state = await readState(db);
         this.host.report({ lastSyncedAt: state.lastSyncedAt, problem: needsUpdate ? 'update' : null });
       }
-      if (Date.now() - this.usedAt < SYNC_TIMES.usedFor && document.visibilityState === 'visible')
-        this.soon(SYNC_TIMES.whileUsed);
+      more &&= !this.stopped;
+      if (more && manual) {
+        // Never say saved when something is left
+        this.host.report({ problem: 'failed' });
+        return false;
+      }
+      if (more && this.longRuns++ < RUNS_IN_A_ROW) {
+        // A long history goes in several runs; off screen the next look waits for the learner's return
+        if (document.visibilityState === 'visible') this.soon(SYNC_TIMES.nextRun);
+      } else {
+        this.longRuns = 0;
+        if (Date.now() - this.usedAt < SYNC_TIMES.usedFor && document.visibilityState === 'visible')
+          this.soon(SYNC_TIMES.whileUsed);
+      }
       return true;
     } catch (err) {
       this.failed(err);

@@ -123,6 +123,9 @@ function open(name: string, upgrader: (db: IDBDatabase) => void, version = VERSI
   });
 }
 
+/** Ratings one read hands over: about 20 ms of the page on a phone four times slower than a laptop */
+const REVIEWS_PART = 500;
+
 export class UserDb {
   private constructor(readonly db: IDBDatabase) {}
 
@@ -136,6 +139,24 @@ export class UserDb {
 
   async all<T>(store: StoreName): Promise<T[]> {
     return req(this.tx([store]).objectStore(store).getAll()) as Promise<T[]>;
+  }
+
+  /**
+   * Every rating, in parts: a long history is tens of thousands of records, and one read hands them all over in a
+   * single task that holds the page up for as long as that takes (tests/perf/progress-sync.mjs)
+   */
+  async allReviews(): Promise<ReviewRecord[]> {
+    const all: ReviewRecord[] = [];
+    let after = 0;
+    for (;;) {
+      const part = (await req(
+        this.tx(['reviews']).objectStore('reviews').getAll(IDBKeyRange.lowerBound(after, true), REVIEWS_PART)
+      )) as ReviewRecord[];
+      for (const r of part) all.push(r);
+      const last = part.at(-1);
+      if (!last || part.length < REVIEWS_PART) return all;
+      after = last.id!;
+    }
   }
 
   /** Only the reviews on this local study day, in primary-key order. The index already exists in schema v1. */

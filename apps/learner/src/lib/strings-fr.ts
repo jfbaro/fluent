@@ -344,7 +344,7 @@ const dictionary: Dictionary = {
     'Une sauvegarde est un fichier de votre progression que vous gardez vous-même. Si l’enregistrement automatique est désactivé, faites-en une avant de changer de téléphone.',
   lastBackup: 'Dernière sauvegarde',
   never: 'Jamais',
-  accountProgress: 'Progression enregistrée dans votre compte',
+  accountProgress: 'Enregistrer la progression dans le cloud',
   accountProgressBody:
     'Votre progression et vos expressions, notes privées comprises, sont enregistrées dans votre compte. Vous changez ainsi de téléphone sans rien perdre. Vos notes privées ne sont qu’à vous\u00a0: l’éditeur ne les voit jamais.',
   saveAutomatically: 'Enregistrer automatiquement',

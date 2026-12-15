@@ -19,6 +19,10 @@ failures and missing measurements. Link raw results. Do not claim physical valid
 
 Run `npm run test:perf` with the same runner and browser; JSON evidence is saved to
 `build/quality/frame-timing.json` and retained by the quality workflow for 14 days on ready PRs and main. Save a copy with the review.
+`npm run test:perf:sync` does the same for saving progress to the account ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md)):
+a phone with two years of study (1,600 cards, 20,000 ratings from before sync) answers cards for 30 seconds with the first
+upload running, and the report in `build/quality/progress-sync.json` gives frames, long tasks, requests, bytes, the time to
+store an answer and the time for a new phone to restore everything. It is report only.
 One press moves 43% of the card width over 30 steps. Release ends at a different settled card.
 Quantiles use nearest rank. Elapsed time includes driver overhead and waits. Empty intervals fail
 the run. Keep the app revision alongside the harness revision when testing another build.

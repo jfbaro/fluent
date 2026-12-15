@@ -35,7 +35,7 @@ revealed, its list with the expressions played in this pass, its place kept with
 ([0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md)), for a second learner whose misses are on the cards with test
 recordings (the Worker must run with `--audio-fixtures`).
 
-Settings › Account & backup has a section for the progress saved in the account (decision 0114), added after the
+Settings › Account & backup has a section, Save progress to the cloud, for the progress kept in the account (decision 0114), added after the
 mockups: it takes the type, rows, switch and buttons of the rest of the screen, and its first line (the name) is one
 string, `accountProgress`. It has no mockup.
 

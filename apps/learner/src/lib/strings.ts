@@ -340,7 +340,7 @@ export const en = {
     'A backup is a file of your progress that you keep yourself. If automatic saving is off, save one before you change phones.',
   lastBackup: 'Last backup',
   never: 'Never',
-  accountProgress: 'Progress in your account',
+  accountProgress: 'Save progress to the cloud',
   accountProgressBody:
     'Your progress and your expressions, private notes included, are saved in your account, so you can change phones without losing anything. Your private notes are for you alone: the editor never sees them.',
   saveAutomatically: 'Save automatically',
