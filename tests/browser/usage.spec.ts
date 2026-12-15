@@ -299,22 +299,28 @@ test.describe('faults (decision 0116)', () => {
   test.describe.configure({ mode: 'serial' });
 
   test('a fault reaches Health with its name and its place in Fluent’s code, never its message', async ({
-    learner: { page },
+    learner: { page, email },
     admin
   }) => {
-    const bodies: string[] = [];
-    await page.route('**/api/v1/usage', async (route) => {
-      bodies.push(route.request().postData() ?? '');
-      await route.continue();
-    });
     // A name of its own: the local Worker's database keeps what earlier runs sent
     const file = `index-${Date.now().toString(36)}.js`;
     await throwInFluent(page, file);
     await untilFound(page, (faults) => faults.some((f) => f.where === `${file}:1:2345`));
+    // An upload sends the stored days as they are (usage-store.ts), so the message is not in them either
+    const local = JSON.stringify(await localUsageDays(page));
+    expect(local).not.toContain('private note');
+    expect(local).not.toContain('jean@example.com');
     await uploadEverything(page);
-    expect(bodies.length).toBeGreaterThan(0);
-    expect(bodies.join('\n')).not.toContain('jean@example.com');
-    expect(bodies.join('\n')).toContain(`${file}:1:2345`);
+
+    // What the server kept, from the admin's export: Safari lets a test see a page's requests only while no service
+    // worker controls it, so the upload itself cannot be watched there
+    const stored = JSON.parse((await admin.call('GET', '/api/v1/admin/usage/export?days=7')).body) as {
+      email: string;
+      data: { faults?: { where: string }[] };
+    }[];
+    const places = stored.filter((r) => r.email === email).flatMap((r) => (r.data.faults ?? []).map((f) => f.where));
+    expect(places).toContain(`${file}:1:2345`);
+    expect(JSON.stringify(stored)).not.toContain('private note');
 
     const health = (await admin.call('GET', '/api/v1/admin/health?days=7')).json();
     expect(health.diagnostics).toBe(true);
