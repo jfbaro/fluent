@@ -2,7 +2,7 @@
  * What each usage counter means, for the admin and for anyone reading the statistics (decisions 0011, 0023, 0064).
  * Kept apart from `usage.ts` so the learner app, which only records counters, does not download the notes.
  */
-import { FRAME_KINDS, type CountedChoice, type ListenCounter } from './usage.ts';
+import { FRAME_KINDS, type CountedChoice, type FaultKind, type ListenCounter } from './usage.ts';
 
 /** What each counter means. Add a counter here, with its meaning, when the app starts counting it. */
 export const COUNTER_NOTES: Record<string, string> = {
@@ -171,3 +171,19 @@ for (const kind of FRAME_KINDS) {
   COUNTER_NOTES[`frames.${kind}.severe`] = `Frames longer than 50 ms during ${kind} animations`;
 }
 for (const hz of [60, 90, 120]) COUNTER_NOTES[`display.hz${hz}`] = `Measured animations on a ${hz} Hz display`;
+
+/** What each kind of fault means (decision 0116), for the admin's Health page */
+export const FAULT_NOTES: Record<FaultKind, string> = {
+  script: 'An uncaught script error on a screen (also counted as error.js)',
+  promise: 'A failed asynchronous step nothing handled (also counted as error.promise)',
+  boot: 'A launch that could not open the learner’s data or the library and showed the error screen (also error.boot)',
+  save: 'A rating, hide, undo or plan that could not be saved on the phone (also error.save)',
+  audio: 'A clip or the phone’s voice that would not play, in Study or Listen (also audio.failed outside Listen)',
+  crash: 'The app stopped while on screen without closing: the browser or the phone ended it (out of memory, a crash)',
+  launch: 'A launch that never showed its first screen: the app was closed or ended before it could',
+  worker: 'An error inside the service worker, or a service worker that could not be registered',
+  rollback: 'A new release that failed to start twice, so the phone went back to the one before',
+  integrity: 'A downloaded file whose digest did not match its release: the phone refused it',
+  offline: 'A file or page the installed app needed was not on the phone and could not be fetched',
+  space: 'The phone refused to store more: a download or a save hit the storage limit'
+};

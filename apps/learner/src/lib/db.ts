@@ -106,7 +106,8 @@ function open(name: string, upgrader: (db: IDBDatabase) => void, version = VERSI
       resolve(db);
     };
     r.onerror = () => reject(r.error);
-    r.onblocked = () => reject(new Error('database blocked by another tab'));
+    // Named so a fault record can tell it apart (decision 0116): another tab holds an older version open
+    r.onblocked = () => reject(Object.assign(new Error('database blocked by another tab'), { name: 'BlockedError' }));
   });
 }
 
