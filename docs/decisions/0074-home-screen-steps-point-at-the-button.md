@@ -1,6 +1,7 @@
 # 0074 The Home Screen steps point at the browser's own button
 
-**Status.** Accepted. Recorded on 13 December 2026. Amends [0024](0024-home-screen-and-reminders.md).
+**Status.** Accepted. Recorded on 13 December 2026. Amends [0024](0024-home-screen-and-reminders.md). Safari 27's Page
+Menu, the Open as Web App step and the arrow on phones only are in [0119](0119-harden-add-to-home-screen.md).
 
 **Context.** The owner asked for a one-tap way to add Fluent to the Home Screen. Android already has it: Install
 opens Chrome's own prompt (`beforeinstallprompt`). iPhone cannot have it. Safari has no install prompt and no

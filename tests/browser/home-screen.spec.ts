@@ -8,7 +8,9 @@ import {
   d1,
   fakeHumanCheck,
   finishSession,
+  localCount,
   offlineReady,
+  openTab,
   signIn,
   uniqueEmail,
   wait
@@ -22,6 +24,9 @@ const IPHONE_UA =
 /** Safari 26 reports iOS 18.6 whatever the system is; its own Version says 26 */
 const IPHONE_SAFARI_26_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
+/** Safari 27 (iOS 27, September 2026) still reports iOS 18; its own Version says 27 */
+const IPHONE_SAFARI_27_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1';
 const IPHONE_INSTAGRAM_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22F76 Instagram 385.0.0.25.84 (iPhone15,3; iOS 18_5; en_US; en; scale=3.00; 1290x2796)';
 const IPHONE_CHROME_UA =
@@ -33,6 +38,8 @@ const ANDROID_INSTAGRAM_UA =
   'Mozilla/5.0 (Linux; Android 14; Pixel 7 Build/UQ1A.240205.004; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.135 Mobile Safari/537.36 Instagram 361.0.0.46.88 Android (34/14; 420dpi; 1080x2219; Google/google; Pixel 7; panther; panther; en_US; 674675155)';
 const DESKTOP_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15';
+const DESKTOP_CHROME_UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36';
 /** The Add to Home Screen offer on All done (decision 0075): never under the card */
 const offer = (page: Page) => page.locator('.offer', { hasText: 'Get Fluent on your Home Screen' });
 
@@ -55,6 +62,46 @@ async function recordClipboard(context: BrowserContext): Promise<void> {
   });
 }
 const copied = (page: Page) => page.evaluate(() => (window as unknown as { copied: string[] }).copied);
+
+/**
+ * Chrome's own install prompt, offered after every page load while Fluent is not installed. `answer` is what happens
+ * when Fluent opens it: the learner installs, closes it (Chrome then offers a fresh prompt at once), or Chrome refuses
+ * to open it, as it does for a prompt already used or opened outside a tap. An install says `appinstalled`, and the
+ * prompt is offered no more until the app is removed (`test.installed` cleared).
+ */
+async function chromePrompt(context: BrowserContext, answer: 'accepted' | 'dismissed' | 'refused'): Promise<void> {
+  await context.addInitScript((answer) => {
+    const seen = window as unknown as { prompts: number; offered: number };
+    seen.prompts = 0;
+    seen.offered = 0;
+    const offer = () => {
+      if (localStorage.getItem('test.installed')) return;
+      const event = new Event('beforeinstallprompt', { cancelable: true }) as Event & Record<string, unknown>;
+      let choose: (choice: { outcome: string }) => void = () => undefined;
+      event.userChoice = new Promise((resolve) => (choose = resolve));
+      event.prompt = async () => {
+        seen.prompts++;
+        if (answer === 'refused')
+          throw new DOMException('The prompt() method must be called with a user gesture', 'NotAllowedError');
+        setTimeout(() => {
+          choose({ outcome: answer });
+          if (answer === 'dismissed') return offer();
+          localStorage.setItem('test.installed', '1');
+          dispatchEvent(new Event('appinstalled'));
+        }, 100);
+        return { outcome: answer };
+      };
+      seen.offered++;
+      dispatchEvent(event);
+    };
+    addEventListener('load', () => setTimeout(offer));
+  }, answer);
+}
+/** How often Fluent opened Chrome's prompt on this page */
+const prompts = (page: Page) => page.evaluate(() => (window as unknown as { prompts: number }).prompts);
+/** Chrome has offered its prompt on this page, so Install opens it */
+const promptOffered = (page: Page) =>
+  page.waitForFunction(() => (window as unknown as { offered: number }).offered > 0);
 
 /** Where the arrow under the steps points: its middle, from the left of the screen, and its gap to the bottom */
 async function arrowAt(page: Page): Promise<{ x: number; gap: number; width: number }> {
@@ -127,6 +174,8 @@ test.describe('iPhone in a browser tab', () => {
     // Safari before 26 keeps Share in the middle of its toolbar, right under the page (decision 0074).
     await expect(steps(page)).toHaveText(['Tap Share below.', 'Scroll down and tap Add to Home Screen.']);
     await expect(sheet.getByText('Then open Fluent from your Home Screen and sign in.')).toBeVisible();
+    // An app may show the page in its own view of Safari, which looks the same and has no Add to Home Screen
+    await expect(sheet.getByText('Opened from another app? Open this page in Safari first.')).toBeVisible();
     const arrow = await arrowAt(page);
     expect(Math.abs(arrow.x - arrow.width / 2), 'the arrow points at the middle').toBeLessThan(4);
     expect(arrow.gap, 'the arrow sits at the bottom edge, next to Safari’s toolbar').toBeLessThan(24);
@@ -209,6 +258,53 @@ test.describe('iPhone with Safari 26', () => {
   });
 });
 
+test.describe('iPhone with Safari 27', () => {
+  test.use({ userAgent: IPHONE_SAFARI_27_UA });
+
+  test(
+    'someone new in Safari 27 is shown the Page Menu at the left of the address bar, with the arrow at it, then Share (R125)',
+    { tag: '@regression' },
+    async ({ page }) => {
+      await page.goto('/');
+      await page.waitForURL('**/welcome');
+      await expect(page.getByRole('button', { name: 'Continue in Safari', exact: true })).toBeVisible();
+      await page.getByRole('button', { name: 'Add to Home Screen' }).click();
+      // Safari 27 moved Share from ⋯ at the bottom right into the Page Menu, at the left end of the address bar
+      await expect(steps(page)).toHaveText([
+        'Tap the menu at the left of the address bar.',
+        'Tap Share.',
+        'Scroll down and tap Add to Home Screen.'
+      ]);
+      await expect(page.locator('dialog[open] .steps li').first().locator('.mark')).toHaveCSS(
+        'background-color',
+        await page.evaluate(() => getComputedStyle(document.querySelector('dialog[open] .pointer')!).color)
+      );
+      // The Page Menu sits about 116 pt from the left edge of the screen, at the start of the address bar.
+      const arrow = await arrowAt(page);
+      expect(Math.abs(arrow.x - 116), 'the arrow points at the Page Menu').toBeLessThan(6);
+      expect(arrow.gap, 'the arrow sits at the bottom edge, next to Safari’s bar').toBeLessThan(24);
+    }
+  );
+
+  test(
+    'a wide screen gets the steps without the arrow: the iPhone Duo open or closed, or a phone on its side (R128)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      // The Duo's outer screen is about 466 pt wide and its inner one 626 pt; neither has Safari's Compact bar
+      for (const [width, height] of [
+        [466, 678],
+        [626, 890],
+        [844, 390]
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        await stepsFromSettings(page);
+        await expect(steps(page), `${width} x ${height}`).toHaveCount(3);
+        await expect(page.locator('dialog[open] .pointer'), `${width} x ${height}`).toBeHidden();
+      }
+    }
+  );
+});
+
 test.describe('Chrome on iPhone', () => {
   test.use({ userAgent: IPHONE_CHROME_UA });
 
@@ -218,6 +314,7 @@ test.describe('Chrome on iPhone', () => {
     await stepsFromSettings(page);
     await expect(steps(page)).toHaveText(['Tap Share in your browser.', 'Scroll down and tap Add to Home Screen.']);
     await expect(page.locator('dialog[open] .pointer')).toHaveCount(0);
+    await expect(page.locator('dialog[open]').getByText('Opened from another app?', { exact: false })).toHaveCount(0);
   });
 });
 
@@ -289,8 +386,12 @@ test.describe('an Android browser without the install prompt', () => {
       'Tap the browser’s menu, ⋮ or ☰.',
       'Tap Add to Home screen or Install app.'
     ]);
-    await expect(page.locator('dialog[open] .pointer')).toHaveCount(0);
-    await expect(page.locator('dialog[open]').getByRole('button', { name: 'Copy link' })).toHaveCount(0);
+    const sheet = page.locator('dialog[open]');
+    // The app shares the browser's storage on Android, so it opens signed in
+    await expect(sheet.getByText('Then open Fluent from your Home Screen.', { exact: true })).toBeVisible();
+    await expect(sheet.getByText('Opened from another app? Open this page in your browser first.')).toBeVisible();
+    await expect(sheet.locator('.pointer')).toHaveCount(0);
+    await expect(sheet.getByRole('button', { name: 'Copy link' })).toHaveCount(0);
   });
 });
 
@@ -298,6 +399,16 @@ test.describe('installed iPhone app', () => {
   test.use({ userAgent: IPHONE_UA });
   test.beforeEach(async ({ context }) => {
     await context.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }));
+  });
+
+  test('the first open from the Home Screen is counted once: an iPhone tells a page nothing else of an install (decision 0119)', async ({
+    learner: { page }
+  }) => {
+    await expect.poll(() => localCount(page, 'install.opened')).toBe(1);
+    await page.reload();
+    await page.waitForSelector('article.card');
+    await wait(1500);
+    expect(await localCount(page, 'install.opened')).toBe(1);
   });
 
   test('offers no Add to Home Screen anywhere', async ({ learner: { page } }) => {
@@ -399,26 +510,116 @@ test.describe('Android', () => {
     context,
     page
   }) => {
-    // Chrome offers its prompt shortly after every page load, once the page can be installed.
-    await context.addInitScript(() =>
-      addEventListener('load', () =>
-        setTimeout(() => {
-          const event = new Event('beforeinstallprompt', { cancelable: true }) as Event & Record<string, unknown>;
-          event.prompt = async () => void ((window as unknown as { prompted: boolean }).prompted = true);
-          event.userChoice = Promise.resolve({ outcome: 'accepted' });
-          dispatchEvent(event);
-        })
-      )
-    );
+    await chromePrompt(context, 'accepted');
     await signIn(page, uniqueEmail('android-install'));
     await wait(400);
     await expect(offer(page), 'nothing about installing while studying').toHaveCount(0);
     await finishSession(page);
+    await promptOffered(page);
     await offer(page).getByRole('button', { name: 'Install' }).click();
-    await expect.poll(() => page.evaluate(() => (window as unknown as { prompted?: boolean }).prompted)).toBe(true);
+    await expect.poll(() => prompts(page)).toBe(1);
     await expect(offer(page)).toHaveCount(0);
+    await expect.poll(() => localCount(page, 'install.done')).toBe(1);
   });
+
+  test(
+    'a prompt Chrome refuses to open shows the steps in its menu instead, and Settings still answers (R126)',
+    { tag: '@regression' },
+    async ({ context, page }) => {
+      await chromePrompt(context, 'refused');
+      await signIn(page, uniqueEmail('android-refused'));
+      await finishSession(page);
+      await promptOffered(page);
+      await offer(page).getByRole('button', { name: 'Install' }).click();
+      await expect(steps(page)).toHaveText([
+        'Tap the browser’s menu, ⋮ or ☰.',
+        'Tap Add to Home screen or Install app.'
+      ]);
+      await expect.poll(() => localCount(page, 'install.failed')).toBe(1);
+      await page.locator('dialog[open]').getByRole('button', { name: 'Got it' }).click();
+      await openTab(page, 'Settings');
+      await page.getByRole('button', { name: 'Add to Home Screen' }).click();
+      await expect(steps(page)).toHaveCount(2);
+      expect(await prompts(page), 'a used prompt is not opened again').toBe(1);
+    }
+  );
+
+  test(
+    'closing Chrome’s prompt puts the offer off for two weeks, as Not now does, and Settings still installs in one tap (R127)',
+    { tag: '@regression' },
+    async ({ context, page }) => {
+      await chromePrompt(context, 'dismissed');
+      await signIn(page, uniqueEmail('android-dismissed'));
+      await finishSession(page);
+      await promptOffered(page);
+      await offer(page).getByRole('button', { name: 'Install' }).click();
+      await expect.poll(() => prompts(page)).toBe(1);
+      await expect(offer(page)).toHaveCount(0);
+      await expect.poll(() => localCount(page, 'install.dismissed')).toBe(1);
+      // Chrome offers its prompt again on every load; All done does not ask again for two weeks
+      await page.reload();
+      await promptOffered(page);
+      await expect(page.getByText('All done for today')).toBeVisible();
+      await wait(400);
+      await expect(offer(page)).toHaveCount(0);
+      await openTab(page, 'Settings');
+      await page.getByRole('button', { name: 'Add to Home Screen' }).click();
+      await expect.poll(() => prompts(page), 'Install in Settings opens Chrome’s fresh prompt').toBe(1);
+      await expect(page.locator('dialog[open] .steps')).toHaveCount(0);
+    }
+  );
+
+  test(
+    'once installed, a browser tab offers no Add to Home Screen, until Chrome offers its prompt again (R130)',
+    { tag: '@regression' },
+    async ({ context, page }) => {
+      await chromePrompt(context, 'accepted');
+      await signIn(page, uniqueEmail('android-installed'));
+      await finishSession(page);
+      await promptOffered(page);
+      await offer(page).getByRole('button', { name: 'Install' }).click();
+      await expect.poll(() => localCount(page, 'install.done')).toBe(1);
+      // Later, in a browser tab again: Chrome offers no prompt while the app is installed
+      await page.goto('/settings');
+      await expect(page.getByText('Reminders')).toBeVisible();
+      await wait(600);
+      await expect(page.getByRole('button', { name: 'Add to Home Screen' })).toHaveCount(0);
+      // The app was removed: Chrome offers its prompt again, and so does Fluent
+      await page.evaluate(() => localStorage.removeItem('test.installed'));
+      await page.reload();
+      await promptOffered(page);
+      await page.getByRole('button', { name: 'Add to Home Screen' }).click();
+      await expect.poll(() => prompts(page)).toBe(1);
+    }
+  );
 });
+
+test(
+  'on a computer, Chrome’s install prompt is left to Chrome: nothing offers the Home Screen (R129)',
+  { tag: '@regression' },
+  async ({ browser }) => {
+    const computer = await browser.newContext({
+      viewport: { width: 1280, height: 860 },
+      isMobile: false,
+      hasTouch: false,
+      userAgent: DESKTOP_CHROME_UA,
+      locale: 'en-US'
+    });
+    await chromePrompt(computer, 'accepted');
+    // The learner chose Continue in this browser on the note that Fluent is made for phones
+    await computer.addInitScript(() => sessionStorage.setItem('fluent.desktopOk', '1'));
+    const page = await computer.newPage();
+    await signIn(page, uniqueEmail('computer-install'));
+    await finishSession(page);
+    await promptOffered(page);
+    await wait(400);
+    await expect(offer(page)).toHaveCount(0);
+    await page.goto('/settings');
+    await expect(page.getByText('Reminders')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add to Home Screen' })).toHaveCount(0);
+    await computer.close();
+  }
+);
 
 test.describe('reminders', () => {
   test.use({ userAgent: ANDROID_UA });

@@ -39,6 +39,7 @@ import { reminders } from './reminders.svelte.ts';
 import { study } from './study.svelte.ts';
 import { forgetLibrary } from './library-memo.ts';
 import { forgetDraft } from './add-draft.ts';
+import { homeScreen } from './home-screen.svelte.ts';
 import { sw } from './sw-client.svelte.ts';
 import { usage } from './usage.ts';
 import { records as usageRecords } from './usage-store.ts';
@@ -159,6 +160,7 @@ class AppState {
       // Everything below is background work after the first card is on screen.
       requestAnimationFrame(() => {
         usage.launched();
+        homeScreen.launched();
         void sw.request({ type: 'setup' });
         void this.checkSignIn();
         void this.flushOutbox();

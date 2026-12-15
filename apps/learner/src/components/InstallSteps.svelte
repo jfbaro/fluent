@@ -2,9 +2,11 @@
   /**
    * iPhone: Safari has no install prompt (decision 0024), so this sheet names the browser's own buttons in the order
    * they are tapped, each with the symbol the learner will see, and points an arrow at the first one, which sits
-   * just below the page (decision 0074). Other iPhone browsers keep Share elsewhere, so they get no arrow. An Android
-   * browser without Chrome's prompt gets its menu's steps (decision 0088). A page opened inside an app such as
-   * Instagram is sent to a browser first, with Copy link for apps that hide their Open in Safari or browser.
+   * just below the page (decisions 0074, 0119). Other iPhone browsers keep Share elsewhere, so they get no arrow, and
+   * neither does a wide screen, where Safari's bar is laid out another way. An Android browser without Chrome's
+   * prompt gets its menu's steps (decision 0088). A page opened inside an app such as Instagram is sent to a browser
+   * first, with Copy link for apps that hide their Open in Safari or browser. An app that shows the page in a view of
+   * Safari or Chrome inside itself can't be told apart from the browser, so a last line says what to do there.
    */
   import Icon, { type IconName } from './Icon.svelte';
   import Sheet from './Sheet.svelte';
@@ -12,7 +14,7 @@
   import { homeScreen } from '../lib/home-screen.svelte.ts';
   import { usage } from '../lib/usage.ts';
   import { t } from '../lib/i18n.svelte.ts';
-  import { homeScreenPath, type HomeScreenPath } from '../lib/platform.ts';
+  import { homeScreenPath, safariTab, type HomeScreenPath } from '../lib/platform.ts';
   import type { StringKey } from '../lib/strings.ts';
 
   const ADD: [IconName, StringKey] = ['add-square', 'installTapAdd'];
@@ -21,6 +23,8 @@
     ['add-square', 'installTapAddOrInstall']
   ];
   const STEPS: Record<HomeScreenPath, [IconName, StringKey][]> = {
+    // Safari 27 moved Share into the Page Menu, at the left end of the address bar
+    'page-menu': [['page-menu', 'installTapPageMenu'], ['share', 'installTapShare'], ADD],
     // Safari 26 shows a short list of actions first; Add to Home Screen is under View More
     'more-menu': [
       ['more', 'installTapMore'],
@@ -37,9 +41,16 @@
     'android-in-app': [['compass', 'installOpenInBrowser'], ...ANDROID_MENU]
   };
   const path = homeScreenPath();
-  const pointed = path === 'more-menu' || path === 'toolbar';
+  const pointed = safariTab(path);
   /** Inside an app, which may hide its own Open in Safari or Open in browser */
   const inApp = path === 'in-app' || path === 'android-in-app';
+  const android = path === 'android-menu' || path === 'android-in-app';
+  /** For a page that an app shows in a view of Safari or Chrome inside itself, which has no Add to Home Screen */
+  const fromApp: StringKey | null = pointed
+    ? 'installFromAppSafari'
+    : path === 'android-menu'
+      ? 'installFromAppBrowser'
+      : null;
 
   /** The address goes to the clipboard, for the learner to paste into Safari or the browser (decision 0088) */
   async function copyLink(): Promise<void> {
@@ -62,13 +73,16 @@
       <li><span class="mark" class:target={i === 0 && pointed}><Icon name={icon} size={24} /></span>{t(text)}</li>
     {/each}
   </ol>
-  <p class="then">{t('installThenOpen')}</p>
+  <!-- An Android app shares the browser's storage, so it opens signed in; an iPhone's Home Screen app does not -->
+  <p class="then">{t(android ? 'installThenOpenAndroid' : 'installThenOpen')}</p>
+  {#if fromApp}<p class="then hint">{t(fromApp)}</p>{/if}
   {#if inApp}
     <button class="btn-secondary copy" onclick={copyLink}><Icon name="link" size={22} />{t('copyLink')}</button>
   {/if}
   <button class="btn-primary sheet-cta" onclick={() => homeScreen.closeGuide()}>{t('gotIt')}</button>
   {#if pointed}
-    <!-- Points at Safari's own button, which sits right under the page: ⋯ at the bottom right, or Share in the middle -->
+    <!-- Points at Safari's own button, which sits right under the page: the Page Menu at the left of the address bar,
+         ⋯ at the bottom right, or Share in the middle -->
     <span class="pointer" data-at={path} aria-hidden="true"><Icon name="arrow-down" size={36} stroke={2.6} /></span>
   {/if}
 </Sheet>
@@ -98,9 +112,14 @@
     background: var(--chip);
     color: var(--accent-text);
   }
-  .mark.target {
-    background: var(--accent);
-    color: var(--accent-ink);
+  .then + .then {
+    margin-top: 8px;
+  }
+  /* A short screen keeps the steps and the button in reach; the hint about other apps can wait */
+  @media (max-height: 640px) {
+    .hint {
+      display: none;
+    }
   }
   .copy {
     margin-top: 16px;
@@ -113,7 +132,7 @@
   }
   /* The panel's bottom padding holds the arrow, so the sheet grows by only a few points */
   .pointer {
-    display: flex;
+    display: none;
     justify-content: center;
     height: 36px;
     margin: 4px 0 -16px;
@@ -124,6 +143,22 @@
   .pointer[data-at='more-menu'] {
     justify-content: flex-end;
     margin-right: calc(40px - var(--pad) - 18px);
+  }
+  /* Safari 27's Page Menu sits about 116 pt from the left edge, at the start of its address bar */
+  .pointer[data-at='page-menu'] {
+    justify-content: flex-start;
+    margin-left: calc(116px - var(--pad) - 18px);
+  }
+  /* Only on a phone held upright: the iPhone Duo and a phone on its side lay out Safari's bar another way (R128).
+     The step the arrow points at is filled, like the arrow, so the two read as one. */
+  @media (max-width: 449.98px) {
+    .pointer {
+      display: flex;
+    }
+    .mark.target {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
   }
   @keyframes nudge {
     to {

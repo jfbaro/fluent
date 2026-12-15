@@ -601,6 +601,42 @@ test(
   }
 );
 
+test('the Add to Home Screen steps fit Safari’s screen in every language: whole words, Got it and the arrow in sight (decision 0119)', async ({
+  browser
+}) => {
+  const safari = (version: string) =>
+    `Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/${version} Mobile/15E148 Safari/604.1`;
+  for (const [, code] of LANGUAGES) {
+    for (const version of ['27.0', '26.0', '18.1']) {
+      // 393 x 659: what is left of an iPhone 15 Pro under Safari's bars, where the whole sheet shows without scrolling
+      const context = await browser.newContext({
+        viewport: { width: 393, height: 659 },
+        locale: code,
+        userAgent: safari(version)
+      });
+      const page = await context.newPage();
+      await page.goto('/');
+      await page.waitForURL('**/welcome');
+      await page.locator('.welcome .btn-primary').click();
+      const sheet = page.locator('dialog[open]');
+      await sheet.locator('.sheet-cta').waitFor();
+      await wait(450);
+      const where = `${code} Safari ${version}`;
+      expect(
+        (await lineBreaks(page, 'dialog[open]')).broken.filter((b) => b.fits).map((b) => b.word),
+        where
+      ).toEqual([]);
+      expect(
+        await sheet.locator('.panel').evaluate((panel) => panel.scrollHeight > panel.clientHeight),
+        `${where}: the sheet needs scrolling`
+      ).toBe(false);
+      await expect(sheet.locator('.sheet-cta'), where).toBeInViewport({ ratio: 1 });
+      await expect(sheet.locator('.pointer svg'), `${where}: the arrow`).toBeInViewport({ ratio: 1 });
+      await context.close();
+    }
+  }
+});
+
 test('the welcome and Your way fit a 320 pt screen in every language: nothing cut off, no word broken, buttons whole', async ({
   browser,
   learner: { page }

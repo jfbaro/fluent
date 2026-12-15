@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { homeScreenPath } from './platform.ts';
+import { homeScreenPath, safariTab, type HomeScreenPath } from './platform.ts';
 
 const SAFARI_26 =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
 const SAFARI_26_2 = SAFARI_26.replace('Version/26.0', 'Version/26.2');
+/** Safari 27 (iOS 27, September 2026) still reports iOS 18 */
+const SAFARI_27 =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1';
+const SAFARI_27_1 = SAFARI_27.replace('Version/27.0', 'Version/27.1');
+const SAFARI_28 = SAFARI_27.replace('Version/27.0', 'Version/28.0');
 const SAFARI_18 =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 const SAFARI_16 =
@@ -34,8 +39,12 @@ const FACEBOOK_ANDROID =
 const WEBVIEW_ANDROID =
   'Mozilla/5.0 (Linux; Android 14; Pixel 7 Build/UQ1A.240205.004; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.135 Mobile Safari/537.36';
 
-describe('how an iPhone browser adds Fluent to the Home Screen (decision 0074)', () => {
-  it('starts at ⋯ at the bottom in Safari 26 and later, which reports iOS 18.6 whatever the system is', () => {
+describe('how an iPhone browser adds Fluent to the Home Screen (decisions 0074, 0119)', () => {
+  it('starts at the Page Menu, at the left of the address bar, in Safari 27 and later', () => {
+    for (const ua of [SAFARI_27, SAFARI_27_1, SAFARI_28]) expect(homeScreenPath(ua), ua).toBe('page-menu');
+  });
+
+  it('starts at ⋯ at the bottom in Safari 26, which reports iOS 18.6 whatever the system is', () => {
     expect(homeScreenPath(SAFARI_26)).toBe('more-menu');
     expect(homeScreenPath(SAFARI_26_2)).toBe('more-menu');
   });
@@ -52,6 +61,11 @@ describe('how an iPhone browser adds Fluent to the Home Screen (decision 0074)',
 
   it('needs Safari first when an app opened the page inside itself', () => {
     for (const ua of [INSTAGRAM_IPHONE, FACEBOOK_IPHONE]) expect(homeScreenPath(ua), ua).toBe('in-app');
+  });
+
+  it('knows Safari itself by its paths, the only ones whose buttons sit right under the page', () => {
+    const paths: HomeScreenPath[] = ['page-menu', 'more-menu', 'toolbar', 'other-browser', 'in-app', 'android-menu'];
+    expect(paths.filter((path) => safariTab(path))).toEqual(['page-menu', 'more-menu', 'toolbar']);
   });
 });
 

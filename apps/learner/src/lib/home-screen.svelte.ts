@@ -1,19 +1,20 @@
 /**
- * Add to Home Screen (decisions 0024, 0074, 0088). Chrome on Android installs in one step through its own prompt,
- * which fires `beforeinstallprompt` early, so main.ts calls listen() before anything renders. iPhone has no such
- * prompt: the learner is shown the browser's own buttons, Share, then Add to Home Screen, with an arrow at the
- * first one. An Android browser without the prompt (Firefox, Samsung Internet) gets its menu's steps from Settings.
- * Nothing shows once Fluent runs installed.
+ * Add to Home Screen (decisions 0024, 0074, 0088, 0119). Chrome on Android installs in one step through its own
+ * prompt, which fires `beforeinstallprompt` early, so main.ts calls listen() before anything renders. iPhone has no
+ * such prompt: the learner is shown the browser's own buttons, Share, then Add to Home Screen, with an arrow at the
+ * first one. An Android browser without the prompt (Firefox, Samsung Internet), or Chrome when its prompt fails, gets
+ * its menu's steps. Nothing shows once Fluent is installed, nor on a computer, where the browser keeps its own
+ * install button.
  */
 import { platform, readPrompts, standalone, writePrompts } from './platform.ts';
 import { usage } from './usage.ts';
 
 interface InstallPromptEvent extends Event {
-  prompt(): Promise<void>;
+  prompt(): Promise<unknown>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-/** Not now hides the note for two weeks, at most three times */
+/** Not now, or closing the browser's own prompt, hides the offer for two weeks, at most three times */
 const SNOOZE_MS = 14 * 86_400_000;
 const MAX_SNOOZES = 3;
 
@@ -30,19 +31,23 @@ class HomeScreen {
 
   listen(): void {
     const phone = platform();
-    this.way = standalone() ? 'installed' : phone === 'ios' ? 'ios' : phone === 'android' ? 'menu' : 'none';
     const p = readPrompts();
+    if (standalone() && !p.installed) writePrompts({ installed: true });
+    // A browser tab on Android shares its storage with the app it installed, so it knows Fluent is there (R130)
+    if (standalone() || (phone === 'android' && p.installed)) this.way = 'installed';
+    else this.way = phone === 'ios' ? 'ios' : phone === 'android' ? 'menu' : 'none';
     this.snoozed = p.installSnoozes >= MAX_SNOOZES || Date.now() < p.installSnoozedUntil;
+    // Fluent is made for phones: a computer keeps its browser's own install button, and Fluent offers nothing (R129)
+    if (phone === 'other') return;
     addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
+      if (standalone()) return;
       this.deferred = e as InstallPromptEvent;
-      if (this.way !== 'installed') this.way = 'prompt';
+      // Chrome offers its prompt only while Fluent is not installed: an app removed since is offered again
+      if (readPrompts().installed) writePrompts({ installed: false });
+      this.way = 'prompt';
     });
-    addEventListener('appinstalled', () => {
-      this.deferred = null;
-      this.way = 'installed';
-      usage.count('install.done');
-    });
+    addEventListener('appinstalled', () => this.markInstalled());
   }
 
   /** The offer on All done after a finished session (decision 0075): never beside the card, which keeps the screen */
@@ -68,11 +73,28 @@ class HomeScreen {
       return;
     }
     usage.count('install.prompted');
+    // A prompt opens once. Until Chrome says how it went, another tap shows its menu's steps instead.
     this.deferred = null;
-    await event.prompt();
-    const { outcome } = await event.userChoice;
-    // Chrome holds its prompt back for a while after a dismissal; its menu still adds Fluent
-    this.way = outcome === 'accepted' ? 'installed' : platform() === 'android' ? 'menu' : 'none';
+    this.way = 'menu';
+    let outcome: 'accepted' | 'dismissed';
+    try {
+      // Nothing is awaited before this: Chrome opens its prompt only during the tap
+      await event.prompt();
+      ({ outcome } = await event.userChoice);
+    } catch {
+      // Chrome refused to open it (R126); its menu still installs, so its steps show instead
+      usage.count('install.failed');
+      this.showGuide();
+      return;
+    }
+    if (outcome === 'accepted') {
+      this.markInstalled();
+      return;
+    }
+    // Closing Chrome's prompt is a Not now (R127). Chrome offers a fresh prompt at once, which Settings keeps.
+    usage.count('install.dismissed');
+    this.putOff();
+    if (this.deferred) this.way = 'prompt';
   }
 
   showGuide(): void {
@@ -85,10 +107,30 @@ class HomeScreen {
   }
 
   notNow(): void {
+    this.putOff();
+    usage.count('install.notNow');
+  }
+
+  /** Counts the first open from the Home Screen with this storage: on an iPhone the only sign of an install */
+  launched(): void {
+    if (!standalone() || readPrompts().openedInstalled) return;
+    writePrompts({ openedInstalled: true });
+    usage.count('install.opened');
+  }
+
+  /** The browser installed Fluent, by its prompt or its menu; its two answers, `appinstalled` and the choice, count once */
+  private markInstalled(): void {
+    const counted = this.way === 'installed';
+    this.deferred = null;
+    this.way = 'installed';
+    writePrompts({ installed: true });
+    if (!counted) usage.count('install.done');
+  }
+
+  private putOff(): void {
     const p = readPrompts();
     writePrompts({ installSnoozedUntil: Date.now() + SNOOZE_MS, installSnoozes: p.installSnoozes + 1 });
     this.snoozed = true;
-    usage.count('install.notNow');
   }
 }
 

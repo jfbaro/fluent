@@ -17,7 +17,7 @@
   import { swapFaces } from '../lib/card-turn.ts';
   import { homeScreen } from '../lib/home-screen.svelte.ts';
   import { t } from '../lib/i18n.svelte.ts';
-  import { homeScreenPath, prefersReducedMotion } from '../lib/platform.ts';
+  import { prefersReducedMotion, safariTab } from '../lib/platform.ts';
   import { overflows } from '../lib/overflow.ts';
   import { router } from '../lib/router.svelte.ts';
 
@@ -59,7 +59,7 @@
   });
   /** In a browser tab on an iPhone: add to the Home Screen first */
   const installFirst = $derived(homeScreen.way === 'ios');
-  const inSafari = ['more-menu', 'toolbar'].includes(homeScreenPath());
+  const inSafari = safariTab();
 
   /** The reading runs under the buttons on a short screen: it fades there */
   let cut = $state(false);
