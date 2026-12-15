@@ -74,7 +74,9 @@ export async function receiveUsage(request: Request, env: Env): Promise<Response
     if (!data || data.day !== entry.day || typeof revision !== 'number' || !Number.isInteger(revision) || revision < 1)
       continue;
     if (!diagnostics) delete data.faults;
-    Object.assign(data.context, browserAndSystem(agent, data.context.platform));
+    const { browser, os } = browserAndSystem(agent, data.context.platform);
+    data.context.browser = browser;
+    data.context.os = os;
     if (data.day > latest || data.day < earliest) {
       accepted.push({ day: data.day, revision }); // acknowledged so the device stops resending it
       continue;
