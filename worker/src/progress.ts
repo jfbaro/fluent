@@ -51,9 +51,11 @@ export async function syncProgress(request: Request, env: Env, now = Date.now())
   if (new Set(push.map((b) => b.id)).size !== push.length) throw new HttpError(400, 'INVALID_BATCH');
 
   if (push.length) {
-    const limited = await exceededLimit(env, [
-      { bucket: `progress:${user.id}`, max: PROGRESS_LIMITS.pushesPerDay, windowMs: DAY_MS }
-    ]);
+    const limited = await exceededLimit(
+      env,
+      [{ bucket: `progress:${user.id}`, max: PROGRESS_LIMITS.pushesPerDay, windowMs: DAY_MS }],
+      now
+    );
     if (limited) throw new HttpError(429, 'RATE_LIMITED', 'Too many uploads today.', limited.retryAfter);
   }
 
