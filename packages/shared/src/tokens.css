@@ -129,6 +129,7 @@
   --pad: 24px;
   --radius-surface: 28px;
   --radius-control: 16px;
+  --radius-pill: 999px;
   --radius-field: 16px;
   --topbar: 72px;
   --tabbar: 52px; /* the learner's tabs, above the home indicator (0084) */

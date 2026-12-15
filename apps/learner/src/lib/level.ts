@@ -69,7 +69,7 @@ export function expectedSuccess(rating: number, anchor: number): number {
 }
 
 /**
- * What a first answer says: 1 for Knew it or Know it by heart (FSRS Good and Easy), 0 for Missed it (Again). Fluent
+ * What a first answer says: 1 for Knew it or Mastered (FSRS Good and Easy), 0 for Missed it (Again). Fluent
  * offers no Hard (decision 0030); a 2 from elsewhere would count as half.
  */
 export function outcomeOf(grade: 1 | 2 | 3 | 4): number {
