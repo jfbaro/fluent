@@ -10,7 +10,9 @@ This document says what Fluent does today and the bar it must meet. Choices made
 
 ## Audience and scope
 
-- **Learners**: adults, mostly Portuguese, Spanish or French speakers, on an iPhone or Android phone. Anyone can
+- **Learners**: adults who speak English well but not as their first language, usually executives and
+  professionals in senior roles who use English at work ([0120](../decisions/0120-who-fluent-is-for.md)); mostly
+  Portuguese, Spanish or French speakers, on an iPhone or Android phone. Anyone can
   sign up by confirming a code sent to their email ([0014](../decisions/0014-open-sign-up-and-abuse-protection.md)).
   The learner app is phone-only and installs to the home screen.
 - **Administrators**: control sign-up, block or invite people, relay sign-in codes, review shared expressions,
@@ -96,10 +98,12 @@ Blocking an account ends its sessions and takes precedence over a sign-in alread
    and Undo restores the card.
 5. **End of a session.** The app tells apart a finished plan ("All done for today", with the next review time)
    and an empty plan. It never stops to wait for a learning step
-   ([0057](../decisions/0057-studying-never-stops-to-wait.md)). All done offers Learn 10 more for a learner who
-   wants to keep going, and makes at most
-   one offer per visit: study reminders once per phone ([0024](../decisions/0024-home-screen-and-reminders.md)), or,
-   once per phone after a strong day, an invitation to share Fluent ([0044](../decisions/0044-share-fluent.md)).
+   ([0057](../decisions/0057-studying-never-stops-to-wait.md)). All done offers Keep going for a learner who
+   wants more: new cards then come in rounds of 10 on their own while the next days have room for their reviews
+   ([0110](../decisions/0110-new-cards-go-on-while-the-next-days-have-room.md)). It makes at most one offer per
+   visit, never a reminder ([0112](../decisions/0112-reminders-only-when-asked.md)): after 14 study days without
+   one a backup, or, once per phone after a strong day, an invitation to share Fluent
+   ([0044](../decisions/0044-share-fluent.md)).
 
 A failed save keeps the card on screen and says so. A rating never appears under the learner's finger before the
 card has settled, and a tap that turns the card cannot become a rating.
@@ -152,15 +156,22 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   Within a band, cards come in the learner's own shuffled order: the same on every visit and device, each card once,
   priority 1 before priority 2, never two of one category in a row while another can go between
   ([0070](../decisions/0070-a-round-then-the-missed-cards.md)). Reviews follow FSRS alone.
-  The limit is a goal: All done offers Learn 10 more, which adds the next 10 new cards to today's plan. A plan made
-  again during the day (after a setting changes) keeps the cards already answered.
+  The limit is a goal, as Anki's is: All done offers Keep going, which adds the next 10 new cards to today's plan, and
+  from then on the next 10 come by themselves whenever the plan runs out. A round comes only while no card due today
+  is left and each of the next 7 days can take all 10 under the daily cap of 100 reviews; otherwise All done says
+  the next days already have plenty of reviews ([0110](../decisions/0110-new-cards-go-on-while-the-next-days-have-room.md)).
+  A plan made again during the day (after a setting changes) keeps the cards already answered.
 - A round first: every card of the day comes once before a card missed today comes back. A missed card then comes
   after 4 other cards (or as many as are left), never twice in a row, in a shuffled order, at most 3 times a day;
   still missed, it comes back the next day. One left alone waits until its 10-minute step is due. Studying never
   stops to wait ([0057](../decisions/0057-studying-never-stops-to-wait.md)): ratings given before a step is due are
   marked early and left out of scheduled recall.
-- The plan count shows the cards of today's plan answered today, whatever the rating, and a small number beside it
-  says how many missed cards come back today.
+- At the top, a ring fills with the cards of today's plan answered today, whatever the rating, and turns into a check
+  once the plan is done; its label says how many missed cards come back today. Beside it, four counts say what
+  today's answers did, each under the arrow of its swipe in the learner's layout: left, up, right and down (Hide
+  card). What a swipe did flies from where the card left into its count, which goes up as it lands; with Reduce
+  Motion, or "Show what each swipe did" off, the count just goes up
+  ([0111](../decisions/0111-a-counter-for-each-gesture.md)).
 - After 2 minutes in the background, a revealed card returns to its question face.
 
 ## Library and personal expressions
@@ -206,22 +217,26 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 - Smart download keeps audio for the current card and the next two ready. Full library downloads everything,
   waits for Wi-Fi unless mobile data is allowed, and can pause and resume.
 
-## Listen ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md), [0071](../decisions/0071-listen-plays-one-long-playlist.md))
+## Listen ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md), [0071](../decisions/0071-listen-plays-one-long-playlist.md), [0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md))
 
-- The Listen tab plays, hands-free, every expression the learner missed recently, hardest first, as
-  one long playlist: a soft cue, the English expression, a silent wait to recall its meaning (5, 10 or 15 s),
-  then the meaning in the Meaning language, the English example and the expression once more.
+- The Listen tab plays, hands-free, one long pass: first every expression the learner missed recently and has not
+  heard since, hardest first or shuffled, then the whole catalog of their topics, very difficult and difficult cards
+  first and easier ones coming in after the first 30%. Hidden cards and cards whose latest rating is Know it by
+  heart stay out. Each expression is a soft cue, the English expression, a silent wait to recall its meaning (5, 10
+  or 15 s), then the meaning in the Meaning language, the English example and the expression once more.
 - Offered once the release has Listen recordings. Opens after 5 different expressions have a recent miss; before
   that its tab opens a screen that explains the rule with the progress ("2 of 5 expressions"). Stays open once a
   list has played.
 - The first sound comes at once: the first expression is prepared while Listen's screen is open, and the rest
   downloads while it plays. The place in the pass is kept: Listen offers Resume and Start from the beginning, and
-  expressions missed since then join the rest of the pass by how hard they are. At the end of a pass the next one
-  starts by itself; the list sheet marks the expressions played in this pass.
+  expressions missed since then come right after the one playing, even if the pass played them already. At the end
+  of a pass the next one starts by itself in a new order; the list sheet marks the expressions played in this pass.
 - Previous, Play or Pause and Next, the list in a sheet, Hear meaning now, Skip intro, Replay instructions; the lock
-  screen controls the same list. Speed 1×, 0.75× or 0.5× with the pitch kept; waits stay exact at every speed.
-  Guided narration on the first list, Minimal afterwards unless chosen. Changes apply from the next expression.
-- Plays with no network as far as it was downloaded (20 expressions ahead, all of them off mobile data). Saves no rating, leaves the daily plan and Progress unchanged, and sends
+  screen controls the same list. Speed 1×, 0.75× or 0.5× with the pitch kept, applied at once; waits stay exact at
+  every speed. Guided narration on the first list, Minimal afterwards unless chosen. Shuffle (in the player's top
+  bar and Listen's choices) plays the missed expressions in a shuffled order. The wait, guidance and Shuffle apply
+  from the next expression.
+- Plays with no network as far as it was downloaded (20 expressions ahead, about an hour off mobile data). Saves no rating, leaves the daily plan and Progress unchanged, and sends
   nothing about the list. Usage statistics count only how Listen is used: opened, passes started, resumed and
   finished, time playing ([0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)). The place in the pass survives closing the app.
 
@@ -230,11 +245,11 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 Appearance (Automatic, Day, Night), interface language (device, English, Português, Español, Français),
 explanations (meaning language and Translate to, [0009](../decisions/0009-meaning-language-and-translation.md); Translate
 follows the browser's Portuguese, Spanish or French and is off without one, unless picked here, [0093](../decisions/0093-translate-follows-the-browsers-language.md)),
-pronunciation (accent, speed and Play automatically), Listen (time to think, speed, guidance), new cards per day, topics of new cards (General executive, Supply chain &
+pronunciation (accent, speed and Play automatically), Listen (time to think, speed, guidance, order of the missed expressions), new cards per day, topics of new cards (General executive, Supply chain &
 operations, Contracts & legal, at least one on; decision 0082), confirm before hiding, show what each swipe did, swipe guide, advanced (retention,
 maximum interval, mobile data for downloads, share usage statistics, check for updates, storage protection,
-version), offline downloads, account and backup, and this phone (reminders: Off, Every day, Every week, Every
-month; Add to Home Screen while in a browser tab), and about (Report an issue, which opens a GitHub issue, and Share
+version), offline downloads, account and backup, and this phone (reminders: Off, After a day without studying, Every
+week; Add to Home Screen while in a browser tab), and about (Report an issue, which opens a GitHub issue, and Share
 Fluent, which opens the phone's share sheet, [0044](../decisions/0044-share-fluent.md)). At the very bottom, a quiet "Support Fluent" line opens a short note
 with a button to the tip page on Ko-fi ([0013](../decisions/0013-support-the-creator.md)) and Pix: a QR code, the key
 and Copy key ([0080](../decisions/0080-pix-in-support-fluent.md)).
@@ -255,8 +270,10 @@ and Copy key ([0080](../decisions/0080-pix-in-support-fluent.md)).
 - **Opening from the Home Screen.** An iPhone shows the app icon in the middle of the page colour, in the phone's
   Day or Night look, and the app keeps that icon in place until its first screen
   ([0087](../decisions/0087-an-iphone-launch-image.md)). Android draws the same from the install manifest.
-- **Reminders.** After a finished session, once per phone: Remind me weekly or Not now. On iPhone only in the
-  Home Screen app. Notifications carry no card or progress.
+- **Reminders.** Off until the learner turns them on in Settings › Reminders; nothing offers them
+  ([0112](../decisions/0112-reminders-only-when-asked.md)). After a day without studying: each study moves the next
+  reminder to a day later, so a learner who studies every day gets none. Every week: at the time of day they were
+  turned on. On iPhone only in the Home Screen app. Notifications carry no card or progress.
 - **Computers.** A wide window with a mouse shows "Fluent is made for phones", with Continue in this browser.
 
 ## Offline, updates and data

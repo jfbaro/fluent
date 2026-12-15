@@ -21,7 +21,11 @@ export const COUNTER_NOTES: Record<string, string> = {
     'Cards turned over with Space or Enter, and from decision 0070 to decision 0096 with key 1 on a front not turned yet',
   'turn.front': 'Cards turned from the back to the front again, to see the expression',
   'study.done': 'Days the plan was finished',
-  'study.more': 'Rounds of new cards added with Learn more after All done',
+  'study.more':
+    'Rounds of new cards added from All done: with Learn more until decision 0110, then with Keep going, after which rounds come on their own',
+  'study.round': 'Rounds of new cards that came on their own after Keep going (decision 0110)',
+  'study.noRoom':
+    'Days new cards stopped after Keep going because the next seven days had no room for their reviews (decision 0110)',
   'study.translate': 'Translations opened',
   'study.reviewMenu': 'Review sheet opened (before decision 0030)',
   'rate.knew': 'Rated Knew it',
@@ -102,10 +106,11 @@ export const COUNTER_NOTES: Record<string, string> = {
   'install.copyLink': 'Copy link tapped in the steps, on a page opened inside another app',
   'install.notNow': 'Add to Home Screen offer put off with Not now',
   'install.done': 'Installs completed from the browser prompt',
-  'reminders.asked': 'Reminder offer shown after a finished session',
+  'reminders.asked': 'Reminder offer shown after a finished session; no longer offered since decision 0112',
   'reminders.on': 'Reminders turned on, or their frequency changed',
   'reminders.off': 'Reminders turned off in Settings, or by signing out',
-  'reminders.notNow': 'Reminder offer put off with Not now',
+  'reminders.notNow': 'Reminder offer put off with Not now; no longer offered since decision 0112',
+  'reminders.monthlyMoved': 'Phones moved from monthly reminders, no longer offered, to weekly ones (decision 0112)',
   'reminders.denied': 'Notification permission refused by the learner or the phone',
   'reminders.failed': 'Reminders that could not be turned on (no connection or push service error)',
   'signIn.ended':
@@ -143,7 +148,8 @@ const SETTING_NOTES: Record<CountedChoice, string> = {
   shareUsage: 'Share usage statistics switched on (a switch to off stays on the phone, like the days after it)',
   listenThink: 'Listen: time to think changed',
   listenSpeed: 'Listen: playback speed changed',
-  listenGuidance: 'Listen: guidance changed'
+  listenGuidance: 'Listen: guidance changed',
+  listenShuffle: 'Listen: order of the missed expressions changed (hardest first or shuffled)'
 };
 
 for (const [key, note] of Object.entries(SETTING_NOTES)) COUNTER_NOTES[`setting.${key}`] = note;

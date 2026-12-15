@@ -111,6 +111,7 @@ export async function traceMedia(page: Page): Promise<void> {
     const proto = HTMLMediaElement.prototype;
     const { play, pause } = proto;
     proto.play = function (this: HTMLMediaElement) {
+      (window as unknown as { fluentAudio: HTMLMediaElement }).fluentAudio = this;
       note(this, 'play()');
       const p = play.call(this);
       p.then(
@@ -137,6 +138,13 @@ export async function traceMedia(page: Page): Promise<void> {
       }
     });
   });
+}
+
+/** The playback rate of the audio element that last played, from traceMedia */
+export async function playbackRate(page: Page): Promise<number | null> {
+  return page.evaluate(
+    () => (window as unknown as { fluentAudio?: HTMLMediaElement }).fluentAudio?.playbackRate ?? null
+  );
 }
 
 /** The trace traceMedia recorded on this page */

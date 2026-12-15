@@ -6,6 +6,19 @@ easy to find your way around and easy to reason about. Each rule says why, so yo
 Decisions in [`decisions/`](decisions/README.md) still win where they are more specific. When a rule here no longer
 fits, change it with a decision record, not by ignoring it ([0040](decisions/0040-engineering-commandments.md)).
 
+## Who Fluent is for
+
+Added 14 December 2026 ([decision 0120](decisions/0120-who-fluent-is-for.md)). Fluent is for people who already
+speak English well but not as their first language: mostly Brazilians and other Latin Americans who use English at
+work, usually executives and professionals in senior roles. They want the expressions, idioms and phrasal verbs that
+make them sound fluent in meetings, negotiations and writing, and they have little time.
+
+Every feature and every line of copy is for that person. Before adding one, ask whether a busy executive who
+already speaks good English would want it, use it and take it seriously. Prefer depth in the English they use at
+work, and a calm, polished and efficient app, over extras that only fill the screen: no beginner content, no
+childish games or rewards, nothing that wastes their time. When a request does not fit them, say so in the pull
+request instead of building it.
+
 ## Order of priorities
 
 Added 13 December 2026 ([decision 0068](decisions/0068-engineering-priorities-and-performance.md)).
@@ -243,6 +256,7 @@ rule takes the next free one.
 - [ ] I searched for existing code before writing new code, and nothing is now written twice.
 - [ ] Each module I touched still has one purpose; I reshaped what no longer did.
 - [ ] The branch is small and a few hours old; unfinished work is behind a flag that is off.
+- [ ] It fits who Fluent is for: an advanced, non-native English speaker, usually an executive, with little time.
 - [ ] New names use the product's words and the naming table.
 - [ ] No raw colours, sizes or durations; motion is `transform` and `opacity`; Reduce Motion is handled.
 - [ ] Copy is in all four languages.
