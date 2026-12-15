@@ -1,7 +1,7 @@
 # 0057 Studying never stops to wait, and the daily limit is a goal
 
 **Status.** Accepted, amended by [0070](0070-a-round-then-the-missed-cards.md) (missed cards come back after the round, spaced and at most 3 times a day; the count counts every answer). Amends [0035](0035-fsrs-on-the-phone.md) (learning steps) and
-[0052](0052-two-grade-card-as-built.md) (a new card rated Knew it no longer comes back after 10 minutes).
+[0052](0052-two-grade-card-as-built.md) (a new card rated Knew it no longer comes back after 10 minutes). Learn 10 more became Keep going, with rounds that then come on their own, in [0110](0110-new-cards-go-on-while-the-next-days-have-room.md).
 
 **Context.** On 13 December 2026 the owner studied on an iPhone with a new account. Knew it on a new card started a
 10-minute learning step and Missed it a 1-minute one, so no card counted as done until it had been seen twice. After

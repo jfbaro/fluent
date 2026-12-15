@@ -297,6 +297,43 @@ export function whenNextDue(states: Map<string, CardState>, now: number, rated: 
   return min;
 }
 
+/** The days ahead whose reviews a round of extra new cards must leave room in (decision 0110) */
+export const ROOM_DAYS = 7;
+
+/**
+ * Whether another round of `round` new cards fits after today's plan (decision 0110), Anki's rule in one check: every
+ * new card brings reviews on the days after, and new cards stop before the reviews pile up. There is room when no
+ * card due today is left unanswered (a backlog is caught up first), and when each of the next `ROOM_DAYS` days still
+ * has room for the whole round under the daily cap, even if all its cards fell due that same day.
+ */
+export function roomForMore(
+  states: Map<string, CardState>,
+  now: number,
+  round: number = SCHEDULER_DEFAULTS.moreNewCards,
+  cap: number = SCHEDULER_DEFAULTS.dailyCap
+): boolean {
+  const today = endOfDay(now);
+  const ahead = new Map<string, number>();
+  const start = startOfDay(now);
+  // Noon of each day, so a change of clocks never skips or repeats a day
+  for (let d = 1; d <= ROOM_DAYS; d++) ahead.set(dayKey(start + d * 86_400_000 + 43_200_000), 0);
+  for (const s of states.values()) {
+    const m = s.memory;
+    if (s.hidden || !m || m.state === 0) continue;
+    const due = m.dueAt.getTime();
+    if (due <= today) {
+      if (!answeredToday(s, now)) return false;
+      continue;
+    }
+    const key = dayKey(due);
+    const n = ahead.get(key);
+    if (n === undefined) continue;
+    if (n + 1 + round > cap) return false;
+    ahead.set(key, n + 1);
+  }
+  return true;
+}
+
 /** Numbers about the plan and the library for usage statistics; no card ids leave this function. */
 export function studyContext(
   plan: string[],

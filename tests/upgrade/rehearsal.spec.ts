@@ -162,8 +162,12 @@ test('update rehearsal: a phone on a live release takes this commit, and goes ba
   let { phone, page } = await start();
   const admin = await adminSession(browser);
   try {
+    // The Worker answers before tools/release/dev.mjs has published this commit's release, and until then it still
+    // serves the base's: wait for the new one, as a phone meets it only once a deploy has published it
+    await expect
+      .poll(() => servedManifest(page), { message: 'this commit published a release of its own', timeout: 180_000 })
+      .not.toBe(base.onScreen.manifest);
     const candidate = await servedManifest(page);
-    expect(candidate, 'this commit published a release of its own').not.toBe(base.onScreen.manifest);
     const listed = (await admin.call('GET', '/api/v1/admin/publications')).json() as {
       publications: { generation: number }[];
     };

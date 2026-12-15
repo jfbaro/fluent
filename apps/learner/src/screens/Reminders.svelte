@@ -1,19 +1,17 @@
 <script lang="ts">
-  /** Settings › Reminders (decision 0024): how often this phone is reminded to study, by Web Push. */
+  /**
+   * Settings › Reminders (decisions 0024, 0112): off, after a day without studying, or every week, by Web Push. Off
+   * until the learner picks one here; nothing else offers them.
+   */
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
   import { homeScreen } from '../lib/home-screen.svelte.ts';
   import { t } from '../lib/i18n.svelte.ts';
-  import { reminders, type ReminderChoice } from '../lib/reminders.svelte.ts';
+  import { REMINDER_CHOICES, reminders, type ReminderChoice } from '../lib/reminders.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
 
-  const options: { value: ReminderChoice; label: () => string }[] = [
-    { value: 'off', label: () => t('remindersOff') },
-    { value: 'daily', label: () => t('remindersDaily') },
-    { value: 'weekly', label: () => t('remindersWeekly') },
-    { value: 'monthly', label: () => t('remindersMonthly') }
-  ];
+  const LABELS = { off: 'remindersOff', daily: 'remindersAfterADay', weekly: 'remindersWeekly' } as const;
   let busy = $state(false);
 
   $effect(() => void reminders.prepare());
@@ -39,16 +37,17 @@
     <div class="scroll">
       {#if reminders.supported}
         <ul class="rows" role="radiogroup" aria-label={t('reminders')} aria-busy={busy}>
-          {#each options as o (o.value)}
-            {@const selected = reminders.choice === o.value}
+          {#each REMINDER_CHOICES as value (value)}
+            {@const selected = reminders.choice === value}
             <li role="none">
-              <button class="row" role="radio" aria-checked={selected} onclick={() => pick(o.value)}>
-                <span class="grow">{o.label()}</span>
+              <button class="row" role="radio" aria-checked={selected} onclick={() => pick(value)}>
+                <span class="grow">{t(LABELS[value as keyof typeof LABELS])}</span>
                 {#if selected}<span class="tick"><Icon name="check" size={24} stroke={2.4} /></span>{/if}
               </button>
             </li>
           {/each}
         </ul>
+        <p class="note">{t('remindersAfterADayNote')}</p>
       {:else if homeScreen.way === 'ios'}
         <p class="note">{t('remindersInstallFirst')}</p>
         <button class="btn-secondary" onclick={() => homeScreen.showGuide()}>{t('showMe')}</button>
