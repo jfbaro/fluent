@@ -262,7 +262,7 @@ test.describe('playing', () => {
   });
 
   test(
-    'each of the two buttons in the player opens only its own choice, and a Close button leaves it (R163)',
+    'each of the two buttons in the player opens only its own choice, and a Close button leaves it (R169)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       // A phone with a short screen: a sheet with every choice left no strip of backdrop to tap, and no way out
