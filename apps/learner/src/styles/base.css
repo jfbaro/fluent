@@ -91,6 +91,7 @@ body {
   font-weight: 750;
   letter-spacing: var(--track-heading);
   line-height: 1.15;
+  text-wrap: balance;
 }
 
 .group-title:first-child {
