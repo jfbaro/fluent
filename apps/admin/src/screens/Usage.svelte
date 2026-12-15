@@ -414,7 +414,8 @@
               note: `${formatCount(c(totals, 'listen.resumed'))} resumed from a saved place`
             },
             { label: 'Passes played to the end', value: formatCount(c(totals, 'listen.finished')) },
-            { label: 'Time playing', value: formatDuration(c(totals, 'listen.playMs')) }
+            { label: 'Time playing', value: formatDuration(c(totals, 'listen.playMs')) },
+            { label: 'Start time', value: timing(totals?.timings.listenStartMs) }
           ]}
         />
       </Panel>

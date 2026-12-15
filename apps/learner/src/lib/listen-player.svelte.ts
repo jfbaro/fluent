@@ -328,6 +328,7 @@ class ListenPlayer {
     const abort = (this.abort = new AbortController());
     // Leaving Listen while the first block is being prepared stops it there.
     whenListenEnds(() => this.dispose());
+    const tapped = performance.now();
     this.stage = 'starting';
     this.problem = null;
     this.waiting = false;
@@ -377,8 +378,12 @@ class ListenPlayer {
     usage.listen(order.fresh || opening === 'resume.restart' ? 'started' : 'resumed');
     this.setUpMediaSession();
     void app.db?.delete('meta', OLD_CHECKPOINT).catch(() => undefined);
-    void this.downloadAhead();
     await this.load(first, 0, true);
+    // Only now does the phone fetch what plays later: nothing competes with the first sound (decision 0128).
+    void this.downloadAhead();
+    // The stage changed while loading; the compiler only remembers 'starting' from above.
+    const stage: string = this.stage;
+    if (stage === 'playing' && !abort.signal.aborted) usage.listenStart(performance.now() - tapped);
     return true;
   }
 
@@ -486,6 +491,16 @@ class ListenPlayer {
     for (;;) {
       if (from >= list.length) throw new ListenProblem(navigator.onLine ? 'failed' : 'offline');
       const ids = list.slice(from, Math.min(list.length, from + size));
+      // The narration these expressions will be played with is fetched and decoded in the same breath as their clips
+      // (decision 0128), not after them. A failure here is left to the final preparation below, which reports it.
+      void this.recordings
+        .prepare(
+          this.refsOf(
+            this.script(list, pass, from, from + ids.length, opening, announceWait, this.currentChoices(), said)
+          ),
+          signal
+        )
+        .catch(() => undefined);
       const results = await Promise.allSettled(ids.map((id) => this.recordings.prepare(this.cardRefs(id), signal)));
       if (signal.aborted) throw new DOMException('cancelled', 'AbortError');
       const failed = ids.filter((_, i) => results[i]!.status === 'rejected');
