@@ -5,7 +5,10 @@
 [0039](0039-immutable-releases.md) (how a release is published). Amended by
 [0077](0077-staging-runs-like-production.md): staging runs like production, and every deploy checks it. Amended by
 [0081](0081-publish-to-production-from-staging.md): staging's admin can publish to production through GitHub, which
-copies staging's release, and the commit only has to be on main.
+copies staging's release, and the commit only has to be on main. Amended by
+[0143](0143-the-deploy-check-starts-its-test-learner-afresh-and-proves-the-save.md): the outside check starts its test
+learner with nothing saved, proves the save to the account on the live site, and asks the save route with nobody
+signed in.
 
 **Context.** The browser journeys run against a local Worker with a local database and bucket. They cannot show
 that a release works on Cloudflare itself: migrations applied to the real database, the real bindings and
@@ -26,8 +29,9 @@ where a release is tested before it can go out.
   migrations to staging's database, deploys, publishes, then checks the site from outside
   (`tools/release/check-site.mjs`): security headers, the sign-in options, the privacy page, the learner on a
   phone-sized Chrome with no script error, the service worker in control, the release refused to anyone signed
-  out, the admin's sign-in; then the test learner signs in with the code the site relays, studies a card, and opens
-  and studies again with no network. A pass is recorded on the Mac with the commit it was for.
+  out, the save route turning a signed-out phone away, the admin's sign-in; then the test learner signs in with the
+  code the site relays (with nothing saved to its account, 0143), studies a card, saves that answer to the account
+  and opens and studies again with no network. A pass is recorded on the Mac with the commit it was for.
 - **Production takes only what staging passed.** `npm run deploy -- --note "…"` refuses, before building
   anything, unless the checkout is `main` as GitHub has it with no uncommitted change, every check GitHub ran on
   that commit is green with every journey in Chrome and Safari ([0061](0061-quick-pull-requests-full-tests-before-a-release.md)),

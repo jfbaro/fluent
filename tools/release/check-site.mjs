@@ -3,10 +3,12 @@
  * Checks a deployed copy of Fluent from outside, on a phone-sized Chrome, the way a visitor meets it (decision
  * 0063). Every site: security headers, sign-in options, the privacy page, robots.txt, the learner's sign-in with no
  * script error and its service worker in control, the release open to anyone (so a phone whose session ended still
- * updates, decision 0113) while recordings are kept from anyone signed out, and the admin's sign-in.
- * A site with a test learner (staging) also signs it in with a code, studies a card, and opens and studies again
- * with no network. Nothing is checked as a learner on production. `deploy` runs it after every deploy; staging must
- * pass it before production can take the same commit.
+ * updates, decision 0113) while recordings are kept from anyone signed out, saving progress to the account turning a
+ * signed-out phone away (decision 0143), and the admin's sign-in.
+ * A site with a test learner (staging) also signs it in with a code, on an account with nothing saved, studies a
+ * card, saves that answer to the account, and opens and studies again with no network. Nothing is checked as a
+ * learner on production. `deploy` runs it after every deploy; staging must pass it before production can take the
+ * same commit.
  *
  *   node tools/release/check-site.mjs --staging                    staging
  *   node tools/release/check-site.mjs                              production
@@ -20,7 +22,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium, devices } from '@playwright/test';
-import { clearCodeLimits } from './check-account.mjs';
+import { clearCodeLimits, clearSavedProgress } from './check-account.mjs';
 import { d1Rows } from './d1.mjs';
 import { siteOf } from './sites.mjs';
 
@@ -37,7 +39,7 @@ if (!base) throw new Error(`No address for ${site.name}: pass --url or set it up
 
 // The browser helpers read the address from BASE when they load
 process.env.BASE = base;
-const { PHONE, chromiumLaunchOptions, offlineReady, signIn, uniqueEmail, wait } =
+const { PHONE, chromiumLaunchOptions, offlineReady, openTab, signIn, uniqueEmail, wait } =
   await import('../../tests/support/fluent.ts');
 /** Who signs in, and where the code comes from: the site's test learner, or a new one on a local Worker */
 const learner = values.url
@@ -90,6 +92,16 @@ await step('sign-in options', async () => {
 });
 await step('privacy page', () => answers('/privacy'));
 await step('robots.txt', () => answers('/robots.txt'));
+await step('saving progress to the account turns a signed-out phone away', async () => {
+  // The Worker asks who is calling before it reads anything, so this writes nothing; a 404 would mean this release
+  // has no such route (decision 0143). The Origin header is the one a phone's own page sends.
+  const res = await fetch(`${base}/api/v1/progress/sync`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: base },
+    body: '{}'
+  });
+  if (res.status !== 401) throw new Error(`/api/v1/progress/sync answered ${res.status}, not 401`);
+});
 
 const browser = await chromium.launch(chromiumLaunchOptions());
 try {
@@ -122,11 +134,17 @@ try {
   });
   if (learner) {
     await step(`signs in as ${learner.email} with a code`, () => {
-      // A site's own test learner signs in at every deploy: start its code counters afresh first (R81)
-      if (!values.url) clearCodeLimits((sql) => d1Rows({ root, config: site.config(root) }, sql), learner.email);
+      // A site's own test learner signs in at every deploy: start its code counters afresh first (R81), and what it
+      // saved to its account at the deploys before, which a new phone would take back and fill its day's plan (R162)
+      if (!values.url) {
+        const run = (sql) => d1Rows({ root, config: site.config(root) }, sql);
+        clearCodeLimits(run, learner.email);
+        clearSavedProgress(run, learner.email);
+      }
       return signIn(page, learner.email, learner.sentCode());
     });
     await step('studies a card', () => studyOneCard(page));
+    await step('saves that answer to its account', () => saveProgress(page));
     await step('opens and studies again with no network', async () => {
       await offlineReady(page, 120_000);
       await context.setOffline(true);
@@ -144,6 +162,31 @@ try {
   });
 } finally {
   await browser.close();
+}
+
+/**
+ * Settings › Account › Save now: the answer just given reaches the account on this site's own database, and the phone
+ * says so (decisions 0114 and 0143). It proves what no test on a local Worker can: the table, the route and the
+ * address of the site that is live. Back on Study afterwards, where the next step reloads.
+ */
+async function saveProgress(page) {
+  await openTab(page, 'Settings');
+  let failure = null;
+  try {
+    await page.locator('.row', { hasText: 'Account' }).first().click();
+    await page.waitForURL('**/settings/account');
+    const [answer] = await Promise.all([
+      page.waitForResponse((res) => res.url().endsWith('/api/v1/progress/sync'), { timeout: 30_000 }),
+      page.getByRole('button', { name: 'Save now' }).click()
+    ]);
+    if (answer.status() !== 200) throw new Error(`the account answered ${answer.status()}, not 200`);
+    await page.locator('.toast', { hasText: 'Your progress is saved in your account.' }).waitFor({ timeout: 10_000 });
+  } catch (error) {
+    failure = error;
+  }
+  // On Study again whatever happened, so a failure here does not fail the step after it too
+  await openTab(page, 'Study').catch((error) => (failure ??= error));
+  if (failure) throw failure;
 }
 
 /** Shows the meaning of the card on screen and rates it, then waits for the next one */
