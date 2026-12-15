@@ -581,7 +581,8 @@ export async function addExpression(
     await page.locator('button.add-row', { hasText: 'Private note' }).click();
     await page.locator('textarea').last().fill(note);
   }
-  if (!keepPrivate) await page.getByRole('switch', { name: 'Keep private' }).click();
+  // Keep private starts off (decision 0117): a private expression switches it on
+  if (keepPrivate) await page.getByRole('switch', { name: 'Keep private' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
   await page.waitForURL(/\/library\/u-/);
 }
