@@ -22,6 +22,12 @@
   import { joinMeta } from '@fluent/shared/typeset';
 
   let optionsOpen = $state(false);
+  /** Which control the options sheet shows: the button that opened it (it keeps its content while sliding away) */
+  let optionsFor = $state<'think' | 'speed'>('think');
+  const openOptions = (which: 'think' | 'speed') => {
+    optionsFor = which;
+    optionsOpen = true;
+  };
   let queueOpen = $state(false);
   /** The expression, meaning and example run past the bottom edge, above the controls: they fade there */
   let cut = $state(false);
@@ -168,13 +174,13 @@
         </button>
       </div>
       <div class="options" use:fitText={{ min: 0.85, parts: '.chip-text', text: `${thinkText}\n${speedText}` }}>
-        <button class="chip" aria-label={thinkText} onclick={() => (optionsOpen = true)}>
+        <button class="chip" aria-label={thinkText} onclick={() => openOptions('think')}>
           <Icon name="clock" size={22} />
           <span class="chip-text">
             <span class="long">{thinkText}</span><span class="short">{t('secondsShort', { n: think })}</span>
           </span><span class="caret" aria-hidden="true">⌄</span>
         </button>
-        <button class="chip" aria-label={speedText} onclick={() => (optionsOpen = true)}>
+        <button class="chip" aria-label={speedText} onclick={() => openOptions('speed')}>
           <span class="chip-text">
             <span class="long">{speedText}</span><span class="short">{formatSpeed(speed)}</span>
           </span><span class="caret" aria-hidden="true">⌄</span>
@@ -184,20 +190,26 @@
   </div>
 </div>
 
-<Sheet open={optionsOpen} onclose={() => (optionsOpen = false)} label={t('listenOptions')}>
-  <h2 class="sheet-title">{t('listenOptions')}</h2>
+<Sheet
+  open={optionsOpen}
+  onclose={() => (optionsOpen = false)}
+  label={optionsFor === 'think' ? t('timeToThink') : t('playbackSpeed')}
+>
   <div class="choices">
-    <ListenChoices onchange={() => listen.choicesChanged()} pending={listen.pending} />
+    <ListenChoices only={optionsFor} onchange={() => listen.choicesChanged()} pending={listen.pending} />
   </div>
-  <button
-    class="btn-secondary replay"
-    onclick={() => {
-      optionsOpen = false;
-      void listen.replayInstructions();
-    }}
-  >
-    {t('replayInstructions')}
-  </button>
+  {#if optionsFor === 'think'}
+    <button
+      class="btn-text replay"
+      onclick={() => {
+        optionsOpen = false;
+        void listen.replayInstructions();
+      }}
+    >
+      {t('replayInstructions')}
+    </button>
+  {/if}
+  <button class="btn-secondary done" onclick={() => (optionsOpen = false)}>{t('close')}</button>
 </Sheet>
 
 <Sheet open={queueOpen} onclose={() => (queueOpen = false)} label={t('listeningList')}>
@@ -390,7 +402,11 @@
     margin-top: 0;
   }
   .replay {
-    margin-top: 26px;
+    display: block;
+    margin: 18px auto 0;
+  }
+  .done {
+    margin-top: 18px;
   }
   .queue .row {
     gap: 14px;
