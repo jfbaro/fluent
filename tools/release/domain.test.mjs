@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanDomain, domainConfig, oldAddressProblem, waitUntilServing } from './domain.mjs';
+import { CACHED_NOT_FOUND, cleanDomain, domainConfig, oldAddressProblem, waitUntilServing } from './domain.mjs';
 
 describe('the domain a site is given', () => {
   it('is a bare host name in lower case', () => {
@@ -103,5 +103,20 @@ describe('waiting for a new address to answer', () => {
         everyMs: 10_000
       })
     ).rejects.toThrow(/ENOTFOUND[\s\S]*workers\.dev address is untouched/);
+  });
+
+  it('says a cached "no such name" can be the reason, only when the name was not found', async () => {
+    const { sleep } = clock();
+    const fails = (code) => async () =>
+      Promise.reject(Object.assign(new TypeError('fetch failed'), { cause: { code } }));
+    const wait = (code) =>
+      waitUntilServing('https://fluent.barolab.dev', {
+        fetchImpl: fails(code),
+        sleep,
+        timeoutMs: 10_000,
+        everyMs: 10_000
+      });
+    await expect(wait('ENOTFOUND')).rejects.toThrow(CACHED_NOT_FOUND);
+    await expect(wait('ECONNRESET')).rejects.not.toThrow(CACHED_NOT_FOUND);
   });
 });
