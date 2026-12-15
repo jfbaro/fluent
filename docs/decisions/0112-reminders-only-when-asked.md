@@ -1,6 +1,6 @@
 # 0112 Reminders only when asked: after a day without studying, or weekly
 
-**Status.** Accepted. Recorded on 14 December 2026. Amends [0024](0024-home-screen-and-reminders.md) (reminders).
+**Status.** Accepted, amended by [0139](0139-dates-colours-states-and-motion-that-hold-up.md) (what Reminders says when they cannot be on). Recorded on 14 December 2026. Amends [0024](0024-home-screen-and-reminders.md) (reminders).
 
 **Context.** The owner asked that reminders come only when a learner asks for them. All done offered a weekly reminder
 once per phone, and Settings › Reminders had Every day, Every week and Every month. A daily reminder that comes even

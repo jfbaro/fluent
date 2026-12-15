@@ -29,10 +29,13 @@
     <div class="scroll">
       <ul class="rows">
         {#each TOPICS as topic (topic)}
+          {@const last = on.length === 1 && on.includes(topic)}
+          <!-- The last topic on cannot go off; it says why instead of looking stuck (decision 0139) -->
           <ToggleRow
             label={t(NAMES[topic])}
+            note={last ? t('topicLastOn') : undefined}
             checked={on.includes(topic)}
-            disabled={on.length === 1 && on.includes(topic)}
+            disabled={last}
             onchange={(value) => void study.setTopics(withTopic(on, topic, value))}
           />
         {/each}

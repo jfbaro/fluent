@@ -220,12 +220,15 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 - **Scheduled recall**: of the first rating per card per day given when a review card was due (not early, not a
   new card), the share rated Knew it (Recalled or Effortless before 0030).
 - **Activity in the period**, a heading over Today, 7 days and 30 days: ratings, new cards, time studied, days studied (7 and 30 days) and a
-  bar chart per hour or day. Scheduled recall shows the retention target beside it.
+  bar chart per hour or day; for 7 and 30 days a line under its heading names the days it covers, in the interface
+  language, as does its table for screen readers ([0139](../decisions/0139-dates-colours-states-and-motion-that-hold-up.md)).
+  Scheduled recall shows the retention target beside it.
 - **New-cards suggestion** (decision 0065): when the learner profile suggests a different number of new cards per
   day, one sentence says why, with Try N a day (changes the setting and today's plan at once) and Not now (quiet for
   14 days).
 - **Coming up**: reviews due on each of the 7 days after today, so it shows the same days as the 7-day chart; today's
-  and overdue reviews are Study's ([0104](../decisions/0104-progress-charts-line-up.md)). Each bar shows its number.
+  and overdue reviews are Study's ([0104](../decisions/0104-progress-charts-line-up.md)). Each bar shows its number,
+  in a colour of its own for days to come, 3:1 or more against the card (0139).
 - **Hardest for you**: the five expressions missed most lately, by the measure Listen uses, each with its meaning;
   one line says why they are there; each opens its card.
 - **New card difficulty** (decision 0082): Basic, Medium, Difficult or Very difficult, under the estimate, adjusted
@@ -281,8 +284,9 @@ Appearance (Automatic, Day, Night), interface language (device, English, Portugu
 explanations (meaning language and Translate to, [0009](../decisions/0009-meaning-language-and-translation.md); Translate
 follows the browser's Portuguese, Spanish or French and is off without one, unless picked here, [0093](../decisions/0093-translate-follows-the-browsers-language.md);
 in English it is the Translation assistance switch, off by default, with Português or Español, [0118](../decisions/0118-translation-assistance-in-english.md)),
-pronunciation (accent, speed and Play automatically), Listen (time to think, speed, guidance, order of the missed expressions), new cards per day, topics of new cards (General executive, Supply chain &
-operations, Contracts & legal, at least one on; decision 0082), confirm before hiding, show what each swipe did, swipe guide, advanced (retention,
+pronunciation (accent, speed and Play automatically), Listen (time to think, speed, guidance, order of the missed expressions), new cards per day, topics of new cards and of the rest of Listen's list (Business
+communication, Supply chain & operations, Contracts and legal matters, at least one on, the last one says why;
+decisions 0082 and 0139), confirm before hiding, show what each swipe did, swipe guide, advanced (retention,
 maximum interval, mobile data for downloads, share usage statistics, check for updates, storage protection,
 version), offline downloads, account and backup, and this phone (reminders: Off, After a day without studying, Every
 week; Add to Home Screen while in a browser tab), and about (Report an issue, which opens a GitHub issue, and Share
@@ -314,7 +318,9 @@ Ko-fi ([0013](../decisions/0013-support-the-creator.md)) and Pix: a QR code, the
 - **Reminders.** Off until the learner turns them on in Settings › Reminders; nothing offers them
   ([0112](../decisions/0112-reminders-only-when-asked.md)). After a day without studying: each study moves the next
   reminder to a day later, so a learner who studies every day gets none. Every week: at the time of day they were
-  turned on. On iPhone only in the Home Screen app. Notifications carry no card or progress.
+  turned on. On iPhone only in the Home Screen app. Notifications carry no card or progress. Whatever stops them
+  stays said on the screen: notifications refused by the phone, a choice not saved, the Home Screen still to come, or
+  no Web Push here, with Go to Study when there is nothing to choose (0139).
 - **Computers.** A wide window with a mouse shows "Fluent is made for phones", with Continue in this browser, as a modal dialog: the page behind waits and Escape continues (0138).
 
 ## Offline, updates and data

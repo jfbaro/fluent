@@ -19,15 +19,15 @@
     "learner launch scripts": {
       "page": "build/learner/index.html",
       "plusLargestOf": "build/learner/assets/strings-*.js",
-      "gzipKb": 130.5
+      "gzipKb": 131.5
     },
     "learner scripts": {
       "files": "build/learner/assets/*.js",
-      "gzipKb": 190.5
+      "gzipKb": 191.5
     },
     "learner styles": {
       "files": "build/learner/assets/*.css",
-      "gzipKb": 12.3
+      "gzipKb": 12.4
     },
     "learner fonts": {
       "files": "build/learner/assets/*.woff2",
@@ -43,7 +43,7 @@
     },
     "admin styles": {
       "files": "build/admin/assets/*.css",
-      "gzipKb": 7
+      "gzipKb": 7.1
     },
     "offline release": {
       "release": "build/release/release.json",

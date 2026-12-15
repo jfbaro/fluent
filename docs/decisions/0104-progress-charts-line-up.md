@@ -1,6 +1,6 @@
 # 0104 Progress: both charts show the same days, bars show their numbers, the hardest show their meanings
 
-**Status.** Accepted. Recorded on 14 December 2026. Amends Coming up and Hardest for you of
+**Status.** Accepted, amended by [0139](0139-dates-colours-states-and-motion-that-hold-up.md) (the activity chart names its days; Coming up has its own colour). Recorded on 14 December 2026. Amends Coming up and Hardest for you of
 [0065](0065-progress-shows-the-learner-their-own-use.md).
 
 **Context.** On 14 December 2026 the owner looked at Progress on an iPhone. The two charts started on different

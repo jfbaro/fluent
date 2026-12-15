@@ -1,6 +1,6 @@
 # 0082 New cards at the learner's level: an Elo placement from the top, a bell of bands, topics to choose
 
-**Status.** Accepted, amended by [0137](0137-library-and-progress-say-what-they-mean.md) (no floor of basic cards: basic comes new only at the basic level). Recorded on 14
+**Status.** Accepted, amended by [0137](0137-library-and-progress-say-what-they-mean.md) (no floor of basic cards: basic comes new only at the basic level) and [0139](0139-dates-colours-states-and-motion-that-hold-up.md) (topic names, what a topic changes). Recorded on 14
 December 2026. Amends [0070](0070-a-round-then-the-missed-cards.md) (the order of
 new cards: the hardest no longer come early by rule) and [0035](0035-fsrs-on-the-phone.md) (which new cards come).
 
