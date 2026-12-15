@@ -8,8 +8,8 @@ describe('a sign-in code from pasted text', () => {
   });
 
   it('finds the code in a line of the email, past other numbers and words', () => {
-    expect(codeFrom('Your sign-in code: 482916\n\nIt expires in 10 minutes and works once.')).toBe('482916');
-    expect(codeFrom('Seu código de acesso: 482 916. Ele expira em 10 minutos.')).toBe('482916');
+    expect(codeFrom('Your verification code: 482916\n\nIt expires in 10 minutes and works once.')).toBe('482916');
+    expect(codeFrom('Seu código de verificação: 482 916. Ele expira em 10 minutos.')).toBe('482916');
     expect(codeFrom('It expires in 10 minutes. 482-916')).toBe('482916');
   });
 

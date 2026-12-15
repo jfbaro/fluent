@@ -3,7 +3,8 @@
 **Status.** Accepted. Recorded on 14 December 2026. Amends [0008](0008-sign-in-code-delivery.md) (what sends the
 email in `email` mode), [0014](0014-open-sign-up-and-abuse-protection.md) (the owner alert, the error a learner
 sees when the quota is used up) and [0026](0026-free-tiers-only.md) (email sending, and one paid domain used only to
-send it; the app stays on its `workers.dev` address, [0027](0027-workers-dev-address.md)).
+send it; the app stays on its `workers.dev` address, [0027](0027-workers-dev-address.md)). Amended by
+[0121](0121-sign-in-emails-for-mail-apps-that-find-codes.md) (the email's wording and how its code is written).
 
 **Context.** Fluent has never emailed a code. In `email` mode the Worker sent through Cloudflare Email Service, which
 emails any address only on Workers Paid, and Fluent stays on free plans ([0026](0026-free-tiers-only.md)). So both

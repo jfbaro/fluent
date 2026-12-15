@@ -165,8 +165,8 @@ test.describe('pasting a code', () => {
       const field = page.locator('.hidden-input');
       await field.pressSequentially('99');
       await expect(page.locator('.box.filled')).toHaveCount(2);
-      // The email shows the code as two groups of three; copying the line around it brings words and other numbers
-      const copied = `Your sign-in code: ${code.slice(0, 3)} ${code.slice(3)}\n\nIt expires in 10 minutes and works once.`;
+      // A code shown as two groups of three, copied with the line around it, which brings words and other numbers
+      const copied = `Your verification code: ${code.slice(0, 3)} ${code.slice(3)}\n\nIt expires in 10 minutes and works once.`;
       if (browserName === 'chromium') {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
         await page.evaluate((text) => navigator.clipboard.writeText(text), copied);

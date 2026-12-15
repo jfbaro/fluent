@@ -4,7 +4,7 @@
 
 - macOS with Node 22 or newer (`node -v`), npm, Python 3.9+ and `ffmpeg` (audio only).
 - A Cloudflare account. Workers Free, D1 and R2 are enough for an invitation-only audience. Open sign-up needs
-  emailed codes, so a domain and Workers Paid (decisions 0008 and 0014).
+  emailed codes, so a domain verified in Resend, on its free plan (decisions 0008, 0014 and 0107).
 
 ## Current state of the account (13 December 2026)
 

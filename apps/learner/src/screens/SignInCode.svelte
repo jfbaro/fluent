@@ -58,7 +58,7 @@
     take(piece.length === CODE_LENGTH ? piece : codeFrom(code));
   }
 
-  /** A paste replaces what was typed with the code in the copied text: "482 916", or a line of the email (R111) */
+  /** A paste replaces what was typed with the code in the copied text: "482916", "482 916", or a line of the email (R111) */
   function onPaste(e: ClipboardEvent) {
     const pasted = codeFrom(e.clipboardData?.getData('text/plain') ?? '');
     e.preventDefault();

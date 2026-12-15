@@ -4,9 +4,9 @@ import { EmailQuotaReached, sendEmail } from './resend.ts';
 const env = { RESEND_API_KEY: 're_test_key', SENDER_EMAIL: 'login@fluent.example.com' };
 const email = {
   to: 'ana@example.org',
-  subject: '482916 is your Fluent code',
+  subject: '482916 is your Fluent verification code',
   text: 'Code: 482916',
-  html: '<p>482 916</p>'
+  html: '<p>482916</p>'
 };
 const noPause = async () => {};
 
