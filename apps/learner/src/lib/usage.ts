@@ -380,6 +380,11 @@ class UsageCollector {
     if (this.active) addCount(this.today(), `listen.${name}`, n);
   }
 
+  /** How long Play my list took to its first sound (decision 0128): one time, kept while Listen is open */
+  listenStart(ms: number): void {
+    if (this.active) addTiming(this.today(), 'listenStartMs', Math.round(ms));
+  }
+
   /**
    * A learner's choice changed value (settings.onChange). Counted when the preference is one of COUNTED_CHOICES;
    * Listen's own choices are counted inside Listen too.
