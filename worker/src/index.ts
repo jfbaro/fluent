@@ -79,7 +79,7 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
       humanCheck: humanCheckEnabled(env) ? { siteKey: env.TURNSTILE_SITE_KEY! } : null,
       google: googleEnabled(env) ? { signUp: settings.chosen } : null,
       adminCodes: await adminCodesAllowed(env),
-      emailSender: env.OTP_DELIVERY === 'email' && env.SENDER_EMAIL ? env.SENDER_EMAIL : null
+      emailsCodes: env.OTP_DELIVERY === 'email'
     };
     return json(options);
   }
