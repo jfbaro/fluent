@@ -110,6 +110,10 @@ describe('usage summaries', () => {
     expect(layoutOf('missed,knew')).toBe('missed,knew');
     expect(layoutOf('knew,missed')).toBe('knew,missed');
     expect(layoutOf('knew,knew')).toBeUndefined();
+    // Since decision 0130: the action of left, right, up and down, each once
+    expect(layoutOf('missed,knew,known,hide')).toBe('missed,knew,known,hide');
+    expect(layoutOf('hide,known,knew,missed')).toBe('hide,known,knew,missed');
+    expect(layoutOf('missed,knew,known,known')).toBeUndefined();
     expect(layoutOf('missed,knew,hide')).toBeUndefined();
   });
 

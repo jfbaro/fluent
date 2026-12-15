@@ -73,7 +73,7 @@ describe('release', () => {
 });
 
 describe('where a drag heads', () => {
-  it('rates toward a side sideways, Know it by heart up, and hides down', () => {
+  it('rates toward a side sideways, Mastered up, and hides down', () => {
     expect(wayOf('x', -40)).toBe('left');
     expect(wayOf('x', 40)).toBe('right');
     expect(wayOf('y', -40)).toBe('up');

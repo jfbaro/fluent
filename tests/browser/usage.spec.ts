@@ -66,7 +66,7 @@ test('statistics are kept while offline, uploaded when back, and reported to the
   await page.locator('article.card button.rating-right').click();
   await wait(800);
 
-  // A swipe on the front rates without turning the card over: up is Know it by heart
+  // A swipe on the front rates without turning the card over: up is Mastered
   await context.setOffline(true);
   await swipeCard(page, 0, -240);
   await swipeCard(page, 260, 0);
@@ -133,7 +133,7 @@ test('a swipe layout change and Show tips are counted, and the layout is reporte
   const report = (await admin.call('GET', '/api/v1/admin/usage?days=7')).json();
   expect(report.totals.counters['gestures.changed']).toBeGreaterThanOrEqual(1);
   expect(report.totals.counters['tips.replayed']).toBeGreaterThanOrEqual(1);
-  expect(report.gestures.some((g: { value: string }) => g.value === 'knew,missed')).toBe(true);
+  expect(report.gestures.some((g: { value: string }) => g.value === 'knew,missed,known,hide')).toBe(true);
 });
 
 test('uploads are tied to the signed-in account', async ({ learner: { page } }) => {
