@@ -116,7 +116,7 @@ the voice exists in every language. It records nothing.
 1. **Seed (lossless).** `generate` saves 16-bit WAV per line in `audio/seed/<voice>/` (for example
    `audio/seed/google-Charon/`). Its `seed_manifest.json` keeps a SHA-256 of everything that shapes a take (voice,
    preset, text, hints, take), so a re-run records only new or changed lines. Each voice has its own folder, so a
-   second voice never overwrites the first. Archive the seed (or its FLAC copy) in Google Drive. Never re-encode
+   second voice never overwrites the first. `npm run audio:archive` keeps it outside the Mac (section 9). Never re-encode
    from MP3.
 2. **App delivery.** `master` transcodes each clip once from the seed: silence trimmed at both ends at -55 dB,
    two-pass loudness normalisation to -16 LUFS with -1.5 dBTP, a 60 ms tail so the last consonant is never clipped
@@ -128,7 +128,8 @@ the voice exists in every language. It records nothing.
    the catalog has since changed, and those of cards that left it; their recordings stay in the seed (decision 0086).
    `--archive-flac` also writes FLAC copies to `audio/seed-flac/<voice>/`, again for a clip recorded again.
 
-`audio/` is git-ignored. Published clips live in R2; the seed lives in Google Drive.
+`audio/` is git-ignored: the recordings are server data, never part of the repository (decision 0146). Published
+clips live in R2; the seed lives on the Mac and, as an archive, in Google Drive.
 
 ## 7. Run book (owner's Mac)
 
@@ -148,6 +149,7 @@ python3 tools/audio/generate_audio.py generate --languages en,pt-BR,es --retake 
 python3 tools/audio/generate_audio.py verdict --ok NAME.wav --redo OTHER.wav   # after listening to review.html
 python3 tools/audio/generate_audio.py master --archive-flac
 npm run deploy                                             # uploads only clips R2 does not have yet
+npm run audio:archive                                      # then upload the file it names to Google Drive (section 9)
 ```
 
 `--voice NAME` picks a voice other than the chosen one (decision 0046). In January: the same commands with
@@ -182,3 +184,40 @@ downloads > Full library fetches the rest. Every clip is verified against its SH
 
 Changing a meaning or example in the catalog changes its text; the next `generate` re-creates only that clip,
 and `master` gives it a new digest, so phones download only that file.
+
+## 9. Keeping the recordings (decision 0146)
+
+The recordings are the server's data, like the database: not part of the open-source app, so never in Git. A guard
+(`tools/quality/no-recordings.test.mjs`, in `npm test`, so in the pre-push hook and CI) fails if Git tracks a sound file
+other than the welcome card's clip (`apps/learner/src/assets/welcome.mp3`, bundled so the first card speaks offline)
+and the synthetic test tones in `tests/fixtures/audio/app/`.
+
+Where they live:
+
+| Copy | What it holds | Who reads it |
+| --- | --- | --- |
+| `audio/` on the owner's Mac (`FLUENT_AUDIO_DIR`) | everything: seed WAV, FLAC copies, checks, verdicts, app MP3s | the tools and `npm run deploy` |
+| Google Drive, folder "Fluent recordings" | the archive below, the two newest | the owner, to restore |
+| R2, production and staging buckets | the app MP3s of each release | the Worker, for signed-in learners only |
+
+After every recording session (after `master`):
+
+```bash
+npm run audio:archive    # writes audio/archive/fluent-recordings-<date>.tar and prints its size
+```
+
+Upload that file to the "Fluent recordings" folder in Google Drive (drag it into drive.google.com, or into the Google
+Drive folder in Finder), and keep the two newest there. The archive holds the seed as FLAC (lossless, about half the
+size of the WAV), every `seed_manifest.json`, `check.json` and `verdicts.json`, `characters.json`, and the app MP3s
+the manifests in Git name, with a `SHA256SUMS` of all of them. The listening pages and samples are left out: the tools
+write them again.
+
+To restore on a new Mac (after `npm ci` and `brew install ffmpeg`), download the newest archive and run:
+
+```bash
+npm run audio:restore -- ~/Downloads/fluent-recordings-<date>.tar   # into FLUENT_AUDIO_DIR, or --into <folder>
+```
+
+It checks every file against `SHA256SUMS`, never overwrites a file that differs (it stops and names the first one),
+and decodes the seed back to WAV, so `generate` skips what was recorded, the verdicts still hold, and `npm run deploy`
+works at once.
