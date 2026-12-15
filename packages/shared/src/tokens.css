@@ -171,7 +171,7 @@
   --dur-fast: 140ms;
   --dur: 220ms;
   --dur-slow: 320ms;
-  /* The study card turning like a coin (decision 0125) and sliding away (0072); script reads these through
+  /* The study card turning like a coin (decision 0127) and sliding away (0072); script reads these through
      lib/motion.ts */
   --dur-turn: 380ms;
   --ease-in: cubic-bezier(0.4, 0, 1, 1);

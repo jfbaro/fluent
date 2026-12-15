@@ -2,7 +2,7 @@
 
 **Status.** Accepted, extended by [0059](0059-card-turns-both-ways.md) (a tap turns it back). Its motion was replaced
 by [0100](0100-the-face-flies-up.md) (words that fly up) and restored by
-[0125](0125-the-card-turns-like-a-coin-again.md) (the coin turn, with no Coin animations switch).
+[0127](0127-the-card-turns-like-a-coin-again.md) (the coin turn, with no Coin animations switch).
 
 **Decision.** Show meaning (or Space) turns the study card over like a paper card. The front, with only the
 expression and its player, folds away around the vertical axis in 190 ms; the answer face (meaning, example,

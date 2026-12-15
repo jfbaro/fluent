@@ -32,7 +32,7 @@
   let turning = false;
 
   /**
-   * Turns the card to try over like the study card does (decision 0125): to the meaning toward the right, back to the
+   * Turns the card to try over like the study card does (decision 0127): to the meaning toward the right, back to the
    * expression toward the left. A tap while it is turning is ignored. The face changes while the card is edge-on.
    */
   async function turnOver(): Promise<void> {

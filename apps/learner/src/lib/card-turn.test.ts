@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { flightTime, opposite, pose, signOf, slid, turnMode } from './card-turn.ts';
 import { DUR_FAST_MS, DUR_SLOW_MS } from './motion.ts';
 
-describe('the pose of a card turning between its faces (decision 0125)', () => {
+describe('the pose of a card turning between its faces (decision 0127)', () => {
   it('turns around the upright axis sideways and the level axis up and down', () => {
     expect(pose('right', 30, 180)).toContain('rotateY(30deg)');
     expect(pose('up', -30, 320)).toContain('rotateX(30deg)');

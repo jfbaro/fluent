@@ -263,7 +263,7 @@ test.describe('faces', () => {
     ['front', 'back'],
     ['back', 'front']
   ] as const) {
-    test(`a tap turns the card like a coin (0125) from its ${from} to its ${to}, then leaves one card at rest`, async ({
+    test(`a tap turns the card like a coin (0127) from its ${from} to its ${to}, then leaves one card at rest`, async ({
       learner: { page }
     }) => {
       if (from === 'back') await showMeaning(page);

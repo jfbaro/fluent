@@ -17,7 +17,7 @@ export const DUR_SLOW_MS = 320;
 /** `--dur-fast` in milliseconds: a quick change, such as the fade that stands in for a motion with Reduce Motion */
 export const DUR_FAST_MS = 140;
 
-/** `--dur-turn` in milliseconds: the study card turning all the way over, half away and half back in (decision 0125) */
+/** `--dur-turn` in milliseconds: the study card turning all the way over, half away and half back in (decision 0127) */
 export const DUR_TURN_MS = 380;
 
 /** `--ease-in`: a turn that starts from rest and speeds up toward its edge, or a card tossed off */

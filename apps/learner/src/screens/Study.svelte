@@ -278,11 +278,11 @@
 
   const active = () => study.status === 'card' && !!shownId && !hideOpen && !menuOpen && !noteOpen;
 
-  /** How the card moves: it turns like a coin between its faces (decision 0125) and slides away when rated (0072) */
+  /** How the card moves: it turns like a coin between its faces (decision 0127) and slides away when rated (0072) */
   const turn = new CardTurn();
 
   /**
-   * Turns the card to its other face (decisions 0021, 0059 and 0125): to the back toward the right, back to the front
+   * Turns the card to its other face (decisions 0021, 0059 and 0127): to the back toward the right, back to the front
    * toward the left. An action that arrives mid-turn lands it.
    */
   function turnOver(how: 'tap' | 'button' | 'key'): boolean {

@@ -509,7 +509,7 @@ test.describe('what each swipe did (decision 0020)', () => {
   });
 });
 
-test.describe('card motion: a coin turn between the faces, a slide for every rating (decisions 0072 and 0125)', () => {
+test.describe('card motion: a coin turn between the faces, a slide for every rating (decisions 0072 and 0127)', () => {
   /**
    * Records the keyframes of every motion of the study card and its turning copy, as `transform` or `fade` per frame,
    * so a release too fast to sample is still seen.
@@ -692,7 +692,7 @@ test.describe('card motion: a coin turn between the faces, a slide for every rat
     );
   });
 
-  test('Reduce Motion fades every motion of the card: the turn, the slide away and Undo (0125)', async ({
+  test('Reduce Motion fades every motion of the card: the turn, the slide away and Undo (0127)', async ({
     learner: { page }
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -710,7 +710,7 @@ test.describe('card motion: a coin turn between the faces, a slide for every rat
     expect(frames, 'opacity only').toMatch(/^(fade( > fade)*\n)+$/);
   });
 
-  test('every learner gets the same turn: Settings has no Coin animations switch (0100, kept by 0125)', async ({
+  test('every learner gets the same turn: Settings has no Coin animations switch (0100, kept by 0127)', async ({
     learner: { page }
   }) => {
     await page.goto('/settings');

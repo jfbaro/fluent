@@ -1,4 +1,4 @@
-# 0125 The card turns like a coin again, on a tap only
+# 0127 The card turns like a coin again, on a tap only
 
 **Status.** Accepted. Recorded on 15 December 2026. Supersedes [0100](0100-the-face-flies-up.md) for the motion of a
 turn between the faces. Restores the coin of [0021](0021-card-turns-over.md) and [0059](0059-card-turns-both-ways.md)

@@ -71,7 +71,7 @@ test.describe('someone new, anywhere but Safari on an iPhone', () => {
     await expect(page.getByText('Free. No ads. Your progress goes with you to a new phone.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add to Home Screen' }), 'no install offer here').toHaveCount(0);
 
-    // The card turns over like a coin to its meaning and back, as a study card does (0125): a turn of the whole card
+    // The card turns over like a coin to its meaning and back, as a study card does (0127): a turn of the whole card
     const turned = page.evaluate(
       () =>
         new Promise<string[]>((resolve) => {

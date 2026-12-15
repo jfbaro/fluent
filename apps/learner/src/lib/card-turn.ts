@@ -1,5 +1,5 @@
 /**
- * How the study card moves (docs/decisions/0125-the-card-turns-like-a-coin-again.md, which brings back the coin of
+ * How the study card moves (docs/decisions/0127-the-card-turns-like-a-coin-again.md, which brings back the coin of
  * 0021 and 0059 for a turn only; 0072 keeps every swipe sliding).
  *
  * - A turn between the faces is the only coin: a tap, Space or Enter, or Show meaning. A still copy of the face being
