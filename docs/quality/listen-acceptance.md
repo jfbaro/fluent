@@ -3,7 +3,8 @@
 The ChatGPT handoff of 12 December 2026 came with a test plan (`ACCEPTANCE.md`). This is each of its Listen rows,
 walked one by one when Listen was built ([0050](../decisions/0050-listen-on-the-phone.md),
 [0051](../decisions/0051-listen-plays-one-recording.md)) and again when it became one long playlist
-([0071](../decisions/0071-listen-plays-one-long-playlist.md)). Rows that 0071 changed say **Different**. **Met** names the test that shows it. **Different** names
+([0071](../decisions/0071-listen-plays-one-long-playlist.md)), and once more when it went on to the whole catalog
+([0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md)). Rows that 0071 or 0099 changed say **Different**. **Met** names the test that shows it. **Different** names
 the decision that chose otherwise. **Open** says what is still needed; most open rows need a physical phone, which
 no automated run can stand in for.
 
@@ -16,21 +17,21 @@ and checked on physical phones.
 | Row | Result | Evidence |
 | --- | --- | --- |
 | L01 unlock | Different | The owner's rule (0050): 5 different expressions with a recent miss, not "10 ratings on 5 cards". Unit: `listen-selection.test.ts` › Listen unlock; browser: `listen.spec.ts` › unlocking (0 of 5, 4 of 5, open). Personal cards never count. |
-| L02 no recent misses | Met | Unit: drops cards without a recent miss, even with an old one. The empty state says so with no filler (`noRecentMisses`). |
+| L02 no recent misses | Different | 0099: misses come first, then the whole catalog, so Listen is never empty once unlocked. Unit: the miss list still drops cards without a recent miss, even with an old one. Browser: after Back, the screen says no missed expressions are waiting and the catalog plays on. |
 | L03 first rating of the day | Met | Unit: samples the first rating of each day, by time then by the order it was saved. |
 | L04 days | Met | Unit: uses the latest five rated days, whatever the gaps. Days are the recorded study day. |
 | L05 worked example | Different | 0071 plays the hardest first: unit plays D, F, C, B, A and leaves E out. |
-| L06 ten hardest, easiest first | Different | 0071: every card with a recent miss, hardest first, no cap. Unit: twelve cards play L to A, and 400 cards all play. Browser: twelve expressions, the one missed on two days first. |
+| L06 ten hardest, easiest first | Different | 0071: every card with a recent miss, hardest first, no cap; 0099 adds Shuffle for these and then the whole catalog, the first 30% very difficult and difficult only, easier ones mixed in more and more after that. Unit: twelve cards play L to A, 400 cards all play, and the catalog order (`listen-selection.test.ts`). Browser: twelve expressions, the one missed on two days first; Shuffle changes the order from the next expression. |
 | L07 full tie | Met | Unit: breaks a full tie by card ID, whatever the input order (A to L). |
 | L08 unavailable cards | Met | Unit: hidden, retired and personal cards stay out, one card is a list. A saved place drops a card hidden since (`listen-pass.test.ts`). Browser: a card with no recording in the Meaning language is left out and the screen says so. |
-| L09 frozen list | Different | 0071: the passed part of a pass is kept and the rest is ranked again when Listen opens, so new misses join by difficulty. Unit: `listen-pass.test.ts`. Browser: Back pauses and Listen offers to resume; Start from the beginning; three new misses join a paused pass and its place is kept. The saved place lives in the account's own database, so it cannot cross sign-out. |
+| L09 frozen list | Different | 0071 and 0099: what a pass has played is kept, the rest is ranked again when Listen opens, and a miss newer than its last hearing plays next, right after the expression it stopped on. Unit: `listen-pass.test.ts`. Browser: Back pauses and Listen offers to resume; Start from the beginning; three new misses come right after the place, which is kept. The saved place lives in the account's own database, so it cannot cross sign-out. |
 
 ## Audio and media (A)
 
 | Row | Result | Evidence |
 | --- | --- | --- |
 | A01 waits and speeds | Met, phone open | Unit: every wait exact in real time at each speed and in both modes; speech slows, the wait does not. Pitch kept with `preservesPitch`; drift on a real phone not measured. |
-| A02 pause and changes | Met, partly automated | Unit: a changed wait is said once at the next expression. Browser: "From the next expression" shows, and a change back cancels it. The countdown holds while paused (implementation); no automated check of the 7 s example. |
+| A02 pause and changes | Met, partly automated | Unit: a changed wait is said once at the next expression. Browser: "From the next expression" shows, and a change back cancels it. A new speed applies at once, from the same moment (0099, R104). The countdown holds while paused (implementation); no automated check of the 7 s example. |
 | A03 transport | Met | Browser: Hear meaning now; Previous, Next and the list sheet move by whole expressions; Next while paused stays paused; Next on the last starts the next pass (0071) and the list sheet marks what played. Previous on the first restarts it. |
 | A04 guidance | Met | Unit: Guided introduction once, Minimal after, an explicit choice wins, no order claim for one expression, Replay instructions. Choices are per account. |
 | A05 languages | Met, partly automated | Narration follows the interface, meanings the Meaning language, expression and example are English; Translate to plays no part. Browser: French (no recordings) is named with what to do; Portuguese leaves one card out. The full 4 by 4 grid is not automated. |

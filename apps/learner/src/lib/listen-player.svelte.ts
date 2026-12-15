@@ -1,6 +1,6 @@
 /**
- * Listen's player (decisions 0050, 0051 and 0071). Plays the pass hands-free in one long-lived audio element, so it
- * keeps going with the screen locked, as a chain of recordings a few minutes long that the phone assembles while it
+ * Listen's player (decisions 0050, 0051, 0071 and 0099). Plays the pass hands-free in one long-lived audio element, so
+ * it keeps going with the screen locked, as a chain of recordings a few minutes long that the phone assembles while it
  * plays.
  *
  * Starting: the first recording holds the opening and the first expression only, so it plays about a second after the
@@ -9,14 +9,15 @@
  * Playing: a source is the script of one block of the pass (listen-script.ts), laid out (listen-timeline.ts) and
  * assembled (listen-media.ts). While it plays, the next block is downloaded, decoded and assembled; the player swaps
  * to it in the silence that ends the block's last expression, the moment a changed choice (time to think, speed,
- * guidance) also takes effect. Previous, Next and the list sheet build a block from there; Hear meaning now and Skip
- * intro move within it. The end of a pass starts the next one. Files further ahead are downloaded a few at a time, so
- * the pass plays on where there is no signal.
+ * guidance, Shuffle) also takes effect. A new speed applies at once: the playing block is laid out again at that
+ * speed and plays on from the same moment. Previous, Next and the list sheet build a block from there; Hear meaning
+ * now and Skip intro move within it. The end of a pass starts the next one. Files up to about an hour ahead are
+ * downloaded a few at a time, so the pass plays on where there is no signal.
  *
  * Privacy: the requests are the same static files Study reads. The narration is fetched as one set, the clips ahead in
  * batches of ten in digest order. Which expressions were heard in full is kept in memory only, for the spoken summary;
- * the place in the pass stays in the account's own database on the phone. Nothing here becomes a rating, a review or
- * a statistic.
+ * the place in the pass, with when each expression was last heard, stays in the account's own database on the phone.
+ * Nothing here becomes a rating, a review or a statistic.
  */
 import type { ClipRef } from '@fluent/shared/catalog';
 import type { ListenLocale } from '@fluent/shared/release';
@@ -35,24 +36,14 @@ import {
   type ProblemKind,
   type Samples
 } from './listen-media.ts';
-import { placeOf, type PassOrder, type PassPlace } from './listen-pass.ts';
+import { markHeard, newPlace, newSeed, placeOf, validPlace, type PassOrder, type PassPlace } from './listen-pass.ts';
 import { Recordings } from './listen-recordings.ts';
 import { buildScript, instructions, type Opening, type Phase, type Piece, type Script } from './listen-script.ts';
 import { synthesize } from './listen-sounds.ts';
-import { layout, phaseAt, seconds, secondsToMeaning, trackAt, type Timeline } from './listen-timeline.ts';
+import { layout, phaseAt, samePlace, seconds, secondsToMeaning, trackAt, type Timeline } from './listen-timeline.ts';
 import { settings } from './settings.svelte.ts';
 import { usage } from './usage.ts';
 import { unlockAudio } from './wav.ts';
-
-/** The playlist as the first screen shows it, before Play */
-export interface ListenPlan {
-  /** Cards that can play, hardest first */
-  cards: string[];
-  /** Cards of the playlist left out because one of their recordings is not published yet */
-  leftOut: number;
-  /** Real seconds of a whole pass at the chosen speed and wait */
-  seconds: number;
-}
 
 export type Stage = 'idle' | 'starting' | 'problem' | 'playing' | 'paused';
 
@@ -65,9 +56,12 @@ interface Choices {
 interface Source extends Choices {
   script: Script;
   timeline: Timeline;
-  /** The pass this block belongs to, in playing order, and which pass of this visit it is */
+  /** The pass this block belongs to, in playing order, which pass of this visit it is, and its saved place */
   cards: readonly string[];
   pass: number;
+  place: PassPlace;
+  /** Which order of the pass it was built from: Shuffle changes the order of what is left (decision 0099) */
+  listNo: number;
   /** Tracks from `from` to `to` (exclusive) */
   from: number;
   to: number;
@@ -75,6 +69,12 @@ interface Source extends Choices {
   spans: HeardSpans;
   /** "Replay instructions": a short recording played before returning to the session */
   interlude: boolean;
+}
+
+/** Which pass of this visit a block belongs to, and that pass's saved place */
+interface PassOf {
+  pass: number;
+  place: PassPlace;
 }
 
 /** The next block, assembled while the current one plays */
@@ -90,9 +90,14 @@ const OLD_CHECKPOINT = 'listenCheckpoint';
 /** Expressions in the first recording (so it starts fast) and in each one after it (two to three minutes) */
 const FIRST_BLOCK = 1;
 const BLOCK = 6;
-/** Expressions downloaded per batch, and how far ahead the pass downloads even where mobile data is not allowed */
+/**
+ * Expressions downloaded per batch; how far ahead the pass downloads even where mobile data is not allowed; and how far
+ * ahead it ever downloads, about an hour of listening (decision 0099), so a pass of the whole catalog never fills the
+ * phone
+ */
 const BATCH = 10;
 const AHEAD_ALWAYS = 20;
+const AHEAD_MOST = 150;
 /** How far apart two media positions may be and still be the same moment (60 ms) */
 const SAME_MOMENT = Math.round(0.06 * SAMPLE_RATE);
 /**
@@ -148,7 +153,7 @@ class ListenPlayer {
   needsTap = $state(false);
   /** The next expressions are not on the phone and cannot be downloaded now; Resume tries again */
   waiting = $state(false);
-  /** A choice changed and applies from the next expression */
+  /** A choice changed (time to think, guidance, Shuffle) and applies from the next expression */
   pending = $state(false);
 
   private el: HTMLAudioElement | null = null;
@@ -179,8 +184,18 @@ class ListenPlayer {
   private warmup: AbortController | null = null;
   private recordings = new Recordings();
   private sounds = new Map<string, Samples>();
-  /** Gives the playlist of now, hardest first, for the next pass */
-  private rank: () => Promise<string[]> = async () => [];
+  /** Gives the pass of now for a place: for the next pass, and after Shuffle changes */
+  private rank: (place: PassPlace) => Promise<PassOrder | null> = async () => null;
+  /** The playing pass's place: when each expression was last heard */
+  private place: PassPlace = newPlace(0, 0);
+  /** Counts the orders of the pass: Shuffle changes what is left of it, from the next expression on */
+  private listNo = 0;
+  /** Whether the pass's missed expressions were ordered shuffled */
+  private shuffled = false;
+  /** The list the files ahead were downloaded for, and the index up to which they were */
+  private aheadList: readonly string[] | null = null;
+  private aheadTo = 0;
+  private narrationFetched = false;
 
   // This visit
   private passNo = 0;
@@ -198,14 +213,25 @@ class ListenPlayer {
   }
 
   /**
-   * Checks the playlist against the published recordings: which cards can play and how long a pass lasts. Throws
-   * ListenProblem when the interface or Meaning language has no recordings yet, or when no card has all of its own.
+   * Reads the published recordings of the interface and Meaning languages, so `playable` and `length` can answer.
+   * Throws ListenProblem when either language has no recordings yet.
    */
-  async plan(ids: readonly string[]): Promise<ListenPlan> {
+  async openRecordings(): Promise<void> {
+    await this.recordings.open(uiLanguage(), this.meaningLanguage());
+  }
+
+  /** Whether a card has all of its recordings in these languages (after openRecordings) */
+  playable = (id: string): boolean => !!this.recordings.clipsOf(id);
+
+  /** The problem to show when no expression at all can play: the Meaning language's recordings are missing */
+  missing(): ListenProblem {
     const meaning = this.meaningLanguage();
-    await this.recordings.open(uiLanguage(), meaning);
-    const cards = ids.filter((id) => this.recordings.clipsOf(id));
-    if (!cards.length) throw new ListenProblem('missing', meaning === 'en' ? 'en' : meaning);
+    return new ListenProblem('missing', meaning === 'en' ? 'en' : meaning);
+  }
+
+  /** Real seconds that these expressions take to play at the chosen speed and wait (after openRecordings) */
+  length(cards: readonly string[]): number {
+    if (!cards.length) return 0;
     // Length: the recordings' sizes tell their length (constant 64 kbps), the sounds are made here.
     const lengthOf = (piece: Piece): number => {
       if (piece.kind === 'sound') return this.sound(piece.sound).length;
@@ -227,22 +253,25 @@ class ListenPlayer {
       seed: 0,
       has: this.recordings.has
     });
-    return {
-      cards,
-      leftOut: ids.length - cards.length,
-      seconds: seconds(layout(script, lengthOf, c.speed, SAMPLE_RATE))
-    };
+    return seconds(layout(script, lengthOf, c.speed, SAMPLE_RATE));
   }
 
   /** Prepares what Play needs first while the first screen is open, so the pass starts at once */
-  preload(order: PassOrder, opening: Opening): void {
+  preload(order: PassOrder, place: PassPlace, opening: Opening): void {
     if (this.resumable) return;
     this.warmup?.abort();
     const warmup = (this.warmup = new AbortController());
     this.introHeardAtStart = settings.prefs.listenIntroHeard;
-    void this.block(order.cards, order.from, opening, false, FIRST_BLOCK, this.passNo, new Set(), warmup.signal).catch(
-      () => undefined
-    );
+    void this.block(
+      order.cards,
+      order.from,
+      opening,
+      false,
+      FIRST_BLOCK,
+      { pass: this.passNo, place },
+      new Set(),
+      warmup.signal
+    ).catch(() => undefined);
   }
 
   // Starting -------------------------------------------------------------------------------------
@@ -281,9 +310,15 @@ class ListenPlayer {
 
   /**
    * Starts the pass at `order.from` with an opening: the welcome for a new pass, "picks up where we left off" for a
-   * saved place, "from the beginning" after Start from the beginning. `rank` gives the playlist of the next pass.
+   * saved place, "from the beginning" after Start from the beginning. `rank` gives the pass of now for a place: the
+   * next pass, or this one after Shuffle changed.
    */
-  async start(order: PassOrder, opening: Opening, rank: () => Promise<string[]>): Promise<boolean> {
+  async start(
+    order: PassOrder,
+    place: PassPlace,
+    opening: Opening,
+    rank: (place: PassPlace) => Promise<PassOrder | null>
+  ): Promise<boolean> {
     this.stopSource();
     this.abort?.abort();
     this.discardUpcoming();
@@ -294,6 +329,11 @@ class ListenPlayer {
     this.problem = null;
     this.waiting = false;
     this.rank = rank;
+    // A copy of its own: the player updates it as the pass plays and saves it in IndexedDB.
+    this.place = { ...$state.snapshot(place), heard: { ...place.heard } };
+    this.shuffled = settings.prefs.listenShuffle;
+    this.aheadList = null;
+    this.narrationFetched = false;
     studyPlayer.stop();
     this.passNo++;
     this.heard = new Set();
@@ -313,7 +353,7 @@ class ListenPlayer {
         opening,
         false,
         FIRST_BLOCK,
-        this.passNo,
+        { pass: this.passNo, place: this.place },
         this.said,
         abort.signal
       );
@@ -413,7 +453,7 @@ class ListenPlayer {
   private assembled(
     script: Script,
     c: Choices,
-    where: Pick<Source, 'cards' | 'pass' | 'from' | 'to' | 'opening' | 'interlude'>
+    where: Pick<Source, 'cards' | 'pass' | 'place' | 'listNo' | 'from' | 'to' | 'opening' | 'interlude'>
   ): Source {
     const timeline = layout(script, this.lengthOf, c.speed, SAMPLE_RATE);
     return { ...c, ...where, script, timeline, spans: new HeardSpans() };
@@ -431,10 +471,11 @@ class ListenPlayer {
     opening: Opening,
     announceWait: boolean,
     size: number,
-    pass: number,
+    { pass, place }: PassOf,
     said: ReadonlySet<string>,
     signal: AbortSignal
   ): Promise<Source> {
+    const listNo = this.listNo;
     let list = [...cards];
     for (;;) {
       if (from >= list.length) throw new ListenProblem(navigator.onLine ? 'failed' : 'offline');
@@ -454,26 +495,47 @@ class ListenPlayer {
     const c = this.currentChoices();
     const script = this.script(list, pass, from, to, opening, announceWait, c, said);
     await this.recordings.prepare(this.refsOf(script), signal);
-    return this.assembled(script, c, { cards: list, pass, from, to, opening, interlude: false });
+    return this.assembled(script, c, { cards: list, pass, place, listNo, from, to, opening, interlude: false });
   }
 
   /** The same, at once, when everything it needs is decoded already; null otherwise */
-  private blockNow(cards: readonly string[], from: number, announceWait: boolean, size: number): Source | null {
+  private blockNow(from: number, announceWait: boolean, size: number): Source | null {
     const s = this.source!;
+    const cards = this.list;
     const to = Math.min(cards.length, from + size);
     const c = this.currentChoices();
     const script = this.script(cards, s.pass, from, to, 'none', announceWait, c, this.said);
     if (!this.refsOf(script).every((r) => this.recordings.isReady(r[0]))) return null;
-    return this.assembled(script, c, { cards, pass: s.pass, from, to, opening: 'none', interlude: false });
+    const where = { cards, pass: s.pass, place: s.place, listNo: this.listNo, from, to, opening: 'none' as const };
+    return this.assembled(script, c, { ...where, interlude: false });
   }
 
   private isReady(source: Source): boolean {
     return this.refsOf(source.script).every((r) => this.recordings.isReady(r[0]));
   }
 
-  /** The block after the playing one, or the first block of the next pass */
+  /**
+   * The same source laid out at another speed, with what was heard of it at the same moments: a new speed applies at
+   * once (R104), and the expression playing still counts as heard in full
+   */
+  private atSpeed(s: Source, speed: ListenSpeed): Source {
+    const { cards, pass, place, listNo, from, to, opening, interlude } = s;
+    const next = this.assembled(
+      s.script,
+      { think: s.think, guidance: s.guidance, speed },
+      { cards, pass, place, listNo, from, to, opening, interlude }
+    );
+    next.spans = s.spans.remap((at) => samePlace(s.timeline, next.timeline, at));
+    return next;
+  }
+
+  /**
+   * The block after the playing one, or the first block of the next pass. After Shuffle changed, the pass's new order
+   * plays from the next expression.
+   */
   private nextOf(s: Source): { pass: number; from: number } {
-    return s.to < s.cards.length ? { pass: s.pass, from: s.to } : { pass: s.pass + 1, from: 0 };
+    const from = s.listNo === this.listNo ? s.to : Math.max(s.from, this.track + 1);
+    return from < this.list.length ? { pass: s.pass, from } : { pass: s.pass + 1, from: 0 };
   }
 
   private matches(u: Upcoming | null, want: { pass: number; from: number }): u is Upcoming {
@@ -482,6 +544,7 @@ class ListenPlayer {
       !!u &&
       u.source.pass === want.pass &&
       u.source.from === want.from &&
+      (want.pass !== this.passNo || u.source.listNo === this.listNo) &&
       u.source.think === c.think &&
       u.source.speed === c.speed &&
       u.source.guidance === c.guidance
@@ -498,33 +561,45 @@ class ListenPlayer {
     this.discardUpcoming();
     const moves = this.moves;
     const choices = this.currentChoices();
+    const listNo = this.listNo;
+    const nextPass = want.pass !== s.pass;
     this.preparing = (async () => {
       try {
-        const nextPass = want.pass !== s.pass;
-        const cards = nextPass ? await this.nextPassCards() : s.cards;
+        const { cards, place } = nextPass ? await this.nextPass(s) : { cards: this.list, place: s.place };
         if (!cards.length) throw new ListenProblem('failed');
         const changedWait = !nextPass && this.currentChoices().think !== s.think;
         const opening: Opening = nextPass ? 'resume.replay' : 'none';
         const said = nextPass ? new Set<string>() : this.said;
-        const source = await this.block(cards, want.from, opening, changedWait, BLOCK, want.pass, said, signal);
+        const at = { pass: want.pass, place };
+        const source = await this.block(cards, want.from, opening, changedWait, BLOCK, at, said, signal);
         if (signal.aborted || moves !== this.moves || this.source !== s) return;
         await this.ready(source, signal);
         const wav = assemble(source.timeline, this.samplesOf, 0);
         this.upcoming = { source, wav, url: URL.createObjectURL(wav) };
       } catch {
-        /* the block is built again when it is needed, and says so if it still cannot be */
+        // The pass's new order after Shuffle cannot be prepared now (no connection): it plays on as it was.
+        if (!nextPass && listNo !== s.listNo && listNo === this.listNo && this.source === s) this.keepOrder(s);
+        /* otherwise the block is built again when it is needed, and says so if it still cannot be */
       } finally {
         this.preparing = null;
       }
       const now = this.source;
       if (!now || now.interlude || this.abort?.signal !== signal) return;
       this.forgetUnused();
-      // Built for a block that is no longer the next one (a jump, a changed choice): build that one. A block that
-      // failed for the same reason is not tried again here; the end of the playing block tries it again.
+      // Built for a block that is no longer the next one (a jump, a changed choice or order, the next expression
+      // after Shuffle): build that one. A block that failed for the same reason is not tried again here; the end of
+      // the playing block tries it again.
       const c = this.currentChoices();
+      const next = this.nextOf(now);
       const moved =
-        now !== s || c.think !== choices.think || c.speed !== choices.speed || c.guidance !== choices.guidance;
-      if (moved && !this.matches(this.upcoming, this.nextOf(now))) this.ahead();
+        now !== s ||
+        c.think !== choices.think ||
+        c.speed !== choices.speed ||
+        c.guidance !== choices.guidance ||
+        this.listNo !== listNo ||
+        next.pass !== want.pass ||
+        next.from !== want.from;
+      if (moved && !this.matches(this.upcoming, next)) this.ahead();
     })();
   }
 
@@ -533,11 +608,50 @@ class ListenPlayer {
     if (!this.isReady(source)) await this.recordings.prepare(this.refsOf(source.script), signal);
   }
 
-  /** The playlist of now for the next pass, kept to the cards that have their recordings */
-  private async nextPassCards(): Promise<string[]> {
-    const ranked = await this.rank().catch(() => [] as string[]);
-    const cards = ranked.filter((id) => this.recordings.clipsOf(id));
-    return cards.length ? cards : [...(this.source?.cards ?? [])];
+  /**
+   * The next pass after the playing one: a new seed, and everything of this pass counted as heard, so its missed
+   * expressions are not at the front again. Kept to the cards that have their recordings.
+   */
+  private async nextPass(s: Source): Promise<{ cards: string[]; place: PassPlace }> {
+    const now = Date.now();
+    const heard = { ...s.place.heard };
+    for (const id of this.list) if (!((heard[id] ?? 0) > s.place.startedAt)) heard[id] = now;
+    const place = newPlace(newSeed(), now, heard);
+    this.shuffled = settings.prefs.listenShuffle;
+    const order = await this.rank(place).catch(() => null);
+    const cards = (order?.cards ?? []).filter(this.playable);
+    return { cards: cards.length ? cards : [...this.list], place };
+  }
+
+  /** The pass goes on in the order the playing block has, as before Shuffle changed */
+  private keepOrder(s: Source): void {
+    this.list = s.cards as string[];
+    this.listNo = s.listNo;
+    this.aheadList = null;
+    this.refreshPending();
+  }
+
+  /** After Shuffle changed: what is left of the pass, in its new order, plays from the next expression */
+  private async reorder(): Promise<void> {
+    const s = this.source;
+    const shuffle = settings.prefs.listenShuffle;
+    this.shuffled = shuffle;
+    if (!s) return;
+    const order = await this.rank(placeOf(this.place, this.list[this.track] ?? null, Date.now())).catch(() => null);
+    if (!order || this.source?.pass !== s.pass || this.shuffled !== shuffle) return;
+    // What has played up to the expression playing stays as it was.
+    const keepTo = this.track >= 0 ? this.track + 1 : this.furthest;
+    const kept = this.list.slice(0, keepTo);
+    const keep = new Set(kept);
+    const list = [...kept, ...order.cards.slice(order.passed).filter((id) => !keep.has(id) && this.playable(id))];
+    if (list.length === this.list.length && list.every((id, i) => id === this.list[i])) return;
+    this.list = list;
+    this.listNo++;
+    this.aheadList = null;
+    if (this.furthest > keepTo) this.furthest = keepTo;
+    this.refreshPending();
+    this.discardUpcoming();
+    this.ahead();
   }
 
   private discardUpcoming(): void {
@@ -555,25 +669,33 @@ class ListenPlayer {
 
   /**
    * Downloads the narration as one set, then the pass ahead in batches of ten, each in digest order, so it plays on
-   * where there is no signal. Past twenty expressions ahead it waits for Wi-Fi unless mobile data is allowed.
+   * where there is no signal: up to about an hour ahead, or twenty expressions where mobile data is not allowed. What
+   * was downloaded for this list is not asked for again; a batch that could not all be fetched is tried again at the
+   * next expression.
    */
   private async downloadAhead(): Promise<void> {
     const signal = this.abort?.signal;
     if (!signal || this.downloading) return;
     this.downloading = true;
     try {
-      await this.recordings.download(this.recordings.narrationRefs(), signal);
-      let next = 0;
+      if (!this.narrationFetched)
+        this.narrationFetched = await this.recordings.download(this.recordings.narrationRefs(), signal);
       while (!signal.aborted) {
+        const list = this.list;
+        if (this.aheadList !== list) {
+          this.aheadList = list;
+          this.aheadTo = 0;
+        }
         const at = Math.max(0, this.track);
-        next = Math.max(next, at + 1);
-        if (next >= this.list.length || (next - at > AHEAD_ALWAYS && !mayUseData())) break;
-        const batch = this.list.slice(next, next + BATCH).flatMap((id) => this.cardRefs(id));
-        await this.recordings.download(
+        const next = Math.max(this.aheadTo, at + 1);
+        if (next >= list.length || next - at > (mayUseData() ? AHEAD_MOST : AHEAD_ALWAYS)) break;
+        const batch = list.slice(next, next + BATCH).flatMap((id) => this.cardRefs(id));
+        const all = await this.recordings.download(
           batch.sort((a, b) => (a[1] < b[1] ? -1 : 1)),
           signal
         );
-        next += BATCH;
+        if (!all) break;
+        if (this.aheadList === list) this.aheadTo = next + BATCH;
       }
     } finally {
       this.downloading = false;
@@ -644,11 +766,26 @@ class ListenPlayer {
     }
   }
 
-  /** A block of another pass, or of the same pass with expressions moved to its end, becomes the pass */
+  /**
+   * A block of another pass becomes the pass. A block of the same pass in its latest order (with expressions moved to
+   * its end, or after Shuffle changed) becomes its list; a block of an older order (the playing one at a new speed)
+   * leaves the new order in place.
+   */
   private enter(next: Source): void {
-    if (next.cards !== this.list) this.list = next.cards as string[];
-    if (next.pass === this.passNo) return;
-    // The pass before it played to its end, or Next went past its last expression.
+    if (next.pass === this.passNo) {
+      if (next.listNo === this.listNo && next.cards !== this.list) this.list = next.cards as string[];
+      return;
+    }
+    // The pass before it played to its end, or Next went past its last expression: all of it counts as heard, and
+    // the new pass begins now.
+    const now = Date.now();
+    markHeard(this.place, this.list, this.furthest, this.list.length, now);
+    Object.assign(next.place.heard, this.place.heard);
+    next.place.startedAt = now;
+    this.place = next.place;
+    this.list = next.cards as string[];
+    this.listNo = next.listNo;
+    this.aheadList = null;
     usage.listen('finished');
     this.passNo = next.pass;
     this.furthest = 0;
@@ -829,7 +966,10 @@ class ListenPlayer {
     if (track !== this.notedTrack) {
       this.notedTrack = track;
       if (track !== this.track) this.track = track;
-      if (track > this.furthest) this.furthest = track;
+      if (track > this.furthest) {
+        markHeard(this.place, this.list, this.furthest, track, Date.now());
+        this.furthest = track;
+      }
       this.refreshPending();
       if (track >= 0) {
         void this.savePlace();
@@ -852,8 +992,13 @@ class ListenPlayer {
 
   // Choices ----------------------------------------------------------------------------------------
 
-  /** Call after the learner changes a choice: it applies from the next expression */
+  /**
+   * Call after the learner changes a choice. A new speed applies at once (R104); time to think, guidance and Shuffle
+   * apply from the next expression.
+   */
   choicesChanged(): void {
+    if (this.source && settings.prefs.listenSpeed !== this.source.speed) this.respeed();
+    if (settings.prefs.listenShuffle !== this.shuffled) void this.reorder();
     this.refreshPending();
     if (!this.matches(this.upcoming, this.source ? this.nextOf(this.source) : { pass: -1, from: -1 })) {
       this.discardUpcoming();
@@ -865,7 +1010,27 @@ class ListenPlayer {
     const s = this.source;
     if (!s || s.interlude) return;
     const c = this.currentChoices();
-    this.pending = c.think !== s.think || c.speed !== s.speed || c.guidance !== s.guidance;
+    this.pending = c.think !== s.think || c.speed !== s.speed || c.guidance !== s.guidance || s.listNo !== this.listNo;
+  }
+
+  /**
+   * The playing recording at the new speed, from the same moment, playing or paused as it was (R104). While a block is
+   * being built or loaded, or the phone let go of some of its recordings, the speed applies from the next expression.
+   */
+  private respeed(): void {
+    const s = this.source;
+    if (!s || this.moving || this.loading || !this.isReady(s)) return;
+    const back = this.returnTo;
+    if (back && !this.isReady(back.source)) return;
+    const speed = settings.prefs.listenSpeed;
+    const at = this.at();
+    if (this.el && !this.el.paused) s.spans.reach(at);
+    if (back) {
+      const source = this.atSpeed(back.source, speed);
+      this.returnTo = { ...back, source, at: samePlace(back.source.timeline, source.timeline, back.at) };
+    }
+    const next = this.atSpeed(s, speed);
+    void this.load(next, samePlace(s.timeline, next.timeline, at), this.stage === 'playing');
   }
 
   /**
@@ -880,17 +1045,18 @@ class ListenPlayer {
     const i = trackAt(tl, at);
     const [boundary, next] =
       at < tl.openingEnd ? [tl.openingEnd, s.from] : i >= 0 ? [tl.tracks[i]!.end, tl.tracks[i]!.index + 1] : [-1, -1];
-    if (next < 0 || next >= s.cards.length) return;
+    if (next < 0 || next >= this.list.length) return;
     const endOfBlock = next === s.to;
     if (!this.pending && !endOfBlock) return;
     const closing = tl.placed.find((p) => p.end === boundary && p.start < p.end);
     if (!closing || closing.piece.kind !== 'beat' || at < closing.start) return;
     let swap: { source: Source; made?: Upcoming } | null = null;
-    if (endOfBlock && this.matches(this.upcoming, { pass: s.pass, from: next }))
+    // The next block, or after Shuffle changed, the pass's new order from the next expression
+    if (this.matches(this.upcoming, { pass: s.pass, from: next }))
       swap = { source: this.upcoming.source, made: this.upcoming };
     else if (this.pending) {
       const changedWait = this.currentChoices().think !== s.think;
-      const built = this.blockNow(s.cards, next, changedWait, endOfBlock ? BLOCK : s.to - next);
+      const built = this.blockNow(next, changedWait, endOfBlock ? BLOCK : s.to - next);
       if (built) swap = { source: built };
     }
     if (!swap) return;
@@ -952,18 +1118,19 @@ class ListenPlayer {
     const session = s.interlude ? (this.returnTo?.source ?? s) : s;
     this.returnTo = null;
     const moves = ++this.moves;
-    const nextPass = index >= session.cards.length;
+    const nextPass = index >= this.list.length;
     const want = nextPass ? { pass: session.pass + 1, from: 0 } : { pass: session.pass, from: index };
     if (this.matches(this.upcoming, want)) return this.load(this.upcoming.source, 0, play, this.upcoming);
     this.holdStill();
     this.moving = true;
     if (!nextPass) this.track = index;
     try {
-      const cards = nextPass ? await this.nextPassCards() : session.cards;
+      const { cards, place } = nextPass ? await this.nextPass(session) : { cards: this.list, place: session.place };
       const changedWait = !nextPass && this.currentChoices().think !== session.think;
       const said = nextPass ? new Set<string>() : this.said;
       const opening: Opening = nextPass ? 'resume.replay' : 'none';
-      const block = await this.block(cards, want.from, opening, changedWait, BLOCK, want.pass, said, signal);
+      const at = { pass: want.pass, place };
+      const block = await this.block(cards, want.from, opening, changedWait, BLOCK, at, said, signal);
       if (moves !== this.moves || signal.aborted) return;
       this.moving = false;
       this.discardUpcoming();
@@ -1005,7 +1172,8 @@ class ListenPlayer {
     const at = this.at();
     s.spans.reach(at);
     this.returnTo = { source: s, at, play: this.stage === 'playing' };
-    const where = { cards: s.cards, pass: s.pass, from: s.from, to: s.from, opening: 'none' as const, interlude: true };
+    const { cards, pass, place, listNo, from } = s;
+    const where = { cards, pass, place, listNo, from, to: from, opening: 'none' as const, interlude: true };
     await this.load(this.assembled(script, { ...s }, where), 0, true);
   }
 
@@ -1019,12 +1187,12 @@ class ListenPlayer {
     const moves = ++this.moves;
     try {
       const block = await this.block(
-        s.cards,
+        this.list,
         from,
         'resume.interrupted',
         changedWait,
         BLOCK,
-        s.pass,
+        { pass: s.pass, place: s.place },
         this.said,
         signal
       );
@@ -1081,12 +1249,12 @@ class ListenPlayer {
   private async savePlace(): Promise<void> {
     const db = app.db;
     if (!db || !this.list.length) return;
-    await db.setMeta(PLACE, placeOf(this.list, this.furthest, this.track, Date.now())).catch(() => undefined);
+    await db.setMeta(PLACE, placeOf(this.place, this.list[this.track] ?? null, Date.now())).catch(() => undefined);
   }
 
-  /** The place the pass stopped at, as saved on this phone */
+  /** The place the pass stopped at, as saved on this phone; a place saved before decision 0099 is not read */
   async savedPlace(): Promise<PassPlace | null> {
-    return (await app.db?.meta<PassPlace>(PLACE).catch(() => undefined)) ?? null;
+    return validPlace(await app.db?.meta<unknown>(PLACE).catch(() => undefined));
   }
 
   /** Start from the beginning: the pass forgets what it played */

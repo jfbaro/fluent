@@ -1,8 +1,9 @@
 <script lang="ts">
   /**
-   * Listen's first screen (decisions 0050, 0051 and 0071): the learner's playlist, how long a pass lasts and the three
-   * choices, or why it cannot play yet. It prepares the first expression while it is open, so Play starts at once;
-   * Resume picks up the pass where it stopped, and Start from the beginning starts a new pass.
+   * Listen's first screen (decisions 0050, 0051, 0071 and 0099): the learner's pass, how long it lasts and the choices,
+   * or why it cannot play yet. The pass plays the missed expressions first, then the whole catalog. It prepares the
+   * first expression while it is open, so Play starts at once; Resume picks up the pass where it stopped, and Start
+   * from the beginning starts a new pass.
    */
   import ButtonLabel from '../components/ButtonLabel.svelte';
   import Icon from '../components/Icon.svelte';
@@ -10,11 +11,20 @@
   import ProgressRing from '../components/ProgressRing.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { app } from '../lib/app.svelte.ts';
-  import { languageName, t } from '../lib/i18n.svelte.ts';
-  import { listenAccess, readListenList } from '../lib/listen-entry.ts';
+  import { formatNumber, languageName, t } from '../lib/i18n.svelte.ts';
+  import { listenAccess, readListenSource } from '../lib/listen-entry.ts';
   import { ListenProblem, type ProblemKind } from '../lib/listen-media.ts';
-  import { passOrder, type PassOrder } from '../lib/listen-pass.ts';
-  import { listen, type ListenPlan } from '../lib/listen-player.svelte.ts';
+  import {
+    currentPass,
+    missesLeftOut,
+    newPlace,
+    newSeed,
+    passOrder,
+    poolOf,
+    type PassOrder,
+    type PassPlace
+  } from '../lib/listen-pass.ts';
+  import { listen } from '../lib/listen-player.svelte.ts';
   import { UNLOCK_CARDS } from '../lib/listen-selection.ts';
   import type { Opening } from '../lib/listen-script.ts';
   import { overflows } from '../lib/overflow.ts';
@@ -26,16 +36,26 @@
   import type { ListenLocale } from '@fluent/shared/release';
   import { untrack } from 'svelte';
 
+  interface Ready {
+    kind: 'ready';
+    order: PassOrder;
+    place: PassPlace;
+    /** Real seconds of the whole pass at the chosen speed and wait */
+    seconds: number;
+    /** Missed expressions left out because one of their recordings is not published yet */
+    leftOut: number;
+  }
+
   type View =
     | { kind: 'loading' }
     | { kind: 'locked'; have: number }
-    | { kind: 'empty' }
     | { kind: 'problem'; problem: ProblemKind; language: ListenLocale | null }
-    | { kind: 'ready'; ids: string[]; plan: ListenPlan; order: PassOrder };
+    | Ready;
 
-  let view = $state<View>({ kind: 'loading' });
+  // Raw: the pass's place goes to the player, which saves it in IndexedDB and updates it as the pass plays
+  let view = $state.raw<View>({ kind: 'loading' });
   /** The last start, for Try again */
-  let attempt: { order: PassOrder; opening: Opening } | null = null;
+  let attempt: { order: PassOrder; place: PassPlace; opening: Opening } | null = null;
 
   function problemOf(err: unknown): View {
     const p = err instanceof ListenProblem ? err : null;
@@ -45,32 +65,39 @@
   /** A new pass opens with the welcome; a pass that has played some picks up where it stopped */
   const openingOf = (order: PassOrder): Opening => (order.fresh ? 'welcome' : 'resume.session');
 
-  /** The playlist of now, hardest first: what a pass plays, and what the next pass will */
-  async function ranked(): Promise<string[]> {
+  /** The pass of now for a place: the next pass when one ends, or this one after Shuffle changed */
+  async function rank(place: PassPlace): Promise<PassOrder | null> {
     const db = app.db;
-    return db ? (await readListenList(db, study.states)).map((d) => d.cardId) : [];
+    if (!db) return null;
+    const source = await readListenSource(db, study.states);
+    return passOrder(poolOf(source, place.seed, listen.playable), place, settings.prefs.listenShuffle);
   }
 
   async function load(): Promise<void> {
     const db = app.db;
     if (!db) return;
     try {
-      const list = await readListenList(db, study.states);
-      const access = listenAccess(list);
+      const source = await readListenSource(db, study.states);
+      const access = listenAccess(source.misses);
       if (!access.open) {
         view = { kind: 'locked', have: access.have };
         usage.listen('locked');
         return;
       }
-      const ids = list.map((d) => d.cardId);
-      if (!ids.length) {
-        view = { kind: 'empty' };
-        return;
-      }
-      const plan = await listen.plan(ids);
-      const order = passOrder(plan.cards, await listen.savedPlace());
-      view = { kind: 'ready', ids, plan, order };
-      listen.preload(order, openingOf(order));
+      await listen.openRecordings();
+      const shuffle = settings.prefs.listenShuffle;
+      const { order, place } = currentPass(
+        source,
+        await listen.savedPlace(),
+        shuffle,
+        listen.playable,
+        Date.now(),
+        newSeed
+      );
+      if (!order.cards.length) throw listen.missing();
+      const leftOut = missesLeftOut(source, listen.playable);
+      view = { kind: 'ready', order, place, seconds: listen.length(order.cards), leftOut };
+      listen.preload(order, place, openingOf(order));
     } catch (err) {
       view = problemOf(err);
     }
@@ -78,52 +105,67 @@
 
   $effect(() => void load());
 
-  // The length depends on the choices: recount it when they change (and only then, not when the view does).
+  // The length depends on the choices: recount it when they change (and only then, not when the view does). A
+  // changed Shuffle orders the missed expressions again.
+  let shuffledView = settings.prefs.listenShuffle;
   $effect(() => {
     void settings.prefs.listenThink;
     void settings.prefs.listenSpeed;
     void settings.prefs.listenGuidance;
+    const shuffle = settings.prefs.listenShuffle;
     const v = untrack(() => view);
+    if (shuffle !== shuffledView) {
+      shuffledView = shuffle;
+      if (!listen.resumable) return void load();
+    }
     if (v.kind !== 'ready') return;
-    void listen.plan(v.ids).then(
-      (plan) => {
-        if (view === v) view = { ...v, plan };
-      },
-      () => undefined
-    );
+    view = { ...v, seconds: listen.length(v.order.cards) };
   });
 
   /** Call from the tap: the phone lets the pass play once its first expression is ready */
-  async function begin(order: PassOrder, opening: Opening) {
+  async function begin(order: PassOrder, place: PassPlace, opening: Opening) {
     listen.unlock();
-    attempt = { order, opening };
-    if (await listen.start(order, opening, ranked)) router.go('/listen/player');
+    attempt = { order, place, opening };
+    if (await listen.start(order, place, opening, rank)) router.go('/listen/player');
   }
 
   function retry() {
     if (!attempt) return void load();
-    const { order, opening } = attempt;
+    const { order, place, opening } = attempt;
     // A saved place that failed to start says, once ready, that it picks up again.
-    void begin(order, opening === 'resume.session' ? 'resume.retry' : opening);
+    void begin(order, place, opening === 'resume.session' ? 'resume.retry' : opening);
   }
 
-  function play(order: PassOrder) {
+  function play(v: Ready) {
     if (listen.resumable) {
       void listen.play();
       router.go('/listen/player');
-    } else void begin(order, openingOf(order));
+    } else void begin(v.order, v.place, openingOf(v.order));
   }
 
-  function fromBeginning(plan: ListenPlan) {
-    void listen.forgetPlace();
-    void begin(passOrder(plan.cards, null), 'resume.restart');
+  /** Start from the beginning: a new pass, with every missed expression at the front again */
+  async function fromBeginning() {
+    listen.unlock();
+    await listen.forgetPlace();
+    const db = app.db;
+    if (!db) return;
+    try {
+      const source = await readListenSource(db, study.states);
+      const place = newPlace(newSeed(), Date.now());
+      const order = passOrder(poolOf(source, place.seed, listen.playable), place, settings.prefs.listenShuffle);
+      if (!order) throw listen.missing();
+      attempt = { order, place, opening: 'resume.restart' };
+      if (await listen.start(order, place, 'resume.restart', rank)) router.go('/listen/player');
+    } catch (err) {
+      view = problemOf(err);
+    }
   }
 
-  const length = (plan: ListenPlan) => {
-    const minutes = Math.round(plan.seconds / 60);
+  const length = (count: number, seconds: number) => {
+    const minutes = Math.round(seconds / 60);
     return joinMeta([
-      plan.cards.length === 1 ? t('oneExpression') : t('manyExpressions', { n: plan.cards.length }),
-      plan.seconds < 60
+      count === 1 ? t('oneExpression') : t('manyExpressions', { n: formatNumber(count) }),
+      seconds < 60
         ? t('underAMinute')
         : minutes < 60
           ? t('aboutMinutes', { n: minutes })
@@ -139,11 +181,19 @@
 
   const resumeAt = $derived(
     listen.resumable
-      ? { i: Math.max(1, listen.track + 1), n: listen.list.length }
+      ? { i: formatNumber(Math.max(1, listen.track + 1)), n: formatNumber(listen.list.length) }
       : view.kind === 'ready' && !view.order.fresh
-        ? { i: view.order.from + 1, n: view.order.cards.length }
+        ? { i: formatNumber(view.order.from + 1), n: formatNumber(view.order.cards.length) }
         : null
   );
+
+  /** The missed expressions waiting at the front of the pass */
+  const missedText = (n: number) =>
+    n === 0
+      ? t('listenNoMissedWaiting')
+      : n === 1
+        ? t('listenMissedFirstOne')
+        : t('listenMissedFirstMany', { n: formatNumber(n) });
 
   const problemText = (kind: ProblemKind, language: ListenLocale | null) =>
     kind === 'missing'
@@ -193,38 +243,30 @@
         </p>
       </div>
       <div class="foot">{@render goToStudy()}</div>
-    {:else if view.kind === 'ready' || view.kind === 'empty'}
+    {:else if view.kind === 'ready'}
+      {@const v = view}
       <div class="scroll" class:fade-end={cut} use:overflows={fade}>
-        {#if view.kind === 'ready'}
-          <p class="meta"><Icon name="headphones" size={26} />{length(view.plan)}</p>
-          <h2 class="state-title">{t('yourListeningList')}</h2>
-          <p class="lead">{view.plan.cards.length === 1 ? t('listenSingle') : t('listenReady')}</p>
-          {#if view.plan.leftOut === 1}<p class="fact">{t('listenLeftOutOne')}</p>
-          {:else if view.plan.leftOut > 1}<p class="fact">{t('listenLeftOutMany', { n: view.plan.leftOut })}</p>{/if}
-        {:else}
-          <h2 class="state-title">{t('yourListeningList')}</h2>
-          <p class="lead">{t('noRecentMisses')}</p>
-        {/if}
+        <p class="meta"><Icon name="headphones" size={26} />{length(v.order.cards.length, v.seconds)}</p>
+        <h2 class="state-title">{t('yourListeningList')}</h2>
+        <p class="lead">{v.order.cards.length === 1 ? t('listenSingle') : t('listenReady')}</p>
+        <p class="fact">{missedText(v.order.missed)}</p>
+        {#if v.leftOut === 1}<p class="fact">{t('listenLeftOutOne')}</p>
+        {:else if v.leftOut > 1}<p class="fact">{t('listenLeftOutMany', { n: v.leftOut })}</p>{/if}
         {#if resumeAt}<p class="paused">{t('listenPausedAt', resumeAt)}</p>{/if}
         <hr class="divider sep" />
         <ListenChoices onchange={() => listen.choicesChanged()} />
       </div>
       <div class="foot">
-        {#if view.kind === 'ready'}
-          {@const { plan, order } = view}
-          <p class="note">{t('noStudyChange')}</p>
-          <button class="btn-primary" disabled={starting} aria-busy={starting} onclick={() => play(order)}>
-            <Icon name="play" size={24} /><ButtonLabel
-              text={starting ? t('preparingAudio') : resumeAt ? t('resumeList') : t('playMyList')}
-            />
+        <p class="note">{t('noStudyChange')}</p>
+        <button class="btn-primary" disabled={starting} aria-busy={starting} onclick={() => play(v)}>
+          <Icon name="play" size={24} /><ButtonLabel
+            text={starting ? t('preparingAudio') : resumeAt ? t('resumeList') : t('playMyList')}
+          />
+        </button>
+        {#if resumeAt}
+          <button class="btn-secondary" disabled={starting} onclick={() => void fromBeginning()}>
+            <ButtonLabel text={t('startFromBeginning')} />
           </button>
-          {#if resumeAt}
-            <button class="btn-secondary" disabled={starting} onclick={() => fromBeginning(plan)}>
-              <ButtonLabel text={t('startFromBeginning')} />
-            </button>
-          {/if}
-        {:else}
-          {@render goToStudy()}
         {/if}
       </div>
     {/if}

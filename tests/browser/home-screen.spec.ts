@@ -155,7 +155,7 @@ test.describe('a small iPhone in a browser tab', () => {
   test.use({ userAgent: IPHONE_SAFARI_26_UA, viewport: { width: 375, height: 553 } });
 
   test(
-    'the Add to Home Screen offer never takes room from the card: it waits for All done, under Learn 10 more (R73)',
+    'the Add to Home Screen offer never takes room from the card: it waits for All done, under Keep going (R73)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       await expect(page.locator('article.card .hero')).toBeVisible();
@@ -172,14 +172,14 @@ test.describe('a small iPhone in a browser tab', () => {
       await finishSession(page);
       const offer = page.locator('.offer', { hasText: 'Get Fluent on your Home Screen' });
       await expect(offer).toBeVisible();
-      const more = page.getByRole('button', { name: 'Learn 10 more' });
+      const more = page.getByRole('button', { name: 'Keep going' });
       await more.scrollIntoViewIfNeeded();
       const covered = await more.evaluate((button) => {
         const box = button.getBoundingClientRect();
         const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
         return !top || !button.contains(top);
       });
-      expect(covered, 'Learn 10 more is not covered').toBe(false);
+      expect(covered, 'Keep going is not covered').toBe(false);
       // Not now fits inside the card, or All done scrolls to it: nothing is cut off out of reach.
       const reachable = await offer.getByRole('button', { name: 'Not now' }).evaluate((button) => {
         const state = button.closest('.state')!;
@@ -423,7 +423,13 @@ test.describe('Android', () => {
 test.describe('reminders', () => {
   test.use({ userAgent: ANDROID_UA });
 
-  test('after a finished session, Remind me weekly saves this phone for a weekly reminder', async ({
+  /** This learner's push address on the server: its frequency and next reminder time */
+  const pushRow = (email: string) =>
+    d1(
+      `SELECT p.frequency, p.next_at FROM push_subscriptions p JOIN users u ON u.id = p.user_id WHERE u.email = '${email}'`
+    )[0] as { frequency: string; next_at: number } | undefined;
+
+  test('All done never offers reminders; Settings turns them on weekly, after a day without studying, or off (decision 0112)', async ({
     context,
     page
   }) => {
@@ -434,56 +440,88 @@ test.describe('reminders', () => {
     await signIn(page, email);
     await offlineReady(page);
     await finishSession(page);
-    await expect(page.getByText('Want a reminder to come back?')).toBeVisible();
-    await page.getByRole('button', { name: 'Remind me weekly' }).click();
-    await expect(page.getByText('Reminders are on.')).toBeVisible();
-    await expect(page.getByText('Want a reminder to come back?')).toHaveCount(0);
+    await wait(500);
+    await expect(page.locator('.offer'), 'no reminder offer on All done').toHaveCount(0);
+    expect(pushRow(email), 'reminders are off until the learner turns them on').toBeUndefined();
 
-    const rows = d1(
-      `SELECT p.frequency, p.next_at FROM push_subscriptions p JOIN users u ON u.id = p.user_id WHERE u.email = '${email}'`
-    ) as { frequency: string; next_at: number }[];
-    expect(rows).toHaveLength(1);
-    expect(rows[0]!.frequency).toBe('weekly');
-    expect(rows[0]!.next_at - Date.now()).toBeGreaterThan(6.9 * 86_400_000);
-
+    await page.goto('/settings/reminders');
+    await expect(page.getByRole('radio')).toHaveText(['Off', 'After a day without studying', 'Every week']);
+    await page.getByRole('radio', { name: 'Every week' }).click();
+    await expect(page.getByRole('radio', { name: 'Every week' })).toHaveAttribute('aria-checked', 'true');
+    await expect.poll(() => pushRow(email)?.frequency).toBe('weekly');
+    expect(pushRow(email)!.next_at - Date.now()).toBeGreaterThan(6.9 * 86_400_000);
     await page.goto('/settings');
     await expect(page.locator('.row', { hasText: 'Reminders' })).toContainText('Every week');
+
     await page.goto('/settings/reminders');
-    await page.getByRole('radio', { name: 'Every day' }).click();
-    await expect(page.getByRole('radio', { name: 'Every day' })).toHaveAttribute('aria-checked', 'true');
-    await expect
-      .poll(
-        () =>
-          (
-            d1(
-              `SELECT p.frequency FROM push_subscriptions p JOIN users u ON u.id = p.user_id WHERE u.email = '${email}'`
-            )[0] as { frequency?: string }
-          )?.frequency
-      )
-      .toBe('daily');
+    await page.getByRole('radio', { name: 'After a day without studying' }).click();
+    await expect.poll(() => pushRow(email)?.frequency).toBe('daily');
     await page.getByRole('radio', { name: 'Off' }).click();
-    await expect
-      .poll(
-        () =>
-          d1(`SELECT 1 FROM push_subscriptions p JOIN users u ON u.id = p.user_id WHERE u.email = '${email}'`).length
-      )
-      .toBe(0);
+    await expect.poll(() => pushRow(email)).toBeUndefined();
   });
 
-  test('a refused notification permission says how to turn it on, and the offer does not come back', async ({
+  test('with After a day without studying, each study moves the next reminder to a day later (decision 0112)', async ({
+    context,
+    page
+  }) => {
+    const email = uniqueEmail('reminders-after-a-day');
+    await fakePush(context);
+    await signIn(page, email);
+    await offlineReady(page);
+    await page.goto('/settings/reminders');
+    await page.getByRole('radio', { name: 'After a day without studying' }).click();
+    await expect.poll(() => pushRow(email)?.frequency).toBe('daily');
+    // As if the learner had turned it on yesterday: the reminder would come in three hours
+    const soon = Date.now() + 3 * 3_600_000;
+    d1(
+      `UPDATE push_subscriptions SET next_at = ${soon} WHERE user_id = (SELECT id FROM users WHERE email = '${email}')`
+    );
+    await page.goto('/');
+    await page.waitForSelector('article.card .hero');
+    await page.keyboard.press('2');
+    await expect
+      .poll(() => pushRow(email)!.next_at - Date.now(), 'a day from the study')
+      .toBeGreaterThan(23.9 * 3_600_000);
+    expect(pushRow(email)!.frequency).toBe('daily');
+  });
+
+  test('a phone with monthly reminders, no longer offered, moves to weekly ones (decision 0112)', async ({
+    context,
+    page
+  }) => {
+    const email = uniqueEmail('reminders-monthly');
+    await fakePush(context);
+    await signIn(page, email);
+    await offlineReady(page);
+    await page.goto('/settings/reminders');
+    await page.getByRole('radio', { name: 'Every week' }).click();
+    await expect.poll(() => pushRow(email)?.frequency).toBe('weekly');
+    // What an older release left: a monthly reminder on the server and on the phone
+    d1(
+      `UPDATE push_subscriptions SET frequency = 'monthly' WHERE user_id = (SELECT id FROM users WHERE email = '${email}')`
+    );
+    await page.evaluate(() => {
+      const prompts = JSON.parse(localStorage.getItem('fluent.prompts') ?? '{}');
+      localStorage.setItem('fluent.prompts', JSON.stringify({ ...prompts, reminders: 'monthly' }));
+    });
+    await page.goto('/settings');
+    await expect.poll(() => pushRow(email)?.frequency).toBe('weekly');
+    await expect(page.locator('.row', { hasText: 'Reminders' })).toContainText('Every week');
+  });
+
+  test('a refused notification permission says how to turn it on, and reminders stay off', async ({
     context,
     page
   }) => {
     await fakePush(context, 'denied');
-    await signIn(page, uniqueEmail('reminders-denied'));
+    const email = uniqueEmail('reminders-denied');
+    await signIn(page, email);
     await offlineReady(page);
-    await finishSession(page);
-    await page.getByRole('button', { name: 'Remind me weekly' }).click();
+    await page.goto('/settings/reminders');
+    await page.getByRole('radio', { name: 'Every week' }).click();
     await expect(page.getByText('Notifications are off for Fluent.', { exact: false })).toBeVisible();
-    await page.reload();
-    await expect(page.getByText('All done for today')).toBeVisible();
-    await wait(500);
-    await expect(page.getByText('Want a reminder to come back?')).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: 'Off' })).toHaveAttribute('aria-checked', 'true');
+    expect(pushRow(email)).toBeUndefined();
   });
 
   test('the server refuses push addresses outside the known push services', async ({ learner: { page } }) => {

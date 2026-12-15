@@ -31,13 +31,18 @@ import {
 } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
-const count = (page: Page) => page.locator('.count > span').first();
-/** The small number beside the count: missed cards that come back today, or '' when none */
-const comingBack = async (page: Page) => ((await page.locator('.count .again').allTextContents())[0] ?? '').trim();
+/** The plan's ring at the top (decisions 0070, 0110): what it says, as a screen reader reads it */
+const plan = (page: Page) => page.locator('.count .plan');
+/** Expects the plan's ring to count `done` of `total` cards of today's plan */
+const expectCount = (page: Page, done: number, total: number, message?: string) =>
+  expect(plan(page), message).toHaveAttribute('aria-label', new RegExp(`\\b${done} of ${total} cards done today`));
+/** How many missed cards come back today, as the ring says, or '' when none */
+const comingBack = async (page: Page) =>
+  /Coming back today: (\d+)/.exec((await plan(page).getAttribute('aria-label')) ?? '')?.[1] ?? '';
 /** How much of the plan count's ring is filled, from 0 to 1, as drawn (an arc hidden at 0 counts as 0) */
 const ringFilled = (page: Page) =>
   page
-    .locator('.count svg circle')
+    .locator('.count .plan svg circle')
     .nth(1)
     .evaluate((arc) => {
       if (getComputedStyle(arc).opacity === '0') return 0;
@@ -139,7 +144,7 @@ test.describe('faces', () => {
     await expect(page.getByRole('button', { name: 'Hide card' })).toBeVisible();
     // A tap on the card turns it; the keyboard and screen readers have a button that does the same
     await expect(page.getByRole('button', { name: 'Show meaning' })).toHaveCount(1);
-    await expect(count(page)).toHaveText(/^0 \/ 10$/);
+    await expectCount(page, 0, 10);
     await expect(page.locator('article.card .meaning')).toHaveCount(0);
   });
 
@@ -163,7 +168,7 @@ test.describe('faces', () => {
     await expect(page.getByRole('button', { name: /^Review/ })).toHaveCount(0);
     expect(await heroOutOfSight(page), 'the back leaves the expression to the front').toBe(true);
     expect(await heroText(page), 'a screen reader still hears which card it is').toBe(term);
-    await expect(count(page)).toHaveText(/^0 \//);
+    await expect(plan(page)).toHaveAttribute('aria-label', /^0 of \d+ cards done today/);
   });
 
   test(
@@ -341,7 +346,7 @@ test.describe('rating', () => {
         await expect(toast(page)).toContainText(label);
         await expect(toast(page).getByRole('button', { name: 'Undo' })).toBeVisible();
         expect(await heroText(page)).not.toBe(term);
-        await expect(count(page)).toHaveText('1 / 10');
+        await expectCount(page, 1, 10);
         expect(await savedGrades(page), 'one saved rating, with the FSRS grade of the one chosen').toEqual([grade]);
       });
     }
@@ -386,33 +391,30 @@ test.describe('rating', () => {
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
-      await expect(count(page)).toHaveText('0 / 10');
+      await expectCount(page, 0, 10);
       expect(await ringFilled(page), 'an empty ring, with no dot that reads as a spinner').toBe(0);
       await rateWithKeys(page, ['2']);
-      await expect(count(page)).toHaveText('1 / 10');
+      await expectCount(page, 1, 10);
       await expect.poll(() => ringFilled(page)).toBeCloseTo(0.1, 2);
       await rateWithKeys(page, ['2', '2']);
-      await expect(count(page)).toHaveText('3 / 10');
+      await expectCount(page, 3, 10);
       await expect.poll(() => ringFilled(page)).toBeCloseTo(0.3, 2);
       expect(await comingBack(page), 'nothing missed, nothing comes back').toBe('');
     }
   );
 
   test(
-    'the count and its ring go up with every answer, Missed it too, and a small number says how many come back (R69)',
+    'the count and its ring go up with every answer, Missed it too, and the ring says how many come back (R69)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
       await rateWithKeys(page, ['1']);
-      await expect(count(page), 'a missed card is answered: it counts').toHaveText('1 / 10');
+      await expectCount(page, 1, 10, 'a missed card is answered: it counts');
       await expect.poll(() => ringFilled(page)).toBeCloseTo(0.1, 2);
       expect(await comingBack(page)).toBe('1');
-      await expect(page.locator('.count')).toHaveAttribute(
-        'aria-label',
-        '1 of 10 cards done today. Coming back today: 1'
-      );
+      await expect(plan(page)).toHaveAttribute('aria-label', '1 of 10 cards done today. Coming back today: 1');
       await rateWithKeys(page, ['1', '2']);
-      await expect(count(page)).toHaveText('3 / 10');
+      await expectCount(page, 3, 10);
       await expect.poll(() => ringFilled(page)).toBeCloseTo(0.3, 2);
       expect(await comingBack(page)).toBe('2');
     }
@@ -452,7 +454,7 @@ test.describe('rating', () => {
     expect(await heroText(page)).toBe(term);
     await expect(page.locator('article.card .meaning')).toBeVisible();
     await expect(toast(page)).toHaveCount(0);
-    await expect(count(page)).toHaveText(/^0 \//);
+    await expect(plan(page)).toHaveAttribute('aria-label', /^0 of \d+ cards done today/);
   });
 
   test('Undo brings the card back on the face it was rated from and takes the rating back @smoke', async ({
@@ -470,7 +472,7 @@ test.describe('rating', () => {
       await expect(page.locator('article.card .hero')).toHaveText(term);
       await expect(page.locator('article.card')).toHaveAttribute('data-face', face);
       await expect(page.locator('article.card .meaning')).toHaveCount(face === 'answer' ? 1 : 0);
-      await expect(count(page)).toHaveText(/^0 \/ 10$/);
+      await expectCount(page, 0, 10);
       expect(await savedGrades(page)).toEqual([]);
       await settle();
     }
@@ -492,7 +494,7 @@ test.describe('rating', () => {
     await page.mouse.up();
     await wait(700);
     expect(await heroText(page)).toBe(term);
-    await expect(count(page)).toHaveText(/^0 \//);
+    await expect(plan(page)).toHaveAttribute('aria-label', /^0 of \d+ cards done today/);
   });
 
   test(
@@ -516,7 +518,7 @@ test.describe('rating', () => {
       await page.mouse.up();
       await wait(800);
       expect(await heroText(page)).toBe(term);
-      await expect(count(page)).toHaveText(/^0 \//);
+      await expect(plan(page)).toHaveAttribute('aria-label', /^0 of \d+ cards done today/);
       await expect(toast(page)).toHaveCount(0);
     }
   );
@@ -570,7 +572,7 @@ test.describe('rating', () => {
       await page.locator('dialog[open] .btn-primary').click();
       await expect(toast(page)).toContainText('Card hidden');
       await expect.poll(() => heroText(page)).not.toBe(term);
-      await expect(count(page)).toHaveText(/^0 \/ 9$/);
+      await expectCount(page, 0, 9);
       expect(await savedGrades(page), 'hiding is not a rating').toEqual([]);
       await expect.poll(() => localCount(page, 'swipe.down')).toBe(1);
       await toast(page).getByRole('button', { name: 'Undo' }).click();
@@ -603,7 +605,7 @@ test.describe('rating', () => {
     await wait(600);
     expect(await heroText(page)).toBe(term);
     await expect(toast(page)).toHaveCount(0);
-    await expect(count(page)).toHaveText(/^0 \//);
+    await expect(plan(page)).toHaveAttribute('aria-label', /^0 of \d+ cards done today/);
     expect(await savedGrades(page)).toEqual([]);
   });
 
@@ -724,7 +726,7 @@ test.describe('rating', () => {
     await swipeCard(page, -260, 0);
     await expect(toast(page)).toContainText('Couldn’t save that review. Try again.');
     expect(await heroText(page)).toBe(term);
-    await expect(count(page)).toHaveText(/^0 \//);
+    await expect(plan(page)).toHaveAttribute('aria-label', /^0 of \d+ cards done today/);
     allowDiskFull(consoleErrors);
   });
 
@@ -846,7 +848,7 @@ test.describe('keyboard and Undo', () => {
       await swipeCard(page, -260, 0);
       await expect(toast(page)).toContainText('Missed it');
       await page.keyboard.press('z');
-      await expect(count(page)).toHaveText(/^0 \//);
+      await expect(plan(page)).toHaveAttribute('aria-label', /^0 of \d+ cards done today/);
       await expect(toast(page)).toHaveCount(0);
     }
   );
@@ -883,7 +885,7 @@ test.describe('keyboard and Undo', () => {
       await showMeaning(page);
       await page.keyboard.press('2');
       await expect(page.getByText('All done for today')).toBeVisible();
-      await expect(count(page)).toHaveText('5 / 5');
+      await expectCount(page, 5, 5);
       const last = (await accountRecords<SavedReview>(page, 'reviews')).at(-1)!;
       expect(last.early, 'the last rating was an early review').toBe(true);
       await page.clock.fastForward(6000);
@@ -891,7 +893,7 @@ test.describe('keyboard and Undo', () => {
       await page.getByRole('button', { name: 'More actions' }).click();
       await page.locator('dialog[open]').getByRole('button', { name: 'Undo' }).click();
       await expect(page.locator('article.card .meaning'), 'back on its answer').toBeVisible();
-      await expect(count(page), 'answered once today, it still counts').toHaveText('5 / 5');
+      await expectCount(page, 5, 5, 'answered once today, it still counts');
       expect(await comingBack(page), 'and it comes back again').toBe('1');
       const card = (await accountRecords(page, 'cards')).find((c) => c.id === last.cardId);
       expect(card?.memory, 'the memory it had before').toEqual(last.before);
@@ -1059,7 +1061,7 @@ test.describe('hiding', () => {
     await page.locator('dialog[open] .btn-primary').click();
     await expect(toast(page)).toContainText('Card hidden');
     expect(await heroText(page)).not.toBe(term);
-    await expect(count(page)).toHaveText(/^0 \/ 9$/);
+    await expectCount(page, 0, 9);
     expect(await accountRecords(page, 'reviews'), 'hiding never records a rating').toEqual([]);
   });
 
@@ -1108,7 +1110,7 @@ test.describe('hiding', () => {
     await page.locator('dialog[open]').getByRole('button', { name: 'Undo' }).click();
     await expect(page.locator('article.card .hero')).toHaveText(term);
     await expect(page.locator('article.card .meaning')).toBeVisible();
-    await expect(count(page)).toHaveText('0 / 10');
+    await expectCount(page, 0, 10);
     expect(await accountRecords(page, 'cards'), 'nothing hidden, nothing rated').toEqual([]);
   });
 
@@ -1131,6 +1133,82 @@ test.describe('hiding', () => {
   });
 });
 
+test.describe('the counter at the top (decision 0111)', () => {
+  const tally = (page: Page, kind: string) => page.locator(`.count .tally[data-kind="${kind}"]`);
+
+  test('counts today’s answers by gesture, each under its swipe’s arrow, and Undo takes one back @smoke', async ({
+    learner: { page }
+  }) => {
+    await putTipsAway(page);
+    // In the order the swipes point: left, up, right, down
+    await expect(page.locator('.count .tally')).toHaveCount(4);
+    expect(
+      await page.locator('.count .tally').evaluateAll((els) => els.map((e) => e.getAttribute('data-kind')))
+    ).toEqual(['missed', 'known', 'knew', 'hide']);
+    await expect(tally(page, 'missed')).toHaveAttribute('aria-label', 'Missed it: 0');
+    await expect(tally(page, 'missed')).toHaveText('0');
+    await settle();
+    await page.keyboard.press('1');
+    await expect(tally(page, 'missed')).toHaveAttribute('aria-label', 'Missed it: 1');
+    await settle();
+    await page.keyboard.press('2');
+    await expect(tally(page, 'knew')).toHaveAttribute('aria-label', 'Knew it: 1');
+    await settle();
+    await page.keyboard.press('3');
+    await expect(tally(page, 'known')).toHaveAttribute('aria-label', 'Know it by heart: 1');
+    await settle();
+    await page.getByRole('button', { name: 'Hide card' }).click();
+    await page.locator('dialog[open] .btn-primary').click();
+    await expect(tally(page, 'hide')).toHaveAttribute('aria-label', 'Hidden: 1');
+    await expect(page.locator('.count .tally')).toHaveText(['1', '1', '1', '1']);
+    await toast(page).getByRole('button', { name: 'Undo' }).click();
+    await expect(tally(page, 'hide')).toHaveAttribute('aria-label', 'Hidden: 0');
+    await page.reload();
+    await page.waitForSelector('article.card .hero');
+    await expect(page.locator('.count .tally'), 'counted from what the phone saved').toHaveText(['1', '1', '1', '0']);
+  });
+
+  test('what a swipe did flies into its count, which goes up as it lands; with Reduce Motion it fades where it is', async ({
+    learner: { page }
+  }) => {
+    await putTipsAway(page);
+    // Records the script animations of the result label and the counts
+    await page.evaluate(() => {
+      const seen: { kind: string; to: string }[] = [];
+      (window as unknown as { seen: typeof seen }).seen = seen;
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (frames, options) {
+        const el = this as HTMLElement;
+        const list = Array.isArray(frames) ? (frames as Keyframe[]) : [];
+        const kind = el.classList.contains('result') ? 'result' : el.classList.contains('tally') ? 'tally' : '';
+        if (kind) seen.push({ kind, to: String(list.at(-1)?.transform ?? '') });
+        return animate.call(this, frames, options);
+      };
+    });
+    const seen = () => page.evaluate(() => (window as unknown as { seen: { kind: string; to: string }[] }).seen);
+    await settle();
+    await page.keyboard.press('2');
+    await expect(page.locator('.result.flies')).toHaveCount(1);
+    await expect(tally(page, 'knew'), 'not counted until it lands').toHaveText('0');
+    await expect(tally(page, 'knew')).toHaveText('1');
+    const flights = await seen();
+    const flight = flights.find((a) => a.kind === 'result')!;
+    const [, dy] = /translate3d\((-?[\d.]+)px, (-?[\d.]+)px/.exec(flight.to)!.slice(1).map(Number);
+    expect(dy, 'up to the counter').toBeLessThan(-100);
+    expect(
+      flights.some((a) => a.kind === 'tally'),
+      'the count bumps as it lands'
+    ).toBe(true);
+    await expect(page.locator('.result')).toHaveCount(0);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await settle();
+    await page.keyboard.press('2');
+    await expect(tally(page, 'knew'), 'counted at once').toHaveText('2');
+    await expect(page.locator('.result.flies')).toHaveCount(0);
+  });
+});
+
 test.describe('end of a session', () => {
   test(
     'studying never stops to wait: a missed card comes back after the new ones, then the plan says All done (R55)',
@@ -1138,7 +1216,7 @@ test.describe('end of a session', () => {
     async ({ learner: { page } }) => {
       await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
       await setNewCardsPerDay(page, 5);
-      await expect(count(page)).toHaveText('0 / 5');
+      await expectCount(page, 0, 5);
       const missed = await heroText(page);
       await rateWithKeys(page, ['1']);
       const seen = [missed];
@@ -1147,7 +1225,7 @@ test.describe('end of a session', () => {
         expect(seen, 'the next new card, not one already seen').not.toContain(term);
         seen.push(term);
         await rateWithKeys(page, ['2']);
-        await expect(count(page)).toHaveText(`${done} / 5`);
+        await expectCount(page, done, 5);
       }
       // Its 10-minute step is not due yet, but the round is over, so the missed card comes at once
       await expect(page.locator('article.card .hero')).toHaveText(missed);
@@ -1155,7 +1233,7 @@ test.describe('end of a session', () => {
       await showMeaning(page);
       await page.keyboard.press('2');
       await expect(page.getByText('All done for today')).toBeVisible();
-      await expect(count(page)).toHaveText('5 / 5');
+      await expectCount(page, 5, 5);
     }
   );
 
@@ -1183,7 +1261,7 @@ test.describe('end of a session', () => {
         if (n < 10) expect(n - before, `${term} came back after the four others`).toBe(5);
       });
       for (const term of new Set(shown)) expect(shown.filter((t) => t === term)).toHaveLength(3);
-      await expect(count(page)).toHaveText('5 / 5');
+      await expectCount(page, 5, 5);
       expect(await comingBack(page)).toBe('');
     }
   );
@@ -1201,25 +1279,76 @@ test.describe('end of a session', () => {
       page.getByText(/^Your next review is in (9|10)\u00a0min\.$/),
       'when its learning step is due'
     ).toBeVisible();
-    await expect(count(page)).toHaveText('5 / 5');
+    await expectCount(page, 5, 5);
     await comeBackAfter(page, 11 * 60_000);
     await expect(page.locator('article.card .hero')).toHaveText(last);
   });
 
-  test('All done offers Learn 10 more: another round of new cards, and the count goes on from where it was', async ({
+  test('All done offers Keep going: rounds of new cards then come on their own, the plan stays done and the count goes on (decision 0110)', async ({
     learner: { page }
   }) => {
     await finishSession(page, 5);
-    await expect(count(page)).toHaveText('5 / 5');
-    await page.getByRole('button', { name: 'Learn 10 more' }).click();
+    await expect(plan(page)).toHaveAttribute('aria-label', /^Today’s plan is done\. 5 of 5 cards done today/);
+    await expect(plan(page).locator('svg circle'), 'a check, not the ring').toHaveCount(0);
+    await page.getByRole('button', { name: 'Keep going' }).click();
     await expect(page.locator('article.card[data-face="question"] .hero')).toBeVisible();
-    await expect(count(page)).toHaveText('5 / 15');
-    await rateWithKeys(page, ['2']);
-    await expect(count(page)).toHaveText('6 / 15');
+    await expectCount(page, 5, 15);
+    await expect(plan(page), 'the plan stays done').toHaveAttribute('aria-label', /^Today’s plan is done/);
+    // The whole round, then the next one comes without stopping at All done
+    await rateWithKeys(page, Array<string>(10).fill('2'));
+    await expect(page.locator('article.card[data-face="question"] .hero')).toBeVisible();
+    await expect(page.getByText('All done for today')).toHaveCount(0);
+    await expectCount(page, 15, 25);
     await page.reload();
     await page.waitForSelector('article.card .hero');
-    await expect(count(page), 'the round is kept on the phone').toHaveText('6 / 15');
+    await expectCount(page, 15, 25, 'the rounds are kept on the phone');
     await expect.poll(() => localCount(page, 'study.more')).toBe(1);
+    await expect.poll(() => localCount(page, 'study.round')).toBe(1);
+  });
+
+  test('new cards stop when one of the next seven days would go past 100 reviews, and All done says why (decision 0110)', async ({
+    learner: { page }
+  }) => {
+    await finishSession(page, 5);
+    await expect(page.getByRole('button', { name: 'Keep going' })).toBeVisible();
+    // 95 cards studied earlier, all due tomorrow: a round of 10 would take tomorrow past 100
+    await page.evaluate(async () => {
+      const shell = await new Promise<IDBDatabase>((resolve, reject) => {
+        const r = indexedDB.open('fluent-shell');
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+      });
+      const account = await new Promise<{ id: string }>((resolve) => {
+        const r = shell.transaction('kv').objectStore('kv').get('account');
+        r.onsuccess = () => resolve(r.result);
+      });
+      shell.close();
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const r = indexedDB.open(`fluent-user-${account.id}`);
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+      });
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(12, 0, 0, 0);
+      const before = new Date(Date.now() - 3 * 86_400_000);
+      const tx = db.transaction('cards', 'readwrite');
+      for (let i = 0; i < 95; i++)
+        tx.objectStore('cards').put({
+          id: `earlier-${i}`,
+          memory: { state: 2, dueAt: tomorrow, lastReviewAt: before, stability: 3, difficulty: 5, reps: 1, lapses: 0 },
+          hidden: false,
+          updatedAt: before.getTime()
+        });
+      await new Promise((resolve) => (tx.oncomplete = resolve));
+      db.close();
+    });
+    await page.reload();
+    await expect(page.getByText('All done for today')).toBeVisible();
+    await expect(
+      page.getByText('No more new cards today: the next few days already have plenty of reviews.')
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Keep going' })).toHaveCount(0);
   });
 
   test(
@@ -1227,9 +1356,9 @@ test.describe('end of a session', () => {
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       await finishSession(page, 5);
-      await expect(count(page)).toHaveText('5 / 5');
+      await expectCount(page, 5, 5);
       await setNewCardsPerDay(page, 10);
-      await expect(count(page)).toHaveText('5 / 10');
+      await expectCount(page, 5, 10);
       await expect(page.locator('article.card[data-face="question"] .hero')).toBeVisible();
     }
   );
@@ -1244,7 +1373,7 @@ test.describe('end of a session', () => {
 
   test('raising the daily limit adds new cards to today’s plan', async ({ learner: { page } }) => {
     await setNewCardsPerDay(page, 15);
-    await expect(count(page)).toHaveText(/^0 \/ 15$/);
+    await expectCount(page, 0, 15);
   });
 });
 
@@ -1272,23 +1401,23 @@ test.describe('new cards at the learner’s level (decision 0082)', () => {
     await page.goto('/');
     await showMeaning(page);
     await page.keyboard.press('2');
-    await expect(count(page)).toHaveText('1 / 10');
+    await expectCount(page, 1, 10);
     await showMeaning(page);
     await page.keyboard.press('1');
-    await expect(count(page)).toHaveText('2 / 10');
+    await expectCount(page, 2, 10);
     await expect.poll(async () => (await savedLevel(page))?.cardsRated).toBe(2);
     await cardAtRest(page);
     await page.keyboard.press('z');
-    await expect(count(page)).toHaveText('1 / 10');
+    await expectCount(page, 1, 10);
     await expect.poll(async () => (await savedLevel(page))?.cardsRated, 'Undo puts the level back').toBe(1);
     // Undo brings the card back on its back, where it was rated
     await expect(page.locator('article.card .meaning')).toBeVisible();
     await page.keyboard.press('2');
-    await expect(count(page)).toHaveText('2 / 10');
+    await expectCount(page, 2, 10);
     await page.goto('/progress');
     await expect(levelRow(page)).toContainText('Finding your level: 2 of 10 new cards');
     await page.goto('/');
-    await expect(count(page)).toHaveText('2 / 10');
+    await expectCount(page, 2, 10);
 
     const allDone = page.getByText('All done for today');
     for (let n = 0; n < 8; n++) {
@@ -1308,7 +1437,7 @@ test.describe('new cards at the learner’s level (decision 0082)', () => {
     ).toEqual(Array(10).fill('general'));
     expect((await savedLevel(page))?.rating, 'knowing every card keeps the top level').toBeGreaterThan(1625);
 
-    await page.getByRole('button', { name: 'Learn 10 more' }).click();
+    await page.getByRole('button', { name: 'Keep going' }).click();
     await expect(page.locator('article.card[data-face="question"] .hero')).toBeVisible();
     const answered = new Set(firstAnswers.map((r) => r.cardId));
     const next = (await todaysPlan(page)).filter((id) => !answered.has(id));
