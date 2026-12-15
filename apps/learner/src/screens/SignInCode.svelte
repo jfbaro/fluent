@@ -16,9 +16,7 @@
   /** An administrator relays codes (decision 0076): the person who invited you gives it, no email comes */
   const relayed = $derived(app.signInOptions?.signUp === 'invite');
   /** The learner's mailbox, when the code is emailed and the address is on a provider we know (decision 0124) */
-  const mailbox = $derived(
-    relayed || !app.signInOptions?.emailSender ? null : mailboxFor(app.pendingEmail, app.signInOptions.emailSender)
-  );
+  const mailbox = $derived(relayed || !app.signInOptions?.emailsCodes ? null : mailboxFor(app.pendingEmail));
   let busy = $state(false);
   let focused = $state(false);
   let error = $state('');

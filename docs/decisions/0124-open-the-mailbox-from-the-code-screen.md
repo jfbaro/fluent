@@ -1,6 +1,6 @@
 # 0124 Open the mailbox from the code screen
 
-**Status.** Accepted. Recorded on 15 December 2026. Builds on [0107](0107-resend-emails-sign-in-codes.md) (codes are
+**Status.** Accepted. Recorded on 15 December 2026, changed the same day (see "Changed after the first test"). Builds on [0107](0107-resend-emails-sign-in-codes.md) (codes are
 emailed from a sender the owner sets) and [0121](0121-sign-in-emails-for-mail-apps-that-find-codes.md).
 
 **Context.** After "Send code" a learner has to leave Fluent, find the email and come back. Sign-in screens that
@@ -10,9 +10,9 @@ possible, as in `https://mail.google.com/mail/u/0/#search/from%3Anotifications%4
 
 What a link can do, checked against provider documents and maintained lists of providers, not on a phone:
 
-- **Gmail** documents the address `https://mail.google.com/mail/u/<address>/#search/<query>`. The address in the
-  path picks the right account for someone signed in to several, and `from:<sender> in:anywhere` finds the email in
-  Spam and Promotions too.
+- **Gmail**: a blog post on deep links gives `https://mail.google.com/mail/u/<address>/#search/<query>`, and Gmail's
+  own help documents the search operators, but no Google page documents that link. It was the first version of this
+  button, and it failed (below).
 - **Outlook, Yahoo, iCloud and Proton** publish no search link we could confirm. Each has a stable web inbox, where
   the newest email is first.
 - **Phone apps** (`googlegmail://`, `ms-outlook://`) were not used. From an installed app a link to an app that is
@@ -23,23 +23,29 @@ What a link can do, checked against provider documents and maintained lists of p
 **Decision.**
 
 - **The code screen shows one "Open <mailbox>" button** above the code boxes, when the address is on a provider's own
-  domain: Gmail (`gmail.com`, `googlemail.com`) with the search for our sender, and Outlook (Outlook, Hotmail, Live,
-  MSN), Yahoo Mail, iCloud Mail and Proton Mail with their inbox. Any other address shows no button.
+  domain: Gmail (`gmail.com`, `googlemail.com`), Outlook (Outlook, Hotmail, Live, MSN), Yahoo Mail, iCloud Mail and
+  Proton Mail. It opens that provider's web inbox. Any other address shows no button.
 - **The list is exact.** A domain is matched whole, so `gmail.com.example` and `mail.gmail.com` do not match. It is
   written in `apps/learner/src/lib/mailbox.ts` with a test, and a provider is added only with a link we have
   confirmed.
-- **The link is plain `https`**, opened in a new tab with `noopener`. From an installed app on a phone the web
-  mail opens over Fluent and closing it returns to the code, which stays where it was.
-- **The Worker names the sender** in `GET /api/v1/auth/options` as `emailSender`, only when it emails codes
-  (`OTP_DELIVERY=email`) and null when an administrator relays them, so no button promises an email that will not
-  come. The sender is not a secret: it is the From address of every email. Staging and production set it as before
-  (0077); nothing new is configured.
-- **Nothing leaves the phone to find the provider.** The address is read on the phone. The link carries the address
-  only to the provider that already holds that mailbox.
+- **The link is the provider's plain web inbox**, `https`, opened in a new tab with `noopener`. It carries no account
+  and no search. From an installed app on a phone the web mail opens over Fluent and closing it returns to the code,
+  which stays where it was.
+- **Nothing leaves the phone to find the provider.** The address is read on the phone, and no link carries it.
 - **Copy** is `openMailbox`: "Open {name}", "Abrir o {name}", "Abrir {name}", "Ouvrir {name}". The names are brands
   and stay as they are.
 
-**Consequences.** One tap from the code screen to the email for the large majority of learners (a Gmail address is
-searched; the others reach the inbox). A provider that changes its web address makes the button land on its start
-page, never on a wrong mailbox; the list is short enough to check each year. Not checked on a real phone: how Safari
-and Chrome show the link from an installed app. Gmail's mobile web may offer to open its app first.
+**Changed after the first test.** The first version opened Gmail on the learner's account with a search for our sender
+(`/mail/u/<address>/#search/from:<sender> in:anywhere`) and told the Worker's sender address to the app. On
+15 December 2026 the owner tried it on staging in Chrome on an iPhone, and Gmail answered "Temporary Error (404): your
+account is temporarily unavailable" (R135). The cause was not confirmed: the address in the path, its encoding, or the
+phone web, which does not take a search in the address. We could not test Gmail from the build environment. What is
+known is that the link failed for a real learner, and that Google documents no such link. So the button now opens the
+plain inbox for every provider, and the search and the account are gone. The Worker no longer sends its sender address,
+only whether it emails codes. A Gmail search can come back only with a link checked on an iPhone and an Android phone
+and a computer.
+
+**Consequences.** One tap from the code screen to the inbox for learners on a large provider, where our email is the
+newest. A provider that changes its web address makes the button land on its start page, never on a wrong mailbox; the
+list is short enough to check each year. Not checked on a real phone: the plain Gmail inbox from an installed app (the
+owner will try it on staging), and the other providers' inboxes.
