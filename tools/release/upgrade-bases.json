@@ -6,6 +6,7 @@
     { "generation": 5, "commit": "abd4bf4289e8418382c337571acba02f471fec7b", "live": "2026-12-13T15:34Z" },
     { "generation": 6, "commit": "66ccbe9bb97682168e668499373e9bb2f20fb026", "live": "2026-12-13T18:23Z" },
     { "generation": 7, "commit": "70cdd0550eda89752ac69e9710c3797f630d33a8", "live": "2026-12-13T20:17Z" },
-    { "generation": 8, "commit": "09fbd17eea02d28e457d5d4312cbb2e030b5485d", "live": "2026-12-13T22:10Z" }
+    { "generation": 8, "commit": "09fbd17eea02d28e457d5d4312cbb2e030b5485d", "live": "2026-12-13T22:10Z" },
+    { "generation": 9, "commit": "df51474275866d1173fa8d1be25b29956c016138", "live": "2026-12-15" }
   ]
 }
