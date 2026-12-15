@@ -522,7 +522,6 @@ const dictionary: Dictionary = {
   listenPlayed: 'Écoutée',
   listenMoreAfter: '{n} de plus après celles-ci',
   listenNeedsConnection: 'Connectez-vous à Internet pour continuer l’écoute.',
-  listenOptions: 'Options d’écoute',
   listenThinking: 'Temps de réflexion\u00a0: {n} secondes',
   listenMeaning: 'Sens',
   preparingAudio: 'Préparation de l’audio…',

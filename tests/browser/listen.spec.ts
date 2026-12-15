@@ -262,6 +262,38 @@ test.describe('playing', () => {
   });
 
   test(
+    'each of the two buttons in the player opens only its own choice, and a Close button leaves it (R163)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      // A phone with a short screen: a sheet with every choice left no strip of backdrop to tap, and no way out
+      await page.setViewportSize({ width: 375, height: 600 });
+      await openListen(page);
+      await page.getByRole('button', { name: 'Play my list' }).click();
+      await page.getByRole('button', { name: 'Skip intro' }).click();
+      await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+
+      await page.getByRole('button', { name: 'Speed 1×' }).click();
+      const sheet = page.getByRole('dialog', { name: 'Playback speed' });
+      await expect(sheet.getByRole('radio', { name: '0.5×', exact: true })).toBeVisible();
+      for (const other of ['Time to think', 'Guidance', 'Missed expressions', 'Replay instructions']) {
+        await expect(sheet.getByText(other)).toHaveCount(0);
+      }
+      await sheet.getByRole('button', { name: 'Close' }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page).toHaveURL(/\/listen\/player$/);
+
+      await page.getByRole('button', { name: '10 s to think' }).click();
+      const wait = page.getByRole('dialog', { name: 'Time to think' });
+      await expect(wait.getByRole('radio', { name: '15 s', exact: true })).toBeVisible();
+      await expect(wait.getByText('Playback speed')).toHaveCount(0);
+      await expect(wait.getByRole('button', { name: 'Replay instructions' })).toBeVisible();
+      await wait.getByRole('button', { name: 'Close' }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+    }
+  );
+
+  test(
     'a new speed applies at once, in the middle of an expression, from the same moment (R104)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {

@@ -515,7 +515,6 @@ export const en = {
   listenPlayed: 'Played',
   listenMoreAfter: '{n} more after these',
   listenNeedsConnection: 'Connect to the internet to keep listening.',
-  listenOptions: 'Listening options',
   listenThinking: 'Time to think: {n} seconds',
   listenMeaning: 'Meaning',
   preparingAudio: 'Preparing audio…',
