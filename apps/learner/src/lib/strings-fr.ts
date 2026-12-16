@@ -270,6 +270,9 @@ const dictionary: Dictionary = {
   appearanceLanguage: 'Apparence et langue',
   interfaceLanguage: 'Langue de l’app',
   accountData: 'Compte et données',
+  editInitials: 'Modifier les initiales',
+  initialsHint:
+    'Saisissez une ou deux lettres ou effacez le contenu pour revenir à l’initiale d’origine. Vos initiales restent sur ce téléphone.',
   accountCardSaved: 'Progression enregistrée dans votre compte',
   accountCardNotYet: 'Pas encore enregistrée dans votre compte',
   accountCardOff: 'L’enregistrement automatique est désactivé',

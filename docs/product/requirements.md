@@ -256,8 +256,9 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 
 ## Settings
 
-Settings has an account card at the top (the signed-in address and one line on whether the progress is kept in the
-account, opening Account & data) and three groups of rows, each opening its own screen, with no switch among them
+Settings starts with the account card. The address and progress status open Account & data. The circle beside
+them opens the only place to set or clear initials. They stay on this phone for this account
+([0152](../decisions/0152-private-initials.md)). Three groups of rows follow, each row opening its own screen
 ([0145](../decisions/0145-settings-groups-by-subject.md)). **Learning**: Study (new cards per day and their topics,
 General executive, Supply chain & operations and Contracts & legal, at least one on, decision 0082; confirm before
 hiding, show what each swipe did and the swipe guide; the review schedule, 85, 90 or 95% retention and a 180, 365 or

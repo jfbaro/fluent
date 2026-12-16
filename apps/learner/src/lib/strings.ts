@@ -269,6 +269,8 @@ export const en = {
   appearanceLanguage: 'Appearance & language',
   interfaceLanguage: 'Interface language',
   accountData: 'Account & data',
+  editInitials: 'Edit initials',
+  initialsHint: 'Use one or two letters, or clear the field to reset. Your initials stay on this phone.',
   accountCardSaved: 'Progress saved to your account',
   accountCardNotYet: 'Not saved to your account yet',
   accountCardOff: 'Automatic saving is off',
