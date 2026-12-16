@@ -34,14 +34,22 @@ this must not cost a normal day anything: a spike is rare, a normal day is every
   queue is shown with the expected arrival time, never turned into a refusal.
 - **High load mode**, a switch in Admin (Off, On, Automatic) that turns on by itself when emails wait more than a
   minute: a calm note on the code screen in every language, Send again after 120 s with the
-  previous code still working, Google first, Full library downloads paused. It changes only times and words, never
+  previous code still working, Google first, Full library downloads paused, progress saved every 15 minutes instead of
+  about 5. It changes only times and words, never
   learner data, and the server enforces each time, so older installed phones keep working.
+
+- **What the app may do by itself.** Only actions that are reversible, change no learner data and switch back by
+  themselves: pacing and queueing emails, High load mode, pausing Full library downloads, saving progress less often,
+  alerts. Raising the daily cap or Resend's spending, the red button, plan changes, blocking, deleting and deploys stay
+  with the owner ([scale](../operations/scale.md) section 14.8 walks a spike with nobody awake).
+- **The pace is counted in D1**, which a code needs anyway; it adds under 1% of D1's work on a spike. Behind the mail
+  module it can move to a Durable Object later without any caller changing.
 
 **Considered.** Every email through the queue: simpler to reason about, but it adds the queue's delay to every
 sign-in, which the owner ruled out. Reacting only to Resend's 429: Fluent would go over Resend's limit first. One
 Durable Object as the counter: exact too, but a trip to wherever it lives on every code. A fixed limit on sign-ups an hour: it refuses people even when there is room.
 
-**Consequences.** The steps in [scale](../operations/scale.md) section 14.8 follow this rule, and a staging load test
+**Consequences.** The steps in [scale](../operations/scale.md) section 14.9 follow this rule, and a staging load test
 (section 14.7) proves it before a planned launch. Related: [0014](0014-open-sign-up-and-abuse-protection.md),
 [0045](0045-sign-up-red-button.md), [0107](0107-resend-emails-sign-in-codes.md),
 [0155](0155-alerts-reach-the-owner-off-email.md).

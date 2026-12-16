@@ -947,6 +947,7 @@ learner's data, and installed phones without the new words keep working because 
 | Code screen | as today | a calm note with the expected wait (below) |
 | Sign-in screen | as today | "Continue with Google" first, marked as the fastest way right now |
 | Full library downloads | as today | wait an hour and continue; the clips of the cards on screen always come at once |
+| Saving progress | about every 4 to 5 minutes in use | every 15 minutes (the server asks phones to wait; nothing is lost) |
 
 **The code window stays 10 minutes** (the owner's choice, 16 December 2026). It is enough because the 10 minutes start
 when the email is sent, not when it was asked for, and the batch call clears the queue in seconds (14.2).
@@ -1038,21 +1039,23 @@ and reliable ([0155](../decisions/0155-alerts-reach-the-owner-off-email.md)). Th
   start with "Staging"); one HTTPS call to `sendMessage`.
 - No new service, database table or paid plan.
 
-**What raises an alert**, checked in the 10-minute cron from counters the Worker already keeps (no extra cost on a
-request; an alert is sent with `waitUntil`, after the answer):
+**What raises an alert.** An event the Worker sees as it happens (a cap reached, Resend's quota, Google's limit, D1
+refusing, High load mode switching) alerts at once, sent with `waitUntil` after the answer. Rates (a spike beginning,
+faults, deliverability) are checked in the 10-minute cron from counters the Worker already keeps. No extra cost on a
+request:
 
 - Emails: Resend refusing (5 or more failures in 10 minutes, or anything in the dead-letter queue), quota reached,
   80% of the month's quota used, an email wait over 5 minutes.
 - Deliverability: at least 50 codes sent in an hour but fewer than 30% used, the sign that codes land in spam.
-- Sign-in: Google's `rate_limit_exceeded`, the daily cap reached (already emailed today), High load mode turned on or
-  off by itself.
+- Sign-in: a spike beginning (new accounts in 10 minutes above ten times the usual), Google's
+  `rate_limit_exceeded`, the daily cap reached (already emailed today), High load mode turned on or off by itself.
 - The server: D1 refusing (limits, busy, full above 80% of 10 GB), Worker errors (5xx) above a threshold.
 - Phones: faults in Admin › Health above three times their usual rate.
 - Upkeep: the cleanup without a finished run in 48 hours (0140), a deploy check that failed.
 
 **Fluent cannot report its own outage**, so a watcher outside it is needed: a scheduled GitHub Actions workflow (free
 on the public repository) that opens the site and `/api/v1/health` every 15 minutes and sends the same Telegram
-message to Telegram when either fails (the outside watcher cannot use Fluent's push). GitHub's schedules can run a few minutes late (inferred), which is fine for this.
+message when either fails (the outside watcher cannot use Fluent's push). GitHub's schedules can run a few minutes late (inferred), which is fine for this.
 
 **No alert storm.** Each kind of alert is sent at most once an hour (one counter row, like the daily-cap email), a
 "back to normal" message follows when the condition clears, and every alert is also listed in Admin › Health. An
@@ -1070,7 +1073,55 @@ alert never carries an address, a code or learner data: only the kind, the count
 | Needed first | Fluent's own per-network limits would stop a test from a few addresses, and Turnstile would refuse a script. A staging-only secret lets a test request skip them (like `GITHUB_PROMOTE_TOKEN`, only staging holds it), and Turnstile's published test keys are used for the test window only. Test accounts use a test domain and are deleted afterwards |
 | Cost of one full run | About 1 million Worker requests and R2 reads (under US$ 1), a few cents of D1, about 6,000 test emails inside Resend Pro's quota, GitHub Actions free. **Under US$ 5 a run, on Workers Paid** (staging on Free would stop after 100,000 requests) |
 
-### 14.8 Order, if a launch is planned
+### 14.8 A spike with no warning, while the owner sleeps
+
+The owner asked whether this holds with no warning and nobody awake. Below, a sudden wave of **50,000 sign-ups an
+hour** (14 a second, half by code: about 7 code emails a second, 9 with Send again), each new phone installing and then
+studying. It assumes the proposals of this section are built and Workers Paid, Resend Pro with pay-as-you-go on;
+where a default of today changes the story, it says so.
+
+| When | What happens by itself | What reaches the owner's phone |
+| --- | --- | --- |
+| 0 to 1 minute | About 500 requests a second for new phones, served from Cloudflare's cache (14.5). Code emails go out at once while a slot is free; the excess waits seconds in the queue and leaves in batches. Existing learners notice nothing | Nothing yet |
+| About 30 seconds | **With today's daily cap of 200 codes to new addresses, it is reached here**: every later new address sees "sign-ups paused for today" and Google offered. Google sign-ups go on (they are not capped) | Push and Telegram at once: "daily cap reached" |
+| 1 to 10 minutes | If Google's new-user rate limit for a young app is reached, those people get Fluent's calm screen offering the code (which the cap may have closed). If emails ever wait more than 60 s, **High load mode turns on by itself** | Push and Telegram at once for each: Google's limit, High load on. Within 10 minutes: "a spike began" (new accounts in 10 minutes above ten times the usual) |
+| 30 minutes | About 25,000 new people, many studying. Saving progress and clips weigh on D1 more than sign-in does | Only new kinds of alerts; each kind at most once an hour |
+| 60 to 120 minutes | **D1, the one database, is the limit that bites.** 50,000 people studying at once would make about 185 progress rounds a second (6 queries each) and 600 clip lookups a second: past D1's roughly 1,000 queries a second. High load mode's two levers keep it under: progress saved every 15 minutes instead of about every 5 (about 330 queries a second), and clips checked without D1 (14.5). With those, D1 runs near half its limit | If D1 refuses anyway: push and Telegram at once. Learners keep studying on the phone (it works offline); saves wait and go later; nothing is lost |
+| About 2 hours | Resend Pro's 50,000 emails are used. With pay-as-you-go on, sending continues up to the limit the owner chose (800%: about 18 more hours at this rate); with it off, code sign-ups stop and Google is offered | Push and Telegram at 80% and at 100% of the month's emails |
+
+**Hard limits no automatic action can pass**, so each needs the owner once, ahead of time:
+
+- **Workers Free**: 100,000 requests a day stop everything for everyone in about 3 minutes of this wave. Only Workers
+  Paid (US$ 5) removes it.
+- **The daily cap**: at 200 it closes code sign-ups in about 30 seconds. Set it to the most the owner is willing to pay
+  for in a day (for example 5,000 codes, about US$ 4.50 of emails) so it stays a brake, not a wall.
+- **Resend's monthly emails**: pay-as-you-go on, with the limit the owner chose.
+- **Google's new-user rate**: only Google raises it, on request (about 5 business days).
+- **D1's 1,000 queries a second**: High load mode's lighter saving and the clip pass keep a wave of this size under
+  it; much larger waves need progress in a database per learner (9.7).
+
+**What the app may do by itself, and what stays with the owner.** Automatic actions are allowed only if they are
+reversible, change no learner data, and switch back by themselves when the wave passes:
+
+| By itself (safe) | Only the owner |
+| --- | --- |
+| Pacing emails and queueing them | Raising the daily cap or Resend's spending limit (money, and abuse protection) |
+| High load mode on and off: the note, Send again after 120 s, Google first | The red button: pausing every new sign-up |
+| Pausing Full library downloads | Changing plans, blocking accounts, deleting anything |
+| Saving progress every 15 minutes instead of about 5 (local first: nothing is lost, the backup is a little older) | Deploying, or rolling back a release |
+| Alerts | |
+
+**Being woken up.** An iPhone in Sleep or another Focus silences notifications from apps not on its allowed list.
+To be woken, the owner adds the admin web app on the Home Screen and Telegram to the Sleep Focus's allowed apps (a
+Home Screen web app appears among the apps since iOS 16.4; inferred, to check on the owner's iPhone).
+
+**Where the pace is counted.** The pace of 14.2 adds at most 8 small writes a second to D1, under 1% of D1's work in
+the table above, and a code cannot be sent without D1 anyway (the code is saved there first), so a counter elsewhere
+would not let sign-in survive D1 being overloaded. One Durable Object as a token bucket would save those writes but
+add a second service the sign-in depends on. So the pace stays in D1, and because it sits behind the mail module, it
+can move to a Durable Object later without any caller changing.
+
+### 14.9 Order, if a launch is planned
 
 1. Workers Paid; Resend Pro with pay-as-you-go turned on (800% matches US$ 400) and a higher rate asked of Resend;
    Google client in production and a higher rate asked; the daily cap raised (13.5).
