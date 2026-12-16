@@ -220,7 +220,7 @@ first release above the last generation the site served.
 
 ## A phone that seems stuck on an old version
 
-Settings › Advanced › Check for updates says why (decision 0106): a new version on its way, one that waits for a
+Settings › About Fluent › Check for updates says why (decision 0106): a new version on its way, one that waits for a
 sign-in (Sign in again, also offered on All done), or a phone that is full. Ready versions open at the next launch,
 or on the study card after five minutes away (decision 0055). A learner who saw "Fluent is up to date" on a phone
 whose page shows an older version than the admin's Releases is the case to report.

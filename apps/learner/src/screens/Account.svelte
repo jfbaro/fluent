@@ -38,6 +38,12 @@
 
   let saving = $state(false);
 
+  /** Usage statistics: counts uploaded about once a day, switched off here (decision 0011); a phone keeps counting */
+  async function setShareUsage(on: boolean) {
+    await settings.set('shareUsage', on);
+    await usage.setEnabled(on);
+  }
+
   async function setAutoSync(on: boolean) {
     await settings.set('autoSync', on);
     autoSyncChanged();
@@ -96,7 +102,7 @@
 </script>
 
 <div class="screen">
-  <TopBar title={t('accountBackup')}>
+  <TopBar title={t('accountData')}>
     {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}>
         <Icon name="back" size={28} />
       </button>{/snippet}
@@ -153,6 +159,15 @@
         <Icon name="document" size={26} /><ButtonLabel text={t('restoreFromFile')} />
       </button>
       <input bind:this={fileInput} type="file" accept="application/json,.json" hidden onchange={pickFile} />
+      <h2 class="group-title section">{t('usageStatistics')}</h2>
+      <ul class="rows">
+        <ToggleRow
+          label={t('shareUsage')}
+          note={t('shareUsageBody')}
+          checked={settings.prefs.shareUsage}
+          onchange={setShareUsage}
+        />
+      </ul>
       <div class="spacer"></div>
       <button class="btn-text signout" onclick={() => (signOutOpen = true)}>{t('signOut')}</button>
     </div>

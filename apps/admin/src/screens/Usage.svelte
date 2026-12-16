@@ -189,7 +189,7 @@
       <Panel title="No statistics yet">
         <p class="note">
           Phones upload about once a day, the first time at launch. Learners who switched statistics off in Settings ›
-          Advanced never appear here.
+          Account & data never appear here.
         </p>
       </Panel>
     {:else}

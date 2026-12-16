@@ -144,7 +144,7 @@
       <Panel title="No reports yet">
         <p class="note">
           Phones send their days about once a day, and a day with a fault within the hour. Learners who switched usage
-          statistics off in Settings › Advanced never appear here.
+          statistics off in Settings › Account & data never appear here.
         </p>
       </Panel>
     {:else}

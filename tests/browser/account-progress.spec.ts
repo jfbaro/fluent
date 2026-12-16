@@ -203,7 +203,7 @@ test.describe('progress in your account', () => {
     await knewIt(page, 1);
     // To Settings › Account inside the app: a page load would need the network
     await openTab(page, 'Settings');
-    await page.locator('.row', { hasText: 'Account' }).first().click();
+    await page.locator('.account').click();
     await page.waitForURL('**/settings/account');
     await page.getByRole('button', { name: 'Save now' }).click();
     await expect(page.locator('.toast')).toContainText(

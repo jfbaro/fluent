@@ -63,7 +63,7 @@ test('the tab of the screen on show goes back to its first screen, and Back stil
   learner: { page }
 }) => {
   await openTab(page, 'Settings');
-  await page.locator('.row', { hasText: 'Account' }).first().click();
+  await page.locator('.account').click();
   await page.waitForURL('**/settings/account');
   await screenSettled(page);
   await expect(tabLink(page, 'Settings'), 'the screens under a tab keep it').toHaveAttribute('aria-current', 'true');
