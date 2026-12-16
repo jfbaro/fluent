@@ -1,8 +1,8 @@
 # 0154 A traffic spike never slows a normal day
 
 **Status.** Accepted (the rule). Recorded on 16 December 2026. The rule is the owner's; the measures in
-[scale](../operations/scale.md) section 14 are proposals, each with its own decision record when built. Open: how long
-a code works in High load mode (30 minutes proposed; the owner first said 2, but codes already work 10).
+[scale](../operations/scale.md) section 14 are proposals, each with its own decision record when built. The code window (10 minutes, counted from
+sending) and the queue's 5-minute bound are the owner's choice of the same day.
 
 **Context.** The owner asked what happens if a wave of new people arrives at once (the Slashdot effect, or "hug of
 death": Fluent on CNN). Today a busy second at Resend (10 requests a second) can show "We cannot send codes right
@@ -21,8 +21,13 @@ this must not cost a normal day anything: a spike is rare, a normal day is every
 - **Emails: send at once, queue only the overflow.** The code email goes out in the request, exactly as today; only
   when Resend says it is busy does the email go to a queue that sends it a moment later. No counter or extra call on a
   normal day.
+- **A code always has its full 10 minutes.** The 10 minutes start when the email actually goes out, so a code that
+  waited in the queue never arrives expired. The window does not grow in High load mode.
+- **The queue only takes what it can clear in about 5 minutes** (about 1,500 emails at 5 a second, 3,000 at Resend's
+  10). Past that, a new address gets the calm "try again at a given time, or continue with Google" screen instead of a
+  place in a queue that would not reach it in time. Returning learners and Send again are always queued.
 - **High load mode**, a switch in Admin (Off, On, Automatic) that turns on by itself when emails wait more than a
-  minute: a calm note on the code screen in every language, a longer code window, Send again after 120 s with the
+  minute: a calm note on the code screen in every language, Send again after 120 s with the
   previous code still working, Google first, Full library downloads paused. It changes only times and words, never
   learner data, and the server enforces each time, so older installed phones keep working.
 

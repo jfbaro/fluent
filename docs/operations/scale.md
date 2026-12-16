@@ -855,7 +855,9 @@ day:
    milliseconds) and answers "on its way" with an estimated wait. This is faster than today's 1.1 s retry.
 3. A consumer sends what the queue holds, under Resend's rate (two queues: returning learners and Send again first,
    then new addresses), with the same idempotency key per code as today, so no one ever gets the same email twice.
-   Before each send it checks the code is still unused and unexpired, so a stale email is dropped rather than sent.
+   Before each send it checks the code is still unused, so a stale email is dropped rather than sent, and **starts
+   the code's 10 minutes when the email actually goes out** (one update in the same step), so a code that waited in
+   the queue never arrives already expired.
    A refused send waits and tries again with a growing, randomised pause; after 5 tries it goes to a dead-letter
    queue, which counts as an `email.failed` fault in Admin › Health and raises an alert (14.6). If many more are
    needed, the consumer moves to Resend's batch call (100 emails a request).
@@ -885,9 +887,12 @@ Admin:
 
 1. **A wait shown, not an error.** When the queue has a wait, the code screen says so (14.4) and offers Google as the
    faster way.
-2. **When the wait passes 25 minutes**, the code would come close to expiring, so a new address is not sent one: a
+2. **The queue only takes what it can clear in about 5 minutes.** Its size is set by the wait, not by a count: when
+   the expected wait passes 5 minutes, a new address is not queued. At 5 emails a second that is about 1,500 waiting
+   (the owner's figure: 3,000 in 10 minutes); at Resend's 10 a second, 3,000; with the batch call, far more. Instead a
    calm screen in the learner's language says Fluent is very busy, gives a time to try again ("about 14:40"), keeps
-   the address typed, and offers Google. Nothing is lost and no error is shown.
+   the address typed, and offers Google. Nothing is lost, no error is shown, and no one waits for a code the queue
+   cannot deliver in time. Returning learners and Send again are always queued (there are few of them).
 3. **A pace for new accounts**, set by the owner in Admin › Overview, off by default: at most N new accounts a minute,
    by code and by Google. It is one more counter in the same D1 statement as today's daily cap, so it adds no time on a
    normal day. Past it, the same calm screen with a time a minute later. It keeps D1 free for existing learners.
@@ -900,37 +905,36 @@ Phones that save progress and statistics already slow down when the server answe
 
 ### 14.4 High load mode
 
-The owner asked for a switch that tells new people codes are slow because of high traffic, with a longer window for
-the code. It is **simple and safe**: it changes only waiting times and words on the sign-in screens, never a
+The owner asked for a switch that tells new people codes are slow because of high traffic. It is **simple and safe**: it changes only waiting times and words on the sign-in screens, never a
 learner's data, and installed phones without the new words keep working because the server enforces every time.
 
 | | Normal | High load mode |
 | --- | --- | --- |
-| How long a code works | 10 minutes (today) | **30 minutes** |
+| How long a code works | 10 minutes | 10 minutes, counted from when the email goes out (14.2) |
 | Send again | after 60 s | after 120 s, and the previous code keeps working |
 | Code screen | as today | a calm note with the expected wait (below) |
 | Sign-in screen | as today | "Continue with Google" first, marked as the fastest way right now |
 | Full library downloads | as today | wait an hour and continue; the clips of the cards on screen always come at once |
 
-**About the 2 minutes.** A code works for 10 minutes today, so 2 minutes would make waiting worse; in High load mode
-it should grow, to 30 minutes. A longer window does not make guessing easier, since each code allows 5 tries. The
-exact window is the owner's choice (open in [0154](../decisions/0154-a-spike-never-slows-a-normal-day.md)).
+**The code window stays 10 minutes** (the owner's choice, 16 December 2026). It is enough because the 10 minutes start
+when the email is sent, not when it was asked for, and the queue never holds more than about 5 minutes of emails
+(14.3).
 
 **Turning it on.** Admin › Overview gets a card with three choices: Off, On, Automatic (the default). Automatic turns
 it on when a new-address email waited more than 60 seconds, and off after 15 minutes under 15 seconds, so it does not
 flicker. The owner gets an alert when it turns on (14.6). It is stored in `app_settings` like the red button (no
-migration). The new time applies to codes created while it is on; a code keeps the time it was created with.
+migration).
 
 **The note on the code screen**, to be fitted to each language's tone (drafts):
 
 - English: "Lots of people are joining Fluent right now, so your code may take a few minutes to arrive. It's on its
-  way, and it works for 30 minutes."
+  way, and it works for 10 minutes once it arrives."
 - Português (Brasil): "Muita gente está entrando no Fluent agora, então seu código pode levar alguns minutos para
-  chegar. Ele já está a caminho e vale por 30 minutos."
+  chegar. Ele já está a caminho e vale por 10 minutos depois que chegar."
 - Español: "Mucha gente se está uniendo a Fluent en este momento, así que tu código puede tardar unos minutos en
-  llegar. Ya va en camino y es válido durante 30 minutos."
+  llegar. Ya va en camino y es válido durante 10 minutos desde que llegue."
 - Français : « Beaucoup de personnes rejoignent Fluent en ce moment : votre code peut mettre quelques minutes à
-  arriver. Il est en route et reste valable 30 minutes. »
+  arriver. Il est en route et restera valable 10 minutes après son arrivée. »
 
 When the queue gives an estimate, a second line says "About 4 minutes" (in each language). Without the queue, the
 note still helps, since late codes on a spike come mostly from inbox providers (14.1).
