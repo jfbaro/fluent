@@ -127,10 +127,12 @@ export interface NewCardChoice {
   count: number;
   /** Cards already in today's plan */
   skip?: ReadonlySet<string>;
+  /** Only a requested extra round can run past the chosen topics (0148). */
+  extra?: boolean;
 }
 
 /** The next `count` new catalog cards for this learner, never studied or hidden, fewer when the catalog runs out */
-export function chooseNewCards({ cards, seed, level, topics, states, count, skip }: NewCardChoice): string[] {
+export function chooseNewCards({ cards, seed, level, topics, states, count, skip, extra }: NewCardChoice): string[] {
   const { bands } = ladder(cards, seed);
   const weights = bandWeights(level.rating);
   const placementTopics: readonly Topic[] = topics.includes('general') ? ['general'] : topics;
@@ -152,7 +154,7 @@ export function chooseNewCards({ cards, seed, level, topics, states, count, skip
   for (let n = 0; n < count; n++) {
     const band = drawBand(weights, seededUnit(`${seed}:new:${level.cardsRated}:${n}`));
     const placingNow = level.cardsRated + n < LEVEL_RULES.placementCards;
-    const card = (placingNow && pick(band, placementTopics)) || pick(band, topics);
+    const card = (placingNow && pick(band, placementTopics)) || pick(band, topics) || (extra && pick(band, TOPICS));
     if (!card) break;
     chosen.push(card.i);
     taken.add(card.i);
