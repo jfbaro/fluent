@@ -89,10 +89,10 @@ class Study {
   /** Today's plan is done: every card answered and none left to come back, or Keep going chosen (decision 0110) */
   planDone = $state(false);
   nextDueAt = $state<number | null>(null);
-  /** Whether Keep going on All done has new cards to bring, with room for them (decision 0110) */
+  /** Whether another round can bring a new card (0148) */
   canKeepGoing = $state(false);
-  /** New cards are left, but the next days have no room for their reviews (decision 0110) */
-  noRoom = $state(false);
+  private preview: string[] = [];
+  private pausedDay = '';
   canUndo = $state(false);
   /** Bumped on every state change so views can react to card-state edits */
   revision = $state(0);
@@ -149,6 +149,7 @@ class Study {
     this.db = null;
     this.planStale = false;
     this.states.clear();
+    this.preview = [];
     this.undoStack = [];
     this.rated = [];
     this.grades = [];
@@ -216,7 +217,12 @@ class Study {
    * The next `count` new cards, leaving out those in `skip`: personal expressions in `personal` first, then catalog
    * cards at the learner's level from the topics they chose (decision 0082)
    */
-  private chooseNew(personal: readonly string[], count: number, skip?: ReadonlySet<string>): string[] {
+  private chooseNew(
+    personal: readonly string[],
+    count: number,
+    skip?: ReadonlySet<string>,
+    extra = !!this.plan.extra
+  ): string[] {
     const mine = nextNewCards(personal, this.states, count, skip);
     const catalog = chooseNewCards({
       cards: catalogCards(),
@@ -225,7 +231,8 @@ class Study {
       topics: settings.prefs.topics,
       states: this.states,
       count: count - mine.length,
-      skip
+      skip,
+      extra
     });
     return [...mine, ...catalog];
   }
@@ -270,7 +277,7 @@ class Study {
       const personal = await this.personalOrder();
       const planned = buildPlan({
         states: this.states,
-        newCards: (count) => this.chooseNew(personal, count),
+        newCards: (count) => this.chooseNew(personal, count, undefined, extra),
         newPerDay: settings.prefs.newPerDay,
         introducedToday: introduced,
         now,
@@ -309,26 +316,33 @@ class Study {
    * their reviews (decision 0110).
    */
   async keepGoing(): Promise<void> {
-    if (!this.db || this.status !== 'done') return;
-    const day = this.plan.day;
-    await this.ensurePlan();
-    // Past midnight the new day's plan comes first
-    if (this.plan.day === day) {
-      this.plan = { ...this.plan, extra: true };
-      if (await this.addRound()) usage.count('study.more');
+    if (!this.db || this.busy || this.status !== 'done') return;
+    this.busy = true;
+    try {
+      const day = this.plan.day;
+      await this.ensurePlan();
+      if (this.plan.day === day && (await this.addRound())) usage.count('study.more');
+      this.advance();
+    } finally {
+      this.busy = false;
     }
-    this.advance();
   }
 
-  /**
-   * Adds a round of new cards to today's plan when there is room for it (decision 0110). Returns whether any came;
-   * none come when the catalog has no more for this learner.
-   */
+  /** A manual request can always add a round, even in a busy week (0148). */
   private async addRound(): Promise<boolean> {
-    if (!this.db || !roomForMore(this.states, Date.now())) return false;
-    const fresh = this.chooseNew(await this.personalOrder(), SCHEDULER_DEFAULTS.moreNewCards, new Set(this.plan.ids));
+    if (!this.db) return false;
+    const skip = new Set(this.plan.ids);
+    const personal = await this.personalOrder();
+    // If the connection dropped, prefer the batch we asked the worker to cache before the last answer.
+    const order = navigator.onLine ? personal : [...personal, ...this.preview];
+    const fresh = this.chooseNew(order, SCHEDULER_DEFAULTS.moreNewCards, skip, true);
     if (!fresh.length) return false;
-    this.plan = { ...this.plan, ids: [...this.plan.ids, ...fresh], more: (this.plan.more ?? 0) + fresh.length };
+    this.plan = {
+      ...this.plan,
+      extra: true,
+      ids: [...this.plan.ids, ...fresh],
+      more: (this.plan.more ?? 0) + fresh.length
+    };
     await this.db.setMeta('plan', $state.snapshot(this.plan));
     return true;
   }
@@ -340,6 +354,11 @@ class Study {
   private async moreIfDone(): Promise<void> {
     if (!this.plan.extra || this.plan.day !== dayKey(Date.now())) return;
     if (pickNext(this.plan.ids, this.states, Date.now(), this.rated).kind !== 'done') return;
+    if (!roomForMore(this.states, Date.now())) {
+      if (this.pausedDay !== this.plan.day) usage.count('study.noRoom');
+      this.pausedDay = this.plan.day;
+      return;
+    }
     if (await this.addRound()) usage.count('study.round');
   }
 
@@ -372,16 +391,21 @@ class Study {
       this.status = 'card';
     } else {
       this.currentId = null;
-      this.status = next.kind;
-      if (next.kind === 'done') {
-        this.nextDueAt = whenNextDue(this.states, now, this.rated);
+      // Restored answers consume the allowance even when this phone has no local plan IDs (R170).
+      this.nextDueAt = whenNextDue(this.states, now, this.rated);
+      const skip = new Set(this.plan.ids);
+      this.canKeepGoing = this.chooseNew([], 1, skip, true).length > 0;
+      this.status = this.canKeepGoing ? 'done' : next.kind;
+      if (!this.canKeepGoing) {
+        const plan = this.plan;
         void this.personalOrder().then((personal) => {
-          const left = this.chooseNew(personal, 1, new Set(this.plan.ids)).length > 0;
-          const room = roomForMore(this.states, Date.now());
-          this.canKeepGoing = left && room;
-          if (left && !room && !this.noRoom && this.plan.extra) usage.count('study.noRoom');
-          this.noRoom = left && !room;
+          if (plan === this.plan && this.db && nextNewCards(personal, this.states, 1, skip).length) {
+            this.canKeepGoing = true;
+            this.status = 'done';
+          }
         });
+      }
+      if (next.kind === 'done') {
         if (this.progress.total > 0 && this.doneCountedFor !== this.plan.day) {
           this.doneCountedFor = this.plan.day;
           usage.count('study.done');
@@ -391,7 +415,7 @@ class Study {
     this.revision++;
   }
 
-  /** The current card plus the next two likely cards, for audio lookahead (spec section 9.3). */
+  /** One round ahead, including the next batch before this one runs out (0148). */
   lookahead(): string[] {
     const now = Date.now();
     const ids: string[] = [];
@@ -400,11 +424,15 @@ class Study {
       ids.push(this.currentId);
       exclude.add(this.currentId);
     }
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < SCHEDULER_DEFAULTS.moreNewCards; i++) {
       const n = pickNext(this.plan.ids, this.states, now, [...this.rated, ...ids], exclude);
       if (n.kind !== 'card') break;
       ids.push(n.id);
       exclude.add(n.id);
+    }
+    if (ids.length <= 3 && navigator.onLine) {
+      this.preview = this.chooseNew([], SCHEDULER_DEFAULTS.moreNewCards, new Set(this.plan.ids), true);
+      ids.push(...this.preview);
     }
     return ids;
   }
@@ -488,7 +516,7 @@ class Study {
       });
       if (level) {
         this.level = level;
-        this.plan = { ...this.plan, ids: this.rechooseNew() };
+        this.plan = { ...this.plan, ids: navigator.onLine ? this.rechooseNew() : this.plan.ids };
         void this.db.setMeta('plan', $state.snapshot(this.plan)).catch((err) => usage.fault('save', err, 'plan'));
       }
       if (this.planStale) await this.refreshPlan();

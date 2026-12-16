@@ -311,3 +311,19 @@ describe('choosing new cards (decision 0082)', () => {
     expect(msPerChoice).toBeLessThan(16);
   });
 });
+
+it('extra rounds can reach 1,000 cards and the last partial round across topics, leaving hidden cards alone', () => {
+  const cards = catalog().slice(0, 1004);
+  const states = new Map<string, CardState>();
+  states.set(cards[0]!.i, { id: cards[0]!.i, memory: null, hidden: true, updatedAt: NOW });
+  const choice = { cards, states, topics: ['legal'] as const, level: START_LEVEL, seed: 'rounds', count: 10 };
+  for (let i = 0; i < 101; i++) {
+    const ids = chooseNewCards({ ...choice, extra: true });
+    expect(ids).toHaveLength(i === 100 ? 3 : 10);
+    for (const id of ids) {
+      expect(states.has(id)).toBe(false);
+      states.set(id, studied(id));
+    }
+  }
+  expect(chooseNewCards({ ...choice, extra: true })).toEqual([]);
+});
