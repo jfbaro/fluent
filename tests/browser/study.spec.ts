@@ -1410,6 +1410,31 @@ test.describe('the counter at the top (decision 0111)', () => {
     await expect(page.locator('.count .tally'), 'counted from what the phone saved').toHaveText(['1', '1', '1', '0']);
   });
 
+  test(
+    'one swipe changes its count once on arrival and Undo changes it back once (R171)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await putTipsAway(page);
+      await settle();
+      const count = tally(page, 'knew');
+      await count.evaluate((el) => {
+        const numbers: string[] = [];
+        new MutationObserver(() => {
+          numbers.push(el.textContent!.trim());
+          el.setAttribute('data-changes', numbers.join(','));
+        }).observe(el.querySelector('.n')!, { characterData: true, childList: true, subtree: true });
+      });
+      await swipeCard(page, 260, 0, { settle: 0 });
+      await expect(page.locator('.result.flies')).toHaveCount(1);
+      await expect(page.locator('.result.flies')).toHaveCount(0);
+      await expect(count).toHaveText('1');
+      expect(await count.getAttribute('data-changes')).toBe('1');
+      await page.keyboard.press('z');
+      await expect(count).toHaveText('0');
+      expect(await count.getAttribute('data-changes')).toBe('1,0');
+    }
+  );
+
   test('what a swipe did flies into its count, which goes up as it lands; with Reduce Motion it fades where it is', async ({
     learner: { page }
   }) => {
