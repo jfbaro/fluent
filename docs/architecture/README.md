@@ -182,7 +182,7 @@ into four parts per browser, and for a pull request that changes the offline or 
 | `npm run check:size` | Scripts, styles, fonts, service worker, the offline release and the link preview image within their size budgets |
 | `npm run check:pwa` | pwa-check, pinned, on the install manifest, its icons and screenshots, the launch images and the service worker; fails on any warning not listed with its reason ([0091](../decisions/0091-install-screenshots-and-pwa-check.md)) |
 | `npm run check:headers` | Content Security Policy and the other security headers on documents, assets, the service worker and the API |
-| `npm run check:site` | What every deploy checks on staging and production from outside: headers, sign-in, the service worker, the release refused when signed out, the admin; on staging and in CI also a learner who signs in and studies offline ([0063](../decisions/0063-staging-before-production.md)) |
+| `npm run check:site` | What every deploy checks on staging and production from outside: headers, sign-in, the service worker, the release refused when signed out, the admin; the save route turning a signed-out phone away; on staging and in CI also a learner who signs in with nothing saved, studies, saves the answer to the account and studies offline ([0063](../decisions/0063-staging-before-production.md), [0143](../decisions/0143-the-deploy-check-starts-its-test-learner-afresh-and-proves-the-save.md)) |
 | `npm run check:code-scan` | No Semgrep security finding; in CI also gitleaks, `npm audit`, `npm audit signatures` and zizmor |
 
 | Browser test file | Covers |

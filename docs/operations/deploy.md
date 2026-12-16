@@ -126,7 +126,9 @@ Each `deploy` first compares staging with production ([0077](../decisions/0077-s
 staging refuses while it lacks something production has, production at any difference. Then it builds, applies new
 migrations and deploys the Worker. Staging publishes the learner release built on the Mac (objects first, HTML
 pointer last), verifies the live generation and runs `tools/release/check-site.mjs` against the site. That check
-also signs the test learner in, studies a card and studies again with no network; a pass is recorded on staging with
+also signs the test learner in (after forgetting what it saved to its account at earlier deploys), studies a card,
+saves that answer through Settings › Account and studies again with no network ([0143](../decisions/0143-the-deploy-check-starts-its-test-learner-afresh-and-proves-the-save.md));
+a pass is recorded on staging with
 its commit, release and any difference from production. Production does not build its own release: it copies the one
 staging serves, byte for byte, only the files it lacks, then runs the same outside check signed out and tells staging
 what it now serves. A Mac and a Linux build of one commit differ, so this is the only way production gets what was
