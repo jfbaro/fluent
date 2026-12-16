@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Settings pages of choices (appearance, interface, explanations, new cards per day): lists of options with one
+   * Settings pages of choices (appearance and language, explanations, new cards per day): lists of options with one
    * chosen, and on Explanations in English the switch of Translation assistance (decision 0118).
    */
   import { NEW_PER_DAY_CHOICES } from '@fluent/shared/fsrs-settings';
@@ -27,24 +27,26 @@
 
   const sections = $derived.by((): { title: string; sections: Section[] } => {
     const langs = ['en', 'pt-BR', 'es', 'fr'].map((v) => ({ value: v, label: LANGUAGE_NAMES[v]! }));
-    if (kind === 'appearance')
+    // Appearance and the interface language are one screen, Appearance & language, reached by either path
+    if (kind === 'appearance' || kind === 'interface')
       return {
-        title: t('appearance'),
+        title: t('appearanceLanguage'),
         sections: [
           {
+            title: t('appearance'),
             key: 'appearance',
             options: [
               { value: 'auto', label: t('automatic') },
               { value: 'day', label: t('day') },
               { value: 'night', label: t('night') }
             ]
+          },
+          {
+            title: t('interfaceLanguage'),
+            key: 'interface',
+            options: [{ value: 'auto', label: t('deviceLanguage') }, ...langs]
           }
         ]
-      };
-    if (kind === 'interface')
-      return {
-        title: t('interface'),
-        sections: [{ key: 'interface', options: [{ value: 'auto', label: t('deviceLanguage') }, ...langs] }]
       };
     if (kind === 'explanations') {
       const shown = translateLanguage();
@@ -135,7 +137,7 @@
     min-height: 60px;
     font-size: var(--fs-row);
   }
-  /* A switch stands apart from the list above it, as Advanced's do */
+  /* A switch stands apart from the list above it, as the other settings screens do */
   .switch {
     margin-top: 26px;
   }

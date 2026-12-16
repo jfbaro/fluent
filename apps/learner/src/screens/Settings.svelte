@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { app } from '../lib/app.svelte.ts';
   import { player } from '../lib/audio.svelte.ts';
   import Icon from '../components/Icon.svelte';
   import Sheet from '../components/Sheet.svelte';
-  import ToggleRow from '../components/ToggleRow.svelte';
+  import NavRow from '../components/NavRow.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { formatBytes, formatSpeed, LANGUAGE_NAMES, t, uiLanguage } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -14,22 +15,29 @@
   import { homeScreen } from '../lib/home-screen.svelte.ts';
   import { reminders } from '../lib/reminders.svelte.ts';
   import { listenPublished } from '../lib/listen-entry.ts';
+  import { guidanceFor } from '../lib/listen-choices.ts';
+  import { syncStatus } from '../lib/sync-status.svelte.ts';
   import { REPOSITORY_URL } from '@fluent/shared/repository';
   import { reportIssueUrl } from '../lib/report.ts';
   import { shareFluent } from '../lib/share.ts';
   import { toast } from '../components/Toast.svelte';
   import { joinMeta } from '@fluent/shared/typeset';
-  import { TOPICS } from '@fluent/shared/catalog';
-  import { catalogCards } from '../lib/content.ts';
-  import { catalogTopics } from '../lib/new-card-choice.ts';
 
   const p = $derived(settings.prefs);
-  /** Topics show once the catalog has cards in more than one (decision 0082) */
-  const topicsOffered = catalogTopics(catalogCards()).size > 1;
-  const appearance = $derived(
-    p.appearance === 'day' ? t('day') : p.appearance === 'night' ? t('night') : t('automatic')
+  /** What the account card says about the progress kept in the account (decisions 0114 and 0145) */
+  const accountLine = $derived(
+    syncStatus.problem
+      ? t('accountCardProblem')
+      : !p.autoSync
+        ? t('accountCardOff')
+        : syncStatus.lastSyncedAt
+          ? t('accountCardSaved')
+          : t('accountCardNotYet')
   );
-  const iface = $derived(p.interface === 'auto' ? LANGUAGE_NAMES[uiLanguage()] : LANGUAGE_NAMES[p.interface]);
+  const email = $derived(app.account?.email ?? '');
+  const guidance = $derived(
+    guidanceFor(p.listenGuidance, p.listenIntroHeard) === 'guided' ? t('guided') : t('minimal')
+  );
   $effect(() => void sw.request({ type: 'status' }));
 
   // A phone still on monthly reminders shows weekly: it moves to them at its next launch online (decision 0112)
@@ -61,88 +69,47 @@
   }
 </script>
 
-{#snippet link(label: string, value: string, path: string)}
-  <li>
-    <button class="row" onclick={() => router.go(path)}>
-      <span class="pair">
-        <span class="grow">{label}</span>{#if value}<span class="value">{value}</span>{/if}
-      </span><span class="chev">
-        <Icon name="chevron" size={22} stroke={2.1} />
-      </span>
-    </button>
-  </li>
-{/snippet}
-
 <div class="screen">
   <TopBar title={t('settings')} />
   <div class="surface">
     <div class="scroll">
-      <h2 class="group-title">{t('preferences')}</h2>
+      <!-- The account first, as on an iPhone: who is signed in and whether the progress is kept (decision 0145) -->
+      <button class="account" onclick={() => router.go('/settings/account')}>
+        <span class="avatar" aria-hidden="true">{email.charAt(0).toUpperCase()}</span>
+        <span class="who">
+          <span class="email">{email}</span>
+          <span class="state" class:problem={!!syncStatus.problem}>{accountLine}</span>
+        </span>
+        <span class="chev"><Icon name="chevron" size={22} stroke={2.1} /></span>
+      </button>
+      <h2 class="group-title">{t('learning')}</h2>
       <ul class="rows">
-        {@render link(t('appearance'), appearance, '/settings/appearance')}
-        {@render link(t('interface'), iface ?? '', '/settings/interface')}
-        {@render link(t('explanations'), LANGUAGE_NAMES[p.explanations] ?? '', '/settings/explanations')}
-        {@render link(
-          t('pronunciation'),
-          joinMeta([player.accentLabel(), formatSpeed(p.speed)]),
-          '/settings/pronunciation'
-        )}
-      </ul>
-      <h2 class="group-title">{t('study')}</h2>
-      <ul class="rows">
-        {@render link(t('newCardsPerDay'), String(p.newPerDay), '/settings/new-cards')}
-        {#if topicsOffered}
-          {@render link(
-            t('topics'),
-            p.topics.length === TOPICS.length
-              ? t('topicsAll')
-              : t('countOf', { n: p.topics.length, total: TOPICS.length }),
-            '/settings/topics'
-          )}
-        {/if}
-        <ToggleRow
-          label={t('confirmBeforeHiding')}
-          checked={p.confirmHide}
-          onchange={(v) => settings.set('confirmHide', v)}
+        <NavRow label={t('study')} value={t('newPerDayValue', { n: p.newPerDay })} path="/settings/study" />
+        <NavRow label={t('explanations')} value={LANGUAGE_NAMES[p.explanations] ?? ''} path="/settings/explanations" />
+        <NavRow
+          label={t('pronunciation')}
+          value={joinMeta([player.accentLabel(), formatSpeed(p.speed)])}
+          path="/settings/pronunciation"
         />
-        <ToggleRow
-          label={t('swipeFeedback')}
-          checked={p.swipeFeedback}
-          onchange={(v) => {
-            usage.count(v ? 'feedback.turnedOn' : 'feedback.turnedOff');
-            void settings.set('swipeFeedback', v);
-          }}
-        />
-        {@render link(t('swipeGuide'), '', '/settings/swipe-guide')}
         {#if listenPublished()}
-          {@render link(
-            t('listen'),
-            joinMeta([t('secondsShort', { n: p.listenThink }), formatSpeed(p.listenSpeed)]),
-            '/settings/listen'
-          )}
+          <NavRow
+            label={t('listen')}
+            value={joinMeta([guidance, t('secondsShort', { n: p.listenThink })])}
+            path="/settings/listen"
+          />
         {/if}
-        {@render link(t('advanced'), '', '/settings/advanced')}
-      </ul>
-      <h2 class="group-title">{t('yourData')}</h2>
-      <ul class="rows">
-        {@render link(
-          t('offlineDownloads'),
-          sw.status.verifiedBytes ? formatBytes(sw.status.verifiedBytes) : '',
-          '/settings/downloads'
-        )}
-        {@render link(t('accountBackup'), '', '/settings/account')}
       </ul>
       <h2 class="group-title">{t('thisPhone')}</h2>
       <ul class="rows">
-        {@render link(t('reminders'), reminderLabel, '/settings/reminders')}
+        <NavRow label={t('appearanceLanguage')} path="/settings/appearance" />
+        <NavRow label={t('reminders')} value={reminderLabel} path="/settings/reminders" />
+        <NavRow
+          label={t('offlineDownloads')}
+          value={sw.status.verifiedBytes ? formatBytes(sw.status.verifiedBytes) : ''}
+          path="/settings/downloads"
+        />
         {#if homeScreen.offered}
-          <li>
-            <button class="row" onclick={() => homeScreen.add()}>
-              <span class="grow">{t('addToHomeScreen')}</span><span class="chev">
-                <Icon name="chevron" size={22} stroke={2.1} />
-              </span>
-            </button>
-          </li>
+          <NavRow label={t('addToHomeScreen')} onclick={() => homeScreen.add()} />
         {/if}
       </ul>
       <h2 class="group-title">{t('about')}</h2>
@@ -163,6 +130,7 @@
             <span class="grow">{t('shareFluent')}</span><span class="mark"><Icon name="share" size={22} /></span>
           </button>
         </li>
+        <NavRow label={t('aboutFluent')} path="/settings/about" />
       </ul>
       <!-- The quiet last lines: who made Fluent, and where its open source code is (decisions 0013, 0049 and 0122) -->
       <footer class="colophon">
@@ -219,6 +187,54 @@
   }
   .group-title:first-child {
     margin-top: 4px;
+  }
+  /* The account card: grey like a field, the signed-in address and one line about the progress in the account */
+  .account {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 72px;
+    margin: 4px 0 6px;
+    padding: 12px 14px;
+    border-radius: 18px;
+    background: var(--field);
+    text-align: left;
+  }
+  .avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: var(--fs-row);
+    font-weight: 700;
+  }
+  .who {
+    display: grid;
+    flex: 1;
+    gap: 2px;
+    min-width: 0;
+  }
+  .email {
+    font-size: var(--fs-row);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .state {
+    font-size: var(--fs-footnote);
+    line-height: 1.3;
+    color: var(--ink-2);
+  }
+  .state.problem {
+    color: var(--danger);
+  }
+  .account .chev {
+    flex: none;
+    color: var(--ink-3);
   }
   /* Report an issue leaves the app for GitHub, so it is a link drawn as a row */
   a.row {

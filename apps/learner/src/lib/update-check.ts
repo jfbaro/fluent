@@ -1,5 +1,5 @@
 /**
- * What Check for updates in Settings › Advanced says (decision 0106). It never says Fluent is up to date while a
+ * What Check for updates in Settings › About Fluent says (decision 0106). It never says Fluent is up to date while a
  * newer release waits: a phone that cannot take it says why (a sign-in, or room on the phone), instead of staying
  * behind in silence (R109).
  */

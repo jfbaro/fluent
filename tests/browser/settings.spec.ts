@@ -60,7 +60,7 @@ test('Interface language changes every label, and the device language is the def
   await choose(page, '/settings/interface', 'Português', { interface: 'pt-BR' });
   await page.goto('/settings');
   await expect(page.locator('.title')).toHaveText('Ajustes');
-  await expect(page.getByText('Preferências')).toBeVisible();
+  await expect(page.getByText('Aprendizado')).toBeVisible();
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Ver significado' })).toBeVisible();
   await page.reload();
@@ -336,7 +336,7 @@ test(
   async ({ learner: { page } }) => {
     // The phone is ready offline first, as after any first sign-in; then only the check itself meets no network.
     await offlineReady(page);
-    await page.goto('/settings/advanced');
+    await page.goto('/settings/about');
     await page.context().setOffline(true);
     await page.getByRole('button', { name: 'Check for updates' }).click();
     await expect(page.locator('.toast')).toContainText('offline');
@@ -345,18 +345,19 @@ test(
   }
 );
 
-test('Advanced: retention and maximum interval are kept; update check and version are shown', async ({
+test('Study: retention and maximum interval are kept; About Fluent: update check and version are shown', async ({
   learner: { page }
 }) => {
   // A check during the first setup answers once setup is done, which can take longer than a test waits in CI.
   await offlineReady(page);
-  await page.goto('/settings/advanced');
+  await page.goto('/settings/study');
   await page.getByRole('radio', { name: '95%' }).click();
   await page.getByRole('radio', { name: '180 days' }).click();
   await settingsSaved(page, { retention: 0.95, maxInterval: 180 });
   await page.reload();
   await expect(page.getByRole('radio', { name: '95%' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByRole('radio', { name: '180 days' })).toHaveAttribute('aria-checked', 'true');
+  await page.goto('/settings/about');
   await page.getByRole('button', { name: 'Check for updates' }).click();
   await expect(page.locator('.toast')).toContainText(/Fluent is up to date\.|An update is ready/);
   await expect(page.locator('.row', { hasText: 'Version' }).locator('.value')).toHaveText(/^\d+\s· [0-9a-f]{8}$/);
@@ -368,17 +369,42 @@ test('Advanced: retention and maximum interval are kept; update check and versio
 test('Settings lists every section with its current value @smoke', async ({ learner: { page } }) => {
   await page.goto('/settings');
   for (const [label, value] of [
-    ['Appearance', 'Automatic'],
-    ['Interface', 'English'],
+    ['Study', '10 new a day'],
     ['Explanations', 'English'],
-    ['Pronunciation', 'US · 1×'],
-    ['New cards per day', '10']
+    ['Pronunciation', 'US · 1×']
   ] as const) {
     await expect(page.locator('.row', { hasText: label }).first().locator('.value')).toHaveText(value);
   }
-  await expect(page.getByRole('switch', { name: 'Confirm before hiding' })).toHaveAttribute('aria-checked', 'true');
-  for (const link of ['Swipe guide', 'Advanced', 'Offline downloads', 'Account & backup'])
+  for (const link of ['Appearance & language', 'Reminders', 'Offline downloads', 'About Fluent'])
     await expect(page.locator('.row', { hasText: link }).first()).toBeVisible();
+  // The account comes first, and no switch stands among the rows (decision 0145)
+  await expect(page.locator('.account')).toContainText('Progress');
+  await expect(page.getByRole('switch')).toHaveCount(0);
+});
+
+test('every switch and choice is inside the screen of its subject, and Advanced is gone (0145)', async ({
+  learner: { page }
+}) => {
+  await page.goto('/settings');
+  await expect(page.getByRole('button', { name: 'Advanced' })).toHaveCount(0);
+  await page.locator('.row', { hasText: 'Study' }).first().click();
+  await expect(page).toHaveURL(/\/settings\/study$/);
+  await expect(page.getByRole('switch', { name: 'Confirm before hiding' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('switch', { name: 'Show what each swipe did' })).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: 'Desired retention' })).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: 'Maximum interval' })).toBeVisible();
+  await expect(page.locator('.row', { hasText: 'Swipe guide' })).toBeVisible();
+  await page.goto('/settings/downloads');
+  await expect(page.getByRole('switch', { name: 'Download on mobile data' })).toBeVisible();
+  await page.goto('/settings/account');
+  await expect(page.getByRole('switch', { name: 'Share usage statistics' })).toBeVisible();
+  await page.goto('/settings/about');
+  await expect(page.getByRole('button', { name: 'Check for updates' })).toBeVisible();
+  await page.goto('/settings/appearance');
+  await expect(page.getByRole('radio', { name: 'Night' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Device language' })).toBeVisible();
+  await page.goto('/settings/interface');
+  await expect(page.getByRole('radio', { name: 'Night' })).toBeVisible();
 });
 
 test('the last line of Settings says Fluent is open source and links to its code on GitHub, outside the app', async ({
@@ -406,7 +432,7 @@ test.describe('Topics (decision 0082)', () => {
     const graded = new Map<string, Graded>();
     await gradeCatalog(context, graded);
     await signIn(page, uniqueEmail('topics'));
-    await page.goto('/settings');
+    await page.goto('/settings/study');
     const row = page.getByRole('button', { name: /^Topics/ });
     await expect(row).toContainText('All');
     await row.click();
@@ -427,7 +453,7 @@ test.describe('Topics (decision 0082)', () => {
       .poll(async () => (await todaysPlan(page)).map((id) => graded.get(id)?.k ?? 0))
       .toEqual(Array(10).fill(2));
 
-    await page.goto('/settings');
+    await page.goto('/settings/study');
     await expect(row).toContainText('1 of 3');
   });
 });

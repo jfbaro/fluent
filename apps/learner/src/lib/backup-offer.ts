@@ -3,7 +3,7 @@
  * reached the server lives only on the phone (decision 0114): with sync off, or a sync that has not worked for a week,
  * a lost phone or a deleted Home Screen app takes it along. Once the learner has studied on 14 days since their last
  * backup (or ever) and has saved none for 30 days, All done offers Save backup, unless the progress synced in the last
- * 7 days. Shown, it waits 30 days whatever the answer; Settings › Account & backup always has the button.
+ * 7 days. Shown, it waits 30 days whatever the answer; Settings › Account & data always has the button.
  */
 import type { UserDb } from './db.ts';
 import { STATE_KEY } from './progress-log.ts';
