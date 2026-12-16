@@ -552,15 +552,18 @@ class AppState {
   /** Keep current and next clips first, then the rest of the batch (0148). */
   prefetch(): void {
     const ids = study.lookahead();
-    const items = ids.flatMap((id, n) =>
-      (['term', 'meaning', 'example'] as const)
-        .map((slot) => clip(id, slot))
-        .filter((c): c is NonNullable<typeof c> => !!c)
-        .map((c) => ({ url: c[0], sha256: c[1], bytes: c[2], n: Math.min(n, 2) }))
-    );
-    for (const p of [0, 1, 2] as const) {
-      const batch = items.filter((i) => i.n === p).map(({ url, sha256, bytes }) => ({ url, sha256, bytes }));
-      sw.want(batch, p);
+    // Installed workers read at most 12 clips per message. Keep the first two priorities separate.
+    for (let i = 0; i < ids.length;) {
+      const priority = i === 0 ? 0 : i === 1 ? 1 : 2;
+      const count = priority === 2 ? 4 : 1;
+      const items = ids.slice(i, i + count).flatMap((id) =>
+        (['term', 'meaning', 'example'] as const)
+          .map((slot) => clip(id, slot))
+          .filter((c): c is NonNullable<typeof c> => !!c)
+          .map(([url, sha256, bytes]) => ({ url, sha256, bytes }))
+      );
+      sw.want(items, priority);
+      i += count;
     }
   }
 }

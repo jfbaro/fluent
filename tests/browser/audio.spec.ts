@@ -314,3 +314,72 @@ test.describe('offline downloads', () => {
     }
   );
 });
+
+test(
+  'Smart download caches all three clips for the next round before the last card leaves (R172)',
+  { tag: '@regression' },
+  async ({ learner: { page }, context }) => {
+    await offlineReady(page);
+    const index = await audioIndex(page);
+    const ids = Object.keys(index)
+      .filter((id) => Object.keys(index[id]!).length === 3)
+      .slice(0, 11);
+    test.skip(ids.length !== 11, 'requires eleven complete recordings');
+    // Leave one card in the plan and exactly ten more visible. The test release records only twelve cards.
+    await page.evaluate(async (ids) => {
+      const meta = document.querySelector<HTMLMetaElement>('meta[name="fluent-release-manifest"]')!.content;
+      const manifest = await (await fetch(meta)).json();
+      const catalog = await (await fetch(manifest.content.catalog)).json();
+      const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('fluent-user-'))!.name!;
+      const db = await new Promise<IDBDatabase>((resolve) => {
+        const r = indexedDB.open(name);
+        r.onsuccess = () => resolve(r.result);
+      });
+      const tx = db.transaction(['meta', 'cards'], 'readwrite');
+      const store = tx.objectStore('meta');
+      const plan = store.get('plan');
+      plan.onsuccess = () => store.put({ ...plan.result, ids: ids.slice(0, 1) }, 'plan');
+      for (const { i } of catalog.cards)
+        if (!ids.includes(i)) tx.objectStore('cards').put({ id: i, hidden: true, memory: null, updatedAt: Date.now() });
+      await new Promise((resolve) => (tx.oncomplete = resolve));
+      db.close();
+    }, ids);
+    // Test tones reuse three URLs. Check the logical requests as well as the verified bytes.
+    await page.addInitScript(() => {
+      const post = ServiceWorker.prototype.postMessage;
+      ServiceWorker.prototype.postMessage = function (message, transfer) {
+        if (message.type === 'want') {
+          const lengths = JSON.parse(document.body.dataset.wants ?? '[]') as number[];
+          document.body.dataset.wants = JSON.stringify([...lengths, message.items.length]);
+        }
+        return Reflect.apply(post, this, [message, transfer]);
+      };
+    });
+    await page.reload();
+    await expect(page.locator('article.card .hero')).toBeVisible();
+    const urls = ids.flatMap((id) => Object.values(index[id]!).map((clip) => clip[0]));
+    await expect
+      .poll(() =>
+        page.evaluate(
+          async (urls) => (await Promise.all(urls.map((u) => caches.match(u)))).filter(Boolean).length,
+          urls
+        )
+      )
+      .toBe(33);
+    await expect(page.locator('body')).toHaveAttribute('data-wants', /./);
+    const lengths = JSON.parse((await page.locator('body').getAttribute('data-wants'))!) as number[];
+    expect(Math.max(...lengths), 'the worker reads at most twelve clips from one message').toBeLessThanOrEqual(12);
+    expect(lengths.reduce((sum, n) => sum + n, 0)).toBeGreaterThanOrEqual(33);
+    await context.setOffline(true);
+    await cardAtRest(page);
+    await page.keyboard.press('2');
+    await page.getByRole('button', { name: 'Learn 10 more' }).click({ timeout: 5000 });
+    await expect(page.locator('article.card .hero')).toBeVisible();
+    expect(
+      await page.evaluate(
+        async (urls) => (await Promise.all(urls.map(async (url) => (await fetch(url)).ok))).every(Boolean),
+        urls
+      )
+    ).toBe(true);
+  }
+);
