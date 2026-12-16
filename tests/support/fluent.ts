@@ -427,7 +427,7 @@ function loggedCode(email: string): () => Promise<string> {
 /** Signs out from Settings › Account inside the app, with no page load, and waits for Sign in */
 export async function signOutInApp(page: Page): Promise<void> {
   await openTab(page, 'Settings');
-  await page.locator('.row', { hasText: 'Account' }).first().click();
+  await page.locator('.account').click();
   await page.waitForURL('**/settings/account');
   await wait(450);
   await page.locator('button.signout').click();

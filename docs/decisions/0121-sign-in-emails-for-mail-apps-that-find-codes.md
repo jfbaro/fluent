@@ -1,7 +1,8 @@
 # 0121 Sign-in emails for mail apps that find codes
 
 **Status.** Accepted. Recorded on 15 December 2026. Amends [0107](0107-resend-emails-sign-in-codes.md) (the sign-in
-email's wording and how its code is written).
+email's wording and how its code is written). Amended by [0147](0147-the-code-emails-header-and-tracking.md) (the
+`OTP-Token` header is now sent).
 
 **Context.** Two mail features save a learner from copying a code by hand:
 
@@ -47,9 +48,8 @@ sent the name as `Otp-Token` and DKIM did not cover it.
 - **The plain-text part opens with the code**: "Your verification code: 482916", then what to do, when it expires and
   what to do if you did not ask for it.
 - **A new sentence tells the learner never to share the code**, in every language.
-- **No `OTP-Token` header for now**: nothing reads it, and the draft may change. When Gmail, Apple Mail or a browser
-  says it reads it, the Worker adds it to each email through Resend's `headers` field, with the site's own origin
-  (production or staging), once per email.
+- **No `OTP-Token` header for now**: nothing reads it, and the draft may change. (Changed the same day by
+  [0147](0147-the-code-emails-header-and-tracking.md): the header is sent, since it harms nothing that ignores it.)
 - The look does not change: the same colours, mark, layout and dark setting, nothing to click and no image to fetch.
   Pasting a code keeps accepting spaces and dashes (R111), since other apps still show codes in groups.
 

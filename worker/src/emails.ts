@@ -123,10 +123,32 @@ const NIGHT = {
 };
 const FONT = `-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif`;
 
+/**
+ * The OTP-Token header of draft-goto-otp-token-01 (decision 0147): the code and the one address it is typed at, which a
+ * mail app or browser that reads the header could use to fill the code in there and nowhere else. No mail app reads it
+ * yet (December 2026), so it changes nothing today; the code stays in the subject and the body for everything else.
+ * Nothing is sent unless the address is exactly an https origin (lowercase, no path, no default port) and the code
+ * is only digits, so a bad value can never reach Resend. At most one header, as the draft requires.
+ */
+export function otpTokenHeaders(code: string, origin: string | undefined): Record<string, string> {
+  if (!origin || !/^\d{4,8}$/.test(code)) return {};
+  let canonical: string;
+  try {
+    canonical = new URL(origin).origin;
+  } catch {
+    return {};
+  }
+  return canonical === origin && canonical.startsWith('https://')
+    ? { 'OTP-Token': `"${code}"; origin="${canonical}"` }
+    : {};
+}
+
+/** @param origin the address the learner asked for the code at, which is where they type it (see otpTokenHeaders) */
 export function signInEmail(
   language: InterfaceLanguage,
-  code: string
-): { subject: string; text: string; html: string } {
+  code: string,
+  origin?: string
+): { subject: string; text: string; html: string; headers?: Record<string, string> } {
   const c = SIGN_IN[language];
   const text = `${c.heading}: ${code}\n\n${c.body} ${c.expiry}\n\n${c.ignore}\n\nFluent\n${c.tagline}`;
   // nosemgrep: javascript.lang.security.html-in-template-string -- fixed copy, colours, a language code and digits only
@@ -172,7 +194,13 @@ export function signInEmail(
 </table>
 </body>
 </html>`;
-  return { subject: c.subject.replace('{code}', code), text, html };
+  const headers = otpTokenHeaders(code, origin);
+  return {
+    subject: c.subject.replace('{code}', code),
+    text,
+    html,
+    ...(headers['OTP-Token'] ? { headers } : {})
+  };
 }
 
 /** The owner's note, once a UTC day, when the cap on codes to new addresses is reached (decision 0014) */

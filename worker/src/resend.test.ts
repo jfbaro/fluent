@@ -87,6 +87,31 @@ describe('sending through Resend', () => {
     }
   });
 
+  it('sends extra headers, and if Resend refuses the email with them, once more without them under another key', async () => {
+    const withHeader = { ...email, headers: { 'OTP-Token': '"482916"; origin="https://fluent.example.dev"' } };
+    const { fetcher, sent } = resend(ok());
+    await sendEmail(env, withHeader, 'sign-in-code/abc', fetcher, noPause);
+    expect(JSON.parse(String(sent[0]!.init.body)).headers).toEqual(withHeader.headers);
+
+    const refusedOnce = resend(refused(422, 'invalid_parameter'), ok());
+    await sendEmail(env, withHeader, 'sign-in-code/abc', refusedOnce.fetcher, noPause);
+    expect(refusedOnce.sent).toHaveLength(2);
+    expect(JSON.parse(String(refusedOnce.sent[1]!.init.body))).toEqual({
+      from: 'Fluent <login@fluent.example.com>',
+      ...email
+    });
+    expect(refusedOnce.sent.map((s) => (s.init.headers as Record<string, string>)['Idempotency-Key'])).toEqual([
+      'sign-in-code/abc',
+      'sign-in-code/abc/plain'
+    ]);
+
+    const stillRefused = resend(refused(422, 'invalid_parameter'));
+    await expect(sendEmail(env, withHeader, 'k', stillRefused.fetcher, noPause)).rejects.toThrow(
+      'Resend did not send it: 422 invalid_parameter'
+    );
+    expect(stillRefused.sent).toHaveLength(2);
+  });
+
   it('refuses to send without a key or a sender', async () => {
     const { fetcher, sent } = resend(ok());
     await expect(sendEmail({ SENDER_EMAIL: 'a@b.example' }, email, 'k', fetcher, noPause)).rejects.toThrow(

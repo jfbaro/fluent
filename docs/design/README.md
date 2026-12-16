@@ -35,7 +35,7 @@ revealed, its list with the expressions played in this pass, its place kept with
 ([0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md)), for a second learner whose misses are on the cards with test
 recordings (the Worker must run with `--audio-fixtures`).
 
-Settings › Account & backup has a section, Save progress to the cloud, for the progress kept in the account (decision 0114), added after the
+Settings › Account & data (named Account & backup in the mockup) has a section, Save progress to the cloud, for the progress kept in the account (decision 0114), added after the
 mockups: it takes the type, rows, switch and buttons of the rest of the screen, and its first line (the name) is one
 string, `accountProgress`. It has no mockup.
 
@@ -67,7 +67,7 @@ Built without a mockup, in the same language: Settings › Swipe guide ([0052](.
 the one-time note about two ratings, the usage statistics switch (0011), the Support Fluent line and sheet (0013),
 the Home Screen steps for Android and Copy link (0088), the backup offer on All done (0089) and Progress before the
 first rating (0090), which follows Listen's locked screen (mockup 18), and Translation assistance (0118): its switch
-on Explanations follows the switch rows of Advanced (render 39), and the back of a card translated in place keeps the
+on Explanations follows the switch rows of Settings (render 39), and the back of a card translated in place keeps the
 answer face's layout (render 40). The install manifest's screenshots (0091) are
 Day renders 03, 05, 19 and 11, written by `npm run render:screens`.
 The admin has no mockup either: it uses the learner's tokens and type one step denser, in panels, rows and tables

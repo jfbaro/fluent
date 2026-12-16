@@ -133,7 +133,7 @@ async function studyScreens() {
   await page.click('dialog[open] >> text=Cancel');
 }
 
-/** Sets the interface language on Settings › Interface language, by the language's own name */
+/** Sets the interface language on Settings › Appearance & language, by the language's own name */
 async function chooseInterface(p, name) {
   await p.goto(`${BASE}/settings/interface`);
   await p.click(`button[role=radio]:has-text("${name}")`);
