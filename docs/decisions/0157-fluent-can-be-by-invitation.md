@@ -1,6 +1,7 @@
 # 0157 Fluent can be by invitation, and members invite others
 
-**Status.** Proposed, 16 December 2026. Not built. The owner decides the choices in the design's section 10 first.
+**Status.** Proposed, 16 December 2026. Not built. The owner chose 20 days of use in 30 for the extra invitation the
+same day; the other choices in the design's section 10 are still open.
 Would amend [0014](0014-open-sign-up-and-abuse-protection.md), [0044](0044-share-fluent.md) and
 [0045](0045-sign-up-red-button.md). Full design: [invitations](../product/invitations.md).
 

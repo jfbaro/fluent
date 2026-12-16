@@ -139,8 +139,8 @@ Sign in shows **I have an invitation** while the switch is on By invitation. It 
 
 ### 5.6 The quiet extra invitation
 
-- A member gets one more invitation after using Fluent on **20 of the last 30 days** (the owner's idea was every day
-  for 30 days; section 13 asks which). Then the count starts again from zero.
+- A member gets one more invitation after using Fluent on **20 of the last 30 days** (the owner chose this on 16
+  December over every day for 30 days in a row and 25 of 30). Then the count starts again from zero.
 - A member never has more than three available at once: someone who has not invited anyone gets nothing more.
 - It is not announced in advance and never counted down. The day it is given, the All done card shows one quiet line
   once, "One more invitation is waiting in Settings", and the Invite row shows the new number. No badge, no sound, no
@@ -378,8 +378,8 @@ in the admin (the owner can ask later; the column already allows it).
 
 The defaults this design uses, and the question for each:
 
-1. **The extra invitation**: 20 days of use in the last 30 (recommended), or every day for 30 days in a row (the
-   owner's idea; one day offline starts it over), or 25 of 30.
+1. **The extra invitation**: **decided 16 December: 20 days of use in the last 30.** Not chosen: every day for 30
+   days in a row (one day offline starts it over) and 25 of 30.
 2. **A new member's three invitations**: open on their third day of use (recommended: stops making accounts just to
    collect invitations, and a real member rarely invites on day one), or at once.
 3. **How long an invitation lasts**: 30 days (recommended), or no expiry.
