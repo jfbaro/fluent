@@ -136,9 +136,18 @@
   const kindOf = (way: Exit): keyof Answers => actionOf(layout, way);
   const tallyName = (kind: keyof Answers) => (kind === 'hide' ? t('hiddenToday') : t(RATING_LABELS[kind]));
   const tallyEls: Partial<Record<keyof Answers, HTMLElement>> = $state({});
-  /** Answers on their way to the counter, not counted on screen until they land */
-  let inFlight = $state<Answers>({ missed: 0, knew: 0, known: 0, hide: 0 });
-  const shownCount = (kind: keyof Answers) => Math.max(0, study.answers[kind] - inFlight[kind]);
+  // Reserve the visible count before the save can publish a new number (0149).
+  // Each flight holds its own ceiling, so Undo can cancel just the latest one.
+  type Pending = { kind: keyof Answers; before: number };
+  let flights = $state.raw<Pending[]>([]);
+  let leavingResult: Pending | undefined;
+  function shownCount(kind: keyof Answers): number {
+    return Math.min(study.answers[kind], flights.find((f) => f.kind === kind)?.before ?? Infinity);
+  }
+
+  function releaseFlight(flight: Pending): void {
+    flights = flights.filter((f) => f !== flight);
+  }
   const planLabel = $derived(
     [
       study.planDone && t('planDone'),
@@ -150,8 +159,10 @@
   );
 
   /** A count goes up with a small bump as what a swipe did lands in it */
-  function landed(kind: keyof Answers): void {
-    inFlight[kind] = Math.max(0, inFlight[kind] - 1);
+  function landed(flight: Pending): void {
+    if (!flights.includes(flight)) return;
+    releaseFlight(flight);
+    const { kind } = flight;
     tallyEls[kind]?.animate(
       [{ transform: 'scale(1)' }, { transform: 'scale(1.3)', offset: 0.35 }, { transform: 'scale(1)' }],
       { duration: DUR_BUMP_MS, easing: EASE_OUT }
@@ -322,8 +333,14 @@
       undoOnLanding = false;
       return false;
     }
+    if (settings.prefs.swipeFeedback && resultLayer && !prefersReducedMotion() && tallyEls[action]) {
+      leavingResult = { kind: action, before: study.answers[action] };
+      flights = [...flights, leavingResult];
+    }
     const ok = action === 'hide' ? await study.hide() : await study.rate(action);
     if (!ok) {
+      if (leavingResult) releaseFlight(leavingResult);
+      leavingResult = undefined;
       animating = false;
       undoOnLanding = false;
       toast(t('saveFailed'));
@@ -361,11 +378,11 @@
     animating = false;
     const result = actionOf(layout, exit);
     // What the swipe did flies into its count (decision 0111); with Reduce Motion it fades where it is
+    const flight = leavingResult;
+    leavingResult = undefined;
     if (settings.prefs.swipeFeedback && resultLayer) {
-      const flies = !prefersReducedMotion() && !!tallyEls[result];
-      if (flies) inFlight[result]++;
-      resultLayer.show(exit, result, flies ? { to: () => tallyEls[result], landed: () => landed(result) } : undefined);
-    }
+      resultLayer.show(exit, result, flight ? { to: () => tallyEls[result], landed: () => landed(flight) } : undefined);
+    } else if (flight) releaseFlight(flight);
     toast(result === 'hide' ? t('cardHidden') : t(RATING_LABELS[result]), { label: t('undo'), run: undo });
     if (undoOnLanding) {
       undoOnLanding = false;
@@ -438,7 +455,8 @@
     }
     // Whichever way Undo came (toast, Z, More actions), the toast for the action it took back goes with it.
     dismissToast();
-    inFlight = { missed: 0, knew: 0, known: 0, hide: 0 };
+    const cancelled = flights.findLast((f) => f.kind === restored);
+    if (cancelled) releaseFlight(cancelled);
     // The learner has already heard this card
     Object.assign(autoPlayed, { id: study.currentId ?? '', term: true, meaning: true });
     shownId = study.currentId;
