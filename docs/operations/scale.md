@@ -1166,10 +1166,24 @@ its whole history on the same day.
 | Cost | Included up to about 10,000 daily learners | The same: included up to about 10,000; at scale each row written costs the same US$ 1 per million |
 | On Workers Free | Progress fills the 500 MB database at about 700 learners of an hour | Progress gets 5 GB; the free requests (100,000 a day, about 2,500 learners of an hour) become the first limit |
 
-**Effort.** About 3 to 5 days of careful work (rough): the object, its versioned table, moving the checkpoint of
-9.7a into it, account deletion, the staging route, the tests, and a decision record amending 0114. Done later, the
+**Effort.** About 3 to 5 days of careful work for progress (rough), 5 to 7 with sessions: the object, its versioned
+table, moving the checkpoint of 9.7a into it, account deletion, the staging route, the tests, and a decision record amending 0114. Done later, the
 same work plus the day every phone re-sends its history, and the checkpoint and cleanup built once for D1 and then
 again for the object.
+
+**Sign-in sessions belong in the same object; usage statistics do not.** Each request today reads the session from
+D1 (`getUser` in `worker/src/auth.ts`), which at about 100,000 daily learners is the shared database's busiest read.
+The session cookie can carry the account id beside its random token, so the Worker goes straight to that learner's
+object, which holds the session rows: a save then checks the session and stores the batch in one call, and nothing
+reads D1 per request. Revoking stays instant (sign out everywhere, and blocking in Admin, which today updates
+`sessions` in `worker/src/admin.ts`, call the object), unlike a signed token checked with no lookup, which cannot be
+taken back before it expires. The account's status and the hourly "last seen" stay in D1 for the admin. Cookies issued
+before the change have no account id: they are looked up in D1 once more and re-issued in the new form at the hourly
+renewal of [0106](../decisions/0106-no-phone-stays-behind-in-silence.md), so `sessions` in D1 is read only until the
+last old cookie is renewed or expires. Usage statistics cannot move there: Admin › Usage, Coming back and Health need
+totals across all learners, and adding up a million objects is not practical. So step B shrinks to one thing: daily
+usage totals counted in Workers Analytics Engine as phones upload, at about 100,000 daily learners. Adding sessions to
+the work above: about 2 more days (rough).
 
 **Rolling back and timing.** Going back to D1 is the same reset seen from the other side: phones find their cursor
 missing and send again, and batch ids keep a re-sent batch from being stored twice. Leave `progress_batches` in D1
@@ -1180,9 +1194,8 @@ request touches `worker/src/progress.ts` or `wrangler.jsonc`. So the work starts
 
 **Recommendation: build it before the public launch, together with the checkpoint (9.7a).** Building the
 checkpoint on D1 first and moving it later is the same work twice. It removes step A from the roadmap: the only
-architecture change left before 1,000,000 daily learners is step B (usage statistics and sessions out of D1, at about
-100,000). Accounts, sessions, sign-in, usage statistics and issue reports stay in D1, where the admin needs to see
-across accounts. It goes against the owner's earlier rule of no app changes for scale (13 December), so it is the
+architecture change left before 1,000,000 daily learners is step B (usage totals out of D1, at about 100,000). Accounts, sign-in codes, usage statistics and issue reports stay in D1, where the admin needs to see across
+accounts. It goes against the owner's earlier rule of no app changes for scale (13 December), so it is the
 owner's choice.
 
 ## Sources
