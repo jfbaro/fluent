@@ -93,6 +93,8 @@ test.describe('open sign-up', () => {
     const wrong = code === '000000' ? '111111' : '000000';
     await page.locator('.hidden-input').fill(wrong);
     await expect(page.getByRole('alert')).toHaveText('That code isn’t right. Check it and try again.');
+    await expect(page.locator('.hidden-input')).toHaveValue('');
+    await expect(page.locator('.hidden-input')).toHaveAttribute('aria-invalid', 'true');
     const call = apiCaller(page);
     for (let i = 0; i < 4; i++) await call('POST', '/api/v1/auth/verify', { email, code: wrong });
     const late = await call('POST', '/api/v1/auth/verify', { email, code });
@@ -848,3 +850,86 @@ test.describe('signing out', () => {
     await other.close();
   });
 });
+
+test('a tap on the edge or icon of the email field starts typing (R173)', { tag: '@regression' }, async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openSignIn(page);
+  await screenSettled(page);
+  const input = page.locator('#email');
+  for (const position of [
+    { x: 5, y: 5 },
+    { x: 30, y: 31 },
+    { x: 250, y: 55 }
+  ]) {
+    await input.blur();
+    await page.locator('.field').tap({ position });
+    await expect(input).toBeFocused({ timeout: 1500 });
+  }
+});
+
+test(
+  'all six digits fit with larger text and the entire code row accepts taps (R174)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await codeScreen(page, 'fit-six');
+    const field = page.locator('.hidden-input');
+    await field.fill('48291');
+    await screenSettled(page);
+    const boxes = page.locator('.boxes');
+    const rect = await boxes.boundingBox();
+    expect.soft(rect!.height).toBeGreaterThanOrEqual(44);
+    await field.blur();
+    await boxes.tap({ position: { x: rect!.width - 4, y: 4 } });
+    await expect(field).toBeFocused();
+    await page.evaluate(() => {
+      const root = document.documentElement;
+      const styles = getComputedStyle(root);
+      for (const key of Array.from(styles).filter((key) => key.startsWith('--fs-'))) {
+        const size = styles.getPropertyValue(key);
+        root.style.setProperty(key, 'calc(2 * ' + size + ')');
+      }
+    });
+    await expect(page.locator('.box.filled')).toHaveCount(5);
+    const bounds = await boxes.boundingBox();
+    const cells = await page.locator('.box').evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const { left, right } = node.getBoundingClientRect();
+        return { left, right, fits: node.scrollWidth <= node.clientWidth };
+      })
+    );
+    expect(cells).toHaveLength(6);
+    for (const cell of cells) {
+      expect(cell.left).toBeGreaterThanOrEqual(bounds!.x - 1);
+      expect(cell.right).toBeLessThanOrEqual(bounds!.x + bounds!.width + 1);
+      expect(cell.fits).toBe(true);
+    }
+    const links = page.locator('form .link');
+    const first = await links.first().boundingBox();
+    expect(first!.y + first!.height).toBeLessThanOrEqual((await links.nth(1).boundingBox())!.y);
+  }
+);
+
+test(
+  'a network failure lets me try the same code again without retyping (R175)',
+  { tag: '@regression' },
+  async ({ page, context, consoleErrors }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    const code = await codeScreen(page, 'retry-code');
+    const field = page.locator('.hidden-input');
+    await context.setOffline(true);
+    await field.fill(code);
+    await expect(page.locator('#code-error')).toBeVisible();
+    expect(await field.inputValue()).toBe(code);
+    await expect(page.locator('.box.filled')).toHaveCount(6);
+    await expect(field).toHaveAttribute('aria-invalid', 'false');
+    // WebKit reports the one offline request we deliberately caused as an internal error.
+    const failed = consoleErrors.indexOf(
+      `Failed to load resource: WebKit encountered an internal error (${new URL('/api/v1/auth/verify', page.url())})`
+    );
+    if (failed !== -1) consoleErrors.splice(failed, 1);
+    await context.setOffline(false);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await toFirstCard(page);
+  }
+);

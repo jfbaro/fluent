@@ -59,7 +59,9 @@ by invitation only: the screens say the person who invited you gives the code, a
 Email, then a six-digit code ([0008](../decisions/0008-sign-in-code-delivery.md)), sent in the language the sign-in screen shows, through Resend once a
 domain is verified there ([0107](../decisions/0107-resend-emails-sign-in-codes.md)), as a verification code that Gmail's Copy code and
 Apple Mail's AutoFill can find ([0121](../decisions/0121-sign-in-emails-for-mail-apps-that-find-codes.md)). A code pasted, or filled in at once from Mail or a keyboard's
-suggestion, signs in as copied: with its space or dash, or in a line of the email. A new address becomes an account
+suggestion, signs in as copied, with its space or dash, or in a line of the email. Both fields take a tap anywhere
+inside. All six digits stay visible at large text sizes. If the connection fails during verification, the learner
+can retry without retyping ([0153](../decisions/0153-email-and-code.md)). A new address becomes an account
 when its code is confirmed. An invisible human check runs on the email screens; Resend waits a minute; one browser can ask codes for two addresses,
 then waits 15 minutes before a third (resends never count); limits per address and per network, and a daily cap on codes to new addresses, keep one person or
 script from flooding inboxes or the email quota ([0014](../decisions/0014-open-sign-up-and-abuse-protection.md)). Continue with Google
