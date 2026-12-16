@@ -495,3 +495,31 @@ test.describe('Topics (decision 0082)', () => {
     await expect(row).toContainText('1 of 3');
   });
 });
+
+test('initials can be changed and cleared offline on just this phone', async ({ learner: { page, email } }) => {
+  await offlineReady(page);
+  await page.context().setOffline(true);
+  await page.goto('/settings');
+  const avatar = page.getByRole('button', { name: 'Edit initials' });
+  const input = page.locator('#initials');
+  const save = page.getByRole('button', { name: 'Save', exact: true });
+  await expect(avatar).toHaveText(email.charAt(0).toUpperCase());
+  await avatar.click();
+  await input.fill('1!');
+  await expect(save).toBeDisabled();
+  await input.fill('éa');
+  await save.click();
+  await expect(avatar).toHaveText('ÉA');
+  await page.reload();
+  await expect(avatar).toHaveText('ÉA');
+  await avatar.click();
+  await input.clear();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(avatar).toHaveText('ÉA');
+  await avatar.click();
+  await input.clear();
+  await save.click();
+  await expect(avatar).toHaveText(email.charAt(0).toUpperCase());
+  await page.locator('.account').click();
+  await expect(page).toHaveURL(/\/settings\/account$/);
+});

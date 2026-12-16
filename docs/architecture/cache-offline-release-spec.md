@@ -419,6 +419,9 @@ On unknown transport, use a clear message: “Fluent can't detect Wi-Fi on this 
 
 ### 9.3 Sliding window: two-card lookahead
 
+**Amended by [0148](../decisions/0148-extra-rounds.md).** Throughout this specification the two-card
+audio window becomes up to ten upcoming cards, with the next round requested when three cards remain.
+
 Use a proven architectural pattern (bounded lookahead prefetching with a priority queue and cumulative cache), not a complex predictive ML model. The SRS scheduler is the authority for upcoming cards. It must expose a read-only preview that does not mutate review history, due dates or random sequence state. The default lookahead is exactly **two upcoming cards**, excluding the current card. No automatic larger window is required in v1.
 
 When study starts, a card is shown, a rating is committed, a hidden card is restored, the queue changes, the app resumes, connectivity recovers, or the learner changes language/audio settings:

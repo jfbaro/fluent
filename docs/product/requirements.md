@@ -107,7 +107,7 @@ Blocking an account ends its sessions and takes precedence over a sign-in alread
    and Undo restores the card.
 5. **End of a session.** The app tells apart a finished plan ("All done for today", with the next review time)
    and an empty plan. It never stops to wait for a learning step
-   ([0057](../decisions/0057-studying-never-stops-to-wait.md)). All done offers Keep going for a learner who
+   ([0057](../decisions/0057-studying-never-stops-to-wait.md)). All done offers Learn 10 more for a learner who
    wants more: new cards then come in rounds of 10 on their own while the next days have room for their reviews
    ([0110](../decisions/0110-new-cards-go-on-while-the-next-days-have-room.md)). It makes at most one offer per
    visit, never a reminder ([0112](../decisions/0112-reminders-only-when-asked.md)): after 14 study days without
@@ -165,10 +165,9 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   Within a band, cards come in the learner's own shuffled order: the same on every visit and device, each card once,
   priority 1 before priority 2, never two of one category in a row while another can go between
   ([0070](../decisions/0070-a-round-then-the-missed-cards.md)). Reviews follow FSRS alone.
-  The limit is a goal, as Anki's is: All done offers Keep going, which adds the next 10 new cards to today's plan, and
-  from then on the next 10 come by themselves whenever the plan runs out. A round comes only while no card due today
-  is left and each of the next 7 days can take all 10 under the daily cap of 100 reviews; otherwise All done says
-  the next days already have plenty of reviews ([0110](../decisions/0110-new-cards-go-on-while-the-next-days-have-room.md)).
+  Learn 10 more is available whenever unhidden new cards remain, even with no local plan or a goal of zero.
+  Extra rounds use other topics if the chosen ones run out. A busy review week pauses automatic rounds only.
+  The learner can always ask for another round ([0148](../decisions/0148-extra-rounds.md)).
   A plan made again during the day (after a setting changes) keeps the cards already answered.
 - A round first: every card of the day comes once before a card missed today comes back. A missed card then comes
   after 4 other cards (or as many as are left), never twice in a row, in a shuffled order, at most 3 times a day;
@@ -228,7 +227,7 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
   the expression once when a card arrives, the meaning once when its back first shows. Turning the card back and
   forth or Undo never plays them again, and the play buttons stay. A phone may keep the first card of a visit
   quiet until the learner's first tap.
-- Smart download keeps audio for the current card and the next two ready. Full library downloads everything,
+- Smart download prepares up to ten upcoming cards and previews the next round with three cards left (0148). Full library downloads everything,
   waits for Wi-Fi unless mobile data is allowed, and can pause and resume.
 
 ## Listen ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md), [0071](../decisions/0071-listen-plays-one-long-playlist.md), [0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md))
@@ -259,8 +258,9 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 
 ## Settings
 
-Settings has an account card at the top (the signed-in address and one line on whether the progress is kept in the
-account, opening Account & data) and three groups of rows, each opening its own screen, with no switch among them
+Settings starts with the account card. The address and progress status open Account & data. The circle beside
+them opens the only place to set or clear initials. They stay on this phone for this account
+([0152](../decisions/0152-private-initials.md)). Three groups of rows follow, each row opening its own screen
 ([0145](../decisions/0145-settings-groups-by-subject.md)). **Learning**: Study (new cards per day and their topics,
 General executive, Supply chain & operations and Contracts & legal, at least one on, decision 0082; confirm before
 hiding, show what each swipe did and the swipe guide; the review schedule, 85, 90 or 95% retention and a 180, 365 or

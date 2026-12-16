@@ -245,3 +245,26 @@ test.describe('privacy policy', () => {
     await expect(page.getByRole('heading', { name: 'Fluent privacy policy' })).toBeVisible();
   });
 });
+
+test('the Google button keeps its own Day and Night colours and a local mark on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/sign-in');
+  const button = google(page);
+  for (const [colorScheme, fill, line, ink] of [
+    ['light', 'rgb(255, 255, 255)', 'rgb(116, 119, 117)', 'rgb(31, 31, 31)'],
+    ['dark', 'rgb(19, 19, 20)', 'rgb(142, 145, 143)', 'rgb(227, 227, 227)']
+  ] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect(button).toHaveCSS('background-color', fill);
+    await expect(button).toHaveCSS('border-top-color', line);
+    await expect(button).toHaveCSS('color', ink);
+    await expect(button).toHaveCSS('font-size', '14px');
+    await expect(button.locator('img')).toHaveJSProperty('complete', true);
+    expect(
+      await button
+        .locator('img')
+        .evaluate((img: HTMLImageElement) => img.naturalWidth > 0 && new URL(img.src).origin === location.origin)
+    ).toBe(true);
+    await expect(page.locator('.to-email')).toBeVisible();
+  }
+});

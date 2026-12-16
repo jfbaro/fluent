@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app } from '../lib/app.svelte.ts';
   import { player } from '../lib/audio.svelte.ts';
+  import Initials from '../components/Initials.svelte';
   import Icon from '../components/Icon.svelte';
   import Sheet from '../components/Sheet.svelte';
   import NavRow from '../components/NavRow.svelte';
@@ -74,14 +75,16 @@
   <div class="surface">
     <div class="scroll">
       <!-- The account first, as on an iPhone: who is signed in and whether the progress is kept (decision 0145) -->
-      <button class="account" onclick={() => router.go('/settings/account')}>
-        <span class="avatar" aria-hidden="true">{email.charAt(0).toUpperCase()}</span>
-        <span class="who">
-          <span class="email">{email}</span>
-          <span class="state" class:problem={!!syncStatus.problem}>{accountLine}</span>
-        </span>
-        <span class="chev"><Icon name="chevron" size={22} stroke={2.1} /></span>
-      </button>
+      <div class="account-card">
+        <Initials fallback={email.charAt(0).toUpperCase()} />
+        <button class="account" onclick={() => router.go('/settings/account')}>
+          <span class="who">
+            <span class="email">{email}</span>
+            <span class="state" class:problem={!!syncStatus.problem}>{accountLine}</span>
+          </span>
+          <span class="chev"><Icon name="chevron" size={22} stroke={2.1} /></span>
+        </button>
+      </div>
       <h2 class="group-title">{t('learning')}</h2>
       <ul class="rows">
         <NavRow label={t('study')} value={t('newPerDayValue', { n: p.newPerDay })} path="/settings/study" />
@@ -189,29 +192,26 @@
     margin-top: 4px;
   }
   /* The account card: grey like a field, the signed-in address and one line about the progress in the account */
-  .account {
+  .account-card {
     display: flex;
     align-items: center;
     gap: 14px;
     width: 100%;
     min-height: 72px;
     margin: 4px 0 6px;
-    padding: 12px 14px;
+    padding-inline-start: 14px;
     border-radius: 18px;
     background: var(--field);
-    text-align: left;
   }
-  .avatar {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 46px;
-    height: 46px;
-    border-radius: 50%;
-    background: var(--accent);
-    color: var(--accent-ink);
-    font-size: var(--fs-row);
-    font-weight: 700;
+  .account {
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    flex: 1;
+    min-width: 0;
+    gap: 14px;
+    padding: 12px 14px 12px 0;
+    text-align: left;
   }
   .who {
     display: grid;
