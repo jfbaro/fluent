@@ -140,3 +140,4 @@ record that names the one it supersedes.
 | [0147](0147-the-code-emails-header-and-tracking.md) | The code email carries the OTP-Token header for the address it is typed at, without ever risking delivery; no tracking on the sending domain; no Copy code button (an email cannot run JavaScript) and no `@domain #code` line (for text messages); the code field's number keyboard is tested | Accepted |
 | [0148](0148-extra-rounds.md) | Learn 10 more whenever new cards remain, with audio ahead | Accepted |
 | [0149](0149-tally-on-arrival.md) | Count a swipe when its result arrives | Accepted |
+| [0151](0151-google-button.md) | A familiar Google sign-in button in Day and Night | Accepted |

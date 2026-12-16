@@ -24,6 +24,9 @@
   --surface: #ffffff;
   --ink: #141622;
   --ink-2: #535a6c;
+  --google-fill: #fff;
+  --google-text: #1f1f1f;
+  --google-line: #747775;
   --ink-3: #8a90a0;
   --line: #e6e8ee;
   --accent: #4858ca;
@@ -61,6 +64,9 @@
   --surface: #171921;
   --ink: #ffffff;
   --ink-2: #bebec6;
+  --google-fill: #131314;
+  --google-text: #e3e3e3;
+  --google-line: #8e918f;
   --ink-3: #8d8f9a;
   --line: #34353c;
   --accent: #a5b3fc;
@@ -91,6 +97,9 @@
     --surface: #171921;
     --ink: #ffffff;
     --ink-2: #bebec6;
+    --google-fill: #131314;
+    --google-text: #e3e3e3;
+    --google-line: #8e918f;
     --ink-3: #8d8f9a;
     --line: #34353c;
     --accent: #a5b3fc;
@@ -134,6 +143,9 @@
   --topbar: 72px;
   --tabbar: 52px; /* the learner's tabs, above the home indicator (0084) */
   --tap: 44px;
+  --google-padding: 12px;
+  --google-border: 1px;
+  --google-mark: 20px;
 
   /*
    * Type scale, by role, measured from the mockups. Size, line height, weight and tracking travel together:
