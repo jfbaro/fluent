@@ -41,6 +41,11 @@ export interface SignInOptions {
   adminCodes: boolean;
   /** Codes are sent by email; false when an administrator relays them (decision 0124) */
   emailsCodes: boolean;
+  /**
+   * Staging only (decision 0124): the sender of our emails, for the page that tries Gmail's links. Present only where
+   * codes are emailed and the site holds staging's own secret, so production never offers the page.
+   */
+  mailTest: { sender: string } | null;
 }
 
 /** POST /api/v1/auth/google/start: the app goes to this address to sign in with Google */

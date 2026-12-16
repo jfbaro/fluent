@@ -585,11 +585,63 @@ test.describe('opening the mailbox from the code screen', () => {
     await expect(page.getByRole('link', { name: /^Open / })).toHaveCount(0);
   });
 
-  test('the Worker says codes are emailed only where it emails them: the local one logs them', async ({ page }) => {
+  test('the Worker says codes are emailed, and offers the Gmail link test, only where it emails them and is staging: the local one is neither', async ({
+    page
+  }) => {
     await page.goto('/sign-in');
     const res = await apiCaller(page)('GET', '/api/v1/auth/options');
     expect(res.status, res.body).toBe(200);
-    expect(JSON.parse(res.body)).toMatchObject({ emailsCodes: false });
+    expect(JSON.parse(res.body)).toMatchObject({ emailsCodes: false, mailTest: null });
+  });
+
+  test('staging offers a page with Gmail’s links built from the real sender, and Back finds the sign-in waiting', async ({
+    page,
+    context
+  }) => {
+    await context.route('**/api/v1/auth/options', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        json: { ...(await response.json()), emailsCodes: true, mailTest: { sender: 'auth@fluent.barolab.dev' } }
+      });
+    });
+    const email = uniqueEmail('linktest').replace('@example.com', '@gmail.com');
+    await toCodeScreen(page, email);
+    await page.getByRole('button', { name: 'Gmail link test' }).click();
+    await page.waitForURL('**/sign-in/mail-test');
+    const search = 'from%3Aauth%40fluent.barolab.dev';
+    const account = encodeURIComponent(email);
+    const hrefs = await page.locator('section.link a').evaluateAll((links) => links.map((a) => a.getAttribute('href')));
+    expect(hrefs).toEqual([
+      `https://mail.google.com/mail/u/0/#search/${search}`,
+      `https://mail.google.com/mail/#search/${search}`,
+      `https://mail.google.com/mail/u/?authuser=${account}#search/${search}`,
+      'https://mail.google.com/mail/',
+      `https://mail.google.com/mail/?authuser=${account}#search/${search}`
+    ]);
+    // A result is marked, one at a time
+    const first = page.getByRole('group', { name: 'A' }).getByRole('button', { name: 'Worked' });
+    await first.click();
+    await expect(first).toHaveAttribute('aria-pressed', 'true');
+    // Coming back, the code is still waited for, for the same address
+    await page.getByRole('button', { name: 'Back' }).click();
+    await page.waitForURL('**/sign-in/code');
+    await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+    await expect(page.getByText(email)).toBeVisible();
+  });
+
+  test('production offers no such page: the link is not on the code screen and the address leads back to the code', async ({
+    page,
+    context
+  }) => {
+    await codesEmailed(context, true);
+    await toCodeScreen(page, uniqueEmail('nolinktest').replace('@example.com', '@gmail.com'));
+    await expect(page.getByRole('button', { name: 'Gmail link test' })).toHaveCount(0);
+    await page.evaluate(() => {
+      history.pushState({}, '', '/sign-in/mail-test');
+      dispatchEvent(new PopStateEvent('popstate'));
+    });
+    await page.waitForURL('**/sign-in/code');
   });
 
   test('no button where an administrator relays the code, as no email comes', async ({ page, context }) => {
