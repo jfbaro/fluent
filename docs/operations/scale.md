@@ -839,45 +839,80 @@ estimate, not a published number).
 | Web Push (Apple, Google, Mozilla) | No published limit a sender for this volume | Inferred | Reminders only; not on the spike's path |
 | Workers Logs | Paid: 50 GB a month included, then US$ 0.25 per GB | Verified 16 Dec | A spike day writes 1 to 2 GB at 10% sampling |
 
-### 14.2 Emails: send at once, queue only what overflows
+### 14.2 Emails: a steady 8 a second, with a queue that never turns anyone away
 
 **Today** a Send code request writes the code, calls Resend inside the request (6 s at most, one retry 1.1 s later)
-and answers. Under Resend's 10 a second that is the fastest possible path. On a spike, a busy second gets a 429, the one
-retry can get another, and the person sees "We cannot send codes right now" (503). That error is the failure the owner
-wants to avoid.
+and answers. On a spike, a busy second gets a 429 from Resend, the one retry can get another, and the person sees "We
+cannot send codes right now" (503). That error is the failure the owner wants to avoid.
 
-**Proposal: a fast path with an overflow queue.** Resend's own limit is the gauge, so nothing is counted on a normal
-day:
+**Proposal (the owner's rule, 16 December 2026): Fluent itself never sends more than 8 requests a second to Resend**,
+below Resend's 10, and whatever is above that waits in a queue instead of being refused.
 
-1. Send code works exactly as today: the Worker calls Resend at once. **Added time on a normal day: none** (the same
-   call; the only new code runs after Resend says 429).
-2. If Resend answers 429 or is down, the Worker does not wait and retry: it puts the email on a Cloudflare queue (a few
-   milliseconds) and answers "on its way" with an estimated wait. This is faster than today's 1.1 s retry.
-3. A consumer sends what the queue holds, under Resend's rate (two queues: returning learners and Send again first,
-   then new addresses), with the same idempotency key per code as today, so no one ever gets the same email twice.
-   Before each send it checks the code is still unused, so a stale email is dropped rather than sent, and **starts
-   the code's 10 minutes when the email actually goes out** (one update in the same step), so a code that waited in
-   the queue never arrives already expired.
-   A refused send waits and tries again with a growing, randomised pause; after 5 tries it goes to a dead-letter
-   queue, which counts as an `email.failed` fault in Admin › Health and raises an alert (14.6). If many more are
-   needed, the consumer moves to Resend's batch call (100 emails a request).
-4. The queued message carries the address and the code, so it is encrypted with a key only the Worker holds (AES-GCM,
-   a new secret on both sites), and the consumer deletes it once sent.
-5. The consumer records how long the last new-address email waited, at most once every 10 seconds, in the
-   `app_settings` row Send code already reads. That number is the estimate the code screen shows, and what turns High
-   load mode on by itself (14.4).
+**One mail module, nearly invisible to the rest of the app** (the owner's rule). Sign-in and the owner's notes keep
+calling one function, as they call `sendEmail` today; the pace, the queue, retries, the batch call and the wait that
+High load mode reads all live behind it. The caller gets back one of three answers:
+
+```ts
+deliver(env, email, { key, kind, ref }): Promise<
+  | { status: 'sent' }                      // went out now, as today
+  | { status: 'queued'; waitSeconds: number } // in line; the screen shows the wait
+  | { status: 'later'; retryAfterSeconds: number; reason: 'quota' } // Resend's monthly limit reached
+>
+```
+
+`kind` and `ref` (for a code: `'sign-in-code'` and the code's id) let the module ask the sign-in code two small
+questions it registers once: "is this email still wanted?" before sending, and "it went out now" after, which starts
+the code's 10 minutes. Nothing else in the app knows a queue exists.
+
+1. **A pace of 8 a second, counted in D1.** A second is cut into 8 slots of 125 ms, and each request to Resend takes
+   one slot: a row in the existing `rate_limits` table. D1 runs one statement at a time, so the count is exact for the
+   whole world, with no extra service. In any second at most 9 slots can fall (a second can straddle two slot edges),
+   still under Resend's 10. The same statement reads how long the queue's last email waited.
+2. **A free slot and an empty queue: the email goes out at once**, as today. **Added time on a normal day: one short
+   D1 round trip** before the call to Resend (a few milliseconds near the database, a few tens far from it; inferred,
+   to measure in 14.7), small beside Resend's own answer and invisible to the person. The only other normal-day
+   difference: two codes asked for in the same eighth of a second, where the second leaves through the queue about a
+   second later.
+3. **No free slot, or people already waiting: the email joins a Cloudflare queue** (a few milliseconds) and the
+   answer says "on its way" with the expected wait. Joining the queue keeps the order fair. If the queue itself cannot
+   be reached, the Worker sends at once as today, so this is never worse than today.
+4. **One consumer sends the queue** (concurrency fixed to 1), taking a slot from the same pace for every request. With
+   one email waiting it sends it alone; with more, it uses **Resend's batch call: up to 100 emails in one request**,
+   which Resend counts as one request. So 8 requests a second carry up to 800 emails a second: 48,000 a minute.
+5. Before sending, the consumer drops a code already used or replaced, and **starts the code's 10 minutes when the
+   email actually goes out** (one update in the same step), so a code that waited never arrives expired.
+6. A refused send waits and tries again with a growing, randomised pause. An email still not sent after an hour is
+   dropped (the person has left or used Google), counted as an `email.failed` fault in Admin › Health, and raises an
+   alert (14.6). Each email keeps an idempotency key: alone, the per-code key of today; in a batch, one key made from
+   the codes in it. A batch that Resend accepted but whose answer was lost may send those codes twice: the same code,
+   harmless.
+7. The queued message holds the address and the code, so it is encrypted with a key only the Worker holds (AES-GCM, a
+   new secret on both sites); it is deleted once sent.
+8. The consumer records how long the last email waited, at most once every 10 seconds, in the `app_settings` row Send
+   code already reads. That number is the wait the code screen shows, how Send code knows people are waiting, and what
+   turns High load mode on by itself (14.4).
+
+**Is it a perfect queue?** On Fluent's side, yes: a Cloudflare queue takes 5,000 messages a second and keeps them up
+to 14 days, far beyond any spike Fluent can meet, so the queue never refuses a code. With the batch call, a spike of
+25,000 sign-ups in an hour (13.3) waits seconds, not minutes. **The only times a new person is told to try later are
+the limits the owner set or pays for**: the daily cap and the red button ([0045](../decisions/0045-sign-up-red-button.md)),
+the optional pace for new accounts (14.3), and Resend's monthly limit once pay-as-you-go reaches the cap the owner
+chose. Then the calm screen offers Google, which needs no email. Inbox providers that slow a young domain (14.1) can
+still delay what Resend has sent; no pace on Fluent's side changes that.
 
 **Send again changes in one way.** Today it kills the previous code. With emails that may arrive late, the person
 could type the code from the first email after asking for a second. So **the last two codes both work** until they
 expire; each still allows 5 tries, so guessing stays at 10 guesses in a million. While the first email is still in the
 queue, Send again sends nothing new and says it is on its way.
 
-**Cost.** About 3 queue operations an email: 100,000 emails use 300,000 of the 1 million included on Paid. Queues
-also exist on Free (10,000 operations a day), well above Resend Free's 100 emails a day.
+**Cost.** About 3 queue operations an email: 100,000 emails use 300,000 of the 1 million included on Paid. Queues also
+exist on Free (10,000 operations a day), well above Resend Free's 100 emails a day. The slots add one small row per
+email to D1, removed by the existing tidy-up.
 
-**A smaller first step**, if the queue waits: on a 429, retry up to three times inside the 6 s with a short random
-pause instead of one fixed 1.1 s pause. It absorbs bursts up to about 15 codes a second and changes nothing on a
-normal day.
+**Considered.** One Durable Object as the counter: also exact, but every code would add a trip to wherever the object
+lives (tens of milliseconds far from it, inferred), and it is one more kind of thing to run. Every email through the
+queue: simplest to reason about, but it adds the queue's delay to every sign-in on a normal day, which the owner ruled
+out. Reacting only to Resend's 429: it lets Fluent go over Resend's limit first, which the owner did not want.
 
 ### 14.3 Letting new people in without hurting learners who are already here
 
@@ -887,12 +922,9 @@ Admin:
 
 1. **A wait shown, not an error.** When the queue has a wait, the code screen says so (14.4) and offers Google as the
    faster way.
-2. **The queue only takes what it can clear in about 5 minutes.** Its size is set by the wait, not by a count: when
-   the expected wait passes 5 minutes, a new address is not queued. At 5 emails a second that is about 1,500 waiting
-   (the owner's figure: 3,000 in 10 minutes); at Resend's 10 a second, 3,000; with the batch call, far more. Instead a
-   calm screen in the learner's language says Fluent is very busy, gives a time to try again ("about 14:40"), keeps
-   the address typed, and offers Google. Nothing is lost, no error is shown, and no one waits for a code the queue
-   cannot deliver in time. Returning learners and Send again are always queued (there are few of them).
+2. **A long wait is said, not refused.** If the wait ever passes 5 minutes (only if Resend is slow or down, since
+   the batch call clears thousands a minute), the code screen gives the time the code should arrive ("about 14:40"),
+   keeps the person's place in the queue, and offers Google as the faster way.
 3. **A pace for new accounts**, set by the owner in Admin › Overview, off by default: at most N new accounts a minute,
    by code and by Google. It is one more counter in the same D1 statement as today's daily cap, so it adds no time on a
    normal day. Past it, the same calm screen with a time a minute later. It keeps D1 free for existing learners.
@@ -917,8 +949,7 @@ learner's data, and installed phones without the new words keep working because 
 | Full library downloads | as today | wait an hour and continue; the clips of the cards on screen always come at once |
 
 **The code window stays 10 minutes** (the owner's choice, 16 December 2026). It is enough because the 10 minutes start
-when the email is sent, not when it was asked for, and the queue never holds more than about 5 minutes of emails
-(14.3).
+when the email is sent, not when it was asked for, and the batch call clears the queue in seconds (14.2).
 
 **Turning it on.** Admin › Overview gets a card with three choices: Off, On, Automatic (the default). Automatic turns
 it on when a new-address email waited more than 60 seconds, and off after 15 minutes under 15 seconds, so it does not
@@ -1033,7 +1064,7 @@ alert never carries an address, a code or learner data: only the kind, the count
 | --- | --- |
 | Tool | [k6](https://grafana.com/docs/k6/) (open source, scripts in JavaScript), in a manual GitHub Actions workflow aimed only at staging.fluent.barolab.dev; several runners at once for more load |
 | Scenario 1: new phones | 0 to 50 new phones a second over 10 minutes: the page, `/sw.js`, the release and every file it lists. Measure the 95th-percentile time, errors and `Cf-Cache-Status` |
-| Scenario 2: sign-ups | 10 code sign-ups a second for 10 minutes to `delivered+N@resend.dev`, through the fast path and the queue; measure how long the emails wait and whether the estimate was right |
+| Scenario 2: sign-ups | 10 code sign-ups a second for 10 minutes to `delivered+N@resend.dev`, at once and through the queue; check that Resend never sees more than 8 requests a second, and measure how long the emails wait and whether the estimate was right |
 | Scenario 3: learners already here | 2,000 signed-in test learners saving progress every 4 minutes and fetching clips, while 1 and 2 run. Pass: no 5xx, saving under 1 s and a clip under 300 ms at the 95th percentile |
 | Scenario 4: the ceiling | Raise scenario 3 until D1 refuses, to learn staging's real number |
 | Needed first | Fluent's own per-network limits would stop a test from a few addresses, and Turnstile would refuse a script. A staging-only secret lets a test request skip them (like `GITHUB_PROMOTE_TOKEN`, only staging holds it), and Turnstile's published test keys are used for the test window only. Test accounts use a test domain and are deleted afterwards |
@@ -1044,8 +1075,8 @@ alert never carries an address, a code or learner data: only the kind, the count
 1. Workers Paid; Resend Pro with pay-as-you-go turned on (800% matches US$ 400) and a higher rate asked of Resend;
    Google client in production and a higher rate asked; the daily cap raised (13.5).
 2. Telegram alerts and the outside watcher (14.6): small, and useful every day.
-3. High load mode (14.4) and the Resend retry with random pauses (14.2): one small change each.
-4. The overflow queue (14.2) and the pace for new accounts (14.3).
+3. High load mode (14.4): one small change.
+4. The 8-a-second pace with its queue and the batch call (14.2), and the pace for new accounts (14.3).
 5. Workers Cache and the clip pass (14.5): faster every day, and the end of the D1 read per clip.
 6. The staging test (14.7) before the launch, and again after any of the above.
 
