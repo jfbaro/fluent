@@ -368,9 +368,7 @@ month, Resend Pro at US$ 20, then usage-based prices that stay near US$ 220 a mo
 **Yes for where the progress history lives.** Today it is one append-only table in the one D1 database, growing about
 420 bytes per rating forever. In order:
 
-1. **Make it smaller.** A rating's `before` is the previous rating's `after`, so it need not be stored twice; older
-   batches can be kept compressed (gzip turned 397 bytes of rating JSON into 77); usage days can be kept 30 to 90 days
-   (backlog item 4). About 5 times more learners per database: 10 GB holds about a million learner-days.
+1. **Make it smaller.** A rating's `before` is the previous rating's `after`, so it need not be stored twice; older batches can be kept compressed (gzip turned 397 bytes of rating JSON into 77); usage days are kept 30 days (the owner's choice, section 12). About 5 times more learners per database: 10 GB holds about a million learner-days.
 2. **Fold old batches.** Keep each account's latest position in one checkpoint and delete batches older than 35
    days (the owner's proposal; what must survive for it to be safe is in 9.7a). Storage stops growing with time.
 3. **Take progress out of the shared database.** One SQLite Durable Object per learner (each its own small database
@@ -446,8 +444,7 @@ ones", which needs a decision record. Nothing is lost on the phone that studied.
 The cheapest path, in order: stay free while small (US$ 0); **Workers Paid** the moment a limit comes close (US$ 5 a
 month, no code: it removes the daily request limit, raises D1 to 10 GB and 50 million writes a month, and gives every
 request 30 seconds of CPU, which also fixes Admin › Usage); **Resend Pro** when email sign-ups pass the free 100 a day
-(US$ 20); then three code changes that cost nothing to run (proposal A of 9.6, usage days kept 30 to 90 days, larger
-reminder batches); then a smaller progress history (steps 1 and 2 of 9.7); and only past about 15,000 daily learners of an hour, progress in a database per learner (step 3). At 10,000 daily learners that path costs about US$ 30 to 40 a
+(US$ 20); then three code changes that cost nothing to run (proposal A of 9.6, the cleanup of section 12 with usage kept 30 days, larger reminder batches); then a smaller progress history (steps 1 and 2 of 9.7); and only past about 15,000 daily learners of an hour, progress in a database per learner (step 3). At 10,000 daily learners that path costs about US$ 30 to 40 a
 month in all, Resend included; at 100,000, about US$ 150 to 250.
 
 None of this is done now (0043). Each row starts at its trigger and gets its own decision record. D1's size and rows
@@ -457,7 +454,7 @@ written are on the Cloudflare dashboard; Admin › Usage shows daily learners.
 | --- | --- | --- |
 | **Before any public launch** (press, a post that may spread) | Google client out of Testing ([0028](../decisions/0028-google-testing-until-privacy-page.md)); Workers Paid, ready to switch on; a daily sign-up cap set in Admin › Overview ([0045](../decisions/0045-sign-up-red-button.md)) as a brake | US$ 0 to 5 |
 | More than about 50 sign-ups by email in a day, or 2,500 in a month | Resend Pro | US$ 20 |
-| D1 at 250 MB, or about 1,000 daily learners of an hour (writes at 64% of free) | Workers Paid (amends [0026](../decisions/0026-free-tiers-only.md)); proposal A of 9.6; usage days kept 30 to 90 days | about US$ 5 |
+| D1 at 250 MB, or about 1,000 daily learners of an hour (writes at 64% of free) | Workers Paid (amends [0026](../decisions/0026-free-tiers-only.md)); proposal A of 9.6; the cleanup of section 12 (usage kept 30 days, [0140](../decisions/0140-data-kept-for-a-set-time-and-cleaned-every-night.md)) | about US$ 5 |
 | D1 at 3 GB, or about 3,000 daily learners | Steps 1 and 2 of 9.7 (the checkpoint of 9.7a, with a decision record amending 0114) | about US$ 5 to 10 |
 | D1 at 5 GB after steps 1 and 2, or about 15,000 daily learners | Start step 3 of 9.7; it has to be live before 10 GB | about US$ 10 to 30 |
 | About 300 learners with reminders on | The reminder changes of section 6 | US$ 0 |
@@ -562,7 +559,7 @@ Proposal (backlog item 9a; it needs its own decision record, a migration and cop
 - **Never in a report**: a rating, a card's memory, a personal expression or its note (the rule in `AGENTS.md` and
   0114), the email address, or a screenshot. A web app cannot take one without asking the learner on most phones, and
   one would show private notes.
-- **Limits**: 32 KB per report, 5 reports a day per account, kept 180 days, deleted with the account. Admin › Health
+- **Limits**: 32 KB per report, 5 reports a day per account, kept 3 months (the owner's choice, 12), deleted with the account. Admin › Health
   lists reports and finds one by its id, next to that learner's faults.
 - **Consent**: the report screen says what is sent, with a switch "Send technical details", on by default. It does not
   depend on Share usage statistics (0044, 0116), because the learner is asking for help at that moment. With it off,
@@ -588,6 +585,138 @@ while every 5 minutes would add about 12 requests and 60 rows written per learne
 for numbers that are read a day at a time. The flush when a learner reports an issue (11.1) covers the moment the
 owner needs them at once. Admin › Usage itself needs Workers Paid or sums in SQL past about 15 daily learners
 (section 5).
+
+## 12. Data that stops growing: how long each thing is kept, and the nightly cleanup (16 December 2026)
+
+The owner asked how each learner's history can stop growing forever while a new phone can still restore what it
+needs, and decided how long the rest is kept: **usage statistics (with their faults) 30 days, issue reports 3
+months.** Recorded in [0140](../decisions/0140-data-kept-for-a-set-time-and-cleaned-every-night.md). The design below
+is a proposal; the owner decides before it is built.
+
+### 12.1 What is kept for each learner, at any age
+
+| What | Kept | Size per learner, every day of the year |
+| --- | --- | ---: |
+| Progress: the checkpoint (9.7a): each card's latest answer with its `before`, each card's first answer, the first rating of each card's last five rated days (Listen), every undo, the latest hide, expression or deletion, and setting | For as long as the account exists, replaced by each newer one | about 100 to 200 KB compressed once most of the catalog has been seen; it cannot grow past the catalog and the learner's own expressions |
+| Progress: the batches of the last 35 days | 35 days, then folded into the checkpoint | about 1.5 MB at an hour a day as stored today, about 0.3 MB with step 1 of 9.7 |
+| Usage statistics and faults (`usage_days`) | **30 days** (the owner's choice) | about 66 KB |
+| Issue reports (11.1) | **3 months** (the owner's choice) | a few KB, only for learners who report |
+| Account, sessions, reminders | As today; ended sessions 30 days (backlog item 4) | under 2 KB |
+| **Total** | | **about 0.5 MB with step 1 (1.7 MB without), the same in year one and year five** |
+
+A new phone restores the checkpoint and the last 35 days, and shows what the old one showed: every schedule, the
+level, Progress (which never reads more than 30 days: `progress.ts`, `profile.ts`), Listen's misses, expressions,
+hidden cards and settings. What it no longer gets is each answer older than 35 days one by one, which no screen shows.
+The phone that studied keeps its own full history; the server never deletes anything from a phone.
+
+### 12.2 What the admin loses at 30 days, and how to keep it
+
+| Admin screen | Reads today | At 30 days of usage statistics | Keep it with |
+| --- | --- | --- | --- |
+| Usage, 7 / 30 / 90 days | Every learner's daily row in the period | The 90-day view has 30 days | **A daily total**: before a day is deleted, the cleanup adds that day's rows into one row for all learners together (counters, timings, faults by release, platform). About 20 KB a day whatever the number of learners, kept 13 months, anonymous by construction. The report then reads totals for older days, which also ends the 10 ms problem of section 5 |
+| Coming back (0066): sign-up weeks for 26 weeks, back after 1, 7 and 30 days, who stopped | Each learner's study days from usage rows | Weeks older than a month lose their returns | **Three dates per learner** (back after 1, 7 and 30 days), set when an upload first shows it; one small row per learner, kept with the account. "Stopped" uses `last_seen_at`, as today |
+| Health (faults by release) | Usage rows, 30 days by default | Unchanged | Older releases from the daily totals |
+| Usage export | Rows in the period | 30 days | Nothing: the export is of recent days |
+| The phone | Keeps unsent days 45 days | Would send days the server then deletes | Phones keep unsent days 30 days, and the Worker refuses days older than 30 (no new row to delete again) |
+
+### 12.3 The cleanup: automatic, small steps, safe to repeat
+
+**When.** The Worker's cron already runs every 10 minutes for reminders. After the reminders, the same run does one
+slice of cleanup when the day's cleanup is not finished, starting at 06:00 UTC (03:00 in Brasília, the quietest hour).
+No new trigger and no new service.
+
+**What one slice does**, in this order, stopping at whichever comes first: 40 statements (Free allows 50 per run,
+Paid 1,000), about 5 seconds, or nothing left. Each delete removes at most 500 rows
+(`DELETE FROM t WHERE rowid IN (SELECT rowid FROM t WHERE <older than the cutoff> LIMIT 500)`).
+
+1. Daily totals: for each usage day more than 31 days old that has no total yet, write its total (it replaces, so a
+   repeat writes the same row). The extra day keeps the total clear of a phone's last upload at 30 days.
+2. Usage days more than 31 days old, only for days whose total exists.
+3. Progress batches older than 35 days with `seq` at or below the account's checkpoint (9.7a). An account with no
+   checkpoint keeps every batch: the safe default.
+4. Issue reports older than 3 months.
+5. What `tidy()` already removes now and then after a sign-in (rate-limit windows, used codes, sign-in activity), and
+   sessions 30 days after they end.
+
+**Why it is safe to repeat and to miss.** Every delete is "older than a date", never "yesterday's rows": a second
+run finds nothing, and a run that missed days (the Worker was down, D1's daily limit, a failed deploy) catches up the
+next time, 500 rows at a time. A slice cut off halfway leaves the tables as a correct earlier state. Totals are
+written before their rows go, and rows go only when their total exists.
+
+**What it costs.** Deleting a row costs D1 a write for the row and one for each index entry, so the cleanup writes
+about as much as the day's inserts it removes: for usage days about +3 rows a learner a day; for progress see 9.7a.
+At 1,000 learners of an hour that is far inside both plans. CPU is small (D1's time is not the Worker's CPU); the
+totals are the only real work, done once per day.
+
+**Seen in Admin › Health.** One row per day in a new `cleanup_runs` table (day, started, finished, rows deleted per
+table, slices, last error), kept 90 days. Health shows the last finished run, what it deleted, and a warning when the
+last finished run is more than 48 hours old. Each slice also writes one line to Workers Logs.
+
+**Tested.** A test in `tools/quality` with SQLite and the real migrations: rows across 100 days in every table; the
+cleanup run slice by slice; then every row older than its cutoff is gone and none newer is touched; the daily totals
+equal the sum of the rows they replaced; a second run deletes nothing; a run stopped after any slice and started again
+ends the same; an account with no checkpoint loses no batch; a day without its total loses no row. A Worker test
+checks that the cron reaches the cleanup after the reminders and that a cleanup failure never stops reminders.
+
+**Safe to repeat** is spelled out in 12.4.
+
+**What it needs when built.** A migration (daily totals, return dates, `cleanup_runs`, issue reports), the cron
+step, the Health line, the phone's 30 days, the refusal of older days, 0066's screen reading return dates, and the
+privacy page saying how long each thing is kept, in the four languages.
+
+### 12.4 Safe to run any number of times, with no garbage left
+
+The owner's requirement: the cleanup and the progress checkpoint must be safe to run again, twice at once, or after a
+crash halfway, and must never leave garbage (an orphan checkpoint, a half-folded account, a total without its day, a
+row without its account). The design rests on three facts: every D1 `batch()` is one transaction (all of it is
+written or none), the database runs one transaction at a time, and every delete names what to delete by a rule
+("older than", "covered by"), never by a list of rows seen earlier.
+
+**What is always true** (checked by the test after every single step):
+
+1. A usage day is deleted only when its total exists and the day is more than 31 days old. The Worker refuses uploads
+   older than 30 days, so a day's rows no longer change once its total is made.
+2. A day's total is computed from that day's rows only, in D1 itself (sums over `json_each`), and written by
+   replacing, never by adding. Made twice, it is the same row.
+3. An account has at most one checkpoint (its key is the account) and it only moves forward: a checkpoint whose
+   `upTo` is not above the stored one is ignored. A late or repeated upload cannot move it back or make a second one.
+4. A batch is deleted only when the account's checkpoint covers it (`seq` at or below `upTo`) and it is more than 35
+   days old.
+5. A phone whose cursor is below the checkpoint's `upTo` reads the checkpoint first, never the batches under it. So a
+   range that is half deleted is never read, and a pause between two slices is invisible to every phone.
+6. Nothing outlives its account: checkpoints, totals' sources, return dates and reports go with the account (foreign
+   keys with `ON DELETE CASCADE`, which D1 enforces), and the cleanup also removes any row whose account is gone.
+7. Each slice writes its own line in `cleanup_runs` in the same `batch()` as its deletes (`changes()` read right
+   after each delete), so the log never says a slice ran that did not, or the other way round.
+
+**Each step, and why repeating it changes nothing:**
+
+| Step | One transaction | Run again, or by two runs at once |
+| --- | --- | --- |
+| Store a checkpoint (the phone's request) | Insert or replace the account's one row, only if `upTo` is higher | The same or an older one is ignored |
+| Make a day's total | One statement that computes and replaces the row | Same row |
+| Delete usage days, batches, reports, sessions | `DELETE ... WHERE rowid IN (SELECT ... <rule> LIMIT 500)` plus its log line | Finds only what is still there; finds nothing once done |
+| Remove rows whose account is gone | Same shape | Same |
+
+**Two runs at once.** The cron fires every 10 minutes and a slice lasts a few seconds, so overlap is rare, but it is
+allowed: a run first claims the day with a lease (`UPDATE cleanup_runs SET lease_until = ? WHERE day = ? AND
+lease_until < now`); one that gets no row skips this time. The lease only saves work: without it the two runs would
+still be correct, because every statement above is safe to repeat.
+
+**A crash halfway.** Whatever was committed is a correct state (the list above holds after every transaction), and the
+next run, 10 minutes later, goes on from there. Days missed are caught up the same way, 500 rows at a time.
+
+**The test proves it** (`tools/quality`, SQLite with the real migrations, seeded random data across 100 days):
+
+- Run the cleanup to the end and record a hash of every table.
+- Start again from the same data and stop it after a random statement, many times over, then let it finish: the
+  same hash.
+- Run two cleanups interleaved statement by statement: the same hash.
+- Run it once more after it finished: nothing deleted, the same hash.
+- After every transaction, check the seven points above, and that these "garbage" queries all return nothing: usage
+  rows past 31 days whose total exists, batches covered by a checkpoint and past 35 days (once a run has finished), a
+  checkpoint, return date or report without its account, a day's total that differs from a fresh computation of it.
+- Send a checkpoint twice, an older one after a newer one, and two at once from two phones: one row, the newest.
 
 ## Sources
 
