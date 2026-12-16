@@ -16,7 +16,7 @@ Apply the priority order in [commandments](commandments.md). When two documents 
 | --- | --- |
 | [`commandments.md`](commandments.md) | The rules every change follows: reuse, shape, names, structure, security, performance, design, accessibility, tests |
 | `decisions/` | Decision records, numbered from 0001 |
-| `product/` | Product requirements |
+| `product/` | Product requirements, and designs proposed for the owner to decide (such as [invitations](product/invitations.md)) |
 | `design/` | Mockups (Day screens as PNGs, the first PDF, overview sheets, the Night study screen) and the built app rendered in Day and Night |
 | `architecture/` | How the code is organised, the cache and release specification, Worker routes |
 | `audio/` | Audio specification; how Listen's recordings reach a release ([`listen-recordings.md`](audio/listen-recordings.md)) |
