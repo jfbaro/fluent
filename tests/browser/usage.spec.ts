@@ -495,3 +495,92 @@ test.describe('faults (decision 0116)', () => {
     }
   });
 });
+
+test('Report an issue survives an offline restart and reaches Health once without exception text', async ({
+  learner: { page, email },
+  context,
+  admin
+}) => {
+  await offlineReady(page);
+  await page.goto('/settings');
+  await context.setOffline(true);
+  const file = 'index-report.js';
+  await throwInFluent(page, file);
+  const link = page.getByRole('link', { name: 'Report an issue' });
+  // Keep the GitHub popup out of this offline test. share.spec.ts checks the real link.
+  await link.evaluate((el) => el.addEventListener('click', (e) => e.preventDefault(), { once: true }));
+  await link.click();
+  const attempts = async () =>
+    (await admin.call('GET', '/api/v1/admin/health'))
+      .json()
+      .attempts.filter((a: { email: string }) => a.email === email);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Object.keys(localStorage).some(
+          (k) => k.startsWith('fluent.issue.') && localStorage.getItem(k)?.includes('index-report.js')
+        )
+      )
+    )
+    .toBe(true);
+  expect(await attempts()).toEqual([]);
+  await page.reload();
+  await expect(link).toBeVisible();
+  await context.setOffline(false);
+  await expect.poll(attempts).toHaveLength(1);
+  const [record] = await attempts();
+  expect(record.details).toMatchObject({
+    interfaceLanguage: 'en',
+    release: expect.stringMatching(/^\d+·/),
+    browser: expect.any(String),
+    platform: expect.any(String)
+  });
+  expect(JSON.stringify(record)).not.toContain('private note');
+  await admin.page.goto('/admin/#health');
+  await admin.page.reload();
+  const row = admin.page
+    .getByRole('region', { name: 'Issue report attempts' })
+    .getByRole('row')
+    .filter({ hasText: email });
+  await expect(row).toContainText('index-report.js:1:2345');
+  await page.evaluate(() => dispatchEvent(new Event('online')));
+  expect(await attempts()).toHaveLength(1);
+});
+
+test('Report an issue with sharing off sends a one-use retry key without cookies and Health shows only a count', async ({
+  learner: { page, email },
+  admin
+}) => {
+  await page.goto('/settings/account');
+  const sharing = page.getByRole('switch', { name: 'Share usage statistics' });
+  await sharing.click();
+  await expect(sharing).toHaveAttribute('aria-checked', 'false');
+  await page.goto('/settings');
+  const count = async () =>
+    (await admin.call('GET', '/api/v1/admin/health'))
+      .json()
+      .attempts.filter((a: { email: string | null }) => a.email === null)
+      .reduce((n: number, a: { total: number }) => n + a.total, 0);
+  const before = await count();
+  await page.evaluate(() => {
+    const send = window.fetch;
+    window.fetch = async (input, options) => {
+      if (String(input).endsWith('/issue-attempts')) {
+        document.body.dataset.report = JSON.stringify([options?.credentials, JSON.parse(String(options?.body))]);
+        await send(input, options);
+      }
+      return send(input, options);
+    };
+  });
+  const link = page.getByRole('link', { name: 'Report an issue' });
+  await link.evaluate((el) => el.addEventListener('click', (e) => e.preventDefault(), { once: true }));
+  await link.click();
+  await expect.poll(count).toBe(before + 1);
+  expect(JSON.parse((await page.locator('body').getAttribute('data-report'))!)).toEqual([
+    'omit',
+    { id: expect.any(String) }
+  ]);
+  const health = (await admin.call('GET', '/api/v1/admin/health')).json();
+  expect(JSON.stringify(health.attempts)).not.toContain(email);
+  expect(health.attempts.find((a: { email: string | null }) => !a.email).details).toBeNull();
+});

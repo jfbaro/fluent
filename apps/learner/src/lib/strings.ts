@@ -483,7 +483,7 @@ export const en = {
   mobileDataBody: 'Let the full library download continue when Wi-Fi isn’t detected.',
   shareUsage: 'Share usage statistics',
   shareUsageBody:
-    'Counts, speed and errors, sent about once a day to help improve Fluent. Never your cards, notes or answers.',
+    'Counts, speed and errors, sent about once a day to help improve Fluent. Never your cards, notes or answers. Reporting an issue shares your account and device details with the admin. With sharing off, only an anonymous count is sent.',
   checkForUpdates: 'Check for updates',
   upToDate: 'Fluent is up to date.',
   updateOffline: 'You’re offline, so Fluent couldn’t check for updates.',

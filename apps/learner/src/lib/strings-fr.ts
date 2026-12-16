@@ -489,7 +489,7 @@ const dictionary: Dictionary = {
   mobileDataBody: 'Permet de poursuivre le téléchargement quand le Wi-Fi n’est pas détecté.',
   shareUsage: 'Partager les statistiques d’utilisation',
   shareUsageBody:
-    'Des comptages, la rapidité et les erreurs, envoyés environ une fois par jour pour améliorer Fluent. Jamais vos cartes, notes ou réponses.',
+    'Des comptages, la rapidité et les erreurs, envoyés environ une fois par jour pour améliorer Fluent. Jamais vos cartes, notes ou réponses. Quand vous signalez un problème, l’administrateur voit votre compte et les informations de votre appareil. Si vous désactivez le partage, seul un décompte anonyme est envoyé.',
   checkForUpdates: 'Rechercher des mises à jour',
   upToDate: 'Fluent est à jour.',
   updateOffline: 'Vous êtes hors ligne\u00a0: Fluent n’a pas pu chercher de mises à jour.',

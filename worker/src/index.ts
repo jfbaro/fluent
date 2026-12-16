@@ -42,6 +42,7 @@ import {
 import { syncProgress } from './progress.ts';
 import { handleSubmissions } from './submissions.ts';
 import { receiveKofi } from './support.ts';
+import { receiveAttempt } from './issue-attempts.ts';
 import { receiveUsage } from './usage.ts';
 import { handleReminders, sendDueReminders } from './reminders.ts';
 
@@ -112,6 +113,7 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
     return json(me, 200, cookie ? { 'Set-Cookie': cookie } : {});
   }
   if (path.startsWith('/api/v1/submissions')) return handleSubmissions(request, env, path);
+  if (path === '/api/v1/issue-attempts' && method === 'POST') return receiveAttempt(request, env);
   if (path === '/api/v1/usage' && method === 'POST') return receiveUsage(request, env);
   if (path === '/api/v1/progress/sync' && method === 'POST') return syncProgress(request, env);
   if (path === '/api/v1/push-key' || path === '/api/v1/push-subscriptions') return handleReminders(request, env, path);

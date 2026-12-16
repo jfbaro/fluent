@@ -1,0 +1,68 @@
+import type { IssueAttempt, IssueDetails } from '@fluent/shared/api';
+import { DAY_MS, utcDay } from '@fluent/shared/time';
+import { emptyDay, sanitizeDay } from '@fluent/shared/usage';
+import { browserAndSystem } from '@fluent/shared/user-agent';
+import { requireUser } from './auth.ts';
+import type { Env } from './env.ts';
+import { HttpError, json, readJson } from './http.ts';
+import { diagnosticsOn } from './usage.ts';
+
+/** Reuse the usage allowlist, then keep only the fields shown in Health (0150). */
+export function issueDetails(raw: unknown, agent: string, diagnostics: boolean): IssueDetails {
+  const day = sanitizeDay({ ...emptyDay(utcDay()), context: raw, faults: (raw as IssueDetails)?.faults })!;
+  const { release, platform, standalone, interfaceLanguage } = day.context;
+  return {
+    release,
+    platform,
+    standalone,
+    interfaceLanguage,
+    ...browserAndSystem(agent, platform),
+    faults: diagnostics ? day.faults?.slice(0, 5) : undefined
+  };
+}
+
+export async function receiveAttempt(request: Request, env: Env): Promise<Response> {
+  const { id, accountId, at, details } = await readJson<Record<string, unknown>>(request, 4096);
+  if (typeof id !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id))
+    throw new HttpError(400, 'INVALID_ATTEMPT');
+  const now = Date.now();
+  let userId: string | null = null;
+  let data: string | null = null;
+  let time = Date.parse(utcDay(now));
+  // Anonymous requests carry only a one-use retry key. Never read the session or User-Agent for them.
+  if (accountId !== undefined) {
+    const user = await requireUser(request, env);
+    if (user.id !== accountId) throw new HttpError(409, 'ACCOUNT_MISMATCH');
+    if (
+      typeof at !== 'number' ||
+      !Number.isSafeInteger(at) ||
+      at < now - 90 * DAY_MS ||
+      at > now + DAY_MS ||
+      !details ||
+      typeof details !== 'object'
+    )
+      throw new HttpError(400, 'INVALID_ATTEMPT');
+    userId = user.id;
+    time = at;
+    data = JSON.stringify(issueDetails(details, request.headers.get('User-Agent') ?? '', await diagnosticsOn(env)));
+  }
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM issue_attempts WHERE attempted_at < ?').bind(now - 90 * DAY_MS),
+    env.DB.prepare(
+      'INSERT INTO issue_attempts (id,attempted_at,user_id,details) VALUES (?,?,?,?) ON CONFLICT(id) DO NOTHING'
+    ).bind(id, time, userId, data)
+  ]);
+  return json({ accepted: true });
+}
+
+export async function recentAttempts(env: Env, from: string): Promise<IssueAttempt[]> {
+  const { results } = await env.DB.prepare(
+    `SELECT a.attempted_at AS at, u.email, a.details, COUNT(*) AS total
+    FROM issue_attempts a LEFT JOIN users u ON a.user_id=u.id WHERE a.attempted_at >= ?
+    GROUP BY a.attempted_at, CASE WHEN a.user_id IS NOT NULL THEN a.id END
+    ORDER BY a.attempted_at DESC LIMIT 100`
+  )
+    .bind(Date.parse(from))
+    .all<{ at: number; email: string | null; details: string | null; total: number }>();
+  return results.map((r) => ({ ...r, details: r.details ? JSON.parse(r.details) : null }));
+}

@@ -5,6 +5,8 @@ that `0011_invitations.sql` is pending. Check migration history on each target. 
 Worker through the normal migration procedure. It leaves the current sign-up mode in place. Never infer
 that a different pending migration has approval.
 
+**Migration for Health (0150).** Check `0010_issue_attempts.sql` separately before release. It creates an independent table and index. It can run on either side of 0011. Both must be present before serving the new Worker.
+
 ## Requirements
 
 - macOS with Node 22 or newer (`node -v`), npm, Python 3.9+ and `ffmpeg` (audio only).

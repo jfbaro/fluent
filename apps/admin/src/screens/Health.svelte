@@ -15,7 +15,9 @@
   import ScrollTable from '../components/ScrollTable.svelte';
   import { api } from '../lib/api.ts';
   import { clearError, flash } from '../lib/feedback.svelte.ts';
-  import { formatCount, formatShare } from '../lib/format.ts';
+  import { utcDay } from '@fluent/shared/time';
+  import { issues } from '../lib/strings.ts';
+  import { formatCount, formatShare, formatDateInUtc } from '../lib/format.ts';
   import { fail } from '../lib/session.svelte.ts';
   import { timingCell } from '../lib/usage-view.ts';
 
@@ -138,6 +140,46 @@
 
 {#if report}
   <div class="stack" class:refreshing={loading}>
+    {#if report.attempts?.length}
+      <Panel title={issues.title} note={issues.note}>
+        <ScrollTable label={issues.title}>
+          <thead>
+            <tr>
+              <th scope="col">UTC</th><th scope="col">{issues.user}</th><th scope="col">{issues.release}</th>
+              <th scope="col">{issues.device}</th><th scope="col">{issues.language}</th><th scope="col">
+                {issues.faults}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each report.attempts as attempt}
+              {@const detail = attempt.details}
+              <tr>
+                {#if detail}
+                  <th scope="row" class="nowrap">{formatDateInUtc(attempt.at)}</th>
+                  <td>{attempt.email}</td>
+                  <td>{detail.release}</td>
+                  <td>
+                    {detail.platform} · {detail.os} · {detail.browser}<span class="sub meta">
+                      {detail.standalone ? issues.installed : issues.tab}
+                    </span>
+                  </td>
+                  <td>{detail.interfaceLanguage}</td>
+                  <td>
+                    {#each detail.faults ?? [] as fault}
+                      <div>{KIND_NAMES[fault.kind]} · {fault.name} <code>{fault.where}</code> × {fault.count}</div>
+                    {:else}–{/each}
+                  </td>
+                {:else}
+                  <th scope="row">{utcDay(attempt.at)}</th>
+                  <td colspan="5">{issues.anonymous} × {formatCount(attempt.total)}</td>
+                {/if}
+              </tr>
+            {/each}
+          </tbody>
+        </ScrollTable>
+      </Panel>
+    {/if}
     {#if !report.releases.length}
       <Panel title="No reports yet">
         <p class="note">

@@ -4,6 +4,8 @@ How the code implements the specifications. Normative behaviour is in the
 [Cache, offline-first and release specification](cache-offline-release-spec.md) as amended by the
 [decisions](../decisions/README.md).
 
+See [system diagrams](system-diagrams.md) for the running system and proposed changes.
+
 See [invitations](invitations.md) for admission, offline sharing, reservations, daily awards and Admin seat controls.
 
 ## AS-IS sign-in (0221)
@@ -37,7 +39,7 @@ flowchart LR
 | Store | Holds | Never holds |
 | --- | --- | --- |
 | R2 `fluent-objects` | Learner HTML snapshots, release manifests, code, text shards, audio clips. Keys contain SHA-256 digests; bytes under a key never change. | Personal data |
-| D1 `fluent-core` | Users, roles and status, code challenges keyed by an HMAC of the address, sessions (HMAC), rate limit windows, sign-up settings (`app_settings`), sign-in events per day (`security_days`), shared submissions, publication generations, audit log, daily usage statistics (`usage_days`), Ko-fi payments (`support_payments`), push addresses and reminder times for phones with reminders on (`push_subscriptions`) | Learning history, private notes, card-level data, supporter emails, addresses that never confirmed a code |
+| D1 `fluent-core` | Users, roles and status, code challenges keyed by an HMAC of the address, sessions (HMAC), rate limit windows, sign-up settings (`app_settings`), sign-in events per day (`security_days`), shared submissions, publication generations, audit log, daily usage statistics (`usage_days`), attempts to report an issue (`issue_attempts`), Ko-fi payments (`support_payments`), push addresses and reminder times for phones with reminders on (`push_subscriptions`) | Learning history, private notes, card-level data, supporter emails, addresses that never confirmed a code |
 | Phone: Cache Storage | Verified immutable objects (`fluent-assets-v1`) and committed HTML snapshots (`fluent-html-v1`) | API responses |
 | Phone: IndexedDB `fluent-release` | Active, previous and candidate snapshot pointers, verification records, client pins | Study data |
 | Phone: IndexedDB `fluent-user-<account>` | Card memory states, review events, daily plan, snapshots, personal expressions, outbox, settings | Anything from other accounts |
@@ -181,6 +183,8 @@ flowchart LR
 ## Usage statistics (decision 0011)
 
 ```text
+Settings › Report an issue ──localStorage──> POST /api/v1/issue-attempts ──> D1 issue_attempts ──> Admin › Health (0150)
+
 screens, study, audio, swipe, error categories ──count()──> usage.ts (no messages or stacks)
 crashes, failed launches, saves, audio, worker ──fault()──┘ (kind, one-word name, place in Fluent's own code, release)
                                              │ every 2 s, or localStorage when the page hides
@@ -198,7 +202,7 @@ crashes, failed launches, saves, audio, worker ──fault()──┘ (kind, one
 Faults (decision 0116): `lib/faults.ts` keeps an error's one-word name and the first place in Fluent's own scripts
 its stack names; `lib/last-run.ts` keeps a small record in localStorage that tells the next launch whether the last
 one crashed on screen or never showed its first screen; the service worker keeps its own faults in `fluent-usage`
-for the app to count. `worker/src/health.ts` builds the Health report from `usage_days`.
+for the app to count. `worker/src/health.ts` builds the Health report from `usage_days` and `issue_attempts`.
 
 `lib/frames.ts` measures frame pacing during swipes, screen changes and library scroll with a
 requestAnimationFrame loop; the refresh rate is estimated per motion (60, 90 or 120 Hz).

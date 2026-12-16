@@ -25,6 +25,8 @@ or invalid UTF-8 in JSON returns 400.
 | POST | `/api/v1/submissions` | Session | Share an expression with the editor (idempotent by client ID) |
 | GET | `/api/v1/submissions/mine` | Session | Status of shared expressions |
 | POST | `/api/v1/submissions/:clientId/withdraw` | Session | Withdraw a shared expression |
+| POST | `/api/v1/issue-attempts` | Same origin, session for details | One retry key per tap, anonymous when sharing is off (0150) |
+| GET | `/api/v1/admin/health` | Admin | Release health and recent issue attempts |
 | POST | `/api/v1/usage` | Session, 48 a day | Upload daily usage statistics for the signed-in account (decision 0011) |
 | POST | `/api/v1/webhooks/ko-fi` | Ko-fi verification token | Record a Ko-fi payment once per `message_id` (decision 0013) |
 | GET | `/api/v1/admin/overview` | Admin | Counts and delivery mode |

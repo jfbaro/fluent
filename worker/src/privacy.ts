@@ -42,6 +42,10 @@ tap Save now. A backup file you make is a file you keep yourself.</p>
     general settings, its browser and system with their main version numbers (for example Safari 26 on iOS 26), and
     the faults that happened: the kind of error, its one-word name and the place in Fluent's own code where it
     happened, never its message. Never which card, card text, your notes or anything you type.</li>
+  <li><strong>Report an issue</strong> opens GitHub. Fluent records the tap even if you never submit an issue.
+    With usage sharing on, the admin sees your account, time, app version, language, device, browser and up to five
+    recent faults. With sharing off, only an anonymous daily count appears. A random key per tap prevents duplicate
+    counts on retry. Entries expire after 90 days and are removed on the next report.</li>
   <li><strong>The copy of your progress</strong>, unless you turn it off: the changes your phones send, as they
     happened (a rating with its card and time, an expression you added, a card you hid), kept with your account
     until it is deleted. Fluent's own use of it is to give it back to your phones.</li>
@@ -67,8 +71,8 @@ ads, sells nothing about you and shares nothing with anyone else.</p>
 
 <h2>Your choices</h2>
 <ul>
-  <li>Turn usage statistics off in Settings › Account &amp; data: nothing more is sent, not even the days recorded but not
-    sent yet. They stay on your phone.</li>
+  <li>Turn usage statistics off in Settings › Account &amp; data: unsent statistics stay on your phone.
+    Report an issue still counts the tap anonymously.</li>
   <li>Turn the copy of your progress off in Settings › Account &amp; data. What is already in your account stays
     there until your account is deleted.</li>
   <li>Sign out in Settings › Account. Your study data stays on the phone for when you sign in again.</li>
