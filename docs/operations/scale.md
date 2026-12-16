@@ -1171,6 +1171,13 @@ its whole history on the same day.
 same work plus the day every phone re-sends its history, and the checkpoint and cleanup built once for D1 and then
 again for the object.
 
+**Rolling back and timing.** Going back to D1 is the same reset seen from the other side: phones find their cursor
+missing and send again, and batch ids keep a re-sent batch from being stored twice. Leave `progress_batches` in D1
+untouched (read by nothing) for 30 days after the move, for a learner whose automatic saving is off. Open pull
+request 129 changes 0114's record, `tests/browser/account-progress.spec.ts` and
+`tools/quality/progress-sync-server.test.mjs`, and 127 and 137 change `tests/perf/progress-sync.mjs`; no open pull
+request touches `worker/src/progress.ts` or `wrangler.jsonc`. So the work starts after those merge.
+
 **Recommendation: build it before the public launch, together with the checkpoint (9.7a).** Building the
 checkpoint on D1 first and moving it later is the same work twice. It removes step A from the roadmap: the only
 architecture change left before 1,000,000 daily learners is step B (usage statistics and sessions out of D1, at about
