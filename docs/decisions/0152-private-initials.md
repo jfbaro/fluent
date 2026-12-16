@@ -11,5 +11,6 @@ account’s local database, separate from settings, backup, progress sync and us
 
 Settings is a main tab. Keep the editor with it so it opens at once offline. Read the
 letters only when Settings opens. Including the four translations, compressed launch scripts
-grow from 127.4 to 128.3 KB and styles from 11,907 to 12,011 bytes. Allow 128.5 and 12.2 KB
-respectively. All scripts together still fit in 188 KB.
+grow from 127.4 to 128.3 KB and styles from 11,907 to 12,011 bytes. Allow 128.5 KB for launch scripts.
+With the Google button and code field (0151, 0153), styles total 12,298 bytes.
+Allow 12.4 KB for styles across these changes. All scripts together still fit in 188 KB.
