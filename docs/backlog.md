@@ -23,6 +23,7 @@ GitHub issue and a branch; when a choice inside it changes direction, it gets a 
 | --- | --- | --- |
 | 8 | Reminders by Web Push | Done: [0024](decisions/0024-home-screen-and-reminders.md) |
 | 9 | Server metrics and release health | Release health done: Admin › Health ([0116](decisions/0116-faults-reach-admin-health.md)). Server metrics per route and capacity are next ([0017](decisions/0017-metrics-and-alerts.md) steps 2 and 4) |
+| 9a | Report an issue with details | Proposal in [scale](operations/scale.md) section 11, asked by the owner on 16 December 2026: on Report an issue, send waiting statistics at once and a report of the last 5 minutes (screens, controls, faults with stacks, the phone) under a short id that goes into the GitHub form; no rating, note or screenshot. Also a cheap heat map: `screen.*` and `tap.*` counters in the daily row |
 | 10 | Visual regression tests | Each screen compared in CI with an approved image, Day and Night |
 | 11 | Type-aware linting | ESLint with typescript-eslint, starting with unawaited promises |
 | 12 | Admin passkey | Face ID or Touch ID for the admin, email code as backup, admin sessions of 7 days |

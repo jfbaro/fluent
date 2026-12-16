@@ -21,6 +21,11 @@ rows written per round that sends something, ten to thirty such rounds a day).
 
 App updates are not a bottleneck: a new release costs each learner two extra requests (section 3).
 
+**Learners who use Fluent for an hour a day change this answer.** Section 9 (16 December 2026) counts what saving
+progress to the account costs at that use: the free database is full after about 11,000 such learner-days, and the
+10 GB a paid database can hold after about 226,000. Saving progress is the one part of today's design that does not
+grow by paying more.
+
 ## 2. What one learner costs (measured)
 
 Measured on 13 December 2026 against the local Worker (`npm run dev`) with a Playwright Chrome phone: sign in by
@@ -171,6 +176,365 @@ roughly US$ 100 to 150 a month.
   `304` there, and real CPU times.
 - D1 writes and reads are counted from the SQL each route runs, not from D1's own counters.
 
+## 9. One hour a day, with progress saved to the account (16 December 2026)
+
+The owner asked what happens if Fluent suddenly becomes popular: where the first bottlenecks are, what to pay for
+first, and whether the architecture would have to change. This section answers for three cases, with the code on
+`main` at f1f5fe0 (progress saved to the account since [0114](../decisions/0114-progress-is-kept-in-the-learners-account.md),
+recordings served by the Worker from R2, sign-in codes by email through Resend, Google sign-in). Nothing in the app
+was changed for it ([0043](../decisions/0043-scale-measure-before-changing.md)). Prices and limits were read from
+Cloudflare's and Resend's pages on 16 December 2026 (sources at the end).
+
+### 9.1 What one hour costs
+
+What a learner does here (an assumption; everything below that depends on study grows in proportion to it):
+
+- Opens Fluent **once a day** and uses it **for an hour**: about 40 minutes of cards (about **100 ratings**, one every
+  24 seconds: 10 new cards and their reviews, or Learn 10 more) and 20 minutes of Listen.
+- Plays about **30 recordings a day that the phone does not have yet**. The service worker keeps every clip it has
+  fetched and answers byte ranges itself, so a clip costs one request, once. A learner who listens a lot fetches more in
+  the first weeks and fewer later.
+- Progress is saved as `apps/learner/src/lib/progress-sync.ts` does it: a round 3 seconds after the app opens, at
+  most 4 minutes after a change, every 5 minutes while the app is in use, and one as it leaves the screen. While the
+  learner answers cards a change is always waiting, so a round runs about every 4 minutes: **about 15 rounds in an
+  hour**, 14 of them sending a batch. A round with nothing to send is still a request: it asks for what other phones
+  sent.
+
+| Per learner per day | Worker requests | D1 rows written | D1 rows read | Added to D1 | R2 reads |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Launch (`GET /`, `/sw.js` twice) | 3 | 0 | about 3 | | 0 |
+| Saving progress, 15 rounds | 15 | about 56 (4 per batch: the row, its 2 index entries, the upload counter) | about 90 | about 42 KB | 0 |
+| Session touch, once an hour | 0 | 2 to 4 | | | |
+| Usage upload | 1 | about 5 | about 10 | about 2.2 KB | 0 |
+| 30 recordings | 30 | 0 | about 60 (the session, for each clip) | | 30 |
+| **Total** | **about 50** | **about 64** | **about 160** | **about 44 KB** | **about 31** |
+
+Measured for this section:
+
+- **A rating takes about 420 bytes in D1**: 395 bytes of JSON in its batch, plus the table's keys and its two
+  indexes. 10,000 batches of 12 and of 25 ratings were inserted into SQLite 3.53 with the schema of migration 0009;
+  both gave 415 to 420 bytes per rating. That agrees with 0114's measured first upload (20,000 ratings in about 7 MB).
+- **The Worker's work in a round is small**: reading, checking and writing out a batch of 12 ratings took 0.09 ms in
+  Node 22 (0.7 ms for a full 59 KB batch). With the session check a round is about 1 ms of CPU.
+
+How sure these are: the code fixes the rounds; the learner fixes the rest. A lighter and a heavier hour give this range
+(all of 9.2 to 9.5 uses the middle column):
+
+| Per learner per day | Light hour (50 ratings, 15 new clips) | Middle (100 ratings, 30 new clips) | Heavy hour (150 ratings, 60 new clips) |
+| --- | ---: | ---: | ---: |
+| Worker requests | about 35 | about 50 | about 80 |
+| D1 rows written (set by the rounds, not the ratings) | about 60 | about 64 | about 68 |
+| Added to D1 | about 23 KB | about 44 KB | about 65 KB |
+| Free 500 MB lasts | 21,000 learner-days | 11,000 | 7,700 |
+| Paid 10 GB lasts | 430,000 learner-days | 226,000 | 150,000 |
+| Free requests allow | 2,900 daily learners | 2,000 | 1,250 |
+
+So **saving progress, not usage statistics, is now the largest thing on the server**. A learner who studies an hour a
+day adds about 44 KB a day to D1, twenty times what section 2 counted, and nothing removes it: 0114 keeps every
+answer for as long as the account exists.
+
+A new phone still costs 36 requests (section 2). A learner who taps Download library fetches every clip once: 9,696
+card clips (about 290 MB) and 4,944 Listen clips (about 190 MB), each one a Worker request, a D1 session read and an
+R2 read.
+
+### 9.2 Every limit, for learners of an hour a day
+
+| Limit | Plan | Allows | When it is passed |
+| --- | --- | ---: | --- |
+| D1: 500 MB per database | Free | **about 11,000 learner-days in all**: 370 learners for a month, 30 for a year | Writes fail until data is deleted |
+| D1: 100,000 rows written a day | Free | about 1,550 daily learners | Saving, sign-ins and uploads fail until 00:00 UTC |
+| Workers: 100,000 requests a day | Free | about 2,000 daily learners (5,000 if recordings cost no request) | Error 1027 for everyone until 00:00 UTC |
+| Resend: 100 emails a day, 3,000 a month | Free | about 75 sign-ups by email code a day | Codes stop until 00:00 UTC |
+| D1: 5 million rows read a day | Free | about 30,000 daily learners | Reads fail until 00:00 UTC |
+| D1: 10 GB per database, the maximum, not raised by paying | Paid | **about 226,000 learner-days in all**: 620 learners for a year, 7,500 for a month | Writes fail |
+| D1: one database runs one query at a time, about 1,000 a second at 1 ms each | Any | roughly 100,000 to 170,000 daily learners, if half of the day's use falls in three evening hours | Slower answers, then errors at the busiest hour |
+| Workers: requests a second | Paid | No limit | |
+
+The free limits all reset at 00:00 UTC (21:00 in Brasília). While they are passed, installed phones keep studying
+offline, and every saved change waits on the phone until a round goes through.
+
+### 9.3 Case A: 1,000 new learners a month
+
+If nobody stops, there are 12,000 daily learners after a year. Most apps keep far fewer: if a quarter of each
+month's sign-ups keep studying every day, it is about 3,000.
+
+| | Month 2 (2,000 daily) | Month 12 (12,000 daily) |
+| --- | ---: | ---: |
+| Worker requests a day | 98,000 | 590,000 |
+| At the busiest hour (half the day in 3 hours) | 5 a second | 27 a second |
+| D1 rows written a day | 128,000 | 770,000 |
+| D1 queries a second at the busiest hour | 12 | 70 |
+| Added to D1 a day | 90 MB | 530 MB |
+| Plan | Workers Paid | Workers Paid |
+| Cost a month, before storage | US$ 5 | about US$ 8 |
+
+What breaks, in order:
+
+1. Admin › Usage at about 15 daily learners (section 5). Only the admin notices.
+2. **The free 500 MB database after about 26 days.**
+3. Free D1 writes and Worker requests during month 2 (1,550 and 2,000 daily learners). Workers Paid fixes both.
+4. **The 10 GB database after about 4 months** (117 days), on any plan. This needs the change in 9.7.
+
+Email: about 900 code emails a month if half the learners use Google (1,800 if none do), inside Resend Free's 3,000.
+A day with more than about 75 sign-ups by email passes Free's 100 a day.
+
+### 9.4 Case B: 10,000 new learners a month
+
+| | Month 1 (5,000 daily on average) | Month 6, a quarter stay (about 30,000) | Month 12, nobody stops (120,000) |
+| --- | ---: | ---: | ---: |
+| Worker requests a day | 245,000 | 1.5 million | 5.9 million |
+| At the busiest hour | 11 a second | 68 a second | 270 a second |
+| D1 rows written a day | 320,000 | 1.9 million | 7.7 million |
+| D1 queries a second at the busiest hour | 29 | 170 | 690 |
+| Added to D1 a day | 220 MB | 1.3 GB | 5.3 GB |
+| Cost a month, before storage | US$ 5 | about US$ 30 | about US$ 275 |
+
+The free plan stops in the **first week** (requests and writes on about day 6, the 500 MB on about day 8). On Workers
+Paid the **10 GB database is full after about 37 days**.
+
+**Is Resend Pro enough? Yes, for email.** Assumed: half the learners sign in with Google; an address signing up by
+code needs 1.3 emails (a second code, a typo); 3% of active learners sign in again each month (a new phone, a cleared
+browser). That is about 8,800 emails a month, about 300 a day, or 17,700 if nobody uses Google. Free (100 a day) is
+passed on day 1. **Pro at US$ 20 a month has 50,000 emails and no daily limit**, so it holds up to about 38,000
+sign-ups by email a month; over that it charges US$ 0.90 per 1,000, up to 5 times the plan. Resend's API takes 10
+requests a second per account, 36,000 an hour, far more than any rush of sign-ups. Reminders are Web Push, not email,
+and cost Resend nothing. But email is not what limits case B: Cloudflare is, in its first week (Workers Paid) and its
+second month (the database).
+
+### 9.5 Case C: 100,000 learners every day, an hour each, saving every 5 minutes
+
+| | Per day | At the busiest hour (16,700 learners at once) |
+| --- | ---: | ---: |
+| Worker requests | 4.9 million (1.5 million are progress rounds) | about 230 a second, 70 of them rounds; bursts about twice that |
+| D1 rows written | 6.4 million | about 300 a second |
+| D1 rows read | 16 million | |
+| D1 queries | | **about 580 a second** (a round makes about 6: session, upload counter, cursor check, insert, confirmation, what is new; a clip makes 1) |
+| Added to D1 | **4.4 GB** | |
+| Recordings | 3 million clips, about 90 GB sent | |
+
+| Cost a month on Workers Paid | |
+| --- | ---: |
+| Base | US$ 5 |
+| Requests: 147 million, 10 million included, US$ 0.30 per million | US$ 41 |
+| CPU: about 1 ms a request, 30 million ms included, US$ 0.02 per million ms | US$ 2 |
+| D1 rows written: 191 million, 50 million included, US$ 1 per million | US$ 141 |
+| D1 rows read: about 490 million, 25 billion included | US$ 0 |
+| R2 reads: 93 million, 10 million included, US$ 0.36 per million | US$ 30 |
+| Bandwidth for recordings (R2 and Workers have no egress fee) | US$ 0 |
+| **Total, before storage** | **about US$ 220** |
+
+**Does it hold?**
+
+- **The Worker: yes.** Workers Paid has no limit on requests a second; 230 to 500 a second is small for Cloudflare.
+  A round is about 1 ms of CPU, against 30 seconds allowed.
+- **R2 and recordings: yes.** About US$ 30 a month in reads; the bandwidth is free.
+- **D1 storage: no, after about 2 days.** 4.4 GB a day fills the 10 GB database, and paying does not raise it. The
+  account's 1 TB of D1 would last under 8 months even across many databases.
+- **One D1 database at the busiest hour: at its edge.** About 580 queries a second is close to the 1,000 a second
+  Cloudflare gives for a database whose queries take 1 ms, and its page warns that the overhead of each request lowers
+  that. Bursts would make answers slow and then fail. Saving progress makes about 70% of those queries.
+- **Reminders: no, if many turn them on.** The cron sends at most 40 every 10 minutes, 5,760 a day. If a third of the
+  learners want one, most arrive hours late. On Workers Paid a run may make 10,000 outgoing requests and use 30
+  seconds of CPU, so a larger batch fixes it (a code change, section 6).
+- **Sign-up by email: Resend Pro.** Keeping 100,000 daily learners means new ones every month; at 10,000 sign-ups a
+  month, all by code, plus 3% of the learners signing in again, it is about 17,000 emails a month, inside Pro's 50,000.
+
+### 9.6 Should the 5-minute save change?
+
+At case C the save is about 30% of the requests, 87% of the rows written and 70% of the database's queries at the
+busiest hour. How often it runs does not change the storage: a rating takes the same bytes in a big batch or a small
+one. Proposals, none of them made now:
+
+| Proposal | Rounds in an hour | Case C: requests a day | D1 rows written a day (cost a month) | D1 queries a second at the busiest hour | What the learner gives up |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Today: at most 4 minutes after a change, every 5 minutes in use | about 15 | 4.9 million | 6.4 million (US$ 141) | about 580 | Nothing |
+| **A. No look for news every 5 minutes, and send when 50 changes wait or 15 minutes after the first**, plus at opening, on return and as the app leaves the screen (both as today) | about 6 | 4.0 million | 3.0 million (US$ 41) | about 330 | An iPhone that the system closes without the app leaving the screen keeps up to 15 minutes of answers on the phone until the next opening (today 4). They are lost only if the phone is also lost then |
+| B. Only at opening, on return and as the app leaves the screen | about 3 | 3.7 million | 1.9 million (US$ 8) | about 250 | The same, for a whole session |
+
+The 5-minute look for news exists so that a second phone sees what the first did. The owner chose to show the account
+copy as a **backup for changing phones**, not as syncing between phones (0114), so looking at opening and on return to
+the screen is enough. **Recommended: A, when the trigger in 9.8 is reached.** It keeps every answer, keeps the
+recovery point within 15 minutes, and halves the cost of saving.
+
+Two smaller savings in each batch: the upload counter is one write in four (a per-day counter in the session row, or
+a count only after the first 100 uploads of a day, would remove most of it), and the index that finds a batch by its id
+is another.
+
+### 9.7 Does the architecture have to change?
+
+**Not for the Worker, R2, static assets, sessions, releases or email.** They grow by paying: Workers Paid at US$ 5 a
+month, Resend Pro at US$ 20, then usage-based prices that stay near US$ 220 a month at 100,000 daily learners.
+
+**Yes for where the progress history lives.** Today it is one append-only table in the one D1 database, growing about
+420 bytes per rating forever. In order:
+
+1. **Make it smaller.** A rating's `before` is the previous rating's `after`, so it need not be stored twice; older
+   batches can be kept compressed (gzip turned 397 bytes of rating JSON into 77); usage days can be kept 30 to 90 days
+   (backlog item 4). About 5 times more learners per database: 10 GB holds about a million learner-days.
+2. **Fold old batches.** Batches older than a few weeks become one row per account (each card's latest state and the
+   compressed answers). The number of rows stops growing with time; their bytes grow much more slowly.
+3. **Take progress out of the shared database.** One SQLite Durable Object per learner (each its own small database
+   with one writer: no shared hot spot and no 10 GB for everyone; on Paid, 1 million requests included then US$ 0.15
+   per million, storage US$ 0.20 per GB-month against D1's US$ 0.75), or the compressed history in R2 per learner and
+   month. D1 keeps accounts, sessions, releases and usage. This removes both the 10 GB limit and the one-database
+   limit for progress, and the progress endpoint keeps its contract, so phones need no change.
+4. **Recordings without a session lookup.** Each clip reads the session from D1: 60 reads per learner-day and one
+   query per clip at the busiest hour. Serving clips as static assets (section 6) or with a short-lived signed address
+   removes it.
+
+When each is needed: steps 1 and 2 carry case A with churn (growing to about 3,000 daily learners: about 24 GB in a
+year as stored today, about 5 GB after step 1) through the first year on one database. Case A without churn needs step 3 by about month 8, case B by month 3, case C from the
+start.
+
+### 9.8 What to do, and when
+
+The cheapest path, in order: stay free while small (US$ 0); **Workers Paid** the moment a limit comes close (US$ 5 a
+month, no code: it removes the daily request limit, raises D1 to 10 GB and 50 million writes a month, and gives every
+request 30 seconds of CPU, which also fixes Admin › Usage); **Resend Pro** when email sign-ups pass the free 100 a day
+(US$ 20); then three code changes that cost nothing to run (proposal A of 9.6, usage days kept 30 to 90 days, larger
+reminder batches); then a smaller progress history (steps 1 and 2 of 9.7); and only past about 8,000 daily learners of
+an hour, progress in a database per learner (step 3). At 10,000 daily learners that path costs about US$ 30 to 40 a
+month in all, Resend included; at 100,000, about US$ 150 to 250.
+
+None of this is done now (0043). Each row starts at its trigger and gets its own decision record. D1's size and rows
+written are on the Cloudflare dashboard; Admin › Usage shows daily learners.
+
+| Trigger | Do | Cost after |
+| --- | --- | --- |
+| **Before any public launch** (press, a post that may spread) | Google client out of Testing ([0028](../decisions/0028-google-testing-until-privacy-page.md)); Workers Paid, ready to switch on; a daily sign-up cap set in Admin › Overview ([0045](../decisions/0045-sign-up-red-button.md)) as a brake | US$ 0 to 5 |
+| More than about 50 sign-ups by email in a day, or 2,500 in a month | Resend Pro | US$ 20 |
+| D1 at 250 MB, or about 1,000 daily learners of an hour (writes at 64% of free) | Workers Paid (amends [0026](../decisions/0026-free-tiers-only.md)); proposal A of 9.6; usage days kept 30 to 90 days | about US$ 5 |
+| D1 at 3 GB, or about 3,000 daily learners | Steps 1 and 2 of 9.7 | about US$ 5 to 10 |
+| D1 at 5 GB, or about 8,000 daily learners | Start step 3 of 9.7; it has to be live before 10 GB, about two months later at that pace | about US$ 10 to 30 |
+| About 300 learners with reminders on | The reminder changes of section 6 | US$ 0 |
+| D1 at about 300 queries a second at the busiest hour, or about 50,000 daily learners | Step 4 of 9.7 | lower |
+
+### 9.9 How these numbers were made, and what was not checked
+
+- Requests and D1 work per round were counted from the code (`apps/learner/src/lib/progress-sync.ts`,
+  `worker/src/progress.ts`, `worker/src/auth.ts`, `worker/src/objects.ts`), not measured on the live site. Launches,
+  installs and usage uploads are section 2's measurements.
+- Bytes per rating: synthetic ratings shaped like `ReviewChange` (random cards, memories and times) in SQLite with
+  migration 0009's schema. Real ratings may compress a little better.
+- CPU: the shared `parseBatch` and the JSON work timed in Node 22, not on the Worker.
+- The busiest hour assumes half of each day's use in three evening hours, as for a mostly Brazilian audience. A
+  spread across time zones lowers every per-second number.
+- 100 ratings and 30 new clips a day are assumptions. D1 writes and storage grow in proportion to ratings: at 50
+  ratings a day, every date in 9.3 to 9.5 that depends on storage is about twice as far away.
+- The ~1,000 queries a second for one database is Cloudflare's rule for 1 ms queries; Fluent's real query times on D1
+  were not measured.
+- No learner data was read for this section: every size comes from synthetic data.
+
+## 10. When the server says no: how phones try again (16 December 2026)
+
+The owner's goals: heavy, legitimate use goes unnoticed by learners; nothing is lost unless the app is deleted; and
+the server is never hammered. The owner's proposal: a refused or failed upload keeps its data for the next try, and
+after three failures in a row the phone stops trying for 12 hours (a circuit breaker). This section compares it with
+what `main` does and proposes a refinement. Nothing is changed now.
+
+### 10.1 What `main` does today
+
+| Upload | Normal pace | After a failure | What the phone keeps |
+| --- | --- | --- | --- |
+| Progress rounds ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md)) | About every 4 minutes in use | 30 seconds, doubling up to 15 minutes, for as long as the app is open. `429` waits the server's `Retry-After` (at least 60 seconds); `400`, `409` and `413` wait an hour; `401` stops until the learner signs in; offline waits for the connection | Every change, in IndexedDB, until the server confirms it. No limit |
+| Usage statistics and faults ([0011](../decisions/0011-usage-statistics.md), [0116](../decisions/0116-faults-reach-admin-health.md)) | Once a day; a fault an hour after the last upload | 2, 4, 8 minutes and so on, up to 6 hours. `429` is treated like any failure, its `Retry-After` unread; `401` waits an hour, `409` a day. Android also retries after the app closes (Background Sync) | Unsent days for 45 days, every day for 90 |
+| The Worker | | A D1 error, including D1's free daily limit, becomes a plain `500` with no `Retry-After`. The per-network limiter answers `429` with `Retry-After: 60`. Past the free 100,000 requests, Cloudflare answers with its own error 1027 | |
+
+So the second goal is met today: a failure never drops data (usage days only after 45 days). The gaps: no random
+spread in any wait; progress retries every 15 minutes for as long as the app stays open; usage ignores `Retry-After`;
+and the Worker never tells phones how long to wait when D1 is out, which is the most likely outage on the free plan
+and lasts until 00:00 UTC.
+
+### 10.2 The proposal's risks
+
+| Risk | Why | Answer |
+| --- | --- | --- |
+| 12 hours is too long for progress | The account copy is the backup. With today's 30, 60 and 120 seconds, three failures take three and a half minutes, so a five-minute problem after a release would stop every backup for 12 hours | 12 hours suits usage statistics, which go once a day anyway. For progress, pause about an hour, and try once more at the next opening and on Save now |
+| Everyone comes back at once | An outage that starts for everyone at the same moment (a bad release, D1's daily limit) opens every phone's breaker within the same minutes, and 12 hours later they all try together: the rush that caused it | Spread every wait at random: 10 to 14 hours for usage, 45 to 75 minutes for progress, and a random part in each backoff step |
+| Not every failure is the server's | Offline is not a failure of the server. `400` means this release's batch is refused, which only a new release fixes. `401` means signing in. `429` and `503` say when to come back | Count only `5xx`, `429` and timeouts toward the three. Never count offline. `400`, `409` and `413` keep the batch and wait for a new release. Always obey `Retry-After`, plus a random part |
+| D1's free limit resets at 00:00 UTC, which is 21:00 in Brasília, inside the evening peak | Once the day's writes are used, every save fails until 21:00, and phones cannot tell | The Worker recognises D1's limit error and answers `503` with `Retry-After` until 00:00 UTC plus a random 0 to 30 minutes; phones obey it, so nobody has to guess |
+| A release with a bug refuses good batches | Each phone tries the refused batch again every hour | Keep the batch (as today); the fixed release sends it. A `400` never opens a long pause |
+| Storage on the phone grows during a pause | Progress: about 420 bytes per rating, about 40 KB for a 12-hour pause, about 1.3 MB for a month offline. Usage: about 2 KB a day | No limit for progress: a limit would lose answers. Usage keeps its 45 days |
+| iOS deletes the storage | Safari deletes a website's storage after 7 days without use; a Home Screen app is exempt | The waiting changes go with the whole history, like an uninstall. That is why progress is kept in the account. The phone already records whether its storage is persistent |
+| The learner cannot tell a pause from a save | A pause must never look like "saved" | Settings › Account & backup shows Last saved and when the next try is; after a week without saving, the backup reminder ([0089](../decisions/0089-a-backup-reminder-on-all-done.md)) appears, as today |
+| A stored pause with a wrong clock never ends | A "next try" saved far in the future by a wrong clock | Treat a next try more than a day away as now (usage already does, in `due()`) |
+
+### 10.3 Recommended rules
+
+One small module for every upload (progress, usage, faults, a report), so the rules are the same everywhere:
+
+1. **Keep everything until the server confirms it**, as today.
+2. **Read the answer before counting it**: offline waits for the connection; `401` waits for sign-in; `400`, `409`,
+   `413` keep the data and wait for a new release; `429` and `503` wait `Retry-After` plus up to 20% more at random;
+   `5xx` and timeouts count as failures.
+3. **Back off with a random spread.** Progress: 30 seconds doubling to 15 minutes; after three failures in a row,
+   pause 45 to 75 minutes; the next opening and Save now try once. Usage and faults: 2 minutes doubling to 6 hours;
+   after three failures in a row, pause 10 to 14 hours, as the owner proposed.
+4. **A brake on the server.** The Worker answers `503` with `Retry-After` when D1 reports its daily limit, and when
+   the owner sets a Worker variable that pauses uploads (one command, no release). This is the only brake that works
+   for every phone at once.
+5. **Count the pauses.** `sync.paused` and `usage.paused` counters show in Admin › Health how often breakers open.
+
+What it saves at case C during a full outage: about 17,000 learners in the busiest hour, trying every 15 minutes
+today, send about 70,000 requests an hour that cannot succeed. With the pause and the server's `Retry-After`, about
+17,000 an hour and then almost none. Neither number is a danger to Cloudflare; the gain is that the database is not
+asked again the minute it comes back.
+
+## 11. Report an issue with details, and what the statistics show (proposal, 16 December 2026)
+
+### 11.1 Report an issue
+
+Today Settings › About › Report an issue opens a new issue on GitHub with the phone, the release and the browser
+filled in ([0044](../decisions/0044-share-fluent.md)). Nothing reaches the server, so the owner cannot match an issue
+to the statistics and faults of the learner who wrote it. The GitHub repository is public: nothing that names the
+learner may go there.
+
+Proposal (backlog item 9a; it needs its own decision record, a migration and copy in the four languages):
+
+- **On the tap**, before GitHub opens: the phone stores and sends its waiting usage statistics and faults at once,
+  then sends one report, `POST /api/v1/reports`. The Worker stores it under the account and answers a short random
+  report id, such as `R-7K4Q`, which goes into the GitHub form. Offline, the phone makes the id itself and sends the
+  report with the next upload. Two requests per report, about three rows written.
+- **What a report holds: the last 5 minutes**, kept only in the page's memory (at most 300 events), never sent
+  unless the learner reports:
+  - the screens visited, with times (study, Listen, Library, Settings › Appearance);
+  - the controls used, by name (`listen.play`, `settings.appearance`); an answer as "answered", never its grade;
+  - faults as 0116 records them (kind, name, place in the code, release) and each one's stack as file and line,
+    without the error's message, which can hold the learner's own text;
+  - the phone: user agent, screen and text size, language, Day or Night, Home Screen app or browser, online or not,
+    storage used, the service worker's state, the release, the last save to the account and how many changes wait,
+    the audio's state;
+  - what the learner saw: the screen's name and, on Study, the catalog card's id (catalog cards are public).
+- **Never in a report**: a rating, a card's memory, a personal expression or its note (the rule in `AGENTS.md` and
+  0114), the email address, or a screenshot. A web app cannot take one without asking the learner on most phones, and
+  one would show private notes.
+- **Limits**: 32 KB per report, 5 reports a day per account, kept 180 days, deleted with the account. Admin › Health
+  lists reports and finds one by its id, next to that learner's faults.
+- **Consent**: the report screen says what is sent, with a switch "Send technical details", on by default. It does not
+  depend on Share usage statistics (0044, 0116), because the learner is asking for help at that moment. With it off,
+  only the id and the release go. The privacy page says so in the four languages.
+
+Cost: nothing on a normal day. A report costs less than one learner's five minutes of saving progress.
+
+### 11.2 What the statistics already show, and a heat map
+
+Today each phone counts about 117 named events a day ([`usage-notes.ts`](../../packages/shared/src/usage-notes.ts)):
+answers by grade and by swipe, button or key, cards turned, clips played, Listen's actions, every setting changed,
+installs, shares, backups, reminders, plus timings (thinking time, slow frames, launch) and faults. Admin › Usage adds
+them up per day and platform, so it already says which study, Listen and settings features are used most. It does
+not count which screens are opened or every button.
+
+A heat map, cheaply: count `screen.<route>` (each screen opened) and `tap.<control>` (each named control) in the
+same daily row as the other counters. No new request and no new table; about 40 more names, a few hundred bytes a
+day. Admin › Usage shows them ranked per screen. Tap positions (x and y) are not recommended: they differ with every
+phone size, take more room, and can tell what was on the screen.
+
+Sending statistics every 5 minutes is not recommended: one upload a day costs one request and about 5 rows written,
+while every 5 minutes would add about 12 requests and 60 rows written per learner per day, doubling D1's writes (9.1)
+for numbers that are read a day at a time. The flush when a learner reports an issue (11.1) covers the moment the
+owner needs them at once. Admin › Usage itself needs Workers Paid or sums in SQL past about 15 daily learners
+(section 5).
+
 ## Sources
 
 - Workers limits: <https://developers.cloudflare.com/workers/platform/limits/>
@@ -183,3 +547,8 @@ roughly US$ 100 to 150 a month.
   <https://developers.cloudflare.com/changelog/post/2026-09-01-d1-free-tier-limit-enforcement/>
 - R2 pricing: <https://developers.cloudflare.com/r2/pricing/>
 - Workers Logs: <https://developers.cloudflare.com/observability/pricing/>
+- Read again on 16 December 2026 for section 9: D1 pricing and limits (above, including "each individual D1 database
+  is inherently single-threaded"), Workers pricing and limits (above), R2 pricing (above; its storage price rises on
+  1 January 2027), Durable Objects pricing: <https://developers.cloudflare.com/durable-objects/platform/pricing/>
+- Resend plans and limits, read on 16 December 2026: <https://resend.com/docs/knowledge-base/what-is-resend-pricing>,
+  <https://resend.com/docs/knowledge-base/account-quotas-and-limits>
