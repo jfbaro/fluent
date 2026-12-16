@@ -1,7 +1,9 @@
 # 0140 Data kept for a set time, and cleaned every night
 
-**Status.** Proposed. Recorded on 16 December 2026. The two retention times are the owner's choice; the rest is a
-proposal the owner decides on before it is built. When built, it amends
+**Status.** Accepted in part. Recorded on 16 December 2026. Decided by the owner: usage statistics kept 30 days,
+issue reports kept 3 months, and a cleanup that runs by itself, is safe to run again and leaves no garbage. Still
+proposed: the progress checkpoint and the exact design of the cleanup below, which the owner approves before they are
+built. When built, it amends
 [0114](0114-progress-is-kept-in-the-learners-account.md) (every answer kept for as long as the account exists),
 [0011](0011-usage-statistics.md) and [0066](0066-admin-shows-who-comes-back.md), and does backlog item 4 for these
 tables.
