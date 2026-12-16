@@ -145,6 +145,8 @@
   --fs-numeral: 72px; /* the Progress estimate */
   --fs-numeral-sm: 58px; /* the download percentage */
   --fs-title: 34px; /* sheet and state titles */
+  --code-height: 48px; /* minimum tap area across all six digits */
+  --code-digit-max: 14vw; /* tabular digits fit even at double text size on a 320 pt phone */
   --fs-heading: 28px; /* section headings */
   --fs-list-title: 24px; /* expression names in lists */
   --fs-bar: 23px; /* top bar title */

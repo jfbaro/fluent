@@ -5,6 +5,7 @@
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
+  import { ApiFailure } from '../lib/api.ts';
   import { app } from '../lib/app.svelte.ts';
   import { mailboxFor } from '../lib/mailbox.ts';
   import { t } from '../lib/i18n.svelte.ts';
@@ -20,6 +21,7 @@
   let busy = $state(false);
   let focused = $state(false);
   let error = $state('');
+  let retry = $state(false);
   let input: HTMLInputElement | undefined = $state();
   const digits = $derived(Array.from({ length: CODE_LENGTH }, (_, i) => code[i] ?? ''));
   let check: HumanCheck | undefined = $state();
@@ -49,6 +51,7 @@
   /** The field holds only the code, and a whole code signs in at once */
   function take(value: string) {
     code = value;
+    retry = false;
     error = '';
     if (code.length === CODE_LENGTH) void submit();
   }
@@ -70,7 +73,8 @@
 
   async function submit(e?: SubmitEvent) {
     e?.preventDefault();
-    if (code.length !== CODE_LENGTH || busy) return;
+    if (code.length !== CODE_LENGTH || busy || resending) return;
+    error = '';
     busy = true;
     try {
       await app.verify(app.pendingEmail, code);
@@ -78,15 +82,20 @@
       // Sign-up was paused after this code was sent: Sign in says so (decision 0045).
       if (app.signUpRefused) return router.go('/sign-in', { replace: true, direction: 'back' });
       error = signInError(err);
-      code = '';
-      input?.focus();
+      // No answer is different from a rejected code. Only an explicit retry sends it again.
+      retry = err instanceof ApiFailure && err.status === 0;
+      if (retry) input?.blur();
+      else {
+        code = '';
+        input?.focus();
+      }
     } finally {
       busy = false;
     }
   }
 
   async function resend() {
-    if (wait > 0 || resending) return;
+    if (wait > 0 || resending || busy) return;
     resending = true;
     try {
       const token = app.signInOptions?.humanCheck ? await check?.token() : undefined;
@@ -96,6 +105,7 @@
       }
       await app.requestCode(app.pendingEmail, token ?? null);
       now = Date.now();
+      take('');
       toast(t('codeResent'));
     } catch (err) {
       now = Date.now();
@@ -139,7 +149,8 @@
           onpaste={onPaste}
           onfocus={() => (focused = true)}
           onblur={() => (focused = false)}
-          aria-invalid={!!error}
+          readonly={busy}
+          aria-invalid={!!error && !retry}
           aria-describedby={error ? 'code-error' : undefined}
         />
         {#each digits as d, i (i)}
@@ -147,11 +158,16 @@
         {/each}
       </label>
       {#if error}<p class="error" id="code-error" role="alert">{error}</p>{/if}
-      <button class="btn-primary submit" type="submit" disabled={busy || code.length !== CODE_LENGTH} aria-busy={busy}>
-        {busy ? t('checkingCode') : t('signIn')}
+      <button
+        class="btn-primary submit"
+        type="submit"
+        disabled={busy || resending || code.length !== CODE_LENGTH}
+        aria-busy={busy}
+      >
+        {busy ? t('checkingCode') : retry ? t('tryAgain') : t('signIn')}
       </button>
       <HumanCheck bind:this={check} siteKey={app.signInOptions?.humanCheck?.siteKey ?? null} />
-      <button type="button" class="btn-text link" onclick={resend} disabled={wait > 0 || resending}>
+      <button type="button" class="btn-text link" onclick={resend} disabled={wait > 0 || resending || busy}>
         {wait > 0 ? resendLabel(wait) : t('resendCode')}
       </button>
       <!-- Said once when a new code can be asked for, not every second of the countdown -->
@@ -192,12 +208,17 @@
   .boxes {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    flex: none;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 8px;
   }
   .hidden-input {
     position: absolute;
     inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    margin: 0;
     opacity: 0;
     font-size: 16px; /* 16px or more stops iOS from zooming into the field */
     caret-color: transparent;
@@ -206,10 +227,13 @@
   .box {
     display: grid;
     place-items: center;
+    width: 100%;
+    min-height: var(--code-height);
     aspect-ratio: 1 / 1.12;
     border-radius: 14px;
     background: var(--field);
-    font-size: var(--fs-heading);
+    font-size: min(var(--fs-heading), var(--code-digit-max));
+    line-height: 1;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
     border: 1.5px solid transparent;
@@ -226,6 +250,9 @@
     margin-top: 38px;
   }
   .link {
+    flex: none;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     align-self: center;
     margin-top: 18px;
     font-size: var(--fs-row);
