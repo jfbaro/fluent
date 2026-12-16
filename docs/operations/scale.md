@@ -1133,6 +1133,51 @@ can move to a Durable Object later without any caller changing.
 
 Steps 2 to 5 each need their own decision record when built; 0154 and 0155 hold the rules they must keep.
 
+## 15. Progress in a store per learner from the start? (16 December 2026)
+
+The owner asked why progress does not move to a small database per learner (a SQLite Durable Object) now, instead of
+at about 12,000 daily learners (step 3 of 9.7, "step A" in the cost deck). Facts read on 16 December 2026: SQLite
+Durable Objects exist on Workers Free (100,000 requests, 100,000 rows written a day, 5 GB in all) and on Paid
+(1 million requests, 50 million rows written, 5 GB included, then the prices of section 9); each object restores to
+any moment of the last 30 days on its own; there is no query across objects.
+
+**What the move is.** The server side of saving progress is small: `worker/src/progress.ts` (128 lines, four
+queries on `progress_batches`). The same queries run inside a `ProgressStore` object named after the account, without
+the `user_id` column; the Worker checks the session in D1 as today and passes the request to the learner's object. The
+phone, the format (`packages/shared/src/progress-sync.ts`) and decisions 0114 and 0115 do not change.
+
+**Moving needs no data migration.** A phone already handles a server that lost its history: when the batch at its
+cursor is missing, the server answers with a reset and the phone sends everything again (0114). A new, empty object
+gives exactly that answer, so every phone refills its own store by itself, at its next save. Today only testers have
+progress on the server, so now is the cheapest moment; with real learners it still works, but every phone re-sends
+its whole history on the same day.
+
+| | Shared D1 (today) | A store per learner |
+| --- | --- | --- |
+| Size limit | 10 GB for everyone: about 12,000 daily learners of an hour, even with the checkpoint | 10 GB per learner; no shared wall |
+| Writers | One for all learners (about 1,000 queries a second) | One per learner; learners never wait for each other |
+| Checkpoint and 35 days (9.7a) | A nightly cron in slices with a lease, for all learners at once (12) | Done inside the learner's own object as it saves: no cron, no lease, no slices for progress |
+| Daily limit of 400 saves | A counter row in D1 for each save | Kept in the object: one write less a save |
+| Deleting an account | `ON DELETE CASCADE` | One call to the object to delete all its storage, in the account deletion step (safe to repeat) |
+| Restoring | Time Travel: the whole database, every learner, any minute of 30 days | Any one learner, any moment of 30 days; the phone's reset path handles either |
+| Changing the table later | One migration file for all | Each object updates its own table when it next opens (a small versioned step in the object's code) |
+| Tests and local work | Node tests on SQLite; one browser test reads D1 directly | The same SQL can be tested the same way; that browser test and the staging check (`tools/release/check-account.mjs`, which clears the test learner's progress) need a small staging-only route instead of SQL on D1 |
+| Looking across learners | Possible, but forbidden for progress (0114) | Impossible, which matches the rule |
+| Cost | Included up to about 10,000 daily learners | The same: included up to about 10,000; at scale each row written costs the same US$ 1 per million |
+| On Workers Free | Progress fills the 500 MB database at about 700 learners of an hour | Progress gets 5 GB; the free requests (100,000 a day, about 2,500 learners of an hour) become the first limit |
+
+**Effort.** About 3 to 5 days of careful work (rough): the object, its versioned table, moving the checkpoint of
+9.7a into it, account deletion, the staging route, the tests, and a decision record amending 0114. Done later, the
+same work plus the day every phone re-sends its history, and the checkpoint and cleanup built once for D1 and then
+again for the object.
+
+**Recommendation: build it before the public launch, together with the checkpoint (9.7a).** Building the
+checkpoint on D1 first and moving it later is the same work twice. It removes step A from the roadmap: the only
+architecture change left before 1,000,000 daily learners is step B (usage statistics and sessions out of D1, at about
+100,000). Accounts, sessions, sign-in, usage statistics and issue reports stay in D1, where the admin needs to see
+across accounts. It goes against the owner's earlier rule of no app changes for scale (13 December), so it is the
+owner's choice.
+
 ## Sources
 
 - Workers limits: <https://developers.cloudflare.com/workers/platform/limits/>
@@ -1166,3 +1211,5 @@ Steps 2 to 5 each need their own decision record when built; 0154 and 0155 hold 
   <https://resend.com/docs/dashboard/emails/send-test-emails>, quotas and limits (above); Telegram bots
   <https://core.telegram.org/bots/faq>; WhatsApp pricing <https://developers.facebook.com/docs/whatsapp/pricing/>;
   Pushover <https://pushover.net/pricing>; ntfy <https://docs.ntfy.sh/publish/>.
+- Read on 16 December 2026 for section 15: Durable Objects pricing (above, including the Free plan's SQLite limits) and
+  SQLite storage with point-in-time recovery <https://developers.cloudflare.com/durable-objects/api/sql-storage/>.
