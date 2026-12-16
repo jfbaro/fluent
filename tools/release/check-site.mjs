@@ -170,7 +170,7 @@ async function saveProgress(page) {
   await openTab(page, 'Settings');
   let failure = null;
   try {
-    await page.locator('.row', { hasText: 'Account' }).first().click();
+    await page.locator('.account').click();
     await page.waitForURL('**/settings/account');
     const [answer] = await Promise.all([
       page.waitForResponse((res) => res.url().endsWith('/api/v1/progress/sync'), { timeout: 30_000 }),
