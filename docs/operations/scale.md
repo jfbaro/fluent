@@ -371,8 +371,8 @@ month, Resend Pro at US$ 20, then usage-based prices that stay near US$ 220 a mo
 1. **Make it smaller.** A rating's `before` is the previous rating's `after`, so it need not be stored twice; older
    batches can be kept compressed (gzip turned 397 bytes of rating JSON into 77); usage days can be kept 30 to 90 days
    (backlog item 4). About 5 times more learners per database: 10 GB holds about a million learner-days.
-2. **Fold old batches.** Batches older than a few weeks become one row per account (each card's latest state and the
-   compressed answers). The number of rows stops growing with time; their bytes grow much more slowly.
+2. **Fold old batches.** Keep each account's latest position in one checkpoint and delete batches older than 35
+   days (the owner's proposal; what must survive for it to be safe is in 9.7a). Storage stops growing with time.
 3. **Take progress out of the shared database.** One SQLite Durable Object per learner (each its own small database
    with one writer: no shared hot spot and no 10 GB for everyone; on Paid, 1 million requests included then US$ 0.15
    per million, storage US$ 0.20 per GB-month against D1's US$ 0.75), or the compressed history in R2 per learner and
@@ -382,9 +382,64 @@ month, Resend Pro at US$ 20, then usage-based prices that stay near US$ 220 a mo
    query per clip at the busiest hour. Serving clips as static assets (section 6) or with a short-lived signed address
    removes it.
 
-When each is needed: steps 1 and 2 carry case A with churn (growing to about 3,000 daily learners: about 24 GB in a
-year as stored today, about 5 GB after step 1) through the first year on one database. Case A without churn needs step 3 by about month 8, case B by month 3, case C from the
-start.
+When each is needed: with steps 1 and 2 (9.7a) one database holds about 20,000 learners of an hour a day, so case A
+stays on it through its first year, with or without churn. Case B passes 20,000 in month 2 without churn and in about
+month 6 with it, and needs step 3 then; case C needs it from the start.
+
+### 9.7a Keeping only the latest position (the owner's proposal, 16 December 2026)
+
+The owner proposed: once the server holds an account's most recent state, delete that account's older history and
+keep only the latest position, since Fluent offers no way back in time. It is the right direction, and it is safe for
+the most important thing, each card's schedule. It is not safe as it stands for six other things, because of one
+fact: **the server's copy is what a new phone or a reinstall is rebuilt from.** The phone that studied keeps its whole
+history in IndexedDB whatever the server deletes, so nothing changes on it; what changes is what a restored phone
+shows. Checked against the code:
+
+| What | Reads | With the latest position only | What must be kept |
+| --- | --- | --- | --- |
+| Each card's schedule ([0115](../decisions/0115-one-rule-for-progress-conflicts.md)) | The memory after the card's latest remaining answer | Safe | The latest answer per card |
+| Undo | "An undo that removes the most recent answer brings back the one before it" (0115) | Breaks for an undo that reaches the server late (a phone that went offline right after an answer and its undo): the answer before is gone | The latest answer **with its `before`**, which is exactly the memory of the answer before it. No extra row needed |
+| Undone answers stay undone | An undo is kept so a phone that still had the answer cannot bring it back (0115) | Breaks: an old phone sending everything again (the reset path) brings undone answers back | Every undo, as `(card, time)`: about 30 bytes each |
+| Deleted expressions stay deleted | The deletion is the latest change (0115) | Breaks if the deletion is dropped: an old phone brings the expression back | Each deletion as a marker, and the latest of each hide and study setting |
+| The learner's level ([0082](../decisions/0082-new-cards-at-the-learners-level.md)) | `levelFromHistory`: every card's **first** answer, in order | Breaks: a restored phone starts placement again at "very difficult" | Each card's first answer (card, time, grade): about 20 bytes each, at most one per catalog card |
+| Progress (`progress.ts`) | Answers of the last 30 days at most (Today, 7 and 30 days, recall, days and time studied); Coming up reads the schedules; the estimates are their own changes | Breaks: the charts start empty | The raw answers of the last **35 days** (30 plus room for time zones and late phones) |
+| Listen's misses and By heart, the profile, the share invitation | Per card: when it was last missed, how it was last rated, how often it was missed | Breaks: Listen's list starts empty | A small summary per card (misses, last miss, last grade), checked against `listen-selection.ts` and `profile.ts` when it is built |
+| A second phone or a reinstall with an old cursor | The batch under its cursor (`cursorId`) | Today a missing cursor batch means the server lost data, so the phone **sends its whole history again**: storage grows back at once | A new answer, "folded": the phone merges the checkpoint and sends only what it has not sent. That is a new format (`PROGRESS_FORMAT` 2); a phone on format 1 stops at it and waits for the update, as it already does for any newer batch |
+
+**The safe form: a checkpoint per account, then delete only old batches.**
+
+1. **Who builds it.** The phone, which already merges by 0115's rule; the Worker keeps never merging. When nothing
+   waits in its queue and it has read every batch up to its cursor, a phone sends a checkpoint: each card's latest
+   answer (with `before`) and first answer, every undo, the latest hide, expression (or its deletion) and setting, the
+   35-day answers it holds, the per-card summary, and `upTo`, the cursor it covers. Compressed, one row per account
+   (several rows past D1's 2 MB per row).
+2. **What the Worker checks.** The shape (as for any batch), that `upTo` is a batch it holds, and that the checkpoint
+   is not smaller than the last one where it cannot be (fewer first answers, fewer undos, fewer deletions). A bug on
+   one phone must never erase history.
+3. **One transaction.** In one D1 `batch()`, which D1 runs as a single transaction: store the checkpoint, then delete
+   the account's batches with `seq <= upTo` **and** older than 35 days. A batch another phone pushes meanwhile gets a
+   higher `seq` and is never touched. The previous checkpoint is kept until the next one replaces it.
+4. **How often.** At most once a week per account. Deleting a row costs a write for the row and each index entry, so
+   folding writes each batch's three rows a second time: about +18 rows written per learner-day with proposal A of
+   9.6 (6 rounds an hour), about +42 with today's 15.
+5. **A new phone** reads the checkpoint first, then the batches after `upTo`, and merges both by 0115's rule; the
+   same answer met twice is kept once.
+
+**What it saves.** A learner's server copy stops growing with time: the last 35 days of batches (about 1.5 MB at an
+hour a day, as stored today) plus a checkpoint of about 100 to 200 KB compressed once most of the catalog has been
+seen. About **1.5 to 1.7 MB per active learner, bounded**, against about 16 MB more every year today. With the
+smaller batches of step 1 the 35 days shrink about five times, to about 0.5 MB in all.
+
+| Database size after a year | Today | Checkpoint, batches as today | Checkpoint plus step 1 |
+| --- | ---: | ---: | ---: |
+| Case A, 12,000 daily learners | about 95 GB | about 20 GB | **about 6 GB, 7 with usage days kept 30 days: one database is enough** |
+| Case A with churn, about 3,000 (and 9,000 who stopped, about 100 KB each) | about 24 GB | about 6 GB | about 2.5 GB |
+| Case B or C, about 100,000 | grows 4.4 GB a day | about 165 GB | about 50 GB: still needs step 3 |
+
+So the owner's idea, in this form, carries case A through its first year on one database at no extra cost, and makes
+every later case bounded instead of growing forever. It changes 0114's "every answer kept for as long as the account
+exists" to "every answer of the last 35 days, and what each card's schedule, level and Listen need from the older
+ones", which needs a decision record. Nothing is lost on the phone that studied.
 
 ### 9.8 What to do, and when
 
@@ -392,8 +447,7 @@ The cheapest path, in order: stay free while small (US$ 0); **Workers Paid** the
 month, no code: it removes the daily request limit, raises D1 to 10 GB and 50 million writes a month, and gives every
 request 30 seconds of CPU, which also fixes Admin › Usage); **Resend Pro** when email sign-ups pass the free 100 a day
 (US$ 20); then three code changes that cost nothing to run (proposal A of 9.6, usage days kept 30 to 90 days, larger
-reminder batches); then a smaller progress history (steps 1 and 2 of 9.7); and only past about 8,000 daily learners of
-an hour, progress in a database per learner (step 3). At 10,000 daily learners that path costs about US$ 30 to 40 a
+reminder batches); then a smaller progress history (steps 1 and 2 of 9.7); and only past about 15,000 daily learners of an hour, progress in a database per learner (step 3). At 10,000 daily learners that path costs about US$ 30 to 40 a
 month in all, Resend included; at 100,000, about US$ 150 to 250.
 
 None of this is done now (0043). Each row starts at its trigger and gets its own decision record. D1's size and rows
@@ -404,8 +458,8 @@ written are on the Cloudflare dashboard; Admin › Usage shows daily learners.
 | **Before any public launch** (press, a post that may spread) | Google client out of Testing ([0028](../decisions/0028-google-testing-until-privacy-page.md)); Workers Paid, ready to switch on; a daily sign-up cap set in Admin › Overview ([0045](../decisions/0045-sign-up-red-button.md)) as a brake | US$ 0 to 5 |
 | More than about 50 sign-ups by email in a day, or 2,500 in a month | Resend Pro | US$ 20 |
 | D1 at 250 MB, or about 1,000 daily learners of an hour (writes at 64% of free) | Workers Paid (amends [0026](../decisions/0026-free-tiers-only.md)); proposal A of 9.6; usage days kept 30 to 90 days | about US$ 5 |
-| D1 at 3 GB, or about 3,000 daily learners | Steps 1 and 2 of 9.7 | about US$ 5 to 10 |
-| D1 at 5 GB, or about 8,000 daily learners | Start step 3 of 9.7; it has to be live before 10 GB, about two months later at that pace | about US$ 10 to 30 |
+| D1 at 3 GB, or about 3,000 daily learners | Steps 1 and 2 of 9.7 (the checkpoint of 9.7a, with a decision record amending 0114) | about US$ 5 to 10 |
+| D1 at 5 GB after steps 1 and 2, or about 15,000 daily learners | Start step 3 of 9.7; it has to be live before 10 GB | about US$ 10 to 30 |
 | About 300 learners with reminders on | The reminder changes of section 6 | US$ 0 |
 | D1 at about 300 queries a second at the busiest hour, or about 50,000 daily learners | Step 4 of 9.7 | lower |
 
