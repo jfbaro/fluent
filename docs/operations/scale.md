@@ -718,6 +718,94 @@ next run, 10 minutes later, goes on from there. Days missed are caught up the sa
   checkpoint, return date or report without its account, a day's total that differs from a fresh computation of it.
 - Send a checkpoint twice, an older one after a newer one, and two at once from two phones: one row, the newest.
 
+## 13. The limits of this architecture, all in one place (16 December 2026)
+
+The owner asked, with the checkpoint and the cleanup of sections 9.7a and 12 in place: how many active learners,
+how many new ones a month, what else is hidden, and whether a sudden day of 100,000 sign-ins (Fluent on CNN, a craze
+among executives) would work, Google sign-in included. Everything below assumes Workers Paid; section 9.2 has the
+free limits.
+
+### 13.1 How many learners one Worker and one D1 database hold
+
+| | Learners of an hour a day | Learners of 15 minutes a day | What sets it |
+| --- | ---: | ---: | --- |
+| Today, nothing deleted | about 620 for a year | about 2,000 for a year | D1's 10 GB fill with progress |
+| Checkpoint and cleanup (9.7a, 12) | about 6,000 daily | about 15,000 daily | The last 35 days of batches as stored today |
+| Plus smaller batches (step 1 of 9.7) | **about 20,000 daily** | **about 45,000 daily** | D1's 10 GB |
+| Plus progress in a database per learner (step 3 of 9.7) | about 100,000 to 170,000 daily | more | One D1's queries a second at the busiest hour (sessions, clips) |
+| Past that | Hundreds of thousands | | Clips without a session lookup (step 4), D1's read replicas for reads; the Worker itself has no limit |
+
+**Accounts in total are not the limit.** A learner who stopped keeps only a checkpoint (about 20 KB after a few weeks
+of study, at most about 150 KB) and an account row: 10 GB holds, for example, 15,000 daily learners of an hour and
+more than 100,000 who stopped.
+
+### 13.2 How many new learners a month email allows
+
+Sessions last 180 days and every use renews them, on the server and in the cookie
+([0106](../decisions/0106-no-phone-stays-behind-in-silence.md) and `SESSION_TTL_MS` in `worker/src/auth.ts`). So a learner signs
+in once per phone: a code is needed again only for a new phone, a reinstall, a browser that cleared its storage, a
+sign-out or 180 days away. Assumed: 2% of active learners a month; 1.3 emails per sign-up by code (a second code, a
+typo). Executives often sign up with a work address on Microsoft 365, which cannot use Google sign-in, so the share by
+code may be higher than among consumers: 50% to 70% is assumed.
+
+| Resend plan | Emails | New learners a month, 50% by code | 70% by code | Limit on a single day |
+| --- | --- | ---: | ---: | --- |
+| Free | 3,000 a month, 100 a day | about 4,000 | about 3,000 | about 75 sign-ups by code |
+| **Pro, US$ 20** | 50,000 a month, no daily limit | **about 75,000** | **about 54,000** | None; overage US$ 0.90 per 1,000 up to 5 times the plan |
+| Pro, US$ 35 | 100,000 a month | about 150,000 | about 110,000 | Same |
+
+Re-sign-ins barely count: 2% of 20,000 active learners is about 500 emails a month.
+
+### 13.3 One day of 100,000 sign-ins
+
+Assumed: a quarter of the day in its busiest hour (25,000 sign-ins, about 7 a second), half by code, each new phone
+doing the first install of section 2 (36 requests, about 2.5 MB). Read in order: the first rows stop it first.
+
+| Part | Its limit | That day | What the learner sees when it is passed | Cheapest fix |
+| --- | --- | --- | --- | --- |
+| **Workers Free** | 100,000 requests a day | 3.6 million for installs alone | After about 2,700 new phones, **every request fails for everyone** until 21:00 in Brasília; installed phones keep studying offline | **Workers Paid before any launch** (US$ 5). The day then costs about US$ 1 in requests |
+| **D1 Free** | 100,000 rows written a day | About 12 per sign-up with Google, about 25 by code: about 1.8 million | Sign-ins fail after about 5,500 | Workers Paid; the day costs about US$ 2 |
+| **Fluent's own daily cap** on codes to new addresses ([0045](../decisions/0045-sign-up-red-button.md)) | 200 a day unless the owner changes it (up to 100,000) | 50,000 | A kind "sign-ups paused for today" screen; the owner gets an email; **Google sign-up is not capped** | Raise it in Admin › Overview before a launch. It is the brake that works: the red button pauses all sign-ups |
+| **Fluent's per-network limits** ([0014](../decisions/0014-open-sign-up-and-abuse-protection.md)) | 10 new addresses and 30 codes an hour per network; 20 sign-in requests a minute per network at each Cloudflare location | An office of executives behind one address, or a mobile carrier sharing one IPv4 address among many phones | A wait screen for some people on that network | Keep them (they stop abuse); if a launch is planned, raise the new-address limit, since Turnstile already proves a person |
+| **Google sign-in** | No "unverified app" screen or 100-user cap for the basic scopes Fluent asks (the cap is for sensitive scopes). But every app has a **new-user authorization rate limit** that depends on "application history, developer reputation, and riskiness"; past it Google shows `Error 403: rate_limit_exceeded` | 50,000 new Google sign-ins in a day, from a young app | Google's error page for some; signing in by code still works | Publish the Google client to "In production" (0028) early, watch the grant rate on Google's OAuth consent screen page, and ask Google for more (about 5 business days) before a planned launch |
+| **Resend** | 10 API requests a second per account; Pro 50,000 a month with overage up to 5 times | About 65,000 emails, about 4.5 a second in the busiest hour, more in its busiest minutes | A few codes wait for the one retry (`worker/src/resend.ts`); "Send again" works | Pro, and ask Resend for a higher rate before a launch |
+| **Email reaching the inbox** | Not a number: Gmail and Microsoft 365 slow down or file as spam a new domain that suddenly sends tens of thousands | 65,000 codes from `fluent.barolab.dev`, which sends a few dozen today | Codes arrive late or in spam, the most likely failure that day | Send steadily from now on so the domain has a history; check SPF, DKIM and DMARC; Resend's dedicated address (Scale plan) only if it happens |
+| Turnstile | Free plan: unlimited challenges | 100,000 | | |
+| Worker CPU | 30 seconds a request on Paid | Sign-in is HMACs and one call to Google: about a millisecond | | |
+| R2 and bandwidth | No egress fee; 10 million reads a month included | About 1.5 million reads, 250 GB sent | | If a tenth download the whole library: about 146 million clip requests, about US$ 95 that month |
+| D1 throughput | About 1,000 queries a second | About 150 a second in the busiest hour | | |
+| D1 storage | 10 GB | About 2 KB per account and session: 200 MB | | |
+
+So **on Workers Free a CNN day stops Fluent for everyone within minutes**; on Workers Paid, with the cap raised, it
+works and costs a few dollars, and the real risks are Google's rate limit for a young app and emails landing in spam.
+
+### 13.4 Other limits that hide
+
+| Where | Limit | When it shows | What happens | Cheapest fix |
+| --- | --- | --- | --- | --- |
+| Admin › Usage and Coming back | They read every learner's usage rows in the Worker | Free: about 15 daily learners. Paid: tens of seconds and very large answers at about 100,000 accounts | The admin page fails; learners see nothing | The daily totals and return dates of section 12 |
+| Admin › People | Shows the newest 1,000 accounts | Past 1,000 accounts | Older accounts cannot be found by scrolling | A search by address (small change) |
+| Reminders | 40 every 10 minutes: 240 an hour | More than about 240 learners asking for the same hour | Reminders arrive late | Larger batches on Paid (section 6) |
+| Web Push services | Apple and Google publish no limit for this volume | | | |
+| Workers Logs | Free 0.5 GB a day; Paid 50 GB a month, then US$ 0.25 per GB | At 10% sampling, a day of 100,000 sign-ins writes 1 to 2 GB | Logging stops for the day on Free; learners see nothing | Paid |
+| Migrations on a large database | Each D1 query runs at most 30 seconds | A migration that copies a big table, as `0004_open_sign_up.sql` did | The deploy fails halfway | Only add tables, columns and indexes; move data in slices with the cleanup's cron |
+| Restoring the database | Time Travel: any minute of the last 30 days on Paid (7 on Free), free of charge, and it overwrites the whole database | After a bad migration or delete | Every learner's server copy goes back in time; phones see the changed cursor and send again what they have (0114's reset), so nothing is lost on phones | Keep the reset path tested; export to R2 for older copies |
+| Rows every sign-in updates | Today's counter of new-address codes and the day's sign-in counters | Every sign-in writes the same few rows | D1 runs one query at a time anyway, so a shared row costs no more than another until about 1,000 a second | Nothing |
+| Full library downloads | About 14,600 requests per phone that downloads everything | Free: 7 phones use up the day | On Free, everyone stops; on Paid, about 1 cent per phone | Serve clips as static assets (section 6) |
+
+### 13.5 The order to do things in, if a launch is coming
+
+1. **Workers Paid** (US$ 5 a month). It removes the daily stop for everyone, the 10 ms CPU limit and the free D1
+   limits.
+2. **Google client "In production"**, and a look at its grant rate; ask Google for more before a planned launch.
+3. **Resend Pro** (US$ 20), the daily cap raised in Admin › Overview, and steady sending from the domain until then.
+4. **The cleanup and the checkpoint** (section 12), and the smaller batches: one database then holds about 20,000
+   daily learners of an hour.
+5. **Progress in a database per learner** once past about 15,000 daily learners.
+
+The Worker, R2, Turnstile and the static files never need to change; what changes is where progress is kept, and how
+many requests and queries each learner costs.
+
 ## Sources
 
 - Workers limits: <https://developers.cloudflare.com/workers/platform/limits/>
@@ -735,3 +823,7 @@ next run, 10 minutes later, goes on from there. Days missed are caught up the sa
   1 January 2027), Durable Objects pricing: <https://developers.cloudflare.com/durable-objects/platform/pricing/>
 - Resend plans and limits, read on 16 December 2026: <https://resend.com/docs/knowledge-base/what-is-resend-pricing>,
   <https://resend.com/docs/knowledge-base/account-quotas-and-limits>
+- Read on 16 December 2026 for section 13: Google's OAuth application rate limits
+  <https://support.google.com/cloud/answer/9028764> and unverified apps <https://support.google.com/cloud/answer/7454865>;
+  Turnstile plans <https://developers.cloudflare.com/turnstile/plans/>; D1 Time Travel
+  <https://developers.cloudflare.com/d1/reference/time-travel/>; Workers Logs (above).
