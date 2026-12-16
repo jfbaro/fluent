@@ -249,10 +249,10 @@
     });
   });
 
-  // Keep the next two cards' audio ready (spec 9.3), off the critical path.
+  // Prepare the next batch of audio (0148), off the critical path.
   $effect(() => {
     void shownId;
-    whenIdle(() => app.prefetch());
+    if (app.online) whenIdle(() => app.prefetch());
   });
 
   // A learner who studied with the four swipes hears once, over the first card, what changed (decision 0030).
@@ -828,13 +828,17 @@
           <span class="state-mark" aria-hidden="true"><Icon name="check" size={34} stroke={2.4} /></span>
           <h2 class="state-title">{t('allDoneTitle')}</h2>
           <p class="state-body">
-            {study.nextDueAt ? t('allDoneNext', { when: when(study.nextDueAt) }) : t('allDoneTomorrow')}
+            {study.nextDueAt
+              ? t('allDoneNext', { when: when(study.nextDueAt) })
+              : study.canKeepGoing
+                ? t('allDoneTomorrow')
+                : t('nothingTitle')}
           </p>
           {#if study.canKeepGoing}
-            <!-- The daily limit is a goal (0057): new cards go on in rounds while the next days have room (0110) -->
+            <!-- The daily limit is a goal (0057): another round is always available while new cards remain (0148) -->
             <button class="btn-secondary" onclick={() => void study.keepGoing()}>{t('keepGoing')}</button>
-          {:else if study.noRoom}
-            <p class="state-body no-room">{t('noRoomForNew')}</p>
+          {:else if study.nextDueAt}
+            <p class="state-body">{t('nothingTitle')}</p>
           {/if}
           {#if offer === 'sign-in' && !offerAnswered}
             <Offer

@@ -549,14 +549,14 @@ class AppState {
     void study.adopt(db, [...deleted, ...fresh.keys()]);
   }
 
-  /** Two-card audio lookahead (spec 9.3): current card first, then the next two likely cards. */
+  /** Keep current and next clips first, then the rest of the batch (0148). */
   prefetch(): void {
     const ids = study.lookahead();
     const items = ids.flatMap((id, n) =>
       (['term', 'meaning', 'example'] as const)
         .map((slot) => clip(id, slot))
         .filter((c): c is NonNullable<typeof c> => !!c)
-        .map((c) => ({ url: c[0], sha256: c[1], bytes: c[2], n }))
+        .map((c) => ({ url: c[0], sha256: c[1], bytes: c[2], n: Math.min(n, 2) }))
     );
     for (const p of [0, 1, 2] as const) {
       const batch = items.filter((i) => i.n === p).map(({ url, sha256, bytes }) => ({ url, sha256, bytes }));
