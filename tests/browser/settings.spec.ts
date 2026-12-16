@@ -26,6 +26,44 @@ async function choose(page: Page, path: string, option: string, saved: Record<st
   await settingsSaved(page, saved);
 }
 
+/** The colour the browser bar takes: the theme-color tag whose media query matches now (or has none) */
+async function barColour(page: Page): Promise<string | null> {
+  return page.evaluate(() => {
+    const tag = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].find(
+      (m) => !m.media || matchMedia(m.media).matches
+    );
+    return tag?.content ?? null;
+  });
+}
+
+test(
+  'Appearance: Automatic follows the phone, the browser bar included, as it changes (R136)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/settings/appearance');
+    await expect(page.getByRole('radio', { name: 'Automatic', exact: true })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByText('Automatic follows your phone’s appearance.')).toBeVisible();
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
+    const day = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(await barColour(page)).toBe('#eef0f5');
+    // The phone goes dark while Fluent is open: the page and the bar follow, with no reload
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe(day);
+    expect(await barColour(page)).toBe('#0b0b10');
+    // Day chosen on a dark phone wins over the phone, bar included
+    await page.getByRole('radio', { name: 'Day', exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'day');
+    expect(await barColour(page)).toBe('#eef0f5');
+    // Back to Automatic: the phone decides again
+    await page.getByRole('radio', { name: 'Automatic', exact: true }).click();
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
+    expect(await barColour(page)).toBe('#0b0b10');
+    await page.emulateMedia({ colorScheme: 'light' });
+    expect(await barColour(page)).toBe('#eef0f5');
+  }
+);
+
 test('Appearance: Day and Night apply at once and are kept', async ({ learner: { page } }) => {
   await choose(page, '/settings/appearance', 'Night', { appearance: 'night' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
