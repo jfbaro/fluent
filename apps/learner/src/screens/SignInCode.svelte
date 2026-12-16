@@ -131,6 +131,7 @@
           bind:this={input}
           class="hidden-input"
           inputmode="numeric"
+          enterkeyhint="done"
           autocomplete="one-time-code"
           pattern="[0-9]*"
           bind:value={code}

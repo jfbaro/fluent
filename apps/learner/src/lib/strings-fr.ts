@@ -327,6 +327,8 @@ const dictionary: Dictionary = {
   day: 'Jour',
   night: 'Nuit',
   automatic: 'Automatique',
+  appearanceNote:
+    'Automatique suit l’apparence du téléphone. Jour et Nuit valent pour ce navigateur ou cette app seulement.',
   deviceLanguage: 'Langue de l’appareil',
   meaningLanguage: 'Langue du sens',
   translateTo: 'Traduire en',

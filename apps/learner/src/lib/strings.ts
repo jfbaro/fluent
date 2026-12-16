@@ -324,6 +324,7 @@ export const en = {
   day: 'Day',
   night: 'Night',
   automatic: 'Automatic',
+  appearanceNote: 'Automatic follows your phone’s appearance. Day and Night apply in this browser or app only.',
   deviceLanguage: 'Device language',
   meaningLanguage: 'Meaning language',
   translateTo: 'Translate to',

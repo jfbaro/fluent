@@ -5,7 +5,9 @@
  * day and 3,000 a month for the whole account, at most 10 requests a second.
  *
  * Each email carries an idempotency key, so the one retry after a dropped connection, a busy second or a Resend
- * outage never delivers it twice.
+ * outage never delivers it twice. Extra headers are a nicety: if Resend refuses an email that has them with a 422,
+ * the one retry sends it without them, under another key (the same key with another body is refused), so a header
+ * can never be what keeps a learner from the code.
  */
 import type { Env } from './env.ts';
 
@@ -20,6 +22,8 @@ export interface OutgoingEmail {
   subject: string;
   text: string;
   html?: string;
+  /** Extra headers, such as OTP-Token (decision 0147). Dropped for one more try if Resend refuses the email (422) */
+  headers?: Record<string, string>;
 }
 
 /** Resend's daily or monthly quota is used up: no email goes out until it resets (midnight UTC for the daily one) */
@@ -44,7 +48,10 @@ export async function sendEmail(
   pause: (ms: number) => Promise<void> = (ms) => new Promise((done) => setTimeout(done, ms))
 ): Promise<void> {
   if (!env.RESEND_API_KEY || !env.SENDER_EMAIL) throw new Error('email delivery is not configured');
-  const body = JSON.stringify({ from: `Fluent <${env.SENDER_EMAIL}>`, ...email });
+  const from = `Fluent <${env.SENDER_EMAIL}>`;
+  let body = JSON.stringify({ from, ...email });
+  let sendKey = key;
+  let withHeaders = Boolean(email.headers);
   let failure = 'no answer';
   for (let attempt = 0; attempt < 2; attempt++) {
     if (attempt) await pause(RETRY_AFTER_MS);
@@ -55,7 +62,7 @@ export async function sendEmail(
         headers: {
           Authorization: `Bearer ${env.RESEND_API_KEY}`,
           'Content-Type': 'application/json',
-          'Idempotency-Key': key
+          'Idempotency-Key': sendKey
         },
         body,
         signal: AbortSignal.timeout(TRY_TIMEOUT_MS)
@@ -68,6 +75,12 @@ export async function sendEmail(
     const reason = await errorName(response);
     if (QUOTA.has(reason)) throw new EmailQuotaReached(`Resend's quota is used up: ${reason}`);
     failure = `${response.status} ${reason}`;
+    if (response.status === 422 && withHeaders) {
+      withHeaders = false;
+      body = JSON.stringify({ from, ...email, headers: undefined });
+      sendKey = `${key}/plain`.slice(0, 256);
+      continue;
+    }
     if (!PASSING.has(reason) && response.status < 500) break;
   }
   throw new Error(`Resend did not send it: ${failure}`);
