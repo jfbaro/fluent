@@ -7,3 +7,7 @@ its own hold. Without a flight, including Reduce Motion, show the saved count im
 **Why.** The saved answer can reach the screen before the card has left. Subtracting it only
 after departure made the number rise twice. The screen now tracks the few flights in progress.
 Nothing changes in the saved answers.
+
+**Cost.** The launch scripts measured 127.4 KB gzipped before and 127.6 KB with independent
+holds. Allow 128 KB instead of 127.5 KB to keep overlapping flights and early Undo correct.
+The total script budget stays the same.
