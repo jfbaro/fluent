@@ -28,6 +28,5 @@ until a reload, and an explicit Day or Night could not be told apart from Automa
 - Someone who sees different looks in two browsers is told why, on the screen where they would look for it.
 - The choice is still kept per browser or app, not in the account. Moving it to the account would be a new
   decision.
-- The learner scripts budget is nearly spent (182.99 of 183 KB gzipped), so the line is kept short. The next
-  addition to the learner needs room made or the budget raised by its own decision.
+- The line is kept short: the learner scripts budget was nearly spent when this was written.
 - Regression R136.
