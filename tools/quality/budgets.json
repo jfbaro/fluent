@@ -27,7 +27,7 @@
     },
     "learner styles": {
       "files": "build/learner/assets/*.css",
-      "gzipKb": 12.2
+      "gzipKb": 12.4
     },
     "learner fonts": {
       "files": "build/learner/assets/*.woff2",

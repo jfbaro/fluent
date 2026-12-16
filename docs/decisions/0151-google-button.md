@@ -11,4 +11,6 @@ so opening this screen makes no Google request. The local font contains just the
 button labels. Regenerate the Google Fonts text subset when those words change.
 
 The font rule and theme tokens take compressed styles from 11,907 to 12,126 bytes.
-Allow 12.2 KB for styles. Launch scripts stay at 127.4 KB and fonts fit the existing 80 KB limit.
+Launch scripts stay at 127.4 KB and fonts fit the existing 80 KB limit. Including the
+initials and code field changes (0152, 0153), styles total 12,298 bytes. Allow 12.4 KB for
+styles across these changes.
