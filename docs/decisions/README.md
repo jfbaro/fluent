@@ -138,3 +138,4 @@ record that names the one it supersedes.
 | [0129](0129-the-first-tap-anywhere-lets-the-phone-play-by-itself.md) | With Play automatically on, the first tap anywhere in the app (not only on the card) lets the phone play sound by itself | Accepted |
 | [0127](0127-the-card-turns-like-a-coin-again.md) | The card turns like a coin again on a tap only (study card and welcome card), swipes keep sliding, Reduce Motion cross-fades, no Coin animations switch; replaces the fly-up of 0100 | Accepted |
 | [0147](0147-the-code-emails-header-and-tracking.md) | The code email carries the OTP-Token header for the address it is typed at, without ever risking delivery; no tracking on the sending domain; no Copy code button (an email cannot run JavaScript) and no `@domain #code` line (for text messages); the code field's number keyboard is tested | Accepted |
+| [0152](0152-private-initials.md) | Optional initials in Settings stay on this phone | Accepted |

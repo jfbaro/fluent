@@ -265,6 +265,9 @@ const dictionary: Dictionary = {
   appearanceLanguage: 'Apariencia e idioma',
   interfaceLanguage: 'Idioma de la app',
   accountData: 'Cuenta y datos',
+  editInitials: 'Editar iniciales',
+  initialsHint:
+    'Escribe una o dos letras o deja el campo vacío para volver a la inicial original. Tus iniciales solo se guardan en este teléfono.',
   accountCardSaved: 'Progreso guardado en tu cuenta',
   accountCardNotYet: 'Aún sin guardar en tu cuenta',
   accountCardOff: 'El guardado automático está desactivado',
