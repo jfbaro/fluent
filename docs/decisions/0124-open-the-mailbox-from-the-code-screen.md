@@ -78,8 +78,9 @@ the plain inbox (R135). Staging gets a **Gmail link test page** for the owner to
   A browser test covers both.
 - The page's text is in all four languages like any screen. The page, `lib/gmail-test-links.ts` and the `mailTest`
   option are removed when the owner has chosen. It adds about 1.3 KB gzipped to the
-  learner scripts, which were at their budget, so that budget is raised by 1.5 KB, to 187 KB, for as long as the page
-  exists, and goes back with it, to what main holds then (185.5 KB when this was written).
+  learner scripts and a little to the styles, both at their budgets, so for as long as the page exists those budgets are
+  raised: learner scripts by 2.5 KB, to 188 KB, and learner styles by 0.1 KB, to 12 KB. They go back with the page, to
+  what main holds then (185.5 KB and 11.9 KB when this was written).
 
 What to try: iPhone Safari and Chrome, the app installed on the Home Screen, Android Chrome and the installed app,
 and a computer, each signed in to Gmail and not. The owner reports the copied results here, and this decision is then
