@@ -4,6 +4,10 @@ How the code implements the specifications. Normative behaviour is in the
 [Cache, offline-first and release specification](cache-offline-release-spec.md) as amended by the
 [decisions](../decisions/README.md).
 
+The whole system in pictures, what runs today (AS-IS) and where it is going (TARGET), is in
+[System diagrams](system-diagrams.md). A change to the architecture updates them in the same pull request
+([rule 58](../commandments.md#4-structure), [0156](../decisions/0156-architecture-diagrams-stay-current.md)).
+
 ## Components
 
 | Folder | What it is | Runs on |

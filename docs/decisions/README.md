@@ -45,7 +45,7 @@ record that names the one it supersedes.
 | [0037](0037-what-fluent-does-not-do.md) | No social features, streaks, ads, runtime AI or cloud sync | Accepted, amended by 0114 |
 | [0038](0038-backup-file-not-sync.md) | A backup file instead of sync; 180-day sessions | Accepted, amended by 0106 and 0114 |
 | [0039](0039-immutable-releases.md) | Releases are immutable and switch at launch, with automatic rollback | Accepted, amended by 0055 and 0063 |
-| [0040](0040-engineering-commandments.md) | Engineering commandments: one short list of rules every change follows, for people and every agent | Accepted, amended by 0052 and 0059 |
+| [0040](0040-engineering-commandments.md) | Engineering commandments: one short list of rules every change follows, for people and every agent | Accepted, amended by 0052, 0059 and 0156 |
 | [0041](0041-trunk-based-development.md) | Trunk-based development: small branches that live for hours and merge when green; unfinished work behind a flag | Accepted, amended by 0054 and 0061 |
 | [0042](0042-common-idioms-are-covered.md) | The catalog covers the common English idioms; a test keeps the audit list covered | Accepted, amended by 0085 |
 | [0043](0043-scale-measure-before-changing.md) | Scale: measure now, change when a trigger is reached; the numbers live in `operations/scale.md` | Accepted |
@@ -141,3 +141,4 @@ record that names the one it supersedes.
 | [0140](0140-data-kept-for-a-set-time-and-cleaned-every-night.md) | Usage statistics kept 30 days (daily totals and return dates keep the admin views), issue reports 3 months, progress as a checkpoint plus the last 35 days, one cleanup in small slices in the 10-minute cron, seen in Admin › Health | Accepted in part (retention times and a cleanup safe to repeat); checkpoint and cleanup design proposed |
 | [0154](0154-a-spike-never-slows-a-normal-day.md) | A traffic spike never slows a normal day: existing learners first, new people wait without errors, code emails paced at 8 a second (at once when there is room, otherwise a queue that never refuses, sent in batches), codes 10 minutes from sending, High load mode in Admin | Accepted (the rule and these choices); measures proposed |
 | [0155](0155-alerts-reach-the-owner-off-email.md) | Alerts reach the owner by Web Push on the iPhone and a Telegram bot, sent together by one function, at most once an hour per kind; email only for the daily summary | Accepted, amends 0017 |
+| [0156](0156-architecture-diagrams-stay-current.md) | The system diagrams (AS-IS and TARGET, in Mermaid, in `docs/architecture/system-diagrams.md`) change in the same pull request as the architecture; commandment 58 and a pull request template line | Accepted |

@@ -20,3 +20,4 @@
 - [ ] Performance changes have comparable evidence or explicitly name missing validation
 - [ ] Platform-dependent optimisations are dated, registered, tested with a fallback and have a retirement condition; release reviews cover all active entries
 - [ ] Affected PRDs, ADRs, diagrams, tests and operating instructions are current
+- [ ] A change to a store, binding, service, queue, cron job or outside party updates the AS-IS and TARGET diagrams in `docs/architecture/system-diagrams.md` (rule 58)

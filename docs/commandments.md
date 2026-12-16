@@ -109,6 +109,11 @@ Each rule here answers the same question: when this needs to change, how much el
     Published objects are never overwritten. Why: phones and the database hold references to all three.
 19. **No dead code.** `npm run check:unused` (knip) reports nothing. Delete what is no longer used rather than
     commenting it out.
+58. **The system diagrams change with the system.** [`architecture/system-diagrams.md`](architecture/system-diagrams.md)
+    shows what runs today (AS-IS) and where it is going (TARGET). A change to a store, binding, service, queue, cron
+    job or outside party, or to which store a request reads or writes, updates them in the same pull request; building
+    a TARGET piece moves it into AS-IS ([0156](decisions/0156-architecture-diagrams-stay-current.md)). Why: a map that
+    is wrong is worse than none, and a picture of the whole is how a newcomer and a reviewer see what a change touches.
 
 ## 5. Security
 
@@ -267,6 +272,7 @@ rule takes the next free one.
 - [ ] Tests: a failing test first for a bug, a test for new behaviour; I ran `npm run format`, `check`,
       `check:unused`, `npm test`, and for UI the browser tests of the screens I changed, `test:smoke` and
       `render:screens`.
+- [ ] An architecture change updates the AS-IS and TARGET diagrams (rule 58).
 - [ ] Any new decision has a record.
 
 - [ ] The seven priorities are respected; platform-dependent fast paths are dated, registered and have tested fallbacks.
