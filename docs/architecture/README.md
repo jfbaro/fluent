@@ -65,7 +65,7 @@ then does it insert the next generation. A rollback republishes an older HTML ob
    to the previous healthy snapshot. The page also asks for a check when it comes back to the front or online, and
    loads itself again to take a ready release when the learner comes back to the study card after five minutes away
    (`lib/release-watch.ts`, [0055](../decisions/0055-updates-reach-an-app-left-open.md)).
-5. **Audio.** After every card change the page asks for the current and next two cards' clips at priorities
+5. **Audio.** After every card change the page asks for the current, next and remaining batch clips (0148) at priorities
    0, 1 and 2. Full library downloads use priority 4 and pause on cellular unless allowed.
 6. **Cleanup.** After a healthy boot, objects not reachable from the active, previous, candidate or
    live-pinned releases are deleted.

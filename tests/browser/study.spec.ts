@@ -1557,7 +1557,7 @@ test.describe('end of a session', () => {
     await finishSession(page, 5);
     await expect(plan(page)).toHaveAttribute('aria-label', /^Today’s plan is done\. 5 of 5 cards done today/);
     await expect(plan(page).locator('svg circle'), 'a check, not the ring').toHaveCount(0);
-    await page.getByRole('button', { name: 'Keep going' }).click();
+    await page.getByRole('button', { name: 'Learn 10 more' }).click();
     await expect(page.locator('article.card[data-face="question"] .hero')).toBeVisible();
     await expectCount(page, 5, 15);
     await expect(plan(page), 'the plan stays done').toHaveAttribute('aria-label', /^Today’s plan is done/);
@@ -1573,57 +1573,70 @@ test.describe('end of a session', () => {
     await expect.poll(() => localCount(page, 'study.round')).toBe(1);
   });
 
-  test('new cards stop when one of the next seven days would go past 100 reviews, and All done says why (decision 0110)', async ({
-    learner: { page }
-  }) => {
-    await finishSession(page, 5);
-    await expect(page.getByRole('button', { name: 'Keep going' })).toBeVisible();
-    // 95 cards studied earlier, all due tomorrow: a round of 10 would take tomorrow past 100. They are cards of the
-    // catalog: a card this release has no words for never comes up, so it does not weigh on the days ahead (0114).
-    const inPlan = new Set(await todaysPlan(page));
-    const earlier = [...readFileSync(join(ROOT, 'content/catalog/catalog.csv'), 'utf8').matchAll(/^(en-[0-9a-f]+),/gm)]
-      .map((m) => m[1]!)
-      .filter((id) => !inPlan.has(id))
-      .slice(0, 95);
-    expect(earlier).toHaveLength(95);
-    await page.evaluate(async (ids) => {
-      const shell = await new Promise<IDBDatabase>((resolve, reject) => {
-        const r = indexedDB.open('fluent-shell');
-        r.onsuccess = () => resolve(r.result);
-        r.onerror = () => reject(r.error);
-      });
-      const account = await new Promise<{ id: string }>((resolve) => {
-        const r = shell.transaction('kv').objectStore('kv').get('account');
-        r.onsuccess = () => resolve(r.result);
-      });
-      shell.close();
-      const db = await new Promise<IDBDatabase>((resolve, reject) => {
-        const r = indexedDB.open(`fluent-user-${account.id}`);
-        r.onsuccess = () => resolve(r.result);
-        r.onerror = () => reject(r.error);
-      });
-      const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      tomorrow.setHours(12, 0, 0, 0);
-      const before = new Date(Date.now() - 3 * 86_400_000);
-      const tx = db.transaction('cards', 'readwrite');
-      for (const id of ids)
-        tx.objectStore('cards').put({
-          id,
-          memory: { state: 2, dueAt: tomorrow, lastReviewAt: before, stability: 3, difficulty: 5, reps: 1, lapses: 0 },
-          hidden: false,
-          updatedAt: before.getTime()
+  test(
+    'after restoring today’s ratings without a plan, even a busy week allows another round offline (R170)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await finishSession(page, 5);
+      await expect(page.getByRole('button', { name: 'Learn 10 more' })).toBeVisible();
+      // 95 cards studied earlier, all due tomorrow: a round of 10 would take tomorrow past 100. They are cards of the
+      // catalog: a card this release has no words for never comes up, so it does not weigh on the days ahead (0114).
+      const inPlan = new Set(await todaysPlan(page));
+      const earlier = [
+        ...readFileSync(join(ROOT, 'content/catalog/catalog.csv'), 'utf8').matchAll(/^(en-[0-9a-f]+),/gm)
+      ]
+        .map((m) => m[1]!)
+        .filter((id) => !inPlan.has(id))
+        .slice(0, 95);
+      expect(earlier).toHaveLength(95);
+      await page.evaluate(async (ids) => {
+        const shell = await new Promise<IDBDatabase>((resolve, reject) => {
+          const r = indexedDB.open('fluent-shell');
+          r.onsuccess = () => resolve(r.result);
+          r.onerror = () => reject(r.error);
         });
-      await new Promise((resolve) => (tx.oncomplete = resolve));
-      db.close();
-    }, earlier);
-    await page.reload();
-    await expect(page.getByText('All done for today')).toBeVisible();
-    await expect(
-      page.getByText('No more new cards today: the next few days already have plenty of reviews.')
-    ).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Keep going' })).toHaveCount(0);
-  });
+        const account = await new Promise<{ id: string }>((resolve) => {
+          const r = shell.transaction('kv').objectStore('kv').get('account');
+          r.onsuccess = () => resolve(r.result);
+        });
+        shell.close();
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+          const r = indexedDB.open(`fluent-user-${account.id}`);
+          r.onsuccess = () => resolve(r.result);
+          r.onerror = () => reject(r.error);
+        });
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        tomorrow.setHours(12, 0, 0, 0);
+        const before = new Date(Date.now() - 3 * 86_400_000);
+        const tx = db.transaction(['cards', 'meta'], 'readwrite');
+        tx.objectStore('meta').delete('plan');
+        for (const id of ids)
+          tx.objectStore('cards').put({
+            id,
+            memory: {
+              state: 2,
+              dueAt: tomorrow,
+              lastReviewAt: before,
+              stability: 3,
+              difficulty: 5,
+              reps: 1,
+              lapses: 0
+            },
+            hidden: false,
+            updatedAt: before.getTime()
+          });
+        await new Promise((resolve) => (tx.oncomplete = resolve));
+        db.close();
+      }, earlier);
+      await offlineReady(page);
+      await page.context().setOffline(true);
+      await page.reload();
+      await page.getByRole('button', { name: 'Learn 10 more' }).click({ timeout: 5000 });
+      await expect(page.locator('article.card .hero')).toBeVisible();
+      expect(await todaysPlan(page)).toHaveLength(10);
+    }
+  );
 
   test(
     'raising the daily limit after studying keeps the finished cards in the count (R57)',
@@ -1637,12 +1650,10 @@ test.describe('end of a session', () => {
     }
   );
 
-  test('an empty plan explains how to get cards', async ({ learner: { page } }) => {
+  test('zero daily new cards still allows a voluntary round', async ({ learner: { page } }) => {
     await setNewCardsPerDay(page, 0);
-    await expect(page.getByText('Nothing to study yet')).toBeVisible();
-    await expect(
-      page.getByText('Restore hidden cards in Library or raise your daily limit in Settings.')
-    ).toBeVisible();
+    await page.getByRole('button', { name: 'Learn 10 more' }).click();
+    await expect(page.locator('article.card .hero')).toBeVisible();
   });
 
   test('raising the daily limit adds new cards to today’s plan', async ({ learner: { page } }) => {
@@ -1711,7 +1722,7 @@ test.describe('new cards at the learner’s level (decision 0082)', () => {
     ).toEqual(Array(10).fill('general'));
     expect((await savedLevel(page))?.rating, 'knowing every card keeps the top level').toBeGreaterThan(1625);
 
-    await page.getByRole('button', { name: 'Keep going' }).click();
+    await page.getByRole('button', { name: 'Learn 10 more' }).click();
     await expect(page.locator('article.card[data-face="question"] .hero')).toBeVisible();
     const answered = new Set(firstAnswers.map((r) => r.cardId));
     const next = (await todaysPlan(page)).filter((id) => !answered.has(id));

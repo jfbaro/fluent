@@ -24,8 +24,7 @@ export const COUNTER_NOTES: Record<string, string> = {
   'study.more':
     'Rounds of new cards added from All done: with Learn more until decision 0110, then with Keep going, after which rounds come on their own',
   'study.round': 'Rounds of new cards that came on their own after Keep going (decision 0110)',
-  'study.noRoom':
-    'Days new cards stopped after Keep going because the next seven days had no room for their reviews (decision 0110)',
+  'study.noRoom': 'Days automatic rounds paused for reviews (0110). Manual rounds remain available (0148).',
   'study.translate': 'Translations opened',
   'study.reviewMenu': 'Review sheet opened (before decision 0030)',
   'rate.knew': 'Rated Knew it',

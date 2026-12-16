@@ -232,7 +232,7 @@ test.describe('a small iPhone in a browser tab', () => {
       await finishSession(page);
       const offer = page.locator('.offer', { hasText: 'Get Fluent on your Home Screen' });
       await expect(offer).toBeVisible();
-      const more = page.getByRole('button', { name: 'Keep going' });
+      const more = page.getByRole('button', { name: 'Learn 10 more' });
       await more.scrollIntoViewIfNeeded();
       const covered = await more.evaluate((button) => {
         const box = button.getBoundingClientRect();
