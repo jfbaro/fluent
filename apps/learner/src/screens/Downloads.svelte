@@ -2,6 +2,7 @@
   import ButtonLabel from '../components/ButtonLabel.svelte';
   import Icon from '../components/Icon.svelte';
   import ProgressBar from '../components/ProgressBar.svelte';
+  import ToggleRow from '../components/ToggleRow.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { formatBytes, t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -71,12 +72,26 @@
         {#if s.bulk === 'waiting-wifi'}<p class="caption hint">{t('waitingWifi')}</p>
         {:else if s.bulk === 'offline'}<p class="caption hint">{t('offlinePaused')}</p>
         {:else}<p class="caption hint">{t('keepOpen')}</p>{/if}
+        <ul class="rows mobile">
+          <ToggleRow
+            label={t('mobileData')}
+            note={t('mobileDataBody')}
+            checked={settings.prefs.bulkOnMobileData}
+            onchange={(v) => settings.set('bulkOnMobileData', v)}
+          />
+        </ul>
       {/if}
     </div>
   </div>
 </div>
 
 <style>
+  .mobile {
+    margin-top: 22px;
+  }
+  .mobile :global(.row) {
+    min-height: 60px;
+  }
   .smart {
     display: flex;
     align-items: flex-start;

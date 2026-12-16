@@ -222,7 +222,7 @@ first release above the last generation the site served.
 
 ## A phone that seems stuck on an old version
 
-Settings › Advanced › Check for updates says why (decision 0106): a new version on its way, one that waits for a
+Settings › About Fluent › Check for updates says why (decision 0106): a new version on its way, one that waits for a
 sign-in (Sign in again, also offered on All done), or a phone that is full. Ready versions open at the next launch,
 or on the study card after five minutes away (decision 0055). A learner who saw "Fluent is up to date" on a phone
 whose page shows an older version than the admin's Releases is the case to report.
@@ -249,6 +249,12 @@ Codes are relayed by an administrator until a domain is verified in Resend. Rese
    `npm run setup:cloudflare -- --sender auth@fluent.yourdomain.dev`.
 7. In `/admin` > Overview on each site, set the daily cap on codes to new addresses well under 100, Resend's free
    daily quota for both sites together (codes to existing accounts count too). 50 leaves room for them.
+
+Keep Resend's open and click tracking off on the sending domain (its default; Domains > the domain > Configuration shows
+"Enable tracking metrics" while it is off). Open tracking adds an image to the email and click tracking rewrites its
+links, and the sign-in email promises neither ([0147](../decisions/0147-the-code-emails-header-and-tracking.md)).
+`npm run email:test -- ... --origin https://fluent.yourdomain.dev` sends the `OTP-Token` header too; Gmail's Show original
+lists it.
 
 To go back to relayed codes: `npm run setup:cloudflare -- --otp-delivery admin-relay` (staging first).
 

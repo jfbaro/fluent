@@ -153,7 +153,7 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
 
 - FSRS-6 through `ts-fsrs` on the phone: 90% desired retention, 365-day maximum interval, one learning step and
   one relearning step, both of 10 minutes ([0057](../decisions/0057-studying-never-stops-to-wait.md)). Knew it on a
-  new card finishes it for today. Advanced settings offer 85, 90 or 95% and 180, 365 or 36,500
+  new card finishes it for today. Settings › Study offers 85, 90 or 95% and 180, 365 or 36,500
   days.
 - Daily plan: due cards first, then new cards up to the daily limit (10 by default; 0 to 30), capped at 100
   distinct cards. Personal expressions with a meaning come before catalog cards. Catalog cards come at the learner's
@@ -257,16 +257,24 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 
 ## Settings
 
-Appearance (Automatic, Day, Night), interface language (device, English, Português, Español, Français),
-explanations (meaning language and Translate to, [0009](../decisions/0009-meaning-language-and-translation.md); Translate
-follows the browser's Portuguese, Spanish or French and is off without one, unless picked here, [0093](../decisions/0093-translate-follows-the-browsers-language.md);
-in English it is the Translation assistance switch, off by default, with Português or Español, [0118](../decisions/0118-translation-assistance-in-english.md)),
-pronunciation (accent, speed and Play automatically), Listen (time to think, speed, guidance, order of the missed expressions), new cards per day, topics of new cards (General executive, Supply chain &
-operations, Contracts & legal, at least one on; decision 0082), confirm before hiding, show what each swipe did, swipe guide, advanced (retention,
-maximum interval, mobile data for downloads, share usage statistics, check for updates, storage protection,
-version), offline downloads, account and backup, and this phone (reminders: Off, After a day without studying, Every
-week; Add to Home Screen while in a browser tab), and about (Report an issue, which opens a GitHub issue, and Share
-Fluent, which opens the phone's share sheet, [0044](../decisions/0044-share-fluent.md)). At the very bottom, a quiet "Support Fluent" line opens a short note
+Settings has an account card at the top (the signed-in address and one line on whether the progress is kept in the
+account, opening Account & data) and three groups of rows, each opening its own screen, with no switch among them
+([0145](../decisions/0145-settings-groups-by-subject.md)). **Learning**: Study (new cards per day and their topics,
+General executive, Supply chain & operations and Contracts & legal, at least one on, decision 0082; confirm before
+hiding, show what each swipe did and the swipe guide; the review schedule, 85, 90 or 95% retention and a 180, 365 or
+36,500 day maximum interval), Explanations (meaning language and Translate to,
+[0009](../decisions/0009-meaning-language-and-translation.md); Translate follows the browser's Portuguese, Spanish or
+French and is off without one, unless picked here, [0093](../decisions/0093-translate-follows-the-browsers-language.md);
+in English it is the Translation assistance switch, off by default, with Português or Español,
+[0118](../decisions/0118-translation-assistance-in-english.md)), Pronunciation (accent, speed and Play
+automatically) and Listen (time to think, speed, guidance, order of the missed expressions; also opened by the icon
+on Listen's screen, [0144](../decisions/0144-listen-shows-its-choices-on-first-use-only.md)). **This phone**:
+Appearance & language (Automatic, Day, Night; device language, English, Português, Español, Français), Reminders (Off,
+After a day without studying, Every week), Offline downloads (with mobile data for the full library) and Add to Home
+Screen while in a browser tab. **About**: Report an issue, which opens a GitHub issue, Share Fluent, which opens the
+phone's share sheet ([0044](../decisions/0044-share-fluent.md)), and About Fluent (version, check for updates, storage
+protection). Account & data holds everything that leaves the phone: progress saved to the account, the backup file,
+usage statistics and sign out. At the very bottom, a quiet "Support Fluent" line opens a short note
 with a line saying that the app's code is open source, which opens it on GitHub, a button to the tip page on
 Ko-fi ([0013](../decisions/0013-support-the-creator.md)) and Pix: a QR code, the key and Copy key
 ([0080](../decisions/0080-pix-in-support-fluent.md)). Under it, "Open source on GitHub" opens the repository
@@ -309,20 +317,20 @@ Ko-fi ([0013](../decisions/0013-support-the-creator.md)) and Pix: a QR code, the
   the network to study. **Save progress to the cloud** ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md),
   [0115](../decisions/0115-one-rule-for-progress-conflicts.md)): a copy of the answers, hidden cards, expressions with
   their private notes, Progress estimates and four study settings is kept in the account and given to a phone signed in
-  to it, so changing phones loses nothing. Settings › Account & backup has **Save automatically** (on by default;
+  to it, so changing phones loses nothing. Settings › Account & data has **Save automatically** (on by default;
   off, nothing is sent until **Save now**), **Last saved** and **Save now**. Saving starts 3 seconds after the app
   opens, within 4 minutes of a change, every 5 minutes while the app is used, when the phone is back online or the app
   back on screen, and as the app leaves the screen; a connected phone in use is never more than 5 minutes behind. A
   phone with nothing stored fetches the account's progress before its first card, for at most 15 seconds. Phones
   agree by one rule: an answer is kept once and never changed, and for everything else the most recent change wins.
-  Account & backup also saves a checksummed file and restores it on another phone. When the progress has not reached
+  Account & data also saves a checksummed file and restores it on another phone. When the progress has not reached
   the account for a week and the learner has studied on 14 days since their last backup, All done offers a backup, at
   most once a month ([0089](../decisions/0089-a-backup-reminder-on-all-done.md)). Signing out saves what waits and
   locks the profile without deleting it.
 - **Usage statistics** ([0011](../decisions/0011-usage-statistics.md),
   [0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)): daily counts of sessions, ratings,
   gestures, audio, screens, choices changed in Settings, how far the day's plan got, Listen use, speed, tap response
-  and error counts, stored on the phone while offline and uploaded about once every 24 hours. Never which card, card text, notes or answers. Settings › Advanced switches them off.
+  and error counts, stored on the phone while offline and uploaded about once every 24 hours. Never which card, card text, notes or answers. Settings › Account & data switches them off.
 
 ## Link previews ([0047](../decisions/0047-link-previews.md))
 

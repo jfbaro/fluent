@@ -116,16 +116,18 @@ async function refuseWrites(page: Page, store: string, times?: number): Promise<
 const allowDiskFull = (consoleErrors: string[]) =>
   consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter((e) => !e.includes('Disk full')));
 
-/** Changes the daily limit the way a learner does: the Settings tab, choose, then the Study tab */
+/** Changes the daily limit the way a learner does: Settings, Study, New cards per day, choose, then the Study tab */
 async function setNewCardsPerDay(page: Page, n: number): Promise<void> {
   await openTab(page, 'Settings');
+  await page.locator('.row', { hasText: 'Study' }).first().click();
+  await page.waitForURL('**/settings/study');
   await page.locator('.row', { hasText: 'New cards per day' }).click();
   await page.waitForURL('**/settings/new-cards');
   await page.getByRole('radio', { name: String(n), exact: true }).click();
   await expect(page.getByRole('radio', { name: String(n), exact: true })).toHaveAttribute('aria-checked', 'true');
   await screenSettled(page);
   await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await page.waitForURL('**/settings');
+  await page.waitForURL('**/settings/study');
   await screenSettled(page);
   await openTab(page, 'Study');
   await page.waitForSelector('article.card');
@@ -1331,7 +1333,7 @@ test.describe('hiding', () => {
     await expect(toast(page)).toContainText('Card hidden');
     await toast(page).getByRole('button', { name: 'Undo' }).click();
     await expect(page.locator('article.card .hero')).toHaveText(term);
-    await page.goto('/settings');
+    await page.goto('/settings/study');
     await expect(page.getByRole('switch', { name: 'Confirm before hiding' })).toHaveAttribute('aria-checked', 'false');
   });
   test('More actions › Undo still brings a hidden card back after its toast has gone, on the face it left from', async ({

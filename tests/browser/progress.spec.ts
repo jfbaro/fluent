@@ -175,6 +175,6 @@ test('taking the suggestion changes new cards per day at once', async ({ learner
   await expect(page.getByText('Make your plan lighter?')).toHaveCount(0);
   await settingsSaved(page, { newPerDay: 5 });
   await page.goto('/settings');
-  await expect(page.locator('button.row', { hasText: 'New cards per day' })).toContainText('5');
+  await expect(page.locator('button.row', { hasText: 'Study' })).toContainText('5 new a day');
   await expect.poll(() => localCount(page, 'suggestion.accepted')).toBe(1);
 });

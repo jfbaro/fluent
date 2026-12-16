@@ -135,10 +135,10 @@ test('a new release downloads only what changed, waits for the next launch, and 
   const assets = fetched.filter((l) => l.includes('/assets/'));
   // A change to the app's own code: its main script, plus the scripts loaded on demand that import from it (Listen's
   // four and Settings › Listen, which tells a pass in progress about a change (decision 0144), the signed-out screens
-  // and Topics, decision 0075, and progress sync's two, decision 0114). Shared libraries, styles, fonts and icons are
+  // and Topics, decision 0075, About and Study settings, decision 0145, and progress sync's two, decision 0114). Shared libraries, styles, fonts and icons are
   // reused.
   expect(assets.length).toBeGreaterThanOrEqual(1);
-  expect(assets.length).toBeLessThanOrEqual(9);
+  expect(assets.length).toBeLessThanOrEqual(11);
   expect(
     assets.filter((l) => /vendor-|\.css|\.woff2|icon/.test(l)),
     'unchanged files are reused'
@@ -437,7 +437,7 @@ test('Check for updates says a new release waits for a sign-in when the Worker r
   expect(refused.updateWaitsFor).toBe('sign-in');
 
   // Check for updates says what the new release waits for, never that Fluent is up to date
-  await page.goto(`${BASE}/settings/advanced`);
+  await page.goto(`${BASE}/settings/about`);
   await page.getByRole('button', { name: 'Check for updates' }).click();
   await expect(page.locator('.toast')).toContainText('Sign in again to get it.', { timeout: 60_000 });
   // A long message wraps beside its button, whose label stays on one line
@@ -468,7 +468,7 @@ test(
     const genB = await publish('B7');
     expect((await checkForUpdate(page)).updateWaitsFor).toBe('space');
 
-    await page.goto(`${BASE}/settings/advanced`);
+    await page.goto(`${BASE}/settings/about`);
     await page.getByRole('button', { name: 'Check for updates' }).click();
     await expect(page.locator('.toast')).toContainText('this phone is full', { timeout: 60_000 });
     expect(await publication(page)).toBe(genA);

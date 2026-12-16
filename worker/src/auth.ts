@@ -208,7 +208,12 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   ]);
   const language = emailLanguage(body.language, request.headers.get('Accept-Language'));
   try {
-    if (delivery === 'email') await sendEmail(env, { to: email, ...signInEmail(language, code) }, `sign-in-code/${id}`);
+    if (delivery === 'email')
+      await sendEmail(
+        env,
+        { to: email, ...signInEmail(language, code, new URL(request.url).origin) },
+        `sign-in-code/${id}`
+      );
     else if (delivery === 'log') console.log(`[fluent dev] sign-in code for ${email}: ${code} (${language})`);
     // relay: administrators see the code in /admin until it expires
   } catch (err) {

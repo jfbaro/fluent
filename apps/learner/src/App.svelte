@@ -5,7 +5,6 @@
   import Toast, { dismissToast } from './components/Toast.svelte';
   import Account from './screens/Account.svelte';
   import AddExpression from './screens/AddExpression.svelte';
-  import Advanced from './screens/Advanced.svelte';
   import Choice from './screens/Choice.svelte';
   import Downloads from './screens/Downloads.svelte';
   import Expression from './screens/Expression.svelte';
@@ -42,6 +41,8 @@
   const ListenSettings = () => import('./screens/ListenSettings.svelte');
   // Rarely opened, so it waits until it is (decision 0082)
   const Topics = () => import('./screens/Topics.svelte');
+  const About = () => import('./screens/About.svelte');
+  const StudySettings = () => import('./screens/StudySettings.svelte');
 
   const route = $derived(router.route);
   /** Opened from the Home Screen, where an iPhone has just shown the launch image */
@@ -248,7 +249,9 @@
   {:else if r.name === 'pronunciation'}<Pronunciation />
   {:else if r.name === 'downloads'}<Downloads />
   {:else if r.name === 'account'}<Account />
-  {:else if r.name === 'advanced'}<Advanced />
+  {:else if r.name === 'about'}{#await About() then m}<m.default />{:catch}{@render couldNotOpen()}{/await}
+  {:else if r.name === 'settings-study'}{#await StudySettings() then m}<m.default
+      />{:catch}{@render couldNotOpen()}{/await}
   {:else if r.name === 'swipe-guide'}<SwipeGuide />
   {:else if r.name === 'reminders'}<Reminders />
   {:else if r.name === 'listen'}{#await ListenSetup() then m}<m.default />{:catch}{@render couldNotOpen()}{/await}

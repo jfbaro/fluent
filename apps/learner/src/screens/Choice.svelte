@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Settings pages of choices (appearance, interface, explanations, new cards per day): lists of options with one
+   * Settings pages of choices (appearance and language, explanations, new cards per day): lists of options with one
    * chosen, and on Explanations in English the switch of Translation assistance (decision 0118).
    */
   import { NEW_PER_DAY_CHOICES } from '@fluent/shared/fsrs-settings';
@@ -21,30 +21,35 @@
     options: { value: string | number; label: string }[];
     /** The option shown as chosen, when it is not simply the preference's value */
     chosen?: string | number;
+    /** A line of explanation under the list */
+    note?: string;
     /** A switch above the list, which the list follows: shown only while it is on (Translation assistance, 0118) */
     switch?: { label: string; note: string; on: boolean; onchange: (on: boolean) => void };
   };
 
   const sections = $derived.by((): { title: string; sections: Section[] } => {
     const langs = ['en', 'pt-BR', 'es', 'fr'].map((v) => ({ value: v, label: LANGUAGE_NAMES[v]! }));
-    if (kind === 'appearance')
+    // Appearance and the interface language are one screen, Appearance & language, reached by either path
+    if (kind === 'appearance' || kind === 'interface')
       return {
-        title: t('appearance'),
+        title: t('appearanceLanguage'),
         sections: [
           {
+            title: t('appearance'),
             key: 'appearance',
+            note: t('appearanceNote'),
             options: [
               { value: 'auto', label: t('automatic') },
               { value: 'day', label: t('day') },
               { value: 'night', label: t('night') }
             ]
+          },
+          {
+            title: t('interfaceLanguage'),
+            key: 'interface',
+            options: [{ value: 'auto', label: t('deviceLanguage') }, ...langs]
           }
         ]
-      };
-    if (kind === 'interface')
-      return {
-        title: t('interface'),
-        sections: [{ key: 'interface', options: [{ value: 'auto', label: t('deviceLanguage') }, ...langs] }]
       };
     if (kind === 'explanations') {
       const shown = translateLanguage();
@@ -124,6 +129,7 @@
               </li>
             {/each}
           </ul>
+          {#if s.note}<p class="caption note">{s.note}</p>{/if}
         {/if}
       {/each}
     </div>
@@ -131,11 +137,14 @@
 </div>
 
 <style>
+  .note {
+    margin: 14px 4px 0;
+  }
   .row {
     min-height: 60px;
     font-size: var(--fs-row);
   }
-  /* A switch stands apart from the list above it, as Advanced's do */
+  /* A switch stands apart from the list above it, as the other settings screens do */
   .switch {
     margin-top: 26px;
   }
