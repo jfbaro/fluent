@@ -1,0 +1,60 @@
+# What Fluent tests
+
+Audit of main `a2abcd9` on 17 December 2026. [The reference run](https://github.com/jfbaro/fluent/actions/runs/50171691769) passed 462 Chrome journeys and 448 Safari journeys. Fourteen were skipped in Safari. The 25 smoke journeys in each browser are a subset. Run `npm run test:browser -- --list --project=chrome` to list each case and its source line without launching a browser. The files below live in `tests/browser` and end in `.spec.ts`. Counts describe the audit, before the additions in this batch.
+
+## Learner
+
+| Area | Journeys and evidence at the audit | Boundary or gap |
+| --- | --- | --- |
+| First visit | first-open (8), home-screen (32). Welcome, installed or tab, iOS versions, Android, embedded browsers, install, refusal, reminders, permission, Your way, first card and tips | Actual Home Screen relaunch, prompts and notifications need a device |
+| Identity | sign-in (44), google-sign-in (15). New and returning, paused, invite, caps, human check, email, paste, verify, resend, failure, return link, Google callback, cancellation and recovery | Local mail and identity provider substitutes. No real inbox or Google consent |
+| Navigation | navigation (11), gestures (36). Tabs, history, deep links, back, edge swipe, swipe assignments, scroll, thresholds, motion, dots, keyboard and undo | Android vibration and genuine touch input have platform limits |
+| Study | study (73). Front and back, meaning and translation, ratings, hide, restore, schedule, topics, plan, counts, extra rounds, review order, rollover and undo | Long histories also covered by scheduler and progress tests. Real touch needs a phone |
+| Library | library (21), share (7). Search and filters, Mine, details, hidden cards, add, edit, draft, notes, matching, sharing, editor consent and submissions | Check private fields separately at the Worker boundary |
+| Progress | progress (11). Counts, time periods, charts, estimates, difficult cards, drill down and return | Need a common offline navigation check in both themes at both width limits |
+| Listening | listen (37), audio (11). Locked and ready lists, French fallback, playback, thinking time, speed, pause, queue, navigation, shuffle, restart, resume, media controls, audio ranges, cache, downloads and reconnect | Two simultaneous requests for a clip were only exercised in Chrome. Check actual lock screen and headphones by hand |
+| Settings | settings (27), support (3), link-preview (3). Language, appearance, explanations, voice, downloads, plan, topics, swipes, reminders, listening, account, avatar, privacy, About, issue link, Pix, support and sharing metadata | External links and payment destinations are not real transactions |
+| Progress and backup | account-progress (10), data (12). Save now, automatic save, sharing off, reconnect, two devices, restore, merge, invalid file, privacy, sign out and first offline setup | Smoke covered account sync but omitted the backup file round trip. Add R207 to Light |
+| Updates | updates (11). Download only changes, interruptions, rollback, old worker, refused release, retry, out of space, activation on navigation and rescue | Light exercises one update. Full also starts from each production base in both browsers |
+| Usage and failures | usage (12). Consent, daily counters, upload, faults, return from background and Admin visibility | Real page termination remains a Chrome control |
+| Cross-cutting | layout (45), accessibility (9). Four languages, small phones, text size, whole words, tap areas, keyboard, focus, motion, contrast, axe and sheets | Axe samples Day at 320 and 390, Night at 390. It did not cross every language with both themes and 320, 390 and 440 pt |
+
+## Admin
+
+Admin is online and in English. Learner language and appearance settings do not translate it. The 24 admin cases plus usage, share and accessibility cover these flows. Test the real Admin layout in both browser colour schemes and at phone widths, as well as the existing desktop checks. Offline, check that stale figures are not presented as live confirmations.
+
+| Section | Actions to keep covered |
+| --- | --- |
+| Sign-in and navigation | Google, temporary email access, refusal for a learner, sign out, history, tab titles, focus and narrow screens |
+| Overview | Pause or resume sign-ups, confirm or cancel, daily cap, code activity and protection |
+| Usage | Date ranges, learner counts, activity, aggregate counters and empty states |
+| Health | Faults, errors, health and operational indicators without exposing progress |
+| People | Search, filters, long addresses, invite, block, unblock, role change, confirmation and cancellation |
+| Submissions | List and inspect shared expressions, review decisions, failure recovery and private notes excluded |
+| Catalog | Search, detail, full ID, recording coverage, keyboard and back |
+| Releases | History, republish locally, simulated promotion, missing conditions, confirmation and status. Never click a live promotion during a test |
+
+## Why Safari skipped 14
+
+| Cases | Original dependency | Coverage decision |
+| --- | --- | --- |
+| 5 in data | Intercept the service worker's initial content download for four offline languages and the Night recovery link | Move the interruption to a temporary local HTTP server, so WebKit sees the same network fault |
+| 2 in updates | Lose the recording index (R51) or refuse a release | Use the same server at the request boundary |
+| 1 in audio | Hold two recording requests during Download library (R54) | Hold them on that server and observe concurrent clients |
+| 1 in updates | Override origin quota (R110) | Chrome DevTools only. Test real storage pressure on iPhone |
+| 3 in study | Drive real low-level touch sequences | Chrome DevTools only. Synthetic DOM gestures cannot prove native scrolling |
+| 1 in usage | Force page termination | Chrome DevTools only. Closing a tab does not simulate termination |
+| 1 in gestures | Android vibration and system back | Keep the Android case on Chrome. iOS edge back has its own journey |
+
+See [Playwright service worker routing](https://playwright.dev/docs/service-workers). All new fault fixtures must be loopback-only. Never substitute a pass for an unavailable capability.
+
+## Release evidence and gaps
+
+- Lighthouse already gates scores and timings in `tools/quality/budgets.json`. Quality also checks compressed size, PWA installability, headers and a local site check. Frame pacing and long sync are reports. A simulator cannot establish phone performance.
+- Security already checks dependency advisories and signatures, secrets across history, Semgrep and workflow lint. Add CodeQL, OSV, defensive local isolation tests and a licence inventory of every lockfile package including optional platforms. Keep live testing separate. No active staging scan is proved by these tests.
+- Existing R2 assertions and query counts missed the cost of a single table scan. Record per-action rows, object operations, requests and local CPU with explicit ceilings. Never collect learner data for this.
+- The reference run rehearsed generations 3 through 9 in both browsers. Use the live list in `tools/release/upgrade-bases.json`, including interrupted downloads, rollback and offline history. A smoke pass or selected parts cannot qualify.
+- CI retried browser failures once. Old setup retried twice because generation 4 can stall (R54). Keep first failures, browser, test, trace and reason. A failed custom swipe in batch 6 used a scrollable random answer (R220). A stale update log and a reused build obscured an earlier failure (R215). Both have deterministic fixtures now.
+- The new matrix should exercise the five tabs offline for each language, width and appearance. This supplements the detailed functional tests. It does not multiply all 462 journeys by every visual combination. Verify VoiceOver, TalkBack, haptics, storage eviction, hardware keyboards and interrupted installs on devices.
+
+Use [decision 0198](../decisions/0198-light-and-full.md) for the two tiers. This is a baseline and a list of changes to validate in consolidation, not a claim that a new Full run has passed.
