@@ -1,6 +1,7 @@
 <script lang="ts">
-  import Sheet from '../components/Sheet.svelte';
+  import DontAskAgain from '../components/DontAskAgain.svelte';
   import Icon from '../components/Icon.svelte';
+  import Sheet from '../components/Sheet.svelte';
   import Toggle from '../components/Toggle.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
@@ -8,6 +9,7 @@
   import { catalogCards, normalize, search } from '../lib/content.ts';
   import { t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
+  import { settings } from '../lib/settings.svelte.ts';
   import { forgetDraft, keepDraft, recallDraft } from '../lib/add-draft.ts';
 
   // Back from a suggested match brings the draft back as it was.
@@ -60,8 +62,26 @@
     if (!restored) input?.focus();
   });
 
-  async function save() {
+  /** Save on an expression that would go to the editor asks first, until Don't ask me again (decision 0184) */
+  let askOpen = $state(false);
+  let dontAsk = $state(false);
+
+  function save() {
     if (!term.trim() || saving) return;
+    if (keepPrivate || !settings.prefs.confirmShare) return void store();
+    dontAsk = false;
+    askOpen = true;
+  }
+
+  /** The learner's answer: send it to the editor, or keep it private after all */
+  function answer(send: boolean) {
+    askOpen = false;
+    if (send && dontAsk) void settings.set('confirmShare', false);
+    if (!send) keepPrivate = true;
+    void store();
+  }
+
+  async function store() {
     saving = true;
     try {
       const rec = await app.addPersonal({ term, meaning, note, private: keepPrivate });
@@ -147,10 +167,22 @@
   <button class="btn-plain sheet-cta" onclick={discard}>{t('discard')}</button>
 </Sheet>
 
+<Sheet open={askOpen} onclose={() => (askOpen = false)} label={t('shareTitle', { term: term.trim() })}>
+  <h2 class="sheet-title">{t('shareTitle', { term: term.trim() })}</h2>
+  <p class="sheet-body">{t('shareBody')}</p>
+  <DontAskAgain bind:checked={dontAsk} />
+  <button class="btn-primary sheet-cta" onclick={() => answer(true)}>{t('sendToEditor')}</button>
+  <button class="btn-secondary keep" onclick={() => answer(false)}>{t('keepPrivate')}</button>
+  <button class="btn-plain sheet-cancel" onclick={() => (askOpen = false)}>{t('cancel')}</button>
+</Sheet>
+
 <style>
   .question {
     font-size: var(--fs-list-title);
     text-wrap: balance;
+  }
+  .keep {
+    margin-top: 10px;
   }
   .nav {
     font-size: var(--fs-row);

@@ -229,6 +229,10 @@ const dictionary: Dictionary = {
   savedOnDevice: 'Solo tú la ves. Nunca se envía al editor.',
   sharedWithEditor:
     'Se envía al editor. Si cumple los estándares de Fluent, entra en la lista oficial con traducciones, ejemplos y audio, y su página te lo dirá. El editor nunca ve tu nota privada.',
+  shareTitle: '¿Enviar «{term}» al editor?',
+  shareBody:
+    'El editor de Fluent recibe la expresión, su significado y el idioma del significado, y puede agregarla a la lista oficial. Tu nota privada se queda contigo.',
+  sendToEditor: 'Enviar al editor',
   alreadyInFluent: 'Ya está en Fluent',
   meaningNeeded: 'Agrega un significado para estudiar esta expresión.',
   progress: 'Progreso',
@@ -315,6 +319,7 @@ const dictionary: Dictionary = {
   topicLegal: 'Contratos y asuntos legales',
   topicsNote: 'Las tarjetas nuevas vienen de los temas activados. Siempre queda al menos uno.',
   confirmBeforeHiding: 'Confirmar antes de ocultar',
+  confirmBeforeSharing: 'Confirmar antes de enviar al editor',
   swipeFeedback: 'Mostrar lo que hizo cada gesto',
   swipeGuide: 'Guía de gestos',
   swipeLeft: 'Deslizar a la izquierda',
@@ -380,7 +385,7 @@ const dictionary: Dictionary = {
   signedInAs: 'Sesión iniciada como',
   studyBackup: 'Copia del estudio',
   backupBody:
-    'Una copia es un archivo con tu progreso que guardas tú. Si el guardado automático está desactivado, guarda una antes de cambiar de teléfono.',
+    'Una copia es un archivo con tu progreso que guardas tú. Si el guardado automático está desactivado, guarda una antes de cambiar de teléfono. El archivo incluye tus notas privadas. Guárdalo en un lugar seguro.',
   lastBackup: 'Última exportación',
   never: 'Nunca',
   accountProgress: 'Guardar el progreso en la nube',
@@ -404,10 +409,13 @@ const dictionary: Dictionary = {
   signOut: 'Cerrar sesión',
   restorePreview:
     'Esta copia tiene {cards} tarjetas estudiadas, {reviews} repasos y {personal} expresiones tuyas. ¿Agregarlas a este dispositivo?',
+  restoreKeepsChoices:
+    'El guardado en tu cuenta y las estadísticas de uso se quedan como los dejaste en este teléfono.',
   restore: 'Restaurar',
   restoreDone: 'Copia restaurada.',
   backupOfferTitle: 'Guarda una copia de tu progreso',
-  backupOfferBody: 'Puedes guardar una copia de tu progreso en un archivo aparte.',
+  backupOfferBody:
+    'Puedes guardar una copia de tu progreso en un archivo aparte. El archivo incluye tus notas privadas. Guárdalo en un lugar seguro.',
   signInAgainTitle: 'Inicia sesión de nuevo',
   signInAgainBody:
     'Tu progreso sigue en este teléfono. Inicia sesión de nuevo para guardarlo en tu cuenta y recibir las nuevas versiones de Fluent y las nuevas grabaciones.',

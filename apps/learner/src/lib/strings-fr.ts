@@ -234,6 +234,10 @@ const dictionary: Dictionary = {
   savedOnDevice: 'Elle n’est visible que par vous et n’est jamais envoyée à l’éditeur.',
   sharedWithEditor:
     'Envoyée à l’éditeur. Si elle répond aux critères de Fluent, elle rejoint la liste officielle avec traductions, exemples et audio, et sa page vous le dira. L’éditeur ne voit jamais votre note privée.',
+  shareTitle: 'Envoyer «\u00a0{term}\u00a0» à l’éditeur\u00a0?',
+  shareBody:
+    'L’éditeur de Fluent reçoit l’expression, sa signification et la langue de celle-ci, et peut l’ajouter à la liste officielle. Votre note privée reste avec vous.',
+  sendToEditor: 'Envoyer à l’éditeur',
   alreadyInFluent: 'Déjà dans Fluent',
   meaningNeeded: 'Ajoutez un sens pour étudier cette expression.',
   progress: 'Progrès',
@@ -321,6 +325,7 @@ const dictionary: Dictionary = {
   topicLegal: 'Contrats et juridique',
   topicsNote: 'Les nouvelles cartes viennent des thèmes activés. Au moins un reste toujours activé.',
   confirmBeforeHiding: 'Confirmer avant de masquer',
+  confirmBeforeSharing: 'Confirmer avant d’envoyer à l’éditeur',
   swipeFeedback: 'Montrer l’effet de chaque geste',
   swipeGuide: 'Guide des gestes',
   swipeLeft: 'Balayer vers la gauche',
@@ -388,7 +393,7 @@ const dictionary: Dictionary = {
   signedInAs: 'Connecté en tant que',
   studyBackup: 'Sauvegarde de l’étude',
   backupBody:
-    'Une sauvegarde est un fichier de votre progression que vous gardez vous-même. Si l’enregistrement automatique est désactivé, faites-en une avant de changer de téléphone.',
+    'Une sauvegarde est un fichier de votre progression que vous gardez vous-même. Si l’enregistrement automatique est désactivé, faites-en une avant de changer de téléphone. Le fichier contient vos notes privées. Gardez-le en lieu sûr.',
   lastBackup: 'Dernier export',
   never: 'Jamais',
   accountProgress: 'Enregistrer la progression dans le cloud',
@@ -413,10 +418,13 @@ const dictionary: Dictionary = {
   signOut: 'Se déconnecter',
   restorePreview:
     'Cette sauvegarde contient {cards} cartes étudiées, {reviews} révisions et {personal} de vos expressions. Les ajouter à cet appareil\u00a0?',
+  restoreKeepsChoices:
+    'L’enregistrement dans votre compte et les statistiques d’utilisation restent tels que vous les avez réglés sur ce téléphone.',
   restore: 'Restaurer',
   restoreDone: 'Sauvegarde restaurée.',
   backupOfferTitle: 'Gardez une copie de votre progression',
-  backupOfferBody: 'Vous pouvez conserver une copie de vos progrès dans un fichier distinct.',
+  backupOfferBody:
+    'Vous pouvez conserver une copie de vos progrès dans un fichier distinct. Le fichier contient vos notes privées. Gardez-le en lieu sûr.',
   signInAgainTitle: 'Reconnectez-vous',
   signInAgainBody:
     'Votre progression reste sur ce téléphone. Reconnectez-vous pour l’enregistrer dans votre compte et recevoir les nouvelles versions de Fluent et les nouveaux enregistrements.',
