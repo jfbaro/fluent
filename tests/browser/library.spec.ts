@@ -186,8 +186,9 @@ test(
     await page.waitForURL('**/library/new');
     await expect(page.locator('#term')).toHaveValue('circle back');
     await expect(page.locator('textarea').first()).toHaveValue('my own words');
-    // Cancel drops it
+    // Confirming the discard drops it
     await page.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('button', { name: 'Discard', exact: true }).click();
     await page.goto('/library/new');
     await expect(page.locator('#term')).toHaveValue('');
   }
@@ -357,5 +358,44 @@ test(
     await wait(300);
     expect(await cutRows(page)).toEqual([]);
     expect(await rowsStack(page)).toBe(true);
+  }
+);
+
+test(
+  'Cancel and Back keep a private draft until I discard it (R209)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await openLibrary(page);
+    await page.getByRole('button', { name: 'Add expression' }).click();
+    await page.fill('#term', 'weigh the options');
+    await page.getByRole('switch', { name: 'Keep private' }).click();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.locator('dialog[open]')).toBeVisible();
+    await page.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(page.locator('#term')).toHaveValue('weigh the options');
+    await expect(page.getByRole('switch', { name: 'Keep private' })).toBeChecked();
+    await page.goBack();
+    await expect(page.locator('dialog[open]')).toBeVisible();
+    await page.getByRole('button', { name: 'Discard', exact: true }).click();
+    await expect(page).toHaveURL(/\/library$/);
+  }
+);
+
+test(
+  'tapping Library again returns to the top of the filtered list (R210)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await openLibrary(page);
+    const list = page.locator('.list');
+    const q = page.locator('input[type=search]');
+    await q.fill('a');
+    for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+      await page.emulateMedia({ reducedMotion });
+      await list.evaluate((el) => (el.scrollTop = 1200));
+      await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
+      await page.locator('.tabs a[href="/library"]').click();
+      await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(0);
+      await expect(q).toHaveValue('a');
+    }
   }
 );

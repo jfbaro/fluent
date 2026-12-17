@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Sheet from '../components/Sheet.svelte';
   import Icon from '../components/Icon.svelte';
   import Toggle from '../components/Toggle.svelte';
   import TopBar from '../components/TopBar.svelte';
@@ -27,7 +28,26 @@
     if (!restored) requestAnimationFrame(() => node.focus());
   }
 
-  function cancel() {
+  let asking = $state(false);
+  let leaving = false;
+  function confirmBack() {
+    if (leaving || router.route.name !== 'add') return false;
+    if (!term.trim() && !meaning.trim() && !note.trim()) {
+      forgetDraft();
+      return false;
+    }
+    asking = true;
+    return true;
+  }
+  $effect(() => {
+    router.confirmBack = confirmBack;
+    return () => {
+      if (router.confirmBack === confirmBack) router.confirmBack = undefined;
+    };
+  });
+  function discard() {
+    leaving = true;
+    asking = false;
     forgetDraft();
     router.back();
   }
@@ -57,7 +77,7 @@
 
 <div class="screen">
   <TopBar title={t('addExpression')}>
-    {#snippet left()}<button class="btn-plain nav" onclick={cancel}>{t('cancel')}</button>{/snippet}
+    {#snippet left()}<button class="btn-plain nav" onclick={() => router.back()}>{t('cancel')}</button>{/snippet}
     {#snippet right()}<button class="btn-text nav save" disabled={!term.trim() || saving} onclick={save}>
         {t('save')}
       </button>{/snippet}
@@ -120,6 +140,12 @@
     </div>
   </div>
 </div>
+
+<Sheet open={asking} label={t('discardDraft')} onclose={() => (asking = false)}>
+  <h2 class="sheet-title">{t('discardDraft')}</h2>
+  <button class="btn-primary" onclick={() => (asking = false)}>{t('keepEditing')}</button>
+  <button class="btn-plain sheet-cta" onclick={discard}>{t('discard')}</button>
+</Sheet>
 
 <style>
   .nav {
