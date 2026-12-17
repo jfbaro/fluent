@@ -68,7 +68,7 @@ run(base, 'npm', ['ci', '--no-audit', '--no-fund']);
 copyFileSync(join(root, 'tests/upgrade/install-base.spec.ts'), join(base, 'tests/browser/upgrade-base.spec.ts'));
 copyFileSync(join(root, 'tests/upgrade/phone.ts'), join(base, 'tests/browser/phone.ts'));
 // This half only sets the phone up, with the old release's own bugs: generation 4's first setup can stall (R54, fixed
-// in generation 5). A new phone tries again; the half that tests this commit never retries.
+// in generation 5). Keep the failure on that phone (0199), even if the old config enables retries on CI.
 run(base, 'npx', [
   'playwright',
   'test',
@@ -76,7 +76,7 @@ run(base, 'npx', [
   'tests/browser/playwright.config.ts',
   'upgrade-base.spec.ts',
   `--project=${values.project}`,
-  '--retries=2',
+  '--retries=0',
   '--reporter=list'
 ]);
 

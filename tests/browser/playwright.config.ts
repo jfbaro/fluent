@@ -19,7 +19,8 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   fullyParallel: true,
   workers: 1,
-  retries: process.env.CI ? 1 : 0,
+  retries: 0,
+  failOnFlakyTests: true,
   reporter: [['list'], ['html', { open: 'never', outputFolder: `${ROOT}/build/test-report` }]],
   outputDir: `${ROOT}/build/test-results`,
   use: {
