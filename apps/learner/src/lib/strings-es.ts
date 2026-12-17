@@ -62,6 +62,17 @@ const dictionary: Dictionary = {
   manualPending: 'Toca Guardar ahora para guardar en tu cuenta los cambios de este teléfono.',
   manualFailed:
     'No se pudo guardar en tu cuenta. Tu progreso está en este teléfono. Toca Guardar ahora para volver a intentarlo.',
+  reviewsOnly: 'Solo repasos',
+  retentionHint: 'Una meta más alta requiere más repasos.',
+  century: '100\u00a0años',
+  centuryDays: '{n}\u00a0días, unos 100\u00a0años',
+  keyboard: 'Teclado',
+  manualPlay: 'Para escuchar, toca Reproducir.',
+  separateListen: 'Los audios de Escuchar se descargan por separado.',
+  restoreUnreadable: 'No se pudo leer este archivo. Tus datos no han cambiado.',
+  chooseAnotherFile: 'Elegir otro archivo',
+  reportPublic: 'Abre GitHub. Los informes son públicos.',
+  pixCopyFailed: 'No se pudo copiar la clave. Mantenla pulsada para seleccionarla.',
   signInPrivacy:
     'Fluent solo usa tu correo para iniciar sesión. Puedes guardar tu progreso en tu cuenta y continuar en otro teléfono.',
   emailSignInTitle: 'Entrar con tu correo',
@@ -307,8 +318,7 @@ const dictionary: Dictionary = {
   tapToTurn:
     'Toca la tarjeta para darle la vuelta, y otra vez para volver. Deslízala para evaluar, por delante o por detrás.',
   swipes: 'Gestos',
-  swipeSwapNote:
-    'Elegir una acción que otro gesto ya tiene intercambia los dos, así cada acción conserva un gesto. Los botones siguen tus gestos, y las teclas no cambian: 1 para No lo recordé, 2 para Lo recordé, 3 para Lo dominé, H para Ocultar tarjeta.',
+  swipeSwapNote: 'Si eliges otra acción, las dos intercambian su lugar.',
   upDownNote:
     'Cuando el texto de una tarjeta es lo bastante largo para desplazarse, deslizar hacia arriba o hacia abajo lo desplaza. Los botones y las teclas siguen haciendo esas acciones.',
   resetLayout: 'Restablecer la combinación predeterminada',
@@ -343,8 +353,7 @@ const dictionary: Dictionary = {
   autoPlay: 'Reproducir automáticamente',
   autoPlayExpression: 'La expresión, cuando aparece la tarjeta',
   autoPlayMeaning: 'El significado, cuando giras la tarjeta',
-  autoPlayNote:
-    'Cada uno suena una vez por tarjeta, aunque la gires de un lado a otro. Los botones de reproducir siguen ahí.',
+  autoPlayNote: 'Cada audio seleccionado se reproduce una vez por tarjeta. Para volver a escucharlo, toca Reproducir.',
   autoPlayMeaningEnglish:
     'Los significados se leen en inglés, así que el significado solo suena con las explicaciones en inglés.',
   preview: 'Vista previa',
@@ -358,7 +367,7 @@ const dictionary: Dictionary = {
   downloadLibrary: 'Descargar biblioteca',
   pauseDownload: 'Pausar descarga',
   resumeDownload: 'Reanudar descarga',
-  libraryDownloaded: 'Biblioteca descargada',
+  libraryDownloaded: 'Tarjetas y pronunciaciones descargadas',
   keepOpen: 'Mantén Fluent abierto para terminar la descarga.',
   waitingWifi: 'En pausa con datos móviles. Conéctate a Wi-Fi o permite datos móviles en Descargas sin conexión.',
   offlinePaused: 'Estás sin conexión. La descarga sigue cuando vuelvas a conectarte.',
@@ -399,8 +408,8 @@ const dictionary: Dictionary = {
   backupSaved: 'Archivo de copia preparado.',
   restoreFailed: 'No se pudo restaurar esta copia. No se cambió nada.',
   backupFailed: 'No se pudo exportar el archivo. Inténtalo de nuevo.',
-  restoreWrongAccount: 'Esta copia pertenece a otra cuenta.',
-  restoreInvalid: 'Este archivo no es una copia válida de Fluent.',
+  restoreWrongAccount: 'Esta copia pertenece a otra cuenta. Tus datos no han cambiado.',
+  restoreInvalid: 'Este archivo no es una copia de seguridad de Fluent. Tus datos no han cambiado.',
   signOutTitle: '¿Cerrar sesión en Fluent?',
   signOutBody: 'Tu progreso se queda en este dispositivo. Inicia sesión con el mismo correo para continuar.',
   desiredRetention: 'Retención deseada',

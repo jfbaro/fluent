@@ -203,13 +203,25 @@
   $effect(() => {
     const el = readingEl;
     if (!el) return;
-    const observer = new ResizeObserver(measureReading);
+    // Switching the scrolling area resizes the reading itself. Let the observer finish
+    // before switching, or WebKit can drop its next notification (R197).
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      if (!frame)
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          measureReading();
+        });
+    });
     observer.observe(el);
     if (cardEl) observer.observe(cardEl);
     if (el.nextElementSibling) observer.observe(el.nextElementSibling);
     if (el.firstElementChild) observer.observe(el.firstElementChild);
     measureReading();
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   });
 
   let translationEl: HTMLDivElement | undefined = $state();
@@ -391,7 +403,11 @@
     if (settings.prefs.swipeFeedback && resultLayer) {
       resultLayer.show(exit, result, flight ? { to: () => tallyEls[result], landed: () => landed(flight) } : undefined);
     } else if (flight) releaseFlight(flight);
-    toast(result === 'hide' ? t('cardHidden') : t(RATING_LABELS[result]), { label: t('undo'), run: undo });
+    toast(result === 'hide' ? t('cardHidden') : t(RATING_LABELS[result]), {
+      label: t('undo'),
+      run: undo,
+      compact: !!flight
+    });
     if (undoOnLanding) {
       undoOnLanding = false;
       void undo();
@@ -769,7 +785,7 @@
                 {/if}
                 {#if translationOpen && translateTo && !inPlace}
                   <div class="translation" lang={translateTo} bind:this={translationEl}>
-                    <p class="lang">{LANGUAGE_NAMES[translateTo]}</p>
+                    <p class="lang" lang={translateTo}>{LANGUAGE_NAMES[translateTo]}</p>
                     {#if translation}
                       {#if settings.prefs.explanations !== translateTo}<p class="tr">
                           {translation[0]}

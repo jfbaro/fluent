@@ -138,6 +138,7 @@ class Router {
     addEventListener('popstate', (e) => {
       const depth = (e.state as { depth?: number } | null)?.depth ?? 0;
       this.direction = this.popDirection ?? (depth < this.depth ? 'back' : 'forward');
+      if (this.popDirection && e.state?.returnRow) history.replaceState({ depth }, '');
       this.popDirection = null;
       if (this.landOn) history.replaceState({ depth }, '', this.landOn);
       this.landOn = null;
@@ -152,6 +153,10 @@ class Router {
     this.direction = opts.direction ?? 'forward';
     if (opts.replace) history.replaceState({ depth: this.depth }, '', path);
     else {
+      if (location.pathname.startsWith('/settings') && path.startsWith('/settings/')) {
+        const list = document.querySelector('.stack .layer:not(.under):not([inert]) .scroll');
+        history.replaceState({ depth: this.depth, returnRow: path, top: list?.scrollTop ?? 0 }, '');
+      }
       this.depth += 1;
       history.pushState({ depth: this.depth }, '', path);
     }

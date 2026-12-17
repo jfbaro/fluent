@@ -7,12 +7,48 @@
     right,
     center
   }: { title?: string; left?: Snippet; right?: Snippet; center?: Snippet } = $props();
+  // Run after the list and its rows exist, including lazy screens. The preview behind an edge swipe is inert.
+  function heading(node: HTMLElement, text: string) {
+    const layer = node.closest('.layer');
+    if (!location.pathname.startsWith('/settings') || !layer || layer.classList.contains('under')) return;
+    let frame = 0;
+    function enter() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (!node.isConnected || node.closest('[inert]')) return;
+        document.title = text + ' · Fluent';
+        const { returnRow, top } = history.state ?? {};
+        const list = layer?.querySelector('.scroll');
+        const row = returnRow && list?.querySelector<HTMLElement>('[data-destination="' + CSS.escape(returnRow) + '"]');
+        if (list && row) list.scrollTop = top;
+        (row || node).focus({ preventScroll: true });
+      });
+    }
+    // A quick Back can reuse the layer before its exit transition finishes.
+    layer.addEventListener('introstart', enter);
+    enter();
+    return {
+      update(next: string) {
+        text = next;
+        if (!node.closest('[inert]')) document.title = text + ' · Fluent';
+      },
+      destroy() {
+        cancelAnimationFrame(frame);
+        layer?.removeEventListener('introstart', enter);
+      }
+    };
+  }
 </script>
 
 <header class="bar">
   <div class="side left">{@render left?.()}</div>
   <div class="center">
-    {#if center}{@render center()}{:else}<h1 class="title" use:fitText={{ min: 0.8, wrapMin: 0.65, text: title }}>
+    {#if center}{@render center()}{:else}<h1
+        tabindex="-1"
+        use:heading={title}
+        class="title"
+        use:fitText={{ min: 0.8, wrapMin: 0.65, text: title }}
+      >
         {title}
       </h1>{/if}
   </div>
@@ -48,6 +84,10 @@
   /* A long title (Nouvelles cartes par jour on a small phone) is set up to a fifth smaller so it stays whole
      (decision 0048). Longer still, it takes two balanced lines, a little smaller again if its longest word needs it;
      the ellipsis is only a last resort. */
+  /* Screen headings receive reading focus, but have no keyboard action. */
+  .title:focus {
+    outline: none;
+  }
   .title {
     margin: 0;
     font-size: calc(var(--fs-bar) * var(--fit, 1));

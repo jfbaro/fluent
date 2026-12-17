@@ -10,7 +10,7 @@
     size = 'md',
     variant = 'plain'
   }: {
-    options: { value: T; label: string }[];
+    options: { value: T; label: string; accessibleLabel?: string }[];
     value: T;
     label: string;
     onchange: (v: T) => void;
@@ -41,6 +41,7 @@
     {@const words = stackable(o.label)}
     <button
       role="radio"
+      aria-label={o.accessibleLabel}
       aria-checked={o.value === value}
       class:active={o.value === value}
       onclick={() => onchange(o.value)}

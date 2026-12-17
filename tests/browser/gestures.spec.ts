@@ -433,6 +433,7 @@ test.describe('installed iPhone app', () => {
     await expect(page.locator('.layer')).toHaveCount(1);
     await expect(page.locator('.stack')).toHaveAttribute('data-test-width-reads', '1');
 
+    await expect(page.getByRole('button', { name: 'Swipe guide' })).toBeFocused();
     // The phone turns, or Safari's bars move, while the finger is down: the width is read again and the drag still
     // finishes cleanly.
     await page.getByText('Swipe guide').click();
@@ -826,7 +827,8 @@ test.describe('card motion: a coin turn between the faces, a slide for every rat
   test('after scrolling a long answer, the next card and Undo start at the top', async ({ learner: { page } }) => {
     await page.setViewportSize({ width: 320, height: 480 });
     await showMeaning(page);
-    const reading = page.locator('article.card .reading');
+    // The whole face scrolls when two lines no longer fit above the ratings (0163).
+    const reading = page.locator('article.card.together, article.card:not(.together) .reading');
     await reading.evaluate((el) => {
       el.scrollTop = el.scrollHeight;
     });

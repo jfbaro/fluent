@@ -91,7 +91,15 @@
     }
     return {
       title: t('newCardsPerDay'),
-      sections: [{ key: 'newPerDay', options: NEW_PER_DAY_CHOICES.map((n) => ({ value: n, label: String(n) })) }]
+      sections: [
+        {
+          key: 'newPerDay',
+          options: NEW_PER_DAY_CHOICES.map((n) => ({
+            value: n,
+            label: n === 0 ? '0 · ' + t('reviewsOnly') : String(n)
+          }))
+        }
+      ]
     };
   });
 
@@ -123,7 +131,12 @@
               {@const selected = (s.chosen ?? settings.prefs[s.key]) === o.value}
               <li role="none">
                 <button class="row" role="radio" aria-checked={selected} onclick={() => pick(s.key, o.value)}>
-                  <span class="grow">{o.label}</span>
+                  <span
+                    class="grow"
+                    lang={typeof o.value === 'string' && LANGUAGE_NAMES[o.value] === o.label ? o.value : undefined}
+                  >
+                    {o.label}
+                  </span>
                   {#if selected}<span class="tick"><Icon name="check" size={24} stroke={2.4} /></span>{/if}
                 </button>
               </li>

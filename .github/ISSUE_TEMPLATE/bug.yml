@@ -2,6 +2,9 @@ name: Bug
 description: Something does not work as it should
 labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: This report is public. Remove private information from your text and screenshots before posting.
   - type: textarea
     id: what
     attributes:

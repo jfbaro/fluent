@@ -63,6 +63,17 @@ const dictionary: Dictionary = {
   manualPending: 'Touchez Enregistrer maintenant pour enregistrer les modifications de ce téléphone dans votre compte.',
   manualFailed:
     'Vos progrès restent sur ce téléphone. L’enregistrement dans votre compte a échoué. Touchez Enregistrer maintenant pour réessayer.',
+  reviewsOnly: 'Révisions uniquement',
+  retentionHint: 'Un objectif plus élevé demande plus de révisions.',
+  century: '100\u00a0ans',
+  centuryDays: '{n}\u00a0jours, soit environ 100\u00a0ans',
+  keyboard: 'Clavier',
+  manualPlay: 'Pour écouter, touchez Lecture.',
+  separateListen: 'Les enregistrements d’Écouter se téléchargent séparément.',
+  restoreUnreadable: 'Impossible de lire ce fichier. Vos données sont intactes.',
+  chooseAnotherFile: 'Choisir un autre fichier',
+  reportPublic: 'Ouvre GitHub. Les signalements sont publics.',
+  pixCopyFailed: 'Impossible de copier la clé. Maintenez le doigt dessus pour la sélectionner.',
   signInPrivacy:
     'Fluent utilise votre adresse e-mail uniquement pour vous connecter. Vous pouvez enregistrer vos progrès dans votre compte et reprendre sur un autre téléphone.',
   emailSignInTitle: 'Connexion par e-mail',
@@ -313,8 +324,7 @@ const dictionary: Dictionary = {
   tapToTurn:
     'Touchez la carte pour la retourner, et encore pour revenir. Balayez-la pour évaluer, au recto comme au verso.',
   swipes: 'Gestes',
-  swipeSwapNote:
-    'Choisir une action qu’un autre geste a déjà échange les deux, de sorte que chaque action garde un geste. Les boutons suivent vos gestes, et les touches ne changent pas\u00a0: 1 pour Oublié, 2 pour Retrouvé, 3 pour Maîtrisé, H pour Masquer la carte.',
+  swipeSwapNote: 'Si vous choisissez une autre action, les deux s’inversent.',
   upDownNote:
     'Quand le texte d’une carte est assez long pour défiler, balayer vers le haut ou vers le bas le fait défiler. Les boutons et les touches font toujours ces actions.',
   resetLayout: 'Rétablir la combinaison par défaut',
@@ -350,8 +360,7 @@ const dictionary: Dictionary = {
   autoPlay: 'Lecture automatique',
   autoPlayExpression: 'L’expression, quand une carte apparaît',
   autoPlayMeaning: 'Le sens, quand vous retournez la carte',
-  autoPlayNote:
-    'Chacun se lit une fois par carte, même si vous la retournez plusieurs fois. Les boutons de lecture restent.',
+  autoPlayNote: 'Chaque enregistrement sélectionné est lu une fois par carte. Pour le réécouter, touchez Lecture.',
   autoPlayMeaningEnglish:
     'Les sens sont lus en anglais\u00a0: le sens ne se lit donc qu’avec les explications en anglais.',
   preview: 'Aperçu',
@@ -365,7 +374,7 @@ const dictionary: Dictionary = {
   downloadLibrary: 'Télécharger la bibliothèque',
   pauseDownload: 'Mettre en pause',
   resumeDownload: 'Reprendre le téléchargement',
-  libraryDownloaded: 'Bibliothèque téléchargée',
+  libraryDownloaded: 'Cartes et prononciations téléchargées',
   keepOpen: 'Gardez Fluent ouvert pour terminer le téléchargement.',
   waitingWifi:
     'En pause sur les données mobiles. Connectez-vous au Wi-Fi ou autorisez les données mobiles dans Téléchargements hors ligne.',
@@ -408,8 +417,8 @@ const dictionary: Dictionary = {
   backupSaved: 'Fichier de sauvegarde prêt.',
   restoreFailed: 'Impossible de restaurer cette sauvegarde. Rien n’a été modifié.',
   backupFailed: 'Impossible d’exporter le fichier. Réessayez.',
-  restoreWrongAccount: 'Cette sauvegarde appartient à un autre compte.',
-  restoreInvalid: 'Ce fichier n’est pas une sauvegarde Fluent valide.',
+  restoreWrongAccount: 'Cette sauvegarde appartient à un autre compte. Vos données sont intactes.',
+  restoreInvalid: 'Ce fichier n’est pas une sauvegarde Fluent. Vos données sont intactes.',
   signOutTitle: 'Se déconnecter de Fluent\u00a0?',
   signOutBody: 'Votre progression reste sur cet appareil. Reconnectez-vous avec la même adresse pour continuer.',
   desiredRetention: 'Rétention souhaitée',

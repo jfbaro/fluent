@@ -11,6 +11,8 @@
   import { t } from '../lib/i18n.svelte.ts';
   import {
     ACTIONS,
+    HIDE_KEY,
+    RATING_KEYS,
     ACTION_LABELS,
     DEFAULT_LAYOUT,
     EXITS,
@@ -76,6 +78,14 @@
       <p class="caption note">{t('swipeSwapNote')}</p>
       <p class="caption note">{t('upDownNote')}</p>
       <p class="caption note">{t('recallTip')} {t('recognitionTip')}</p>
+      <details>
+        <summary>{t('keyboard')}</summary>
+        {#each ACTIONS as action}
+          <p class="caption">
+            <kbd>{action === 'hide' ? HIDE_KEY : RATING_KEYS[action]}</kbd> · {t(ACTION_LABELS[action])}
+          </p>
+        {/each}
+      </details>
       <ul class="rows more">
         <li><button class="row" onclick={showTips}><span class="grow">{t('showTips')}</span></button></li>
         {#if !isDefault(layout)}
@@ -103,8 +113,8 @@
             <span class="grow">
               {t(ACTION_LABELS[action])}
               {#if !selected}<span class="caption sub">
-                  <Icon name={SWIPE_ICONS[holder]} size={16} />
-                  {t(SWIPE_LABELS[holder])}
+                  {t(SWIPE_LABELS[exit])} → {t(ACTION_LABELS[action])}<br />
+                  {t(SWIPE_LABELS[holder])} → {t(ACTION_LABELS[layout[exit]])}
                 </span>{/if}
             </span>
             {#if selected}<span class="tick"><Icon name="check" size={24} stroke={2.4} /></span>{/if}
@@ -142,8 +152,18 @@
     color: var(--accent-text);
     font-weight: 600;
   }
+  .row .pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  summary {
+    min-height: var(--tap);
+    padding-block: 12px;
+    color: var(--accent-text);
+  }
   .sub {
-    display: flex;
+    display: block;
     align-items: center;
     gap: 4px;
     margin-top: 4px;

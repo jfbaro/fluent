@@ -244,12 +244,12 @@ test.describe('backup', () => {
     await signIn(other, uniqueEmail('someone-else'));
     await other.goto('/settings/account');
     await other.setInputFiles('input[type=file]', file);
-    await expect(other.locator('.toast')).toContainText('This backup belongs to another account.');
+    await expect(other.getByRole('alert')).toContainText('This backup belongs to another account.');
     const junk = join(mkdtempSync(join(tmpdir(), 'fluent-junk-')), 'notes.json');
     writeFileSync(junk, JSON.stringify({ hello: 'world' }));
     await wait(400);
     await other.setInputFiles('input[type=file]', junk);
-    await expect(other.locator('.toast')).toContainText('This file isn’t a valid Fluent backup.');
+    await expect(other.getByRole('alert')).toContainText('This file isn’t a Fluent backup.');
     await phone.close();
   });
 });

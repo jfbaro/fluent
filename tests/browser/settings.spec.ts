@@ -523,3 +523,206 @@ test('initials can be changed and cleared offline on just this phone', async ({ 
   await page.locator('.account').click();
   await expect(page).toHaveURL(/\/settings\/account$/);
 });
+
+test(
+  'one result and one immediate Undo during feedback, including consecutive answers (R187)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await putTipsAway(page);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    for (const [key, label] of [
+      ['2', 'Knew it'],
+      ['1', 'Missed it']
+    ] as const) {
+      await page.keyboard.press(key);
+      const notice = page.locator('.toast');
+      await expect(notice).toContainText(label, { timeout: 2500 });
+      await expect(notice.locator('span')).toHaveClass(/visually-hidden/, { timeout: 1200 });
+      await expect(notice.getByRole('button', { name: 'Undo' })).toBeVisible();
+      await settled(page);
+    }
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.keyboard.press('2');
+    await expect(page.locator('.toast span')).toHaveText('Knew it');
+    await expect(page.locator('.toast span')).not.toHaveClass(/visually-hidden/);
+  }
+);
+
+test(
+  'Back returns to the row and scroll position at both Settings depths (R188)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/settings');
+    const about = page.getByRole('button', { name: 'About Fluent' });
+    await about.scrollIntoViewIfNeeded();
+    const offset = await page
+      .locator('.scroll')
+      .first()
+      .evaluate((el) => el.scrollTop);
+    await about.click();
+    await expect(page).toHaveTitle(/About Fluent/, { timeout: 2000 });
+    await expect(page.getByRole('heading', { name: 'About Fluent' })).toBeFocused();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(about).toBeFocused();
+    await settled(page);
+    expect(
+      await page
+        .locator('.scroll')
+        .first()
+        .evaluate((el) => el.scrollTop)
+    ).toBeCloseTo(offset, 0);
+    await page.locator('.row', { hasText: 'Study' }).first().click();
+    const guide = page.getByRole('button', { name: 'Swipe guide' });
+    await guide.focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveTitle(/Swipe guide/);
+    await page.goBack();
+    await expect(guide).toBeFocused();
+  }
+);
+
+test(
+  'Settings uses the account email break and marks native language names (R189)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.goto('/settings');
+    await expect(page.locator('.account .email wbr')).toHaveCount(1, { timeout: 2000 });
+    for (const path of ['/settings/appearance', '/settings/explanations']) {
+      await page.goto(path);
+      for (const [name, lang] of [
+        ['English', 'en'],
+        ['Português', 'pt-BR'],
+        ['Español', 'es'],
+        ['Français', 'fr']
+      ] as const)
+        await expect(page.getByText(name, { exact: true }).first()).toHaveAttribute('lang', lang);
+    }
+  }
+);
+
+test(
+  'Study explains review load and the century, and the zero summary follows the choice (R190)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.goto('/settings/study');
+    await expect(page.getByText('A higher target means more reviews.')).toBeVisible({ timeout: 2000 });
+    const century = page.getByRole('radio', { name: '36,500 days, about 100 years' });
+    await expect(century).toContainText('100 years');
+    await century.click();
+    await settingsSaved(page, { maxInterval: 36500 });
+    for (const [n, label] of [
+      [0, '0 · Reviews only'],
+      [10, '10']
+    ] as const) {
+      await page.goto('/settings/new-cards');
+      await page.getByRole('radio', { name: label, exact: true }).click();
+      await settingsSaved(page, { newPerDay: n });
+      await page.goto('/settings');
+      await expect(page.locator('.row', { hasText: 'Study' }).first()).toContainText(
+        n ? '10 new a day' : 'Reviews only'
+      );
+    }
+  }
+);
+
+test(
+  'the four directions align, swap previews name both actions and keyboard help expands (R191)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/settings/swipe-guide');
+    await expect(page.locator('summary')).toHaveText('Keyboard', { timeout: 2000 });
+    await page.locator('summary').click();
+    await expect(page.locator('details')).toContainText('Knew it');
+    expect(
+      await page
+        .locator('.pair')
+        .evaluateAll((es) =>
+          es.every(
+            (e) => e.lastElementChild!.getBoundingClientRect().top > e.firstElementChild!.getBoundingClientRect().top
+          )
+        )
+    ).toBe(true);
+    await page.getByRole('button', { name: /Swipe left/ }).click();
+    const swap = page.getByRole('radio', { name: /^Knew it/ });
+    await expect(swap).toContainText('Swipe right');
+    await expect(swap).toContainText('Missed it');
+  }
+);
+
+test(
+  'a failed import keeps its explanation and accepts a second file without exposing names (R192)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.goto('/settings/account');
+    const input = page.locator('input[type=file]');
+    const invalid = { name: 'private.json', mimeType: 'application/json', buffer: Buffer.from('{}') };
+    await input.setInputFiles(invalid);
+    const alert = page.getByRole('alert');
+    await expect(alert).toContainText('Your data hasn’t changed.', { timeout: 1800 });
+    await expect(alert).not.toContainText(invalid.name);
+    await page.evaluate(() =>
+      Object.defineProperty(File.prototype, 'text', {
+        value: async () => {
+          throw new Error('read');
+        }
+      })
+    );
+    await input.setInputFiles(invalid);
+    await expect(alert).toContainText('Couldn’t read');
+    await expect(page.getByRole('button', { name: 'Choose another file' })).toBeVisible();
+  }
+);
+
+test(
+  'the issue link identifies public reports and a denied Pix copy lets me select or retry (R193)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.goto('/settings');
+    await expect(page.getByRole('link', { name: 'Report an issue' })).toHaveAccessibleDescription(
+      'Opens GitHub. Reports are public.',
+      { timeout: 2000 }
+    );
+    await page.evaluate(() => {
+      let blocked = true;
+      Object.defineProperty(navigator, 'clipboard', {
+        value: {
+          writeText: async () => {
+            if (blocked) {
+              blocked = false;
+              throw new Error('denied');
+            }
+          }
+        }
+      });
+    });
+    await page.getByRole('button', { name: /Support Fluent/ }).click();
+    await page.getByRole('button', { name: 'Copy key' }).click();
+    await expect(page.locator('.pix [role=status]')).toContainText('Touch and hold');
+    await page.getByRole('button', { name: 'Try again' }).press('Enter');
+    await expect(page.getByRole('button', { name: 'Key copied' })).toBeVisible();
+  }
+);
+
+test(
+  'the play note follows both choices and Listen settings names its destination (R194)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.goto('/settings/pronunciation');
+    const note = page.locator('p.note').last();
+    const manual = 'To listen, tap Play.';
+    await expect(note).toHaveText(manual, { timeout: 2000 });
+    for (const i of [0, 1, 0]) {
+      await page.getByRole('switch').nth(i).click();
+      await expect(note).toContainText('once per card');
+    }
+    await page.getByRole('switch').nth(1).click();
+    await expect(note).toHaveText(manual);
+    await page.goto('/settings');
+    await page.locator('.row', { hasText: 'Listen' }).first().click();
+    await expect(page.getByRole('heading', { name: 'Listening settings' })).toBeVisible();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(page).toHaveURL(/\/settings$/);
+  }
+);

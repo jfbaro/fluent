@@ -8,16 +8,17 @@
 
   let {
     label,
+    lang,
     value = '',
     path,
     onclick
-  }: { label: string; value?: string; path?: string; onclick?: () => void } = $props();
+  }: { label: string; lang?: string; value?: string; path?: string; onclick?: () => void } = $props();
 </script>
 
 <li>
-  <button class="row" onclick={onclick ?? (() => router.go(path ?? '/settings'))}>
+  <button class="row" data-destination={path} onclick={onclick ?? (() => router.go(path ?? '/settings'))}>
     <span class="pair">
-      <span class="grow">{label}</span>{#if value}<span class="value">{value}</span>{/if}
+      <span class="grow">{label}</span>{#if value}<span class="value" {lang}>{value}</span>{/if}
     </span><span class="chev">
       <Icon name="chevron" size={22} stroke={2.1} />
     </span>

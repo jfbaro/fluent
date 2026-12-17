@@ -29,6 +29,7 @@
   let lastBackup = $state<number | null>(null);
   // Raw: the parsed file is handed to IndexedDB as it is, never wrapped in reactive state.
   let preview = $state.raw<Extract<RestorePreview, { ok: true }> | null>(null);
+  let restoreError = $state<StringKey | null>(null);
   let signOutOpen = $state(false);
   let fileInput: HTMLInputElement | undefined = $state();
 
@@ -85,10 +86,19 @@
     const input = e.currentTarget as HTMLInputElement;
     const file = input.files?.[0];
     if (!file || !app.account) return;
-    const result = await readBackup(await file.text(), app.account.id);
     input.value = '';
+    restoreError = null;
+    const account = app.account;
+    let result;
+    try {
+      result = await readBackup(await file.text(), account.id);
+    } catch {
+      restoreError = 'restoreUnreadable';
+      return;
+    }
+    if (account.id !== app.account?.id) return;
     if (!result.ok) {
-      toast(result.reason === 'account' ? t('restoreWrongAccount') : t('restoreInvalid'));
+      restoreError = result.reason === 'account' ? 'restoreWrongAccount' : 'restoreInvalid';
       return;
     }
     preview = result;
@@ -173,8 +183,11 @@
       <button class="btn-secondary" disabled={saving} aria-busy={saving} onclick={save}>
         <Icon name="document" size={26} /><ButtonLabel text={t('saveBackup')} />
       </button>
+      {#if restoreError}<p class="caption" role="alert">{t(restoreError)}</p>{/if}
       <button class="btn-secondary restore" onclick={() => fileInput?.click()}>
-        <Icon name="document" size={26} /><ButtonLabel text={t('restoreFromFile')} />
+        <Icon name="document" size={26} /><ButtonLabel
+          text={t(restoreError ? 'chooseAnotherFile' : 'restoreFromFile')}
+        />
       </button>
       <input bind:this={fileInput} type="file" accept="application/json,.json" hidden onchange={pickFile} />
       <h2 class="group-title section">{t('usageStatistics')}</h2>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import { app } from '../lib/app.svelte.ts';
   import { player } from '../lib/audio.svelte.ts';
   import Initials from '../components/Initials.svelte';
@@ -53,9 +54,11 @@
   const support = supportDestinations();
   let supportOpen = $state(false);
   let copied = $state(false);
+  let copyFailed = $state(false);
 
   function openSupport() {
     supportOpen = true;
+    copyFailed = false;
     copied = false;
     usage.count('support.opened');
   }
@@ -64,9 +67,11 @@
     try {
       await navigator.clipboard.writeText(support?.pixKey ?? '');
       copied = true;
+      copyFailed = false;
       usage.count('support.pix');
     } catch {
       copied = false;
+      copyFailed = true;
     }
   }
 </script>
@@ -78,9 +83,9 @@
       <!-- The account first, as on an iPhone: who is signed in and whether the progress is kept (decision 0145) -->
       <div class="account-card">
         <Initials fallback={email.charAt(0).toUpperCase()} />
-        <button class="account" onclick={() => router.go('/settings/account')}>
+        <button class="account" data-destination="/settings/account" onclick={() => router.go('/settings/account')}>
           <span class="who">
-            <span class="email">{email}</span>
+            <span class="email"><EmailAddress address={email} /></span>
             <span class="state">{accountLine}</span>
           </span>
           <span class="chev"><Icon name="chevron" size={22} stroke={2.1} /></span>
@@ -88,8 +93,17 @@
       </div>
       <h2 class="group-title">{t('learning')}</h2>
       <ul class="rows">
-        <NavRow label={t('study')} value={t('newPerDayValue', { n: p.newPerDay })} path="/settings/study" />
-        <NavRow label={t('explanations')} value={LANGUAGE_NAMES[p.explanations] ?? ''} path="/settings/explanations" />
+        <NavRow
+          label={t('study')}
+          value={p.newPerDay === 0 ? t('reviewsOnly') : t('newPerDayValue', { n: p.newPerDay })}
+          path="/settings/study"
+        />
+        <NavRow
+          label={t('explanations')}
+          lang={p.explanations}
+          value={LANGUAGE_NAMES[p.explanations] ?? ''}
+          path="/settings/explanations"
+        />
         <NavRow
           label={t('pronunciation')}
           value={joinMeta([player.accentLabel(), formatSpeed(p.speed)])}
@@ -122,11 +136,15 @@
           <a
             class="row"
             href={reportIssueUrl()}
+            aria-describedby="report-public"
+            aria-label={t('reportIssue')}
             target="_blank"
             rel="noopener noreferrer"
             onclick={() => usage.count('report.opened')}
           >
-            <span class="grow">{t('reportIssue')}</span><span class="mark"><Icon name="alert" size={22} /></span>
+            <span class="grow">
+              {t('reportIssue')}<span id="report-public" class="caption">{t('reportPublic')}</span>
+            </span><span class="mark"><Icon name="external" size={22} /></span>
           </a>
         </li>
         <li>
@@ -172,7 +190,10 @@
       <div class="pix" class:after={!!support.kofiUrl}>
         <span class="caption">{t('pixKey')}</span>
         <span class="key">{support.pixKey}</span>
-        <button class="btn-secondary copy" onclick={copyPix}>{copied ? t('keyCopied') : t('copyKey')}</button>
+        {#if copyFailed}<p role="status" class="caption">{t('pixCopyFailed')}</p>{/if}
+        <button class="btn-secondary copy" onclick={copyPix}>
+          {copied ? t('keyCopied') : t(copyFailed ? 'tryAgain' : 'copyKey')}
+        </button>
         <img class="qr" src={pixQr} alt={t('pixQr')} width="152" height="152" />
       </div>
     {/if}
@@ -192,8 +213,14 @@
   .group-title:first-child {
     margin-top: 4px;
   }
+  #report-public {
+    display: block;
+    margin-top: 4px;
+  }
   /* The account card: grey like a field, the signed-in address and one line about the progress in the account */
   .account-card {
+    container-type: inline-size;
+    font-size: var(--fs-row);
     display: flex;
     align-items: center;
     gap: 14px;
@@ -216,6 +243,7 @@
   }
   .who {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     flex: 1;
     gap: 2px;
     min-width: 0;
@@ -223,7 +251,7 @@
   .email {
     font-size: var(--fs-row);
     font-weight: 600;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   .state {
     font-size: var(--fs-footnote);
@@ -303,6 +331,7 @@
     font-size: var(--fs-footnote);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+    -webkit-user-select: all;
     user-select: all;
   }
   /* On the grey of its card the button takes the sheet's own colour, so it still reads as a button */
@@ -312,5 +341,48 @@
   }
   .pix.after {
     margin-top: 14px;
+  }
+  /* Keep editing initials available. Give the progress line the space below the initials on narrow rows. */
+  @container (max-width:18em) {
+    .account-card .who .state {
+      max-width: none;
+    }
+    .account-card :global(.avatar) {
+      align-self: flex-start;
+      margin-block-start: 12px;
+    }
+    .email {
+      min-height: var(--tap);
+      align-content: center;
+    }
+    .state {
+      margin-inline-start: calc(-1 * (var(--tap) + var(--account-gap, 14px)));
+      margin-top: 6px;
+    }
+  }
+  @container (max-width:12em) {
+    .account {
+      align-items: flex-start;
+    }
+    .account .chev {
+      align-content: center;
+      height: var(--tap);
+    }
+    .account-card .who .email {
+      max-width: none;
+      margin-top: calc(var(--tap) + 10px);
+      margin-inline-start: calc(-1 * (var(--tap) + var(--account-gap, 14px)));
+    }
+  }
+  @media (max-width: 359px) {
+    .account-card {
+      --account-gap: 6px;
+      gap: var(--account-gap);
+      padding-inline-start: 6px;
+    }
+    .account {
+      gap: 4px;
+      padding-inline-end: 6px;
+    }
   }
 </style>
