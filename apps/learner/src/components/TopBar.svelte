@@ -43,7 +43,7 @@
 <header class="bar">
   <div class="side left">{@render left?.()}</div>
   <div class="center">
-    {#if center}{@render center()}{:else}<h1
+    {#if center}{@render center()}{:else if title}<h1
         tabindex="-1"
         use:heading={title}
         class="title"

@@ -12,7 +12,7 @@
     search,
     type Card
   } from '../lib/content.ts';
-  import { personalStatus, t } from '../lib/i18n.svelte.ts';
+  import { personalStatus, t, uiLanguage } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
   import { recallLibrary, rememberLibrary, rowHeights, type LibraryFilter } from '../lib/library-memo.ts';
@@ -262,8 +262,11 @@
               <button class="entry" onclick={() => router.go(`/library/${c.i}`)}>
                 <span class="text">
                   <span class="term whole-words" lang="en" use:fitText={{ min: 0.75, text: c.t }}>{c.t}</span>
-                  <span class="meaning whole-words" use:fitText={{ min: 0.75, text: c.m }}>
-                    {#if c.personal}{@const m = app.personal.find((x) => x.id === c.i)}{#if m}<span class="status">
+                  <span class="meaning whole-words" lang="en" use:fitText={{ min: 0.75, text: c.m }}>
+                    {#if c.personal}{@const m = app.personal.find((x) => x.id === c.i)}{#if m}<span
+                          class="status"
+                          lang={uiLanguage()}
+                        >
                           {personalStatus(m.status)}
                         </span>{/if}{/if}
                     {c.m || '·'}

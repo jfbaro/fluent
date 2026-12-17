@@ -219,7 +219,7 @@
   <ListenMenu anchor={menu.anchor} think={menu.think} close={() => (menu = null)} />
 {/if}
 
-<Sheet open={queueOpen} onclose={() => (queueOpen = false)} label={t('listeningList')}>
+<Sheet open={queueOpen} onclose={() => (queueOpen = false)} label={t('listeningList')} close>
   <h2 class="sheet-title">{t('listeningList')}</h2>
   <ol class="rows queue" style="--digits:{formatNumber(shownTo).length}" use:showCurrent={queueOpen}>
     {#each shown as id, k (id)}
