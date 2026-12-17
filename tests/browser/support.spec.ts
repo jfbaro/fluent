@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { APIRequestContext } from '@playwright/test';
-import { localCount, ROOT } from '../support/fluent.ts';
+import { localCount, offlineReady, ROOT, settled, useInterface } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const TOKEN = /KOFI_VERIFICATION_TOKEN=(\S+)/.exec(readFileSync(join(ROOT, 'worker/.dev.vars'), 'utf8'))?.[1];
@@ -128,3 +128,61 @@ test('the last lines of Settings offer Support Fluent: a short note, that the co
   expect(await page.evaluate(() => (window as unknown as { copied: string[] }).copied)).toEqual([PIX_KEY]);
   await expect.poll(() => localCount(page, 'support.pix')).toBe(1);
 });
+
+test(
+  'the support note and Pix fit one centred column offline at normal and double type (R205)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await offlineReady(page);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.context().setOffline(true);
+    for (const [name, code] of [
+      ['English', 'en'],
+      ['Português', 'pt-BR'],
+      ['Español', 'es'],
+      ['Français', 'fr']
+    ] as const) {
+      if (code !== 'en') await useInterface(page, name, code);
+      await page.goto('/settings');
+      await page.locator('button.quiet').click();
+      const sheet = page.locator('dialog[open] .panel');
+      await expect(sheet.locator('.key')).toHaveText(PIX_KEY);
+      for (const scale of [1, 2]) {
+        await page.evaluate((n) => (document.documentElement.style.fontSize = n * 16 + 'px'), scale);
+        await settled(page);
+        const layout = await sheet.evaluate((el) => {
+          const body = el.querySelector('.sheet-body')!;
+          const key = el.querySelector('.key')!;
+          const bounds = el.getBoundingClientRect();
+          const center = bounds.left + bounds.width / 2;
+          const elements = Array.from(
+            el.querySelectorAll('.sheet-title,.sheet-body,.open-source,.btn-primary,.pix,.key,.copy,.qr')
+          );
+          return {
+            size: parseFloat(getComputedStyle(body).fontSize),
+            balanced: getComputedStyle(body).textWrapStyle,
+            centered: elements.every((item) => {
+              const rect = item.getBoundingClientRect();
+              return Math.abs(rect.left + rect.width / 2 - center) < 1 && getComputedStyle(item).textAlign === 'center';
+            }),
+            fits: el.scrollWidth <= el.clientWidth && elements.every((e) => e.scrollWidth <= e.clientWidth + 1),
+            selectable: getComputedStyle(key).userSelect === 'all' || getComputedStyle(key).webkitUserSelect === 'all',
+            targets: Array.from(el.querySelectorAll('a,button')).every((el) => el.clientHeight >= 44),
+            copy: el.querySelector('.copy')!.getBoundingClientRect().bottom <= bounds.bottom
+          };
+        });
+        expect.soft(layout.size).toBeCloseTo(17 * scale, 0);
+        expect
+          .soft(layout, code + ' at ' + scale)
+          .toMatchObject({ balanced: 'balance', centered: true, fits: true, selectable: true, targets: true });
+        if (scale === 1) expect.soft(layout.copy, code).toBe(true);
+      }
+      const qr = sheet.locator('img.qr');
+      await qr.scrollIntoViewIfNeeded();
+      await expect(qr).toBeInViewport();
+      await expect.poll(() => qr.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+      await page.keyboard.press('Escape');
+      await expect(sheet).toHaveCount(0);
+    }
+  }
+);
