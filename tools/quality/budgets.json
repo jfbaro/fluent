@@ -19,11 +19,11 @@
     "learner launch scripts": {
       "page": "build/learner/index.html",
       "plusLargestOf": "build/learner/assets/strings-*.js",
-      "gzipKb": 129
+      "gzipKb": 130
     },
     "learner scripts": {
       "files": "build/learner/assets/*.js",
-      "gzipKb": 190
+      "gzipKb": 191
     },
     "learner styles": {
       "files": "build/learner/assets/*.css",

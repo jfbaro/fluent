@@ -16,7 +16,7 @@ import type { ProgressSyncRequest, ProgressSyncResponse } from '@fluent/shared/p
 import { ApiFailure, api } from './api.ts';
 import type { UserDb } from './db.ts';
 import { onQueued } from './progress-log.ts';
-import { readState, syncRound, type MergeHooks } from './progress-merge.ts';
+import { readSaveState, syncRound, type MergeHooks } from './progress-merge.ts';
 
 export const SYNC_TIMES = {
   afterStart: 3_000,
@@ -51,6 +51,7 @@ export type SyncProblem = 'offline' | 'signedOut' | 'update' | 'failed' | null;
 
 export interface SyncReport {
   running: boolean;
+  pending: boolean;
   lastSyncedAt: number | null;
   problem: SyncProblem;
 }
@@ -108,6 +109,9 @@ export class SyncEngine {
     private readonly send: Post = post
   ) {}
 
+  // A confirmation covers only changes already queued when its request began.
+  private revision = 0;
+
   start(): void {
     addEventListener('online', this.onOnline);
     addEventListener('pagehide', this.onLeave);
@@ -115,8 +119,11 @@ export class SyncEngine {
     addEventListener('keydown', this.onUse, { capture: true, passive: true });
     document.addEventListener('visibilitychange', this.onVisibility);
     onQueued(this.onChange);
-    void readState(this.host.db)
-      .then((s) => this.host.report({ lastSyncedAt: s.lastSyncedAt }))
+    const revision = this.revision;
+    void readSaveState(this.host.db)
+      .then(({ lastSyncedAt, pending, skipped }) => {
+        this.host.report({ lastSyncedAt, pending: this.revision !== revision || pending || !!skipped });
+      })
       .catch(() => undefined);
     this.soon(SYNC_TIMES.afterStart);
   }
@@ -152,6 +159,8 @@ export class SyncEngine {
   }
 
   private onChange = (): void => {
+    this.revision++;
+    this.host.report({ pending: true });
     this.usedAt = this.changedAt = Date.now();
     this.soon(SYNC_TIMES.afterChange);
   };
@@ -230,6 +239,8 @@ export class SyncEngine {
     }
     this.host.report({ running: true });
     const startedAt = Date.now();
+    let revision = this.revision;
+    let confirmed = false;
     let needsUpdate = false;
     let more = false;
     try {
@@ -237,6 +248,7 @@ export class SyncEngine {
         const send = (request: ProgressSyncRequest) => this.send(request, this.flushing);
         const limit = manual ? ROUNDS_FOR_SYNC_NOW : ROUNDS_PER_RUN;
         for (let i = 0; i < limit && !this.stopped; i++) {
+          revision = this.revision;
           const round = await syncRound(db, accountId, send, hooks);
           needsUpdate ||= round.needsUpdate;
           more = round.again;
@@ -249,8 +261,14 @@ export class SyncEngine {
         this.failures = 0;
         this.quietUntil = 0;
         this.syncedFrom = startedAt;
-        const state = await readState(db);
-        this.host.report({ lastSyncedAt: state.lastSyncedAt, problem: needsUpdate ? 'update' : null });
+        const state = await readSaveState(db);
+        const pending = more || state.pending || !!state.skipped || this.revision !== revision;
+        confirmed = !pending && !needsUpdate && !this.stopped;
+        this.host.report({
+          lastSyncedAt: state.lastSyncedAt,
+          pending,
+          problem: needsUpdate ? 'update' : state.skipped ? 'failed' : null
+        });
       }
       more &&= !this.stopped;
       if (more && manual) {
@@ -266,7 +284,7 @@ export class SyncEngine {
         if (Date.now() - this.usedAt < SYNC_TIMES.usedFor && document.visibilityState === 'visible')
           this.soon(SYNC_TIMES.whileUsed);
       }
-      return true;
+      return confirmed;
     } catch (err) {
       this.failed(err);
       return false;

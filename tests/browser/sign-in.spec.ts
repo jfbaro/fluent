@@ -498,14 +498,14 @@ test.describe('codes relayed by an administrator', () => {
       await page.getByRole('button', { name: 'I have an invitation code' }).click();
       await page.waitForURL('**/sign-in/email');
       await expect(page.getByRole('heading', { name: 'Invitation code' })).toBeVisible();
-      await expect(page.getByText('The person who invited you will give you a 6-digit code.')).toBeVisible();
+      await expect(page.getByText('The person who invited you will give you a 6‑digit code.')).toBeVisible();
       await expect(page.getByText('No invitation? Use Continue with Google on the previous screen.')).toBeVisible();
       await page.fill('#email', uniqueEmail('not-invited'));
       await page.click('button[type=submit]');
       await page.waitForURL('**/sign-in/code');
       await expect(page.getByRole('heading', { name: 'Enter your code' })).toBeVisible();
       await expect(page.getByText('Check your email')).toHaveCount(0);
-      await expect(page.getByText('The person who invited you will give you the 6-digit code for')).toBeVisible();
+      await expect(page.getByText('The person who invited you will give you the 6‑digit code for')).toBeVisible();
       await expect(page.getByText('No invitation? Go back and use Continue with Google.')).toBeVisible();
     }
   );

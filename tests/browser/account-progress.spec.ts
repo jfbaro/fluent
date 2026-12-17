@@ -9,6 +9,7 @@ import {
   d1,
   fakeHumanCheck,
   heroText,
+  offlineReady,
   openTab,
   quietPrompts,
   settingsSaved,
@@ -90,6 +91,86 @@ async function newPhone(browser: Browser): Promise<{ phone: BrowserContext; page
 }
 
 test.describe('progress in your account', () => {
+  test(
+    'a previous save never covers a newer offline answer, including after reopening (R181)',
+    { tag: '@regression' },
+    async ({ learner: { page }, context }) => {
+      await offlineReady(page);
+      await saveNow(page);
+      await page.goto('/');
+      await page.waitForSelector('article.card');
+      await context.setOffline(true);
+      try {
+        await knewIt(page, 1);
+        await openTab(page, 'Settings');
+        const summary = page.locator('.account .state');
+        await expect(summary).toHaveText('Saved on this phone. Waiting for a connection.', { timeout: 3000 });
+        await page.reload();
+        await expect(summary).toHaveText('Saved on this phone. Waiting for a connection.');
+        await page.locator('.account').click();
+        await expect(page.locator('.saved .value')).not.toHaveText('Never');
+        await expect(page.locator('.problem')).toContainText('Fluent will try again');
+      } finally {
+        await context.setOffline(false);
+      }
+    }
+  );
+
+  test(
+    'manual saving offline asks me to save again and sends nothing on reconnect (R182)',
+    { tag: '@regression' },
+    async ({ learner: { page }, context }) => {
+      await page.goto('/settings/account');
+      await page.getByRole('switch', { name: 'Save automatically' }).click();
+      await settingsSaved(page, { autoSync: false });
+      const sent: string[] = [];
+      page.on('request', (r) => {
+        if (r.url().endsWith(SYNC)) sent.push(r.method());
+      });
+      await context.setOffline(true);
+      try {
+        await page.getByRole('button', { name: 'Save now', exact: true }).click();
+        const message = 'Your progress is on this phone. When you’re online, tap Save now.';
+        await expect(page.locator('.problem[role=status]')).toHaveCount(1);
+        await expect(page.locator('.problem')).toHaveText(message);
+      } finally {
+        await context.setOffline(false);
+      }
+      await wait(3300);
+      expect(sent).toEqual([]);
+      await expect(page.locator('.problem')).toContainText('Tap Save now');
+      await page.getByRole('button', { name: 'Save now', exact: true }).click();
+      await expect(page.locator('.toast')).toContainText('Your progress is saved in your account.');
+    }
+  );
+
+  test(
+    'a refused file share is a failure and a cancelled share leaves the export date alone (R183)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await page.goto('/settings/account');
+      await page.evaluate(() => {
+        Object.defineProperty(navigator, 'canShare', { value: () => true });
+        let first = true;
+        Object.defineProperty(navigator, 'share', {
+          value: async () => {
+            if (first) {
+              first = false;
+              throw new DOMException('cancel', 'AbortError');
+            }
+            throw new DOMException('denied', 'NotAllowedError');
+          }
+        });
+      });
+      const file = page.locator('button[aria-busy]').last();
+      await file.click();
+      await expect(file).toHaveAttribute('aria-busy', 'false');
+      await expect(page.locator('.toast')).toHaveCount(0);
+      await file.click();
+      await expect(page.locator('.toast')).toContainText('Couldn’t export');
+      await expect(page.locator('.last .value')).toHaveText('Never');
+    }
+  );
   test('a new phone signed in to the account opens with the answers, hidden cards, expressions and notes of the old one @smoke', async ({
     learner: { page, email },
     browser
@@ -199,6 +280,7 @@ test.describe('progress in your account', () => {
     learner: { page, email },
     context
   }) => {
+    await offlineReady(page);
     await context.setOffline(true);
     await knewIt(page, 1);
     // To Settings › Account inside the app: a page load would need the network
@@ -206,8 +288,8 @@ test.describe('progress in your account', () => {
     await page.locator('.account').click();
     await page.waitForURL('**/settings/account');
     await page.getByRole('button', { name: 'Save now' }).click();
-    await expect(page.locator('.toast')).toContainText(
-      'You’re offline. Your progress is saved to your account once you’re back online.'
+    await expect(page.locator('.problem[role=status]')).toContainText(
+      'Your progress is on this phone. Fluent will try again when you’re online.'
     );
     expect(changesOnServer(email).filter((c) => c.k === 'review')).toEqual([]);
 

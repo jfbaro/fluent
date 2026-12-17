@@ -113,6 +113,35 @@ export async function readState(db: UserDb): Promise<SyncState> {
   return { ...FRESH, ...((await db.meta<Partial<SyncState>>(STATE_KEY)) ?? {}) };
 }
 
+/** What is still on this phone, including a sealed request whose reply never arrived. Read only
+ * the unsent tail. Ratings pulled from other phones do not need sending unless the server reset. */
+export async function readSaveState(db: UserDb) {
+  const tx = db.tx(['reviews', 'meta']);
+  const meta = tx.objectStore('meta');
+  const saved = meta.get(STATE_KEY);
+  const pending = meta.getKey(prefix(PENDING));
+  const out = meta.getKey(OUT_KEY);
+  const seeded = meta.getKey(SEEDED_KEY);
+  let local = false;
+  saved.onsuccess = () => {
+    const state: SyncState = { ...FRESH, ...saved.result };
+    const cursor = tx.objectStore('reviews').openCursor(IDBKeyRange.lowerBound(state.reviewMark, true), 'prev');
+    cursor.onsuccess = () => {
+      const row = cursor.result;
+      if (!row) return;
+      if (row.value.remote && Number(row.key) > state.fullUntil) row.continue();
+      else local = true;
+    };
+  };
+  await done(tx);
+  const state: SyncState = { ...FRESH, ...saved.result };
+  return {
+    lastSyncedAt: state.lastSyncedAt,
+    pending: local || !!pending.result || !!out.result || !seeded.result,
+    skipped: state.skipped
+  };
+}
+
 /** Changes the sync state inside a transaction that has the meta store */
 function updateState(meta: IDBObjectStore, change: (s: SyncState) => SyncState): void {
   const read = meta.get(STATE_KEY);

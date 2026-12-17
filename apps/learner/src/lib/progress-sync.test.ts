@@ -19,7 +19,8 @@ const api = vi.hoisted(() => ({
 }));
 
 vi.mock('./progress-merge.ts', () => ({
-  readState: async () => ({
+  readSaveState: async () => ({
+    pending: false,
     cursor: 0,
     cursorId: null,
     reviewMark: 0,
@@ -78,7 +79,7 @@ const touch = () => win.dispatchEvent(new Event('pointerdown'));
 
 function phone(auto = true) {
   let autoOn = auto;
-  const status: SyncReport = { running: false, lastSyncedAt: null, problem: null };
+  const status: SyncReport = { running: false, pending: false, lastSyncedAt: null, problem: null };
   const signedOut = vi.fn();
   const engine = new SyncEngine({
     db: {} as UserDb,
@@ -341,6 +342,31 @@ describe('when progress syncs (decision 0114)', () => {
     expect(status.problem).toBe('failed');
   });
 
+  it('an answer during startup keeps the earlier account date visible', async () => {
+    const { status, engine } = phone(false);
+    merge.lastSyncedAt = Date.now() - 5000;
+    engine.start();
+    queued();
+    await tick(0);
+    expect(status.lastSyncedAt).toBe(merge.lastSyncedAt);
+    expect(status.pending).toBe(true);
+  });
+  it('a change while the account is replying stays pending until confirmed', async () => {
+    const { status, engine } = phone(false);
+    engine.start();
+    await tick(0);
+    let release!: () => void;
+    merge.gate = new Promise((resolve) => (release = resolve));
+    const saving = engine.now();
+    await tick(0);
+    queued();
+    expect(status.pending).toBe(true);
+    release();
+    expect(await saving).toBe(false);
+    expect(status.pending).toBe(true);
+    expect(await engine.now()).toBe(true);
+    expect(status.pending).toBe(false);
+  });
   it('shows the last sync, and says when the phone needs an update to read what other phones sent', async () => {
     const { status, engine } = phone();
     merge.lastSyncedAt = Date.UTC(2026, 11, 13, 20);
@@ -349,7 +375,7 @@ describe('when progress syncs (decision 0114)', () => {
     expect(status.lastSyncedAt).toBe(Date.UTC(2026, 11, 13, 20));
     merge.needsUpdate = true;
     await tick(SYNC_TIMES.afterStart);
-    expect(status).toEqual({ running: false, lastSyncedAt: Date.now(), problem: 'update' });
+    expect(status).toEqual({ running: false, pending: false, lastSyncedAt: Date.now(), problem: 'update' });
   });
 });
 
@@ -361,7 +387,7 @@ describe('when a round fails (decision 0114)', () => {
     );
     engine.start();
     await tick(SYNC_TIMES.afterStart);
-    expect(status).toEqual({ running: false, lastSyncedAt: null, problem: 'failed' });
+    expect(status).toEqual({ running: false, pending: false, lastSyncedAt: null, problem: 'failed' });
     for (const wait of [30_000, 60_000, 120_000, 240_000, 480_000, 900_000, 900_000]) {
       const before = sent();
       await tick(wait - 1);

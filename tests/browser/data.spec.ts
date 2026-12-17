@@ -39,7 +39,7 @@ async function saveBackup(page: Page): Promise<string> {
   await expect(page.locator('.last .value')).toHaveText('Never');
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Save backup' }).click()
+    page.getByRole('button', { name: 'Save to file' }).click()
   ]);
   expect(download.suggestedFilename()).toMatch(/^fluent-backup-.*\.json$/);
   const path = join(mkdtempSync(join(tmpdir(), 'fluent-backup-')), download.suggestedFilename());
@@ -175,16 +175,16 @@ test.describe('backup', () => {
     await finishSession(page);
     const offer = page.locator('.offer', { hasText: 'Keep a copy of your progress' });
     await expect(offer).toBeVisible();
-    await expect(offer).toContainText('Your latest progress is only on this phone.');
+    await expect(offer).toContainText('You can keep a separate copy of your progress in a file.');
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      offer.getByRole('button', { name: 'Save backup' }).click()
+      offer.getByRole('button', { name: 'Save to file' }).click()
     ]);
     expect(download.suggestedFilename()).toMatch(/^fluent-backup-.*\.json$/);
-    await expect(page.locator('.toast')).toHaveText('Backup saved.');
+    await expect(page.locator('.toast')).toHaveText('Backup file prepared.');
     await expect(offer).toHaveCount(0);
     await page.goto('/settings/account');
-    await expect(page.locator('.row', { hasText: 'Last backup' })).not.toContainText('Never');
+    await expect(page.locator('.row', { hasText: 'Last export' })).not.toContainText('Never');
   });
 
   test(

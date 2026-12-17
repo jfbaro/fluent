@@ -96,8 +96,8 @@ export async function saveBackup(db: UserDb, accountId: string): Promise<'saved'
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     }
-  } catch {
-    return 'cancelled';
+  } catch (err) {
+    return err instanceof DOMException && err.name === 'AbortError' ? 'cancelled' : 'failed';
   }
   await db.setMeta(LAST_BACKUP_KEY, Date.now()).catch(() => undefined);
   usage.count('backup.export');
