@@ -21,8 +21,9 @@
   import { overflows } from '../lib/overflow.ts';
   import { router } from '../lib/router.svelte.ts';
 
-  /** The card to try: one of the first expressions a learner meets */
+  /** The card to try: one of the first expressions a learner meets, and a meeting sentence that uses it (0188) */
   const EXPRESSION = 'in the same breath';
+  const [BEFORE, AFTER] = ['She called the deadline unrealistic and, ', ', asked us to deliver early.'];
   const SAY_KEY = 'welcome:term';
 
   let turned = $state(false);
@@ -121,6 +122,7 @@
           </div>
           <div class="face back" inert={!turned}>
             <p class="meaning">{t('welcomeMeaning')}</p>
+            <p class="example" lang="en">{BEFORE}<strong>{EXPRESSION}</strong>{AFTER}</p>
           </div>
         </div>
       </div>
@@ -244,10 +246,19 @@
     color: var(--ink-2);
     text-align: center;
   }
-  .meaning {
+  .meaning,
+  .example {
     margin: 0;
     font-size: var(--fs-reading);
     line-height: 1.35;
+  }
+  /* As on the study card: the sentence under the meaning, the expression in it marked */
+  .example {
+    color: var(--ink-2);
+  }
+  .example strong {
+    color: var(--accent-text);
+    font-weight: 700;
   }
   .title {
     margin: 0 0 14px;
@@ -297,6 +308,11 @@
     }
     .expression {
       font-size: 30px;
+    }
+    /* The back's two lines make the card as tall as they are: on a short screen they keep it near the front's size */
+    .meaning,
+    .example {
+      font-size: var(--fs-callout);
     }
     .title {
       margin-bottom: 8px;

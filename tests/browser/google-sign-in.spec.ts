@@ -62,14 +62,40 @@ test.describe('sign in with Google', () => {
     await ctx.close();
   });
 
-  test('cancelling at Google comes back to sign-in with a message', async ({ page }) => {
-    await page.goto('/sign-in');
-    await google(page).click();
-    await page.waitForURL('**/api/v1/auth/google/dev-account**');
-    await page.getByRole('button', { name: 'Cancel' }).click();
-    await expect(page.getByRole('alert')).toHaveText('Google sign‑in was cancelled.');
-    await page.getByRole('button', { name: 'Try again' }).click();
-    await expect(google(page)).toBeVisible();
+  test(
+    'closing Google without choosing an account comes back to the ways in, with no error and Google in focus (R149)',
+    { tag: '@regression' },
+    async ({ page }) => {
+      await page.goto('/sign-in');
+      await google(page).click();
+      await page.waitForURL('**/api/v1/auth/google/dev-account**');
+      await page.getByRole('button', { name: 'Cancel' }).click();
+      // Not a failure: no alert and no Try again page, the ways in again with a quiet line (decision 0188)
+      await expect(page).toHaveURL(/\/sign-in$/);
+      await expect(page.getByText('No account chosen. Try again, or use a code instead.')).toHaveAttribute(
+        'role',
+        'status'
+      );
+      await expect(page.getByRole('alert')).toHaveCount(0);
+      await expect(google(page)).toBeFocused();
+      await expect(page.getByRole('button', { name: 'Sign in with an email code' })).toBeVisible();
+    }
+  );
+
+  test.describe('with a failing answer from the server', () => {
+    // Once the service worker controls the page, Safari's requests to /api no longer pass the test's route (R72)
+    test.use({ serviceWorkers: 'block' });
+    test('a Google sign-in that fails offers Try again and the email code', async ({ page }) => {
+      await page.route('**/api/v1/auth/google/collect', (route) =>
+        route.fulfill({ status: 400, json: { error: 'GOOGLE_FAILED', message: 'Google sign-in did not work.' } })
+      );
+      await page.goto('/sign-in');
+      await google(page).click();
+      await chooseAccount(page, uniqueEmail('google-failed'));
+      await expect(page.getByRole('alert')).toHaveText('Google sign-in didn’t work. Try again.');
+      await page.getByRole('button', { name: 'Sign in with an email code' }).click();
+      await expect(page).toHaveURL(/\/sign-in\/email$/);
+    });
   });
 
   test('when Google finishes in another browser view, the app that started it is signed in', async ({
@@ -166,9 +192,7 @@ test.describe('sign in with Google', () => {
             'Fluent isn’t opening new accounts for now, so we couldn’t create yours. Nothing went wrong on your side. Please try again later.'
           )
         ).toBeVisible();
-        await expect(
-          page.getByText('Call it a rain check: a polite “not now, but next time.”', { exact: false })
-        ).toBeVisible();
+        await expect(page.getByText('Already use Fluent? Sign in with the account you used before.')).toBeVisible();
         await page.getByRole('button', { name: 'Use another account' }).click();
         await expect(google(page)).toBeVisible();
       }
@@ -179,11 +203,11 @@ test.describe('sign in with Google', () => {
 
   test('the kind no speaks the browser’s language, and English for any other', async ({ browser, admin }) => {
     await setSignUp(admin.call, 'paused');
-    for (const [locale, title, rainCheck] of [
-      ['pt-BR', 'Novos cadastros estão pausados', 'Em inglês, isso se chama “rain check”'],
-      ['es-MX', 'Los registros nuevos están en pausa', 'En inglés, esto se llama «rain check»'],
-      ['fr-CA', 'Les inscriptions sont en pause', 'En anglais, on appelle ça un « rain check »'],
-      ['de-DE', 'New sign‑ups are paused', 'Call it a rain check']
+    for (const [locale, title, existing] of [
+      ['pt-BR', 'Novos cadastros estão pausados', 'Já usa o Fluent?'],
+      ['es-MX', 'Los registros nuevos están en pausa', '¿Ya usas Fluent?'],
+      ['fr-CA', 'Les inscriptions sont en pause', 'Vous utilisez déjà Fluent'],
+      ['de-DE', 'New sign-ups are paused', 'Already use Fluent?']
     ] as const) {
       const ctx = await browser.newContext({ locale });
       const page = await ctx.newPage();
@@ -191,7 +215,9 @@ test.describe('sign in with Google', () => {
       await page.locator('button.google').click();
       await chooseAccount(page, uniqueEmail(`google-paused-${locale}`));
       await expect(page.getByRole('heading', { name: title })).toBeVisible();
-      await expect(page.getByText(rainCheck, { exact: false })).toBeVisible();
+      await expect(page.getByText(existing, { exact: false })).toBeVisible();
+      // A plain no, with no joke (decision 0188)
+      await expect(page.getByText('rain', { exact: false })).toHaveCount(0);
       await ctx.close();
     }
   });

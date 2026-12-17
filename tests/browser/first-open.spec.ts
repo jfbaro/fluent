@@ -86,7 +86,12 @@ test.describe('someone new, anywhere but Safari on an iPhone', () => {
     );
     await card(page).getByRole('button', { name: 'Show meaning' }).click();
     await expect(card(page).locator('.meaning')).toBeVisible();
-    await expect(card(page).locator('.meaning')).toContainText('at the same time');
+    await expect(card(page).locator('.meaning')).toHaveText('Immediately after saying almost the opposite.');
+    const example = card(page).locator('.example[lang="en"]');
+    await expect(example).toHaveText(
+      'She called the deadline unrealistic and, in the same breath, asked us to deliver early.'
+    );
+    await expect(example.locator('strong')).toHaveText('in the same breath');
     expect((await turned).join(' '), 'it turned away to edge-on and in again').toMatch(
       /rotateY\(90deg\).*rotateY\(-90deg\)/
     );
@@ -122,8 +127,10 @@ test.describe('someone new, anywhere but Safari on an iPhone', () => {
     // The browser lists Portuguese after English: the other choice is Portuguese, and the copy says "your language".
     // In English, Translate waits for Translation assistance, so the note says where to turn it on (decision 0118).
     await expect(
-      page.getByText('If you need help, turn on Translation assistance in Settings.', { exact: false })
+      page.getByText('To have it translated, turn on Translation assistance in Settings.', { exact: false })
     ).toBeVisible();
+    // The number of new cards comes on top of the day's reviews (decision 0188)
+    await expect(page.getByText('On top of today’s reviews. A good start', { exact: false })).toBeVisible();
 
     await page.getByRole('radio', { name: 'Portuguese', exact: true }).click();
     await expect(page.getByText('In your language you understand at once.', { exact: false })).toBeVisible();

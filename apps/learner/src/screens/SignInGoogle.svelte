@@ -2,7 +2,9 @@
   /**
    * Where Google sends the person back after "Continue with Google" (decision 0022). This page collects the
    * session of the attempt this app started. On an installed iPhone app Google can open in a separate sheet,
-   * where this page has no attempt to collect: it says to go back to Fluent, which collects it there.
+   * where this page has no attempt to collect: it says to go back to Fluent, which collects it there. Closing Google's
+   * page without choosing an account is no failure: Sign in shows its ways again; a real failure offers Try again and
+   * the email code (decision 0188).
    */
   import Brand from '../components/Brand.svelte';
   import TopBar from '../components/TopBar.svelte';
@@ -34,8 +36,10 @@
         }
       } catch (err) {
         if (stopped) return;
-        // Sign-up is paused and this Google account has none: Sign in says so (decision 0045).
-        if (app.signUpRefused) return router.go('/sign-in', { replace: true, direction: 'back' });
+        // Sign-up is paused and this Google account has none, or the person closed Google's page: Sign in says so
+        // (decisions 0045 and 0188).
+        if (app.signUpRefused || app.googleCancelled)
+          return router.go('/sign-in', { replace: true, direction: 'back' });
         phase = 'failed';
         error = signInError(err);
       }
@@ -62,19 +66,33 @@
       {:else}
         <h1 class="screen-title">{t('signInTitle')}</h1>
         <p class="error" role="alert">{error}</p>
-        <button
-          class="btn-primary"
-          type="button"
-          onclick={() => router.go('/sign-in', { replace: true, direction: 'back' })}
-        >
-          {t('tryAgain')}
-        </button>
+        <div class="actions">
+          <button
+            class="btn-primary"
+            type="button"
+            onclick={() => router.go('/sign-in', { replace: true, direction: 'back' })}
+          >
+            {t('tryAgain')}
+          </button>
+          <button
+            class="btn-text"
+            type="button"
+            onclick={() => router.go('/sign-in/email', { replace: true, direction: 'forward' })}
+          >
+            {t('signInWithEmail')}
+          </button>
+        </div>
       {/if}
     </div>
   </div>
 </div>
 
 <style>
+  .actions {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+  }
   .error {
     margin: 0 0 40px;
     color: var(--danger);

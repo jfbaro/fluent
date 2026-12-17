@@ -7,6 +7,9 @@ import type { Dictionary } from './strings.ts';
 
 const dictionary: Dictionary = {
   signInTitle: 'Inicia sesión en Fluent',
+  restoreContinues: 'Tu progreso sigue llegando y aparecerá en cuanto termine.',
+  restoringSlow:
+    'Está tardando más de lo normal. Fluent se abre en unos segundos de todos modos, y el resto de tu progreso llega después.',
   signInLead: 'Te enviaremos un código de un solo uso por correo.',
   emailLabel: 'Correo electrónico',
   emailPlaceholder: 'tu@ejemplo.com',
@@ -46,14 +49,12 @@ const dictionary: Dictionary = {
   signUpPausedTitle: 'Los registros nuevos están en pausa',
   signUpPausedBody:
     'Fluent no está abriendo cuentas nuevas por ahora, así que no pudimos crear la tuya. No hiciste nada mal. Vuelve a intentarlo más tarde.',
-  signUpPausedRainCheck:
-    'En inglés, esto se llama «rain\u00a0check»: una forma amable de decir «ahora no, pero otro día sí». Tu primera expresión, cortesía de la casa.',
   signUpPausedExisting: '¿Ya usas Fluent? Inicia sesión con la cuenta que usaste antes.',
   useAnotherAccount: 'Usar otra cuenta',
   signUpPausedCodeNote:
     '¿No te llega el código? Mientras los registros nuevos estén en pausa, los códigos solo van a direcciones que ya tienen una cuenta de Fluent.',
   continueWithGoogle: 'Continuar con Google',
-  signInGoogleLead: 'Con tu cuenta de Google, en un toque.',
+  signInGoogleLead: 'Elige la cuenta en la que quieres guardar tu progreso.',
   haveInvitationCode: 'Tengo un código de invitación',
   signInWithEmail: 'Entrar con un código por correo',
   accountCardPending: 'Cambios guardados en este teléfono',
@@ -86,9 +87,9 @@ const dictionary: Dictionary = {
   relayedCodeNote: '¿No tienes invitación? Vuelve y usa Continuar con Google.',
   welcomeTitle: 'Inglés avanzado, una expresión a la vez',
   welcomeBody:
-    'Intenta recordar, dale la vuelta a la tarjeta y escucha. Fluent te vuelve a mostrar cada expresión en el momento justo.',
-  welcomeTapHint: 'Toca para ver el significado',
-  welcomeMeaning: 'Al mismo tiempo; dicho acto seguido de algo que parece contradecirlo.',
+    'Recuerda el significado, dale la vuelta a la tarjeta y escucha. Fluent te vuelve a mostrar cada expresión en el momento justo.',
+  welcomeTapHint: '¿Qué significa? Toca para verlo.',
+  welcomeMeaning: 'Acto seguido, casi contradiciéndose.',
   welcomeInstallNote: 'Recomendado: se abre como una app y guarda tu progreso en este iPhone.',
   continueInSafari: 'Continuar en Safari',
   continueInBrowser: 'Continuar en el navegador',
@@ -104,14 +105,13 @@ const dictionary: Dictionary = {
   yourWayTitle: 'A tu manera',
   yourWayLead: 'Dos opciones rápidas. Puedes cambiarlas después en Ajustes.',
   yourWayLeadOne: 'Una opción rápida. Puedes cambiarla después en Ajustes.',
-  meaningsEnglishNote:
-    'En inglés piensas directamente en inglés. Cuando lo necesites, Traducir te muestra el significado en tu idioma.',
+  meaningsEnglishNote: 'Ve el significado en inglés y toca Traducir si lo necesitas.',
   meaningsOwnNote: 'En tu idioma lo entiendes al instante. La expresión, su sonido y el ejemplo siguen en inglés.',
   meaningsEnglishAssistNote:
-    'En inglés piensas directamente en inglés. Si necesitas ayuda, activa la Ayuda de traducción en Ajustes.',
-  newPerDayFewNote: 'Un comienzo suave. Cuando termines, puedes aprender 10 más.',
-  newPerDayGoodNote: 'Un buen comienzo. Cuando termines, puedes aprender 10 más.',
-  newPerDayManyNote: 'Ritmo intenso: vuelven más repasos cada día.',
+    'Ve el significado en inglés. Para tener la traducción, activa la Ayuda de traducción en Ajustes.',
+  newPerDayFewNote: 'Además de los repasos de hoy. Un comienzo suave, y puedes seguir cuando termines.',
+  newPerDayGoodNote: 'Además de los repasos de hoy. Un buen comienzo, y puedes seguir cuando termines.',
+  newPerDayManyNote: 'Además de los repasos de hoy. Ritmo intenso: vuelven más repasos cada día.',
   startStudying: 'Empezar a estudiar',
   skip: 'Omitir',
   tipFront: 'Intenta recordar qué significa esta expresión. Después toca la tarjeta para comprobarlo.',
@@ -130,6 +130,7 @@ const dictionary: Dictionary = {
   googleReturnTitle: 'Has iniciado sesión con Google',
   googleReturnBody: 'Vuelve a Fluent para empezar a estudiar. Si sigue esperando, cierra esta página.',
   errGoogleCancelled: 'Se canceló el inicio de sesión con Google.',
+  googleCancelledNote: 'No elegiste ninguna cuenta. Inténtalo de nuevo o usa un código.',
   errGoogleUnverified: 'Google no ha confirmado el correo de esta cuenta. Usa un código por correo.',
   errGoogleBlocked: 'Esta cuenta no puede iniciar sesión en Fluent.',
   errGoogleFailed: 'El inicio de sesión con Google no funcionó. Inténtalo de nuevo.',

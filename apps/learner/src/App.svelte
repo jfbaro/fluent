@@ -2,7 +2,7 @@
   import Brand from './components/Brand.svelte';
   import appIcon from './assets/icons/icon.svg';
   import DesktopNote from './components/DesktopNote.svelte';
-  import Toast, { dismissToast } from './components/Toast.svelte';
+  import Toast, { dismissToast, toast } from './components/Toast.svelte';
   import Account from './screens/Account.svelte';
   import AddExpression from './screens/AddExpression.svelte';
   import Choice from './screens/Choice.svelte';
@@ -44,6 +44,8 @@
   const About = () => import('./screens/About.svelte');
   const StudySettings = () => import('./screens/StudySettings.svelte');
 
+  /** How long the note that a new phone's progress keeps coming stays: longer than a toast, as it is read once */
+  const RESTORE_NOTE_MS = 6000;
   const route = $derived(router.route);
   /** Opened from the Home Screen, where an iPhone has just shown the launch image */
   const installed = standalone();
@@ -146,6 +148,13 @@
     if (!route.path.startsWith('/settings')) document.title = 'Fluent';
     dismissToast();
     homeScreen.closeGuide();
+  });
+  // The wait for a new phone's progress ran out: the first screen says it keeps coming (decision 0188). After the
+  // effect above, which clears the toast of the screen before.
+  $effect(() => {
+    if (app.boot !== 'ready' || !app.restoreContinues) return;
+    app.restoreContinues = false;
+    toast(t('restoreContinues'), undefined, RESTORE_NOTE_MS);
   });
   /** The screens of someone signed out: the welcome and the ways to sign in */
   const authRoute = $derived(route.name === 'welcome' || route.name.startsWith('sign-in'));
@@ -301,7 +310,10 @@
   <!-- A new phone right after sign-in: its progress comes from the server first, for at most 15 seconds (0114) -->
   <div class="splash" aria-busy="true">
     <Brand />
-    <p role="status">{t('restoringProgress')}</p>
+    <div role="status" class="restoring">
+      <p>{t('restoringProgress')}</p>
+      {#if app.restoreSlow}<p class="slow">{t('restoringSlow')}</p>{/if}
+    </div>
   </div>
 {:else if installed}
   <!-- Opened from the Home Screen: the launch image's icon stays where it was until the first screen (decision 0087) -->
@@ -368,11 +380,24 @@
     animation: fade-in var(--dur-slow) var(--dur-slow) both;
   }
   /* Under the launch image, so no fade: the same icon in the same place */
+  .restoring {
+    display: grid;
+    gap: 12px;
+    max-width: 30ch;
+  }
+  .restoring p {
+    margin: 0;
+  }
+  .restoring .slow {
+    font-size: var(--fs-footnote);
+    animation: fade-in var(--dur-slow) both;
+  }
   .splash.launch {
     animation: none;
   }
   @media (prefers-reduced-motion: reduce) {
-    .splash {
+    .splash,
+    .restoring .slow {
       animation: none;
     }
   }
