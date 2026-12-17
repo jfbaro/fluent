@@ -916,6 +916,9 @@ test(
   async ({ page, context, consoleErrors }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     const code = await codeScreen(page, 'retry-code');
+    // Disconnect for verification only, after WebKit has loaded the screen's icon.
+    await screenSettled(page);
+    await page.evaluate(() => Promise.all(Array.from(document.images, (image) => image.decode())));
     const field = page.locator('.hidden-input');
     await context.setOffline(true);
     await field.fill(code);

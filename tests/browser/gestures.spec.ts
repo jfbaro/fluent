@@ -433,6 +433,7 @@ test.describe('installed iPhone app', () => {
     await expect(page.locator('.layer')).toHaveCount(1);
     await expect(page.locator('.stack')).toHaveAttribute('data-test-width-reads', '1');
 
+    await expect(page.getByRole('button', { name: 'Swipe guide' })).toBeFocused();
     // The phone turns, or Safari's bars move, while the finger is down: the width is read again and the drag still
     // finishes cleanly.
     await page.getByText('Swipe guide').click();

@@ -243,13 +243,13 @@ test.describe('offline downloads', () => {
     const clips = await audioIndex(page);
     if (Object.values(clips).every((c) => Object.keys(c).length === 0)) {
       // Text only: the library is complete once the release is installed.
-      await expect(page.getByText('Library downloaded')).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByText('Cards and pronunciations downloaded')).toBeVisible({ timeout: 20_000 });
       return;
     }
     await page.getByRole('button', { name: 'Download library' }).click();
     // The test recordings are a few small files, so the download can finish before Pause is pressed.
     const pause = page.getByRole('button', { name: 'Pause download' });
-    const done = page.getByText('Library downloaded');
+    const done = page.getByText('Cards and pronunciations downloaded');
     await expect(pause.or(done)).toBeVisible();
     if (
       await pause.click({ timeout: 1_000 }).then(
@@ -275,7 +275,7 @@ test.describe('offline downloads', () => {
       await signIn(page, uniqueEmail('downloads-during-setup'));
       await page.goto('/settings/downloads');
       await page.getByRole('button', { name: 'Download library' }).click();
-      const done = page.getByText('Library downloaded');
+      const done = page.getByText('Cards and pronunciations downloaded');
       await expect(page.getByRole('button', { name: 'Pause download' }).or(done)).toBeVisible();
       finishSetup();
       await expect(done).toBeVisible({ timeout: 20_000 });
@@ -310,7 +310,7 @@ test.describe('offline downloads', () => {
       await wait(1000);
       release();
       expect(await asked).toEqual([200, 200]);
-      await expect(page.getByText('Library downloaded')).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByText('Cards and pronunciations downloaded')).toBeVisible({ timeout: 20_000 });
     }
   );
 });
@@ -381,5 +381,20 @@ test(
         urls
       )
     ).toBe(true);
+  }
+);
+
+test(
+  'a finished library download distinguishes pronunciation from Listen recordings (R195)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await offlineReady(page);
+    await page.goto('/settings/downloads');
+    const done = page.getByText('Cards and pronunciations downloaded');
+    const download = page.getByRole('button', { name: 'Download library' });
+    await expect(download.or(done)).toBeVisible();
+    if (await download.isVisible()) await download.click();
+    await expect(done).toBeVisible({ timeout: 20000 });
+    await expect(page.getByText('Recordings for Listen download separately.')).toBeVisible();
   }
 );

@@ -38,7 +38,11 @@
     <div class="scroll">
       <h2 class="group-title">{t('eachDay')}</h2>
       <ul class="rows">
-        <NavRow label={t('newCardsPerDay')} value={String(p.newPerDay)} path="/settings/new-cards" />
+        <NavRow
+          label={t('newCardsPerDay')}
+          value={p.newPerDay ? String(p.newPerDay) : t('reviewsOnly')}
+          path="/settings/new-cards"
+        />
         {#if topicsOffered}
           <NavRow
             label={t('topics')}
@@ -78,6 +82,7 @@
           { value: 0.95, label: '95%' }
         ]}
       />
+      <p class="caption">{t('retentionHint')}</p>
       <h3 class="sub">{t('maximumInterval')}</h3>
       <Segmented
         label={t('maximumInterval')}
@@ -86,7 +91,7 @@
         options={[
           { value: 180, label: t('nDays', { n: formatNumber(180) }) },
           { value: 365, label: t('nDays', { n: formatNumber(365) }) },
-          { value: 36500, label: t('nDays', { n: formatNumber(36500) }) }
+          { value: 36500, label: t('century'), accessibleLabel: t('centuryDays', { n: formatNumber(36500) }) }
         ]}
       />
     </div>

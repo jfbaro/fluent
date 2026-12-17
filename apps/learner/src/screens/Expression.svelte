@@ -140,7 +140,7 @@
         {/if}
         {#if tr && translateTo}
           <div class="translation" lang={translateTo}>
-            <p class="lang">{LANGUAGE_NAMES[translateTo]}</p>
+            <p class="lang" lang={translateTo}>{LANGUAGE_NAMES[translateTo]}</p>
             <p class="tr">{tr[0]}</p>
             <p class="tr muted">{tr[1]}</p>
           </div>

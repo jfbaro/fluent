@@ -428,6 +428,7 @@ test.describe('playing', () => {
     await expect(page.getByRole('radio', { name: 'Shuffle' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Listening settings' }).click();
     await expect(page).toHaveURL(/\/settings\/listen$/);
+    await expect(page.getByRole('heading', { name: 'Listening settings' })).toBeVisible();
     await expect(page.getByRole('radio', { name: 'Shuffle' })).toBeChecked();
     await page.getByRole('radio', { name: 'Hardest first' }).click();
     await settingsSaved(page, { listenShuffle: false });
@@ -468,6 +469,7 @@ test.describe('playing', () => {
     // The icon in the top bar opens the same choices in Settings; the pass resumes after a change there
     await page.getByRole('button', { name: 'Listening settings' }).click();
     await expect(page).toHaveURL(/\/settings\/listen$/);
+    await expect(page.getByRole('heading', { name: 'Listening settings' })).toBeVisible();
     await page.getByRole('radio', { name: '15 s', exact: true }).click();
     await settingsSaved(page, { listenThink: 15 });
     await page.getByRole('button', { name: 'Back' }).click();

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { listenPublished } from '../lib/listen-entry.ts';
   import ButtonLabel from '../components/ButtonLabel.svelte';
   import Icon from '../components/Icon.svelte';
   import ProgressBar from '../components/ProgressBar.svelte';
@@ -58,6 +59,7 @@
       </div>
       {#if complete}
         <p class="state"><Icon name="check" size={22} stroke={2.4} />{t('libraryDownloaded')}</p>
+        {#if listenPublished()}<p class="caption">{t('separateListen')}</p>{/if}
       {:else}
         <button class="btn-primary" onclick={toggle}>
           <Icon name={running ? 'pause' : 'download'} size={24} />

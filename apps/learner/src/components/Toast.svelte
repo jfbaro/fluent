@@ -1,5 +1,9 @@
 <script lang="ts" module>
-  let message = $state<{ text: string; action?: { label: string; run: () => void }; id: number } | null>(null);
+  let message = $state<{
+    text: string;
+    action?: { label: string; run: () => void; compact?: boolean };
+    id: number;
+  } | null>(null);
   let timer: ReturnType<typeof setTimeout> | null = null;
   let counter = 0;
 
@@ -9,7 +13,7 @@
 
   export function toast(
     text: string,
-    action?: { label: string; run: () => void },
+    action?: { label: string; run: () => void; compact?: boolean },
     ms = action ? ACTION_MS : MESSAGE_MS
   ): void {
     if (timer) clearTimeout(timer);
@@ -22,11 +26,11 @@
   }
 </script>
 
-<div class="host" aria-live="polite">
+<div class="host" aria-live="polite" aria-atomic="true">
   {#if message}
     {#key message.id}
-      <div class="toast" role="status">
-        <span>{message.text}</span>
+      <div class="toast" class:compact={message.action?.compact}>
+        <span class:visually-hidden={message.action?.compact}>{message.text}</span>
         {#if message.action}
           <button
             onclick={() => {
@@ -69,6 +73,9 @@
     animation: drop var(--dur) var(--ease-out);
   }
   /* A long message wraps beside its button; the button's label never breaks (decision 0106) */
+  .toast.compact {
+    padding: 6px;
+  }
   .toast button {
     flex-shrink: 0;
     min-height: var(--tap);

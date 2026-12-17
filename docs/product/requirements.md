@@ -147,7 +147,7 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   used the four swipes from before 0030 sees a short note about the ratings once.
 - **Swipe layout.** Settings › Swipe guide explains the four swipes and lets the learner choose the action of each:
   choosing one that another swipe has swaps the two, so every action keeps a swipe ([0130](../decisions/0130-the-four-swipes-are-the-learners-to-assign.md)).
-  The buttons follow the swipes. Keyboard keys belong to actions and never move. The layout stays on the phone.
+  The guide previews both assignments before a swap. The buttons follow the swipes. Keyboard keys belong to actions and never move. The layout stays on the phone.
 - **Back.** In the installed iPhone app, a drag from the left edge pulls the screen back and reveals the
   previous one, as in native apps. Android uses its system back gesture.
 
@@ -156,7 +156,7 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
 - FSRS-6 through `ts-fsrs` on the phone: 90% desired retention, 365-day maximum interval, one learning step and
   one relearning step, both of 10 minutes ([0057](../decisions/0057-studying-never-stops-to-wait.md)). Knew it on a
   new card finishes it for today. Settings › Study offers 85, 90 or 95% and 180, 365 or 36,500
-  days.
+  days. The last choice reads 100 years. A higher retention target means more reviews.
 - Daily plan: due cards first, then new cards up to the daily limit (10 by default; 0 to 30), capped at 100
   distinct cards. Personal expressions with a meaning come before catalog cards. Catalog cards come at the learner's
   level ([0082](../decisions/0082-new-cards-at-the-learners-level.md)): an Elo (1PL IRT) rating that starts at the
@@ -272,8 +272,8 @@ in English it is the Translation assistance switch, off by default, with Portugu
 automatically) and Listen (time to think, speed, guidance, order of the missed expressions; also opened by the icon
 on Listen's screen, [0144](../decisions/0144-listen-shows-its-choices-on-first-use-only.md)). **This phone**:
 Appearance & language (Automatic, Day, Night; device language, English, Português, Español, Français), Reminders (Off,
-After a day without studying, Every week), Offline downloads (with mobile data for the full library) and Add to Home
-Screen while in a browser tab. **About**: Report an issue, which opens a GitHub issue, Share Fluent, which opens the
+After a day without studying, Every week), Offline downloads (cards and pronunciations, with Listen recordings separate) and Add to Home
+Screen while in a browser tab. **About**: Report an issue, which identifies GitHub reports as public and opens a GitHub issue, Share Fluent, which opens the
 phone's share sheet ([0044](../decisions/0044-share-fluent.md)), and About Fluent (version, check for updates, storage
 protection). Account & data holds everything that leaves the phone: progress saved to the account, the backup file,
 usage statistics and sign out. At the very bottom, a quiet "Support Fluent" line opens a short note

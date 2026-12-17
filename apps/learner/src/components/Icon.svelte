@@ -44,7 +44,7 @@
     | 'skip-forward'
     | 'list'
     | 'shuffle'
-    | 'alert';
+    | 'external';
 </script>
 
 <script lang="ts">
@@ -141,9 +141,9 @@
   {:else if name === 'trash'}<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" />
   {:else if name === 'undo'}<path d="M9 7 4.5 11.5 9 16" /><path d="M5 11.5h9.5a5 5 0 0 1 0 10H12" />
   {:else if name === 'chart'}<path d="M5 20V11M12 20V5M19 20v-7" />
-  {:else if name === 'alert'}<path
-      d="M10.3 4.1 2.6 17.6a2 2 0 0 0 1.7 2.9h15.4a2 2 0 0 0 1.7-2.9L13.7 4.1a2 2 0 0 0-3.4 0Z"
-    /><path d="M12 9.5v4" /><circle cx="12" cy="16.8" r="1.1" fill="currentColor" stroke="none" />
+  {:else if name === 'external'}<path
+      d="M14 4h6v6M20 4l-10 10M10 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"
+    />
   {:else if name === 'share'}<path d="M12 3.5v11M8 7.5l4-4 4 4" /><path d="M8.5 10.5H6.5v10h11v-10h-2" />
   {:else if name === 'add-square'}<rect x="3.5" y="3.5" width="17" height="17" rx="4" /><path d="M12 8v8M8 12h8" />
   {:else if name === 'page-menu'}<path d="M4.5 7h15M4.5 12h15M4.5 17h10" />

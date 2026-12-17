@@ -70,7 +70,9 @@
           }}
         />
       </ul>
-      <p class="caption note">{t('autoPlayNote')}</p>
+      <p class="caption note">
+        {t(settings.prefs.autoPlayExpression || settings.prefs.autoPlayMeaning ? 'autoPlayNote' : 'manualPlay')}
+      </p>
       <hr class="divider sep" />
       {#if sample}
         <p class="caption kicker">{t('preview')}</p>

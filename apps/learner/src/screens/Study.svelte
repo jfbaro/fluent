@@ -391,7 +391,11 @@
     if (settings.prefs.swipeFeedback && resultLayer) {
       resultLayer.show(exit, result, flight ? { to: () => tallyEls[result], landed: () => landed(flight) } : undefined);
     } else if (flight) releaseFlight(flight);
-    toast(result === 'hide' ? t('cardHidden') : t(RATING_LABELS[result]), { label: t('undo'), run: undo });
+    toast(result === 'hide' ? t('cardHidden') : t(RATING_LABELS[result]), {
+      label: t('undo'),
+      run: undo,
+      compact: !!flight
+    });
     if (undoOnLanding) {
       undoOnLanding = false;
       void undo();
@@ -769,7 +773,7 @@
                 {/if}
                 {#if translationOpen && translateTo && !inPlace}
                   <div class="translation" lang={translateTo} bind:this={translationEl}>
-                    <p class="lang">{LANGUAGE_NAMES[translateTo]}</p>
+                    <p class="lang" lang={translateTo}>{LANGUAGE_NAMES[translateTo]}</p>
                     {#if translation}
                       {#if settings.prefs.explanations !== translateTo}<p class="tr">
                           {translation[0]}

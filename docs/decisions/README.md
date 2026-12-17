@@ -121,6 +121,12 @@ record that names the one it supersedes.
 | [0162](0162-confirmed-saves.md) | Tell phone storage, account updates and exports apart | Accepted |
 | [0163](0163-system-text.md) | Let text grow and scroll the whole card when space runs out | Accepted |
 | [0164](0164-phone-window.md) | Keep one notice for windows outside the portrait phone range | Accepted |
+| [0165](0165-one-swipe-result.md) | Say the result once and keep Undo in reach | Accepted |
+| [0166](0166-return-to-settings.md) | Keep the place in Settings | Accepted |
+| [0167](0167-study-choices.md) | Show what a study choice does | Accepted |
+| [0168](0168-recoverable-settings.md) | Keep the next action beside the problem | Accepted |
+| [0169](0169-sound-in-settings.md) | Distinguish pronunciations from Listen | Accepted |
+| [0170](0170-complete-controls.md) | Let controls keep their contents together | Accepted |
 | [0115](0115-one-rule-for-progress-conflicts.md) | One rule for progress conflicts: an answer is kept once and never changed, everything else the most recent change wins | Accepted |
 | [0116](0116-faults-reach-admin-health.md) | Faults from phones (the error's one-word name, its place in Fluent's own code, the release, the browser and system; never its message) ride in the usage statistics to a new Admin › Health, with crashes and failed launches seen at the next launch, a remote switch, and Worker errors left in Workers Logs | Accepted |
 | [0117](0117-keep-private-starts-off.md) | Keep private starts off on Add expression; the line under it says the editor may add it to the official list, and once a release does, the expression's page points to the official card | Accepted |

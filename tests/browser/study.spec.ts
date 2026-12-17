@@ -123,8 +123,10 @@ async function setNewCardsPerDay(page: Page, n: number): Promise<void> {
   await page.waitForURL('**/settings/study');
   await page.locator('.row', { hasText: 'New cards per day' }).click();
   await page.waitForURL('**/settings/new-cards');
-  await page.getByRole('radio', { name: String(n), exact: true }).click();
-  await expect(page.getByRole('radio', { name: String(n), exact: true })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('radio', { name: n === 0 ? '0 · Reviews only' : String(n), exact: true }).click();
+  await expect(
+    page.getByRole('radio', { name: n === 0 ? '0 · Reviews only' : String(n), exact: true })
+  ).toHaveAttribute('aria-checked', 'true');
   await screenSettled(page);
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.waitForURL('**/settings/study');
@@ -1654,6 +1656,16 @@ test.describe('end of a session', () => {
     await setNewCardsPerDay(page, 0);
     await page.getByRole('button', { name: 'Learn 10 more' }).click();
     await expect(page.locator('article.card .hero')).toBeVisible();
+  });
+
+  test('reviews still come due with zero daily new cards', async ({ learner: { page } }) => {
+    await runFromAfternoon(page);
+    const first = await heroText(page);
+    await rateWithKeys(page, ['1']);
+    await setNewCardsPerDay(page, 0);
+    await expect(page.getByRole('button', { name: 'Learn 10 more' })).toBeVisible();
+    await comeBackAfter(page, 11 * 60_000);
+    await expect(page.locator('article.card .hero')).toHaveText(first);
   });
 
   test('raising the daily limit adds new cards to today’s plan', async ({ learner: { page } }) => {

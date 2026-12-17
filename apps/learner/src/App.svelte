@@ -143,6 +143,7 @@
   // A toast, and the Home Screen steps, belong to the screen that raised them.
   $effect(() => {
     void route.path;
+    if (!route.path.startsWith('/settings')) document.title = 'Fluent';
     dismissToast();
     homeScreen.closeGuide();
   });

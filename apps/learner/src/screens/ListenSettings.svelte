@@ -12,7 +12,7 @@
 </script>
 
 <div class="screen">
-  <TopBar title={t('listen')}>
+  <TopBar title={t('listenSettings')}>
     {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={() => router.back()}>
         <Icon name="back" size={28} />
       </button>{/snippet}
