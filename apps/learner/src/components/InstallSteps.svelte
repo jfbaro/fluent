@@ -131,6 +131,10 @@
     color: var(--accent-text);
     cursor: pointer;
   }
+  /* The help row already leaves space below its label. Keep the arrow above Safari’s toolbar (0196). */
+  details:not([open]) + .sheet-cta {
+    margin-top: 8px;
+  }
   .copy {
     margin-top: 16px;
   }
