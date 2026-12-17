@@ -57,7 +57,7 @@
         <!-- Present before anything goes wrong, so a reader hears the sentence when it appears -->
         <div class="problem-slot" role="status">
           {#if problem}<p class="problem">
-              <span class="mark" aria-hidden="true"><Icon name="alert" size={20} stroke={2.2} /></span>
+              <span class="mark" aria-hidden="true"><Icon name="bell" size={20} stroke={2.2} /></span>
               <span>{t(PROBLEMS[problem])}</span>
             </p>{/if}
         </div>
