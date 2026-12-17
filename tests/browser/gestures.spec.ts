@@ -26,12 +26,12 @@ const IPHONE_UA =
 const settle = () => wait(600);
 const coach = (page: Page) => page.locator('article.card .coach');
 
-test.describe('the guided first card', () => {
+test.describe('the guided first card on a whole phone', () => {
+  test.use({ viewport: WHOLE_IPHONE_15 });
+
   test('the first card guides in three short tips instead of a tour, and Show tips brings them back', async ({
     learner: { page }
   }) => {
-    // Leave room for the third tip to teach the up swipe. R204 covers a scrolling card.
-    await page.setViewportSize(WHOLE_IPHONE_15);
     await expect(page.locator('dialog[open]'), 'no tour to close first').toHaveCount(0);
     await expect(coach(page)).toContainText('Try to remember what this expression means. Then tap the card to check.');
     await expect(coach(page)).toContainText('1 of 3');
@@ -49,6 +49,7 @@ test.describe('the guided first card', () => {
     await page.locator('article.card button.rating-right').click();
     await expect(page.locator('.toast')).toContainText('Knew it');
     await settle();
+    await expect(page.locator('article.card')).not.toHaveClass(/text-scrolls/);
     await expect(coach(page)).toContainText('Already mastered it? Tap Mastered or swipe up');
     await expect(coach(page)).toContainText('3 of 3');
     await showMeaning(page);
@@ -60,7 +61,9 @@ test.describe('the guided first card', () => {
     await page.locator('dialog[open]').getByText('Show tips').click();
     await expect(coach(page)).toContainText('1 of 3');
   });
+});
 
+test.describe('the guided first card', () => {
   test(
     'on a small phone the first tip, scrolled to its end, stays clear of the fade at the card’s foot (R91)',
     { tag: '@regression' },

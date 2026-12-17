@@ -209,7 +209,8 @@
     readingScrolls = scrollTogether || readingEl.scrollHeight > readingEl.clientHeight + 1;
     // A shorter tap hint can make the card fit again. Keep it for this
     // step so the two wordings never switch back and forth as the available room changes.
-    if (readingScrolls || tapStep !== tipStep) tapStep = readingScrolls ? tipStep : 0;
+    // The next tip can arrive while the old answer is still leaving.
+    if (!animating && (readingScrolls || tapStep !== tipStep)) tapStep = readingScrolls ? tipStep : 0;
   }
 
   $effect(() => {
