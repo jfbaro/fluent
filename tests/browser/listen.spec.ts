@@ -265,17 +265,59 @@ test.describe('playing', () => {
     await expect(rows.nth(2)).toContainText(terms[2]!);
   });
 
+  test('the value menu stays next to its control, checks the current value and returns focus', async ({
+    learner: { page }
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await openListen(page);
+    await page.getByRole('button', { name: 'Play my list' }).click();
+    await page.getByRole('button', { name: 'Skip intro' }).click();
+    await expect(page.locator('.hero')).toBeVisible();
+    await page.getByRole('button', { name: 'Pause', exact: true }).click();
+    const trigger = page.getByRole('button', { name: 'Speed 1×' });
+    await trigger.press('Enter');
+    const menu = page.getByRole('menu', { name: 'Playback speed' });
+    await expect(menu).toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.chip').last()).toHaveAttribute('aria-expanded', 'true');
+    const values = menu.getByRole('menuitemradio');
+    await expect(values).toHaveCount(3);
+    await expect(values.last()).toBeFocused();
+    await expect(values.last()).toHaveAttribute('aria-checked', 'true');
+    const box = (await menu.boundingBox())!;
+    const anchor = (await page.locator('.chip').last().boundingBox())!;
+    expect(Math.abs(box.y + box.height - anchor.y)).toBeLessThan(12);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+    expect(box.width).toBeLessThan(240);
+    for (const value of await values.all()) expect((await value.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('ArrowUp');
+    await expect(values.nth(1)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(menu).toHaveCount(0);
+    const changed = page.getByRole('button', { name: 'Speed 0.75×' });
+    await expect(changed).toBeFocused();
+    await changed.click();
+    await expect(values.nth(1)).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Escape');
+    await expect(changed).toBeFocused();
+    await changed.click();
+    await page.touchscreen.tap(18, 96);
+    await expect(menu).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+  });
+
   test('a change to the wait applies from the next expression', async ({ learner: { page } }) => {
     await openListen(page);
     await page.getByRole('button', { name: 'Play my list' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
     await expect(page.getByText('1 of 12 expressions')).toBeVisible();
     await page.getByRole('button', { name: '10 s to think' }).click();
-    const sheet = page.getByRole('dialog');
-    await sheet.getByRole('radio', { name: '15 s' }).click();
-    await expect(sheet.getByText('From the next expression')).toBeVisible();
-    await sheet.getByRole('radio', { name: '10 s' }).click();
-    await expect(sheet.getByText('From the next expression')).toHaveCount(0);
+    const sheet = page.getByRole('menu');
+    await sheet.getByRole('menuitemradio', { name: '15 s' }).click();
+    await expect(page.getByText('From the next expression')).toBeVisible();
+    await page.getByRole('button', { name: '15 s to think' }).click();
+    await sheet.getByRole('menuitemradio', { name: '10 s' }).click();
+    await expect(page.getByText('From the next expression')).toHaveCount(0);
   });
 
   test(
@@ -290,22 +332,22 @@ test.describe('playing', () => {
       await expect(page.getByText('1 of 12 expressions')).toBeVisible();
 
       await page.getByRole('button', { name: 'Speed 1×' }).click();
-      const sheet = page.getByRole('dialog', { name: 'Playback speed' });
-      await expect(sheet.getByRole('radio', { name: '0.5×', exact: true })).toBeVisible();
+      const sheet = page.getByRole('menu', { name: 'Playback speed' });
+      await expect(sheet.getByRole('menuitemradio', { name: '0.5×', exact: true })).toBeVisible();
       for (const other of ['Time to think', 'Guidance', 'Missed expressions', 'Replay instructions']) {
         await expect(sheet.getByText(other)).toHaveCount(0);
       }
-      await sheet.getByRole('button', { name: 'Close' }).click();
-      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await sheet.getByRole('menuitem', { name: 'Close' }).click();
+      await expect(page.getByRole('menu')).toHaveCount(0);
       await expect(page).toHaveURL(/\/listen\/player$/);
 
       await page.getByRole('button', { name: '10 s to think' }).click();
-      const wait = page.getByRole('dialog', { name: 'Time to think' });
-      await expect(wait.getByRole('radio', { name: '15 s', exact: true })).toBeVisible();
+      const wait = page.getByRole('menu', { name: 'Time to think' });
+      await expect(wait.getByRole('menuitemradio', { name: '15 s', exact: true })).toBeVisible();
       await expect(wait.getByText('Playback speed')).toHaveCount(0);
-      await expect(wait.getByRole('button', { name: 'Replay instructions' })).toBeVisible();
-      await wait.getByRole('button', { name: 'Close' }).click();
-      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(wait.getByRole('menuitem', { name: 'Replay instructions' })).toBeVisible();
+      await wait.getByRole('menuitem', { name: 'Close' }).click();
+      await expect(page.getByRole('menu')).toHaveCount(0);
       await expect(page.getByText('1 of 12 expressions')).toBeVisible();
     }
   );
@@ -322,11 +364,11 @@ test.describe('playing', () => {
       await expect(page.getByText(/^Meaning in ([5-9]|10)\u00a0s$/)).toBeVisible({ timeout: 10_000 });
       expect(await playbackRate(page)).toBe(1);
       await page.getByRole('button', { name: 'Speed 1×' }).click();
-      const sheet = page.getByRole('dialog');
-      await sheet.getByRole('radio', { name: '0.5×', exact: true }).click();
+      const sheet = page.getByRole('menu');
+      await sheet.getByRole('menuitemradio', { name: '0.5×', exact: true }).click();
       await expect.poll(() => playbackRate(page), { timeout: 2_000 }).toBe(0.5);
-      await expect(sheet.getByText('From the next expression')).toHaveCount(0);
-      await page.keyboard.press('Escape');
+      await expect(page.getByText('From the next expression')).toHaveCount(0);
+      await expect(sheet).toHaveCount(0);
       // Still the same expression, still in its wait, still playing
       await expect(page.getByText('1 of 12 expressions')).toBeVisible();
       await expect(page.getByText(/^Meaning in \d+\u00a0s$/)).toBeVisible();
@@ -334,9 +376,9 @@ test.describe('playing', () => {
       // Paused, a new speed applies too, and it stays paused.
       await page.getByRole('button', { name: 'Pause' }).click();
       await page.getByRole('button', { name: 'Speed 0.5×' }).click();
-      await sheet.getByRole('radio', { name: '1×', exact: true }).click();
+      await sheet.getByRole('menuitemradio', { name: '1×', exact: true }).click();
       await expect.poll(() => playbackRate(page), { timeout: 2_000 }).toBe(1);
-      await page.keyboard.press('Escape');
+      await expect(sheet).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
       await expect(page.getByText('1 of 12 expressions')).toBeVisible();
     }

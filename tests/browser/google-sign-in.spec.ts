@@ -67,7 +67,7 @@ test.describe('sign in with Google', () => {
     await google(page).click();
     await page.waitForURL('**/api/v1/auth/google/dev-account**');
     await page.getByRole('button', { name: 'Cancel' }).click();
-    await expect(page.getByRole('alert')).toHaveText('Google sign-in was cancelled.');
+    await expect(page.getByRole('alert')).toHaveText('Google sign‑in was cancelled.');
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(google(page)).toBeVisible();
   });
@@ -154,12 +154,12 @@ test.describe('sign in with Google', () => {
       const ctx = await browser.newContext();
       const page = await ctx.newPage();
       await page.goto('/sign-in');
-      await expect(page.getByText('New sign-ups are paused for now.', { exact: false })).toBeVisible();
+      await expect(page.getByText('New sign‑ups are paused for now.', { exact: false })).toBeVisible();
       await google(page).click();
       await chooseAccount(page, email);
       if (signsIn) await toFirstCard(page);
       else {
-        await expect(page.getByRole('heading', { name: 'New sign-ups are paused' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'New sign‑ups are paused' })).toBeVisible();
         await expect(page).toHaveURL(/\/sign-in$/);
         await expect(
           page.getByText(
@@ -183,7 +183,7 @@ test.describe('sign in with Google', () => {
       ['pt-BR', 'Novos cadastros estão pausados', 'Em inglês, isso se chama “rain check”'],
       ['es-MX', 'Los registros nuevos están en pausa', 'En inglés, esto se llama «rain check»'],
       ['fr-CA', 'Les inscriptions sont en pause', 'En anglais, on appelle ça un « rain check »'],
-      ['de-DE', 'New sign-ups are paused', 'Call it a rain check']
+      ['de-DE', 'New sign‑ups are paused', 'Call it a rain check']
     ] as const) {
       const ctx = await browser.newContext({ locale });
       const page = await ctx.newPage();
@@ -225,7 +225,7 @@ test.describe('sign in with Google', () => {
     await page.getByRole('button', { name: 'Continue with Google' }).click();
     await chooseAccount(page, 'owner@example.com');
     await page.waitForURL('**/admin/**');
-    await expect(page.getByRole('heading', { name: 'Sign-ups' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'Sign‑ups' })).toBeVisible({ timeout: 15_000 });
     await ctx.close();
   });
 });

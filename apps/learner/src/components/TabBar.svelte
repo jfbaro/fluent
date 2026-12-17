@@ -4,6 +4,7 @@
    * in sight. The current tab is in the accent colour and its icon fills in. A tap on the current tab goes back to
    * its first screen, and on that screen scrolls it to the top.
    */
+  import { fitText } from '@fluent/shared/fit-text';
   import { t } from '../lib/i18n.svelte.ts';
   import { listenPublished } from '../lib/listen-entry.ts';
   import { router, type Tab } from '../lib/router.svelte.ts';
@@ -35,7 +36,11 @@
   }
 </script>
 
-<nav class="tabs" aria-label={t('sections')}>
+<nav
+  class="tabs"
+  aria-label={t('sections')}
+  use:fitText={{ min: 0.4, parts: '.name', text: tabs.map((tab) => t(LABELS[tab])).join(' ') }}
+>
   {#each tabs as tab (tab)}
     <a
       class="tab"
@@ -87,6 +92,7 @@
   }
   .tab {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     align-content: center;
     gap: 3px;
@@ -98,6 +104,11 @@
     text-decoration: none;
     white-space: nowrap;
     -webkit-tap-highlight-color: transparent;
+  }
+  .name {
+    min-width: 0;
+    max-width: 100%;
+    font-size: calc(1em * var(--fit, 1));
   }
   .tab.on {
     color: var(--accent-text);

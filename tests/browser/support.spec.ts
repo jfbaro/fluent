@@ -63,7 +63,7 @@ test('Ko-fi payments are verified, stored once, keep private messages private an
 
   await admin.page.goto('/admin/#overview');
   await admin.page.reload();
-  await expect(admin.page.getByRole('heading', { name: 'Support on Ko-fi' })).toBeVisible();
+  await expect(admin.page.getByRole('heading', { name: 'Support on Ko‑fi' })).toBeVisible();
   await expect(admin.page.getByText('Obrigada pelo app!').first()).toBeVisible();
 });
 
@@ -106,7 +106,7 @@ test('the last lines of Settings offer Support Fluent: a short note, that the co
   await expect(copy).toBeInViewport();
   const qr = sheet.getByRole('img', { name: 'Pix QR code' });
   expect((await copy.boundingBox())!.y).toBeLessThan((await qr.boundingBox())!.y);
-  const kofi = sheet.getByRole('link', { name: 'Buy a coffee on Ko-fi' });
+  const kofi = sheet.getByRole('link', { name: 'Buy a coffee on Ko‑fi' });
   expect((await code.boundingBox())!.y).toBeLessThan((await kofi.boundingBox())!.y);
   await expect(kofi).toHaveAttribute('href', 'https://ko-fi.com/jfbaro');
   await expect(kofi).toHaveAttribute('target', '_blank');
