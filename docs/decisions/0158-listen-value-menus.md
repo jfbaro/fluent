@@ -11,5 +11,6 @@ A speed change takes effect at once. A new wait applies from the next expression
 player after the menu closes. The first screen and Settings keep their full choices.
 
 The native dialog handles focus containment without a new dependency. The menu, keyboard handling and styling
-bring compressed learner scripts to 188.6 KB and styles to 12.5 KB. Allow 189 KB and 12.5 KB respectively.
-Shared output changes by a few bytes at launch, just past 128.5 KB, so allow 129 KB.
+bring compressed learner scripts to 188.6 KB and styles to 12.5 KB. Together with the other Listen
+changes this measures 128.9 KB at launch, 189.4 KB for scripts and 12.51 KB for styles. Allow 129,
+190 and 12.6 KB respectively.
