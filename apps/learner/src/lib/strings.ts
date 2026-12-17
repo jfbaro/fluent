@@ -456,6 +456,9 @@ export const en = {
   installTapViewMoreAdd: 'Tap View More, then Add to Home Screen.',
   installOpenInSafari: 'Open this page in Safari.',
   installTapShareAdd: 'Tap Share, then Add to Home Screen.',
+  installHelp: 'Can’t find the button?',
+  installAlternatives:
+    'If you see Share, tap it directly. If Add to Home Screen is missing, tap Edit Actions at the bottom of the list.',
   installThenOpen: 'Then open Fluent from your Home Screen and sign in.',
   installThenOpenAndroid: 'Then open Fluent from your Home Screen.',
   installFromAppSafari: 'Opened from another app? Open this page in Safari first.',
