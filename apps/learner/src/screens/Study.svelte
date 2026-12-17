@@ -1009,7 +1009,7 @@
 
 <!-- The question names the card, which may be turned to its back or under the sheet (design audit E07) -->
 <Sheet open={hideOpen} onclose={() => answerHide(false)} label={t('hideTitle', { term: current?.t ?? '' })}>
-  <h2 class="sheet-title">{t('hideTitle', { term: current?.t ?? '' })}</h2>
+  <h2 class="sheet-title question">{t('hideTitle', { term: current?.t ?? '' })}</h2>
   <p class="sheet-body">{t('hideBody')}</p>
   <label class="check">
     <input type="checkbox" bind:checked={dontAsk} />
@@ -1044,6 +1044,11 @@
 </Sheet>
 
 <style>
+  .question {
+    font-size: var(--fs-list-title);
+    text-wrap: balance;
+  }
+
   /* Three-digit counts on a 320 pt phone, or with large text, are set up to 40% smaller to stay whole (0048) */
   .count {
     display: flex;
