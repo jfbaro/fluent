@@ -238,6 +238,7 @@ const dictionary: Dictionary = {
   meaningNeeded: 'Ajoutez un sens pour étudier cette expression.',
   progress: 'Progrès',
   estimatedRecall: 'Mémoire estimée',
+  ofOneCard: 'sur {n} carte',
   ofCards: 'sur {n} cartes',
   upCards: '{n} cartes de plus en {days}\u00a0jours',
   downCards: '{n} cartes de moins en {days}\u00a0jours',

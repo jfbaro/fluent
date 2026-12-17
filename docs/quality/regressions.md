@@ -103,6 +103,8 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R208 | IN01. Safari instructions assumed one toolbar. | this PR | `tests/browser/home-screen.spec.ts` › Safari offers a second way to find Share and the missing action (R208) |
 | R209 | BI01. A single tap lost a draft. | this PR | `tests/browser/library.spec.ts` › Cancel and Back keep a private draft until I discard it (R209) |
 | R210 | BI02. Tapping Library again ignored its virtual list. | this PR | `tests/browser/library.spec.ts` › tapping Library again returns to the top of the filtered list (R210) |
+| R211 | PR01. A difficult card forgot the tab and time range. | this PR | `tests/browser/progress.spec.ts` › a difficult card returns to its row and period in Progress (R211) |
+| R212 | PR02, PR03. Low peaks had no number and a single card was plural. | this PR | `tests/browser/progress.spec.ts` › the first review shows a singular total and a peak of one (R212) |
 | R62 | With 130% text in Portuguese, Settings › Swipe guide broke “Deslizar” inside the word: the rating beside it kept its width and squeezed the side’s name | this PR | `tests/browser/layout.spec.ts` › with 130% text in Portuguese the swipe guide puts the rating under the side instead of breaking “Deslizar” |
 | R63 | The frame benchmark pressed twice in one stroke and moved outside the phone | #48, #56 | `tools/quality/study-drag.test.mjs` |
 | R64 | A sign-in already under way could reopen a blocked account | S03 | `tools/quality/session-block.test.mjs` |
