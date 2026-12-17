@@ -7,7 +7,7 @@
    */
   import ExpressionTitle from '../components/ExpressionTitle.svelte';
   import Icon from '../components/Icon.svelte';
-  import ListenChoices from '../components/ListenChoices.svelte';
+  import ListenMenu from '../components/ListenMenu.svelte';
   import ProgressRing from '../components/ProgressRing.svelte';
   import Sheet from '../components/Sheet.svelte';
   import TopBar from '../components/TopBar.svelte';
@@ -21,13 +21,7 @@
   import { highlight, meaningOf } from '../lib/translations.svelte.ts';
   import { joinMeta } from '@fluent/shared/typeset';
 
-  let optionsOpen = $state(false);
-  /** Which control the options sheet shows: the button that opened it (it keeps its content while sliding away) */
-  let optionsFor = $state<'think' | 'speed'>('think');
-  const openOptions = (which: 'think' | 'speed') => {
-    optionsFor = which;
-    optionsOpen = true;
-  };
+  let menu = $state<{ anchor: HTMLButtonElement; think: boolean } | null>(null);
   let queueOpen = $state(false);
   /** The expression, meaning and example run past the bottom edge, above the controls: they fade there */
   let cut = $state(false);
@@ -173,14 +167,29 @@
           <Icon name="skip-forward" size={40} />
         </button>
       </div>
+      {#if listen.pending && listen.wait !== think}<div class="notice" role="status">
+          {t('nextExpressionChange')}
+        </div>{/if}
       <div class="options" use:fitText={{ min: 0.85, parts: '.chip-text', text: `${thinkText}\n${speedText}` }}>
-        <button class="chip" aria-label={thinkText} onclick={() => openOptions('think')}>
+        <button
+          class="chip"
+          aria-label={thinkText}
+          aria-haspopup="menu"
+          aria-expanded={menu?.think === true}
+          onclick={(e) => (menu = { anchor: e.currentTarget, think: true })}
+        >
           <Icon name="clock" size={22} />
           <span class="chip-text">
             <span class="long">{thinkText}</span><span class="short">{t('secondsShort', { n: think })}</span>
           </span><span class="caret" aria-hidden="true">⌄</span>
         </button>
-        <button class="chip" aria-label={speedText} onclick={() => openOptions('speed')}>
+        <button
+          class="chip"
+          aria-label={speedText}
+          aria-haspopup="menu"
+          aria-expanded={menu?.think === false}
+          onclick={(e) => (menu = { anchor: e.currentTarget, think: false })}
+        >
           <span class="chip-text">
             <span class="long">{speedText}</span><span class="short">{formatSpeed(speed)}</span>
           </span><span class="caret" aria-hidden="true">⌄</span>
@@ -190,27 +199,9 @@
   </div>
 </div>
 
-<Sheet
-  open={optionsOpen}
-  onclose={() => (optionsOpen = false)}
-  label={optionsFor === 'think' ? t('timeToThink') : t('playbackSpeed')}
->
-  <div class="choices">
-    <ListenChoices only={optionsFor} onchange={() => listen.choicesChanged()} pending={listen.pending} />
-  </div>
-  {#if optionsFor === 'think'}
-    <button
-      class="btn-text replay"
-      onclick={() => {
-        optionsOpen = false;
-        void listen.replayInstructions();
-      }}
-    >
-      {t('replayInstructions')}
-    </button>
-  {/if}
-  <button class="btn-secondary done" onclick={() => (optionsOpen = false)}>{t('close')}</button>
-</Sheet>
+{#if menu}
+  <ListenMenu anchor={menu.anchor} think={menu.think} close={() => (menu = null)} />
+{/if}
 
 <Sheet open={queueOpen} onclose={() => (queueOpen = false)} label={t('listeningList')}>
   <h2 class="sheet-title">{t('listeningList')}</h2>
@@ -397,16 +388,6 @@
     font-size: 0.9em;
     line-height: 1;
     transform: translateY(-0.2em);
-  }
-  .choices :global(.group-title:first-child) {
-    margin-top: 0;
-  }
-  .replay {
-    display: block;
-    margin: 18px auto 0;
-  }
-  .done {
-    margin-top: 18px;
   }
   .queue .row {
     gap: 14px;
