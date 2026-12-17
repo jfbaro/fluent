@@ -112,6 +112,7 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R217 | The Invite test also matched actions for addresses containing “invite”. | this PR | `tests/browser/admin.spec.ts` › inviting someone and changing their role |
 | R218 | The Google error test expected a plain hyphen in the displayed “sign‑in”. | this PR | `tests/browser/google-sign-in.spec.ts` › a Google sign-in that fails |
 | R219 | The paused sign-up test missed the English fallback heading with a nonbreaking hyphen. | this PR | `tests/browser/google-sign-in.spec.ts` › paused sign-ups use the browser language |
+| R220 | The custom swipe test sometimes picked a long answer. Dragging down then scrolled the text instead of rating it. | this PR | `tests/browser/gestures.spec.ts` › study follows a layout of the learner’s own (R220) |
 | R62 | With 130% text in Portuguese, Settings › Swipe guide broke “Deslizar” inside the word: the rating beside it kept its width and squeezed the side’s name | this PR | `tests/browser/layout.spec.ts` › with 130% text in Portuguese the swipe guide puts the rating under the side instead of breaking “Deslizar” |
 | R63 | The frame benchmark pressed twice in one stroke and moved outside the phone | #48, #56 | `tools/quality/study-drag.test.mjs` |
 | R64 | A sign-in already under way could reopen a blocked account | S03 | `tools/quality/session-block.test.mjs` |
