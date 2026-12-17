@@ -9,6 +9,7 @@
   import { app } from '../lib/app.svelte.ts';
   import { mailboxFor } from '../lib/mailbox.ts';
   import { t } from '../lib/i18n.svelte.ts';
+  import { aboveKeyboard } from '../lib/sign-in-keyboard.ts';
   import { router } from '../lib/router.svelte.ts';
   import { RESEND_AFTER_S, resendLabel, signInError } from '../lib/sign-in.ts';
   import { CODE_LENGTH, codeFrom } from '../lib/sign-in-code.ts';
@@ -124,7 +125,7 @@
     {#snippet center()}<Brand />{/snippet}
   </TopBar>
   <div class="surface">
-    <form class="scroll screen-intro form" onsubmit={submit}>
+    <form class="scroll screen-intro" onsubmit={submit}>
       <h1 class="screen-title">{relayed ? t('relayedCodeTitle') : t('checkEmailTitle')}</h1>
       <p class="screen-lead">
         {relayed ? t('relayedCodeLead') : t('codeLead')}<br /><strong>
@@ -138,6 +139,7 @@
       {/if}
       <label class="boxes" aria-label={t('codeLabel')}>
         <input
+          use:aboveKeyboard
           bind:this={input}
           class="hidden-input"
           inputmode="numeric"
@@ -190,10 +192,6 @@
 </div>
 
 <style>
-  .form {
-    display: flex;
-    flex-direction: column;
-  }
   .screen-lead {
     margin-bottom: 34px;
   }
