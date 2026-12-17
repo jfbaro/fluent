@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { largestFit } from './fit-text.ts';
+import { largestFit, wholeWords } from './fit-text.ts';
 
 /** Text 250 px wide at full size, in a space `room` px wide; it scales with the font size */
 const fitsIn =
@@ -25,4 +25,12 @@ describe('largestFit', () => {
     expect(largestFit(0.8, 0.8, fitsIn(200))).toBe(0.8);
     expect(largestFit(0.9, 0.8, fitsIn(1000))).toBeNull();
   });
+});
+
+it('keeps the parts of a compound together without changing addresses, dates or punctuation', () => {
+  expect(wholeWords('co-operate one-on-one sous‐traitant café-bar 3-D')).toBe(
+    'co‑operate one‑on‑one sous‑traitant café‑bar 3‑D'
+  );
+  const plain = 'a - b 2026-12-16 022ca4df-05c7-4c2f-b966-a28cd1f8b24b j-b@example.com https://example.com/two-parts';
+  expect(wholeWords(plain)).toBe(plain);
 });

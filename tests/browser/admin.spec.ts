@@ -38,9 +38,9 @@ test('the owner signs in with Google; the console offers no email code @smoke', 
   await page.fill('#google-email', OWNER);
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Sign-ups' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign‑ups' })).toBeVisible();
   await expect(fact(page, 'Human check').getByRole('definition')).toHaveText('On');
-  await expect(fact(page, 'Google sign-in').getByRole('definition')).toHaveText('On');
+  await expect(fact(page, 'Google sign‑in').getByRole('definition')).toHaveText('On');
 });
 
 test.describe('break glass', () => {
@@ -59,9 +59,9 @@ test.describe('break glass', () => {
     expect((await call('GET', '/api/v1/admin/security')).json().error).toBe('ADMIN_NEEDS_GOOGLE');
     await page.reload();
     await expect(
-      page.getByText(`The admin takes Google sign-in only. Continue with Google as ${OWNER}.`)
+      page.getByText(`The admin takes Google sign‑in only. Continue with Google as ${OWNER}.`)
     ).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Break-glass sign-in' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Break‑glass sign‑in' })).toHaveCount(0);
 
     // npm run admin:break-glass sets this on the production database.
     d1(
@@ -76,7 +76,7 @@ test.describe('break glass', () => {
     await page.getByRole('button', { name: 'Send code' }).click();
     await page.getByLabel('Code').fill(await nextCode(OWNER, seen));
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByRole('heading', { name: 'Sign-ups' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sign‑ups' })).toBeVisible();
   });
 });
 
@@ -101,7 +101,7 @@ test.describe('sign-up and protection', () => {
     await page.reload();
     const card = page.locator('section.sign-ups');
     await expect(card.locator('.sign-ups-state')).toHaveText('Open');
-    const pause = card.getByRole('button', { name: 'Pause sign-ups' });
+    const pause = card.getByRole('button', { name: 'Pause sign‑ups' });
 
     // Cancelling the confirmation changes nothing.
     page.once('dialog', (d) => {
@@ -114,15 +114,15 @@ test.describe('sign-up and protection', () => {
 
     page.once('dialog', (d) => void d.accept());
     await pause.click();
-    await expect(page.getByText('Sign-ups are paused.')).toBeVisible();
+    await expect(page.getByText('Sign‑ups are paused.')).toBeVisible();
     await expect(card.locator('.sign-ups-state')).toHaveText('Paused');
     await expect(card.getByText('New people are told, kindly, to try again later.', { exact: false })).toBeVisible();
     await expect(card.getByText(new RegExp(`^Paused .+\\sUTC by ${OWNER}\\.$`))).toBeVisible();
-    await expect(card.getByRole('button', { name: 'Pause sign-ups' })).toHaveCount(0);
+    await expect(card.getByRole('button', { name: 'Pause sign‑ups' })).toHaveCount(0);
 
     page.once('dialog', (d) => void d.accept());
-    await card.getByRole('button', { name: 'Resume sign-ups' }).click();
-    await expect(page.getByText('Sign-ups are open again.')).toBeVisible();
+    await card.getByRole('button', { name: 'Resume sign‑ups' }).click();
+    await expect(page.getByText('Sign‑ups are open again.')).toBeVisible();
     await expect(card.locator('.sign-ups-state')).toHaveText('Open');
     await expect(card.getByText(new RegExp(`^Opened .+\\sUTC by ${OWNER}\\.$`))).toBeVisible();
   });
@@ -482,7 +482,7 @@ test(
     await page.goto('/admin/');
     await page.getByRole('button', { name: 'Continue with Google' }).click();
     const panel = page.locator('.panel', { has: page.getByRole('heading', { name: 'Sign in' }) });
-    await expect(panel).toContainText('Google sign-in is not set up on this server yet');
+    await expect(panel).toContainText('Google sign‑in is not set up on this server yet');
     await expect(page.getByRole('button', { name: 'Continue with Google' })).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText('NOT_FOUND');
 
@@ -492,7 +492,7 @@ test(
       await route.fulfill({ response: res, json: { ...(await res.json()), google: null } });
     });
     await page.reload();
-    await expect(panel).toContainText('Google sign-in is not set up on this server yet');
+    await expect(panel).toContainText('Google sign‑in is not set up on this server yet');
     await expect(page.getByRole('button', { name: 'Continue with Google' })).toHaveCount(0);
     // The failed start left nothing pending, so coming back does not try to finish it
     await expect(panel.getByRole('alert')).toHaveCount(0);
