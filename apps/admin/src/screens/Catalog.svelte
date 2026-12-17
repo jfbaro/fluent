@@ -12,6 +12,47 @@
   import { formatCount, plural } from '../lib/format.ts';
   import { fail } from '../lib/session.svelte.ts';
 
+  const labels = {
+    en: ['Copy ID', 'Copied', 'Select the ID and copy it.'],
+    'pt-BR': ['Copiar ID', 'Copiado', 'Selecione o ID e copie.'],
+    es: ['Copiar ID', 'Copiado', 'Selecciona el ID y cópialo.'],
+    fr: ['Copier l’identifiant', 'Copié', 'Sélectionnez l’identifiant et copiez-le.']
+  } as const;
+  const [copy, copied, manual] = labels[document.documentElement.lang as keyof typeof labels] ?? labels.en;
+  let copyStatus = $state('');
+  let opener: HTMLButtonElement;
+  let detail = $state<HTMLDialogElement>();
+  function closeDetail() {
+    detail?.close();
+    selected = null;
+    opener?.focus({ preventScroll: true });
+  }
+  async function copyId(id: string) {
+    let result;
+    try {
+      await navigator.clipboard.writeText(id);
+      result = copied;
+    } catch {
+      result = manual;
+    }
+    if (selected?.i === id) copyStatus = result;
+  }
+  $effect(() => {
+    const panel = detail;
+    if (!panel || !selected) return;
+    const wide = matchMedia('(min-width:1024px)');
+    function present() {
+      if (!panel) return;
+      panel.close();
+      if (wide.matches) panel.show();
+      else panel.showModal();
+      panel.scrollTop = 0;
+      panel.querySelector('button')?.focus({ preventScroll: true });
+    }
+    present();
+    wide.addEventListener('change', present);
+    return () => wide.removeEventListener('change', present);
+  });
   let catalog = $state<PublishedCatalog | null>(null);
   let query = $state('');
   let selected = $state<CardRecord | null>(null);
@@ -62,7 +103,15 @@
           {#each shown as c (c.i)}
             {@const n = clipCount(catalog.audio, c.i)}
             <li class:selected={selected?.i === c.i}>
-              <button class="entry" aria-pressed={selected?.i === c.i} onclick={() => (selected = c)}>
+              <button
+                class="entry"
+                aria-pressed={selected?.i === c.i}
+                onclick={(e) => {
+                  opener = e.currentTarget;
+                  copyStatus = '';
+                  selected = c;
+                }}
+              >
                 <strong lang="en">{c.t}</strong>
                 <span class="meta">{c.m}</span>
               </button>
@@ -80,11 +129,17 @@
     </Panel>
 
     {#if selected}
-      <section class="panel detail" aria-labelledby="card-title">
-        <div class="panel-head">
-          <h2 class="panel-title" id="card-title" lang="en">{selected.t}</h2>
-          <button class="link" onclick={() => (selected = null)}>Close</button>
-        </div>
+      <dialog
+        bind:this={detail}
+        class="panel detail"
+        aria-labelledby="card-title"
+        oncancel={(e) => {
+          e.preventDefault();
+          closeDetail();
+        }}
+      >
+        <div class="detail-actions"><button class="link" onclick={closeDetail}>Close</button></div>
+        <h2 class="panel-title" id="card-title" lang="en">{selected.t}</h2>
         <p class="meaning">{selected.m}</p>
         <p class="example" lang="en">{selected.x}</p>
         {#if selected.n}<p class="note">{selected.n}</p>{/if}
@@ -98,7 +153,9 @@
             { label: 'ID', value: selected.i }
           ]}
         />
-      </section>
+        <button class="link" onclick={() => selected && copyId(selected.i)}>{copy}</button>
+        <span class="note" role="status">{copyStatus}</span>
+      </dialog>
     {/if}
   </div>
 {/if}
@@ -158,14 +215,48 @@
     margin-top: 16px;
   }
 
+  .detail::backdrop {
+    background: var(--scrim);
+  }
+  .detail .detail-actions {
+    display: flex;
+    justify-content: flex-end;
+    position: sticky;
+    top: calc(-1 * var(--pad));
+    z-index: 1;
+    background: var(--surface);
+    padding-block: 4px;
+  }
+  .detail .panel-title {
+    overflow-wrap: anywhere;
+  }
+  .detail :global(.facts dd) {
+    user-select: text;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 600px) {
+    .detail :global(.facts > div) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .detail :global(.facts dd) {
+      text-align: left;
+      max-width: none;
+    }
+  }
   /* A phone: the details rise over the foot of the screen */
   .detail {
+    border: 0;
+    color: inherit;
+    margin: 0;
+    width: calc(100% - 2 * var(--gutter));
+    top: auto;
     position: fixed;
     left: var(--gutter);
     right: var(--gutter);
     bottom: calc(var(--gutter) + env(safe-area-inset-bottom));
     z-index: 10;
-    max-height: 60vh;
+    max-height: 80vh;
     overflow-y: auto;
     box-shadow:
       0 -10px 40px -12px var(--scrim),
@@ -188,6 +279,7 @@
       align-items: start;
     }
     .detail {
+      width: 100%;
       position: sticky;
       top: 32px;
       left: auto;
