@@ -592,6 +592,14 @@ export async function addExpression(
 
 export const heroText = async (page: Page) => (await page.locator('article.card .hero').textContent())?.trim() ?? '';
 
+/** Hide names the expression even when the card is turned over. The screen renders use the same check. */
+export async function askToHide(page: Page, term: string) {
+  await page.getByRole('button', { name: 'Hide card', exact: true }).click();
+  const sheet = page.locator('dialog[open]');
+  await expect(sheet.getByRole('heading', { name: `Hide “${term}”?`, exact: true })).toBeVisible();
+  return sheet;
+}
+
 /** Whether a scrolling area fades out its last visible line, as it does when text runs past its end (decision 0058) */
 export const fadesAtEnd = (page: Page, selector = '.surface > .scroll') =>
   page.locator(selector).evaluate((el) => {
