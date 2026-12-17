@@ -371,6 +371,20 @@ test(
     await page.getByRole('switch', { name: 'Keep private' }).click();
     await page.getByRole('button', { name: 'Cancel' }).click();
     await expect(page.locator('dialog[open]')).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+    const question = page.locator('dialog[open] .question');
+    await expect(question).toBeVisible();
+    expect(
+      await question.evaluate((el) => {
+        const text = el.firstChild!;
+        const range = document.createRange();
+        const at = text.textContent!.indexOf('expression');
+        range.setStart(text, at);
+        range.setEnd(text, at + 10);
+        return range.getClientRects().length;
+      })
+    ).toBe(1);
     await page.getByRole('button', { name: 'Keep editing' }).click();
     await expect(page.locator('#term')).toHaveValue('weigh the options');
     await expect(page.getByRole('switch', { name: 'Keep private' })).toBeChecked();

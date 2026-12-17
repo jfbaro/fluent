@@ -142,12 +142,16 @@
 </div>
 
 <Sheet open={asking} label={t('discardDraft')} onclose={() => (asking = false)}>
-  <h2 class="sheet-title">{t('discardDraft')}</h2>
+  <h2 class="sheet-title question">{t('discardDraft')}</h2>
   <button class="btn-primary" onclick={() => (asking = false)}>{t('keepEditing')}</button>
   <button class="btn-plain sheet-cta" onclick={discard}>{t('discard')}</button>
 </Sheet>
 
 <style>
+  .question {
+    font-size: var(--fs-list-title);
+    text-wrap: balance;
+  }
   .nav {
     font-size: var(--fs-row);
   }

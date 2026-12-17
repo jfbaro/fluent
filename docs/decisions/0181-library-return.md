@@ -8,3 +8,5 @@ inspect a suggested match as before (0117).
 A second tap on a tab already means scroll to the start (0084).
 Let the virtual list identify itself as the active scroll area. Keep
 the search and filter intact and respect Reduce Motion.
+
+Use the list heading size for this short decision so the longest word fits even on a 320 point phone at double type.
