@@ -8,12 +8,21 @@
 <script lang="ts">
   /**
    * Modal bottom sheet on a native <dialog>: focus is trapped, Escape and Back close it,
-   * and it slides from the bottom over a dimmed backdrop.
+   * and it slides from the bottom over a dimmed backdrop. Its handle can be dragged down to close it, and a sheet
+   * with no button of its own to leave by (`close`) shows a Close button in its corner (decision 0190).
    */
   import type { Snippet } from 'svelte';
+
+  import Icon from './Icon.svelte';
+  import { t } from '../lib/i18n.svelte.ts';
   import { prefersReducedMotion } from '../lib/platform.ts';
-  let { open, onclose, label, children }: { open: boolean; onclose: () => void; label: string; children: Snippet } =
-    $props();
+  let {
+    open,
+    onclose,
+    label,
+    close = false,
+    children
+  }: { open: boolean; onclose: () => void; label: string; close?: boolean; children: Snippet } = $props();
   let dialog: HTMLDialogElement | undefined = $state();
   let panel: HTMLDivElement | undefined = $state();
   let shown = $state(false);
@@ -54,6 +63,39 @@
   function backdrop(e: MouseEvent) {
     if (e.target === dialog) onclose();
   }
+
+  /**
+   * Dragging the handle down: the sheet follows the finger (only its transform, decision 0072's rule), and let go
+   * past a quarter of its height, or with a quick flick, it closes; otherwise it settles back. With Reduce Motion it
+   * stays still and a clear pull closes it.
+   */
+  let drag: { id: number; y: number; at: number; dy: number; speed: number } | null = null;
+  const FLICK_PX_PER_MS = 0.5;
+  function grab(e: PointerEvent) {
+    if (!panel || !e.isPrimary || e.button !== 0) return;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    drag = { id: e.pointerId, y: e.clientY, at: e.timeStamp, dy: 0, speed: 0 };
+    panel.style.transition = 'none';
+  }
+  function pull(e: PointerEvent) {
+    if (!drag || e.pointerId !== drag.id || !panel) return;
+    const dy = Math.max(0, e.clientY - drag.y);
+    const ms = e.timeStamp - drag.at;
+    if (ms > 0) drag.speed = (dy - drag.dy) / ms;
+    drag.dy = dy;
+    drag.at = e.timeStamp;
+    if (!prefersReducedMotion()) panel.style.transform = `translate3d(0, ${dy}px, 0)`;
+  }
+  function letGo(e: PointerEvent) {
+    if (!drag || e.pointerId !== drag.id || !panel) return;
+    const { dy, speed } = drag;
+    drag = null;
+    // From where the finger left it, the sheet slides on: away, or back into place
+    panel.style.removeProperty('transition');
+    panel.style.removeProperty('transform');
+    const far = dy > Math.min(panel.offsetHeight / 4, 160);
+    if (e.type === 'pointerup' && (far || (dy > 24 && speed > FLICK_PX_PER_MS))) onclose();
+  }
 </script>
 
 <!-- A sheet that is sliding away takes no more input: a quick second tap would land on whichever row passes under
@@ -69,8 +111,20 @@
   onclick={backdrop}
 >
   <div class="panel" bind:this={panel} tabindex="-1">
-    <div class="handle" aria-hidden="true"></div>
-    {@render children()}
+    <div
+      class="grab"
+      aria-hidden="true"
+      onpointerdown={grab}
+      onpointermove={pull}
+      onpointerup={letGo}
+      onpointercancel={letGo}
+    >
+      <div class="handle"></div>
+    </div>
+    {#if close}<button class="close" type="button" aria-label={t('close')} onclick={onclose}>
+        <Icon name="close" size={18} stroke={2.4} />
+      </button>{/if}
+    <div class="content" class:closable={close}>{@render children()}</div>
   </div>
 </dialog>
 
@@ -97,24 +151,74 @@
     opacity: 1;
   }
   .panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
     outline: none;
     background: var(--surface);
     border-radius: 28px 28px 0 0;
-    padding: 10px var(--pad) calc(22px + env(safe-area-inset-bottom));
     transform: translate3d(0, 100%, 0);
     transition: transform var(--dur-slow) var(--ease-out);
     box-shadow: var(--sheet-shadow);
     max-height: 88vh;
-    overflow-y: auto;
   }
   dialog.shown .panel {
     transform: translate3d(0, 0, 0);
+  }
+  /* The handle's row, the whole width of the sheet, is where a drag starts; it stays put while the content scrolls */
+  .grab {
+    flex: none;
+    display: flex;
+    justify-content: center;
+    padding: 10px 0 17px;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
   }
   .handle {
     width: 44px;
     height: 5px;
     border-radius: 3px;
     background: var(--track);
-    margin: 0 auto 22px;
+  }
+  .content {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 5px var(--pad) calc(22px + env(safe-area-inset-bottom));
+  }
+  /* The Close button: 44 pt to touch, a quiet round mark to see, in the corner across from the reading start */
+  .close {
+    position: absolute;
+    z-index: 1;
+    top: 6px;
+    right: 6px;
+    display: grid;
+    place-items: center;
+    width: var(--tap);
+    height: var(--tap);
+    padding: 0;
+    color: var(--ink-2);
+  }
+  .close::before {
+    content: '';
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--field);
+  }
+  .close :global(svg) {
+    position: relative;
+  }
+  .close:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -4px;
+    border-radius: 50%;
+  }
+  /* A title beside the Close button keeps clear of it */
+  .closable > :global(.sheet-title:first-child) {
+    padding-inline-end: 34px;
   }
 </style>

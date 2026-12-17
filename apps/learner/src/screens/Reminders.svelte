@@ -3,6 +3,7 @@
    * Settings › Reminders (decisions 0024, 0112): off, after a day without studying, or every week, by Web Push. Off
    * until the learner picks one here; nothing else offers them.
    */
+  import { radioGroup } from '@fluent/shared/radio-group';
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
@@ -36,7 +37,13 @@
   <div class="surface">
     <div class="scroll">
       {#if reminders.supported}
-        <ul class="rows" role="radiogroup" aria-label={t('reminders')} aria-busy={busy}>
+        <ul
+          class="rows"
+          role="radiogroup"
+          aria-label={t('reminders')}
+          aria-busy={busy}
+          use:radioGroup={{ choose: false }}
+        >
           {#each REMINDER_CHOICES as value (value)}
             {@const selected = reminders.choice === value}
             <li role="none">
