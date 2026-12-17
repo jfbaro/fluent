@@ -37,8 +37,8 @@
 
   /** The questions before a decision, which cannot be taken back: accepting does not publish anything (0185) */
   const DECISIONS = {
-    accepted: (term: string) => wording.accept(term),
-    rejected: (term: string) => wording.reject(term)
+    accepted: wording.accept,
+    rejected: wording.reject
   };
   let deciding = $state<string | null>(null);
 
