@@ -545,6 +545,8 @@ export const en = {
   audioOffline: 'Connect to finish preparing your list.',
   audioMissing: 'Recordings in {language} aren’t available yet.',
   audioMissingHint: 'To listen now, choose another language in Settings.',
+  listenInEnglish: 'Listen in English',
+  englishAudioHint: 'You can hear the instructions and meanings in English without changing your settings.',
   audioInvalid: 'The audio couldn’t be verified. Try downloading it again.',
   audioStorage: 'Free up space on this phone to prepare your list.',
   audioInterrupted: 'Playback was interrupted.',

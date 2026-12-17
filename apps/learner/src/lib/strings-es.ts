@@ -540,6 +540,8 @@ const dictionary: Dictionary = {
   audioOffline: 'Conéctate para terminar de preparar tu lista.',
   audioMissing: 'Las grabaciones en {language} aún no están disponibles.',
   audioMissingHint: 'Para escuchar ahora, elige otro idioma en Ajustes.',
+  listenInEnglish: 'Escuchar en inglés',
+  englishAudioHint: 'Puedes escuchar las instrucciones y los significados en inglés sin cambiar tus ajustes.',
   audioInvalid: 'No se pudo verificar el audio. Vuelve a descargarlo.',
   audioStorage: 'Libera espacio en el móvil para preparar tu lista.',
   audioInterrupted: 'Se interrumpió la reproducción.',
