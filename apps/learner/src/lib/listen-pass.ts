@@ -41,6 +41,8 @@ export interface PassOrder {
   fresh: boolean;
   /** Missed expressions not heard since, at the front of what is left */
   missed: number;
+  /** Of those, the ones after the expression it stopped on: what a change of Shuffle can put in another order */
+  missedAfter: number;
 }
 
 /** A new pass: nothing played in it yet. `heard` carries what earlier passes played, for the missed expressions. */
@@ -90,7 +92,8 @@ export function passOrder(pool: PassPool, place: PassPlace, shuffle: boolean): P
     from: back >= 0 ? back : done.length,
     passed: done.length,
     fresh: !done.length && at < 0,
-    missed: queue.length
+    missed: queue.length,
+    missedAfter: queue.length - (at >= 0 && at < queue.length ? 1 : 0)
   };
 }
 
@@ -131,7 +134,7 @@ export function missesLeftOut(source: ListenSource, playable: (id: string) => bo
   return source.misses.filter((d) => !source.byHeart.has(d.cardId) && !playable(d.cardId)).length;
 }
 
-const EMPTY: PassOrder = { cards: [], from: 0, passed: 0, fresh: true, missed: 0 };
+const EMPTY: PassOrder = { cards: [], from: 0, passed: 0, fresh: true, missed: 0, missedAfter: 0 };
 
 /**
  * The pass to play: the saved one where it stands, or a new one with a new seed when there is none or it has played
