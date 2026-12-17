@@ -73,6 +73,26 @@ export function checkoutCommit(root) {
  * @param {ReturnType<import('./publisher.mjs').publisher>} production
  */
 export async function productionProblems(root, staging, production) {
+  const { commit, problems } = await releaseProblems(root);
+  const bases = upgradeBases(root);
+  problems.push(...basesProblems(bases, await production.status()));
+  const [pass, served] = await Promise.all([staging.record('staging-pass'), staging.status()]);
+  problems.push(...stagingProblems(pass, served, commit));
+  return { commit, pass, problems };
+}
+
+export function fullRunPassed(run, commit) {
+  return (
+    run?.head_sha === commit &&
+    run.head_branch === 'main' &&
+    run.event === 'workflow_dispatch' &&
+    run.status === 'completed' &&
+    run.conclusion === 'success'
+  );
+}
+
+/** Before setup or deploy can change anything on either site (0178). */
+export async function releaseProblems(root) {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
   git('fetch', '--quiet', 'origin', 'main');
   const commit = checkoutCommit(root);
@@ -80,9 +100,16 @@ export async function productionProblems(root, staging, production) {
   const bases = upgradeBases(root);
   if (commit.endsWith('+changes')) problems.push('a tracked file has changes that are not committed');
   else if (!onMain(root, commit))
-    problems.push(`${short(commit)} is not on main as GitHub has it: production takes only commits from main`);
+    problems.push(`${short(commit)} is not on main as GitHub has it: both sites require a commit from main`);
   else {
-    const runs = await checkRuns(repository(git('remote', 'get-url', 'origin')), commit);
+    const repo = repository(git('remote', 'get-url', 'origin'));
+    const latest = await github(
+      repo,
+      'actions/workflows/ci.yml/runs?branch=main&event=workflow_dispatch&head_sha=' + commit + '&per_page=1'
+    );
+    if (!fullRunPassed(latest.workflow_runs?.[0], commit))
+      problems.push('Run CI manually on main and wait for this commit to pass.');
+    const runs = await checkRuns(repo, commit);
     problems.push(
       ...checkProblems(
         runs,
@@ -90,10 +117,14 @@ export async function productionProblems(root, staging, production) {
       )
     );
   }
-  problems.push(...basesProblems(bases, await production.status()));
-  const [pass, served] = await Promise.all([staging.record('staging-pass'), staging.status()]);
-  problems.push(...stagingProblems(pass, served, commit));
-  return { commit, pass, problems };
+  return { commit, problems };
+}
+
+export async function requireFullRun(root) {
+  const { commit, problems } = await releaseProblems(root);
+  if (problems.length)
+    throw new Error(`Release refused for ${short(commit)}:
+${problems.join('\n')}`);
 }
 
 /**
@@ -116,16 +147,18 @@ export function repository(remote) {
   return match[1];
 }
 
-async function checkRuns(repo, commit) {
+async function github(repo, path) {
   const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'fluent-deploy' };
   const token = process.env.GITHUB_TOKEN ?? ghToken();
   if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch('https://api.github.com/repos/' + repo + '/' + path, { headers });
+  if (!res.ok) throw new Error('GitHub could not verify the release checks (HTTP ' + res.status + ').');
+  return res.json();
+}
+async function checkRuns(repo, commit) {
   const runs = [];
   for (let page = 1; ; page++) {
-    const url = `https://api.github.com/repos/${repo}/commits/${commit}/check-runs?per_page=100&page=${page}`;
-    const res = await fetch(url, { headers });
-    if (!res.ok) throw new Error(`GitHub answered ${res.status} when asked for the checks of ${short(commit)}`);
-    const body = await res.json();
+    const body = await github(repo, `commits/${commit}/check-runs?per_page=100&page=${page}`);
     runs.push(...body.check_runs);
     if (!body.check_runs.length || runs.length >= body.total_count) return runs;
   }

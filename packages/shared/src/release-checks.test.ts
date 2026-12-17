@@ -85,3 +85,11 @@ describe('the checks a release needs', () => {
     expect(checkProblems(runs)).toEqual([]);
   });
 });
+
+it('a partial browser run cannot authorise a deploy (R206)', () => {
+  for (const browser of ['chrome', 'safari'])
+    for (const n of [1, 2, 3, 4]) {
+      const part = 'Every journey / ' + browser + ', part ' + n;
+      expect(checkProblems(green().filter((r) => r.name !== part))).toContain(part + ' is missing');
+    }
+});

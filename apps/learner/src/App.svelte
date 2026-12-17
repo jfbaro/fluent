@@ -2,9 +2,9 @@
   import Brand from './components/Brand.svelte';
   import appIcon from './assets/icons/icon.svg';
   import DesktopNote from './components/DesktopNote.svelte';
-  import Toast, { dismissToast } from './components/Toast.svelte';
+  import Toast, { dismissToast, toast } from './components/Toast.svelte';
   import Account from './screens/Account.svelte';
-  import AddExpression from './screens/AddExpression.svelte';
+
   import Choice from './screens/Choice.svelte';
   import Downloads from './screens/Downloads.svelte';
   import Expression from './screens/Expression.svelte';
@@ -33,22 +33,29 @@
   import { reminders } from './lib/reminders.svelte.ts';
   import { homeScreen } from './lib/home-screen.svelte.ts';
   import { endListen } from './lib/listen-entry.ts';
+  import { loadOnce } from './lib/load-once.ts';
   import { study } from './lib/study.svelte.ts';
 
   // Listen and its settings load only when the learner opens them (decision 0051).
+  const AddExpression = loadOnce(() => import('./screens/AddExpression.svelte'));
   const ListenSetup = () => import('./screens/Listen.svelte');
   const ListenPlayer = () => import('./screens/ListenPlayer.svelte');
   const ListenSettings = () => import('./screens/ListenSettings.svelte');
-  // Rarely opened, so it waits until it is (decision 0082)
-  const Topics = () => import('./screens/Topics.svelte');
   const About = () => import('./screens/About.svelte');
-  const StudySettings = () => import('./screens/StudySettings.svelte');
+  const studySettings = () => import('./screens/study-settings-screens.ts');
 
+  /** How long the note that a new phone's progress keeps coming stays: longer than a toast, as it is read once */
+  const RESTORE_NOTE_MS = 6000;
   const route = $derived(router.route);
   /** Opened from the Home Screen, where an iPhone has just shown the launch image */
   const installed = standalone();
   /** The tab of the screen on show, so the tab bar shows under it (decision 0084); none while signed out */
   const tab = $derived(app.boot === 'ready' ? tabOf(route) : null);
+  // Library is where Add expression and its editing open: their code comes while the list shows, so the screen
+  // slides in whole
+  $effect(() => {
+    if (tab === '/library') void AddExpression();
+  });
 
   // The screens of someone signed out load only for them, so a signed-in learner's first card never waits for them
   // (decision 0075). Account, where a learner signs out, fetches them ahead, so Sign in slides in at once. Your way,
@@ -147,6 +154,13 @@
     dismissToast();
     homeScreen.closeGuide();
   });
+  // The wait for a new phone's progress ran out: the first screen says it keeps coming (decision 0188). After the
+  // effect above, which clears the toast of the screen before.
+  $effect(() => {
+    if (app.boot !== 'ready' || !app.restoreContinues) return;
+    app.restoreContinues = false;
+    toast(t('restoreContinues'), undefined, RESTORE_NOTE_MS);
+  });
   /** The screens of someone signed out: the welcome and the ways to sign in */
   const authRoute = $derived(route.name === 'welcome' || route.name.startsWith('sign-in'));
   /** A learner whose session ended signs in again over the open profile, Google's answer included (decision 0106) */
@@ -189,6 +203,7 @@
     },
     current: () => stackEl?.querySelector<HTMLElement>('.layer:not(.under)') ?? null,
     commit: (progress: number) => {
+      if (router.confirmBack?.()) return false;
       edgeFrom = progress;
       router.back();
     },
@@ -252,14 +267,16 @@
   {:else if r.name === 'sign-in-google' && signedOut}<signedOut.SignInGoogle />
   {:else if r.name === 'library'}<Library />
   {:else if r.name === 'expression' && r.param}<Expression id={r.param} />
-  {:else if r.name === 'add'}<AddExpression />
+  {:else if r.name === 'add' || (r.name === 'edit' && r.param)}{#await AddExpression() then m}<m.default
+        editId={r.param ?? undefined}
+      />{:catch}{@render couldNotOpen()}{/await}
   {:else if r.name === 'progress'}<Progress />
   {:else if r.name === 'settings'}<Settings />
   {:else if r.name === 'pronunciation'}<Pronunciation />
   {:else if r.name === 'downloads'}<Downloads />
   {:else if r.name === 'account'}<Account />
   {:else if r.name === 'about'}{#await About() then m}<m.default />{:catch}{@render couldNotOpen()}{/await}
-  {:else if r.name === 'settings-study'}{#await StudySettings() then m}<m.default
+  {:else if r.name === 'settings-study'}{#await studySettings() then m}<m.StudySettings
       />{:catch}{@render couldNotOpen()}{/await}
   {:else if r.name === 'swipe-guide'}<SwipeGuide />
   {:else if r.name === 'reminders'}<Reminders />
@@ -268,7 +285,7 @@
       />{:catch}{@render couldNotOpen()}{/await}
   {:else if r.name === 'settings-listen'}{#await ListenSettings() then m}<m.default
       />{:catch}{@render couldNotOpen()}{/await}
-  {:else if r.name === 'topics'}{#await Topics() then m}<m.default />{:catch}{@render couldNotOpen()}{/await}
+  {:else if r.name === 'topics'}{#await studySettings() then m}<m.Topics />{:catch}{@render couldNotOpen()}{/await}
   {:else if r.name === 'appearance' || r.name === 'interface' || r.name === 'explanations' || r.name === 'new-cards'}<Choice
       kind={r.name}
     />
@@ -301,7 +318,10 @@
   <!-- A new phone right after sign-in: its progress comes from the server first, for at most 15 seconds (0114) -->
   <div class="splash" aria-busy="true">
     <Brand />
-    <p role="status">{t('restoringProgress')}</p>
+    <div role="status" class="restoring">
+      <p>{t('restoringProgress')}</p>
+      {#if app.restoreSlow}<p class="slow">{t('restoringSlow')}</p>{/if}
+    </div>
   </div>
 {:else if installed}
   <!-- Opened from the Home Screen: the launch image's icon stays where it was until the first screen (decision 0087) -->
@@ -368,11 +388,24 @@
     animation: fade-in var(--dur-slow) var(--dur-slow) both;
   }
   /* Under the launch image, so no fade: the same icon in the same place */
+  .restoring {
+    display: grid;
+    gap: 12px;
+    max-width: 30ch;
+  }
+  .restoring p {
+    margin: 0;
+  }
+  .restoring .slow {
+    font-size: var(--fs-footnote);
+    animation: fade-in var(--dur-slow) both;
+  }
   .splash.launch {
     animation: none;
   }
   @media (prefers-reduced-motion: reduce) {
-    .splash {
+    .splash,
+    .restoring .slow {
       animation: none;
     }
   }

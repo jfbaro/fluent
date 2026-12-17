@@ -8,7 +8,7 @@
   import { humanCheck, type HumanCheck } from '@fluent/shared/human-check';
   import { api, ApiFailure } from '../lib/api.ts';
   import { errorMessage } from '../lib/errors.ts';
-  import { feedback } from '../lib/feedback.svelte.ts';
+  import { clearError, feedback } from '../lib/feedback.svelte.ts';
   import { fail, session, startGoogle, startSession } from '../lib/session.svelte.ts';
 
   let email = $state('');
@@ -30,7 +30,7 @@
   async function google() {
     busy = true;
     failedIn = 'google';
-    feedback.error = '';
+    clearError();
     try {
       await startGoogle();
     } catch (err) {
@@ -44,7 +44,7 @@
     e.preventDefault();
     busy = true;
     failedIn = 'code';
-    feedback.error = '';
+    clearError();
     try {
       const token = options?.humanCheck ? await check?.token() : undefined;
       if (token === null)
@@ -53,7 +53,10 @@
           'HUMAN_CHECK_FAILED',
           errorMessage(403, 'HUMAN_CHECK_FAILED', 'The human check could not run. Check your connection and try again.')
         );
-      await api('/api/v1/auth/request', { body: token ? { email, humanCheck: token } : { email } });
+      await api('/api/v1/auth/request', {
+        body: token ? { email, humanCheck: token } : { email },
+        safeToRepeat: true
+      });
       step = 'code';
     } catch (err) {
       fail(err);
@@ -66,9 +69,9 @@
     e.preventDefault();
     busy = true;
     failedIn = 'code';
-    feedback.error = '';
+    clearError();
     try {
-      await api<MeResponse>('/api/v1/auth/verify', { body: { email, code } });
+      await api<MeResponse>('/api/v1/auth/verify', { body: { email, code }, safeToRepeat: true });
       await startSession();
     } catch (err) {
       fail(err);

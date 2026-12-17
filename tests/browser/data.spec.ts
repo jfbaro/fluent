@@ -2,8 +2,9 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Page } from '@playwright/test';
+import type { Browser, Page } from '@playwright/test';
 import {
+  addExpression,
   fakeHumanCheck,
   finishSession,
   heroText,
@@ -187,44 +188,102 @@ test.describe('backup', () => {
     await expect(page.locator('.row', { hasText: 'Last export' })).not.toContainText('Never');
   });
 
+  async function restoreBetweenPhones(page: Page, browser: Browser, personal = false) {
+    const email = uniqueEmail('backup');
+    await downloadsInsteadOfSharing(page);
+    await signIn(page, email);
+    // This phone keeps its progress out of the account, so only the file can bring it to the other (decision 0114)
+    await page.goto('/settings/account');
+    await page.getByRole('switch', { name: 'Save automatically' }).click();
+    await settingsSaved(page, { autoSync: false });
+    // This card cannot be in a fresh phone's precomputed catalog plan.
+    if (personal) await addExpression(page, 'plan ahead', 'Prepare in advance');
+    await page.goto('/');
+    if (personal) expect(await heroText(page)).toBe('plan ahead');
+    await knewIt(page, 2);
+    await expect(page.locator('.count .plan')).toHaveAttribute('aria-label', '2 of 10 cards done today');
+    const file = await saveBackup(page);
+
+    const phone = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      locale: 'en-US'
+    });
+    await fakeHumanCheck(phone);
+    await quietPrompts(phone);
+    const other = await phone.newPage();
+    await signIn(other, email);
+    await expect(other.locator('.count .plan')).toHaveAttribute('aria-label', '0 of 10 cards done today');
+    await other.goto('/settings/account');
+    await other.setInputFiles('input[type=file]', file);
+    const sheet = other.locator('dialog[open]');
+    await expect(sheet).toContainText(
+      `This backup holds 2 studied cards, 2 reviews and ${personal ? 1 : 0} of your expressions.`
+    );
+    await sheet.getByRole('button', { name: 'Restore' }).click();
+    await expect(other.locator('.toast')).toContainText('Backup restored.');
+    await other.goto('/');
+    await expect(other.locator('.count .plan')).toHaveAttribute('aria-label', '2 of 10 cards done today');
+    await phone.close();
+  }
+
+  test(
+    'a restored answer outside the second phone’s plan counts once (R207)',
+    { tag: '@regression' },
+    async ({ page, browser }) => restoreBetweenPhones(page, browser, true)
+  );
+
   test(
     'a backup saved on one phone restores the history on another (R2)',
     { tag: '@regression' },
     async ({ page, browser }) => {
-      const email = uniqueEmail('backup');
-      await downloadsInsteadOfSharing(page);
-      await signIn(page, email);
-      // This phone keeps its progress out of the account, so only the file can bring it to the other (decision 0114)
-      await page.goto('/settings/account');
-      await page.getByRole('switch', { name: 'Save automatically' }).click();
-      await settingsSaved(page, { autoSync: false });
-      await page.goto('/');
-      await knewIt(page, 2);
-      await expect(page.locator('.count .plan')).toHaveAttribute('aria-label', '2 of 10 cards done today');
-      const file = await saveBackup(page);
-
-      const phone = await browser.newContext({
-        viewport: { width: 390, height: 844 },
-        isMobile: true,
-        hasTouch: true,
-        locale: 'en-US'
-      });
-      await fakeHumanCheck(phone);
-      await quietPrompts(phone);
-      const other = await phone.newPage();
-      await signIn(other, email);
-      await expect(other.locator('.count .plan')).toHaveAttribute('aria-label', '0 of 10 cards done today');
-      await other.goto('/settings/account');
-      await other.setInputFiles('input[type=file]', file);
-      const sheet = other.locator('dialog[open]');
-      await expect(sheet).toContainText('This backup holds 2 studied cards, 2 reviews and 0 of your expressions.');
-      await sheet.getByRole('button', { name: 'Restore' }).click();
-      await expect(other.locator('.toast')).toContainText('Backup restored.');
-      await other.goto('/');
-      await expect(other.locator('.count .plan')).toHaveAttribute('aria-label', '2 of 10 cards done today');
-      await phone.close();
+      await restoreBetweenPhones(page, browser);
     }
   );
+
+  test('restoring a backup saved before both switches went off keeps them off, and sends nothing until Save now (decision 0184)', async ({
+    learner: { page }
+  }) => {
+    await downloadsInsteadOfSharing(page);
+    await knewIt(page, 1);
+    // Saved while Save automatically and usage statistics were on, as they are by default
+    const file = await saveBackup(page);
+    await page.getByRole('switch', { name: 'Save automatically' }).click();
+    await page.goto('/settings/account');
+    await page.getByRole('switch', { name: 'Share usage statistics' }).click();
+    await settingsSaved(page, { autoSync: false, shareUsage: false });
+    await page.goto('/');
+    await knewIt(page, 1);
+
+    const sent: string[] = [];
+    page.on('request', (r) => {
+      if (r.url().includes('/api/v1/progress/sync') || r.url().includes('/api/v1/usage')) sent.push(r.url());
+    });
+    await page.goto('/settings/account');
+    await page.setInputFiles('input[type=file]', file);
+    const sheet = page.locator('dialog[open]');
+    await expect(sheet).toContainText(
+      'Saving to your account and usage statistics stay as you set them on this phone.'
+    );
+    await sheet.getByRole('button', { name: 'Restore' }).click();
+    await expect(page.locator('.toast')).toContainText('Backup restored.');
+    await expect(page.getByRole('switch', { name: 'Save automatically' })).not.toBeChecked();
+    await page.reload();
+    await expect(page.getByRole('switch', { name: 'Save automatically' })).not.toBeChecked();
+    await page.goto('/settings/account');
+    await expect(page.getByRole('switch', { name: 'Share usage statistics' })).not.toBeChecked();
+    // Back to the app as after a while away: still nothing leaves the phone
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('online'));
+    });
+    await wait(3000);
+    expect(sent).toEqual([]);
+  });
 
   test('a backup from another account, or a file that is not a backup, is refused', async ({ page, browser }) => {
     await downloadsInsteadOfSharing(page);

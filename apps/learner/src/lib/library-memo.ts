@@ -24,9 +24,22 @@ const ROW_ESTIMATE = 140;
 export const rowHeights = new RowHeights(ROW_ESTIMATE);
 
 let memo: (LibraryView & { account: string }) | null = null;
+/** The filter another screen asked the next opening of the Library to show, once */
+let asked: LibraryFilter | null = null;
+
+/** Opens the Library at one filter next time, as Study's See hidden cards does */
+export function openLibraryAt(filter: LibraryFilter): void {
+  asked = filter;
+}
 
 /** The view to open with: the remembered one when coming back to the Library as the same account, else a fresh one */
 export function recallLibrary(account: string | undefined, returning: boolean): LibraryView {
+  const filter = asked;
+  asked = null;
+  if (filter) {
+    memo = null;
+    return { ...FRESH, f: filter };
+  }
   if (!returning || !account || !memo || memo.account !== account) {
     memo = null;
     return { ...FRESH };

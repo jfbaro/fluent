@@ -6,7 +6,7 @@ import type { GoogleHandoff, GoogleStart, MeResponse } from '@fluent/shared/api'
 import { beginHandoff, clearHandoff, pendingHandoff } from '@fluent/shared/google-sign-in';
 import { api, ApiFailure } from './api.ts';
 import { errorMessage } from './errors.ts';
-import { feedback } from './feedback.svelte.ts';
+import { feedback, showError } from './feedback.svelte.ts';
 
 export const session = $state<{ me: MeResponse['user'] | null; access: boolean; checking: boolean }>({
   me: null,
@@ -14,9 +14,15 @@ export const session = $state<{ me: MeResponse['user'] | null; access: boolean; 
   checking: true
 });
 
-/** Says why a request failed; an expired session, or one the admin does not take, goes back to sign in */
-export function fail(err: unknown): void {
-  feedback.error = err instanceof ApiFailure ? err.message : 'Something went wrong. Reload the page and try again.';
+/**
+ * Says why a request failed; an expired session, or one the admin does not take, goes back to sign in. `reload` is
+ * the screen's own load: it is offered as a Reload button when no answer came back or the server failed, where
+ * loading again is the way to see what is true now (design audit D08). A refusal in words needs no button.
+ */
+export function fail(err: unknown, reload?: () => unknown): void {
+  const known = err instanceof ApiFailure;
+  const unsettled = !known || err.status === 0 || err.status >= 500;
+  showError(known ? err.message : 'Something went wrong. Reload the page and try again.', unsettled ? reload : null);
   if (err instanceof ApiFailure && err.status === 401) session.me = null;
   if (err instanceof ApiFailure && err.code === 'ADMIN_NEEDS_GOOGLE') session.access = false;
 }
@@ -50,7 +56,7 @@ export async function startSession(): Promise<void> {
 export async function startGoogle(): Promise<void> {
   const body: GoogleHandoff = { handoff: beginHandoff('admin'), returnTo: 'admin' };
   try {
-    location.assign((await api<GoogleStart>('/api/v1/auth/google/start', { body })).url);
+    location.assign((await api<GoogleStart>('/api/v1/auth/google/start', { body, safeToRepeat: true })).url);
   } catch (err) {
     // Nothing to collect when the page comes back: an attempt left pending would fail with 410 on the next visit
     clearHandoff('admin');
@@ -68,7 +74,10 @@ async function finishGoogle(): Promise<MeResponse['user'] | null> {
   history.replaceState(null, '', location.pathname + location.hash);
   for (let n = 0; n < 20; n++) {
     try {
-      const res = await api<MeResponse | { pending: true }>('/api/v1/auth/google/collect', { body: { handoff } });
+      const res = await api<MeResponse | { pending: true }>('/api/v1/auth/google/collect', {
+        body: { handoff },
+        safeToRepeat: true
+      });
       if (!('pending' in res)) {
         clearHandoff('admin');
         return res.user;

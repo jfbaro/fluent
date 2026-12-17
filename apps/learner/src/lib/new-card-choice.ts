@@ -2,7 +2,8 @@
  * Which catalog cards a learner gets as new cards (docs/decisions/0082-new-cards-at-the-learners-level.md).
  *
  * Each new card first draws a difficulty band from a bell centred on the learner's level (lib/level.ts), so most new
- * cards sit at the level and some just above or below it, with a small floor of basic ones as a quiet check for gaps.
+ * cards sit at the level and some just above or below it. Basic cards come new only to a learner whose level is basic
+ * (decision 0189): Fluent is for advanced speakers, and the Library still holds them.
  * Then it takes the next card of that band in the learner's own order: priority 1 before priority 2, shuffled with
  * the account as the seed (decision 0070), and not of the category just shown while another one can come. A band
  * with nothing left gives way to the nearest band that has cards. While the first answers still place the learner,
@@ -13,34 +14,29 @@
  */
 import { TOPICS, topicOf, type CardRecord, type Topic } from '@fluent/shared/catalog';
 import type { CardState } from './db.ts';
-import { BANDS, LEVEL_RULES, type Band, type Level } from './level.ts';
+import { BANDS, LEVEL_RULES, shownBand, type Band, type Level } from './level.ts';
 import { hash32, seededUnit } from './seeded.ts';
 
 /** The numbers of decision 0082 for choosing bands */
 export const NEW_CARD_RULES = {
   /** The width of the bell, in rating points */
-  spread: 180,
-  /** The smallest share of basic cards */
-  basicFloor: 0.03
+  spread: 180
 } as const;
 
 export type Choosable = Pick<CardRecord, 'i' | 'p' | 'c' | 'd' | 'k'>;
 
 /**
  * The chance of each band for a learner at `rating`: `exp(-0.5 * ((anchor - rating) / spread) ** 2)`, made to add up
- * to 1, with basic raised to its floor and the other bands scaled down to make room.
+ * to 1. Basic is 0 unless the learner's level is basic (decision 0189).
  */
 export function bandWeights(rating: number): Record<Band, number> {
-  const raw = BANDS.map((b) => Math.exp(-0.5 * ((LEVEL_RULES.anchors[b] - rating) / NEW_CARD_RULES.spread) ** 2));
+  const basicLevel = shownBand(rating) === 1;
+  const raw = BANDS.map((b) =>
+    b === 1 && !basicLevel ? 0 : Math.exp(-0.5 * ((LEVEL_RULES.anchors[b] - rating) / NEW_CARD_RULES.spread) ** 2)
+  );
   const total = raw.reduce((sum, w) => sum + w, 0);
-  const shares = raw.map((w) => w / total);
-  const floor = NEW_CARD_RULES.basicFloor;
-  if (shares[0]! < floor) {
-    const scale = (1 - floor) / (1 - shares[0]!);
-    for (let i = 1; i < shares.length; i++) shares[i]! *= scale;
-    shares[0] = floor;
-  }
-  return { 1: shares[0]!, 2: shares[1]!, 3: shares[2]!, 4: shares[3]! };
+  const [basic, medium, difficult, veryDifficult] = raw.map((w) => w / total);
+  return { 1: basic!, 2: medium!, 3: difficult!, 4: veryDifficult! };
 }
 
 /** The band that `draw`, a number from 0 to 1, falls in */
@@ -55,10 +51,11 @@ export function drawBand(weights: Record<Band, number>, draw: number): Band {
 
 /**
  * Where to look for a card of `band`: the band itself, then the others nearest first (the more likely of two at the
- * same distance first), and last the cards the catalog does not grade (0)
+ * same distance first), and last the cards the catalog does not grade (0). A band that cannot be drawn (basic, for a
+ * learner above it) is never looked in.
  */
 export function bandsToTry(band: Band, weights: Record<Band, number>): (Band | 0)[] {
-  const others = BANDS.filter((b) => b !== band).sort(
+  const others = BANDS.filter((b) => b !== band && weights[b] > 0).sort(
     (a, b) => Math.abs(a - band) - Math.abs(b - band) || weights[b] - weights[a]
   );
   return [band, ...others, 0];
@@ -139,13 +136,16 @@ export function chooseNewCards({ cards, seed, level, topics, states, count, skip
   const chosen: string[] = [];
   const taken = new Set<string>();
   let lastCategory = -1;
-  const pick = (band: Band, allowed: readonly Topic[]) => {
+  const pick = (band: Band, allowed: readonly Topic[], finalRound = false) => {
     const fits = (card: Choosable) => {
       if (taken.has(card.i) || skip?.has(card.i) || !allowed.includes(topicOf(card))) return false;
       const state = states.get(card.i);
       return !state?.memory && !state?.hidden;
     };
-    for (const b of bandsToTry(band, weights)) {
+    const order = bandsToTry(band, weights);
+    // The voluntary round can still reach the last basic cards (0148).
+    if (finalRound && weights[1] === 0) order.push(1);
+    for (const b of order) {
       const card = firstFitting(bands[b]!, fits, lastCategory);
       if (card) return card;
     }
@@ -154,7 +154,8 @@ export function chooseNewCards({ cards, seed, level, topics, states, count, skip
   for (let n = 0; n < count; n++) {
     const band = drawBand(weights, seededUnit(`${seed}:new:${level.cardsRated}:${n}`));
     const placingNow = level.cardsRated + n < LEVEL_RULES.placementCards;
-    const card = (placingNow && pick(band, placementTopics)) || pick(band, topics) || (extra && pick(band, TOPICS));
+    const card =
+      (placingNow && pick(band, placementTopics)) || pick(band, topics) || (extra && pick(band, TOPICS, true));
     if (!card) break;
     chosen.push(card.i);
     taken.add(card.i);

@@ -3,13 +3,14 @@
   import ExpressionTitle from '../components/ExpressionTitle.svelte';
   import Icon from '../components/Icon.svelte';
   import MiniPlay from '../components/MiniPlay.svelte';
-  import Sheet from '../components/Sheet.svelte';
+  import Sheet, { SHEET_CLOSE_MS } from '../components/Sheet.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
   import { app } from '../lib/app.svelte.ts';
   import { card as cardById, categoryName, officialCard } from '../lib/content.ts';
   import { LANGUAGE_NAMES, personalStatus, t, when } from '../lib/i18n.svelte.ts';
   import { overflows } from '../lib/overflow.ts';
+  import { prefersReducedMotion } from '../lib/platform.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings, translateLanguage } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
@@ -22,13 +23,17 @@
   let cut = $state(false);
   const fade = (more: boolean) => (cut = more);
 
-  const c = $derived(cardById(id));
+  const record = $derived(app.personal.find((m) => m.id === id));
+  // Read again when a personal expression changes, on this phone or another (decision 0189)
+  const c = $derived.by(() => {
+    void record;
+    return cardById(id);
+  });
   const cardState = $derived.by(() => {
     void study.revision;
     return study.card(id);
   });
   const hidden = $derived(!!cardState?.hidden);
-  const record = $derived(app.personal.find((m) => m.id === id));
   /** A shared expression the editor has made part of the catalog: point to that card (decision 0117) */
   const official = $derived(record && !record.private ? officialCard(record.term) : undefined);
   const parts = $derived(c ? highlight(c.x, c.t) : null);
@@ -74,6 +79,12 @@
     });
   }
 
+  /** The form opens once the menu has left: until then the page under it cannot take the focus or typing */
+  function edit() {
+    menuOpen = false;
+    setTimeout(() => router.go(`/library/${id}/edit`), prefersReducedMotion() ? 0 : SHEET_CLOSE_MS);
+  }
+
   let deleteOpen = $state(false);
   let deleting = $state(false);
 
@@ -102,7 +113,11 @@
 <div class="screen">
   <TopBar>
     {#snippet left()}
-      <button class="back" onclick={() => router.back()}><Icon name="back" size={28} />{t('library')}</button>
+      <button class="back" onclick={() => router.back()}>
+        <Icon name="back" size={28} />{t(
+          router.route.from === '/progress' ? 'progress' : router.route.from === '/library' ? 'library' : 'back'
+        )}
+      </button>
     {/snippet}
     {#snippet right()}
       {#if c}<button class="icon-btn" aria-label={t('moreActions')} onclick={() => (menuOpen = true)}>
@@ -125,7 +140,11 @@
             <MiniPlay cardId={c.i} slot="meaning" label={t('playMeaning')} />
           </div>
         {:else if c.personal}
+          <!-- A term saved alone is completed here, not by adding it again (decision 0189) -->
           <p class="caption">{t('meaningNeeded')}</p>
+          <button class="btn-plain add-meaning" onclick={() => router.go(`/library/${id}/edit`)}>
+            {t('addMeaning')}
+          </button>
         {/if}
         {#if c.x}
           <div class="playable">
@@ -189,6 +208,9 @@
       <li><button class="row" onclick={hide}><Icon name="eye-off" />{t('hideFromStudy')}</button></li>
     {/if}
     {#if c?.personal}
+      <li>
+        <button class="row" onclick={edit}><Icon name="pencil" />{t('editExpression')}</button>
+      </li>
       <li><button class="row danger" onclick={askDelete}><Icon name="trash" />{t('deleteExpression')}</button></li>
     {/if}
   </ul>
@@ -258,9 +280,14 @@
   .official {
     margin-top: 26px;
   }
-  .see-official {
+  .see-official,
+  .add-meaning {
     padding: 0;
     color: var(--accent-text);
+  }
+  .add-meaning {
+    min-height: var(--tap);
+    font-weight: 600;
   }
   .menu .row {
     gap: 18px;
