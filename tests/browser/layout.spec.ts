@@ -257,13 +257,15 @@ test('Translate in place fits a 320 pt phone and 130% text in Portuguese and Spa
 });
 
 // A foldable iPhone: the outer screen (about 466 x 678 pt) and the inner one (about 626 x 890 pt). Fluent stays a
-// phone app on both, so the same checks apply; one language is enough, as only the width grows here.
+// phone app. Keep the layout checks after the learner chooses to continue for this visit (0164).
 for (const [label, size] of [
   ['folded', { width: 466, height: 678 }],
   ['unfolded', { width: 626, height: 890 }]
 ] as const) {
   test(`every screen fits a foldable iPhone ${label}`, async ({ page }) => {
     await page.setViewportSize(size);
+    await page.goto('/');
+    await page.getByRole('dialog', { name: 'Optimized for rectangular phone screens' }).getByRole('button').click();
     await signIn(page, uniqueEmail(`layout-fold-${label}`));
     const ids = await seedDemoHistory(page);
     await useInterface(page, 'Português', 'pt-BR');

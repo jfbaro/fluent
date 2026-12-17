@@ -1,8 +1,7 @@
 <script lang="ts">
-  /**
-   * On a computer, the learner app says it is made for phones (decision 0024). Only the learner app:
-   * /admin is a separate app and never shows this. The learner can still continue in the browser.
-   */
+  import { onMount } from 'svelte';
+  let dialog: HTMLDialogElement;
+  onMount(() => dialog.showModal());
   import Brand from './Brand.svelte';
   import { fluentOrigin } from '../lib/address.ts';
   import { t } from '../lib/i18n.svelte.ts';
@@ -11,22 +10,30 @@
   const url = new URL(fluentOrigin()).host;
 </script>
 
-<div class="desktop-note" role="dialog" aria-modal="true" aria-labelledby="desktop-note-title">
+<dialog class="desktop-note" bind:this={dialog} oncancel={oncontinue} aria-labelledby="desktop-note-title">
   <div class="panel">
     <Brand />
     <h1 id="desktop-note-title">{t('desktopTitle')}</h1>
     <p>{t('desktopBody', { url })}</p>
     <button class="btn-plain" onclick={oncontinue}>{t('continueHere')}</button>
   </div>
-</div>
+</dialog>
 
 <style>
   .desktop-note {
     position: fixed;
     inset: 0;
-    z-index: 50;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: none;
+    color: var(--ink);
+    overflow-y: auto;
     display: grid;
-    place-items: center;
+    place-items: safe center;
+    grid-template-columns: minmax(0, 1fr);
     padding: 32px;
     background: var(--page);
   }
@@ -34,7 +41,8 @@
     display: grid;
     justify-items: center;
     gap: 18px;
-    max-width: 440px;
+    width: min(440px, 100%);
+    grid-template-columns: minmax(0, 1fr);
     text-align: center;
   }
   h1 {
