@@ -537,6 +537,7 @@ test(
       await page.keyboard.press(key);
       const notice = page.locator('.toast');
       await expect(notice).toContainText(label, { timeout: 2500 });
+      await expect(page.getByRole('status').filter({ hasText: label })).toHaveCount(1);
       await expect(notice.locator('span')).toHaveClass(/visually-hidden/, { timeout: 1200 });
       await expect(notice.getByRole('button', { name: 'Undo' })).toBeVisible();
       await settled(page);
