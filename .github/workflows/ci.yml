@@ -1,4 +1,4 @@
-# Decision 0178. Run CI manually on main before deploying either site.
+# Manual CI runs Full on main. Light has its own workflow (0206).
 name: CI
 
 on:
@@ -12,6 +12,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   checks:
@@ -38,7 +39,7 @@ jobs:
   smoke:
     name: Smoke journeys
     if: github.event_name == 'pull_request'
-    uses: $/.github/workflows/browser.yml
+    uses: ./.github/workflows/browser.yml
     with:
       grep: '@smoke'
 
@@ -46,16 +47,81 @@ jobs:
     name: Every journey
     if: github.event_name == 'workflow_dispatch'
     needs: checks
-    uses: $/.github/workflows/browser.yml
+    uses: ./.github/workflows/browser.yml
     with:
       parts: '[1, 2, 3, 4]'
 
   updates:
     name: Update rehearsal
     if: github.event_name == 'workflow_dispatch'
-    uses: $/.github/workflows/rehearsal.yml
+    uses: ./.github/workflows/rehearsal.yml
 
   quality:
     name: Quality
     if: github.event_name == 'workflow_dispatch'
-    uses: $/.github/workflows/quality.yml
+    uses: ./.github/workflows/quality.yml
+
+  security:
+    name: Full security
+    if: github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/security.yml
+
+  licences:
+    name: Dependency licences
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: node tools/quality/licences.mjs
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: dependency-licences
+          path: build/quality/licences.json
+          if-no-files-found: error
+          retention-days: 14
+
+  costs:
+    name: Action cost budgets
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node --experimental-transform-types tools/quality/action-costs.mjs
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: action-costs
+          path: build/quality/action-costs.json
+          if-no-files-found: error
+          retention-days: 14
+
+  summary:
+    name: Full release summary
+    if: always() && github.event_name == 'workflow_dispatch'
+    needs: [checks, every-journey, updates, quality, security, licences, costs]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Report every required group and fail closed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: node tools/quality/full-summary.mjs
