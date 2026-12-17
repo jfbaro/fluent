@@ -17,3 +17,9 @@ export function sectionOf(hash: string): Section {
   const id = hash.replace(/^#/, '');
   return SECTIONS.find((s) => s.id === id)?.id ?? 'overview';
 }
+
+/** The browser tab's title for a section, so history and tabs name the page */
+export function sectionTitle(id: Section): string {
+  const label = SECTIONS.find((s) => s.id === id)?.label ?? 'Overview';
+  return `${label} · Fluent Admin`;
+}

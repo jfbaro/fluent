@@ -109,6 +109,16 @@ With it on, the sign-up switch under Overview applies to Google accounts even in
 
 ## Routine release
 
+Run CI once for the release commit, after merging the batch (decision [0178](../decisions/0178-release-on-demand.md)).
+Choose Actions → CI → Run workflow on main, or use the commands below. Wait for the exact SHA to pass.
+Both staging and production check it before setup or deployment. A filtered or partial run cannot pass.
+If main moves, verify the new commit before deploying it. A failed job can be rerun on the same commit.
+
+```bash
+gh workflow run ci.yml --ref main
+gh run list --workflow ci.yml --branch main --event workflow_dispatch --limit 3
+```
+
 A release goes to staging first, then to production ([0063](../decisions/0063-staging-before-production.md)):
 
 ```bash
@@ -139,9 +149,7 @@ Production refuses, before building, and says why, unless:
 - this checkout is a commit on `main` as GitHub has it, with no uncommitted change. It need not be main's newest
   commit, so merging can go on during a release;
 - every check on that commit is green, with every journey in Chrome and Safari
-  ([0061](../decisions/0061-quick-pull-requests-full-tests-before-a-release.md)). That run starts after each merge
-  and takes about 8 minutes: `gh run list --workflow ci.yml --branch main --limit 3`. If it is red, fix it with a
-  pull request first;
+  ([0178](../decisions/0178-release-on-demand.md)). Fix a failing test through a pull request before release.
 - the update rehearsal passed on that commit from every production generation in `tools/release/upgrade-bases.json`,
   in Chrome and Safari, and production's live generation is one of them
   ([0108](../decisions/0108-every-release-is-rehearsed-on-old-phones.md), below);
@@ -155,16 +163,14 @@ hour). The outside check needs Playwright's Chromium on the Mac (`npx playwright
 A phone on each production release that phones may still run takes the commit: opened offline right after the
 release, the download cut off halfway, the new release under the old service worker, then the new worker, history
 kept, offline again. From the release production serves now it also republishes that release and this one, and puts
-the previous `/sw.js` back as a Worker rollback would. It runs on `main` after every merge (`Update rehearsal` in the
-Actions tab, about ten minutes, twelve jobs) and on pull requests that change how phones update.
+the previous `/sw.js` back as a Worker rollback would. The manual CI workflow runs this for every listed generation in both browsers.
 
 - After every production deploy, add a line to `tools/release/upgrade-bases.json` with the generation the deploy
   printed and the commit, in a pull request. The next production deploy refuses until it is merged and the
   rehearsal has run on the commit to deploy. A Republish in production's admin makes a new generation too: add it
   with the commit of the release it republished.
-- To run it again: Actions › Update rehearsal › Run workflow (it runs on `main`'s newest commit), or re-run the
-  failed jobs of the commit's own run: `gh run list --workflow rehearsal.yml --limit 5`.
-- To run it on a computer, in a fresh clone (it refuses a checkout with its own `worker/.wrangler`):
+- To run it again, use Actions → CI → Run workflow on main or rerun failed jobs on the release commit.
+- For local diagnosis in a fresh clone without `worker/.wrangler`, run
   `node tools/release/rehearse-upgrade.mjs --from <commit of a base> --project chrome`.
 
 ### Publish to production from staging (decision 0081)
@@ -344,9 +350,7 @@ and Who stopped cover all time, not the period (decision 0066).
 
 ## Tests
 
-A pull request runs the quick checks and the smoke journeys; every journey runs on `main` after each merge, for a
-pull request that changes the offline or release code, and on request
-([0061](../decisions/0061-quick-pull-requests-full-tests-before-a-release.md)). The full
+Pull requests run quick checks, security and smoke journeys. Dispatch CI for the full release run. The full
 list is in [architecture](../architecture/README.md#checks). Browser tests on your Mac need
 `npx playwright install chromium webkit` once. `npm run test:browser` starts `npm run dev` itself (its output goes
 to `build/dev-server.log`, where the tests read sign-in codes), or reuses one already running; then set

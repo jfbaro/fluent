@@ -37,6 +37,7 @@ export interface Route {
   name: RouteName;
   param: string | null;
   path: string;
+  from?: string;
 }
 
 const TABLE: [RegExp, RouteName][] = [
@@ -82,8 +83,9 @@ export function tabOf(route: Route): Tab | null {
     case 'listen':
       return '/listen';
     case 'library':
-    case 'expression':
       return '/library';
+    case 'expression':
+      return route.from === '/progress' ? '/progress' : '/library';
     case 'progress':
       return '/progress';
     case 'settings':
@@ -115,7 +117,13 @@ function parentPath(path: string): string {
 export function parse(path: string): Route {
   for (const [re, name] of TABLE) {
     const m = re.exec(path);
-    if (m) return { name, param: m[1] ?? null, path };
+    if (m)
+      return {
+        name,
+        param: m[1] ?? null,
+        path,
+        ...(name === 'expression' && path === location.pathname && { from: history.state?.from })
+      };
   }
   return { name: 'study', param: null, path: '/' };
 }
@@ -130,6 +138,9 @@ class Router {
   private landOn: string | null = null;
   /** Path of each history depth seen in this page's life; earlier entries are unknown after a reload */
   private paths: string[] = [];
+  /** The active editor may ask before leaving. */
+  confirmBack?: () => boolean;
+  private returning = false;
 
   constructor() {
     if (!history.state || typeof (history.state as { depth?: number }).depth !== 'number')
@@ -137,6 +148,15 @@ class Router {
     this.paths[this.depth] = location.pathname;
     addEventListener('popstate', (e) => {
       const depth = (e.state as { depth?: number } | null)?.depth ?? 0;
+      if (this.returning) {
+        this.returning = false;
+        return;
+      }
+      if (depth < this.depth && this.confirmBack?.()) {
+        this.returning = true;
+        history.go(this.depth - depth);
+        return;
+      }
       this.direction = this.popDirection ?? (depth < this.depth ? 'back' : 'forward');
       if (this.popDirection && e.state?.returnRow) history.replaceState({ depth }, '');
       this.popDirection = null;
@@ -158,7 +178,7 @@ class Router {
         history.replaceState({ depth: this.depth, returnRow: path, top: list?.scrollTop ?? 0 }, '');
       }
       this.depth += 1;
-      history.pushState({ depth: this.depth }, '', path);
+      history.pushState({ depth: this.depth, from: location.pathname }, '', path);
     }
     this.paths.length = this.depth;
     this.paths[this.depth] = path;
@@ -167,6 +187,7 @@ class Router {
 
   /** Native back: pops history when there is somewhere to go, otherwise replaces with the fallback. */
   back(fallback = parentPath(this.route.path)): void {
+    if (this.confirmBack?.()) return;
     if (this.depth > 0) history.back();
     else this.go(fallback, { replace: true, direction: 'back' });
   }

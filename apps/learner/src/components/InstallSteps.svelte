@@ -77,6 +77,9 @@
   <!-- An Android app shares the browser's storage, so it opens signed in; an iPhone's Home Screen app does not -->
   <p class="then">{t(android ? 'installThenOpenAndroid' : 'installThenOpen')}</p>
   {#if fromApp}<p class="then hint">{t(fromApp)}</p>{/if}
+  {#if pointed}
+    <details class="then"><summary>{t('installHelp')}</summary>{t('installAlternatives')}</details>
+  {/if}
   {#if inApp}
     <button class="btn-secondary copy" onclick={copyLink}><Icon name="link" size={22} />{t('copyLink')}</button>
   {/if}
@@ -121,6 +124,12 @@
     .hint {
       display: none;
     }
+  }
+  summary {
+    min-height: var(--tap);
+    align-content: center;
+    color: var(--accent-text);
+    cursor: pointer;
   }
   .copy {
     margin-top: 16px;

@@ -1,12 +1,17 @@
 <script lang="ts">
+  import { wording } from '../lib/wording.ts';
+
   /**
    * Reviews per day as columns on an honest time axis: every day of the period has a place, quiet days included.
-   * Pointing at a day, or moving to it with the keyboard, shows its numbers.
+   * The plot is one control (one keyboard stop, not one per day): pointing or tapping anywhere picks the nearest day,
+   * and the arrow keys, Home and End move between days. A column is only a few pixels wide on a phone, so a day is
+   * never a target of its own (design audit D03). The table beside it stays the way to read every number.
    */
   import type { UsageReport } from '@fluent/shared/api';
   import { joinMeta } from '@fluent/shared/typeset';
   import { formatCount, formatDayShort, formatDuration, plural } from '../lib/format.ts';
   import { scaleTop } from '../lib/usage-view.ts';
+  import { dayAt, stepDay } from '../lib/chart-days.ts';
 
   type Day = UsageReport['daily'][number];
   let { series }: { series: Day[] } = $props();
@@ -14,13 +19,52 @@
   /** The top gridline: the busiest day rounded up to a round number */
   const top = $derived(scaleTop(Math.max(...series.map((d) => d.reviews))));
   const middle = $derived(series[Math.floor((series.length - 1) / 2)]);
-  let tip = $state<{ x: number; row: Day } | null>(null);
+  /** The day being read, kept while the plot has focus so the keys start from it */
+  let picked = $state(-1);
+  /** Whether the day's numbers show */
+  let shown = $state(false);
+  let plot = $state<HTMLElement>();
+  const columns: HTMLElement[] = [];
+  const row = $derived(series[picked]);
 
-  function show(e: PointerEvent | FocusEvent, row: Day) {
-    const el = e.currentTarget as HTMLElement;
-    const plot = el.parentElement!.getBoundingClientRect();
-    const box = el.getBoundingClientRect();
-    tip = { x: box.left - plot.left + box.width / 2, row };
+  function describe(d: Day) {
+    return `${formatDayShort(d.day)}: ${plural(d.reviews, 'review', 'reviews')}, ${plural(d.learners, 'learner', 'learners')}`;
+  }
+
+  /** The centre of the picked column, from the plot's left edge */
+  function tipX() {
+    const col = columns[picked];
+    if (!col) return 0;
+    return col.offsetLeft + col.offsetWidth / 2;
+  }
+
+  function pick(e: PointerEvent) {
+    if (!plot || !series.length) return;
+    const box = plot.getBoundingClientRect();
+    picked = dayAt(e.clientX - box.left, box.width, series.length);
+    shown = true;
+  }
+
+  /** A mouse moving away hides the numbers; a lifted finger keeps them, and so does a plot reached by keyboard */
+  function leave(e: PointerEvent) {
+    if (e.pointerType === 'mouse' && !plot?.matches(':focus-visible')) shown = false;
+  }
+
+  function key(e: KeyboardEvent) {
+    if (e.key === 'Escape') {
+      shown = false;
+      return;
+    }
+    const next = stepDay(e.key, picked, series.length);
+    if (next === null) return;
+    e.preventDefault();
+    picked = next;
+    shown = true;
+  }
+
+  function focus() {
+    if (picked < 0) picked = series.length - 1;
+    shown = true;
   }
 </script>
 
@@ -30,27 +74,43 @@
     <span>{formatCount(top / 2)}</span>
     <span>0</span>
   </div>
-  <div class="plot" role="group" aria-label="Reviews per day" onpointerleave={() => (tip = null)}>
-    {#each series as d (d.day)}
-      <button
-        class="col"
-        aria-label="{formatDayShort(d.day)}: {d.reviews} reviews, {d.learners} learners"
-        onpointerenter={(e) => show(e, d)}
-        onfocus={(e) => show(e, d)}
-        onblur={() => (tip = null)}
-      >
+  <div
+    class="plot"
+    bind:this={plot}
+    role="slider"
+    tabindex="0"
+    aria-label={wording.daily}
+    aria-valuemin={0}
+    aria-valuemax={Math.max(series.length - 1, 0)}
+    aria-valuenow={Math.max(picked, 0)}
+    aria-valuetext={row ? describe(row) : wording.arrows}
+    onpointerdown={pick}
+    onpointermove={pick}
+    onpointerleave={leave}
+    onkeydown={key}
+    onfocus={focus}
+    onblur={() => (shown = false)}
+  >
+    {#each series as d, i (d.day)}
+      <span class="col" class:picked={shown && i === picked} bind:this={columns[i]}>
         <span class="bar" style:height="{(d.reviews / top) * 100}%"></span>
-      </button>
+      </span>
     {/each}
-    {#if tip}
-      <div class="tip" style:left="{tip.x}px" role="status">
-        <strong>{formatCount(tip.row.reviews)} reviews</strong>
-        <span>{formatDayShort(tip.row.day)}</span>
+    {#if shown && row}
+      <div
+        class="tip"
+        class:start={picked < series.length / 4}
+        class:end={picked >= (series.length * 3) / 4}
+        style:left="{tipX()}px"
+        aria-hidden="true"
+      >
+        <strong>{formatCount(row.reviews)} reviews</strong>
+        <span>{formatDayShort(row.day)}</span>
         <span>
           {joinMeta([
-            plural(tip.row.learners, 'learner', 'learners'),
-            plural(tip.row.sessions, 'session', 'sessions'),
-            formatDuration(tip.row.activeMs)
+            plural(row.learners, 'learner', 'learners'),
+            plural(row.sessions, 'session', 'sessions'),
+            formatDuration(row.activeMs)
           ])}
         </span>
       </div>
@@ -90,6 +150,9 @@
       linear-gradient(var(--line), var(--line)) top / 100% 1px no-repeat,
       linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat;
     border-bottom: 1px solid var(--track);
+    /* A finger moving across the plot reads days instead of scrolling the page sideways */
+    touch-action: pan-y;
+    cursor: crosshair;
   }
   .col {
     flex: 1;
@@ -108,8 +171,7 @@
     border-radius: 4px 4px 0 0;
     background: var(--chart-bar);
   }
-  .col:hover .bar,
-  .col:focus-visible .bar {
+  .col.picked .bar {
     background: var(--accent-pressed);
   }
   .tip {
@@ -129,6 +191,13 @@
     white-space: nowrap;
     pointer-events: none;
     z-index: 2;
+  }
+  /* Near either end the tip hangs inwards from the day, so it stays inside the panel */
+  .tip.start {
+    transform: translate(-16px, calc(-100% - 8px));
+  }
+  .tip.end {
+    transform: translate(calc(-100% + 16px), calc(-100% - 8px));
   }
   .tip strong {
     color: var(--ink);
