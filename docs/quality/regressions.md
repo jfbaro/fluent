@@ -2,8 +2,8 @@
 
 Every bug that reached a build gets an ID here and a test that failed before the fix. The test carries the ID in
 its name, and browser tests also carry the `@regression` tag, so the bug cannot come back unnoticed:
-CI runs every unit test on every change and every browser test on `main` after each merge, a release needs that run
-green ([0061](../decisions/0061-quick-pull-requests-full-tests-before-a-release.md)), and
+CI runs the unit tests on pull requests. Both sites require the full manual run on `main`
+([0178](../decisions/0178-release-on-demand.md)). The check in
 `tools/quality/regressions.test.mjs` fails if an ID here has no test or a test names an ID that is not here.
 
 **How to add one.** Write the test first and watch it fail; fix the bug; add the next ID below with the issue or
@@ -98,6 +98,7 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R203 | The same meaning could be written twice when it contained a compound. | this PR | `tests/browser/study.spec.ts` › a compound in the meaning keeps its spelling from the first update (R203) |
 | R204 | On a scrolling card the arrows and tips could suggest a vertical swipe that could only scroll. | this PR | `tests/browser/gestures.spec.ts` › the card only suggests swipes that can act on the current face (R204) |
 | R205 | The support note and Pix did not line up. Copy key could open out of sight and the French link could run off the sheet. | this PR | `tests/browser/support.spec.ts` › the support note and Pix fit one centred column offline at normal and double type (R205) |
+| R206 | One part per browser could pass as the complete suite. | this PR | `packages/shared/src/release-checks.test.ts` › a partial browser run cannot authorise a deploy (R206) |
 | R62 | With 130% text in Portuguese, Settings › Swipe guide broke “Deslizar” inside the word: the rating beside it kept its width and squeezed the side’s name | this PR | `tests/browser/layout.spec.ts` › with 130% text in Portuguese the swipe guide puts the rating under the side instead of breaking “Deslizar” |
 | R63 | The frame benchmark pressed twice in one stroke and moved outside the phone | #48, #56 | `tools/quality/study-drag.test.mjs` |
 | R64 | A sign-in already under way could reopen a blocked account | S03 | `tools/quality/session-block.test.mjs` |

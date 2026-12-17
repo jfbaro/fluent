@@ -1,25 +1,13 @@
-# A pull request gets quick answers: the checks below and the smoke journeys in Chrome and Safari, in about five
-# minutes. Every journey runs after each merge to main, on demand, and before a release (decision 0061). A pull
-# request that changes the offline or release code also runs every journey (journeys.yml). Nothing is merged while
-# CI is red: GitHub does not block a merge until the owner turns on enforced checks (decision 0054).
+# Decision 0178. Run CI manually on main before deploying either site.
 name: CI
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-  push:
-    branches: [main]
   workflow_dispatch:
-    inputs:
-      grep:
-        description: Run only the browser journeys whose names match this text (leave empty for all)
-        required: false
-        default: ''
 
-# A newer push to a pull request cancels the run it replaces. On main a run is never cut short, so each merge gets
-# its full result; a merge that lands meanwhile waits, and only the newest waiting one runs.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -50,17 +38,24 @@ jobs:
   smoke:
     name: Smoke journeys
     if: github.event_name == 'pull_request'
-    uses: $/.github/workflows/browser.yml
+    uses: ./.github/workflows/browser.yml
     with:
       grep: '@smoke'
 
-  # Split into four parts per browser, each with its own Worker. A run filtered by name stays in one part, so that no
-  # part is left without a journey to run.
   every-journey:
     name: Every journey
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     needs: checks
-    uses: $/.github/workflows/browser.yml
+    uses: ./.github/workflows/browser.yml
     with:
-      grep: ${{ inputs.grep }}
-      parts: ${{ inputs.grep && '[1]' || '[1, 2, 3, 4]' }}
+      parts: '[1, 2, 3, 4]'
+
+  updates:
+    name: Update rehearsal
+    if: github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/rehearsal.yml
+
+  quality:
+    name: Quality
+    if: github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/quality.yml
