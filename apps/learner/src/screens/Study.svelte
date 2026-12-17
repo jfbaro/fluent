@@ -54,7 +54,7 @@
   import { backupOfferDue, markBackupOffered } from '../lib/backup-offer.ts';
   import { saveBackup } from '../lib/backup.ts';
   import { DUR_BUMP_MS, DUR_TURN_MS, EASE_OUT } from '../lib/motion.ts';
-  import { fitText } from '@fluent/shared/fit-text';
+  import { fitText, wholeWords } from '@fluent/shared/fit-text';
   import { fitFront } from '../lib/front-fit.ts';
 
   /** The action each direction carries (Settings › Swipe guide) */
@@ -745,7 +745,7 @@
                       {#if meaning?.text}
                         <div class="line" class:kept={meaning.lang === translateTo}>
                           <p class="meaning" lang={meaning.lang}>
-                            {meaning.text}
+                            {wholeWords(meaning.text)}
                           </p>
                           <MiniPlay cardId={current.i} slot="meaning" label={t('playMeaning')} />
                         </div>

@@ -1013,6 +1013,8 @@ test(
     await page.evaluate(() => document.fonts.ready);
     for (const size of [32, 48]) {
       await page.evaluate((size) => (document.documentElement.style.fontSize = size + 'px'), size);
+      // The reading area changes in the frame after the resize notice (R197).
+      await expect(page.locator('article.card')).toHaveClass(/together/);
       await settled(page);
       const clear = await hero.evaluate((el) => {
         const area = el.closest('.card.together') ?? el.closest('.reading')!;
