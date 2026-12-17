@@ -68,7 +68,17 @@ async function publish(mark: string): Promise<number> {
   return Number(/generation (\d+)/.exec(out)?.[1]);
 }
 
-const logLines = () => readLog().split('\n');
+/** The service worker finishes before Wrangler necessarily writes the GETs. Read through a later, unique request. */
+async function updateRequests(from: number, generation: number): Promise<string[]> {
+  const end = `/test-update-complete-${generation}`;
+  await fetch(`${BASE}${end}`);
+  await expect.poll(() => readLog().slice(from).includes(`GET ${end} `)).toBe(true);
+  return readLog()
+    .slice(from)
+    .split(`GET ${end} `, 1)[0]!
+    .split('\n')
+    .filter((line) => /GET \/(assets|content|releases|audio)\//.test(line));
+}
 const publication = (page: Page) =>
   page.evaluate(() => Number(document.querySelector<HTMLMetaElement>('meta[name="fluent-publication"]')!.content));
 const checkForUpdate = (page: Page) =>
@@ -114,53 +124,53 @@ test.afterAll(() => {
   writeFileSync(MARK_FILE, `${MARK_HEADER}export const BUILD_MARK = 'release';\n`);
 });
 
-test('a new release downloads only what changed, waits for the next launch, and works offline @smoke', async ({
-  learner: { page },
-  context
-}) => {
-  const genA = await publish('A');
-  await adopt(page, genA);
+test(
+  'a new release downloads only what changed, waits for the next launch, and works offline @smoke (R215)',
+  { tag: '@regression' },
+  async ({ learner: { page }, context }) => {
+    const genA = await publish('A');
+    await adopt(page, genA);
 
-  const before = logLines().length;
-  const genB = await publish('B');
-  await checkForUpdate(page);
-  await updateReady(page);
-  const fetched = logLines()
-    .slice(before)
-    .filter((l) => /GET \/(assets|content|releases|audio)\//.test(l));
-  expect(
-    fetched.filter((l) => l.includes('/content/')),
-    'content shards are reused'
-  ).toHaveLength(0);
-  const assets = fetched.filter((l) => l.includes('/assets/'));
-  // Only the main script and the scripts that import it change. Study settings and Topics share a file
-  // so the Library editor can load on demand without adding an update request (0189).
-  expect(assets.length).toBeGreaterThanOrEqual(1);
-  expect(assets.length).toBeLessThanOrEqual(11);
-  expect(
-    assets.filter((l) => /vendor-|\.css|\.woff2|icon/.test(l)),
-    'unchanged files are reused'
-  ).toEqual([]);
-  expect(await publication(page), 'the running page stays on its release').toBe(genA);
+    const before = readLog().length;
+    // A previous browser may have stopped before rolling back. Its B must never be a cache hit in this run.
+    const genB = await publish(`B-${genA}`);
+    await checkForUpdate(page);
+    await updateReady(page);
+    const fetched = await updateRequests(before, genB);
+    expect(
+      fetched.filter((l) => l.includes('/content/')),
+      'content shards are reused'
+    ).toHaveLength(0);
+    const assets = fetched.filter((l) => l.includes('/assets/'));
+    // Only the main script and the scripts that import it change. Study settings and Topics share a file
+    // so the Library editor can load on demand without adding an update request (0189).
+    expect(assets.length).toBeGreaterThanOrEqual(1);
+    expect(assets.length).toBeLessThanOrEqual(11);
+    expect(
+      assets.filter((l) => /vendor-|\.css|\.woff2|icon/.test(l)),
+      'unchanged files are reused'
+    ).toEqual([]);
+    expect(await publication(page), 'the running page stays on its release').toBe(genA);
 
-  await page.reload();
-  await page.waitForSelector('article.card');
-  expect(await publication(page)).toBe(genB);
-  await wait(1500);
-  await context.setOffline(true);
-  await page.reload();
-  await expect(page.locator('article.card .hero')).toBeVisible();
-  await context.setOffline(false);
+    await page.reload();
+    await page.waitForSelector('article.card');
+    expect(await publication(page)).toBe(genB);
+    await wait(1500);
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.locator('article.card .hero')).toBeVisible();
+    await context.setOffline(false);
 
-  // The owner rolls back by republishing A's content as a newer generation.
-  const genC = await publish('A');
-  expect(genC).toBeGreaterThan(genB);
-  await checkForUpdate(page);
-  await wait(2000);
-  await page.reload();
-  await page.waitForSelector('article.card');
-  expect(await publication(page)).toBe(genC);
-});
+    // The owner rolls back by republishing A's content as a newer generation.
+    const genC = await publish('A');
+    expect(genC).toBeGreaterThan(genB);
+    await checkForUpdate(page);
+    await wait(2000);
+    await page.reload();
+    await page.waitForSelector('article.card');
+    expect(await publication(page)).toBe(genC);
+  }
+);
 
 test('a release that fails to start twice rolls back by itself', async ({
   learner: { page },
