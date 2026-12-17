@@ -25,6 +25,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import zlib from 'node:zlib';
 import { chromium } from '@playwright/test';
+import { completedLibrary } from './library-download.ts';
 
 const WORKER = process.env.WORKER ?? 'http://127.0.0.1:8787';
 const PORT = Number(process.env.EDGE_PORT ?? 8443);
@@ -191,7 +192,7 @@ async function oneRun(browser, log) {
     take();
     t = Date.now();
     await button.click();
-    await again.getByText('Library downloaded').waitFor({ timeout: 600_000 });
+    await completedLibrary(again).waitFor({ timeout: 600_000 });
     const library = { doneMs: Date.now() - t, ...take() };
     return { install, launch, library };
   } finally {
