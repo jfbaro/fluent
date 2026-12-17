@@ -87,10 +87,12 @@ body {
   color: var(--accent);
 }
 
-/* The buttons that stay in place under a .scroll area, at the foot of the surface */
+/* The buttons that stay in place under a .scroll area, at the foot of the surface. One column no wider than the
+   surface, so a button's long words fit themselves to it (ButtonLabel) instead of pushing the column past the edge */
 .foot {
   flex: none;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   padding: 12px var(--pad) 24px;
 }
