@@ -95,7 +95,8 @@ Blocking an account ends its sessions and takes precedence over a sign-in alread
    ([0118](../decisions/0118-translation-assistance-in-english.md)). It does not repeat the expression as a heading, so the meaning and example
    have the room; a screen reader still hears the expression first.
 3. **Rate, from either face.** Both faces end with the actions where their swipes go: the action of up as a line of text above,
-   the actions of left and right as two buttons side by side, and the action of down as a line of text below, as the swipe layout places them (by default Missed it, Knew it, Mastered and Hide card), each with the arrow of its swipe. A button, a swipe or a key rates the card in one
+   the actions of left and right as two buttons side by side, and the action of down as a line of text below, as the swipe layout places them (by default Missed it, Knew it, Mastered and Hide card), each with its arrow while the swipe works. When the face scrolls, up and down keep their buttons without arrows
+   and tips teach a tap for those actions ([0176](../decisions/0176-available-swipe-hints.md)). A button, a swipe or a key rates the card in one
    local transaction, the card slides away to its side, the next card rises in, and a toast offers Undo for five
    seconds. Keys: Space or Enter turns the card, 1 Missed it, 2 Knew it, 3 Mastered, H hides, Z undoes,
    T shows or hides the translation on the back.

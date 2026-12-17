@@ -122,6 +122,8 @@ const dictionary: Dictionary = {
     'Vous vous en souveniez\u00a0? Touchez {knew} ou faites glisser la carte {knewSide}. Sinon, faites-la glisser {missedSide}.',
   tipHeart:
     'Vous la maîtrisez déjà\u00a0? Touchez {heart} ou faites glisser {heartSide}\u00a0: elle ne revient que bien plus tard.',
+  tipBackTap: 'Vous avez retrouvé le sens ? Touchez {knew}. Sinon, touchez {missed}.',
+  tipHeartTap: 'Vous maîtrisez cette expression ? Touchez {heart} pour la revoir bien plus tard.',
   tipCount: '{n} sur {total}',
   skipTips: 'Passer les astuces',
   sideLeft: 'vers la gauche',

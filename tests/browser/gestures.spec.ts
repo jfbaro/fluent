@@ -30,6 +30,8 @@ test.describe('the guided first card', () => {
   test('the first card guides in three short tips instead of a tour, and Show tips brings them back', async ({
     learner: { page }
   }) => {
+    // Leave room for the third tip to teach the up swipe. R204 covers a scrolling card.
+    await page.setViewportSize(WHOLE_IPHONE_15);
     await expect(page.locator('dialog[open]'), 'no tour to close first').toHaveCount(0);
     await expect(coach(page)).toContainText('Try to remember what this expression means. Then tap the card to check.');
     await expect(coach(page)).toContainText('1 of 3');
@@ -843,3 +845,38 @@ test.describe('card motion: a coin turn between the faces, a slide for every rat
     await expect.poll(top).toBe(0);
   });
 });
+
+test(
+  'the card only suggests swipes that can act on the current face (R204)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.goto('/settings/swipe-guide');
+    await page.locator('button.row', { hasText: 'Swipe down' }).click();
+    await page.locator('dialog[open] button[role=radio]', { hasText: 'Missed it' }).click();
+    await settingsSaved(page, { gestures: { left: 'hide', right: 'knew', up: 'known', down: 'missed' } });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/');
+    const card = page.locator('article.card');
+    await expect(coach(page)).toBeVisible();
+    await page.evaluate(() => (document.documentElement.style.fontSize = '32px'));
+    await showMeaning(page);
+    await expect(card).toHaveClass(/text-scrolls/);
+    await expect.soft(card.locator('.slot-up svg')).toBeHidden();
+    await expect.soft(card.locator('.slot-down svg')).toBeHidden();
+    await expect(card.locator('.rating-right svg')).toBeVisible();
+    await expect.soft(coach(page)).toContainText('tap Missed it');
+    await expect.soft(coach(page)).not.toContainText('Swipe down');
+    await card.locator('.rating-right').click();
+    await expect(coach(page)).toContainText('3 of 3');
+    await expect(card).toHaveClass(/text-scrolls/);
+    await expect.soft(coach(page)).not.toContainText('swipe up');
+    await expect(coach(page)).toContainText('Tap Mastered');
+    await coach(page).getByRole('button', { name: 'Got it' }).click();
+    await page.setViewportSize(WHOLE_IPHONE_15);
+    await page.evaluate(() => document.documentElement.style.removeProperty('font-size'));
+    await expect(card).not.toHaveClass(/text-scrolls/);
+    await expect(card.locator('.slot-up svg')).toBeVisible();
+    await expect(card.locator('.slot-down svg')).toBeVisible();
+    await expect(card.locator('.slot-down')).toHaveAccessibleName('Missed it');
+  }
+);
