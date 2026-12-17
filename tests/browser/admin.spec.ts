@@ -510,3 +510,65 @@ test(
     consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter((e) => !gateway(e)));
   }
 );
+
+test(
+  'a narrow catalog detail fits and gives focus back on Escape (R213)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/admin/#catalog');
+    await page.reload();
+    const entry = page.locator('.cards .entry').first();
+    await entry.press('Enter');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    const close = dialog.getByRole('button', { name: 'Close' });
+    await expect(close).toBeFocused();
+    await page.evaluate(() => document.documentElement.style.setProperty('--text-unit', '2px'));
+    await dialog.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await expect(close).toBeInViewport();
+    const copy = dialog.getByRole('button', { name: 'Copy ID' });
+    await expect(copy).toBeInViewport({ ratio: 1 });
+    const id = dialog.locator('.facts > div:last-child dd');
+    expect((await id.boundingBox())!.y).toBeGreaterThan(
+      (await close.boundingBox())!.y + (await close.boundingBox())!.height
+    );
+    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(entry).toBeFocused();
+  }
+);
+
+test(
+  'account actions identify the person and field hints stay legible (R214)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    const email = uniqueEmail('address');
+    await page.goto('/admin/#users');
+    await page.reload();
+    const field = page.getByLabel('Email address');
+    await field.fill(email);
+    await page.getByRole('button', { name: 'Invite' }).click();
+    const row = personRow(page, email);
+    await expect(row).toBeVisible();
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const action of ['Block', 'Make admin'])
+        await expect.soft(row.getByRole('button', { name: action })).toHaveAccessibleName(action + ' ' + email);
+    }
+    for (const colorScheme of ['dark', 'light'] as const) {
+      await page.emulateMedia({ colorScheme });
+      expect(
+        await field.evaluate((el) => {
+          const s = getComputedStyle(el, '::placeholder');
+          const probe = document.createElement('span');
+          el.after(probe);
+          probe.style.color = 'var(--ink-2)';
+          const matches = s.color === getComputedStyle(probe).color && s.opacity === '1';
+          probe.remove();
+          return matches;
+        })
+      ).toBe(true);
+    }
+  }
+);
