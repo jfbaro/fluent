@@ -3,6 +3,7 @@
 ## Requirements
 
 - macOS with Node 22 or newer (`node -v`), npm, Python 3.9+ and `ffmpeg` (audio only).
+- A signed-in GitHub CLI that prints the run URL on manual dispatch, or access to Actions in the browser.
 - A Cloudflare account. Workers Free, D1 and R2 are enough for an invitation-only audience. Open sign-up needs
   emailed codes, so a domain verified in Resend, on its free plan (decisions 0008, 0014 and 0107).
 
@@ -24,6 +25,8 @@ On Workers Free the account cannot be charged: past the free limits the Worker s
 R2 bucket private. As a second line, Manage Account › Billing › Billable Usage › Create budget alert at US$ 1.
 
 ## First deployment
+
+First [run Full](#testing-between-batches-and-before-release) on the exact main commit. This applies to setup on either site, including the first one.
 
 ```bash
 cd ~/Documents/Fluent-app
@@ -107,25 +110,43 @@ With it on, the sign-up switch under Overview applies to Google accounts even in
 4. Everything else (in-memory limits, limits in D1, the daily cap) is on as soon as the Worker is deployed.
    Watch it under `/admin` > Overview > Sign-in protection.
 
+## Testing between batches and before release
+
+See the [journey inventory, gaps and Safari exceptions](test-coverage.md) and decisions [0198](../decisions/0198-light-and-full.md), [0206](../decisions/0206-full-command.md) and [0207](../decisions/0207-full-before-publish.md). These checks do not deploy.
+
+| When | Command | GitHub Actions | Allow for planning |
+| --- | --- | --- | --- |
+| Between batches | `npm run test:light` | Light → Run workflow | About 5 to 10 minutes in parallel |
+| Before either site changes | `npm run test:full` | CI → Run workflow on main | About 30 to 60 minutes plus queue time |
+
+These are estimates. The first complete run will give us timings. A Mac runs the browsers in sequence. After `npm ci`, install them once with `npx playwright install chromium webkit`. Light runs locally or on GitHub. It checks the 25 smoke journeys and a backup file restored on a second phone in each browser. It covers first open, sign-in, Study, Listen, Library, Progress, Settings, offline use, Admin and one new release. Light cannot authorise publication.
+
+Full starts the manual CI workflow on GitHub and follows the returned run ID. Use a clean checkout at the current tip of main. If the CLI cannot return the URL or stops watching, open Actions and check the run and commit before starting another. The final **Full release summary** must be green on the first attempt. Full includes these checks.
+
+- Formatting, types, unused code, unit tests and build. Four parts in each of Chrome and Safari. One update rehearsal for every listed generation in each browser.
+- Lighthouse and size limits in `tools/quality/budgets.json`, headers, installability and the local outside check. Frame pacing and long sync are diagnostic reports.
+- Dependency licences and per-action costs. Review the `dependency-licences` and `action-costs` artifacts. Missing or unreviewed terms fail. Separately reviewed build tools are pinned and cannot become runtime libraries (0202).
+- On a temporary Worker with 1,000 synthetic accounts, compare D1 rows read and written, R2 reads and writes, requests and local CPU with `tools/quality/action-budgets.json`. CPU measures the local process during requests. Cloudflare bills its own measurement. Investigate changes before adjusting a limit (0203).
+- Local permission, session, code, input and isolation tests. CodeQL, OSV-Scanner, Semgrep, zizmor, gitleaks, registry signatures and npm audit. See the `codeql-report` and `osv-report` artifacts for HTML. CodeQL blocks High and Critical findings and unclassified errors. OSV blocks any reported vulnerability.
+
+### Security scope and Cloudflare WAF
+
+Keep the WAF enabled. These checks require no skip rule. They do not set `x-fluent-scan` or read `SCAN_HEADER_SECRET`. Full does not perform authenticated ZAP or Nuclei scans. Record any separate authorised review of staging against the generation actually reviewed. Before a staging publish the live site still serves the previous build. Never direct security testing at production. Keep session data out of reports.
+
+### When a check fails
+
+Open the first failed case in its report. Keep its test name, commit, platform, trace and first error. Record the cause or label it unknown. Reproduce the failure in the smallest local case, fix it in a pull request and start a new complete Full run after merging. A retry of failed jobs, a partial run or green fragments from different runs cannot qualify. A new main commit needs its own Full. See R54 for a stalled generation 4 setup, R215 for stale update evidence and R220 for a variable card.
+
 ## Routine release
 
-Run CI once for the release commit, after merging the batch (decision [0178](../decisions/0178-release-on-demand.md)).
-Choose Actions → CI → Run workflow on main, or use the commands below. Wait for the exact SHA to pass.
-Both staging and production check it before setup or deployment. A filtered or partial run cannot pass.
-If main moves, verify the new commit before deploying it. A failed job can be rerun on the same commit.
-
-```bash
-gh workflow run ci.yml --ref main
-gh run list --workflow ci.yml --branch main --event workflow_dispatch --limit 3
-```
-
-A release goes to staging first, then to production ([0063](../decisions/0063-staging-before-production.md)):
+A release goes to staging first, then to production ([0063](../decisions/0063-staging-before-production.md)). Use the Mac checkout with the recordings. If the exact commit already has a successful Full, use that run. The direct `publish:release` command accepts a local Worker only.
 
 ```bash
 git switch main && git pull --ff-only
 npm ci
+npm run test:full                                 # once per release commit, wait for success
 npm run deploy -- --staging --note "what changed"   # staging: deploy, then the outside check
-# recommended: open https://fluent-staging.jfbaro.workers.dev on the iPhone, sign in with Google, study, go offline
+# recommended: open https://staging.fluent.barolab.dev on the iPhone, sign in with Google, study, go offline
 ```
 
 Then press **Publish to production** in staging's admin, under Releases
@@ -148,8 +169,7 @@ Production refuses, before building, and says why, unless:
 
 - this checkout is a commit on `main` as GitHub has it, with no uncommitted change. It need not be main's newest
   commit, so merging can go on during a release;
-- every check on that commit is green, with every journey in Chrome and Safari
-  ([0178](../decisions/0178-release-on-demand.md)). Fix a failing test through a pull request before release.
+- every check on that commit is green and a single [Full run](#testing-between-batches-and-before-release) passed on it, including all eight journey parts and all required jobs.
 - the update rehearsal passed on that commit from every production generation in `tools/release/upgrade-bases.json`,
   in Chrome and Safari, and production's live generation is one of them
   ([0108](../decisions/0108-every-release-is-rehearsed-on-old-phones.md), below);
@@ -169,7 +189,7 @@ the previous `/sw.js` back as a Worker rollback would. The manual CI workflow ru
   printed and the commit, in a pull request. The next production deploy refuses until it is merged and the
   rehearsal has run on the commit to deploy. A Republish in production's admin makes a new generation too: add it
   with the commit of the release it republished.
-- To run it again, use Actions → CI → Run workflow on main or rerun failed jobs on the release commit.
+- For release evidence start a fresh Full on main. A local rehearsal helps diagnose one base.
 - For local diagnosis in a fresh clone without `worker/.wrangler`, run
   `node tools/release/rehearse-upgrade.mjs --from <commit of a base> --project chrome`.
 
@@ -350,7 +370,7 @@ and Who stopped cover all time, not the period (decision 0066).
 
 ## Tests
 
-Pull requests run quick checks, security and smoke journeys. Dispatch CI for the full release run. The full
+Pull requests run quick checks, security and smoke journeys. Use [Light and Full](#testing-between-batches-and-before-release) for batches and releases. The full
 list is in [architecture](../architecture/README.md#checks). Browser tests on your Mac need
 `npx playwright install chromium webkit` once. `npm run test:browser` starts `npm run dev` itself (its output goes
 to `build/dev-server.log`, where the tests read sign-in codes), or reuses one already running; then set

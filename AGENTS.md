@@ -42,6 +42,8 @@ npm test                                 # unit tests
 npm run test:browser                     # every scenario in Chrome and Safari (tests/browser); starts npm run dev if needed
 npm run test:browser -- tests/browser/study.spec.ts   # one area; add --project=chrome for one browser
 npm run test:smoke                       # the journeys tagged @smoke, as a pull request runs them (about 2 minutes)
+npm run test:light                       # between batches, core Chrome and Safari journeys with file restore
+npm run test:full                        # on clean main, dispatch and follow all release checks before either publish
 npm run test:regressions                 # only the tests that keep fixed bugs fixed
 npm run render:screens                   # every screen with a month of history, beside its mockup
 npm run render:link-preview              # the link preview image, after a change to the study card's look
@@ -66,8 +68,8 @@ npm run email:test -- --to you@example.com --sender auth@fluent.example.com   # 
 
 - Changes reach `main` only through a pull request with green CI (decision 0016). Agents work on a branch
   (`fix/…`, `feat/…`, `docs/…`, `chore/…`), never push to `main` and never merge while CI is red. A pull request
-  runs the quick checks and the smoke journeys; every journey and update rehearsal runs on demand on `main` and must be green on
-  a commit before either site changes (decision 0178). A red full run on `main` is fixed by the next pull request.
+  runs quick checks, security and smoke journeys. Run Light between batches. Before either site changes, the exact commit
+  must have passed one complete Full run on main (0198, 0207). Keep the first failure and fix it by pull request.
 - A bug fix starts with a test that reproduces the bug and fails without the fix. Its name ends with the next ID
   from `docs/quality/regressions.md` as `(Rn)`, browser tests also get `{ tag: '@regression' }`, and the bug is
   added to that register. Never delete or weaken a regression test to make a change pass.
