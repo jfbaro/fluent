@@ -218,6 +218,9 @@ export const en = {
   deleteFailed: 'Couldn’t delete this expression. Nothing was changed.',
   restored: 'Restored to study',
 
+  discardDraft: 'Discard this expression?',
+  keepEditing: 'Keep editing',
+  discard: 'Discard',
   addExpression: 'Add expression',
   save: 'Save',
   expression: 'Expression',
