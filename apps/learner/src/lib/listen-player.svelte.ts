@@ -1333,10 +1333,10 @@ class ListenPlayer {
     this.abort = null;
     this.warmup?.abort();
     this.warmup = null;
+    this.englishAudio = false;
     this.stopSource();
     this.discardUpcoming();
     this.clearMediaSession();
-    this.englishAudio = false;
     this.recordings.clear();
     this.list = [];
     this.furthest = 0;

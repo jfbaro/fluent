@@ -12,5 +12,5 @@ ends the choice. No preference is saved or sent. We still use only verified reco
 offline cache. Other errors keep their own recovery.
 
 The explanation comes before the two actions. The long French word for recordings can shrink and the
-buttons can wrap at double text size. Allow 129 KB for compressed launch scripts and 189 KB for all scripts
-for the four translations and local choice (about 128.6 KB and 188.2 KB).
+buttons can wrap at double text size. With the other Listen changes, compressed output measures
+128.9 KB at launch, 189.4 KB for scripts and 12.51 KB for styles. Allow 129, 190 and 12.6 KB respectively.
