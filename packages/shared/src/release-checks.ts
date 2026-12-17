@@ -54,6 +54,11 @@ export function checkProblems(checkRuns: CheckRun[], generations: number[] = [])
   for (const browser of BROWSERS) {
     if (!runs.some((run) => JOURNEY.exec(run.name)?.[1] === browser))
       problems.push(`every journey has not run in ${named(browser)} on this commit`);
+    else
+      for (const part of [1, 2, 3, 4]) {
+        const name = `Every journey / ${browser}, part ${part}`;
+        if (!latest.has(name)) problems.push(`${name} is missing`);
+      }
     if (!runs.some((run) => REHEARSAL.exec(run.name)?.[1] === browser))
       problems.push(`the update rehearsal has not run in ${named(browser)} on this commit`);
     else

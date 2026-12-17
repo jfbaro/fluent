@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { basesProblems, repository, stagingProblems, upgradeBases } from './release-gate.mjs';
+import { fullRunPassed, basesProblems, repository, stagingProblems, upgradeBases } from './release-gate.mjs';
 
 describe('staging before production', () => {
   const commit = 'a'.repeat(40);
@@ -54,4 +54,42 @@ describe('the update rehearsal starts from what production serves (0108)', () =>
     const generations = listed.map((base) => base.generation);
     expect(generations).toEqual([...new Set(generations)].sort((a, b) => a - b));
   });
+});
+
+it('requires a successful manual CI run on main for this very commit', () => {
+  const run = {
+    event: 'workflow_dispatch',
+    head_branch: 'main',
+    head_sha: 'a',
+    status: 'completed',
+    conclusion: 'success'
+  };
+  expect(fullRunPassed(run, 'a')).toBe(true);
+  for (const change of [
+    { event: 'pull_request' },
+    { head_branch: 'other' },
+    { head_sha: 'b' },
+    { status: 'queued' },
+    { conclusion: 'skipped' },
+    { conclusion: 'failure' }
+  ])
+    expect(fullRunPassed({ ...run, ...change }, 'a')).toBe(false);
+  expect(fullRunPassed(undefined, 'a')).toBe(false);
+});
+
+it('runs smoke on PRs and all release jobs only by manual dispatch', async () => {
+  const { readFileSync } = await import('node:fs');
+  const workflow = (name) => readFileSync(new URL('../../.github/workflows/' + name + '.yml', import.meta.url), 'utf8');
+  const ci = workflow('ci');
+  expect(ci).toContain('  workflow_dispatch:');
+  expect(ci).not.toMatch(/  push:|inputs\.grep/);
+  expect(ci).toContain("grep: '@smoke'");
+  expect(ci).toContain("parts: '[1, 2, 3, 4]'");
+  for (const job of ['updates', 'quality', 'every-journey']) {
+    expect(ci.split('  ' + job + ':')[1].split('uses:')[0]).toContain("if: github.event_name == 'workflow_dispatch'");
+  }
+  for (const name of ['rehearsal', 'quality', 'browser']) {
+    expect(workflow(name)).toContain('workflow_call:');
+    expect(workflow(name)).not.toMatch(/^  (push|pull_request):/m);
+  }
 });
