@@ -308,6 +308,8 @@ test.describe('iPhone with Safari 27', () => {
         [844, 390]
       ] as const) {
         await page.setViewportSize({ width, height });
+        // On the first wide window, continue for this visit before opening the steps (0164).
+        if (width === 466) await page.getByRole('button', { name: 'Continue in this browser' }).click();
         await stepsFromSettings(page);
         await expect(steps(page), `${width} x ${height}`).toHaveCount(3);
         await expect(page.locator('dialog[open] .pointer'), `${width} x ${height}`).toBeHidden();

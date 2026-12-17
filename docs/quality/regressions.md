@@ -89,6 +89,8 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R194 | The play note promised automatic audio with both switches off and Listen had two identical screen titles. | this PR | `tests/browser/settings.spec.ts` › the play note follows both choices and Listen settings names its destination (R194) |
 | R195 | A complete library looked as if it included Listen. | this PR | `tests/browser/audio.spec.ts` › a finished library download distinguishes pronunciation from Listen recordings (R195) |
 | R196 | At large sizes digits could split and a file action could shrink below its label. | this PR | `tests/browser/layout.spec.ts` › large type keeps complete counts and the restore action inside their controls (R196) |
+| R197 | Switching to whole card scrolling resized the reading area inside its own size notification. | this PR | `tests/browser/layout.spec.ts` › a short card can switch scrolling areas and still reset after Undo (R197) |
+| R198 | The completed download could run past the right edge at 300% text. | this PR | `tests/browser/layout.spec.ts` › a completed download keeps its percentage and status in view at 300% (R198) |
 | R62 | With 130% text in Portuguese, Settings › Swipe guide broke “Deslizar” inside the word: the rating beside it kept its width and squeezed the side’s name | this PR | `tests/browser/layout.spec.ts` › with 130% text in Portuguese the swipe guide puts the rating under the side instead of breaking “Deslizar” |
 | R63 | The frame benchmark pressed twice in one stroke and moved outside the phone | #48, #56 | `tools/quality/study-drag.test.mjs` |
 | R64 | A sign-in already under way could reopen a blocked account | S03 | `tools/quality/session-block.test.mjs` |

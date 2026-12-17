@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fitText } from '@fluent/shared/fit-text';
   import { listenPublished } from '../lib/listen-entry.ts';
   import ButtonLabel from '../components/ButtonLabel.svelte';
   import Icon from '../components/Icon.svelte';
@@ -51,14 +52,14 @@
       <hr class="divider sep" />
       <h2 class="group-title section">{t('fullLibrary')}</h2>
       <p class="body">{t('fullBody')}</p>
-      <p class="numeral pct" aria-live="polite">{pct}%</p>
+      <p class="numeral pct" aria-live="polite" use:fitText={{ min: 0.45, text: String(pct) }}>{pct}%</p>
       <ProgressBar percent={pct} label={t('fullLibrary')} />
       <div class="sizes">
         <span>{t('sizeOf', { a: formatBytes(s.verifiedBytes), b: formatBytes(s.totalBytes) })}</span>
         <span>{t('sizeLeft', { n: formatBytes(Math.max(0, s.totalBytes - s.verifiedBytes)) })}</span>
       </div>
       {#if complete}
-        <p class="state"><Icon name="check" size={22} stroke={2.4} />{t('libraryDownloaded')}</p>
+        <p class="state"><Icon name="check" size={22} stroke={2.4} /><span>{t('libraryDownloaded')}</span></p>
         {#if listenPublished()}<p class="caption">{t('separateListen')}</p>{/if}
       {:else}
         <button class="btn-primary" onclick={toggle}>
@@ -142,7 +143,8 @@
   }
   .pct {
     margin: 30px 0 14px;
-    font-size: var(--fs-numeral-sm);
+    font-size: calc(var(--fs-numeral-sm) * var(--fit, 1));
+    white-space: nowrap;
   }
   .sizes {
     display: flex;

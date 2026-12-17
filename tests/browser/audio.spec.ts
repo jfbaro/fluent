@@ -55,10 +55,13 @@ async function cardIdOf(page: Page, term: string): Promise<string> {
   }, term);
 }
 
+// Hyphens made nonbreaking for display (0159) stay ordinary hyphens in the catalog and in speech.
+const spokenText = (text: string) => text.trim().replaceAll('‑', '-');
+
 test.describe('the phone’s own voice', () => {
   test('reads the expression, meaning and example in US English at the chosen speed', async ({ learner: { page } }) => {
     const clips = await audioIndex(page);
-    const term = (await page.locator('article.card .hero').textContent())!.trim();
+    const term = spokenText((await page.locator('article.card .hero').textContent())!);
     test.skip(
       Object.keys(clips[await cardIdOf(page, term)] ?? {}).length > 0,
       'this card has recordings; the device voice is covered by a card without them'
@@ -69,10 +72,10 @@ test.describe('the phone’s own voice', () => {
     await page.getByRole('button', { name: 'Play pronunciation' }).click();
     await expect.poll(async () => (await said(page)).at(-1)).toEqual({ text: term, lang: 'en-US', rate: 0.95 });
     await showMeaning(page);
-    const meaning = (await page.locator('article.card .meaning').textContent())!.trim();
+    const meaning = spokenText((await page.locator('article.card .meaning').textContent())!);
     await page.getByRole('button', { name: 'Play meaning' }).click();
     await expect.poll(async () => (await said(page)).at(-1)?.text).toBe(meaning);
-    const example = (await page.locator('article.card .example').textContent())!.trim();
+    const example = spokenText((await page.locator('article.card .example').textContent())!);
     await page.getByRole('button', { name: 'Play example' }).click();
     await expect.poll(async () => (await said(page)).at(-1)?.text).toBe(example);
 

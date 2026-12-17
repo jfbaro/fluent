@@ -203,13 +203,25 @@
   $effect(() => {
     const el = readingEl;
     if (!el) return;
-    const observer = new ResizeObserver(measureReading);
+    // Switching the scrolling area resizes the reading itself. Let the observer finish
+    // before switching, or WebKit can drop its next notification (R197).
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      if (!frame)
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          measureReading();
+        });
+    });
     observer.observe(el);
     if (cardEl) observer.observe(cardEl);
     if (el.nextElementSibling) observer.observe(el.nextElementSibling);
     if (el.firstElementChild) observer.observe(el.firstElementChild);
     measureReading();
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   });
 
   let translationEl: HTMLDivElement | undefined = $state();

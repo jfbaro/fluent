@@ -929,3 +929,47 @@ test(
     }
   }
 );
+
+test(
+  'a short card can switch scrolling areas and still reset after Undo (R197)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 480 });
+    await showMeaning(page);
+    const card = page.locator('article.card');
+    await expect(card).toHaveClass(/together/);
+    await card.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    expect(await card.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    await page.keyboard.press('2');
+    await expect(card).toHaveAttribute('data-face', 'question');
+    await expect.poll(() => card.evaluate((el) => el.scrollTop)).toBe(0);
+    await page.keyboard.press('z');
+    await expect(card.locator('.meaning')).toBeVisible();
+    await expect.poll(() => card.evaluate((el) => el.scrollTop)).toBe(0);
+  }
+);
+
+test(
+  'a completed download keeps its percentage and status in view at 300% (R198)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await useInterface(page, 'Português', 'pt-BR');
+    await page.goto('/settings/downloads');
+    const complete = page.locator('p.state');
+    const start = page.locator('.screen .btn-primary');
+    await expect(start.or(complete)).toBeVisible();
+    if (await start.isVisible()) await start.click();
+    await expect(complete).toBeVisible({ timeout: 20000 });
+    await page.evaluate(() => (document.documentElement.style.fontSize = '48px'));
+    await settled(page);
+    expect(await complete.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+    expect(
+      await page.locator('.pct').evaluate((e) => {
+        const range = document.createRange();
+        range.selectNodeContents(e);
+        return range.getClientRects().length === 1 && e.scrollWidth <= e.clientWidth + 1;
+      })
+    ).toBe(true);
+  }
+);
