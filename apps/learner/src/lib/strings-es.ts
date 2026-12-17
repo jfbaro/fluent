@@ -7,6 +7,9 @@ import type { Dictionary } from './strings.ts';
 
 const dictionary: Dictionary = {
   signInTitle: 'Inicia sesión en Fluent',
+  seeHiddenCards: 'Ver tarjetas ocultas',
+  todaysPlanNote: 'Cada respuesta cuenta, así que una tarjeta que vuelve después de {missed} cuenta otra vez.',
+  todaysPlan: 'Plan de hoy',
   signInLead: 'Te enviaremos un código de un solo uso por correo.',
   emailLabel: 'Correo electrónico',
   emailPlaceholder: 'tu@ejemplo.com',
@@ -155,8 +158,8 @@ const dictionary: Dictionary = {
   recallTip: '¿Lo recordaste con tus palabras? También cuenta.',
   recognitionTip: '¿Solo lo reconociste al leerlo? Elige No lo recordé.',
   gotIt: 'Entendido',
-  hideTitle: '¿Ocultar esta tarjeta?',
-  hideBody: 'Dejará de aparecer en tus sesiones de estudio. Puedes restaurarla más tarde.',
+  hideTitle: '¿Ocultar «{term}»?',
+  hideBody: 'La tarjeta dejará de aparecer en tus sesiones de estudio. Puedes restaurarla en Biblioteca › Ocultas.',
   dontAskAgain: 'No volver a preguntar',
   cancel: 'Cancelar',
   undo: 'Deshacer',
