@@ -76,6 +76,8 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R181 | AJ01. The account summary called a newer local answer saved after an earlier upload. | this PR | `tests/browser/account-progress.spec.ts` › a previous save never covers a newer offline answer, including after reopening (R181) |
 | R182 | AJ02. The manual mode promised an automatic retry. | this PR | `tests/browser/account-progress.spec.ts` › manual saving offline asks me to save again and sends nothing on reconnect (R182) |
 | R183 | AJ08. A refused share looked like cancellation. | this PR | `tests/browser/account-progress.spec.ts` › a refused file share is a failure and a cancelled share leaves the export date alone (R183) |
+| R184 | SI01. Fixed sizes ignored a change in system type while the viewport stayed the same. | this PR | `tests/browser/layout.spec.ts` › changing system type refits without navigation and keeps every control reachable (R184) |
+| R185 | ES01. Pinned buttons could leave no space to read at double zoom. | this PR | `tests/browser/layout.spec.ts` › at double zoom the card opens on the expression with all four actions reachable on either face (R185) |
 | R62 | With 130% text in Portuguese, Settings › Swipe guide broke “Deslizar” inside the word: the rating beside it kept its width and squeezed the side’s name | this PR | `tests/browser/layout.spec.ts` › with 130% text in Portuguese the swipe guide puts the rating under the side instead of breaking “Deslizar” |
 | R63 | The frame benchmark pressed twice in one stroke and moved outside the phone | #48, #56 | `tools/quality/study-drag.test.mjs` |
 | R64 | A sign-in already under way could reopen a blocked account | S03 | `tools/quality/session-block.test.mjs` |

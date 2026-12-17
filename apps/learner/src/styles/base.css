@@ -3,12 +3,25 @@
 html,
 body {
   height: 100%;
-  font-size: var(--fs-row);
+
   line-height: 1.35;
   overscroll-behavior: none;
 }
 
+html {
+  --text-unit: calc(1rem / 16);
+  font-size: 100%;
+}
+
+@supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
+  html {
+    font: -apple-system-body;
+    --text-unit: calc(1rem / 17);
+  }
+}
+
 body {
+  font-size: var(--fs-row);
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -415,4 +428,129 @@ body {
   to {
     opacity: 1;
   }
+}
+
+/* At accessibility sizes, content can always grow down. Let the words in flex and grid
+   tracks use the full available width, then give actions their own line. */
+:root[data-large-text] {
+  --pad: 14px;
+  --inset: 6px;
+}
+:root[data-large-text]
+  :is(.screen, .panel)
+  :is(p, h1, h2, h3, span, label, .text, .pair, .grow, .value, .entry, .foot, .row, .btn-text, .pad, .slot) {
+  min-width: 0;
+  max-width: 100%;
+}
+:root[data-large-text] header.bar {
+  height: auto;
+  min-height: var(--topbar);
+  padding: 6px;
+  column-gap: 4px;
+}
+:root[data-large-text] header.bar .title[data-overfull] {
+  display: block;
+  line-height: 1.2;
+  overflow: visible;
+}
+:root[data-large-text] header.bar:has(.side .btn-text) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+:root[data-large-text] header.bar:has(.side .btn-text) .center {
+  grid-row: 2;
+  grid-column: 1/-1;
+}
+:root[data-large-text] header.bar .btn-text {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+}
+:root[data-large-text] .surface:has(> .foot) {
+  overflow-y: auto;
+}
+:root[data-large-text] .surface:has(> .foot) > .scroll {
+  flex: none;
+  overflow: visible;
+}
+:root[data-large-text] .screen .row {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+:root[data-large-text] .screen .row > .grow {
+  flex-basis: 100%;
+}
+:root[data-large-text] .row .pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+:root[data-large-text] :is(.btn-primary, .btn-secondary, .playable, .audio, .surface .count) {
+  flex-wrap: wrap;
+}
+:root[data-large-text] .screen .foot {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:root[data-large-text] header.bar:has(.side .btn-text) .side {
+  grid-column: 1 / -1;
+  justify-content: center;
+}
+:root[data-large-text] .screen .btn-text {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+:root[data-large-text] .card .pad {
+  grid-template-columns: minmax(0, 1fr);
+}
+:root[data-large-text] .screen .audio .wave {
+  flex: 1;
+}
+/* A group that cannot fit even at its minimum becomes a list. The selected
+   button paints its own background, so options can take different heights. */
+:root[data-large-text] .seg[data-overfull] {
+  grid-template-columns: minmax(0, 1fr);
+}
+:root[data-large-text] .seg[data-overfull] .thumb {
+  display: none;
+}
+:root[data-large-text] .seg[data-overfull] button {
+  min-height: var(--tap);
+  padding-block: 6px;
+}
+:root[data-large-text] .seg[data-overfull] .label {
+  line-height: 1.25;
+  overflow: visible;
+}
+:root[data-large-text] .seg[data-overfull] .active {
+  background: var(--surface);
+}
+:root[data-large-text] .seg.accent[data-overfull] .active {
+  background: var(--accent);
+}
+
+:root[data-large-text] .seg .bold {
+  display: none;
+}
+:root[data-large-text] .seg button {
+  font-weight: 600;
+  min-height: var(--tap);
+}
+/* At large sizes, use the field's accessible label instead of a clipped hint. */
+:root[data-large-text] label:has(input:is([type='search'], [type='email'])) {
+  flex-wrap: wrap;
+}
+:root[data-large-text] label:has(input:is([type='search'], [type='email'])) .visually-hidden {
+  position: static !important;
+  width: 100%;
+  height: auto;
+  white-space: normal;
+  clip: auto;
+  font-size: var(--fs-footnote);
+  order: -1;
+}
+:root[data-large-text] label input:is([type='search'], [type='email'])::placeholder {
+  color: transparent;
+}
+:root[data-large-text] .screen input:is([type='email'], [type='search']) {
+  min-height: var(--tap);
 }

@@ -188,10 +188,16 @@
   let readingEl: HTMLDivElement | undefined = $state();
   /** The heading and answer need more room than the card has, so they scroll under a fade */
   let readingScrolls = $state(false);
+  let scrollTogether = $state(false);
 
   /** Measured when the reading area or its content changes size, and each time the first tip's front is fitted */
   function measureReading(): void {
-    if (readingEl) readingScrolls = readingEl.scrollHeight > readingEl.clientHeight + 1;
+    if (!readingEl || !cardEl) return;
+    // Keep the cross in one piece. When it leaves less than two lines and their margins,
+    // let the entire face scroll. Compare stable box sizes so switching cannot toggle back.
+    const available = cardEl.clientHeight - (readingEl.nextElementSibling?.clientHeight ?? 0);
+    scrollTogether = available < 4 * parseFloat(getComputedStyle(readingEl).fontSize);
+    readingScrolls = scrollTogether || readingEl.scrollHeight > readingEl.clientHeight + 1;
   }
 
   $effect(() => {
@@ -199,6 +205,8 @@
     if (!el) return;
     const observer = new ResizeObserver(measureReading);
     observer.observe(el);
+    if (cardEl) observer.observe(cardEl);
+    if (el.nextElementSibling) observer.observe(el.nextElementSibling);
     if (el.firstElementChild) observer.observe(el.firstElementChild);
     measureReading();
     return () => observer.disconnect();
@@ -209,7 +217,7 @@
   // Translate brings its answer into view inside the card, so the button never seems to do nothing.
   $effect(() => {
     const el = translationEl;
-    const area = readingEl;
+    const area = scrollTogether ? cardEl : readingEl;
     if (!el || !area || !translation) return;
     requestAnimationFrame(() => {
       const top = el.getBoundingClientRect().top - area.getBoundingClientRect().top;
@@ -224,7 +232,7 @@
   $effect(() => {
     void shownId;
     void shownFace;
-    readingEl?.scrollTo({ top: 0 });
+    (scrollTogether ? cardEl : readingEl)?.scrollTo({ top: 0 });
   });
 
   // The languages of the back load while the phone is idle after the first card, so a back never shows English and
@@ -674,6 +682,7 @@
     <article
       class="card"
       class:text-scrolls={readingScrolls}
+      class:together={scrollTogether}
       bind:this={cardEl}
       use:swipe={swipeOptions}
       data-face={shownFace}
@@ -808,7 +817,8 @@
           -->
           <div class="pad" class:quiet={tipStep === 1}>
             <button
-              class="slot slot-up"
+              class="slot slot-up whole-words"
+              use:fitText={{ min: 0.4, parts: '.swipe-name', text: t(exitLabel(layout, 'up')) }}
               aria-keyshortcuts={keyOf(actionOf(layout, 'up'))}
               onclick={(e) => act(e, 'up')}
             >
@@ -817,7 +827,7 @@
             <div
               class="ratings"
               use:fitText={{
-                min: 0.85,
+                min: 0.35,
                 parts: '.swipe-name',
                 text: SIDE_EXITS.map((way) => t(exitLabel(layout, way))).join(' ')
               }}
@@ -833,7 +843,8 @@
               {/each}
             </div>
             <button
-              class="slot slot-down"
+              class="slot slot-down whole-words"
+              use:fitText={{ min: 0.4, parts: '.swipe-name', text: t(exitLabel(layout, 'down')) }}
               aria-keyshortcuts={keyOf(actionOf(layout, 'down'))}
               onclick={(e) => act(e, 'down')}
             >
@@ -1032,6 +1043,18 @@
   .reading.scrolls {
     mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
   }
+  .card.together {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .card.together .reading {
+    flex: none;
+    overflow: visible;
+    mask-image: none;
+  }
+  .card.together .head {
+    padding-top: var(--pad);
+  }
   .reading-inner {
     display: flex;
     flex-direction: column;
@@ -1208,7 +1231,7 @@
     border-radius: var(--radius-pill);
     background: var(--accent-soft);
     color: var(--accent-text);
-    font-size: calc(var(--fs-row) * var(--fit, 1));
+    font-size: max(17px, calc(var(--fs-row) * var(--fit, 1)));
     font-weight: 680;
     letter-spacing: -0.016em;
     line-height: 1.15;
@@ -1249,9 +1272,12 @@
     min-height: var(--tap);
     padding: 0 12px;
     color: var(--accent-text);
-    font-size: var(--fs-subhead);
+    font-size: max(17px, calc(var(--fs-subhead) * var(--fit, 1)));
     font-weight: 600;
     text-align: center;
+  }
+  .slot .swipe-name {
+    min-width: 0;
   }
   .slot-down {
     color: var(--ink-2);
