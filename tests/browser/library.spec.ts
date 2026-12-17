@@ -1,6 +1,7 @@
 /** Library and personal expressions: order, filters, search, an expression's page, hiding, adding, sharing. */
 import type { Page } from '@playwright/test';
 import {
+  accountRecords,
   addExpression,
   codeCount,
   fadesAtEnd,
@@ -205,6 +206,81 @@ test('without a meaning, an expression is kept but not studied', async ({ learne
 });
 
 test(
+  'a half-typed expression gets similar ones, and only the same expression is called already in Fluent (R152)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.goto('/library/new');
+    await page.fill('#term', 'circle ba');
+    await expect(page.getByText('Similar expressions')).toBeVisible();
+    await expect(page.getByText('Already in Fluent')).toHaveCount(0);
+    await expect(page.locator('button.match').first()).toContainText('circle back');
+    await page.fill('#term', 'Circle back');
+    await expect(page.getByText('Already in Fluent')).toBeVisible();
+    await expect(page.locator('button.match')).toHaveText(['circle back']);
+    await expect(page.getByText('You can still save your own version, with your own meaning.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Save' })).toBeEnabled();
+  }
+);
+
+test(
+  'an expression saved without a meaning gets one later on its page, keeps its note and is then studied (R153)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await addExpression(page, 'up in the air', '', { note: 'board meeting, Tuesday' });
+    const url = page.url();
+    await expect(page.getByText('Add a meaning to study this expression.')).toBeVisible();
+    await page.goto('/');
+    await expect(page.locator('article.card .hero')).not.toHaveText('up in the air');
+
+    // Its page leads to the same form, with the words and the note as they were (decision 0189)
+    await page.goto(url);
+    await page.getByRole('button', { name: 'Add a meaning' }).click();
+    await page.waitForURL(/\/library\/u-[\w-]+\/edit$/);
+    await expect(page.getByRole('heading', { name: 'Edit expression' })).toBeVisible();
+    await expect(page.locator('#term')).toHaveValue('up in the air');
+    const [meaning, note] = [page.locator('textarea').first(), page.locator('textarea').last()];
+    await expect(meaning).toBeFocused();
+    await expect(note).toHaveValue('board meeting, Tuesday');
+    await expect(page.getByRole('switch', { name: 'Keep private' }), 'it stays private').toHaveCount(0);
+    await meaning.fill('Not yet decided');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await page.waitForURL(url);
+    await expect(page.locator('.meaning')).toHaveText('Not yet decided');
+    await expect(page.getByText('board meeting, Tuesday')).toBeVisible();
+    await expect(page.locator('.meta')).toContainText('Private');
+    const saved = await accountRecords<{ term: string; meaning: string; note: string; private: boolean }>(
+      page,
+      'personal'
+    );
+    expect(saved).toEqual([
+      expect.objectContaining({ term: 'up in the air', meaning: 'Not yet decided', note: 'board meeting, Tuesday' })
+    ]);
+    // Now it has a meaning, it is studied first, as a new personal expression is
+    await page.goto('/');
+    await expect(page.locator('article.card .hero')).toHaveText('up in the air');
+  }
+);
+
+test('Edit in the menu changes an expression already sent, and says the editor keeps what was sent', async ({
+  learner: { page }
+}) => {
+  await Promise.all([
+    addExpression(page, 'move the needle', 'Make a real difference', { keepPrivate: false }),
+    page.locator('dialog[open]').getByRole('button', { name: 'Send to the editor' }).click()
+  ]);
+  await expect(page.locator('.meta')).toContainText('With editor');
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Edit expression' }).click();
+  await page.waitForURL(/\/edit$/);
+  await expect(page.getByText('Your changes stay with you. The editor keeps the version you sent.')).toBeVisible();
+  await page.locator('textarea').first().fill('Make a difference people notice');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.waitForURL(/\/library\/u-[\w-]+$/);
+  await expect(page.locator('.meaning')).toHaveText('Make a difference people notice');
+  await expect(page.locator('.meta')).toContainText('With editor');
+});
+
+test(
   'Save asks before an expression goes to the editor; Cancel sends nothing and Keep private keeps it (R139)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {
@@ -337,6 +413,10 @@ test('deleting a personal expression removes it everywhere', async ({ learner: {
   await page.goto('/library');
   await filter(page, 'Mine');
   await expect(page.locator('.entry')).toHaveCount(0);
+  // An empty Mine leads to adding one, as the plus above does (decision 0189)
+  await expect(page.getByText('Expressions you add appear here.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add an expression' }).click();
+  await page.waitForURL('**/library/new');
 });
 
 test(

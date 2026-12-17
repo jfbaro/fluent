@@ -4,7 +4,7 @@ import { seedDemoHistory, seedUsageDays, setEstimateGain } from '../support/demo
 import { fadesAtEnd, localCount, settingsSaved, showMeaning } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
-/** The row of Progress with this title: "Your level" also says "new cards", so a row is found by its title alone */
+/** The row of Progress with this title: "New card difficulty" also says "new cards", so a row is found by its title alone */
 const metric = (page: Page, title: string) => page.locator('.metric', { has: page.getByText(title, { exact: true }) });
 
 test('a new learner sees one sentence about what will appear, not empty charts, and goes to Study from it (decision 0090)', async ({
@@ -35,6 +35,12 @@ test(
     expect(estimate).toBeGreaterThan(300);
     expect(estimate).toBeLessThanOrEqual(480);
     await expect(page.getByText('of 480 cards')).toBeVisible();
+    // An estimate for today, said to be one, apart from the period's activity below (decision 0189)
+    await expect(page.locator('.kicker')).toHaveText('Estimated recall today');
+    await expect(
+      page.getByText('How many of the cards you have studied you would probably recall right now.')
+    ).toBeVisible();
+    await expect(page.getByRole('radiogroup', { name: 'Activity in the period' })).toBeVisible();
     await setEstimateGain(page, seeded.accountId, estimate, 18);
     await page.reload();
     await expect(page.getByText('Up 18 cards in 30 days')).toBeVisible();
@@ -52,13 +58,15 @@ test(
     expect(values).toEqual([6, 10, 15, 10, 6, 11, 14]);
 
     await page.getByRole('radio', { name: 'Today' }).click();
-    await expect(page.locator('h2.group')).toHaveText('Reviews by hour');
+    await expect(page.locator('h3.group')).toHaveText('Reviews by hour');
     await expect(metric(page, 'Reviews')).toContainText('14');
 
     await page.getByRole('radio', { name: '30 days' }).click();
     await expect(reviewsChart.locator('.col')).toHaveCount(30);
     const month = Number((await metric(page, 'Reviews').locator('.m-value').textContent())?.replace(/\D/g, ''));
     expect(month).toBeGreaterThan(72);
+    // The period changes the activity, never today's estimate
+    await expect(num).toHaveText(String(estimate));
   }
 );
 

@@ -4,7 +4,7 @@
   import DesktopNote from './components/DesktopNote.svelte';
   import Toast, { dismissToast, toast } from './components/Toast.svelte';
   import Account from './screens/Account.svelte';
-  import AddExpression from './screens/AddExpression.svelte';
+
   import Choice from './screens/Choice.svelte';
   import Downloads from './screens/Downloads.svelte';
   import Expression from './screens/Expression.svelte';
@@ -33,16 +33,16 @@
   import { reminders } from './lib/reminders.svelte.ts';
   import { homeScreen } from './lib/home-screen.svelte.ts';
   import { endListen } from './lib/listen-entry.ts';
+  import { loadOnce } from './lib/load-once.ts';
   import { study } from './lib/study.svelte.ts';
 
   // Listen and its settings load only when the learner opens them (decision 0051).
+  const AddExpression = loadOnce(() => import('./screens/AddExpression.svelte'));
   const ListenSetup = () => import('./screens/Listen.svelte');
   const ListenPlayer = () => import('./screens/ListenPlayer.svelte');
   const ListenSettings = () => import('./screens/ListenSettings.svelte');
-  // Rarely opened, so it waits until it is (decision 0082)
-  const Topics = () => import('./screens/Topics.svelte');
   const About = () => import('./screens/About.svelte');
-  const StudySettings = () => import('./screens/StudySettings.svelte');
+  const studySettings = () => import('./screens/study-settings-screens.ts');
 
   /** How long the note that a new phone's progress keeps coming stays: longer than a toast, as it is read once */
   const RESTORE_NOTE_MS = 6000;
@@ -51,6 +51,11 @@
   const installed = standalone();
   /** The tab of the screen on show, so the tab bar shows under it (decision 0084); none while signed out */
   const tab = $derived(app.boot === 'ready' ? tabOf(route) : null);
+  // Library is where Add expression and its editing open: their code comes while the list shows, so the screen
+  // slides in whole
+  $effect(() => {
+    if (tab === '/library') void AddExpression();
+  });
 
   // The screens of someone signed out load only for them, so a signed-in learner's first card never waits for them
   // (decision 0075). Account, where a learner signs out, fetches them ahead, so Sign in slides in at once. Your way,
@@ -262,14 +267,16 @@
   {:else if r.name === 'sign-in-google' && signedOut}<signedOut.SignInGoogle />
   {:else if r.name === 'library'}<Library />
   {:else if r.name === 'expression' && r.param}<Expression id={r.param} />
-  {:else if r.name === 'add'}<AddExpression />
+  {:else if r.name === 'add' || (r.name === 'edit' && r.param)}{#await AddExpression() then m}<m.default
+        editId={r.param ?? undefined}
+      />{:catch}{@render couldNotOpen()}{/await}
   {:else if r.name === 'progress'}<Progress />
   {:else if r.name === 'settings'}<Settings />
   {:else if r.name === 'pronunciation'}<Pronunciation />
   {:else if r.name === 'downloads'}<Downloads />
   {:else if r.name === 'account'}<Account />
   {:else if r.name === 'about'}{#await About() then m}<m.default />{:catch}{@render couldNotOpen()}{/await}
-  {:else if r.name === 'settings-study'}{#await StudySettings() then m}<m.default
+  {:else if r.name === 'settings-study'}{#await studySettings() then m}<m.StudySettings
       />{:catch}{@render couldNotOpen()}{/await}
   {:else if r.name === 'swipe-guide'}<SwipeGuide />
   {:else if r.name === 'reminders'}<Reminders />
@@ -278,7 +285,7 @@
       />{:catch}{@render couldNotOpen()}{/await}
   {:else if r.name === 'settings-listen'}{#await ListenSettings() then m}<m.default
       />{:catch}{@render couldNotOpen()}{/await}
-  {:else if r.name === 'topics'}{#await Topics() then m}<m.default />{:catch}{@render couldNotOpen()}{/await}
+  {:else if r.name === 'topics'}{#await studySettings() then m}<m.Topics />{:catch}{@render couldNotOpen()}{/await}
   {:else if r.name === 'appearance' || r.name === 'interface' || r.name === 'explanations' || r.name === 'new-cards'}<Choice
       kind={r.name}
     />
