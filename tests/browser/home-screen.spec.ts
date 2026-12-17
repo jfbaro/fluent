@@ -780,12 +780,12 @@ test('on a computer, the learner app says it is made for phones; the admin does 
   await fakeHumanCheck(desktop);
   const page = await desktop.newPage();
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Fluent is made for phones' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Optimized for rectangular phone screens' })).toBeVisible();
   await page.getByRole('button', { name: 'Continue in this browser' }).click();
-  await expect(page.getByRole('heading', { name: 'Fluent is made for phones' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Optimized for rectangular phone screens' })).toHaveCount(0);
   await page.goto('/admin/');
   await wait(500);
-  await expect(page.getByText('Fluent is made for phones')).toHaveCount(0);
+  await expect(page.getByText('Optimized for rectangular phone screens')).toHaveCount(0);
   await desktop.close();
 });
 
@@ -834,3 +834,40 @@ test('the Home Screen, the browser tab, Sign in and the admin show the same app 
   );
   expect(await (await request.get('/admin/icon.svg')).text(), 'the admin shows the same icon').toBe(artwork);
 });
+
+test(
+  'the phone notice follows the window shape, even on a touch screen (R186)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    const notice = page.getByRole('dialog', { name: 'Optimized for rectangular phone screens' });
+    for (const [width, height] of [
+      [466, 678],
+      [626, 890],
+      [820, 1180],
+      [844, 390],
+      [390, 420],
+      [1024, 610],
+      [461, 950]
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await expect(notice).toBeVisible({ timeout: 3000 });
+      await page.setViewportSize({ width: 320, height: 568 });
+      await expect(notice).toHaveCount(0);
+    }
+    for (const [width, height] of [
+      [320, 480],
+      [375, 553],
+      [390, 844],
+      [440, 956]
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await expect(notice).toHaveCount(0);
+    }
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await notice.getByRole('button', { name: 'Continue in this browser' }).click();
+    await page.reload();
+    await expect(notice).toHaveCount(0);
+  }
+);

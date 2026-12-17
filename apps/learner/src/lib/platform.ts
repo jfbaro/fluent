@@ -61,8 +61,8 @@ export function prefersReducedMotion(): boolean {
   return matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-/** A computer with a mouse and a wide window, where the learner app shows a note to open it on a phone */
-export const DESKTOP_QUERY = '(hover: hover) and (pointer: fine) and (min-width: 700px)';
+/** Outside a portrait phone window, regardless of the input device (0164) */
+export const DESKTOP_QUERY = '(min-width: 461px), (min-aspect-ratio: 7/10), (max-aspect-ratio: 1/3)';
 
 /**
  * Device-level prompt state, kept in localStorage because it belongs to the phone, not to an account:

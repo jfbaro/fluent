@@ -72,9 +72,16 @@
     );
   });
 
-  // On a computer, a note that Fluent is made for phones; the learner may continue for this visit.
+  // Follow rotation and folding. Continuing dismisses this one notice for the visit (0164).
   const desktopQuery = matchMedia(DESKTOP_QUERY);
   let onDesktop = $state(desktopQuery.matches && !continuedHere());
+  $effect(() => {
+    function update() {
+      onDesktop = desktopQuery.matches && !continuedHere();
+    }
+    desktopQuery.addEventListener('change', update);
+    return () => desktopQuery.removeEventListener('change', update);
+  });
   function continuedHere(): boolean {
     try {
       return sessionStorage.getItem('fluent.desktopOk') === '1';

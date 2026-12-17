@@ -305,7 +305,7 @@ Ko-fi ([0013](../decisions/0013-support-the-creator.md)) and Pix: a QR code, the
   ([0112](../decisions/0112-reminders-only-when-asked.md)). After a day without studying: each study moves the next
   reminder to a day later, so a learner who studies every day gets none. Every week: at the time of day they were
   turned on. On iPhone only in the Home Screen app. Notifications carry no card or progress.
-- **Computers.** A wide window with a mouse shows "Fluent is made for phones", with Continue in this browser.
+- **Phone screens.** A window outside the portrait phone range shows “Optimized for rectangular phone screens” with Continue in this browser ([0164](../decisions/0164-phone-window.md)).
 
 ## Offline, updates and data
 

@@ -55,6 +55,8 @@ const context = await browser.newContext({
   colorScheme: 'light'
 });
 await quietPrompts(context);
+// The crop is landscape. Use the existing Continue choice for this local rendering session.
+await context.addInitScript(() => sessionStorage.setItem('fluent.desktopOk', '1'));
 const page = await context.newPage();
 await signIn(page, uniqueEmail('link-preview'));
 // The app may still be writing today's plan just after sign-in; seed again until the card leads it.
