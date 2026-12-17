@@ -49,15 +49,26 @@
     autoSyncChanged();
   }
 
+  const manual = $derived(!settings.prefs.autoSync);
+  const message = $derived.by(() => {
+    const problem = syncStatus.problem;
+    if (syncStatus.running) return null;
+    if (problem === 'failed' && manual) return t('manualFailed');
+    if (problem && problem !== 'offline') return t(PROBLEM[problem]);
+    if (!syncStatus.pending && !problem) return null;
+    if (!app.online) return t(manual ? 'manualOffline' : 'accountSaveOffline');
+    return t(manual ? 'manualPending' : 'accountCardPending');
+  });
+
   /** Save now: says how it went, and offers Sign in when the session has ended */
   async function sync() {
     if (syncStatus.running) return;
     const ok = await syncNow();
     const problem = syncStatus.problem;
-    if (ok && problem !== 'update') toast(t('accountSaved'));
+    if (ok && !syncStatus.pending) toast(t('accountSaved'));
     else if (problem === 'signedOut')
       toast(t('accountSaveSignedOut'), { label: t('signIn'), run: () => app.signInAgain() });
-    else toast(t(problem ? PROBLEM[problem] : 'accountSaveFailed'));
+    else if (!message) toast(t('accountSaveFailed'));
   }
 
   async function save() {
@@ -134,15 +145,20 @@
           <span class="value">{syncStatus.lastSyncedAt ? formatMoment(syncStatus.lastSyncedAt) : t('never')}</span>
         </span>
       </div>
-      {#if syncStatus.problem}
+      {#if message}
         <p class="caption problem" role="status">
-          {t(PROBLEM[syncStatus.problem])}
+          {message}
           {#if syncStatus.problem === 'signedOut'}
             <button class="btn-text sign-in" onclick={() => app.signInAgain()}>{t('signIn')}</button>
           {/if}
         </p>
       {/if}
-      <button class="btn-secondary" disabled={syncStatus.running} aria-busy={syncStatus.running} onclick={sync}>
+      <button
+        class={manual && syncStatus.pending ? 'btn-primary' : 'btn-secondary'}
+        disabled={syncStatus.running}
+        aria-busy={syncStatus.running}
+        onclick={sync}
+      >
         <Icon name="cloud-up" size={26} /><ButtonLabel text={syncStatus.running ? t('savingNow') : t('saveNow')} />
       </button>
       <h2 class="group-title section">{t('studyBackup')}</h2>
@@ -154,7 +170,9 @@
           <span class="value">{lastBackup ? formatDate(lastBackup) : t('never')}</span>
         </span>
       </div>
-      <button class="btn-primary" disabled={saving} aria-busy={saving} onclick={save}>{t('saveBackup')}</button>
+      <button class="btn-secondary" disabled={saving} aria-busy={saving} onclick={save}>
+        <Icon name="document" size={26} /><ButtonLabel text={t('saveBackup')} />
+      </button>
       <button class="btn-secondary restore" onclick={() => fileInput?.click()}>
         <Icon name="document" size={26} /><ButtonLabel text={t('restoreFromFile')} />
       </button>

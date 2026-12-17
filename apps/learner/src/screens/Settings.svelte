@@ -26,15 +26,16 @@
 
   const p = $derived(settings.prefs);
   /** What the account card says about the progress kept in the account (decisions 0114 and 0145) */
-  const accountLine = $derived(
-    syncStatus.problem
-      ? t('accountCardProblem')
-      : !p.autoSync
-        ? t('accountCardOff')
-        : syncStatus.lastSyncedAt
-          ? t('accountCardSaved')
-          : t('accountCardNotYet')
-  );
+  const accountLine = $derived.by(() => {
+    if (syncStatus.running) return t('savingNow');
+    if (syncStatus.problem && syncStatus.problem !== 'offline') return t('accountCardProblem');
+    if (syncStatus.pending || syncStatus.problem === 'offline') {
+      if (!p.autoSync) return t('manualPending');
+      return t(app.online ? 'accountCardPending' : 'accountCardWaiting');
+    }
+    if (!p.autoSync) return t('accountCardOff');
+    return t(syncStatus.lastSyncedAt ? 'accountCardSaved' : 'accountCardNotYet');
+  });
   const email = $derived(app.account?.email ?? '');
   const guidance = $derived(
     guidanceFor(p.listenGuidance, p.listenIntroHeard) === 'guided' ? t('guided') : t('minimal')
@@ -80,7 +81,7 @@
         <button class="account" onclick={() => router.go('/settings/account')}>
           <span class="who">
             <span class="email">{email}</span>
-            <span class="state" class:problem={!!syncStatus.problem}>{accountLine}</span>
+            <span class="state">{accountLine}</span>
           </span>
           <span class="chev"><Icon name="chevron" size={22} stroke={2.1} /></span>
         </button>
@@ -228,9 +229,6 @@
     font-size: var(--fs-footnote);
     line-height: 1.3;
     color: var(--ink-2);
-  }
-  .state.problem {
-    color: var(--danger);
   }
   .account .chev {
     flex: none;

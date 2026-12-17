@@ -319,15 +319,15 @@ Ko-fi ([0013](../decisions/0013-support-the-creator.md)) and Pix: a QR code, the
   the network to study. **Save progress to the cloud** ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md),
   [0115](../decisions/0115-one-rule-for-progress-conflicts.md)): a copy of the answers, hidden cards, expressions with
   their private notes, Progress estimates and four study settings is kept in the account and given to a phone signed in
-  to it, so changing phones loses nothing. Settings › Account & data has **Save automatically** (on by default;
-  off, nothing is sent until **Save now**), **Last saved** and **Save now**. Saving starts 3 seconds after the app
+  to it after a successful save. Settings › Account & data has **Save automatically** (on by default;
+  off, nothing is sent until **Save now**), **Last account update** and **Save now**. Pending changes remain visible ([0162](../decisions/0162-confirmed-saves.md)). Saving starts 3 seconds after the app
   opens, within 4 minutes of a change, every 5 minutes while the app is used, when the phone is back online or the app
   back on screen, and as the app leaves the screen; a connected phone in use is never more than 5 minutes behind. A
   phone with nothing stored fetches the account's progress before its first card, for at most 15 seconds. Phones
   agree by one rule: an answer is kept once and never changed, and for everything else the most recent change wins.
-  Account & data also saves a checksummed file and restores it on another phone. When the progress has not reached
+  Account & data also exports a checksummed file and restores it on another phone. When the progress has not reached
   the account for a week and the learner has studied on 14 days since their last backup, All done offers a backup, at
-  most once a month ([0089](../decisions/0089-a-backup-reminder-on-all-done.md)). Signing out saves what waits and
+  most once a month ([0089](../decisions/0089-a-backup-reminder-on-all-done.md)). With automatic saving on, signing out tries to send pending changes. Signing out
   locks the profile without deleting it.
 - **Usage statistics** ([0011](../decisions/0011-usage-statistics.md),
   [0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)): daily counts of sessions, ratings,

@@ -68,7 +68,7 @@ test.describe('someone new, anywhere but Safari on an iPhone', () => {
     await page.waitForURL('**/welcome');
     await expect(page.getByRole('heading', { name: 'Advanced English, one expression at a time' })).toBeVisible();
     await expect(card(page)).toContainText('in the same breath');
-    await expect(page.getByText('Free. No ads. Your progress goes with you to a new phone.')).toBeVisible();
+    await expect(page.getByText('Free. No ads. Save your progress to continue on another phone.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add to Home Screen' }), 'no install offer here').toHaveCount(0);
 
     // The card turns over like a coin to its meaning and back, as a study card does (0127): a turn of the whole card
@@ -226,7 +226,7 @@ test.describe('someone new in Safari on an iPhone', () => {
     const warning = page.getByRole('dialog', { name: 'Better on your Home Screen' });
     await expect(warning.getByText('In Safari, Fluent can’t remind you to study.', { exact: false })).toBeVisible();
     await expect(
-      warning.getByText('your progress comes along when you sign in there.', { exact: false })
+      warning.getByText('sign in to get the progress saved in your account.', { exact: false })
     ).toBeVisible();
     // Add to Home Screen: the warning goes, and the steps take its place
     await warning.getByRole('button', { name: 'Add to Home Screen' }).click();

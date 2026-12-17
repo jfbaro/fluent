@@ -57,8 +57,14 @@ const dictionary: Dictionary = {
   signInGoogleLead: 'Avec votre compte Google, en un geste.',
   haveInvitationCode: 'J’ai un code d’invitation',
   signInWithEmail: 'Se connecter avec un code par e-mail',
+  accountCardPending: 'Modifications enregistrées sur ce téléphone',
+  accountCardWaiting: 'Enregistré sur ce téléphone. En attente de connexion.',
+  manualOffline: 'Vos progrès sont sur ce téléphone. Une fois en ligne, touchez Enregistrer maintenant.',
+  manualPending: 'Touchez Enregistrer maintenant pour enregistrer les modifications de ce téléphone dans votre compte.',
+  manualFailed:
+    'Vos progrès restent sur ce téléphone. L’enregistrement dans votre compte a échoué. Touchez Enregistrer maintenant pour réessayer.',
   signInPrivacy:
-    'Fluent utilise votre e-mail uniquement pour vous connecter. Votre progression est enregistrée dans votre compte, pour changer de téléphone sans rien perdre.',
+    'Fluent utilise votre adresse e-mail uniquement pour vous connecter. Vous pouvez enregistrer vos progrès dans votre compte et reprendre sur un autre téléphone.',
   emailSignInTitle: 'Connexion par e-mail',
   invitationTitle: 'Code d’invitation',
   invitationLead:
@@ -79,13 +85,13 @@ const dictionary: Dictionary = {
   continueInBrowser: 'Continuer dans le navigateur',
   browserWarningTitle: 'Mieux sur l’écran d’accueil',
   browserWarningSafari:
-    'Dans Safari, Fluent ne peut pas vous rappeler d’étudier. Sur l’écran d’accueil, il s’ouvre comme une app, et votre progression vous suit quand vous vous y connectez.',
+    'Dans Safari, Fluent ne peut pas vous rappeler d’étudier. Depuis l’écran d’accueil, connectez-vous pour retrouver les progrès enregistrés dans votre compte.',
   browserWarningBrowser:
-    'Dans le navigateur, Fluent ne peut pas vous rappeler d’étudier. Sur l’écran d’accueil, il s’ouvre comme une app, et votre progression vous suit quand vous vous y connectez.',
+    'Dans le navigateur, Fluent ne peut pas vous rappeler d’étudier. Depuis l’écran d’accueil, connectez-vous pour retrouver les progrès enregistrés dans votre compte.',
   continueInSafariAnyway: 'Continuer dans Safari quand même',
   continueInBrowserAnyway: 'Continuer dans le navigateur quand même',
   getStarted: 'Commencer',
-  welcomeFreeNote: 'Gratuit. Sans publicité. Votre progression vous suit sur un nouveau téléphone.',
+  welcomeFreeNote: 'Gratuit et sans publicité. Enregistrez vos progrès pour continuer sur un autre téléphone.',
   yourWayTitle: 'À votre façon',
   yourWayLead: 'Deux choix rapides. Vous pourrez les changer plus tard dans Réglages.',
   yourWayLeadOne: 'Un choix rapide. Vous pourrez le changer plus tard dans Réglages.',
@@ -197,7 +203,8 @@ const dictionary: Dictionary = {
   seeOfficialCard: 'Voir la carte officielle',
   deleteExpression: 'Supprimer l’expression',
   deleteTitle: 'Supprimer «\u00a0{term}\u00a0»\u00a0?',
-  deleteBody: 'Cela retire l’expression et votre note de ce téléphone et de votre compte. C’est définitif.',
+  deleteBody:
+    'L’expression et la note seront supprimées de ce téléphone, puis de votre compte au prochain enregistrement. Cette action est irréversible.',
   deleteWithdraws: 'Elle est aussi retirée de l’examen par les éditeurs.',
   deleteFailed: 'Impossible de supprimer cette expression. Rien n’a été modifié.',
   restored: 'Rétablie dans l’étude',
@@ -276,7 +283,7 @@ const dictionary: Dictionary = {
   accountCardSaved: 'Progression enregistrée dans votre compte',
   accountCardNotYet: 'Pas encore enregistrée dans votre compte',
   accountCardOff: 'L’enregistrement automatique est désactivé',
-  accountCardProblem: 'Votre progression n’a pas pu être enregistrée',
+  accountCardProblem: 'Échec de l’enregistrement dans votre compte',
   newPerDayValue: '{n} nouvelles par jour',
   eachDay: 'Chaque jour',
   swiping: 'Gestes',
@@ -367,27 +374,26 @@ const dictionary: Dictionary = {
   studyBackup: 'Sauvegarde de l’étude',
   backupBody:
     'Une sauvegarde est un fichier de votre progression que vous gardez vous-même. Si l’enregistrement automatique est désactivé, faites-en une avant de changer de téléphone.',
-  lastBackup: 'Dernière sauvegarde',
+  lastBackup: 'Dernier export',
   never: 'Jamais',
   accountProgress: 'Enregistrer la progression dans le cloud',
   accountProgressBody:
-    'Votre progression et vos expressions, notes privées comprises, sont enregistrées dans votre compte. Vous changez ainsi de téléphone sans rien perdre. Vos notes privées ne sont qu’à vous\u00a0: l’éditeur ne les voit jamais.',
+    'Ce téléphone conserve vos progrès, vos expressions et vos notes privées. Enregistrez une copie dans votre compte pour continuer sur un autre téléphone. Vous seul pouvez lire vos notes.',
   saveAutomatically: 'Enregistrer automatiquement',
   saveAutomaticallyNote:
-    'Désactivé, votre progression reste uniquement sur ce téléphone jusqu’à ce que vous touchiez Enregistrer maintenant.',
-  lastSaved: 'Dernier enregistrement',
+    'Si vous désactivez cette option, les modifications restent sur ce téléphone jusqu’à ce que vous touchiez Enregistrer maintenant.',
+  lastSaved: 'Dernière mise à jour du compte',
   saveNow: 'Enregistrer maintenant',
   savingNow: 'Enregistrement…',
   accountSaved: 'Votre progression est enregistrée dans votre compte.',
-  accountSaveOffline:
-    'Vous êtes hors ligne. Votre progression sera enregistrée dans votre compte au retour de la connexion.',
+  accountSaveOffline: 'Vos progrès sont sur ce téléphone. Fluent réessaiera dès que vous aurez une connexion.',
   accountSaveSignedOut: 'Reconnectez-vous pour enregistrer votre progression dans votre compte.',
   accountSaveNeedsUpdate:
     'Une partie de la progression de votre compte demande une version plus récente de Fluent. Cherchez les mises à jour dans Réglages › À propos de Fluent.',
   accountSaveFailed:
     'Enregistrement impossible pour l’instant. Votre progression est en sécurité sur ce téléphone, et Fluent réessaie tout seul.',
   restoringProgress: 'Récupération de votre progression…',
-  saveBackup: 'Sauvegarder',
+  saveBackup: 'Enregistrer dans un fichier',
   restoreFromFile: 'Restaurer depuis un fichier',
   signOut: 'Se déconnecter',
   restorePreview:
@@ -395,14 +401,13 @@ const dictionary: Dictionary = {
   restore: 'Restaurer',
   restoreDone: 'Sauvegarde restaurée.',
   backupOfferTitle: 'Gardez une copie de votre progression',
-  backupOfferBody:
-    'Votre progression la plus récente n’existe que sur ce téléphone. Enregistrez une sauvegarde dans vos fichiers ou vos e-mails pour ne jamais la perdre.',
+  backupOfferBody: 'Vous pouvez conserver une copie de vos progrès dans un fichier distinct.',
   signInAgainTitle: 'Reconnectez-vous',
   signInAgainBody:
     'Votre progression reste sur ce téléphone. Reconnectez-vous pour l’enregistrer dans votre compte et recevoir les nouvelles versions de Fluent et les nouveaux enregistrements.',
-  backupSaved: 'Sauvegarde enregistrée.',
+  backupSaved: 'Fichier de sauvegarde prêt.',
   restoreFailed: 'Impossible de restaurer cette sauvegarde. Rien n’a été modifié.',
-  backupFailed: 'Impossible de créer le fichier de sauvegarde. Réessayez.',
+  backupFailed: 'Impossible d’exporter le fichier. Réessayez.',
   restoreWrongAccount: 'Cette sauvegarde appartient à un autre compte.',
   restoreInvalid: 'Ce fichier n’est pas une sauvegarde Fluent valide.',
   signOutTitle: 'Se déconnecter de Fluent\u00a0?',

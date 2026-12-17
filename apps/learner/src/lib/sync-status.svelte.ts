@@ -6,6 +6,7 @@
 import type { SyncEngine, SyncHost, SyncProblem } from './progress-sync.ts';
 
 class SyncStatus {
+  pending = $state(false);
   running = $state(false);
   lastSyncedAt = $state<number | null>(null);
   problem = $state<SyncProblem>(null);
@@ -24,7 +25,12 @@ export function startSync(host: Omit<SyncHost, 'report'>): Promise<SyncEngine | 
   const starting = import('./progress-sync.ts').then(
     ({ SyncEngine }) => {
       if (engine !== starting) return null;
-      const started = new SyncEngine({ ...host, report: (r) => Object.assign(syncStatus, r) });
+      const started = new SyncEngine({
+        ...host,
+        report: (r) => {
+          if (engine === starting) Object.assign(syncStatus, r);
+        }
+      });
       started.start();
       return started;
     },
@@ -40,7 +46,7 @@ export function stopSync(): void {
   engine = null;
   engineDb = null;
   void stopping?.then((e) => e?.stop());
-  Object.assign(syncStatus, { running: false, lastSyncedAt: null, problem: null });
+  Object.assign(syncStatus, { running: false, pending: false, lastSyncedAt: null, problem: null });
 }
 
 /** Sync now: one round with automatic sync on or off. False when it failed or sync is not running. */
