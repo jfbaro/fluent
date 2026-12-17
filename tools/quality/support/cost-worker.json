@@ -1,0 +1,8 @@
+{
+  "name": "fluent-local-cost",
+  "compatibility_date": "2026-12-10",
+  "d1_databases": [
+    { "binding": "DB", "database_name": "local-fixture", "database_id": "00000000-0000-0000-0000-000000000000" }
+  ],
+  "r2_buckets": [{ "binding": "OBJECTS", "bucket_name": "local-fixture" }]
+}

@@ -1,0 +1,362 @@
+{
+  "first sign-in and offline install": {
+    "observed": {
+      "rowsRead": 29,
+      "rowsWritten": 25,
+      "r2Reads": 56,
+      "r2Writes": 0,
+      "requests": 62,
+      "cpuMs": 359
+    },
+    "limit": {
+      "rowsRead": 35,
+      "rowsWritten": 28,
+      "r2Reads": 60,
+      "r2Writes": 0,
+      "requests": 66,
+      "cpuMs": 1795
+    }
+  },
+  "study and save": {
+    "observed": {
+      "rowsRead": 7,
+      "rowsWritten": 5,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 1,
+      "cpuMs": 16
+    },
+    "limit": {
+      "rowsRead": 7,
+      "rowsWritten": 5,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 1,
+      "cpuMs": 80
+    }
+  },
+  "return and check for an update": {
+    "observed": {
+      "rowsRead": 1,
+      "rowsWritten": 0,
+      "r2Reads": 3,
+      "r2Writes": 0,
+      "requests": 3,
+      "cpuMs": 18
+    },
+    "limit": {
+      "rowsRead": 2,
+      "rowsWritten": 0,
+      "r2Reads": 4,
+      "r2Writes": 0,
+      "requests": 4,
+      "cpuMs": 90
+    }
+  },
+  "open Library": {
+    "observed": {
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 0,
+      "cpuMs": 0
+    },
+    "limit": {
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 0,
+      "cpuMs": 0
+    }
+  },
+  "open Progress": {
+    "observed": {
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 0,
+      "cpuMs": 0
+    },
+    "limit": {
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 0,
+      "cpuMs": 0
+    }
+  },
+  "open Listen": {
+    "observed": {
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 0,
+      "cpuMs": 0
+    },
+    "limit": {
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 0,
+      "cpuMs": 0
+    }
+  },
+  "open Settings": {
+    "observed": {
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 0,
+      "cpuMs": 0
+    },
+    "limit": {
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 0,
+      "cpuMs": 0
+    }
+  },
+  "open Study": {
+    "observed": {
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 0,
+      "cpuMs": 0
+    },
+    "limit": {
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 0,
+      "cpuMs": 0
+    }
+  },
+  "play audio": {
+    "observed": {
+      "rowsRead": 2,
+      "rowsWritten": 0,
+      "r2Reads": 1,
+      "r2Writes": 0,
+      "requests": 1,
+      "cpuMs": 6
+    },
+    "limit": {
+      "rowsRead": 2,
+      "rowsWritten": 0,
+      "r2Reads": 1,
+      "r2Writes": 0,
+      "requests": 1,
+      "cpuMs": 60
+    }
+  },
+  "seek audio": {
+    "observed": {
+      "rowsRead": 2,
+      "rowsWritten": 0,
+      "r2Reads": 2,
+      "r2Writes": 0,
+      "requests": 1,
+      "cpuMs": 7
+    },
+    "limit": {
+      "rowsRead": 2,
+      "rowsWritten": 0,
+      "r2Reads": 2,
+      "r2Writes": 0,
+      "requests": 1,
+      "cpuMs": 60
+    }
+  },
+  "offline relaunch and study": {
+    "observed": {
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 0,
+      "cpuMs": 0
+    },
+    "limit": {
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 0,
+      "cpuMs": 0
+    }
+  },
+  "reconnect and sync": {
+    "observed": {
+      "rowsRead": 10,
+      "rowsWritten": 4,
+      "r2Reads": 1,
+      "r2Writes": 0,
+      "requests": 2,
+      "cpuMs": 24
+    },
+    "limit": {
+      "rowsRead": 12,
+      "rowsWritten": 8,
+      "r2Reads": 2,
+      "r2Writes": 0,
+      "requests": 4,
+      "cpuMs": 120
+    }
+  },
+  "backup and restore file": {
+    "observed": {
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "r2Reads": 1,
+      "r2Writes": 0,
+      "requests": 1,
+      "cpuMs": 5
+    },
+    "limit": {
+      "rowsRead": 2,
+      "rowsWritten": 0,
+      "r2Reads": 4,
+      "r2Writes": 0,
+      "requests": 4,
+      "cpuMs": 60
+    }
+  },
+  "admin overview": {
+    "observed": {
+      "rowsRead": 2003,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 1,
+      "cpuMs": 10
+    },
+    "limit": {
+      "rowsRead": 2003,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 1,
+      "cpuMs": 60
+    }
+  },
+  "admin users": {
+    "observed": {
+      "rowsRead": 1002,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 1,
+      "cpuMs": 8
+    },
+    "limit": {
+      "rowsRead": 1002,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 1,
+      "cpuMs": 60
+    }
+  },
+  "admin submissions": {
+    "observed": {
+      "rowsRead": 4,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 1,
+      "cpuMs": 6
+    },
+    "limit": {
+      "rowsRead": 4,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 1,
+      "cpuMs": 60
+    }
+  },
+  "admin security": {
+    "observed": {
+      "rowsRead": 8,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 1,
+      "cpuMs": 13
+    },
+    "limit": {
+      "rowsRead": 8,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 1,
+      "cpuMs": 65
+    }
+  },
+  "admin publications": {
+    "observed": {
+      "rowsRead": 3,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 1,
+      "cpuMs": 4
+    },
+    "limit": {
+      "rowsRead": 3,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 1,
+      "cpuMs": 60
+    }
+  },
+  "admin usage": {
+    "observed": {
+      "rowsRead": 1004,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 1,
+      "cpuMs": 11
+    },
+    "limit": {
+      "rowsRead": 1004,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 1,
+      "cpuMs": 60
+    }
+  },
+  "admin health": {
+    "observed": {
+      "rowsRead": 3,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 1,
+      "cpuMs": 6
+    },
+    "limit": {
+      "rowsRead": 3,
+      "rowsWritten": 0,
+      "r2Reads": 0,
+      "r2Writes": 0,
+      "requests": 1,
+      "cpuMs": 60
+    }
+  }
+}

@@ -350,10 +350,10 @@ export async function signIn(
   page: Page,
   email: string,
   sentCode = loggedCode(email),
-  { httpCache = false } = {}
+  { httpCache = false, origin = BASE } = {}
 ): Promise<void> {
   await fakeHumanCheck(page.context(), { route: !httpCache });
-  await page.goto(`${BASE}/`);
+  await page.goto(`${origin}/`);
   await toSignIn(page);
   await toCodeSignIn(page);
   await page.fill('#email', email);
