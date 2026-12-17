@@ -196,6 +196,7 @@ export const en = {
   undoFailed: 'Couldn’t undo that. Try again.',
   changeFailed: 'Couldn’t save that change. Nothing was changed.',
   emptyMine: 'Expressions you add appear here.',
+  addAnExpression: 'Add an expression',
   emptyHidden: 'Cards you hide appear here.',
   nextReview: 'Next review {when}',
   notStudied: 'Not studied yet',
@@ -219,6 +220,8 @@ export const en = {
   restored: 'Restored to study',
 
   addExpression: 'Add expression',
+  editExpression: 'Edit expression',
+  editKeepsSent: 'Your changes stay with you. The editor keeps the version you sent.',
   save: 'Save',
   expression: 'Expression',
   addMeaning: 'Add a meaning',
@@ -229,10 +232,14 @@ export const en = {
   sharedWithEditor:
     'Sent to the editor. If it meets Fluent’s standards, it joins the official list with translations, examples and audio, and its page will tell you. The editor never sees your private note.',
   alreadyInFluent: 'Already in Fluent',
+  similarExpressions: 'Similar expressions',
+  ownVersionNote: 'You can still save your own version, with your own meaning.',
   meaningNeeded: 'Add a meaning to study this expression.',
 
   progress: 'Progress',
-  estimatedRecall: 'Estimated recall',
+  estimatedRecallToday: 'Estimated recall today',
+  estimateNote: 'How many of the cards you have studied you would probably recall right now.',
+  activityInPeriod: 'Activity in the period',
   ofCards: 'of {n} cards',
   upCards: 'Up {n} cards in {days}\u00a0days',
   downCards: 'Down {n} cards in {days}\u00a0days',
@@ -275,13 +282,13 @@ export const en = {
   dueNextWeekNone: 'Nothing due in the next 7\u00a0days',
   hardestForYou: 'Hardest for you',
   hardestLead: 'The ones you missed most lately, hardest first.',
-  yourLevel: 'Your level',
+  newCardDifficulty: 'New card difficulty',
   levelBasic: 'Basic',
   levelMedium: 'Medium',
   levelDifficult: 'Difficult',
   levelVeryDifficult: 'Very difficult',
-  levelFinding: 'Finding your level: {n} of {total} new cards',
-  levelFollowed: 'New cards follow your level',
+  levelFinding: 'Adjusting to your answers: {n} of {total} new cards',
+  levelAdjusted: 'Adjusted by your first answer to each new card',
 
   settings: 'Settings',
   learning: 'Learning',
@@ -349,7 +356,8 @@ export const en = {
   translateTo: 'Translate to',
   dontTranslate: 'Don’t translate',
   translationAssistance: 'Translation assistance',
-  translationAssistanceNote: 'Adds Translate to the back of every card. Each card still starts in English.',
+  translationAssistanceNote:
+    'On catalog cards, tap Translate to switch languages, and tap it again to return to English.',
 
   preferredAccent: 'Preferred accent',
   ukNote:
