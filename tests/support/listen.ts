@@ -3,7 +3,13 @@
  * (tools/audio/fixture-recordings.mjs); a learner's listening list is made by saving missed ratings for some of them
  * straight into the account database on the phone.
  */
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+
+/** Stay on the player. The other button, Pause and go back, leaves it (0187). */
+export async function pauseOnPlayer(page: Page) {
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+}
 
 /** Catalog cards that have test recordings, in catalog order */
 export async function recordedCards(page: Page): Promise<string[]> {

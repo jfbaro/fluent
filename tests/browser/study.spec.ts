@@ -10,6 +10,7 @@ import type { Page } from '@playwright/test';
 import { seedDemoHistory } from '../support/demo-history.ts';
 import {
   accountRecords,
+  askToHide,
   cardAtRest,
   comeBackAfter,
   finishSession,
@@ -1349,26 +1350,25 @@ test.describe('keyboard and Undo', () => {
 });
 
 test.describe('hiding', () => {
-  test('Hide card asks first on either face; Cancel keeps the card, and hiding gives no rating', async ({
-    learner: { page }
-  }) => {
-    const term = await heroText(page);
-    await page.getByRole('button', { name: 'Hide card' }).click();
-    const sheet = page.locator('dialog[open]');
-    // The question names the card, which may be turned to its back under the sheet (design audit E07)
-    await expect(sheet.getByRole('heading', { name: `Hide “${term}”?` })).toBeVisible();
-    await expect(sheet).toContainText('You can restore it in Library › Hidden.');
-    await sheet.getByRole('button', { name: 'Cancel' }).click();
-    await expect(sheet).toHaveCount(0);
-    expect(await heroText(page)).toBe(term);
-    await showMeaning(page);
-    await page.getByRole('button', { name: 'Hide card' }).click();
-    await page.locator('dialog[open] .btn-primary').click();
-    await expect(toast(page)).toContainText('Card hidden');
-    expect(await heroText(page)).not.toBe(term);
-    await expectCount(page, 0, 9);
-    expect(await accountRecords(page, 'reviews'), 'hiding never records a rating').toEqual([]);
-  });
+  test(
+    'Hide card asks first on either face; Cancel keeps the card, and hiding gives no rating (R222)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      const term = await heroText(page);
+      const sheet = await askToHide(page, term);
+      await expect(sheet).toContainText('You can restore it in Library › Hidden.');
+      await sheet.getByRole('button', { name: 'Cancel' }).click();
+      await expect(sheet).toHaveCount(0);
+      expect(await heroText(page)).toBe(term);
+      await showMeaning(page);
+      const backSheet = await askToHide(page, term);
+      await backSheet.locator('.btn-primary').click();
+      await expect(toast(page)).toContainText('Card hidden');
+      expect(await heroText(page)).not.toBe(term);
+      await expectCount(page, 0, 9);
+      expect(await accountRecords(page, 'reviews'), 'hiding never records a rating').toEqual([]);
+    }
+  );
 
   test('Undo after hiding brings the card back on the face it was hidden from', async ({ learner: { page } }) => {
     for (const face of ['question', 'answer'] as const) {

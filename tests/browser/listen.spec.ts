@@ -25,6 +25,7 @@ import {
   cardTerms,
   failingRecordings,
   mediaTrace,
+  pauseOnPlayer,
   playbackRate,
   recordedCards,
   saveMisses,
@@ -197,42 +198,46 @@ test.describe('playing', () => {
     }
   );
 
-  test('Previous, Next, the list sheet and Pause move between expressions', async ({ learner: { page } }) => {
-    await openListen(page);
-    await page.getByRole('button', { name: 'Play my list' }).click();
-    await page.getByRole('button', { name: 'Skip intro' }).click();
-    await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+  test(
+    'Previous, Next, the list sheet and Pause move between expressions (R223)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await openListen(page);
+      await page.getByRole('button', { name: 'Play my list' }).click();
+      await page.getByRole('button', { name: 'Skip intro' }).click();
+      await expect(page.getByText('1 of 12 expressions')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Pause', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Next expression' }).click();
-    await expect(page.getByText('2 of 12 expressions')).toBeVisible();
-    // Paused stays paused.
-    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Previous expression' }).click();
-    await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+      await pauseOnPlayer(page);
+      await expect(page).toHaveURL(/\/listen\/player$/);
+      await page.getByRole('button', { name: 'Next expression' }).click();
+      await expect(page.getByText('2 of 12 expressions')).toBeVisible();
+      // Paused stays paused.
+      await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+      await page.getByRole('button', { name: 'Previous expression' }).click();
+      await expect(page.getByText('1 of 12 expressions')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Listening list' }).click();
-    const sheet = page.getByRole('dialog');
-    await expect(sheet.getByRole('listitem')).toHaveCount(12);
-    await expect(sheet.locator('[aria-current="true"]')).toContainText('1');
-    await sheet.getByRole('listitem').nth(11).getByRole('button').click();
-    await expect(page.getByText('12 of 12 expressions')).toBeVisible();
+      await page.getByRole('button', { name: 'Listening list' }).click();
+      const sheet = page.getByRole('dialog');
+      await expect(sheet.getByRole('listitem')).toHaveCount(12);
+      await expect(sheet.locator('[aria-current="true"]')).toContainText('1');
+      await sheet.getByRole('listitem').nth(11).getByRole('button').click();
+      await expect(page.getByText('12 of 12 expressions')).toBeVisible();
 
-    // The expressions before the one playing are marked as played in this pass.
-    await page.getByRole('button', { name: 'Listening list' }).click();
-    await expect(sheet.locator('.played')).toHaveCount(11);
-    await page.keyboard.press('Escape');
+      // The expressions before the one playing are marked as played in this pass.
+      await page.getByRole('button', { name: 'Listening list' }).click();
+      await expect(sheet.locator('.played')).toHaveCount(11);
+      await page.keyboard.press('Escape');
 
-    // Next on the last expression starts the next pass at once: the list never ends (decision 0071).
-    await page.getByRole('button', { name: 'Next expression' }).click();
-    await expect(page.getByText(/^(Introduction|1 of 12 expressions)$/)).toBeVisible();
-    await page.getByRole('button', { name: 'Listening list' }).click();
-    await expect(sheet.locator('.played')).toHaveCount(0);
-    // Counted (decision 0064): one pass started by the learner and one played to its end.
-    await expect.poll(() => localCount(page, 'listen.finished')).toBe(1);
-    expect(await localCount(page, 'listen.started')).toBe(1);
-  });
+      // Next on the last expression starts the next pass at once: the list never ends (decision 0071).
+      await page.getByRole('button', { name: 'Next expression' }).click();
+      await expect(page.getByText(/^(Introduction|1 of 12 expressions)$/)).toBeVisible();
+      await page.getByRole('button', { name: 'Listening list' }).click();
+      await expect(sheet.locator('.played')).toHaveCount(0);
+      // Counted (decision 0064): one pass started by the learner and one played to its end.
+      await expect.poll(() => localCount(page, 'listen.finished')).toBe(1);
+      expect(await localCount(page, 'listen.started')).toBe(1);
+    }
+  );
 
   test('a pass played to its end starts the next one by itself, with the missed expressions heard by then', async ({
     learner: { page }

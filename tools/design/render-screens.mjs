@@ -16,6 +16,8 @@ import {
   ENGLISH_AND_PORTUGUESE,
   PHONE,
   ROOT,
+  askToHide,
+  heroText,
   chromiumLaunchOptions,
   codeCount,
   fakeHumanCheck,
@@ -25,7 +27,7 @@ import {
   speaks,
   wait
 } from '../../tests/support/fluent.ts';
-import { recordedCards, saveMisses } from '../../tests/support/listen.ts';
+import { pauseOnPlayer, recordedCards, saveMisses } from '../../tests/support/listen.ts';
 import { INSTALL_SCREENSHOTS, INSTALL_SCREENSHOT_SIZE } from './install-screenshots.mjs';
 import { launchFile } from './launch-screens.mjs';
 import { loadSharp } from './sharp.mjs';
@@ -127,8 +129,7 @@ async function studyScreens() {
   await shot('06-left-swipe-missed-it');
   await release();
   // Hide card asks first
-  await page.click('article.card button.slot-down');
-  await page.waitForSelector('dialog[open] >> text=Hide this card?');
+  await askToHide(page, await heroText(page));
   await shot('07-hide-confirmation');
   await page.click('dialog[open] >> text=Cancel');
 }
@@ -318,7 +319,7 @@ for (const scheme of ['light', 'dark']) {
   await p.getByRole('button', { name: 'Hear meaning now' }).click();
   await p.locator('.example').waitFor();
   await snap('21-listen-meaning', 250);
-  await p.getByRole('button', { name: 'Pause' }).click();
+  await pauseOnPlayer(p);
   // Two expressions on, so the list shows the ones played in this pass.
   await p.getByRole('button', { name: 'Next expression' }).click();
   await p.getByRole('button', { name: 'Next expression' }).click();
