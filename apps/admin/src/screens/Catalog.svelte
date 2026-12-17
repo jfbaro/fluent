@@ -61,20 +61,26 @@
   const found = $derived(catalog ? searchCards(catalog.cards, query) : []);
   const shown = $derived(found.slice(0, limit));
 
-  /** A new search starts again from the first page */
+  /**
+   * A new search starts again from the first page, and closes the card it leaves out, so its details never sit beside
+   * results they do not belong to (R143)
+   */
   function search(text: string) {
     query = text;
     limit = PAGE_SIZE;
+    if (selected && !found.some((c) => c.i === selected?.i)) selected = null;
   }
   const clips = $derived(
     catalog ? Object.values(catalog.audio).reduce((n, slots) => n + Object.keys(slots).length, 0) : 0
   );
 
-  $effect(() => {
+  function load() {
     loadCatalog()
       .then((c) => (catalog = c))
-      .catch(fail);
-  });
+      .catch((err) => fail(err, load));
+  }
+
+  $effect(load);
 </script>
 
 <PageHeader

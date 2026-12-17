@@ -7,7 +7,7 @@
 
 <header class="page-head">
   <div>
-    <h1 class="page-title">{title}</h1>
+    <h1 class="page-title" tabindex="-1">{title}</h1>
     {#if lead}<p class="page-lead">{lead}</p>{/if}
   </div>
   {#if actions}<div class="actions">{@render actions()}</div>{/if}

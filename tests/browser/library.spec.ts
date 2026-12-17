@@ -276,8 +276,13 @@ test('sharing with the editor: queued, with editor, then the admin’s decision 
   expect(JSON.stringify(list)).not.toContain('never leaves the phone');
   await admin.page.goto('/admin/#submissions');
   await admin.page.reload();
+  // A decision cannot be taken back, so it asks first and says accepting publishes nothing (0185)
+  let question = '';
+  admin.page.once('dialog', (d) => ((question = d.message()), void d.accept()));
   await admin.page.locator('li', { hasText: term }).getByRole('button', { name: 'Accept' }).click();
   await expect(admin.page.getByText(`“${term}” marked accepted.`)).toBeVisible();
+  expect(question).toContain(`Accept “${term}”?`);
+  expect(question).toContain('publish a release');
   await page.reload();
   await page.waitForSelector('.meta');
   await expect(page.locator('.meta')).toContainText('Accepted', { timeout: 15_000 });
