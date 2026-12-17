@@ -17,7 +17,7 @@
     'pt-BR': ['Copiar ID', 'Copiado', 'Selecione o ID e copie.'],
     es: ['Copiar ID', 'Copiado', 'Selecciona el ID y cópialo.'],
     fr: ['Copier l’identifiant', 'Copié', 'Sélectionnez l’identifiant et copiez-le.']
-  };
+  } as const;
   const [copy, copied, manual] = labels[document.documentElement.lang as keyof typeof labels] ?? labels.en;
   let copyStatus = $state('');
   let opener: HTMLButtonElement;
