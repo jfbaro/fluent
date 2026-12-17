@@ -593,7 +593,6 @@ const dictionary: Dictionary = {
   pauseList: 'Pause',
   pauseAndGoBack: 'Mettre en pause et revenir',
   skipIntro: 'Passer l’introduction',
-  replayInstructions: 'Réécouter les instructions',
   restartExpression: 'Reprendre l’expression au début',
   listenPlayed: 'Écoutée',
   listenMoreAfter: '{n} de plus après celles-ci',

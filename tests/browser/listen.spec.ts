@@ -283,6 +283,40 @@ test.describe('playing', () => {
     await expect(rows.nth(2)).toContainText(terms[2]!);
   });
 
+  test(
+    'the two Listen menus show only three values and one checkmark (R227)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await openListen(page);
+      await page.getByRole('button', { name: 'Play my list' }).click();
+      await page.getByRole('button', { name: 'Skip intro' }).click();
+      await expect(page.locator('.hero')).toBeVisible();
+      await pauseOnPlayer(page);
+      for (const [name, choices, current] of [
+        ['10 s to think', ['5 s', '10 s', '15 s'], '10 s'],
+        ['Speed 1×', ['0.5×', '0.75×', '1×'], '1×']
+      ] as const) {
+        const control = page.getByRole('button', { name, exact: true });
+        await control.tap();
+        const menu = page.getByRole('menu');
+        await expect(menu).toBeVisible();
+        await expect(menu.locator('button')).toHaveText([...choices], { timeout: 1500 });
+        const selected = menu.getByRole('menuitemradio', { checked: true });
+        await expect(selected).toHaveText(current);
+        await expect(selected.locator('svg')).toHaveCount(1);
+        await expect(menu.locator('svg')).toHaveCount(1);
+        await expect(selected).toBeFocused();
+        await expect(selected).toHaveCSS('outline-style', 'none');
+        await page.keyboard.press('Home');
+        await expect(menu.getByRole('menuitemradio').first()).toBeFocused();
+        await expect(menu.getByRole('menuitemradio').first()).toHaveCSS('outline-style', 'solid');
+        await page.keyboard.press('Escape');
+        await expect(control).toBeFocused();
+      }
+    }
+  );
+
   test('the value menu stays next to its control, checks the current value and returns focus', async ({
     learner: { page }
   }) => {
@@ -339,7 +373,7 @@ test.describe('playing', () => {
   });
 
   test(
-    'each of the two buttons in the player opens only its own choice, and a Close button leaves it (R169)',
+    'each player menu shows only its own choice and can be dismissed on a short screen (R169)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       // A phone with a short screen: a sheet with every choice left no strip of backdrop to tap, and no way out
@@ -355,7 +389,8 @@ test.describe('playing', () => {
       for (const other of ['Time to think', 'Guidance', 'Missed expressions', 'Replay instructions']) {
         await expect(sheet.getByText(other)).toHaveCount(0);
       }
-      await sheet.getByRole('menuitem', { name: 'Close' }).click();
+      await expect(sheet.getByRole('menuitem')).toHaveCount(0);
+      await page.touchscreen.tap(12, 96);
       await expect(page.getByRole('menu')).toHaveCount(0);
       await expect(page).toHaveURL(/\/listen\/player$/);
 
@@ -363,8 +398,9 @@ test.describe('playing', () => {
       const wait = page.getByRole('menu', { name: 'Time to think' });
       await expect(wait.getByRole('menuitemradio', { name: '15 s', exact: true })).toBeVisible();
       await expect(wait.getByText('Playback speed')).toHaveCount(0);
-      await expect(wait.getByRole('menuitem', { name: 'Replay instructions' })).toBeVisible();
-      await wait.getByRole('menuitem', { name: 'Close' }).click();
+      await expect(wait.getByRole('menuitem')).toHaveCount(0);
+      await wait.getByRole('menuitemradio', { checked: true }).tap();
+      await expect(page.getByRole('button', { name: '10 s to think' })).toBeFocused();
       await expect(page.getByRole('menu')).toHaveCount(0);
       await expect(page.getByText('1 of 12 expressions')).toBeVisible();
     }

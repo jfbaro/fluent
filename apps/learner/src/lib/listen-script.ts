@@ -237,22 +237,6 @@ export function buildScript(input: ScriptInput): Script {
   return { opening, tracks, closing };
 }
 
-/** "Replay instructions" from the player's options: how it works and the current wait, no claim about order */
-export function instructions(think: ThinkSeconds, has: (cue: string) => boolean): Piece[] {
-  const cues = [
-    'instruction.how',
-    'instruction.inEnglish',
-    'instruction.recall',
-    'instruction.sequence',
-    'instruction.handsFree',
-    waitCue(think)
-  ].filter(has);
-  return cues.flatMap((cue): Piece[] => [
-    { kind: 'cue', cue, phase: 'opening' },
-    { kind: 'beat', ms: GAP.sentence, phase: 'opening' }
-  ]);
-}
-
 /**
  * Recorded for the ten-expression list of decision 0050 and no longer said by a pass (decision 0071): the hello before
  * the welcome, "the hardest come last", the halfway and hardest landmarks and the goodbyes. They stay in the recording
