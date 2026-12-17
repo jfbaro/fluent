@@ -127,14 +127,19 @@ test.describe('Settings', () => {
       .toEqual([{ title: 'Fluent', text: LINE, url: 'https://fluent.barolab.dev/' }]);
   });
 
-  test('without a share sheet, Share Fluent copies the address and says so', async ({ context, learner: { page } }) => {
-    await fakePhone(context, false);
-    await page.goto('/settings');
-    await page.getByRole('button', { name: 'Share Fluent' }).click();
-    await expect(page.getByRole('status').getByText('Link copied')).toBeVisible();
-    expect((await recorded(page)).copied).toEqual([ADDRESS]);
-    await expect.poll(() => localCount(page, 'share.copied')).toBe(1);
-  });
+  test(
+    'without a share sheet, Share Fluent copies the address and says so (R200)',
+    { tag: '@regression' },
+    async ({ context, learner: { page } }) => {
+      await fakePhone(context, false);
+      await page.goto('/settings');
+      await page.getByRole('button', { name: 'Share Fluent' }).click();
+      await expect(page.getByRole('status').getByText('Link copied')).toBeVisible();
+      await expect(page.locator('[role=status] [role=status], [role=status] [aria-live]')).toHaveCount(0);
+      expect((await recorded(page)).copied).toEqual([ADDRESS]);
+      await expect.poll(() => localCount(page, 'share.copied')).toBe(1);
+    }
+  );
 });
 
 test('Report an issue opens a new GitHub issue with this phone’s release and browser filled in', async ({

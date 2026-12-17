@@ -26,7 +26,7 @@
   }
 </script>
 
-<div class="host" aria-live="polite" aria-atomic="true">
+<div class="host" role="status" aria-atomic="true">
   {#if message}
     {#key message.id}
       <div class="toast" class:compact={message.action?.compact}>
