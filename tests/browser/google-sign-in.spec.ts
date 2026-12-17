@@ -205,26 +205,30 @@ test.describe('sign in with Google', () => {
     expect(await userRow(fresh, admin.call)).toBeUndefined();
   });
 
-  test('the kind no speaks the browser’s language, and English for any other', async ({ browser, admin }) => {
-    await setSignUp(admin.call, 'paused');
-    for (const [locale, title, existing] of [
-      ['pt-BR', 'Novos cadastros estão pausados', 'Já usa o Fluent?'],
-      ['es-MX', 'Los registros nuevos están en pausa', '¿Ya usas Fluent?'],
-      ['fr-CA', 'Les inscriptions sont en pause', 'Vous utilisez déjà Fluent'],
-      ['de-DE', 'New sign-ups are paused', 'Already use Fluent?']
-    ] as const) {
-      const ctx = await browser.newContext({ locale });
-      const page = await ctx.newPage();
-      await page.goto('/sign-in');
-      await page.locator('button.google').click();
-      await chooseAccount(page, uniqueEmail(`google-paused-${locale}`));
-      await expect(page.getByRole('heading', { name: title })).toBeVisible();
-      await expect(page.getByText(existing, { exact: false })).toBeVisible();
-      // A plain no, with no joke (decision 0188)
-      await expect(page.getByText('rain', { exact: false })).toHaveCount(0);
-      await ctx.close();
+  test(
+    'paused sign-ups use the browser language and fall back to English (R219)',
+    { tag: '@regression' },
+    async ({ browser, admin }) => {
+      await setSignUp(admin.call, 'paused');
+      for (const [locale, title, existing] of [
+        ['pt-BR', 'Novos cadastros estão pausados', 'Já usa o Fluent?'],
+        ['es-MX', 'Los registros nuevos están en pausa', '¿Ya usas Fluent?'],
+        ['fr-CA', 'Les inscriptions sont en pause', 'Vous utilisez déjà Fluent'],
+        ['de-DE', 'New sign‑ups are paused', 'Already use Fluent?']
+      ] as const) {
+        const ctx = await browser.newContext({ locale });
+        const page = await ctx.newPage();
+        await page.goto('/sign-in');
+        await page.locator('button.google').click();
+        await chooseAccount(page, uniqueEmail(`google-paused-${locale}`));
+        await expect(page.getByRole('heading', { name: title })).toBeVisible();
+        await expect(page.getByText(existing, { exact: false })).toBeVisible();
+        // A plain no, with no joke (decision 0188)
+        await expect(page.getByText('rain', { exact: false })).toHaveCount(0);
+        await ctx.close();
+      }
     }
-  });
+  );
 
   test('a blocked account cannot sign in with Google', async ({ learner, browser, admin }) => {
     const { id } = (await userRow(learner.email, admin.call))!;
