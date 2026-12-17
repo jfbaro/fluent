@@ -1090,7 +1090,7 @@ test(
   { tag: '@regression' },
   async ({ learner: { page } }) => {
     await page.goto('/settings/appearance');
-    const radios = page.locator('.screen [role=radiogroup] [role=radio]');
+    const radios = page.locator('.screen [role=radiogroup]').first().getByRole('radio');
     await expect(radios.first()).toBeVisible();
     const chosen = async () =>
       radios.evaluateAll((all) => all.findIndex((r) => r.getAttribute('aria-checked') === 'true'));
