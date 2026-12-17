@@ -189,6 +189,11 @@
   /** The heading and answer need more room than the card has, so they scroll under a fade */
   let readingScrolls = $state(false);
   let scrollTogether = $state(false);
+  let tapStep = $state(0);
+
+  function suggestTap(action: Action): boolean {
+    return tapStep === tipStep && !SIDE_EXITS.includes(exitOf(layout, action));
+  }
 
   /** Measured when the reading area or its content changes size, and each time the first tip's front is fitted */
   function measureReading(): void {
@@ -202,6 +207,10 @@
     const title = readingEl.querySelector<HTMLElement>(':root[data-large-text] .head .hero');
     scrollTogether = available < Math.max(4 * em, (title?.offsetHeight ?? 0) + 3 * em);
     readingScrolls = scrollTogether || readingEl.scrollHeight > readingEl.clientHeight + 1;
+    // A shorter tap hint can make the card fit again. Keep it for this
+    // step so the two wordings never switch back and forth as the available room changes.
+    // The next tip can arrive while the old answer is still leaving.
+    if (!animating && (readingScrolls || tapStep !== tipStep)) tapStep = readingScrolls ? tipStep : 0;
   }
 
   $effect(() => {
@@ -808,11 +817,13 @@
         <div class="foot">
           {#if tipStep === 2}
             <CoachTip
-              text={t('tipBack', {
-                knewSide: directionName(exitOf(layout, 'knew')),
-                missedSide: directionName(exitOf(layout, 'missed'))
-              })}
-              bold={{ knew: t('knewIt') }}
+              text={suggestTap('knew') || suggestTap('missed')
+                ? t('tipBackTap')
+                : t('tipBack', {
+                    knewSide: directionName(exitOf(layout, 'knew')),
+                    missedSide: directionName(exitOf(layout, 'missed'))
+                  })}
+              bold={{ knew: t('knewIt'), missed: t('missedIt') }}
               step={2}
               total={3}
               point="down"
@@ -821,7 +832,9 @@
           {/if}
           {#if tipStep === 3}
             <CoachTip
-              text={t('tipHeart', { heartSide: directionName(exitOf(layout, 'known')) })}
+              text={suggestTap('known')
+                ? t('tipHeartTap')
+                : t('tipHeart', { heartSide: directionName(exitOf(layout, 'known')) })}
               bold={{ heart: t('knowItByHeart') }}
               step={3}
               total={3}
@@ -1304,6 +1317,10 @@
   }
   .slot :global(svg) {
     flex: none;
+  }
+  /* Leave the space so that the two tap targets and their labels stay put. */
+  .text-scrolls .slot :global(svg) {
+    visibility: hidden;
   }
   /* An empty twin of the arrow on the other side, so the name stands on the card's middle line and up and down line up */
   .slot::after {

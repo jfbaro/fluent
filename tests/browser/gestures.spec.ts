@@ -26,11 +26,18 @@ const IPHONE_UA =
 const settle = () => wait(600);
 const coach = (page: Page) => page.locator('article.card .coach');
 
-test.describe('the guided first card', () => {
+test.describe('the guided first card on a whole phone', () => {
+  test.use({ viewport: WHOLE_IPHONE_15 });
+
   test('the first card guides in three short tips instead of a tour, and Show tips brings them back', async ({
     learner: { page }
   }) => {
     await expect(page.locator('dialog[open]'), 'no tour to close first').toHaveCount(0);
+    // A random long expression can legitimately scroll and teach the tap instead (R204).
+    await addExpression(page, 'step up', 'Take responsibility');
+    await addExpression(page, 'opt in', 'Choose to join');
+    await page.goto('/');
+    await expect(page.locator('article.card .hero')).toHaveText(/^(step up|opt in)$/);
     await expect(coach(page)).toContainText('Try to remember what this expression means. Then tap the card to check.');
     await expect(coach(page)).toContainText('1 of 3');
     await expect(page.locator('article.card .pad'), 'the answers wait, quieter, while it says to tap').toHaveCSS(
@@ -47,6 +54,7 @@ test.describe('the guided first card', () => {
     await page.locator('article.card button.rating-right').click();
     await expect(page.locator('.toast')).toContainText('Knew it');
     await settle();
+    await expect(page.locator('article.card')).not.toHaveClass(/text-scrolls/);
     await expect(coach(page)).toContainText('Already mastered it? Tap Mastered or swipe up');
     await expect(coach(page)).toContainText('3 of 3');
     await showMeaning(page);
@@ -58,7 +66,9 @@ test.describe('the guided first card', () => {
     await page.locator('dialog[open]').getByText('Show tips').click();
     await expect(coach(page)).toContainText('1 of 3');
   });
+});
 
+test.describe('the guided first card', () => {
   test(
     'on a small phone the first tip, scrolled to its end, stays clear of the fade at the card’s foot (R91)',
     { tag: '@regression' },
@@ -843,3 +853,38 @@ test.describe('card motion: a coin turn between the faces, a slide for every rat
     await expect.poll(top).toBe(0);
   });
 });
+
+test(
+  'the card only suggests swipes that can act on the current face (R204)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.goto('/settings/swipe-guide');
+    await page.locator('button.row', { hasText: 'Swipe down' }).click();
+    await page.locator('dialog[open] button[role=radio]', { hasText: 'Missed it' }).click();
+    await settingsSaved(page, { gestures: { left: 'hide', right: 'knew', up: 'known', down: 'missed' } });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/');
+    const card = page.locator('article.card');
+    await expect(coach(page)).toBeVisible();
+    await page.evaluate(() => (document.documentElement.style.fontSize = '32px'));
+    await showMeaning(page);
+    await expect(card).toHaveClass(/text-scrolls/);
+    await expect.soft(card.locator('.slot-up svg')).toBeHidden();
+    await expect.soft(card.locator('.slot-down svg')).toBeHidden();
+    await expect(card.locator('.rating-right svg')).toBeVisible();
+    await expect.soft(coach(page)).toContainText('tap Missed it');
+    await expect.soft(coach(page)).not.toContainText('Swipe down');
+    await card.locator('.rating-right').click();
+    await expect(coach(page)).toContainText('3 of 3');
+    await expect(card).toHaveClass(/text-scrolls/);
+    await expect.soft(coach(page)).not.toContainText('swipe up');
+    await expect(coach(page)).toContainText('Tap Mastered');
+    await coach(page).getByRole('button', { name: 'Got it' }).click();
+    await page.setViewportSize(WHOLE_IPHONE_15);
+    await page.evaluate(() => document.documentElement.style.removeProperty('font-size'));
+    await expect(card).not.toHaveClass(/text-scrolls/);
+    await expect(card.locator('.slot-up svg')).toBeVisible();
+    await expect(card.locator('.slot-down svg')).toBeVisible();
+    await expect(card.locator('.slot-down')).toHaveAccessibleName('Missed it');
+  }
+);

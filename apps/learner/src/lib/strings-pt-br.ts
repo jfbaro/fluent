@@ -116,6 +116,8 @@ const dictionary: Dictionary = {
   tipFront: 'Tente lembrar o que esta expressão significa. Depois toque no cartão para conferir.',
   tipBack: 'Lembrou? Toque em {knew} ou deslize o cartão {knewSide}. Não lembrou? Deslize {missedSide}.',
   tipHeart: 'Já domina a expressão? Toque em {heart} ou deslize {heartSide}: ela só volta bem mais tarde.',
+  tipBackTap: 'Lembrou? Toque em {knew}. Se não, toque em {missed}.',
+  tipHeartTap: 'Já domina a expressão? Toque em {heart} para revê-la bem mais tarde.',
   tipCount: '{n} de {total}',
   skipTips: 'Pular dicas',
   sideLeft: 'para a esquerda',

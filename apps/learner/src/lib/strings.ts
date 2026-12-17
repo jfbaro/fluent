@@ -116,6 +116,8 @@ export const en = {
   tipFront: 'Try to remember what this expression means. Then tap the card to check.',
   tipBack: 'Remembered it? Tap {knew} or swipe the card {knewSide}. Missed it? Swipe {missedSide}.',
   tipHeart: 'Already mastered it? Tap {heart} or swipe {heartSide}: it comes back only much later.',
+  tipBackTap: 'Remembered it? Tap {knew}. If not, tap {missed}.',
+  tipHeartTap: 'Already mastered it? Tap {heart} to review it much later.',
   tipCount: '{n} of {total}',
   skipTips: 'Skip tips',
   sideLeft: 'left',
