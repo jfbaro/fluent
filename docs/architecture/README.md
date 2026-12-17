@@ -156,11 +156,9 @@ requestAnimationFrame loop; the refresh rate is estimated per motion (60, 90 or 
 
 ## Checks
 
-CI runs the first five on every pull request and every push to `main`, and the quality and security checks at the
-end of the table ([0025](../decisions/0025-quality-and-security-checks.md)). A pull request runs the smoke journeys
-(`npm run test:smoke`) in Chrome and Safari (WebKit); every browser test runs on `main` after each merge, split
-into four parts per browser, and for a pull request that changes the offline or release code
-([0061](../decisions/0061-quick-pull-requests-full-tests-before-a-release.md)).
+Pull requests run the first five checks, security and smoke journeys in Chrome and Safari.
+Run CI manually on main for all four parts per browser, quality and update rehearsals
+before either site changes ([0178](../decisions/0178-release-on-demand.md)).
 
 | Command | What it proves |
 | --- | --- |

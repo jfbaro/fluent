@@ -28,7 +28,7 @@
     event.preventDefault();
     if (router.route.path === tab) {
       document
-        .querySelector('.stack > .layer:not(.under) .scroll')
+        .querySelector('.stack > .layer:not(.under):not([inert]) :is(.scroll,[data-tab-scroll])')
         ?.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       return;
     }
