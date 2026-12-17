@@ -190,6 +190,8 @@ class ListenPlayer {
   /** Gives the pass of now for a place: for the next pass, and after Shuffle changes */
   private rank: (place: PassPlace) => Promise<PassOrder | null> = async () => null;
   /** The playing pass's place: when each expression was last heard */
+  /** A proposed restart cannot replace the saved pass until the new audio actually plays. */
+  private restartPending = false;
   private place: PassPlace = newPlace(0, 0);
   /** Counts the orders of the pass: Shuffle changes what is left of it, from the next expression on */
   private listNo = 0;
@@ -337,6 +339,7 @@ class ListenPlayer {
     // Leaving Listen while the first block is being prepared stops it there.
     whenListenEnds(() => this.dispose());
     const tapped = performance.now();
+    this.restartPending = opening === 'resume.restart';
     this.stage = 'starting';
     this.problem = null;
     this.waiting = false;
@@ -893,6 +896,10 @@ class ListenPlayer {
     const s = this.source;
     // A late event from before the element stopped again says nothing about now (R49).
     if (!s || this.el!.paused) return;
+    if (this.restartPending && !s.interlude && this.el!.currentSrc === this.url) {
+      this.restartPending = false;
+      void this.savePlace();
+    }
     s.spans.begin(this.at());
     this.stage = 'playing';
     this.interrupted = false;
@@ -1241,7 +1248,7 @@ class ListenPlayer {
 
   /** A pass can continue from here, with its sound still prepared */
   get resumable(): boolean {
-    return !!this.source && (this.stage === 'playing' || this.stage === 'paused');
+    return !this.restartPending && !!this.source && (this.stage === 'playing' || this.stage === 'paused');
   }
 
   // Lock screen ------------------------------------------------------------------------------------
@@ -1293,18 +1300,13 @@ class ListenPlayer {
   /** Where the pass stands, so Listen picks up there after the app closes */
   private async savePlace(): Promise<void> {
     const db = app.db;
-    if (!db || !this.list.length) return;
+    if (this.restartPending || !db || !this.list.length) return;
     await db.setMeta(PLACE, placeOf(this.place, this.list[this.track] ?? null, Date.now())).catch(() => undefined);
   }
 
   /** The place the pass stopped at, as saved on this phone; a place saved before decision 0099 is not read */
   async savedPlace(): Promise<PassPlace | null> {
     return validPlace(await app.db?.meta<unknown>(PLACE).catch(() => undefined));
-  }
-
-  /** Start from the beginning: the pass forgets what it played */
-  async forgetPlace(): Promise<void> {
-    await app.db?.delete('meta', PLACE).catch(() => undefined);
   }
 
   // Ending -----------------------------------------------------------------------------------------
@@ -1337,6 +1339,7 @@ class ListenPlayer {
     this.stopSource();
     this.discardUpcoming();
     this.clearMediaSession();
+    this.restartPending = false;
     this.recordings.clear();
     this.list = [];
     this.furthest = 0;

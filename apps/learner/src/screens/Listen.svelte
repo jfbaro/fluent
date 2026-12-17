@@ -38,7 +38,7 @@
   import { joinMeta } from '@fluent/shared/typeset';
   import { usage } from '../lib/usage.ts';
   import type { ListenLocale } from '@fluent/shared/release';
-  import { untrack } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
 
   interface Ready {
     kind: 'ready';
@@ -58,6 +58,8 @@
 
   // Raw: the pass's place goes to the player, which saves it in IndexedDB and updates it as the pass plays
   let view = $state.raw<View>({ kind: 'loading' });
+  let left = false;
+  onDestroy(() => (left = true));
   /** The last start, for Try again */
   let attempt: { order: PassOrder; place: PassPlace; opening: Opening } | null = null;
 
@@ -140,6 +142,7 @@
   }
 
   function retry() {
+    view = { kind: 'loading' };
     if (!attempt) return void load();
     const { order, place, opening } = attempt;
     // A saved place that failed to start says, once ready, that it picks up again.
@@ -156,11 +159,12 @@
   /** Start from the beginning: a new pass, with every missed expression at the front again */
   async function fromBeginning() {
     listen.unlock();
-    await listen.forgetPlace();
+    view = { kind: 'loading' };
     const db = app.db;
     if (!db) return;
     try {
       const source = await readListenSource(db, study.states);
+      if (left) return;
       const place = newPlace(newSeed(), Date.now());
       const order = passOrder(poolOf(source, place.seed, listen.playable), place, settings.prefs.listenShuffle);
       if (!order) throw listen.missing();
@@ -271,6 +275,10 @@
           <button class="btn-primary" onclick={retry}>{t('tryAgain')}</button>
         {/if}
         {@render goToStudy()}
+      </div>
+    {:else if view.kind === 'loading'}
+      <div class="scroll state">
+        <p class="body" role="status">{t('preparingAudio')}</p>
       </div>
     {:else if view.kind === 'locked'}
       <div class="scroll state" class:fade-end={cut} use:overflows={fade}>
