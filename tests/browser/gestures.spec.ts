@@ -29,6 +29,56 @@ const coach = (page: Page) => page.locator('article.card .coach');
 test.describe('the guided first card on a whole phone', () => {
   test.use({ viewport: WHOLE_IPHONE_15 });
 
+  test(
+    'the second tip never takes the answer’s place: at 320 pt and 130% text two lines of the meaning stay in sight (R145)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      const term = 'read between the lines of a contract';
+      await addExpression(page, term, 'Find what is meant but not said, in a contract or in a negotiation');
+      await useInterface(page, 'Português', 'pt-BR');
+      // The audit's phone: 320 × 568 with the browser's zoom at 130%
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.goto('/');
+      await page.evaluate(() => (document.documentElement.style.zoom = '1.3'));
+      await cardAtRest(page);
+      expect(await heroText(page)).toBe(term);
+      await showMeaning(page);
+      await expect(coach(page)).toContainText('2 de 3');
+      const seen = await page.evaluate(() => {
+        const reading = document.querySelector<HTMLElement>('article.card .reading')!;
+        const area = reading.getBoundingClientRect();
+        const bottom =
+          Math.min(area.bottom, document.querySelector('article.card')!.getBoundingClientRect().bottom) -
+          (reading.classList.contains('scrolls') ? 22 : 0);
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector('article.card .meaning')!);
+        const rects = [...range.getClientRects()];
+        const tops = [...new Set(rects.map((r) => Math.round(r.top)))];
+        const lines = tops.map((top) => rects.find((r) => Math.round(r.top) === top)!);
+        const card = document.querySelector('article.card')!.getBoundingClientRect();
+        const buttons = [...document.querySelectorAll('article.card .pad button')].map((b) =>
+          b.getBoundingClientRect()
+        );
+        return {
+          lines: lines.length,
+          inSight: lines.filter((r) => r.top >= area.top - 1 && r.bottom <= bottom + 1).length,
+          buttonsInCard:
+            buttons.length === 4 && buttons.every((b) => b.left >= card.left - 1 && b.right <= card.right + 1)
+        };
+      });
+      expect(seen.inSight, 'lines of the meaning in sight').toBeGreaterThanOrEqual(Math.min(2, seen.lines));
+      expect(seen.buttonsInCard, 'the four answers stay on the card').toBe(true);
+      // With whole-card scrolling (0163), the four buttons and tip must each be reachable.
+      for (const action of await page.locator('article.card .pad button').all()) {
+        await action.scrollIntoViewIfNeeded();
+        await expect(action).toBeInViewport({ ratio: 0.99 });
+      }
+      const tip = page.locator('article.card .coach');
+      await tip.scrollIntoViewIfNeeded();
+      await expect(tip).toBeInViewport();
+    }
+  );
+
   test('the first card guides in three short tips instead of a tour, and Show tips brings them back', async ({
     learner: { page }
   }) => {
