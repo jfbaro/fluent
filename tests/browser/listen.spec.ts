@@ -550,7 +550,7 @@ test.describe('playing', () => {
         await page.getByRole('button', { name: 'Next expression' }).click();
         await expect(page.getByText(n + ' of 12 expressions')).toBeVisible();
       }
-      await page.getByRole('button', { name: 'Back', exact: true }).click();
+      await page.getByRole('button', { name: 'Pause and go back', exact: true }).click();
       const position = page.getByText('Expression 5 of 12');
       await expect(position).toBeVisible();
       await page.evaluate(() => {
