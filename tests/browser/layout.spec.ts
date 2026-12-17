@@ -518,9 +518,62 @@ test(
     await page.reload();
     await openTab(page, 'Listen');
     await page.getByRole('button', { name: 'Play my list' }).click();
-    await page.getByRole('button', { name: 'Pause' }).click();
+    await page.getByRole('button', { name: 'Pause', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
     await expectPlayCentred(page, '.transport .main', 'Listen');
+  }
+);
+
+/** Listen's first screen in Portuguese, with five missed expressions to play, at the size given */
+async function openListenIn(page: Page, email: string, size: { width: number; height: number }): Promise<void> {
+  await signIn(page, uniqueEmail(email));
+  await saveMisses(page, (await recordedCards(page)).slice(0, 5));
+  await useInterface(page, 'Português', 'pt-BR');
+  await page.setViewportSize(size);
+  await page.goto('/listen');
+  await page.locator('.foot .btn-primary').waitFor();
+}
+
+test(
+  'Listen fits a 320 pt phone with 130% text in Portuguese: Play my list, Previous, Play and Next stay whole on the screen (R148)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    // The audit's phone: 320 × 568 with the browser's zoom at 130%
+    await openListenIn(page, 'layout-listen-zoom', { width: 320, height: 568 });
+    await page.evaluate(() => (document.documentElement.style.zoom = '1.3'));
+    await wait(350);
+    expect(await overflowing(page), 'Listen').toEqual([]);
+    await page.locator('.foot .btn-primary').click();
+    await page.waitForURL(/\/listen\/player$/);
+    await page.locator('.transport .main').waitFor();
+    await wait(350);
+    expect(await overflowing(page), 'player').toEqual([]);
+    for (const control of ['.transport .side:first-child', '.transport .main', '.transport .side:last-child'])
+      expect(await tappable(page, control), control).toBe(true);
+  }
+);
+
+test(
+  'the player’s options show every choice whole the first time they open, in each language Listen speaks (R147)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    // The sheet's choices were sized while it was closed, with no width: "Mais difíceis an…" at 390 pt
+    await openListenIn(page, 'layout-listen-sheet', { width: 390, height: 844 });
+    // French has no narration yet, so Listen does not play in it
+    for (const [language, code] of LANGUAGES.filter(([, c]) => c !== 'fr')) {
+      await useInterface(page, language, code);
+      await page.goto('/listen');
+      await page.locator('.foot .btn-primary').click();
+      await page.waitForURL(/\/listen\/player$/);
+      await page.locator('.options .chip').first().click();
+      await expect(page.locator('dialog[open] [role=menuitemradio]').first()).toBeVisible();
+      const cut = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('dialog[open] [role=menuitemradio]')]
+          .filter((label) => label.scrollWidth > label.clientWidth + 1)
+          .map((label) => label.firstChild?.textContent)
+      );
+      expect(cut, code).toEqual([]);
+    }
   }
 );
 

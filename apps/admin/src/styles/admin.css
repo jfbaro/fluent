@@ -441,7 +441,8 @@ code {
 }
 
 .field::placeholder {
-  color: var(--ink-3);
+  color: var(--ink-2);
+  opacity: 1;
 }
 
 /* A label over its field */

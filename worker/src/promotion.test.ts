@@ -162,7 +162,12 @@ describe('the Publish to production button', () => {
   beforeEach(() => {
     github = [];
     checkRuns = (['chrome', 'safari'] as const).flatMap((browser, i) => [
-      { id: i + 1, name: `Every journey / ${browser}, part 1`, status: 'completed', conclusion: 'success' },
+      ...[1, 2, 3, 4].map((part) => ({
+        id: i * 4 + part,
+        name: `Every journey / ${browser}, part ${part}`,
+        status: 'completed',
+        conclusion: 'success'
+      })),
       { id: i + 3, name: rehearsalJob(browser, 8), status: 'completed', conclusion: 'success' }
     ]);
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
@@ -215,7 +220,7 @@ describe('the Publish to production button', () => {
     const { env } = site();
     await keep(env, 'staging-pass', PASS);
     await expect(press(env, 'd'.repeat(40))).rejects.toMatchObject({ status: 409, code: 'STAGING_CHANGED' });
-    checkRuns[2]!.conclusion = 'failure';
+    checkRuns.find((r) => r.name === 'Every journey / safari, part 1')!.conclusion = 'failure';
     await expect(press(env, COMMIT)).rejects.toMatchObject({
       status: 409,
       code: 'NOT_READY',

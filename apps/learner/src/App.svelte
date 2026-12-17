@@ -198,6 +198,7 @@
     },
     current: () => stackEl?.querySelector<HTMLElement>('.layer:not(.under)') ?? null,
     commit: (progress: number) => {
+      if (router.confirmBack?.()) return false;
       edgeFrom = progress;
       router.back();
     },
