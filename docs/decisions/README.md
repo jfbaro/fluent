@@ -134,6 +134,9 @@ record that names the one it supersedes.
 | [0175](0175-one-meaning.md) | Write the meaning once | Accepted |
 | [0176](0176-available-swipe-hints.md) | Show only swipes that work | Accepted |
 | [0177](0177-support-sheet.md) | One column for supporting Fluent | Accepted |
+| [0178](0178-release-on-demand.md) | One full run for the release commit | Accepted |
+| [0179](0179-restored-plan.md) | Count restored answers in today’s plan | Accepted |
+| [0180](0180-safari-install-help.md) | Keep Safari’s alternative steps nearby | Accepted |
 | [0181](0181-library-return.md) | Protect drafts and return to the start of Library | Accepted |
 | [0115](0115-one-rule-for-progress-conflicts.md) | One rule for progress conflicts: an answer is kept once and never changed, everything else the most recent change wins | Accepted |
 | [0116](0116-faults-reach-admin-health.md) | Faults from phones (the error's one-word name, its place in Fluent's own code, the release, the browser and system; never its message) ride in the usage statistics to a new Admin › Health, with crashes and failed launches seen at the next launch, a remote switch, and Worker errors left in Workers Logs | Accepted |

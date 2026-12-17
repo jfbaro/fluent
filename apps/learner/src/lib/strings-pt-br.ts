@@ -452,6 +452,9 @@ const dictionary: Dictionary = {
   installTapViewMoreAdd: 'Toque em Ver mais e depois em Adicionar à Tela de Início.',
   installOpenInSafari: 'Abra esta página no Safari.',
   installTapShareAdd: 'Toque em Compartilhar e depois em Adicionar à Tela de Início.',
+  installHelp: 'Não encontrou o botão?',
+  installAlternatives:
+    'Se já aparecer Compartilhar, toque nele. Se não encontrar Adicionar à Tela de Início, toque em Editar Ações no fim da lista.',
   installThenOpen: 'Depois, abra o Fluent pela tela de início e entre na sua conta.',
   installThenOpenAndroid: 'Depois, abra o Fluent pela tela de início.',
   installFromAppSafari: 'Abriu esta página por outro app? Abra no Safari primeiro.',

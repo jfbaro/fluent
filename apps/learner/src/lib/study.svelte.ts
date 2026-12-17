@@ -251,6 +251,11 @@ class Study {
     return count ? [...kept, ...this.chooseNew([], count, new Set(kept))] : this.plan.ids;
   }
 
+  private answeredHere(id: string, now: number) {
+    const state = this.states.get(id);
+    return !!state && !state.hidden && answeredToday(state, now);
+  }
+
   /**
    * Makes today's plan on a new day, or again when `rebuild` asks (a setting changed). Made again on the same day, the
    * plan keeps the cards already answered and the rounds of Learn more, so its count never goes back. Reads today's
@@ -266,13 +271,19 @@ class Study {
       this.rated = todays.map((r) => r.cardId);
       this.grades = todays.map((r) => r.grade);
       this.ratedDay = day;
+      // The other phone can have answered a different selection. Those
+      // cards need not be due again today, so extendPlan would miss them.
+      if (!rebuild && this.plan.day === day) {
+        const planned = new Set(this.plan.ids);
+        rebuild = this.rated.some((id) => !planned.has(id) && this.answeredHere(id, now));
+      }
     }
     if (todays && (rebuild || this.plan.day !== day)) {
       const sameDay = this.plan.day === day;
       const more = sameDay ? (this.plan.more ?? 0) : 0;
       const extra = sameDay && !!this.plan.extra;
       // Cards answered today stay in a plan made again, so its count never goes back
-      const finished = sameDay ? this.plan.ids.filter((id) => answeredToday(this.states.get(id), now)) : [];
+      const finished = [...(sameDay ? this.plan.ids : []), ...this.rated].filter((id) => this.answeredHere(id, now));
       const introduced = new Set(todays.filter((r) => !r.before || r.before.state === 0).map((r) => r.cardId)).size;
       const personal = await this.personalOrder();
       const planned = buildPlan({

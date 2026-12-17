@@ -1,7 +1,4 @@
-# The browser journeys in Chrome and Safari (WebKit), against a local Worker built from this commit. Other workflows
-# call it (decision 0061): ci.yml with the smoke journeys on a pull request and every journey on main, journeys.yml
-# with every journey when a pull request changes the offline or release code. Each part runs its own Worker, so
-# the parts of a run never share a database.
+# Each browser and part has its own Worker. CI chooses smoke or every journey (0178).
 name: Browser tests
 
 on:
