@@ -337,6 +337,14 @@
     padding: 18px 0;
     border-top: 1px solid var(--line);
   }
+  :global(:root[data-large-text]) .metric {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  :global(:root[data-large-text]) .metric .m-value {
+    text-align: start;
+  }
   .metric.last {
     border-bottom: 1px solid var(--line);
   }

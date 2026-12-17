@@ -207,6 +207,12 @@ test(
     await expect(page.locator('.count .plan')).toHaveAttribute('aria-label', /^1 of/);
     await page.goto('/progress');
     await expect.soft(page.locator('.big .of')).toHaveText('of 1 card');
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+    await expect(page.locator('.metric.level')).toHaveCSS('flex-direction', 'column');
+    expect(await page.locator('.metric.level .m-value').evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(
+      true
+    );
     for (const name of ['Today', '30 days']) {
       await page.getByRole('radio', { name }).click();
       await expect.soft(page.locator('.chart').first().locator('.value')).toHaveText('1');
