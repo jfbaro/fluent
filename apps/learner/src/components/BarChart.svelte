@@ -4,21 +4,27 @@
    * to the largest bar, its number above it, with the same numbers in a table for screen readers. Seven bars each
    * show their number; on a chart of 24 or 30 narrow bars only the largest does, so the numbers never crowd.
    */
+  import { formatDate, formatHour } from '../lib/i18n.svelte.ts';
   import type { Bar } from '../lib/progress.ts';
 
   let {
     bars,
     caption,
     ahead = false,
+    hourly = false,
     today
   }: {
     bars: Bar[];
     caption: string;
-    /** Days still to come: lighter bars */
+    /** Days still to come: lighter bars, still 3:1 against the card (decision 0191) */
     ahead?: boolean;
+    /** Bars of today's hours: the table names hours, other charts name days */
+    hourly?: boolean;
     /** Index of today's bar, whose label stands out */
     today?: number;
   } = $props();
+  /** In the interface language, not the browser's (decision 0191) */
+  const name = (ms: number) => (hourly ? formatHour(ms) : formatDate(ms));
 
   import { chartPeak } from '../lib/progress.ts';
   const peak = $derived(chartPeak(bars.map((b) => b.value)));
@@ -42,7 +48,7 @@
 <table class="visually-hidden">
   <caption>{caption}</caption>
   <tbody>
-    {#each bars as b (b.date)}<tr><th>{new Date(b.date).toLocaleString()}</th><td>{b.value}</td></tr>{/each}
+    {#each bars as b (b.date)}<tr><th>{name(b.date)}</th><td>{b.value}</td></tr>{/each}
   </tbody>
 </table>
 
@@ -95,9 +101,9 @@
     transform-origin: 50% 100%;
     animation: grow var(--dur-slow) var(--ease-out) both;
   }
-  /* What is still to come is drawn lighter than what was done */
+  /* What is still to come is drawn lighter than what was done, its own colour still 3:1 against the card */
   .ahead .fill {
-    opacity: 0.45;
+    background: var(--chart-ahead);
   }
   @keyframes grow {
     from {

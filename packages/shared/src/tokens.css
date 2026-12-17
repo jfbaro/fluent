@@ -46,6 +46,8 @@
   --danger-ink: #ffffff;
   /* Single-series chart marks (admin usage); validated for lightness and contrast on --surface */
   --chart-bar: #4858ca;
+  /* Bars of days still to come on Progress: lighter than --chart-bar, 3:1 or more on --surface (decision 0191) */
+  --chart-ahead: #7f8ada;
   /*
    * Action tones: the rising label after a rating or Hide (decisions 0020 and 0030). Each reads at 4.5:1 or more on
    * --surface and --page in its theme; the label text names the action too, so colour is never the only cue.
@@ -83,6 +85,7 @@
   --danger: #ff7a8f;
   --danger-ink: #10131f;
   --chart-bar: #7f8ff0;
+  --chart-ahead: #5b66a8;
   --act-knew: #a9b6fd;
   --act-missed: #ffb371;
   --act-hide: #bebec6;
@@ -116,6 +119,7 @@
     --danger: #ff7a8f;
     --danger-ink: #10131f;
     --chart-bar: #7f8ff0;
+    --chart-ahead: #5b66a8;
     --act-knew: #a9b6fd;
     --act-missed: #ffb371;
     --act-hide: #bebec6;

@@ -475,15 +475,26 @@ test.describe('Topics (decision 0082)', () => {
     await expect(row).toContainText('All');
     await row.click();
     await page.waitForURL('**/settings/topics');
-    const general = page.getByRole('switch', { name: 'General executive' });
+    const general = page.getByRole('switch', { name: 'Business communication' });
     const operations = page.getByRole('switch', { name: 'Supply chain & operations' });
-    const legal = page.getByRole('switch', { name: 'Contracts & legal' });
+    const legal = page.getByRole('switch', { name: 'Contracts and legal matters' });
     for (const topic of [general, operations, legal]) await expect(topic).toHaveAttribute('aria-checked', 'true');
+    await expect(
+      page.getByText(
+        'New cards, and the rest of Listen’s list after your missed expressions, come from the topics turned on. Turning a topic off removes none of the cards you already study.'
+      )
+    ).toBeVisible();
+    const lastOn = page.getByText('Turn on another topic before turning this one off.');
+    await expect(lastOn).toHaveCount(0);
     await general.click();
     await operations.click();
     await expect(legal).toHaveAttribute('aria-checked', 'true');
     await expect(legal, 'the last topic on stays on').toBeDisabled();
-    await expect(page.getByText('New cards come from the topics that are on. One always stays on.')).toBeVisible();
+    // It says why, beside it, instead of looking stuck (decision 0191)
+    await expect(
+      page.locator('li.row', { has: legal }).getByText('Turn on another topic before turning this one off.')
+    ).toBeVisible();
+    await expect(lastOn).toHaveCount(1);
     await settingsSaved(page, { topics: ['legal'] });
 
     // Without General, the placement uses the topics the learner chose

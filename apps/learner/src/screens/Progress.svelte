@@ -11,7 +11,7 @@
   import { LEVEL_RULES, placing, shownBand, type Band } from '../lib/level.ts';
   import { catalogGraded } from '../lib/new-card-choice.ts';
   import type { StringKey } from '../lib/strings.ts';
-  import { formatDuration, t, weekdayShort } from '../lib/i18n.svelte.ts';
+  import { formatDayRange, formatDuration, t, weekdayShort } from '../lib/i18n.svelte.ts';
   import { offeredSuggestion, type DismissedSuggestion } from '../lib/profile.ts';
   import { dueForecast, estimateChange, periodStats, type Period } from '../lib/progress.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -77,6 +77,11 @@
   });
 
   const stats = $derived(periodStats(reviews, period, Date.now(), weekdayShort));
+  const activityTitle = $derived(period === 'today' ? t('hourlyReviews') : t('dailyReviews'));
+  /** Which days the chart covers, so a dip can be matched to a week away (decision 0191) */
+  const range = $derived(
+    period === 'today' ? null : formatDayRange(stats.bars[0]!.date, stats.bars[stats.bars.length - 1]!.date)
+  );
   const change = $derived(estimate ? estimateChange(snapshots, estimate.estimate, Date.now(), 30) : null);
   const pct = $derived(stats.recallTotal ? Math.round((stats.recallSuccess / stats.recallTotal) * 100) : null);
   const recallLine = $derived(
@@ -195,10 +200,12 @@
           />
         </div>
 
-        <h3 class="group-title group">{period === 'today' ? t('hourlyReviews') : t('dailyReviews')}</h3>
+        <h3 class="group-title group">{activityTitle}</h3>
+        {#if range}<p class="m-sub lead range">{range}</p>{/if}
         <BarChart
           bars={stats.bars}
-          caption={period === 'today' ? t('hourlyReviews') : t('dailyReviews')}
+          caption={joinMeta([activityTitle, range])}
+          hourly={period === 'today'}
           today={period === 'today' ? undefined : stats.bars.length - 1}
         />
 

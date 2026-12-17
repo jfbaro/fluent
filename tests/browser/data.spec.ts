@@ -71,11 +71,11 @@ test.describe('offline', () => {
     await context.setOffline(false);
   });
 
-  for (const [locale, lang, words] of [
-    ['pt-BR', 'pt-BR', 'O Fluent precisa de conexão para terminar de se preparar. Conecte-se e abra de novo.'],
-    ['es-ES', 'es', 'Fluent necesita conexión para terminar de prepararse. Conéctate y ábrelo de nuevo.'],
-    ['fr-FR', 'fr', 'Fluent a besoin d’une connexion pour finir de se préparer. Connectez-vous et rouvrez-le.'],
-    ['en-US', 'en', 'Fluent needs a connection to finish setting up. Connect and open it again.']
+  for (const [locale, lang, words, again] of [
+    ['pt-BR', 'pt-BR', 'Conecte-se à internet para o Fluent terminar de preparar sua biblioteca.', 'Tentar de novo'],
+    ['es-ES', 'es', 'Conéctate a internet para que Fluent termine de preparar tu biblioteca.', 'Reintentar'],
+    ['fr-FR', 'fr', 'Connectez-vous à internet pour que Fluent finisse de préparer votre bibliothèque.', 'Réessayer'],
+    ['en-US', 'en', 'Connect to the internet so Fluent can finish preparing your library.', 'Try again']
   ] as const)
     test(
       `before Fluent has finished setting up, its page for no connection speaks the phone’s language, ${locale} (R85)`,
@@ -90,11 +90,43 @@ test.describe('offline', () => {
         await page.evaluate(() => navigator.serviceWorker.ready);
         await context.setOffline(true);
         await page.reload();
-        await expect(page.locator('body')).toHaveText(words);
+        await expect(page.locator('p')).toHaveText(words);
+        await expect(page.getByRole('link')).toHaveText(again);
         await expect(page.locator('html')).toHaveAttribute('lang', lang);
         await context.close();
       }
     );
+
+  test(
+    'before Fluent has finished setting up, its page for no connection follows Night and offers Try again, which opens Fluent once back online (R166)',
+    { tag: '@regression' },
+    async ({ browser, browserName }) => {
+      test.skip(browserName !== 'chromium', 'Playwright holds back a service worker’s downloads only in Chrome');
+      const context = await browser.newContext({ locale: 'en-US', colorScheme: 'dark' });
+      await context.route('**/content/**', (route) => route.abort());
+      const page = await context.newPage();
+      await page.goto('/');
+      await page.evaluate(() => navigator.serviceWorker.ready);
+      await context.setOffline(true);
+      await page.reload();
+      const again = page.getByRole('link', { name: 'Try again' });
+      await expect(again).toBeVisible();
+      // The app's Night page and ink, not a light page in a dark phone
+      const colours = await page.evaluate(() => {
+        const style = getComputedStyle(document.body);
+        return [style.backgroundColor, style.color];
+      });
+      expect(colours).toEqual(['rgb(11, 11, 16)', 'rgb(255, 255, 255)']);
+      expect((await again.boundingBox())!.height, 'a whole touch target').toBeGreaterThanOrEqual(44);
+      // Back online, Try again opens the same address, and Fluent answers this time
+      await context.setOffline(false);
+      await context.unroute('**/content/**');
+      await again.click();
+      await expect(page.locator('#app')).toBeAttached();
+      await expect(again).toHaveCount(0);
+      await context.close();
+    }
+  );
 
   test('signing in needs a connection and says so', async ({ page, context }) => {
     await page.goto('/sign-in');
