@@ -41,7 +41,7 @@ and checked on physical phones.
 | A09 interruptions | Open | Implemented: one source at a time (a generation counter drops stale loads), a refused play asks for a tap, an unexpected pause shows Restart expression. Needs a phone: calls, Bluetooth, long hidden playback. |
 | A10 offline | Met, phone open | Browser: a list played once resumes after the app was reloaded with no network. A pass plays offline as far as it was downloaded (0071). Locked-screen playback needs a phone. |
 | A11 failures | Met, partly automated | Unit: wrong bytes are refused (invalid), unpublished (missing), network down (offline), Cancel ends quietly. Browser: missing language. Full storage shows its own message (not automated). Study is untouched by any Listen failure. |
-| A12 recording plan | Elsewhere | The recording tools (Google Chirp 3 HD, decision 0046) are the recorded voice work, not Listen's code. Listen's side: the 71 recorded cue IDs, of which a pass says 62 (unit test), and a missing A or B guide line falls back to its sibling. |
+| A12 recording plan | Elsewhere | The recording tools (Google Chirp 3 HD, decision 0046) are the recorded voice work, not Listen's code. Listen's side: the 71 recorded cue IDs, of which a pass can say 60 (unit test), and a missing A or B guide line falls back to its sibling. |
 | A13 optional audio | Met | Unit (`release.test.ts`, `build-content.test.mjs`): a release without Listen is valid, and Listen indexes are optional objects (assembled with `required: false`), so they never block a release. Listen fetches whole files, each checked against its digest; Study's range requests are unchanged. |
 
 ## Privacy and offline (section 5)

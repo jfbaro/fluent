@@ -145,7 +145,14 @@ describe('Listen narration (A04, A06)', () => {
     ]);
   });
 
-  it('fetches the 62 recorded cues a pass can say, all from the recording script', () => {
+  it('keeps the two replay-only recordings in the catalog without downloading them', () => {
+    for (const cue of ['instruction.how', 'instruction.inEnglish']) {
+      expect(allCues()).toContain(cue);
+      expect(spokenCues()).not.toContain(cue);
+    }
+  });
+
+  it('fetches the 60 recorded cues a pass can say, all from the recording script', () => {
     const recorded = new Set(
       prompts
         .split('\n')
@@ -153,7 +160,7 @@ describe('Listen narration (A04, A06)', () => {
         .filter((line) => line.trim())
         .map((line) => line.split(',')[0]!.replaceAll('"', ''))
     );
-    expect(new Set(spokenCues()).size).toBe(62);
+    expect(new Set(spokenCues()).size).toBe(60);
     expect(spokenCues().filter((cue) => !recorded.has(cue))).toEqual([]);
     expect(new Set(allCues()).size).toBe(recorded.size);
   });

@@ -251,7 +251,10 @@ const RETIRED_CUES = [
   'close.soon',
   'close.practice',
   'close.anytime',
-  'close.generic'
+  'close.generic',
+  // Only the former Replay instructions command used these lines (0209).
+  'instruction.how',
+  'instruction.inEnglish'
 ];
 
 /** Every cue of the recording script, content/audio/listen-prompts.csv: what the release tools publish */
@@ -268,8 +271,6 @@ export function spokenCues(): string[] {
     'instruction.recall',
     'instruction.sequence',
     'instruction.handsFree',
-    'instruction.how',
-    'instruction.inEnglish',
     ...THINK_CHOICES.map(waitCue),
     ...BRIDGES,
     'guide.meaningA',
