@@ -7,6 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
+import { seedDemoHistory } from '../support/demo-history.ts';
 import {
   accountRecords,
   cardAtRest,
@@ -523,48 +524,57 @@ test.describe('Translation assistance in English (decision 0118)', () => {
     expect(await shownLines(page), 'the English two frames later').toEqual(linesIn('en'));
   });
 
+  async function checkFirstMeaning(page: Page) {
+    await putTipsAway(page);
+    await page.goto('/settings/explanations');
+    await page.getByRole('radiogroup', { name: 'Meaning language' }).getByRole('radio', { name: 'Português' }).click();
+    await settingsSaved(page, { explanations: 'pt-BR' });
+    // Portuguese takes a second to load, as on a slow phone, and the page notes every meaning the back shows
+    await page.addInitScript(() => {
+      const w = window as unknown as { portugueseLoaded: boolean; meaningsShown: string[] };
+      w.portugueseLoaded = false;
+      w.meaningsShown = [];
+      const load = window.fetch.bind(window);
+      window.fetch = async (input, init) => {
+        const url = input instanceof Request ? input.url : String(input);
+        if (!/\/content\/pt-BR\.[^/]*\.json/.test(url)) return load(input, init);
+        await new Promise((r) => setTimeout(r, 1000));
+        const response = await load(input, init);
+        w.portugueseLoaded = true;
+        return response;
+      };
+      new MutationObserver(() => {
+        const meaning = document.querySelector('article.card .meaning');
+        if (meaning) w.meaningsShown.push(`${meaning.getAttribute('lang')}: ${meaning.textContent?.trim()}`);
+      }).observe(document, { childList: true, subtree: true, characterData: true });
+    });
+    await page.goto('/');
+    // The learner reads the front for a while, long enough for the Portuguese of the back to load if it is asked for
+    const loaded = () => (window as unknown as { portugueseLoaded: boolean }).portugueseLoaded;
+    await page.waitForFunction(loaded, null, { timeout: 5_000 }).catch(() => undefined);
+    await showMeaning(page);
+    await page.waitForFunction(loaded);
+    await wait(300);
+    const shown = await page.evaluate(() => (window as unknown as { meaningsShown: string[] }).meaningsShown);
+    expect(shown.length).toBeGreaterThan(0);
+    expect([...new Set(shown)]).toEqual([expect.stringMatching(/^pt-BR: \S/)]);
+  }
+
   test(
     'the back shows its meaning in the Meaning language from the first moment, never in English first (R124)',
-    {
-      tag: '@regression'
-    },
+    { tag: '@regression' },
     async ({ learner: { page } }) => {
-      await putTipsAway(page);
-      await page.goto('/settings/explanations');
-      await page
-        .getByRole('radiogroup', { name: 'Meaning language' })
-        .getByRole('radio', { name: 'Português' })
-        .click();
-      await settingsSaved(page, { explanations: 'pt-BR' });
-      // Portuguese takes a second to load, as on a slow phone, and the page notes every meaning the back shows
-      await page.addInitScript(() => {
-        const w = window as unknown as { portugueseLoaded: boolean; meaningsShown: string[] };
-        w.portugueseLoaded = false;
-        w.meaningsShown = [];
-        const load = window.fetch.bind(window);
-        window.fetch = async (input, init) => {
-          const url = input instanceof Request ? input.url : String(input);
-          if (!/\/content\/pt-BR\.[^/]*\.json/.test(url)) return load(input, init);
-          await new Promise((r) => setTimeout(r, 1000));
-          const response = await load(input, init);
-          w.portugueseLoaded = true;
-          return response;
-        };
-        new MutationObserver(() => {
-          const meaning = document.querySelector('article.card .meaning');
-          if (meaning) w.meaningsShown.push(`${meaning.getAttribute('lang')}: ${meaning.textContent?.trim()}`);
-        }).observe(document, { childList: true, subtree: true, characterData: true });
-      });
-      await page.goto('/');
-      // The learner reads the front for a while, long enough for the Portuguese of the back to load if it is asked for
-      const loaded = () => (window as unknown as { portugueseLoaded: boolean }).portugueseLoaded;
-      await page.waitForFunction(loaded, null, { timeout: 5_000 }).catch(() => undefined);
-      await showMeaning(page);
-      await page.waitForFunction(loaded);
-      await wait(300);
-      const shown = await page.evaluate(() => (window as unknown as { meaningsShown: string[] }).meaningsShown);
-      expect(shown.length).toBeGreaterThan(0);
-      expect([...new Set(shown)]).toEqual([expect.stringMatching(/^pt-BR: \S/)]);
+      await checkFirstMeaning(page);
+    }
+  );
+
+  test(
+    'a compound in the meaning keeps its spelling from the first update (R203)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await seedDemoHistory(page, { starTerm: 'flare up' });
+      await checkFirstMeaning(page);
+      await expect(page.locator('article.card .meaning')).toContainText('agravar‑se');
     }
   );
 });

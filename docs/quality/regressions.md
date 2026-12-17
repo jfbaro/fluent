@@ -95,6 +95,7 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R200 | The copy confirmation lost its status role when the two nested announcements became one. | this PR | `tests/browser/share.spec.ts` › without a share sheet, Share Fluent copies the address and says so (R200) |
 | R201 | Tabs could still have the old fit when type sizes changed. | this PR | `tests/browser/layout.spec.ts` › a type change refits the tabs before the next paint (R201) |
 | R202 | A large expression could open under the fade and tab names could run together. | this PR | `tests/browser/layout.spec.ts` › a large expression opens clear of the fade and adjacent tab names stay apart (R202) |
+| R203 | The same meaning could be written twice when it contained a compound. | this PR | `tests/browser/study.spec.ts` › a compound in the meaning keeps its spelling from the first update (R203) |
 | R62 | With 130% text in Portuguese, Settings › Swipe guide broke “Deslizar” inside the word: the rating beside it kept its width and squeezed the side’s name | this PR | `tests/browser/layout.spec.ts` › with 130% text in Portuguese the swipe guide puts the rating under the side instead of breaking “Deslizar” |
 | R63 | The frame benchmark pressed twice in one stroke and moved outside the phone | #48, #56 | `tools/quality/study-drag.test.mjs` |
 | R64 | A sign-in already under way could reopen a blocked account | S03 | `tools/quality/session-block.test.mjs` |
