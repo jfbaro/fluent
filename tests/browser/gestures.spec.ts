@@ -33,6 +33,11 @@ test.describe('the guided first card on a whole phone', () => {
     learner: { page }
   }) => {
     await expect(page.locator('dialog[open]'), 'no tour to close first').toHaveCount(0);
+    // A random long expression can legitimately scroll and teach the tap instead (R204).
+    await addExpression(page, 'step up', 'Take responsibility');
+    await addExpression(page, 'opt in', 'Choose to join');
+    await page.goto('/');
+    await expect(page.locator('article.card .hero')).toHaveText(/^(step up|opt in)$/);
     await expect(coach(page)).toContainText('Try to remember what this expression means. Then tap the card to check.');
     await expect(coach(page)).toContainText('1 of 3');
     await expect(page.locator('article.card .pad'), 'the answers wait, quieter, while it says to tap').toHaveCSS(
