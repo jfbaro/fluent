@@ -9,6 +9,8 @@ import {
   d1,
   nextCode,
   codeCount,
+  BASE,
+  toSignIn,
   toCodeSignIn,
   fakeHumanCheck,
   heroText,
@@ -26,7 +28,8 @@ import { expect, test } from './fixtures.ts';
 
 async function enterCode(page: Page, email: string) {
   await fakeHumanCheck(page.context());
-  await page.goto('/');
+  await page.goto(BASE + '/');
+  await toSignIn(page);
   await toCodeSignIn(page);
   await page.fill('#email', email);
   const seen = codeCount(email);
