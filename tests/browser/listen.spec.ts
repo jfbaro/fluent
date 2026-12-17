@@ -530,6 +530,49 @@ test.describe('playing', () => {
 });
 
 test.describe('languages and recordings', () => {
+  test(
+    'a French interface can play English audio offline without changing either language (R177)',
+    { tag: '@regression' },
+    async ({ learner: { page }, context }) => {
+      await offlineReady(page);
+      await saveMisses(page, (await recordedCards(page)).slice(0, 5));
+      await page.goto('/settings/explanations');
+      await page.getByRole('radio', { name: 'Français' }).click();
+      await settingsSaved(page, { explanations: 'fr' });
+      await useInterface(page, 'Français', 'fr');
+      await page.goto('/listen');
+      const english = page.getByRole('button', { name: 'Écouter en anglais' });
+      await expect(english).toBeVisible({ timeout: 3000 });
+      await page.evaluate(() => document.documentElement.style.setProperty('--fs-button', '44px'));
+      await page.setViewportSize({ width: 320, height: 568 });
+      await expect
+        .poll(() =>
+          page
+            .locator('.foot button')
+            .evaluateAll((buttons) =>
+              buttons.every((b) => b.getBoundingClientRect().right <= innerWidth && b.scrollWidth <= b.clientWidth)
+            )
+        )
+        .toBe(true);
+      await english.click();
+      await page.getByRole('button', { name: 'Écouter ma liste' }).click();
+      await page.getByRole('button', { name: 'Passer l’introduction' }).click();
+      await page.getByRole('button', { name: 'Pause', exact: true }).click();
+      await settingsSaved(page, { interface: 'fr', explanations: 'fr' });
+      await context.setOffline(true);
+      try {
+        await page.goto('/listen');
+        await english.click();
+        await page.getByRole('button', { name: 'Reprendre', exact: true }).click();
+        await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+        await expect(page.getByText('Expression 1 sur 12')).toBeVisible();
+        await settingsSaved(page, { interface: 'fr', explanations: 'fr' });
+      } finally {
+        await context.setOffline(false);
+      }
+    }
+  );
+
   test('a Meaning language without recordings yet is named, with what to do', async ({ learner: { page } }) => {
     await page.goto('/settings/explanations');
     await page.getByRole('radiogroup', { name: 'Meaning language' }).getByRole('radio', { name: 'Français' }).click();
@@ -538,7 +581,12 @@ test.describe('languages and recordings', () => {
     await page.waitForSelector('article.card');
     await openListen(page);
     await expect(page.getByText('Recordings in French aren’t available yet.')).toBeVisible();
-    await expect(page.getByText('To listen now, choose another language in Settings.')).toBeVisible();
+    await expect(
+      page.getByText('You can hear the instructions and meanings in English without changing your settings.')
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Listen in English' }).click();
+    await expect(page.getByRole('button', { name: 'Play my list' })).toBeVisible();
+    await settingsSaved(page, { explanations: 'fr' });
   });
 
   test(

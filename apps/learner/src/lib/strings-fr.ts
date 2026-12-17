@@ -552,6 +552,8 @@ const dictionary: Dictionary = {
   audioOffline: 'Connectez-vous pour terminer la préparation de votre liste.',
   audioMissing: 'Les enregistrements en {language} ne sont pas encore disponibles.',
   audioMissingHint: 'Pour écouter maintenant, choisissez une autre langue dans Réglages.',
+  listenInEnglish: 'Écouter en anglais',
+  englishAudioHint: 'Vous pouvez écouter les consignes et les définitions en anglais sans changer vos réglages.',
   audioInvalid: 'Impossible de vérifier l’audio. Réessayez le téléchargement.',
   audioStorage: 'Libérez de l’espace sur ce téléphone pour préparer votre liste.',
   audioInterrupted: 'La lecture a été interrompue.',
