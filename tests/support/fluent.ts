@@ -84,7 +84,7 @@ export async function screenSettled(page: Page): Promise<void> {
 }
 
 /** The sections in the tab bar, by the path of each one's first screen (decision 0084) */
-const TAB_PATHS = {
+export const TAB_PATHS = {
   Study: '/',
   Listen: '/listen',
   Library: '/library',
@@ -794,6 +794,14 @@ export async function planSaved(page: Page, limit: number): Promise<void> {
     )
     .toBeLessThanOrEqual(limit);
 }
+
+/** Every interface language: French and Portuguese run longest in titles and rows, Spanish in some buttons */
+export const LANGUAGES = [
+  ['English', 'en'],
+  ['Português', 'pt-BR'],
+  ['Español', 'es'],
+  ['Français', 'fr']
+] as const;
 
 /** Switches the interface language the way a learner does (Português, pt-BR), and waits until it is saved */
 export async function useInterface(page: Page, name: string, code: string): Promise<void> {
