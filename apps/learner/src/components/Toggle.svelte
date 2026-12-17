@@ -29,17 +29,25 @@
     background: var(--track);
     /* A visible edge when off, so the switch reads as a control outdoors */
     box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 20%, transparent);
-    transition: background var(--dur) var(--ease-out);
+  }
+  /* On, the accent layer fades in over the track: opacity and the knob's transform only (decision 0191) */
+  .toggle::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity var(--dur) var(--ease-out);
+  }
+  .toggle.on::before {
+    opacity: 1;
   }
   /* The drawn switch stays 64 × 38; the touch area reaches 44 high */
   .toggle::after {
     content: '';
     position: absolute;
     inset: -4px -2px;
-  }
-  .toggle.on {
-    background: var(--accent);
-    box-shadow: none;
   }
   .knob {
     position: absolute;

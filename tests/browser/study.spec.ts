@@ -48,16 +48,23 @@ const expectCount = (page: Page, done: number, total: number, message?: string) 
 /** How many missed cards come back today, as the ring says, or '' when none */
 const comingBack = async (page: Page) =>
   /Coming back today: (\d+)/.exec((await plan(page).getAttribute('aria-label')) ?? '')?.[1] ?? '';
-/** How much of the plan count's ring is filled, from 0 to 1, as drawn (an arc hidden at 0 counts as 0) */
+/**
+ * How much of the plan count's ring is filled, from 0 to 1, as drawn: its longest arc still showing (an arc fading
+ * out after Undo shows nothing once it ends; decision 0191), 0 with none
+ */
 const ringFilled = (page: Page) =>
   page
-    .locator('.count .plan svg circle')
-    .nth(1)
-    .evaluate((arc) => {
-      if (getComputedStyle(arc).opacity === '0') return 0;
-      const length = Number(arc.getAttribute('stroke-dasharray'));
-      return 1 - Number(arc.getAttribute('stroke-dashoffset')) / length;
-    });
+    .locator('.count .plan svg')
+    .evaluate((ring) =>
+      Math.max(
+        0,
+        ...[...ring.querySelectorAll('circle.arc')]
+          .filter((arc) => getComputedStyle(arc).opacity !== '0')
+          .map(
+            (arc) => 1 - Number(arc.getAttribute('stroke-dashoffset')) / Number(arc.getAttribute('stroke-dasharray'))
+          )
+      )
+    );
 /** A new card ignores input for a moment after it arrives, so a rating never lands under a finger still moving */
 const settle = () => wait(600);
 const toast = (page: Page) => page.locator('.toast');

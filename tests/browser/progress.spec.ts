@@ -1,7 +1,7 @@
 /** Progress, computed on the phone from local history (requirements: Progress). */
 import type { Page } from '@playwright/test';
 import { seedDemoHistory, seedUsageDays, setEstimateGain } from '../support/demo-history.ts';
-import { fadesAtEnd, localCount, settingsSaved, showMeaning } from '../support/fluent.ts';
+import { fadesAtEnd, localCount, settingsSaved, showMeaning, useInterface } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 /** The row of Progress with this title: "Your level" also says "new cards", so a row is found by its title alone */
@@ -138,6 +138,79 @@ test(
       });
       expect(room.value).toBeGreaterThanOrEqual(0);
       expect(room.fill).toBeGreaterThan(room.value);
+    }
+  }
+);
+
+test(
+  'each activity chart says which days it covers, and its table names days or hours in the interface language (R167)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await seedDemoHistory(page);
+    // The browser speaks English; Fluent is set to Portuguese, so every date follows Fluent
+    await useInterface(page, 'Português', 'pt-BR');
+    await page.goto('/progress');
+    const expected = (days: number) =>
+      page.evaluate((days) => {
+        const to = new Date();
+        to.setHours(0, 0, 0, 0);
+        const from = new Date(to);
+        from.setDate(from.getDate() - days + 1);
+        const short: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
+        return {
+          range: new Intl.DateTimeFormat('pt-BR', short).formatRange(from, to),
+          first: new Intl.DateTimeFormat('pt-BR', { ...short, year: 'numeric' }).format(from),
+          midnight: new Intl.DateTimeFormat('pt-BR', { hour: 'numeric' }).format(to)
+        };
+      }, days);
+    const range = page.locator('p.range');
+    const firstRow = page.locator('table.visually-hidden').first().locator('th').first();
+
+    const week = await expected(7);
+    await expect(range).toHaveText(week.range);
+    await expect(firstRow).toHaveText(week.first);
+    await page.getByRole('radio', { name: '30 dias' }).click();
+    const month = await expected(30);
+    await expect(range).toHaveText(month.range);
+    await expect(firstRow).toHaveText(month.first);
+    await expect(page.locator('table.visually-hidden caption').first()).toContainText(month.range);
+    // Today's chart is by hour: no range of days, and its table names hours
+    await page.getByRole('radio', { name: 'Hoje' }).click();
+    await expect(range).toHaveCount(0);
+    await expect(firstRow).toHaveText(month.midnight);
+  }
+);
+
+test(
+  'the bars of the days to come stand out from the card at 3:1 or more, in Day and in Night (R164)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await seedDemoHistory(page);
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.goto('/progress');
+      const ratio = await page
+        .locator('.chart.ahead .fill:not(.zero)')
+        .first()
+        .evaluate((fill) => {
+          const rgb = (el: Element) =>
+            getComputedStyle(el)
+              .backgroundColor.match(/[\d.]+/g)!
+              .slice(0, 3)
+              .map(Number);
+          const luminance = (c: number[]) =>
+            c
+              .map((v) => v / 255)
+              .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+              .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i]!, 0);
+          // The bar as drawn: its colour at its opacity over the card
+          const card = rgb(fill.closest('.surface')!);
+          const alpha = Number(getComputedStyle(fill).opacity);
+          const a = luminance(rgb(fill).map((v, i) => alpha * v + (1 - alpha) * card[i]!));
+          const b = luminance(card);
+          return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        });
+      expect(ratio, colorScheme).toBeGreaterThanOrEqual(3);
     }
   }
 );

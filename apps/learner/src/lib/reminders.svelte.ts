@@ -45,9 +45,9 @@ class Reminders {
     return sw.supported && 'PushManager' in window && 'Notification' in window;
   }
 
-  /** The learner can still be asked: never refused by the phone */
-  get askable(): boolean {
-    return this.supported && Notification.permission !== 'denied';
+  /** The phone refuses Fluent's notifications, now or since an earlier visit: only its settings can change that */
+  get refused(): boolean {
+    return this.supported && Notification.permission === 'denied';
   }
 
   /** Fetches the server's public key ahead of a tap, so the tap goes straight to the permission prompt */

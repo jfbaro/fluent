@@ -145,12 +145,16 @@ async function fakePush(context: BrowserContext, permission: 'granted' | 'denied
     Object.defineProperty(ServiceWorkerRegistration.prototype, 'pushManager', {
       get: () => new FakePushManager()
     });
-    let state: NotificationPermission = localStorage.getItem(KEY) ? 'granted' : 'default';
+    // The phone remembers its answer across visits, as a real one does
+    const PERMISSION = 'test.permission';
+    let state = (localStorage.getItem(PERMISSION) ??
+      (localStorage.getItem(KEY) ? 'granted' : 'default')) as NotificationPermission;
     class FakeNotification {
       static get permission() {
         return state;
       }
       static async requestPermission() {
+        localStorage.setItem(PERMISSION, answer);
         return (state = answer);
       }
     }
@@ -196,6 +200,10 @@ test.describe('iPhone in a browser tab', () => {
     await expect(page.getByText('Add Fluent to your Home Screen to get reminders.')).toBeVisible();
     await page.getByRole('button', { name: 'Show me' }).click();
     await expect(page.locator('dialog[open]').getByText('Add Fluent to your Home Screen')).toBeVisible();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Got it' }).click();
+    // Nothing to choose until then, so the screen also leads back to Study (decision 0191)
+    await page.getByRole('button', { name: 'Go to Study' }).click();
+    await expect(page).toHaveURL(/\/$/);
   });
 
   test('the steps opened on the welcome, before anyone has signed in, are counted once someone does (decision 0119)', async ({
@@ -757,6 +765,30 @@ test.describe('reminders', () => {
     await expect(page.getByRole('radio', { name: 'Off' })).toHaveAttribute('aria-checked', 'true');
     expect(pushRow(email)).toBeUndefined();
   });
+
+  test(
+    'a refused notification permission stays said on Reminders, and a later visit says it at once (R165)',
+    { tag: '@regression' },
+    async ({ context, page }) => {
+      await fakePush(context, 'denied');
+      await signIn(page, uniqueEmail('reminders-refused'));
+      await offlineReady(page);
+      await page.goto('/settings/reminders');
+      await expect(page.locator('.problem-slot[role=status]')).toBeEmpty();
+      await page.getByRole('radio', { name: 'Every week' }).click();
+      const refused = page
+        .locator('.problem-slot[role=status]')
+        .getByText('Notifications are off for Fluent.', { exact: false });
+      await expect(refused).toBeVisible();
+      // Longer than a message lasts (4 s): the sentence is the screen's, not a passing message
+      await wait(4_600);
+      await expect(refused).toBeVisible();
+      await expect(page.getByRole('radio', { name: 'Off' })).toHaveAttribute('aria-checked', 'true');
+      // The phone still refuses on the next visit: Reminders says so before any tap
+      await page.reload();
+      await expect(refused).toBeVisible();
+    }
+  );
 
   test('the server refuses push addresses outside the known push services', async ({ learner: { page } }) => {
     const res = await apiCaller(page)('PUT', '/api/v1/push-subscriptions', {
