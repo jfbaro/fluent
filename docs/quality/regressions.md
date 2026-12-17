@@ -108,6 +108,9 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R213 | AD01, AD04. The ID ran off the panel and focus stayed behind it. | this PR | `tests/browser/admin.spec.ts` › a narrow catalog detail fits and gives focus back on Escape (R213) |
 | R214 | AD02, AD03. Repeated button names and faint field hints obscured their purpose. | this PR | `tests/browser/admin.spec.ts` › account actions identify the person and field hints stay legible (R214) |
 | R215 | The partial update test sometimes saw no requests while the local server was still writing the log. | this PR | `tests/browser/updates.spec.ts` › a new release downloads only what changed |
+| R216 | Listen’s saved position kept its total on one line, but the test expected an ordinary space. | this PR | `tests/browser/listen.spec.ts` › the choices move to Settings after the first start |
+| R217 | The Invite test also matched actions for addresses containing “invite”. | this PR | `tests/browser/admin.spec.ts` › inviting someone and changing their role |
+| R218 | The Google error test expected a plain hyphen in the displayed “sign‑in”. | this PR | `tests/browser/google-sign-in.spec.ts` › a Google sign-in that fails |
 | R62 | With 130% text in Portuguese, Settings › Swipe guide broke “Deslizar” inside the word: the rating beside it kept its width and squeezed the side’s name | this PR | `tests/browser/layout.spec.ts` › with 130% text in Portuguese the swipe guide puts the rating under the side instead of breaking “Deslizar” |
 | R63 | The frame benchmark pressed twice in one stroke and moved outside the phone | #48, #56 | `tools/quality/study-drag.test.mjs` |
 | R64 | A sign-in already under way could reopen a blocked account | S03 | `tools/quality/session-block.test.mjs` |

@@ -485,32 +485,35 @@ test.describe('playing', () => {
     await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
   });
 
-  test('the choices show on the first screen once; afterwards an icon opens them in Settings › Listen (0144)', async ({
-    learner: { page }
-  }) => {
-    await openListen(page);
-    // First time: the four choices, and a line saying where they go later
-    await expect(page.getByRole('radiogroup', { name: 'Time to think' })).toBeVisible();
-    await expect(page.getByText('You can change these choices later in Settings › Listen.')).toBeVisible();
-    await page.getByRole('button', { name: 'Play my list' }).click();
-    await page.getByRole('button', { name: 'Skip intro' }).click();
-    await page.getByRole('button', { name: 'Back' }).click();
-    // Returning: where it stopped and Resume, no choices
-    await expect(page.getByText(/^Expression \d+ of 12$/)).toBeVisible();
-    await expect(page.getByRole('progressbar')).toBeVisible();
-    await expect(page.getByRole('radiogroup')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
-    // The icon in the top bar opens the same choices in Settings; the pass resumes after a change there
-    await page.getByRole('button', { name: 'Listening settings' }).click();
-    await expect(page).toHaveURL(/\/settings\/listen$/);
-    await expect(page.getByRole('heading', { name: 'Listening settings' })).toBeVisible();
-    await page.getByRole('radio', { name: '15 s', exact: true }).click();
-    await settingsSaved(page, { listenThink: 15 });
-    await page.getByRole('button', { name: 'Back' }).click();
-    await expect(page).toHaveURL(/\/listen$/);
-    await page.getByRole('button', { name: 'Resume' }).click();
-    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
-  });
+  test(
+    'the choices move to Settings after the first start and the list keeps its position (R216)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await openListen(page);
+      // First time: the four choices, and a line saying where they go later
+      await expect(page.getByRole('radiogroup', { name: 'Time to think' })).toBeVisible();
+      await expect(page.getByText('You can change these choices later in Settings › Listen.')).toBeVisible();
+      await page.getByRole('button', { name: 'Play my list' }).click();
+      await page.getByRole('button', { name: 'Skip intro' }).click();
+      await page.getByRole('button', { name: 'Back' }).click();
+      // Returning: where it stopped and Resume, no choices
+      // The total stays with “of” on a narrow phone (0187). A regex sees the original no-break space.
+      await expect(page.getByText(/^Expression \d+ of\u00a012$/)).toBeVisible();
+      await expect(page.getByRole('progressbar')).toBeVisible();
+      await expect(page.getByRole('radiogroup')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
+      // The icon in the top bar opens the same choices in Settings; the pass resumes after a change there
+      await page.getByRole('button', { name: 'Listening settings' }).click();
+      await expect(page).toHaveURL(/\/settings\/listen$/);
+      await expect(page.getByRole('heading', { name: 'Listening settings' })).toBeVisible();
+      await page.getByRole('radio', { name: '15 s', exact: true }).click();
+      await settingsSaved(page, { listenThink: 15 });
+      await page.getByRole('button', { name: 'Back' }).click();
+      await expect(page).toHaveURL(/\/listen$/);
+      await page.getByRole('button', { name: 'Resume' }).click();
+      await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+    }
+  );
 
   test(
     'while Listen reads the recordings the screen announces preparation (R178)',

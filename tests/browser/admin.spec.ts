@@ -20,6 +20,9 @@ function fact(page: Page, label: string) {
   return page.locator('.facts > div', { has: page.getByRole('term').filter({ hasText: label }) });
 }
 
+// A person's action includes their address, which can itself contain “invite” (0183).
+const inviteButton = (page: Page) => page.getByRole('button', { name: 'Invite', exact: true });
+
 /** One person's row under People › Accounts */
 function personRow(page: Page, email: string) {
   return page.locator('table.people tbody tr', { hasText: email });
@@ -209,26 +212,30 @@ test.describe('people', () => {
     await expect(row.locator('.badge').first()).toHaveText('Invited');
   });
 
-  test('inviting someone and changing their role', async ({ admin: { page } }) => {
-    const email = uniqueEmail('invitee');
-    await page.goto('/admin/#users');
-    await page.reload();
-    await page.getByRole('textbox', { name: 'Email address' }).fill(email);
-    await page.getByRole('button', { name: 'Invite' }).click();
-    await expect(page.getByText(`${email} can now sign in.`)).toBeVisible();
-    const row = personRow(page, email);
-    await expect(row.locator('.badge').first()).toHaveText('Invited');
-    await expect(row).toContainText('Learner');
-    page.once('dialog', (d) => void d.accept());
-    await row.getByRole('button', { name: 'Make admin' }).click();
-    await expect(row).toContainText('Administrator');
-    page.once('dialog', (d) => void d.accept());
-    await row.getByRole('button', { name: 'Make learner' }).click();
-    await expect(row).not.toContainText('Administrator');
-    await page.getByRole('textbox', { name: 'Email address' }).fill(email);
-    await page.getByRole('button', { name: 'Invite' }).click();
-    await expect(page.getByRole('alert')).toHaveText('This address already has an account.');
-  });
+  test(
+    'inviting someone and changing their role when their address contains invite (R217)',
+    { tag: '@regression' },
+    async ({ admin: { page } }) => {
+      const email = uniqueEmail('invitee');
+      await page.goto('/admin/#users');
+      await page.reload();
+      await page.getByRole('textbox', { name: 'Email address' }).fill(email);
+      await inviteButton(page).click();
+      await expect(page.getByText(`${email} can now sign in.`)).toBeVisible();
+      const row = personRow(page, email);
+      await expect(row.locator('.badge').first()).toHaveText('Invited');
+      await expect(row).toContainText('Learner');
+      page.once('dialog', (d) => void d.accept());
+      await row.getByRole('button', { name: 'Make admin' }).click();
+      await expect(row).toContainText('Administrator');
+      page.once('dialog', (d) => void d.accept());
+      await row.getByRole('button', { name: 'Make learner' }).click();
+      await expect(row).not.toContainText('Administrator');
+      await page.getByRole('textbox', { name: 'Email address' }).fill(email);
+      await inviteButton(page).click();
+      await expect(page.getByRole('alert')).toHaveText('This address already has an account.');
+    }
+  );
 
   test(
     'Make admin says what an administrator can do and changes nothing when the admin cancels (R142)',
@@ -253,7 +260,7 @@ test.describe('people', () => {
       await page.getByRole('textbox', { name: 'Email address' }).fill(invitee);
       await page.getByRole('radio', { name: 'Administrator' }).click();
       page.once('dialog', (d) => ((question = d.message()), void d.dismiss()));
-      await page.getByRole('button', { name: 'Invite' }).click();
+      await inviteButton(page).click();
       await expect.poll(() => question).toContain(`Invite ${invitee} as an administrator?`);
       await expect(personRow(page, invitee)).toHaveCount(0);
     }
@@ -546,7 +553,7 @@ test(
     await page.goto('/admin/#users');
     await page.reload();
     await page.getByRole('textbox', { name: 'Email address' }).fill(email);
-    await page.getByRole('button', { name: 'Invite' }).click();
+    await inviteButton(page).click();
     const address = personRow(page, email).locator('.email');
     await expect(address).toHaveText(email);
     const lines = await address.evaluate((el) => {
@@ -656,7 +663,7 @@ test(
     await page.reload();
     const field = page.getByLabel('Email address');
     await field.fill(email);
-    await page.getByRole('button', { name: 'Invite' }).click();
+    await inviteButton(page).click();
     const row = personRow(page, email);
     await expect(row).toBeVisible();
     for (const width of [320, 1280]) {
