@@ -524,9 +524,15 @@ test(
     await expect(dialog).toBeVisible();
     const close = dialog.getByRole('button', { name: 'Close' });
     await expect(close).toBeFocused();
+    await page.evaluate(() => document.documentElement.style.setProperty('--text-unit', '2px'));
     await dialog.evaluate((el) => (el.scrollTop = el.scrollHeight));
     await expect(close).toBeInViewport();
-    await expect(dialog.getByRole('button', { name: 'Copy ID' })).toBeVisible();
+    const copy = dialog.getByRole('button', { name: 'Copy ID' });
+    await expect(copy).toBeInViewport({ ratio: 1 });
+    const id = dialog.locator('.facts > div:last-child dd');
+    expect((await id.boundingBox())!.y).toBeGreaterThan(
+      (await close.boundingBox())!.y + (await close.boundingBox())!.height
+    );
     expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await page.keyboard.press('Escape');
     await expect(entry).toBeFocused();

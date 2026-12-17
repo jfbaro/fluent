@@ -10,3 +10,5 @@ Use secondary ink for examples. Include the account address only in the
 accessible name of each action. Follow the document language for new
 labels, with translations ready for all four languages. Admin still opens
 in English (0036).
+
+Only Close stays pinned. A long expression must scroll away so the ID remains readable even at twice the usual type size.

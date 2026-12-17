@@ -138,10 +138,8 @@
           closeDetail();
         }}
       >
-        <div class="panel-head">
-          <h2 class="panel-title" id="card-title" lang="en">{selected.t}</h2>
-          <button class="link" onclick={closeDetail}>Close</button>
-        </div>
+        <div class="detail-actions"><button class="link" onclick={closeDetail}>Close</button></div>
+        <h2 class="panel-title" id="card-title" lang="en">{selected.t}</h2>
         <p class="meaning">{selected.m}</p>
         <p class="example" lang="en">{selected.x}</p>
         {#if selected.n}<p class="note">{selected.n}</p>{/if}
@@ -220,13 +218,14 @@
   .detail::backdrop {
     background: var(--scrim);
   }
-  .detail .panel-head {
+  .detail .detail-actions {
+    display: flex;
+    justify-content: flex-end;
     position: sticky;
     top: calc(-1 * var(--pad));
     z-index: 1;
     background: var(--surface);
-    flex-wrap: nowrap;
-    padding-block: 6px;
+    padding-block: 4px;
   }
   .detail .panel-title {
     overflow-wrap: anywhere;
@@ -236,7 +235,7 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  @container (max-width: 360px) {
+  @media (max-width: 600px) {
     .detail :global(.facts > div) {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -250,14 +249,14 @@
     border: 0;
     color: inherit;
     margin: 0;
-    width: auto;
+    width: calc(100% - 2 * var(--gutter));
     top: auto;
     position: fixed;
     left: var(--gutter);
     right: var(--gutter);
     bottom: calc(var(--gutter) + env(safe-area-inset-bottom));
     z-index: 10;
-    max-height: 60vh;
+    max-height: 80vh;
     overflow-y: auto;
     box-shadow:
       0 -10px 40px -12px var(--scrim),
