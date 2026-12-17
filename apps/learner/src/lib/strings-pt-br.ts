@@ -215,6 +215,9 @@ const dictionary: Dictionary = {
   deleteWithdraws: 'Ela também é retirada da análise dos editores.',
   deleteFailed: 'Não foi possível excluir esta expressão. Nada foi alterado.',
   restored: 'De volta ao estudo',
+  discardDraft: 'Descartar esta expressão?',
+  keepEditing: 'Continuar editando',
+  discard: 'Descartar',
   addExpression: 'Nova expressão',
   save: 'Salvar',
   expression: 'Expressão',
@@ -225,10 +228,15 @@ const dictionary: Dictionary = {
   savedOnDevice: 'Só você vê. Ela nunca vai para o editor.',
   sharedWithEditor:
     'Vai para o editor. Se atender aos padrões do Fluent, entra na lista oficial com traduções, exemplos e áudio, e a página dela vai avisar você. O editor nunca vê sua nota privada.',
+  shareTitle: 'Enviar “{term}” ao editor?',
+  shareBody:
+    'O editor do Fluent recebe a expressão, o significado e o idioma do significado, e pode incluí-la na lista oficial. Sua nota privada fica só com você.',
+  sendToEditor: 'Enviar ao editor',
   alreadyInFluent: 'Já está no Fluent',
   meaningNeeded: 'Adicione um significado para estudar esta expressão.',
   progress: 'Progresso',
   estimatedRecall: 'Memória estimada',
+  ofOneCard: 'de {n} cartão',
   ofCards: 'de {n} cartões',
   upCards: '{n} cartões a mais em {days}\u00a0dias',
   downCards: '{n} cartões a menos em {days}\u00a0dias',
@@ -310,6 +318,7 @@ const dictionary: Dictionary = {
   topicLegal: 'Contratos e jurídico',
   topicsNote: 'Os cartões novos vêm dos temas ligados. Pelo menos um fica sempre ligado.',
   confirmBeforeHiding: 'Confirmar antes de ocultar',
+  confirmBeforeSharing: 'Confirmar antes de enviar ao editor',
   swipeFeedback: 'Mostrar o que cada gesto fez',
   swipeGuide: 'Guia de gestos',
   swipeLeft: 'Deslizar para a esquerda',
@@ -374,7 +383,7 @@ const dictionary: Dictionary = {
   signedInAs: 'Conectado como',
   studyBackup: 'Backup do estudo',
   backupBody:
-    'Um backup é um arquivo com seu progresso que você mesmo guarda. Se o salvamento automático estiver desligado, salve um antes de trocar de celular.',
+    'Um backup é um arquivo com seu progresso que você mesmo guarda. Se o salvamento automático estiver desligado, salve um antes de trocar de celular. O arquivo inclui suas notas privadas. Guarde-o em um local seguro.',
   lastBackup: 'Última exportação',
   never: 'Nunca',
   accountProgress: 'Salvar progresso na nuvem',
@@ -398,10 +407,12 @@ const dictionary: Dictionary = {
   signOut: 'Sair',
   restorePreview:
     'Este backup tem {cards} cartões estudados, {reviews} revisões e {personal} expressões suas. Adicionar a este aparelho?',
+  restoreKeepsChoices: 'O salvamento na conta e as estatísticas de uso continuam como você deixou neste celular.',
   restore: 'Restaurar',
   restoreDone: 'Backup restaurado.',
   backupOfferTitle: 'Guarde uma cópia do seu progresso',
-  backupOfferBody: 'Você pode guardar uma cópia do seu progresso em um arquivo.',
+  backupOfferBody:
+    'Você pode guardar uma cópia do seu progresso em um arquivo. O arquivo inclui suas notas privadas. Guarde-o em um local seguro.',
   signInAgainTitle: 'Entre de novo',
   signInAgainBody:
     'Seu progresso continua neste celular. Entre de novo para salvá-lo na sua conta e receber as novas versões do Fluent e as novas gravações.',
@@ -449,6 +460,9 @@ const dictionary: Dictionary = {
   installTapViewMoreAdd: 'Toque em Ver mais e depois em Adicionar à Tela de Início.',
   installOpenInSafari: 'Abra esta página no Safari.',
   installTapShareAdd: 'Toque em Compartilhar e depois em Adicionar à Tela de Início.',
+  installHelp: 'Não encontrou o botão?',
+  installAlternatives:
+    'Se já aparecer Compartilhar, toque nele. Se não encontrar Adicionar à Tela de Início, toque em Editar Ações no fim da lista.',
   installThenOpen: 'Depois, abra o Fluent pela tela de início e entre na sua conta.',
   installThenOpenAndroid: 'Depois, abra o Fluent pela tela de início.',
   installFromAppSafari: 'Abriu esta página por outro app? Abra no Safari primeiro.',

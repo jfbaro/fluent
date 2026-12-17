@@ -1,11 +1,13 @@
 <script lang="ts">
   import { wording } from '../lib/wording.ts';
 
-  /** Submissions: expressions learners shared from their phones, to accept for the catalog or reject */
+  /**
+   * Submissions: expressions learners shared from their phones, to accept for the catalog or reject. The words only:
+   * never who sent them (decision 0184).
+   */
   import type { SubmissionView } from '@fluent/shared/api';
-  import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import Segmented from '@fluent/shared/components/Segmented.svelte';
-  import { joinMeta, META_SEPARATOR } from '@fluent/shared/typeset';
+  import { joinMeta } from '@fluent/shared/typeset';
   import PageHeader from '../components/PageHeader.svelte';
   import Panel from '../components/Panel.svelte';
   import { api } from '../lib/api.ts';
@@ -87,12 +89,7 @@
           <div class="entry">
             <strong class="term" lang="en">{s.term}</strong>
             <span class="meaning" class:missing={!s.meaning}>{s.meaning || 'No meaning given'}</span>
-            <span class="meta">
-              {#if s.email}<EmailAddress address={s.email} />{META_SEPARATOR}{/if}{joinMeta([
-                formatLanguage(s.explanationLanguage),
-                formatDay(s.createdAt)
-              ])}
-            </span>
+            <span class="meta">{joinMeta([formatLanguage(s.explanationLanguage), formatDay(s.createdAt)])}</span>
           </div>
           {#if s.status === 'with_editor'}
             <div class="decide">
@@ -112,7 +109,7 @@
   li {
     align-items: center;
   }
-  /* One column that may be narrower than its longest word, so a long address breaks instead of running out */
+  /* One column that may be narrower than its longest word, so a long expression breaks instead of running out */
   .entry {
     flex: 1 1 20rem;
     min-width: 0;

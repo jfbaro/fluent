@@ -260,6 +260,43 @@ test.describe('people', () => {
   );
 });
 
+test(
+  'Submissions show the shared words but never who sent them (R140)',
+  { tag: '@regression' },
+  async ({ admin: { page, call }, browser }) => {
+    const email = uniqueEmail('author');
+    const term = `draw on our experience ${Date.now()}`;
+    {
+      const ctx = await browser.newContext();
+      await fakeHumanCheck(ctx);
+      const p = await ctx.newPage();
+      await p.goto('/admin/');
+      const learner = apiCaller(p);
+      expect((await signInByApi(learner, email)).status).toBe(200);
+      const sent = await learner('POST', '/api/v1/submissions', {
+        clientId: `u-${Date.now()}`,
+        term,
+        meaning: 'Use what we have learned',
+        explanationLanguage: 'en'
+      });
+      expect(sent.status).toBe(201);
+      await ctx.close();
+    }
+    const list = (await call('GET', '/api/v1/admin/submissions?status=with_editor')).json().submissions as {
+      term: string;
+    }[];
+    const mine = list.find((s) => s.term === term);
+    expect(mine).toBeDefined();
+    expect(JSON.stringify(mine)).not.toContain(email);
+    expect(Object.keys(mine!)).not.toContain('email');
+    await page.goto('/admin/#submissions');
+    await page.reload();
+    const row = page.locator('li', { hasText: term });
+    await expect(row).toContainText('Use what we have learned');
+    await expect(row).not.toContainText(email);
+  }
+);
+
 test('the catalog: search, audio coverage and a card’s details', async ({ admin: { page } }) => {
   await page.goto('/admin/#catalog');
   await page.reload();
@@ -579,6 +616,68 @@ test(
     await expect(panel.getByRole('alert')).toHaveText('The server had a problem. Try again in a moment.');
     const gateway = (e: string) => e.includes('502 (Bad Gateway)');
     consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter((e) => !gateway(e)));
+  }
+);
+
+test(
+  'a narrow catalog detail fits and gives focus back on Escape (R213)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/admin/#catalog');
+    await page.reload();
+    const entry = page.locator('.cards .entry').first();
+    await entry.press('Enter');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    const close = dialog.getByRole('button', { name: 'Close' });
+    await expect(close).toBeFocused();
+    await page.evaluate(() => document.documentElement.style.setProperty('--text-unit', '2px'));
+    await dialog.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await expect(close).toBeInViewport();
+    const copy = dialog.getByRole('button', { name: 'Copy ID' });
+    await expect(copy).toBeInViewport({ ratio: 1 });
+    const id = dialog.locator('.facts > div:last-child dd');
+    expect((await id.boundingBox())!.y).toBeGreaterThan(
+      (await close.boundingBox())!.y + (await close.boundingBox())!.height
+    );
+    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(entry).toBeFocused();
+  }
+);
+
+test(
+  'account actions identify the person and field hints stay legible (R214)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    const email = uniqueEmail('address');
+    await page.goto('/admin/#users');
+    await page.reload();
+    const field = page.getByLabel('Email address');
+    await field.fill(email);
+    await page.getByRole('button', { name: 'Invite' }).click();
+    const row = personRow(page, email);
+    await expect(row).toBeVisible();
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const action of ['Block', 'Make admin'])
+        await expect.soft(row.getByRole('button', { name: action })).toHaveAccessibleName(action + ' ' + email);
+    }
+    for (const colorScheme of ['dark', 'light'] as const) {
+      await page.emulateMedia({ colorScheme });
+      expect(
+        await field.evaluate((el) => {
+          const s = getComputedStyle(el, '::placeholder');
+          const probe = document.createElement('span');
+          el.after(probe);
+          probe.style.color = 'var(--ink-2)';
+          const matches = s.color === getComputedStyle(probe).color && s.opacity === '1';
+          probe.remove();
+          return matches;
+        })
+      ).toBe(true);
+    }
   }
 );
 

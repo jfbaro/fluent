@@ -20,17 +20,18 @@
     today?: number;
   } = $props();
 
-  const max = $derived(Math.max(4, ...bars.map((b) => b.value)));
+  import { chartPeak } from '../lib/progress.ts';
+  const peak = $derived(chartPeak(bars.map((b) => b.value)));
   const dense = $derived(bars.length > 7);
   /** The bar a dense chart numbers: the largest, the latest of equals */
-  const largest = $derived(bars.findLastIndex((b) => b.value > 0 && b.value === max));
-  const numbered = (value: number, i: number) => value > 0 && (!dense || i === largest);
+
+  const numbered = (value: number, i: number) => value > 0 && (!dense || i === peak.index);
 </script>
 
 <div class="chart" class:dense class:ahead aria-hidden="true">
   {#each bars as b, i (b.date)}
     <div class="col">
-      <div class="track" style="--share:{b.value / max}">
+      <div class="track" style="--share:{b.value / peak.scale}">
         {#if numbered(b.value, i)}<span class="value">{b.value}</span>{/if}
         <span class="fill" class:zero={b.value === 0}></span>
       </div>

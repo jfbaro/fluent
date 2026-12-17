@@ -8,6 +8,7 @@ import {
   nextCode,
   openTab,
   screenSettled,
+  settingsSaved,
   signOutInApp,
   toCodeSignIn,
   toFirstCard,
@@ -186,8 +187,9 @@ test(
     await page.waitForURL('**/library/new');
     await expect(page.locator('#term')).toHaveValue('circle back');
     await expect(page.locator('textarea').first()).toHaveValue('my own words');
-    // Cancel drops it
+    // Confirming the discard drops it
     await page.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('button', { name: 'Discard', exact: true }).click();
     await page.goto('/library/new');
     await expect(page.locator('#term')).toHaveValue('');
   }
@@ -196,17 +198,62 @@ test(
 test('without a meaning, an expression is kept but not studied', async ({ learner: { page } }) => {
   await page.goto('/library/new');
   await page.fill('#term', 'up in the air');
+  await page.getByRole('switch', { name: 'Keep private' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
   await page.waitForURL(/\/library\/u-/);
   await expect(page.getByText('Add a meaning to study this expression.')).toBeVisible();
 });
+
+test(
+  'Save asks before an expression goes to the editor; Cancel sends nothing and Keep private keeps it (R139)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    const sent: string[] = [];
+    page.on('request', (r) => {
+      if (r.url().includes('/api/v1/submissions') && r.method() === 'POST') sent.push(r.url());
+    });
+    await page.goto('/library/new');
+    await page.fill('#term', 'hold the line');
+    await page.getByText('Add a meaning').click();
+    await page.locator('textarea').first().fill('Keep prices where they are');
+    await page.getByRole('button', { name: 'Save' }).click();
+    const sheet = page.locator('dialog[open]');
+    await expect(sheet.getByRole('heading')).toHaveText('Share “hold the line” with the editor?');
+    await expect(sheet).toContainText('Your private note stays with you.');
+    // Cancel: still on the form, as it was, and nothing saved or sent
+    await sheet.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/library\/new$/);
+    await expect(page.locator('#term')).toHaveValue('hold the line');
+    // Keep private: saved for the learner alone
+    await page.getByRole('button', { name: 'Save' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Keep private' }).click();
+    await page.waitForURL(/\/library\/u-/);
+    await expect(page.locator('.meta')).toContainText('Private');
+    await wait(1500);
+    expect(sent).toEqual([]);
+    // Don't ask me again, then the next shared one goes at once; Settings brings the question back
+    await page.goto('/library/new');
+    await page.fill('#term', 'touch base');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await page.locator('dialog[open]').getByText('Don’t ask me again').click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Send to the editor' }).click();
+    await page.waitForURL(/\/library\/u-/);
+    await settingsSaved(page, { confirmShare: false });
+    await page.goto('/settings/study');
+    await expect(page.getByRole('switch', { name: 'Confirm before sending to the editor' })).not.toBeChecked();
+  }
+);
 
 test('sharing with the editor: queued, with editor, then the admin’s decision reaches the phone', async ({
   learner: { page },
   admin
 }) => {
   const term = `touch base ${Date.now()}`;
-  await addExpression(page, term, 'Make brief contact', { keepPrivate: false, note: 'never leaves the phone' });
+  await Promise.all([
+    addExpression(page, term, 'Make brief contact', { keepPrivate: false, note: 'never leaves the phone' }),
+    page.locator('dialog[open]').getByRole('button', { name: 'Send to the editor' }).click()
+  ]);
   await expect(page.locator('.meta')).toContainText(/Queued|With editor/);
   await expect
     .poll(
@@ -244,7 +291,10 @@ test('sharing with the editor: queued, with editor, then the admin’s decision 
 test('a shared expression that is now in the catalog points to the official card (0117)', async ({
   learner: { page }
 }) => {
-  await addExpression(page, 'Circle back', 'Talk about it again later', { keepPrivate: false });
+  await Promise.all([
+    addExpression(page, 'Circle back', 'Talk about it again later', { keepPrivate: false }),
+    page.locator('dialog[open]').getByRole('button', { name: 'Send to the editor' }).click()
+  ]);
   await expect(page.getByText('Now in Fluent')).toBeVisible();
   await expect(page.getByText('You can delete yours and study that one.')).toBeVisible();
   await page.getByRole('button', { name: 'See the official card' }).click();
@@ -362,5 +412,58 @@ test(
     await wait(300);
     expect(await cutRows(page)).toEqual([]);
     expect(await rowsStack(page)).toBe(true);
+  }
+);
+
+test(
+  'Cancel and Back keep a private draft until I discard it (R209)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await openLibrary(page);
+    await page.getByRole('button', { name: 'Add expression' }).click();
+    await page.fill('#term', 'weigh the options');
+    await page.getByRole('switch', { name: 'Keep private' }).click();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.locator('dialog[open]')).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+    const question = page.locator('dialog[open] .question');
+    await expect(question).toBeVisible();
+    expect(
+      await question.evaluate((el) => {
+        const text = el.firstChild!;
+        const range = document.createRange();
+        const at = text.textContent!.indexOf('expression');
+        range.setStart(text, at);
+        range.setEnd(text, at + 10);
+        return range.getClientRects().length;
+      })
+    ).toBe(1);
+    await page.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(page.locator('#term')).toHaveValue('weigh the options');
+    await expect(page.getByRole('switch', { name: 'Keep private' })).toBeChecked();
+    await page.goBack();
+    await expect(page.locator('dialog[open]')).toBeVisible();
+    await page.getByRole('button', { name: 'Discard', exact: true }).click();
+    await expect(page).toHaveURL(/\/library$/);
+  }
+);
+
+test(
+  'tapping Library again returns to the top of the filtered list (R210)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await openLibrary(page);
+    const list = page.locator('.list');
+    const q = page.locator('input[type=search]');
+    await q.fill('a');
+    for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+      await page.emulateMedia({ reducedMotion });
+      await list.evaluate((el) => (el.scrollTop = 1200));
+      await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
+      await page.locator('.tabs a[href="/library"]').click();
+      await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(0);
+      await expect(q).toHaveValue('a');
+    }
   }
 );

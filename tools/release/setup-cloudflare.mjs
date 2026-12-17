@@ -47,7 +47,7 @@ import { googleClient } from './google-client.mjs';
 import { listed, parityGaps } from './parity.mjs';
 import { shareSiteFiles } from './promotion.mjs';
 import { sitePublisher } from './publisher.mjs';
-import { checkoutCommit, productionProblems } from './release-gate.mjs';
+import { checkoutCommit, productionProblems, requireFullRun } from './release-gate.mjs';
 import { RESEND_KEY_FILE, resendKey, senderProblem } from './resend-setup.mjs';
 import { siteOf } from './sites.mjs';
 import { newVapidKeys, REMINDER_CRON } from './vapid.mjs';
@@ -104,7 +104,7 @@ if (site.name === 'production' && deployment.url) {
     );
     process.exit(1);
   }
-}
+} else await requireFullRun(root);
 
 // A setting changed on staging was not there when staging last passed, so that pass no longer counts: production
 // waits until a staging deploy has checked the new setting (decision 0077).

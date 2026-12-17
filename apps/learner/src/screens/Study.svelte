@@ -10,6 +10,7 @@
   import { untrack } from 'svelte';
   import Offer from '../components/Offer.svelte';
   import CoachTip from '../components/CoachTip.svelte';
+  import DontAskAgain from '../components/DontAskAgain.svelte';
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
   import ProgressRing from '../components/ProgressRing.svelte';
@@ -962,11 +963,7 @@
 <Sheet open={hideOpen} onclose={() => answerHide(false)} label={t('hideTitle')}>
   <h2 class="sheet-title">{t('hideTitle')}</h2>
   <p class="sheet-body">{t('hideBody')}</p>
-  <label class="check">
-    <input type="checkbox" bind:checked={dontAsk} />
-    <span class="box" aria-hidden="true"><Icon name="check" size={18} stroke={2.6} /></span>
-    {t('dontAskAgain')}
-  </label>
+  <DontAskAgain bind:checked={dontAsk} />
   <button class="btn-primary sheet-cta" onclick={() => answerHide(true)}>{t('hideCard')}</button>
   <button class="btn-plain sheet-cancel" onclick={() => answerHide(false)}>{t('cancel')}</button>
 </Sheet>
@@ -1432,41 +1429,5 @@
   }
   .menu .row:disabled {
     color: var(--ink-3);
-  }
-  .check {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    font-size: var(--fs-row);
-    min-height: var(--tap);
-  }
-  .check input {
-    position: absolute;
-    opacity: 0;
-    width: 28px;
-    height: 28px;
-    margin: 0;
-  }
-  .check .box {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 7px;
-    border: 2px solid var(--ink-3);
-    color: transparent;
-    transition:
-      background var(--dur-fast),
-      border-color var(--dur-fast);
-  }
-  .check input:checked + .box {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-ink);
-  }
-  .check input:focus-visible + .box {
-    outline: 2.5px solid var(--accent);
-    outline-offset: 2px;
   }
 </style>

@@ -30,7 +30,7 @@ import { oldAddressProblem } from './domain.mjs';
 import { listed, MATCHES, parityGaps } from './parity.mjs';
 import { shareSiteFiles } from './promotion.mjs';
 import { sitePublisher } from './publisher.mjs';
-import { checkoutCommit, productionProblems } from './release-gate.mjs';
+import { checkoutCommit, productionProblems, requireFullRun } from './release-gate.mjs';
 import { readSiteFiles, siteFilesDigest } from './site-files.mjs';
 import { siteOf } from './sites.mjs';
 import { newVapidKeys, REMINDER_CRON } from './vapid.mjs';
@@ -60,7 +60,7 @@ if (site.name === 'production') {
     process.exit(1);
   }
   pass = gate.pass;
-}
+} else await requireFullRun(root);
 
 // Study reminders (decision 0024) on a deployment set up before they existed: create the Web Push keys once,
 // and add the public key and the cron trigger to the site's configuration.

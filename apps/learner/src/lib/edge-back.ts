@@ -26,7 +26,7 @@ export interface EdgeBackOptions {
   /** The current screen's layer */
   current: () => HTMLElement | null;
   /** Released past the threshold: navigate back from this progress (0..1) */
-  commit: (progress: number) => void;
+  commit: (progress: number) => false | void;
   /** Released short: the drag animated back to rest and the underlay can go */
   cancel: () => void;
 }
@@ -143,8 +143,7 @@ export function edgeBack(node: HTMLElement, options: EdgeBackOptions) {
     const below = under;
     top = under = null;
     if (e.type === 'pointerup' && (p > COMMIT_SHARE || (v > COMMIT_VELOCITY && p > 0.08))) {
-      opts.commit(p);
-      return;
+      if (opts.commit(p) !== false) return;
     }
     // Spring back, then let the underlay go.
     const duration = prefersReducedMotion() ? 1 : 260;
