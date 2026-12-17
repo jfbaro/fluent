@@ -355,7 +355,7 @@ test(
     for (const term of ['throw the baby out with the bathwater when restructuring', 'undifferentiated heavy lifting']) {
       await addExpression(page, term);
       await expect(page.locator('h1.hero')).toHaveText(term);
-      await wait(300);
+      await settled(page);
       expect(await splitWords(page, 'h1.hero'), term).toEqual([]);
       expect(await overflowing(page), term).toEqual([]);
     }
@@ -766,6 +766,7 @@ test(
     await page.evaluate(() => document.fonts.ready);
     expect(await splitWords(page, 'h1.hero')).toEqual([]);
     await page.evaluate(() => document.documentElement.style.setProperty('--fs-screen', '80px'));
+    await settled(page);
     await expect.poll(() => splitWords(page, 'h1.hero')).toEqual([]);
     await expect(hero).toHaveText('pressure‑test');
     expect(await hero.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
@@ -855,7 +856,8 @@ for (const [language, code] of LANGUAGES) {
       await page.waitForSelector('.screen');
       for (const factor of [2, 3]) {
         await page.evaluate((z) => (document.documentElement.style.fontSize = z * 16 + 'px'), factor);
-        await wait(160);
+        await page.evaluate(() => document.fonts.ready);
+        await settled(page);
         const label = path + ' ' + factor;
         expect(await overflowing(page), label).toEqual([]);
         expect(await cutOff(page), label).toEqual([]);
@@ -971,5 +973,28 @@ test(
         return range.getClientRects().length === 1 && e.scrollWidth <= e.clientWidth + 1;
       })
     ).toBe(true);
+  }
+);
+
+test(
+  'a type change refits the tabs before the next paint (R201)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/settings');
+    await expect(page.locator('.tabs .name')).toHaveCount(5);
+    await page.evaluate(() => document.fonts.ready);
+    await settled(page);
+    const fits = await page.evaluate(async () => {
+      const root = document.documentElement;
+      root.style.fontSize = '48px';
+      // Let the browser deliver the style mutation. The next paint must already have the new layout.
+      await Promise.resolve();
+      return (
+        root.hasAttribute('data-large-text') &&
+        Array.from(document.querySelectorAll('.tabs .name')).every((name) => name.scrollWidth <= name.clientWidth + 1)
+      );
+    });
+    expect(fits).toBe(true);
   }
 );

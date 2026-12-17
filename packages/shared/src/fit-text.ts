@@ -110,15 +110,12 @@ let observer: ResizeObserver | null = null;
 let textSize: MutationObserver | null = null;
 let sample: HTMLElement | null = null;
 let frame = 0;
-function scheduleMeasurement() {
-  if (frame) return;
-  frame = requestAnimationFrame(() => {
-    frame = 0;
-    if (!sample) return;
-    const root = document.documentElement;
-    root.toggleAttribute('data-large-text', sample.offsetWidth > 24 || root.offsetWidth < 260);
-    measureAll();
-  });
+function measurePage(): void {
+  frame = 0;
+  if (!sample) return;
+  const root = document.documentElement;
+  root.toggleAttribute('data-large-text', sample.offsetWidth > 24 || root.offsetWidth < 260);
+  measureAll();
 }
 
 function measureAll(): void {
@@ -128,21 +125,28 @@ function measureAll(): void {
 function watch(): void {
   if (observer) return;
   // Only the root and the independent sample are observed. Fitting a label cannot trigger another round.
-  observer = new ResizeObserver(scheduleMeasurement);
+  observer = new ResizeObserver(() => {
+    if (!frame) frame = requestAnimationFrame(measurePage);
+  });
   // An independent em changes with system type even when the window does not.
   sample = document.createElement('span');
   sample.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;width:1em;height:1em';
   document.body.append(sample);
   observer.observe(sample);
   observer.observe(document.documentElement);
-  // A larger type scale can leave the viewport unchanged.
-  textSize = new MutationObserver(scheduleMeasurement);
+  // Root style changes arrive together before paint. Fit now, even if the viewport stayed the same.
+  textSize = new MutationObserver(() => {
+    cancelAnimationFrame(frame);
+    measurePage();
+  });
   textSize.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
   document.fonts?.addEventListener('loadingdone', measureAll);
 }
 
 function unwatch(): void {
   if (fitted.size || !observer) return;
+  cancelAnimationFrame(frame);
+  frame = 0;
   textSize?.disconnect();
   observer.disconnect();
   sample?.remove();

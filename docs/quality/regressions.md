@@ -93,6 +93,7 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R198 | The completed download could run past the right edge at 300% text. | this PR | `tests/browser/layout.spec.ts` › a completed download keeps its percentage and status in view at 300% (R198) |
 | R199 | The network check waited for an old English sentence after the library was complete. | this PR | `tests/browser/audio.spec.ts` › the network measurement ends at 100% even when the confirmation is translated (R199) |
 | R200 | The copy confirmation lost its status role when the two nested announcements became one. | this PR | `tests/browser/share.spec.ts` › without a share sheet, Share Fluent copies the address and says so (R200) |
+| R201 | Tabs could still have the old fit when type sizes changed. | this PR | `tests/browser/layout.spec.ts` › a type change refits the tabs before the next paint (R201) |
 | R62 | With 130% text in Portuguese, Settings › Swipe guide broke “Deslizar” inside the word: the rating beside it kept its width and squeezed the side’s name | this PR | `tests/browser/layout.spec.ts` › with 130% text in Portuguese the swipe guide puts the rating under the side instead of breaking “Deslizar” |
 | R63 | The frame benchmark pressed twice in one stroke and moved outside the phone | #48, #56 | `tools/quality/study-drag.test.mjs` |
 | R64 | A sign-in already under way could reopen a blocked account | S03 | `tools/quality/session-block.test.mjs` |
