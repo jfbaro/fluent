@@ -75,12 +75,16 @@
   {#if u.id !== self}
     <div class="buttons">
       {#if u.status === 'blocked'}
-        <button class="button quiet only" onclick={() => update(u, { status: 'active' })}>Unblock</button>
+        <button class="button quiet only" onclick={() => update(u, { status: 'active' })}>
+          Unblock <span class="visually-hidden">{u.email}</span>
+        </button>
       {:else}
         <button class="button quiet" onclick={() => update(u, { role: u.role === 'admin' ? 'learner' : 'admin' })}>
-          {u.role === 'admin' ? 'Make learner' : 'Make admin'}
+          {u.role === 'admin' ? 'Make learner' : 'Make admin'} <span class="visually-hidden">{u.email}</span>
         </button>
-        <button class="button quiet danger" onclick={() => update(u, { status: 'blocked' })}>Block</button>
+        <button class="button quiet danger" onclick={() => update(u, { status: 'blocked' })}>
+          Block <span class="visually-hidden">{u.email}</span>
+        </button>
       {/if}
     </div>
   {/if}
