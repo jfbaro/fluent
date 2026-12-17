@@ -178,3 +178,38 @@ test('taking the suggestion changes new cards per day at once', async ({ learner
   await expect(page.locator('button.row', { hasText: 'Study' })).toContainText('5 new a day');
   await expect.poll(() => localCount(page, 'suggestion.accepted')).toBe(1);
 });
+
+test(
+  'a difficult card returns to its row and period in Progress (R211)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await seedDemoHistory(page);
+    await page.goto('/progress');
+    await page.getByRole('radio', { name: '30 days' }).click();
+    const entry = page.locator('.hardest button').first();
+    await entry.scrollIntoViewIfNeeded();
+    await entry.click();
+    await expect(page.locator('button.back')).toHaveText('Progress');
+    await expect(page.locator('.tab.on')).toHaveText('Progress');
+    await page.locator('button.back').click();
+    await expect(page.getByRole('radio', { name: '30 days' })).toBeChecked();
+    await expect(entry).toBeFocused();
+    await expect(entry).toBeInViewport();
+  }
+);
+
+test(
+  'the first review shows a singular total and a peak of one (R212)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await showMeaning(page);
+    await page.locator('button.rating-right').click();
+    await expect(page.locator('.count .plan')).toHaveAttribute('aria-label', /^1 of/);
+    await page.goto('/progress');
+    await expect.soft(page.locator('.big .of')).toHaveText('of 1 card');
+    for (const name of ['Today', '30 days']) {
+      await page.getByRole('radio', { name }).click();
+      await expect.soft(page.locator('.chart').first().locator('.value')).toHaveText('1');
+    }
+  }
+);

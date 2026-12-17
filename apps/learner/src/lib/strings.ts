@@ -233,6 +233,7 @@ export const en = {
 
   progress: 'Progress',
   estimatedRecall: 'Estimated recall',
+  ofOneCard: 'of {n} card',
   ofCards: 'of {n} cards',
   upCards: 'Up {n} cards in {days}\u00a0days',
   downCards: 'Down {n} cards in {days}\u00a0days',

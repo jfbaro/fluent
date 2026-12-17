@@ -35,7 +35,22 @@
   const HARDEST_SHOWN = 5;
   const DISMISSED_KEY = 'suggestionDismissed';
 
-  let period = $state<Period>('7');
+  const returning = history.state?.report;
+  let period = $state<Period>(returning?.period ?? '7');
+  function openCard(row: HTMLButtonElement, id: string) {
+    history.replaceState({ ...history.state, report: { period, id, top: row.closest('.scroll')?.scrollTop } }, '');
+    router.go('/library/' + id);
+  }
+  function restoreRow(row: HTMLButtonElement, id: string) {
+    if (id !== returning?.id || row.closest('[inert]')) return;
+    const frame = requestAnimationFrame(() => {
+      const list = row.closest('.scroll');
+      if (!list || row.closest('[inert]')) return;
+      list.scrollTop = returning.top;
+      row.focus({ preventScroll: true });
+    });
+    return { destroy: () => cancelAnimationFrame(frame) };
+  }
   let reviews = $state<ReviewRecord[]>([]);
   let snapshots = $state<Snapshot[]>([]);
   let estimate = $state<{ estimate: number; studied: number } | null>(null);
@@ -137,7 +152,7 @@
         {#if estimate && estimate.studied > 0}
           <p class="big">
             <span class="numeral num">{Math.round(estimate.estimate)}</span>
-            <span class="of">{t('ofCards', { n: estimate.studied })}</span>
+            <span class="of">{t(estimate.studied === 1 ? 'ofOneCard' : 'ofCards', { n: estimate.studied })}</span>
           </p>
           {#if change}
             <p class="change">
@@ -240,7 +255,7 @@
             {#each hard as d (d.cardId)}
               {@const c = card(d.cardId)}
               <li>
-                <button class="row" onclick={() => router.go(`/library/${d.cardId}`)}>
+                <button class="row" use:restoreRow={d.cardId} onclick={(e) => openCard(e.currentTarget, d.cardId)}>
                   <span class="grow two-lines">
                     <span class="term whole-words" lang="en" use:fitText={{ min: 0.75, text: c?.t }}>{c?.t}</span>
                     {#if c?.m}<span class="meaning whole-words" lang="en" use:fitText={{ min: 0.75, text: c.m }}>

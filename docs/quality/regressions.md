@@ -98,6 +98,8 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R203 | The same meaning could be written twice when it contained a compound. | this PR | `tests/browser/study.spec.ts` › a compound in the meaning keeps its spelling from the first update (R203) |
 | R204 | On a scrolling card the arrows and tips could suggest a vertical swipe that could only scroll. | this PR | `tests/browser/gestures.spec.ts` › the card only suggests swipes that can act on the current face (R204) |
 | R205 | The support note and Pix did not line up. Copy key could open out of sight and the French link could run off the sheet. | this PR | `tests/browser/support.spec.ts` › the support note and Pix fit one centred column offline at normal and double type (R205) |
+| R212 | PR02, PR03. Low peaks had no number and a single card was plural. | this PR | `tests/browser/progress.spec.ts` › the first review shows a singular total and a peak of one (R212) |
+| R211 | PR01. A difficult card forgot the tab and time range. | this PR | `tests/browser/progress.spec.ts` › a difficult card returns to its row and period in Progress (R211) |
 | R62 | With 130% text in Portuguese, Settings › Swipe guide broke “Deslizar” inside the word: the rating beside it kept its width and squeezed the side’s name | this PR | `tests/browser/layout.spec.ts` › with 130% text in Portuguese the swipe guide puts the rating under the side instead of breaking “Deslizar” |
 | R63 | The frame benchmark pressed twice in one stroke and moved outside the phone | #48, #56 | `tools/quality/study-drag.test.mjs` |
 | R64 | A sign-in already under way could reopen a blocked account | S03 | `tools/quality/session-block.test.mjs` |

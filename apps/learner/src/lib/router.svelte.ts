@@ -37,6 +37,7 @@ export interface Route {
   name: RouteName;
   param: string | null;
   path: string;
+  from?: string;
 }
 
 const TABLE: [RegExp, RouteName][] = [
@@ -82,8 +83,9 @@ export function tabOf(route: Route): Tab | null {
     case 'listen':
       return '/listen';
     case 'library':
-    case 'expression':
       return '/library';
+    case 'expression':
+      return route.from === '/progress' ? '/progress' : '/library';
     case 'progress':
       return '/progress';
     case 'settings':
@@ -115,7 +117,13 @@ function parentPath(path: string): string {
 export function parse(path: string): Route {
   for (const [re, name] of TABLE) {
     const m = re.exec(path);
-    if (m) return { name, param: m[1] ?? null, path };
+    if (m)
+      return {
+        name,
+        param: m[1] ?? null,
+        path,
+        ...(name === 'expression' && path === location.pathname && { from: history.state?.from })
+      };
   }
   return { name: 'study', param: null, path: '/' };
 }
@@ -158,7 +166,7 @@ class Router {
         history.replaceState({ depth: this.depth, returnRow: path, top: list?.scrollTop ?? 0 }, '');
       }
       this.depth += 1;
-      history.pushState({ depth: this.depth }, '', path);
+      history.pushState({ depth: this.depth, from: location.pathname }, '', path);
     }
     this.paths.length = this.depth;
     this.paths[this.depth] = path;
