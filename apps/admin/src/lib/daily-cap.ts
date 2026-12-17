@@ -12,7 +12,7 @@ export type CapInput = { cap: number } | { error: string };
 
 /** The cap a field holds: a whole number from 0 to 100,000, or what to say instead */
 export function readDailyCap(value: unknown): CapInput {
-  const text = value === null || value === undefined ? '' : String(value).trim();
+  const text = String(value ?? '').trim();
   if (!text) return { error: wording.missing };
   const cap = Number(text);
   if (!Number.isInteger(cap) || cap < 0 || cap > MAX_CAP) return { error: wording.whole };

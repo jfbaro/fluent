@@ -1,11 +1,11 @@
 import { languageNameIn } from '@fluent/shared/languages';
-import { en, type Dictionary, type StringKey } from './strings.ts';
+import { en, readDictionary, type Dictionary, type StringKey } from './strings.ts';
 import type { PersonalStatus } from './db.ts';
 import { interfaceOf, type InterfaceLanguage } from './interface-language.ts';
 import { settings } from './settings.svelte.ts';
 
 /** Each language but English is a module of its own, so a phone downloads and reads only its own (decision 0083) */
-function importCopy(lang: Exclude<InterfaceLanguage, 'en'>): Promise<{ default: Dictionary }> {
+function importCopy(lang: Exclude<InterfaceLanguage, 'en'>): Promise<{ default: Dictionary | string[] }> {
   switch (lang) {
     case 'pt-BR':
       return import('./strings-pt-br.ts');
@@ -37,7 +37,7 @@ export function prepareInterface(lang: InterfaceLanguage = uiLanguage()): Promis
     pending = importCopy(lang).then(
       (module) => {
         shown = lang;
-        loaded = { ...loaded, [lang]: module.default };
+        loaded = { ...loaded, [lang]: readDictionary(module.default) };
       },
       (err: unknown) => {
         loading.delete(lang);

@@ -609,3 +609,9 @@ export const en = {
 
 export type StringKey = keyof typeof en;
 export type Dictionary = Partial<Record<StringKey, string>>;
+
+/** A production language file holds the values in English key order. Development uses the source dictionary. */
+export function readDictionary(copy: Dictionary | string[]): Dictionary {
+  if (!Array.isArray(copy)) return copy;
+  return Object.fromEntries(Object.keys(en).map((key, index) => [key, copy[index]]));
+}
