@@ -7,13 +7,8 @@ import { expect, it } from 'vitest';
 it('lists support journeys before the local Worker creates its settings (R226)', () => {
   const dir = mkdtempSync(join(tmpdir(), 'fluent-list-'));
   try {
-    for (const file of [
-      'package.json',
-      'tests/browser/support.spec.ts',
-      'tests/browser/fixtures.ts',
-      'tests/support/fluent.ts'
-    ])
-      cpSync(file, join(dir, file));
+    for (const file of ['package.json', 'tests/browser/support.spec.ts', 'tests/browser/fixtures.ts', 'tests/support'])
+      cpSync(file, join(dir, file), { recursive: true });
     for (const path of ['node_modules', 'tools']) symlinkSync(resolve(path), join(dir, path), 'dir');
     const output = execFileSync(
       process.execPath,
