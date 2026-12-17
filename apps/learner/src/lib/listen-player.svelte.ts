@@ -213,8 +213,16 @@ class ListenPlayer {
 
   // Planning -------------------------------------------------------------------------------------
 
+  private englishAudio = false;
+
+  /** Only for this visit. Written explanations still follow the learner's preference. */
+  useEnglishAudio(): void {
+    this.englishAudio = true;
+    whenListenEnds(() => this.dispose());
+  }
+
   private meaningLanguage(): ListenLocale {
-    return settings.prefs.explanations;
+    return this.englishAudio ? 'en' : settings.prefs.explanations;
   }
 
   /**
@@ -222,7 +230,7 @@ class ListenPlayer {
    * Throws ListenProblem when either language has no recordings yet.
    */
   async openRecordings(): Promise<void> {
-    await this.recordings.open(uiLanguage(), this.meaningLanguage());
+    await this.recordings.open(this.englishAudio ? 'en' : uiLanguage(), this.meaningLanguage());
   }
 
   /** Whether a card has all of its recordings in these languages (after openRecordings) */
@@ -353,7 +361,7 @@ class ListenPlayer {
     this.introHeardAtStart = settings.prefs.listenIntroHeard;
     let first: Source;
     try {
-      await this.recordings.open(uiLanguage(), this.meaningLanguage());
+      await this.openRecordings();
       first = await this.block(
         order.cards,
         order.from,
@@ -1327,6 +1335,7 @@ class ListenPlayer {
     this.abort = null;
     this.warmup?.abort();
     this.warmup = null;
+    this.englishAudio = false;
     this.stopSource();
     this.discardUpcoming();
     this.clearMediaSession();

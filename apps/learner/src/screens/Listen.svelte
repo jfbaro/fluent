@@ -14,6 +14,7 @@
   import TopBar from '../components/TopBar.svelte';
   import { app } from '../lib/app.svelte.ts';
   import { formatNumber, languageName, t } from '../lib/i18n.svelte.ts';
+  import { currentRelease } from '../lib/content.ts';
   import { listenAccess, readListenSource } from '../lib/listen-entry.ts';
   import { ListenProblem, type ProblemKind } from '../lib/listen-media.ts';
   import {
@@ -33,6 +34,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study.svelte.ts';
+  import { fitText } from '@fluent/shared/fit-text';
   import { joinMeta } from '@fluent/shared/typeset';
   import { usage } from '../lib/usage.ts';
   import type { ListenLocale } from '@fluent/shared/release';
@@ -133,6 +135,12 @@
     if (await listen.start(order, place, opening, rank)) router.go('/listen/player');
   }
 
+  function listenInEnglish() {
+    listen.useEnglishAudio();
+    view = { kind: 'loading' };
+    void load();
+  }
+
   function retry() {
     view = { kind: 'loading' };
     if (!attempt) return void load();
@@ -228,7 +236,7 @@
 </script>
 
 {#snippet goToStudy()}
-  <button class="btn-secondary" onclick={() => router.toTab('/')}>{t('goToStudy')}</button>
+  <button class="btn-secondary" onclick={() => router.toTab('/')}><ButtonLabel text={t('goToStudy')} /></button>
 {/snippet}
 
 <div class="screen">
@@ -246,13 +254,24 @@
       {@const p = failed
         ? { problem: failed.kind, language: failed.language }
         : (view as { problem: ProblemKind; language: ListenLocale | null })}
+      {@const message = problemText(p.problem, p.language)}
+      {@const offerEnglish =
+        p.problem === 'missing' && p.language === 'fr' && currentRelease()?.manifest.content.listen?.locales.en}
       <div class="scroll state" class:fade-end={cut} use:overflows={fade}>
-        <h2 class="state-title">{t('yourListeningList')}</h2>
-        <p class="body" role="alert">{problemText(p.problem, p.language)}</p>
-        {#if p.problem === 'missing'}<p class="body muted">{t('audioMissingHint')}</p>{/if}
+        {#if offerEnglish}
+          <p class="body missing whole-words" role="alert" use:fitText={{ min: 0.65, text: message }}>{message}</p>
+        {:else}
+          <h2 class="state-title">{t('yourListeningList')}</h2>
+          <p class="body" role="alert">{message}</p>
+        {/if}
+        {#if p.problem === 'missing'}<p class="body muted">
+            {offerEnglish ? t('englishAudioHint') : t('audioMissingHint')}
+          </p>{/if}
       </div>
       <div class="foot">
-        {#if p.problem !== 'missing'}
+        {#if offerEnglish}
+          <button class="btn-primary" onclick={listenInEnglish}><ButtonLabel text={t('listenInEnglish')} /></button>
+        {:else if p.problem !== 'missing'}
           <button class="btn-primary" onclick={retry}>{t('tryAgain')}</button>
         {/if}
         {@render goToStudy()}
@@ -308,6 +327,14 @@
 </div>
 
 <style>
+  .foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .body.missing {
+    font-weight: 650;
+    line-height: 1.2;
+    font-size: calc(var(--fs-row) * var(--fit, 1));
+  }
   .state {
     display: flex;
     flex-direction: column;

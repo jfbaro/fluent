@@ -1,3 +1,4 @@
+import { watchWords } from '@fluent/shared/fit-text';
 import { mount } from 'svelte';
 import './styles/base.css';
 import App from './App.svelte';
@@ -19,6 +20,7 @@ applyStoredAppearance();
 homeScreen.listen();
 const target = document.getElementById('app');
 if (target) {
+  watchWords(target);
   mount(App, { target });
   void app.start();
 }
