@@ -29,6 +29,7 @@ import { copyRelease } from './copy-release.mjs';
 import { oldAddressProblem } from './domain.mjs';
 import { listed, MATCHES, parityGaps } from './parity.mjs';
 import { shareSiteFiles } from './promotion.mjs';
+import { publishBuild } from './publish.mjs';
 import { sitePublisher } from './publisher.mjs';
 import { checkoutCommit, productionProblems, requireFullRun } from './release-gate.mjs';
 import { readSiteFiles, siteFilesDigest } from './site-files.mjs';
@@ -112,7 +113,7 @@ run('npx', ['wrangler', 'deploy', '--config', config, '--tag', commit.slice(0, 1
 const siteFlag = values.staging ? ['--staging'] : [];
 
 if (site.name === 'staging') {
-  run('node', ['tools/release/publish.mjs', '--staging', ...(values.note ? ['--note', values.note] : [])]);
+  await publishBuild(root, staging, values.note);
   run('node', ['tools/release/check-site.mjs', '--staging']);
   const release = JSON.parse(readFileSync(join(root, 'build/release/release.json'), 'utf8'));
   if (commit.endsWith('+changes'))

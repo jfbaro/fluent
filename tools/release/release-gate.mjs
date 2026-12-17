@@ -84,6 +84,8 @@ export async function productionProblems(root, staging, production) {
 export function fullRunPassed(run, commit) {
   return (
     run?.head_sha === commit &&
+    Number.isSafeInteger(run.id) &&
+    run.run_attempt === 1 &&
     run.head_branch === 'main' &&
     run.event === 'workflow_dispatch' &&
     run.status === 'completed' &&
@@ -107,15 +109,16 @@ export async function releaseProblems(root) {
       repo,
       'actions/workflows/ci.yml/runs?branch=main&event=workflow_dispatch&head_sha=' + commit + '&per_page=1'
     );
-    if (!fullRunPassed(latest.workflow_runs?.[0], commit))
-      problems.push('Run CI manually on main and wait for this commit to pass.');
-    const runs = await checkRuns(repo, commit);
-    problems.push(
-      ...checkProblems(
-        runs,
-        bases.map((base) => base.generation)
-      )
-    );
+    const run = latest.workflow_runs?.[0];
+    const generations = bases.map((base) => base.generation);
+    if (!fullRunPassed(run, commit))
+      problems.push('Run npm run test:full on clean main and wait for this commit to pass on its first attempt.');
+    else {
+      const jobs = await pages(repo, `actions/runs/${run.id}/attempts/1/jobs`, 'jobs');
+      problems.push(...fullJobProblems(jobs, generations));
+    }
+    const runs = await pages(repo, `commits/${commit}/check-runs`, 'check_runs');
+    problems.push(...checkProblems(runs, generations));
   }
   return { commit, problems };
 }
@@ -155,12 +158,33 @@ async function github(repo, path) {
   if (!res.ok) throw new Error('GitHub could not verify the release checks (HTTP ' + res.status + ').');
   return res.json();
 }
-async function checkRuns(repo, commit) {
+// In addition to the mandatory browser parts, rehearsals and summary in checkProblems.
+export function fullJobProblems(jobs, generations) {
+  const problems = checkProblems(jobs, generations);
+  for (const name of [
+    'Format, types, unused code, unit tests, build',
+    'Quality / Lighthouse, installability, security headers, bundle size',
+    'Dependency licences',
+    'Action cost budgets',
+    'Full security / Dependency advisories and signatures',
+    'Full security / Secrets in the whole history',
+    'Full security / Code and workflow scan',
+    'Full security / CodeQL',
+    'Full security / OSV dependencies'
+  ]) {
+    const found = jobs.filter((job) => job.name === name);
+    if (found.length !== 1 || found[0].conclusion !== 'success') problems.push(name + ' must pass once in Full');
+  }
+  return problems;
+}
+
+async function pages(repo, path, key) {
   const runs = [];
   for (let page = 1; ; page++) {
-    const body = await github(repo, `commits/${commit}/check-runs?per_page=100&page=${page}`);
-    runs.push(...body.check_runs);
-    if (!body.check_runs.length || runs.length >= body.total_count) return runs;
+    const body = await github(repo, `${path}?per_page=100&page=${page}`);
+    runs.push(...body[key]);
+    if (runs.length === body.total_count) return runs;
+    if (!body[key].length || runs.length > body.total_count) throw new Error('Incomplete GitHub result. Check again.');
   }
 }
 

@@ -25,6 +25,7 @@ const REHEARSAL = /^Update rehearsal \/ (chrome|safari) from generation (\d+)$/;
 /** The name of the update rehearsal's job for one browser and one production generation */
 export const rehearsalJob = (browser: (typeof BROWSERS)[number], generation: number) =>
   `Update rehearsal / ${browser} from generation ${generation}`;
+const FULL_SUMMARY = 'Full release summary';
 const GREEN = new Set(['success', 'skipped', 'neutral']);
 
 /**
@@ -45,11 +46,12 @@ export function checkProblems(checkRuns: CheckRun[], generations: number[] = [])
   const runs = [...latest.values()];
   const problems: string[] = [];
   for (const run of runs) {
-    const mustPass = JOURNEY.test(run.name) || REHEARSAL.test(run.name);
+    const mustPass = run.name === FULL_SUMMARY || JOURNEY.test(run.name) || REHEARSAL.test(run.name);
     if (run.status !== 'completed') problems.push(`${run.name} has not finished`);
     else if (mustPass ? run.conclusion !== 'success' : !GREEN.has(run.conclusion ?? ''))
       problems.push(`${run.name}: ${run.conclusion}`);
   }
+  if (!latest.has(FULL_SUMMARY)) problems.push(FULL_SUMMARY + ' is missing');
   const named = (browser: string) => (browser === 'chrome' ? 'Chrome' : 'Safari');
   for (const browser of BROWSERS) {
     if (!runs.some((run) => JOURNEY.exec(run.name)?.[1] === browser))

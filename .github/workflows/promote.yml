@@ -60,6 +60,14 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+      # An older commit may predate today's rule. Apply the rule on main before running its code.
+      - name: Require Full for this commit using the rule on main
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          gate=$(mktemp -d)
+          git archive origin/main tools/release/release-gate.mjs packages/shared/src/release-checks.ts | tar -x -C "$gate"
+          node --experimental-strip-types --input-type=module -e 'const gate = await import(process.argv[1]); await gate.requireFullRun(process.cwd())' "$gate/tools/release/release-gate.mjs"
       - run: npm ci
       - name: Write the site files, their private values masked in this log
         env:
