@@ -5,31 +5,7 @@ import type { APIRequestContext } from '@playwright/test';
 import { localCount, offlineReady, ROOT, settled, useInterface } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
-const TOKEN = /KOFI_VERIFICATION_TOKEN=(\S+)/.exec(readFileSync(join(ROOT, 'worker/.dev.vars'), 'utf8'))?.[1];
 const run = Date.now();
-
-function payment(overrides: Record<string, unknown> = {}) {
-  return {
-    verification_token: TOKEN,
-    message_id: `msg-${run}-${Math.random().toString(16).slice(2)}`,
-    timestamp: new Date().toISOString(),
-    type: 'Donation',
-    is_public: true,
-    from_name: `Ana ${run}`,
-    message: 'Obrigada pelo app!',
-    amount: '5.00',
-    url: 'https://ko-fi.com/Home/CoffeeShop?txid=00000000-1111-2222-3333-444444444444',
-    email: 'ana@example.com',
-    currency: 'USD',
-    is_subscription_payment: false,
-    is_first_subscription_payment: false,
-    kofi_transaction_id: `tx-${run}`,
-    shop_items: null,
-    tier_name: null,
-    shipping: null,
-    ...overrides
-  };
-}
 
 const post = (request: APIRequestContext, data: unknown) =>
   request.post('/api/v1/webhooks/ko-fi', { form: { data: JSON.stringify(data) } });
@@ -38,7 +14,31 @@ test('Ko-fi payments are verified, stored once, keep private messages private an
   request,
   admin
 }) => {
-  expect(TOKEN, 'npm run dev writes a local Ko-fi token').toBeTruthy();
+  const token = /KOFI_VERIFICATION_TOKEN=(\S+)/.exec(readFileSync(join(ROOT, 'worker/.dev.vars'), 'utf8'))?.[1];
+  function payment(overrides: Record<string, unknown> = {}) {
+    return {
+      verification_token: token,
+      message_id: `msg-${run}-${Math.random().toString(16).slice(2)}`,
+      timestamp: new Date().toISOString(),
+      type: 'Donation',
+      is_public: true,
+      from_name: `Ana ${run}`,
+      message: 'Obrigada pelo app!',
+      amount: '5.00',
+      url: 'https://ko-fi.com/Home/CoffeeShop?txid=00000000-1111-2222-3333-444444444444',
+      email: 'ana@example.com',
+      currency: 'USD',
+      is_subscription_payment: false,
+      is_first_subscription_payment: false,
+      kofi_transaction_id: `tx-${run}`,
+      shop_items: null,
+      tier_name: null,
+      shipping: null,
+      ...overrides
+    };
+  }
+
+  expect(token, 'npm run dev writes a local Ko-fi token').toBeTruthy();
   expect((await post(request, payment({ verification_token: 'nope' }))).status()).toBe(401);
   expect((await post(request, payment({ amount: 'five' }))).status()).toBe(400);
   const first = payment();
