@@ -1,6 +1,6 @@
 /*
- * Words stay whole (decision 0060), in the learner and the admin, in every language. A line breaks between words or
- * after a hyphen the text already has. A word that does not fit at the end of a line moves whole to the next one,
+ * Words stay whole (decision 0060), in the learner and the admin, in every language. Compounds stay together
+ * (fit-text.ts, 0159). A word that does not fit at the end of a line moves whole to the next one,
  * and no hyphen is ever added ("some-one"). Only a word wider than a whole line breaks inside, so it never runs off
  * the screen.
  *
@@ -8,6 +8,6 @@
  * words split). An expression set large gets smaller before any word breaks (`.whole-words` with fitText).
  */
 :root {
-  hyphens: manual;
+  hyphens: none;
   overflow-wrap: break-word;
 }

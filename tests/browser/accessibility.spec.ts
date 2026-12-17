@@ -214,13 +214,13 @@ test('the kind no when sign-up is paused, Day and Night', async ({ page, admin }
   await admin.call('PATCH', '/api/v1/admin/settings', { signUp: 'paused' });
   try {
     await page.goto('/sign-in');
-    await page.getByText('New sign-ups are paused for now.').waitFor();
+    await page.getByText('New sign‑ups are paused for now.').waitFor();
     expect(await violations(page), 'sign-in with the paused note').toEqual([]);
     await page.locator('button.google').click();
     await page.waitForURL('**/api/v1/auth/google/dev-account**');
     await page.fill('#google-email', uniqueEmail('a11y-paused'));
     await page.getByRole('button', { name: 'Continue' }).click();
-    await expect(page.getByRole('heading', { name: 'New sign-ups are paused' })).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'New sign‑ups are paused' })).toBeFocused();
     expect(await violations(page), 'refusal, Day').toEqual([]);
     await page.emulateMedia({ colorScheme: 'dark' });
     expect(await violations(page), 'refusal, Night').toEqual([]);

@@ -49,7 +49,44 @@ function fitsInside(part: HTMLElement, wrapped: boolean): boolean {
   return part.scrollHeight - part.clientHeight <= parseFloat(getComputedStyle(part).fontSize) / 2;
 }
 
+/**
+ * Browsers may wrap at an explicit hyphen even with hyphens:none. Use the nonbreaking glyph only
+ * in displayed words, before fitting. Keep the same text nodes and leave stored text, attributes,
+ * form fields, addresses and machine-readable values alone (0159).
+ */
+export function wholeWords(text: string): string {
+  return text.replace(/\S+/gu, (token) =>
+    /@|:\/\//.test(token) || !/\p{L}/u.test(token) || /\b[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b/i.test(token)
+      ? token
+      : token.replace(/([\p{L}\p{M}\p{N}])[-‐](?=[\p{L}\p{M}\p{N}])/gu, '$1‑')
+  );
+}
+
+function keepWords(node: Node): void {
+  if (node.nodeType === Node.TEXT_NODE) {
+    const text = node as Text;
+    if (!/[-‐]/.test(text.data) || text.parentElement?.closest('code,pre,textarea,[contenteditable],.part')) return;
+    const shown = wholeWords(text.data);
+    if (shown !== text.data) text.data = shown;
+  } else if (node.nodeType === Node.ELEMENT_NODE) {
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    for (let child = walker.nextNode(); child; child = walker.nextNode()) keepWords(child);
+  }
+}
+
+/** Cover ordinary prose as well as fitted headings, including text replaced after navigation.
+ * Observe only added or changed text, never layout, attributes or motion. */
+export function watchWords(root: HTMLElement): void {
+  new MutationObserver((changes) => {
+    for (const change of changes) {
+      if (change.type === 'characterData') keepWords(change.target);
+      else for (const added of change.addedNodes) keepWords(added);
+    }
+  }).observe(root, { subtree: true, childList: true, characterData: true });
+}
+
 function measure(node: HTMLElement, options: FitTextOptions): void {
+  keepWords(node);
   const parts = options.parts ? [...node.querySelectorAll<HTMLElement>(options.parts)] : [node];
   const set = (scale: number, wrapped: boolean) => {
     if (scale === 1) node.style.removeProperty('--fit');
@@ -70,6 +107,7 @@ function measure(node: HTMLElement, options: FitTextOptions): void {
 /** Every fitted element on screen, measured again together when the window, text size or fonts change */
 const fitted = new Map<HTMLElement, FitTextOptions>();
 let observer: ResizeObserver | null = null;
+let textSize: MutationObserver | null = null;
 
 function measureAll(): void {
   for (const [node, options] of fitted) measure(node, options);
@@ -81,11 +119,15 @@ function watch(): void {
   // so setting a size here never starts another round.
   observer = new ResizeObserver(measureAll);
   observer.observe(document.documentElement);
+  // A larger type scale can leave the viewport unchanged.
+  textSize = new MutationObserver(measureAll);
+  textSize.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
   document.fonts?.addEventListener('loadingdone', measureAll);
 }
 
 function unwatch(): void {
   if (fitted.size || !observer) return;
+  textSize?.disconnect();
   observer.disconnect();
   observer = null;
   document.fonts?.removeEventListener('loadingdone', measureAll);

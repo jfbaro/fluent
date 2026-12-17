@@ -61,7 +61,7 @@ test.describe('open sign-up', () => {
   }) => {
     const email = uniqueEmail('new-learner');
     await openSignIn(page);
-    await expect(page.getByText('New sign-ups are paused')).toHaveCount(0);
+    await expect(page.getByText('New sign‑ups are paused')).toHaveCount(0);
     const seen = codeCount(email);
     await sendCode(page, email);
     await page.waitForURL('**/sign-in/code');
@@ -522,13 +522,13 @@ test.describe('codes relayed by an administrator', () => {
       await page.getByRole('button', { name: 'I have an invitation code' }).click();
       await page.waitForURL('**/sign-in/email');
       await expect(page.getByRole('heading', { name: 'Invitation code' })).toBeVisible();
-      await expect(page.getByText('No invitation? New sign-ups are paused for now.')).toBeVisible();
+      await expect(page.getByText('No invitation? New sign‑ups are paused for now.')).toBeVisible();
       await expect(page.getByText('Continue with Google', { exact: false })).toHaveCount(0);
       await page.fill('#email', uniqueEmail('paused-not-invited'));
       await page.click('button[type=submit]');
       await page.waitForURL('**/sign-in/code');
       await screenSettled(page);
-      await expect(page.getByText('No invitation? New sign-ups are paused for now.')).toBeVisible();
+      await expect(page.getByText('No invitation? New sign‑ups are paused for now.')).toBeVisible();
       await expect(page.getByText('Continue with Google', { exact: false })).toHaveCount(0);
     }
   );
@@ -699,7 +699,7 @@ test.describe('sign-up modes', () => {
     await setSignUp(admin.call, { signUp: 'paused' });
     await openSignIn(page);
     await expect(
-      page.getByText('New sign-ups are paused for now. If you already use Fluent, sign in as usual.')
+      page.getByText('New sign‑ups are paused for now. If you already use Fluent, sign in as usual.')
     ).toBeVisible();
     const fresh = uniqueEmail('while-paused');
     await sendCode(page, fresh);
@@ -707,7 +707,7 @@ test.describe('sign-up modes', () => {
     // The answer is the same for every address (decision 0014), so the code screen says why a code may not come.
     await expect(
       page.getByText(
-        'No code? While new sign-ups are paused, codes go only to addresses that already have a Fluent account.'
+        'No code? While new sign‑ups are paused, codes go only to addresses that already have a Fluent account.'
       )
     ).toBeVisible();
     await wait(1500);
@@ -729,7 +729,7 @@ test.describe('sign-up modes', () => {
       const code = await nextCode(email, seen);
       await setSignUp(admin.call, { signUp: 'paused' });
       await page.locator('.hidden-input').fill(code);
-      await expect(page.getByRole('heading', { name: 'New sign-ups are paused' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'New sign‑ups are paused' })).toBeVisible();
       expect(d1(`SELECT id FROM users WHERE email = '${email}'`)).toEqual([]);
     }
   );

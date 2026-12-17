@@ -116,10 +116,10 @@ address: the study card for "in the same breath", front face, on the accent colo
   `lib/overflow.ts`), and a foot of buttons under it shows its top edge, which shows even when the cut falls between
   two blocks. Empty space alone never fades.
 - Words stay whole everywhere, in the learner and the admin
-  ([0060](../decisions/0060-words-stay-whole.md), `packages/shared/src/line-breaks.css`): a word that does not fit
+  ([0060](../decisions/0060-words-stay-whole.md), [0159](../decisions/0159-whole-compounds.md)). A word or hyphenated compound that does not fit
   moves to the next line, no hyphen is ever added, and only a word wider than a whole line breaks. An expression set
   large is `ExpressionTitle.svelte` (study card, Listen, its own page): a word too long for the line makes the whole
-  expression smaller, down to 65%, before it breaks.
+  expression smaller, down to the larger of 30% and the secondary text size, before it breaks.
 - A row's value sits beside its label while both fit and moves under the label when they do not (`.pair`), as iOS
   does with larger text. A number keeps its unit on the same line, facts are joined by
   " · " with a space that does not break before the dot (`joinMeta`), and an email address breaks only after its @

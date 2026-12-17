@@ -4,6 +4,10 @@
  * (docs/design/README.md, Typography): an expression is never split by an inserted hyphen, icons centre on their text,
  * a dot between facts has a space each side, and an email address breaks after its @.
  */
+import { en } from '../../apps/learner/src/lib/strings.ts';
+import fr from '../../apps/learner/src/lib/strings-fr.ts';
+import es from '../../apps/learner/src/lib/strings-es.ts';
+import pt from '../../apps/learner/src/lib/strings-pt-br.ts';
 import type { Page } from '@playwright/test';
 import { seedDemoHistory } from '../support/demo-history.ts';
 import {
@@ -59,7 +63,7 @@ interface BrokenWord {
 
 /**
  * How the browser broke the text inside `selector`, other than in the swipe labels that wait off the card: every word
- * (split at spaces and real hyphens) that it broke across two lines, and the text it is allowed to hyphenate.
+ * (split at spaces) that it broke across two lines, and the text it is allowed to hyphenate.
  */
 async function lineBreaks(page: Page, selector: string): Promise<{ broken: BrokenWord[]; hyphenated: string[] }> {
   return page.evaluate((sel) => {
@@ -77,7 +81,7 @@ async function lineBreaks(page: Page, selector: string): Promise<{ broken: Broke
         const style = getComputedStyle(el);
         if ((style.getPropertyValue('hyphens') || style.getPropertyValue('-webkit-hyphens')) === 'auto')
           hyphenated.add(describe(el));
-        for (const m of text.matchAll(/[^\s\-‐‑]+/g)) {
+        for (const m of text.matchAll(/\S+/g)) {
           const range = document.createRange();
           range.setStart(node, m.index);
           range.setEnd(node, m.index + m[0].length);
@@ -104,7 +108,7 @@ async function lineBreaks(page: Page, selector: string): Promise<{ broken: Broke
   }, selector);
 }
 
-/** Pieces of the text of `selector` (split at spaces and real hyphens) that the browser broke across two lines */
+/** Pieces of the text of `selector` (split at spaces) that the browser broke across two lines */
 async function splitWords(page: Page, selector: string): Promise<string[]> {
   return (await lineBreaks(page, selector)).broken.map((b) => b.word);
 }
@@ -377,7 +381,7 @@ test(
     for (let shown = 0; shown < terms.length; shown++) {
       if (seen.length) await expect(hero).not.toHaveText(seen.at(-1)!);
       const term = (await hero.textContent())!.trim();
-      expect(terms).toContain(term);
+      expect(terms).toContain(term.replaceAll('‑', '-'));
       // 320 pt is the smallest phone; 393 pt is the iPhone the hyphens were seen on
       for (const width of [320, 393]) {
         await page.setViewportSize({ width, height: 700 });
@@ -395,7 +399,7 @@ test(
       await page.getByRole('button', { name: 'Hide card' }).click();
       await page.locator('dialog[open] .btn-primary').click();
     }
-    expect(seen.sort()).toEqual([...terms].sort());
+    expect(seen.map((t) => t.replaceAll('‑', '-')).sort()).toEqual([...terms].sort());
   }
 );
 
@@ -744,3 +748,61 @@ test('the welcome and Your way fit a 320 pt screen in every language: nothing cu
     expect(await buttonFaults(page, 2), `${code} Your way`).toEqual([]);
   }
 });
+
+test(
+  'compounds fit as whole words across the catalog and all four sets of screen titles (R176)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await signIn(page, uniqueEmail('layout-compounds'));
+    await page.goto('/library/en-311c5eb23803473d');
+    const hero = page.locator('h1.hero');
+    await expect(hero).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    expect(await splitWords(page, 'h1.hero')).toEqual([]);
+    await page.evaluate(() => document.documentElement.style.setProperty('--fs-screen', '80px'));
+    await expect.poll(() => splitWords(page, 'h1.hero')).toEqual([]);
+    await expect(hero).toHaveText('pressure‑test');
+    expect(await hero.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    // Include the whole dictionaries so a new title cannot be left off the list.
+    const strings = [en, fr, es, pt].flatMap((copy) => Object.values(copy));
+    const failures = await page.evaluate(async (labels) => {
+      const manifest = await (
+        await fetch(document.querySelector<HTMLMetaElement>('meta[name=fluent-release-manifest]')!.content)
+      ).json();
+      const catalog = await (await fetch(manifest.content.catalog)).json();
+      const expressions = (catalog.cards as { t: string }[]).map((c) => c.t);
+      const probe = document.createElement('div');
+      probe.style.cssText = 'position:fixed;visibility:hidden;width:260px;font:20px monospace;top:0';
+      document.querySelector('#app')!.append(probe);
+      // Check every distinct word in a narrow line with just enough space for its first half.
+      const words = new Set(
+        [...expressions, ...labels, 'rendez‐vous', 'sous-traitant', 'one-on-one'].flatMap(
+          (s) => s.match(/[\p{L}\p{M}\p{N}]+(?:[-‐‑][\p{L}\p{M}\p{N}]+)*/gu) ?? []
+        )
+      );
+      const bad: string[] = [];
+      for (const word of words) {
+        const row = document.createElement('div');
+        row.style.width = Array.from(word).length + 1 + 'ch';
+        row.textContent = 'a ' + word;
+        probe.append(row);
+      }
+      await new Promise(requestAnimationFrame);
+      for (const row of probe.children) {
+        const r = document.createRange();
+        r.setStart(row.firstChild!, 2);
+        r.setEnd(row.firstChild!, row.textContent!.length);
+        const rects = Array.from(r.getClientRects());
+        if (
+          new Set(rects.map((b) => Math.round(b.top))).size > 1 &&
+          rects.reduce((sum, b) => sum + b.width, 0) <= row.clientWidth
+        )
+          bad.push(row.textContent!);
+      }
+      probe.remove();
+      return bad.slice(0, 10);
+    }, strings);
+    expect(failures).toEqual([]);
+  }
+);
