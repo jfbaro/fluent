@@ -806,3 +806,18 @@ test(
     expect(failures).toEqual([]);
   }
 );
+
+test('the French tab names fit at double text on a narrow phone (R180)', { tag: '@regression' }, async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await signIn(page, uniqueEmail('layout-tab-words'));
+  await useInterface(page, 'Français', 'fr');
+  await page.goto('/listen');
+  const names = page.locator('.tabs .name');
+  await expect(names).toHaveCount(5);
+  await page.evaluate(() => document.documentElement.style.setProperty('--fs-tab', '22px'));
+  await expect
+    .poll(() =>
+      names.evaluateAll((items) => items.every((item) => item.scrollWidth <= item.parentElement!.clientWidth))
+    )
+    .toBe(true);
+});

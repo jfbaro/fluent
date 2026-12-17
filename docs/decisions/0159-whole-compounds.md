@@ -14,5 +14,8 @@ Move a word to the next line first. For large expressions the old 65% floor stil
 text size. Use the largest size that works, down to the larger of 30% and the secondary text size. Only
 a word wider than its line at the floor can break. Refit when text size changes even at the same width.
 
-This adds about 0.3 KB compressed to launch. Allow 129 KB for the measured 128.8 KB. R176 checks words
-from the whole catalog and all four interface dictionaries in both browser engines.
+The five tab names share the largest size that fits their cells, so long labels stay clear of their neighbours even at double text size (R180). The icons and tap areas keep their size.
+
+With the other Listen changes the compressed totals are 128.9 KB at launch, 189.4 KB for all scripts
+and 12.51 KB for styles. Keep the same limits across these changes at 129, 190 and 12.6 KB.
+R176 checks words from the whole catalog and all four interface dictionaries in both browser engines.
