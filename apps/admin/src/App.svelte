@@ -1,13 +1,17 @@
 <script lang="ts">
+  import { wording } from './lib/wording.ts';
+
   /**
    * Fluent Admin: online only, for a computer first and fine on a phone (decision 0062). The navigation sits on the
-   * left of a wide screen and across the top of a narrow one; each section is one page. Learner progress is never
-   * visible here: it stays on devices.
+   * left of a wide screen and across the top of a narrow one; each section is one page, with its own place in the
+   * browser's history and its own tab title, so Back returns to the section before (design audit D09). A learner's progress and
+   * private notes are never visible here: they are the learner's alone, even where the account keeps a copy (0114).
    */
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
-  import { feedback } from './lib/feedback.svelte.ts';
+  import { clearError, feedback } from './lib/feedback.svelte.ts';
   import { scrollEdges } from './lib/scroll-edges.ts';
-  import { SECTIONS, sectionOf, type Section } from './lib/sections.ts';
+  import { tick } from 'svelte';
+  import { SECTIONS, sectionOf, sectionTitle, type Section } from './lib/sections.ts';
   import { needsSignIn, session, signOut, startSession } from './lib/session.svelte.ts';
   import Catalog from './screens/Catalog.svelte';
   import Health from './screens/Health.svelte';
@@ -20,9 +24,26 @@
 
   let section = $state<Section>(sectionOf(location.hash));
 
+  /** A tab pressed: a new history entry, so Back comes here again */
   function open(id: Section) {
+    if (id !== section) history.pushState(null, '', `#${id}`);
+    void show(id);
+  }
+
+  /** Shows a section and moves focus to its title, as a page load would, so a screen reader starts there */
+  async function show(id: Section) {
     section = id;
-    feedback.error = '';
+    clearError();
+    await tick();
+    document.querySelector<HTMLElement>('.main .page-title')?.focus({ preventScroll: true });
+    scrollTo({ top: 0 });
+  }
+
+  /** Loads the open section's data again after a request that got no answer */
+  function reload() {
+    const again = feedback.reload;
+    clearError();
+    again?.();
   }
 
   /**
@@ -44,7 +65,19 @@
   });
 
   $effect(() => {
-    if (!needsSignIn()) history.replaceState(null, '', `#${section}`);
+    if (needsSignIn()) {
+      document.title = 'Fluent Admin';
+      return;
+    }
+    if (location.hash !== `#${section}`) history.replaceState(null, '', `#${section}`);
+    document.title = sectionTitle(section);
+  });
+
+  // Back, Forward and a fragment typed in the address bar open the section they name
+  $effect(() => {
+    const follow = () => void show(sectionOf(location.hash));
+    addEventListener('popstate', follow);
+    return () => removeEventListener('popstate', follow);
   });
 </script>
 
@@ -88,7 +121,12 @@
       </div>
     </header>
     <main class="main">
-      {#if feedback.error}<p class="alert" role="alert">{feedback.error}</p>{/if}
+      {#if feedback.error}
+        <div class="alert failure">
+          <p role="alert">{feedback.error}</p>
+          {#if feedback.reload}<button class="button quiet" onclick={reload}>{wording.reload}</button>{/if}
+        </div>
+      {/if}
       {#if section === 'overview'}<Overview />
       {:else if section === 'usage'}<Usage />
       {:else if section === 'health'}<Health />
@@ -206,8 +244,19 @@
     padding: 0 var(--gutter) calc(48px + env(safe-area-inset-bottom));
     min-width: 0;
   }
-  .main > .alert {
-    margin-bottom: 16px;
+  .failure {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 16px;
+    margin-top: 20px;
+  }
+  .failure p {
+    margin: 0;
+  }
+  .failure .button {
+    margin: -10px -12px;
   }
 
   /* A computer: the sections in a column on the left, the signed-in address and Sign out at its foot. The brand's
@@ -265,6 +314,9 @@
     .main {
       max-width: 1168px;
       padding: 32px 48px 64px 24px;
+    }
+    .failure {
+      margin: 0 0 24px;
     }
   }
 

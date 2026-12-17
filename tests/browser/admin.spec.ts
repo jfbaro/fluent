@@ -136,6 +136,19 @@ test.describe('sign-up and protection', () => {
     await page.goto('/admin/#overview');
     await page.reload();
     const cap = page.getByLabel('Daily cap on codes to new addresses');
+    // An empty field asks for a number and sends nothing; 0 asks first, and Cancel keeps the cap (R141, 0185)
+    let saves = 0;
+    page.on('request', (r) => void (r.method() === 'PATCH' && r.url().endsWith('/admin/settings') && saves++));
+    await cap.fill('');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('alert')).toHaveText('Enter a daily cap.');
+    await expect(cap).toBeFocused();
+    let question = '';
+    page.once('dialog', (d) => ((question = d.message()), void d.dismiss()));
+    await cap.fill('0');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect.poll(() => question).toContain('Set the daily cap to 0?');
+    expect(saves).toBe(0);
     await cap.fill('250');
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText('Daily cap set to 250.')).toBeVisible();
@@ -198,14 +211,45 @@ test.describe('people', () => {
     const row = personRow(page, email);
     await expect(row.locator('.badge').first()).toHaveText('Invited');
     await expect(row).toContainText('Learner');
+    page.once('dialog', (d) => void d.accept());
     await row.getByRole('button', { name: 'Make admin' }).click();
     await expect(row).toContainText('Administrator');
+    page.once('dialog', (d) => void d.accept());
     await row.getByRole('button', { name: 'Make learner' }).click();
     await expect(row).not.toContainText('Administrator');
     await page.getByRole('textbox', { name: 'Email address' }).fill(email);
     await page.getByRole('button', { name: 'Invite' }).click();
     await expect(page.getByRole('alert')).toHaveText('This address already has an account.');
   });
+
+  test(
+    'Make admin says what an administrator can do and changes nothing when the admin cancels (R142)',
+    { tag: '@regression' },
+    async ({ admin: { page, call } }) => {
+      const email = uniqueEmail('not-admin');
+      await call('POST', '/api/v1/admin/users', { email, role: 'learner' });
+      await page.goto('/admin/#users');
+      await page.reload();
+      const row = personRow(page, email);
+      let question = '';
+      page.once('dialog', (d) => ((question = d.message()), void d.dismiss()));
+      await row.getByRole('button', { name: 'Make admin' }).click();
+      await expect.poll(() => question).toContain(`Make ${email} an administrator?`);
+      expect(question).toContain('publish');
+      await expect(row).not.toContainText('Administrator');
+      const users = (await call('GET', '/api/v1/admin/users')).json().users as { email: string; role: string }[];
+      expect(users.find((u) => u.email === email)?.role).toBe('learner');
+
+      // Inviting someone straight in as an administrator asks too
+      const invitee = uniqueEmail('invited-admin');
+      await page.getByRole('textbox', { name: 'Email address' }).fill(invitee);
+      await page.getByRole('radio', { name: 'Administrator' }).click();
+      page.once('dialog', (d) => ((question = d.message()), void d.dismiss()));
+      await page.getByRole('button', { name: 'Invite' }).click();
+      await expect.poll(() => question).toContain(`Invite ${invitee} as an administrator?`);
+      await expect(personRow(page, invitee)).toHaveCount(0);
+    }
+  );
 });
 
 test('the catalog: search, audio coverage and a card’s details', async ({ admin: { page } }) => {
@@ -221,6 +265,25 @@ test('the catalog: search, audio coverage and a card’s details', async ({ admi
   await page.locator('.cards li', { hasText: 'circle back' }).first().getByRole('button').click();
   await expect(page.locator('.detail')).toContainText('Priority');
 });
+
+test(
+  'a search that leaves out the open card closes it, and one that keeps it keeps it open (R143)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.goto('/admin/#catalog');
+    await page.reload();
+    const search = page.getByLabel('Search catalog');
+    await search.fill('circle back');
+    await page.locator('.cards li', { hasText: 'circle back' }).first().getByRole('button').click();
+    await expect(page.locator('.detail')).toContainText('circle back');
+    await search.fill('circle');
+    await expect(page.locator('.detail')).toContainText('circle back');
+    await search.fill('zzqx no card says this');
+    await expect(page.getByText('No card matches')).toBeVisible();
+    await expect(page.locator('.detail')).toHaveCount(0);
+    await expect(search).toBeFocused();
+  }
+);
 
 test('releases: the history, and republishing an earlier generation as a new one @smoke', async ({
   admin: { page, call }
@@ -245,7 +308,7 @@ test('releases: the history, and republishing an earlier generation as a new one
   page.once('dialog', (d) => d.accept());
   await rows
     .filter({ has: page.locator('td.generation', { hasText: new RegExp(`^${target.generation}$`) }) })
-    .getByRole('button', { name: 'Republish' })
+    .getByRole('button', { name: `Republish generation ${target.generation}`, exact: true })
     .click();
   await expect(page.getByText(`Generation ${latest + 1} is now live.`)).toBeVisible();
   // Put the newest build back on top so later tests run on it.
@@ -510,3 +573,66 @@ test(
     consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter((e) => !gateway(e)));
   }
 );
+
+test(
+  'a request that gets no answer is not called offline: a read offers Reload, a change says to check before repeating it (R144)',
+  { tag: '@regression' },
+  async ({ admin: { page, call } }) => {
+    const email = uniqueEmail('unanswered');
+    await call('POST', '/api/v1/admin/users', { email, role: 'learner' });
+    await page.goto('/admin/#overview');
+    await page.reload();
+    const nav = page.getByRole('navigation', { name: 'Sections' });
+    const alert = page.getByRole('alert');
+
+    // The browser is online but the server never answers a read
+    await page.route('**/api/v1/admin/users', (route) => route.abort('connectionreset'));
+    await nav.getByRole('button', { name: 'People' }).click();
+    await expect(alert).toHaveText('The server did not answer. Check the connection and try again.');
+    await page.unroute('**/api/v1/admin/users');
+    await page.getByRole('button', { name: 'Reload' }).click();
+    await expect(alert).toHaveCount(0);
+    await expect(personRow(page, email)).toBeVisible();
+
+    // A change that gets no answer may have been made: it says to check, never "offline"
+    await page.route('**/api/v1/admin/users/*', (route) => route.abort('connectionreset'));
+    page.once('dialog', (d) => void d.accept());
+    await personRow(page, email).getByRole('button', { name: 'Block' }).click();
+    await expect(alert).toHaveText('We could not confirm the change. Reload to check it before trying again.');
+    await page.unroute('**/api/v1/admin/users/*');
+    await page.getByRole('button', { name: 'Reload' }).click();
+    await expect(alert).toHaveCount(0);
+
+    // Truly offline says so
+    await page.context().setOffline(true);
+    await nav.getByRole('button', { name: 'Overview' }).click();
+    await expect(alert).toHaveText('You are offline. The admin needs a connection.');
+    await page.context().setOffline(false);
+    await page.getByRole('button', { name: 'Reload' }).click();
+    await expect(alert).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Sign-in protection' })).toBeVisible();
+  }
+);
+
+test('Back and Forward move between the sections opened, and each names its browser tab', async ({
+  admin: { page }
+}) => {
+  await page.goto('/admin/#overview');
+  await page.reload();
+  await expect(page).toHaveTitle('Overview · Fluent Admin');
+  const nav = page.getByRole('navigation', { name: 'Sections' });
+  await nav.getByRole('button', { name: 'People' }).click();
+  await expect(page).toHaveTitle('People · Fluent Admin');
+  await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeFocused();
+  await nav.getByRole('button', { name: 'Health' }).click();
+  await expect(page).toHaveURL(/#health$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/#users$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'People' })).toHaveAttribute('aria-current', 'page');
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
+  await page.goForward();
+  await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
+  await expect(page).toHaveTitle('People · Fluent Admin');
+});

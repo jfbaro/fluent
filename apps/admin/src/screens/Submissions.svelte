@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { wording } from '../lib/wording.ts';
+
   /** Submissions: expressions learners shared from their phones, to accept for the catalog or reject */
   import type { SubmissionView } from '@fluent/shared/api';
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
@@ -27,17 +29,28 @@
       submissions = (await api<{ submissions: SubmissionView[] }>(`/api/v1/admin/submissions?status=${status}`))
         .submissions;
     } catch (err) {
-      fail(err);
+      fail(err, () => load(filter));
     }
   }
 
+  /** The questions before a decision, which cannot be taken back: accepting does not publish anything (0185) */
+  const DECISIONS = {
+    accepted: (term: string) => wording.accept(term),
+    rejected: (term: string) => wording.reject(term)
+  };
+  let deciding = $state<string | null>(null);
+
   async function resolve(s: SubmissionView, status: 'accepted' | 'rejected') {
+    if (deciding || !confirm(DECISIONS[status](s.term))) return;
+    deciding = s.id;
     try {
       await api(`/api/v1/admin/submissions/${s.id}/resolve`, { body: { status } });
       flash(`“${s.term}” marked ${status}.`);
       await load(filter);
     } catch (err) {
-      fail(err);
+      fail(err, () => load(filter));
+    } finally {
+      deciding = null;
     }
   }
 
@@ -83,8 +96,8 @@
           </div>
           {#if s.status === 'with_editor'}
             <div class="decide">
-              <button class="button" onclick={() => resolve(s, 'accepted')}>Accept</button>
-              <button class="button danger" onclick={() => resolve(s, 'rejected')}>Reject</button>
+              <button class="button" disabled={!!deciding} onclick={() => resolve(s, 'accepted')}>Accept</button>
+              <button class="button danger" disabled={!!deciding} onclick={() => resolve(s, 'rejected')}>Reject</button>
             </div>
           {:else}
             <span class="badge" class:accent={s.status === 'accepted'}>{TITLES[s.status as Filter] ?? s.status}</span>
