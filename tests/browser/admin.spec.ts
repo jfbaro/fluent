@@ -132,7 +132,14 @@ test.describe('sign-up and protection', () => {
     expect(res.status).toBe(400);
   });
 
-  test('setting the daily cap, and the sign-in activity table', async ({ admin: { page } }) => {
+  test('setting the daily cap, and the sign-in activity table', async ({ admin: { page }, browser }) => {
+    // Seed a new address even when this journey runs first against an empty Worker.
+    const learner = await browser.newPage();
+    try {
+      expect((await signInByApi(apiCaller(learner), uniqueEmail('cap'))).status).toBe(200);
+    } finally {
+      await learner.close();
+    }
     await page.goto('/admin/#overview');
     await page.reload();
     const cap = page.getByLabel('Daily cap on codes to new addresses');
@@ -610,7 +617,7 @@ test(
     await page.context().setOffline(false);
     await page.getByRole('button', { name: 'Reload' }).click();
     await expect(alert).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Sign-in protection' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sign‑in protection' })).toBeVisible();
   }
 );
 
