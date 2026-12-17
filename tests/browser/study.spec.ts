@@ -886,7 +886,7 @@ test.describe('rating', () => {
     await expect(sheet).toContainText(/1 of \d+ cards done today/);
     await expect(sheet.locator('.answers .row')).toHaveText([
       /Missed it\s*0/,
-      /Know it by heart\s*0/,
+      /Mastered\s*0/,
       /Knew it\s*1/,
       /Hidden\s*0/
     ]);
