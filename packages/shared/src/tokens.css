@@ -153,26 +153,34 @@
    * Type scale, by role, measured from the mockups. Size, line height, weight and tracking travel together:
    * large text is set tighter, small text a touch looser, as in Apple's tracking tables.
    */
-  --fs-display: clamp(44px, 15vw, 60px); /* the expression on a card */
-  --fs-screen: clamp(40px, 12.2vw, 50px); /* sign-in titles, an expression's own page */
-  --fs-display-sm: 38px; /* the pronunciation preview */
-  --fs-numeral: 72px; /* the Progress estimate */
-  --fs-numeral-sm: 58px; /* the download percentage */
-  --fs-title: 34px; /* sheet and state titles */
+  --fs-display: clamp(
+    calc(44 * var(--text-unit, 1px)),
+    15vw,
+    calc(60 * var(--text-unit, 1px))
+  ); /* the expression on a card */
+  --fs-screen: clamp(
+    calc(40 * var(--text-unit, 1px)),
+    12.2vw,
+    calc(50 * var(--text-unit, 1px))
+  ); /* sign-in titles, an expression's own page */
+  --fs-display-sm: calc(38 * var(--text-unit, 1px)); /* the pronunciation preview */
+  --fs-numeral: calc(72 * var(--text-unit, 1px)); /* the Progress estimate */
+  --fs-numeral-sm: calc(58 * var(--text-unit, 1px)); /* the download percentage */
+  --fs-title: calc(34 * var(--text-unit, 1px)); /* sheet and state titles */
   --code-height: 48px; /* minimum tap area across all six digits */
   --code-digit-max: 14vw; /* tabular digits fit even at double text size on a 320 pt phone */
-  --fs-heading: 28px; /* section headings */
-  --fs-list-title: 24px; /* expression names in lists */
-  --fs-bar: 23px; /* top bar title */
-  --fs-button: 22px; /* filled buttons and sheet actions */
-  --fs-nav: 21px; /* text buttons in the top bar */
-  --fs-reading: 21px; /* meaning, example, translation */
-  --fs-row: 20px; /* list rows, buttons, inputs */
-  --fs-callout: 18px; /* descriptions under headings */
-  --fs-subhead: 17px; /* secondary lines in rows */
-  --fs-footnote: 15px; /* captions, labels, notes */
-  --fs-caption: 14px; /* the smallest text: keyboard hints, the support line */
-  --fs-tab: 11px; /* the names under the tab icons, as on iPhone and Android (0084) */
+  --fs-heading: calc(28 * var(--text-unit, 1px)); /* section headings */
+  --fs-list-title: calc(24 * var(--text-unit, 1px)); /* expression names in lists */
+  --fs-bar: calc(23 * var(--text-unit, 1px)); /* top bar title */
+  --fs-button: calc(22 * var(--text-unit, 1px)); /* filled buttons and sheet actions */
+  --fs-nav: calc(21 * var(--text-unit, 1px)); /* text buttons in the top bar */
+  --fs-reading: calc(21 * var(--text-unit, 1px)); /* meaning, example, translation */
+  --fs-row: calc(20 * var(--text-unit, 1px)); /* list rows, buttons, inputs */
+  --fs-callout: calc(18 * var(--text-unit, 1px)); /* descriptions under headings */
+  --fs-subhead: calc(17 * var(--text-unit, 1px)); /* secondary lines in rows */
+  --fs-footnote: calc(15 * var(--text-unit, 1px)); /* captions, labels, notes */
+  --fs-caption: calc(14 * var(--text-unit, 1px)); /* the smallest text: keyboard hints, the support line */
+  --fs-tab: calc(11 * var(--text-unit, 1px)); /* the names under the tab icons, as on iPhone and Android (0084) */
 
   --track-numeral: -0.04em; /* the large figures on Progress and Downloads */
   --track-display: -0.036em;

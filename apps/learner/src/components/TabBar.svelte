@@ -39,7 +39,7 @@
 <nav
   class="tabs"
   aria-label={t('sections')}
-  use:fitText={{ min: 0.4, parts: '.name', text: tabs.map((tab) => t(LABELS[tab])).join(' ') }}
+  use:fitText={{ min: 0.26, parts: '.name', text: tabs.map((tab) => t(LABELS[tab])).join(' ') }}
 >
   {#each tabs as tab (tab)}
     <a

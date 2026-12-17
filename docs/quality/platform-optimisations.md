@@ -105,3 +105,13 @@ Record the source URL, introduction date, code and owner, exact affected version
 and measured change, fallback, regression tests, last validation, next review triggers and removal
 condition. On review, record retain, simplify, disable or remove and link the evidence. Keep a
 candidate out of production until its benefits and safety have been demonstrated.
+
+## System type in the learner, 17 December 2026
+
+The learner UI maintainer uses [WebKit system type](https://webkit.org/blog/3709/using-the-system-font-in-web-content/)
+in the learner base stylesheet where WebKit accepts both the body text style and touch callouts. Other engines
+use their default root size. The 20 px body previously stayed at 20 when the reference grew 30 percent.
+It now reaches 26, 40 and 60 at 130, 200 and 300 percent in the browser tests (R184, R185, decision 0163).
+Validated with simulated type changes in Playwright on 17 December. Still check Dynamic Type on a physical
+iPhone in Safari and from the Home Screen at release review and on iOS changes. Remove the WebKit rule
+when the browser default follows Dynamic Type directly.

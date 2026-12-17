@@ -821,3 +821,70 @@ test('the French tab names fit at double text on a narrow phone (R180)', { tag: 
     )
     .toBe(true);
 });
+
+test(
+  'changing system type refits without navigation and keeps every control reachable (R184)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/settings/account');
+    const body = page.locator('.body').first();
+    const size = () => body.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    const original = await size();
+    for (const z of [1.3, 2, 3, 1]) {
+      await page.evaluate((z) => (document.documentElement.style.fontSize = 16 * z + 'px'), z);
+      await expect.poll(size, { timeout: 2000 }).toBeCloseTo(original * z, 1);
+      await settled(page);
+      expect(await cutOff(page)).toEqual([]);
+      expect(await overflowing(page)).toEqual([]);
+    }
+  }
+);
+
+for (const [language, code] of LANGUAGES) {
+  test('every screen reflows at 200% and 300% in ' + language, async ({ learner: { page } }) => {
+    if (code !== 'en') await useInterface(page, language, code);
+    await page.setViewportSize({ width: 320, height: 568 });
+    for (const path of [...SCREENS, '/settings/listen', '/listen']) {
+      await page.goto(path);
+      await page.waitForSelector('.screen');
+      for (const factor of [2, 3]) {
+        await page.evaluate((z) => (document.documentElement.style.fontSize = z * 16 + 'px'), factor);
+        await wait(160);
+        const label = path + ' ' + factor;
+        expect(await overflowing(page), label).toEqual([]);
+        expect(await cutOff(page), label).toEqual([]);
+        expect(
+          await page
+            .locator('.screen .scroll,.screen .surface,.screen .card,.tabs .name')
+            .evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 2).map((el) => el.className)),
+          label
+        ).toEqual([]);
+      }
+    }
+  });
+}
+
+test(
+  'at double zoom the card opens on the expression with all four actions reachable on either face (R185)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await putTipsAway(page);
+    await page.evaluate(() => (document.documentElement.style.zoom = '2'));
+    const card = page.locator('article.card');
+    await expect(card.locator('.hero')).toBeInViewport({ timeout: 2500 });
+    for (const side of ['.hero', '.meaning']) {
+      if (side === '.meaning') await page.keyboard.press('Space');
+      await settled(page);
+      await expect(card.locator(side)).toBeInViewport();
+      const actions = card.locator('.pad button');
+      await expect(actions).toHaveCount(4);
+      for (const button of await actions.all()) {
+        await button.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        await expect(button).toBeInViewport();
+        expect(await button.evaluate((e) => Math.min(e.clientWidth, e.clientHeight))).toBeGreaterThanOrEqual(44);
+      }
+    }
+  }
+);
