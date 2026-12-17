@@ -34,7 +34,7 @@ import {
 import { whenIdle } from './idle.ts';
 import { preloadHighlight } from './translations.svelte.ts';
 import { watchForReleases } from './release-watch.ts';
-import { signUpPaused } from './sign-in.ts';
+import { googleCancelled, signUpPaused } from './sign-in.ts';
 import { SIGN_IN_CHECKED_KEY, confirmSignIn, signInCheckDue } from './sign-in-check.ts';
 import { typeset } from '@fluent/shared/typeset';
 import { router } from './router.svelte.ts';
@@ -52,6 +52,8 @@ import { buildProfile, type LearnerProfile } from './profile.ts';
 
 /** How long a new phone waits after sign-in for its progress from the server before the first card (decision 0114) */
 const RESTORE_WAIT_MS = 15_000;
+/** After this long the splash says the wait is longer than usual and that Fluent opens anyway (decision 0188) */
+const RESTORE_SLOW_MS = 4_000;
 
 /** Nothing studied on this phone yet and Your way never answered: the first sign-in here (decision 0079) */
 function firstRun(): boolean {
@@ -73,10 +75,16 @@ class AppState {
   signInOptions = $state<SignInOptions | null>(null);
   /** The last sign-in was refused because sign-up is paused and the person has no account: Sign in says why (decision 0045) */
   signUpRefused = $state(false);
+  /** The person closed Google's page without choosing an account: Sign in offers its ways again (decision 0188) */
+  googleCancelled = $state(false);
   /** The Worker said this phone's session has ended: All done offers Sign in, and new releases wait for it (0106) */
   sessionEnded = $state(false);
   /** A new phone right after sign-in: the splash says its progress is on the way (decision 0114) */
   restoring = $state(false);
+  /** That wait has passed RESTORE_SLOW_MS: the splash says Fluent opens anyway (decision 0188) */
+  restoreSlow = $state(false);
+  /** The wait ended before the progress came: the first screen says it keeps coming (decision 0188) */
+  restoreContinues = $state(false);
   online = $state(navigator.onLine);
   db: UserDb | null = null;
 
@@ -182,26 +190,33 @@ class AppState {
   /**
    * A phone with no history right after sign-in (a new phone, a reinstall, storage the browser cleared): the progress
    * on the server comes down before the first card, for at most RESTORE_WAIT_MS. What is left keeps coming after.
+   * An account the server says has nothing saved (a new one) opens at once (decision 0188).
    */
-  private async restore(db: UserDb, accountId: string): Promise<void> {
-    if (!settings.prefs.autoSync || !navigator.onLine) return;
+  private async restore(db: UserDb, accountId: string, savedProgress: boolean | undefined): Promise<void> {
+    if (savedProgress === false || !settings.prefs.autoSync || !navigator.onLine) return;
     const counts = await Promise.all((['cards', 'reviews', 'personal'] as const).map((store) => db.count(store)));
     if (counts.some((n) => n > 0)) return;
     this.restoring = true;
+    const slow = setTimeout(() => (this.restoreSlow = true), RESTORE_SLOW_MS);
     try {
       const engine = startSync(this.syncHost(db, accountId));
-      await Promise.race([
-        engine.then((e) => e?.now()),
-        new Promise((resolve) => setTimeout(resolve, RESTORE_WAIT_MS))
+      // False when the wait ran out, or the round failed or left some for later: either way it keeps coming
+      const came = await Promise.race([
+        engine.then((e) => e?.now()).then((done) => done !== false),
+        new Promise<boolean>((resolve) => setTimeout(() => resolve(false), RESTORE_WAIT_MS))
       ]);
+      this.restoreContinues = !came;
     } catch (err) {
       console.warn('restore failed', err);
     } finally {
+      clearTimeout(slow);
       this.restoring = false;
+      this.restoreSlow = false;
     }
   }
 
-  private async open(account: LocalAccount, signedIn = false): Promise<void> {
+  /** Opens an account's profile; `signIn` is the Worker's answer when this follows a sign-in on this phone */
+  private async open(account: LocalAccount, signIn?: MeResponse): Promise<void> {
     if (this.account?.id !== account.id) {
       forgetLibrary();
       forgetDraft();
@@ -214,7 +229,7 @@ class AppState {
       // The learner's interface language loads beside the content, never after it (decision 0083)
       const copy = prepareInterface();
       void usage.start(account.id, settings.prefs.shareUsage);
-      const restoring = signedIn ? this.restore(this.db, account.id) : null;
+      const restoring = signIn ? this.restore(this.db, account.id, signIn.savedProgress) : null;
       await loadContent();
       await restoring;
       await this.loadPersonal();
@@ -326,6 +341,7 @@ class AppState {
     } catch (err) {
       if (!(err instanceof ApiFailure) || err.status !== 0) clearHandoff('learner');
       this.signUpRefused = signUpPaused(err);
+      this.googleCancelled = googleCancelled(err);
       throw err;
     }
     if ('pending' in res) return 'pending';
@@ -357,7 +373,7 @@ class AppState {
       this.db = null;
     }
     await writeLocalAccount(account);
-    await this.open(account, true);
+    await this.open(account, res);
   }
 
   /**

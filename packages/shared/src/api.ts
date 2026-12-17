@@ -21,6 +21,11 @@ export interface MeResponse {
   user: { id: string; email: string; role: Role };
   /** GET /api/v1/me only: whether this session may use the admin (administrators signed in with Google, decision 0022) */
   adminAccess?: boolean;
+  /**
+   * Sign-in answers only: whether the account has progress saved on the server. A phone with no history waits for it
+   * before the first card only when there is some (decisions 0114 and 0188).
+   */
+  savedProgress?: boolean;
 }
 
 export interface ApiError {

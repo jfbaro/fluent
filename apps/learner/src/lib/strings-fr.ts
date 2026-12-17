@@ -10,6 +10,9 @@ const dictionary: Dictionary = {
   seeHiddenCards: 'Voir les cartes masquées',
   todaysPlanNote: 'Chaque réponse compte\u00a0: une carte qui revient après {missed} compte une nouvelle fois.',
   todaysPlan: 'Programme du jour',
+  restoreContinues: 'Votre progression arrive encore et s’affichera dès qu’elle sera là.',
+  restoringSlow:
+    'Cela prend plus de temps que d’habitude. Fluent s’ouvre dans quelques secondes de toute façon, et le reste de votre progression suivra.',
   signInLead: 'Nous vous enverrons un code à usage unique par e-mail.',
   emailLabel: 'Adresse e-mail',
   emailPlaceholder: 'vous@exemple.com',
@@ -50,14 +53,12 @@ const dictionary: Dictionary = {
   signUpPausedTitle: 'Les inscriptions sont en pause',
   signUpPausedBody:
     'Fluent n’ouvre pas de nouveaux comptes pour le moment, donc nous n’avons pas pu créer le vôtre. Vous n’y êtes pour rien. Réessayez plus tard.',
-  signUpPausedRainCheck:
-    'En anglais, on appelle ça un «\u00a0rain\u00a0check\u00a0»\u00a0: une façon polie de dire «\u00a0pas maintenant, mais une prochaine fois\u00a0». Votre première expression, offerte par la maison.',
   signUpPausedExisting: 'Vous utilisez déjà Fluent\u00a0? Connectez-vous avec le compte utilisé auparavant.',
   useAnotherAccount: 'Utiliser un autre compte',
   signUpPausedCodeNote:
     'Pas de code\u00a0? Tant que les inscriptions sont en pause, les codes ne partent que vers les adresses qui ont déjà un compte Fluent.',
   continueWithGoogle: 'Continuer avec Google',
-  signInGoogleLead: 'Avec votre compte Google, en un geste.',
+  signInGoogleLead: 'Choisissez le compte où garder votre progression.',
   haveInvitationCode: 'J’ai un code d’invitation',
   signInWithEmail: 'Se connecter avec un code par e-mail',
   accountCardPending: 'Modifications enregistrées sur ce téléphone',
@@ -90,10 +91,9 @@ const dictionary: Dictionary = {
   relayedCodeLead: 'La personne qui vous a invité vous donnera le code à 6 chiffres pour',
   relayedCodeNote: 'Pas d’invitation\u00a0? Revenez en arrière et utilisez Continuer avec Google.',
   welcomeTitle: 'L’anglais avancé, une expression à la fois',
-  welcomeBody:
-    'Essayez de vous souvenir, retournez la carte et écoutez. Fluent fait revenir chaque expression au bon moment.',
-  welcomeTapHint: 'Touchez pour voir le sens',
-  welcomeMeaning: 'Dans le même souffle\u00a0; affirmé juste après un propos qui semble le contredire.',
+  welcomeBody: 'Retrouvez le sens, retournez la carte et écoutez. Fluent fait revenir chaque expression au bon moment.',
+  welcomeTapHint: 'Qu’est-ce que ça veut dire\u00a0? Touchez pour voir.',
+  welcomeMeaning: 'Aussitôt après avoir dit presque le contraire.',
   welcomeInstallNote: 'Conseillé\u00a0: Fluent s’ouvre comme une app et garde vos progrès sur cet iPhone.',
   continueInSafari: 'Continuer dans Safari',
   continueInBrowser: 'Continuer dans le navigateur',
@@ -109,15 +109,15 @@ const dictionary: Dictionary = {
   yourWayTitle: 'À votre façon',
   yourWayLead: 'Deux choix rapides. Vous pourrez les changer plus tard dans Réglages.',
   yourWayLeadOne: 'Un choix rapide. Vous pourrez le changer plus tard dans Réglages.',
-  meaningsEnglishNote:
-    'En anglais, vous pensez directement en anglais. Au besoin, Traduire affiche le sens dans votre langue.',
+  meaningsEnglishNote: 'Lisez le sens en anglais, et touchez Traduire au besoin.',
   meaningsOwnNote:
     'Dans votre langue, vous comprenez tout de suite. L’expression, sa prononciation et l’exemple restent en anglais.',
   meaningsEnglishAssistNote:
-    'En anglais, vous pensez directement en anglais. Au besoin, activez l’Aide à la traduction dans Réglages.',
-  newPerDayFewNote: 'Un début en douceur. Une fois fini, vous pourrez en apprendre 10 de plus.',
-  newPerDayGoodNote: 'Un bon début. Une fois fini, vous pourrez en apprendre 10 de plus.',
-  newPerDayManyNote: 'Un rythme soutenu\u00a0: plus de révisions reviennent chaque jour.',
+    'Lisez le sens en anglais. Pour avoir la traduction, activez l’Aide à la traduction dans Réglages.',
+  newPerDayFewNote: 'En plus des révisions du jour. Un début en douceur, et vous pourrez continuer une fois fini.',
+  newPerDayGoodNote: 'En plus des révisions du jour. Un bon début, et vous pourrez continuer une fois fini.',
+  newPerDayManyNote:
+    'En plus des révisions du jour. Un rythme soutenu\u00a0: plus de révisions reviennent chaque jour.',
   startStudying: 'Commencer à étudier',
   skip: 'Passer',
   tipFront: 'Essayez de vous souvenir du sens de cette expression. Puis touchez la carte pour vérifier.',
@@ -138,6 +138,7 @@ const dictionary: Dictionary = {
   googleReturnTitle: 'Vous êtes connecté avec Google',
   googleReturnBody: 'Revenez à Fluent pour commencer à étudier. S’il attend encore, fermez cette page.',
   errGoogleCancelled: 'La connexion avec Google a été annulée.',
+  googleCancelledNote: 'Aucun compte choisi. Réessayez ou utilisez un code.',
   errGoogleUnverified: 'Google n’a pas confirmé l’adresse e-mail de ce compte. Utilisez un code par e-mail.',
   errGoogleBlocked: 'Ce compte ne peut pas se connecter à Fluent.',
   errGoogleFailed: 'La connexion avec Google n’a pas fonctionné. Réessayez.',

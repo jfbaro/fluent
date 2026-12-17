@@ -284,16 +284,30 @@ test.describe('human check', () => {
     expect(codeCount(email)).toBe(0);
   });
 
-  test('a check that cannot load sends no code and says why', async ({ page, context }) => {
-    await fakeHumanCheck(context, { unreachable: true });
-    const email = uniqueEmail('check-blocked');
-    await openSignIn(page);
-    await sendCode(page, email);
-    await expect(page.getByRole('alert')).toHaveText(
-      'We couldn’t confirm this request. Check your connection and try again.'
-    );
-    expect(codeCount(email)).toBe(0);
-  });
+  test(
+    'a check that cannot load sends no code and says why beside the button, without marking the address wrong (R150)',
+    { tag: '@regression' },
+    async ({ page, context }) => {
+      await fakeHumanCheck(context, { unreachable: true });
+      const email = uniqueEmail('check-blocked');
+      await openSignIn(page);
+      await sendCode(page, email);
+      const failure = page.getByRole('alert');
+      await expect(failure).toHaveText('We couldn’t confirm this request. Check your connection and try again.');
+      expect(codeCount(email)).toBe(0);
+      // The address was fine: it stays, unmarked, and the message sits above the button that tries again
+      const field = page.locator('#email');
+      await expect(field).toHaveValue(email);
+      await expect(field).toHaveAttribute('aria-invalid', 'false');
+      await expect(field).not.toHaveAttribute('aria-describedby');
+      const [said, button] = await Promise.all([
+        failure.boundingBox(),
+        page.locator('button[type=submit]').boundingBox()
+      ]);
+      expect(said!.y).toBeLessThan(button!.y);
+      expect(said!.y).toBeGreaterThan((await field.boundingBox())!.y);
+    }
+  );
 
   test('the Worker refuses requests without a valid token, the same for every address', async ({ page, admin }) => {
     await openSignIn(page);
