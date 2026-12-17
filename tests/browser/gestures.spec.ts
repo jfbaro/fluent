@@ -268,7 +268,7 @@ test.describe('swipe layout', () => {
     const term = await heroText(page);
     await swipeCard(page, -260, 0);
     const sheet = page.locator('dialog[open]');
-    await expect(sheet.getByText('Hide this card?')).toBeVisible();
+    await expect(sheet.getByRole('heading', { name: /^Hide “.+”\?$/ })).toBeVisible();
     await sheet.getByRole('button', { name: 'Cancel' }).click();
     await cardAtRest(page);
     expect(await heroText(page), 'Cancel keeps the card').toBe(term);

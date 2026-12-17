@@ -694,15 +694,16 @@ test.describe('rating', () => {
     expect(await savedGrades(page), 'Mastered is the FSRS grade Easy').toEqual([1, 3, 4, 4]);
   });
 
-  test('a tap that lands on a rating button while the card is still turning does not rate', async ({
+  test('the second tap of a double tap that turned the card neither rates it nor turns it back (decision 0186)', async ({
     learner: { page }
   }) => {
+    // Since 0186 only a tap at the place of the one that turned the card is ignored; a tap elsewhere is a new intent
+    // and counts at once (R146)
     const term = await heroText(page);
-    await page.keyboard.press(' ');
-    const at = await page.locator('article.card button.rating-right').evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-    });
+    await cardAtRest(page);
+    const box = (await page.locator('article.card .hero').boundingBox())!;
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    await page.mouse.click(at.x, at.y);
     await page.mouse.click(at.x, at.y);
     await wait(600);
     expect(await heroText(page)).toBe(term);
@@ -815,7 +816,7 @@ test.describe('rating', () => {
       await expect(page.locator('article.card .label-down')).toContainText('Release to hide');
       await page.mouse.up();
       const sheet = page.locator('dialog[open]');
-      await expect(sheet.getByText('Hide this card?')).toBeVisible();
+      await expect(sheet.getByText(`Hide “${term}”?`)).toBeVisible();
       await sheet.getByRole('button', { name: 'Cancel' }).click();
       await expect(sheet).toHaveCount(0);
       await cardAtRest(page);
@@ -850,6 +851,47 @@ test.describe('rating', () => {
     await page.getByRole('button', { name: 'Mastered' }).click();
     await expect(toast(page)).toContainText('Mastered');
     expect(await savedGrades(page)).toEqual([4]);
+  });
+
+  test(
+    'a tap on a rating right after the meaning shows rates the card at once, with or without Reduce Motion (R146)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      for (const motion of ['no-preference', 'reduce'] as const) {
+        await page.emulateMedia({ reducedMotion: motion });
+        const term = await heroText(page);
+        await cardAtRest(page);
+        await page.locator('article.card .hero').click();
+        await expect(page.locator('article.card .meaning')).toBeVisible();
+        // Sooner than the turn's end: a learner who already knows taps early (the audit saw taps at 145 to 270 ms lost)
+        await wait(150);
+        await page.locator('article.card button.rating-right').click();
+        await expect(toast(page), motion).toContainText('Knew it');
+        await expect.poll(() => heroText(page), motion).not.toBe(term);
+        await wait(600);
+      }
+      expect(await savedGrades(page)).toEqual([3, 3]);
+    }
+  );
+
+  test('the counter opens Today’s plan, which says in words what the ring and the counts mean', async ({
+    learner: { page }
+  }) => {
+    await showMeaning(page);
+    await page.locator('article.card button.rating-right').click();
+    await expect(toast(page)).toContainText('Knew it');
+    await page.getByRole('button', { name: /^Today’s plan: 1 of \d+ cards done today/ }).click();
+    const sheet = page.locator('dialog[open]');
+    await expect(sheet.getByRole('heading', { name: 'Today’s plan' })).toBeVisible();
+    await expect(sheet).toContainText(/1 of \d+ cards done today/);
+    await expect(sheet.locator('.answers .row')).toHaveText([
+      /Missed it\s*0/,
+      /Know it by heart\s*0/,
+      /Knew it\s*1/,
+      /Hidden\s*0/
+    ]);
+    await sheet.getByRole('button', { name: 'Got it' }).click();
+    await expect(sheet).toHaveCount(0);
   });
 
   test('a double tap on the card never rates it', async ({ learner: { page } }) => {
@@ -1306,7 +1348,9 @@ test.describe('hiding', () => {
     const term = await heroText(page);
     await page.getByRole('button', { name: 'Hide card' }).click();
     const sheet = page.locator('dialog[open]');
-    await expect(sheet.getByText('Hide this card?')).toBeVisible();
+    // The question names the card, which may be turned to its back under the sheet (design audit E07)
+    await expect(sheet.getByRole('heading', { name: `Hide “${term}”?` })).toBeVisible();
+    await expect(sheet).toContainText('You can restore it in Library › Hidden.');
     await sheet.getByRole('button', { name: 'Cancel' }).click();
     await expect(sheet).toHaveCount(0);
     expect(await heroText(page)).toBe(term);

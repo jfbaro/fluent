@@ -191,7 +191,7 @@ test('a changed choice, how much of the plan is done and how fast taps answer ar
   await page.keyboard.press('2');
   await wait(800);
   // The progress ring's numbers go with the day: how much of the plan is done, out of how many.
-  const ring = await page.getByRole('img', { name: /cards done today/ }).getAttribute('aria-label');
+  const ring = await page.locator('.count .plan').getAttribute('aria-label');
   const [done, total] = (ring?.match(/\d+/g) ?? []).map(Number);
   expect(total).toBeGreaterThan(1);
   await expect
