@@ -119,3 +119,13 @@ describe('time and days studied, and what comes up (decision 0065)', () => {
     expect(done.at(-1)).toBe(weekday(new Date(NOW)));
   });
 });
+
+it('labels the last real peak independently of the scale in hourly and monthly charts', async () => {
+  const { chartPeak } = await import('./progress.ts');
+  for (const count of [24, 30])
+    for (const peak of [0, 1, 2, 3, 4, 8]) {
+      const values = Array<number>(count).fill(0);
+      values[2] = values[count - 3] = peak;
+      expect(chartPeak(values)).toEqual({ scale: Math.max(4, peak), index: peak ? count - 3 : -1 });
+    }
+});

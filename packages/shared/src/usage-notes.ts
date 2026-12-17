@@ -143,6 +143,7 @@ const SETTING_NOTES: Record<CountedChoice, string> = {
   newPerDay: 'New cards per day changed',
   topics: 'Topics of new cards changed (General, Supply chain and operations, Contracts and legal)',
   confirmHide: 'Ask before hiding switched, in Settings or with Don’t ask again',
+  confirmShare: 'Ask before sending to the editor switched, in Settings or with Don’t ask again',
   retention: 'Desired retention changed',
   maxInterval: 'Maximum interval changed',
   bulkOnMobileData: 'Download on mobile data switched',

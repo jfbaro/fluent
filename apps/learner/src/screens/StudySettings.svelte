@@ -61,6 +61,11 @@
           onchange={(v) => settings.set('confirmHide', v)}
         />
         <ToggleRow
+          label={t('confirmBeforeSharing')}
+          checked={p.confirmShare}
+          onchange={(v) => settings.set('confirmShare', v)}
+        />
+        <ToggleRow
           label={t('swipeFeedback')}
           checked={p.swipeFeedback}
           onchange={(v) => {

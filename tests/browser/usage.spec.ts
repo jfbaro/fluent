@@ -117,6 +117,17 @@ test('statistics are kept while offline, uploaded when back, and reported to the
   await admin.page.reload();
   await expect(admin.page.getByText('Reviews per day')).toBeVisible();
   await expect(admin.page.locator(`td:has-text("${email}")`)).toHaveCount(1);
+
+  // The chart is one control, not a 7 px button per day: one Tab stop, and the keys read the days (design audit D03)
+  const chart = admin.page.getByRole('slider', { name: 'Reviews per day' });
+  await expect(chart.getByRole('button')).toHaveCount(0);
+  await chart.focus();
+  await admin.page.keyboard.press('End');
+  await expect(chart).toHaveAttribute('aria-valuenow', (await chart.getAttribute('aria-valuemax')) ?? 'missing');
+  await expect(chart).toHaveAttribute('aria-valuetext', /^\w{3}\s\d{1,2}: [\d,]+\sreviews?, [\d,]+\slearners?$/);
+  await expect(chart.locator('.tip')).toContainText('reviews');
+  await admin.page.keyboard.press('Home');
+  await expect(chart).toHaveAttribute('aria-valuenow', '0');
 });
 
 test('a swipe layout change and Show tips are counted, and the layout is reported', async ({

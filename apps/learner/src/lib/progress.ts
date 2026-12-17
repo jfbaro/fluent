@@ -153,3 +153,9 @@ export function estimateChange(
   const span = Math.max(1, Math.round((startOfDay(now) - new Date(`${base.day}T00:00:00`).getTime()) / 86_400_000));
   return { delta: Math.round(current) - Math.round(base.estimate), days: span };
 }
+
+/** Scale and labelled bar for a dense chart. Zero has no label. */
+export function chartPeak(values: number[]) {
+  const peak = Math.max(0, ...values);
+  return { scale: Math.max(4, peak), index: peak ? values.lastIndexOf(peak) : -1 };
+}

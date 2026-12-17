@@ -66,8 +66,8 @@ npm run email:test -- --to you@example.com --sender auth@fluent.example.com   # 
 
 - Changes reach `main` only through a pull request with green CI (decision 0016). Agents work on a branch
   (`fix/…`, `feat/…`, `docs/…`, `chore/…`), never push to `main` and never merge while CI is red. A pull request
-  runs the quick checks and the smoke journeys; every journey runs on `main` after the merge and must be green on
-  a commit before it is released (decision 0061). A red full run on `main` is fixed by the next pull request.
+  runs the quick checks and the smoke journeys; every journey and update rehearsal runs on demand on `main` and must be green on
+  a commit before either site changes (decision 0178). A red full run on `main` is fixed by the next pull request.
 - A bug fix starts with a test that reproduces the bug and fails without the fix. Its name ends with the next ID
   from `docs/quality/regressions.md` as `(Rn)`, browser tests also get `{ tag: '@regression' }`, and the bug is
   added to that register. Never delete or weaken a regression test to make a change pass.
