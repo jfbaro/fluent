@@ -22,7 +22,8 @@ The sign-up switch that already exists (the red button of [0045](../decisions/00
 position. **Open**: anyone can join, as today. **By invitation**: a new account needs an unused invitation. **Paused**:
 nobody new joins, as today. An invitation is a single-use code of 12 digits with a link that carries it. A learner has
 three, can send one from Settings with the phone's own share sheet or show it as a code or a QR code, and sees who joined
-with each. Existing accounts never need an invitation. Switching positions changes only who may create an account;
+with each. For a public post, the owner can also make a **seats** invitation: one code for a set number of people, until
+a set date. Existing accounts never need an invitation. Switching positions changes only who may create an account;
 invitations, who invited whom and every account stay exactly as they were.
 
 ## 3. Words
@@ -38,6 +39,8 @@ The product uses these words the same way in code, copy and docs (rule 14).
 | Waiting | Sent (created), not used yet; it expires 30 days after it was created |
 | Used | Someone created an account with it; it shows their address |
 | Cancelled, expired | It no longer works, and the member gets it back as available |
+| Seats invitation | The owner's only: one code that a set number of people (its seats) can each use once, until a set date, for a public post |
+| Seat | One account created with a seats invitation; it shows that account's address to the admin |
 | Who can join | The admin's switch: Open, By invitation, Paused |
 
 "Invite" replaces "Share Fluent" only while the switch is on By invitation (section 6.6). The admin's existing
@@ -150,7 +153,42 @@ Sign in shows **I have an invitation** while the switch is on By invitation. It 
   the learner's progress (0114 keeps progress for the learner's own phones only). Days studied offline and never online
   do not count; 20 of 30 leaves room for that, for a trip and for a weekend.
 
-### 5.7 Switching off and on
+### 5.7 A seats invitation for a public post
+
+For a post in a community, such as a Reddit group about web apps, where one code must let in a few strangers and then
+stop. Owner only; members' invitations stay one person each.
+
+- **New invitation** has one more choice at its top: **One person** (the default) or **Seats**. Seats asks for the
+  number of seats (2 to 50, 10 at first) and the last day (7 days at first, at most 30). The note says where it goes
+  ("Reddit, r/PWA"). The rest is the same: the same code, link, QR code and send sheet.
+- **The seat is taken when the account is created**, never when the link is opened, the code is typed or an email code
+  is asked for. Opening or sharing the link costs nothing.
+- **The count can never pass the cap.** Creating the account, taking the seat and recording who took it are one D1
+  batch whose first statement is `UPDATE invitations SET seats_taken = seats_taken + 1 WHERE id = ? AND seats_taken <
+  seats AND expires_at > ? AND cancelled_at IS NULL`; the account and the record are written only if that statement
+  changed a row. SQLite runs a batch as one transaction, so two people finishing at the same moment for the last seat
+  get one account between them, and the other is told there are no seats left.
+- **One seat per address.** A seat is taken only by a new account, and an address has one account, whether it proved
+  itself with Google or an email code. Someone who already uses Fluent and opens the link just signs in; no seat is
+  taken.
+- **The usual limits apply.** The human check, the per-address and per-network limits and the daily cap on codes to new
+  addresses (0014). A seats invitation also counts its new accounts per network: at most 3 an hour from one network,
+  Google included, so one person on one connection cannot take every seat. Optional, free: the invisible Turnstile
+  human check also runs on the invitation page before Continue with Google, for seats invitations only (Turnstile runs
+  only on the email screens today).
+- **Full or past its date**, the link and the code show the same calm screen as someone without an invitation, with
+  one different line: "This invitation has no seats left" (or "has ended"). Nothing counts down or says how many are
+  left, before or after.
+- **The admin** sees each seats invitation in the list as "Reddit, r/PWA · 7 of 10 seats · until 24 Dec". Its sheet
+  lists who took each seat (address and day) under the send options. **Revoke** on a seat blocks that account, as
+  People › Block does today; the seat is not given back, so a revoked seat cannot be reused by the next stranger. To let
+  more people in, the owner raises the number of seats or makes a new invitation. **End now** stops the code at once.
+- **Behind the same switch.** A seats invitation works while Open (it records who came from the post) and By
+  invitation, and does nothing while Paused, like any invitation.
+- A person who joined with a seat is a member like any other: three invitations of their own, opening on their third
+  day of use if the owner keeps that choice (section 10, choice 2).
+
+### 5.8 Switching off and on
 
 - **By invitation → Open**: new addresses join as today. Settings shows Share Fluent again; the All done offer is again
   "Share Fluent". Waiting invitations still work and still record who invited whom; nothing is cancelled.
@@ -183,6 +221,8 @@ who signed up while Open; the admin's id for people added under People).
 
 - **Invitations** (new section, first tab on a phone while By invitation is on): section 5.1.
 - **Overview**: Who can join, three positions (section 4). Two lines: invitations used in the last 7 days, waiting now.
+- **Seats invitations** (section 5.7): a choice in New invitation and a list of seat holders with Revoke in the
+  invitation's sheet. No other screen.
 - **People**: Invite someone becomes **Add someone**. Each person shows **Invited by** (an address, or "Added by an
   administrator", or nothing) and **Invitations**: used, waiting, available. A person's page lists whom they invited, so
   the owner can follow a chain. No tree drawing.
@@ -190,7 +230,9 @@ who signed up while Open; the admin's id for people added under People).
   split by invited and not invited.
 - **Health**: none; invitations fail as sign-in fails, through the counters below.
 - New sign-in events (`SECURITY_EVENTS`): `invitation.created`, `invitation.used`, `invitation.notValid`,
-  `invitation.extraGiven`, `code.withoutInvitation`, `google.withoutInvitation`. New phone counters (`COUNTER_NOTES`,
+  `invitation.extraGiven`, `invitation.seatTaken`, `invitation.seatsFull`, `code.withoutInvitation`,
+  `google.withoutInvitation`. The owner gets one alert when a seats invitation fills
+  ([0155](../decisions/0155-alerts-reach-the-owner-off-email.md)). New phone counters (`COUNTER_NOTES`,
   daily counts only): `invite.opened`, `invite.shared`, `invite.codeShown`, `invite.qrShown`. No counter holds a code
   or an address.
 
@@ -201,8 +243,8 @@ Deletion is done by the owner on request today (privacy page); the procedure gai
 - **Deleting a member who invited people**: their waiting invitations stop working at once; the people they invited
   keep their accounts; those people's `invited_by` is cleared. The deleted member's invitation rows go with them.
 - **Deleting a member who was invited**: the inviter's row stays Used, with no address ("Account closed"). The address
-  is not kept anywhere else, because an invitation row points to the account (`used_by`), it does not copy the email.
-  The inviter does not get that invitation back.
+  is not kept anywhere else, because an invitation's use points to the account (`invitation_uses.user_id`), it does not
+  copy the email. The inviter does not get that invitation back, and a seat is not given back either.
 - **Blocking**: a blocked member's waiting invitations stop working while blocked and work again if unblocked (within
   their 30 days). The people they invited are not blocked with them; the owner can see them under People and decide.
 
@@ -278,12 +320,21 @@ CREATE TABLE invitations (
   language TEXT NOT NULL,
   created_at INTEGER NOT NULL,
   expires_at INTEGER NOT NULL,
-  used_by TEXT REFERENCES users(id) ON DELETE SET NULL,
-  used_at INTEGER,
+  -- 1 for a person's invitation; 2 to 50 for the owner's seats invitation
+  seats INTEGER NOT NULL DEFAULT 1 CHECK (seats BETWEEN 1 AND 50),
+  -- Raised in the same batch that creates the account, only while seats_taken < seats
+  seats_taken INTEGER NOT NULL DEFAULT 0,
   cancelled_at INTEGER
 );
 CREATE INDEX invitations_by_inviter ON invitations (inviter_id, created_at);
-CREATE INDEX invitations_by_used_by ON invitations (used_by);
+
+-- Who joined with each invitation: one row for a person's invitation, one per seat for a seats invitation
+CREATE TABLE invitation_uses (
+  invitation_id TEXT NOT NULL REFERENCES invitations(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  used_at INTEGER NOT NULL,
+  PRIMARY KEY (invitation_id, user_id)
+);
 
 -- Invitations each account may hold in total: 3, plus the extra ones given
 ALTER TABLE users ADD COLUMN invitations_granted INTEGER NOT NULL DEFAULT 3;
@@ -299,7 +350,8 @@ CREATE TABLE account_days (
 ALTER TABLE google_sign_ins ADD COLUMN invitation_id TEXT;
 ```
 
-Available = granted − waiting − used. Cancelled and expired ones do not count, so they come back. The code is derived
+A person's invitation and a seats invitation are the same row, so sign-in has one path: a person's invitation is a seats
+invitation of one seat. Available = granted − waiting − used. Cancelled and expired ones do not count, so they come back. The code is derived
 from the id with HMAC (`OTP_PEPPER` with its own label), so a copy of the database alone shows no code, and the member
 can still show their code again at any time.
 
@@ -309,8 +361,10 @@ can still show their code again at any time.
 | --- | --- |
 | Guessing a code | 12 digits: a trillion codes for perhaps a thousand live ones. The check is limited per network (the existing 60 checks an hour bucket) and by the edge limiter. A rise in `invitation.notValid` alerts the owner ([0155](../decisions/0155-alerts-reach-the-owner-off-email.md)) |
 | A code posted in public | One use; the first person wins and the member sees who. The member or the owner can cancel a waiting one. 30-day expiry |
-| One person making many accounts with their own invitations | Each code still needs an address proved by email or Google; the human check, per-network new-address limits and the daily cap all still apply. Recommended: a new member's invitations open on their third day of use (section 13) |
-| Two people using one code at once | One D1 batch creates the account only if the invitation is still unused |
+| One person making many accounts with their own invitations | Each code still needs an address proved by email or Google; the human check, per-network new-address limits and the daily cap all still apply. Recommended: a new member's invitations open on their third day of use (section 10, choice 2) |
+| Two people using one code at once | One D1 batch creates the account only if it could take a seat (`seats_taken < seats`); a person's invitation has one |
+| A seats code posted in public and swept by one person | One seat per new account and address; at most 3 new accounts an hour per network for one seats invitation, Google included; the usual human check, limits and daily cap; optional Turnstile before Google; the owner sees every seat holder and can revoke one or end the code |
+| A seats code shared on past its post | It ends at its last day or when its seats are taken, whichever comes first, and says so calmly |
 | Learning whether an address has an account | An invalid invitation is refused before the address is read; a code request answers the same for every address |
 | Fluent sending mail for members | It never does: members and the owner send from their own apps |
 | A blocked member's invitations | Stop working while blocked |
@@ -326,9 +380,10 @@ sends, which goes in the language picked for the invitation.
 - Unit: code format and reading (spaces, dashes, a pasted message), available count, extra invitation rule (20 of 30,
   never above three available, at most one a month), the switch's three positions in `accountFor`.
 - Worker: an invalid invitation answers the same for an existing and a new address; one code cannot create two
-  accounts (parallel verify); Paused beats a valid invitation; blocked inviter; deleting either side.
+  accounts (parallel verify); a seats invitation of 3 with 10 sign-ups finishing at once creates exactly 3 accounts; an
+  existing account takes no seat; a revoked seat is blocked and not given back; Paused beats a valid invitation; blocked inviter; deleting either side.
 - Browser (`tests/browser/invitations.spec.ts`, new area): by link with Google and with an email code; by code read
-  aloud; without invitation (Google refusal screen, email code screen); a member invites, shows the code offline,
+  aloud; a seats invitation until it is full, then the no seats left screen; without invitation (Google refusal screen, email code screen); a member invites, shows the code offline,
   cancels; Open ↔ By invitation keeps everything; the admin's phone screen sends by WhatsApp and email (the links it
   opens), shows code and QR (decoded with `jsqr`, already a dependency). Two journeys tagged `@smoke`: joining by link,
   and Open still working as today.
@@ -357,20 +412,25 @@ and `sendLink`). The extra invitation (one more statement in a batch that alread
 
 ## 8. Effort
 
-Four pull requests, about a week of work, in this order (each green and reviewed on staging):
+Four pull requests, about seven days of work (seats add about one), in this order (each green and reviewed on staging):
 
-1. Server: migration 0011, `worker/src/invitations.ts`, the switch's third position, sign-in rules, extra invitation,
-   counters, cleanup. Worker tests. About 2 days.
-2. Admin: Invitations (list, new, send sheet, code, QR), Who can join, People's Invited by and Add someone. About 1 day.
+1. Server: migration 0011, `worker/src/invitations.ts`, the switch's third position, sign-in rules, seats, extra
+   invitation, counters, cleanup. Worker tests. About 2.5 days.
+2. Admin: Invitations (list, new with Seats, send sheet with seat holders, code, QR), Who can join, People's Invited by
+   and Add someone. About 1.5 days.
 3. Learner: Invitation landing and code screens, the By invitation lines and refusal, Settings › Invite and the
    Invitations screen, the All done offer, four languages. About 2 days.
 4. Browser tests, renders, mockups, requirements and privacy page, diagrams. About 1 day, partly inside the others.
 
 The switch stays on Open until the owner turns it, on staging first.
 
+**When.** The owner placed this in batch 7: after the current work, before the move to the target architecture (batch
+8) and before the full technical-quality refactor (batch 9). Invitations live in the shared D1, which the move keeps, so
+building them first adds no work to the move.
+
 ## 9. Not included
 
-Multi-use codes for an event, a drawn tree of who invited whom, invitations sent by Fluent's own email, a waiting list
+Seats invitations for members (owner only), a count of seats left shown to the public, a drawn tree of who invited whom, invitations sent by Fluent's own email, a waiting list
 for people without an invitation, a page for an invitation's link preview, choosing a number of invitations per person
 in the admin (the owner can ask later; the column already allows it).
 

@@ -9,10 +9,11 @@ Settings only points at the change; the real row looks like the others.
 | File | Screen |
 | --- | --- |
 | `a1-admin-invitations` | Admin on a phone opens on Invitations: Waiting, Used, Ended |
-| `a2-admin-new-invitation` | New invitation: a note only administrators see, and the message's language |
+| `a2-admin-new-invitation` | New invitation, set to Seats: where it goes, how many seats, the last day, the message's language |
 | `a3-admin-send` | One invitation: WhatsApp, Email, Show code, QR code, Copy link, Cancel |
 | `a4-admin-show-code` | The 12 digits across the screen, to read aloud |
 | `a5-admin-qr` | The QR code of the invitation link, on white in Day and Night |
+| `a7-admin-seats` | A seats invitation: who took each seat, Revoke, End now |
 | `a6-admin-who-can-join` | Overview: Who can join, with By invitation as the third position |
 | `l1-invite-landing` | What an invitation link opens |
 | `l2-sign-in-by-invitation` | Sign in while Fluent is by invitation |

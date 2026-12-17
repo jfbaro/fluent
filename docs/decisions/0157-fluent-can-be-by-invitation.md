@@ -20,6 +20,12 @@ open sign-up, and on again, without losing anything. Fluent's audience is senior
 - An invitation is single-use, lasts 30 days and is a 12-digit code with a link that carries it after `#`
   (`/invite#…`). The account is created and the invitation used in one D1 batch. A cancelled or expired invitation
   comes back to its owner.
+- For a public post the owner can make a **seats** invitation: one code for 2 to 50 people, until a set day (at most 30).
+  A seat is taken only when an account is created, in the same D1 batch, by a statement that raises `seats_taken` only
+  while it is below `seats`, so the cap can never be passed. One seat per new address; existing accounts take none.
+  Usual limits plus at most 3 new accounts an hour per network for one seats invitation. Full or ended, it shows the
+  same calm screen as no invitation. The admin sees each seat holder and can revoke a seat (it blocks that account and
+  is not given back). Same switch: nothing while Paused.
 - Each member holds three; the owner's are unlimited. After 20 days of use in the last 30 a member gets one more, never
   above three available at once, announced only by one quiet line on All done the day it is given. A day of use is a day
   the app reached the server signed in; progress is never read for it.
@@ -41,9 +47,11 @@ trip or a day offline, which "every day" would not.
 **Considered.** Pre-made codes for every slot: codes that nobody asked for, and harder to cancel. Invitations tied to
 an email typed by the inviter: the inviter rarely knows which address a colleague will use, and it stores the address of
 someone who never joined. Letters and digits: shorter, but harder to read aloud. Fluent emailing the invitation: costs
-quota and invites abuse. Keeping invitations in the per-learner store of the target architecture: a code must be found
+quota and invites abuse. Counting a seat when the link is opened or a code is asked for: bots and curious clicks would
+use up the seats. Giving a revoked seat back: the next stranger could take it. Keeping invitations in the per-learner store of the target architecture: a code must be found
 from any account.
 
-**Costs.** A migration (0011). About 45 new strings in four languages. On an iPhone, someone who joins in Safari signs in
+**Costs.** A migration (0011). About seven days of work, seats included, planned before the architecture move and the
+refactor. About 45 new strings in four languages. On an iPhone, someone who joins in Safari signs in
 once more in the Home Screen app. The admin's script budget rises about 2 KB. Sign-in, the most sensitive door, gets a
 new rule on every path.
