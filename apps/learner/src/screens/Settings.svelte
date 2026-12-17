@@ -167,36 +167,38 @@
 
 {#if support}
   <Sheet open={supportOpen} onclose={() => (supportOpen = false)} label={t('supportTitle')}>
-    <h2 class="sheet-title">{t('supportTitle')}</h2>
-    <p class="sheet-body">{t('supportBody', { name: SUPPORT.creator })}</p>
-    <!-- Before the ways to give: anyone can read every line of the app they are supporting (decision 0122) -->
-    <a class="open-source" href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">
-      {t('openSourceNote')} <span class="see">{t('seeOnGitHub')}</span>
-    </a>
-    {#if support.kofiUrl}
-      <a
-        class="btn-primary"
-        href={support.kofiUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        onclick={() => usage.count('support.kofi')}
-      >
-        {t('coffeeOnKofi')}
+    <div class="support">
+      <h2 class="sheet-title">{t('supportTitle')}</h2>
+      <p class="sheet-body">{t('supportBody', { name: SUPPORT.creator })}</p>
+      <!-- Before the ways to give: anyone can read every line of the app they are supporting (decision 0122) -->
+      <a class="open-source" href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">
+        {t('openSourceNote')} <span class="see">{t('seeOnGitHub')}</span>
       </a>
-    {/if}
-    {#if support.pixKey}
-      <!-- Pix: the key to paste into this phone's bank app first, where it shows without scrolling, then the QR code
+      {#if support.kofiUrl}
+        <a
+          class="btn-primary"
+          href={support.kofiUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onclick={() => usage.count('support.kofi')}
+        >
+          {t('coffeeOnKofi')}
+        </a>
+      {/if}
+      {#if support.pixKey}
+        <!-- Pix: the key to paste into this phone's bank app first, where it shows without scrolling, then the QR code
            for another phone's (decision 0080) -->
-      <div class="pix" class:after={!!support.kofiUrl}>
-        <span class="caption">{t('pixKey')}</span>
-        <span class="key">{support.pixKey}</span>
-        {#if copyFailed}<p role="status" class="caption">{t('pixCopyFailed')}</p>{/if}
-        <button class="btn-secondary copy" onclick={copyPix}>
-          {copied ? t('keyCopied') : t(copyFailed ? 'tryAgain' : 'copyKey')}
-        </button>
-        <img class="qr" src={pixQr} alt={t('pixQr')} width="152" height="152" />
-      </div>
-    {/if}
+        <div class="pix" class:after={!!support.kofiUrl}>
+          <span class="caption">{t('pixKey')}</span>
+          <span class="key">{support.pixKey}</span>
+          {#if copyFailed}<p role="status" class="caption">{t('pixCopyFailed')}</p>{/if}
+          <button class="btn-secondary copy" onclick={copyPix}>
+            {copied ? t('keyCopied') : t(copyFailed ? 'tryAgain' : 'copyKey')}
+          </button>
+          <img class="qr" src={pixQr} alt={t('pixQr')} width="152" height="152" />
+        </div>
+      {/if}
+    </div>
   </Sheet>
 {/if}
 
@@ -291,6 +293,16 @@
     text-align: center;
     text-decoration: none;
   }
+  .support {
+    text-align: center;
+    text-wrap: balance;
+  }
+  .support p {
+    text-wrap: balance;
+  }
+  .sheet-body {
+    font-size: var(--fs-subhead);
+  }
   /* A postscript to the note, in its ink and one size smaller; the part that leaves the app is in link colour */
   .open-source {
     display: block;
@@ -302,25 +314,25 @@
     color: var(--ink-2);
     text-decoration: none;
   }
-  /* Kept in one piece: where the whole line does not fit, it starts the second line on its own */
+  /* Give the link its own line and let longer labels wrap with the system type size. */
   .see {
     color: var(--accent-text);
     font-weight: 600;
-    white-space: nowrap;
+    display: block;
   }
   .pix {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     padding: 14px 16px 18px;
-    border-radius: 16px;
+    border-radius: var(--radius-control);
     background: var(--field);
-    text-align: center;
   }
   /* Black on white in Day and Night alike: bank apps read a dark code on a light ground, not the other way round */
   .qr {
     display: block;
-    width: 152px;
-    height: 152px;
+    max-width: 100%;
+    height: auto;
     margin-top: 18px;
     border-radius: 12px;
   }

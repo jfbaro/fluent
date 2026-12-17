@@ -329,7 +329,7 @@ const dictionary: Dictionary = {
   openSourceOnGitHub: 'Código abierto en GitHub',
   supportTitle: 'Apoya Fluent',
   supportBody:
-    '¡Hola! Soy {name} y hago Fluent con mucho cariño. Si te está ayudando con el inglés, ¿me invitas a un café? Cualquier cantidad me ayuda a seguir haciendo lo que me encanta. Sin presión: la app sigue igual para ti. ¡Gracias por estar aquí!',
+    'Soy {name}, creador de Fluent. Cada aporte ayuda a mantener la app. Todos tienen acceso a las mismas funciones.',
   pixKey: 'Clave Pix',
   pixQr: 'Código QR de Pix',
   copyKey: 'Copiar clave',

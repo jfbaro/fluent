@@ -331,7 +331,7 @@ export const en = {
   openSourceOnGitHub: 'Open source on GitHub',
   supportTitle: 'Support Fluent',
   supportBody:
-    'Hi! I’m {name}, and I make Fluent with a lot of care. If it’s helping your English, how about buying me a coffee? Any amount helps me keep doing what I love. No pressure: the app stays exactly the same for you. Thanks for being here!',
+    'I’m {name}, and I make Fluent. Any amount helps me keep it running. You get the same features either way.',
   pixKey: 'Pix key',
   pixQr: 'Pix QR code',
   copyKey: 'Copy key',
