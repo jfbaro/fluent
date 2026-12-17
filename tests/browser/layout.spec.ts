@@ -1135,3 +1135,17 @@ test(
     await expect(reminders.nth(off)).toHaveAttribute('aria-checked', 'true');
   }
 );
+
+test(
+  'a bar with no title leaves the expression as the only page heading (R154)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/library');
+    await page.locator('.screen .vlist button.entry').first().click();
+    await page.waitForURL(/\/library\/.+/);
+    await expect(page.locator('h1.hero.page')).toBeVisible();
+    await expect(page.locator('.layer:not(.under) h1')).toHaveCount(1);
+    await expect(page.locator('.layer:not(.under) h1')).not.toHaveText('');
+  }
+);
