@@ -122,7 +122,7 @@ export class SyncEngine {
     const revision = this.revision;
     void readSaveState(this.host.db)
       .then(({ lastSyncedAt, pending, skipped }) => {
-        if (this.revision === revision) this.host.report({ lastSyncedAt, pending: pending || !!skipped });
+        this.host.report({ lastSyncedAt, pending: this.revision !== revision || pending || !!skipped });
       })
       .catch(() => undefined);
     this.soon(SYNC_TIMES.afterStart);

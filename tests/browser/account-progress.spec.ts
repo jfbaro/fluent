@@ -280,6 +280,7 @@ test.describe('progress in your account', () => {
     learner: { page, email },
     context
   }) => {
+    await offlineReady(page);
     await context.setOffline(true);
     await knewIt(page, 1);
     // To Settings › Account inside the app: a page load would need the network

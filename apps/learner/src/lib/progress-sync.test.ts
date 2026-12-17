@@ -342,6 +342,15 @@ describe('when progress syncs (decision 0114)', () => {
     expect(status.problem).toBe('failed');
   });
 
+  it('an answer during startup keeps the earlier account date visible', async () => {
+    const { status, engine } = phone(false);
+    merge.lastSyncedAt = Date.now() - 5000;
+    engine.start();
+    queued();
+    await tick(0);
+    expect(status.lastSyncedAt).toBe(merge.lastSyncedAt);
+    expect(status.pending).toBe(true);
+  });
   it('a change while the account is replying stays pending until confirmed', async () => {
     const { status, engine } = phone(false);
     engine.start();
