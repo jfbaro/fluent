@@ -4,7 +4,17 @@
  * a release with audio: the browser tests publish short test recordings for twelve cards (tools/audio/fixture-recordings.mjs).
  */
 import type { Page } from '@playwright/test';
-import { cardAtRest, offlineReady, settingsSaved, showMeaning, signIn, uniqueEmail, wait } from '../support/fluent.ts';
+import { completedLibrary } from '../perf/library-download.ts';
+import {
+  cardAtRest,
+  offlineReady,
+  settingsSaved,
+  showMeaning,
+  signIn,
+  uniqueEmail,
+  useInterface,
+  wait
+} from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 interface Spoken {
@@ -399,5 +409,24 @@ test(
     if (await download.isVisible()) await download.click();
     await expect(done).toBeVisible({ timeout: 20000 });
     await expect(page.getByText('Recordings for Listen download separately.')).toBeVisible();
+  }
+);
+
+test(
+  'the network measurement ends at 100% even when the confirmation is translated (R199)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await offlineReady(page);
+    await useInterface(page, 'Français', 'fr');
+    await page.goto('/settings/downloads');
+    const done = completedLibrary(page);
+    const start = page.locator('.screen .btn-primary');
+    await expect(start.or(done)).toBeVisible();
+    if (await start.isVisible()) {
+      await expect(done).toHaveCount(0);
+      await start.click();
+    }
+    await expect(done).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('.state')).toContainText('Cartes et prononciations téléchargées');
   }
 );
