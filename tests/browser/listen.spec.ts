@@ -434,6 +434,66 @@ test.describe('playing', () => {
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
   });
 
+  test(
+    'while Listen reads the recordings the screen announces preparation (R178)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await saveMisses(page, (await recordedCards(page)).slice(0, 5));
+      // Hold the first recording index even if the service worker can supply it locally.
+      await page.addInitScript(() => {
+        const original = window.fetch;
+        window.fetch = async (input, ...args) => {
+          if (String(input).includes('content/listen-')) {
+            document.body.dataset.waitingForIndex = 'yes';
+            await new Promise<void>((done) => window.addEventListener('release-index', () => done(), { once: true }));
+          }
+          return original(input, ...args);
+        };
+      });
+      await page.goto('/listen');
+      await page.waitForSelector('body[data-waiting-for-index]');
+      const status = page.getByRole('status').filter({ hasText: 'Preparing audio…' });
+      await expect(status).toBeVisible({ timeout: 3000 });
+      await page.evaluate(() => window.dispatchEvent(new Event('release-index')));
+      await expect(page.getByRole('button', { name: 'Play my list' })).toBeVisible();
+      await expect(status).toHaveCount(0);
+    }
+  );
+
+  test(
+    'a refused restart keeps the saved expression until playback begins (R179)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await openListen(page);
+      await page.getByRole('button', { name: 'Play my list' }).click();
+      await page.getByRole('button', { name: 'Skip intro' }).click();
+      await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+      for (let n = 2; n <= 5; n++) {
+        await page.getByRole('button', { name: 'Next expression' }).click();
+        await expect(page.getByText(n + ' of 12 expressions')).toBeVisible();
+      }
+      await page.getByRole('button', { name: 'Back', exact: true }).click();
+      const position = page.getByText('Paused at expression 5 of 12');
+      await expect(position).toBeVisible();
+      await page.evaluate(() => {
+        HTMLMediaElement.prototype.play = async () => {
+          throw new DOMException('Blocked', 'NotAllowedError');
+        };
+      });
+      await page.getByRole('button', { name: 'Start from the beginning' }).click();
+      await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+      await page.getByRole('button', { name: 'Back', exact: true }).click();
+      await expect(position).toBeVisible({ timeout: 3000 });
+      await page.reload();
+      await expect(position).toBeVisible();
+      await page.getByRole('button', { name: 'Start from the beginning' }).click();
+      await page.getByRole('button', { name: 'Skip intro' }).click();
+      await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+      await page.goto('/listen');
+      await expect(page.getByText('Paused at expression 1 of 12')).toBeVisible();
+    }
+  );
+
   test('Start from the beginning plays the list again from the hardest', async ({ learner: { page } }) => {
     await openListen(page);
     await page.getByRole('button', { name: 'Play my list' }).click();
