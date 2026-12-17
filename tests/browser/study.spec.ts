@@ -1697,7 +1697,14 @@ test.describe('end of a session', () => {
       await page.reload();
       await page.getByRole('button', { name: 'Learn 10 more' }).click({ timeout: 5000 });
       await expect(page.locator('article.card .hero')).toBeVisible();
-      expect(await todaysPlan(page)).toHaveLength(10);
+      // Restoring keeps today's five answers (0179). Only the ten new IDs belong to the extra round.
+      const plan = await todaysPlan(page);
+      expect(inPlan.size).toBe(5);
+      expect(plan).toEqual(expect.arrayContaining([...inPlan]));
+      expect(new Set(plan).size).toBe(plan.length);
+      const added = plan.filter((id) => !inPlan.has(id));
+      expect(added).toHaveLength(10);
+      expect(added.filter((id) => earlier.includes(id))).toEqual([]);
     }
   );
 

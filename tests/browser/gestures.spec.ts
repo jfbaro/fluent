@@ -299,42 +299,49 @@ test.describe('swipe layout', () => {
     await settingsSaved(page, { gestures: { left: 'hide', right: 'known', up: 'knew', down: 'missed' } });
   });
 
-  test('study follows a layout of the learner’s own: swipes, buttons and keys do what their swipe carries', async ({
-    learner: { page }
-  }) => {
-    await page.goto('/settings/swipe-guide');
-    await page.locator('button.row', { hasText: 'Swipe left' }).click();
-    await page.locator('dialog[open] button[role=radio]', { hasText: 'Hide card' }).click();
-    await settingsSaved(page, { gestures: { left: 'hide', right: 'knew', up: 'known', down: 'missed' } });
-    await page.goto('/');
-    await page.waitForSelector('article.card');
-    await putTipsAway(page);
-    await showMeaning(page);
-    await expect(page.locator('article.card button.rating')).toHaveText(['Hide card', 'Knew it']);
-    await expect(page.locator('article.card button.slot')).toHaveText(['Mastered', 'Missed it']);
-    await expect(page.locator('article.card button.rating-left')).toHaveAttribute('aria-keyshortcuts', 'H');
-    await expect(page.locator('article.card button.slot-down')).toHaveAttribute('aria-keyshortcuts', '1');
-    // A drag left now names Hide card and asks first, as Hide card does
-    const term = await heroText(page);
-    await swipeCard(page, -260, 0);
-    const sheet = page.locator('dialog[open]');
-    await expect(sheet.getByRole('heading', { name: /^Hide “.+”\?$/ })).toBeVisible();
-    await sheet.getByRole('button', { name: 'Cancel' }).click();
-    await cardAtRest(page);
-    expect(await heroText(page), 'Cancel keeps the card').toBe(term);
-    // A swipe down is Missed it: it rates, and does not ask
-    await swipeCard(page, 0, 260);
-    await expect(page.locator('.toast')).toContainText('Missed it');
-    await settle();
-    // Keys belong to actions: 3 is Mastered, H hides, wherever they live
-    await showMeaning(page);
-    await page.keyboard.press('3');
-    await expect(page.locator('.toast')).toContainText('Mastered');
-    await settle();
-    await page.keyboard.press('H');
-    await page.locator('dialog[open] .btn-primary').click();
-    await expect(page.locator('.toast')).toContainText('Card hidden');
-  });
+  test(
+    'study follows a layout of the learner’s own: swipes, buttons and keys do what their swipe carries (R220)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await page.goto('/settings/swipe-guide');
+      await page.locator('button.row', { hasText: 'Swipe left' }).click();
+      await page.locator('dialog[open] button[role=radio]', { hasText: 'Hide card' }).click();
+      await settingsSaved(page, { gestures: { left: 'hide', right: 'knew', up: 'known', down: 'missed' } });
+      // A scrolling answer reserves vertical drags for reading. Exercise that case in the next test.
+      await addExpression(page, 'take stock', 'Assess a situation.');
+      await page.goto('/');
+      await page.waitForSelector('article.card');
+      await putTipsAway(page);
+      await expect(page.locator('article.card .hero')).toHaveText('take stock');
+      await showMeaning(page);
+      await expect(page.locator('article.card button.rating')).toHaveText(['Hide card', 'Knew it']);
+      await expect(page.locator('article.card button.slot')).toHaveText(['Mastered', 'Missed it']);
+      await expect(page.locator('article.card button.rating-left')).toHaveAttribute('aria-keyshortcuts', 'H');
+      await expect(page.locator('article.card button.slot-down')).toHaveAttribute('aria-keyshortcuts', '1');
+      // A drag left now names Hide card and asks first, as Hide card does
+      const term = await heroText(page);
+      await swipeCard(page, -260, 0);
+      const sheet = page.locator('dialog[open]');
+      await expect(sheet.getByRole('heading', { name: /^Hide “.+”\?$/ })).toBeVisible();
+      await sheet.getByRole('button', { name: 'Cancel' }).click();
+      await expect(sheet).toHaveCount(0);
+      await cardAtRest(page);
+      expect(await heroText(page), 'Cancel keeps the card').toBe(term);
+      // A swipe down is Missed it: it rates, and does not ask
+      await expect(page.locator('article.card')).not.toHaveClass(/text-scrolls/);
+      await swipeCard(page, 0, 260);
+      await expect(page.locator('.toast')).toContainText('Missed it');
+      await settle();
+      // Keys belong to actions: 3 is Mastered, H hides, wherever they live
+      await showMeaning(page);
+      await page.keyboard.press('3');
+      await expect(page.locator('.toast')).toContainText('Mastered');
+      await settle();
+      await page.keyboard.press('H');
+      await page.locator('dialog[open] .btn-primary').click();
+      await expect(page.locator('.toast')).toContainText('Card hidden');
+    }
+  );
 
   test('while the text scrolls, up and down are the text’s whatever they carry, and the buttons still act', async ({
     learner: { page }
