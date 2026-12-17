@@ -232,7 +232,7 @@
         ]}
       />
     </div>
-    <div class="list" bind:this={scroller} onscroll={onScroll}>
+    <div class="list" data-tab-scroll bind:this={scroller} onscroll={onScroll}>
       {#if results.length === 0}
         <p class="empty">
           {#if query.trim()}{t('noResults', { q: query.trim() })}<br /><button

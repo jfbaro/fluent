@@ -1,43 +1,8 @@
-# The update rehearsal (decision 0108): a phone on every production release that phones may still run takes this
-# commit, in Chrome and Safari: opened offline right after the release, the download cut off halfway, the new release
-# under the old service worker, then the new worker, history kept, offline again, and Republish back and forth.
-# Production refuses a commit without it from every base in tools/release/upgrade-bases.json
-# (tools/release/release-gate.mjs). It runs on main after every merge, on demand (Run workflow on any commit of main),
-# and on pull requests that change how phones update.
-#
-# Each job runs in Playwright's own image, which has Chrome, Safari (WebKit) and what they need already installed:
-# installing WebKit's system packages with apt can take longer than the job may.
+# Called by the manual CI run (0178).
 name: Update rehearsal
 
 on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - 'apps/learner/src/sw/**'
-      - 'apps/learner/src/lib/sw-client.svelte.ts'
-      - 'apps/learner/src/lib/sw-protocol.ts'
-      - 'apps/learner/src/lib/release-watch.ts'
-      - 'apps/learner/src/lib/db.ts'
-      - 'apps/learner/src/lib/app.svelte.ts'
-      - 'apps/learner/index.html'
-      - 'packages/shared/src/release.ts'
-      - 'packages/shared/src/security.ts'
-      - 'worker/src/index.ts'
-      - 'worker/src/auth.ts'
-      - 'worker/src/publication.ts'
-      - 'worker/src/objects.ts'
-      - 'worker/migrations/**'
-      - 'tools/release/**'
-      - 'tests/upgrade/**'
-      - 'tests/support/**'
-      - '.github/workflows/rehearsal.yml'
-
-concurrency:
-  group: rehearsal-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  workflow_call:
 
 permissions:
   contents: read
@@ -57,7 +22,7 @@ jobs:
         run: echo "bases=$(jq -c '[.production[] | {generation, commit}]' tools/release/upgrade-bases.json)" >> "$GITHUB_OUTPUT"
 
   rehearse:
-    name: Update rehearsal / ${{ matrix.project }} from generation ${{ matrix.base.generation }}
+    name: ${{ matrix.project }} from generation ${{ matrix.base.generation }}
     needs: bases
     runs-on: ubuntu-latest
     timeout-minutes: 45
