@@ -3,6 +3,7 @@
  * fresh learner signed in on a phone, and `admin` is the owner signed in to /admin on a desktop. An English phone's
  * browser lists Portuguese after English, unless a test sets `languages`.
  */
+import { localNetwork } from '../support/local-network.ts';
 import { test as base, expect, type ConsoleMessage, type Page } from '@playwright/test';
 import {
   adminSession,
@@ -26,6 +27,8 @@ const offlineUpdateCheck = (m: ConsoleMessage) =>
   m.text().includes('WebKit encountered an internal error') && m.location().url.endsWith('/sw.js');
 
 interface Fixtures {
+  network: Awaited<ReturnType<typeof localNetwork>>;
+  networkPage: Page;
   /** Show the Add to Home Screen note and the reminder offer; off by default, as for a learner who answered them */
   prompts: boolean;
   /**
@@ -65,6 +68,18 @@ export const test = base.extend<Fixtures>({
     },
     { auto: true }
   ],
+  network: async ({}, use) => {
+    const network = await localNetwork();
+    try {
+      await use(network);
+    } finally {
+      network.close();
+    }
+  },
+  networkPage: async ({ page, network }, use, info) => {
+    await signIn(page, uniqueEmail(info.title), undefined, { origin: network.origin });
+    await use(page);
+  },
   learner: async ({ page }, use, testInfo) => {
     const email = uniqueEmail(testInfo.title);
     await signIn(page, email);
