@@ -644,9 +644,11 @@ test(
   async ({ learner: { page } }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto('/settings/swipe-guide');
-    await expect(page.locator('summary')).toHaveText('Keyboard', { timeout: 2000 });
-    await page.locator('summary').click();
-    await expect(page.locator('details')).toContainText('Knew it');
+    // Safari also keeps the installation guide in a closed dialog (0180).
+    const keyboard = page.locator('details').filter({ has: page.getByText('Keyboard', { exact: true }) });
+    await expect(keyboard.locator('summary')).toHaveText('Keyboard', { timeout: 2000 });
+    await keyboard.locator('summary').click();
+    await expect(keyboard.getByText('Knew it')).toBeVisible();
     expect(
       await page
         .locator('.pair')
