@@ -226,6 +226,49 @@ test.describe('backup', () => {
     }
   );
 
+  test('restoring a backup saved before both switches went off keeps them off, and sends nothing until Save now (decision 0184)', async ({
+    learner: { page }
+  }) => {
+    await downloadsInsteadOfSharing(page);
+    await knewIt(page, 1);
+    // Saved while Save automatically and usage statistics were on, as they are by default
+    const file = await saveBackup(page);
+    await page.getByRole('switch', { name: 'Save automatically' }).click();
+    await page.goto('/settings/account');
+    await page.getByRole('switch', { name: 'Share usage statistics' }).click();
+    await settingsSaved(page, { autoSync: false, shareUsage: false });
+    await page.goto('/');
+    await knewIt(page, 1);
+
+    const sent: string[] = [];
+    page.on('request', (r) => {
+      if (r.url().includes('/api/v1/progress/sync') || r.url().includes('/api/v1/usage')) sent.push(r.url());
+    });
+    await page.goto('/settings/account');
+    await page.setInputFiles('input[type=file]', file);
+    const sheet = page.locator('dialog[open]');
+    await expect(sheet).toContainText(
+      'Saving to your account and usage statistics stay as you set them on this phone.'
+    );
+    await sheet.getByRole('button', { name: 'Restore' }).click();
+    await expect(page.locator('.toast')).toContainText('Backup restored.');
+    await expect(page.getByRole('switch', { name: 'Save automatically' })).not.toBeChecked();
+    await page.reload();
+    await expect(page.getByRole('switch', { name: 'Save automatically' })).not.toBeChecked();
+    await page.goto('/settings/account');
+    await expect(page.getByRole('switch', { name: 'Share usage statistics' })).not.toBeChecked();
+    // Back to the app as after a while away: still nothing leaves the phone
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('online'));
+    });
+    await wait(3000);
+    expect(sent).toEqual([]);
+  });
+
   test('a backup from another account, or a file that is not a backup, is refused', async ({ page, browser }) => {
     await downloadsInsteadOfSharing(page);
     await signIn(page, uniqueEmail('backup-owner'));

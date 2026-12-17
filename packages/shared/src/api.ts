@@ -87,7 +87,6 @@ export interface SubmissionView {
   createdAt: number;
   resolvedAt: number | null;
   resolutionNote: string | null;
-  email?: string;
 }
 
 export interface UserView {

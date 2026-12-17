@@ -228,6 +228,10 @@ export const en = {
   savedOnDevice: 'Only you see it. It’s never sent to the editor.',
   sharedWithEditor:
     'Sent to the editor. If it meets Fluent’s standards, it joins the official list with translations, examples and audio, and its page will tell you. The editor never sees your private note.',
+  shareTitle: 'Share “{term}” with the editor?',
+  shareBody:
+    'Fluent’s editor gets the expression, its meaning and the meaning’s language, and may add it to the official list. Your private note stays with you.',
+  sendToEditor: 'Send to the editor',
   alreadyInFluent: 'Already in Fluent',
   meaningNeeded: 'Add a meaning to study this expression.',
 
@@ -314,6 +318,7 @@ export const en = {
   topicLegal: 'Contracts & legal',
   topicsNote: 'New cards come from the topics that are on. One always stays on.',
   confirmBeforeHiding: 'Confirm before hiding',
+  confirmBeforeSharing: 'Confirm before sending to the editor',
   swipeFeedback: 'Show what each swipe did',
   swipeGuide: 'Swipe guide',
   swipeLeft: 'Swipe left',
@@ -380,7 +385,7 @@ export const en = {
   signedInAs: 'Signed in as',
   studyBackup: 'Study backup',
   backupBody:
-    'A backup is a file of your progress that you keep yourself. If automatic saving is off, save one before you change phones.',
+    'A backup is a file of your progress that you keep yourself. If automatic saving is off, save one before you change phones. It includes your private notes. Keep the file somewhere safe.',
   lastBackup: 'Last export',
   never: 'Never',
   accountProgress: 'Save progress to the cloud',
@@ -404,10 +409,12 @@ export const en = {
   signOut: 'Sign out',
   restorePreview:
     'This backup holds {cards} studied cards, {reviews} reviews and {personal} of your expressions. Add them to this device?',
+  restoreKeepsChoices: 'Saving to your account and usage statistics stay as you set them on this phone.',
   restore: 'Restore',
   restoreDone: 'Backup restored.',
   backupOfferTitle: 'Keep a copy of your progress',
-  backupOfferBody: 'You can keep a separate copy of your progress in a file.',
+  backupOfferBody:
+    'You can keep a separate copy of your progress in a file. It includes your private notes. Keep the file somewhere safe.',
   signInAgainTitle: 'Sign in again',
   signInAgainBody:
     'Your progress stays on this phone. Sign in again to save it to your account and to get new versions of Fluent and new recordings.',
