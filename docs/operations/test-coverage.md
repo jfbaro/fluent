@@ -2,6 +2,18 @@
 
 Audit of main `a2abcd9` on 17 December 2026. [The reference run](https://github.com/jfbaro/fluent/actions/runs/50171691769) passed 462 Chrome journeys and 448 Safari journeys. Fourteen were skipped in Safari. The 25 smoke journeys in each browser are a subset. Run `npm run test:browser -- --list --project=chrome` to list each case and its source line without launching a browser. The files below live in `tests/browser` and end in `.spec.ts`. Counts describe the audit, before the additions in this batch.
 
+## Changes to validate together
+
+The proposed Light selection lists 26 journeys per browser. It includes a second phone restoring a backup file, alongside the 25 smoke journeys. For a case-by-case list, run `npm run test:light -- --list` after `npm ci`. Discovery works before local setup (R226).
+
+The proposed browser suite lists 472 in each engine across 23 files. Expect 472 in Chrome and 466 in Safari with the standard recordings and Media Session support. Inspect any other skip, including a missing recording or browser feature. These are selected cases, not measured passes.
+
+- [Phone matrix](https://github.com/jfbaro/fluent/pull/181) adds 10 tests per browser. In each engine it checks 120 offline learner tab visits (English, Brazilian Portuguese, Spanish and French, Day and Night, 320, 390 and 440 pt) and 42 online Admin section visits. Check language, appearance, navigation, overflow and 44 pt learner tabs. R144 covers the online-only Admin losing connectivity.
+- [Safari coverage](https://github.com/jfbaro/fluent/pull/180) restores eight cases in WebKit. The table below lists the remaining six by capability.
+- [Costs](https://github.com/jfbaro/fluent/pull/183) add 20 measured actions with synthetic data. Review the per-action report, especially the reads across users in Overview, People and Usage. CPU is a local estimate.
+- [Licences](https://github.com/jfbaro/fluent/pull/182), [local access checks](https://github.com/jfbaro/fluent/pull/184) and [repository security](https://github.com/jfbaro/fluent/pull/185) cover separate risks. Live authenticated scans remain outside this evidence. See the [release guide](deploy.md).
+- [Full](https://github.com/jfbaro/fluent/pull/186) and [publication](https://github.com/jfbaro/fluent/pull/187) address malformed workflow references (R224), missing parts, mixed runs and direct remote publication without proof (R225).
+
 ## Learner
 
 | Area | Journeys and evidence at the audit | Boundary or gap |
@@ -38,8 +50,8 @@ Admin is online and in English. Learner language and appearance settings do not 
 
 | Cases | Original dependency | Coverage decision |
 | --- | --- | --- |
-| 5 in data | Intercept the service worker's initial content download for four offline languages and the Night recovery link | Move the interruption to a temporary local HTTP server, so WebKit sees the same network fault |
-| 2 in updates | Lose the recording index (R51) or refuse a release | Use the same server at the request boundary |
+| 5 in data | Intercept the service worker's initial content download for four offline languages and the Night recovery link | The first download waits for sign-in (0113), so the old interception never ran. Confirm the worker controls the page without a saved release, go offline and reload in both engines |
+| 2 in updates | Lose the recording index (R51) or refuse a release | Interrupt the request on a temporary loopback HTTP server in both engines |
 | 1 in audio | Hold two recording requests during Download library (R54) | Hold them on that server and observe concurrent clients |
 | 1 in updates | Override origin quota (R110) | Chrome DevTools only. Test real storage pressure on iPhone |
 | 3 in study | Drive real low-level touch sequences | Chrome DevTools only. Synthetic DOM gestures cannot prove native scrolling |
@@ -55,6 +67,6 @@ See [Playwright service worker routing](https://playwright.dev/docs/service-work
 - Existing R2 assertions and query counts missed the cost of a single table scan. Record per-action rows, object operations, requests and local CPU with explicit ceilings. Never collect learner data for this.
 - The reference run rehearsed generations 3 through 9 in both browsers. Use the live list in `tools/release/upgrade-bases.json`, including interrupted downloads, rollback and offline history. A smoke pass or selected parts cannot qualify.
 - CI retried browser failures once. Old setup retried twice because generation 4 can stall (R54). Keep first failures, browser, test, trace and reason. A failed custom swipe in batch 6 used a scrollable random answer (R220). A stale update log and a reused build obscured an earlier failure (R215). Both have deterministic fixtures now.
-- The new matrix should exercise the five tabs offline for each language, width and appearance. This supplements the detailed functional tests. It does not multiply all 462 journeys by every visual combination. Verify VoiceOver, TalkBack, haptics, storage eviction, hardware keyboards and interrupted installs on devices.
+- The new matrix exercises the five tabs offline for each language, width and appearance. This supplements the detailed functional tests. It does not multiply all 462 journeys by every visual combination. Verify VoiceOver, TalkBack, haptics, storage eviction, hardware keyboards and interrupted installs on devices.
 
-Use [decision 0198](../decisions/0198-light-and-full.md) for the two tiers. This is a baseline and a list of changes to validate in consolidation, not a claim that a new Full run has passed.
+Use [decision 0198](../decisions/0198-light-and-full.md) for the two tiers. The next consolidation run must validate these changes together.
