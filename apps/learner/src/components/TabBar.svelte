@@ -107,7 +107,7 @@
   }
   .name {
     min-width: 0;
-    max-width: 100%;
+    max-width: calc(100% - 4px);
     font-size: calc(1em * var(--fit, 1));
   }
   .tab.on {

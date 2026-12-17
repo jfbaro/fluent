@@ -196,7 +196,11 @@
     // Keep the cross in one piece. When it leaves less than two lines and their margins,
     // let the entire face scroll. Compare stable box sizes so switching cannot toggle back.
     const available = cardEl.clientHeight - (readingEl.nextElementSibling?.clientHeight ?? 0);
-    scrollTogether = available < 4 * parseFloat(getComputedStyle(readingEl).fontSize);
+    // At large sizes also leave the expression itself clear of the fade. Its height
+    // stays the same when the top padding changes and the buttons join the scroll.
+    const em = parseFloat(getComputedStyle(readingEl).fontSize);
+    const title = readingEl.querySelector<HTMLElement>(':root[data-large-text] .head .hero');
+    scrollTogether = available < Math.max(4 * em, (title?.offsetHeight ?? 0) + 3 * em);
     readingScrolls = scrollTogether || readingEl.scrollHeight > readingEl.clientHeight + 1;
   }
 

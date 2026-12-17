@@ -998,3 +998,33 @@ test(
     expect(fits).toBe(true);
   }
 );
+
+test(
+  'a large expression opens clear of the fade and adjacent tab names stay apart (R202)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await seedDemoHistory(page, { starTerm: 'in the same breath' });
+    await page.reload();
+    await putTipsAway(page);
+    const hero = page.locator('article.card .hero');
+    await expect(hero).toHaveText('in the same breath');
+    await expect(page.locator('.tabs .name')).toHaveCount(5);
+    await page.evaluate(() => document.fonts.ready);
+    for (const size of [32, 48]) {
+      await page.evaluate((size) => (document.documentElement.style.fontSize = size + 'px'), size);
+      await settled(page);
+      const clear = await hero.evaluate((el) => {
+        const area = el.closest('.card.together') ?? el.closest('.reading')!;
+        const room = area.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom;
+        return room >= (getComputedStyle(area).maskImage === 'none' ? 0 : 22);
+      });
+      expect.soft(clear).toBe(true);
+      const gap = await page.locator('.tabs .name').evaluateAll((items) => {
+        const rects = items.map((item) => item.getBoundingClientRect());
+        return Math.min(...rects.slice(1).map((rect, i) => rect.left - rects[i]!.right));
+      });
+      expect.soft(gap).toBeGreaterThanOrEqual(4);
+    }
+  }
+);
