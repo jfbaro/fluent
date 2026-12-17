@@ -2,7 +2,8 @@
   /**
    * The code way in (decision 0076): the address a code goes to. Where an administrator relays codes (sign-up mode
    * 'invite'), only invited addresses get one, and it comes from the person who invited you, so the screen says so
-   * and points everyone else back to Google (R72). Where the Worker emails codes, it says it will email one.
+   * and points everyone else back to Google (R72). Where the Worker emails codes, it says it will email one. Only a
+   * wrong address marks the field; a connection or service failure is said beside the button (decision 0188).
    */
   import Brand from '../components/Brand.svelte';
   import HumanCheck from '../components/HumanCheck.svelte';
@@ -11,12 +12,15 @@
   import { app } from '../lib/app.svelte.ts';
   import { t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { signInError } from '../lib/sign-in.ts';
+  import { addressRefused, signInError } from '../lib/sign-in.ts';
   import { EMAIL_RE } from '@fluent/shared/api';
 
   let email = $state(app.pendingEmail);
   let busy = $state(false);
-  let error = $state('');
+  /** The address is not one: said under the field, which is marked wrong */
+  let fieldError = $state('');
+  /** The request did not go through (connection, human check, service): said above the button */
+  let failure = $state('');
   let check: HumanCheck | undefined = $state();
   const options = $derived(app.signInOptions);
   const relayed = $derived(options?.signUp === 'invite');
@@ -27,14 +31,15 @@
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();
-    error = '';
+    fieldError = '';
+    failure = '';
     const value = email.trim().toLowerCase();
     if (!EMAIL_RE.test(value)) {
-      error = t('errInvalidEmail');
+      fieldError = t('errInvalidEmail');
       return;
     }
     if (!navigator.onLine) {
-      error = t('offlineSignIn');
+      failure = t('offlineSignIn');
       return;
     }
     busy = true;
@@ -42,13 +47,14 @@
       const opts = options ?? (await app.loadSignInOptions());
       const token = opts?.humanCheck ? await check?.token() : undefined;
       if (token === null) {
-        error = t('errHumanCheck');
+        failure = t('errHumanCheck');
         return;
       }
       await app.requestCode(value, token ?? null);
       router.go('/sign-in/code');
     } catch (err) {
-      error = signInError(err);
+      if (addressRefused(err)) fieldError = signInError(err);
+      else failure = signInError(err);
     } finally {
       busy = false;
     }
@@ -69,7 +75,7 @@
       <!-- A new address gets no code while sign-up is paused (decision 0045) -->
       {#if options?.signUp === 'paused'}<p class="note">{t('signUpPausedNote')}</p>{/if}
       <label class="label" for="email">{t('emailLabel')}</label>
-      <label for="email" class="field" class:invalid={!!error}>
+      <label for="email" class="field" class:invalid={!!fieldError}>
         <Icon name="mail" size={24} />
         <input
           id="email"
@@ -80,12 +86,13 @@
           spellcheck="false"
           placeholder={t('emailPlaceholder')}
           bind:value={email}
-          aria-invalid={!!error}
-          aria-describedby={error ? 'email-error' : undefined}
+          aria-invalid={!!fieldError}
+          aria-describedby={fieldError ? 'email-error' : undefined}
         />
       </label>
-      {#if error}<p class="error" id="email-error" role="alert">{error}</p>{/if}
+      {#if fieldError}<p class="error" id="email-error" role="alert">{fieldError}</p>{/if}
       <HumanCheck bind:this={check} siteKey={options?.humanCheck?.siteKey ?? null} />
+      {#if failure}<p class="error failure" role="alert">{failure}</p>{/if}
       <button class="btn-primary submit" type="submit" disabled={busy} aria-busy={busy}>
         {relayed ? t('continue') : busy ? t('sendingCode') : t('sendCode')}
       </button>
@@ -153,6 +160,10 @@
   .submit {
     flex: none;
     margin-top: 40px;
+  }
+  /* A failed request is said right above the button that tries again */
+  .failure + .submit {
+    margin-top: 12px;
   }
   /* Where to go without an invitation, at the foot of the screen */
   .aside {

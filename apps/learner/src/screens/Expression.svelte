@@ -116,7 +116,11 @@
 <div class="screen">
   <TopBar>
     {#snippet left()}
-      <button class="back" onclick={() => router.back()}><Icon name="back" size={28} />{t('library')}</button>
+      <button class="back" onclick={() => router.back()}>
+        <Icon name="back" size={28} />{t(
+          router.route.from === '/progress' ? 'progress' : router.route.from === '/library' ? 'library' : 'back'
+        )}
+      </button>
     {/snippet}
     {#snippet right()}
       {#if c}<button class="icon-btn" aria-label={t('moreActions')} onclick={() => (menuOpen = true)}>

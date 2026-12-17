@@ -232,7 +232,7 @@
         ]}
       />
     </div>
-    <div class="list" bind:this={scroller} onscroll={onScroll}>
+    <div class="list" data-tab-scroll bind:this={scroller} onscroll={onScroll}>
       {#if results.length === 0}
         <!-- An empty Mine leads to the way to add one, as an empty search leads to clearing it (decision 0189) -->
         <p class="empty">

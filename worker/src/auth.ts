@@ -5,7 +5,7 @@
  * creates nothing. Only HMACs are stored, except for a code an admin relays (admin-relay mode, or an account on a
  * domain no email reaches), which is kept until it expires.
  */
-import { EMAIL_RE } from '@fluent/shared/api';
+import { EMAIL_RE, type MeResponse } from '@fluent/shared/api';
 import type { Env, User } from './env.ts';
 import { hmac, randomCode, randomId, randomToken, safeEqual } from './crypto.ts';
 import { utcDay } from '@fluent/shared/time';
@@ -296,9 +296,24 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
   if (!user || user.status === 'blocked')
     throw new HttpError(401, 'CODE_EXPIRED', 'This code has expired. Request a new one.');
 
-  return json({ user: { id: user.id, email: user.email, role: user.role } }, 200, {
-    'Set-Cookie': await openSession(env, user.id, now, 'code')
-  });
+  return signedIn(env, user, now, 'code');
+}
+
+/**
+ * The answer to a sign-in that worked, by code or by Google: the account, its new session's cookie, and whether the
+ * account has progress saved on the server. A phone with no history waits for that progress before its first card
+ * only when there is some (decisions 0114 and 0188).
+ */
+export async function signedIn(env: Env, user: User, now: number, method: User['via']): Promise<Response> {
+  const cookie = await openSession(env, user.id, now, method);
+  const saved = await env.DB.prepare(`SELECT 1 AS saved FROM progress_batches WHERE user_id = ? LIMIT 1`)
+    .bind(user.id)
+    .first<{ saved: number }>();
+  const answer: MeResponse = {
+    user: { id: user.id, email: user.email, role: user.role },
+    savedProgress: saved !== null
+  };
+  return json(answer, 200, { 'Set-Cookie': cookie });
 }
 
 /** Starts a 180-day session for an account that just proved its address, and returns its cookie. */

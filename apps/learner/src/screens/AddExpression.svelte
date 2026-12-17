@@ -1,6 +1,8 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import DontAskAgain from '../components/DontAskAgain.svelte';
   import Icon from '../components/Icon.svelte';
+  import Sheet from '../components/Sheet.svelte';
   import Toggle from '../components/Toggle.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
@@ -8,6 +10,7 @@
   import { catalogCards, normalize, search } from '../lib/content.ts';
   import { t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
+  import { settings } from '../lib/settings.svelte.ts';
   import { forgetDraft, keepDraft, recallDraft } from '../lib/add-draft.ts';
 
   /** With `editId`, the same form changes a saved personal expression (decision 0189) */
@@ -41,8 +44,27 @@
       requestAnimationFrame(() => node.focus());
   }
 
-  function cancel() {
-    if (!editId) forgetDraft();
+  let asking = $state(false);
+  let leaving = false;
+  function confirmBack() {
+    if (leaving || router.route.name !== 'add') return false;
+    if (!term.trim() && !meaning.trim() && !note.trim()) {
+      forgetDraft();
+      return false;
+    }
+    asking = true;
+    return true;
+  }
+  $effect(() => {
+    router.confirmBack = confirmBack;
+    return () => {
+      if (router.confirmBack === confirmBack) router.confirmBack = undefined;
+    };
+  });
+  function discard() {
+    leaving = true;
+    asking = false;
+    forgetDraft();
     router.back();
   }
   let saving = $state(false);
@@ -56,9 +78,27 @@
     if (!restored && !editing) input?.focus();
   });
 
-  async function save() {
+  /** Save on an expression that would go to the editor asks first, until Don't ask me again (decision 0184) */
+  let askOpen = $state(false);
+  let dontAsk = $state(false);
+
+  function save() {
     if (!term.trim() || saving) return;
     if (editId) return void storeEdit();
+    if (keepPrivate || !settings.prefs.confirmShare) return void store();
+    dontAsk = false;
+    askOpen = true;
+  }
+
+  /** The learner's answer: send it to the editor, or keep it private after all */
+  function answer(send: boolean) {
+    askOpen = false;
+    if (send && dontAsk) void settings.set('confirmShare', false);
+    if (!send) keepPrivate = true;
+    void store();
+  }
+
+  async function store() {
     saving = true;
     try {
       const rec = await app.addPersonal({ term, meaning, note, private: keepPrivate });
@@ -86,7 +126,7 @@
 
 <div class="screen">
   <TopBar title={editId ? t('editExpression') : t('addExpression')}>
-    {#snippet left()}<button class="btn-plain nav" onclick={cancel}>{t('cancel')}</button>{/snippet}
+    {#snippet left()}<button class="btn-plain nav" onclick={() => router.back()}>{t('cancel')}</button>{/snippet}
     {#snippet right()}<button class="btn-text nav save" disabled={!term.trim() || saving} onclick={save}>
         {t('save')}
       </button>{/snippet}
@@ -165,7 +205,29 @@
   </div>
 </div>
 
+<Sheet open={asking} label={t('discardDraft')} onclose={() => (asking = false)}>
+  <h2 class="sheet-title question">{t('discardDraft')}</h2>
+  <button class="btn-primary" onclick={() => (asking = false)}>{t('keepEditing')}</button>
+  <button class="btn-plain sheet-cta" onclick={discard}>{t('discard')}</button>
+</Sheet>
+
+<Sheet open={askOpen} onclose={() => (askOpen = false)} label={t('shareTitle', { term: term.trim() })}>
+  <h2 class="sheet-title">{t('shareTitle', { term: term.trim() })}</h2>
+  <p class="sheet-body">{t('shareBody')}</p>
+  <DontAskAgain bind:checked={dontAsk} />
+  <button class="btn-primary sheet-cta" onclick={() => answer(true)}>{t('sendToEditor')}</button>
+  <button class="btn-secondary keep" onclick={() => answer(false)}>{t('keepPrivate')}</button>
+  <button class="btn-plain sheet-cancel" onclick={() => (askOpen = false)}>{t('cancel')}</button>
+</Sheet>
+
 <style>
+  .question {
+    font-size: var(--fs-list-title);
+    text-wrap: balance;
+  }
+  .keep {
+    margin-top: 10px;
+  }
   .nav {
     font-size: var(--fs-row);
   }

@@ -14,6 +14,7 @@
   import { flash } from '../lib/feedback.svelte.ts';
   import { formatCountry, formatDate, formatDateInUtc, formatDay, plural } from '../lib/format.ts';
   import { peopleShown, type PeopleFilter } from '../lib/people.ts';
+  import { inviteQuestion, roleQuestion } from '../lib/roles.ts';
   import { fail } from '../lib/session.svelte.ts';
 
   /** The signed-in administrator, who cannot block or demote themselves */
@@ -25,6 +26,7 @@
   let filter = $state<PeopleFilter>('all');
   let inviteEmail = $state('');
   let inviteRole = $state<'learner' | 'admin'>('learner');
+  let inviting = $state(false);
 
   const STATUS: Record<UserView['status'], string> = { active: 'Active', invited: 'Invited', blocked: 'Blocked' };
   const ROLE: Record<UserView['role'], string> = { learner: 'Learner', admin: 'Administrator' };
@@ -34,33 +36,43 @@
       users = (await api<{ users: UserView[] }>('/api/v1/admin/users')).users;
       codes = (await api<{ codes: typeof codes }>('/api/v1/admin/sign-in-codes')).codes;
     } catch (err) {
-      fail(err);
+      fail(err, load);
     }
   }
 
+  /** An administrator's invitation asks first; the role goes back to Learner once it is sent (decision 0185) */
   async function invite(e: SubmitEvent) {
     e.preventDefault();
+    if (inviting) return;
+    const email = inviteEmail.trim();
+    if (inviteRole === 'admin' && !confirm(inviteQuestion(email))) return;
+    inviting = true;
     try {
-      await api('/api/v1/admin/users', { body: { email: inviteEmail, role: inviteRole } });
-      flash(`${inviteEmail} can now sign in.`);
+      await api('/api/v1/admin/users', { body: { email, role: inviteRole } });
+      flash(`${email} can now sign in.`);
       inviteEmail = '';
+      inviteRole = 'learner';
       await load();
     } catch (err) {
-      fail(err);
+      fail(err, load);
+    } finally {
+      inviting = false;
     }
   }
 
-  async function update(u: UserView, patch: { role?: string; status?: string }) {
+  /** Block and a change of role ask first, naming the whole address and what changes (decisions 0014, 0185) */
+  async function update(u: UserView, patch: { role?: UserView['role']; status?: string }) {
     if (
       patch.status === 'blocked' &&
       !confirm(`Block ${u.email}? Their sessions end now and the address gets no more sign-in codes.`)
     )
       return;
+    if (patch.role && !confirm(roleQuestion(u.email, u.role, patch.role))) return;
     try {
       await api(`/api/v1/admin/users/${u.id}`, { method: 'PATCH', body: patch });
       await load();
     } catch (err) {
-      fail(err);
+      fail(err, load);
     }
   }
 
@@ -75,12 +87,16 @@
   {#if u.id !== self}
     <div class="buttons">
       {#if u.status === 'blocked'}
-        <button class="button quiet only" onclick={() => update(u, { status: 'active' })}>Unblock</button>
+        <button class="button quiet only" onclick={() => update(u, { status: 'active' })}>
+          Unblock <span class="visually-hidden">{u.email}</span>
+        </button>
       {:else}
         <button class="button quiet" onclick={() => update(u, { role: u.role === 'admin' ? 'learner' : 'admin' })}>
-          {u.role === 'admin' ? 'Make learner' : 'Make admin'}
+          {u.role === 'admin' ? 'Make learner' : 'Make admin'} <span class="visually-hidden">{u.email}</span>
         </button>
-        <button class="button quiet danger" onclick={() => update(u, { status: 'blocked' })}>Block</button>
+        <button class="button quiet danger" onclick={() => update(u, { status: 'blocked' })}>
+          Block <span class="visually-hidden">{u.email}</span>
+        </button>
       {/if}
     </div>
   {/if}
@@ -92,7 +108,10 @@
   </span>
 {/snippet}
 
-<PageHeader title="People" lead="Everyone with an account. Learning history stays on their phones." />
+<PageHeader
+  title="People"
+  lead="Everyone with an account. Admins can’t see learners’ study history or private notes."
+/>
 
 <div class="stack">
   <Panel title="Invite someone" note="They can sign in at once, even while sign-ups are paused.">
@@ -115,7 +134,7 @@
           { value: 'admin', label: 'Administrator' }
         ]}
       />
-      <button class="button primary">Invite</button>
+      <button class="button primary" disabled={inviting} aria-busy={inviting}>Invite</button>
     </form>
   </Panel>
 

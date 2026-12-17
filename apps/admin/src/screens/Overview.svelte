@@ -10,9 +10,10 @@
   import Panel from '../components/Panel.svelte';
   import ScrollTable from '../components/ScrollTable.svelte';
   import { api } from '../lib/api.ts';
-  import { feedback, flash } from '../lib/feedback.svelte.ts';
+  import { flash, showError } from '../lib/feedback.svelte.ts';
   import { formatCount, formatDate, formatDayShort, formatMoney, plural } from '../lib/format.ts';
   import { fail } from '../lib/session.svelte.ts';
+  import { readDailyCap, ZERO_CAP_QUESTION } from '../lib/daily-cap.ts';
   import { activityTable } from '../lib/sign-in-activity.ts';
   import { signUpChange, signUpSummary } from '../lib/sign-ups.ts';
 
@@ -26,7 +27,8 @@
   let overview = $state<OverviewReport | null>(null);
   let support = $state<SupportReport | null>(null);
   let security = $state<SecurityReport | null>(null);
-  let capInput = $state('');
+  let capInput = $state<string | number | null>('');
+  let capField: HTMLInputElement | undefined = $state();
 
   async function load() {
     try {
@@ -37,7 +39,7 @@
       ]);
       capInput = String(security?.dailyCap ?? '');
     } catch (err) {
-      fail(err);
+      fail(err, load);
     }
   }
 
@@ -47,7 +49,7 @@
       flash(done);
       await load();
     } catch (err) {
-      fail(err);
+      fail(err, load);
     }
   }
 
@@ -61,14 +63,17 @@
     void saveSettings({ signUp: to }, to === 'paused' ? 'Sign-ups are paused.' : 'Sign-ups are open again.');
   }
 
+  /** An empty field asks for a number and sends nothing; 0 stops codes to new addresses, so it asks first (0185) */
   function saveCap(e: SubmitEvent) {
     e.preventDefault();
-    const cap = Number(capInput);
-    if (!Number.isInteger(cap) || cap < 0) {
-      feedback.error = 'The daily cap is a whole number, 0 or more.';
+    const typed = readDailyCap(capInput);
+    if ('error' in typed) {
+      showError(typed.error);
+      capField?.focus();
       return;
     }
-    void saveSettings({ dailyCap: cap }, `Daily cap set to ${formatCount(cap)}.`);
+    if (typed.cap === 0 && !confirm(ZERO_CAP_QUESTION)) return;
+    void saveSettings({ dailyCap: typed.cap }, `Daily cap set to ${formatCount(typed.cap)}.`);
   }
 
   const activity = $derived(security ? activityTable(security) : null);
@@ -133,7 +138,16 @@
       <form class="inline-form cap" onsubmit={saveCap}>
         <label class="labelled">
           Daily cap on codes to new addresses
-          <input class="field" type="number" min="0" max="100000" step="1" inputmode="numeric" bind:value={capInput} />
+          <input
+            class="field"
+            type="number"
+            min="0"
+            max="100000"
+            step="1"
+            inputmode="numeric"
+            bind:value={capInput}
+            bind:this={capField}
+          />
         </label>
         <button class="button">Save</button>
       </form>

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { wording } from '../lib/wording.ts';
+
   /**
    * Releases: on staging, Publish to production, which gives production exactly the release staging serves once it
    * has passed every check (decision 0081); then every publication of the learner app, newest first, and putting an
@@ -25,7 +27,7 @@
         api<PromotionView>('/api/v1/admin/promotion')
       ]);
     } catch (err) {
-      fail(err);
+      fail(err, load);
     }
   }
 
@@ -39,7 +41,7 @@
       });
       flash('GitHub is publishing to production.');
     } catch (err) {
-      fail(err);
+      fail(err, load);
     } finally {
       starting = false;
     }
@@ -53,7 +55,7 @@
   });
 
   async function republish(p: PublicationView) {
-    if (!confirm(`Republish generation ${p.generation} as the live release?`)) return;
+    if (!confirm(wording.republish(p.generation))) return;
     try {
       const res = await api<{ generation: number }>(`/api/v1/admin/publications/${p.generation}/republish`, {
         method: 'POST'
@@ -61,7 +63,7 @@
       flash(`Generation ${res.generation} is now live.`);
       await load();
     } catch (err) {
-      fail(err);
+      fail(err, load);
     }
   }
 
@@ -74,7 +76,9 @@
   {#if p.current}
     <span class="badge accent"><span class="dot" aria-hidden="true"></span>Live</span>
   {:else}
-    <button class="button" onclick={() => republish(p)}>Republish</button>
+    <button class="button" aria-label="Republish generation {p.generation}" onclick={() => republish(p)}>
+      Republish
+    </button>
   {/if}
 {/snippet}
 
