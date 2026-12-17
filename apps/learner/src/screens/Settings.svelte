@@ -166,7 +166,7 @@
 </div>
 
 {#if support}
-  <Sheet open={supportOpen} onclose={() => (supportOpen = false)} label={t('supportTitle')}>
+  <Sheet open={supportOpen} onclose={() => (supportOpen = false)} label={t('supportTitle')} close>
     <div class="support">
       <h2 class="sheet-title">{t('supportTitle')}</h2>
       <p class="sheet-body">{t('supportBody', { name: SUPPORT.creator })}</p>

@@ -1,3 +1,4 @@
+import { ASSET_CACHE } from './sw-protocol.ts';
 /**
  * Listen's recordings on the phone (decision 0051): fetch each clip through the service worker, check its SHA-256,
  * decode it, trim it to its audible start and end, and assemble a whole session into one WAV file that a single
@@ -33,7 +34,13 @@ export class ListenProblem extends Error {
 export async function fetchVerified(url: string, expected: string, signal?: AbortSignal): Promise<ArrayBuffer> {
   let res: Response;
   try {
-    res = await fetch(url, { credentials: 'same-origin', signal });
+    if (navigator.onLine === false && typeof caches !== 'undefined') {
+      // An offline cache miss cannot be repaired with a request. Verify local bytes below too.
+      const local = await caches.match(url, { cacheName: ASSET_CACHE });
+      signal?.throwIfAborted();
+      if (!local) throw new ListenProblem('offline');
+      res = local;
+    } else res = await fetch(url, { credentials: 'same-origin', signal });
   } catch (err) {
     if ((err as DOMException)?.name === 'AbortError') throw err;
     throw new ListenProblem(navigator.onLine ? 'failed' : 'offline');

@@ -2,8 +2,8 @@
   /**
    * Listen's player (decisions 0050, 0051, 0071 and 0099): the expression, a compact countdown while the learner recalls
    * it, then its meaning and English example, with Previous, Play or Pause and Next always in the same place. Shuffle in
-   * the top bar plays the missed expressions in a shuffled order from the next expression. The sound plays on with the
-   * screen locked, pass after pass; this screen only follows it.
+   * the top bar plays the missed expressions in a shuffled order from the next expression, and says so, or why the order
+   * stays (decision 0187). The sound plays on with the screen locked, pass after pass; this screen only follows it.
    */
   import ExpressionTitle from '../components/ExpressionTitle.svelte';
   import Icon from '../components/Icon.svelte';
@@ -14,7 +14,7 @@
   import { card } from '../lib/content.ts';
   import { fitText } from '@fluent/shared/fit-text';
   import { formatNumber, formatSpeed, t } from '../lib/i18n.svelte.ts';
-  import { listen } from '../lib/listen-player.svelte.ts';
+  import { listen, type OrderChange } from '../lib/listen-player.svelte.ts';
   import { overflows } from '../lib/overflow.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
@@ -46,6 +46,13 @@
   const speed = $derived(settings.prefs.listenSpeed);
   const thinkText = $derived(t('thinkChip', { n: think }));
   const speedText = $derived(t('speedValue', { speed: formatSpeed(speed) }));
+
+  /** What the last change of Shuffle did, shown until the next expression starts */
+  const orderNote = $derived(listen.orderChange?.track === listen.track ? listen.orderChange.kind : null);
+  const ORDER_TEXT = { next: 'orderNext', kept: 'orderKept', nothing: 'orderNothing' } as const satisfies Record<
+    OrderChange,
+    string
+  >;
 
   /** Said once when the wait starts and once at the reveal; never every second */
   let announcement = $state('');
@@ -88,12 +95,12 @@
 
 <div class="screen">
   <TopBar title={t('listen')}>
-    {#snippet left()}<button class="icon-btn" aria-label={t('back')} onclick={leave}>
+    {#snippet left()}<button class="icon-btn" aria-label={playing ? t('pauseAndGoBack') : t('back')} onclick={leave}>
         <Icon name="back" size={28} />
       </button>{/snippet}
     {#snippet right()}<button
         class="icon-btn shuffle"
-        aria-label={t('shuffle')}
+        aria-label={t('shuffleMissed')}
         aria-pressed={settings.prefs.listenShuffle}
         onclick={() => void toggleShuffle()}
       >
@@ -142,16 +149,25 @@
     </div>
 
     <div class="controls">
-      {#if listen.interrupted || listen.needsTap || listen.waiting}
-        <div class="notice" role="status">
-          <p>
-            {listen.needsTap ? t('audioNeedsTap') : listen.waiting ? t('listenNeedsConnection') : t('audioInterrupted')}
-          </p>
-          {#if listen.interrupted && !intro}
-            <button class="btn-text" onclick={() => listen.restartExpression()}>{t('restartExpression')}</button>
-          {/if}
-        </div>
-      {/if}
+      <!-- Always on the page, so a screen reader hears each notice as it appears -->
+      <div role="status">
+        {#if listen.interrupted || listen.needsTap || listen.waiting}
+          <div class="notice">
+            <p>
+              {listen.needsTap
+                ? t('audioNeedsTap')
+                : listen.waiting
+                  ? t('listenNeedsConnection')
+                  : t('audioInterrupted')}
+            </p>
+            {#if listen.interrupted && !intro}
+              <button class="btn-text" onclick={() => listen.restartExpression()}>{t('restartExpression')}</button>
+            {/if}
+          </div>
+        {:else if orderNote}
+          <div class="notice"><p>{t(ORDER_TEXT[orderNote])}</p></div>
+        {/if}
+      </div>
       <div class="transport">
         <button class="side" aria-label={t('previousExpression')} disabled={intro} onclick={() => listen.previous()}>
           <Icon name="skip-back" size={40} />
@@ -203,7 +219,7 @@
   <ListenMenu anchor={menu.anchor} think={menu.think} close={() => (menu = null)} />
 {/if}
 
-<Sheet open={queueOpen} onclose={() => (queueOpen = false)} label={t('listeningList')}>
+<Sheet open={queueOpen} onclose={() => (queueOpen = false)} label={t('listeningList')} close>
   <h2 class="sheet-title">{t('listeningList')}</h2>
   <ol class="rows queue" style="--digits:{formatNumber(shownTo).length}" use:showCurrent={queueOpen}>
     {#each shown as id, k (id)}
@@ -312,18 +328,21 @@
     font-size: var(--fs-footnote);
     color: var(--ink-2);
   }
+  /* Previous, Play and Next, 36 pt apart where there is room. On a narrow phone with large text the gaps close up
+     first, then Previous and Next narrow down to a finger's width, so all three stay whole with Play in the middle */
   .transport {
     display: grid;
-    grid-template-columns: 52px 80px 52px;
-    justify-content: center;
+    grid-template-columns: minmax(var(--tap), 52px) 80px minmax(var(--tap), 52px);
+    justify-content: space-between;
     align-items: center;
-    gap: 36px;
+    max-width: 256px;
+    margin: auto;
   }
   .side {
     display: grid;
     place-items: center;
-    width: 52px;
-    height: 52px;
+    width: 100%;
+    aspect-ratio: 1;
     border-radius: 50%;
     color: var(--ink);
   }

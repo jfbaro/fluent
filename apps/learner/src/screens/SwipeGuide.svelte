@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { radioGroup } from '@fluent/shared/radio-group';
   /**
    * Settings › Swipe guide (docs/decisions/0059-card-turns-both-ways.md): a tap turns the study card, and a swipe acts
    * on either face. It shows which action each of the four swipes carries and lets the learner assign them (decision
@@ -104,7 +105,7 @@
   {#if picking}
     {@const exit = picking}
     <h2 class="sheet-title">{t(SWIPE_LABELS[exit])}</h2>
-    <ul class="rows" role="radiogroup" aria-label={t(SWIPE_LABELS[exit])}>
+    <ul class="rows" role="radiogroup" use:radioGroup={{ choose: false }} aria-label={t(SWIPE_LABELS[exit])}>
       {#each ACTIONS as action (action)}
         {@const selected = layout[exit] === action}
         {@const holder = exitOf(layout, action)}

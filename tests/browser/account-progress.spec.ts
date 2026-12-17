@@ -7,6 +7,11 @@ import {
   accountRecords,
   addExpression,
   d1,
+  nextCode,
+  codeCount,
+  BASE,
+  toSignIn,
+  toCodeSignIn,
   fakeHumanCheck,
   heroText,
   offlineReady,
@@ -15,9 +20,23 @@ import {
   settingsSaved,
   showMeaning,
   signIn,
+  toFirstCard,
+  uniqueEmail,
   wait
 } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
+
+async function enterCode(page: Page, email: string) {
+  await fakeHumanCheck(page.context());
+  await page.goto(BASE + '/');
+  await toSignIn(page);
+  await toCodeSignIn(page);
+  await page.fill('#email', email);
+  const seen = codeCount(email);
+  await page.click('button[type=submit]');
+  await page.waitForURL('**/sign-in/code');
+  await page.locator('.hidden-input').fill(await nextCode(email, seen));
+}
 
 const SYNC = '/api/v1/progress/sync';
 
@@ -75,12 +94,18 @@ async function leaveAndComeBack(page: Page): Promise<void> {
 }
 
 /** Another phone: nothing stored, as a new phone, a reinstall or a browser that cleared its storage */
-async function newPhone(browser: Browser): Promise<{ phone: BrowserContext; page: Page; errors: string[] }> {
+async function newPhone(
+  browser: Browser,
+  { serviceWorkers = 'allow' }: { serviceWorkers?: 'allow' | 'block' } = {}
+): Promise<{ phone: BrowserContext; page: Page; errors: string[] }> {
+  // A test that slows the account's answers blocks the service worker: once it controls the page, Safari's requests
+  // to /api no longer pass the test's route (webkit quirk, R72)
   const phone = await browser.newContext({
     viewport: { width: 390, height: 844 },
     isMobile: true,
     hasTouch: true,
-    locale: 'en-US'
+    locale: 'en-US',
+    serviceWorkers
   });
   await fakeHumanCheck(phone);
   await quietPrompts(phone);
@@ -314,14 +339,14 @@ test.describe('progress in your account', () => {
     await page.waitForURL(/\/sign-in/);
   });
 
-  test('a new phone waits at most 15 seconds for the account, then studies, and the progress follows', async ({
+  test('a new phone waits at most 15 seconds for the account, says so when it is slow, then studies, and the progress follows', async ({
     learner: { page, email },
     browser
   }) => {
     await knewIt(page, 1);
     await leaveAndComeBack(page);
     await expect.poll(() => changesOnServer(email).some((c) => c.k === 'review')).toBe(true);
-    const { phone, page: other } = await newPhone(browser);
+    const { phone, page: other } = await newPhone(browser, { serviceWorkers: 'block' });
     // The account answers slowly for now: the first card does not wait for it
     let slow = true;
     await phone.route(`**${SYNC}`, async (route) => {
@@ -329,13 +354,40 @@ test.describe('progress in your account', () => {
       await wait(25_000);
       await route.abort().catch(() => undefined);
     });
+    await enterCode(other, email);
     const started = Date.now();
-    await signIn(other, email);
-    expect(Date.now() - started).toBeLessThan(40_000);
-    await expect(other.locator('article.card')).toBeVisible();
+    await expect(other.getByText('Getting your progress…')).toBeVisible();
+    // A longer wait than usual says Fluent opens anyway (decision 0188)
+    await expect(other.getByText(/^This is taking longer than usual\./)).toBeVisible({ timeout: 8_000 });
+    // The first screen says the progress keeps coming
+    await expect(other.locator('.toast')).toHaveText(
+      'Your progress is still coming in and will show up as soon as it arrives.',
+      { timeout: 20_000 }
+    );
+    expect(Date.now() - started).toBeLessThan(20_000);
+    await toFirstCard(other);
     slow = false;
     await saveNow(other);
     expect(await answersOn(other)).toEqual(await answersOn(page));
     await phone.close();
   });
+
+  test(
+    'a new account opens Your way at once, with no wait for progress it cannot have (R151)',
+    { tag: '@regression' },
+    async ({ browser }) => {
+      const { phone, page } = await newPhone(browser, { serviceWorkers: 'block' });
+      // A slow account would hold the first screen for 15 seconds if the phone waited for it
+      await phone.route(`**${SYNC}`, async (route) => {
+        await wait(25_000);
+        await route.abort().catch(() => undefined);
+      });
+      const yourWay = page.waitForURL('**/your-way', { timeout: 30_000, waitUntil: 'commit' }).then(() => Date.now());
+      await enterCode(page, uniqueEmail('new account opens at once'));
+      const entered = Date.now();
+      expect((await yourWay) - entered).toBeLessThan(5_000);
+      await expect(page.getByText('Getting your progress…')).toHaveCount(0);
+      await phone.close();
+    }
+  );
 });

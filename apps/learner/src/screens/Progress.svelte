@@ -35,7 +35,22 @@
   const HARDEST_SHOWN = 5;
   const DISMISSED_KEY = 'suggestionDismissed';
 
-  let period = $state<Period>('7');
+  const returning = history.state?.report;
+  let period = $state<Period>(returning?.period ?? '7');
+  function openCard(row: HTMLButtonElement, id: string) {
+    history.replaceState({ ...history.state, report: { period, id, top: row.closest('.scroll')?.scrollTop } }, '');
+    router.go('/library/' + id);
+  }
+  function restoreRow(row: HTMLButtonElement, id: string) {
+    if (id !== returning?.id || row.closest('[inert]')) return;
+    const frame = requestAnimationFrame(() => {
+      const list = row.closest('.scroll');
+      if (!list || row.closest('[inert]')) return;
+      list.scrollTop = returning.top;
+      row.focus({ preventScroll: true });
+    });
+    return { destroy: () => cancelAnimationFrame(frame) };
+  }
   let reviews = $state<ReviewRecord[]>([]);
   let snapshots = $state<Snapshot[]>([]);
   let estimate = $state<{ estimate: number; studied: number } | null>(null);
@@ -118,11 +133,8 @@
 </script>
 
 <div class="screen">
-  <TopBar title={t('progress')}>
-    {#snippet right()}<button class="icon-btn" aria-label={t('settings')} onclick={() => router.go('/settings')}>
-        <Icon name="sliders" size={26} />
-      </button>{/snippet}
-  </TopBar>
+  <!-- No shortcut to Settings here: it is a tab already, and sliders read as a filter for the numbers (0189) -->
+  <TopBar title={t('progress')} />
   <div class="surface">
     {#if !loaded}
       <!-- Nothing until the phone's history is read, so a first day never flashes empty charts -->
@@ -138,12 +150,14 @@
       </div>
     {:else}
       <div class="scroll" class:fade-end={cut} use:overflows={(more) => (cut = more)}>
-        <p class="kicker">{t('estimatedRecall')}</p>
+        <!-- Decision 0189: today's estimate, said to be one; the period below changes the activity, never this -->
+        <p class="kicker">{t('estimatedRecallToday')}</p>
         {#if estimate && estimate.studied > 0}
           <p class="big">
             <span class="numeral num">{Math.round(estimate.estimate)}</span>
-            <span class="of">{t('ofCards', { n: estimate.studied })}</span>
+            <span class="of">{t(estimate.studied === 1 ? 'ofOneCard' : 'ofCards', { n: estimate.studied })}</span>
           </p>
+          <p class="estimate-note">{t('estimateNote')}</p>
           {#if change}
             <p class="change">
               {change.delta > 0
@@ -158,23 +172,24 @@
         {/if}
 
         {#if graded}
-          <!-- Decision 0082: the learner's level, which the first answer to each new card moves -->
+          <!-- Decision 0082: how difficult new cards are, set by the first answer to each new card (named so in 0189) -->
           <div class="metric level">
             <div>
-              <p class="m-title">{t('yourLevel')}</p>
+              <p class="m-title">{t('newCardDifficulty')}</p>
               <p class="m-sub">
                 {placing(study.level)
                   ? t('levelFinding', { n: study.level.cardsRated, total: LEVEL_RULES.placementCards })
-                  : t('levelFollowed')}
+                  : t('levelAdjusted')}
               </p>
             </div>
             <span class="m-value">{study.level.cardsRated ? t(LEVEL_NAMES[shownBand(study.level.rating)]) : '–'}</span>
           </div>
         {/if}
 
+        <h2 class="group-title activity">{t('activityInPeriod')}</h2>
         <div class="seg">
           <Segmented
-            label={t('progress')}
+            label={t('activityInPeriod')}
             value={period}
             onchange={(v) => (period = v)}
             options={[
@@ -185,7 +200,7 @@
           />
         </div>
 
-        <h2 class="group-title group">{activityTitle}</h2>
+        <h3 class="group-title group">{activityTitle}</h3>
         {#if range}<p class="m-sub lead range">{range}</p>{/if}
         <BarChart
           bars={stats.bars}
@@ -247,7 +262,7 @@
             {#each hard as d (d.cardId)}
               {@const c = card(d.cardId)}
               <li>
-                <button class="row" onclick={() => router.go(`/library/${d.cardId}`)}>
+                <button class="row" use:restoreRow={d.cardId} onclick={(e) => openCard(e.currentTarget, d.cardId)}>
                   <span class="grow two-lines">
                     <span class="term whole-words" lang="en" use:fitText={{ min: 0.75, text: c?.t }}>{c?.t}</span>
                     {#if c?.m}<span class="meaning whole-words" lang="en" use:fitText={{ min: 0.75, text: c.m }}>
@@ -297,10 +312,14 @@
     color: var(--ink-2);
     white-space: nowrap;
   }
-  .change {
+  .change,
+  .estimate-note {
     margin: 4px 0 0;
     font-size: var(--fs-row);
     color: var(--ink-2);
+  }
+  .estimate-note {
+    line-height: 1.35;
   }
   .empty {
     margin: 10px 0 0;
@@ -308,8 +327,11 @@
     line-height: 1.4;
     color: var(--ink-2);
   }
+  .activity {
+    margin: 40px 0 14px;
+  }
   .seg {
-    margin: 28px 0 30px;
+    margin: 0 0 30px;
   }
   .level {
     margin-top: 24px;
@@ -328,6 +350,14 @@
     gap: 12px;
     padding: 18px 0;
     border-top: 1px solid var(--line);
+  }
+  :global(:root[data-large-text]) .metric {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  :global(:root[data-large-text]) .metric .m-value {
+    text-align: start;
   }
   .metric.last {
     border-bottom: 1px solid var(--line);

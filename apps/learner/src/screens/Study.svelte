@@ -10,6 +10,7 @@
   import { untrack } from 'svelte';
   import Offer from '../components/Offer.svelte';
   import CoachTip from '../components/CoachTip.svelte';
+  import DontAskAgain from '../components/DontAskAgain.svelte';
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
   import ProgressRing from '../components/ProgressRing.svelte';
@@ -56,6 +57,8 @@
   import { DUR_BUMP_MS, DUR_TURN_MS, EASE_OUT } from '../lib/motion.ts';
   import { fitText, wholeWords } from '@fluent/shared/fit-text';
   import { fitFront } from '../lib/front-fit.ts';
+  import { openLibraryAt } from '../lib/library-memo.ts';
+  import { isEcho, lockAt, type PointerAt, type TapLock } from '../lib/tap-lock.ts';
 
   /** The action each direction carries (Settings › Swipe guide) */
   const layout = $derived(settings.prefs.gestures);
@@ -95,11 +98,16 @@
    * card it brought back.
    */
   let lockedUntil = 0;
+  /** Where the tap that set the lock went down: only a tap there is ignored on the buttons (R146) */
+  let tapLock: TapLock | null = null;
+  /** Where and when the last pointer went down, so a lock knows which tap set it */
+  let lastDown: PointerAt = { x: 0, y: 0, time: -Infinity };
   /** How the next exit was asked for, for usage statistics */
   let via: 'swipe' | 'button' | 'key' = 'swipe';
   let stopProbe: (() => void) | null = null;
 
   let menuOpen = $state(false);
+  let planOpen = $state(false);
   let hideOpen = $state(false);
   let dontAsk = $state(false);
   let hideResolve: ((ok: boolean) => void) | null = null;
@@ -314,7 +322,7 @@
     if (settings.prefs.twoRatingsNote !== 'none') void settings.set('twoRatingsNote', 'none');
   }
 
-  const active = () => study.status === 'card' && !!shownId && !hideOpen && !menuOpen && !noteOpen;
+  const active = () => study.status === 'card' && !!shownId && !hideOpen && !menuOpen && !noteOpen && !planOpen;
 
   /** How the card moves: it turns like a coin between its faces (decision 0127) and slides away when rated (0072) */
   const turn = new CardTurn();
@@ -336,7 +344,7 @@
       usage.count('turn.front');
     }
     shownFace = toBack ? 'answer' : 'question';
-    lockedUntil = performance.now() + DUR_TURN_MS;
+    lockTaps();
     const way = toBack ? 'right' : 'left';
     void turn.play(cardEl, copy, { way, mode: turn.mode(), reach: reachOf(cardEl, way) });
     return true;
@@ -353,8 +361,16 @@
     else if (!tooSoon(e)) rate('button', action);
   }
 
-  /** A click from a finger or a mouse right after the card turned, rather than from the keyboard */
-  const tooSoon = (e: MouseEvent) => e.detail > 0 && performance.now() < lockedUntil;
+  /** Ignores taps on the card while it turns, and on the buttons only at the place of the tap that turned it (R146) */
+  function lockTaps(): void {
+    const now = performance.now();
+    lockedUntil = now + DUR_TURN_MS;
+    tapLock = lockAt(lastDown, now, lockedUntil);
+  }
+
+  /** The second tap of a double tap that turned the card or took an answer back, from a finger or a mouse */
+  const tooSoon = (e: MouseEvent) =>
+    e.detail > 0 && isEcho(tapLock, { x: e.clientX, y: e.clientY, time: performance.now() });
 
   async function commit(exit: Exit): Promise<boolean> {
     animating = true;
@@ -499,10 +515,16 @@
     shownId = study.currentId;
     shownFace = study.face;
     translationOpen = false;
-    lockedUntil = performance.now() + DUR_TURN_MS;
+    lockTaps();
     const way = exitOf(layout, restored);
     const flight: Flight = { way, mode: turn.slideMode(), offset: 0, speed: 0, reach: reachOf(card, way) };
     void turn.comeBack(card, leaving, flight);
+  }
+
+  /** Library at its Hidden filter, from a study day with nothing to study */
+  function showHidden(): void {
+    openLibraryAt('hidden');
+    router.toTab('/library');
   }
 
   /** Skip tips puts the guided first card away; Show tips in the menu brings it back */
@@ -655,7 +677,10 @@
   };
 </script>
 
-<svelte:window onkeydown={onKey} />
+<svelte:window
+  onkeydown={onKey}
+  onpointerdowncapture={(e) => (lastDown = { x: e.clientX, y: e.clientY, time: e.timeStamp })}
+/>
 
 <!--
   What a swipe does, with the arrow of its swipe on the outer side (before it for up and down), on its button and its
@@ -672,15 +697,18 @@
     {#snippet center()}
       <!--
         The ring is today's plan: due reviews and the day's new cards, each answered card counting (decision 0070); a
-        check once it is done, while extra cards go on (0110). Beside it, today's answers by gesture (0111).
+        check once it is done, while extra cards go on (0110). Beside it, today's answers by gesture (0111). A tap opens
+        Today's plan, which says in words what the ring and the counts mean (design audit E05).
       -->
-      <div
+      <button
         class="count"
-        role="group"
-        aria-label={t('todaysAnswers')}
+        aria-haspopup="dialog"
+        onclick={() => (planOpen = true)}
         use:fitText={{ min: 0.6, text: TALLY_WAYS.map((way) => shownCount(kindOf(way))).join(' ') }}
       >
-        <span class="plan" class:done={study.planDone} role="img" aria-label={planLabel}>
+        <!-- The button's name is the plan in words; the counts are named in the sheet it opens, one tap away -->
+        <span class="visually-hidden">{study.planDone ? planLabel : `${t('todaysPlan')}: ${planLabel}`}</span>
+        <span class="plan" class:done={study.planDone} role="img" aria-label={planLabel} aria-hidden="true">
           {#if study.planDone}<Icon name="check" size={18} stroke={2.8} />{:else}<ProgressRing
               value={ratio}
               size={26}
@@ -693,12 +721,13 @@
             data-kind={kind}
             role="img"
             aria-label={`${tallyName(kind)}: ${shownCount(kind)}`}
+            aria-hidden="true"
             bind:this={tallyEls[kind]}
           >
             <Icon name={SWIPE_ICONS[way]} size={15} stroke={2.6} /><span class="n">{shownCount(kind)}</span>
           </span>
         {/each}
-      </div>
+      </button>
     {/snippet}
     {#snippet right()}
       <button class="icon-btn" aria-label={t('moreActions')} onclick={() => (menuOpen = true)}>
@@ -945,12 +974,32 @@
         <div class="state">
           <h2 class="state-title">{t('nothingTitle')}</h2>
           <p class="state-body">{t('nothingBody')}</p>
+          {#if study.hiddenCount > 0}
+            <button class="btn-secondary" onclick={showHidden}>{t('seeHiddenCards')}</button>
+          {/if}
         </div>
       {/if}
     </article>
     <SwipeResult bind:this={resultLayer} />
   </div>
 </div>
+
+<Sheet open={planOpen} onclose={() => (planOpen = false)} label={t('todaysPlan')}>
+  <h2 class="sheet-title">{t('todaysPlan')}</h2>
+  <p class="sheet-body">{planLabel}.</p>
+  <ul class="rows answers" aria-label={t('todaysAnswers')}>
+    {#each TALLY_WAYS as way (way)}
+      {@const kind = kindOf(way)}
+      <li class="row" data-kind={kind}>
+        <Icon name={SWIPE_ICONS[way]} size={22} stroke={2.4} />
+        <span class="answer-name">{tallyName(kind)}</span>
+        <span class="answer-count">{shownCount(kind)}</span>
+      </li>
+    {/each}
+  </ul>
+  <p class="sheet-body">{t('todaysPlanNote', { missed: t('missedIt') })}</p>
+  <button class="btn-primary sheet-cta" onclick={() => (planOpen = false)}>{t('gotIt')}</button>
+</Sheet>
 
 <Sheet open={noteOpen} onclose={closeNote} label={t('twoRatingsTitle')}>
   <h2 class="sheet-title">{t('twoRatingsTitle')}</h2>
@@ -959,20 +1008,17 @@
   <button class="btn-primary sheet-cta" onclick={closeNote}>{t('gotIt')}</button>
 </Sheet>
 
-<Sheet open={hideOpen} onclose={() => answerHide(false)} label={t('hideTitle')}>
-  <h2 class="sheet-title">{t('hideTitle')}</h2>
+<!-- The question names the card, which may be turned to its back or under the sheet (design audit E07) -->
+<Sheet open={hideOpen} onclose={() => answerHide(false)} label={t('hideTitle', { term: current?.t ?? '' })}>
+  <h2 class="sheet-title question">{t('hideTitle', { term: current?.t ?? '' })}</h2>
   <p class="sheet-body">{t('hideBody')}</p>
-  <label class="check">
-    <input type="checkbox" bind:checked={dontAsk} />
-    <span class="box" aria-hidden="true"><Icon name="check" size={18} stroke={2.6} /></span>
-    {t('dontAskAgain')}
-  </label>
+  <DontAskAgain bind:checked={dontAsk} />
   <button class="btn-primary sheet-cta" onclick={() => answerHide(true)}>{t('hideCard')}</button>
   <button class="btn-plain sheet-cancel" onclick={() => answerHide(false)}>{t('cancel')}</button>
 </Sheet>
 
 <!-- The card's own actions; the rest of Fluent is in the tabs (decision 0084) -->
-<Sheet open={menuOpen} onclose={() => (menuOpen = false)} label={t('moreActions')}>
+<Sheet open={menuOpen} onclose={() => (menuOpen = false)} label={t('moreActions')} close>
   <ul class="rows menu">
     <li>
       <button class="row" onclick={showTips}>
@@ -995,11 +1041,20 @@
 </Sheet>
 
 <style>
+  .question {
+    font-size: var(--fs-list-title);
+    text-wrap: balance;
+  }
+
   /* Three-digit counts on a 320 pt phone, or with large text, are set up to 40% smaller to stay whole (0048) */
   .count {
     display: flex;
     align-items: center;
     min-width: 0;
+    min-height: var(--tap);
+    padding: 0 8px;
+    border-radius: var(--radius-control);
+    color: inherit;
     gap: calc(12px * var(--fit, 1));
     font-size: calc(var(--fs-row) * var(--fit, 1));
     font-weight: 650;
@@ -1222,10 +1277,6 @@
     gap: 10px;
     padding: 8px var(--pad) 10px;
   }
-  /* While the first tip asks to remember and tap the card, the buttons step back; they still work */
-  .quiet {
-    opacity: 0.45;
-  }
   /* Out of sight until the keyboard reaches it; a screen reader finds it before the card's text */
   .turn {
     position: absolute;
@@ -1425,48 +1476,35 @@
     line-height: 1.4;
     color: var(--ink-2);
   }
-
-  .menu .row {
-    gap: 18px;
+  /* What Keep going does, under it */
+  /* Today's plan: each answer with its swipe's arrow, in its colour, and its count at the end */
+  .answers {
+    margin: 4px 0 14px;
+  }
+  .answers .row {
+    gap: 14px;
     font-size: var(--fs-row);
+    color: var(--act-knew);
+  }
+  .answers .row[data-kind='missed'] {
+    color: var(--act-missed);
+  }
+  .answers .row[data-kind='hide'] {
+    color: var(--act-hide);
+  }
+  .answer-name {
+    flex: 1;
+    color: var(--ink);
+  }
+  .answer-count {
+    color: var(--ink);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
   }
   .menu .row:disabled {
     color: var(--ink-3);
   }
-  .check {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    font-size: var(--fs-row);
-    min-height: var(--tap);
-  }
-  .check input {
-    position: absolute;
-    opacity: 0;
-    width: 28px;
-    height: 28px;
-    margin: 0;
-  }
-  .check .box {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 7px;
-    border: 2px solid var(--ink-3);
-    color: transparent;
-    transition:
-      background var(--dur-fast),
-      border-color var(--dur-fast);
-  }
-  .check input:checked + .box {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-ink);
-  }
-  .check input:focus-visible + .box {
-    outline: 2.5px solid var(--accent);
-    outline-offset: 2px;
+  .quiet {
+    opacity: 0.45;
   }
 </style>

@@ -1,6 +1,7 @@
 /** Library and personal expressions: order, filters, search, an expression's page, hiding, adding, sharing. */
 import type { Page } from '@playwright/test';
 import {
+  accountRecords,
   addExpression,
   codeCount,
   fadesAtEnd,
@@ -8,6 +9,7 @@ import {
   nextCode,
   openTab,
   screenSettled,
+  settingsSaved,
   signOutInApp,
   toCodeSignIn,
   toFirstCard,
@@ -186,8 +188,9 @@ test(
     await page.waitForURL('**/library/new');
     await expect(page.locator('#term')).toHaveValue('circle back');
     await expect(page.locator('textarea').first()).toHaveValue('my own words');
-    // Cancel drops it
+    // Confirming the discard drops it
     await page.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('button', { name: 'Discard', exact: true }).click();
     await page.goto('/library/new');
     await expect(page.locator('#term')).toHaveValue('');
   }
@@ -196,17 +199,137 @@ test(
 test('without a meaning, an expression is kept but not studied', async ({ learner: { page } }) => {
   await page.goto('/library/new');
   await page.fill('#term', 'up in the air');
+  await page.getByRole('switch', { name: 'Keep private' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
   await page.waitForURL(/\/library\/u-/);
   await expect(page.getByText('Add a meaning to study this expression.')).toBeVisible();
 });
+
+test(
+  'a half-typed expression gets similar ones, and only the same expression is called already in Fluent (R152)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.goto('/library/new');
+    await page.fill('#term', 'circle ba');
+    await expect(page.getByText('Similar expressions')).toBeVisible();
+    await expect(page.getByText('Already in Fluent')).toHaveCount(0);
+    await expect(page.locator('button.match').first()).toContainText('circle back');
+    await page.fill('#term', 'Circle back');
+    await expect(page.getByText('Already in Fluent')).toBeVisible();
+    await expect(page.locator('button.match')).toHaveText(['circle back']);
+    await expect(page.getByText('You can still save your own version, with your own meaning.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Save' })).toBeEnabled();
+  }
+);
+
+test(
+  'an expression saved without a meaning gets one later on its page, keeps its note and is then studied (R153)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await addExpression(page, 'up in the air', '', { note: 'board meeting, Tuesday' });
+    const url = page.url();
+    await expect(page.getByText('Add a meaning to study this expression.')).toBeVisible();
+    await page.goto('/');
+    await expect(page.locator('article.card .hero')).not.toHaveText('up in the air');
+
+    // Its page leads to the same form, with the words and the note as they were (decision 0189)
+    await page.goto(url);
+    await page.getByRole('button', { name: 'Add a meaning' }).click();
+    await page.waitForURL(/\/library\/u-[\w-]+\/edit$/);
+    await expect(page.getByRole('heading', { name: 'Edit expression' })).toBeVisible();
+    await expect(page.locator('#term')).toHaveValue('up in the air');
+    const [meaning, note] = [page.locator('textarea').first(), page.locator('textarea').last()];
+    await expect(meaning).toBeFocused();
+    await expect(note).toHaveValue('board meeting, Tuesday');
+    await expect(page.getByRole('switch', { name: 'Keep private' }), 'it stays private').toHaveCount(0);
+    await meaning.fill('Not yet decided');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await page.waitForURL(url);
+    await expect(page.locator('.meaning')).toHaveText('Not yet decided');
+    await expect(page.getByText('board meeting, Tuesday')).toBeVisible();
+    await expect(page.locator('.meta')).toContainText('Private');
+    const saved = await accountRecords<{ term: string; meaning: string; note: string; private: boolean }>(
+      page,
+      'personal'
+    );
+    expect(saved).toEqual([
+      expect.objectContaining({ term: 'up in the air', meaning: 'Not yet decided', note: 'board meeting, Tuesday' })
+    ]);
+    // Now it has a meaning, it is studied first, as a new personal expression is
+    await page.goto('/');
+    await expect(page.locator('article.card .hero')).toHaveText('up in the air');
+  }
+);
+
+test('Edit in the menu changes an expression already sent, and says the editor keeps what was sent', async ({
+  learner: { page }
+}) => {
+  await Promise.all([
+    addExpression(page, 'move the needle', 'Make a real difference', { keepPrivate: false }),
+    page.locator('dialog[open]').getByRole('button', { name: 'Send to the editor' }).click()
+  ]);
+  await expect(page.locator('.meta')).toContainText('With editor');
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Edit expression' }).click();
+  await page.waitForURL(/\/edit$/);
+  await expect(page.getByText('Your changes stay with you. The editor keeps the version you sent.')).toBeVisible();
+  await page.locator('textarea').first().fill('Make a difference people notice');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.waitForURL(/\/library\/u-[\w-]+$/);
+  await expect(page.locator('.meaning')).toHaveText('Make a difference people notice');
+  await expect(page.locator('.meta')).toContainText('With editor');
+});
+
+test(
+  'Save asks before an expression goes to the editor; Cancel sends nothing and Keep private keeps it (R139)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    const sent: string[] = [];
+    page.on('request', (r) => {
+      if (r.url().includes('/api/v1/submissions') && r.method() === 'POST') sent.push(r.url());
+    });
+    await page.goto('/library/new');
+    await page.fill('#term', 'hold the line');
+    await page.getByText('Add a meaning').click();
+    await page.locator('textarea').first().fill('Keep prices where they are');
+    await page.getByRole('button', { name: 'Save' }).click();
+    const sheet = page.locator('dialog[open]');
+    await expect(sheet.getByRole('heading')).toHaveText('Share “hold the line” with the editor?');
+    await expect(sheet).toContainText('Your private note stays with you.');
+    // Cancel: still on the form, as it was, and nothing saved or sent
+    await sheet.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/library\/new$/);
+    await expect(page.locator('#term')).toHaveValue('hold the line');
+    // Keep private: saved for the learner alone
+    await page.getByRole('button', { name: 'Save' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Keep private' }).click();
+    await page.waitForURL(/\/library\/u-/);
+    await expect(page.locator('.meta')).toContainText('Private');
+    await wait(1500);
+    expect(sent).toEqual([]);
+    // Don't ask me again, then the next shared one goes at once; Settings brings the question back
+    await page.goto('/library/new');
+    await page.fill('#term', 'touch base');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await page.locator('dialog[open]').getByText('Don’t ask me again').click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Send to the editor' }).click();
+    await page.waitForURL(/\/library\/u-/);
+    await settingsSaved(page, { confirmShare: false });
+    await page.goto('/settings/study');
+    await expect(page.getByRole('switch', { name: 'Confirm before sending to the editor' })).not.toBeChecked();
+  }
+);
 
 test('sharing with the editor: queued, with editor, then the admin’s decision reaches the phone', async ({
   learner: { page },
   admin
 }) => {
   const term = `touch base ${Date.now()}`;
-  await addExpression(page, term, 'Make brief contact', { keepPrivate: false, note: 'never leaves the phone' });
+  await Promise.all([
+    addExpression(page, term, 'Make brief contact', { keepPrivate: false, note: 'never leaves the phone' }),
+    page.locator('dialog[open]').getByRole('button', { name: 'Send to the editor' }).click()
+  ]);
   await expect(page.locator('.meta')).toContainText(/Queued|With editor/);
   await expect
     .poll(
@@ -229,8 +352,13 @@ test('sharing with the editor: queued, with editor, then the admin’s decision 
   expect(JSON.stringify(list)).not.toContain('never leaves the phone');
   await admin.page.goto('/admin/#submissions');
   await admin.page.reload();
+  // A decision cannot be taken back, so it asks first and says accepting publishes nothing (0185)
+  let question = '';
+  admin.page.once('dialog', (d) => ((question = d.message()), void d.accept()));
   await admin.page.locator('li', { hasText: term }).getByRole('button', { name: 'Accept' }).click();
   await expect(admin.page.getByText(`“${term}” marked accepted.`)).toBeVisible();
+  expect(question).toContain(`Accept “${term}”?`);
+  expect(question).toContain('publish a release');
   await page.reload();
   await page.waitForSelector('.meta');
   await expect(page.locator('.meta')).toContainText('Accepted', { timeout: 15_000 });
@@ -239,7 +367,10 @@ test('sharing with the editor: queued, with editor, then the admin’s decision 
 test('a shared expression that is now in the catalog points to the official card (0117)', async ({
   learner: { page }
 }) => {
-  await addExpression(page, 'Circle back', 'Talk about it again later', { keepPrivate: false });
+  await Promise.all([
+    addExpression(page, 'Circle back', 'Talk about it again later', { keepPrivate: false }),
+    page.locator('dialog[open]').getByRole('button', { name: 'Send to the editor' }).click()
+  ]);
   await expect(page.getByText('Now in Fluent')).toBeVisible();
   await expect(page.getByText('You can delete yours and study that one.')).toBeVisible();
   await page.getByRole('button', { name: 'See the official card' }).click();
@@ -282,6 +413,10 @@ test('deleting a personal expression removes it everywhere', async ({ learner: {
   await page.goto('/library');
   await filter(page, 'Mine');
   await expect(page.locator('.entry')).toHaveCount(0);
+  // An empty Mine leads to adding one, as the plus above does (decision 0189)
+  await expect(page.getByText('Expressions you add appear here.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add an expression' }).click();
+  await page.waitForURL('**/library/new');
 });
 
 test(
@@ -357,5 +492,58 @@ test(
     await wait(300);
     expect(await cutRows(page)).toEqual([]);
     expect(await rowsStack(page)).toBe(true);
+  }
+);
+
+test(
+  'Cancel and Back keep a private draft until I discard it (R209)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await openLibrary(page);
+    await page.getByRole('button', { name: 'Add expression' }).click();
+    await page.fill('#term', 'weigh the options');
+    await page.getByRole('switch', { name: 'Keep private' }).click();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.locator('dialog[open]')).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+    const question = page.locator('dialog[open] .question');
+    await expect(question).toBeVisible();
+    expect(
+      await question.evaluate((el) => {
+        const text = el.firstChild!;
+        const range = document.createRange();
+        const at = text.textContent!.indexOf('expression');
+        range.setStart(text, at);
+        range.setEnd(text, at + 10);
+        return range.getClientRects().length;
+      })
+    ).toBe(1);
+    await page.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(page.locator('#term')).toHaveValue('weigh the options');
+    await expect(page.getByRole('switch', { name: 'Keep private' })).toBeChecked();
+    await page.goBack();
+    await expect(page.locator('dialog[open]')).toBeVisible();
+    await page.getByRole('button', { name: 'Discard', exact: true }).click();
+    await expect(page).toHaveURL(/\/library$/);
+  }
+);
+
+test(
+  'tapping Library again returns to the top of the filtered list (R210)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await openLibrary(page);
+    const list = page.locator('.list');
+    const q = page.locator('input[type=search]');
+    await q.fill('a');
+    for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+      await page.emulateMedia({ reducedMotion });
+      await list.evaluate((el) => (el.scrollTop = 1200));
+      await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
+      await page.locator('.tabs a[href="/library"]').click();
+      await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(0);
+      await expect(q).toHaveValue('a');
+    }
   }
 );

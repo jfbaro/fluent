@@ -147,7 +147,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Play my list' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
     await page.getByText(/^Meaning in \d+\u00a0s$/).waitFor();
-    await page.getByRole('button', { name: 'Pause' }).click();
+    await page.getByRole('button', { name: 'Pause', exact: true }).click();
     expect(await violations(page), 'Listen waiting').toEqual([]);
     // Paused, Hear meaning now shows the meaning and stays paused.
     await page.getByRole('button', { name: 'Hear meaning now' }).click();

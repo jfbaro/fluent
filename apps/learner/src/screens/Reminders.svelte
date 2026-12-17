@@ -5,6 +5,7 @@
    * there (decision 0191): notifications refused by the phone, a choice that could not be saved, Fluent not yet on the
    * iPhone's Home Screen, or a browser or phone without Web Push.
    */
+  import { radioGroup } from '@fluent/shared/radio-group';
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { homeScreen } from '../lib/home-screen.svelte.ts';
@@ -43,7 +44,13 @@
   <div class="surface">
     {#if reminders.supported}
       <div class="scroll">
-        <ul class="rows" role="radiogroup" aria-label={t('reminders')} aria-busy={busy}>
+        <ul
+          class="rows"
+          role="radiogroup"
+          aria-label={t('reminders')}
+          aria-busy={busy}
+          use:radioGroup={{ choose: false }}
+        >
           {#each REMINDER_CHOICES as value (value)}
             {@const selected = reminders.choice === value}
             <li role="none">

@@ -281,6 +281,20 @@ test.describe('iPhone with Safari 27', () => {
   test.use({ userAgent: IPHONE_SAFARI_27_UA });
 
   test(
+    'Safari offers a second way to find Share and the missing action (R208)',
+    { tag: '@regression' },
+    async ({ page }) => {
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Add to Home Screen' }).click();
+      const help = page.locator('dialog[open] summary');
+      await expect(help).toBeVisible();
+      await help.click();
+      await expect(page.locator('dialog[open] details')).toContainText('Edit Actions');
+      await expect(page.locator('dialog[open] details')).toContainText('Share');
+    }
+  );
+
+  test(
     'someone new in Safari 27 is shown the Page Menu at the left of the address bar, with the arrow at it, then Share (R125)',
     { tag: '@regression' },
     async ({ page }) => {

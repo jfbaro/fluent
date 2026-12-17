@@ -133,10 +133,8 @@ test('a new release downloads only what changed, waits for the next launch, and 
     'content shards are reused'
   ).toHaveLength(0);
   const assets = fetched.filter((l) => l.includes('/assets/'));
-  // A change to the app's own code: its main script, plus the scripts loaded on demand that import from it (Listen's
-  // four and Settings › Listen, which tells a pass in progress about a change (decision 0144), the signed-out screens
-  // and Topics, decision 0075, About and Study settings, decision 0145, and progress sync's two, decision 0114). Shared libraries, styles, fonts and icons are
-  // reused.
+  // Only the main script and the scripts that import it change. Study settings and Topics share a file
+  // so the Library editor can load on demand without adding an update request (0189).
   expect(assets.length).toBeGreaterThanOrEqual(1);
   expect(assets.length).toBeLessThanOrEqual(11);
   expect(

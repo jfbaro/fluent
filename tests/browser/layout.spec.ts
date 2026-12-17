@@ -518,9 +518,62 @@ test(
     await page.reload();
     await openTab(page, 'Listen');
     await page.getByRole('button', { name: 'Play my list' }).click();
-    await page.getByRole('button', { name: 'Pause' }).click();
+    await page.getByRole('button', { name: 'Pause', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
     await expectPlayCentred(page, '.transport .main', 'Listen');
+  }
+);
+
+/** Listen's first screen in Portuguese, with five missed expressions to play, at the size given */
+async function openListenIn(page: Page, email: string, size: { width: number; height: number }): Promise<void> {
+  await signIn(page, uniqueEmail(email));
+  await saveMisses(page, (await recordedCards(page)).slice(0, 5));
+  await useInterface(page, 'Português', 'pt-BR');
+  await page.setViewportSize(size);
+  await page.goto('/listen');
+  await page.locator('.foot .btn-primary').waitFor();
+}
+
+test(
+  'Listen fits a 320 pt phone with 130% text in Portuguese: Play my list, Previous, Play and Next stay whole on the screen (R148)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    // The audit's phone: 320 × 568 with the browser's zoom at 130%
+    await openListenIn(page, 'layout-listen-zoom', { width: 320, height: 568 });
+    await page.evaluate(() => (document.documentElement.style.zoom = '1.3'));
+    await wait(350);
+    expect(await overflowing(page), 'Listen').toEqual([]);
+    await page.locator('.foot .btn-primary').click();
+    await page.waitForURL(/\/listen\/player$/);
+    await page.locator('.transport .main').waitFor();
+    await wait(350);
+    expect(await overflowing(page), 'player').toEqual([]);
+    for (const control of ['.transport .side:first-child', '.transport .main', '.transport .side:last-child'])
+      expect(await tappable(page, control), control).toBe(true);
+  }
+);
+
+test(
+  'the player’s options show every choice whole the first time they open, in each language Listen speaks (R147)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    // The sheet's choices were sized while it was closed, with no width: "Mais difíceis an…" at 390 pt
+    await openListenIn(page, 'layout-listen-sheet', { width: 390, height: 844 });
+    // French has no narration yet, so Listen does not play in it
+    for (const [language, code] of LANGUAGES.filter(([, c]) => c !== 'fr')) {
+      await useInterface(page, language, code);
+      await page.goto('/listen');
+      await page.locator('.foot .btn-primary').click();
+      await page.waitForURL(/\/listen\/player$/);
+      await page.locator('.options .chip').first().click();
+      await expect(page.locator('dialog[open] [role=menuitemradio]').first()).toBeVisible();
+      const cut = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('dialog[open] [role=menuitemradio]')]
+          .filter((label) => label.scrollWidth > label.clientWidth + 1)
+          .map((label) => label.firstChild?.textContent)
+      );
+      expect(cut, code).toEqual([]);
+    }
   }
 );
 
@@ -1028,5 +1081,124 @@ test(
       });
       expect.soft(gap).toBeGreaterThanOrEqual(4);
     }
+  }
+);
+
+test(
+  'a sheet without a button to leave by has a Close button, and its handle drags it down to close; a short pull settles it back (R157)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.goto('/settings');
+    const open = async () => {
+      await page.locator('.colophon button.quiet').click();
+      await page.locator('dialog[open] .sheet-title').waitFor();
+      await wait(450);
+    };
+    const sheet = page.locator('dialog[open]');
+    await open();
+    const close = sheet.getByRole('button', { name: 'Close' });
+    const box = (await close.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    await close.click();
+    await expect(sheet).toHaveCount(0);
+
+    const drag = async (dy: number) => {
+      const handle = (await sheet.locator('.grab').boundingBox())!;
+      const x = handle.x + handle.width / 2;
+      const y = handle.y + handle.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      for (let step = 1; step <= 8; step++) await page.mouse.move(x, y + (dy * step) / 8);
+      await page.mouse.up();
+      await wait(450);
+    };
+    await open();
+    await drag(20);
+    await expect(sheet, 'a short pull leaves it open').toHaveCount(1);
+    await expect(sheet.locator('.panel')).toHaveCSS('transform', /matrix\(1, 0, 0, 1, 0, 0\)|none/);
+    await drag(260);
+    await expect(sheet, 'a long pull closes it').toHaveCount(0);
+  }
+);
+
+test(
+  'English text is marked as English beside a Portuguese interface: Library meanings, the expression page and the pronunciation preview (R158)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await useInterface(page, 'Português', 'pt-BR');
+    await page.goto('/settings/explanations');
+    await page.getByRole('radio', { name: /English|Inglês/ }).click();
+    await page.goto('/library');
+    const meaning = page.locator('.screen .vlist .meaning').first();
+    await expect(meaning).toHaveAttribute('lang', 'en');
+    await page.locator('.screen .vlist button.entry').first().click();
+    await expect(page.locator('.layer:not(.under) p.meaning')).toHaveAttribute('lang', 'en');
+    await page.goto('/settings/pronunciation');
+    await expect(page.locator('.screen .playable .meaning')).toHaveAttribute('lang', 'en');
+  }
+);
+
+test(
+  'a group of choices is one Tab stop and the arrow keys move through it, choosing as they go; Reminders only moves until Space chooses (R159)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.goto('/settings/appearance');
+    const radios = page.locator('.screen [role=radiogroup]').first().getByRole('radio');
+    await expect(radios.first()).toBeVisible();
+    const chosen = async () =>
+      radios.evaluateAll((all) => all.findIndex((r) => r.getAttribute('aria-checked') === 'true'));
+    const start = await chosen();
+    expect(await radios.evaluateAll((all) => all.filter((r) => (r as HTMLElement).tabIndex === 0).length)).toBe(1);
+    await radios.nth(start).focus();
+    await page.keyboard.press('ArrowDown');
+    const count = await radios.count();
+    await expect.poll(chosen).toBe((start + 1) % count);
+    await expect(radios.nth((start + 1) % count)).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect.poll(chosen).toBe(start);
+
+    // A segmented control: the playback speed
+    await page.goto('/settings/pronunciation');
+    const period = page.locator('.screen .seg [role=radio]');
+    await period.first().waitFor();
+    const from = await period.evaluateAll((all) => all.findIndex((r) => r.getAttribute('aria-checked') === 'true'));
+    await period.nth(from).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(period.nth((from + 1) % 3)).toHaveAttribute('aria-checked', 'true');
+    await expect(period.nth((from + 1) % 3)).toBeFocused();
+
+    // Reminders asks the browser for permission, so the arrows only move the focus. Safari's test phone is an iPhone
+    // tab, where Reminders first asks for the Home Screen: here it stands in for the installed app, which has Web Push.
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'standalone', { configurable: true, get: () => true });
+      const phone = window as unknown as { PushManager?: unknown; Notification?: unknown };
+      phone.PushManager ??= class {};
+      phone.Notification ??= class {
+        static permission = 'default';
+        static requestPermission = async () => 'default';
+      };
+    });
+    await page.goto('/settings/reminders');
+    const reminders = page.locator('.screen [role=radiogroup] [role=radio]');
+    await reminders.first().waitFor();
+    const off = await reminders.evaluateAll((all) => all.findIndex((r) => r.getAttribute('aria-checked') === 'true'));
+    await reminders.nth(off).focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(reminders.nth((off + 1) % (await reminders.count()))).toBeFocused();
+    await expect(reminders.nth(off)).toHaveAttribute('aria-checked', 'true');
+  }
+);
+
+test(
+  'a bar with no title leaves the expression as the only page heading (R154)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/library');
+    await page.locator('.screen .vlist button.entry').first().click();
+    await page.waitForURL(/\/library\/.+/);
+    await expect(page.locator('h1.hero.page')).toBeVisible();
+    await expect(page.locator('.layer:not(.under) h1')).toHaveCount(1);
+    await expect(page.locator('.layer:not(.under) h1')).not.toHaveText('');
   }
 );

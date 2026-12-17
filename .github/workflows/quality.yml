@@ -1,19 +1,8 @@
-# What a learner's phone gets: Lighthouse scores and Core Web Vitals on a phone, installability of both apps, pwa-check,
-# security headers, download sizes and the outside check a deploy runs on staging and production (decision 0063),
-# all against a local Worker built from this commit. Budgets live in
-# tools/quality/budgets.json (decision 0025). Kept apart from ci.yml so the two can change independently.
+# Called by the manual CI run (0178).
 name: Quality
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-  push:
-    branches: [main]
-  workflow_dispatch:
-
-concurrency:
-  group: quality-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  workflow_call:
 
 permissions:
   contents: read
@@ -21,8 +10,6 @@ permissions:
 jobs:
   web:
     name: Lighthouse, installability, security headers, bundle size
-    # Drafts skip it, to keep runners free for pull requests that are ready
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
