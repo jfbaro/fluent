@@ -135,6 +135,7 @@ test.describe('sign-up and protection', () => {
   test('setting the daily cap, and the sign-in activity table', async ({ admin: { page }, browser }) => {
     // Seed a new address even when this journey runs first against an empty Worker.
     const learner = await browser.newPage();
+    await learner.goto('/');
     try {
       expect((await signInByApi(apiCaller(learner), uniqueEmail('cap'))).status).toBe(200);
     } finally {
