@@ -36,6 +36,7 @@ jobs:
     permissions:
       contents: read
       checks: read
+      actions: read
     steps:
       - name: Take only a full commit
         env:
