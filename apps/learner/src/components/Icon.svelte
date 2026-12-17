@@ -20,6 +20,7 @@
     | 'document'
     | 'pencil'
     | 'person'
+    | 'sliders'
     | 'check'
     | 'arrow-left'
     | 'arrow-right'
@@ -119,6 +120,11 @@
   {:else if name === 'document'}<path d="M6.5 3.5h7l4 4v13h-11z" /><path d="M13.5 3.5v4h4" />
   {:else if name === 'person'}<circle cx="12" cy="8" r="4" /><path
       d="M4.5 20.5c1.2-3.8 4.2-5.5 7.5-5.5s6.3 1.7 7.5 5.5"
+    />
+  {:else if name === 'sliders'}<path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle
+      cx="9"
+      cy="17"
+      r="2"
     />
   {:else if name === 'check'}<path d="m4.5 12.5 4.5 4.5 10.5-10.5" />
   {:else if name === 'arrow-left'}<path d="M20 12H4.5M10.5 6l-6 6 6 6" />
