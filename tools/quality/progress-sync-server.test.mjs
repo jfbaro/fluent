@@ -146,6 +146,19 @@ describe('progress sync on the server', () => {
     expect(second.body.more).toBe(false);
   });
 
+  it('only the owning account can pull its saved answer, even at the same cursor', async () => {
+    const saved = batch('own', [review('c1', NOW)]);
+    expect((await sync('ana', { accountId: 'ana', cursor: 0, push: [saved] })).status).toBe(200);
+    const before = rows();
+    expect((await sync('bob', { accountId: 'bob', cursor: 0 })).body.pull).toEqual([]);
+    expect(await sync('bob', { accountId: 'ana', cursor: 0 })).toMatchObject({
+      status: 409,
+      body: { error: 'ACCOUNT_MISMATCH' }
+    });
+    expect((await sync('ana', { accountId: 'ana', cursor: 0 })).body.pull).toHaveLength(1);
+    expect(rows()).toEqual(before);
+  });
+
   it('refuses progress for another account, a signed-out phone and any change out of range, storing nothing', async () => {
     const wrong = await sync('ana', {
       accountId: 'bob',
