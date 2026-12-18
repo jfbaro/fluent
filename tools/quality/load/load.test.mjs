@@ -1,5 +1,7 @@
 import { it, expect } from 'vitest';
 import { parseBatch } from '@fluent/shared/progress-sync';
+import { emptyDay } from '@fluent/shared/usage';
+import { studyDays } from './environment.mjs';
 import { population, profile, batch } from './profile.mjs';
 import { markdown, summarize, monthlyUsd } from './report.mjs';
 
@@ -22,6 +24,27 @@ it('replays the browser sample without offline launches and keeps the hour separ
   expect(new Set(sent.flatMap((b) => b.changes.map((c) => c.card))).size).toBe(100);
   expect(new Set(sent.map((b) => b.id)).size).toBe(14);
   expect(plan.clips).toBe(30);
+});
+
+it('takes only bounded anonymous counts from an existing export and ignores wholly offline days', () => {
+  const row = (launches, ratings) => ({
+    email: 'local@example.com',
+    installId: 'private',
+    data: {
+      ...emptyDay('2026-12-18'),
+      counters: { 'launch.count': launches, 'launch.offline': 1, 'rate.knew': ratings }
+    }
+  });
+  const sample = studyDays(JSON.stringify([row(25, 300), row(1, 5), row(2, 0), row(3, 9)]));
+  expect(sample).toEqual([
+    { launches: 2, ratings: 9 },
+    { launches: 10, ratings: 100 }
+  ]);
+  expect(profile(1, sample)).toMatchObject({ launches: 2, ratings: 9, pushes: 2, clips: 3 });
+  expect(profile(2, sample)).toMatchObject({ launches: 10, ratings: 100, pushes: 13, clips: 30 });
+  expect(profile(10, sample)).toEqual(profile(10));
+  expect(() => studyDays('private')).toThrow('Invalid usage export');
+  expect(() => studyDays('[]')).toThrow('No online study days');
 });
 
 it('charges the base once, applies the two SQL allowances separately and rounds R2 and object units', () => {
@@ -97,6 +120,7 @@ it('keeps failures visible and withholds cost estimates on missing work', () => 
     (d) => d.uploads--,
     (d) => delete d.metrics.clip_ms,
     (d) => delete d.counts.hour.storeReads,
+    (d) => (d.counts.hour.storeReads = null),
     (d) => d.counts.sample.requests--,
     (d) => d.counts.sample.r2Writes++
   ]) {

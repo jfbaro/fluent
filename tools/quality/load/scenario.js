@@ -4,7 +4,7 @@ import { Counter, Trend } from 'k6/metrics';
 import execution from 'k6/execution';
 import { profile, batch } from './profile.mjs';
 
-const { port, run, etag, clips, learners, day, format, usage } = JSON.parse(open(__ENV.FIXTURE));
+const { port, run, etag, clips, learners, day, format, usage, sample } = JSON.parse(open(__ENV.FIXTURE));
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('Invalid local port');
 const origin = 'http://127.0.0.1:' + port;
 const sessions = new SharedArray('phones', () => open(__ENV.SESSIONS).trim().split('\n'));
@@ -22,7 +22,7 @@ export const options = {
 
 export default function () {
   const n = execution.scenario.iterationInTest + 1;
-  const plan = profile(n);
+  const plan = profile(n, sample);
   const accountId = 'phone' + n;
   const cookies = plan.signIn ? {} : { '__Host-fluent_session': sessions[n - 1].split('=')[1] };
   const now = Date.now();

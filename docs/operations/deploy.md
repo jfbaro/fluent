@@ -143,6 +143,12 @@ Full starts the manual CI workflow on GitHub and follows the returned run ID. Us
 - On a temporary Worker with 1,000 synthetic accounts, compare D1 rows read and written, R2 reads and writes, requests and local CPU with `tools/quality/action-budgets.json`. CPU measures the local process during requests. Cloudflare bills its own measurement. Investigate changes before adjusting a limit (0203).
 - Local permission, session, code, input and isolation tests. CodeQL, OSV-Scanner, Semgrep, zizmor, gitleaks, registry signatures and npm audit. See the `codeql-report` and `osv-report` artifacts for HTML. CodeQL blocks High and Critical findings and unclassified errors. OSV blocks any reported vulnerability.
 
+### Local load test
+
+Run `npm run load-test -- 10k` for the [separate local measurement](load-test.md).
+It provisions disposable local stores, requires no Cloudflare login and
+cannot authorise a release.
+
 ### Security scope and Cloudflare WAF
 
 Keep the WAF enabled. These checks require no skip rule. They do not set `x-fluent-scan` or read `SCAN_HEADER_SECRET`. Full does not perform authenticated ZAP or Nuclei scans. Record any separate authorised review of staging against the generation actually reviewed. Before a staging publish the live site still serves the previous build. Never direct security testing at production. Keep session data out of reports.

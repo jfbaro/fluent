@@ -1,0 +1,139 @@
+{
+  "at": "2026-12-18T12:10:20.719Z",
+  "commit": "6ccc53afbe0c16796fb15da23a88b831c0a6d3ba",
+  "machine": {
+    "cpu": "Apple M1",
+    "os": "darwin 24.6.0 arm64",
+    "node": "v24.7.0",
+    "workerd": "1.20261208.1",
+    "k6": "k6 v2.4.0 (commit/devel, go1.27.4, darwin/arm64)"
+  },
+  "clipKeys": 9696,
+  "learners": 10000,
+  "complete": true,
+  "uploads": 10000,
+  "errors": 0,
+  "errorPercent": 0,
+  "serverErrors": 0,
+  "requestsPerSecond": 1028.6775341224754,
+  "latency": {
+    "all": {
+      "count": 163720,
+      "p50": 12.884,
+      "p95": 33.87304999999999,
+      "p99": 58.66,
+      "max": 190.101
+    },
+    "update": {
+      "count": 17840,
+      "p50": 12.242,
+      "p95": 24.689299999999978,
+      "p99": 54.24132999999999,
+      "max": 189.711
+    },
+    "script": {
+      "count": 35680,
+      "p50": 12.243500000000001,
+      "p95": 24.26424999999999,
+      "p99": 54.25984999999997,
+      "max": 189.89
+    },
+    "account": {
+      "count": 10000,
+      "p50": 14.708,
+      "p95": 31.86949999999997,
+      "p99": 58.15435999999999,
+      "max": 190.101
+    },
+    "sign_in": {
+      "count": 200,
+      "p50": 16.393,
+      "p95": 42.713899999999995,
+      "p99": 58.63367,
+      "max": 78.095
+    },
+    "sync": {
+      "count": 33000,
+      "p50": 12.4845,
+      "p95": 26.01769999999998,
+      "p99": 55.70830999999999,
+      "max": 189.363
+    },
+    "clip": {
+      "count": 57000,
+      "p50": 13.303,
+      "p95": 40.416,
+      "p99": 64.72605,
+      "max": 189.993
+    },
+    "usage": {
+      "count": 10000,
+      "p50": 13.548,
+      "p95": 27.860899999999948,
+      "p99": 54.49022,
+      "max": 189.997
+    }
+  },
+  "total": {
+    "requests": 163720,
+    "rowsRead": 3230935,
+    "rowsWritten": 252005,
+    "r2Reads": 9696,
+    "r2Writes": 0,
+    "cpuMs": 139030,
+    "storeRequests": 53200,
+    "storeMs": 336518,
+    "storeReads": 402600,
+    "storeWrites": 79100
+  },
+  "costs": {
+    "mix": {
+      "perDay": {
+        "requests": 16.372,
+        "rowsRead": 323.0935,
+        "rowsWritten": 25.2005,
+        "r2Reads": 0.9696,
+        "r2Writes": 0,
+        "cpuMs": 13.903,
+        "storeRequests": 5.32,
+        "storeMs": 33.6518,
+        "storeReads": 40.26,
+        "storeWrites": 7.91
+      },
+      "monthlyUsd": 5.15,
+      "perLearnerUsd": 0.000515
+    },
+    "hour": {
+      "perDay": {
+        "requests": 50,
+        "rowsRead": 323.158,
+        "rowsWritten": 25,
+        "r2Reads": 5.427,
+        "r2Writes": 0,
+        "cpuMs": 42.459687271,
+        "storeRequests": 17,
+        "storeMs": 92.116,
+        "storeReads": 204,
+        "storeWrites": 43
+      },
+      "monthlyUsd": 7.25,
+      "perLearnerUsd": 0.000725
+    },
+    "pr140": {
+      "perDay": {
+        "requests": 50,
+        "rowsRead": 160,
+        "rowsWritten": 64,
+        "r2Reads": 31,
+        "r2Writes": 0,
+        "cpuMs": 50,
+        "storeRequests": 0,
+        "storeMs": 0,
+        "storeReads": 0,
+        "storeWrites": 0
+      },
+      "monthlyUsd": 6.5,
+      "perLearnerUsd": 0.00065
+    }
+  }
+}

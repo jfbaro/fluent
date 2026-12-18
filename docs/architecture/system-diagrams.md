@@ -247,18 +247,44 @@ flowchart LR
   Admission -->|No| Wait[Keep code deadline and invitation, retry in one minute]
 ```
 
+## AS-IS local load test (0244)
+
+The [load test](../operations/load-test.md) has no route to a live site.
+Its entry point and counters exist only in the local bundle.
+
+```mermaid
+flowchart LR
+  Command[Load test] --> Setup[Temporary local Worker and synthetic accounts]
+  Setup --> K6[k6 on loopback]
+  Source[Browser tests or local Admin export] --> Profile[Only launch and rating counts]
+  Profile --> K6
+  Hour[PR 140 hour] --> K6
+  K6 -->|Concurrent learner days| App[Fluent Worker in workerd]
+  App -->|Updates, code relay and usage| D1[(Local D1)]
+  App -->|Signed session and saves| Store[(SQLite Durable Object per learner)]
+  Store -->|Visit and account status| D1
+  App -->|Authorised clip| Cache[Local clip cache] -->|Miss| R2[(Test recordings in local R2)]
+  App --> Meter[Binding counts and process CPU]
+  K6 -->|Latency and errors| Report[Aggregate results]
+  Meter --> Report
+  Report --> Compare[Compare previous run and PR 140]
+  Command -->|Also on error| End[Stop the Worker and remove the test directory]
+```
+
 ## TARGET
 
 ```mermaid
 flowchart LR
   Worker[Worker] -.-> Reports[Optional report details]
+  Rehearsal[Launch rehearsal] -.-> Staging[Live staging capacity and email delivery]
   classDef planned stroke-dasharray: 6 4
-  class Reports planned
+  class Reports,Staging planned
 ```
 
 | Planned change | Source and status |
 | --- | --- |
 | More detailed issue reports | Proposed in section 11. Only the tap is recorded today under [0150](../decisions/0150-issue-attempts.md). |
+| Launch rehearsal on staging | Section 14.7 of [Scale](../operations/scale.md). The local test measures the Worker and its stores. Live edge, provider and quota behaviour remain unverified. |
 
 ## Keeping the diagrams current
 

@@ -10,8 +10,10 @@ service or site credentials. Remove its state even on failure. No test
 route or instrumentation ships in the Worker.
 
 Count distinct synthetic learner days. Use anonymous counts from local
-browser use and identify assumptions separately. Keep an hour like PR
-#140's in the mix for comparison. Save aggregate results by size, including
+browser use or an existing Admin usage export. Read the export locally
+and pass only online launch and rating counts to k6. Identify assumptions
+separately. Keep the hour from PR #140 in the mix for comparison.
+Save aggregate results by size, including
 errors and the difference from the previous run. The first run sets a
 baseline. A developer machine costs time and disk space. Its CPU and
 response times cannot establish billed CPU, global capacity or real email

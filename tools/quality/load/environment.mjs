@@ -8,7 +8,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { build } from 'esbuild';
 import { utcDay } from '@fluent/shared/time';
-import { emptyDay, addTiming } from '@fluent/shared/usage';
+import { emptyDay, addTiming, ratingsIn, sanitizeDay } from '@fluent/shared/usage';
 import { PROGRESS_FORMAT } from '@fluent/shared/progress-sync';
 import { seed } from '../support/cost-worker.mjs';
 import { releaseClips } from '../../release/clips.mjs';
@@ -19,6 +19,27 @@ const workerRequire = createRequire(new URL('../../../worker/package.json', impo
 const { Miniflare, convertV4MiniflareOptions } = createRequire(workerRequire.resolve('wrangler'))('miniflare');
 const path = (name) => fileURLToPath(new URL(name, import.meta.url));
 const secret = () => randomBytes(32).toString('hex');
+
+// Keep identifiers and error details out of both the fixture and the result.
+export function studyDays(text) {
+  let rows;
+  try {
+    rows = JSON.parse(text);
+  } catch {
+    throw Error('Invalid usage export');
+  }
+  if (!Array.isArray(rows)) throw Error('Expected an Admin usage export');
+  const days = [];
+  for (const row of rows) {
+    const counters = sanitizeDay(row?.data)?.counters;
+    if (!counters) continue;
+    const launches = (counters['launch.count'] ?? 0) - (counters['launch.offline'] ?? 0);
+    const ratings = ratingsIn(counters);
+    if (launches > 0 && ratings > 0) days.push({ launches: Math.min(launches, 10), ratings: Math.min(ratings, 100) });
+  }
+  if (!days.length) throw Error('No online study days in usage export');
+  return days.sort((a, b) => a.launches - b.launches || a.ratings - b.ratings);
+}
 
 // Cumulative child CPU, once per interval. Never add overlapping request times.
 function cpuMs() {
@@ -79,7 +100,7 @@ async function recordings(bucket, signal) {
   return paths;
 }
 
-async function exercise(local, dir, learners, run, signal) {
+async function exercise(local, dir, learners, run, signal, sample) {
   const { origin, port } = await local.ready;
   const { DB, OBJECTS } = await local.getBindings();
   await seed({ DB, OBJECTS }, learners);
@@ -131,6 +152,7 @@ async function exercise(local, dir, learners, run, signal) {
       etag,
       clips,
       learners,
+      sample,
       day,
       format: PROGRESS_FORMAT,
       usage
@@ -145,9 +167,9 @@ async function exercise(local, dir, learners, run, signal) {
   return { metrics, counts, cpu, uploads, clipKeys: clips.length };
 }
 
-export async function withEnvironment(learners, signal) {
+export async function withEnvironment(learners, signal, sample) {
   const disk = statfsSync(tmpdir());
-  if (disk.bavail * disk.bsize < 2e9 + learners * 130000)
+  if (disk.bavail * disk.bsize < 2e9 + learners * 100000)
     throw Error('Too little temporary disk space for this population');
   const bundle = await build({ entryPoints: [path('./worker.mjs')], bundle: true, format: 'esm', write: false });
   const run = secret();
@@ -177,7 +199,7 @@ export async function withEnvironment(learners, signal) {
         outboundService: () => new Response(null, { status: 403 })
       })
     );
-    return await exercise(local, dir, learners, run, signal);
+    return await exercise(local, dir, learners, run, signal, sample);
   } finally {
     try {
       await local?.dispose();

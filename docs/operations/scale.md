@@ -6,8 +6,9 @@
 > The current design is in sections 9.7a, 12 and 15 and the
 > [system diagrams](../architecture/system-diagrams.md). Sections 10, 11, 13
 > and 14 retain the planning assumptions, including D1 costs that changed with
-> both steps. The richer issue report, email queue, clip pass and alerts remain
-> proposals. Only issue attempts are recorded (0150). For current Admin
+> both steps. The [system diagrams](../architecture/system-diagrams.md) cover
+> the mail queue, clip pass and alerts built in 0238 to 0243. The richer issue
+> report remains a proposal. Only issue attempts are recorded (0150). For current Admin
 > measurements see [section 15.4](#154-admin-totals-step-b).
 
 
@@ -1045,6 +1046,11 @@ message when either fails (the outside watcher cannot use Fluent's push). GitHub
 alert never carries an address, a code or learner data: only the kind, the count and a link to Admin.
 
 ### 14.7 Proving it on staging before a launch
+
+The [local k6 test](load-test.md) measures the current code with synthetic
+learners and compares an hour with section 9.1 at the same population.
+The following proposal for a live rehearsal needs separate approval and
+capacity. The local command cannot target staging or production.
 
 | | |
 | --- | --- |

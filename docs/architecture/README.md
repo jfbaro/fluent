@@ -293,6 +293,7 @@ See the [journey inventory](../operations/test-coverage.md) for remaining device
 | `npm run test:perf` | Frame pacing and layout counts with the CPU slowed four times |
 | `npm run test:perf:sync` | Saving a long history (1,600 cards, 20,000 ratings from before sync) to the account while the learner studies, and a new phone restoring it: frames, long tasks, requests and bytes with the CPU slowed four times ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md)) |
 | `npm run test:network` | Requests, bytes and waits of a first install, a launch and Download library behind a stand-in for Cloudflare's edge (HTTP/2, compression, a delay per answer) |
+| `npm run load-test -- 10k` | [Local k6 test](../operations/load-test.md) of concurrent learner days on a temporary Worker. The same command accepts `100k` and `1m`. |
 | `npm run test:lighthouse` | Lighthouse scores and lab Web Vitals on a phone within budget, and both apps installable ([0025](../decisions/0025-quality-and-security-checks.md)) |
 | `npm run check:size` | Scripts, styles, fonts, service worker, the offline release and all four link preview images together within their size budgets |
 | `npm run check:pwa` | pwa-check, pinned, on the install manifest, its icons and screenshots, the launch images and the service worker; fails on any warning not listed with its reason ([0091](../decisions/0091-install-screenshots-and-pwa-check.md)) |

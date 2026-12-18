@@ -35,14 +35,14 @@ const keys = Object.keys(oldHour);
 const transform = (fn) => Object.fromEntries(keys.map((key) => [key, fn(key)]));
 const round = (n) => Number(n.toFixed(9));
 
-export function summarize({ metrics, counts, cpu, uploads }, learners) {
+export function summarize({ metrics, counts, cpu, uploads }, learners, sample) {
   const total = transform((key) => (key === 'cpuMs' ? cpu : counts.sample[key] + counts.hour[key]));
   const values = (name) => metrics[name]?.values ?? {};
   const errors = values('errors').count;
   const http = values('http_reqs');
   const expected = { update: 0, script: 0, account: learners, sign_in: 0, sync: 0, clip: 0, usage: learners };
   for (let n = 1; n <= learners; n++) {
-    const p = profile(n);
+    const p = profile(n, sample);
     expected.update += p.launches;
     expected.script += 2 * p.launches;
     expected.sign_in += p.signIn ? 2 : 0;
@@ -63,8 +63,10 @@ export function summarize({ metrics, counts, cpu, uploads }, learners) {
     latency.all.count === http.count &&
     Object.entries(expected).every(([key, n]) => latency[key].count === n) &&
     Object.values(latency).every((row) => Object.values(row).every(Number.isFinite)) &&
+    keys.every((key) => key === 'cpuMs' || [counts.hour[key], counts.sample[key]].every(Number.isSafeInteger)) &&
     keys.every((key) => Number.isSafeInteger(total[key]) && (key === 'r2Writes' ? total[key] === 0 : total[key] > 0));
   const result = {
+    ...(sample && { source: 'Admin usage export' }),
     learners,
     complete,
     uploads,
@@ -133,6 +135,13 @@ export function markdown(result, previous, raw) {
       ? 'Compared with ' + previous.at + '. Change is the latest value minus the previous value.'
       : 'First run at this size. This is the baseline.',
     '',
+    'Nine in ten accounts follow counts from ' +
+      (result.source ?? 'scripted browser tests') +
+      '. The rest study for an hour. Sixteen clients replay the day without pauses.',
+    ...(previous && previous.source !== result.source
+      ? ['', 'The source of the traffic profile changed between runs.']
+      : []),
+    '',
     previous ? '| Measure | Latest | Previous | Change |' : '| Measure | Latest |',
     previous ? '| --- | ---: | ---: | ---: |' : '| --- | ---: |',
     ...['errors', 'errorPercent', 'serverErrors', 'uploads', 'requestsPerSecond'].map((k) =>
@@ -155,7 +164,7 @@ export function markdown(result, previous, raw) {
       '',
       '## Cost estimate at this population',
       '',
-      'The mix includes short browser journeys and one-hour sessions. The last two columns price the same hour at this population.',
+      'The last two columns price the same hour at this population.',
       '',
       '| Per learner | Mix | Hour | PR #140 hour |',
       '| --- | ---: | ---: | ---: |',

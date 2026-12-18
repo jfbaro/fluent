@@ -25,12 +25,15 @@ export function population(args) {
 
 export const HOUR_INTERVAL = 10;
 
-export function profile(n) {
+export function profile(n, sample = days) {
   // Keep one in ten identical to the hour in PR #140, section 9.1.
   if (n % HOUR_INTERVAL === 0) return { hour: true, launches: 1, ratings: 100, pushes: 14, clips: 30, signIn: false };
-  // Interleave the frequencies using a stride coprime to 233.
-  const { launches, ratings } = days[((n - Math.floor(n / HOUR_INTERVAL) - 1) * 89) % days.length];
-  return { hour: false, launches, ratings, pushes: 1, clips: 3, signIn: n % 100 === 1 };
+  // Visit each sample once per cycle even if its size is a multiple of 89.
+  const stride = sample.length % 89 ? 89 : 1;
+  const { launches, ratings } = sample[((n - Math.floor(n / HOUR_INTERVAL) - 1) * stride) % sample.length];
+  const pushes = Math.ceil(ratings / 8);
+  const clips = Math.max(3, Math.round(0.3 * ratings));
+  return { hour: false, launches, ratings, pushes, clips, signIn: n % 100 === 1 };
 }
 
 export function batch(n, round, plan, day, now) {

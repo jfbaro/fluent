@@ -5,10 +5,12 @@ import { createRequire } from 'node:module';
 import { cpus, platform, release, arch } from 'node:os';
 import { buildFixture } from '../support/cost-worker.mjs';
 import { population } from './profile.mjs';
-import { withEnvironment } from './environment.mjs';
+import { withEnvironment, studyDays } from './environment.mjs';
 import { markdown, summarize } from './report.mjs';
 
 const learners = population(process.argv.slice(2));
+const file = process.env.FLUENT_LOAD_USAGE;
+const sample = file ? studyDays(readFileSync(file, 'utf8')) : undefined;
 const exec = (file, ...args) => execFileSync(file, args, { encoding: 'utf8' }).trim();
 const machine = {
   cpu: cpus()[0].model,
@@ -22,8 +24,8 @@ const controller = new AbortController();
 for (const name of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(name, () => controller.abort());
 const at = new Date().toISOString();
 const commit = exec('git', 'rev-parse', 'HEAD');
-const data = await withEnvironment(learners, controller.signal);
-const result = { at, commit, machine, clipKeys: data.clipKeys, ...summarize(data, learners) };
+const data = await withEnvironment(learners, controller.signal, sample);
+const result = { at, commit, machine, clipKeys: data.clipKeys, ...summarize(data, learners, sample) };
 const dir = 'docs/quality/load-tests';
 mkdirSync(dir, { recursive: true });
 const size = process.argv[2];
