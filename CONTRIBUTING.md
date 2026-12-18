@@ -23,10 +23,11 @@ Every change follows [docs/commandments.md](docs/commandments.md).
 4. Run `npm run format`, `npm run check`, `npm run check:unused`, `npm test`, and for screens or the service worker
    the browser tests of that area (`npm run test:browser -- tests/browser/<area>.spec.ts`) and `npm run test:smoke`.
    The pre-push hook runs the fast ones again.
-5. Open a pull request and fill in the template. CI runs the checks and the smoke journeys in Chrome and Safari in
-   about 5 minutes, and every journey when the offline or release code changed.
-6. Merge only when CI is green. Squash merge, with a title a learner or the owner would understand. Every journey
-   then runs on `main`; if one fails, the next pull request fixes it.
+5. Fill in the pull request template. Pull requests run quick checks,
+   security checks and smoke journeys in Chrome and WebKit.
+6. Squash merge only with green CI. Use a title the learner or owner would understand.
+   Run `npm run test:light` between batches. Preserve the first failure and fix it
+   through a pull request. Full starts manually on main.
 
 ## Reviews by other tools
 
@@ -35,7 +36,7 @@ branch, so CI checks them too. A finding that is a real bug also gets a regressi
 
 ## Releases
 
-`npm run deploy -- --staging`, then `npm run deploy`, from an up-to-date `main` whose full CI run (every journey,
-Chrome and Safari) is green on that commit ([docs/operations/deploy.md](docs/operations/deploy.md), decisions 0061
-and 0063). Production refuses anything else.
-Only the owner deploys.
+Only the owner deploys. Follow the [release guide](docs/operations/deploy.md#routine-release).
+Start `npm run test:full` from clean main. Check the first attempt of the complete
+run for that commit before either site changes. Staging goes first. Production
+requires the matching staging pass and takes the files that staging served.
