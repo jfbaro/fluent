@@ -1,0 +1,262 @@
+{
+  "at": "2026-12-18T21:38:48.985Z",
+  "commit": "4f0ecf5827a4cce1c5890fcf057b506ae3da1e20",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cores": 4,
+    "os": "linux 6.18.44-fc-v2836 x64",
+    "node": "v22.23.5"
+  },
+  "size": "50",
+  "seed": 20261218,
+  "minutes": 2.3,
+  "learners": {
+    "total": 50,
+    "existing": 34,
+    "signUp": 8,
+    "legacy": 8,
+    "dormant": 0,
+    "phones": 116,
+    "restoredMidway": 10
+  },
+  "requests": {
+    "total": 7427,
+    "routes": {
+      "code": {
+        "count": 38,
+        "p50": 129.6,
+        "p95": 634.4,
+        "p99": 634.4,
+        "max": 634.4,
+        "statuses": {
+          "0": 1,
+          "200": 37
+        }
+      },
+      "reuse": {
+        "count": 18,
+        "p50": 6.1,
+        "p95": 148.2,
+        "p99": 148.2,
+        "max": 148.2,
+        "statuses": {
+          "401": 18
+        }
+      },
+      "sync": {
+        "count": 6804,
+        "p50": 144.9,
+        "p95": 258.5,
+        "p99": 562.8,
+        "max": 607.7,
+        "statuses": {
+          "0": 124,
+          "200": 6674,
+          "500": 6
+        }
+      },
+      "usage": {
+        "count": 567,
+        "p50": 130.1,
+        "p95": 222,
+        "p99": 293.6,
+        "max": 371,
+        "statuses": {
+          "0": 6,
+          "200": 560,
+          "500": 1
+        }
+      }
+    },
+    "duringBurst": {
+      "sync": {
+        "count": 212,
+        "p50": 201.1,
+        "p95": 281.9,
+        "p99": 292.5,
+        "max": 304.9,
+        "statuses": {
+          "200": 212
+        }
+      },
+      "usage": {
+        "count": 17,
+        "p50": 201.2,
+        "p95": 304.3,
+        "p99": 304.3,
+        "max": 304.3,
+        "statuses": {
+          "200": 17
+        }
+      },
+      "code": {
+        "count": 6,
+        "p50": 229.3,
+        "p95": 634.4,
+        "p99": 634.4,
+        "max": 634.4,
+        "statuses": {
+          "200": 6
+        }
+      },
+      "reuse": {
+        "count": 3,
+        "p50": 25.9,
+        "p95": 148.2,
+        "p99": 148.2,
+        "max": 148.2,
+        "statuses": {
+          "401": 3
+        }
+      }
+    },
+    "herd": {
+      "sync": {
+        "count": 145,
+        "p50": 556.3,
+        "p95": 570.7,
+        "p99": 580.2,
+        "max": 582.2,
+        "statuses": {
+          "200": 145
+        }
+      }
+    }
+  },
+  "phases": {
+    "study": 65.7,
+    "burst": 0.9,
+    "herd": 0.9,
+    "check": 3.5
+  },
+  "failures": {
+    "deliberate": 138,
+    "unexpected": 0,
+    "kinds": {}
+  },
+  "correctness": {
+    "checks": 25675,
+    "mismatches": 4,
+    "examples": [
+      "learner 12: phone 2: cards (missing [\"{\\\"id\\\":\\\"u-12-a\\\",\\\"hidden\\\":false,\\\"memory\\\":\\\"{\\\\\\\"s\\\\\\\":30.08119912,\\\\\\\"d\\\\\\\":5.29774065,\\\\\\\"due\\\\\\\":1802296536015,\\\\\\\"last\\\\\\\":1799445336015,\\\\\\\"st\\\\\\\":2,\\\\\\\"ss\\\\\\\":\\\\\\\"review\\\\\\\",\\\\\\\"reps\\\\\\\":6,\\\\\\\"lapses\\\\\\\":1,\\\\\\\"sd\\\\\\\":33,\\\\\\\"ls\\\\\\\":0}\\\"}\"], extra [])",
+      "learner 12: phone 3: cards (missing [\"{\\\"id\\\":\\\"u-12-a\\\",\\\"hidden\\\":false,\\\"memory\\\":\\\"{\\\\\\\"s\\\\\\\":30.08119912,\\\\\\\"d\\\\\\\":5.29774065,\\\\\\\"due\\\\\\\":1802296536015,\\\\\\\"last\\\\\\\":1799445336015,\\\\\\\"st\\\\\\\":2,\\\\\\\"ss\\\\\\\":\\\\\\\"review\\\\\\\",\\\\\\\"reps\\\\\\\":6,\\\\\\\"lapses\\\\\\\":1,\\\\\\\"sd\\\\\\\":33,\\\\\\\"ls\\\\\\\":0}\\\"}\"], extra [])",
+      "learner 12: phone 4: cards (missing [\"{\\\"id\\\":\\\"u-12-a\\\",\\\"hidden\\\":false,\\\"memory\\\":\\\"{\\\\\\\"s\\\\\\\":30.08119912,\\\\\\\"d\\\\\\\":5.29774065,\\\\\\\"due\\\\\\\":1802296536015,\\\\\\\"last\\\\\\\":1799445336015,\\\\\\\"st\\\\\\\":2,\\\\\\\"ss\\\\\\\":\\\\\\\"review\\\\\\\",\\\\\\\"reps\\\\\\\":6,\\\\\\\"lapses\\\\\\\":1,\\\\\\\"sd\\\\\\\":33,\\\\\\\"ls\\\\\\\":0}\\\"}\"], extra [])",
+      "learner 12: u-12-a: a deleted expression has no card (true instead of false)"
+    ]
+  },
+  "reused": {
+    "401": 18
+  },
+  "store": {
+    "accounts": 50,
+    "gaps": 0,
+    "foreign": 0,
+    "lostConfirmed": 0,
+    "withCheckpoint": 44,
+    "legacyCopied": 8,
+    "sessionsLive": 167
+  },
+  "usage": {
+    "uploads": 113,
+    "mismatches": 1,
+    "closedDays": 6,
+    "totalMismatches": 0,
+    "rawLeft": 0
+  },
+  "retire": {
+    "before": 126,
+    "after": 0
+  },
+  "chaos": {
+    "checkpoints": 85,
+    "foldedPages": 53,
+    "storeRestarts": 86,
+    "workerRestarts": 1,
+    "maintenance": 13,
+    "ticks": 1
+  },
+  "mail": {
+    "requests": 19,
+    "batches": 0,
+    "busiestSecond": 3,
+    "refusedByResendPace": 0,
+    "failedOnPurpose": 0,
+    "repliesLostOnPurpose": 0,
+    "repeatsAnsweredOnce": 0,
+    "emails": 19,
+    "duplicateEmails": 0,
+    "otherHosts": 0,
+    "signIns": {
+      "quiet": {
+        "count": 5,
+        "refused": 0,
+        "queued": 0,
+        "sentBeforeAnswer": 5,
+        "neverArrived": 0,
+        "signedIn": 5,
+        "codeUsedTwice": 0,
+        "answerMs": {
+          "count": 5,
+          "p50": 136.2,
+          "p95": 181.3,
+          "p99": 181.3,
+          "max": 181.3
+        },
+        "emailMs": {
+          "count": 5,
+          "p50": 128,
+          "p95": 176,
+          "p99": 176,
+          "max": 176
+        }
+      },
+      "sign-up burst": {
+        "count": 3,
+        "refused": 0,
+        "queued": 0,
+        "sentBeforeAnswer": 3,
+        "neverArrived": 0,
+        "signedIn": 3,
+        "codeUsedTwice": 0,
+        "answerMs": {
+          "count": 3,
+          "p50": 634.4,
+          "p95": 634.4,
+          "p99": 634.4,
+          "max": 634.4
+        },
+        "emailMs": {
+          "count": 3,
+          "p50": 363,
+          "p95": 390,
+          "p99": 390,
+          "max": 390
+        }
+      },
+      "new phone": {
+        "count": 11,
+        "refused": 0,
+        "queued": 0,
+        "sentBeforeAnswer": 11,
+        "neverArrived": 0,
+        "signedIn": 10,
+        "codeUsedTwice": 0,
+        "answerMs": {
+          "count": 11,
+          "p50": 187.6,
+          "p95": 469.5,
+          "p99": 469.5,
+          "max": 469.5
+        },
+        "emailMs": {
+          "count": 11,
+          "p50": 158,
+          "p95": 325,
+          "p99": 325,
+          "max": 325
+        }
+      }
+    }
+  },
+  "passed": false
+}

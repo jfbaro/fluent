@@ -54,7 +54,7 @@ export function random(seed) {
 
 /**
  * One account and what its phones did, to know what every phone must end with.
- * `post(request, world)` sends one sync request and returns the answer or throws a Failure.
+ * `post(request, phone)` sends one phone's sync request and returns the answer or throws a Failure.
  * `check(actual, expected, label)` compares like vitest's toEqual.
  */
 export class World {
@@ -253,7 +253,7 @@ export class Phone {
 
   /** One round, with the fault asked for: the request lost on the way, its answer lost, sent twice, or refused */
   async sync(fault = 'none') {
-    const post = (request) => this.world.post(request, this.world);
+    const post = (request) => this.world.post(request, this);
     const send = async (request) => {
       if (fault === 'request lost') throw new Failure(0);
       if (fault === 'refused') throw new Failure(503);
@@ -309,23 +309,33 @@ export class Phone {
 /**
  * Every phone holds the same as the others and as the world says, and so does a new phone signing in now.
  * With `folded`, the account's store holds a checkpoint (decision 0233): phones in `restored` and the new phone hold
- * the retained ratings only. They must still agree on every card, expression, setting and snapshot.
+ * the retained ratings only. They must still agree on every card, expression, setting and snapshot. `open` signs in
+ * the new phone.
  */
-export async function expectConverged(world, phones, { folded = false, restored = [] } = {}) {
+export async function expectConverged(
+  world,
+  phones,
+  { folded = false, restored = [], open = () => Phone.open(world, 'new phone') } = {}
+) {
   const { check } = world;
   for (let pass = 0; pass < 3; pass++) for (const phone of phones) await phone.settle();
-  const newPhone = await Phone.open(world, 'new phone');
+  const newPhone = await open();
   await newPhone.settle();
   const all = [...phones, newPhone];
   const partial = new Set(folded ? [...restored, newPhone] : []);
   const views = await Promise.all(all.map((p) => p.view()));
-  const first = views[all.findIndex((p) => !partial.has(p))];
-  const known = new Set(first.reviews);
+  const reference = Math.max(
+    0,
+    all.findIndex((p) => !partial.has(p))
+  );
+  const first = views[reference];
+  const expected = world.expectedReviews();
+  const given = new Set(expected);
   for (const [i, view] of views.entries()) {
     const name = all[i].name;
     if (partial.has(all[i]))
       check(
-        view.reviews.filter((r) => !known.has(r)),
+        view.reviews.filter((r) => !given.has(r)),
         [],
         `${name}: only ratings the account has`
       );
@@ -338,7 +348,7 @@ export async function expectConverged(world, phones, { folded = false, restored 
     check(view.snapshots, first.snapshots, `${name}: snapshots`);
     check(view.settings, first.settings, `${name}: settings`);
   }
-  check(first.reviews, world.expectedReviews(), 'every rating given and not undone, once');
+  if (!partial.has(all[reference])) check(first.reviews, expected, 'every rating given and not undone, once');
   const cards = new Map(first.cards.map((json) => JSON.parse(json)).map((c) => [c.id, c]));
   const deleted = (id) => world.personal.get(id)?.item === null;
   for (const [card, after] of world.expectedMemories())

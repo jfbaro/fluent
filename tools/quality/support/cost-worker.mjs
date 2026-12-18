@@ -18,7 +18,8 @@ export function buildFixture() {
   execFileSync('npm', ['run', 'build'], { env: { ...process.env, ...fixtureEnv(process.cwd()) }, stdio: 'inherit' });
 }
 
-export async function seed({ DB, OBJECTS }, learners, admin = 0) {
+/** Every migration, in order, on a fresh local D1 */
+export async function migrate(DB) {
   for (const file of readdirSync('worker/migrations')
     .filter((f) => f.endsWith('.sql'))
     .sort()) {
@@ -26,6 +27,10 @@ export async function seed({ DB, OBJECTS }, learners, admin = 0) {
     // Use the same trigger boundaries as Wrangler when a body has several statements.
     for (const statement of unstable_splitSqlQuery(sql)) await DB.prepare(statement).run();
   }
+}
+
+export async function seed({ DB, OBJECTS }, learners, admin = 0) {
+  await migrate(DB);
   for (let first = 1; first <= learners; first += 1000) {
     await DB.prepare(
       `WITH RECURSIVE ids(n) AS (SELECT CAST(?1 AS INTEGER) UNION ALL SELECT n+1 FROM ids WHERE n<?2)
