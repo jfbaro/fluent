@@ -16,7 +16,7 @@ export function learnerStores(env) {
             if (result.length !== 1) throw Error('Expected one result');
             return result[0];
           },
-          [Symbol.iterator]: () => result[Symbol.iterator]()
+          [Symbol.iterator]: () => result.values()
         };
       }
     };
