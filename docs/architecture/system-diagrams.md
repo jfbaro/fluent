@@ -233,19 +233,31 @@ flowchart LR
   Watcher --> Telegram
 ```
 
+## AS-IS New accounts (0243)
+
+```mermaid
+flowchart LR
+  Code[Verified email code] --> Account{Has an account?}
+  Google[Google] --> Account
+  Google -->|Provider busy| Offer[Offer an email code]
+  Account -->|Yes| Existing[Existing sign-in checks]
+  Account -->|No| Admission{Room for another account?}
+  Overview[Overview limit, off by default] --> Admission
+  Admission -->|Yes| Insert[Create account and spend any invitation seat together]
+  Admission -->|No| Wait[Keep code deadline and invitation, retry in one minute]
+```
+
 ## TARGET
 
 ```mermaid
 flowchart LR
-  Worker[Worker] -.-> Admission[New sign-up pacing]
-  Worker -.-> Reports[Optional report details]
+  Worker[Worker] -.-> Reports[Optional report details]
   classDef planned stroke-dasharray: 6 4
-  class Admission,Reports planned
+  class Reports planned
 ```
 
 | Planned change | Source and status |
 | --- | --- |
-| Optional sign-up pacing | Proposed under 0154, section 14.3. |
 | More detailed issue reports | Proposed in section 11. Only the tap is recorded today under [0150](../decisions/0150-issue-attempts.md). |
 
 ## Keeping the diagrams current

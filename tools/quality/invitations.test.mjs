@@ -111,3 +111,23 @@ it('never reveals whether a submitted address exists if the code is invalid', as
     });
   expect(db.prepare('SELECT count(*) AS n FROM otp_challenges').get().n).toBe(0);
 });
+
+it('paces concurrent newcomers across both sign-in methods without spending a seat on a wait', async () => {
+  mode('open');
+  const invitation = await make(3, true);
+  db.exec("INSERT INTO app_settings(key,value,updated_at) VALUES('signUpPace','1',0)");
+  const first = await accountFor(request(), env, 'first@example.com', now);
+  expect(first.id).toBeTruthy();
+  expect((await accountFor(request(), env, 'first@example.com', now + 1)).id).toBe(first.id);
+  expect(await accountFor(request(), env, 'waiting@example.com', now + 59999, invitation.id)).toBe('paced');
+  expect(db.prepare('SELECT seats_taken FROM invitations WHERE id=?').get(invitation.id).seats_taken).toBe(0);
+  const batch = await Promise.all(
+    ['second', 'third', 'fourth'].map((name) =>
+      accountFor(request(), env, name + '@example.com', now + 60000, invitation.id)
+    )
+  );
+  expect(batch.filter((v) => v === 'paced')).toHaveLength(2);
+  expect(db.prepare('SELECT seats_taken FROM invitations WHERE id=?').get(invitation.id).seats_taken).toBe(1);
+  db.exec("UPDATE app_settings SET value='0' WHERE key='signUpPace'");
+  expect((await accountFor(request(), env, 'waiting@example.com', now + 60001, invitation.id)).id).toBeTruthy();
+});

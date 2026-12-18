@@ -156,6 +156,7 @@ export interface SecurityReport {
   signUpChangedAt: number | null;
   signUpChangedBy: string | null;
   dailyCap: number;
+  signUpPace?: number;
   /** Codes sent to new addresses so far today (UTC) */
   newAddressCodesToday: number;
   humanCheck: boolean;

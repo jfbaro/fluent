@@ -416,3 +416,10 @@ Health shows each incident and its latest count or recovery in UTC
 ([0242](../decisions/0242-owner-alerts.md)). Only the owner signed in
 with Google can enable push alerts. A private Telegram chat can receive
 the same warnings. Sign-in and study never wait for delivery.
+
+### Optional sign-up pace
+
+A site can limit new accounts per minute in Overview. The default is
+zero, meaning off. An existing account can always sign in. A newcomer
+may retry a valid code after a minute. An invitation stays available
+until an account is created or the invitation ends (0243).

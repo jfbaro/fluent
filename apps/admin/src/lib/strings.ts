@@ -1,6 +1,12 @@
 /** Labels for Health and Usage, in the document language. */
 const labels = {
   en: {
+    pace: 'New accounts',
+    paceNote: 'Set a limit for Google and email sign-ups. Enter 0 to leave it off.',
+    minute: 'Accounts per minute',
+    applyPace: 'Save limit',
+    paceSaved: 'Sign-up limit saved.',
+
     loadMode: 'High load mode',
     off: 'Off',
     on: 'On',
@@ -32,6 +38,12 @@ const labels = {
     tab: 'Browser tab'
   },
   'pt-BR': {
+    pace: 'Novas contas',
+    paceNote: 'Limite os cadastros pelo Google e por e-mail. Digite 0 para desativar o limite.',
+    minute: 'Contas por minuto',
+    applyPace: 'Salvar limite',
+    paceSaved: 'Limite de cadastros salvo.',
+
     loadMode: 'Modo de alta demanda',
     off: 'Desativado',
     on: 'Ativado',
@@ -64,6 +76,12 @@ const labels = {
     tab: 'Aba do navegador'
   },
   es: {
+    pace: 'Cuentas nuevas',
+    paceNote: 'Limita los registros con Google y por correo. Escribe 0 para desactivar el límite.',
+    minute: 'Cuentas por minuto',
+    applyPace: 'Guardar límite',
+    paceSaved: 'Se guardó el límite de registros.',
+
     loadMode: 'Modo de alta demanda',
     off: 'Desactivado',
     on: 'Activado',
@@ -96,6 +114,12 @@ const labels = {
     tab: 'Pestaña del navegador'
   },
   fr: {
+    pace: 'Nouveaux comptes',
+    paceNote: 'Limitez les inscriptions par Google ou par e-mail. Saisissez 0 pour désactiver la limite.',
+    minute: 'Comptes par minute',
+    applyPace: 'Enregistrer la limite',
+    paceSaved: 'Limite d’inscriptions enregistrée.',
+
     loadMode: 'Mode forte affluence',
     off: 'Désactivé',
     on: 'Activé',

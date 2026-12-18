@@ -324,3 +324,14 @@ test('privacy explains retention in the chosen language at 200% text', async ({ 
     ).toBe(320);
   }
 });
+
+test('a busy Google returns to Fluent with a way to use an email code', async ({ page }) => {
+  await page.goto('/sign-in');
+  await google(page).click();
+  await page.waitForURL('**/api/v1/auth/google/dev-account**');
+  const state = new URL(page.url()).searchParams.get('state');
+  await page.goto('/api/v1/auth/google/callback?error=rate_limit_exceeded&state=' + state);
+  await expect(page.getByText('Google is busy. You can use an email code instead.')).toBeVisible();
+  await page.locator('.actions .btn-text').click();
+  await expect(page.locator('#email')).toBeVisible();
+});

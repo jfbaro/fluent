@@ -20,6 +20,7 @@
   let busy = $state(false);
   let focused = $state(false);
   let error = $state('');
+  let paced = $state(false);
   let retry = $state(false);
   let input: HTMLInputElement | undefined = $state();
   const digits = $derived(Array.from({ length: CODE_LENGTH }, (_, i) => code[i] ?? ''));
@@ -56,6 +57,7 @@
   /** The field holds only the code, and a whole code signs in at once */
   function take(value: string) {
     code = value;
+    paced = false;
     retry = false;
     error = '';
     if (code.length === CODE_LENGTH) void submit();
@@ -86,9 +88,10 @@
     } catch (err) {
       // Sign-up was paused after this code was sent: Sign in says so (decision 0045).
       if (app.needsInvitation || app.signUpRefused) return router.go('/sign-in', { replace: true, direction: 'back' });
+      paced = err instanceof ApiFailure && err.code === 'SIGN_UP_PACED';
       error = signInError(err);
-      // No answer is different from a rejected code. Only an explicit retry sends it again.
-      retry = err instanceof ApiFailure && err.status === 0;
+      // Keep the digits after a missed answer or a wait. Only a tap submits again.
+      retry = paced || (err instanceof ApiFailure && err.status === 0);
       if (retry) input?.blur();
       else {
         code = '';
@@ -137,7 +140,7 @@
         </strong>
       </p>
       {#if app.signInOptions?.signUp === 'invitations'}<p class="hint">{t('invitationCodeNote')}</p>{/if}
-      {#if !relayed && (app.signInOptions?.highLoad || app.codeWait)}
+      {#if !paced && !relayed && (app.signInOptions?.highLoad || app.codeWait)}
         <p class="hint" role="status">
           {app.signInOptions?.highLoad ? t('slowCode') : t('codeWaiting')}
           {#if app.codeWait > 300}{t('codeArrival', { time: formatMoment(app.codeSentAt + app.codeWait * 1000) })}
@@ -166,7 +169,7 @@
           <span class="box" class:filled={!!d} class:caret={focused && i === code.length && !busy}>{d}</span>
         {/each}
       </label>
-      {#if error}<p class="error" id="code-error" role="alert">{error}</p>{/if}
+      {#if error}<p class={paced ? 'hint' : 'error'} id="code-error" role={paced ? 'status' : 'alert'}>{error}</p>{/if}
       <button
         class="btn-primary submit"
         type="submit"
@@ -182,7 +185,7 @@
       <!-- Said once when a new code can be asked for, not every second of the countdown -->
       <span class="visually-hidden" aria-live="polite">{resendReady ? t('resendCode') : ''}</span>
       <button type="button" class="btn-plain link" onclick={() => router.back()}>{t('changeEmail')}</button>
-      {#if app.signInOptions?.google && (app.codeWait || app.signInOptions.highLoad)}
+      {#if !paced && app.signInOptions?.google && (app.codeWait || app.signInOptions.highLoad)}
         <button
           type="button"
           class="btn-text link"

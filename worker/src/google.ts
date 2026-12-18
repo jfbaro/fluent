@@ -27,10 +27,21 @@ const ISSUERS = new Set(['https://accounts.google.com', 'accounts.google.com']);
 /** Attempts one network can start in an hour */
 export const GOOGLE_STARTS_PER_NETWORK_HOUR = 30;
 
-type Outcome = 'signedIn' | 'cancelled' | 'unverified' | 'signUpClosed' | 'withoutInvitation' | 'blocked' | 'failed';
+type Outcome =
+  | 'limited'
+  | 'paced'
+  | 'signedIn'
+  | 'cancelled'
+  | 'unverified'
+  | 'signUpClosed'
+  | 'withoutInvitation'
+  | 'blocked'
+  | 'failed';
 
 /** Error codes the apps show for an attempt that did not sign in */
 const REFUSALS: Record<Exclude<Outcome, 'signedIn'>, { code: string; message: string }> = {
+  limited: { code: 'GOOGLE_LIMITED', message: 'Google is busy. Use an email code instead.' },
+  paced: { code: 'SIGN_UP_PACED', message: 'Try again in a minute.' },
   cancelled: { code: 'GOOGLE_CANCELLED', message: 'Google sign-in was cancelled.' },
   unverified: { code: 'GOOGLE_UNVERIFIED', message: 'Google has not confirmed this email address.' },
   withoutInvitation: { code: 'INVITATION_REQUIRED', message: 'An invitation is needed to join.' },
@@ -198,6 +209,7 @@ export async function verifiedEmail(
 
 /** What a Google sign-in for this account comes to: blocked accounts and new people while sign-up is paused are refused */
 function outcomeFor(account: Awaited<ReturnType<typeof accountFor>>): { outcome: Outcome; userId?: string } {
+  if (account === 'paced') return { outcome: 'paced' };
   if (account === 'invitation') return { outcome: 'withoutInvitation' };
   if (account === 'paused') return { outcome: 'signUpClosed' };
   if (!account) return { outcome: 'failed' };
@@ -239,8 +251,8 @@ export async function googleCallback(request: Request, env: Env, url: URL, ctx?:
   const code = devEmail ? `dev:${devEmail.trim().toLowerCase()}` : url.searchParams.get('code');
   let result: { outcome: Outcome; userId?: string };
   if (url.searchParams.get('error') === 'rate_limit_exceeded') {
-    later(Promise.all([signal(env, { google: 1 }, now), countEvent(env, 'google.limited', now)]));
-    result = { outcome: 'failed' };
+    later(signal(env, { google: 1 }, now));
+    result = { outcome: 'limited' };
   } else if (url.searchParams.get('error') || !code) result = { outcome: 'cancelled' };
   else {
     try {
@@ -257,7 +269,7 @@ export async function googleCallback(request: Request, env: Env, url: URL, ctx?:
   await env.DB.prepare(`UPDATE google_sign_ins SET outcome = ?, user_id = ? WHERE id = ?`)
     .bind(result.outcome, result.userId ?? null, state)
     .run();
-  later(countEvent(env, `google.${result.outcome}`, now));
+  if (result.outcome !== 'paced') later(countEvent(env, `google.${result.outcome}`, now));
   return backTo(url, attempt.return_to);
 }
 
@@ -292,6 +304,7 @@ export async function collectGoogle(request: Request, env: Env): Promise<Respons
   if (!taken.meta.changes) throw expired();
   if (row.outcome !== 'signedIn' || !row.user_id) {
     const refusal = REFUSALS[row.outcome === 'signedIn' ? 'failed' : row.outcome];
+    if (row.outcome === 'paced') throw new HttpError(429, refusal.code, refusal.message, 60);
     throw new HttpError(403, refusal.code, refusal.message);
   }
   const user = await env.DB.prepare(`SELECT id, email, role, status FROM users WHERE id = ?`)

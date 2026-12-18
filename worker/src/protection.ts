@@ -220,11 +220,12 @@ export interface SignUpSettings {
   /** What applies to email codes: sign-up needs emailed codes, so the admin-relay delivery mode is always invitation only */
   mode: SignUpMode;
   dailyCap: number;
+  signUpPace?: number;
 }
 
 export async function signUpSettings(env: Env): Promise<SignUpSettings> {
   const { results } = await env.DB.prepare(
-    `SELECT key, value FROM app_settings WHERE key IN ('signUp', 'signUpDailyCap')`
+    `SELECT key, value FROM app_settings WHERE key IN ('signUp', 'signUpDailyCap','signUpPace')`
   ).all<{ key: string; value: string }>();
   const values = Object.fromEntries(results.map((r) => [r.key, r.value]));
   // Before decision 0045 the admin could also choose 'invite', which turned new people away exactly like 'paused'.
@@ -235,9 +236,11 @@ export async function signUpSettings(env: Env): Promise<SignUpSettings> {
         ? 'paused'
         : 'open';
   const cap = Number(values.signUpDailyCap);
+  const pace = Number(values.signUpPace);
   return {
     chosen,
     mode: env.OTP_DELIVERY === 'admin-relay' ? 'invite' : chosen,
+    ...(pace > 0 && Number.isInteger(pace) ? { signUpPace: pace } : {}),
     dailyCap: Number.isInteger(cap) && cap >= 0 ? cap : 200
   };
 }

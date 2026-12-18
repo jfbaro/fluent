@@ -302,8 +302,8 @@ See the [journey inventory](../operations/test-coverage.md) for remaining device
 
 | Browser test file | Covers |
 | --- | --- |
-| `sign-in.spec.ts` | Open sign-up, codes (wrong, expired, used, resent), the human check, every limit including two addresses per browser, sign-up modes, blocking, signing out |
-| `google-sign-in.spec.ts` | Sign in with Google for a new and an existing account, cancelling, finishing in another browser view, paused sign-up, blocked accounts, the admin, the privacy policy |
+| `sign-in.spec.ts` | Open sign-up, codes (wrong, expired, used, resent), the human check, new account pacing, two addresses per browser, sign-up modes, blocking, signing out |
+| `google-sign-in.spec.ts` | Sign in with Google for a new and an existing account, a busy provider, cancelling, finishing in another browser view, paused sign-up, blocked accounts, the admin, the privacy policy |
 | `study.spec.ts` | Both faces, the turn by tap, button, key and swipe, both ratings by button, swipe and key, touch swipes that start on text, hints, Undo, hiding, failed saves, the two-minute return, end-of-session states |
 | `gestures.spec.ts` | Swipe layout and reset, the note for learners who used the four swipes, what each swipe did, edge swipe back on iPhone, haptics on iPhone and Android |
 | `library.spec.ts` | Order, filters, search, an expression's page, hiding and restoring, personal expressions, sharing with the editor |
