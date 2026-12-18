@@ -19,3 +19,6 @@ Reuse the signed-in session read and combine the first visit with the member's l
 Separate lookups pushed a full progress request above its query budget. Keep the public relay mode name
 `invite` for installed clients. Only `invitations` means a member code. Compare grant settings across both
 sites like the daily cap (0077).
+
+The eight new counters and their labels take Admin from 53.2 to 53.4 KB compressed. Allow 53.5 KB
+to distinguish refusals, exhausted seats and actual joins without opening individual accounts.
