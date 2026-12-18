@@ -4,7 +4,7 @@ How the code implements the specifications. Normative behaviour is in the
 [Cache, offline-first and release specification](cache-offline-release-spec.md) as amended by the
 [decisions](../decisions/README.md).
 
-See [invitations](invitations.md) for admission, reservations and the daily award.
+See [invitations](invitations.md) for admission, offline sharing, reservations, daily awards and Admin seat controls.
 
 ## Components
 
@@ -211,6 +211,7 @@ See the [journey inventory](../operations/test-coverage.md) for remaining device
 | `updates.spec.ts` | Partial updates, next-launch adoption, owner rollback, automatic rollback after two failed starts |
 | `admin.spec.ts` | Console sign-in, the sign-up red button and daily cap, people (block, invite, roles), catalog, releases |
 | `support.spec.ts` | Ko-fi webhook checks and privacy, the Support card, the Support line and its note in Settings |
+| `invitations.spec.ts` | Join by link or code, show and share saved codes offline, manage grants and seats in Admin |
 | `share.spec.ts` | Settings › About: Share Fluent and its copy fallback, Report an issue on GitHub; the one-time invitation after a strong day |
 | `accessibility.spec.ts` | axe-core WCAG 2.2 A and AA on every screen, sheet and guide, Day, Night and 320 pt, and the admin console |
 | `layout.spec.ts` | No sideways overflow on any screen at 320 pt or with 130% text |
