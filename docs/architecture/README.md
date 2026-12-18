@@ -290,6 +290,7 @@ Local browser tests with a new database ([0218](../decisions/0218-browser-start.
 
 ```text
 Worker starts → sign-in API available → first local release committed → GET / succeeds → first browser journey
+Local code request → Worker log → exact address match → code and language for the test
 ```
 
 Pull requests run the first five checks, security and smoke journeys in Chrome and Safari.

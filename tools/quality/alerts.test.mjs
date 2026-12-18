@@ -91,7 +91,7 @@ it('sends encrypted push despite Telegram failure and removes an expired subscri
   await send(device);
   const messages = [];
   vi.stubGlobal('fetch', async (url, init) => {
-    if (url.startsWith('https://api.telegram.org')) {
+    if (url === 'https://api.telegram.org/botfake/sendMessage') {
       messages.push(JSON.parse(init.body).text);
       if (messages.length === 1) throw new Error('offline');
       return new Response('{}');

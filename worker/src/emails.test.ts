@@ -66,22 +66,21 @@ describe('the sign-in email for mail apps that find codes (decision 0121)', () =
     es: /código de verificación/i,
     fr: /code de vérification/i
   };
-  /** What a reader sees: the HTML without its style block and tags (colours in it are digits too) */
-  const shown = (html: string) => html.replace(/<style[\s\S]*?<\/style>/, '').replace(/<[^>]+>/g, ' ');
-
   it('puts one verification code on its own line in both parts in every language (R238)', () => {
     for (const language of INTERFACE_LANGUAGES) {
       const code = '012345';
       const { subject, text, html } = signInEmail(language, code);
       const words = VERIFICATION[language]!;
       const body = html.split(/<body[^>]*>/)[1]!;
+      expect(body).not.toMatch(/<style\b/i);
+      const shown = body.split(/<[^>]+>/).join(' ');
       const label = text.split('\n')[0]!;
       expect(subject).toMatch(words);
       expect(label).toMatch(words);
       expect(text.startsWith(label + '\n\n' + code + '\n\n')).toBe(true);
-      expect(shown(body).trimStart().startsWith(label)).toBe(true);
+      expect(shown.trimStart().startsWith(label)).toBe(true);
       expect(body).toMatch(/<td class="code"[^>]*letter-spacing:[^>]*>\s+012345\s+<\/td>/);
-      for (const part of [subject, text, shown(body)]) {
+      for (const part of [subject, text, shown]) {
         expect(part.match(/\p{N}+/gu)).toEqual([code]);
       }
       expect(html + text).not.toMatch(
