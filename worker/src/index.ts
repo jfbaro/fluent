@@ -1,6 +1,6 @@
 import { attachRenewal } from './sessions.ts';
 export { LearnerStore } from './learner-store.ts';
-import { maintainStores, resetCheckAccount } from './store-client.ts';
+import { resetCheckAccount } from './store-client.ts';
 import { handleInvitations } from './invitations.ts';
 import { inspectInvitation } from './invitation-access.ts';
 /**
@@ -47,7 +47,8 @@ import { handleSubmissions } from './submissions.ts';
 import { receiveKofi } from './support.ts';
 import { receiveAttempt } from './issue-attempts.ts';
 import { receiveUsage } from './usage.ts';
-import { handleReminders, sendDueReminders } from './reminders.ts';
+import { maintenance } from './maintenance.ts';
+import { handleReminders } from './reminders.ts';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -168,7 +169,7 @@ async function route(request: Request, env: Env, ctx?: ExecutionContext): Promis
     out.headers.set('Service-Worker-Allowed', '/');
     return out;
   }
-  if (path === '/privacy' && (request.method === 'GET' || request.method === 'HEAD')) return privacyPage();
+  if (path === '/privacy' && (request.method === 'GET' || request.method === 'HEAD')) return privacyPage(request);
   if (path === '/admin' || path.startsWith('/admin/')) return serveAdmin(request, env, url);
   if (isObjectPath(path)) return serveObject(request, env, path);
   if (request.method !== 'GET' && request.method !== 'HEAD') return fail(405, 'METHOD_NOT_ALLOWED');
@@ -194,6 +195,6 @@ export default {
   },
 
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(sendDueReminders(env).then(() => maintainStores(env)));
+    ctx.waitUntil(maintenance(env, _controller.scheduledTime));
   }
 } satisfies ExportedHandler<Env>;

@@ -93,3 +93,17 @@ Each tap opens the GitHub form. A row confirms only the tap, even if the learner
 Look at the release and recent faults to investigate. A fault may be unrelated. A day with an
 anonymous count shows when the server received it and has no account or device details.
 Health shows the latest 100 rows in the selected period ([0150](../decisions/0150-issue-attempts.md)).
+
+## Daily cleanup
+
+Health shows the last finished run in UTC. Open the line to see how many
+usage rows, issue attempts, expired sessions and other records it removed.
+If no run has finished or the last one is over 48 hours old, check the ten-minute
+cron, Workers Logs for `cleanup`, D1 availability and migration 0013. Look at
+`cleanup_runs` for the start, slice count and last error. A failed slice retries
+from the remaining dates. Leave the source rows and totals in place.
+
+Usage, phone counts and exports with account details cover at most 30 days.
+The 90-day view also includes anonymous totals. Older release rows include
+fault counts without phone identities. An old release can therefore show a
+fault with zero recent phones. Return dates stay with the account (0236).

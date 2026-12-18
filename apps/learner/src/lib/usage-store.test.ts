@@ -130,20 +130,20 @@ describe('usage store', () => {
     ).toBe('signed-out');
   });
 
-  it('stops sending days unsent after 45 days, keeps them on the phone, and deletes them after 90', async () => {
+  it('stops sending days unsent after 30 days, keeps them on the phone, and deletes them after 90', async () => {
     const now = Date.now();
     await addDelta(ACCOUNT, delta(utcDay(now - 95 * DAY)));
-    await addDelta(ACCOUNT, delta(utcDay(now - 50 * DAY)));
-    await addDelta(ACCOUNT, delta(utcDay(now - 2 * DAY)));
+    await addDelta(ACCOUNT, delta(utcDay(now - 31 * DAY)));
+    await addDelta(ACCOUNT, delta(utcDay(now - 30 * DAY)));
     expect(await prune(ACCOUNT, now)).toBe(1);
     const all = await records(ACCOUNT);
-    expect(all.map((r) => r.day)).toEqual([utcDay(now - 50 * DAY), utcDay(now - 2 * DAY), utcDay(now)]);
+    expect(all.map((r) => r.day)).toEqual([utcDay(now - 31 * DAY), utcDay(now - 30 * DAY), utcDay(now)]);
     expect(all[0]?.localOnly).toBe(true);
     expect(all.find((r) => r.day === utcDay(now))?.data.counters['usage.droppedDays']).toBe(1);
     expect(await prune(ACCOUNT, now)).toBe(0);
     const api = server();
     await uploadIfDue({ accountId: ACCOUNT, now, fetchFn: api.fetchFn, online: true });
-    expect(api.bodies[0]?.days.map((d) => d.day)).toEqual([utcDay(now - 2 * DAY), utcDay(now)]);
+    expect(api.bodies[0]?.days.map((d) => d.day)).toEqual([utcDay(now - 30 * DAY), utcDay(now)]);
   });
 
   it('keeps collecting while sharing is off but never uploads what was recorded then', async () => {

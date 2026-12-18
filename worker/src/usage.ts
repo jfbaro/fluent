@@ -11,6 +11,7 @@
  * browser and system each day names are read here from the upload's User-Agent header.
  */
 import {
+  USAGE_KEEP_UNSENT_DAYS,
   HISTOGRAM_NAMES,
   USAGE_MAX_BODY_BYTES,
   USAGE_MAX_DAYS_PER_UPLOAD,
@@ -24,6 +25,7 @@ import {
   type UsageUploadResult
 } from '@fluent/shared/usage';
 import type { PlanReach, UsageReport, UsageSummary } from '@fluent/shared/api';
+import { plansOf, platformsOf, type Total } from './usage-totals.ts';
 import type { Env } from './env.ts';
 import { requireUser } from './auth.ts';
 import { exceededLimit } from './protection.ts';
@@ -65,7 +67,7 @@ export async function receiveUsage(request: Request, env: Env): Promise<Response
   // Days are UTC days (decision 0015). Device clocks drift; a day more than one day ahead of the server, or older
   // than the device keeps, is refused.
   const latest = utcDay(now + DAY_MS);
-  const earliest = utcDay(now - 60 * DAY_MS);
+  const earliest = utcDay(now - USAGE_KEEP_UNSENT_DAYS * DAY_MS);
   const accepted: UsageUploadResult['accepted'] = [];
   const statements: D1PreparedStatement[] = [];
   for (const entry of body.days as { day?: unknown; revision?: unknown; data?: unknown }[]) {
@@ -83,7 +85,7 @@ export async function receiveUsage(request: Request, env: Env): Promise<Response
     }
     statements.push(
       env.DB.prepare(
-        `INSERT INTO usage_days (user_id, install_id, day, revision, received_at, data) VALUES (?, ?, ?, ?, ?, ?)
+        `INSERT INTO usage_days (user_id, install_id, day, revision, received_at, data) SELECT ?1,?2,?3,?4,?5,?6 WHERE NOT EXISTS (SELECT 1 FROM usage_totals WHERE day=?3)
          ON CONFLICT (user_id, install_id, day) DO UPDATE SET revision = excluded.revision, received_at = excluded.received_at, data = excluded.data
          WHERE excluded.revision > usage_days.revision`
       ).bind(user.id, body.installId, data.day, revision, now, JSON.stringify(data))
@@ -108,14 +110,26 @@ export function periodOf(url: URL): { days: number; from: string } {
   return { days, from: utcDay(Date.now() - (days - 1) * DAY_MS) };
 }
 
-export async function rowsSince(env: Env, from: string): Promise<Row[]> {
-  const { results } = await env.DB.prepare(
-    `SELECT u.email, d.install_id, d.day, d.received_at, d.data FROM usage_days d JOIN users u ON u.id = d.user_id
-      WHERE d.day >= ? ORDER BY d.day`
-  )
-    .bind(from)
-    .all<Row>();
-  return results;
+const recentFrom = () => utcDay(Date.now() - (USAGE_KEEP_UNSENT_DAYS - 1) * DAY_MS);
+function rawSince(env: Env, from: string) {
+  return env.DB.prepare(
+    `SELECT u.email,d.install_id,d.day,d.received_at,d.data
+  FROM usage_days d JOIN users u ON u.id=d.user_id
+  WHERE d.day>=? AND NOT EXISTS (SELECT 1 FROM usage_totals t WHERE t.day=d.day) ORDER BY d.day`
+  ).bind(from);
+}
+
+/** One snapshot so a day cannot be counted twice or skipped during cleanup. */
+export async function rowsSince(env: Env, from: string) {
+  const [raw, archive] = await env.DB.batch([
+    rawSince(env, from),
+    env.DB.prepare('SELECT * FROM usage_totals WHERE day>=? ORDER BY day').bind(from)
+  ]);
+  return {
+    rows: raw!.results as unknown as Row[],
+    archive: archive!.results as unknown as Total[],
+    recent: recentFrom()
+  };
 }
 
 export function parse(row: Row): UsageDay | null {
@@ -151,29 +165,44 @@ export function planReach(day: UsageDay): PlanReach | null {
  * phones reported a session, all time (decision 0066)
  */
 async function learnerActivity(env: Env): Promise<LearnerActivity[]> {
-  const [users, days] = await Promise.all([
-    env.DB.prepare(
-      `SELECT id, email, status, created_at, last_seen_at FROM users WHERE role = 'learner' AND status != 'invited'`
-    ).all<{ id: string; email: string; status: string; created_at: number; last_seen_at: number | null }>(),
-    env.DB.prepare(
-      `SELECT DISTINCT user_id, day FROM usage_days WHERE json_extract(data, '$.counters."session.count"') > 0`
-    ).all<{ user_id: string; day: string }>()
-  ]);
-  const studied = new Map<string, string[]>();
-  for (const { user_id, day } of days.results)
-    (studied.get(user_id) ?? studied.set(user_id, []).get(user_id)!).push(day);
-  return users.results.map((u) => ({
-    email: u.email,
-    createdAt: u.created_at,
-    lastSeenAt: u.last_seen_at,
-    blocked: u.status === 'blocked',
-    studyDays: studied.get(u.id) ?? []
-  }));
+  const { results: users } = await env.DB.prepare(
+    `SELECT u.id,u.email,u.status,u.created_at,u.last_seen_at,
+   r.last_day,r.days,r.day1,r.day7,r.day30,
+   (SELECT json_group_array(DISTINCT d.day) FROM usage_days d WHERE d.user_id=u.id
+   AND NOT EXISTS(SELECT 1 FROM usage_totals t WHERE t.day=d.day)
+   AND json_extract(d.data,'$.counters."session.count"')>0) AS recent
+   FROM users u LEFT JOIN usage_returns r ON r.user_id=u.id
+   WHERE u.role='learner' AND u.status!='invited'`
+  ).all<{
+    id: string;
+    email: string;
+    status: string;
+    created_at: number;
+    last_seen_at: number | null;
+    last_day: string | null;
+    days: number | null;
+    day1: string | null;
+    day7: string | null;
+    day30: string | null;
+    recent: string;
+  }>();
+  return users.map((u) => {
+    const recent = JSON.parse(u.recent) as string[];
+    const dates = new Set([u.last_day, u.day1, u.day7, u.day30].filter((d): d is string => !!d));
+    return {
+      email: u.email,
+      createdAt: u.created_at,
+      lastSeenAt: u.last_seen_at,
+      blocked: u.status === 'blocked',
+      studyDays: [...dates, ...recent],
+      studyCount: (u.days ?? 0) + recent.length
+    };
+  });
 }
 
 export async function usageReport(env: Env, url: URL): Promise<Response> {
   const { days, from } = periodOf(url);
-  const [rows, activity] = await Promise.all([rowsSince(env, from), learnerActivity(env)]);
+  const [{ rows, archive, recent }, activity] = await Promise.all([rowsSince(env, from), learnerActivity(env)]);
   const now = Date.now();
   const totals = emptyDay(from);
   const plans: Record<PlanReach, number> = { finished: 0, most: 0, half: 0, some: 0, none: 0 };
@@ -202,6 +231,7 @@ export async function usageReport(env: Env, url: URL): Promise<Response> {
     d.activeMs += data.counters['session.activeMs'] ?? 0;
     d.reviews += reviews(data);
 
+    if (row.day < recent) continue;
     const l =
       learners.get(row.email) ??
       learners
@@ -214,6 +244,22 @@ export async function usageReport(env: Env, url: URL): Promise<Response> {
     latestByInstall.set(row.install_id, data); // rows are ordered by day, so the last one wins
   }
 
+  const older = archive.map((row) => {
+    const sum = emptyDay(row.day);
+    for (const [key, part] of platformsOf(row)) {
+      mergeDay(sum, part);
+      mergeDay(platforms.get(key) ?? platforms.set(key, emptyDay(from)).get(key)!, part);
+    }
+    mergeDay(totals, sum);
+    for (const [key, count] of plansOf(row)) plans[key] += count;
+    return {
+      day: row.day,
+      learners: row.learners,
+      sessions: sum.counters['session.count'] ?? 0,
+      activeMs: sum.counters['session.activeMs'] ?? 0,
+      reviews: reviews(sum)
+    };
+  });
   const tally = (pick: (d: UsageDay) => string | undefined) => {
     const out = new Map<string, number>();
     for (const d of latestByInstall.values()) {
@@ -243,13 +289,17 @@ export async function usageReport(env: Env, url: URL): Promise<Response> {
     installs: latestByInstall.size,
     totals: summary(totals),
     platforms: Object.fromEntries([...platforms].map(([p, d]) => [p, summary(d)])) as UsageReport['platforms'],
-    daily: [...daily].map(([day, d]) => ({
-      day,
-      learners: d.learners.size,
-      sessions: d.sessions,
-      activeMs: d.activeMs,
-      reviews: d.reviews
-    })),
+    daily: older
+      .concat(
+        [...daily].map(([day, d]) => ({
+          day,
+          learners: d.learners.size,
+          sessions: d.sessions,
+          activeMs: d.activeMs,
+          reviews: d.reviews
+        }))
+      )
+      .sort((a, b) => a.day.localeCompare(b.day)),
     learners: [...learners]
       .map(([email, l]) => ({
         email,
@@ -277,8 +327,9 @@ export async function usageReport(env: Env, url: URL): Promise<Response> {
 }
 
 export async function usageExport(env: Env, url: URL): Promise<Response> {
-  const { days, from } = periodOf(url);
-  const rows = await rowsSince(env, from);
+  const days = Math.min(periodOf(url).days, USAGE_KEEP_UNSENT_DAYS);
+  const from = utcDay(Date.now() - (days - 1) * DAY_MS);
+  const { results: rows } = await rawSince(env, from).all<Row>();
   const out = rows.map((r) => ({
     email: r.email,
     installId: r.install_id,

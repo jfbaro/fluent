@@ -29,7 +29,6 @@ import {
   limitsApply,
   newBrowserKey,
   signUpSettings,
-  tidy,
   verifyHumanCheck,
   type Limit
 } from './protection.ts';
@@ -169,7 +168,6 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
       browserWait.retryAfter
     );
   }
-  if (Math.random() < 0.02) later(tidy(env, now));
 
   // Who gets a code. The answer to the browser is the same either way, so it cannot be used to learn
   // whether an address has an account, is blocked, or arrived while sign-up was closed.

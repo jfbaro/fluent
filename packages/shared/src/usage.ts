@@ -12,7 +12,7 @@ export const USAGE_SCHEMA = 1;
 /** Upload cadence and local retention */
 export const USAGE_UPLOAD_INTERVAL_MS = 24 * 60 * 60 * 1000;
 /** A day not uploaded within this many days is no longer sent (it stays on the phone) */
-export const USAGE_KEEP_UNSENT_DAYS = 45;
+export const USAGE_KEEP_UNSENT_DAYS = 30;
 /** Every day, sent or not, stays on the phone this long for the learner profile */
 export const USAGE_KEEP_LOCAL_DAYS = 90;
 export const USAGE_MAX_DAYS_PER_UPLOAD = 14;

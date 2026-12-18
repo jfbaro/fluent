@@ -251,21 +251,4 @@ export async function countEvent(env: Env, event: string, now = Date.now()): Pro
     .run();
 }
 
-/** Removes expired limit windows, finished codes and old counters. Runs now and then, after a response. */
-export async function tidy(env: Env, now = Date.now()): Promise<void> {
-  await env.DB.batch([
-    env.DB.prepare(`DELETE FROM rate_limits WHERE window_start < ?`).bind(now - 3 * DAY_MS),
-    env.DB.prepare(`DELETE FROM otp_challenges WHERE expires_at < ?`).bind(now - DAY_MS),
-    env.DB.prepare(`DELETE FROM google_sign_ins WHERE expires_at < ?`).bind(now - DAY_MS),
-    env.DB.prepare(`UPDATE invitation_uses SET network_mac=NULL WHERE network_mac IS NOT NULL AND used_at<?`).bind(
-      now - 3600000
-    ),
-    env.DB.prepare(`DELETE FROM invitations WHERE seats_taken=0 AND (expires_at<? OR cancelled_at<?)`).bind(
-      now - 90 * DAY_MS,
-      now - 90 * DAY_MS
-    ),
-    env.DB.prepare(`DELETE FROM security_days WHERE day < ?`).bind(utcDay(now - 90 * DAY_MS))
-  ]);
-}
-
 export const DAY = DAY_MS;

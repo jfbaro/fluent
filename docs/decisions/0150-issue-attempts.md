@@ -17,7 +17,7 @@ still handles ordinary request headers. The privacy page and the switch explain 
 
 **Delivery and cost.** Save locally before GitHub opens. Retry on connection, launch, return or the
 hourly usage check. A repeated key counts once. Switching off removes details from waiting attempts.
-One indexed D1 row per tap, cleaned up on the next report after 90 days. Deleting the account
+One indexed D1 row per tap, now cleaned up after three calendar months (0236). Deleting the account
 deletes its linked reports. An offline tap can arrive late. A page closed immediately may miss
 the recent faults, and a full phone can refuse to store the tap.
 

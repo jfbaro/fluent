@@ -17,6 +17,8 @@ import {
 } from '@fluent/shared/api';
 import type { Env } from './env.ts';
 import { json } from './http.ts';
+import { cleanupStatus } from './cleanup.ts';
+import type { PastFault } from './usage-totals.ts';
 import { recentAttempts } from './issue-attempts.ts';
 import { diagnosticsOn, parse, periodOf, rowsSince } from './usage.ts';
 
@@ -116,7 +118,8 @@ function row(key: string, t: Tally): HealthRow {
  * everything else counts for the release the phone reported that day.
  */
 export function buildHealth(
-  days: { install: string; data: UsageDay }[]
+  days: { install: string; data: UsageDay }[],
+  older: PastFault[] = []
 ): Omit<HealthReport, 'days' | 'from' | 'diagnostics' | 'attempts'> {
   const releases = new Map<number, Tally>();
   const platforms = new Map<string, Tally>();
@@ -171,6 +174,8 @@ export function buildHealth(
     }
   }
 
+  // Older days keep only fault counts per release. Never invent device ids.
+  for (const fault of older) of(releases, fault.generation).problems[PROBLEM_OF[fault.kind]] += fault.count;
   const storage: HealthReport['storage'] = {
     phones: latest.size,
     nearlyFull: 0,
@@ -205,14 +210,25 @@ export function buildHealth(
 
 export async function healthReport(env: Env, url: URL): Promise<Response> {
   const { days, from } = periodOf(url);
-  const [rows, diagnostics, attempts] = await Promise.all([
+  const [{ rows, archive, recent }, diagnostics, attempts, cleanup] = await Promise.all([
     rowsSince(env, from),
     diagnosticsOn(env),
-    recentAttempts(env, from)
+    recentAttempts(env, from),
+    cleanupStatus(env)
   ]);
-  const parsed = rows.flatMap((r) => {
-    const data = parse(r);
-    return data ? [{ install: r.install_id, data }] : [];
-  });
-  return json({ days, from, diagnostics, attempts, ...buildHealth(parsed) } satisfies HealthReport);
+  const parsed = rows
+    .filter((r) => r.day >= recent)
+    .flatMap((r) => {
+      const data = parse(r);
+      return data ? [{ install: r.install_id, data }] : [];
+    });
+  const older = archive.flatMap((r) => JSON.parse(r.faults) as PastFault[]);
+  for (const row of rows)
+    if (row.day < recent) {
+      const day = parse(row);
+      if (day)
+        for (const f of day.faults ?? [])
+          older.push({ generation: f.generation || generationOf(day.context.release), kind: f.kind, count: f.count });
+    }
+  return json({ days, from, diagnostics, attempts, cleanup, ...buildHealth(parsed, older) } satisfies HealthReport);
 }

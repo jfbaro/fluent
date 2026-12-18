@@ -16,3 +16,12 @@ export function utcWeek(ms = Date.now()): string {
   const sinceMonday = (new Date(ms).getUTCDay() + 6) % 7;
   return utcDay(ms - sinceMonday * DAY_MS);
 }
+
+/** Subtract calendar months in UTC, keeping the time and clamping to the month's final day. */
+export function monthsBefore(ms: number, months: number): number {
+  const date = new Date(ms);
+  const day = date.getUTCDate();
+  date.setUTCMonth(date.getUTCMonth() - months + 1, 0);
+  date.setUTCDate(Math.min(day, date.getUTCDate()));
+  return date.getTime();
+}

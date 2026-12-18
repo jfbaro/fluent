@@ -1,5 +1,5 @@
 import type { IssueAttempt, IssueDetails } from '@fluent/shared/api';
-import { DAY_MS, utcDay } from '@fluent/shared/time';
+import { DAY_MS, monthsBefore, utcDay } from '@fluent/shared/time';
 import { emptyDay, sanitizeDay } from '@fluent/shared/usage';
 import { browserAndSystem } from '@fluent/shared/user-agent';
 import { requireUser } from './auth.ts';
@@ -36,7 +36,7 @@ export async function receiveAttempt(request: Request, env: Env): Promise<Respon
     if (
       typeof at !== 'number' ||
       !Number.isSafeInteger(at) ||
-      at < now - 90 * DAY_MS ||
+      at < monthsBefore(now, 3) ||
       at > now + DAY_MS ||
       !details ||
       typeof details !== 'object'
@@ -46,12 +46,11 @@ export async function receiveAttempt(request: Request, env: Env): Promise<Respon
     time = at;
     data = JSON.stringify(issueDetails(details, request.headers.get('User-Agent') ?? '', await diagnosticsOn(env)));
   }
-  await env.DB.batch([
-    env.DB.prepare('DELETE FROM issue_attempts WHERE attempted_at < ?').bind(now - 90 * DAY_MS),
-    env.DB.prepare(
-      'INSERT INTO issue_attempts (id,attempted_at,user_id,details) VALUES (?,?,?,?) ON CONFLICT(id) DO NOTHING'
-    ).bind(id, time, userId, data)
-  ]);
+  await env.DB.prepare(
+    'INSERT INTO issue_attempts (id,attempted_at,user_id,details) VALUES (?,?,?,?) ON CONFLICT(id) DO NOTHING'
+  )
+    .bind(id, time, userId, data)
+    .run();
   return json({ accepted: true });
 }
 
@@ -62,7 +61,7 @@ export async function recentAttempts(env: Env, from: string): Promise<IssueAttem
     GROUP BY a.attempted_at, CASE WHEN a.user_id IS NOT NULL THEN a.id END
     ORDER BY a.attempted_at DESC LIMIT 100`
   )
-    .bind(Date.parse(from))
+    .bind(Math.max(Date.parse(from), monthsBefore(Date.now(), 3)))
     .all<{ at: number; email: string | null; details: string | null; total: number }>();
   return results.map((r) => ({ ...r, details: r.details ? JSON.parse(r.details) : null }));
 }

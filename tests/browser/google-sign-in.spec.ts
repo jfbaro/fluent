@@ -302,3 +302,25 @@ test('the Google button keeps its own Day and Night colours and a local mark on 
     await expect(page.locator('.to-email')).toBeVisible();
   }
 });
+
+test('privacy explains retention in the chosen language at 200% text', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const [lang, retention] of [
+    ['en', 'three calendar months'],
+    ['pt-BR', 'três meses'],
+    ['es', 'tres meses'],
+    ['fr', 'trois mois']
+  ] as const) {
+    const reply = await page.goto('/privacy?lang=' + lang);
+    expect(reply?.headers()['content-language']).toBe(lang);
+    await expect(page.locator('html')).toHaveAttribute('lang', lang);
+    await expect(page.locator('main')).toContainText(retention);
+    await expect(page.locator('main')).toContainText('35');
+    expect(
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%';
+        return document.documentElement.scrollWidth;
+      })
+    ).toBe(320);
+  }
+});

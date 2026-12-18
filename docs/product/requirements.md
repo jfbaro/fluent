@@ -343,6 +343,8 @@ Copy key button and QR code
   [0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)): daily counts of sessions, ratings,
   gestures, audio, screens, choices changed in Settings, how far the day's plan got, Listen use, speed, tap response
   and error counts, stored on the phone while offline and uploaded about once every 24 hours. Never which card, card text, notes or answers. Settings › Account & data switches them off.
+  The upload window is 30 days. Scheduled cleanup closes days older than 31 days after a safety interval.
+  Anonymous totals last 13 months. Attempts to report an issue expire after three calendar months (0236).
 
 ## Link previews ([0211](../decisions/0211-share-fluent.md))
 

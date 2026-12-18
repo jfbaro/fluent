@@ -220,7 +220,8 @@ record that names the one it supersedes.
 | [0230](0230-usage-labels.md) | Count every installation once under the name shown in Usage | Accepted |
 | [0231](0231-admin-phone-controls.md) | Let Admin controls grow with text and keep the selected tab in reach | Accepted |
 | [0232](0232-admin-tables.md) | Keep actions with records and make every column reachable on a phone | Accepted |
-| [0140](0140-data-kept-for-a-set-time-and-cleaned-every-night.md) | Retention and repeatable cleanup | Accepted in part, amended by 0233 |
+| [0140](0140-data-kept-for-a-set-time-and-cleaned-every-night.md) | Retention and repeatable cleanup | Accepted, implemented by 0233 to 0236 |
 | [0233](0233-phone-checkpoints.md) | A phone builds a checkpoint in parts | Accepted |
 | [0234](0234-learner-store.md) | Verify the move to a per-account SQLite store | Accepted |
 | [0235](0235-session-routing.md) | Validate and revoke sessions in the learner store | Accepted |
+| [0236](0236-daily-cleanup.md) | Close each usage day once | Accepted |
