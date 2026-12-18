@@ -148,7 +148,7 @@ npm run test:crowd -- 50
 npm run test:crowd -- 1k
 ```
 
-`50` takes about two and a half minutes, `1k` about TBD minutes on four cores.
+`50` takes about one and a half minutes, `1k` about eight minutes on four cores.
 The run uses a fixed seed, so the same commit draws the same learners and
 actions. The order of requests still varies with timing.
 
