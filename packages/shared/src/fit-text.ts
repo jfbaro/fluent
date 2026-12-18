@@ -62,15 +62,52 @@ export function wholeWords(text: string): string {
   );
 }
 
-function keepWords(node: Node): void {
+// Only reading text and headings need the extra measurement. A long word can exceed
+// even the usual minimum at large system sizes (0224). Never resize an input or code.
+const PROSE = 'p,h1,h2,h3,h4,.body,.caption,.whole-words';
+
+function fitWords(nodes: Iterable<HTMLElement>): void {
+  const blocks = [...nodes].filter((el) => el.isConnected && !el.classList.contains('visually-hidden'));
+  for (const el of blocks) {
+    el.removeAttribute('data-tight');
+    el.style.removeProperty('--word-size');
+    el.setAttribute('data-measure-words', '');
+  }
+  // Measure in batches. Try the display tracking before changing the type size.
+  const overflow = blocks.filter((el) => el.clientWidth && el.scrollWidth > el.clientWidth);
+  for (const el of overflow) el.setAttribute('data-tight', '');
+  for (const el of overflow) {
+    if (el.scrollWidth <= el.clientWidth) continue;
+    const size = parseFloat(getComputedStyle(el).fontSize);
+    el.setAttribute('data-tight', 'fit');
+    const scale = largestFit(Math.min(1, 12 / size), 1, (n) => {
+      el.style.setProperty('--word-size', size * n + 'px');
+      return el.scrollWidth <= el.clientWidth;
+    });
+    if (scale === null) {
+      el.removeAttribute('data-tight');
+      el.style.removeProperty('--word-size');
+    } else el.style.setProperty('--word-size', size * scale + 'px');
+  }
+  for (const el of blocks) el.removeAttribute('data-measure-words');
+}
+
+function keepWords(node: Node, prose?: Set<HTMLElement>): void {
   if (node.nodeType === Node.TEXT_NODE) {
     const text = node as Text;
-    if (!/[-‐]/.test(text.data) || text.parentElement?.closest('code,pre,textarea,[contenteditable],.part')) return;
+    const parent = text.parentElement;
+    if (!text.data.trim() && !parent?.hasAttribute('data-tight')) return;
+    if (!parent || parent.closest('code,pre,textarea,[contenteditable],.part')) return;
+    if (prose) {
+      const block = parent.closest<HTMLElement>(PROSE);
+      if (block) prose.add(block);
+    }
+    if (!/[-‐]/.test(text.data)) return;
     const shown = wholeWords(text.data);
     if (shown !== text.data) text.data = shown;
   } else if (node.nodeType === Node.ELEMENT_NODE) {
     const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
-    for (let child = walker.nextNode(); child; child = walker.nextNode()) keepWords(child);
+    for (let child = walker.nextNode(); child; child = walker.nextNode()) keepWords(child, prose);
   }
 }
 
@@ -78,14 +115,20 @@ function keepWords(node: Node): void {
  * Observe only added or changed text, never layout, attributes or motion. */
 export function watchWords(root: HTMLElement): void {
   new MutationObserver((changes) => {
+    const prose = new Set<HTMLElement>();
     for (const change of changes) {
-      if (change.type === 'characterData') keepWords(change.target);
-      else for (const added of change.addedNodes) keepWords(added);
+      if (change.type === 'characterData') keepWords(change.target, prose);
+      else for (const added of change.addedNodes) keepWords(added, prose);
     }
+    if (prose.size) fitWords(prose);
   }).observe(root, { subtree: true, childList: true, characterData: true });
 }
 
 function measure(node: HTMLElement, options: FitTextOptions): void {
+  if (node.hasAttribute('data-tight')) {
+    node.removeAttribute('data-tight');
+    node.style.removeProperty('--word-size');
+  }
   keepWords(node);
   const parts = options.parts ? [...node.querySelectorAll<HTMLElement>(options.parts)] : [node];
   const set = (scale: number, wrapped: boolean) => {
@@ -102,6 +145,7 @@ function measure(node: HTMLElement, options: FitTextOptions): void {
   if (single !== null) return set(single, false);
   const wrapped = largestFit(options.wrapMin ?? options.min, options.min, fitsAt(true));
   set(wrapped ?? options.wrapMin ?? options.min, true);
+  if (node.classList.contains('whole-words')) fitWords([node]);
 }
 
 /** Every fitted element on screen, measured again together when the window, text size or fonts change */
@@ -120,6 +164,7 @@ function measurePage(): void {
 
 function measureAll(): void {
   for (const [node, options] of fitted) measure(node, options);
+  fitWords(document.querySelectorAll<HTMLElement>(PROSE));
 }
 
 function watch(): void {

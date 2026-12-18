@@ -36,6 +36,9 @@ The proposed browser suite lists 472 in each engine across 23 files. Expect 472 
 | Usage and failures | usage (12). Consent, daily counters, upload, faults, return from background and Admin visibility | Real page termination remains a Chrome control |
 | Cross-cutting | layout (45), accessibility (9). Four languages, small phones, text size, whole words, tap areas, keyboard, focus, motion, contrast, axe and sheets | Axe samples Day at 320 and 390, Night at 390. It did not cross every language with both themes and 320, 390 and 440 pt |
 
+R176 checks every catalog word across the source and all translations, plus the four dictionaries.
+R240 covers the narrowest phone at double type with long examples in every language.
+
 ## Admin
 
 Admin is online and in English. Learner language and appearance settings do not translate it. The 24 admin cases plus usage, share and accessibility cover these flows. Test the real Admin layout in both browser colour schemes and at phone widths, as well as the existing desktop checks. Offline, check that stale figures are not presented as live confirmations.

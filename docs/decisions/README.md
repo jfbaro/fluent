@@ -73,6 +73,7 @@ record that names the one it supersedes.
 | [0059](0059-card-turns-both-ways.md) | The card turns both ways and rates from either face: up is Know it by heart, Coin animations and Play automatically switches | Accepted, amended by 0070, 0072 and 0129; its front-turn amendment superseded by 0096; Coin animations switch taken away by 0100; the coin turn kept by 0127 |
 | [0219](0219-invitation-headings.md) | Keep sign-in and invitation headings readable on small screens | Accepted |
 | [0060](0060-words-stay-whole.md) | Words stay whole: a word that does not fit moves to the next line, no hyphen is ever added, and an expression gets smaller before a word breaks | Accepted, amended by 0159 |
+| [0224](0224-fit-long-words.md) | Fit the longest word on a narrow phone | Accepted |
 | [0159](0159-whole-compounds.md) | Hyphenated compounds stay together, even at larger text sizes | Accepted |
 | [0061](0061-quick-pull-requests-full-tests-before-a-release.md) | A pull request runs quick checks and the smoke journeys (about 5 minutes); every journey runs on `main`, for offline and release code, and must be green before a release | Accepted, amended by 0063 |
 | [0218](0218-browser-start.md) | Start browser journeys when the learner page is available | Accepted |

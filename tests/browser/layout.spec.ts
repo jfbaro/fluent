@@ -830,7 +830,13 @@ test(
         await fetch(document.querySelector<HTMLMetaElement>('meta[name=fluent-release-manifest]')!.content)
       ).json();
       const catalog = await (await fetch(manifest.content.catalog)).json();
-      const expressions = (catalog.cards as { t: string }[]).map((c) => c.t);
+      const expressions = (catalog.cards as { t: string; m: string; x: string }[]).flatMap((c) => [c.t, c.m, c.x]);
+      for (const language of ['pt-BR', 'es', 'fr']) {
+        const shard = await (await fetch(manifest.content.locales[language])).json();
+        const translations = Object.values(shard.entries) as [string, string][];
+        if (translations.length !== catalog.cards.length) throw new Error('Incomplete catalog for ' + language);
+        expressions.push(...translations.flat());
+      }
       const probe = document.createElement('div');
       probe.style.cssText = 'position:fixed;visibility:hidden;width:260px;font:20px monospace;top:0';
       document.querySelector('#app')!.append(probe);
@@ -853,16 +859,47 @@ test(
         r.setStart(row.firstChild!, 2);
         r.setEnd(row.firstChild!, row.textContent!.length);
         const rects = Array.from(r.getClientRects());
-        if (
-          new Set(rects.map((b) => Math.round(b.top))).size > 1 &&
-          rects.reduce((sum, b) => sum + b.width, 0) <= row.clientWidth
-        )
+        if (new Set(rects.map((b) => Math.round(b.top))).size > 1 || row.scrollWidth > row.clientWidth)
           bad.push(row.textContent!);
       }
       probe.remove();
       return bad.slice(0, 10);
     }, strings);
     expect(failures).toEqual([]);
+  }
+);
+
+test(
+  'long catalog words still fit a whole line at double text size (R240)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/library/en-c8c1d055705f8a95');
+    const hero = page.locator('h1.hero');
+    await expect(hero).toContainText('back‑of‑the‑envelope');
+    await page.evaluate(() => (document.documentElement.style.fontSize = '32px'));
+    await settled(page);
+    expect(await splitWords(page, 'h1.hero')).toEqual([]);
+    expect(await hero.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.evaluate(() => {
+      for (const word of [
+        'temperature-controlled',
+        'mercadoria-ao-operador',
+        'desproporcionadamente',
+        'décrochage-raccrochage'
+      ]) {
+        const p = document.createElement('p');
+        p.className = 'reading-test';
+        p.style.cssText = 'position:fixed;top:0;width:200px;font-size:2rem';
+        p.textContent = 'a ' + word;
+        document.querySelector('#app')!.append(p);
+      }
+    });
+    await settled(page);
+    expect(await splitWords(page, '.reading-test')).toEqual([]);
+    expect(
+      await page.locator('.reading-test').evaluateAll((nodes) => nodes.every((el) => el.scrollWidth <= el.clientWidth))
+    ).toBe(true);
   }
 );
 
