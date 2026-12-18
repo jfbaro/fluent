@@ -103,6 +103,29 @@ for (const [scheme, width] of [
   });
 }
 
+test(
+  'a keyboard can scroll Offline downloads after the last button disappears (R265)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/settings/downloads');
+    const complete = page.locator('p.state');
+    const start = page.locator('.screen .btn-primary');
+    await expect(start.or(complete)).toBeVisible();
+    if (await start.isVisible()) await start.click();
+    await expect(complete).toBeVisible({ timeout: 20000 });
+    const scroll = page.locator('.screen .scroll');
+    await scroll.evaluate((node) => (node.scrollTop = 0));
+    expect(await violations(page)).toEqual([]);
+    await expect(scroll).toHaveAccessibleName('Offline downloads');
+    await page.getByRole('heading', { name: 'Offline downloads' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(scroll).toBeFocused();
+    await page.keyboard.press('PageDown');
+    await expect.poll(() => scroll.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+  }
+);
+
 test('Translation assistance: Explanations with the switch on, and the back of a card in English and translated, Day and Night (decision 0118)', async ({
   learner: { page }
 }) => {

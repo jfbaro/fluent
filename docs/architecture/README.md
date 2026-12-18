@@ -36,7 +36,7 @@ flowchart LR
 | `tools/design` | App icon PNGs from the SVG sources, and the admin's copies; the Pix QR code | Developer machine |
 | `tests` | Browser tests (`browser/`), shared helpers (`support/`) and frame timing (`perf/`) against a local Worker | Developer machine and CI |
 
-## AS-IS reading position and keyboard focus (0227, 0228)
+## AS-IS reading position and keyboard focus (0227, 0228, 0256)
 
 ```mermaid
 flowchart LR
@@ -45,6 +45,8 @@ flowchart LR
   Settings[Settings opens] --> Title[Update page title]
   Title -->|Already inside| Row[Keep chosen control]
   Title -->|Outside| Back[Heading or saved row]
+  Downloads[Tab on Offline downloads] -->|Files pending| Controls[Download controls]
+  Downloads -->|Complete| Region[Named scroll area]
 ```
 
 ## AS-IS text fitting (0224)

@@ -40,7 +40,9 @@
       </button>{/snippet}
   </TopBar>
   <div class="surface">
-    <div class="scroll">
+    <!-- The completed screen has no controls inside the scroll area (0256). -->
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+    <div class="scroll" role="region" aria-label={t('offlineDownloads')} tabindex={complete ? 0 : undefined}>
       <div class="smart">
         <span class="dl"><Icon name="download" size={30} /></span>
         <div class="smart-head">
