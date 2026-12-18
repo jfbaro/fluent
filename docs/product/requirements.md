@@ -53,6 +53,8 @@ This document says what Fluent does today and the bar it must meet. Choices made
 
 ## Sign-in
 
+The code screen stays in Fluent for every provider. Switch to your mail app to read the code ([0221](../decisions/0221-code-screen.md)).
+
 Sign in leads with Continue with Google; a code is the text button under it, named after where the code comes from
 ([0076](../decisions/0076-sign-in-says-where-the-code-comes-from.md)). Where an administrator relays codes, they are
 by invitation only: the screens say the person who invited you gives the code, and send everyone else back to Google.

@@ -10,7 +10,6 @@ export type RouteName =
   | 'sign-in'
   | 'sign-in-email'
   | 'sign-in-code'
-  | 'sign-in-mail-test'
   | 'sign-in-google'
   | 'library'
   | 'expression'
@@ -49,7 +48,6 @@ const TABLE: [RegExp, RouteName][] = [
   [/^\/sign-in$/, 'sign-in'],
   [/^\/sign-in\/email$/, 'sign-in-email'],
   [/^\/sign-in\/code$/, 'sign-in-code'],
-  [/^\/sign-in\/mail-test$/, 'sign-in-mail-test'],
   [/^\/sign-in\/google$/, 'sign-in-google'],
   [/^\/library$/, 'library'],
   [/^\/library\/new$/, 'add'],

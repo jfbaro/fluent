@@ -4,6 +4,8 @@ Audit of main `a2abcd9` on 17 December 2026. [The reference run](https://github.
 
 ## Changes to validate together
 
+The provider shortcuts and staging link experiment have been retired. R135 in `sign-in.spec.ts` covers the same code form on five domains (0221).
+
 In `data.spec.ts`, R236 opens an installed library with the old `mine` store offline. It checks
 the first card, the saved rating, the private expression and note, and the empty submission outbox.
 

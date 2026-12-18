@@ -6,6 +6,16 @@ How the code implements the specifications. Normative behaviour is in the
 
 See [invitations](invitations.md) for admission, offline sharing, reservations, daily awards and Admin seat controls.
 
+## AS-IS sign-in (0221)
+
+```mermaid
+flowchart LR
+  SignIn[Sign in] --> Google[Continue with Google] --> Account
+  SignIn --> Email[Email address] --> Code[Code field in Fluent]
+  Code -->|Verify| Account[Same account]
+  Code -->|Resend| EmailService[Email delivery]
+```
+
 ## Components
 
 | Folder | What it is | Runs on |

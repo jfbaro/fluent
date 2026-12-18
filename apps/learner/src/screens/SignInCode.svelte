@@ -7,7 +7,6 @@
   import { toast } from '../components/Toast.svelte';
   import { ApiFailure } from '../lib/api.ts';
   import { app } from '../lib/app.svelte.ts';
-  import { mailboxFor } from '../lib/mailbox.ts';
   import { t } from '../lib/i18n.svelte.ts';
   import { aboveKeyboard } from '../lib/sign-in-keyboard.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -17,8 +16,6 @@
   let code = $state('');
   /** An administrator relays codes (decision 0076): the person who invited you gives it, no email comes */
   const relayed = $derived(app.signInOptions?.signUp === 'invite');
-  /** The learner's mailbox, when the code is emailed and the address is on a provider we know (decision 0124) */
-  const mailbox = $derived(relayed || !app.signInOptions?.emailsCodes ? null : mailboxFor(app.pendingEmail));
   let busy = $state(false);
   let focused = $state(false);
   let error = $state('');
@@ -132,11 +129,6 @@
           <EmailAddress address={app.pendingEmail} />
         </strong>
       </p>
-      {#if mailbox}
-        <a class="btn-secondary mailbox" href={mailbox.url} target="_blank" rel="noopener noreferrer">
-          <Icon name="mail" size={22} />{t('openMailbox', { name: mailbox.name })}
-        </a>
-      {/if}
       {#if app.signInOptions?.signUp === 'invitations'}<p class="hint">{t('invitationCodeNote')}</p>{/if}
       <label class="boxes" aria-label={t('codeLabel')}>
         <input
@@ -176,12 +168,6 @@
       <!-- Said once when a new code can be asked for, not every second of the countdown -->
       <span class="visually-hidden" aria-live="polite">{resendReady ? t('resendCode') : ''}</span>
       <button type="button" class="btn-plain link" onclick={() => router.back()}>{t('changeEmail')}</button>
-      {#if app.signInOptions?.mailTest}
-        <!-- Staging only (decision 0124): the page that tries Gmail's links before one is chosen -->
-        <button type="button" class="btn-plain link" onclick={() => router.go('/sign-in/mail-test')}>
-          {t('mailTestLink')}
-        </button>
-      {/if}
       <!-- A new address gets no code while sign-up is paused, or while codes are relayed by invitation, and the answer
            cannot say so (decision 0014); the screen says why a code may not come, and where else to go (R72) -->
       {#if app.signInOptions?.signUp === 'paused'}<p class="note">{t('signUpPausedCodeNote')}</p>
@@ -199,10 +185,6 @@
   .screen-lead strong {
     color: var(--ink);
     font-weight: 700;
-  }
-  .mailbox {
-    margin: -8px 0 26px;
-    text-decoration: none;
   }
   .boxes {
     position: relative;

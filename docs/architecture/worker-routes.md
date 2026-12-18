@@ -13,7 +13,7 @@ or invalid UTF-8 in JSON returns 400.
 | GET | `/content/*`, `/releases/*` | Public | Immutable catalog text and release manifests, so a phone whose session ended still updates (decision 0113) |
 | GET | `/audio/*` | Signed in | Immutable clips (single byte ranges) |
 | GET | `/admin/*` | Public shell | Admin PWA; every admin API call requires the admin role |
-| GET | `/api/v1/auth/options` | Public | Sign-up mode, the human check's site key (decision 0014) whether codes are emailed, and on staging only the sender for the Gmail link test (decision 0124) |
+| GET | `/api/v1/auth/options` | Public | Sign-up mode, the human check, Google availability and temporary Admin code access (0221) |
 | POST | `/api/v1/auth/invitation` | Public, rate limited | Status of a twelve-digit code. Email request and Google start take optional `invitation` digits. |
 | GET, POST, DELETE | `/api/v1/invitations` | Member | List own invitations by cursor, create one or cancel by appending its ID |
 | GET, POST, PATCH, DELETE | `/api/v1/admin/invitations` | Admin | List or create the sender's invitations. Append the ID to end one or raise a group’s seat count by one, up to 50. PATCH requires the new total. |
