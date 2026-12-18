@@ -185,6 +185,7 @@ record that names the one it supersedes.
 | [0144](0144-listen-shows-its-choices-on-first-use-only.md) | Listen's four choices show on its first screen until a pass has played; afterwards the screen shows where it stopped, Continue and Start from the beginning, and a top-bar icon opens Settings › Listen | Accepted, amended by 0158 |
 | [0212](0212-invitation-rules.md) | Count days on one member row and apply the current rules to future grants | Accepted |
 | [0213](0213-joining-by-invitation.md) | Join before installing on the Home Screen | Accepted |
+| [0214](0214-member-invitations.md) | Keep waiting invitations on the member’s phone | Accepted |
 | [0157](0157-fluent-can-be-by-invitation.md) | Members can invite someone and admins can offer seats | Accepted as amended by 0212 |
 | [0158](0158-listen-value-menus.md) | Speed and Time to think open small menus beside their controls | Accepted |
 | [0209](0209-listen-values-only.md) | Only values in the Listen menus | Accepted |

@@ -279,6 +279,8 @@
   {:else if r.name === 'pronunciation'}<Pronunciation />
   {:else if r.name === 'downloads'}<Downloads />
   {:else if r.name === 'account'}<Account />
+  {:else if r.name === 'invitations'}{#await import('./screens/Invitations.svelte') then m}<m.default
+      />{:catch}{@render couldNotOpen()}{/await}
   {:else if r.name === 'about'}{#await About() then m}<m.default />{:catch}{@render couldNotOpen()}{/await}
   {:else if r.name === 'settings-study'}{#await studySettings() then m}<m.StudySettings
       />{:catch}{@render couldNotOpen()}{/await}
