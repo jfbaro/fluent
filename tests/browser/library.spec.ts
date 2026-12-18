@@ -25,6 +25,9 @@ const filter = (page: Page, name: 'All' | 'Mine' | 'Hidden') => page.getByRole('
 async function openLibrary(page: Page): Promise<void> {
   await openTab(page, 'Library');
   await expect(page.locator('.entry').first()).toBeVisible();
+  // Rows are measured and placed just before the first picture of the list is drawn. On a slow computer the rows can be
+  // in the page for a moment before that, where nobody sees them yet.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 }
 
 /** Names and meanings on screen that are cut: ended with an ellipsis, or running past their own box or their row's */
