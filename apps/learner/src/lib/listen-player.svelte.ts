@@ -40,7 +40,7 @@ import {
 } from './listen-media.ts';
 import { markHeard, newPlace, newSeed, placeOf, validPlace, type PassOrder, type PassPlace } from './listen-pass.ts';
 import { Recordings } from './listen-recordings.ts';
-import { buildScript, instructions, type Opening, type Phase, type Piece, type Script } from './listen-script.ts';
+import { buildScript, type Opening, type Phase, type Piece, type Script } from './listen-script.ts';
 import { synthesize } from './listen-sounds.ts';
 import { layout, phaseAt, samePlace, seconds, secondsToMeaning, trackAt, type Timeline } from './listen-timeline.ts';
 import { settings } from './settings.svelte.ts';
@@ -73,8 +73,6 @@ interface Source extends Choices {
   to: number;
   opening: Opening;
   spans: HeardSpans;
-  /** "Replay instructions": a short recording played before returning to the session */
-  interlude: boolean;
 }
 
 /** Which pass of this visit a block belongs to, and that pass's saved place */
@@ -172,7 +170,6 @@ class ListenPlayer {
   /** The sample of the source where the element's own time 0 is (see load) */
   private base = 0;
   private source: Source | null = null;
-  private returnTo: { source: Source; at: number; play: boolean } | null = null;
   private upcoming: Upcoming | null = null;
   private preparing: Promise<void> | null = null;
   private loadGeneration = 0;
@@ -462,7 +459,7 @@ class ListenPlayer {
     said: ReadonlySet<string>
   ): Script {
     // At the end of a pass: what this session heard, counting the playing block and this one as heard to their end.
-    const playing = this.source && !this.source.interlude && this.source.pass === pass ? this.source.from : from;
+    const playing = this.source?.pass === pass ? this.source.from : from;
     const heardAtEnd =
       to >= cards.length ? new Set([...this.heard, ...cards.slice(Math.min(playing, from), to)]).size : null;
     return buildScript({
@@ -483,7 +480,7 @@ class ListenPlayer {
   private assembled(
     script: Script,
     c: Choices,
-    where: Pick<Source, 'cards' | 'pass' | 'place' | 'listNo' | 'from' | 'to' | 'opening' | 'interlude'>
+    where: Pick<Source, 'cards' | 'pass' | 'place' | 'listNo' | 'from' | 'to' | 'opening'>
   ): Source {
     const timeline = layout(script, this.lengthOf, c.speed, SAMPLE_RATE);
     return { ...c, ...where, script, timeline, spans: new HeardSpans() };
@@ -535,7 +532,7 @@ class ListenPlayer {
     const c = this.currentChoices();
     const script = this.script(list, pass, from, to, opening, announceWait, c, said);
     await this.recordings.prepare(this.refsOf(script), signal);
-    return this.assembled(script, c, { cards: list, pass, place, listNo, from, to, opening, interlude: false });
+    return this.assembled(script, c, { cards: list, pass, place, listNo, from, to, opening });
   }
 
   /** The same, at once, when everything it needs is decoded already; null otherwise */
@@ -547,7 +544,7 @@ class ListenPlayer {
     const script = this.script(cards, s.pass, from, to, 'none', announceWait, c, this.said);
     if (!this.refsOf(script).every((r) => this.recordings.isReady(r[0]))) return null;
     const where = { cards, pass: s.pass, place: s.place, listNo: this.listNo, from, to, opening: 'none' as const };
-    return this.assembled(script, c, { ...where, interlude: false });
+    return this.assembled(script, c, where);
   }
 
   private isReady(source: Source): boolean {
@@ -559,11 +556,11 @@ class ListenPlayer {
    * once (R104), and the expression playing still counts as heard in full
    */
   private atSpeed(s: Source, speed: ListenSpeed): Source {
-    const { cards, pass, place, listNo, from, to, opening, interlude } = s;
+    const { cards, pass, place, listNo, from, to, opening } = s;
     const next = this.assembled(
       s.script,
       { think: s.think, guidance: s.guidance, speed },
-      { cards, pass, place, listNo, from, to, opening, interlude }
+      { cards, pass, place, listNo, from, to, opening }
     );
     next.spans = s.spans.remap((at) => samePlace(s.timeline, next.timeline, at));
     return next;
@@ -595,7 +592,7 @@ class ListenPlayer {
   private ahead(): void {
     const s = this.source;
     const signal = this.abort?.signal;
-    if (!s || s.interlude || !signal || this.preparing) return;
+    if (!s || !signal || this.preparing) return;
     const want = this.nextOf(s);
     if (this.matches(this.upcoming, want)) return;
     this.discardUpcoming();
@@ -624,7 +621,7 @@ class ListenPlayer {
         this.preparing = null;
       }
       const now = this.source;
-      if (!now || now.interlude || this.abort?.signal !== signal) return;
+      if (!now || this.abort?.signal !== signal) return;
       this.forgetUnused();
       // Built for a block that is no longer the next one (a jump, a changed choice or order, the next expression
       // after Shuffle): build that one. A block that failed for the same reason is not tried again here; the end of
@@ -708,8 +705,7 @@ class ListenPlayer {
   /** Lets go of decoded recordings that neither the playing block nor the next one needs */
   private forgetUnused(): void {
     const keep = new Set<string>();
-    for (const s of [this.source, this.returnTo?.source, this.upcoming?.source])
-      if (s) for (const r of this.refsOf(s.script)) keep.add(r[0]);
+    for (const s of [this.source, this.upcoming?.source]) if (s) for (const r of this.refsOf(s.script)) keep.add(r[0]);
     this.recordings.keep(keep);
   }
 
@@ -784,7 +780,7 @@ class ListenPlayer {
     this.source = next;
     this.base = from;
     this.loading = true;
-    if (!next.interlude) this.enter(next);
+    this.enter(next);
     for (let attempt = 0; attempt < LOAD_ATTEMPTS; attempt++) {
       if (attempt) await new Promise((resolve) => setTimeout(resolve, LOAD_RETRY_MS * 2 ** (attempt - 1)));
       if (generation !== this.loadGeneration) return;
@@ -799,17 +795,15 @@ class ListenPlayer {
     if (generation !== this.loadGeneration) return;
     this.loading = false;
     el.playbackRate = next.speed;
-    if (!next.interlude) this.wait = next.think;
+    this.wait = next.think;
     this.position(at);
     this.refreshPending();
     // A Pause pressed while the recording was loading (or loaded again after a refusal) wins over this load's play.
     const pausedMeanwhile = stageAtStart !== 'paused' && this.stage === 'paused';
     if (play && !pausedMeanwhile) await this.playMedia();
     else this.stage = 'paused';
-    if (!next.interlude) {
-      if (!this.preparing) this.forgetUnused();
-      this.ahead();
-    }
+    if (!this.preparing) this.forgetUnused();
+    this.ahead();
   }
 
   /**
@@ -873,11 +867,10 @@ class ListenPlayer {
     }
   }
 
-  /** Counts the expressions the session played in full, also while the instructions play */
+  /** Counts the expressions the session played in full */
   private collect(): void {
-    for (const s of [this.source, this.returnTo?.source]) {
-      if (s && !s.interlude) addHeard(this.heard, s.timeline.tracks, s.spans.list(), SAMPLE_RATE);
-    }
+    const s = this.source;
+    if (s) addHeard(this.heard, s.timeline.tracks, s.spans.list(), SAMPLE_RATE);
   }
 
   /** Moves on from a block that ended: to the next block, or to the next pass. Waits for it when it is not ready. */
@@ -910,7 +903,7 @@ class ListenPlayer {
     const s = this.source;
     // A late event from before the element stopped again says nothing about now (R49).
     if (!s || this.el!.paused) return;
-    if (this.restartPending && !s.interlude && this.el!.currentSrc === this.url) {
+    if (this.restartPending && this.el!.currentSrc === this.url) {
       this.restartPending = false;
       void this.savePlace();
     }
@@ -953,12 +946,6 @@ class ListenPlayer {
     if (!s) return;
     const at = this.at();
     if (s.timeline.length - at > END_SLACK) return this.endedEarly(s, at);
-    if (s.interlude) {
-      const back = this.returnTo;
-      this.returnTo = null;
-      if (back) void this.load(back.source, back.at, back.play);
-      return;
-    }
     s.spans.reach(s.timeline.length);
     void this.continueAfter(s);
   };
@@ -1003,7 +990,7 @@ class ListenPlayer {
   private tick = (): void => {
     const s = this.source;
     const el = this.el;
-    if (!s || !el || s.interlude || this.moving) return;
+    if (!s || !el || this.moving) return;
     const at = this.at();
     if (!el.paused) s.spans.reach(at);
     this.position(at);
@@ -1013,7 +1000,7 @@ class ListenPlayer {
   /** What the screen shows for a moment of the source */
   private position(at: number): void {
     const s = this.source;
-    if (!s || s.interlude) return;
+    if (!s) return;
     const tl = s.timeline;
     const i = trackAt(tl, at);
     const track = i >= 0 ? tl.tracks[i]!.index : at < tl.openingEnd ? -1 : s.to - 1;
@@ -1063,7 +1050,7 @@ class ListenPlayer {
 
   private refreshPending(): void {
     const s = this.source;
-    if (!s || s.interlude) return;
+    if (!s) return;
     const c = this.currentChoices();
     this.pending = c.think !== s.think || c.speed !== s.speed || c.guidance !== s.guidance || s.listNo !== this.listNo;
   }
@@ -1075,15 +1062,9 @@ class ListenPlayer {
   private respeed(): void {
     const s = this.source;
     if (!s || this.moving || this.loading || !this.isReady(s)) return;
-    const back = this.returnTo;
-    if (back && !this.isReady(back.source)) return;
     const speed = settings.prefs.listenSpeed;
     const at = this.at();
     if (this.el && !this.el.paused) s.spans.reach(at);
-    if (back) {
-      const source = this.atSpeed(back.source, speed);
-      this.returnTo = { ...back, source, at: samePlace(back.source.timeline, source.timeline, back.at) };
-    }
     const next = this.atSpeed(s, speed);
     void this.load(next, samePlace(s.timeline, next.timeline, at), this.stage === 'playing');
   }
@@ -1095,7 +1076,7 @@ class ListenPlayer {
    */
   private handOff(at: number): void {
     const s = this.source;
-    if (this.swapping || !s || s.interlude) return;
+    if (this.swapping || !s) return;
     const tl = s.timeline;
     const i = trackAt(tl, at);
     const [boundary, next] =
@@ -1170,11 +1151,9 @@ class ListenPlayer {
     const play = this.stage === 'playing' || this.waiting;
     this.waiting = false;
     this.collect();
-    const session = s.interlude ? (this.returnTo?.source ?? s) : s;
-    this.returnTo = null;
     const moves = ++this.moves;
     const nextPass = index >= this.list.length;
-    const want = nextPass ? { pass: session.pass + 1, from: 0 } : { pass: session.pass, from: index };
+    const want = nextPass ? { pass: s.pass + 1, from: 0 } : { pass: s.pass, from: index };
     if (this.matches(this.upcoming, want)) return this.load(this.upcoming.source, 0, play, this.upcoming);
     this.holdStill();
     this.moving = true;
@@ -1183,8 +1162,8 @@ class ListenPlayer {
       this.showNowPlaying();
     }
     try {
-      const { cards, place } = nextPass ? await this.nextPass(session) : { cards: this.list, place: session.place };
-      const changedWait = !nextPass && this.currentChoices().think !== session.think;
+      const { cards, place } = nextPass ? await this.nextPass(s) : { cards: this.list, place: s.place };
+      const changedWait = !nextPass && this.currentChoices().think !== s.think;
       const said = nextPass ? new Set<string>() : this.said;
       const opening: Opening = nextPass ? 'resume.replay' : 'none';
       const at = { pass: want.pass, place };
@@ -1215,24 +1194,6 @@ class ListenPlayer {
     if (!s || this.track >= 0) return;
     if (s.opening === 'welcome' && s.guidance === 'guided') this.introDone();
     void this.load(s, s.timeline.openingEnd, this.stage === 'playing');
-  }
-
-  /** How it works and the current wait, then back to the same moment, playing or paused as before */
-  async replayInstructions(): Promise<void> {
-    const s = this.source;
-    const signal = this.abort?.signal;
-    if (!s || s.interlude || !signal) return;
-    const pieces = instructions(settings.prefs.listenThink, this.recordings.has);
-    if (!pieces.length) return;
-    const script: Script = { opening: pieces, tracks: [], closing: [] };
-    await this.recordings.prepare(this.refsOf(script), signal).catch(() => undefined);
-    if (this.source !== s || !this.refsOf(script).every((r) => this.recordings.isReady(r[0]))) return;
-    const at = this.at();
-    s.spans.reach(at);
-    this.returnTo = { source: s, at, play: this.stage === 'playing' };
-    const { cards, pass, place, listNo, from } = s;
-    const where = { cards, pass, place, listNo, from, to: from, opening: 'none' as const, interlude: true };
-    await this.load(this.assembled(script, { ...s }, where), 0, true);
   }
 
   /** After an interruption: the current expression again from its cue */
@@ -1340,7 +1301,6 @@ class ListenPlayer {
     if (this.url) URL.revokeObjectURL(this.url);
     this.url = null;
     this.source = null;
-    this.returnTo = null;
   }
 
   /** Stops everything at once: sound, downloads, lock screen controls; the saved place stays */

@@ -21,7 +21,7 @@
   import { highlight, meaningOf } from '../lib/translations.svelte.ts';
   import { joinMeta } from '@fluent/shared/typeset';
 
-  let menu = $state<{ anchor: HTMLButtonElement; think: boolean } | null>(null);
+  let menu = $state<{ anchor: HTMLButtonElement; think: boolean; keyboard: boolean } | null>(null);
   let queueOpen = $state(false);
   /** The expression, meaning and example run past the bottom edge, above the controls: they fade there */
   let cut = $state(false);
@@ -192,7 +192,7 @@
           aria-label={thinkText}
           aria-haspopup="menu"
           aria-expanded={menu?.think === true}
-          onclick={(e) => (menu = { anchor: e.currentTarget, think: true })}
+          onclick={(e) => (menu = { anchor: e.currentTarget, keyboard: e.detail === 0, think: true })}
         >
           <Icon name="clock" size={22} />
           <span class="chip-text">
@@ -204,7 +204,7 @@
           aria-label={speedText}
           aria-haspopup="menu"
           aria-expanded={menu?.think === false}
-          onclick={(e) => (menu = { anchor: e.currentTarget, think: false })}
+          onclick={(e) => (menu = { anchor: e.currentTarget, keyboard: e.detail === 0, think: false })}
         >
           <span class="chip-text">
             <span class="long">{speedText}</span><span class="short">{formatSpeed(speed)}</span>
@@ -216,7 +216,7 @@
 </div>
 
 {#if menu}
-  <ListenMenu anchor={menu.anchor} think={menu.think} close={() => (menu = null)} />
+  <ListenMenu {...menu} close={() => (menu = null)} />
 {/if}
 
 <Sheet open={queueOpen} onclose={() => (queueOpen = false)} label={t('listeningList')} close>

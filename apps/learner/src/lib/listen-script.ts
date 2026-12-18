@@ -237,22 +237,6 @@ export function buildScript(input: ScriptInput): Script {
   return { opening, tracks, closing };
 }
 
-/** "Replay instructions" from the player's options: how it works and the current wait, no claim about order */
-export function instructions(think: ThinkSeconds, has: (cue: string) => boolean): Piece[] {
-  const cues = [
-    'instruction.how',
-    'instruction.inEnglish',
-    'instruction.recall',
-    'instruction.sequence',
-    'instruction.handsFree',
-    waitCue(think)
-  ].filter(has);
-  return cues.flatMap((cue): Piece[] => [
-    { kind: 'cue', cue, phase: 'opening' },
-    { kind: 'beat', ms: GAP.sentence, phase: 'opening' }
-  ]);
-}
-
 /**
  * Recorded for the ten-expression list of decision 0050 and no longer said by a pass (decision 0071): the hello before
  * the welcome, "the hardest come last", the halfway and hardest landmarks and the goodbyes. They stay in the recording
@@ -267,7 +251,10 @@ const RETIRED_CUES = [
   'close.soon',
   'close.practice',
   'close.anytime',
-  'close.generic'
+  'close.generic',
+  // Only the former Replay instructions command used these lines (0209).
+  'instruction.how',
+  'instruction.inEnglish'
 ];
 
 /** Every cue of the recording script, content/audio/listen-prompts.csv: what the release tools publish */
@@ -284,8 +271,6 @@ export function spokenCues(): string[] {
     'instruction.recall',
     'instruction.sequence',
     'instruction.handsFree',
-    'instruction.how',
-    'instruction.inEnglish',
     ...THINK_CHOICES.map(waitCue),
     ...BRIDGES,
     'guide.meaningA',

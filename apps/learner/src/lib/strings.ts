@@ -586,7 +586,6 @@ export const en = {
   pauseList: 'Pause',
   pauseAndGoBack: 'Pause and go back',
   skipIntro: 'Skip intro',
-  replayInstructions: 'Replay instructions',
   restartExpression: 'Restart expression',
   listenPlayed: 'Played',
   listenMoreAfter: '{n} more after these',

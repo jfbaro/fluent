@@ -5,7 +5,12 @@
   import { listen } from '../lib/listen-player.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
 
-  let { anchor, think, close }: { anchor: HTMLButtonElement; think: boolean; close: () => void } = $props();
+  let {
+    anchor,
+    think,
+    keyboard,
+    close
+  }: { anchor: HTMLButtonElement; think: boolean; keyboard: boolean; close: () => void } = $props();
   let dialog: HTMLDialogElement;
   const label = $derived(think ? t('timeToThink') : t('playbackSpeed'));
   const current = $derived(think ? settings.prefs.listenThink : settings.prefs.listenSpeed);
@@ -38,12 +43,14 @@
     if (e.key === 'Tab') return dialog.close();
     const index = next[e.key];
     if (index === undefined) return;
+    keyboard = true;
     e.preventDefault();
     items[index]?.focus();
   }
 
   async function choose(i: number) {
     dialog.close();
+    if (current === (think ? THINK_CHOICES : SPEED_CHOICES)[i]) return;
     if (think) await settings.set('listenThink', THINK_CHOICES[i]!);
     else await settings.set('listenSpeed', SPEED_CHOICES[i]!);
     listen.choicesChanged();
@@ -63,26 +70,13 @@
     if (e.target === dialog) dialog.close();
   }}
 >
-  <div role="menu" aria-label={label} tabindex="-1" onkeydown={move}>
+  <div class:keyboard role="menu" aria-label={label} tabindex="-1" onkeydown={move}>
     {#each think ? THINK_CHOICES : SPEED_CHOICES as value, i}
       <button role="menuitemradio" aria-checked={current === value} tabindex="-1" onclick={() => void choose(i)}>
         {think ? t('secondsShort', { n: value }) : formatSpeed(value)}
         {#if current === value}<Icon name="check" size={20} />{/if}
       </button>
     {/each}
-    {#if think}
-      <button
-        role="menuitem"
-        tabindex="-1"
-        onclick={() => {
-          dialog.close();
-          void listen.replayInstructions();
-        }}
-      >
-        {t('replayInstructions')}
-      </button>
-    {/if}
-    <button role="menuitem" tabindex="-1" onclick={() => dialog.close()}>{t('close')}</button>
   </div>
 </dialog>
 
@@ -97,7 +91,7 @@
     box-shadow: var(--menu-shadow);
     background: var(--surface);
     color: var(--ink);
-    min-width: calc(3.5 * var(--tap));
+    min-width: calc(2.5 * var(--tap));
     max-width: calc(100% - 2 * (var(--pad) + var(--inset)));
     overscroll-behavior: contain;
   }
@@ -119,7 +113,12 @@
   button + button {
     border-top: var(--menu-line) solid var(--line);
   }
-  button:focus-visible,
+  /* WebKit can draw a keyboard ring on the checked row after a tap. */
+  div:not(.keyboard) button:focus {
+    outline: none;
+    border-radius: 0;
+  }
+  .keyboard button:focus-visible,
   button:active {
     background: var(--field);
     outline-offset: calc(-0.5 * var(--inset));

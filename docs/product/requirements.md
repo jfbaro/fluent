@@ -247,8 +247,9 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
   choices in Settings › Listen ([0144](../decisions/0144-listen-shows-its-choices-on-first-use-only.md)). The place in the pass is kept: Listen offers Resume and Start from the beginning, and
   expressions missed since then come right after the one playing, even if the pass played them already. At the end
   of a pass the next one starts by itself in a new order; the list sheet marks the expressions played in this pass.
-- Previous, Play or Pause and Next, the list in a sheet, Hear meaning now, Skip intro, Replay instructions; the lock
-  screen controls the same list and shows the expression playing over the app icon
+- Previous, Play or Pause and Next, the list in a sheet, Hear meaning now and Skip intro.
+  Speed and Time to think each offer three values with a checkmark. Tap a value or outside to dismiss
+  ([0209](../decisions/0209-listen-values-only.md)). The lock screen controls the same list and shows the expression playing over the app icon
   ([0102](../decisions/0102-the-lock-screen-names-the-expression.md)). Speed 1×, 0.75× or 0.5× with the pitch kept, applied at once; waits stay exact at
   every speed. Guided narration on the first list, Minimal afterwards unless chosen. Shuffle (in the player's top
   bar and the choices) plays the missed expressions in a shuffled order. The wait, guidance and Shuffle apply
