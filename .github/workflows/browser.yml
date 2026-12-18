@@ -4,6 +4,10 @@ name: Browser tests
 on:
   workflow_call:
     inputs:
+      light:
+        description: Run the same Light selection as the Mac (0199)
+        type: boolean
+        default: false
       grep:
         description: Run only the journeys whose names or tags match this text (empty runs them all)
         type: string
@@ -37,7 +41,13 @@ jobs:
       - run: npm ci
       - name: Install the browser
         run: npx playwright install --with-deps ${{ matrix.project == 'chrome' && 'chromium' || 'webkit' }}
+      - name: Light journeys
+        if: inputs.light
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: npm run test:light -- --project="$PROJECT"
       - name: Run the journeys
+        if: ${{ !inputs.light }}
         env:
           PROJECT: ${{ matrix.project }}
           PART: ${{ matrix.part }}

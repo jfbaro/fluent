@@ -31,6 +31,7 @@
     "test:browser": "playwright test -c tests/browser/playwright.config.ts",
     "test:browser:chrome": "playwright test -c tests/browser/playwright.config.ts --project=chrome",
     "test:browser:safari": "playwright test -c tests/browser/playwright.config.ts --project=safari",
+    "test:light": "npm run test:browser -- --grep \"@smoke|\\(R207\\)\" --retries=0 --fail-on-flaky-tests",
     "test:smoke": "playwright test -c tests/browser/playwright.config.ts --grep @smoke",
     "test:regressions": "vitest run -t \"\\(R[0-9]+\\)\" && playwright test -c tests/browser/playwright.config.ts --grep @regression",
     "test:perf": "node tests/perf/frame-timing.mjs",
