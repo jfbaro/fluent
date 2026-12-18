@@ -1,5 +1,6 @@
 /** Decides outside the Worker, even when D1 is unavailable. Cache only two timestamps and a flag. */
-import { readFileSync, writeFileSync, appendFileSync, existsSync } from 'node:fs';
+import { optionalText, replaceText } from '../local-files.mjs';
+import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 export async function probe(
@@ -45,9 +46,9 @@ export async function probe(
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const path = '.outside-health';
-  const change = await probe(process.env, existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {}, Date.now());
+  const change = await probe(process.env, JSON.parse(optionalText(path) ?? '{}'), Date.now());
   if (change) {
-    writeFileSync(path, JSON.stringify(change));
+    replaceText(path, JSON.stringify(change));
     appendFileSync(process.env.GITHUB_OUTPUT, 'changed=true\n');
   }
 }

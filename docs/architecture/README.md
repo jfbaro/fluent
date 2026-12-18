@@ -114,7 +114,7 @@ the publish paths. All start with `/api/v1`. Staging and production each have a 
 ```text
 npm run build
   content shards ─┐
-  learner bundle ─┼─> assemble-release ─> build/release/objects/<key>   (every object named by its digest)
+  learner bundle ─┼─> assemble-release ─> build/release/objects/<key>   (create once or verify identical bytes)
   icons, install  ─┘                     release.json                    (HTML key, manifest key, object list)
 npm run deploy -- --staging
   wrangler deploy (Worker code, /sw.js, /admin)

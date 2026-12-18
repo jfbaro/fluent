@@ -1,0 +1,37 @@
+import { constants, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+const readFlag = constants.O_RDONLY | constants.O_NOFOLLOW;
+
+/** Missing is the only reason to start fresh. Never follow a link to a different file. */
+export function optionalText(path) {
+  try {
+    return readFileSync(path, { encoding: 'utf8', flag: readFlag });
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    return undefined;
+  }
+}
+
+/** Write beside the destination so the rename switches between two complete versions. */
+export function replaceText(path, text) {
+  const dir = mkdtempSync(join(dirname(path), '.fluent-'));
+  try {
+    const file = join(dir, 'new');
+    writeFileSync(file, text, { flag: 'wx', mode: 0o600 });
+    renameSync(file, path);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** Release keys are immutable, including when two identical objects share a key. */
+export function writeObject(path, bytes) {
+  try {
+    writeFileSync(path, bytes, { flag: 'wx' });
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+    if (!readFileSync(path, { flag: readFlag }).equals(bytes))
+      throw new Error('URL collision with different bytes: ' + path);
+  }
+}

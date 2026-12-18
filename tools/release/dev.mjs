@@ -12,7 +12,8 @@
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { optionalText } from '../local-files.mjs';
+import { appendFileSync, constants, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -35,27 +36,24 @@ const env = {
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { cwd: root, stdio: 'inherit', env, ...opts });
 
 const vars = join(root, 'worker/.dev.vars');
-if (!existsSync(vars)) {
-  const secret = () => randomBytes(32).toString('hex');
-  writeFileSync(vars, `OTP_PEPPER=${secret()}\nSESSION_PEPPER=${secret()}\nPUBLISH_TOKEN=${secret()}\n`, {
-    mode: 0o600
-  });
-}
-// A local Ko-fi token so the webhook can be exercised (tests/browser/support.spec.ts).
-if (!readFileSync(vars, 'utf8').includes('KOFI_VERIFICATION_TOKEN='))
-  appendFileSync(vars, `KOFI_VERIFICATION_TOKEN=${randomBytes(16).toString('hex')}\n`);
-// Cloudflare's published Turnstile test secret that always passes, paired with the test site key in wrangler.jsonc.
-if (!readFileSync(vars, 'utf8').includes('TURNSTILE_SECRET_KEY='))
-  appendFileSync(vars, 'TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA\n');
-// Web Push keys for study reminders (decision 0024); the subject is a placeholder push services never see locally.
-if (!readFileSync(vars, 'utf8').includes('VAPID_PRIVATE_KEY=')) {
+const previous = optionalText(vars);
+const secret = () => randomBytes(32).toString('hex');
+const initial = previous ?? `OTP_PEPPER=${secret()}\nSESSION_PEPPER=${secret()}\nPUBLISH_TOKEN=${secret()}\n`;
+let extra = '';
+// Local Ko-fi and Turnstile test keys. Preserve every existing secret.
+if (!initial.includes('KOFI_VERIFICATION_TOKEN='))
+  extra += 'KOFI_VERIFICATION_TOKEN=' + randomBytes(16).toString('hex') + '\n';
+if (!initial.includes('TURNSTILE_SECRET_KEY=')) extra += 'TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA\n';
+if (!initial.includes('VAPID_PRIVATE_KEY=')) {
   const keys = newVapidKeys();
-  appendFileSync(
-    vars,
-    `VAPID_PUBLIC_KEY=${keys.publicKey}\nVAPID_PRIVATE_KEY=${keys.privateKey}\nVAPID_SUBJECT=mailto:owner@example.com\n`
-  );
+  extra += `VAPID_PUBLIC_KEY=${keys.publicKey}\nVAPID_PRIVATE_KEY=${keys.privateKey}\nVAPID_SUBJECT=mailto:owner@example.com\n`;
 }
-const token = /PUBLISH_TOKEN=(\S+)/.exec(readFileSync(vars, 'utf8'))[1];
+if (previous === undefined) writeFileSync(vars, initial + extra, { flag: 'wx', mode: 0o600 });
+else if (extra)
+  appendFileSync(vars, (initial.endsWith('\n') ? '' : '\n') + extra, {
+    flag: constants.O_WRONLY | constants.O_APPEND | constants.O_NOFOLLOW
+  });
+const token = /PUBLISH_TOKEN=(\S+)/.exec(initial)[1];
 
 run('npm', ['run', 'build']);
 run('npx', ['wrangler', 'd1', 'migrations', 'apply', 'DB', '--local', '--config', 'worker/wrangler.jsonc']);

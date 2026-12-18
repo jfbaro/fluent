@@ -16,6 +16,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { writeObject } from '../local-files.mjs';
 import { INSTALL_SCREENSHOTS, INSTALL_SCREENSHOT_SIZE } from '../design/install-screenshots.mjs';
 import { LAUNCH_SCREENS, LAUNCH_THEMES, launchFile, launchMedia } from '../design/launch-screens.mjs';
 import { previewBlock } from '../../packages/shared/src/link-preview.ts';
@@ -72,10 +73,8 @@ const objects = [];
 function addObject(key, bytes, { required = true, kind, forPhones = true } = {}) {
   const digest = sha(bytes);
   const target = join(OBJECTS, key);
-  if (existsSync(target) && sha(readFileSync(target)) !== digest)
-    throw new Error(`URL collision with different bytes: ${key}`);
   mkdirSync(dirname(target), { recursive: true });
-  writeFileSync(target, bytes);
+  writeObject(target, bytes);
   objects.push({ key, sha256: digest, bytes: bytes.length });
   const url = `/${key}`;
   if (forPhones && !key.startsWith('html/') && !key.startsWith('releases/')) {
