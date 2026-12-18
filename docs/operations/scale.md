@@ -1,21 +1,29 @@
 # How many learners Fluent holds, and what limits it first
 
-> **Steps A and B, 18 December 2026.** The measurements and scenarios below date from
-> 13 and 16 December. They describe the old D1 design unless marked as implemented.
-> Costs and capacities are estimates. No production load test was run.
-> The current design is in sections 9.7a, 12 and 15 and the
-> [system diagrams](../architecture/system-diagrams.md). Sections 10, 11, 13
-> and 14 retain the planning assumptions, including D1 costs that changed with
-> both steps. The [system diagrams](../architecture/system-diagrams.md) cover
-> the mail queue, clip pass and alerts built in 0238 to 0243. The richer issue
-> report remains a proposal. Only issue attempts are recorded (0150). For current Admin
-> measurements see [section 15.4](#154-admin-totals-step-b).
+## What the measurements support
 
+The [18 December replay](../quality/load-tests/10k.md) exercised 10,000 synthetic
+accounts on one machine. All 163,720 requests succeeded. The 95th percentile
+was 26 ms for sync and 40 ms for a clip. That run read 3,230,935 D1 rows,
+wrote 252,005 and made 53,200 Durable Object calls. It used 9,696 R2 reads
+and no R2 writes. These figures compare local builds. They cannot establish
+a safe peak on either live site.
 
-An assessment of the architecture as it is on 13 December 2026, on the plans it runs on today: Workers Free, D1 and
-R2 within their free allowances ([0026](../decisions/0026-free-tiers-only.md)). Nothing in the app was changed for
-it ([0043](../decisions/0043-scale-measure-before-changing.md)). Prices and limits were read from Cloudflare's pages
-on 13 December 2026 (sources at the end).
+| Question | Use this evidence |
+| --- | --- |
+| Where do progress, sessions and Admin counts live? | [Current design](#15-account-storage-and-admin-totals), [Admin measurements](#154-admin-totals-step-b) and [diagrams](../architecture/system-diagrams.md) |
+| What survives a failed save or cleanup? | Sections 10.1, 12 and 15.2 |
+| What limits sign-in, bulk downloads and mail? | Sections 14.2 to 14.6 and the [operating guide](deploy.md) |
+| What remains untested on a live service? | [Local test boundaries](load-test.md) and the proposed rehearsal in section 14.7 |
+
+## Earlier forecasts
+
+Sections 1 to 9 and 13 preserve the assumptions of 13 and 16 December 2026.
+In these forecasts “today” means the date of the estimate. They model the
+earlier D1 architecture. Their prices, thresholds and proposed actions are
+historical. Use the sections above for the code on main and check actual
+quotas before a launch. The [original analysis](https://github.com/jfbaro/fluent/blob/d2934b290b1637b856188b3dbe46cb8a7bc53a64/docs/operations/scale.md)
+preserves the detailed alternatives and calculations.
 
 "Learner" here means someone who opens the app **4 times a day, every day**. Studying itself happens on the phone
 and costs the server nothing; what costs is what the app asks the Worker for around it, now including the copy of
@@ -398,6 +406,12 @@ month 6 with it, and needs step 3 then; case C needs it from the start.
 
 ### 9.7a What a checkpoint must preserve
 
+> The table explains the design risks. [0233](../decisions/0233-phone-checkpoints.md)
+> implements a bounded, verified checkpoint proposed by a phone. Only checkpoint
+> pages use format 2. Ordinary batches stay readable on older phones. The
+> account store verifies positions and advances the cursor atomically. The
+> original phone retains its full local history. See sections 12 and 15.
+
 The owner proposed: once the server holds an account's most recent state, delete that account's older history and
 keep only the latest position, since Fluent offers no way back in time. It is the right direction, and it is safe for
 the most important thing, each card's schedule. It is not safe as it stands for six other things, because of one
@@ -494,23 +508,18 @@ written are on the Cloudflare dashboard; Admin › Usage shows daily learners.
 
 ## 10. When the server says no: how phones try again (16 December 2026)
 
-The owner's goals: heavy, legitimate use goes unnoticed by learners; nothing is lost unless the app is deleted; and
-the server is never hammered. The owner's proposal: a refused or failed upload keeps its data for the next try, and
-after three failures in a row the phone stops trying for 12 hours (a circuit breaker). This section compares it with
-what `main` does and proposes a refinement. Nothing is changed now.
-
 ### 10.1 What `main` does today
 
-| Upload | Normal pace | After a failure | What the phone keeps |
-| --- | --- | --- | --- |
-| Progress rounds ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md)) | About every 4 minutes in use | 30 seconds, doubling up to 15 minutes, for as long as the app is open. `429` waits the server's `Retry-After` (at least 60 seconds); `400`, `409` and `413` wait an hour; `401` stops until the learner signs in; offline waits for the connection | Every change, in IndexedDB, until the server confirms it. No limit |
-| Usage statistics and faults ([0011](../decisions/0011-usage-statistics.md), [0116](../decisions/0116-faults-reach-admin-health.md)) | Once a day; a fault an hour after the last upload | 2, 4, 8 minutes and so on, up to 6 hours. `429` is treated like any failure, its `Retry-After` unread; `401` waits an hour, `409` a day. Android also retries after the app closes (Background Sync) | Unsent days for 45 days, every day for 90 |
-| The Worker | | A D1 error, including D1's free daily limit, becomes a plain `500` with no `Retry-After`. The per-network limiter answers `429` with `Retry-After: 60`. Past the free 100,000 requests, Cloudflare answers with its own error 1027 | |
+| Upload | Schedule when enabled | Handling a failure |
+| --- | --- | --- |
+| [Account progress](../../apps/learner/src/lib/progress-sync.ts) | Three seconds after launch, within four minutes of a change, every five minutes in use and on return or hide. High load can request a 15-minute interval after a completed save. | Start at 30 seconds and double to 15 minutes. A 429 uses Retry-After with a minimum minute. A 400, 409 or 413 waits an hour. A 401 waits for sign-in. Offline waits for a connection. |
+| [Usage](../../apps/learner/src/lib/usage-store.ts) | Daily. A fault can bring an upload forward after an hour. | Start at two minutes and double to six hours. A 401 waits an hour and a 409 a day. A 429 follows ordinary backoff. Background Sync can help where available. |
 
-So the second goal is met today: a failure never drops data (usage days only after 45 days). The gaps: no random
-spread in any wait; progress retries every 15 minutes for as long as the app stays open; usage ignores `Retry-After`;
-and the Worker never tells phones how long to wait when D1 is out, which is the most likely outage on the free plan
-and lasts until 00:00 UTC.
+Pending answers remain in IndexedDB until confirmed. Automatic saving off
+leaves Save now available. Usage has a 30-day upload window and a 90-day
+local profile. Local-only days stay private. The next two subsections
+compare a **proposed** common policy with the earlier design. There is
+no shared three-failure pause in either uploader.
 
 ### 10.2 The proposal's risks
 
@@ -551,12 +560,15 @@ asked again the minute it comes back.
 
 ### 11.1 Report an issue
 
-Today Settings › About › Report an issue opens a new issue on GitHub with the phone, the release and the browser
-filled in ([0044](../decisions/0044-share-fluent.md)). Nothing reaches the server, so the owner cannot match an issue
-to the statistics and faults of the learner who wrote it. The GitHub repository is public: nothing that names the
-learner may go there.
+Settings opens the public GitHub form. The phone separately queues
+`POST /api/v1/issue-attempts`. With usage sharing off it sends a one-use
+retry key. Otherwise the account and limited technical context may accompany
+the tap, with up to five fault groups when diagnostics allow. Health shows
+attempts. Fluent cannot tell whether an issue was submitted. See
+[0150](../decisions/0150-issue-attempts.md).
 
-Proposal (backlog item 9a; it needs its own decision record, a migration and copy in the four languages):
+**Unbuilt proposal, backlog 9a.** The report endpoint, history of actions
+and extra controls below remain design ideas. No such report is collected.
 
 - **On the tap**, before GitHub opens: the phone stores and sends its waiting usage statistics and faults at once,
   then sends one report, `POST /api/v1/reports`. The Worker stores it under the account and answers a short random
@@ -771,16 +783,11 @@ works and costs a few dollars, and the real risks are Google's rate limit for a 
 The Worker, R2, Turnstile and the static files never need to change; what changes is where progress is kept, and how
 many requests and queries each learner costs.
 
-## 14. A sudden traffic spike: staying up without slowing a normal day (proposal, 16 December 2026)
+## 14. A sudden traffic spike
 
-The owner asked what Fluent can do on its own side when a sudden wave of new people arrives (the Slashdot effect, or
-"hug of death": Fluent on CNN, a post that spreads among executives), so that learners already studying stay happy and
-new ones get in, slower if need be, but never meet an error. The owner's rule
-([0154](../decisions/0154-a-spike-never-slows-a-normal-day.md)): **nothing here may slow Fluent down on a normal day.**
-Every protection below either costs nothing until a limit is near, or makes a normal day faster too.
-
-Each limit is marked **verified** (read on the official page on the date given) or **inferred** (our reading or
-estimate, not a published number).
+The design in 0154 and 0155 is implemented by 0238 to 0243. The original
+provider limits in 14.1 are dated estimates. Check the actual accounts.
+Sections 14.2 to 14.6 describe the Worker. Section 14.7 remains a proposal.
 
 ### 14.1 The hard limits, checked
 
@@ -804,323 +811,79 @@ estimate, not a published number).
 | Web Push (Apple, Google, Mozilla) | No published limit a sender for this volume | Inferred | Reminders only; not on the spike's path |
 | Workers Logs | Paid: 50 GB a month included, then US$ 0.25 per GB | Verified 16 Dec | A spike day writes 1 to 2 GB at 10% sampling |
 
-### 14.2 Emails: a steady 8 a second, with a queue that never turns anyone away
+### 14.2 Email delivery
 
-Implemented in [0240](../decisions/0240-paced-mail.md). The original estimate
-below assumed bucket boundaries, immediate retries and a separate queue.
-The running design shares eight permits across sites, also charges retries
-and holds each permit through the reply. The figures below are upper bounds.
+[0240](../decisions/0240-paced-mail.md) stores the challenge and encrypted
+pending message in D1. Each attempt, including a retry, reserves a permit.
+Production has seven and staging one. A permit stays held through the reply
+and for one more second. Eight is a ceiling. Actual throughput depends
+on latency. A leased consumer takes up to 100 messages at a time. A minute
+trigger recovers interrupted work. No delivery bypasses the permits.
 
-**Before 0240** a Send code request writes the code, calls Resend inside the request (6 s at most, one retry 1.1 s later)
-and answers. On a spike, a busy second gets a 429 from Resend, the one retry can get another, and the person sees "We
-cannot send codes right now" (503). That error is the failure the owner wants to avoid.
-
-**Proposal (the owner's rule, 16 December 2026): Fluent itself never sends more than 8 requests a second to Resend**,
-below Resend's 10, and whatever is above that waits in a queue instead of being refused.
-
-**One mail module, nearly invisible to the rest of the app** (the owner's rule). Sign-in and the owner's notes keep
-calling one function, as they call `sendEmail` today; the pace, the queue, retries, the batch call and the wait that
-High load mode reads all live behind it. The caller gets back one of three answers:
-
-```ts
-deliver(env, email, { key, kind, ref }): Promise<
-  | { status: 'sent' }                      // went out now, as today
-  | { status: 'queued'; waitSeconds: number } // in line; the screen shows the wait
-  | { status: 'later'; retryAfterSeconds: number; reason: 'quota' } // Resend's monthly limit reached
->
-```
-
-`kind` and `ref` (for a code: `'sign-in-code'` and the code's id) let the module ask the sign-in code two small
-questions it registers once: "is this email still wanted?" before sending, and "it went out now" after, which starts
-the code's 10 minutes. Nothing else in the app knows a queue exists.
-
-1. **A pace of 8 a second, counted in D1.** A second is cut into 8 slots of 125 ms, and each request to Resend takes
-   one slot: a row in the existing `rate_limits` table. D1 runs one statement at a time, so the count is exact for the
-   whole world, with no extra service. In any second at most 9 slots can fall (a second can straddle two slot edges),
-   still under Resend's 10. The same statement reads how long the queue's last email waited.
-2. **A free slot and an empty queue: the email goes out at once**, as today. **Added time on a normal day: one short
-   D1 round trip** before the call to Resend (a few milliseconds near the database, a few tens far from it; inferred,
-   to measure in 14.7), small beside Resend's own answer and invisible to the person. The only other normal-day
-   difference: two codes asked for in the same eighth of a second, where the second leaves through the queue about a
-   second later.
-3. **No free slot, or people already waiting: the email joins a Cloudflare queue** (a few milliseconds) and the
-   answer says "on its way" with the expected wait. Joining the queue keeps the order fair. If the queue itself cannot
-   be reached, the Worker sends at once as today, so this is never worse than today.
-4. **One consumer sends the queue** (concurrency fixed to 1), taking a slot from the same pace for every request. With
-   one email waiting it sends it alone; with more, it uses **Resend's batch call: up to 100 emails in one request**,
-   which Resend counts as one request. So 8 requests a second carry up to 800 emails a second: 48,000 a minute.
-5. Before sending, the consumer drops a code already used or replaced, and **starts the code's 10 minutes when the
-   email actually goes out** (one update in the same step), so a code that waited never arrives expired.
-6. A refused send waits and tries again with a growing, randomised pause. An email still not sent after an hour is
-   dropped (the person has left or used Google), counted as an `email.failed` fault in Admin › Health, and raises an
-   alert (14.6). Each email keeps an idempotency key: alone, the per-code key of today; in a batch, one key made from
-   the codes in it. A batch that Resend accepted but whose answer was lost may send those codes twice: the same code,
-   harmless.
-7. The queued message holds the address and the code, so it is encrypted with a key only the Worker holds (AES-GCM, a
-   new secret on both sites); it is deleted once sent.
-8. The consumer records how long the last email waited, at most once every 10 seconds, in the `app_settings` row Send
-   code already reads. That number is the wait the code screen shows, how Send code knows people are waiting, and what
-   turns High load mode on by itself (14.4).
-
-**Is it a perfect queue?** On Fluent's side, yes: a Cloudflare queue takes 5,000 messages a second and keeps them up
-to 14 days, far beyond any spike Fluent can meet, so the queue never refuses a code. With the batch call, a spike of
-25,000 sign-ups in an hour (13.3) waits seconds, not minutes. **The only times a new person is told to try later are
-the limits the owner set or pays for**: the daily cap and the red button ([0045](../decisions/0045-sign-up-red-button.md)),
-the optional pace for new accounts (14.3), and Resend's monthly limit once pay-as-you-go reaches the cap the owner
-chose. Then the calm screen offers Google, which needs no email. Inbox providers that slow a young domain (14.1) can
-still delay what Resend has sent; no pace on Fluent's side changes that.
-
-**Send again changes in one way.** Today it kills the previous code. With emails that may arrive late, the person
-could type the code from the first email after asking for a second. So **the last two codes both work** until they
-expire; each still allows 5 tries, so guessing stays at 10 guesses in a million. While the first email is still in the
-queue, Send again sends nothing new and says it is on its way.
-
-**Cost.** About 3 queue operations an email: 100,000 emails use 300,000 of the 1 million included on Paid. Queues also
-exist on Free (10,000 operations a day), well above Resend Free's 100 emails a day. The slots add one small row per
-email to D1, removed by the existing tidy-up.
-
-**Considered.** One Durable Object as the counter: also exact, but every code would add a trip to wherever the object
-lives (tens of milliseconds far from it, inferred), and it is one more kind of thing to run. Every email through the
-queue: simplest to reason about, but it adds the queue's delay to every sign-in on a normal day, which the owner ruled
-out. Reacting only to Resend's 429: it lets Fluent go over Resend's limit first, which the owner did not want.
+A repeat request keeps its place. The ten-minute life of an emailed code
+begins on provider acceptance. The two latest live codes share the attempt
+cost of each guess. A success closes both. See [mail admission](deploy.md#mail-admission-0240)
+for keys, retries, quotas and rollback.
 
 ### 14.3 Letting new people in without hurting learners who are already here
 
-Every learner already signed in keeps everything: launch, study, saving progress, clips. None of the controls below
-applies to an existing session. They act only on new sign-ups, in this order, each one automatic and visible in
-Admin:
-
-1. **A wait shown, not an error.** When the queue has a wait, the code screen says so (14.4) and offers Google as the
-   faster way.
-2. **A long wait is said, not refused.** If the wait ever passes 5 minutes (only if Resend is slow or down, since
-   the batch call clears thousands a minute), the code screen gives the time the code should arrive ("about 14:40"),
-   keeps the person's place in the queue, and offers Google as the faster way.
-3. **A pace for new accounts** ([0243](../decisions/0243-sign-up-pace.md)), set by the owner in Admin › Overview, off by default: at most N new accounts a minute,
-   by code and by Google. The account insert checks the previous minute only when pacing is enabled. Past it, the same calm screen with a time a minute later. It keeps D1 free for existing learners.
-4. **Google's own limit** (`rate_limit_exceeded`) comes back to the callback as an error: Fluent shows its calm screen
-   and offers the code instead, rather than Google's error page.
-5. **The red button** ([0045](../decisions/0045-sign-up-red-button.md)) still pauses all new sign-ups at once.
-
-Phones that save progress and statistics already slow down when the server answers 429 or 503 with a Retry-After
-(section 10), so the Worker can ask them to wait if D1 itself gets busy.
+The three sign-up modes, the shared cap on codes to new addresses and the
+site's optional pace are separate controls. The rolling minute applies at
+account creation by Google or code. Zero disables this limit. An existing
+account bypasses it. A refusal spends no invitation seat and does not
+extend a code's expiry (0243).
 
 ### 14.4 High load mode
 
-Implemented in [0241](../decisions/0241-high-load.md). Older clients keep
-their existing behaviour on unmarked audio and automatic saves. Only a
-new client can tell the two background operations from urgent work.
-
-The owner asked for a switch that tells new people codes are slow because of high traffic. It is **simple and safe**: it changes only waiting times and words on the sign-in screens, never a
-learner's data, and installed phones without the new words keep working because the server enforces every time.
-
-| | Normal | High load mode |
-| --- | --- | --- |
-| How long a code works | 10 minutes | 10 minutes, counted from when the email goes out (14.2) |
-| Send again | after 60 s | after 120 s, and the previous code keeps working |
-| Code screen | as today | a calm note with the expected wait (below) |
-| Sign-in screen | as today | "Continue with Google" first, marked as the fastest way right now |
-| Full library downloads | as today | wait an hour and continue; the clips of the cards on screen always come at once |
-| Saving progress | about every 4 to 5 minutes in use | every 15 minutes (the server asks phones to wait; nothing is lost) |
-
-**The code window stays 10 minutes** (the owner's choice, 16 December 2026). It is enough because the 10 minutes start
-when the email is sent, not when it was asked for, and the batch call clears the queue in seconds (14.2).
-
-**Turning it on.** Admin › Overview gets a card with three choices: Off, On, Automatic (the default). Automatic turns
-it on when a new-address email waited more than 60 seconds, and off after 15 minutes under 15 seconds, so it does not
-flicker. The owner gets an alert when it turns on (14.6). It is stored in `app_settings` like the red button (no
-migration).
-
-**The note on the code screen**, to be fitted to each language's tone (drafts):
-
-- English: "Lots of people are joining Fluent right now, so your code may take a few minutes to arrive. It's on its
-  way, and it works for 10 minutes once it arrives."
-- Português (Brasil): "Muita gente está entrando no Fluent agora, então seu código pode levar alguns minutos para
-  chegar. Ele já está a caminho e vale por 10 minutos depois que chegar."
-- Español: "Mucha gente se está uniendo a Fluent en este momento, así que tu código puede tardar unos minutos en
-  llegar. Ya va en camino y es válido durante 10 minutos desde que llegue."
-- Français : « Beaucoup de personnes rejoignent Fluent en ce moment : votre code peut mettre quelques minutes à
-  arriver. Il est en route et restera valable 10 minutes après son arrivée. »
-
-When the queue gives an estimate, a second line says "About 4 minutes" (in each language). Without the queue, the
-note still helps, since late codes on a spike come mostly from inbox providers (14.1).
+Off, On and Automatic are site choices. Automatic engages when a new
+address waits over a minute. It clears after 15 minutes below 15 seconds.
+Allow two minutes between code requests. Pause marked Full library
+requests for an hour. The server can ask for 15 minutes between completed
+automatic saves. Study requests, verified downloads, Save now, restores,
+unfinished transfers and ambiguous requests from old phones stay usable
+(0241). Clients learn the timing without an extra check before Study.
 
 ### 14.5 Serving the app and the audio to thousands of new phones a minute
 
-Public caching is implemented in [0238](../decisions/0238-immutable-edge.md).
-The measurements below describe the earlier design.
-
-> Step A moved routine session checks into the learner store. The traffic
-> model below predates that change. A five-minute pass and an authorised clip cache now follow [0239](../decisions/0239-clip-pass.md).
-
-**Today.** A new phone makes 36 requests, about 2.5 MB (section 2): the page and `/sw.js` (the only mutable ones) and
-34 immutable, content-addressed files read from R2. Every one runs the Worker, because `run_worker_first` is on, and
-reads R2 once (decision [0073](../decisions/0073-getting-the-most-from-http3.md)). Audio is already lazy: the study
-screen fetches the clips of the card on screen and the next two (three clips a card), and Full library is off by
-default. Each clip runs the Worker, reads the session from D1 and reads R2.
-
-**At 3,000 new phones a minute** (50 a second): about 1,800 requests a second and 125 MB a second for code and catalog;
-if each new learner fetches about 45 clips in the first hour, 25,000 learners in the busiest hour add about 300 clip
-requests a second, each one a D1 read. Cost of 100,000 new phones: about 3.6 million requests (US$ 1.10), 3.6 million
-R2 reads (US$ 1.30), and clips about US$ 3. Workers has no limit a second and R2 none a bucket, so **this holds**.
-Two things are weak (inferred from the limits above):
-
-- **Every file is a trip to the R2 bucket's region**, because nothing is cached at Cloudflare's edge. It holds, but
-  each new phone far from the bucket waits longer than it needs to, every day, not only on a spike.
-- **Each clip reads D1 for the session.** About 300 a second on a spike day sits beside sign-ups and progress on the
-  one database (about 1,000 a second). One person's Full library download is 14,600 requests; a few hundred of them
-  at once could take D1 to its limit and slow sign-in and saving for everyone.
-
-**Steps, each one faster on a normal day too:**
-
-1. **Workers Cache for the immutable files.** They already answer `public, max-age=31536000, immutable`, so turning on
-   `cache.enabled` serves them from Cloudflare's tiered cache without running the Worker or reading R2. The page,
-   `/sw.js` and every API answer must say `no-store` or `private` first: `npm run check:headers` gets a rule for it,
-   since a cached API answer would be a privacy fault. Each deploy starts with a cold cache (the key holds the Worker
-   version); the files are immutable, so it is only a first slower read.
-2. **Clips without a D1 read** (step 4 of 9.7): a short signed clip pass (a cookie with the account and an expiry,
-   checked with an HMAC in microseconds), renewed whenever the phone already talks to the server. After the check, the
-   Cache API on fluent.barolab.dev keeps the clip at that data center, so popular clips stop reading R2. A blocked
-   account loses clips when its pass expires (a day at most): a small choice for the owner.
-3. **Full library waits in High load mode** (14.4): the service worker marks those requests as bulk, and the Worker
-   answers them 503 with a Retry-After of an hour; the clips of the cards being studied are never refused.
-
-Static Assets (section 6) would make the files free, but they are public and would drop the clip gate; recordings are
-server data ([0146](../decisions/0146-recordings-are-server-data.md)). Workers Cache keeps the R2 publication design
-and its guarantees as they are.
+Shared caching covers successful immutable public files. HTML stays private.
+After a session or a site-bound five-minute pass check, an unconditional
+whole recording can use the separate audio cache. Ranges and HEAD use
+the original R2 path. Blocking stops new account requests immediately.
+An existing clip pass can last up to five minutes. Previously downloaded
+recordings still work (0238, 0239). Verify live cache hits separately.
 
 ### 14.6 Alerts that do not depend on email
 
-Implemented by [0242](../decisions/0242-owner-alerts.md). The proposal below
-sets the goals. See [setup and measurement limits](deploy.md#owner-alerts-0242).
-Incident claims replace the cap email. An unreachable database needs the
-outside watcher. An expired subscription gets a separate Telegram prompt.
-
-The owner asked for alerts on problems, not only by email, since email may be what is broken
-([0155](../decisions/0155-alerts-reach-the-owner-off-email.md)).
-
-**Channels** (read 16 December 2026):
-
-| Channel | Cost | Setup | Fit |
-| --- | --- | --- | --- |
-| **Telegram bot** | Free (bots message their users at no cost; about 1 message a second per chat) | Create a bot with BotFather, start a chat, put the token and chat id in two Worker secrets; one HTTPS call per alert | **Chosen as the backup**: free, minutes to set up, independent of email and of Apple's push |
-| WhatsApp (Meta Cloud API) | Every message a business starts is charged since July 2025 and needs an approved template and the person's opt-in; 1,000 free service messages a month only inside a 24-hour window the person opened | A Meta business account, a phone number for the business, a template approved by Meta | Works, but heavy to set up and not free; through Twilio it adds Twilio's fee |
-| Pushover | US$ 4.99 once per platform, 30-day trial, 10,000 messages a month | An app token and a user key | Good, small one-time cost |
-| ntfy.sh | No sign-up; the topic name is the password | One HTTPS call | Simple, but anyone who guesses the topic reads it, and the free server's limits were not found |
-| **Web Push to the owner's iPhone** | Free, Fluent already sends reminders this way (VAPID keys, `worker/src/web-push.ts`) | The admin added to the Home Screen and allowed to notify | **Chosen as the main channel** (the owner's preference) |
-
-**Decided by the owner (16 December 2026): both, push first and Telegram as the backup**, as long as it stays simple
-and reliable ([0155](../decisions/0155-alerts-reach-the-owner-off-email.md)). The smallest design:
-
-- One function, `notify(env, alert)`, sends the same short message to both channels at once and waits for neither
-  (`Promise.allSettled`). A failure on one never stops the other, so if Apple's push is down, silenced by a Focus
-  mode or the subscription expired, Telegram still arrives. If the push service says the subscription is gone (404 or
-  410), it is removed and the Telegram message adds "turn alerts on again in Admin".
-- **Push**: the admin, added to the iPhone's Home Screen, gets an "Alerts on this iPhone" switch. iPhone sends Web Push
-  only to a Home Screen web app, and the admin has no service worker today, so it gets a tiny one that only shows the
-  notification and opens Admin › Health on a tap (no caching, so the admin stays online-only). The subscription is
-  kept in `app_settings` (at most three devices, no migration), reusing `sendPush` and the VAPID keys reminders use.
-- **Telegram**: two new Worker secrets, `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`, on both sites (staging's messages
-  start with "Staging"); one HTTPS call to `sendMessage`.
-- No new service, database table or paid plan.
-
-**What raises an alert.** An event the Worker sees as it happens (a cap reached, Resend's quota, Google's limit, D1
-refusing, High load mode switching) alerts at once, sent with `waitUntil` after the answer. Rates (a spike beginning,
-faults, deliverability) are checked in the 10-minute cron from counters the Worker already keeps. No extra cost on a
-request:
-
-- Emails: Resend refusing (5 or more failures in 10 minutes, or anything in the dead-letter queue), quota reached,
-  80% of the month's quota used, an email wait over 5 minutes.
-- Deliverability: at least 50 codes sent in an hour but fewer than 30% used, the sign that codes land in spam.
-- Sign-in: a spike beginning (new accounts in 10 minutes above ten times the usual), Google's
-  `rate_limit_exceeded`, the daily cap reached (already emailed today), High load mode turned on or off by itself.
-- The server: D1 refusing (limits, busy, full above 80% of 10 GB), Worker errors (5xx) above a threshold.
-- Phones: faults in Admin › Health above three times their usual rate.
-- Upkeep: the cleanup without a finished run in 48 hours (0140), a deploy check that failed.
-
-**Fluent cannot report its own outage**, so a watcher outside it is needed: a scheduled GitHub Actions workflow (free
-on the public repository) that opens the site and `/api/v1/health` every 15 minutes and sends the same Telegram
-message when either fails (the outside watcher cannot use Fluent's push). GitHub's schedules can run a few minutes late (inferred), which is fine for this.
-
-**No alert storm.** Each kind of alert is sent at most once an hour (one counter row, like the daily-cap email), a
-"back to normal" message follows when the condition clears, and every alert is also listed in Admin › Health. An
-alert never carries an address, a code or learner data: only the kind, the count and a link to Admin.
+[Health](health.md#owner-alerts) keeps the latest incident even when no delivery
+channel is configured. The owner can register up to three push devices with
+Google sign-in. Telegram and an independent scheduled watcher need separate
+configuration. Warnings can repeat after an hour. A clear reading sends one
+recovery. These controls cannot change spending, access or the release (0242).
 
 ### 14.7 Proving it on staging before a launch
 
-The [local k6 test](load-test.md) measures the current code with synthetic
-learners and compares an hour with section 9.1 at the same population.
-The following proposal for a live rehearsal needs separate approval and
-capacity. The local command cannot target staging or production.
-
-| | |
-| --- | --- |
-| Tool | [k6](https://grafana.com/docs/k6/) (open source, scripts in JavaScript), in a manual GitHub Actions workflow aimed only at staging.fluent.barolab.dev; several runners at once for more load |
-| Scenario 1: new phones | 0 to 50 new phones a second over 10 minutes: the page, `/sw.js`, the release and every file it lists. Measure the 95th-percentile time, errors and `Cf-Cache-Status` |
-| Scenario 2: sign-ups | 10 code sign-ups a second for 10 minutes to `delivered+N@resend.dev`, at once and through the queue; check that Resend never sees more than 8 requests a second, and measure how long the emails wait and whether the estimate was right |
-| Scenario 3: learners already here | 2,000 signed-in test learners saving progress every 4 minutes and fetching clips, while 1 and 2 run. Pass: no 5xx, saving under 1 s and a clip under 300 ms at the 95th percentile |
-| Scenario 4: the ceiling | Raise scenario 3 until D1 refuses, to learn staging's real number |
-| Needed first | Fluent's own per-network limits would stop a test from a few addresses, and Turnstile would refuse a script. A staging-only secret lets a test request skip them (like `GITHUB_PROMOTE_TOKEN`, only staging holds it), and Turnstile's published test keys are used for the test window only. Test accounts use a test domain and are deleted afterwards |
-| Cost of one full run | About 1 million Worker requests and R2 reads (under US$ 1), a few cents of D1, about 6,000 test emails inside Resend Pro's quota, GitHub Actions free. **Under US$ 5 a run, on Workers Paid** (staging on Free would stop after 100,000 requests) |
+The [local replay](load-test.md) is implemented in 0244. It cannot target a
+live site. The proposed launch rehearsal would measure new installations,
+mail delivery, existing account saves and recording requests under concurrent
+load. Proposed acceptance thresholds are no 5xx, sync p95 under one second
+and clip p95 under 300 ms. This needs its own approval, traffic budget,
+synthetic identities and monitored stopping conditions. Keep protections
+on. The five passive reads in Full cover a different question.
 
 ### 14.8 A spike with no warning, while the owner sleeps
 
-The owner asked whether this holds with no warning and nobody awake. Below, a sudden wave of **50,000 sign-ups an
-hour** (14 a second, half by code: about 7 code emails a second, 9 with Send again), each new phone installing and then
-studying. It assumes the proposals of this section are built and Workers Paid, Resend Pro with pay-as-you-go on;
-where a default of today changes the story, it says so.
-
-| When | What happens by itself | What reaches the owner's phone |
-| --- | --- | --- |
-| 0 to 1 minute | About 500 requests a second for new phones, served from Cloudflare's cache (14.5). Code emails go out at once while a slot is free; the excess waits seconds in the queue and leaves in batches. Existing learners notice nothing | Nothing yet |
-| About 30 seconds | **With today's daily cap of 200 codes to new addresses, it is reached here**: every later new address sees "sign-ups paused for today" and Google offered. Google sign-ups go on (they are not capped) | Push and Telegram at once: "daily cap reached" |
-| 1 to 10 minutes | If Google's new-user rate limit for a young app is reached, those people get Fluent's calm screen offering the code (which the cap may have closed). If emails ever wait more than 60 s, **High load mode turns on by itself** | Push and Telegram at once for each: Google's limit, High load on. Within 10 minutes: "a spike began" (new accounts in 10 minutes above ten times the usual) |
-| 30 minutes | About 25,000 new people, many studying. Saving progress and clips weigh on D1 more than sign-in does | Only new kinds of alerts; each kind at most once an hour |
-| 60 to 120 minutes | **D1, the one database, is the limit that bites.** 50,000 people studying at once would make about 185 progress rounds a second (6 queries each) and 600 clip lookups a second: past D1's roughly 1,000 queries a second. High load mode's two levers keep it under: progress saved every 15 minutes instead of about every 5 (about 330 queries a second), and clips checked without D1 (14.5). With those, D1 runs near half its limit | If D1 refuses anyway: push and Telegram at once. Learners keep studying on the phone (it works offline); saves wait and go later; nothing is lost |
-| About 2 hours | Resend Pro's 50,000 emails are used. With pay-as-you-go on, sending continues up to the limit the owner chose (800%: about 18 more hours at this rate); with it off, code sign-ups stop and Google is offered | Push and Telegram at 80% and at 100% of the month's emails |
-
-**Hard limits no automatic action can pass**, so each needs the owner once, ahead of time:
-
-- **Workers Free**: 100,000 requests a day stop everything for everyone in about 3 minutes of this wave. Only Workers
-  Paid (US$ 5) removes it.
-- **The daily cap**: at 200 it closes code sign-ups in about 30 seconds. Set it to the most the owner is willing to pay
-  for in a day (for example 5,000 codes, about US$ 4.50 of emails) so it stays a brake, not a wall.
-- **Resend's monthly emails**: pay-as-you-go on, with the limit the owner chose.
-- **Google's new-user rate**: only Google raises it, on request (about 5 business days).
-- **D1's 1,000 queries a second**: High load mode's lighter saving and the clip pass keep a wave of this size under
-  it; much larger waves need progress in a database per learner (9.7).
-
-**What the app may do by itself, and what stays with the owner.** Automatic actions are allowed only if they are
-reversible, change no learner data, and switch back by themselves when the wave passes:
-
-| By itself (safe) | Only the owner |
-| --- | --- |
-| Pacing emails and queueing them | Raising the daily cap or Resend's spending limit (money, and abuse protection) |
-| High load mode on and off: the note, Send again after 120 s, Google first | The red button: pausing every new sign-up |
-| Pausing Full library downloads | Changing plans, blocking accounts, deleting anything |
-| Saving progress every 15 minutes instead of about 5 (local first: nothing is lost, the backup is a little older) | Deploying, or rolling back a release |
-| Alerts | |
-
-**Being woken up.** An iPhone in Sleep or another Focus silences notifications from apps not on its allowed list.
-To be woken, the owner adds the admin web app on the Home Screen and Telegram to the Sleep Focus's allowed apps (a
-Home Screen web app appears among the apps since iOS 16.4; inferred, to check on the owner's iPhone).
-
-**Where the pace is counted.** The pace of 14.2 adds at most 8 small writes a second to D1, under 1% of D1's work in
-the table above, and a code cannot be sent without D1 anyway (the code is saved there first), so a counter elsewhere
-would not let sign-in survive D1 being overloaded. One Durable Object as a token bucket would save those writes but
-add a second service the sign-in depends on. So the pace stays in D1, and because it sits behind the mail module, it
-can move to a Durable Object later without any caller changing.
+The running Worker can pace mail, adjust timing in Automatic and notify
+the owner. It cannot raise a provider quota, change a plan or lift the
+daily cap. Check service and delivery incidents separately. Existing
+installations can study offline and keep pending progress locally.
 
 ### 14.9 Order, if a launch is planned
 
-1. Workers Paid; Resend Pro with pay-as-you-go turned on (800% matches US$ 400) and a higher rate asked of Resend;
-   Google client in production and a higher rate asked; the daily cap raised (13.5).
-2. Telegram alerts and the outside watcher (14.6): small, and useful every day.
-3. High load mode (14.4): one small change.
-4. The 8-a-second pace with its queue and the batch call (14.2), and the pace for new accounts (14.3).
-5. Workers Cache and the clip pass (14.5): faster every day, and the end of the D1 read per clip.
-6. The staging test (14.7) before the launch, and again after any of the above.
-
-Steps 2 to 5 each need their own decision record when built; 0154 and 0155 hold the rules they must keep.
+Check the configured provider quotas, admission settings, alert delivery,
+actual edge hits, migrations and the cost of a representative workload.
+Record observations by site and time in UTC. Review the gap between local
+and live measurements before changing any limit. Follow the ordinary
+[release process](deploy.md#routine-release) for any change to the app.
 
 ## 15. Account storage and Admin totals
 

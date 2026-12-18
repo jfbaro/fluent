@@ -89,7 +89,7 @@ Keep the UTC-stamped JSON and the size's Markdown report in
 report shows the previous result of the same size and signed differences.
 Check the revision, machine, tool versions and workload before interpreting
 changes. k6 supplies request duration percentiles and maxima in milliseconds.
-For the launch targets in section 14.7 check 5xx errors, sync p95 under
+For the proposed [launch targets](scale.md#147-proving-it-on-staging-before-a-launch), check 5xx errors, sync p95 under
 1,000 ms and clip p95 under 300 ms separately.
 
 Failed responses and invalid acknowledgements count as errors. A completed
@@ -98,7 +98,9 @@ failure and exits unsuccessfully without pricing it. The check reconciles
 k6 and Worker counts, each route and the number of accounts with stored
 usage. Setup and teardown sit outside the measured interval.
 
-The first 10k replay exceeds the daily free allowances for both
+The [first 10k replay](../quality/load-tests/10k.md) measured 163,720 requests
+and 252,005 D1 rows written. These exceed the daily free allowances used in
+the December 2026 model for both
 [Worker requests](https://developers.cloudflare.com/workers/platform/pricing/)
 and [D1 writes](https://developers.cloudflare.com/d1/platform/pricing/).
 Keep load tests local even when preparing for a site release.
