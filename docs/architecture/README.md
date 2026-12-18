@@ -57,6 +57,7 @@ flowchart LR
   Wrap --> Measure[Reserve one pixel while measuring words]
   Measure -->|One word still too wide| Fit[Adjust spacing then size]
   Fit --> Both[Learner and Admin]
+  Segments[Measure regular and selected labels] --> Uniform[One size for all choices] --> Both
 ```
 
 ## AS-IS moving to the new address (0225)

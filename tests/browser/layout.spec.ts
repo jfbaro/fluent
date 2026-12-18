@@ -300,6 +300,25 @@ test(
     }
   }
 );
+test(
+  'the longest review interval stays fully visible when selected on a narrow phone (R264)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/settings/study');
+    const group = page.getByRole('radiogroup', { name: 'Maximum interval' });
+    const century = group.getByRole('radio', { name: '36,500 days, about 100 years' });
+    await group.getByRole('radio').first().click();
+    await settled(page);
+    const size = await century.evaluate((el) => getComputedStyle(el).fontSize);
+    await century.click();
+    await expect(century).toBeChecked();
+    await settled(page);
+    await expect(century).toHaveCSS('font-size', size);
+    expect(await cutOff(page)).toEqual([]);
+  }
+);
+
 /** Whether a tap at the centre and near both ends of the control lands on it, inside the visible screen */
 async function tappable(page: Page, selector: string): Promise<boolean> {
   return page.evaluate((sel) => {

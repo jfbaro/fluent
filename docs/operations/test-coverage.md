@@ -1,6 +1,6 @@
 # What Fluent tests
 
-On 18 December 2026 each project listed **520 cases in 25 files**.
+On 18 December 2026 each project listed **521 cases in 25 files**.
 Of those, 28 carry `@smoke`. Light runs those and R207, a file restored
 on a second phone, for 29 per browser. Full runs four parts per browser
 and a separate update rehearsal for each listed production generation.
@@ -22,6 +22,7 @@ below explains the 14 skips in that earlier run.
 At 320 pt, R184 checks changes to system type. R262 also loads the bundled
 Inter font to check the account explanation at triple size. R263 checks
 whole words when the measured width rounds down at double text size.
+R264 selects the longest review interval at 320 pt and checks both weights.
 
 ## Account security
 
