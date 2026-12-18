@@ -217,9 +217,7 @@
         <button class="button">Save</button>
       </form>
       <p class="note">
-        When the cap is reached, new addresses wait until midnight UTC{security.delivery === 'email'
-          ? ' and you get one email'
-          : ''}; existing accounts are not affected.
+        When the cap is reached, new addresses wait until midnight UTC. Existing accounts are not affected.
         {#if !security.humanCheck}
           Add a Turnstile widget and run setup with <code>--turnstile-site-key</code> and
           <code>--turnstile-secret</code>

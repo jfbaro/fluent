@@ -1,3 +1,4 @@
+import { signal } from './alerts.ts';
 import { currentLoad } from './high-load.ts';
 import { openSession, getUser } from './sessions.ts';
 export { openSession, getUser, signOut, renewedSessionCookie } from './sessions.ts';
@@ -16,7 +17,7 @@ import { EMAIL_RE, type MeResponse } from '@fluent/shared/api';
 import type { Env, User } from './env.ts';
 import { hmac, randomCode, randomId, safeEqual } from './crypto.ts';
 import { utcDay } from '@fluent/shared/time';
-import { capReachedEmail, codeDelivery, emailLanguage, signInEmail } from './emails.ts';
+import { codeDelivery, emailLanguage, signInEmail } from './emails.ts';
 import { HttpError, json, readJson, str } from './http.ts';
 import { deliver, pendingCode } from './mail.ts';
 import { challenge, keepLastTwo } from './code-mail.ts';
@@ -121,6 +122,8 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
     later(countEvent(env, 'code.refusedByCheck', now));
     throw new HttpError(403, 'HUMAN_CHECK_FAILED', 'We could not confirm this request. Try again.');
   }
+  if (check === 'unavailable')
+    later(Promise.all([signal(env, { check: 1 }, now), countEvent(env, 'code.checkUnavailable', now)]));
   if (check === 'unavailable' && !user)
     throw new HttpError(503, 'HUMAN_CHECK_UNAVAILABLE', 'Sign-up is briefly unavailable. Try again in a minute.');
 
@@ -183,6 +186,7 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
     );
   }
 
+  if (load.active && load.mode === 'automatic') later(signal(env, { load: 1 }, now));
   if (waiting) return json({ ...answer, waitSeconds: waiting }, 200, setBrowser);
   // Who gets a code. The answer to the browser is the same either way, so it cannot be used to learn
   // whether an address has an account, is blocked, or arrived while sign-up was closed.
@@ -198,7 +202,7 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
       );
       if (today) {
         later(countEvent(env, 'code.newAddressCapReached', now));
-        later(alertOwner(env, now, ctx));
+        later(signal(env, { cap: 1 }, now));
       } else send = true;
     } else
       later(
@@ -235,6 +239,7 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
       { id, addressMac: emailMac, newAddress: isNew, prepare },
       ctx
     );
+    if (outcome.status === 'later') later(signal(env, { quota: 1 }, Date.now()));
     if (outcome.status === 'later')
       throw new HttpError(503, 'EMAIL_QUOTA_REACHED', 'Email limit reached.', outcome.retryAfterSeconds);
     return json(
@@ -247,19 +252,6 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   if (delivery === 'log') console.log(`[fluent dev] sign-in code for ${email}: ${code} (${language})`);
   later(countEvent(env, isNew ? 'code.sentNew' : 'code.sentExisting', now));
   return json(answer, 200, setBrowser);
-}
-
-/** Tells the owner, once a UTC day, that the daily cap on codes to new addresses was reached */
-async function alertOwner(env: Env, now: number, ctx?: ExecutionContext): Promise<void> {
-  if (env.OTP_DELIVERY !== 'email' || !env.OWNER_EMAIL) return;
-  const once = await exceededLimit(env, [{ bucket: `alert-cap:${utcDay(now)}`, max: 1, windowMs: 2 * DAY }], now);
-  if (once) return;
-  await deliver(
-    env,
-    { to: env.OWNER_EMAIL, ...capReachedEmail() },
-    { id: randomId(), addressMac: null, newAddress: false },
-    ctx
-  );
 }
 
 export async function verifyCode(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
@@ -324,7 +316,9 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
   if (!user || user.status === 'blocked')
     throw new HttpError(401, 'CODE_EXPIRED', 'This code has expired. Request a new one.');
 
-  return signedIn(env, user, now, 'code');
+  const response = await signedIn(env, user, now, 'code');
+  later(countEvent(env, 'verify.signedIn', now));
+  return response;
 }
 
 /**

@@ -1,3 +1,4 @@
+import { alertText, alertLanguage } from '@fluent/shared/alerts';
 /**
  * Sign-in activity on Overview (decision 0014): the last 14 UTC days as a table with one row per event and one
  * column per day, oldest on the left, so a person reads each event across time. Events are grouped by what they
@@ -7,6 +8,7 @@ import { invitations as text } from './invitation-copy.ts';
 import type { SecurityEvent, SecurityReport } from '@fluent/shared/api';
 import { formatMonth } from './format.ts';
 
+const alerts = alertText[alertLanguage(typeof document === 'undefined' ? 'en' : document.documentElement.lang)];
 const EVENT_LABELS: Record<SecurityEvent, string> = {
   'invitation.created': text.made,
   'invitation.used': text.joined,
@@ -27,6 +29,10 @@ const EVENT_LABELS: Record<SecurityEvent, string> = {
   'code.invitationOnly': 'New addresses while invite only',
   'code.blockedAccount': 'Blocked addresses asking for codes',
   'verify.wrongCode': 'Wrong codes entered',
+  'email.expired': alerts.expired,
+  'verify.signedIn': alerts.used,
+  'code.checkUnavailable': alerts.check,
+  'google.limited': alerts.google,
   'email.failed': 'Emails that failed to send',
   'email.quotaReached': 'Codes refused: Resend’s daily or monthly quota used up',
   'google.signedIn': 'Google sign-ins',
@@ -55,12 +61,22 @@ export const ACTIVITY_GROUPS: { title: string; events: SecurityEvent[] }[] = [
   { title: 'Accounts', events: ['account.created'] },
   {
     title: 'Email codes',
-    events: ['code.sentExisting', 'code.sentNew', 'verify.wrongCode', 'email.failed', 'email.quotaReached']
+    events: [
+      'code.sentExisting',
+      'code.sentNew',
+      'verify.wrongCode',
+      'verify.signedIn',
+      'email.expired',
+      'email.failed',
+      'email.quotaReached'
+    ]
   },
   {
     title: 'Stopped or slowed',
     events: [
       'code.refusedByCheck',
+      'code.checkUnavailable',
+      'google.limited',
       'code.browserLimit',
       'code.limited',
       'code.newAddressCapReached',

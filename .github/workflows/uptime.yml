@@ -1,0 +1,39 @@
+name: Outside health check
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: outside-health
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: ${{ vars.FLUENT_WATCH_ORIGIN != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/quality
+      - uses: actions/cache/restore@v6
+        with:
+          path: .outside-health
+          key: outside-health-${{ github.run_id }}
+          restore-keys: outside-health-
+      - name: Check the site and its database
+        id: probe
+        env:
+          WATCH_ORIGIN: ${{ vars.FLUENT_WATCH_ORIGIN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node tools/quality/uptime.mjs
+      - uses: actions/cache/save@v6
+        if: steps.probe.outputs.changed == 'true'
+        with:
+          path: .outside-health
+          key: outside-health-${{ github.run_id }}

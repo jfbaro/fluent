@@ -214,25 +214,39 @@ flowchart LR
   Study[Study and Save now] --> Normal[Always served]
 ```
 
+## AS-IS Owner alerts (0242)
+
+```mermaid
+flowchart LR
+  Events[Sign-in and service events] -->|After response| State[(D1 incident state)]
+  Checks[Outside release result] -->|Publisher token| State
+  Cron[Ten-minute tick] --> Totals[UTC counters and mail wait]
+  Totals --> State
+  State --> Health[Admin Health]
+  State -->|One claim per incident| Notify[Notify owner]
+  Owner[Owner with Google] --> Devices[(Up to three devices)]
+  Devices --> Notify
+  Notify --> Push[Admin push worker]
+  Push -->|Tap| Health
+  Notify --> Telegram[Private Telegram chat]
+  Watcher[Scheduled GitHub Actions] -->|Every fifteen minutes| Probe[Site and public health route]
+  Watcher --> Telegram
+```
+
 ## TARGET
 
 ```mermaid
 flowchart LR
   Worker[Worker] -.-> Admission[New sign-up pacing]
   Worker -.-> Reports[Optional report details]
-  Cron[Reminder cron] -.-> Notify[Owner notifications]
-  Notify -.-> Push[Owner Web Push]
-  Notify -.-> Telegram[Telegram bot]
-  Watcher[Outside watcher] -.-> Telegram
   classDef planned stroke-dasharray: 6 4
-  class Admission,Reports,Notify,Push,Telegram,Watcher planned
+  class Admission,Reports planned
 ```
 
 | Planned change | Source and status |
 | --- | --- |
 | Optional sign-up pacing | Proposed under 0154, section 14.3. |
 | More detailed issue reports | Proposed in section 11. Only the tap is recorded today under [0150](../decisions/0150-issue-attempts.md). |
-| Owner Web Push, Telegram and an outside watcher | [0155](../decisions/0155-alerts-reach-the-owner-off-email.md) selects the channels. Delivery is pending. |
 
 ## Keeping the diagrams current
 

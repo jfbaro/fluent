@@ -1,5 +1,6 @@
 /** One entry point and one leased consumer, including retries. See decision 0240. */
 import { utcDay, DAY_MS } from '@fluent/shared/time';
+import { signal } from './alerts.ts';
 import { codeMail } from './code-mail.ts';
 import { randomId, sha256Hex } from './crypto.ts';
 import type { Env } from './env.ts';
@@ -220,6 +221,9 @@ export async function drainMail(env: Env) {
     .bind(owner, start + LEASE, start)
     .first();
   if (!claimed) return;
+  let slow = false,
+    quota = false,
+    expired = 0;
   try {
     for (let step = 0; step < 5 && Date.now() - start < 14_000; step++) {
       const now = Date.now();
@@ -230,6 +234,7 @@ export async function drainMail(env: Env) {
         )
         .bind(now - HOUR)
         .all();
+      expired += stale.results.length;
       if (stale.results.length)
         await db
           .prepare(
@@ -239,6 +244,7 @@ export async function drainMail(env: Env) {
           .bind(utcDay(now), stale.results.length)
           .run();
       const info = await state(env).first<State>();
+      if (info?.oldest && now - info.oldest > 60_000) slow = true;
       if (!info?.due || info.quota_until > now || info.due - now > 5000) return;
       if (info.due > now) await new Promise((done) => setTimeout(done, info.due! - now));
       const lease = randomId(),
@@ -263,17 +269,32 @@ export async function drainMail(env: Env) {
           )
           .bind(lease, at + LEASE, at, at - HOUR, BATCH, owner)
       ]);
-      if (rows!.results.length)
-        await dispatch(
+      if (rows!.results.length) {
+        const result = await dispatch(
           env,
           lease,
           rows!.results.sort((a, b) => a.id.localeCompare(b.id)),
           at
         );
-      else await new Promise((done) => setTimeout(done, 1005));
+        if (result.status === 'later') quota = true;
+      } else await new Promise((done) => setTimeout(done, 1005));
     }
   } finally {
     await db.prepare('UPDATE mail_state SET consumer=NULL,lease_until=0 WHERE consumer=?').bind(owner).run();
+    // Delivery has released its lease. No code waits behind an alert.
+    if (slow || quota || expired) {
+      const load = slow ? await mailLoad(env) : null;
+      await signal(
+        env,
+        {
+          ...(quota ? { quota: 1 } : {}),
+          ...(expired ? { expired } : {}),
+          ...(load?.mode === 'automatic' && load.active ? { load: 1 } : {}),
+          ...(load && load.waitSeconds > 300 ? { delay: load.waitSeconds } : {})
+        },
+        Date.now()
+      ).catch(() => undefined);
+    }
   }
 }
 

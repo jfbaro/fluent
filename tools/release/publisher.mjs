@@ -62,6 +62,17 @@ export function publisher(base, token, { fetch: get = fetch, wait = pause, log =
 
   return {
     base: site,
+    async reportCheck(passed) {
+      const response = await get(site + '/api/v1/publish/check', {
+        method: 'POST',
+        redirect: 'error',
+        signal: AbortSignal.timeout(5000),
+        headers: { ...auth, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passed })
+      });
+      await response.body?.cancel();
+      if (!response.ok) throw new Error('Check reporting unavailable');
+    },
 
     /** The live generation and the release it serves: { generation, releaseId, htmlKey, manifestKey, note } */
     status: () => json('/api/v1/publish/status'),

@@ -9,6 +9,7 @@
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import type { FaultKind } from '@fluent/shared/usage';
   import { FAULT_NOTES } from '@fluent/shared/usage-notes';
+  import OwnerAlerts from '../components/OwnerAlerts.svelte';
   import Facts from '../components/Facts.svelte';
   import PageHeader from '../components/PageHeader.svelte';
   import Panel from '../components/Panel.svelte';
@@ -140,6 +141,7 @@
 
 {#if report}
   <div class="stack" class:refreshing={loading}>
+    {#if report.alerts}<OwnerAlerts alerts={report.alerts} />{/if}
     {#if report.cleanup}
       {@const run = report.cleanup}
       {#if run.finishedAt}

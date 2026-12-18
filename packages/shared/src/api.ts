@@ -129,6 +129,10 @@ export const SECURITY_EVENTS = [
   'code.blockedAccount',
   'verify.wrongCode',
   'email.failed',
+  'email.expired',
+  'verify.signedIn',
+  'google.limited',
+  'code.checkUnavailable',
   'email.quotaReached',
   'google.signedIn',
   'google.cancelled',
@@ -336,6 +340,7 @@ export interface IssueAttempt {
 
 /** GET /api/v1/admin/health: how releases run on learners' phones (decision 0116) */
 export interface HealthReport {
+  alerts?: import('./alerts.ts').AlertReport;
   cleanup?: { finishedAt: number | null; deleted: Record<string, number>; overdue: boolean };
   attempts: IssueAttempt[];
   days: number;
