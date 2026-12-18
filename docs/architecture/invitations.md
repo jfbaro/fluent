@@ -2,6 +2,10 @@
 
 ```mermaid
 flowchart TD
+  Link[Link or QR fragment] --> Strip[Remove fragment]
+  Strip -->|Signed out| Code
+  Paste[Type or paste message] --> Code
+  Strip -->|Already signed in| Study[Study without spending a place]
   Settings[Admin settings] --> Rules[(D1 signUp and invitationRules)]
   Session[Signed-in request] --> Day{First contact today?}
   Day -->|Yes| Member[(One user row with 90 bits and balance)]

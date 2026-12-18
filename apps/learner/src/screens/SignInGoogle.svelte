@@ -38,7 +38,7 @@
         if (stopped) return;
         // Sign-up is paused and this Google account has none, or the person closed Google's page: Sign in says so
         // (decisions 0045 and 0188).
-        if (app.signUpRefused || app.googleCancelled)
+        if (app.needsInvitation || app.signUpRefused || app.googleCancelled)
           return router.go('/sign-in', { replace: true, direction: 'back' });
         phase = 'failed';
         error = signInError(err);
