@@ -92,6 +92,7 @@ export async function checkAlerts(env: Env, now: number) {
     if (history.length > 7) history.splice(0, history.length - 7);
     return result;
   });
+  if (env.OTP_DELIVERY !== 'email') readings.unused = 0;
   const limit = env.RESEND_MONTHLY_LIMIT ?? 3000;
   const size = events.meta.size_after;
   await signal(

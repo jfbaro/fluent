@@ -25,3 +25,10 @@ launch budget stays at 135.75 KB compressed. Allow 204 KB for all learner
 scripts and 72.5 KB for Admin to cover the four translations, timing and
 controls. Permit staging to add its single mail slot first. Production
 still requires the exact seven and one split.
+
+**Normal-day measurement, 18 December.** A relayed code has no mail queue.
+Reading its timing and counting it as a delivered email cost 255 reads
+and 55 writes for a first sign-in and installation in the local check.
+Use only the site switch in relay mode. Share the recent value between
+requests to the same store binding. Count code use for deliverability
+only where Fluent sends email. Keep the existing action limits.

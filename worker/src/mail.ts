@@ -300,6 +300,12 @@ export async function drainMail(env: Env) {
 
 /** One indexed read for sign-in and the off-path load refresh. No queue details leave this module. */
 export async function mailLoad(env: Env, now = Date.now()) {
+  // An administrator relays codes directly. Automatic has no mail delivery time to measure.
+  if (env.OTP_DELIVERY !== 'email') {
+    const row = await env.DB.prepare("SELECT value FROM app_settings WHERE key='highLoad'").first<{ value: string }>();
+    const mode = row?.value === 'on' || row?.value === 'off' ? row.value : 'automatic';
+    return { mode, active: mode === 'on', waitSeconds: 0 } as const;
+  }
   const row = await env.DB.prepare(
     `SELECT slow_at,busy_at,last_wait,last_delivery,
    (SELECT value FROM app_settings WHERE key='highLoad') AS choice,

@@ -206,7 +206,7 @@ sequenceDiagram
 ```mermaid
 flowchart LR
   Admin[Overview] --> Mode[Off, On or Automatic]
-  Mail[New address wait] --> Mode
+  Mail[New address wait, email delivery only] --> Mode
   Mode --> SignIn[Google first and two minutes between codes]
   Mode --> Library[Pause marked Full library requests for one hour]
   Mode --> Refresh[Background refresh]

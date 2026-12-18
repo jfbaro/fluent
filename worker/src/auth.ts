@@ -317,7 +317,7 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
     throw new HttpError(401, 'CODE_EXPIRED', 'This code has expired. Request a new one.');
 
   const response = await signedIn(env, user, now, 'code');
-  later(countEvent(env, 'verify.signedIn', now));
+  if (env.OTP_DELIVERY === 'email') later(countEvent(env, 'verify.signedIn', now));
   return response;
 }
 
