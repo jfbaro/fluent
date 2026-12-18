@@ -9,6 +9,6 @@ permissions:
 jobs:
   light:
     name: Light journeys
-    uses: ./.github/workflows/browser.yml
+    uses: $/.github/workflows/browser.yml
     with:
       light: true
