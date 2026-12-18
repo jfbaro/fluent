@@ -1384,7 +1384,7 @@ test(
 );
 
 test(
-  'every sheet that asks a question is built the same: one title and text size, a switch for “Don’t ask me again”, answers across the whole width (R272)',
+  'every sheet that asks a question is built the same: one title and text size, a switch for “Don’t ask me again”, answers across the whole width (R280)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {
     const seen: { where: string; title: string; body: string | null; answers: number[]; width: number }[] = [];

@@ -4,7 +4,7 @@
    * out, Restore, Cancel invitation, the browser warning): one title, one line or two of explanation, anything that
    * belongs with the answer (the "Don't ask me again" switch), then the answers as full-width buttons, one under the
    * other. Whatever is safe to do is the filled button, so a thumb that lands on it loses nothing; a destructive
-   * `confirm` is a quiet red button below it (decision 0263). One place sets the type, the spacing and the order, so
+   * `confirm` is a quiet red button below it (decision 0270). One place sets the type, the spacing and the order, so
    * the sheets cannot drift apart.
    */
   import type { Snippet } from 'svelte';

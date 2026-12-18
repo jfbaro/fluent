@@ -1,4 +1,4 @@
-# 0263 One sheet for every question
+# 0270 One sheet for every question
 
 **Accepted, 18 December 2026.** Jean saw the Hide card question on his iPhone and found it far from the rest of the
 app. He was right. Eight sheets asked a question before acting (Hide card, Share with the editor, Discard, Delete,
@@ -19,5 +19,5 @@ They now use one component, `ConfirmSheet`, on top of the shared `Sheet`:
 
 The dialog's accessible name is now its title (for example "Delete “ballpark figure”?"), which says more to a screen
 reader than the old button name. The Hide card sheet keeps its answer buttons, so every key and swipe still works.
-Strings are unchanged in all four languages. Regression test R272 reads the title and text size, the switch and the
+Strings are unchanged in all four languages. Regression test R280 reads the title and text size, the switch and the
 button widths of five of these sheets.
