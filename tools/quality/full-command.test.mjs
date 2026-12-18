@@ -16,9 +16,17 @@ import { full } from './run-full.mjs';
 import { summary } from './full-summary.mjs';
 
 it('requires every group even when the rest pass', () => {
-  const required = ['checks', 'every-journey', 'updates', 'quality', 'security', 'licences', 'costs'];
+  const required = ['checks', 'every-journey', 'updates', 'quality', 'security', 'staging', 'licences', 'costs'];
   expect(workflow).toContain('needs: [' + required.join(', ') + ']');
   const jobs = Object.fromEntries(required.map((k) => [k, { result: 'success' }]));
+  expect(summary(jobs, 'refs/heads/main', '1').passed).toBe(false);
+  jobs.staging.outputs = { review: 'unconfigured' };
+  expect(summary(jobs, 'refs/heads/main', '1')).toMatchObject({
+    passed: true,
+    text: expect.stringContaining('Skipped because SCAN_HEADER_SECRET is missing')
+  });
+  jobs.staging.outputs = { review: '9' };
+  expect(summary(jobs, 'refs/heads/main', '1').text).toContain('Passed on staging generation 9');
   expect(summary(jobs, 'refs/heads/main', '1').passed).toBe(true);
   expect(summary(jobs, 'refs/heads/main', '2').passed).toBe(false);
   expect(summary(jobs, 'refs/heads/pr', '1').passed).toBe(false);

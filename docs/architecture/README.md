@@ -274,6 +274,8 @@ Worker starts → sign-in API available → first local release committed → GE
 Pull requests run the first five checks, security and smoke journeys in Chrome and Safari.
 Use [Light between batches and Full before publishing](../operations/deploy.md#testing-between-batches-and-before-release).
 See the [journey inventory](../operations/test-coverage.md) for remaining device checks.
+Full also records the [staging security check](../operations/deploy.md#security-scope-and-cloudflare-waf).
+The job runs separately from the repository scans and has no deployment permissions.
 
 | Command | What it proves |
 | --- | --- |

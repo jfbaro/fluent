@@ -285,6 +285,25 @@ flowchart LR
   Stores --> Verify
 ```
 
+## AS-IS staging security checks (0246)
+
+```mermaid
+flowchart LR
+  Full[Manual Full on main] --> Capture[Staging response check]
+  Capture -->|No marker| Skip[Record skip in Full summary]
+  Capture -->|Five labelled reads| WAF[Staging firewall]
+  WAF --> Site[Staging Worker]
+  Site --> Verify[Check roles and generation]
+  Verify --> Archive[Response policy headers only]
+  Archive --> ZAP[ZAP passive checks offline]
+  ZAP --> Reports[HTML per role]
+  Reports --> Gate[High or Critical stops Full]
+  Verify -->|Incomplete| Stop[Fail Full]
+```
+
+The staging check sees the deployed generation. The local tests above
+cover the candidate. The two never share credentials.
+
 ## TARGET
 
 ```mermaid

@@ -237,3 +237,4 @@ record that names the one it supersedes.
 | [0243](0243-sign-up-pace.md) | Leave new account pacing off until needed | Accepted |
 | [0244](0244-isolated-load-test.md) | Replay learner traffic on a temporary Worker with k6 | Accepted |
 | [0245](0245-account-security-tests.md) | Check refusals against disposable accounts | Accepted |
+| [0246](0246-staging-response-checks.md) | Check authenticated staging responses in Full | Accepted |

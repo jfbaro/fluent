@@ -1,3 +1,4 @@
+import { isGeneration } from './staging/capture.mjs';
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 const groups = {
@@ -6,6 +7,7 @@ const groups = {
   updates: 'Every listed generation in both browsers',
   quality: 'Lighthouse, PWA, site, headers and size budgets',
   security: 'CodeQL, OSV, Semgrep, zizmor, secrets and dependency checks',
+  staging: 'Authenticated staging headers',
   licences: 'Dependency licences',
   costs: 'D1, R2, Worker requests and local CPU'
 };
@@ -16,7 +18,17 @@ export function summary(results, ref, attempt) {
   for (const [key, label] of Object.entries(groups)) {
     const result = results[key]?.result ?? 'missing';
     if (result !== 'success') passed = false;
-    lines.push(`| ${label} | ${result} |`);
+    let detail = result;
+    if (key === 'staging' && result === 'success') {
+      const review = results.staging.outputs?.review;
+      if (review === 'unconfigured') detail = 'Skipped because SCAN_HEADER_SECRET is missing';
+      else if (isGeneration(review)) detail = 'Passed on staging generation ' + review;
+      else {
+        detail = 'Missing staging result';
+        passed = false;
+      }
+    }
+    lines.push(`| ${label} | ${detail} |`);
   }
   return {
     passed,

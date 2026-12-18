@@ -1,0 +1,25 @@
+env:
+  contexts:
+    - name: Headers
+      urls:
+        - https://learner.invalid/
+        - https://admin.invalid/
+        - https://control.invalid/
+  parameters:
+    failOnError: true
+    failOnWarning: true
+jobs:
+  - type: import
+    parameters:
+      type: har
+      fileName: responses.har
+      sendRequests: false
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 1
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: .
+      reportFile: zap.json
+      displayReport: false
