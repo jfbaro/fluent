@@ -229,7 +229,7 @@
     border: 0;
     border-radius: 14px;
     background: transparent;
-    /* Never opacity 0: iOS Safari then shows no Paste callout on a long press (R280). The field is painted and
+    /* Never opacity 0: iOS Safari then shows no Paste callout on a long press (R285). The field is painted and
        selectable; only its digits, caret and selection are clear, because the boxes show the code. */
     color: transparent;
     -webkit-text-fill-color: transparent;

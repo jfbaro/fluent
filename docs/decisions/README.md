@@ -261,3 +261,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0260](0260-own-photo.md) | Let the learner add an own photo on this phone | Accepted |
 | [0262](0262-codes-leave-at-once.md) | Send a code at once, proven on Cloudflare's runtime | Accepted |
 | [0264](0264-code-field-paste-menu.md) | Keep the code field painted so iPhone can show Paste | Accepted |
+| [0270](0270-one-question-sheet.md) | Ask every question in one sheet | Accepted |

@@ -175,7 +175,7 @@ test.describe('the code field', () => {
   });
 
   test(
-    'the field stays a real, visible input under the boxes, so iPhone shows Paste on a long press (R280)',
+    'the field stays a real, visible input under the boxes, so iPhone shows Paste on a long press (R285)',
     { tag: '@regression' },
     async ({ page }) => {
       await codeScreen(page, 'paste-menu');

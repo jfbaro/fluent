@@ -3,7 +3,7 @@
   import ButtonLabel from '../components/ButtonLabel.svelte';
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import Icon from '../components/Icon.svelte';
-  import Sheet from '../components/Sheet.svelte';
+  import ConfirmSheet from '../components/ConfirmSheet.svelte';
   import ToggleRow from '../components/ToggleRow.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
@@ -205,31 +205,28 @@
   </div>
 </div>
 
-<Sheet open={!!preview} onclose={() => (preview = null)} label={t('restore')}>
-  <h2 class="sheet-title">{t('restore')}</h2>
-  <p class="sheet-body">
-    {preview ? t('restorePreview', { cards: preview.cards, reviews: preview.reviews, personal: preview.personal }) : ''}
-  </p>
-  <!-- What leaves this phone is this phone's choice: a backup never changes it (decision 0184) -->
-  <p class="sheet-body">{t('restoreKeepsChoices')}</p>
-  <button class="btn-primary" onclick={restore}>{t('restore')}</button>
-  <button class="btn-plain cancel" onclick={() => (preview = null)}>{t('cancel')}</button>
-</Sheet>
+<!-- What leaves this phone is this phone's choice: a backup never changes it (decision 0184) -->
+<ConfirmSheet
+  open={!!preview}
+  onclose={() => (preview = null)}
+  title={t('restore')}
+  body={`${preview ? t('restorePreview', { cards: preview.cards, reviews: preview.reviews, personal: preview.personal }) : ''} ${t('restoreKeepsChoices')}`}
+  confirm={{ label: t('restore'), onclick: restore }}
+/>
 
-<Sheet open={signOutOpen} onclose={() => (signOutOpen = false)} label={t('signOutTitle')}>
-  <h2 class="sheet-title">{t('signOutTitle')}</h2>
-  <p class="sheet-body">{t('signOutBody')}</p>
-  <button
-    class="btn-primary"
-    onclick={() => {
+<ConfirmSheet
+  open={signOutOpen}
+  onclose={() => (signOutOpen = false)}
+  title={t('signOutTitle')}
+  body={t('signOutBody')}
+  confirm={{
+    label: t('signOut'),
+    onclick: () => {
       signOutOpen = false;
       void app.signOut();
-    }}
-  >
-    {t('signOut')}
-  </button>
-  <button class="btn-plain cancel" onclick={() => (signOutOpen = false)}>{t('cancel')}</button>
-</Sheet>
+    }
+  }}
+/>
 
 <style>
   .content {
@@ -302,11 +299,5 @@
     min-height: var(--tap);
     font-size: var(--fs-row);
     font-weight: 600;
-  }
-  .cancel {
-    display: block;
-    width: 100%;
-    margin-top: 8px;
-    min-height: 54px;
   }
 </style>
