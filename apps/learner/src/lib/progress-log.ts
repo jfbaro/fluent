@@ -32,6 +32,20 @@ export const SHOWN_AT = 'sync:h:';
 export const UNDONE = 'sync:u:';
 /** A deleted personal expression, so a copy that arrives later never brings it back: `sync:d:<id>` */
 export const DELETED = 'sync:d:';
+
+/**
+ * Asks, inside a transaction that writes the card, whether the card's personal expression was deleted on any phone.
+ * Such a card keeps its ratings but never has a card again (decision 0115). Catalog cards have no such marker.
+ * Read it before the request whose answer writes the card: requests answer in the order they were made.
+ */
+export function readDeleted(meta: IDBObjectStore, id: string): IDBRequest | null {
+  return id.startsWith('u-') ? meta.get(DELETED + id) : null;
+}
+
+/** True when `readDeleted` found the marker */
+export function wasDeleted(read: IDBRequest | null): boolean {
+  return read !== null && read.result !== undefined;
+}
 /** Where sync keeps its place (progress-merge.ts SyncState) */
 export const STATE_KEY = 'sync:state';
 /** Batches sealed for the server and not yet confirmed: sent again, unchanged, until they are */
