@@ -24,6 +24,7 @@ try {
     deviceScaleFactor: scale,
     colorScheme: 'light'
   });
+  // nosemgrep: javascript.lang.security.html-in-template-string -- only local CSS, font and icon bytes enter this offline build template. Copy uses textContent.
   await page.setContent(`
     <!doctype html><html data-theme="day"><meta charset="utf-8">
     <style>
