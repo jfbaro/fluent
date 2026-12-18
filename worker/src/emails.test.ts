@@ -51,7 +51,8 @@ describe('where a code goes', () => {
 describe('the sign-in email’s look', () => {
   it('leads the inbox preview with what to do, follows a dark setting and has nothing to click or fetch', () => {
     const { html } = signInEmail('pt-BR', '482916');
-    expect(html).toMatch(/<div style="display:none[^"]*">Seu código de verificação: 482916\. Ele expira em 10 minutos/);
+    expect(html).toContain('Seu código de verificação');
+    expect(html).toContain('dez minutos');
     expect(html).toContain('<meta name="color-scheme" content="light dark">');
     expect(html).toContain('@media (prefers-color-scheme: dark)');
     expect(html).not.toMatch(/<a\s|<img\s|https?:\/\//);
@@ -68,27 +69,24 @@ describe('the sign-in email for mail apps that find codes (decision 0121)', () =
   /** What a reader sees: the HTML without its style block and tags (colours in it are digits too) */
   const shown = (html: string) => html.replace(/<style[\s\S]*?<\/style>/, '').replace(/<[^>]+>/g, ' ');
 
-  it('says "verification code" in the subject, the preview, the text and the HTML of every language', () => {
+  it('puts one verification code on its own line in both parts in every language (R238)', () => {
     for (const language of INTERFACE_LANGUAGES) {
-      const { subject, text, html } = signInEmail(language, '482916');
+      const code = '012345';
+      const { subject, text, html } = signInEmail(language, code);
       const words = VERIFICATION[language]!;
+      const body = html.split(/<body[^>]*>/)[1]!;
+      const label = text.split('\n')[0]!;
       expect(subject).toMatch(words);
-      expect(text.split('\n')[0]).toMatch(words);
-      expect(html.match(/<div style="display:none[^"]*">([^<]*)<\/div>/)?.[1]).toMatch(words);
-      expect(shown(html)).toMatch(words);
-    }
-  });
-
-  it('has one code, six digits in a row, as its only long number, with letter-spacing to space them', () => {
-    for (const language of INTERFACE_LANGUAGES) {
-      const { subject, text, html } = signInEmail(language, '482916');
-      expect(subject.match(/\d{3,}/g)).toEqual(['482916']);
-      expect(text.match(/\d{3,}/g)).toEqual(['482916']);
-      // The preview and the code box; the brand's tick is the character itself, not a numbered entity
-      expect(shown(html).match(/\d{3,}/g)).toEqual(['482916', '482916']);
-      expect(text.split('\n')[0]).toMatch(/: 482916$/);
-      expect(html).toMatch(/<td class="code"[^>]*letter-spacing:[^>]*>482916<\/td>/);
-      expect(html).not.toMatch(/482[\s\u00a0-]916/);
+      expect(label).toMatch(words);
+      expect(text.startsWith(label + '\n\n' + code + '\n\n')).toBe(true);
+      expect(shown(body).trimStart().startsWith(label)).toBe(true);
+      expect(body).toMatch(/<td class="code"[^>]*letter-spacing:[^>]*>\s+012345\s+<\/td>/);
+      for (const part of [subject, text, shown(body)]) {
+        expect(part.match(/\p{N}+/gu)).toEqual([code]);
+      }
+      expect(html + text).not.toMatch(
+        /display:\s*none|\p{Cf}|&(?:zwnj|zwj|ZeroWidthSpace|#\w+);|<a\b|<img\b|https?:|url\(/iu
+      );
     }
   });
 });

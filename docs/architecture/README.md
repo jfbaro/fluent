@@ -52,6 +52,19 @@ The Worker verifies that the HTML and manifest exist, that the HTML points at th
 manifest digest matches its key and that every required object is stored with the declared digest. Only
 then does it insert the next generation. A rollback republishes an older HTML object as a newer generation.
 
+## AS-IS verification email (0147)
+
+```mermaid
+flowchart LR
+  Request[Email sign-in] --> Template[One language and one verification code]
+  Template --> Plain[Plain text]
+  Template --> Html[HTML without links or images]
+  Html --> Resend
+  Plain --> Resend
+  Request -->|OTP-Token for the requesting origin| Resend
+  Resend -->|Multipart alternative| Inbox
+```
+
 ## On the phone
 
 1. **Launch.** The service worker answers the navigation with the committed HTML snapshot and the same security

@@ -299,6 +299,13 @@ links, and the sign-in email promises neither ([0147](../decisions/0147-the-code
 `npm run email:test -- ... --origin https://fluent.yourdomain.dev` sends the `OTP-Token` header too; Gmail's Show original
 lists it.
 
+For a real delivery, check Show original for SPF, DKIM and DMARC passes for Fluent’s
+sender, the header bound to the requesting origin and both parts of `multipart/alternative`.
+Check each decoded part for the verification label followed by the code on a separate line.
+There should be no other digits in the copy, hidden preview, tracking image or link.
+Check the Gmail app for its own Copy code card. Keep the code and message source private.
+[Google’s sender guidelines](https://support.google.com/mail/answer/81126) cover authentication.
+
 To go back to relayed codes: `npm run setup:cloudflare -- --otp-delivery admin-relay` (staging first).
 
 ## Own domain ([0123](../decisions/0123-fluent-has-its-own-address-and-the-old-one-stays.md))
