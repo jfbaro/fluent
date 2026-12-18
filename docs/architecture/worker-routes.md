@@ -1,27 +1,40 @@
 # Worker routes
 
 The Worker counts actual bytes before parsing request bodies, including chunked uploads.
-JSON defaults to 16 KiB. Reminders use 4 KiB, usage statistics 256 KiB, the missing-object
-list 200,000 bytes and payment forms 64 KiB. An oversized body returns 413. Invalid JSON
-or invalid UTF-8 in JSON returns 400.
+JSON defaults to 16 KiB. Reminder subscriptions, alert devices and issue attempts use 4 KiB, usage statistics 256 KiB, the missing-object
+list 200,000 bytes and payment forms 64 KiB. An oversized body returns 413. Invalid JSON or invalid UTF-8 in JSON returns 400.
+
+[The router](../../worker/src/index.ts) shares a site with both apps. The learner service worker
+leaves Admin, API and privacy navigations to the network. Static files and API responses
+have distinct [cache rules](cache-offline-release-spec.md).
 
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |
-| GET | `/`, any learner path | Public | Current publication HTML. Preview tags follow a supported `?lang=` or `Accept-Language`, then English ([0211](../decisions/0211-share-fluent.md)). |
-| GET | `/sw.js` | Public | Stable learner service worker |
-| GET | `/assets/*` | Public | Immutable code, styles, icons, install manifest |
-| GET | `/content/*`, `/releases/*` | Public | Immutable catalog text and release manifests, so a phone whose session ended still updates (decision 0113) |
-| GET | `/audio/*` | Session or session-bound five-minute pass (0239) | Immutable clips (single byte ranges). Only marked Full library requests may pause for an hour (0241). |
+| GET, HEAD | `/`, extensionless learner routes | Public | Current publication HTML. Preview tags follow a supported `?lang=` or `Accept-Language`, then English ([0211](../decisions/0211-share-fluent.md)). |
+| GET, HEAD | `/sw.js` | Public | Stable learner service worker |
+| GET, HEAD | `/assets/*` | Public | Immutable code, styles, icons, install manifest |
+| GET, HEAD | `/content/*`, `/releases/*` | Public | Immutable catalog text and release manifests, so a phone whose session ended still updates (decision 0113) |
+| GET, HEAD | `/audio/*` | Session or session-bound five-minute pass (0239) | Immutable clips (single byte ranges). Only marked Full library requests may pause for an hour (0241). |
+| GET, HEAD | `/privacy` | Public | Standalone privacy policy in four languages |
+| GET, HEAD | `/robots.txt` and other static files | Public | Worker Static Assets, including install and preview files |
+| GET | `/admin` | Public | 308 to `/admin/` |
+| GET | `/admin/alerts.js` | Public | Notification worker scoped to Admin. No fetch handler or offline Admin. |
 | GET | `/admin/*` | Public shell | Admin PWA; every admin API call requires the admin role |
-| GET | `/api/v1/auth/options` | Public | Sign-up mode, the human check, Google availability and temporary Admin code access (0221) |
+| GET | `/api/v1/auth/options` | Public | Sign-up mode, optional high-load flag, human check, Google availability and temporary Admin code access |
+| POST | `/api/v1/auth/google/start` | Public, rate limited | Begin a sign-in with `handoff`, optional `returnTo` and invitation. Return the sign-in URL. |
+| GET | `/api/v1/auth/google/callback` | Google return with state | Verify the provider result, record the outcome and return to the app. No session issued here. |
+| POST | `/api/v1/auth/google/collect` | Original handoff, rate limited | 202 while pending. Collect the session once after success. |
+| GET | `/api/v1/auth/google/dev-account` | Local stand-in only | Account chooser for tests in dev-log mode without a Google client |
 | POST | `/api/v1/auth/invitation` | Public, rate limited | Status of a twelve-digit code. Email request and Google start take optional `invitation` digits. |
 | GET, POST, DELETE | `/api/v1/invitations` | Member | List own invitations by cursor, create one or cancel by appending its ID |
 | GET, POST, PATCH, DELETE | `/api/v1/admin/invitations` | Admin | List or create the sender's invitations. Append the ID to end one or raise a group’s seat count by one, up to 50. PATCH requires the new total. |
 | GET | `/api/v1/admin/users/:id/invitations` | Admin | Counts and links between accounts |
-| POST | `/api/v1/auth/request` | Public, human check, rate limited | Send a sign-in code: `{ email, humanCheck, language }`, the email written in `language` (else Accept-Language, else English); `{ accepted: true }` and optional `highLoad` and `waitSeconds` after admission; sets the browser key cookie |
+| POST | `/api/v1/auth/request` | Public, human check, rate limited | Send a sign-in code: `{ email, humanCheck, language, invitation? }`, the email written in `language` (else Accept-Language, else English); `{ accepted: true }` and optional `highLoad` and `waitSeconds` after admission; sets the browser key cookie |
 | POST | `/api/v1/auth/verify` | Public, 5 attempts per code, rate limited | Exchange the code for a session cookie; creates the account on its first code. A paced newcomer can retry the same code after a minute (0243) |
 | POST | `/api/v1/auth/logout`, `/api/v1/auth/logout-all` | Session | End this or every session |
-| GET | `/api/v1/me` | Session | Current account; renews the session cookie for 180 days (the learner asks once a day, decision 0106) |
+| GET | `/api/v1/me` | Session | Account, invitation summary and Admin access when applicable. Refreshes the 180-day cookie. |
+| GET | `/api/v1/push-key` | Public | Public VAPID key, or 404 when reminders are unavailable |
+| PUT, DELETE | `/api/v1/push-subscriptions` | Session | Set or remove the reminder subscription for this endpoint |
 | POST | `/api/v1/submissions` | Session | Share an expression with the editor (idempotent by client ID) |
 | GET | `/api/v1/submissions/mine` | Session | Status of shared expressions |
 | POST | `/api/v1/submissions/:clientId/withdraw` | Session | Withdraw a shared expression |
@@ -29,16 +42,16 @@ or invalid UTF-8 in JSON returns 400.
 | GET | `/api/v1/health` | Public, rate limited | Database probe. Only `{ok:true}` on success. |
 | POST | `/api/v1/publish/check` | Publisher token | Outside release check result, a boolean. Never grants a staging pass. |
 | POST, PUT, DELETE | `/api/v1/admin/alerts` | Google owner | Check, register or remove the supplied push endpoint. Never list devices. |
-| GET | `/api/v1/admin/health` | Admin | Release health, recent issue attempts the last completed cleanup and incident counts |
+| GET | `/api/v1/admin/health` | Admin | Release health, recent issue attempts, cleanup status and owner alerts |
 | POST | `/api/v1/progress/sync` | Session, own account only | Batches and format 2 checkpoint pages. The 280,000 byte limit also covers a checkpoint proposal. |
 | POST | `/api/v1/publish/reset-check-account` | Staging host and publish token | Clear only the designated staging test learner’s progress (0234). |
-| POST | `/api/v1/usage` | Session, 48 a day | Upload up to 30 days back in daily usage statistics for the signed-in account (decision 0011) |
+| POST | `/api/v1/usage` | Session, 48 per day | Up to 14 daily summaries per request, up to 30 UTC days back. Returns accepted revisions and the diagnostics switch. |
 | POST | `/api/v1/webhooks/ko-fi` | Ko-fi verification token | Record a Ko-fi payment once per `message_id` (decision 0013) |
 | GET | `/api/v1/admin/overview` | Admin | Verified account and submission counts, publication and delivery mode (0237) |
-| GET | `/api/v1/admin/security` | Admin | Sign-up mode, invitation rules, waiting invitations, daily cap, today's use and 14 days of sign-in events |
-| PATCH | `/api/v1/admin/settings` | Admin | `{ signUp: 'open' \| 'paused' \| 'invitations', dailyCap, invitationRules }` |
+| GET | `/api/v1/admin/security` | Admin | Sign-up mode, invitation rules, waiting invitations, daily cap, account pace, High load mode, today's use and 14 days of sign-in events |
+| PATCH | `/api/v1/admin/settings` | Admin | Update `signUp` (open, paused or invitations), `dailyCap`, `invitationRules`, `signUpPace`, `highLoad` or `diagnostics` |
 | GET, POST, PATCH | `/api/v1/admin/users[/:id]` | Admin | People, invitations, roles, `status: 'blocked' \| 'active'` |
-| GET | `/api/v1/admin/sign-in-codes` | Admin | Live codes in admin-relay mode |
+| GET | `/api/v1/admin/sign-in-codes` | Admin | Live codes in admin-relay mode only. Other modes return an empty list. |
 | GET, POST | `/api/v1/admin/submissions[/:id/resolve]` | Admin | Review shared expressions |
 | GET, POST | `/api/v1/admin/publications[/:gen/republish]` | Admin | History and rollback |
 | GET | `/api/v1/admin/usage?days=7\|30\|90` | Admin | Verified totals, Coming back, stopped list and learner details for lists up to 100 (0237) |
@@ -54,14 +67,30 @@ or invalid UTF-8 in JSON returns 400.
 | GET | `/api/v1/publish/status` | Publish token | Current generation, its manifest, HTML key and note |
 | GET, POST | `/api/v1/publish/records/<kind>` | Publish token | Read or keep (`{ value }`) staging's `staging-pass`, `production-release` or `site-files` record |
 
-Cookie-authenticated writes must carry the Worker's own `Origin` (the Ko-fi webhook is authenticated by its token instead).
-A refused request answers 429 with `Retry-After` and `retryAfter` (seconds) in the body. Sign-in errors are
-`HUMAN_CHECK_FAILED` (403), `HUMAN_CHECK_UNAVAILABLE`, `EMAIL_UNAVAILABLE` and `EMAIL_QUOTA_REACHED` (503; Resend's
-daily or monthly quota used up, decision 0107), `RATE_LIMITED` and
-`BROWSER_LIMIT` (429; a third address from one browser within 15 minutes),
-`INVALID_CODE` and `CODE_EXPIRED` (401); the learner app shows each in the interface language. Every response carries `nosniff`, a
-`same-origin` referrer policy, `X-Frame-Options: DENY` and HSTS; HTML also carries the Content Security Policy.
-The learner service worker adds the same headers to the HTML it serves offline.
+Cookie-authenticated writes require the site's own `Origin`. The publisher uses a bearer
+token. Ko-fi authenticates the webhook independently. Account APIs use private, no-store
+responses. The Worker and learner service worker share [document headers](../../packages/shared/src/security.ts).
+
+## Admission and limits
+
+- `invite` means relay access for existing addresses. `invitations` means a member or
+  Admin invitation can admit a newcomer. Google follows the chosen sign-up mode even
+  in relay mode. See [invitations](invitations.md).
+- A code request can return an ordinary acceptance even when no message will go out.
+  Configured Turnstile rejects failed checks. If verification is unavailable only
+  existing accounts can proceed. A repeated pending email keeps its queue position.
+- An emailed code works for ten minutes from provider acceptance. Relay codes start
+  immediately. A guess spends an attempt against each live challenge, up to five per
+  code. A successful verification closes both. `SIGN_UP_PACED` allows a retry after
+  60 seconds while the current code remains valid. A refusal spends no invitation seat.
+- A timed refusal includes both `Retry-After` and `retryAfter` in seconds. Distinguish
+  429 limits, 503 service or quota delays, 401 ended sessions or invalid or expired
+  codes, and 403 admission or origin failures. A 409 account mismatch must never
+  redirect a queued save to a different account.
+- [Progress sync](../../packages/shared/src/progress-sync.ts) accepts up to four batches
+  of 400 changes and 64,000 bytes each within the overall request limit. The private
+  store allows 400 requests carrying batches per 24-hour window. A checkpoint proposal
+  uses format 2 and cannot include new batches.
 
 ## Sign-in and blocking
 
@@ -69,7 +98,9 @@ Email and Google both use `issueSession`. A cookie names its account and carries
 token and a signature over both. Verify the signature before routing. Only the fingerprint
 reaches the store. Old cookies find the account in D1 and get their signed route at renewal.
 A save checks the session again after reading the upload. Every admin request checks the
-current D1 role. A block leaves the offline copy on each phone alone.
+current D1 role. Admin needs Google or a current emergency window. Owner device registration always
+requires the owner's Google session. A block leaves the offline copy on each phone alone.
+A valid recording pass can last five more minutes. Local sign-out clears both cookies.
 
 ```text
 Proof of address -> account store -> activate eligible account in D1 -> issue session

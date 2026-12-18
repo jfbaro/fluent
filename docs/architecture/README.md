@@ -13,9 +13,11 @@ See [invitations](invitations.md) for admission, offline sharing, reservations, 
 ```mermaid
 flowchart LR
   SignIn[Sign in] --> Google[Continue with Google] --> Account
-  SignIn --> Email[Email address] --> Code[Code field in Fluent]
+  SignIn --> Email[Email address] --> Mail[Paced delivery or relay]
+  Mail -->|Email| Resend[Resend]
+  Resend --> Code[Code field in Fluent]
+  Mail -->|Relay| Code
   Code -->|Verify| Account[Same account]
-  Code --> Mail[Paced delivery and encrypted overflow] --> EmailService[Resend]
 ```
 
 ## Components
@@ -25,8 +27,8 @@ flowchart LR
 | `apps/learner` | Learner PWA, phone only. Svelte 5, TypeScript, Vite. FSRS-6 via `ts-fsrs`. IndexedDB for all study data. | The learner's phone |
 | `apps/learner/src/sw` | Learner service worker, served at the stable URL `/sw.js` | The learner's phone |
 | `apps/admin` | Admin PWA at `/admin`, for a computer first and fine on a phone, online only ([0062](../decisions/0062-the-admin-looks-like-fluent.md), [0078](../decisions/0078-the-admin-lines-up-and-says-failures-in-words.md)) | Any browser |
-| `worker` | The only server code: routing, sign-in, admin API, publication, immutable objects | Cloudflare Workers |
-| `worker/migrations` | D1 schema: accounts, legacy sessions, codes, submissions, publications, audit, usage statistics, frozen progress during migration ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md)) | Cloudflare D1 |
+| `worker` | One Worker per site with a SQLite Durable Object class for private sessions and progress | Cloudflare Workers |
+| `worker/migrations` | D1 schema: accounts, legacy sessions, codes, submissions, publications, audit, usage statistics, encrypted mail, invitation and alert state, retained counts and frozen progress during migration ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md)) | Cloudflare D1 |
 | `packages/shared` | Contracts shared by all three: release manifest, content shards, API types, usage statistics format, security headers, design tokens; base styles, text fitting, punctuation and the components both apps use | Build time |
 | `tools/catalog` | Catalog CSV to content-addressed text shards | Developer machine |
 | `tools/release` | Release assembly, publishing, deployment to staging and production with its gate and outside check, local development | Developer machine |
@@ -69,16 +71,29 @@ flowchart LR
 
 ## Storage
 
+Each site has its own bindings. The names below use production as the example.
+The [system diagrams](system-diagrams.md) show access and cleanup. The learner does
+not send private progress to Admin, the editor, usage reports or Analytics Engine.
+
 | Store | Holds | Never holds |
 | --- | --- | --- |
-| R2 `fluent-objects` | Learner HTML snapshots, release manifests, code, text shards, audio clips. Keys contain SHA-256 digests; bytes under a key never change. | Personal data |
-| D1 `fluent-core` | Encrypted mail for up to an hour, permits, users, roles and status, code challenges keyed by an HMAC of the address, legacy session fingerprints, rate limit windows, sign-up settings (`app_settings`), sign-in events per day (`security_days`), shared submissions, publication generations, audit log, daily usage statistics (`usage_days`), anonymous totals, return dates, cleanup runs (0236), current Admin counts, snapshot digests and the stopped list index (0237), attempts to report an issue (`issue_attempts`), Ko-fi payments (`support_payments`), push addresses and reminder times for phones with reminders on (`push_subscriptions`) | Supporter emails and unconfirmed addresses in plain text. Legacy progress, including notes, stays for 30 days after verified copy (0234). |
-| Workers Analytics Engine | Anonymous totals for one site, including timing buckets and return counts by UTC sign-up date | Accounts, emails, install IDs, fault details, private progress and notes |
-| SQLite Durable Object `LearnerStore` | One account’s saved batches, checkpoint, upload limit and sessions (0235) | Other accounts or admin reports |
+| Worker Static Assets `ASSETS` | Stable `/sw.js`, Admin including `/admin/alerts.js` and supporting static files | Private account data |
+| R2 `OBJECTS` (`fluent-objects`) | Immutable HTML templates, release manifests, code, text shards and clips with digest metadata | Personal data |
+| Workers Cache | Eligible public assets, content and release manifests | HTML, API responses and recordings |
+| Cache API `fluent-audio-v1` | Whole recordings after authorisation. Every access first checks the pass or session. | Session cookies |
+| D1 `DB` (`fluent-core`) | Accounts, roles, legacy sessions, code challenges, encrypted pending mail, permits, limits, invitations, visits, settings, push endpoints, alerts, Ko-fi tips, submissions, publications and audit. Frozen progress stays at least 30 days after verified transfer. | Supporter emails or a copy of new private saves |
+| D1 reporting tables | Security events, issue attempts, daily usage, return dates, anonymous totals, cleanup runs, Admin counts and snapshot digests | Private notes or individual review events |
+| Workers Analytics Engine `ADMIN_ANALYTICS` | Anonymous totals for one site, including timing buckets and return counts by UTC sign-up date | Accounts, emails, install IDs, fault details, private progress and notes |
+| SQLite Durable Object `LearnerStore` via `LEARNERS` | One account’s saved batches, checkpoint, upload limit and sessions (0235) | Other accounts or admin reports |
 | Phone: Cache Storage | Verified immutable objects (`fluent-assets-v1`) and committed HTML snapshots (`fluent-html-v1`) | API responses |
 | Phone: IndexedDB `fluent-release` | Active, previous and candidate snapshot pointers, verification records, client pins | Study data |
-| Phone: IndexedDB `fluent-user-<account>` | Card memory states, review events, daily plan, snapshots, personal expressions, outbox, settings | Anything from other accounts |
+| Phone: IndexedDB `fluent-shell` | Last account for offline launch | Review history |
+| Phone: IndexedDB `fluent-user-<account>` | Card memory states, review events, daily plan, snapshots, personal expressions, outbox, sync state, saved invitations and settings | Anything from other accounts |
 | Phone: IndexedDB `fluent-usage` | Daily usage summaries per account with local and confirmed revisions, install ID, upload schedule, the service worker's faults until the app counts them, the owner's fault-details switch | Card IDs, text, answers, error messages |
+
+The page also uses localStorage for small records including pending issue taps,
+last-run recovery and a usage flush when hidden. Separate storage at a new
+origin needs sign-in and restore or an explicit file import.
 
 ## AS-IS promotion setup (0222)
 
@@ -91,6 +106,10 @@ flowchart LR
 ```
 
 ## Release flow
+
+[Publication](system-diagrams.md#release-checks-and-publication) requires a green first
+Full run for the exact commit before either site changes. The diagram below abbreviates
+the publish paths. All start with `/api/v1`. Staging and production each have a private bucket.
 
 ```text
 npm run build
@@ -144,8 +163,8 @@ flowchart LR
    live-pinned releases are deleted.
 7. **Listen** ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md),
    [0071](../decisions/0071-listen-plays-one-long-playlist.md),
-   [0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md)). Study's menu reads the
-   reviews when it opens to show whether Listen is open (`lib/listen-entry.ts`). Listen's screens and player load on
+   [0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md)). The Listen tab reads local
+   reviews when it opens to check eligibility (`lib/listen-entry.ts`). Listen's screens and player load on
    demand. Pure modules choose the misses and the catalog order (`listen-selection.ts`), rebuild a pass from its saved
    place (`listen-pass.ts`), write the script of
    a block (`listen-script.ts`) and place it in time (`listen-timeline.ts`); `listen-media.ts` fetches, verifies and
@@ -180,7 +199,7 @@ flowchart LR
 | 8 Publish and rollback | `tools/release/publish.mjs`, `worker/src/publication.ts`; staging first: `tools/release/deploy.mjs`, `release-gate.mjs`, `check-site.mjs` ([0063](../decisions/0063-staging-before-production.md)); production copies staging's release: `copy-release.mjs`, `.github/workflows/promote.yml`, `worker/src/promotion.ts` ([0081](../decisions/0081-publish-to-production-from-staging.md)) |
 | 9 Smart and full downloads | `sw/service-worker.ts` (coordinator, `startBulk`), `apps/learner/src/lib/app.svelte.ts` (`prefetch`) |
 | 10 Storage and GC | `sw/service-worker.ts` (`collectGarbage`) |
-| 11 Recovery, privacy | stable `/sw.js`, `apps/learner/src/lib/backup.ts`, decision 0002 |
+| 11 Recovery, privacy | stable `/sw.js`, `apps/learner/src/lib/backup.ts`, decisions 0114, 0115 and 0233 to 0235 |
 
 ## AS-IS example emphasis (0223)
 
@@ -197,7 +216,7 @@ flowchart LR
 
 ## Learner study engine
 
-- `lib/scheduler.ts`: FSRS-6 with 90% retention, 365-day maximum, one learning and one relearning step of 10
+- `lib/scheduler.ts`: FSRS-6 with defaults of 90% retention and a 365-day maximum, one learning and one relearning step of 10
   minutes; the next card never waits for a step (decision 0057). Daily plan: due work first, then new cards up to
   the daily limit, capped at 100. `pickNext` serves the round first, then the cards missed today, spaced by
   `returnGap`, shuffled and at most `maxShowsPerDay` times; `countProgress` counts answered cards and those coming
@@ -206,26 +225,28 @@ flowchart LR
   answer: placement from the top with large steps, smaller ones later, a five-card window a week after the last
   calibration, and the level worked out again from the saved ratings when none is saved.
 - `lib/new-card-choice.ts`: which catalog cards come new (decision 0082): a band drawn from a bell on the level
-  (basic at 3% at least), then the next card of that band in the learner's own order (shuffled by a hash of the
+  (Basic only at that level in the daily plan, decision 0189), then the next card of that band in the learner's own order (shuffled by a hash of the
   account and card id, priority first, categories spread, decision 0070), the nearest band when one runs out, and
-  general cards only while placing. `lib/seeded.ts` holds the seeded hash both this and the scheduler use.
+  general cards only while placing. Voluntary rounds can use other topics and finally basic cards.
+  Learn 10 more stays available when new cards remain. Only automatic rounds need room
+  across the next seven days (0148). `lib/seeded.ts` holds the seeded hash both this and the scheduler use.
 - `lib/study.svelte.ts`: one rating writes the card state, the review event and, for a first answer, the level in a
   single transaction, and then chooses again the plan's new cards not yet shown.
   Undo restores the previous state, face and counts. Hiding never creates a review event. It keeps today's
   ratings in order for the scheduler.
 - `lib/swipe.ts`: pointer gesture with axis lock, velocity and distance thresholds, return to rest on an ambiguous
-  or reversed drag, act on release: sideways and up rate, down hides, on either face (decision 0096). Frames only
-  write `transform` and two CSS variables.
+  or reversed drag, act on release through the configured layout on either face.
+  Vertical motion scrolls when the card needs it. Drag frames change only compositor properties and CSS variables.
 - `lib/card-turn.ts`: the coin turn between the faces (decisions 0021, 0059 and 0127, also used by the welcome's
   card through `turnInPlace`), the slide that takes a rated card away, the next card rising in and Undo sliding it
   back (decision 0072), and their Reduce Motion fades.
-- `lib/gestures.ts`: the swipe layout (which side gives Knew it and which Missed it, swapped together) and the
-  rating keys. `screens/SwipeGuide.svelte` explains both faces and swaps the sides (decision 0052).
+- `lib/gestures.ts`: four actions assigned once each to left, right, up and down. Choosing an action
+  swaps it with its previous assignment on this phone (0130).
 - `lib/motion.ts`: easing and duration for animations run from script, equal to the CSS motion tokens.
 - `lib/edge-back.ts`: edge swipe back in the installed iPhone app. `App.svelte` renders the previous screen under
   the dragged one and finishes the normal pop transition from the release point.
 - `lib/haptics.ts`: one tick at the commit distance (Vibration API, or the iOS switch haptic).
-- Keyboard: Space or Enter turns the card; 1 Missed it, 2 Knew it; H hides; Z undoes. Keys follow ratings, not
+- Keyboard: Space or Enter turns the card; 1 Missed it, 2 Knew it, 3 Mastered, H hides, Z undoes. Keys follow ratings, not
   the swipe layout.
 
 ## Usage statistics (0011, 0236 and 0237)
@@ -258,7 +279,7 @@ Faults (decision 0116): `lib/faults.ts` keeps an error's one-word name and the f
 its stack names; `lib/last-run.ts` keeps a small record in localStorage that tells the next launch whether the last
 one crashed on screen or never showed its first screen; the service worker keeps its own faults in `fluent-usage`
 for the app to count. `worker/src/alerts.ts` adds the site’s incident list from settings. `worker/src/health.ts` builds the Health report from `usage_days`, `usage_totals`, `cleanup_runs` and `issue_attempts`.
-The cron runs after reminders, from 06:00 UTC. Close a day and preserve return dates in the same D1 batch as its first delete. [0236](../decisions/0236-daily-cleanup.md) sets each cutoff.
+Every ten minutes, reminders run first. Daily cleanup starts from 06:00 UTC. Close a day and preserve return dates in the same D1 batch as its first delete. [0236](../decisions/0236-daily-cleanup.md) sets each cutoff.
 
 `lib/frames.ts` measures frame pacing during swipes, screen changes and library scroll with a
 requestAnimationFrame loop; the refresh rate is estimated per motion (60, 90 or 120 Hz).
@@ -284,7 +305,7 @@ The job runs separately from the repository scans and has no deployment permissi
 | `npm run check:unused` | No unused files, exports or dependencies (knip) |
 | `npm test` | Unit tests: 100 days of interrupted, simultaneous and repeated cleanup, scheduler, progress, highlight, typography, release manifest, catalog build, usage format and store, swipe layout, frame pacing, backup, progress sync (the Worker's checks, several phones, when rounds run), sign-in emails, protection, UTC days, the regression register |
 | `npm run build` | A full production build |
-| `npm run test:browser` | Every scenario in the product requirements, in Chrome (Android phone) and Safari (iPhone): see the table below |
+| `npm run test:browser` | Browser scenarios in Chromium and WebKit with phone profiles. See the coverage inventory for device gaps |
 | `npm run test:smoke` | The browser tests tagged `@smoke`: the core paths a pull request must prove, in about 2 minutes |
 | `npm run test:light` | Core journeys including a backup file round trip and a new release in both browsers |
 | `npm run test:full` | Start and follow one complete CI run on clean main. Include every journey, rehearsal, quality, security, licence and action cost check |
@@ -300,18 +321,21 @@ The job runs separately from the repository scans and has no deployment permissi
 | `npm run check:size` | Scripts, styles, fonts, service worker, the offline release and all four link preview images together within their size budgets |
 | `npm run check:pwa` | pwa-check, pinned, on the install manifest, its icons and screenshots, the launch images and the service worker; fails on any warning not listed with its reason ([0091](../decisions/0091-install-screenshots-and-pwa-check.md)) |
 | `npm run check:headers` | Content Security Policy and the other security headers on documents, assets, the service worker and the API |
-| `npm run check:site` | What every deploy checks on staging and production from outside: headers, sign-in, the service worker, the release refused when signed out, the admin; the save route turning a signed-out phone away; on staging and in CI also a learner who signs in with nothing saved, studies, saves the answer to the account and studies offline ([0063](../decisions/0063-staging-before-production.md), [0143](../decisions/0143-the-deploy-check-starts-its-test-learner-afresh-and-proves-the-save.md)) |
+| `npm run check:site` | What every deploy checks on staging and production from outside: headers, sign-in, the service worker, the public manifest digest and the signed-out refusal for recordings, the admin; the save route turning a signed-out phone away; on staging and in CI also a learner who signs in with nothing saved, studies, saves the answer to the account and studies offline ([0063](../decisions/0063-staging-before-production.md), [0143](../decisions/0143-the-deploy-check-starts-its-test-learner-afresh-and-proves-the-save.md)) |
 | `npm run check:code-scan` | No Semgrep security finding; in CI also gitleaks, `npm audit`, `npm audit signatures` and zizmor |
 
 | Browser test file | Covers |
 | --- | --- |
+| `first-open.spec.ts` | Welcome, first sign-in, Your way and the guided study card |
+| `navigation.spec.ts` | Tab and screen navigation, history and return behaviour |
+| `phone-matrix.spec.ts` | The five tabs offline across languages, appearances and phone widths |
 | `sign-in.spec.ts` | Open sign-up, codes (wrong, expired, used, resent), the human check, new account pacing, two addresses per browser, sign-up modes, blocking, signing out |
 | `google-sign-in.spec.ts` | Sign in with Google for a new and an existing account, a busy provider, cancelling, finishing in another browser view, paused sign-up, blocked accounts, the admin, the privacy policy |
-| `study.spec.ts` | Both faces, the turn by tap, button, key and swipe, both ratings by button, swipe and key, touch swipes that start on text, hints, Undo, hiding, failed saves, the two-minute return, end-of-session states |
-| `gestures.spec.ts` | Swipe layout and reset, the note for learners who used the four swipes, what each swipe did, edge swipe back on iPhone, haptics on iPhone and Android |
+| `study.spec.ts` | Both faces, turning the card, rating by button, swipe and key, touch swipes that start on text, hints, Undo, hiding, failed saves, missed cards returning, end-of-session states |
+| `gestures.spec.ts` | Swipe assignments and reset, what each swipe did, edge swipe back on iPhone, haptics on iPhone and Android |
 | `library.spec.ts` | Order, filters, search, an expression's page, hiding and restoring, personal expressions, sharing with the editor |
 | `progress.spec.ts` | Estimate and its change, scheduled recall, reviews and new cards for Today, 7 and 30 days |
-| `settings.spec.ts` | Appearance, interface language, explanations and Translate, pronunciation, advanced, the Settings list |
+| `settings.spec.ts` | Appearance, interface language, explanations and Translate, pronunciation, study choices, the Settings list |
 | `audio.spec.ts` | The phone's voice at each speed, recorded clips offline by byte range, offline downloads |
 | `listen.spec.ts` | Listen locked until five expressions were missed, the hands-free playlist hardest first, moving between expressions, passes that start again, Resume and Start from the beginning, new misses joining, the wait, languages without recordings, refused recordings, offline |
 | `data.spec.ts` | Offline study, library and progress; the offline sign-in message; backup across phones and its refusals |
@@ -320,12 +344,12 @@ The job runs separately from the repository scans and has no deployment permissi
 | `home-screen.spec.ts` | The Add to Home Screen note and its steps for each iPhone browser, Install on Android, weekly reminders by Web Push, the note on computers |
 | `updates.spec.ts` | Partial updates, next-launch adoption, owner rollback, automatic rollback after two failed starts |
 | `admin-phone.spec.ts` | Large type, resizing, invitation sheets, search, account actions, releases, Health and the 90-day chart |
-| `admin.spec.ts` | Console sign-in, owner alert switch and notification worker, the sign-up red button and daily cap, people (block, invite, roles), catalog, releases |
+| `admin.spec.ts` | Console sign-in, owner alert switch and notification worker, sign-up controls, High load mode and daily cap, people (block, invite, roles), catalog, releases |
 | `support.spec.ts` | Ko-fi webhook checks and privacy, the Support card, the Support line and its note in Settings |
 | `invitations.spec.ts` | Join by link or code, show and share saved codes offline, manage grants and seats in Admin |
 | `share.spec.ts` | Settings › About: Share Fluent and its copy fallback, Report an issue on GitHub; the one-time invitation after a strong day |
 | `accessibility.spec.ts` | axe-core WCAG 2.2 A and AA on every screen, sheet and guide, Day, Night and 320 pt, and the admin console |
-| `layout.spec.ts` | No sideways overflow on any screen at 320 pt or with 130% text |
+| `layout.spec.ts` | No sideways overflow on any screen at 320 pt, text growth and reflow at 200% and 300% |
 | `link-preview.spec.ts` | Preview languages, cache validation, absolute addresses, localized images, `robots.txt`, and phones never downloading the image |
 
 Not covered in a browser: waiting for Wi-Fi before a full download (the service worker reads the connection

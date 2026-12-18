@@ -7,77 +7,144 @@ separate. Dashed lines in TARGET show work still to build. See
 
 ## AS-IS
 
+An installed phone reads its own copy first. One Worker per site serves both the
+custom domain and the original `workers.dev` address. Each address keeps its own
+browser storage, cookies, service worker and push subscriptions. An online move
+offer never redirects an old install ([0225](../decisions/0225-moved-release.md)).
+
 ```mermaid
-flowchart LR
-  Learner[Installed learner] --> Study[(Local study history and settings)]
-  Learner --> SW[Service worker] --> Cache[(Verified releases and clips)]
-  SW -->|Background updates and audio| Worker
-  Learner -->|Account sync, invitations and usage| Worker
-  Learner -->|After a complete save| Checkpoint[Format 2 checkpoint builder and reader]
-  Checkpoint -->|Confirmed positions| Worker
-  Worker -->|Verified account route and token fingerprint| Store
-  Worker -->|Old cookie only| Legacy[D1 session lookup] -->|Recheck and import| Store
-  Store -->|Check or revoke immediately| Sessions[Sessions and expiry alarm]
-  Store -->|Account status, role and hourly visit| D1
-  Worker -->|Private progress sync| Store[(SQLite Durable Object per learner)]
-  Store -->|Verify checkpoint in one transaction| Fold[Replace covered batches older than 35 days]
-  D1 -->|Copy then retain for 30 days| Store
-  Cron[Reminder cron] -->|Migrate dormant accounts and purge removed stores| Worker
-  Worker --> D1[(Accounts, codes, visits, usage, invitations, releases and audit in D1)]
-  Worker --> Turnstile[Human check]
-  Worker --> Push[Study reminder services]
-  KoFi[Ko-fi] -->|Webhook| Worker
-  Worker <-->|Publish through staging| Actions[GitHub Actions]
-  D1 -->|Deleted account| Purge[Retry object deletion] --> Store
-  Cron -->|After reminders from 06:00 UTC| Cleanup[Leased D1 cleanup]
-  Cleanup -->|Save totals and return dates before deletion| Totals[(13 months of daily totals)]
-  Cleanup -->|Remove attempts after three months| Attempts
-  Cleanup --> Runs[(90 days of cleanup history)] --> Health
-  Totals --> Groups
-  D1 -->|In the same transaction| Groups[(Anonymous daily and account counts)]
-  Cron -->|After reminders and cleanup| Snapshot[Publish totals and a digest]
-  Groups --> Snapshot --> Engine[Workers Analytics Engine per site]
-  Engine -->|SQL API| Check[Verify snapshot and apply changes]
-  Groups -->|Newer counts or complete fallback| Check
-  Check --> Overview[Overview]
-  Check --> Usage
-  Usage --> Returns[Coming back]
-  D1 -->|Indexed stopped list and learner details| Usage
-  Totals --> Health
-  Learner -->|Public immutable files| Edge[Workers Cache per version] -->|Miss| Worker
-  Worker -->|Audio only| Pass[Session-bound five-minute pass]
-  Pass -->|Missing or invalid| Store
-  Pass -->|Valid| Clips[Private clip cache]
-  Store -->|Authorised recording| Clips
-  Clips -->|Miss, no Cache API, HEAD or range| R2
-  Worker --> R2[(Immutable objects)]
-  Worker --> Google[Google sign-in]
-  Worker --> Mail[Mail module]
-  Mail --> Queue[(D1 encrypted mail and permits)]
-  Minute[Minute recovery tick] --> Consumer[Leased consumer]
-  Queue --> Consumer
-  Consumer -->|Up to 100| Resend
-  Mail -->|Free permit| Resend[Resend]
-  Learner -->|Report an issue| Form[Public GitHub form]
-  Learner -->|One retry key per tap| Pending[(Local queue)]
-  Pending -->|Anonymous if sharing is off| Worker[Cloudflare Worker]
-  Worker --> Attempts[(D1 issue_attempts)]
-  Attempts -->|Latest 100 rows via admin API| Health[Admin Health]
-  Admin[Online Admin] -->|Authorised requests| Worker
-  Admin --> Sections[Sidebar or resizing phone tabs] --> Health
-  Sections --> Invitations[Invitations] --> Sheet[Scrollable invitation sheet]
-  Sections --> Usage[Usage] --> Bars[One bar per displayed name]
-  Sections --> Lists[People and Releases] --> Rows[Details within narrow records]
-  Health --> Rows
-  Health --> Tables[Comparison tables scroll inside panels]
-  Usage --> Tables
-  Usage --> Chart[Daily chart with selected day below]
-  Health -->|Latest run and delays over 48 hours| Status[Cleanup details]
+flowchart TB
+  Phone[Installed learner] --> Local[(Study, settings and pending changes)]
+  Phone --> SW[Learner service worker] --> Files[(Verified releases and recordings)]
+  SW -->|Updates and media| Site[Site entry]
+  Phone -->|After local launch| Site
+  Admin[Online Admin] --> Site
+  Site -->|Eligible public files| Edge[Workers Cache]
+  Edge -->|Miss| Worker
+  Site -->|Pages, APIs and recordings| Worker[One Cloudflare Worker]
+  Worker -->|Admin and service workers| Assets[Static Assets]
+  Worker -->|HTML and immutable objects| R2[(Private R2)]
+  Worker -->|Accounts, membership, usage and publication| D1[(Site D1)]
+  Worker -->|Sessions and private progress| Store[(SQLite object per account)]
+  Store -->|Role, visits and legacy migration| D1
+  Worker -->|Anonymous report groups| AE[Analytics Engine]
+  Worker -->|Optional checks| Auth[Google and Turnstile]
+  Worker --> Mail[Resend]
+  Worker --> Notify[Web Push and Telegram]
+  Ko[Ko-fi webhook] --> Worker
+  Worker <-->|Staging promotion| CI[GitHub Actions]
 ```
 
-An attempt says someone tapped the link. It cannot tell us whether GitHub received a report.
-See [0150](../decisions/0150-issue-attempts.md) and [invitations](invitations.md).
+The [route table](worker-routes.md) names each caller. The [storage map](README.md#storage)
+shows which data can reach each store. Admin uses account and aggregate data.
+There is no Admin route into the learner's private progress.
 
+### Installed launch and release delivery
+
+```mermaid
+flowchart TD
+  Open[Installed navigation] --> Ready{Verified candidate ready?}
+  Ready -->|Yes| Commit[Promote and retain last healthy snapshot]
+  Ready -->|No| Active
+  Commit --> Active{More than two unconfirmed boots?}
+  Active -->|Yes, previous available| Back[Quarantine failed snapshot]
+  Back --> Page[Serve committed HTML and pin client]
+  Active -->|Otherwise| Page
+  Page --> Local[Local account and catalog]
+  Local --> Card[Show Study before background requests]
+  Card --> Ack[Confirm healthy boot]
+  Ack --> Check[Check public HTML in background]
+  Check -->|New snapshot| Verify[Verify manifest, index and required files]
+  Verify -->|Interrupted| Keep[Keep working release and retry later]
+  Verify -->|Complete| Next[Ready for next navigation]
+  Ack --> Sweep[Keep active, previous, candidate and live pins]
+```
+
+With no local page the worker tries the network, then shows a translated offline
+page on failure. First setup after sign-in commits the first verified copy as
+healthy. See [the release contract](cache-offline-release-spec.md). The server
+has one current publication per site. A local candidate is a downloaded update.
+
+### Recordings and public files
+
+```mermaid
+flowchart TD
+  Public[Public immutable file] --> Cache[Workers Cache]
+  Cache -->|Miss on learner file| R2[(Private R2)]
+  Cache -->|Miss on Admin asset| Assets[Static Assets]
+  Clip[Network recording request] --> Pass{Valid pass and matching session cookie?}
+  Pass -->|No| Session[Check live session in LearnerStore]
+  Session -->|Refused| Stop[No recording]
+  Session -->|Allowed| Load
+  Pass -->|Yes| Load{Marked library request under high load?}
+  Load -->|Yes| Pause[503 with one hour to retry]
+  Load -->|No| Whole{Unconditional whole GET with Cache API?}
+  Whole -->|Yes| Internal[Check fluent-audio-v1 without cookies]
+  Internal -->|Miss| R2
+  Whole -->|No| R2
+  Internal -->|Hit| Private[Private recording response]
+  R2 -->|Authorised recording| Private
+```
+
+A successful session check on a recording, `/me` or sync can grant a five-minute
+pass. A pass cannot renew itself. Revocation stops account access immediately.
+A previously issued pass can still fetch recordings until it expires. Local
+playback needs neither the pass nor a session ([0239](../decisions/0239-clip-pass.md)).
+
+### Scheduled work and reporting
+
+```mermaid
+flowchart TB
+  Minute[Every minute] --> Drain[Rescue pending mail in D1]
+  Tick[Every ten minutes] --> Remind[Send due reminders first]
+  Remind --> Stores[Retry removed stores and migrate old accounts]
+  Stores --> Hash[Clear expired invitation network hashes]
+  Hash --> Clean[Lease daily cleanup from 06:00 UTC]
+  Clean --> Close[Close usage days and preserve return dates]
+  Close --> Totals[(Anonymous totals for 13 months)]
+  Clean --> Runs[(Cleanup runs for 90 days)]
+  Clean --> Publish[Publish anonymous Admin groups]
+  Publish --> Check[Check owner alerts]
+  Runs --> Health[Admin Health]
+  Totals --> Health
+  Alarm[Per-account alarm] --> End[Expire old sessions in LearnerStore]
+  Phone[Report an issue] --> Form[Public GitHub form]
+  Phone --> Tap[Local retry key per tap]
+  Tap -->|Anonymous if sharing is off| Attempts[(D1 issue_attempts)]
+  Attempts -->|Latest 100 in period| Health
+  Clean -->|Expire after three calendar months| Attempts
+```
+
+The maintenance order is in [maintenance.ts](../../worker/src/maintenance.ts).
+Snapshots and alerts also run outside the daily cleanup window. Health warns
+after 48 hours without completion. An [issue attempt](../decisions/0150-issue-attempts.md)
+measures opening the form. Only GitHub knows whether a report was filed.
+
+### Release checks and publication
+
+```mermaid
+flowchart TD
+  PR[Pull request] --> Quick[Quick checks, security and both smoke runs]
+  Quick -->|Green| Main[Main]
+  Main --> Light[Light between batches]
+  Main --> Full[Manual Full on the release commit]
+  Full --> Parts[Four parts per browser and all listed upgrade bases]
+  Full --> Jobs[Quality, security, licences, costs and staging evidence]
+  Parts --> Gate[One successful first attempt and matching commit]
+  Jobs --> Gate
+  Gate --> Stage[Check parity and deploy to staging]
+  Stage --> Verify[Outside check with fixed test learner]
+  Verify --> Pass[Record staging commit and release]
+  Pass --> Owner[Owner starts promotion or checked deploy]
+  Owner --> Recheck[Recheck Full, parity, live base and staged release]
+  Recheck --> Copy[Copy missing staged objects and commit publication]
+  Copy --> Outside[Signed-out outside check and staging record]
+```
+
+Light cannot authorise a release. Full itself publishes nothing. Staging security
+samples the generation already there or records an explicit skip. A release
+check result can raise an alert but cannot create a staging pass. See the
+[release gates](../operations/deploy.md#routine-release).
 
 ## AS-IS sign-in and revocation
 
@@ -87,12 +154,23 @@ sequenceDiagram
   participant W as Worker
   participant D as D1
   participant S as LearnerStore
-  P->>W: Request an email code or continue with Google
-  W->>D: Check admission, limits and proof of address
+  alt Email
+    P->>W: Request code with optional invitation
+    W->>D: Apply limits and reserve challenge
+    P->>W: Submit six digits
+    W->>D: Spend attempts and verify a live code
+  else Google
+    P->>W: Begin with optional invitation
+    W->>D: Save handoff fingerprint and state
+    W->>D: Record verified callback outcome
+    P->>W: Collect with original handoff secret
+  end
+  Note over W,D: New account creation checks mode, pace and any seat together
   W->>S: Issue a session for this account
   S->>D: Activate only an eligible account
   S->>S: Keep the token fingerprint and schedule expiry
-  W-->>P: Signed account id and random token
+  W->>S: Check for saved progress, including legacy D1 rows
+  W-->>P: Session cookie, account, invitation summary and restore hint
   opt Older token-only cookie
     P->>W: Existing cookie
     W->>D: Look up account by live fingerprint
@@ -118,7 +196,7 @@ sequenceDiagram
   participant W as Worker
   participant S as LearnerStore
   participant D as D1
-  Note over P: The first card never waits for a save
+  Note over P: Installed study starts locally. A new phone can restore before study.
   P->>W: Sync cursor and new batches
   W->>S: Verified account route and token fingerprint
   S->>S: Check live session
@@ -127,7 +205,7 @@ sequenceDiagram
     S->>S: Verify each row and wait for durable storage
     S->>D: Start the 30-day rollback window
   end
-  S->>S: Recheck session and save changes once
+  S->>S: Recheck session and commit accepted batches once
   alt Cursor below the checkpoint
     S-->>P: Checkpoint pages, then later batches
   else Current cursor
@@ -142,7 +220,9 @@ sequenceDiagram
   end
 ```
 
-An interrupted move resumes without exposing an empty or partial account.
+The phone sends batches only under its saving choice. A fully caught-up phone
+can propose positions for batches older than 35 days. A verified checkpoint
+retains the necessary history. An interrupted move resumes without exposing an empty or partial account.
 A real cursor mismatch still allows recovery. A rollback keeps the store,
 the newer saves and the session reader. See [scale](../operations/scale.md)
 sections 9.7a, 12 and 15.
@@ -189,30 +269,43 @@ sequenceDiagram
   participant Q as Encrypted D1 queue
   participant R as Resend
   W->>M: Accepted email request
-  M->>Q: Write with code and try to reserve a permit
+  M->>Q: Save challenge and encrypted mail together, try permit
   alt Slot available and queue empty
     M->>R: Send immediately
   else Busy
     M-->>W: Expected wait in seconds
-    Q->>M: Deliver up to 100 eligible requests
+    M->>Q: Lease up to 100 wanted messages and a permit
     M->>R: Send batch
   end
-  R-->>M: Accepted
-  M->>Q: Start ten minutes and clear ciphertext
+  alt Accepted
+    R-->>M: Accepted
+    M->>Q: Start ten minutes and clear ciphertext
+  else Temporary failure or quota
+    M->>Q: Back off or delay for quota
+    Note over M,Q: Retire failed envelopes after one hour
+  end
 ```
+
+Production has seven permits and staging has one. A permit remains held for a
+second after the response. Background work and the minute tick share the same
+queue. Relay codes skip Resend and start immediately.
 
 ## AS-IS High load mode (0241)
 
 ```mermaid
 flowchart LR
   Admin[Overview] --> Mode[Off, On or Automatic]
-  Mail[New address wait, email delivery only] --> Mode
+  Mail[New address wait over a minute] -->|Automatic| Mode
   Mode --> SignIn[Google first and two minutes between codes]
   Mode --> Library[Pause marked Full library requests for one hour]
   Mode --> Refresh[Background refresh]
   Refresh --> Save[Ask for fifteen minutes after a complete save]
-  Study[Study and Save now] --> Normal[Always served]
+  Study[Study, Save now and unfinished transfers] --> Normal[No extra delay from this mode]
 ```
+
+Automatic returns to normal after 15 minutes below 15 seconds. Older clients
+without the bulk marker keep access. The server asks clients to space automatic
+saves only after a complete round ([0241](../decisions/0241-high-load.md)).
 
 ## AS-IS Owner alerts (0242)
 
@@ -241,10 +334,12 @@ flowchart LR
   Google[Google] --> Account
   Google -->|Provider busy| Offer[Offer an email code]
   Account -->|Yes| Existing[Existing sign-in checks]
-  Account -->|No| Admission{Room for another account?}
+  Account -->|No| Mode{Mode and invitation allow entry?}
+  Mode -->|No| Refuse[No account or seat spent]
+  Mode -->|Yes| Admission{Room for another account?}
   Overview[Overview limit, off by default] --> Admission
   Admission -->|Yes| Insert[Create account and spend any invitation seat together]
-  Admission -->|No| Wait[Keep code deadline and invitation, retry in one minute]
+  Admission -->|No| Wait[Retry in one minute without spending a seat]
 ```
 
 ## AS-IS local load test (0244)
@@ -308,17 +403,29 @@ cover the candidate. The two never share credentials.
 
 ## TARGET
 
+Only unbuilt changes appear below. The account stores, checkpoints, retention,
+Admin totals, edge caches, D1 mail queue, High load mode, owner alerts, account
+pace and local checks in 0233 to 0247 are in AS-IS. Credentials and live
+measurements remain operational work.
+
 ```mermaid
 flowchart LR
-  Worker[Worker] -.-> Reports[Optional report details]
+  Phone[Phone] -.-> Retry[Common retry and pause rules]
+  Retry -.-> Worker[Worker]
+  Worker -.-> Reports[Optional report details]
+  Reports -.-> Admin[Admin Health]
+  Worker -.-> Rollout[Stable and candidate channels]
+  Rollout -.-> Installs[Selected installations]
   Rehearsal[Launch rehearsal] -.-> Staging[Live staging capacity and email delivery]
   classDef planned stroke-dasharray: 6 4
-  class Reports,Staging planned
+  class Retry,Reports,Rollout,Staging planned
 ```
 
 | Planned change | Source and status |
 | --- | --- |
-| More detailed issue reports | Proposed in section 11. Only the tap is recorded today under [0150](../decisions/0150-issue-attempts.md). |
+| Staged rollout | [0018](../decisions/0018-staged-rollout.md) defers a second channel until weekly active installs pass 1,000. Separate from deployment to staging. |
+| Shared retry policy | [Scale, section 10](../operations/scale.md#103-recommended-rules) proposes a common pause after repeated failures. Each uploader has its own policy today. |
+| More detailed issue reports | Proposed in [Scale, section 11](../operations/scale.md#111-report-an-issue). Only the tap is recorded today under [0150](../decisions/0150-issue-attempts.md). |
 | Launch rehearsal on staging | Section 14.7 of [Scale](../operations/scale.md). The local test measures the Worker and its stores. Live edge, provider and quota behaviour remain unverified. |
 
 ## Keeping the diagrams current
