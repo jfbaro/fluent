@@ -10,6 +10,7 @@
   import { untrack } from 'svelte';
   import Offer from '../components/Offer.svelte';
   import CoachTip from '../components/CoachTip.svelte';
+  import ConfirmSheet from '../components/ConfirmSheet.svelte';
   import DontAskAgain from '../components/DontAskAgain.svelte';
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
@@ -1075,13 +1076,15 @@
 </Sheet>
 
 <!-- The question names the card, which may be turned to its back or under the sheet (design audit E07) -->
-<Sheet open={hideOpen} onclose={() => answerHide(false)} label={t('hideTitle', { term: current?.t ?? '' })}>
-  <h2 class="sheet-title question">{t('hideTitle', { term: current?.t ?? '' })}</h2>
-  <p class="sheet-body">{t('hideBody')}</p>
+<ConfirmSheet
+  open={hideOpen}
+  onclose={() => answerHide(false)}
+  title={t('hideTitle', { term: current?.t ?? '' })}
+  body={t('hideBody')}
+  confirm={{ label: t('hideCard'), onclick: () => answerHide(true) }}
+>
   <DontAskAgain bind:checked={dontAsk} />
-  <button class="btn-primary sheet-cta" onclick={() => answerHide(true)}>{t('hideCard')}</button>
-  <button class="btn-plain sheet-cancel" onclick={() => answerHide(false)}>{t('cancel')}</button>
-</Sheet>
+</ConfirmSheet>
 
 <!-- The card's own actions; the rest of Fluent is in the tabs (decision 0084) -->
 <Sheet open={menuOpen} onclose={() => (menuOpen = false)} label={t('moreActions')} close>
@@ -1107,11 +1110,6 @@
 </Sheet>
 
 <style>
-  .question {
-    font-size: var(--fs-list-title);
-    text-wrap: balance;
-  }
-
   /* Three-digit counts on a 320 pt phone, or with large text, are set up to 40% smaller to stay whole (0048) */
   .count {
     display: flex;
