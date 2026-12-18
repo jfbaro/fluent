@@ -27,7 +27,7 @@ const IRREGULAR = new Map(
     'wear:wore worn|write:wrote written|bite:bit bitten|blow:blew blown|begin:began begun|bear:bore borne|' +
     'bend:bent|bleed:bled|dig:dug|feed:fed|freeze:froze frozen|grind:ground|grow:grew grown|hide:hid hidden|' +
     'slide:slid|light:lit|lend:lent|deal:dealt|creep:crept|wind:wound|drink:drank drunk|tie:tying|die:dying|' +
-    'lie:lying lain|is:was are were ’s ’re|can:could|will:would|string:strung|overcome:overcame'
+    'lie:lying lain|is:was are were ’s ’re|can:could|will:would|string:strung|overcome:overcame|hamstring:hamstrung|drip-feed:drip-fed'
   )
     .split('|')
     .map((entry) => {
@@ -58,6 +58,7 @@ function regular(w: string): string {
 
 function word(w: string): string {
   // "doesn't", "can't": any word that ends in n't
+  if (w === 'vs') return 'vs[.]?';
   if (/n['’]t$/i.test(w)) return `\\w+n['’]t${END}`;
   const forms = IRREGULAR.get(w.toLowerCase());
   if (!forms) return regular(w);
@@ -106,9 +107,23 @@ function find(example: string, term: string): { before: string; match: string; a
   return { before: example.slice(0, start), match: example.slice(start, end), after: example.slice(end) };
 }
 
+/** The catalog sometimes illustrates a related form or a different object (0223). */
+const ALTERNATIVES = new Map([
+  ['sunset a product', 'sunset the legacy integration'],
+  ['socialize an idea', 'socialize the proposal'],
+  ['shoehorn something in', 'shoehorn something into'],
+  ['three lines of defense', 'third line of defense'],
+  ['vesting', 'vest'],
+  ['dotted-line reporting', 'dotted line'],
+  ['get egg on your face', 'egg on your face'],
+  ['have leverage', 'leverage'],
+  ['go cold turkey', 'cold turkey']
+]);
+
 export function highlight(example: string, term: string): { before: string; match: string; after: string } | null {
   if (!example || !term) return null;
   // "warehouse management system (WMS)": the example may use either the words or the letters
   const short = /\(([^)]*)\)/.exec(term)?.[1];
-  return find(example, term.replace(/\(.*?\)/g, ' ')) ?? (short ? find(example, short) : null);
+  const alternate = short ?? ALTERNATIVES.get(term);
+  return find(example, term.replace(/\(.*?\)/g, ' ')) ?? (alternate ? find(example, alternate) : null);
 }
