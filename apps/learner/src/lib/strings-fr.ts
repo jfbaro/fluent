@@ -6,6 +6,26 @@
 import type { Dictionary } from './strings.ts';
 
 const dictionary: Dictionary = {
+  byInvitation: 'Pour le moment, demandez une invitation à une personne qui utilise déjà Fluent.',
+  enterInvitation: 'J’ai une invitation',
+  invitationCode: 'Code d’invitation',
+  invitationHint: 'Saisissez les 12 chiffres ou collez l’invitation.',
+  invitedTitle: 'Vous avez reçu une invitation à Fluent',
+  invitedLead: 'Travaillez des expressions d’anglais avancé avec des exemples et des enregistrements.',
+  invitationPersonal: 'Cette invitation est valable pour une personne.',
+  invitationSeats: 'Les places sont limitées. La vôtre est confirmée à la création du compte.',
+  invitationPrivacy: 'La personne qui vous a invité verra l’adresse e-mail utilisée pour créer votre compte.',
+  invitationUnused: 'Vous utilisez déjà Fluent. Une autre personne peut profiter de cette invitation.',
+  invitationRequired: 'Une invitation est nécessaire',
+  wordOfMouth:
+    'Demandez-en une à une personne qui utilise Fluent. En anglais, le bouche-à-oreille se dit «\xa0word of mouth\xa0».',
+  invitationInvalid: 'Cette invitation n’est pas valide.',
+  invitationExpired: 'Cette invitation a expiré.',
+  invitationUsed: 'Cette invitation a déjà été utilisée.',
+  invitationCancelled: 'Cette invitation a été annulée.',
+  invitationFull: 'Toutes les places ont été prises.',
+  anotherInvitation: 'J’ai une autre invitation',
+  invitationCodeNote: 'Seules les personnes ayant un compte ou une invitation valide reçoivent un code.',
   signInTitle: 'Connectez-vous à Fluent',
   seeHiddenCards: 'Voir les cartes masquées',
   todaysPlanNote: 'Chaque réponse compte\u00a0: une carte qui revient après {missed} compte une nouvelle fois.',

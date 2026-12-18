@@ -13,6 +13,7 @@
   import Sheet, { SHEET_CLOSE_MS } from '../components/Sheet.svelte';
   import TopBar from '../components/TopBar.svelte';
   import Waveform from '../components/Waveform.svelte';
+  import { app } from '../lib/app.svelte.ts';
   import { player } from '../lib/audio.svelte.ts';
   import { turnInPlace } from '../lib/card-turn.ts';
   import { homeScreen } from '../lib/home-screen.svelte.ts';
@@ -56,6 +57,7 @@
    */
   let recording = recordingUrl;
   onMount(() => {
+    void app.loadSignInOptions();
     void fetch(recordingUrl)
       .then((res) => (res.ok ? res.blob() : null))
       .then((blob) => {
@@ -127,7 +129,7 @@
         </div>
       </div>
       <h1 class="title">{t('welcomeTitle')}</h1>
-      <p class="lead">{t('welcomeBody')}</p>
+      <p class="lead">{app.signInOptions?.signUp === 'invitations' ? t('byInvitation') : t('welcomeBody')}</p>
     </div>
     <!-- The ways on stay at the foot, in sight on every phone; what is above them scrolls if it must (R83) -->
     <div class="foot actions">

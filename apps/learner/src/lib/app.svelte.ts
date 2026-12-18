@@ -72,6 +72,10 @@ class AppState {
   /** When the last code was requested, and until when the Worker refuses another one for an address, for the Resend countdown */
   codeSentAt = $state(0);
   codeRefused = $state<{ email: string; until: number } | null>(null);
+  invitation = $state('');
+  invitationLink = $state<string | null>(null);
+  needsInvitation = $state(false);
+  alreadyJoined = $state(false);
   signInOptions = $state<SignInOptions | null>(null);
   /** The last sign-in was refused because sign-up is paused and the person has no account: Sign in says why (decision 0045) */
   signUpRefused = $state(false);
@@ -91,6 +95,8 @@ class AppState {
   readonly buildMark = BUILD_MARK;
 
   async start(): Promise<void> {
+    const link = location.pathname === '/invite' ? location.hash.slice(1) : null;
+    if (link !== null) router.go('/sign-in', { replace: true, direction: 'none' });
     addEventListener('online', () => {
       this.online = true;
       void this.flushOutbox();
@@ -116,6 +122,7 @@ class AppState {
     if (!account || account.locked) {
       this.pendingEmail = account?.email ?? '';
       await copy;
+      this.invitationLink = link;
       this.boot = 'signed-out';
       // Someone new on this phone starts at the welcome; someone who signed out goes straight to Sign in (0079).
       const name = router.route.name;
@@ -125,6 +132,7 @@ class AppState {
       else runShown();
       return;
     }
+    this.alreadyJoined = link !== null;
     await this.open(account);
   }
 
@@ -292,7 +300,12 @@ class AppState {
 
   async requestCode(email: string, humanCheck: string | null): Promise<void> {
     // The email is written in the language this screen is showing.
-    const body: CodeRequest = { email, language: uiLanguage(), ...(humanCheck ? { humanCheck } : {}) };
+    const body: CodeRequest = {
+      email,
+      invitation: this.invitation || undefined,
+      language: uiLanguage(),
+      ...(humanCheck ? { humanCheck } : {})
+    };
     try {
       await api('/api/v1/auth/request', { body });
     } catch (err) {
@@ -311,6 +324,7 @@ class AppState {
       res = await api<MeResponse>('/api/v1/auth/verify', { body: { email, code } });
     } catch (err) {
       this.signUpRefused = signUpPaused(err);
+      this.needsInvitation = err instanceof ApiFailure && err.code === 'INVITATION_REQUIRED';
       throw err;
     }
     await this.signedIn(res);
@@ -318,7 +332,11 @@ class AppState {
 
   /** Leaves for Google's account chooser (decision 0022); Google sends the person back to /sign-in/google */
   async startGoogle(): Promise<void> {
-    const body: GoogleHandoff = { handoff: beginHandoff('learner'), returnTo: 'learner' };
+    const body: GoogleHandoff = {
+      invitation: this.invitation || undefined,
+      handoff: beginHandoff('learner'),
+      returnTo: 'learner'
+    };
     const { url } = await api<GoogleStart>('/api/v1/auth/google/start', { body });
     location.assign(url);
   }
@@ -341,6 +359,7 @@ class AppState {
     } catch (err) {
       if (!(err instanceof ApiFailure) || err.status !== 0) clearHandoff('learner');
       this.signUpRefused = signUpPaused(err);
+      this.needsInvitation = err instanceof ApiFailure && err.code === 'INVITATION_REQUIRED';
       this.googleCancelled = googleCancelled(err);
       throw err;
     }
@@ -351,6 +370,9 @@ class AppState {
   }
 
   private async signedIn(res: MeResponse): Promise<void> {
+    this.invitation = '';
+    this.invitationLink = null;
+    this.needsInvitation = false;
     const previous = await readLocalAccount();
     const account: LocalAccount = { ...res.user, signedInAt: Date.now(), locked: false };
     if (this.boot === 'ready' && this.account?.id === account.id) {

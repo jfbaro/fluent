@@ -157,6 +157,10 @@
   // The wait for a new phone's progress ran out: the first screen says it keeps coming (decision 0188). After the
   // effect above, which clears the toast of the screen before.
   $effect(() => {
+    if (app.boot === 'ready' && app.alreadyJoined) {
+      app.alreadyJoined = false;
+      toast(t('invitationUnused'), undefined, RESTORE_NOTE_MS);
+    }
     if (app.boot !== 'ready' || !app.restoreContinues) return;
     app.restoreContinues = false;
     toast(t('restoreContinues'), undefined, RESTORE_NOTE_MS);

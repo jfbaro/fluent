@@ -4,6 +4,10 @@
    * says where it comes from: by email where the Worker sends codes, from the person who invited you where an
    * administrator relays them (sign-up mode 'invite'), so nobody waits for an email that never comes (R72).
    */
+  import { onMount } from 'svelte';
+  import { fitText } from '@fluent/shared/fit-text';
+  import { invitationDigits, type InvitationStatus } from '@fluent/shared/invitations';
+  import { api, ApiFailure } from '../lib/api.ts';
   import googleMark from '../assets/google-g.png';
   import Brand from '../components/Brand.svelte';
   import ButtonLabel from '../components/ButtonLabel.svelte';
@@ -14,11 +18,70 @@
   import { router } from '../lib/router.svelte.ts';
   import { googleCancelled, signInError } from '../lib/sign-in.ts';
 
+  let entering = $state(false);
+  let digits = $state('');
+  let reason = $state('');
+  let seats = $state(false);
+  const options = $derived(app.signInOptions);
+  const inviteOnly = $derived(options?.signUp === 'invitations' || options?.google?.signUp === 'invitations');
+  function reset(enter = false) {
+    app.needsInvitation = false;
+    app.signUpRefused = false;
+    app.invitation = '';
+    app.invitationLink = null;
+    entering = enter;
+    reason = digits = error = '';
+  }
+  onMount(() => {
+    if (app.invitationLink !== null || app.invitation) {
+      digits = app.invitationLink ?? app.invitation;
+      app.invitationLink = null;
+      entering = true;
+      void checkInvitation();
+    }
+  });
+  async function checkInvitation() {
+    const invitation = invitationDigits(digits);
+    if (!invitation) {
+      error = t('invitationHint');
+      return;
+    }
+    busy = true;
+    error = '';
+    try {
+      const result = await api<{ status: InvitationStatus; seats?: boolean }>('/api/v1/auth/invitation', {
+        body: { invitation }
+      });
+      if (result.status === 'valid') {
+        app.invitation = invitation;
+        seats = !!result.seats;
+        entering = false;
+      } else {
+        reason = t(
+          (
+            {
+              expired: 'invitationExpired',
+              cancelled: 'invitationCancelled',
+              full: 'invitationFull',
+              used: 'invitationUsed',
+              paused: 'signUpPausedNote',
+              invalid: 'invitationInvalid'
+            } as const
+          )[result.status]
+        );
+        app.invitation = '';
+      }
+    } catch (err) {
+      error = signInError(err);
+    } finally {
+      busy = false;
+    }
+  }
   let busy = $state(false);
   let error = $state('');
   let refusedTitle: HTMLHeadingElement | undefined = $state();
   let googleButton: HTMLButtonElement | undefined = $state();
-  const options = $derived(app.signInOptions);
+
   /** Opened from the welcome, which Back returns to (decision 0079), or to sign in again over study (decision 0106) */
   const withBack = router.backTarget() === '/welcome' || app.boot === 'ready';
   /** Codes come from the person who invited you, not by email */
@@ -30,13 +93,22 @@
 
   // Without Google, a code is the only way in: straight to it.
   $effect(() => {
-    if (options && !options.google && !app.signUpRefused)
+    if (
+      options &&
+      !options.google &&
+      !app.signUpRefused &&
+      !inviteOnly &&
+      !entering &&
+      !app.invitation &&
+      app.invitationLink === null &&
+      !app.needsInvitation
+    )
       router.go('/sign-in/email', { replace: true, direction: 'none' });
   });
 
   // A refusal replaces the screen, so a screen reader starts at its title.
   $effect(() => {
-    if (app.signUpRefused) refusedTitle?.focus();
+    if (app.signUpRefused || app.needsInvitation || reason) refusedTitle?.focus();
   });
 
   // Back from Google without an account chosen: focus where the person left, with the ways in below (decision 0188)
@@ -51,6 +123,10 @@
 
   /** A sign-in that did not finish: a cancelled one is noted beside the ways in, anything else is an error */
   function failed(err: unknown) {
+    if (err instanceof ApiFailure && err.code === 'INVITATION_REQUIRED') {
+      app.needsInvitation = true;
+      return;
+    }
     if (!googleCancelled(err)) error = signInError(err);
   }
 
@@ -97,10 +173,52 @@
     {#snippet center()}<Brand />{/snippet}
   </TopBar>
   <div class="surface">
-    {#if app.signUpRefused}
+    {#if app.needsInvitation || reason}
+      <div class="scroll screen-intro">
+        <h1 class="screen-title whole-words" use:fitText={{ min: 0.4 }} tabindex="-1" bind:this={refusedTitle}>
+          {reason || t('invitationRequired')}
+        </h1>
+        {#if !reason}<p class="screen-lead">{t('wordOfMouth')}</p>{/if}
+        <button class="btn-primary" onclick={() => reset(true)}>
+          {reason ? t('anotherInvitation') : t('enterInvitation')}
+        </button>
+        <button class="btn-text" onclick={() => reset()}>{t('signIn')}</button>
+      </div>
+    {:else if entering}
+      <form
+        class="scroll screen-intro"
+        onsubmit={(e) => {
+          e.preventDefault();
+          void checkInvitation();
+        }}
+      >
+        <h1 class="screen-title whole-words" use:fitText={{ min: 0.4 }}>{t('invitationCode')}</h1>
+        <p class="screen-lead">{t('invitationHint')}</p>
+        <label class="field">
+          <input
+            aria-label={t('invitationCode')}
+            autocomplete="off"
+            inputmode="numeric"
+            bind:value={digits}
+            onpaste={(e) => {
+              const code = invitationDigits(e.clipboardData?.getData('text/plain') ?? '');
+              if (code) {
+                e.preventDefault();
+                digits = code;
+              }
+            }}
+          />
+        </label>
+        {#if error}<p class="error" role="alert">{error}</p>{/if}
+        <button class="btn-primary" disabled={busy}>{busy ? t('checking') : t('continue')}</button>
+        <button type="button" class="btn-text" disabled={busy} onclick={() => reset()}>{t('signIn')}</button>
+      </form>
+    {:else if app.signUpRefused}
       <!-- Sign-up is paused and this person has no account (decision 0045) -->
       <div class="scroll screen-intro">
-        <h1 class="screen-title" tabindex="-1" bind:this={refusedTitle}>{t('signUpPausedTitle')}</h1>
+        <h1 class="screen-title whole-words" use:fitText={{ min: 0.4 }} tabindex="-1" bind:this={refusedTitle}>
+          {t('signUpPausedTitle')}
+        </h1>
         <p class="screen-lead">{t('signUpPausedBody')}</p>
         <p class="existing">{t('signUpPausedExisting')}</p>
         <button class="btn-secondary" type="button" onclick={() => (app.signUpRefused = false)}>
@@ -109,35 +227,67 @@
       </div>
     {:else}
       <div class="scroll screen-intro ways">
-        <h1 class="screen-title">{t('signInTitle')}</h1>
-        <p class="screen-lead">{t('signInGoogleLead')}</p>
+        <h1 class="screen-title whole-words" use:fitText={{ min: 0.4 }}>
+          {app.invitation ? t('invitedTitle') : t('signInTitle')}
+        </h1>
+        <p class="screen-lead">
+          {app.invitation ? t('invitedLead') : inviteOnly ? t('byInvitation') : t('signInGoogleLead')}
+        </p>
+        {#if app.invitation}<p class="note">
+            {seats ? t('invitationSeats') : t('invitationPersonal')}
+            {t('invitationPrivacy')}
+          </p>{/if}
         {#if options?.google?.signUp === 'paused'}<p class="note">{t('signUpPausedNote')}</p>{/if}
-        <button
-          class="btn-primary google"
-          type="button"
-          disabled={busy}
-          aria-busy={busy}
-          onclick={google}
-          bind:this={googleButton}
-        >
-          <img src={googleMark} alt="" />
-          <ButtonLabel text={t('continueWithGoogle')} />
-        </button>
-        {#if error}<p class="error" role="alert">{error}</p>
-        {:else if app.googleCancelled}<p class="hint" role="status">{t('googleCancelledNote')}</p>{/if}
-        <p class="or" aria-hidden="true"><span>{t('orDivider')}</span></p>
+        {#if options?.google || !options}
+          <button
+            class="btn-primary google"
+            type="button"
+            disabled={busy}
+            aria-busy={busy}
+            onclick={google}
+            bind:this={googleButton}
+          >
+            <img src={googleMark} alt="" />
+            <ButtonLabel text={t('continueWithGoogle')} />
+          </button>
+          {#if error}<p class="error" role="alert">{error}</p>
+          {:else if app.googleCancelled}<p class="hint" role="status">{t('googleCancelledNote')}</p>{/if}
+          <p class="or" aria-hidden="true"><span>{t('orDivider')}</span></p>
+        {/if}
         <button class="btn-text to-email" type="button" onclick={toEmail}>
           {relayed ? t('haveInvitationCode') : t('signInWithEmail')}
         </button>
-        <p class="privacy">{t('signInPrivacy')}</p>
+        {#if inviteOnly && !app.invitation}<button class="btn-text" type="button" onclick={() => reset(true)}>
+            {t('enterInvitation')}
+          </button>{/if}
+        {#if app.invitation}<button class="btn-text" type="button" onclick={() => reset()}>{t('cancel')}</button>{/if}
+        {#if !app.invitation}<p class="privacy">{t('signInPrivacy')}</p>{/if}
       </div>
     {/if}
   </div>
 </div>
 
 <style>
+  .screen-title {
+    font-size: max(var(--fs-subhead), calc(var(--fs-screen) * var(--fit, 1)));
+  }
   .screen-title:focus {
     outline: none;
+  }
+  .field {
+    margin-bottom: 20px;
+  }
+  input {
+    min-width: 0;
+    width: 100%;
+    min-height: 62px;
+    padding: 12px 16px;
+    font-size: var(--fs-row);
+    font-variant-numeric: tabular-nums;
+    background: var(--field);
+    border-radius: var(--radius-field);
+    color: var(--ink);
+    border: 0;
   }
   .ways {
     display: flex;

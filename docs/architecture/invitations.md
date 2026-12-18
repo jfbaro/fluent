@@ -1,14 +1,21 @@
 # Invitations
 
+## As-is
+
 ```mermaid
 flowchart TD
+  Link[Link or QR fragment] --> Strip[Remove fragment]
+  Strip -->|Signed out| Code
+  Paste[Type or paste message] --> Code
+  Strip -->|Already signed in| Study[Study without spending a place]
   Settings[Admin settings] --> Rules[(D1 signUp and invitationRules)]
   Session[Signed-in request] --> Day{First contact today?}
   Day -->|Yes| Member[(One user row with 90 bits and balance)]
   Rules --> Member
   Code[Invitation digits] --> MAC[Keyed lookup]
   MAC --> Check[Public status only]
-  Check --> Proof[Google or email challenge holds the invitation ID]
+  Check -->|Refused| Reason[Show the reason and offer another code]
+  Check -->|Valid| Proof[Google or email challenge holds the invitation ID]
   Proof --> Existing{Existing account?}
   Existing -->|Yes| SignIn[Usual sign-in and block check]
   Existing -->|No| Tx[Single D1 transaction]

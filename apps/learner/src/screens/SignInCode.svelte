@@ -81,7 +81,7 @@
       await app.verify(app.pendingEmail, code);
     } catch (err) {
       // Sign-up was paused after this code was sent: Sign in says so (decision 0045).
-      if (app.signUpRefused) return router.go('/sign-in', { replace: true, direction: 'back' });
+      if (app.needsInvitation || app.signUpRefused) return router.go('/sign-in', { replace: true, direction: 'back' });
       error = signInError(err);
       // No answer is different from a rejected code. Only an explicit retry sends it again.
       retry = err instanceof ApiFailure && err.status === 0;
@@ -137,6 +137,7 @@
           <Icon name="mail" size={22} />{t('openMailbox', { name: mailbox.name })}
         </a>
       {/if}
+      {#if app.signInOptions?.signUp === 'invitations'}<p class="hint">{t('invitationCodeNote')}</p>{/if}
       <label class="boxes" aria-label={t('codeLabel')}>
         <input
           use:aboveKeyboard
