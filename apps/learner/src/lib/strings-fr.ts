@@ -18,7 +18,7 @@ const dictionary: Dictionary = {
   invitationUnused: 'Vous utilisez déjà Fluent. Une autre personne peut profiter de cette invitation.',
   invitationRequired: 'Une invitation est nécessaire',
   wordOfMouth:
-    'Demandez-en une à une personne qui utilise Fluent. En anglais, le bouche-à-oreille se dit « word of mouth ».',
+    'Demandez-en une à une personne qui utilise Fluent. En anglais, le bouche-à-oreille se dit «\xa0word of mouth\xa0».',
   invitationInvalid: 'Cette invitation n’est pas valide.',
   invitationExpired: 'Cette invitation a expiré.',
   invitationUsed: 'Cette invitation a déjà été utilisée.',
