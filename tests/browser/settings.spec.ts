@@ -511,7 +511,7 @@ test('initials can be changed and cleared offline on just this phone', async ({ 
   await offlineReady(page);
   await page.context().setOffline(true);
   await page.goto('/settings');
-  const avatar = page.getByRole('button', { name: 'Edit initials' });
+  const avatar = page.getByRole('button', { name: 'Edit profile picture' });
   const input = page.locator('#initials');
   const save = page.getByRole('button', { name: 'Save', exact: true });
   await expect(avatar).toHaveText(email.charAt(0).toUpperCase());
@@ -533,6 +533,53 @@ test('initials can be changed and cleared offline on just this phone', async ({ 
   await expect(avatar).toHaveText(email.charAt(0).toUpperCase());
   await page.locator('.account').click();
   await expect(page).toHaveURL(/\/settings\/account$/);
+});
+
+test('an own photo can be chosen and removed offline on just this phone', async ({ learner: { page, email } }) => {
+  await offlineReady(page);
+  await page.context().setOffline(true);
+  await page.goto('/settings');
+  const avatar = page.getByRole('button', { name: 'Edit profile picture' });
+  const save = page.getByRole('button', { name: 'Save', exact: true });
+  const photo = avatar.locator('img');
+  await expect(avatar).toHaveText(email.charAt(0).toUpperCase());
+  // A tall picture of 1200 by 1600 pixels, as a phone camera makes.
+  const picture = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 1600;
+    const context = canvas.getContext('2d')!;
+    const paint = context.createLinearGradient(0, 0, 1200, 1600);
+    paint.addColorStop(0, '#d33');
+    paint.addColorStop(1, '#36c');
+    context.fillStyle = paint;
+    context.fillRect(0, 0, 1200, 1600);
+    const blob = await new Promise<Blob>((done) => canvas.toBlob((b) => done(b!), 'image/png'));
+    return Array.from(new Uint8Array(await blob.arrayBuffer()));
+  });
+  await avatar.click();
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'me.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(picture)
+  });
+  await expect(page.getByRole('button', { name: 'Remove photo' })).toBeVisible();
+  await save.click();
+  await expect(photo).toBeVisible();
+  const src = (await photo.getAttribute('src')) ?? '';
+  expect(src.startsWith('data:image/jpeg')).toBe(true);
+  expect(src.length).toBeLessThan(40_000);
+  const size = await photo.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight]);
+  expect(size).toEqual([256, 256]);
+  await page.reload();
+  await expect(photo).toBeVisible();
+  await avatar.click();
+  await page.getByRole('button', { name: 'Remove photo' }).click();
+  await save.click();
+  await expect(photo).toHaveCount(0);
+  await expect(avatar).toHaveText(email.charAt(0).toUpperCase());
+  await page.reload();
+  await expect(photo).toHaveCount(0);
 });
 
 test(

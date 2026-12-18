@@ -1,6 +1,6 @@
 # 0152 Optional initials on this phone
 
-**Accepted, 16 December 2026.** A small pencil on the existing circle in Settings opens a
+**Accepted, 16 December 2026.** Extended with an own photo by 0260. A small pencil on the existing circle in Settings opens a
 sheet for one or two letters. Clearing them brings back the first letter of the address.
 The address and status still open Account (0145). There is no prompt elsewhere.
 

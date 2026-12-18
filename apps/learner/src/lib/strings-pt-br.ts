@@ -347,9 +347,14 @@ const dictionary: Dictionary = {
   movedSignIn: 'Entre pelo novo endereço. Se já usa o Fluent, escolha a mesma conta.',
   openAddress: 'Abrir novo endereço',
   accountData: 'Conta e dados',
-  editInitials: 'Editar iniciais',
-  initialsHint:
-    'Use uma ou duas letras ou deixe o campo em branco para voltar ao padrão. Suas iniciais ficam só neste celular.',
+  editAvatar: 'Editar foto do perfil',
+  initialsLabel: 'Iniciais',
+  avatarHint:
+    'Sua foto e suas iniciais ficam só neste celular e nunca são enviadas. Apague as iniciais para usar a primeira letra do seu e-mail.',
+  choosePhoto: 'Escolher foto',
+  changePhoto: 'Trocar foto',
+  removePhoto: 'Remover foto',
+  photoUnreadable: 'Não foi possível ler essa imagem. Tente outra.',
   accountCardSaved: 'Progresso salvo na sua conta',
   accountCardNotYet: 'Ainda não salvo na sua conta',
   accountCardOff: 'O salvamento automático está desligado',
