@@ -85,6 +85,7 @@ if (lost) {
 }
 wranglerConfig.vars = { ...wranglerConfig.vars, VAPID_PUBLIC_KEY: deployment.vapidPublicKey };
 wranglerConfig.triggers = { crons: [REMINDER_CRON] };
+wranglerConfig.cache = { enabled: true };
 bindLearnerStore(wranglerConfig);
 bindAdminAnalytics(wranglerConfig, site);
 writeFileSync(config, JSON.stringify(wranglerConfig, null, 2));

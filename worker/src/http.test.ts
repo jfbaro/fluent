@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Env } from './env.ts';
 import { receiveKofi } from './support.ts';
-import { readJson } from './http.ts';
+import { readJson, edgePolicy } from './http.ts';
 
 const request = (body: string) => new Request('https://fluent.example/api/v1/test', { method: 'POST', body });
 
@@ -99,4 +99,31 @@ it('preserves 413 on cancellation errors and releases the stream lock', async ()
   } as RequestInit);
   await expect(readJson(req, 19)).rejects.toMatchObject({ status: 413 });
   expect(req.body?.locked).toBe(false);
+});
+
+it('only public immutable files may bypass the Worker on a second request', () => {
+  const value = 'public, max-age=31536000, immutable';
+  const policy = (path: string, status = 200, extra: Record<string, string> = {}) => {
+    const headers = edgePolicy(
+      path,
+      new Response(null, {
+        status,
+        headers: {
+          'Cache-Control': value,
+          'CDN-Cache-Control': 'public',
+          'Cloudflare-CDN-Cache-Control': 'public',
+          ...extra
+        }
+      })
+    ).headers;
+    expect(headers.has('CDN-Cache-Control') || headers.has('Cloudflare-CDN-Cache-Control')).toBe(false);
+    return headers.get('Cache-Control');
+  };
+  for (const path of ['/', '/admin/', '/privacy', '/sw.js', '/api/v1/profile.js', '/audio/test.mp3'])
+    expect(policy(path)).toContain('private');
+  for (const path of ['/content/text', '/assets/app.js', '/releases/v.json', '/admin/assets/app.js']) {
+    expect(policy(path)).toBe(value);
+    expect(policy(path, 404)).toContain('no-store');
+    expect(policy(path, 200, { 'Set-Cookie': 'x=y' })).toContain('no-store');
+  }
 });

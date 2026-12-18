@@ -131,3 +131,22 @@ export function str(value: unknown, max: number): string | null {
   const v = value.trim();
   return v.length > 0 && v.length <= max ? v : null;
 }
+
+/** Workers Cache runs before the Worker (0238). Only public release bytes can skip the router. */
+export function edgePolicy(path: string, response: Response): Response {
+  const headers = response.headers;
+  headers.delete('Cloudflare-CDN-Cache-Control');
+  headers.delete('CDN-Cache-Control');
+  const policy = headers.get('Cache-Control') ?? '';
+  if (
+    /^\/(?:assets|content|releases|admin\/assets)\//.test(path) &&
+    (response.status === 200 || response.status === 304) &&
+    !headers.has('Set-Cookie') &&
+    policy === 'public, max-age=31536000, immutable'
+  )
+    return response;
+  if (policy.startsWith('private,') && path.startsWith('/audio/')) return response;
+  if (policy.includes('no-cache')) headers.set('Cache-Control', 'private, ' + policy);
+  else headers.set('Cache-Control', 'private, no-store');
+  return response;
+}

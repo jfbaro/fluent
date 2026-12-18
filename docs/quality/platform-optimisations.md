@@ -149,3 +149,13 @@ verify the source header and exact counts on staging. Live latency and
 ingestion remain unverified. Keep the compact fallback if the credential is
 absent or verification fails. Retire the external read if it cannot provide
 complete results reliably or no longer reduces work at the measured load.
+
+## Workers Cache, 18 December 2026
+
+0238, Wrangler 4.173.1, compatibility date 2026-12-10. The release owner
+checks [cache configuration](https://developers.cloudflare.com/workers/cache/configuration/)
+at each release. See the Worker boundary in index.ts, http.test.ts and
+check:headers. A public hit skips the former one R2 read. No live timing
+yet. Recheck cold and warm files, conditional requests and private bypasses
+on staging. Disable caching if hits fail, mutable responses are shared or
+ordinary journeys slow down.

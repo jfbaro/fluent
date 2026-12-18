@@ -198,6 +198,7 @@ const wranglerConfig = {
   ],
   observability: { enabled: true, head_sampling_rate: 0.1 }
 };
+wranglerConfig.cache = { enabled: true };
 bindLearnerStore(wranglerConfig);
 bindAdminAnalytics(wranglerConfig, site);
 writeFileSync(config, JSON.stringify(wranglerConfig, null, 2));

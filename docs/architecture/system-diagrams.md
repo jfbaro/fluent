@@ -44,6 +44,7 @@ flowchart LR
   Usage --> Returns[Coming back]
   D1 -->|Indexed stopped list and learner details| Usage
   Totals --> Health
+  Learner -->|Public immutable files| Edge[Workers Cache per version] -->|Miss| Worker
   Worker --> R2[(Immutable objects)]
   Worker --> Google[Google sign-in]
   Worker --> Resend[Email codes]
@@ -178,7 +179,7 @@ flowchart LR
   Queue -.-> Batch[Resend batches]
   Worker -.-> Mode[High load mode]
   Mode -.-> Admission[New sign-up pacing]
-  Worker -.-> Cache[Workers Cache and clip pass]
+  Worker -.-> Cache[Signed clip pass and private clip cache]
   Worker -.-> Reports[Optional report details]
   Cron[Reminder cron] -.-> Notify[Owner notifications]
   Notify -.-> Push[Owner Web Push]
@@ -192,7 +193,7 @@ flowchart LR
 | --- | --- |
 | Paced mail and a queue, with codes valid for ten minutes after sending | [0154](../decisions/0154-a-spike-never-slows-a-normal-day.md) sets the rule. Delivery design proposed in section 14.2. |
 | High load mode and sign-up pacing | Proposed under 0154, sections 14.3 and 14.4. |
-| Workers Cache and a distinct clip pass | Proposed in section 14.5. Current signed sessions are checked in the account store. |
+| Private cache and a distinct clip pass | Proposed in section 14.5. Current signed sessions are checked in the account store. |
 | More detailed issue reports | Proposed in section 11. Only the tap is recorded today under [0150](../decisions/0150-issue-attempts.md). |
 | Owner Web Push, Telegram and an outside watcher | [0155](../decisions/0155-alerts-reach-the-owner-off-email.md) selects the channels. Delivery is pending. |
 

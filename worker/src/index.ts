@@ -30,7 +30,7 @@ import { collectGoogle, devAccountPage, googleCallback, googleEnabled, startGoog
 import { edgeAllows, humanCheckEnabled, limitedNetwork, signUpSettings } from './protection.ts';
 import { handleAdmin } from './admin.ts';
 import { privacyPage } from './privacy.ts';
-import { readJson, HttpError, fail, json, withSecurityHeaders } from './http.ts';
+import { readJson, HttpError, fail, json, withSecurityHeaders, edgePolicy } from './http.ts';
 import type { MeResponse, SignInOptions } from '@fluent/shared/api';
 import { isObjectPath, serveObject } from './objects.ts';
 import { handleRecord } from './promotion.ts';
@@ -150,8 +150,7 @@ function limitedRequest(path: string): boolean {
   return path.startsWith('/api/') || !/\.[a-z0-9]+$/i.test(path);
 }
 
-async function route(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
-  const url = new URL(request.url);
+async function route(request: Request, env: Env, url: URL, ctx?: ExecutionContext): Promise<Response> {
   const path = url.pathname;
 
   if (
@@ -165,7 +164,7 @@ async function route(request: Request, env: Env, ctx?: ExecutionContext): Promis
   if (path === '/sw.js') {
     const res = await env.ASSETS.fetch(new Request(new URL('/sw.js', url.origin), request));
     const out = new Response(res.body, res);
-    out.headers.set('Cache-Control', 'no-cache, max-age=0, must-revalidate');
+    out.headers.set('Cache-Control', 'no-store, no-cache, max-age=0, must-revalidate');
     out.headers.set('Service-Worker-Allowed', '/');
     return out;
   }
@@ -185,7 +184,8 @@ async function route(request: Request, env: Env, ctx?: ExecutionContext): Promis
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     try {
-      return attachRenewal(request, withSecurityHeaders(await route(request, env, ctx)));
+      const url = new URL(request.url);
+      return edgePolicy(url.pathname, attachRenewal(request, withSecurityHeaders(await route(request, env, url, ctx))));
     } catch (err) {
       if (err instanceof HttpError) return withSecurityHeaders(fail(err.status, err.code, err.message, err.retryAfter));
       // The error itself, so Workers Logs keeps its stack and groups it under Issues (decision 0116)

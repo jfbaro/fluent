@@ -937,6 +937,9 @@ note still helps, since late codes on a spike come mostly from inbox providers (
 
 ### 14.5 Serving the app and the audio to thousands of new phones a minute
 
+Public caching is implemented in [0238](../decisions/0238-immutable-edge.md).
+The measurements below describe the earlier design.
+
 > Step A moved routine session checks into the learner store. The traffic
 > model below predates that change. A separate clip pass remains a proposal.
 
