@@ -66,6 +66,57 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     uses: $/.github/workflows/security.yml
 
+  staging:
+    name: Staging security
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'jfbaro/fluent'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    environment:
+      name: staging-security
+      deployment: false
+    outputs:
+      review: ${{ steps.capture.outputs.review }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Read staging headers or record the missing marker
+        id: capture
+        env:
+          SCAN_HEADER_SECRET: ${{ secrets.SCAN_HEADER_SECRET }}
+          STAGING_LEARNER_SESSION: ${{ secrets.STAGING_LEARNER_SESSION }}
+          STAGING_ADMIN_SESSION: ${{ secrets.STAGING_ADMIN_SESSION }}
+        run: node tools/quality/staging/capture.mjs
+      - name: Check both roles with ZAP offline
+        if: steps.capture.outputs.review != 'unconfigured'
+        env:
+          VERSION: 2.17.1
+          SHA256: 422ef5424c291a6ed7154894e83df3f4e6fbad511465c0ceaf0fc47b0eb24a58
+        run: |
+          dir="$RUNNER_TEMP/fluent-staging"
+          cp tools/quality/staging/zap.yaml "$dir/"
+          cd "$dir"
+          curl -fsSL -o zap.tgz "https://github.com/zaproxy/zaproxy/releases/download/v$VERSION/ZAP_${VERSION}_Linux.tar.gz"
+          echo "$SHA256  zap.tgz" | sha256sum -c -
+          tar -xzf zap.tgz
+          sudo unshare --net -- sh -ec 'ip link set lo up; exec runuser -u "$1" -- "$2" -cmd -silent -dir "$3/state" -autorun "$3/zap.yaml"' \
+            sh "$(id -un)" "$dir/ZAP_$VERSION/zap.sh" "$dir" > "$dir/zap.log" 2>&1
+      - name: Write HTML reports and reject High or Critical findings
+        if: steps.capture.outputs.review != 'unconfigured'
+        run: node tools/quality/staging/report.mjs
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.capture.outcome == 'success' && steps.capture.outputs.review != 'unconfigured' }}
+        with:
+          name: staging-security
+          path: ${{ runner.temp }}/fluent-staging/reports/*/*.html
+          if-no-files-found: error
+          retention-days: 14
+
   licences:
     name: Dependency licences
     if: github.event_name == 'workflow_dispatch'
@@ -114,7 +165,7 @@ jobs:
   summary:
     name: Full release summary
     if: always() && github.event_name == 'workflow_dispatch'
-    needs: [checks, every-journey, updates, quality, security, licences, costs]
+    needs: [checks, every-journey, updates, quality, security, staging, licences, costs]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

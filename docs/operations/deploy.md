@@ -151,7 +151,47 @@ cannot authorise a release.
 
 ### Security scope and Cloudflare WAF
 
-Keep the WAF enabled. These checks require no skip rule. They do not set `x-fluent-scan` or read `SCAN_HEADER_SECRET`. Full does not perform authenticated ZAP or Nuclei scans. Record any separate authorised review of staging against the generation actually reviewed. Before a staging publish the live site still serves the previous build. Never direct security testing at production. Keep session data out of reports.
+The **Staging security** job runs only in manual Full on main in this repository
+([0246](../decisions/0246-staging-response-checks.md)). It checks the generation
+currently on staging. The candidate still runs locally in the other jobs.
+Neither check publishes anything. Never run security tests against production.
+
+Use a separate [GitHub environment](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/deploy-to-environment)
+named `staging-security`. Restrict it to main before adding secrets. Keep all
+three in that environment only. Do not use a Worker binding, a production
+account, the owner's session, a Google credential or a publish token.
+
+- `SCAN_HEADER_SECRET` is a dedicated random marker in printable ASCII without spaces.
+  All five requests carry it as `x-fluent-scan`. Without it Full records
+  **Skipped** in both summaries. No request, tool download or report follows.
+- `STAGING_LEARNER_SESSION` and `STAGING_ADMIN_SESSION` are the session values
+  for two dedicated staging test accounts. Use only the value of each
+  `__Host-fluent_session` cookie. The administrator must sign in with Google.
+  Treat these as account access. Revoke both sessions after use, then rotate
+  the values before the next check. Never paste them into logs or issues.
+
+**Cloudflare WAF skip rule.** Leave it disabled. A
+[Skip action](https://developers.cloudflare.com/waf/custom-rules/skip/) can remove
+protections from matching traffic. The marker identifies test traffic only.
+Keep rate limits, authentication and managed protections in place on both
+sites. If a read is challenged, review the staging security event and HTTP
+status. A challenge stops the check. Never switch to another host.
+
+The capture step checks `/api/v1/me` for both roles, the learner page, the
+Admin page and Admin Overview. GET only, no redirects. With the marker set,
+missing sessions, the wrong role, a changed generation or an incomplete
+response fail Full. The job passes only selected response headers to
+[ZAP's offline import](https://www.zaproxy.org/docs/desktop/addons/import-export/automation/).
+The [passive checks](https://www.zaproxy.org/docs/desktop/addons/passive-scanner/job-pscanwait/)
+must recognise a separate sample missing its content security policy.
+
+Open the **staging-security** artifact in Actions. Choose the language
+folder and the HTML file for each role. Only the staging generation, rule IDs
+and severities are public. Inspect the [ZAP rule](https://www.zaproxy.org/docs/alerts/)
+by number. High or Critical stops Full. Missing results or a tool failure
+also stop Full. Keep raw traffic, cookies, response bodies and logs out of
+artifacts. The checks cover headers only. See [the candidate tests](test-coverage.md#account-security)
+for access controls and failed writes.
 
 ### When a check fails
 
