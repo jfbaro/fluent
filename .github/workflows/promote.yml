@@ -1,21 +1,27 @@
-# Publish to production (decision 0081). Staging's admin starts this with its Publish to production button, for the
-# commit whose release passed staging's outside check; the owner can also start it from the Actions tab. It runs the
+# Publish to production (decisions 0081 and 0261). Staging's admin asks for it with its Ask to publish button, for the
+# commit and release that passed staging's outside check; the owner can also start it from the Actions tab. The
+# "production" environment makes GitHub wait for the owner to approve every run (a notification in the GitHub app)
+# before any step runs or any secret is released, so staging holds no way to change production by itself. It runs the
 # command the Mac runs, npm run deploy, which refuses unless the commit is on main, every check on it is green with
 # every journey in Chrome and Safari, staging passed on it and still serves that release, and staging runs like
 # production. Production then gets the Worker built from the commit and, byte for byte, the release staging serves.
 #
-# The secrets live in the "production" environment, which only main may use: CLOUDFLARE_API_TOKEN,
+# The secrets live in the "production" environment, which only main may use and which asks the owner: CLOUDFLARE_API_TOKEN,
 # CLOUDFLARE_ACCOUNT_ID and FLUENT_SITE_FILES (the Mac's site files, tools/release/site-files.mjs). The repository and
 # its logs are public, so every private value of the site files is masked before anything can print it. On the Mac,
 # npm run setup:promote sets all of this up, and every setup or staging deploy gives GitHub the current site files.
 name: Publish to production
-run-name: Publish ${{ inputs.commit }} to production
+run-name: Publish ${{ inputs.commit }} (release ${{ inputs.release }}) to production
 
 on:
   workflow_dispatch:
     inputs:
       commit:
         description: The full commit whose release passed staging's check
+        required: true
+        type: string
+      release:
+        description: The release staging served when this was asked for; the publish refuses if it has changed
         required: true
         type: string
 
@@ -56,6 +62,16 @@ jobs:
         env:
           COMMIT: ${{ inputs.commit }}
         run: 'git merge-base --is-ancestor "$COMMIT" origin/main || { echo "Not on main: $COMMIT"; exit 1; }'
+      # GitHub waits for the owner's approval because the environment says so. If that setting is ever missing, this
+      # run would go ahead unasked, so it stops: a run that was not approved refuses before it reads a secret (0261)
+      - name: Take only a publish the owner approved on GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          approved=$(gh api "repos/$REPOSITORY/actions/runs/$RUN_ID/approvals" --jq '[.[] | select(.state == "approved")] | length')
+          [ "$approved" -ge 1 ] || { echo "Nobody approved this publish on GitHub. Make the environment ask: npm run setup:promote -- --approval"; exit 1; }
       # No dependency cache: a run that holds production's keys installs from the registry only
       - uses: actions/setup-node@v7
         with:
@@ -80,5 +96,6 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           GITHUB_TOKEN: ${{ github.token }}
+          PROMOTE_RELEASE: ${{ inputs.release }}
           WRANGLER_SEND_METRICS: 'false'
         run: npm run deploy

@@ -248,8 +248,9 @@ npm run deploy -- --staging --note "what changed"   # staging: deploy, then the 
 # recommended: open https://staging.fluent.barolab.dev on the iPhone, sign in with Google, study, go offline
 ```
 
-Then press **Publish to production** in staging's admin, under Releases
-([0081](../decisions/0081-publish-to-production-from-staging.md)), or run `npm run deploy -- --note "what changed"`
+Then press **Ask to publish to production** in staging's admin, under Releases
+([0081](../decisions/0081-publish-to-production-from-staging.md)), and approve the run on GitHub
+([0261](../decisions/0261-owner-approves-production-on-github.md)). Or run `npm run deploy -- --note "what changed"`
 on the Mac at the commit staging passed. Both do the same.
 
 After the release checks and site configuration, each `deploy` compares staging with production ([0077](../decisions/0077-staging-runs-like-production.md)):
@@ -297,10 +298,18 @@ the previous `/sw.js` back as a Worker rollback would. The manual CI workflow ru
 
 ### Publish to production from staging (decision 0081)
 
-Staging's admin › Releases › Publish to production lists five checks and enables the button once all say yes. It
-asks first, then starts the GitHub workflow **Publish to production** (`.github/workflows/promote.yml`) with the
-commit staging passed. The workflow runs `npm run deploy` for production on GitHub, with the same gate, and takes
-about 15 minutes. The panel follows it and links to the run: `gh run list --workflow promote.yml --limit 3`.
+Staging's admin › Releases › Publish to production lists the checks and enables **Ask to publish to production**
+once all say yes. It asks first, then asks GitHub to run the workflow **Publish to production**
+(`.github/workflows/promote.yml`) for the commit and release staging passed. **Staging only asks.** The run waits
+for your approval, and GitHub notifies you (the GitHub app and email, as your notification settings say). Open the
+run, Review deployments, tick `production`, Approve and deploy. Nothing runs and no secret is released before that.
+The workflow then runs `npm run deploy` for production, with the same gate, and takes about 15 minutes. The panel
+follows it and links to the run: `gh run list --workflow promote.yml --limit 3`.
+
+To withdraw a request, reject it in Review deployments (or cancel the run). A new request waits until the old one is
+approved, rejected or cancelled. If the release on staging changed since the request, the approved run refuses
+and says so: ask again. If production has a bug, the fix goes through staging and the same approval; the Mac deploy
+below stays as the emergency way out ([0261](../decisions/0261-owner-approves-production-on-github.md)).
 
 Set it up once, on the Mac, in Terminal (`gh auth login` first if the GitHub CLI is not signed in):
 
@@ -320,8 +329,14 @@ Paste each token only at its own hidden prompt. The script never reads or clears
 clipboard. On a machine without a browser, open the printed links yourself.
 Check that only Fluent is selected and Actions has write access. The workflow check
 is read-only and cannot confirm permission to publish ([0222](../decisions/0222-guided-promotion.md)).
-Setup creates the GitHub environment `production` (only `main` may use it), stores the Cloudflare token, the account id and
-the site files there, and gives staging the GitHub token as the secret `GITHUB_PROMOTE_TOKEN`.
+Setup creates the GitHub environment `production` (only `main` may use it, and it asks you, as required reviewer,
+to approve every run), stores the Cloudflare token, the account id and the site files there, and gives staging the
+GitHub token as the secret `GITHUB_PROMOTE_TOKEN`. It reads the environment back and stops if it is not set so.
+
+To set only the approval, with no tokens, run `npm run setup:promote -- --approval`. By hand: GitHub › fluent ›
+Settings › Environments › `production` › Required reviewers, add yourself (leave "Prevent self-review" off, you are
+the only maintainer), turn off "Allow administrators to bypass configured protection rules", and keep Deployment
+branches on `main` only.
 
 GitHub keeps a copy of the site files (`.fluent/` configuration, deployment records and publish tokens). `deploy`,
 `setup:cloudflare` and `setup:promote` send the new copy whenever they may have changed them. If a run says GitHub

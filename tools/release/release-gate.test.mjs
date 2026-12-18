@@ -4,6 +4,7 @@ import {
   fullRunPassed,
   basesProblems,
   repository,
+  requestedReleaseProblems,
   stagingProblems,
   upgradeBases
 } from './release-gate.mjs';
@@ -27,6 +28,16 @@ describe('staging before production', () => {
     expect(stagingProblems(pass, serving('releases/manifest.2.json'), commit)).toEqual([
       'staging serves release r2, not r1, which passed: deploy to staging again'
     ]);
+  });
+
+  it('publishes only the release the owner was asked to approve, not a newer one that passed meanwhile (0261)', () => {
+    expect(requestedReleaseProblems(pass, 'r1')).toEqual([]);
+    expect(requestedReleaseProblems(pass, 'r9')).toEqual([
+      'the publish was asked for release r9, but the release that passed on staging is r1: ask again from staging'
+    ]);
+    // A deploy from the Mac asks for no particular release
+    expect(requestedReleaseProblems(pass, undefined)).toEqual([]);
+    expect(requestedReleaseProblems(pass, '')).toEqual([]);
   });
 });
 describe('the repository GitHub checks', () => {

@@ -49,3 +49,32 @@ it('applies the current Full rule even when the candidate predates it', () => {
   expect(all[gate]).toContain('git archive origin/main');
   expect(gate).toBeLessThan(all.findIndex((step) => step.includes('npm ci')));
 });
+
+describe('the owner approves every publish to production (decision 0261)', () => {
+  it('stops a run that was not approved before it reads a secret or installs anything', () => {
+    const all = steps(workflow);
+    const guard = all.findIndex((step) => step.includes('/approvals'));
+    expect(guard).toBeGreaterThan(all.findIndex((step) => step.includes('git merge-base')));
+    // Every step that holds or could reach a secret, or installs the commit's code, comes after it
+    for (const needle of ['setup-node', 'npm ci', 'secrets.', 'npm run deploy']) {
+      expect(
+        all.findIndex((step) => step.includes(needle)),
+        needle
+      ).toBeGreaterThan(guard);
+    }
+    // It counts approvals GitHub recorded for this very run, with the run's own token, and refuses at none
+    expect(all[guard]).toContain('GH_TOKEN: ${{ github.token }}');
+    expect(all[guard]).toContain('RUN_ID: ${{ github.run_id }}');
+    expect(all[guard]).toContain('select(.state == "approved")');
+    expect(all[guard]).toMatch(/\|\| \{ echo ".*"; exit 1; \}/);
+  });
+
+  it('names the release in the run and hands it to the deploy, which refuses a different one', () => {
+    expect(workflow).toMatch(
+      /run-name: Publish \$\{\{ inputs\.commit \}\} \(release \$\{\{ inputs\.release \}\}\) to production/
+    );
+    expect(workflow).toMatch(/release:\n\s+description: .*\n\s+required: true/);
+    const deploy = steps(workflow).find((step) => step.includes('npm run deploy'));
+    expect(deploy).toContain('PROMOTE_RELEASE: ${{ inputs.release }}');
+  });
+});

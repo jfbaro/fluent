@@ -1,7 +1,8 @@
-// Publish to production (decision 0081): staging keeps the records the deploy tools write, shows whether production
-// can take its release, and starts GitHub's publish only when every check holds for the commit the admin confirmed.
+// Publish to production (decisions 0081 and 0261): staging keeps the records the deploy tools write, shows whether
+// production can take its release, and asks GitHub to publish only when every check holds for the commit the admin
+// confirmed. The owner approves the run on GitHub.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PromotionView } from '@fluent/shared/api';
+import { isUnderWay, type PromotionView } from '@fluent/shared/api';
 import type { Env, User } from './env.ts';
 import { rehearsalJob } from '@fluent/shared/release-checks';
 import { GREEN, ON_MAIN, handleRecord, promotionChecks, promotionView, runState, startPromotion } from './promotion.ts';
@@ -147,11 +148,18 @@ describe('a run of the publish on GitHub', () => {
 
   it('reads as waiting, running, published or failed, with the commit its name carries', () => {
     expect(run('queued', null)).toMatchObject({ state: 'waiting', commit: COMMIT });
+    expect(run('requested', null).state).toBe('waiting');
     expect(run('in_progress', null).state).toBe('running');
     expect(run('completed', 'success').state).toBe('published');
     expect(run('completed', 'failure').state).toBe('failed');
     expect(run('completed', 'cancelled').state).toBe('failed');
     expect(run('completed', 'success').startedAt).toBe(Date.UTC(2026, 11, 14, 1, 2));
+  });
+
+  it('waits for approval while GitHub holds the run for the owner to approve it (0261)', () => {
+    expect(run('waiting', null)).toMatchObject({ state: 'approval', commit: COMMIT });
+    expect(isUnderWay(run('waiting', null))).toBe(true);
+    expect(run('completed', 'failure').state).toBe('failed');
   });
 });
 
@@ -197,7 +205,7 @@ describe('the Publish to production button', () => {
     expect(await promotionView({ ...env, GITHUB_PROMOTE_TOKEN: undefined })).toEqual({ available: false });
   });
 
-  it('starts the publish on main for the commit the admin confirmed, and says it is waiting for GitHub', async () => {
+  it('asks for the publish on main for the commit and release the admin confirmed, and says it is waiting for GitHub', async () => {
     const { env, events } = site();
     await keep(env, 'staging-pass', PASS);
     const view = (await promotionView(env)) as Extract<PromotionView, { available: true }>;
@@ -210,7 +218,7 @@ describe('the Publish to production button', () => {
     expect(dispatch).toEqual({
       url: 'https://api.github.com/repos/jfbaro/fluent/actions/workflows/promote.yml/dispatches',
       method: 'POST',
-      body: { ref: 'main', inputs: { commit: COMMIT } }
+      body: { ref: 'main', inputs: { commit: COMMIT, release: PASS.releaseId } }
     });
     expect(events.at(-1)).toMatchObject({ actor: ADMIN.email, action: 'production.request' });
     // The request stays on screen until GitHub lists its run, so a second press waits

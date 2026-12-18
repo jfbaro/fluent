@@ -17,6 +17,43 @@ export const ENVIRONMENT = 'production';
 /** The secret that holds the site files there */
 export const SITE_FILES_SECRET = 'FLUENT_SITE_FILES';
 
+/** The repository's owner, who approves every publish to production on GitHub (decision 0261) */
+export const OWNER = REPOSITORY.split('/')[0];
+
+/**
+ * How the "production" environment is set: only main may use it, and the owner must approve every run before any step
+ * runs or any secret is released. The owner is the only maintainer and starts runs with their own token, so approving
+ * one's own run stays allowed; administrators cannot skip the rules.
+ * @param {number} ownerId GitHub's id for the owner
+ */
+export function environmentSettings(ownerId) {
+  return {
+    wait_timer: 0,
+    prevent_self_review: false,
+    can_admins_bypass: false,
+    reviewers: [{ type: 'User', id: ownerId }],
+    deployment_branch_policy: { protected_branches: false, custom_branch_policies: true }
+  };
+}
+
+/**
+ * What the environment GitHub returns still lacks, in words: empty once the owner must approve and only main may use it
+ * @param {{ protection_rules?: { type: string, reviewers?: { reviewer?: { id: number } }[] }[],
+ *   deployment_branch_policy?: { custom_branch_policies?: boolean } | null, can_admins_bypass?: boolean }} environment
+ * @param {number} ownerId
+ */
+export function environmentProblems(environment, ownerId) {
+  const rule = environment.protection_rules?.find((r) => r.type === 'required_reviewers');
+  const problems = [];
+  if (!rule?.reviewers?.some((r) => r.reviewer?.id === ownerId))
+    problems.push(`GitHub does not ask ${OWNER} to approve a run of the ${ENVIRONMENT} environment`);
+  if (environment.deployment_branch_policy?.custom_branch_policies !== true)
+    problems.push(`the ${ENVIRONMENT} environment can be used from any branch, not only main`);
+  if (environment.can_admins_bypass === true)
+    problems.push(`administrators can skip the ${ENVIRONMENT} environment's rules`);
+  return problems;
+}
+
 /** Where the Cloudflare token is made (npm run setup:promote opens it) */
 export const CLOUDFLARE_TOKEN_PAGE = 'https://dash.cloudflare.com/profile/api-tokens';
 

@@ -59,7 +59,7 @@ have distinct [cache rules](cache-offline-release-spec.md).
 | GET | `/api/v1/admin/usage/export?days=7\|30\|90` | Admin | Raw daily summaries as a JSON download, capped at 30 days |
 | GET | `/api/v1/admin/support` | Admin | Ko-fi totals and latest supporters |
 | GET | `/api/v1/admin/audit` | Admin | Last 100 administrative events |
-| GET, POST | `/api/v1/admin/promotion` | Admin, staging only | Publish to production (decision 0081): what staging serves, its pass, the checks and the last run; POST `{ commit }` asks GitHub to publish that commit once every check says yes |
+| GET, POST | `/api/v1/admin/promotion` | Admin, staging only | Publish to production (decisions 0081, 0261): what staging serves, its pass, the checks and the last run; POST `{ commit }` asks GitHub to run the publish for that commit and its release once every check says yes. The owner approves the run on GitHub |
 | POST | `/api/v1/publish/missing` | Publish token | Which objects are not stored yet |
 | PUT | `/api/v1/publish/objects/<key>` | Publish token | Store one immutable object (digest checked, never overwritten) |
 | POST | `/api/v1/publish/commit` | Publish token | Verify a release and make it the next generation |
