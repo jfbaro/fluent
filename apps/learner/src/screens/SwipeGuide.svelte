@@ -45,7 +45,7 @@
     usage.count('gestures.reset');
   }
 
-  /** The gesture demonstration plays again over the study card (decision 0264) */
+  /** The gesture demonstration plays again over the study card (decision 0290) */
   function showGestures() {
     usage.count('gestures.demoReplayed');
     demoReplay.asked = true;

@@ -1385,7 +1385,7 @@ test.describe('hiding', () => {
 
   test('“Don’t ask me again” hides straight away from then on, and Undo restores', async ({ learner: { page } }) => {
     await page.getByRole('button', { name: 'Hide card' }).click();
-    await page.locator('dialog[open] label.check').click();
+    await page.locator('dialog[open]').getByRole('switch', { name: 'Don’t ask me again' }).click();
     await page.locator('dialog[open] .btn-primary').click();
     await expect(toast(page)).toContainText('Card hidden');
     await settle();

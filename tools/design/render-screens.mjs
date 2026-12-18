@@ -213,7 +213,7 @@ for (const scheme of ['light', 'dark']) {
   await w.screenshot({ path: `${OUT}/${theme}/27-welcome-iphone-safari.png` });
   // Continue in Safari warns first (decision 0101)
   await w.locator('.welcome .quiet').click();
-  await w.locator('dialog[open] .sheet-cancel').waitFor();
+  await w.locator('dialog[open] .not-now').waitFor();
   await wait(500);
   await w.screenshot({ path: `${OUT}/${theme}/38-welcome-browser-warning.png` });
   await iphone.close();
@@ -239,7 +239,7 @@ for (const scheme of ['light', 'dark']) {
   await signedOut.close();
 
   // Your way and the gesture demonstration on the first card, for someone signing in on this phone for the first
-  // time (decision 0264)
+  // time (decision 0290)
   const first = await browser.newContext({ ...PHONE, colorScheme: scheme });
   await fakeHumanCheck(first);
   await speaks(first, ENGLISH_AND_PORTUGUESE); // Your way offers meanings in English or Portuguese (0093)

@@ -30,3 +30,15 @@ until a reload, and an explicit Day or Night could not be told apart from Automa
   decision.
 - The line is kept short: the learner scripts budget was nearly spent when this was written.
 - Regression R136.
+
+**Checked again on 18 December 2026** (the owner asked for it to be consistent after seeing Day at 18:57):
+
+- Automatic follows the phone and nothing else. A test sets the clock to 9 in the evening and noon and shows that the
+  look comes only from the phone.
+- When the phone changes while Fluent is open, five screens (Study, Library, Progress, Settings, Appearance) look pixel
+  for pixel as they do when opened that way, and the admin console and both browser bar colours follow too.
+- Known and left as it is: someone who chose Day or Night against the phone sees the page in the phone's look until
+  the app's script runs, because a page cannot read that choice before a script does. Fixing it needs an inline
+  script allowed by a hash in the Content Security Policy, which is a security change of its own.
+- Not controlled by Fluent: the iPhone chooses the launch picture by its own look (0087), and an installed Android
+  app's launch background comes from the install manifest, which has one colour.

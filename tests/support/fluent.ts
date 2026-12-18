@@ -180,7 +180,7 @@ export async function fakeHumanCheck(
 
 /**
  * Answers the Add to Home Screen note, the reminder offer and the invitation to share as a learner who has seen them,
- * and plays the gesture demonstration as already seen (decision 0264), so tests and renders show the screens as the
+ * and plays the gesture demonstration as already seen (decision 0290), so tests and renders show the screens as the
  * mockups do. Tests of those prompts opt out (tests/browser/home-screen.spec.ts, tests/browser/share.spec.ts and the
  * gesture demonstration in tests/browser/gestures.spec.ts).
  */
@@ -198,7 +198,7 @@ export async function quietPrompts(context: BrowserContext): Promise<void> {
 }
 
 /**
- * Plays the gesture demonstration of the first card as already seen on every page of `context` (decision 0264), so a
+ * Plays the gesture demonstration of the first card as already seen on every page of `context` (decision 0290), so a
  * test that studies a new learner's first card is never waiting behind it. It only fills in a phone that has no answer
  * yet: a test of the demonstration sets `gestureDemoShown` to false (`showGestureDemo`) and the app's own answer stays.
  * Every context in the browser tests gets it (tests/browser/fixtures.ts).

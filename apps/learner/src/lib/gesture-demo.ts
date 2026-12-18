@@ -1,5 +1,5 @@
 /**
- * The gesture demonstration (decision 0264): on a phone's first card, a hand drawn like the app's icons taps the card
+ * The gesture demonstration (decision 0290): on a phone's first card, a hand drawn like the app's icons taps the card
  * so it turns, pulls it toward each of the four swipes in the learner's own layout so the card names what that swipe
  * does, and taps it back to its front. It plays once on a phone, never acts, and Show the gestures plays it again.
  *

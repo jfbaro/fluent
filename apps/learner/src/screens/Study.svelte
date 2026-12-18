@@ -9,6 +9,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import Offer from '../components/Offer.svelte';
+  import ConfirmSheet from '../components/ConfirmSheet.svelte';
   import DontAskAgain from '../components/DontAskAgain.svelte';
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
@@ -71,7 +72,7 @@
   let shownId = $state<string | null>(study.currentId);
   let shownFace = $state<Face>(study.face);
   /**
-   * The gesture demonstration (decision 0264), loaded only when it plays: on a phone's first card, and again after
+   * The gesture demonstration (decision 0290), loaded only when it plays: on a phone's first card, and again after
    * Show the gestures. While it plays the card takes no gesture, key or button, and its face is the demonstration's.
    */
   let Demo = $state<typeof GestureDemo | null>(null);
@@ -372,7 +373,7 @@
     return turn.play(card, copy, { way, mode: turn.mode(), reach: reachOf(card, way) });
   }
 
-  // The gesture demonstration plays on this phone's first card, once (decision 0264), or when Show the gestures asks.
+  // The gesture demonstration plays on this phone's first card, once (decision 0290), or when Show the gestures asks.
   // It waits until the card has been still on its front a moment, so it never starts over a card arriving or turning.
   $effect(() => {
     const wanted = demoReplay.asked || demoDue(readPrompts().gestureDemoShown, study.states.size);
@@ -572,7 +573,7 @@
     router.toTab('/library');
   }
 
-  /** Show the gestures, in the menu: the demonstration plays again over the card on screen (decision 0264) */
+  /** Show the gestures, in the menu: the demonstration plays again over the card on screen (decision 0290) */
   function showGestures(): void {
     menuOpen = false;
     usage.count('gestures.demoReplayed');
@@ -805,7 +806,7 @@
     {/snippet}
     {#snippet right()}
       <!-- While the gesture demonstration plays, Skip stands where More actions is, above the layer that takes every
-           other touch (decision 0264) -->
+           other touch (decision 0290) -->
       {#if demoOn}
         <button class="btn-text nav skip-demo" aria-label={t('skipGestureDemo')} onclick={() => void demoView?.stop()}>
           {t('skip')}
@@ -1069,13 +1070,15 @@
 </Sheet>
 
 <!-- The question names the card, which may be turned to its back or under the sheet (design audit E07) -->
-<Sheet open={hideOpen} onclose={() => answerHide(false)} label={t('hideTitle', { term: current?.t ?? '' })}>
-  <h2 class="sheet-title question">{t('hideTitle', { term: current?.t ?? '' })}</h2>
-  <p class="sheet-body">{t('hideBody')}</p>
+<ConfirmSheet
+  open={hideOpen}
+  onclose={() => answerHide(false)}
+  title={t('hideTitle', { term: current?.t ?? '' })}
+  body={t('hideBody')}
+  confirm={{ label: t('hideCard'), onclick: () => answerHide(true) }}
+>
   <DontAskAgain bind:checked={dontAsk} />
-  <button class="btn-primary sheet-cta" onclick={() => answerHide(true)}>{t('hideCard')}</button>
-  <button class="btn-plain sheet-cancel" onclick={() => answerHide(false)}>{t('cancel')}</button>
-</Sheet>
+</ConfirmSheet>
 
 <!-- The card's own actions; the rest of Fluent is in the tabs (decision 0084) -->
 <Sheet open={menuOpen} onclose={() => (menuOpen = false)} label={t('moreActions')} close>
@@ -1101,11 +1104,6 @@
 </Sheet>
 
 <style>
-  .question {
-    font-size: var(--fs-list-title);
-    text-wrap: balance;
-  }
-
   /* Three-digit counts on a 320 pt phone, or with large text, are set up to 40% smaller to stay whole (0048) */
   .count {
     display: flex;

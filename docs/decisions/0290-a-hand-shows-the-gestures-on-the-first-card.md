@@ -1,4 +1,4 @@
-# 0264 A hand shows the gestures on the first card
+# 0290 A hand shows the gestures on the first card
 
 Accepted on 18 December 2026. Replaces the guided first card of 0079 (its three
 tips) and the tip wording of 0176.

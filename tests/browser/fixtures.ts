@@ -46,7 +46,7 @@ interface Fixtures {
 
 export const test = base.extend<Fixtures>({
   // Contexts a test makes itself (a second phone, a desktop) have seen the gesture demonstration too, so its catcher
-  // never takes their touches (decision 0264).
+  // never takes their touches (decision 0290).
   browser: [
     async ({ browser }, use) => {
       const newContext = browser.newContext.bind(browser);

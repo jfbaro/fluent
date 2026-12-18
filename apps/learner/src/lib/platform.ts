@@ -88,7 +88,7 @@ export interface PromptState {
   reminders: 'off' | 'daily' | 'weekly' | 'monthly';
   /** The invitation to share Fluent was shown; it never shows again on this phone (Settings keeps the row) */
   shareInvited: boolean;
-  /** The gesture demonstration has played, or was stopped, on this phone; Show the gestures plays it again (0264) */
+  /** The gesture demonstration has played, or was stopped, on this phone; Show the gestures plays it again (0290) */
   gestureDemoShown: boolean;
 }
 

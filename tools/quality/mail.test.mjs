@@ -174,6 +174,100 @@ it('a delivery whose record was lost keeps its code under the same key', async (
   expect(requests[1].key).toBe(requests[0].key);
   expect((await verifyCode(req(requests[0].body.subject.slice(0, 6)), env)).ok).toBe(true);
 });
+it('sends a batch whose reply was lost again unchanged, under its own key, apart from newer mail (R273)', async () => {
+  vi.setSystemTime(start + 999);
+  await Promise.all(Array.from({ length: 12 }, (_, i) => note(i)));
+  expect(requests).toHaveLength(7);
+  vi.setSystemTime(start + 2001);
+  // Tried before, so its next try is due after this consumer's run ends
+  db.exec('UPDATE mail_queue SET attempts=3');
+  respond = () => {
+    throw Error('Reply lost after Resend took the batch');
+  };
+  await drainMail(env);
+  const lost = requests.at(-1);
+  expect(lost.body).toHaveLength(5);
+  // Newer mail waits in line, due before the lost batch's retry
+  vi.setSystemTime(start + 2002);
+  respond = ok;
+  await Promise.all(Array.from({ length: 13 }, (_, i) => note(20 + i)));
+  vi.setSystemTime(start + 60000);
+  await drainMail(env);
+  const carried = (r, text) => (Array.isArray(r.body) ? r.body : [r.body]).some((m) => m.text === text);
+  const sent = ({ url, key, body }) => ({ url, key, body });
+  const later = requests.slice(requests.indexOf(lost) + 1);
+  for (const { text } of lost.body) expect(later.filter((r) => carried(r, text)).map(sent)).toEqual([sent(lost)]);
+  expect(count('SELECT * FROM mail_queue')).toEqual([]);
+});
+it('sends a code whose reply was lost again on its own, never inside a batch', async () => {
+  respond = () => {
+    throw Error('Reply lost after Resend took the code');
+  };
+  await ask();
+  const lost = requests[0];
+  vi.setSystemTime(start + 999);
+  respond = ok;
+  await Promise.all(Array.from({ length: 12 }, (_, i) => note(i)));
+  vi.setSystemTime(start + 60000);
+  await drainMail(env);
+  const sent = ({ url, key, body }) => ({ url, key, body });
+  const again = requests.filter((r) => r !== lost && JSON.stringify(r.body).includes(lost.body.subject));
+  expect(again.map(sent)).toEqual([sent(lost)]);
+  expect((await verifyCode(req(lost.body.subject.slice(0, 6)), env)).ok).toBe(true);
+});
+it('signs in with a code that arrived before Resend answered, and keeps its batch whole (R274)', async () => {
+  const asks = ['one', 'two', 'three'].map((name) => `${name}@fixture.work`);
+  const codeFor = (to) => {
+    const sent = requests.flatMap((r) => (Array.isArray(r.body) ? r.body : [r.body])).find((m) => m.to === to);
+    return sent.subject.slice(0, 6);
+  };
+  const verifyAs = (to, code) =>
+    verifyCode(
+      new Request('https://fixture.invalid/api/v1/auth/verify', {
+        method: 'POST',
+        body: JSON.stringify({ email: to, code })
+      }),
+      env
+    );
+  vi.setSystemTime(start + 999);
+  await Promise.all(Array.from({ length: 7 }, (_, i) => note(i)));
+  for (const to of asks)
+    await requestCode(new Request(req().url, { method: 'POST', body: JSON.stringify({ email: to }) }), env);
+  expect(requests).toHaveLength(7);
+  vi.setSystemTime(start + 2001);
+  db.exec('UPDATE mail_queue SET attempts=3');
+  respond = () => {
+    throw Error('Reply lost after Resend took the batch');
+  };
+  await drainMail(env);
+  const lost = requests.at(-1);
+  expect(lost.body.map((m) => m.to)).toEqual(expect.arrayContaining(asks));
+  // The email is in the person's inbox: the code works before Resend's answer is known
+  expect((await verifyAs(asks[0], codeFor(asks[0]))).ok).toBe(true);
+  vi.setSystemTime(start + 60000);
+  respond = ok;
+  await drainMail(env);
+  const sent = ({ url, key, body }) => ({ url, key, body });
+  expect(requests.slice(requests.indexOf(lost) + 1).map(sent)).toEqual([sent(lost)]);
+  expect(count('SELECT * FROM mail_queue')).toEqual([]);
+  expect((await verifyAs(asks[1], codeFor(asks[1]))).ok).toBe(true);
+});
+it('never signs in with a code Resend refused, and lets refused or waiting mail join any batch', async () => {
+  respond = () => fail('rate_limit_exceeded');
+  await ask();
+  await expect(verifyCode(req(requests[0].body.subject.slice(0, 6)), env)).rejects.toMatchObject({
+    code: 'CODE_EXPIRED'
+  });
+  db.exec('UPDATE mail_permits SET ready_at=' + (start + 60000));
+  vi.setSystemTime(start + 3000);
+  respond = ok;
+  const other = 'waiting@fixture.work';
+  await requestCode(new Request(req().url, { method: 'POST', body: JSON.stringify({ email: other }) }), env);
+  expect(count('SELECT lease FROM mail_queue WHERE address_mac IS NOT NULL')).toEqual([
+    { lease: null },
+    { lease: null }
+  ]);
+});
 it('returns a retry time only for quota and shares it with the next caller', async () => {
   respond = () => fail('monthly_quota_exceeded');
   await expect(ask()).rejects.toMatchObject({ code: 'EMAIL_QUOTA_REACHED', retryAfter: 3600 });

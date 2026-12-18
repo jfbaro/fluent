@@ -1,5 +1,5 @@
 /**
- * Gestures (decisions 0030, 0059 and 0264): a gesture demonstration on the first card instead of a tour, the swipe layout, the note for learners
+ * Gestures (decisions 0030, 0059 and 0290): a gesture demonstration on the first card instead of a tour, the swipe layout, the note for learners
  * who used the four swipes, edge swipe back, haptics, and what each rating did (decision 0020).
  */
 import type { Page } from '@playwright/test';

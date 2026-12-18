@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * The gesture demonstration over the study card (decision 0264): a hand drawn like the app's icons taps the card so
+   * The gesture demonstration over the study card (decision 0290): a hand drawn like the app's icons taps the card so
    * it turns, pulls it toward each swipe so the card names what that swipe does, and taps it back. The steps and their
    * motion come from lib/gesture-demo.ts; this component plays them. It never acts: no rating, no reveal, no hide.
    *

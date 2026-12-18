@@ -46,7 +46,7 @@ This document says what Fluent does today and the bar it must meet. Choices made
   learner's own language (the browser's Portuguese, Spanish or French; only the next choice without one, 0093), and
   5, 10 or 20 new cards a day (10 at first). Skip keeps the defaults; both stay in Settings. Shown once per phone,
   never to a learner who has studied on it.
-- **Gesture demonstration** ([0264](../decisions/0264-a-hand-shows-the-gestures-on-the-first-card.md)). Instead of
+- **Gesture demonstration** ([0290](../decisions/0290-a-hand-shows-the-gestures-on-the-first-card.md)). Instead of
   a tour or tips, on the phone's first card a hand drawn like the app's icons taps the card so it turns, pulls it
   toward each swipe so the card names what it does (Knew it, Missed it, Mastered, Hide card, in the learner's swipe
   layout; only the sideways ones while the text scrolls), and taps it back to its front. It acts on nothing, takes

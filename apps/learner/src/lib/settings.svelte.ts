@@ -206,7 +206,7 @@ class Settings {
       pending = null;
     }
     // Coin animations was a switch until decision 0100, and tipsLeft counted the first card's tips until decision
-    // 0264: whatever an older version saved for them is left behind
+    // 0290: whatever an older version saved for them is left behind
     const {
       swipeGuideSeen,
       coinAnimations,

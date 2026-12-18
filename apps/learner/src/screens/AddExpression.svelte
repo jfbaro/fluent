@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import ConfirmSheet from '../components/ConfirmSheet.svelte';
   import DontAskAgain from '../components/DontAskAgain.svelte';
   import Icon from '../components/Icon.svelte';
   import Sheet from '../components/Sheet.svelte';
@@ -205,29 +206,27 @@
   </div>
 </div>
 
-<Sheet open={asking} label={t('discardDraft')} onclose={() => (asking = false)}>
-  <h2 class="sheet-title question">{t('discardDraft')}</h2>
-  <button class="btn-primary" onclick={() => (asking = false)}>{t('keepEditing')}</button>
-  <button class="btn-plain sheet-cta" onclick={discard}>{t('discard')}</button>
-</Sheet>
+<ConfirmSheet
+  open={asking}
+  onclose={() => (asking = false)}
+  title={t('discardDraft')}
+  danger
+  confirm={{ label: t('discard'), onclick: discard }}
+  cancel={{ label: t('keepEditing') }}
+/>
 
-<Sheet open={askOpen} onclose={() => (askOpen = false)} label={t('shareTitle', { term: term.trim() })}>
-  <h2 class="sheet-title">{t('shareTitle', { term: term.trim() })}</h2>
-  <p class="sheet-body">{t('shareBody')}</p>
+<ConfirmSheet
+  open={askOpen}
+  onclose={() => (askOpen = false)}
+  title={t('shareTitle', { term: term.trim() })}
+  body={t('shareBody')}
+  confirm={{ label: t('sendToEditor'), onclick: () => answer(true) }}
+  alternative={{ label: t('keepPrivate'), onclick: () => answer(false) }}
+>
   <DontAskAgain bind:checked={dontAsk} />
-  <button class="btn-primary sheet-cta" onclick={() => answer(true)}>{t('sendToEditor')}</button>
-  <button class="btn-secondary keep" onclick={() => answer(false)}>{t('keepPrivate')}</button>
-  <button class="btn-plain sheet-cancel" onclick={() => (askOpen = false)}>{t('cancel')}</button>
-</Sheet>
+</ConfirmSheet>
 
 <style>
-  .question {
-    font-size: var(--fs-list-title);
-    text-wrap: balance;
-  }
-  .keep {
-    margin-top: 10px;
-  }
   .nav {
     font-size: var(--fs-row);
   }

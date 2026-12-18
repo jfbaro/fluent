@@ -848,7 +848,7 @@ test('the welcome and Your way fit a 320 pt screen in every language: nothing cu
         // The warning before going on in Safari (decision 0101): whole words, and both its ways in sight
         await welcome.locator('.welcome .quiet').click();
         const sheet = welcome.locator('dialog[open]');
-        await sheet.locator('.sheet-cancel').waitFor();
+        await sheet.locator('.not-now').waitFor();
         await wait(400);
         const { broken } = await lineBreaks(welcome, 'dialog[open]');
         expect(
@@ -1379,6 +1379,72 @@ test(
       } finally {
         await page.close();
       }
+    }
+  }
+);
+
+test(
+  'every sheet that asks a question is built the same: one title and text size, a switch for “Don’t ask me again”, answers across the whole width (R280)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    const seen: { where: string; title: string; body: string | null; answers: number[]; width: number }[] = [];
+    const look = async (where: string, switches: number) => {
+      const sheet = page.locator('dialog[open]');
+      await sheet.locator('.confirm').waitFor();
+      await wait(450);
+      const found = await sheet.evaluate((dialog) => {
+        const size = (el: Element | null) => (el ? getComputedStyle(el).fontSize : null);
+        const box = dialog.querySelector('.confirm')!.getBoundingClientRect();
+        return {
+          title: size(dialog.querySelector('.confirm .title'))!,
+          body: size(dialog.querySelector('.confirm .body')),
+          answers: [...dialog.querySelectorAll('.answers button')].map((b) =>
+            Math.round(b.getBoundingClientRect().width)
+          ),
+          width: Math.round(box.width),
+          checkboxes: dialog.querySelectorAll('input[type=checkbox]').length,
+          switches: dialog.querySelectorAll('[role=switch]').length
+        };
+      });
+      expect(found.checkboxes, `${where}: a switch, not a web checkbox`).toBe(0);
+      expect(found.switches, `${where}: the “Don’t ask me again” switch`).toBe(switches);
+      seen.push({ where, ...found });
+    };
+    const leave = async () => {
+      await page.keyboard.press('Escape');
+      await expect(page.locator('dialog[open]')).toHaveCount(0);
+    };
+
+    await page.getByRole('button', { name: 'Hide card' }).click();
+    await look('Hide card', 1);
+    await leave();
+
+    await page.goto('/library/new');
+    await page.fill('#term', 'hold the line');
+    await page
+      .locator('.nav')
+      .filter({ hasText: /^Cancel$/ })
+      .click();
+    await look('Discard', 0);
+    await leave();
+    await page.getByRole('button', { name: 'Save' }).click();
+    await look('Share with the editor', 1);
+    await leave();
+
+    await addExpression(page, 'ballpark figure', 'A rough estimate');
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.locator('dialog[open]').getByText('Delete expression').click();
+    await look('Delete', 0);
+    await leave();
+
+    await page.goto('/settings/account');
+    await page.locator('button.signout').click();
+    await look('Sign out', 0);
+
+    for (const one of seen) {
+      expect(one.title, `${one.where}: title size`).toBe(seen[0]!.title);
+      if (one.body) expect(one.body, `${one.where}: text size`).toBe(seen[0]!.body);
+      for (const width of one.answers) expect(width, `${one.where}: an answer across the sheet`).toBe(one.width);
     }
   }
 );
