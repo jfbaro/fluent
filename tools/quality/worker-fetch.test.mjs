@@ -1,0 +1,136 @@
+// Cloudflare's own runtime, with the compatibility date both sites use. A fetch option it does not support throws
+// there and nowhere else, so the stand-in fetch of the other tests cannot notice (decision 0262).
+import { readFileSync, readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { build } from 'esbuild';
+import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
+
+const workerRequire = createRequire(new URL('../../worker/package.json', import.meta.url));
+const wrangler = workerRequire('wrangler');
+const { Miniflare, convertV4MiniflareOptions } = createRequire(workerRequire.resolve('wrangler'))('miniflare');
+const root = new URL('../../', import.meta.url);
+const entry = `
+import worker, { LearnerStore } from './worker/src/index.ts';
+import { adminCounts } from './worker/src/admin-analytics.ts';
+import { notify } from './worker/src/alerts.ts';
+import { vapidKeys } from './worker/src/push-target.ts';
+import { sendPush } from './worker/src/web-push.ts';
+export { LearnerStore };
+export default {
+  async fetch(request, env, ctx) {
+    const { pathname } = new URL(request.url);
+    if (pathname === '/push') {
+      const { target } = await request.json();
+      return Response.json(await sendPush(target, { kind: 'reminder' }, vapidKeys(env), Date.now(), 60));
+    }
+    if (pathname === '/telegram') await notify(env, { kind: 'server', count: 1, at: 0, active: true });
+    else if (pathname === '/analytics') await adminCounts(env, 'overview');
+    else return worker.fetch(request, env, ctx);
+    return new Response();
+  }
+};`;
+
+let local, db, target, sent, respond;
+beforeAll(async () => {
+  const bundle = await build({
+    stdin: { contents: entry, resolveDir: root.pathname, loader: 'ts' },
+    bundle: true,
+    format: 'esm',
+    write: false
+  });
+  const { compatibility_date, compatibility_flags } = wrangler.unstable_readConfig({
+    config: new URL('worker/wrangler.jsonc', root).pathname
+  });
+  const keys = async (name, usage) => {
+    const pair = await crypto.subtle.generateKey({ name, namedCurve: 'P-256' }, true, usage);
+    const raw = Buffer.from(await crypto.subtle.exportKey('raw', pair.publicKey)).toString('base64url');
+    return [raw, (await crypto.subtle.exportKey('jwk', pair.privateKey)).d];
+  };
+  const [VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY] = await keys('ECDSA', ['sign', 'verify']);
+  target = {
+    endpoint: 'https://web.push.apple.com/fixture',
+    p256dh: (await keys('ECDH', ['deriveBits']))[0],
+    auth: Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString('base64url')
+  };
+  local = new Miniflare(
+    convertV4MiniflareOptions({
+      cf: false,
+      compatibilityDate: compatibility_date,
+      compatibilityFlags: compatibility_flags,
+      modules: true,
+      script: bundle.outputFiles[0].text,
+      bindings: {
+        OTP_DELIVERY: 'email',
+        MAIL_SLOTS: 1,
+        OTP_PEPPER: crypto.randomUUID(),
+        SESSION_PEPPER: crypto.randomUUID(),
+        SENDER_EMAIL: 'codes@example.com',
+        OWNER_EMAIL: 'owner@example.com',
+        RESEND_API_KEY: 'test-only',
+        TELEGRAM_BOT_TOKEN: 'test-only',
+        TELEGRAM_CHAT_ID: 'test-only',
+        ANALYTICS_ACCOUNT_ID: '0'.repeat(32),
+        ANALYTICS_TOKEN: 'test-only',
+        ADMIN_DATASET: 'fluent_staging_admin',
+        VAPID_PUBLIC_KEY,
+        VAPID_PRIVATE_KEY
+      },
+      d1Databases: ['DB'],
+      analyticsEngineDatasets: { ADMIN_ANALYTICS: { dataset: 'fluent_fixture' } },
+      durableObjects: { LEARNERS: { className: 'LearnerStore', useSQLite: true } },
+      outboundService: (request) => {
+        sent.push(request.url);
+        return respond();
+      }
+    })
+  );
+  db = await local.getD1Database('DB');
+  const migrations = new URL('worker/migrations/', root);
+  for (const file of readdirSync(migrations)
+    .filter((name) => name.endsWith('.sql'))
+    .sort())
+    for (const statement of wrangler.unstable_splitSqlQuery(
+      readFileSync(new URL(file, migrations), 'utf8').replace(/--.*$/gm, '')
+    ))
+      await db.prepare(statement).run();
+}, 60_000);
+afterAll(() => local?.dispose());
+beforeEach(() => {
+  sent = [];
+  respond = () => Response.json({ id: 'fixture' });
+});
+
+const call = (path, body) =>
+  local.dispatchFetch('https://fixture.invalid' + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://fixture.invalid' },
+    body: JSON.stringify(body)
+  });
+
+it('a sign-in code leaves at once and works when it arrives (R269)', async () => {
+  const answer = await call('/api/v1/auth/request', { email: 'member@fixture.work' });
+  expect(await answer.json()).toEqual({ accepted: true });
+  expect(sent).toEqual(['https://api.resend.com/emails']);
+  await expect.poll(async () => (await db.prepare('SELECT id FROM mail_queue').all()).results).toEqual([]);
+  expect((await db.prepare('SELECT expires_at FROM otp_challenges').first()).expires_at).toBeGreaterThan(Date.now());
+});
+
+it('reminders, owner alerts and Admin totals reach their services', async () => {
+  respond = () => new Response('{}', { status: 201 });
+  expect(await (await call('/push', { target })).json()).toBe(201);
+  await call('/telegram');
+  await call('/analytics');
+  expect(sent.map((url) => new URL(url).hostname)).toEqual([
+    'web.push.apple.com',
+    'api.telegram.org',
+    'api.cloudflare.com'
+  ]);
+});
+
+it('never follows a redirect with a key or a code in hand', async () => {
+  respond = () => new Response(null, { status: 302, headers: { Location: 'https://elsewhere.invalid/' } });
+  expect(await (await call('/push', { target })).json()).toBe(302);
+  await call('/telegram');
+  await call('/analytics');
+  expect(sent).toHaveLength(3);
+});

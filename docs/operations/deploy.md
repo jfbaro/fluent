@@ -601,6 +601,10 @@ for the standalone operator preflight. Keep the OTP secret on each site
 until all pending envelopes have cleared. Changing it makes them unreadable.
 A rollback must keep the consumer until drained. Do not export queue bodies.
 
+After each staging deploy, ask for a code at a real mailbox and sign in with it.
+`check-site` cannot see this, because its learner's code is relayed. A failed
+attempt shows in Workers Logs as `Mail attempt failed` with its kind.
+
 Test with synthetic recipients on staging. Check that pending codes are
 unusable, a repeated request keeps its place, retries share the pace and
 the ten minutes start at acceptance. A quota refusal pauses delivery until

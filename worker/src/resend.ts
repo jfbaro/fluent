@@ -1,4 +1,7 @@
-/** Resend transport (0107, 0240). A Worker permit covers exactly one HTTP attempt. */
+/**
+ * Resend transport (0107, 0240). A Worker permit covers exactly one HTTP attempt. A redirect is refused, not followed:
+ * `manual` hands it back as an answer that is not ok. Cloudflare throws on `error` at the sites' compatibility date (0262).
+ */
 import type { Env } from './env.ts';
 
 const RESEND_EMAILS_URL = 'https://api.resend.com/emails';
@@ -36,7 +39,7 @@ export async function postMail(
   const batch = items.length > 1;
   return fetcher(RESEND_EMAILS_URL + (batch ? '/batch' : ''), {
     method: 'POST',
-    redirect: 'error',
+    redirect: 'manual',
     headers: {
       Authorization: 'Bearer ' + env.RESEND_API_KEY,
       'Content-Type': 'application/json',

@@ -131,6 +131,49 @@ it('holds an in-flight permit until a full second after the reply', async () => 
   expect((await note(3)).status).toBe('queued');
   expect(requests).toHaveLength(1);
 });
+it('a retry for somebody else never holds a new code back (R270)', async () => {
+  respond = () => fail('internal_server_error', 500);
+  expect((await note(1)).status).toBe('queued');
+  vi.setSystemTime(start + 1001);
+  respond = ok;
+  expect(await note(2)).toEqual({ status: 'sent' });
+  expect(requests).toHaveLength(2);
+  expect(count('SELECT attempts FROM mail_queue')).toEqual([{ attempts: 1 }]);
+});
+it('answers as soon as Resend accepts the code, then records the delivery (R271)', async () => {
+  const batch = env.DB.batch;
+  let record;
+  respond = () => {
+    vi.spyOn(env.DB, 'batch').mockImplementationOnce(
+      (statements) => new Promise((resolve) => (record = () => resolve(batch(statements))))
+    );
+    return ok();
+  };
+  const work = [];
+  const answer = await requestCode(req(), env, { waitUntil: (promise) => work.push(promise) });
+  expect(await answer.json()).toEqual({ accepted: true });
+  expect(requests).toHaveLength(1);
+  record();
+  await Promise.all(work);
+  expect(count('SELECT * FROM mail_queue')).toEqual([]);
+  expect((await verifyCode(req(requests[0].body.subject.slice(0, 6)), env)).ok).toBe(true);
+});
+it('a delivery whose record was lost keeps its code under the same key', async () => {
+  respond = () => {
+    vi.spyOn(env.DB, 'batch').mockRejectedValueOnce(Error('D1_ERROR'));
+    return ok();
+  };
+  const work = [];
+  expect((await requestCode(req(), env, { waitUntil: (promise) => work.push(promise) })).ok).toBe(true);
+  await Promise.all(work);
+  respond = ok;
+  vi.setSystemTime(start + 60000);
+  await drainMail(env);
+  // Resend delivers one email per key
+  expect(requests).toHaveLength(2);
+  expect(requests[1].key).toBe(requests[0].key);
+  expect((await verifyCode(req(requests[0].body.subject.slice(0, 6)), env)).ok).toBe(true);
+});
 it('returns a retry time only for quota and shares it with the next caller', async () => {
   respond = () => fail('monthly_quota_exceeded');
   await expect(ask()).rejects.toMatchObject({ code: 'EMAIL_QUOTA_REACHED', retryAfter: 3600 });

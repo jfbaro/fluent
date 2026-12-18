@@ -127,7 +127,7 @@ it('matches the old Overview, Usage and Coming back for every window, revision, 
     expect(url).toBe(
       'https://api.cloudflare.com/client/v4/accounts/' + env.ANALYTICS_ACCOUNT_ID + '/analytics_engine/sql'
     );
-    expect(init).toMatchObject({ method: 'POST', redirect: 'error', headers: { Authorization: 'Bearer fixture' } });
+    expect(init).toMatchObject({ method: 'POST', redirect: 'manual', headers: { Authorization: 'Bearer fixture' } });
     expect(init.body).toContain('FROM fluent_staging_admin');
   }
   for (const { blob1 } of analytics.db.prepare('SELECT blob1 FROM fluent_staging_admin').all()) {
