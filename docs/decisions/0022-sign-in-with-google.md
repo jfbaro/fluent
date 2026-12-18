@@ -1,5 +1,8 @@
 # 0022 Sign in with Google
 
+**Current scope.** The device-only claim was superseded by [0114](0114-progress-is-kept-in-the-learners-account.md). Google proves the address.
+Only the learner’s authenticated sync exchanges private progress. Admin access follows [0029](0029-sign-in-methods.md).
+
 **Decision.** The learner and the admin offer "Continue with Google" below Send code, when the Worker has a
 Google OAuth client (`GOOGLE_CLIENT_ID` and the secret `GOOGLE_CLIENT_SECRET`). Email codes stay as
 [0008](0008-sign-in-code-delivery.md) and [0014](0014-open-sign-up-and-abuse-protection.md) describe. A Google

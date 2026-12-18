@@ -9,7 +9,7 @@ decision in force. A date, measurement, quota or example in an older record
 belongs to that decision. Use the [system diagrams](../architecture/system-diagrams.md)
 for what runs on main, the [budgets](../../tools/quality/budgets.json) for current
 size limits and the [operating guide](../operations/deploy.md) for release steps.
-Gaps in numbering are intentional. See [0248](0248-current-documentation.md).
+Keep existing numbers, including the gaps. See [0248](0248-current-documentation.md).
 
 | No. | Decision | Status |
 | --- | --- | --- |
@@ -27,15 +27,15 @@ Gaps in numbering are intentional. See [0248](0248-current-documentation.md).
 | [0012](0012-gestures.md) | Gesture guide overlay, swipe layout, edge swipe back and haptics | Accepted, amended by 0020; ratings and swipes superseded by 0030, guide removed by 0052. See 0130 |
 | [0013](0013-support-the-creator.md) | Support Fluent through Ko-fi: a quiet line in Settings, tips listed in the admin | Accepted, built; Ko-fi page `jfbaro`, extended by 0080 |
 | [0014](0014-open-sign-up-and-abuse-protection.md) | Sign-up controls, blocking and abuse protection | Amended by 0022, 0045, 0107, 0157, 0212, 0235 and 0240 to 0243 |
-| [0015](0015-server-time-is-utc.md) | Server time is UTC; only the learner app shows local time | Accepted |
+| [0015](0015-server-time-is-utc.md) | Server time is UTC. Only the learner app shows local time. | Accepted. See 0114 for account storage |
 | [0016](0016-repository-ci-and-no-regressions.md) | Pull request checks and one test for every fixed bug | Repository visibility superseded by 0054. Checks amended by 0061, 0178 and 0198 |
 | [0017](0017-metrics-and-alerts.md) | Phone diagnostics, service metrics and owner alerts | Amended by 0116. Alert plan superseded by 0155 and 0242 |
 | [0018](0018-staged-rollout.md) | Staged rollout: a candidate release for a share of installs, promoted after weeks | Accepted for later, after 1,000 weekly active installs |
 | [0019](0019-cost-ceiling.md) | Keep R2 private and serve a file with at most two reads | Amended by 0073, 0238 and 0239 |
 | [0020](0020-swipe-result.md) | What each swipe did rises from its side in the action's tone and fades; on by default, a Settings switch | Accepted, timing to confirm on phones; amended by 0052; fly into the counter by 0111. See 0149 and 0165 |
 | [0021](0021-card-turns-over.md) | Show meaning turns the card over to its answer face | Accepted, extended by 0059 (a tap turns it back); motion replaced by 0100, restored by 0127 |
-| [0022](0022-sign-in-with-google.md) | Sign in with Google next to email codes, collected by the app that started it | Accepted, amended by 0028, 0029 and 0076 |
-| [0023](0023-learner-profile-on-the-phone.md) | Collection never stops; a learner profile stays on the phone; more study statistics uploaded | Accepted, amended by 0065 |
+| [0022](0022-sign-in-with-google.md) | Sign in with Google next to email codes, collected by the app that started it | Amended by 0028, 0029, 0076, 0114 and 0235 |
+| [0023](0023-learner-profile-on-the-phone.md) | Collection never stops; a learner profile stays on the phone; more study statistics uploaded | Amended by 0065, 0114, 0150 and 0236 |
 | [0024](0024-home-screen-and-reminders.md) | Home Screen help, opt-in reminders and phone window guidance | Accepted, amended by 0074, 0075, 0079, 0088 and 0119; reminders amended by 0112. See 0164 |
 | [0025](0025-quality-and-security-checks.md) | Lighthouse, installability, security headers, size budgets and free security scans in CI | Amended by 0054, 0178, 0198, 0205, 0246 and 0247 |
 | [0026](0026-free-tiers-only.md) | Free tiers only: no paid service while Fluent grows | Accepted, amended by 0046; one paid run of recordings in 0092; email codes through Resend from a paid domain in 0107 |
@@ -47,7 +47,7 @@ Gaps in numbering are intentional. See [0248](0248-current-documentation.md).
 | [0032](0032-how-pull-requests-land.md) | How pull requests land: green on the latest commit, squash, numbers given at merge | Amended by 0061, 0178 and 0198 |
 | [0033](0033-phone-only-pwa.md) | A web app for phones, not an app store app | Accepted |
 | [0034](0034-technology.md) | Svelte 5, TypeScript and Cloudflare Workers, D1 and R2 | Extended by 0234 and 0237 |
-| [0035](0035-fsrs-on-the-phone.md) | FSRS-6 for reviews on the phone | Amended by 0057, 0070, 0082, 0148 and 0189 |
+| [0035](0035-fsrs-on-the-phone.md) | FSRS-6 for reviews on the phone | Amended by 0057, 0070, 0082, 0114, 0148 and 0189 |
 | [0036](0036-four-interface-languages.md) | Interface in English, Brazilian Portuguese, Spanish and French | Accepted; copy split by language in 0083 |
 | [0037](0037-what-fluent-does-not-do.md) | Exclude social features, streaks, advertising and runtime AI | Device-only restriction superseded by 0114 |
 | [0038](0038-backup-file-not-sync.md) | Keep file backups and 180-day sessions | No-sync rule superseded by 0114. Sessions amended by 0106 and 0235 |
