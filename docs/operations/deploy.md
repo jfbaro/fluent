@@ -1,43 +1,64 @@
 # Deploy and operate
 
-**Migration required for invitations.** Before a release with 0212, stop and confirm the owner knows
-that `0011_invitations.sql` is pending. Check migration history on each target. Apply it before the new
-Worker through the normal migration procedure. It leaves the current sign-up mode in place. Never infer
-that a different pending migration has approval.
+Use [Routine release](#routine-release) for an existing site. Both setup and deploy
+change the remote site. Each applies pending D1 migrations **before** switching
+Worker code. A failed outside check cannot undo those writes.
 
-**Migration for Health (0150).** Check `0010_issue_attempts.sql` separately before release. It creates an independent table and index. It can run on either side of 0011. Both must be present before serving the new Worker.
+Before either command check the intended account, site, exact commit, latest
+[Full run](#testing-between-batches-and-before-release) and the site's migration
+history. Compare the complete pending list with [the migration files](../../worker/migrations).
+Confirm the owner knows about the invitation migration and that each pending change
+is approved. Rehearse on staging first. A checkout cannot establish which migrations
+have run on either site.
+
+| Migration after 0009 | What to verify |
+| --- | --- |
+| 0010 | Issue attempts have their own table and index. |
+| 0011 | Invitations preserve the current sign-up choice. Check grants and a waiting code. |
+| 0012 | [Learner stores](#learner-stores-0234) keep the source until transfer verification and retention finish. |
+| 0013 | [Cleanup](health.md#daily-cleanup) closes each day before discarding detail. |
+| 0014 | [Admin totals](#admin-totals-on-both-sites) initialise from existing data. Check size and time. |
+| 0015 | [Mail](#mail-admission-0240) needs its queue, permits, stable site secret and minute trigger. |
 
 ## Requirements
 
 - macOS with Node 22 or newer (`node -v`), npm, Python 3.9+ and `ffmpeg` (audio only).
 - A signed-in GitHub CLI that prints the run URL on manual dispatch, or access to Actions in the browser.
-- A Cloudflare account. Workers Free, D1 and R2 are enough for an invitation-only audience. Open sign-up needs
-  emailed codes, so a domain verified in Resend, on its free plan (decisions 0008, 0014 and 0107).
+- Cloudflare Workers, private R2, D1, a SQLite Durable Object per active account
+  and the Admin Analytics Engine binding. See the checks for each below.
+- A verified sender for emailed codes, a Google client for normal Admin access,
+  and the recording collection for a staging publish. Check provider limits
+  and billing in the actual accounts before scheduling work.
 
-## Current state of the account (13 December 2026)
+## Sites and origins
 
-- The Worker `fluent` is live at `https://fluent.jfbaro.workers.dev`, with the admin at `/admin`.
-- D1 `fluent-core` (id in `.fluent/deployment.json`) has migrations 0001 to 0007 applied, and the owner is an
-  administrator. Study reminders have their keys and 10-minute schedule (decision 0024).
-- R2 is enabled and holds the bucket `fluent-objects`.
-- The Google OAuth client is set on the Worker; it is in Testing until `/privacy` is live (decision 0028).
-- No custom domain yet. Decision 0123 gives production `fluent.barolab.dev` and staging `staging.fluent.barolab.dev`,
-  with the workers.dev addresses kept; the steps are under Own domain below. Change this line when they have been run.
-- Staging (`fluent-staging`, decision 0063) runs like production, Google sign-in included (decision 0077): see
-  Staging below.
+| Site | Worker | Public address | Keep serving existing installations |
+| --- | --- | --- | --- |
+| Staging | `fluent-staging` | `https://staging.fluent.barolab.dev` | `https://fluent-staging.jfbaro.workers.dev` |
+| Production | `fluent` | `https://fluent.barolab.dev` | `https://fluent.jfbaro.workers.dev` |
+
+These are the addresses in the operating plan. Check the site's deployment
+record, configured hostnames, callback list and current generation before a change.
+Keep both origins on each Worker, with learner, `/admin` and `/api/v1` together.
 
 ## Cost ceiling (decision 0019)
 
-On Workers Free the account cannot be charged: past the free limits the Worker stops until midnight UTC. Keep the
-R2 bucket private. As a second line, Manage Account › Billing › Billable Usage › Create budget alert at US$ 1.
+Keep R2 private. A request may read R2 at most twice. Only publishing writes
+there. Check billing alerts, storage, provider quotas and the
+[capacity measurements](scale.md) before raising limits. A budget alert by
+itself cannot cap spending.
 
 ## First deployment
 
-First [run Full](#testing-between-batches-and-before-release) on the exact main commit. This applies to setup on either site, including the first one.
+This is for a genuinely empty installation only. Preserve the original local site
+files for an existing deployment. A missing deployment URL selects the bootstrap
+path. Recover missing files before continuing. Never use setup to bypass a release
+gate. [Run Full](#testing-between-batches-and-before-release) on the exact main
+commit before setup on either site, including the first one.
 
 ```bash
 cd ~/Documents/Fluent-app
-npm install
+npm ci
 npx wrangler login                                    # opens Cloudflare in the browser; approve access
 npm run setup:cloudflare -- --owner you@example.com   # your address becomes the first administrator
 ```
@@ -46,6 +67,9 @@ npm run setup:cloudflare -- --owner you@example.com   # your address becomes the
 `.fluent/wrangler.production.jsonc` (git-ignored), applies migrations, builds, deploys the Worker named
 `fluent`, stores three generated secrets (`OTP_PEPPER`, `SESSION_PEPPER`, `PUBLISH_TOKEN`; a copy of the
 publish token is kept in `.fluent/publish-token`), adds the owner as the first administrator and publishes the first release.
+It also configures Web Push keys, both scheduled triggers, Workers Cache, the
+learner store and Admin analytics. Check the outside result and the site's
+separate read credentials before relying on analytics.
 
 The address is `https://fluent.<your-subdomain>.workers.dev`, with the admin at `/admin`.
 
@@ -55,39 +79,43 @@ read it in `/admin` > People.
 The admin itself takes **Sign in with Google only** (decision 0022), so set up Google first
 ([google-sign-in.md](google-sign-in.md)). If Google sign-in ever fails, break glass from the Mac:
 `npm run admin:break-glass` lets the admin take an email code for one hour (`-- --minutes 30` for less), shows a
-"Break-glass sign-in" form on `/admin`, and prints the relayed code once you press Send code there.
+"Break-glass sign-in" form on `/admin`, and prints a relayed code after Send code. In email mode check the inbox.
 `npm run admin:break-glass -- --close` ends the window early.
 
 ## Staging (decision 0063)
 
-Staging is a second copy of Fluent where every release is deployed and checked before production: the Worker
-`fluent-staging` at `https://fluent-staging.jfbaro.workers.dev` (and at `https://staging.fluent.barolab.dev` once the
-domain below is added), with its own database, bucket and secrets. Set it up once, after production:
+Staging has its own D1 `fluent-staging-core`, R2 `fluent-staging-objects`,
+learner stores, keys, analytics dataset and people. After bootstrap, setup
+can read the owner's address from the production deployment record.
 
 ```bash
 npm run setup:cloudflare -- --staging
 ```
 
-It creates D1 `fluent-staging-core` and R2 `fluent-staging-objects`, writes `.fluent/wrangler.staging.jsonc`,
-`.fluent/staging-deployment.json` and `.fluent/staging-publish-token`, deploys, invites the owner (production's) and
-the test learner `site-check@example.com` and publishes a first release with every recording. Sign-ups are
-open there, as in production (decision 0077). It runs in admin-relay mode with no human check.
+Setup creates or updates `.fluent/wrangler.staging.jsonc`,
+`.fluent/staging-deployment.json` and `.fluent/staging-publish-token`.
+It invites the owner and the dedicated outside-check account
+`site-check@example.com`. Check the actual delivery method, human check
+and sign-up controls in Admin. Use [Google setup](google-sign-in.md)
+for all four callbacks. Emergency access is site-specific. On staging
+use `npm run admin:break-glass -- --staging`.
 
-Google sign-in on staging uses production's OAuth client, with staging's address added to it: Google Cloud ›
-Clients › Fluent web › Authorized redirect URIs ›
-`https://fluent-staging.jfbaro.workers.dev/api/v1/auth/google/callback` (done on 13 December 2026), then
-`npm run setup:cloudflare -- --staging --google-json <downloaded client_secret JSON>`. If Google ever fails,
-`npm run admin:break-glass -- --staging` opens staging's admin with an email code.
+For an existing pair of sites, configure a new option on staging first.
+Staging setup clears the previous pass and tests the site. Only a subsequent
+staging **deploy** records a fresh pass. Production setup checks the commit,
+Full, the live generation and that staging pass before copying the release.
+Check parity again after configuration changes.
 
-**Staging runs like production** ([0077](../decisions/0077-staging-runs-like-production.md)): the same Worker
-settings, variables, cron, limits, secrets (by name) and admin switches. Only the names and ids, the address, each
-site's own keys, the people and the test learner differ; sign-ups are open on both. A new setting (Google, Turnstile,
-Ko-fi, a domain, email codes) goes to staging first, `npm run setup:cloudflare -- --staging` with its option, then
-to production with the same option. Setup on staging makes production wait for the next staging deploy, and
-production setup asks what a production deploy asks (main, green, passed on staging). Removing a setting goes the
-other way, production first. Each site keeps its own sign-up controls and its own break glass. Every `deploy`
-compares the two sites first: staging refuses while it lacks something production has and warns about anything else;
-production refuses at any difference. `npm run check:parity` lists the differences on its own.
+[Parity](../../tools/release/parity.mjs) compares configuration, secret names
+and shared settings. `npm run check:parity` reports the differences. A staging
+deploy stops if a required production feature is missing there. Other differences
+warn on staging. Any reported difference stops a production deploy.
+
+| Keep aligned | Site-specific by design |
+| --- | --- |
+| Worker features, bindings, cron schedules, rate limits and secret names | Resource names and IDs, origins, site keys and people. Only staging holds `GITHUB_PROMOTE_TOKEN`. |
+| `signUpDailyCap` and `invitationRules` | Sign-up mode, sign-up pace, High load, diagnostics, break-glass window, alert devices, samples and state |
+| Admin analytics binding and mail admission | `fluent_staging_admin` and one permit on staging, `fluent_admin` and seven permits in production |
 
 ## Learners
 
@@ -104,25 +132,25 @@ An invited person should join in the browser first, then choose Share > Add to H
 or Install app (Android Chrome). If prompted, sign in again with the same account. After setup the
 installed app opens offline.
 
-**Sign in with Google** (decision 0022) is free and needs no email: follow
-[google-sign-in.md](google-sign-in.md) to create the OAuth client, then
-`npm run setup:cloudflare -- --google-json <downloaded client_secret JSON>` and `npm run deploy`.
-With it on, the sign-up switch under Overview applies to Google accounts even in admin-relay mode.
+Google sign-in follows the site's sign-up choice even in relay mode.
+The relay code route requires an existing account. See the
+[admission rules](../product/invitations.md) and [Google setup](google-sign-in.md).
 
 ## Protection against abuse (decision 0014)
 
-1. **Human check.** Cloudflare dashboard > Turnstile > Add widget: name `Fluent sign-in`, hostname your domain,
-   widget mode Managed. Copy the site key and secret key, then
-   `npm run setup:cloudflare -- --turnstile-site-key <site key> --turnstile-secret <secret key>`.
-   The secret goes straight into a Worker secret and is never written to disk.
-2. **Edge rule.** Security > WAF > Rate limiting rules > Create rule (the Free plan includes one, counted by IP
-   over 10 seconds with a 10-second block): when URI Path starts with `/api/v1/auth/`, more than 10 requests
-   in 10 seconds from one IP, Block. A person signing in makes three or four such requests; a script making
-   more is turned away before it reaches the Worker.
-3. **Owner alert.** Where codes are emailed, the owner gets one email the day the daily cap is reached, sent through
-   Resend like the codes. The owner address comes from `--owner`.
-4. Everything else (in-memory limits, limits in D1, the daily cap) is on as soon as the Worker is deployed.
-   Watch it under `/admin` > Overview > Sign-in protection.
+- Configure Turnstile for each origin in use. Setup accepts `--turnstile-site-key`
+  and `--turnstile-secret` together. Protect the secret from shell history and logs.
+  Follow the staging-first setup procedure and check both enabled and unavailable
+  cases. A failed challenge refuses the request. During a service outage only
+  existing accounts can still request a code.
+- Keep managed protections on. Check the Worker limits, network and browser
+  controls, sign-in counters and daily cap in Overview. Check zone rules separately
+  for each hostname. Keep the [staging scan](#security-scope-and-cloudflare-waf)
+  inside the same protections.
+- The cap counts codes for new addresses. Reaching it increments
+  `code.newAddressCapReached` and signals the incident monitor. Check Health
+  and configured [owner alerts](#owner-alerts-0242). The separate
+  [sign-up pace](#optional-sign-up-pace-0243) covers new accounts by Google or code.
 
 ## Testing between batches and before release
 
@@ -133,9 +161,12 @@ See the [journey inventory, gaps and Safari exceptions](test-coverage.md) and de
 | Between batches | `npm run test:light` | Light → Run workflow | About 5 to 10 minutes in parallel |
 | Before either site changes | `npm run test:full` | CI → Run workflow on main | About 30 to 60 minutes plus queue time |
 
-These are estimates. The first complete run will give us timings. A Mac runs the browsers in sequence. After `npm ci`, install them once with `npx playwright install chromium webkit`. Light runs locally or on GitHub. It checks the 25 smoke journeys and a backup file restored on a second phone in each browser. It covers first open, sign-in, Study, Listen, Library, Progress, Settings, offline use, Admin and one new release. Light cannot authorise publication.
+Use actual run times for scheduling. A Mac runs the browsers in sequence. After `npm ci`, install them once with `npx playwright install chromium webkit`. Light runs locally or on GitHub. It checks all `@smoke` journeys plus a backup file restored on a second phone (R207) in each browser, with retries disabled. It covers first open, sign-in, Study, Listen, Library, Progress, Settings, offline use, Admin and one new release. Light cannot authorise publication.
 
-Full starts the manual CI workflow on GitHub and follows the returned run ID. Use a clean checkout at the current tip of main. If the CLI cannot return the URL or stops watching, open Actions and check the run and commit before starting another. The final **Full release summary** must be green on the first attempt. Full includes these checks.
+Full starts the manual CI workflow on GitHub and follows the returned run ID. Use a clean checkout at the current tip of main. If the CLI cannot return the URL or stops watching, open Actions and check the run and commit before starting another. The [release gate](../../tools/release/release-gate.mjs) checks the latest manual
+CI run for that main commit, its first attempt, the required jobs and the commit's
+checks. The **Full release summary** must pass. A pull request or Light cannot
+supply that evidence. Full includes these checks.
 
 - Formatting, types, unused code, unit tests and build. Four parts in each of Chrome and Safari. One update rehearsal for every listed generation in each browser.
 - Lighthouse and size limits in `tools/quality/budgets.json`, headers, installability and the local outside check. Frame pacing and long sync are diagnostic reports.
@@ -221,17 +252,17 @@ Then press **Publish to production** in staging's admin, under Releases
 ([0081](../decisions/0081-publish-to-production-from-staging.md)), or run `npm run deploy -- --note "what changed"`
 on the Mac at the commit staging passed. Both do the same.
 
-Each `deploy` first compares staging with production ([0077](../decisions/0077-staging-runs-like-production.md)):
+After the release checks and site configuration, each `deploy` compares staging with production ([0077](../decisions/0077-staging-runs-like-production.md)):
 staging refuses while it lacks something production has, production at any difference. Then it builds, applies new
 migrations and deploys the Worker. Staging publishes the learner release built on the Mac (objects first, HTML
 pointer last), verifies the live generation and runs `tools/release/check-site.mjs` against the site. That check
 also signs the test learner in (after forgetting what it saved to its account at earlier deploys), studies a card,
 saves that answer through Settings › Account and studies again with no network ([0143](../decisions/0143-the-deploy-check-starts-its-test-learner-afresh-and-proves-the-save.md));
 a pass is recorded on staging with
-its commit, release and any difference from production. Production does not build its own release: it copies the one
-staging serves, byte for byte, only the files it lacks, then runs the same outside check signed out and tells staging
+its commit, release and any difference from production. Production builds for the Worker deployment but publishes the learner files
+from staging. It copies the missing objects byte for byte, then runs the same outside check signed out and tells staging
 what it now serves. A Mac and a Linux build of one commit differ, so this is the only way production gets what was
-tested. Phones adopt a release at their next launch.
+tested. A phone adopts verified files at a navigation.
 
 Production refuses, before building, and says why, unless:
 
@@ -250,9 +281,12 @@ hour). The outside check needs Playwright's Chromium on the Mac (`npx playwright
 
 A phone on each production release that phones may still run takes the commit: opened offline right after the
 release, the download cut off halfway, the new release under the old service worker, then the new worker, history
-kept, offline again. From the release production serves now it also republishes that release and this one, and puts
+kept, offline again. From the last listed base it also republishes that release and this one, and puts
 the previous `/sw.js` back as a Worker rollback would. The manual CI workflow runs this for every listed generation in both browsers.
 
+- The [base list](../../tools/release/upgrade-bases.json) starts at generation 3.
+  Generations 1 and 2 were owner-only and have no known build commits. Keep every
+  listed base and its data readers. The last entry selects the extra rollback test.
 - After every production deploy, add a line to `tools/release/upgrade-bases.json` with the generation the deploy
   printed and the commit, in a pull request. The next production deploy refuses until it is merged and the
   rehearsal has run on the commit to deploy. A Republish in production's admin makes a new generation too: add it
@@ -300,10 +334,11 @@ Recorded audio is not in git: a staging `deploy` uploads every clip the audio ma
 ([listen-recordings](../audio/listen-recordings.md)). Deploy staging from the machine that holds the clips.
 Production copies the clips it lacks from staging's bucket.
 
-The first `deploy` after study reminders arrived ([0024](../decisions/0024-home-screen-and-reminders.md)) also
-creates the Web Push keys once (secret `VAPID_PRIVATE_KEY`, public key in `.fluent/deployment.json`) and adds the
-10-minute cron trigger. Both are free on the Workers Free plan. Never create new keys after learners have turned
-reminders on: their phones would stop receiving them until they choose a frequency again.
+Setup creates the Web Push keys. A Mac deploy can add them to an older site
+that lacks them. Promotion on GitHub requires them in advance. Preserve
+`VAPID_PRIVATE_KEY` and its public key so existing subscriptions keep working.
+Keep the ten-minute schedule for reminders and maintenance and the separate
+one-minute rescue schedule for mail.
 
 ## Rollback
 
@@ -312,17 +347,22 @@ build that can open both account database versions. A page that requests version
 converted `mine` library. If no compatible generation is available to republish, carry the reader
 forward in a fixed release. Never reset a library to make an older page open.
 
-`/admin` > Releases > Republish on a known-good generation. It becomes a new, higher generation with the old
-content; installed apps never move backwards and adopt it at their next launch. Worker code rollback only within the same storage generation (see [0234](#learner-stores-0234)):
-`npx wrangler rollback --config .fluent/wrangler.production.jsonc` (it also puts the previous `/sw.js` back). A
-rollback skips staging: it goes back to something production already ran. The update rehearsal proves both ways back
-for every release before production takes it.
+For an already served, compatible learner release, Admin › Releases › Republish
+creates a higher generation using the earlier content. Record that generation
+in the base list. Check a saved library and an offline launch. Republish does
+not revert the Worker, `/sw.js`, D1, a learner store or a secret.
 
-The way out of a bad release ([0109](../decisions/0109-the-way-out-of-a-bad-release.md)): a learner app that does not
-start rolls back by itself after two launches; one that starts but is wrong is undone with Republish; a bad service
-worker is replaced by deploying a fixed `/sw.js`, which the browser installs on its own at the next launch, even if
-the page's code cannot run. None of these ever deletes what a learner has on the phone. Never send
-`Clear-Site-Data`, never unregister the service worker from the server, and never redirect `/` or `/sw.js`.
+If a reader, binding, session format, mail consumer or cleanup contract would
+be lost, keep the current Worker and release a compatible fix through staging.
+The rehearsal exercises page and service worker recovery in a local environment.
+It cannot prove a server downgrade safe for live data. Keep the original stores,
+queued work, signing keys and immutable files.
+
+An unconfirmed learner can recover to the previous verified release after
+repeated failed starts. See [recovery](../architecture/cache-offline-release-spec.md).
+A fixed `/sw.js` can reach the phone through the browser even when the page
+cannot start. Never send `Clear-Site-Data`, unregister the worker remotely or
+redirect `/` or `/sw.js`.
 
 Never empty or recreate the `publications` table, on either site. A phone ignores a generation lower than the highest
 it has seen (a stale answer must never take it back), so a table that started again at 1 would be ignored by every
@@ -331,33 +371,36 @@ first release above the last generation the site served.
 
 ## A phone that seems stuck on an old version
 
-Settings › About Fluent › Check for updates says why (decision 0106): a new version on its way, one that waits for a
-sign-in (Sign in again, also offered on All done), or a phone that is full. Ready versions open at the next launch,
-or on the study card after five minutes away (decision 0055). A learner who saw "Fluent is up to date" on a phone
-whose page shows an older version than the admin's Releases is the case to report.
+Use Settings › About Fluent › Check for updates. Record the origin, displayed
+generation, release in Admin and message about connection, space or download.
+A ready release applies on navigation. Study can reload after five minutes away
+if the learner has not resumed interacting. New public releases require no
+account. Older clients may ask for sign-in. Check the origin and generation
+before investigating a stale response. Keep the installed data in place.
 
 ## Email codes through Resend (decision 0107)
 
 Codes are relayed by an administrator until a domain is verified in Resend. Resend's own test address
 (`onboarding@resend.dev`) delivers only to the Resend account's inbox, so learners need a domain of yours.
 
-1. Buy a domain in Cloudflare Registrar (Domain Registration > Register Domains), about US$ 10 a year for a `.com`.
-   It lands in the same account, with its DNS at Cloudflare. The domain sends the email; the app can have its own address
-   on it too (Own domain, below).
+1. Use an authorised sending domain and check access to its DNS.
 2. In Resend, Domains > Add domain: a subdomain kept for Fluent, such as `fluent.yourdomain.dev` (Resend advises a
    subdomain, so Fluent's sending reputation stays apart from your own mail). Choose Sign in to Cloudflare to add the
    DNS records for you, or add them by hand (DKIM as DNS only), then Verify. It usually takes minutes.
 3. In Resend, API Keys > Create API key: name `Fluent`, permission Sending access, domain the one from step 2. Copy it
    and, without pasting it anywhere else, save it on the Mac:
    `mkdir -p ~/.config/fluent && pbpaste > ~/.config/fluent/resend-key && chmod 600 ~/.config/fluent/resend-key`.
-4. Check the domain and key with a real email to yourself:
-   `npm run email:test -- --to you@example.com --sender auth@fluent.yourdomain.dev --language pt-BR`.
+4. For an authorised delivery test use a separate test team and your own reachable
+   mailbox. Supply the verified sender and recipient to
+   `npm run email:test -- --to "$TEST_MAILBOX" --sender "$TEST_SENDER" --resend-key-file "$TEST_KEY_FILE" --language pt-BR`.
+   This sends real mail. Keep that team's credentials separate from both sites.
 5. Staging first: `npm run setup:cloudflare -- --staging --sender auth@fluent.yourdomain.dev`, then
    `npm run deploy -- --staging --note "Email codes"`, and sign in on staging with an email code.
 6. Production, the same way (it asks what a production deploy asks):
    `npm run setup:cloudflare -- --sender auth@fluent.yourdomain.dev`.
-7. In `/admin` > Overview on each site, set the daily cap on codes to new addresses well under 100, Resend's free
-   daily quota for both sites together (codes to existing accounts count too). 50 leaves room for them.
+7. In Overview set the shared daily cap against the team's actual remaining allowance.
+   Leave room for both sites, retries and codes for existing accounts. The separate
+   [mail permits](#mail-admission-0240) limit concurrent delivery attempts.
 
 Keep Resend's open and click tracking off on the sending domain (its default; Domains > the domain > Configuration shows
 "Enable tracking metrics" while it is off). Open tracking adds an image to the email and click tracking rewrites its
@@ -389,24 +432,25 @@ install and both callbacks until verified. The `install.oldAddress` count covers
 only shared displays. To withdraw the offer, publish a new generation without
 the marker, keeping all data readers. Never remove a domain in use.
 
-Production is `https://fluent.barolab.dev`, staging `https://staging.fluent.barolab.dev`. Both are Cloudflare Custom
-Domains, free, with a certificate Cloudflare issues for the name (staging's two-level name included). Do staging first.
+Production is `https://fluent.barolab.dev`, staging `https://staging.fluent.barolab.dev`. Configure both as Custom
+Domains. Check certificates on each, starting with staging.
 
 **Before.** The domain is in this Cloudflare account. In DNS > Records, the names `fluent` and `staging.fluent` must
 have no record of their own (Cloudflare refuses a Custom Domain on a name that has a CNAME). The email sender's
 records live under other names (`send.fluent`, `resend._domainkey.fluent`, `_dmarc.fluent`) and are not touched.
 
-**Steps, on the Mac** (change merged, `git pull --ff-only`, `npm ci`):
+**On the Mac**, use the reviewed main commit with Full passed and the site's pending
+migrations checked. Keep callbacks and any Turnstile hostname list in sync before
+testing the new origins.
 
 ```bash
 npm run setup:cloudflare -- --staging --domain staging.fluent.barolab.dev
 ```
 
-It adds the Custom Domain, then waits until `https://staging.fluent.barolab.dev` serves Fluent (DNS and the
-certificate can take a few minutes; if it gives up, nothing was published and workers.dev is untouched: run the same
-command again. If it says `ENOTFOUND` while the name already resolves elsewhere, the Mac cached "no such name": it
-clears in about half an hour, or at once with `sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder`), publishes, and runs the outside check against the new address. It also sets `PUBLIC_ORIGIN`, the
-address link previews and the app's shared links name.
+Setup configures the domain and `PUBLIC_ORIGIN`. It waits for the new address before
+saving the new deployment URL and publishing the learner. If the wait fails, check DNS,
+the certificate and Worker deployment before resuming. Earlier steps, including
+migrations, may already have run.
 
 1. Google Cloud > Clients > the OAuth client > Authorized redirect URIs: add
    `https://staging.fluent.barolab.dev/api/v1/auth/google/callback` and
@@ -418,10 +462,9 @@ address link previews and the app's shared links name.
 3. `npm run setup:cloudflare -- --domain fluent.barolab.dev` (it asks what a production deploy asks: main, green, passed
    on staging) and `npm run check:parity` (no differences).
 4. If the human check (Turnstile) is on: Cloudflare dashboard > Turnstile > the widget > Hostnames: add both new names.
-   If the outside check or a publish is challenged or blocked, look under Security > Bots and Security > WAF for a rule
-   that treats `/api/v1/publish/` or the check's browser as automated, and skip it for those paths.
+   If challenged, inspect the security event and response. Keep protections active.
 5. Ko-fi, when its webhook is turned on: the webhook address is `https://fluent.barolab.dev/api/v1/webhooks/ko-fi`.
-6. Update the addresses in this guide and in `docs/operations/google-sign-in.md`, and the Staging address in `README.md`.
+6. Verify the original and public addresses, including an update from an older installation.
 
 **Cloudflare's analytics beacon.** A name on the `barolab.dev` zone goes through Cloudflare's proxy, and when Web
 Analytics' automatic setup is on for that zone, Cloudflare adds its beacon (`static.cloudflareinsights.com/beacon.min.js`)
@@ -432,14 +475,13 @@ other policy refusal still fails it. The lasting fix is in the dashboard: Web An
 Automatic setup > Disable. Do not widen the policy to let the beacon in: Fluent counts usage itself, with no tracker
 (decision 0011). See the amendment at the end of [0123](../decisions/0123-fluent-has-its-own-address-and-the-old-one-stays.md).
 
-**Learners already installed** stay where they are and keep updating. Friends who open a shared link, and anyone who
-shares from any copy, get the new address. To move a learner: Account and backup > Save backup; open the new address;
-sign in with the same account; Add to Home Screen; Restore. Reminders are per copy: turn them off in the old one. When
-the progress backup on the server ships (decision 0114), signing in at the new address brings the progress back.
-
-**Undo.** Delete the `routes` entry and the `PUBLIC_ORIGIN` variable from `.fluent/wrangler.<site>.jsonc` and the
-`domain` from the site's deployment record, then deploy: the Worker is on workers.dev alone, and no phone notices.
-Remove the two DNS records and certificates in the dashboard if they are not wanted.
+**Moving a learner.** An existing installation keeps working on its original
+address. Use Account & data › Save now and verify confirmation. Keep a backup
+file as well, especially if automatic saving is off or the phone has a longer
+history. On the new origin use the same account. Verify the restore and merge
+the file if needed. Compare the library, recent study and pending changes
+before moving reminders. Keep the original copy available. Removing a route
+or redirecting an old origin can strand existing installs.
 
 ## Local development
 
@@ -461,9 +503,11 @@ npm run dev -- --owner you@example.com     # http://127.0.0.1:8787 and /admin; c
 
 ## Usage statistics
 
-Admin › Usage shows the last 7, 30 or 90 days; Export JSON downloads the raw daily summaries. Phones upload
-about once a day, so a new install shows up after its first launch with a connection (decision 0011). Coming back
-and Who stopped cover all time (decision 0066). Release bars group installations by displayed generation (0230).
+Admin › Usage offers 7, 30 or 90 days. Learner detail and raw JSON exports
+cover at most 30 days. Older daily totals are anonymous. Returning and stopped
+groups use retained account summaries. Uploads are normally daily when enabled.
+The displayed generation groups installations (0230). See [Health](health.md)
+for faults, issue attempts and the last cleanup.
 
 ### Admin totals on both sites
 
@@ -523,8 +567,9 @@ For rollback republish compatible learner assets and retain the Worker with its 
 store. Do not roll back across the binding change. D1 only holds the pre-move copy.
 If recovery is needed, first stop writes for that account, preserve its current store
 and reconcile later batches before reopening it. Never restore D1 over newer saves.
-Delete an account by blocking it first, then removing its D1 account row. The next
-cron retires the private store and retries while the removal remains queued.
+Blocking is reversible and preserves the account. Permanent account removal
+triggers `store_removals` in D1. The scheduled task retires the private store
+and retries pending removals. Never delete an account as a recovery step.
 
 Keep the same `SESSION_PEPPER` on each site across the change. Existing token-only
 cookies find their account in D1 and switch at the next hourly renewal (0235).
