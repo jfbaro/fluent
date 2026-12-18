@@ -189,6 +189,7 @@ record that names the one it supersedes.
 | [0214](0214-member-invitations.md) | Keep waiting invitations on the member’s phone | Accepted |
 | [0215](0215-phone-admin-invitations.md) | Open Admin on Invitations on a phone | Accepted |
 | [0216](0216-measure-first-use.md) | Charge setup and its first usage upload to installation | Accepted |
+| [0217](0217-invitations-update.md) | Keep About Fluent and Invitations in one file for small updates | Accepted |
 | [0157](0157-fluent-can-be-by-invitation.md) | Members can invite someone and admins can offer seats | Accepted as amended by 0212 |
 | [0158](0158-listen-value-menus.md) | Speed and Time to think open small menus beside their controls | Accepted |
 | [0209](0209-listen-values-only.md) | Only values in the Listen menus | Accepted |
