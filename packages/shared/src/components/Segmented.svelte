@@ -119,12 +119,15 @@
   .seg:global([data-overfull]) {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* A stacked option can have its own height. Only slide within a row (0259). */
   .seg:global([data-overfull]) .thumb {
-    right: 4px;
-    bottom: auto;
-    width: auto;
-    height: calc((100% - 8px) / var(--n));
-    transform: translateY(calc(100% * var(--i)));
+    display: none;
+  }
+  .seg:global([data-overfull]) .active {
+    background: var(--surface);
+  }
+  .accent:global([data-overfull]) .active {
+    background: var(--accent);
   }
   button.active {
     font-weight: 600;

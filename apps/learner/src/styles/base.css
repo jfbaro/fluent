@@ -535,14 +535,6 @@ form.typing .btn-primary {
 :root[data-large-text] .screen .audio .wave {
   flex: 1;
 }
-/* A group that cannot fit even at its minimum becomes a list. The selected
-   button paints its own background, so options can take different heights. */
-:root[data-large-text] .seg[data-overfull] {
-  grid-template-columns: minmax(0, 1fr);
-}
-:root[data-large-text] .seg[data-overfull] .thumb {
-  display: none;
-}
 :root[data-large-text] .seg[data-overfull] button {
   min-height: var(--tap);
   padding-block: 6px;
@@ -551,13 +543,6 @@ form.typing .btn-primary {
   line-height: 1.25;
   overflow: visible;
 }
-:root[data-large-text] .seg[data-overfull] .active {
-  background: var(--surface);
-}
-:root[data-large-text] .seg.accent[data-overfull] .active {
-  background: var(--accent);
-}
-
 :root[data-large-text] .seg .bold {
   display: none;
 }
