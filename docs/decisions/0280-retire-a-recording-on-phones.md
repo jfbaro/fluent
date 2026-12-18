@@ -33,8 +33,8 @@ Reading the code (main `08deb94`) found five gaps:
    when Listen opens (`listen-recordings.ts`), and the cleanup counts only the Listen indexes on the phone
    (`inventory()` in the service worker). After a release that changes a Listen index, Listen cannot open that index
    offline. If another release arrives before Listen is opened with a network, the old index leaves the kept
-   releases, and the cleanup deletes the Portuguese and Spanish meanings and the narration lines. This comes from
-   reading the code; a failing test must show it before the fix.
+   releases, and the cleanup deletes the Portuguese and Spanish meanings and the narration lines. Two browser tests
+   show both in Chrome (R290, R291; see the second check below).
 5. Until [PR 197](https://github.com/jfbaro/fluent/pull/197) merges (R250), the browser's own HTTP cache keeps a
    second copy of every recording, which the service worker can neither see nor delete.
 
@@ -131,6 +131,62 @@ the first request for each recording at each Cloudflare location reads R2 again.
 - A withdrawal needs the purge. A forgotten purge lets one Cloudflare location serve the recording for up to a year.
 - Someone who copied the file off the phone keeps it. That is outside the app.
 - The lossless archive in Google Drive (0146) is the owner's to clean.
+
+**Second check, 18 December 2026.** The owner asked again that the cleanup run only at the right moment, never
+slow the app or its animations, never do anything wrong, and where a phone could keep an old list although a new
+release is live. This checks today's cleanup and the proposal against the code on main `e0a1ead`.
+
+When it runs, and what it costs:
+
+- It runs in the service worker, never on the page's thread. The page sends one message when its first card or Sign
+  in shows; ten seconds later the worker cleans up, only if that launch started a new release and no update check is
+  running. Motion runs on the compositor and the card's drag on the page's thread, so neither waits for it. What can
+  wait is a file the page asks for at that moment, such as the card's sound.
+- Measured in Chromium in the cloud container, processor slowed four times, with a full library in Cache Storage
+  (12,168 small files): parsing an audio index of the real size (1.56 MB) took 9 ms; reading the list of files 258 ms
+  in steps of at most 7 ms; deleting 9,696 files one by one 6.7 s, never more than 8 ms at a time. So a sound asked
+  for during a cleanup starts at most a few tens of milliseconds later. Not measured: Safari, a real phone.
+- The cleanup is not held open by an event, so a browser that stops an idle worker can cut it off. It deletes the
+  files first and their download records last, so a cut-off cleanup leaves records of files that are gone. Smart
+  download then counts them as used space and downloads less. Point 3 already asks for the record first; do it in
+  batches too.
+
+What could go wrong:
+
+| Case | Result |
+| --- | --- |
+| A Listen index changed by a release, then another release, Listen not opened with a network between | **Wrong.** The cleanup deletes narration recordings the newest release still uses (R291) |
+| Listen opened with no network after a release that changed its index | **Wrong.** "Your list needs the internet" although the recordings are on the phone (R290) |
+| An update check that starts while a long cleanup runs | **Risk, found by reading.** The check can find a file already there that the cleanup deletes a moment later; that release then needs the network at its first launch. It needs a release published during a long cleanup that reuses files from a release older than the one before, such as a Republish |
+| A kept release whose lists cannot be read | Safe: the cleanup stops and deletes nothing |
+| A release that fails to start | Safe: rollback happens only before the release confirms it started, and the cleanup only after |
+| Several tabs or windows | Safe: a page that is open keeps its release; a closed one keeps it for 24 hours |
+| The phone's clock changes | Safe: only the 24-hour rule reads it; a wrong clock keeps more, and open pages are always kept |
+| A full phone | Safe: the cleanup only deletes; a refused write stops a download, not the cleanup |
+| The learner's database | Safe: the cleanup never opens it; R291 also checks that the history is unchanged |
+
+Where a phone could keep an old list:
+
+| Case | Result |
+| --- | --- |
+| A browser or Cloudflare keeps an old page | Safe: `/` is `private, no-cache` with an ETag that includes the generation, the worker asks with `cache: 'no-cache'`, and the headers check requires `private` on `/` |
+| A stale `/sw.js` or a worker left waiting | Safe: never cached, the browser checks it itself (0109), and a new worker takes over at once |
+| No network, a captive portal or a redirect | Safe: the check gives up quietly and the working release stays |
+| Cloudflare's copies of files | Safe: they hold only files named by their content, so a new release has new addresses |
+| How often it looks | At launch after the first card, when the app comes back to the front or online, and on Check for updates. The automatic looks happen at most once a minute |
+| The database goes back in time (D1 Time Travel, which the scale guide suggests after a bad migration) or the publications table is made again | **Risk, found by reading.** New publications get numbers a phone has already seen, and phones ignore lower numbers as stale, so up-to-date phones skip releases until the number passes the highest they saw |
+| A release that twice fails to say it started | By design it is set aside for good; the phone waits for a newer generation, which Republish makes |
+
+Fixes proposed, each needing the owner's go:
+
+1. **R290 and R291.** When a release is staged, also download the Listen indexes of the languages whose index the
+   phone holds for the active release. Prototyped on 18 December: both tests fail without it and pass with it in
+   Chrome. A later cleanup can also keep every file named by a Listen index on the phone until a newer index of that
+   language is there.
+2. **The race.** An update check waits for a running cleanup, and a cleanup stops when a check starts.
+3. **The order.** Remove download records before files, in batches.
+4. **Generations.** A publication never takes a number at or below the highest one ever published, kept outside D1,
+   and the restore runbook says so.
 
 **To build, if accepted.** First the Listen index fix, with its failing regression test. Then the retired list and
 its build check, the cleanup changes, the withdraw tool and the Republish refusal. Unit tests cover what the cleanup
