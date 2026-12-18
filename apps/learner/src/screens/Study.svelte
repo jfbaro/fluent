@@ -48,7 +48,7 @@
   import { usage } from '../lib/usage.ts';
   import { homeScreen } from '../lib/home-screen.svelte.ts';
   import { prefersReducedMotion, readPrompts, writePrompts } from '../lib/platform.ts';
-  import { demoDue } from '../lib/gesture-demo.ts';
+  import { DEMO_HOLD_MS, demoDue } from '../lib/gesture-demo.ts';
   import { demoReplay } from '../lib/gesture-demo-replay.svelte.ts';
   import type GestureDemo from '../components/GestureDemo.svelte';
   import { reminders } from '../lib/reminders.svelte.ts';
@@ -56,7 +56,7 @@
   import { declineInvitation, invitationDue, markInvited } from '../lib/share-invitation.ts';
   import { backupOfferDue, markBackupOffered } from '../lib/backup-offer.ts';
   import { saveBackup } from '../lib/backup.ts';
-  import { DUR_BUMP_MS, DUR_DEMO_HOLD_MS, DUR_TURN_MS, EASE_OUT } from '../lib/motion.ts';
+  import { DUR_BUMP_MS, DUR_TURN_MS, EASE_OUT } from '../lib/motion.ts';
   import { fitText, wholeWords } from '@fluent/shared/fit-text';
   import { openLibraryAt } from '../lib/library-memo.ts';
   import { isEcho, lockAt, type PointerAt, type TapLock } from '../lib/tap-lock.ts';
@@ -377,12 +377,12 @@
   $effect(() => {
     const wanted = demoReplay.asked || demoDue(readPrompts().gestureDemoShown, study.states.size);
     if (!wanted || demoOn || shownFace !== 'question' || !active() || router.route.name !== 'study') return;
-    const timer = setTimeout(startDemo, DUR_DEMO_HOLD_MS);
+    const timer = setTimeout(startDemo, DEMO_HOLD_MS);
     return () => clearTimeout(timer);
   });
 
   async function startDemo(): Promise<void> {
-    if (animating || turn.busy) return void setTimeout(startDemo, DUR_DEMO_HOLD_MS);
+    if (animating || turn.busy) return void setTimeout(startDemo, DEMO_HOLD_MS);
     Demo ??= (await import('../components/GestureDemo.svelte')).default;
     if (demoOn || !active() || shownFace !== 'question' || router.route.name !== 'study') return;
     demoReplay.asked = false;
@@ -393,7 +393,7 @@
   /** The demonstration has ended, watched or stopped: it is not shown again here, and the card is left on its front */
   async function endDemo(how: 'watched' | 'stopped'): Promise<void> {
     writePrompts({ gestureDemoShown: true });
-    usage.count(`gestureDemo.${how}`);
+    usage.count(how === 'watched' ? 'gestures.demoWatched' : 'gestures.demoStopped');
     if (shownFace === 'answer' && cardEl) await turnFace(cardEl);
     demoOn = false;
   }
@@ -575,7 +575,7 @@
   /** Show the gestures, in the menu: the demonstration plays again over the card on screen (decision 0264) */
   function showGestures(): void {
     menuOpen = false;
-    usage.count('gestureDemo.replayed');
+    usage.count('gestures.demoReplayed');
     demoReplay.asked = true;
   }
 

@@ -47,7 +47,7 @@
 
   /** The gesture demonstration plays again over the study card (decision 0264) */
   function showGestures() {
-    usage.count('gestureDemo.replayed');
+    usage.count('gestures.demoReplayed');
     demoReplay.asked = true;
     router.go('/', { direction: 'back' });
   }

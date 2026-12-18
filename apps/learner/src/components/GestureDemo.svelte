@@ -8,9 +8,17 @@
    * hidden from assistive technology; the screen reader hears the card and its buttons as always.
    */
   import { onMount } from 'svelte';
-  import { demoSteps, handFade, pullFor, swipeMotion, tapMotion, type DemoStep } from '../lib/gesture-demo.ts';
+  import {
+    DEMO_HOLD_MS,
+    demoSteps,
+    handFade,
+    pullFor,
+    swipeMotion,
+    tapMotion,
+    type DemoStep
+  } from '../lib/gesture-demo.ts';
   import type { Exit, SwipeLayout } from '../lib/gestures.ts';
-  import { DUR_DEMO_HOLD_MS, DUR_FAST_MS, DUR_SLOW_MS, EASE_OUT } from '../lib/motion.ts';
+  import { DUR_FAST_MS, DUR_SLOW_MS, EASE_OUT } from '../lib/motion.ts';
   import { prefersReducedMotion } from '../lib/platform.ts';
   import { headroomOf } from '../lib/swipe.ts';
 
@@ -91,7 +99,7 @@
   async function play(steps: DemoStep[], still: boolean): Promise<void> {
     const arrive = handFade('in', still);
     await together([animate(ghost, arrive.keyframes, arrive.options)]);
-    await pause(DUR_DEMO_HOLD_MS);
+    await pause(DEMO_HOLD_MS);
     for (const step of steps) {
       if (step.kind === 'turn') await tap(still);
       else await swipe(step.way, still);

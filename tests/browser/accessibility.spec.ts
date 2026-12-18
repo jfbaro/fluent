@@ -197,7 +197,7 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-test('the first open: welcome, sign-in screens, Your way and the guided first card @smoke', async ({ page }) => {
+test('the first open: welcome, sign-in screens, Your way, the first card and its gesture demonstration @smoke', async ({ page }) => {
   await page.goto('/');
   await page.waitForURL('**/welcome');
   expect(await violations(page), 'welcome').toEqual([]);

@@ -11,6 +11,8 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
  */
 const SHARED = [
   /\/lib\/(strings|gestures|listen-choices)\.ts$/,
+  // The study card's motion, which the gesture demonstration loaded on demand shares with Study (decision 0264)
+  /\/lib\/(card-turn|gesture-demo|haptics|motion|swipe)\.ts$/,
   /\/lib\/(i18n|settings|router)\.svelte\.ts$/,
   /\/components\/(Icon|TopBar)\.svelte/,
   /\/packages\/shared\/src\/(fit-text|fsrs-settings|languages|typeset)\.ts$/,

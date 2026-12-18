@@ -143,7 +143,7 @@ test('a swipe layout change and Show the gestures are counted, and the layout is
   await uploadEverything(page);
   const report = (await admin.call('GET', '/api/v1/admin/usage?days=7')).json();
   expect(report.totals.counters['gestures.changed']).toBeGreaterThanOrEqual(1);
-  expect(report.totals.counters['gestureDemo.replayed']).toBeGreaterThanOrEqual(1);
+  expect(report.totals.counters['gestures.demoReplayed']).toBeGreaterThanOrEqual(1);
   expect(report.gestures.some((g: { value: string }) => g.value === 'knew,missed,known,hide')).toBe(true);
 });
 

@@ -9,15 +9,7 @@
  */
 import { exitOf, type Action, type Exit, type SwipeLayout } from './gestures.ts';
 import { slid } from './card-turn.ts';
-import {
-  DUR_DEMO_HOLD_MS,
-  DUR_DEMO_PULL_MS,
-  DUR_FAST_MS,
-  DUR_SLOW_MS,
-  EASE_IN,
-  EASE_OUT,
-  EASE_SPRING
-} from './motion.ts';
+import { DUR_FAST_MS, DUR_MS, DUR_SLOW_MS, EASE_IN, EASE_OUT, EASE_SPRING } from './motion.ts';
 import { COMMIT_SHARE, risen } from './swipe.ts';
 
 /** One step of the demonstration: the hand taps the card so it turns, or pulls it toward a swipe and lets it go */
@@ -45,6 +37,14 @@ export function demoSteps(layout: SwipeLayout, verticalAllowed: boolean): DemoSt
 export function demoDue(shown: boolean, cardsStudied: number): boolean {
   return !shown && cardsStudied === 0;
 }
+
+/**
+ * How long the hand takes to pull the card toward a swipe, in ms: slower than a finger, so the eye follows it. Made of
+ * the motion tokens, as every duration in the app is.
+ */
+const PULL_MS = DUR_SLOW_MS + DUR_MS;
+/** How long the hand holds still at a step's turning point, and before the first step, in ms: long enough to read */
+export const DEMO_HOLD_MS = DUR_SLOW_MS + DUR_FAST_MS;
 
 /** How much the hand gives under a press, as a finger does */
 const PRESSED = 0.92;
@@ -97,8 +97,8 @@ const REST = at(0, 0);
  */
 export function swipeMotion(pull: Pull, still: boolean): StepMotion {
   const press = DUR_FAST_MS;
-  const pulled = press + DUR_DEMO_PULL_MS;
-  const lifted = pulled + DUR_DEMO_HOLD_MS;
+  const pulled = press + PULL_MS;
+  const lifted = pulled + DEMO_HOLD_MS;
   const back = lifted + DUR_SLOW_MS;
   // The hand lifts, then glides back to the middle as the card springs back to rest
   const glide = lifted + DUR_FAST_MS;

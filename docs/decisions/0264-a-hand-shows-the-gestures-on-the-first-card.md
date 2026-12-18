@@ -35,8 +35,8 @@ app's accent blue, on the icons' 24-point grid and line, over the first drawing
   the card and the label of one step share one timeline. The hand is hidden from
   assistive technology; a screen reader hears the card and its buttons as always.
 - Its component loads only when it plays, so the launch scripts do not grow.
-- Usage counts `gestureDemo.watched`, `gestureDemo.stopped` and
-  `gestureDemo.replayed`. The `tips.*` counters stay readable for old days.
+- Usage counts `gestures.demoWatched`, `gestures.demoStopped` and
+  `gestures.demoReplayed`. The `tips.*` counters stay readable for old days.
 
 The tips' code (CoachTip, the front fitting of R94 and R103, `tipsLeft`) is
 gone. The regression tests R91, R94, R103 and R145 keep what they protect

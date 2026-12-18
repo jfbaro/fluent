@@ -40,9 +40,3 @@ export const DUR_FLY_MS = 820;
 
 /** `--dur-bump` in milliseconds: a count growing for a moment as what a swipe did lands in it (0111) */
 export const DUR_BUMP_MS = 260;
-
-/** `--dur-demo-pull` in milliseconds: the gesture demonstration's hand pulling the card toward a swipe (0264) */
-export const DUR_DEMO_PULL_MS = 560;
-
-/** `--dur-demo-hold` in milliseconds: the same hand holding still, so a step reads before the next (0264) */
-export const DUR_DEMO_HOLD_MS = 480;
