@@ -124,7 +124,7 @@ test('a member shares once, reopens digits and QR offline, then cancels and reco
       const pixels = [];
       for (let y = 1; y < canvas.height; y += 3) {
         const row = ctx.getImageData(0, y, canvas.width, 1).data;
-        for (let x = 1; x < canvas.width; x += 3) pixels.push(row[x * 4]);
+        for (let x = 1; x < canvas.width; x += 3) pixels.push(row[x * 4]!);
       }
       return { width, pixels };
     });
