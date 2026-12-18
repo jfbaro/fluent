@@ -906,6 +906,10 @@ Phones that save progress and statistics already slow down when the server answe
 
 ### 14.4 High load mode
 
+Implemented in [0241](../decisions/0241-high-load.md). Older clients keep
+their existing behaviour on unmarked audio and automatic saves. Only a
+new client can tell the two background operations from urgent work.
+
 The owner asked for a switch that tells new people codes are slow because of high traffic. It is **simple and safe**: it changes only waiting times and words on the sign-in screens, never a
 learner's data, and installed phones without the new words keep working because the server enforces every time.
 

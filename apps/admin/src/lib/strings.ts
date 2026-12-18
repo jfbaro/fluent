@@ -1,6 +1,15 @@
 /** Labels for Health and Usage, in the document language. */
 const labels = {
   en: {
+    loadMode: 'High load mode',
+    off: 'Off',
+    on: 'On',
+    automatic: 'Automatic',
+    loadOn: 'High load mode is on.',
+    loadOff: 'High load mode is off.',
+    loadRule: 'Automatic turns on when a new sign-in code waits over a minute.',
+    loadNote: 'Codes can take longer. Library downloads pause and automatic saves run every 15 minutes.',
+    loadSaved: 'High load setting saved.',
     usage: 'Usage',
     showLearners: 'Show learners',
     sessions: 'Sessions',
@@ -23,6 +32,16 @@ const labels = {
     tab: 'Browser tab'
   },
   'pt-BR': {
+    loadMode: 'Modo de alta demanda',
+    off: 'Desativado',
+    on: 'Ativado',
+    automatic: 'Automático',
+    loadOn: 'Modo de alta demanda ativado.',
+    loadOff: 'Modo de alta demanda desativado.',
+    loadRule: 'No automático, o modo é ativado quando um novo código demora mais de um minuto para ser enviado.',
+    loadNote:
+      'Os códigos podem demorar. O download da biblioteca fica em pausa e o progresso é salvo a cada 15 minutos.',
+    loadSaved: 'Preferência salva.',
     usage: 'Uso',
     showLearners: 'Ver alunos',
     sessions: 'Sessões',
@@ -45,6 +64,16 @@ const labels = {
     tab: 'Aba do navegador'
   },
   es: {
+    loadMode: 'Modo de alta demanda',
+    off: 'Desactivado',
+    on: 'Activado',
+    automatic: 'Automático',
+    loadOn: 'Modo de alta demanda activado.',
+    loadOff: 'Modo de alta demanda desactivado.',
+    loadRule: 'El modo automático se activa si un nuevo código tarda más de un minuto en enviarse.',
+    loadNote:
+      'Los códigos pueden tardar más. La descarga de la biblioteca se pausa y el progreso se guarda cada 15 minutos.',
+    loadSaved: 'Preferencia guardada.',
     usage: 'Uso',
     showLearners: 'Ver estudiantes',
     sessions: 'Sesiones',
@@ -67,6 +96,16 @@ const labels = {
     tab: 'Pestaña del navegador'
   },
   fr: {
+    loadMode: 'Mode forte affluence',
+    off: 'Désactivé',
+    on: 'Activé',
+    automatic: 'Automatique',
+    loadOn: 'Le mode forte affluence est activé.',
+    loadOff: 'Le mode forte affluence est désactivé.',
+    loadRule: 'En mode automatique, il s’active si un nouveau code attend plus d’une minute avant l’envoi.',
+    loadNote:
+      'Les codes peuvent tarder. Le téléchargement de la bibliothèque est suspendu et la progression est enregistrée toutes les 15 minutes.',
+    loadSaved: 'Préférence enregistrée.',
     usage: 'Utilisation',
     showLearners: 'Voir les apprenants',
     sessions: 'Sessions',

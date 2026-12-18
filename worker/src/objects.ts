@@ -11,6 +11,7 @@
  */
 import type { Env } from './env.ts';
 import { getUser } from './auth.ts';
+import { bulkPaused } from './high-load.ts';
 import { hasClipPass } from './clip-pass.ts';
 import { SESSION_COOKIE } from './sessions.ts';
 import { fail, readCookie, notModified } from './http.ts';
@@ -72,6 +73,8 @@ export async function serveObject(
   if (gated) {
     if (!(await hasClipPass(request, env, readCookie(request, env, SESSION_COOKIE))) && !(await getUser(request, env)))
       return fail(401, 'SIGNED_OUT', 'Sign in to continue.');
+    if (request.headers.get('X-Fluent-Download') === 'library' && (await bulkPaused(env)))
+      return fail(503, 'LIBRARY_PAUSED', 'Library download paused.', 3600);
     if (ctx && request.method === 'GET' && !request.headers.has('Range') && !request.headers.has('If-None-Match')) {
       const cache = await caches.open('fluent-audio-v1').catch(() => null);
       if (cache) {

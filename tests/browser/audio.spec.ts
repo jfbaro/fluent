@@ -510,3 +510,28 @@ test('the background queue prepares recordings far beyond the next round for an 
     await page.evaluate(async (urls) => Promise.all(urls.map(async (url) => (await fetch(url)).ok)), urls)
   ).toEqual([true, true, true]);
 });
+
+test('Full library waits an hour under high load while the same study clip stays available', async ({
+  admin,
+  learner: { page }
+}) => {
+  const clips = await audioIndex(page);
+  const clip = Object.values(clips).flatMap((fields) => Object.values(fields))[0]!;
+  const url = clip[0];
+  try {
+    expect((await admin.call('PATCH', '/api/v1/admin/settings', { highLoad: 'on' })).status).toBe(200);
+    const bulk = await page.request.get(url, { headers: { 'X-Fluent-Download': 'library' } });
+    expect(bulk.status()).toBe(503);
+    expect(bulk.headers()['retry-after']).toBe('3600');
+    expect((await page.request.get(url)).status()).toBe(200);
+    await page.goto('/settings/downloads');
+    await page.getByRole('button', { name: 'Download library' }).click();
+    await expect(page.getByText(/Your library download will resume/)).toBeVisible();
+    await page.reload();
+    await expect(page.getByText(/Your library download will resume/)).toBeVisible();
+    await page.getByRole('button', { name: 'Pause download' }).click();
+    await expect(page.getByText(/Your library download will resume/)).toHaveCount(0);
+  } finally {
+    await admin.call('PATCH', '/api/v1/admin/settings', { highLoad: 'automatic' });
+  }
+});

@@ -137,3 +137,22 @@ it('returns a retry time only for quota and shares it with the next caller', asy
   expect(await note(1)).toEqual({ status: 'later', reason: 'quota', retryAfterSeconds: 3600 });
   expect(requests).toHaveLength(1);
 });
+
+it('turns on only above one minute, keeps fifteen quiet minutes, and respects the owner', async () => {
+  const { mailLoad } = await import('../../worker/src/mail.ts');
+  respond = () => fail('rate_limit_exceeded');
+  await ask();
+  expect(await mailLoad(env, start + 60000)).toMatchObject({ mode: 'automatic', active: false });
+  expect((await mailLoad(env, start + 60001)).active).toBe(true);
+  vi.setSystemTime(start + 70000);
+  respond = ok;
+  await drainMail(env);
+  expect((await mailLoad(env, start + 969999)).active).toBe(true);
+  expect((await mailLoad(env, start + 970000)).active).toBe(false);
+  db.exec("INSERT INTO app_settings VALUES('highLoad','off',0,null)");
+  expect((await mailLoad(env, start + 71000)).active).toBe(false);
+  db.exec("UPDATE app_settings SET value='on' WHERE key='highLoad'");
+  expect((await mailLoad(env, start + 990000)).active).toBe(true);
+  vi.setSystemTime(start + 80000);
+  await expect(ask()).rejects.toMatchObject({ status: 429, retryAfter: 40 });
+});

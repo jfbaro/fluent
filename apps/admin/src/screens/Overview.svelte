@@ -3,6 +3,8 @@
    * Overview: the red button that pauses sign-ups (decision 0045), counts of people, submissions and the live
    * release, sign-in protection with the last 14 days of sign-in activity (decision 0014), and Ko-fi tips (0013).
    */
+  import { issues as traffic } from '../lib/strings.ts';
+  import type { LoadMode } from '@fluent/shared/api';
   import InvitationRules from '../components/InvitationRules.svelte';
   import { invitations as text } from '../lib/invitation-copy.ts';
   import { utcDay } from '@fluent/shared/time';
@@ -50,6 +52,7 @@
   async function saveSettings(
     patch: {
       signUp?: SignUpChoice;
+      highLoad?: LoadMode;
       dailyCap?: number;
       invitationRules?: import('@fluent/shared/invitations').InvitationRules;
     },
@@ -151,6 +154,24 @@
       ]}
     />
 
+    {#if security.highLoad}
+      <Panel class="load-mode" title={traffic.loadMode} note={traffic.loadRule}>
+        <select
+          class="field"
+          aria-label={traffic.loadMode}
+          value={security.highLoad.mode}
+          onchange={(e) => void saveSettings({ highLoad: e.currentTarget.value as LoadMode }, traffic.loadSaved)}
+        >
+          <option value="off">{traffic.off}</option>
+          <option value="on">{traffic.on}</option>
+          <option value="automatic">{traffic.automatic}</option>
+        </select>
+        <p class="note" role="status">
+          {security.highLoad.active ? traffic.loadOn : traffic.loadOff}
+          {security.highLoad.active ? traffic.loadNote : ''}
+        </p>
+      </Panel>
+    {/if}
     {#if security.invitationRules}
       {#key security.invitationRules}<InvitationRules
           value={security.invitationRules}

@@ -192,6 +192,8 @@ it('binds and queries only the local site’s Admin dataset and requires both re
 it('keeps one of the eight mail permits for staging', () => {
   const site = (slots) => ({ vars: { MAIL_SLOTS: slots } });
   expect(configGaps(site(7), site(1))).toEqual([]);
+  expect(configGaps({}, site(1))[0].stagingLacks).toBe(false);
+  expect(configGaps(site(7), {})[0].stagingLacks).toBe(true);
   expect(configGaps(site(7), site(7))).toHaveLength(1);
   expect(configGaps(site(8), site(1))).toHaveLength(1);
 });

@@ -43,6 +43,7 @@ export interface ApiError {
 
 /** GET /api/v1/auth/options: what the sign-in screen needs before it asks for a code */
 export interface SignInOptions {
+  highLoad?: boolean;
   signUp: SignUpMode;
   /** Cloudflare Turnstile site key when the human check is on */
   humanCheck: { siteKey: string } | null;
@@ -139,7 +140,9 @@ export const SECURITY_EVENTS = [
 export type SecurityEvent = (typeof SECURITY_EVENTS)[number];
 
 /** GET /api/v1/admin/security */
+export type LoadMode = 'automatic' | 'on' | 'off';
 export interface SecurityReport {
+  highLoad?: { mode: LoadMode; active: boolean; waitSeconds: number };
   /** Sign-up as the admin set it, and the mode in force for email codes (admin-relay delivery is always invitation only) */
   invitationRules?: import('./invitations.ts').InvitationRules;
   waitingInvitations?: number;

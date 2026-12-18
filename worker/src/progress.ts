@@ -22,8 +22,8 @@ import { withSession } from './sessions.ts';
 import { acceptCheckpoint, checkpointHead, offer, readCheckpoint } from './checkpoint.ts';
 import { HttpError, json, readJson } from './http.ts';
 
-export async function syncProgress(request: Request, env: Env, now = Date.now()): Promise<Response> {
-  return withSession(request, env, 'sync', now);
+export async function syncProgress(request: Request, env: Env, now = Date.now(), highLoad = false): Promise<Response> {
+  return withSession(request, env, 'sync', now, highLoad);
 }
 
 export async function progressRequest(request: Request, userId: string) {
@@ -52,7 +52,7 @@ export async function progressRequest(request: Request, userId: string) {
 }
 
 /** Called in one SQLite transaction with the account's upload count and checkpoint. */
-export function exchange(sql: SqlStorage, body: ProgressSyncRequest, now: number) {
+export function exchange(sql: SqlStorage, body: ProgressSyncRequest, now: number, highLoad = false) {
   const { cursor, cursorId, push } = body;
   const head = checkpointHead(sql);
   if (cursor > 0 && cursor >= head.seq) {
@@ -118,5 +118,6 @@ export function exchange(sql: SqlStorage, body: ProgressSyncRequest, now: number
   }
   if (!answer.more && body.format === PROGRESS_FORMAT && answer.cursor > head.seq && !answer.pull.length)
     answer.source = offer(sql, head, now, answer.cursor);
+  if (highLoad && !answer.more) answer.automaticWaitSeconds = 900;
   return json(answer);
 }

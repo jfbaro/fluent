@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { requestCode } from '../lib/request-code.ts';
   import Brand from '../components/Brand.svelte';
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import HumanCheck from '../components/HumanCheck.svelte';
@@ -7,7 +8,7 @@
   import { toast } from '../components/Toast.svelte';
   import { ApiFailure } from '../lib/api.ts';
   import { app } from '../lib/app.svelte.ts';
-  import { t } from '../lib/i18n.svelte.ts';
+  import { t, formatMoment } from '../lib/i18n.svelte.ts';
   import { aboveKeyboard } from '../lib/sign-in-keyboard.ts';
   import { router } from '../lib/router.svelte.ts';
   import { RESEND_AFTER_S, resendLabel, signInError } from '../lib/sign-in.ts';
@@ -27,7 +28,13 @@
   let resending = $state(false);
   const refusedUntil = $derived(app.codeRefused?.email === app.pendingEmail ? app.codeRefused.until : 0);
   const wait = $derived(
-    Math.max(0, Math.ceil((Math.max(app.codeSentAt + RESEND_AFTER_S * 1000, refusedUntil) - now) / 1000))
+    Math.max(
+      0,
+      Math.ceil(
+        (Math.max(app.codeSentAt + (app.signInOptions?.highLoad ? 120 : RESEND_AFTER_S) * 1000, refusedUntil) - now) /
+          1000
+      )
+    )
   );
 
   /** The countdown ran here, so its end is worth saying once */
@@ -101,10 +108,10 @@
         toast(t('errHumanCheck'));
         return;
       }
-      await app.requestCode(app.pendingEmail, token ?? null);
+      await requestCode(app.pendingEmail, token ?? null);
       now = Date.now();
       take('');
-      toast(t('codeResent'));
+      toast(t(app.codeWait ? 'codeWaiting' : 'codeResent'));
     } catch (err) {
       now = Date.now();
       toast(signInError(err));
@@ -130,6 +137,13 @@
         </strong>
       </p>
       {#if app.signInOptions?.signUp === 'invitations'}<p class="hint">{t('invitationCodeNote')}</p>{/if}
+      {#if !relayed && (app.signInOptions?.highLoad || app.codeWait)}
+        <p class="hint" role="status">
+          {app.signInOptions?.highLoad ? t('slowCode') : t('codeWaiting')}
+          {#if app.codeWait > 300}{t('codeArrival', { time: formatMoment(app.codeSentAt + app.codeWait * 1000) })}
+          {:else if app.codeWait >= 30}{t('codeMinutes', { n: Math.ceil(app.codeWait / 60) })}{/if}
+        </p>
+      {/if}
       <label class="boxes" aria-label={t('codeLabel')}>
         <input
           use:aboveKeyboard
@@ -168,6 +182,15 @@
       <!-- Said once when a new code can be asked for, not every second of the countdown -->
       <span class="visually-hidden" aria-live="polite">{resendReady ? t('resendCode') : ''}</span>
       <button type="button" class="btn-plain link" onclick={() => router.back()}>{t('changeEmail')}</button>
+      {#if app.signInOptions?.google && (app.codeWait || app.signInOptions.highLoad)}
+        <button
+          type="button"
+          class="btn-text link"
+          onclick={() => router.go('/sign-in', { replace: true, direction: 'back' })}
+        >
+          {t('backToGoogle')}
+        </button>
+      {/if}
       <!-- A new address gets no code while sign-up is paused, or while codes are relayed by invitation, and the answer
            cannot say so (decision 0014); the screen says why a code may not come, and where else to go (R72) -->
       {#if app.signInOptions?.signUp === 'paused'}<p class="note">{t('signUpPausedCodeNote')}</p>

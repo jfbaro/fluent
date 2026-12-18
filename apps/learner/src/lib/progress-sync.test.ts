@@ -15,6 +15,7 @@ const merge = vi.hoisted(() => ({
 }));
 const api = vi.hoisted(() => ({
   calls: [] as { request: ProgressSyncRequest; keepalive: boolean }[],
+  delay: 0,
   fail: [] as Error[]
 }));
 
@@ -41,7 +42,14 @@ vi.mock('./api.ts', async (importOriginal) => ({
     api.calls.push({ request: init.body, keepalive: init.keepalive === true });
     const failure = api.fail.shift();
     if (failure) throw failure;
-    return { stored: [], pull: [], cursor: 0, cursorId: null, more: false } satisfies ProgressSyncResponse;
+    return {
+      automaticWaitSeconds: api.delay,
+      stored: [],
+      pull: [],
+      cursor: 0,
+      cursorId: null,
+      more: false
+    } satisfies ProgressSyncResponse;
   }
 }));
 
@@ -126,7 +134,7 @@ beforeEach(() => {
   vi.stubGlobal('navigator', nav);
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   Object.assign(merge, { lastSyncedAt: null, request: null, gate: null, again: [], needsUpdate: false });
-  Object.assign(api, { calls: [], fail: [] });
+  Object.assign(api, { calls: [], fail: [], delay: 0 });
   doc.visibilityState = 'visible';
   nav.onLine = true;
   delete nav.locks;
@@ -140,6 +148,20 @@ afterEach(() => {
 });
 
 describe('when progress syncs (decision 0114)', () => {
+  it('delays automatic saves for fifteen minutes after a complete run and still lets Save now work', async () => {
+    const { engine } = phone();
+    api.delay = 900;
+    engine.start();
+    await tick(SYNC_TIMES.afterStart);
+    expect(sent()).toBe(1);
+    touch();
+    await tick(15 * MINUTE - 1);
+    expect(sent()).toBe(1);
+    await tick(1);
+    expect(sent()).toBe(2);
+    await expect(engine.now()).resolves.toBe(true);
+    expect(sent()).toBe(3);
+  });
   it('syncs 3 seconds after the app opens, then every 5 minutes while the learner uses it', async () => {
     phone().engine.start();
     await tick(SYNC_TIMES.afterStart - 1);

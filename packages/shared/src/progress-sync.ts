@@ -186,6 +186,7 @@ export interface PulledBatch {
 }
 
 export interface ProgressSyncResponse {
+  automaticWaitSeconds?: number;
   source?: CheckpointSource;
   folded?: boolean;
   page?: ProgressSyncRequest['page'];

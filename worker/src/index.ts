@@ -1,3 +1,4 @@
+import { currentLoad, backgroundLoad } from './high-load.ts';
 import { drainMail } from './mail.ts';
 import { attachRenewal } from './sessions.ts';
 export { LearnerStore } from './learner-store.ts';
@@ -85,9 +86,10 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
   }
 
   if (path === '/api/v1/auth/options' && method === 'GET') {
-    const settings = await signUpSettings(env);
+    const [settings, load] = await Promise.all([signUpSettings(env), currentLoad(env)]);
     const options: SignInOptions = {
       signUp: settings.mode,
+      ...(load.active ? { highLoad: true } : {}),
       humanCheck: humanCheckEnabled(env) ? { siteKey: env.TURNSTILE_SITE_KEY! } : null,
       google: googleEnabled(env) ? { signUp: settings.chosen } : null,
       adminCodes: await adminCodesAllowed(env)
@@ -122,7 +124,8 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
   if (path.startsWith('/api/v1/submissions')) return handleSubmissions(request, env, path);
   if (path === '/api/v1/issue-attempts' && method === 'POST') return receiveAttempt(request, env);
   if (path === '/api/v1/usage' && method === 'POST') return receiveUsage(request, env);
-  if (path === '/api/v1/progress/sync' && method === 'POST') return syncProgress(request, env);
+  if (path === '/api/v1/progress/sync' && method === 'POST')
+    return syncProgress(request, env, Date.now(), ctx ? backgroundLoad(env, ctx) : false);
   if (path === '/api/v1/push-key' || path === '/api/v1/push-subscriptions') return handleReminders(request, env, path);
   if (path.startsWith('/api/v1/admin/')) return handleAdmin(request, env, path);
   throw new HttpError(404, 'NOT_FOUND');

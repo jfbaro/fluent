@@ -6,7 +6,7 @@
   import ProgressBar from '../components/ProgressBar.svelte';
   import ToggleRow from '../components/ToggleRow.svelte';
   import TopBar from '../components/TopBar.svelte';
-  import { formatBytes, t } from '../lib/i18n.svelte.ts';
+  import { formatBytes, formatMoment, t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import { sw } from '../lib/sw-client.svelte.ts';
@@ -23,7 +23,7 @@
   });
 
   async function toggle() {
-    if (running || s.bulk === 'waiting-wifi' || s.bulk === 'offline') {
+    if (running || s.bulkRetryAt || s.bulk === 'waiting-wifi' || s.bulk === 'offline') {
       await settings.set('downloadAll', false);
       await sw.request({ type: 'bulk', action: 'pause', allowCellular: settings.prefs.bulkOnMobileData });
     } else {
@@ -65,14 +65,15 @@
         <button class="btn-primary" onclick={toggle}>
           <Icon name={running ? 'pause' : 'download'} size={24} />
           <ButtonLabel
-            text={running || s.bulk === 'waiting-wifi' || s.bulk === 'offline'
+            text={running || s.bulkRetryAt || s.bulk === 'waiting-wifi' || s.bulk === 'offline'
               ? t('pauseDownload')
               : s.verifiedBytes > 0 && settings.prefs.downloadAll === false && s.bulk === 'paused'
                 ? t('resumeDownload')
                 : t('downloadLibrary')}
           />
         </button>
-        {#if s.bulk === 'waiting-wifi'}<p class="caption hint">{t('waitingWifi')}</p>
+        {#if s.bulkRetryAt}<p class="caption hint">{t('libraryResumes', { time: formatMoment(s.bulkRetryAt) })}</p>
+        {:else if s.bulk === 'waiting-wifi'}<p class="caption hint">{t('waitingWifi')}</p>
         {:else if s.bulk === 'offline'}<p class="caption hint">{t('offlinePaused')}</p>
         {:else}<p class="caption hint">{t('keepOpen')}</p>{/if}
         <ul class="rows mobile">
