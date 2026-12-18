@@ -254,7 +254,7 @@
             {t('enterInvitation')}
           </button>{/if}
         {#if app.invitation}<button class="btn-text" type="button" onclick={() => reset()}>{t('cancel')}</button>{/if}
-        <p class="privacy">{t('signInPrivacy')}</p>
+        {#if !app.invitation}<p class="privacy">{t('signInPrivacy')}</p>{/if}
       </div>
     {/if}
   </div>
@@ -265,14 +265,19 @@
     outline: none;
   }
   form .field {
+    display: block;
     margin-block-end: 20px;
   }
   form input {
     min-width: 0;
     width: 100%;
-    font: inherit;
-    color: inherit;
-    background: transparent;
+    min-height: 62px;
+    padding: 12px 16px;
+    font-size: var(--fs-row);
+    font-variant-numeric: tabular-nums;
+    background: var(--field);
+    border-radius: var(--radius-field);
+    color: var(--ink);
     border: 0;
   }
   .ways {

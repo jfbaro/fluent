@@ -35,6 +35,7 @@ test('an invitation link discloses who sees the email and uses one seat only aft
     const seen = codeCount(email);
     await page.goto('/invite#' + item.code);
     await expect(page.getByText(/will see the email address/)).toBeVisible();
+    await expect(page.getByText(/only to sign you in/)).toHaveCount(0);
     expect(new URL(page.url()).hash).toBe('');
     await page.getByRole('button', { name: 'Sign in with an email code' }).click();
     await page.fill('#email', email);
@@ -61,6 +62,10 @@ test('a spoken invitation accepts grouped digits and joins through Google', asyn
     const item = await make(call, 2);
     await page.goto('/sign-in');
     await page.getByRole('button', { name: 'I have an invitation' }).click();
+    const field = page.getByLabel('Invitation code');
+    await expect(field).toBeVisible();
+    expect(await field.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    expect(await field.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
     await page.getByLabel('Invitation code').fill(item.code.match(/.{4}/g).join('-'));
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
     await expect(page.getByText(/Places are limited/)).toBeVisible();
