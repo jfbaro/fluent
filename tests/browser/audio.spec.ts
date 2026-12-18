@@ -13,7 +13,8 @@ import {
   signIn,
   uniqueEmail,
   useInterface,
-  wait
+  wait,
+  workerStatus
 } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
@@ -357,6 +358,25 @@ test.describe('offline downloads', () => {
     expect(after.length).toBeGreaterThan(0);
     expect(after.filter((p) => arrived.includes(p))).toEqual([]);
     expect(new Set(after).size).toBe(after.length);
+  });
+
+  test('Download library says how much room to free instead of starting when the phone is short of space', async ({
+    learner: { page }
+  }) => {
+    await offlineReady(page);
+    await page.goto('/settings/downloads');
+    const download = page.getByRole('button', { name: 'Download library' });
+    await expect(download).toBeVisible();
+    // A phone with 1 MB left: less than the rest of the library and the 20 MB kept free (spec 10.1, decision 0250)
+    await page.evaluate(() => {
+      StorageManager.prototype.estimate = async () => ({ quota: 50_000_000, usage: 49_000_000 });
+    });
+    await download.click();
+    await expect(page.getByRole('status').filter({ hasText: 'room' })).toHaveText(
+      /^There isn’t room on this phone for the library\. Free up \d+\sMB and try again\.$/
+    );
+    await expect(page.getByRole('button', { name: 'Pause download' })).toHaveCount(0);
+    expect((await workerStatus(page)).bulk).not.toBe('running');
   });
 });
 
