@@ -1,5 +1,6 @@
 import { learnerStores } from './support/learner-store.mjs';
-import { beforeEach, afterEach, expect, it } from 'vitest';
+import worker from '../../worker/src/index.ts';
+import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { openSession, getUser, signOut } from '../../worker/src/auth.ts';
 import { handleAdmin } from '../../worker/src/admin.ts';
 import { exceededLimit } from '../../worker/src/protection.ts';
@@ -14,17 +15,20 @@ beforeEach(() => {
   env.LEARNERS = learnerStores(env);
 });
 afterEach(() => {
+  vi.useRealTimers();
   env.LEARNERS.close();
   db.close();
 });
-async function phone(id) {
-  const cookie = (await openSession(env, id, Date.now(), 'google')).split(';')[0];
+async function phone(id, method = 'google') {
+  const cookie = (await openSession(env, id, Date.now(), method)).split(';')[0];
   return new Request('https://fixture.invalid/', { headers: { cookie } });
 }
 it('requires an administrator at every Admin read boundary, even with a valid learner session', async () => {
   const learner = await phone('ana');
   const signedOut = new Request('https://fixture.invalid/');
   for (const section of [
+    'invitations',
+    'users/ben/invitations',
     'overview',
     'users',
     'security',
@@ -37,6 +41,7 @@ it('requires an administrator at every Admin read boundary, even with a valid le
     'alerts',
     'usage',
     'usage/learners',
+    'usage/export',
     'audit'
   ]) {
     const path = '/api/v1/admin/' + section;
@@ -83,7 +88,6 @@ async function legacyPhone(id, hours) {
   return new Request('https://fixture.invalid/api/v1/me', { headers: { cookie: 'fluent_session=' + token } });
 }
 it('adopts an old token at renewal, survives a lost cookie and rejects forged routes and cross-account saves', async () => {
-  const { default: worker } = await import('../../worker/src/index.ts');
   const recent = await legacyPhone('ana', 0);
   expect((await worker.fetch(recent, env, {})).headers.get('Set-Cookie')).toContain(recent.headers.get('cookie'));
   const old = await legacyPhone('ana', 2);
@@ -163,4 +167,155 @@ it('losing the legacy write cannot restore an untouched cookie after logout-all'
   env.DB.batch = batch;
   expect(await getUser(old, env)).toBeNull();
   expect(await getUser(current, env)).toBeNull();
+});
+
+// Go through the router too. No request leaves this process, even for a sign-in.
+async function api(path, { phone, method = 'GET', body, headers } = {}) {
+  const origin = 'https://fixture.invalid';
+  const request = new Request(origin + '/api/v1/' + path, {
+    method,
+    headers: { origin, cookie: phone?.headers.get('cookie') ?? '', ...headers },
+    body: typeof body === 'string' ? body : JSON.stringify(body)
+  });
+  return worker.fetch(request, env);
+}
+
+it('requires both the current role and an approved sign-in before any Admin write', async () => {
+  const learner = await phone('ana');
+  const byCode = await phone('owner', 'code');
+  for (const [method, path] of [
+    ['POST', 'users'],
+    ['PATCH', 'users/ben'],
+    ['PATCH', 'settings'],
+    ['POST', 'invitations'],
+    ['PATCH', 'invitations/1'],
+    ['DELETE', 'invitations/1'],
+    ['POST', 'submissions/1/resolve'],
+    ['POST', 'publications/1/republish'],
+    ['POST', 'promotion'],
+    ['POST', 'alerts'],
+    ['PUT', 'alerts'],
+    ['DELETE', 'alerts']
+  ]) {
+    for (const [caller, status, error] of [
+      [undefined, 401, 'SIGNED_OUT'],
+      [learner, 403, 'FORBIDDEN'],
+      [byCode, 403, 'ADMIN_NEEDS_GOOGLE']
+    ]) {
+      const response = await api('admin/' + path, { phone: caller, method, body: { status: 'blocked' } });
+      expect(response.status, method + ' ' + path).toBe(status);
+      expect((await response.json()).error).toBe(error);
+    }
+  }
+  expect(db.prepare("SELECT status FROM users WHERE id='ben'").get().status).toBe('active');
+});
+
+it('isolates matching submission IDs, including when one learner withdraws', async () => {
+  const ana = await phone('ana'),
+    ben = await phone('ben');
+  const mine = async (phone) => (await (await api('submissions/mine', { phone })).json()).submissions;
+  for (const [phone, term] of [
+    [ana, 'first'],
+    [ben, 'second']
+  ]) {
+    const response = await api('submissions', { phone, method: 'POST', body: { clientId: 'same', term } });
+    expect(response.status).toBe(201);
+  }
+  expect((await api('submissions/same/withdraw', { phone: ben, method: 'POST' })).status).toBe(200);
+  expect(await mine(ana)).toMatchObject([{ term: 'first', status: 'with_editor' }]);
+  expect(await mine(ben)).toMatchObject([{ term: 'second', status: 'withdrawn' }]);
+});
+
+it('rejects a damaged session and a signed-out session without writing or issuing a cookie', async () => {
+  const first = await phone('ana'),
+    second = await phone('ana');
+  const cookie = first.headers.get('cookie');
+  const changed = cookie.slice(0, -1) + (cookie.endsWith('0') ? '1' : '0');
+  const submit = (phone) => api('submissions', { phone, method: 'POST', body: { clientId: 'one', term: 'unchanged' } });
+  const denied = async (phone) => {
+    const result = await submit(phone);
+    expect(result.status).toBe(401);
+    expect(result.headers.has('set-cookie')).toBe(false);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM submissions').get().n).toBe(0);
+  };
+  await denied(new Request(first, { headers: { cookie: changed } }));
+  expect((await api('auth/logout', { phone: first, method: 'POST' })).status).toBe(200);
+  await denied(first);
+  expect((await submit(second)).status).toBe(201);
+});
+
+it('rejects malformed and oversized settings without changing the saved rules', async () => {
+  const owner = await phone('owner');
+  const settings = () => db.prepare('SELECT * FROM app_settings ORDER BY key').all();
+  const before = settings();
+  for (const [body, status] of [
+    ['{"dailyCap":0', 400],
+    ['[]', 400],
+    [' '.repeat(16385), 413]
+  ]) {
+    const response = await api('admin/settings', { phone: owner, method: 'PATCH', body });
+    expect(response.status).toBe(status);
+    expect(await response.json()).toMatchObject({ error: status === 413 ? 'BODY_TOO_LARGE' : 'INVALID_JSON' });
+    expect(settings()).toEqual(before);
+  }
+});
+
+const email = 'ana@example.com';
+const ask = (address = email, headers) => api('auth/request', { method: 'POST', body: { email: address }, headers });
+const verify = (code) => api('auth/verify', { method: 'POST', body: { email, code } });
+async function relayCodes() {
+  env.OTP_DELIVERY = 'admin-relay';
+  env.OTP_PEPPER = crypto.randomUUID();
+  vi.useFakeTimers({ toFake: ['Date'] });
+  expect((await ask()).status).toBe(200);
+  vi.setSystemTime(Date.now() + 61000);
+  expect((await ask()).status).toBe(200);
+  const codes = db
+    .prepare('SELECT relay_code FROM otp_challenges ORDER BY created_at')
+    .all()
+    .map((row) => row.relay_code);
+  expect(codes).toHaveLength(2);
+  expect(codes.every((code) => /^\d{6}$/.test(code))).toBe(true);
+  return codes;
+}
+it('the final wrong entry spends the remaining attempt on both live codes', async () => {
+  const codes = await relayCodes();
+  db.exec('UPDATE otp_challenges SET attempts=4');
+  const wrong = ['000000', '111111', '222222'].find((code) => !codes.includes(code));
+  const refused = await verify(wrong);
+  expect(refused.status).toBe(401);
+  expect((await refused.json()).error).toBe('INVALID_CODE');
+  for (const code of codes) {
+    const response = await verify(code);
+    expect(response.status).toBe(401);
+    expect((await response.json()).error).toBe('CODE_EXPIRED');
+    expect(response.headers.has('set-cookie')).toBe(false);
+  }
+  expect(db.prepare('SELECT count(*) AS n FROM otp_challenges WHERE attempts=5').get().n).toBe(2);
+});
+it('simultaneous confirmations issue one session and neither code can be reused', async () => {
+  const codes = await relayCodes();
+  const results = await Promise.all(codes.map(verify));
+  expect(results.map((r) => r.status).sort()).toEqual([200, 401]);
+  expect(results.filter((r) => r.headers.has('set-cookie'))).toHaveLength(1);
+  for (const code of codes) expect((await verify(code)).status).toBe(401);
+  expect(env.LEARNERS.sql('ana').prepare('SELECT count(*) AS n FROM sessions').get().n).toBe(1);
+});
+it('a new browser and different email casing share the same resend wait', async () => {
+  await relayCodes();
+  const response = await ask(' ANA@EXAMPLE.COM ', { 'X-Fluent-Test-Network': 'fixture' });
+  expect(response.status).toBe(429);
+  expect(response.headers.get('retry-after')).toBe('60');
+  expect(await response.json()).toMatchObject({ error: 'RATE_LIMITED', retryAfter: 60 });
+  expect(db.prepare('SELECT COUNT(*) AS n FROM otp_challenges').get().n).toBe(2);
+});
+it('keeps the network allowance across browsers on the same IPv6 network', async () => {
+  await relayCodes();
+  const request = (address, ip) => ask(address, { 'CF-Connecting-IP': ip });
+  expect((await request('ben@example.com', '2001:db8:1:2::1')).status).toBe(200);
+  db.exec("UPDATE rate_limits SET count=30 WHERE bucket LIKE 'code-network-hour:%'");
+  const blocked = await request('owner@example.com', '2001:db8:1:2::2');
+  expect(blocked.status).toBe(429);
+  expect(await blocked.json()).toMatchObject({ error: 'RATE_LIMITED', retryAfter: 3600 });
+  expect(db.prepare("SELECT count(*) AS n FROM otp_challenges WHERE user_id='owner'").get().n).toBe(0);
 });

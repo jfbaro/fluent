@@ -2,6 +2,15 @@
 
 Audit of main `a2abcd9` on 17 December 2026. [The reference run](https://github.com/jfbaro/fluent/actions/runs/50171691769) passed 462 Chrome journeys and 448 Safari journeys. Fourteen were skipped in Safari. The 25 smoke journeys in each browser are a subset. Run `npm run test:browser -- --list --project=chrome` to list each case and its source line without launching a browser. The files below live in `tests/browser` and end in `.spec.ts`. Counts describe the audit, before the additions in this batch.
 
+## Account security
+
+[0245](../decisions/0245-account-security-tests.md) extends the unit job on pull requests and Full.
+Run `npm test -- tools/quality/permission-contracts.test.mjs tools/quality/progress-sync-server.test.mjs`.
+Two learners can use the same submission ID and sync cursor without sharing data.
+Checks cover Admin reads and writes, the sign-in method, revocation, invalid sessions,
+the last code attempt, concurrent confirmations, rate limits and malformed bodies.
+The fixtures use local SQLite. No live account, code delivery or firewall is involved.
+
 ## Changes to validate together
 
 In `usage.spec.ts`, opening a large learner list and asking for the next page

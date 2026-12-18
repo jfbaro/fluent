@@ -271,6 +271,20 @@ flowchart LR
   Command -->|Also on error| End[Stop the Worker and remove the test directory]
 ```
 
+## AS-IS account security checks (0245)
+
+```mermaid
+flowchart LR
+  CI[Pull request and Full] --> Tests[Unit tests with synthetic accounts]
+  Tests --> Router[Worker router in memory]
+  Router --> Relay[Local code relay]
+  Relay --> D1[(Temporary D1 schema)]
+  Router --> D1
+  Router --> Stores[(Separate local learner stores)]
+  D1 --> Verify[Check responses and saved state]
+  Stores --> Verify
+```
+
 ## TARGET
 
 ```mermaid
