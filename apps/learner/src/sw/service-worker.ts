@@ -203,8 +203,19 @@ class IntegrityError extends Error {}
 const isStorageFull = (err: unknown) => err instanceof DOMException && err.name === 'QuotaExceededError';
 
 /** Fetches a complete object, verifies its digest and stores it. Never stores unverified bytes. */
-async function fetchAndStore(url: string, expectedSha: string, priority: RequestPriority = 'auto'): Promise<Response> {
-  const res = await fetch(url, { credentials: 'same-origin', cache: 'no-cache', priority });
+async function fetchAndStore(
+  url: string,
+  expectedSha: string,
+  priority: RequestPriority = 'auto',
+  library = false
+): Promise<Response> {
+  const res = await fetch(url, {
+    credentials: 'same-origin',
+    cache: 'no-cache',
+    priority,
+    ...(library ? { headers: { 'X-Fluent-Download': 'library' } } : {})
+  });
+  if (library && res.status === 503 && res.headers.get('Retry-After') === '3600') throw new LibraryPause();
   if (res.status === 401) throw new AuthRequired(url);
   if (res.status !== 200 || res.redirected || res.type !== 'basic') throw new Error(`${url}: HTTP ${res.status}`);
   const bytes = await res.arrayBuffer();
@@ -315,11 +326,25 @@ async function runJob(job: Job): Promise<void> {
   }
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
-      await fetchAndStore(job.url, job.sha256, fetchPriority(job.priority));
+      await fetchAndStore(
+        job.url,
+        job.sha256,
+        fetchPriority(job.priority),
+        job.priority === 4 && job.url.startsWith('/audio/')
+      );
       job.resolve(true);
       onProgress();
       return;
     } catch (err) {
+      if (err instanceof LibraryPause) {
+        if (bulk === 'running') {
+          bulkRetryAt = Date.now() + 3_600_000;
+          setBulkState('paused');
+          scheduleBulk();
+        }
+        if (job.priority !== 4) continue;
+        break;
+      }
       if (err instanceof AuthRequired) {
         authBlocked = true;
         break;
@@ -804,12 +829,25 @@ async function collectGarbage(): Promise<void> {
 // Bulk download (spec 9.1, 9.2) and status
 // ---------------------------------------------------------------------------------------------
 
+class LibraryPause extends Error {}
+let bulkRetryAt = 0;
+let resumeTimer: ReturnType<typeof setTimeout> | undefined;
+function scheduleBulk() {
+  clearTimeout(resumeTimer);
+  if (bulkRetryAt)
+    resumeTimer = setTimeout(
+      () => {
+        if (bulkRetryAt && navigator.onLine) void startBulk();
+      },
+      Math.max(0, bulkRetryAt - Date.now())
+    );
+}
 let bulk: BulkState = 'idle';
 let allowCellular = false;
 
 function setBulkState(s: BulkState): void {
   bulk = s;
-  void kvSet('bulk', { state: s, allowCellular });
+  void kvSet('bulk', { state: s, allowCellular, bulkRetryAt });
   void broadcast();
 }
 
@@ -861,6 +899,8 @@ async function startSmart(ids: string[], mobile: boolean, clientId: string): Pro
 }
 
 async function startBulk(): Promise<void> {
+  if (bulkRetryAt > Date.now()) return;
+  bulkRetryAt = 0;
   const ctl = await control();
   // Still setting up the first release: the download is on, and stage() starts it once the release is in (R48).
   if (!ctl.active) return setBulkState(onCellular() && !allowCellular ? 'waiting-wifi' : 'running');
@@ -899,7 +939,8 @@ async function status(): Promise<SwStatus> {
     offlineReady: requiredOk,
     verifiedBytes,
     totalBytes,
-    bulk
+    bulk,
+    ...(bulkRetryAt ? { bulkRetryAt } : {})
   };
 }
 
@@ -934,6 +975,7 @@ self.addEventListener('message', (event) => {
   const work = (async () => {
     switch (msg.type) {
       case 'status':
+        if (bulkRetryAt && bulkRetryAt <= Date.now() && navigator.onLine) void startBulk();
         if (bulk === 'offline' && navigator.onLine) void startBulk();
         if (bulk === 'waiting-wifi' && !onCellular()) void startBulk();
         return reply();
@@ -967,6 +1009,8 @@ self.addEventListener('message', (event) => {
         allowCellular = !!msg.allowCellular;
         if (msg.action === 'start') void startBulk();
         else {
+          bulkRetryAt = 0;
+          scheduleBulk();
           setBulkState('paused');
           for (let i = queue.length - 1; i >= 0; i--)
             if (queue[i]!.priority === 4) queue.splice(i, 1)[0]!.resolve(false);
@@ -984,10 +1028,12 @@ self.addEventListener('message', (event) => {
 });
 
 // Restore bulk state after the worker restarts.
-void kvGet<{ state: BulkState; allowCellular: boolean }>('bulk').then((s) => {
+void kvGet<{ state: BulkState; allowCellular: boolean; bulkRetryAt?: number }>('bulk').then((s) => {
   if (!s) return;
   allowCellular = s.allowCellular;
   bulk = s.state === 'running' ? 'paused' : s.state;
+  bulkRetryAt = s.bulkRetryAt ?? 0;
+  if (bulkRetryAt > Date.now()) scheduleBulk();
 });
 
 // ---------------------------------------------------------------------------------------------

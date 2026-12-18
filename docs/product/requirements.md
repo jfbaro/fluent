@@ -401,3 +401,11 @@ learners' phones, so these targets are measured in the field, not only in the la
 Social features, rankings, streaks, advertising, runtime AI, speech grading and cloud sync of learning history.
 Parked for now: UK audio, Anki export, in-app catalog editing, email sending without a domain
 ([0010](../decisions/0010-parked-items.md)).
+
+### High load mode
+
+Overview can switch High load mode on or off or leave it on Automatic
+([0241](../decisions/0241-high-load.md)). Show the expected wait for a
+code and offer Google first. During high load allow another code after two
+minutes. Pause Full library for an hour and space automatic saves fifteen
+minutes apart. Keep study, offline files, restores and Save now available.

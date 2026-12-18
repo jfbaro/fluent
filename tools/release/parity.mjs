@@ -61,7 +61,8 @@ export function configGaps(production, staging) {
     if (path === '$schema') continue;
     const [a, b] = [ours.get(path), theirs.get(path)];
     if (path === 'vars.MAIL_SLOTS') {
-      if (a !== '7' || b !== '1') gaps.push({ text: 'Share eight mail permits between sites', stagingLacks: true });
+      if (a !== '7' || b !== '1')
+        gaps.push({ text: 'Share eight mail permits between sites', stagingLacks: b !== '1' || a !== undefined });
       continue;
     }
     if (path === 'vars.ADMIN_DATASET' || /^analytics_engine_datasets\.\d+\.dataset$/.test(path)) {
@@ -110,7 +111,7 @@ export function secretGaps(production, staging) {
  * 0116, for the same reason as sign-ups). A new key goes in one of the two lists; a test fails until it does.
  */
 export const SHARED_SWITCHES = ['signUpDailyCap', 'invitationRules'];
-export const OWN_SWITCHES = ['adminCodesUntil', 'diagnostics', 'signUp'];
+export const OWN_SWITCHES = ['adminCodesUntil', 'diagnostics', 'signUp', 'highLoad'];
 
 /** @returns {Gap[]} how the switches both sites share differ, set in each site's /admin */
 export function settingGaps(production, staging) {

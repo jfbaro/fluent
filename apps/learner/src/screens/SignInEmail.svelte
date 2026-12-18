@@ -5,6 +5,7 @@
    * and points everyone else back to Google (R72). Where the Worker emails codes, it says it will email one. Only a
    * wrong address marks the field; a connection or service failure is said beside the button (decision 0188).
    */
+  import { requestCode } from '../lib/request-code.ts';
   import Brand from '../components/Brand.svelte';
   import HumanCheck from '../components/HumanCheck.svelte';
   import Icon from '../components/Icon.svelte';
@@ -51,7 +52,7 @@
         failure = t('errHumanCheck');
         return;
       }
-      await app.requestCode(value, token ?? null);
+      await requestCode(value, token ?? null);
       router.go('/sign-in/code');
     } catch (err) {
       if (addressRefused(err)) fieldError = signInError(err);

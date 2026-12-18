@@ -959,3 +959,28 @@ test('a signed-in phone routes its own saves and cannot reuse its cookie after s
   expect((await call('POST', '/api/v1/progress/sync', { accountId: user.id, cursor: 0, push: [] })).status).toBe(401);
   expect((await call('GET', '/api/v1/me')).status).toBe(401);
 });
+
+test('Overview can slow resends, Google stays first and returning to Automatic restores normal timing', async ({
+  admin,
+  page
+}) => {
+  const settings = admin.page;
+  await settings.reload();
+  const mode = settings.getByRole('combobox', { name: 'High load mode' });
+  try {
+    await mode.selectOption('on');
+    await expect(settings.getByText(/High load mode is on/)).toBeVisible();
+    await page.goto('/sign-in');
+    await expect(page.getByText(/Google is the quickest/)).toBeVisible();
+    await toCodeSignIn(page);
+    await sendCode(page, uniqueEmail('wave'));
+    await expect(page.getByText(/Your code may take/)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Resend code in 2/ })).toBeDisabled();
+    await mode.selectOption('off');
+    await expect(settings.getByText(/High load mode is off/)).toBeVisible();
+    await mode.selectOption('automatic');
+    await expect(mode).toHaveValue('automatic');
+  } finally {
+    await admin.call('PATCH', '/api/v1/admin/settings', { highLoad: 'automatic' });
+  }
+});

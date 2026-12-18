@@ -4,10 +4,10 @@
  * after sign-in waits, for at most RESTORE_WAIT_MS, for the progress on the server (decision 0114).
  */
 import { endListen } from './listen-entry.ts';
-import type { CodeRequest, GoogleHandoff, GoogleStart, MeResponse, SignInOptions } from '@fluent/shared/api';
+import type { GoogleHandoff, GoogleStart, MeResponse, SignInOptions } from '@fluent/shared/api';
 import { beginHandoff, clearHandoff, pendingHandoff } from '@fluent/shared/google-sign-in';
 import { ApiFailure, api } from './api.ts';
-import { prepareInterface, uiLanguage } from './i18n.svelte.ts';
+import { prepareInterface } from './i18n.svelte.ts';
 import { BUILD_MARK } from './build-mark.ts';
 import {
   readLocalAccount,
@@ -34,7 +34,7 @@ import {
 import { whenIdle } from './idle.ts';
 import { preloadHighlight } from './translations.svelte.ts';
 import { watchForReleases } from './release-watch.ts';
-import { googleCancelled, signUpPaused } from './sign-in.ts';
+import { googleCancelled, signUpPaused } from './sign-in-outcome.ts';
 import { SIGN_IN_CHECKED_KEY, confirmSignIn, signInCheckDue } from './sign-in-check.ts';
 import { typeset } from '@fluent/shared/typeset';
 import { router } from './router.svelte.ts';
@@ -71,6 +71,7 @@ class AppState {
   pendingEmail = $state('');
   /** When the last code was requested, and until when the Worker refuses another one for an address, for the Resend countdown */
   codeSentAt = $state(0);
+  codeWait = $state(0);
   codeRefused = $state<{ email: string; until: number } | null>(null);
   invitationInfo = $state<MeResponse['invitations']>();
   saveInvitations(info: MeResponse['invitations']) {
@@ -312,26 +313,6 @@ class AppState {
       // Offline or unreachable: the screens keep what they had, and sending a code says why it failed.
     }
     return this.signInOptions;
-  }
-
-  async requestCode(email: string, humanCheck: string | null): Promise<void> {
-    // The email is written in the language this screen is showing.
-    const body: CodeRequest = {
-      email,
-      invitation: this.invitation || undefined,
-      language: uiLanguage(),
-      ...(humanCheck ? { humanCheck } : {})
-    };
-    try {
-      await api('/api/v1/auth/request', { body });
-    } catch (err) {
-      // BROWSER_LIMIT is about new addresses only: resending to an address already in use is still allowed.
-      if (err instanceof ApiFailure && err.status === 429 && err.code !== 'BROWSER_LIMIT')
-        this.codeRefused = { email, until: Date.now() + (err.retryAfter ?? 60) * 1000 };
-      throw err;
-    }
-    this.pendingEmail = email;
-    this.codeSentAt = Date.now();
   }
 
   async verify(email: string, code: string): Promise<void> {

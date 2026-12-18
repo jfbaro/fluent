@@ -243,9 +243,14 @@ export class SyncEngine {
     let confirmed = false;
     let needsUpdate = false;
     let more = false;
+    let waitSeconds = 0;
     try {
       const done = await locked(accountId, manual, async () => {
-        const send = (request: ProgressSyncRequest) => this.send(request, this.flushing);
+        const send = async (request: ProgressSyncRequest) => {
+          const answer = await this.send(request, this.flushing);
+          waitSeconds = answer.automaticWaitSeconds ?? 0;
+          return answer;
+        };
         const limit = manual ? ROUNDS_FOR_SYNC_NOW : ROUNDS_PER_RUN;
         for (let i = 0; i < limit && !this.stopped; i++) {
           revision = this.revision;
@@ -266,7 +271,8 @@ export class SyncEngine {
       // Another tab of the app had the round: it syncs for both, and this one looks again later
       if (done !== null) {
         this.failures = 0;
-        this.quietUntil = 0;
+        this.quietUntil = !more && waitSeconds === 900 ? Date.now() + 900_000 : 0;
+        if (this.quietUntil) this.clear();
         this.syncedFrom = startedAt;
         const state = await readSaveState(db);
         const pending = more || state.pending || !!state.skipped || this.revision !== revision;

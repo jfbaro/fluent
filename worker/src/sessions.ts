@@ -65,12 +65,14 @@ export async function withSession(
   request: Request,
   env: Env,
   action: 'sync' | 'check' | 'logout' | 'logout-all',
-  now = Date.now()
+  now = Date.now(),
+  highLoad = false
 ) {
   const auth = await credentials(request, env, now);
   if (!auth) return fail(401, 'SIGNED_OUT', 'Sign in to continue.');
   const result = await sendToStore(env, auth.id, action, action === 'sync' ? request : undefined, now, {
     mac: auth.mac,
+    ...(highLoad ? { busy: '1' } : {}),
     legacy: auth.legacy ? '1' : '0',
     fresh: /^\/api\/v1\/(?:admin\/|me$)/.test(new URL(request.url).pathname) ? '1' : '0'
   });

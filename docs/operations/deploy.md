@@ -507,3 +507,10 @@ unusable, a repeated request keeps its place, retries share the pace and
 the ten minutes start at acceptance. A quota refusal pauses delivery until
 the next hourly probe or midnight UTC, whichever comes first. Review write
 limits and the cost of storing pending mail before increasing any cap.
+
+### High load mode (0241)
+
+Overview on each site defaults to Automatic. On staging, choose On and
+check the two-minute resend wait, Google, the Full library pause and Save
+now. Return to Automatic. Other workers can take a minute to refresh.
+Off disables the change in timing. The mail limit always applies.

@@ -185,7 +185,7 @@ async function dispatch(
       db
         .prepare(
           `UPDATE mail_state SET last_delivery=?1,last_wait=?2,
-       slow_at=CASE WHEN ?3 THEN ?1 ELSE slow_at END,
+       slow_at=CASE WHEN ?3 THEN ?1 WHEN busy_at<=?1-900000 THEN 0 ELSE slow_at END,
        busy_at=CASE WHEN ?2>=15000 THEN ?1 ELSE busy_at END WHERE id=1`
         )
         .bind(now, wait, Number(newcomers.some((j) => now - j.created_at > 60_000)))
@@ -275,4 +275,34 @@ export async function drainMail(env: Env) {
   } finally {
     await db.prepare('UPDATE mail_state SET consumer=NULL,lease_until=0 WHERE consumer=?').bind(owner).run();
   }
+}
+
+/** One indexed read for sign-in and the off-path load refresh. No queue details leave this module. */
+export async function mailLoad(env: Env, now = Date.now()) {
+  const row = await env.DB.prepare(
+    `SELECT slow_at,busy_at,last_wait,last_delivery,
+   (SELECT value FROM app_settings WHERE key='highLoad') AS choice,
+   (SELECT min(created_at) FROM mail_queue WHERE new_address=1) AS first_new,
+   (SELECT min(created_at) FROM mail_queue) AS oldest
+   FROM mail_state WHERE id=1`
+  ).first<{
+    slow_at: number;
+    busy_at: number;
+    last_wait: number;
+    last_delivery: number;
+    choice: string | null;
+    first_new: number | null;
+    oldest: number | null;
+  }>();
+  const mode = row?.choice === 'on' || row?.choice === 'off' ? row.choice : 'automatic';
+  const age = now - (row?.oldest ?? now);
+  const waiting = now - (row?.first_new ?? now) > 60_000;
+  const cooling =
+    !!row?.slow_at && (now - row.busy_at < 900_000 || (age >= 15_000 && now - age - row.busy_at < 900_000));
+  const active = mode === 'on' || (mode === 'automatic' && (waiting || cooling));
+  return {
+    mode,
+    active,
+    waitSeconds: Math.ceil(Math.max(age, row && now - row.last_delivery < 60_000 ? row.last_wait : 0) / 1000)
+  } as const;
 }

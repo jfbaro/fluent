@@ -34,6 +34,7 @@ export interface SwStatus {
   verifiedBytes: number;
   totalBytes: number;
   bulk: BulkState;
+  bulkRetryAt?: number;
 }
 
 export type PageMessage =

@@ -1,3 +1,4 @@
+import { currentLoad } from './high-load.ts';
 import { adminCounts } from './admin-analytics.ts';
 import { sendToStore } from './store-client.ts';
 import { handleInvitations, memberHistory } from './invitations.ts';
@@ -132,6 +133,7 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
       byDay.set(r.day, events);
     }
     const report: SecurityReport = {
+      highLoad: await currentLoad(env),
       invitationRules: await invitationRules(env),
       waitingInvitations:
         (await env.DB.prepare(
@@ -186,6 +188,16 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
         ).bind(body.diagnostics, now, admin.email)
       );
     }
+    if (body.highLoad !== undefined) {
+      if (!['on', 'off', 'automatic'].includes(String(body.highLoad)) || typeof body.highLoad !== 'string')
+        throw new HttpError(400, 'INVALID_SETTING');
+      writes.push(
+        env.DB.prepare(
+          `INSERT INTO app_settings(key,value,updated_at,updated_by) VALUES('highLoad',?,?,?)
+        ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at,updated_by=excluded.updated_by`
+        ).bind(body.highLoad, now, admin.email)
+      );
+    }
     if (body.dailyCap !== undefined) {
       if (!Number.isInteger(body.dailyCap) || (body.dailyCap as number) < 0 || (body.dailyCap as number) > 100_000)
         throw new HttpError(400, 'INVALID_SETTING', 'The daily cap is a whole number from 0 to 100,000.');
@@ -197,7 +209,9 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
     }
     if (writes.length === 0) throw new HttpError(400, 'INVALID_SETTING', 'Nothing to change.');
     await env.DB.batch(writes);
+    if (body.highLoad !== undefined) await currentLoad(env);
     await audit(env, admin, 'settings.update', {
+      highLoad: body.highLoad,
       invitationRules: body.invitationRules,
       signUp: body.signUp,
       dailyCap: body.dailyCap,

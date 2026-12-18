@@ -16,7 +16,8 @@
   import { app } from '../lib/app.svelte.ts';
   import { t } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { googleCancelled, signInError } from '../lib/sign-in.ts';
+  import { googleCancelled } from '../lib/sign-in-outcome.ts';
+  import { signInError } from '../lib/sign-in.ts';
 
   let entering = $state(false);
   let digits = $state('');
@@ -238,6 +239,7 @@
             {t('invitationPrivacy')}
           </p>{/if}
         {#if options?.google?.signUp === 'paused'}<p class="note">{t('signUpPausedNote')}</p>{/if}
+        {#if options?.highLoad && options.google}<p class="note">{t('quickGoogle')}</p>{/if}
         {#if options?.google || !options}
           <button
             class="btn-primary google"

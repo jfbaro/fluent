@@ -201,24 +201,36 @@ sequenceDiagram
   M->>Q: Start ten minutes and clear ciphertext
 ```
 
+## AS-IS High load mode (0241)
+
+```mermaid
+flowchart LR
+  Admin[Overview] --> Mode[Off, On or Automatic]
+  Mail[New address wait] --> Mode
+  Mode --> SignIn[Google first and two minutes between codes]
+  Mode --> Library[Pause marked Full library requests for one hour]
+  Mode --> Refresh[Background refresh]
+  Refresh --> Save[Ask for fifteen minutes after a complete save]
+  Study[Study and Save now] --> Normal[Always served]
+```
+
 ## TARGET
 
 ```mermaid
 flowchart LR
-  Worker[Worker] -.-> Mode[High load mode]
-  Mode -.-> Admission[New sign-up pacing]
+  Worker[Worker] -.-> Admission[New sign-up pacing]
   Worker -.-> Reports[Optional report details]
   Cron[Reminder cron] -.-> Notify[Owner notifications]
   Notify -.-> Push[Owner Web Push]
   Notify -.-> Telegram[Telegram bot]
   Watcher[Outside watcher] -.-> Telegram
   classDef planned stroke-dasharray: 6 4
-  class Mode,Admission,Reports,Notify,Push,Telegram,Watcher planned
+  class Admission,Reports,Notify,Push,Telegram,Watcher planned
 ```
 
 | Planned change | Source and status |
 | --- | --- |
-| High load mode and sign-up pacing | Proposed under 0154, sections 14.3 and 14.4. |
+| Optional sign-up pacing | Proposed under 0154, section 14.3. |
 | More detailed issue reports | Proposed in section 11. Only the tap is recorded today under [0150](../decisions/0150-issue-attempts.md). |
 | Owner Web Push, Telegram and an outside watcher | [0155](../decisions/0155-alerts-reach-the-owner-off-email.md) selects the channels. Delivery is pending. |
 

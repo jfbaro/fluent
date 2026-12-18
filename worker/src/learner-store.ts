@@ -102,7 +102,7 @@ export class LearnerStore implements DurableObject {
       if (!body) return json({ copied: true });
       return storage.transactionSync(() => {
         if (!liveSession(sql, mac, now)) return fail(401, 'SIGNED_OUT');
-        const answer = exchange(sql, body, now);
+        const answer = exchange(sql, body, now, request.headers.get('busy') === '1');
         if (session?.renew) answer.headers.set('renew', '1');
         return answer;
       });

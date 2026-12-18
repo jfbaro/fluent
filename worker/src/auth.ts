@@ -1,3 +1,4 @@
+import { currentLoad } from './high-load.ts';
 import { openSession, getUser } from './sessions.ts';
 export { openSession, getUser, signOut, renewedSessionCookie } from './sessions.ts';
 import { sendToStore } from './store-client.ts';
@@ -108,9 +109,10 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   const ticket = body.invitation === undefined ? null : await inspectInvitation(request, env, body.invitation, now);
   if (ticket && !ticket.id) return json({ accepted: true });
   const emailMac = await hmac(env.OTP_PEPPER, email);
-  const [user, waiting] = await Promise.all([
+  const [user, waiting, load] = await Promise.all([
     accountByEmail(env, email),
-    env.OTP_DELIVERY === 'email' ? pendingCode(env, emailMac, now) : 0
+    env.OTP_DELIVERY === 'email' ? pendingCode(env, emailMac, now) : 0,
+    currentLoad(env, now)
   ]);
   // The human check applies to every request, so its answer never tells whether an address has an account.
   // When Cloudflare cannot be asked, people who already have an account still get their code.
@@ -128,11 +130,20 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   const minted = known ? null : await newBrowserKey(env);
   const browser = known ?? minted!.id;
   const setBrowser: Record<string, string> = minted ? { 'Set-Cookie': minted.cookie } : {};
+  const answer = {
+    accepted: true,
+    ...(load.active ? { highLoad: true } : {}),
+    ...(load.waitSeconds > 1 ? { waitSeconds: load.waitSeconds } : {})
+  };
   const limits: Limit[] = [];
   const limited = limitsApply(request, env);
   if (limited) {
     limits.push(
-      { bucket: `code-address-minute:${emailMac}`, max: CODE_LIMITS.perAddressMinute, windowMs: 60_000 },
+      {
+        bucket: `code-address-minute:${emailMac}`,
+        max: CODE_LIMITS.perAddressMinute,
+        windowMs: load.active ? 120_000 : 60_000
+      },
       { bucket: `code-address-hour:${emailMac}`, max: CODE_LIMITS.perAddressHour, windowMs: HOUR },
       { bucket: `code-address-day:${emailMac}`, max: CODE_LIMITS.perAddressDay, windowMs: DAY }
     );
@@ -172,7 +183,7 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
     );
   }
 
-  if (waiting) return json({ accepted: true, waitSeconds: waiting }, 200, setBrowser);
+  if (waiting) return json({ ...answer, waitSeconds: waiting }, 200, setBrowser);
   // Who gets a code. The answer to the browser is the same either way, so it cannot be used to learn
   // whether an address has an account, is blocked, or arrived while sign-up was closed.
   let send = false;
@@ -204,7 +215,7 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   }
   if (!send) {
     if (user?.status === 'blocked') later(countEvent(env, 'code.blockedAccount', now));
-    return json({ accepted: true }, 200, setBrowser);
+    return json(answer, 200, setBrowser);
   }
 
   const id = randomId();
@@ -218,16 +229,16 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   ];
   const language = emailLanguage(body.language, request.headers.get('Accept-Language'));
   if (delivery === 'email') {
-    const answer = await deliver(
+    const outcome = await deliver(
       env,
       { to: email, ...signInEmail(language, code, new URL(request.url).origin) },
       { id, addressMac: emailMac, newAddress: isNew, prepare },
       ctx
     );
-    if (answer.status === 'later')
-      throw new HttpError(503, 'EMAIL_QUOTA_REACHED', 'Email limit reached.', answer.retryAfterSeconds);
+    if (outcome.status === 'later')
+      throw new HttpError(503, 'EMAIL_QUOTA_REACHED', 'Email limit reached.', outcome.retryAfterSeconds);
     return json(
-      { accepted: true, ...(answer.status === 'queued' ? { waitSeconds: answer.waitSeconds } : {}) },
+      { ...answer, ...(outcome.status === 'queued' ? { waitSeconds: outcome.waitSeconds } : {}) },
       200,
       setBrowser
     );
@@ -235,7 +246,7 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   await env.DB.batch(prepare);
   if (delivery === 'log') console.log(`[fluent dev] sign-in code for ${email}: ${code} (${language})`);
   later(countEvent(env, isNew ? 'code.sentNew' : 'code.sentExisting', now));
-  return json({ accepted: true }, 200, setBrowser);
+  return json(answer, 200, setBrowser);
 }
 
 /** Tells the owner, once a UTC day, that the daily cap on codes to new addresses was reached */
