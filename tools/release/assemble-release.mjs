@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { INSTALL_SCREENSHOTS, INSTALL_SCREENSHOT_SIZE } from '../design/install-screenshots.mjs';
 import { LAUNCH_SCREENS, LAUNCH_THEMES, launchFile, launchMedia } from '../design/launch-screens.mjs';
 import { previewBlock } from '../../packages/shared/src/link-preview.ts';
+import { LOCAL_DATA_SCHEMA } from '../../packages/shared/src/release.ts';
 import { LINK_PREVIEWS, ROBOTS_TXT, linkPreviewTags } from './link-preview.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -185,7 +186,7 @@ const manifest = {
   releaseId,
   builtAt: new Date().toISOString(),
   minWorkerProtocol: 1,
-  localDataSchema: { readMin: 1, readMax: 1, write: 1 },
+  localDataSchema: LOCAL_DATA_SCHEMA,
   apiContract: 1,
   assets,
   content,
