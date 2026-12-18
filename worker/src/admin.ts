@@ -1,3 +1,6 @@
+import { handleInvitations, memberHistory } from './invitations.ts';
+import { validRules } from '@fluent/shared/invitations';
+import { invitationRules } from './invitation-days.ts';
 /** Administrator API: people and sign-up, sign-in protection, submissions, publications and Publish to production, usage statistics, health on phones and support payments. Every handler requires the admin role. */
 import { googleEnabled } from './google.ts';
 import { healthReport } from './health.ts';
@@ -28,6 +31,8 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
   const parts = path.split('/').filter(Boolean); // ['api','v1','admin',...]
   const [section, id, action] = [parts[3], parts[4], parts[5]];
 
+  if (section === 'invitations') return handleInvitations(request, env, admin, true, id);
+  if (section === 'users' && id && action === 'invitations' && method === 'GET') return memberHistory(env, id);
   if (section === 'overview' && method === 'GET') {
     const [users, pending, pub] = await Promise.all([
       env.DB.prepare(`SELECT status, COUNT(*) AS n FROM users GROUP BY status`).all<{ status: string; n: number }>(),
@@ -124,6 +129,13 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
       byDay.set(r.day, events);
     }
     const report: SecurityReport = {
+      invitationRules: await invitationRules(env),
+      waitingInvitations:
+        (await env.DB.prepare(
+          'SELECT count(*) AS n FROM invitations WHERE expires_at>? AND seats_taken<seats AND cancelled_at IS NULL'
+        )
+          .bind(Date.now())
+          .first<number>('n')) ?? 0,
       signUp: settings.chosen,
       signUpInForce: settings.mode,
       signUpChangedAt: changed?.updated_at ?? null,
@@ -142,8 +154,18 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
     const body = await readJson(request);
     const now = Date.now();
     const writes: D1PreparedStatement[] = [];
+    if (body.invitationRules !== undefined) {
+      if (!validRules(body.invitationRules)) throw new HttpError(400, 'INVALID_SETTING');
+      writes.push(
+        env.DB.prepare("UPDATE app_settings SET value=?,updated_at=?,updated_by=? WHERE key='invitationRules'").bind(
+          JSON.stringify(body.invitationRules),
+          now,
+          admin.email
+        )
+      );
+    }
     if (body.signUp !== undefined) {
-      if (body.signUp !== 'open' && body.signUp !== 'paused')
+      if (body.signUp !== 'open' && body.signUp !== 'invitations' && body.signUp !== 'paused')
         throw new HttpError(400, 'INVALID_SETTING', 'Sign-up is open or paused.');
       writes.push(
         env.DB.prepare(
@@ -173,6 +195,7 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
     if (writes.length === 0) throw new HttpError(400, 'INVALID_SETTING', 'Nothing to change.');
     await env.DB.batch(writes);
     await audit(env, admin, 'settings.update', {
+      invitationRules: body.invitationRules,
       signUp: body.signUp,
       dailyCap: body.dailyCap,
       diagnostics: body.diagnostics

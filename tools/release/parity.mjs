@@ -98,7 +98,7 @@ export function secretGaps(production, staging) {
  * own break-glass window (`adminCodesUntil`) and its own switch for fault details on phones (`diagnostics`, decision
  * 0116, for the same reason as sign-ups). A new key goes in one of the two lists; a test fails until it does.
  */
-export const SHARED_SWITCHES = ['signUpDailyCap'];
+export const SHARED_SWITCHES = ['signUpDailyCap', 'invitationRules'];
 export const OWN_SWITCHES = ['adminCodesUntil', 'diagnostics', 'signUp'];
 
 /** @returns {Gap[]} how the switches both sites share differ, set in each site's /admin */

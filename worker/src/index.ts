@@ -1,3 +1,5 @@
+import { handleInvitations } from './invitations.ts';
+import { inspectInvitation } from './invitation-access.ts';
 /**
  * Fluent Worker: the only server-side component.
  *
@@ -11,6 +13,8 @@
  */
 import type { Env } from './env.ts';
 import {
+  invitationSummary,
+  requireUser,
   adminAccess,
   adminCodesAllowed,
   getUser,
@@ -23,7 +27,7 @@ import { collectGoogle, devAccountPage, googleCallback, googleEnabled, startGoog
 import { edgeAllows, humanCheckEnabled, limitedNetwork, signUpSettings } from './protection.ts';
 import { handleAdmin } from './admin.ts';
 import { privacyPage } from './privacy.ts';
-import { HttpError, fail, json, withSecurityHeaders } from './http.ts';
+import { readJson, HttpError, fail, json, withSecurityHeaders } from './http.ts';
 import type { MeResponse, SignInOptions } from '@fluent/shared/api';
 import { isObjectPath, serveObject } from './objects.ts';
 import { handleRecord } from './promotion.ts';
@@ -87,6 +91,13 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
     };
     return json(options);
   }
+  if (path === '/api/v1/auth/invitation' && method === 'POST') {
+    const { status, seats } = await inspectInvitation(request, env, (await readJson(request)).invitation, Date.now());
+    return json({ status, seats });
+  }
+  const invitationRoute = /^\/api\/v1\/invitations(?:\/([a-f0-9-]{36}))?$/.exec(path);
+  if (invitationRoute)
+    return handleInvitations(request, env, await requireUser(request, env), false, invitationRoute[1]);
   if (path === '/api/v1/auth/request' && method === 'POST') return requestCode(request, env, ctx);
   if (path === '/api/v1/auth/verify' && method === 'POST') return verifyCode(request, env, ctx);
   if (path === '/api/v1/auth/google/start' && method === 'POST') return startGoogle(request, env, url);
@@ -96,7 +107,10 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
   if (path === '/api/v1/me' && method === 'GET') {
     const user = await getUser(request, env);
     if (!user) return fail(401, 'SIGNED_OUT', 'Sign in to continue.');
-    const me: MeResponse = { user: { id: user.id, email: user.email, role: user.role } };
+    const me: MeResponse = {
+      invitations: await invitationSummary(env, user, Date.now()),
+      user: { id: user.id, email: user.email, role: user.role }
+    };
     if (user.role === 'admin') me.adminAccess = await adminAccess(env, user);
     // The learner app asks once a day: a session in use keeps its cookie (decision 0106)
     const cookie = renewedSessionCookie(request, env);

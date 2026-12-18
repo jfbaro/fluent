@@ -183,6 +183,8 @@ record that names the one it supersedes.
 | [0142](0142-the-admin-is-set-for-a-desk.md) | From 1024 px the admin sets the learner's type, control and corner tokens one step down (14 px text, 36 px controls, 16 px panels); phones and tablets keep the learner's sizes; admin styles budget 7.5 KB | Accepted |
 | [0143](0143-the-deploy-check-starts-its-test-learner-afresh-and-proves-the-save.md) | The deploy's outside check forgets what its test learner saved to its account before it signs in (five deploys a day filled the day's ten new cards and the sixth check found none, R162), saves one answer on the live site through Settings › Account and requires it to work, and asks the save route with nobody signed in on every site | Accepted |
 | [0144](0144-listen-shows-its-choices-on-first-use-only.md) | Listen's four choices show on its first screen until a pass has played; afterwards the screen shows where it stopped, Continue and Start from the beginning, and a top-bar icon opens Settings › Listen | Accepted, amended by 0158 |
+| [0212](0212-invitation-rules.md) | Count days on one member row and apply the current rules to future grants | Accepted |
+| [0157](0157-fluent-can-be-by-invitation.md) | Members can invite someone and admins can offer seats | Accepted as amended by 0212 |
 | [0158](0158-listen-value-menus.md) | Speed and Time to think open small menus beside their controls | Accepted |
 | [0209](0209-listen-values-only.md) | Only values in the Listen menus | Accepted |
 | [0145](0145-settings-groups-by-subject.md) | Settings has an account card and three groups of eleven rows, none a switch; Study, Appearance & language, Account & data and About Fluent hold the rest, and Advanced is gone | Accepted |

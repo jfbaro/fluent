@@ -1,0 +1,29 @@
+# Invitations
+
+```mermaid
+flowchart TD
+  Settings[Admin settings] --> Rules[(D1 signUp and invitationRules)]
+  Session[Signed-in request] --> Day{First contact today?}
+  Day -->|Yes| Member[(One user row with 90 bits and balance)]
+  Rules --> Member
+  Code[Invitation digits] --> MAC[Keyed lookup]
+  MAC --> Check[Public status only]
+  Check --> Proof[Google or email challenge holds the invitation ID]
+  Proof --> Existing{Existing account?}
+  Existing -->|Yes| SignIn[Usual sign-in and block check]
+  Existing -->|No| Tx[Single D1 transaction]
+  Rules --> Tx
+  Tx -->|Active inviter, valid code and seat| Join[Insert user, record use and spend one place]
+  Join --> SignIn
+  Tx -->|Paused or no place| Refuse[No account or use]
+```
+
+Migration 0011 puts the bitmap on the user row. A conditional day update prevents two phones claiming
+the same day. First use reads the latest rule. No scheduled scan of members. An invitation reserves one
+unspent place through a partial index until cancelled, used or expired. The balance falls only on use.
+The use references the new account. Deletion removes that link without reopening the seat.
+
+The invitation ID is a random UUID. Separate HMAC labels derive the digits and their indexed lookup key.
+No raw code in D1, URLs sent to the Worker, audit events or statistics. A network hash limits each seats
+code to three new accounts per hour on that network. Cleanup drops old hashes and unused ended codes.
+No progress or study history participates.

@@ -4,6 +4,8 @@ How the code implements the specifications. Normative behaviour is in the
 [Cache, offline-first and release specification](cache-offline-release-spec.md) as amended by the
 [decisions](../decisions/README.md).
 
+See [invitations](invitations.md) for admission, reservations and the daily award.
+
 ## Components
 
 | Folder | What it is | Runs on |

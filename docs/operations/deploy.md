@@ -1,5 +1,10 @@
 # Deploy and operate
 
+**Migration required for invitations.** Before a release with 0212, stop and confirm the owner knows
+that `0011_invitations.sql` is pending. Check migration history on each target. Apply it before the new
+Worker through the normal migration procedure. It leaves the current sign-up mode in place. Never infer
+that a different pending migration has approval.
+
 ## Requirements
 
 - macOS with Node 22 or newer (`node -v`), npm, Python 3.9+ and `ffmpeg` (audio only).

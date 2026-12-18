@@ -228,7 +228,12 @@ export async function signUpSettings(env: Env): Promise<SignUpSettings> {
   ).all<{ key: string; value: string }>();
   const values = Object.fromEntries(results.map((r) => [r.key, r.value]));
   // Before decision 0045 the admin could also choose 'invite', which turned new people away exactly like 'paused'.
-  const chosen: SignUpChoice = values.signUp === 'paused' || values.signUp === 'invite' ? 'paused' : 'open';
+  const chosen: SignUpChoice =
+    values.signUp === 'invitations'
+      ? 'invitations'
+      : values.signUp === 'paused' || values.signUp === 'invite'
+        ? 'paused'
+        : 'open';
   const cap = Number(values.signUpDailyCap);
   return {
     chosen,
@@ -252,6 +257,13 @@ export async function tidy(env: Env, now = Date.now()): Promise<void> {
     env.DB.prepare(`DELETE FROM rate_limits WHERE window_start < ?`).bind(now - 3 * DAY_MS),
     env.DB.prepare(`DELETE FROM otp_challenges WHERE expires_at < ?`).bind(now - DAY_MS),
     env.DB.prepare(`DELETE FROM google_sign_ins WHERE expires_at < ?`).bind(now - DAY_MS),
+    env.DB.prepare(`UPDATE invitation_uses SET network_mac=NULL WHERE network_mac IS NOT NULL AND used_at<?`).bind(
+      now - 3600000
+    ),
+    env.DB.prepare(`DELETE FROM invitations WHERE seats_taken=0 AND (expires_at<? OR cancelled_at<?)`).bind(
+      now - 90 * DAY_MS,
+      now - 90 * DAY_MS
+    ),
     env.DB.prepare(`DELETE FROM security_days WHERE day < ?`).bind(utcDay(now - 90 * DAY_MS))
   ]);
 }
