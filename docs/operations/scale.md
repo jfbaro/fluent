@@ -941,7 +941,7 @@ Public caching is implemented in [0238](../decisions/0238-immutable-edge.md).
 The measurements below describe the earlier design.
 
 > Step A moved routine session checks into the learner store. The traffic
-> model below predates that change. A separate clip pass remains a proposal.
+> model below predates that change. A five-minute pass and an authorised clip cache now follow [0239](../decisions/0239-clip-pass.md).
 
 **Today.** A new phone makes 36 requests, about 2.5 MB (section 2): the page and `/sw.js` (the only mutable ones) and
 34 immutable, content-addressed files read from R2. Every one runs the Worker, because `run_worker_first` is on, and

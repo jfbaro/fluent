@@ -11,7 +11,9 @@
  */
 import type { Env } from './env.ts';
 import { getUser } from './auth.ts';
-import { fail, notModified } from './http.ts';
+import { hasClipPass } from './clip-pass.ts';
+import { SESSION_COOKIE } from './sessions.ts';
+import { fail, readCookie, notModified } from './http.ts';
 
 const TYPES: Record<string, string> = {
   js: 'text/javascript; charset=utf-8',
@@ -58,14 +60,45 @@ function parseRange(header: string | null, size: number): { offset: number; leng
   return { offset: start, length: end - start + 1 };
 }
 
-export async function serveObject(request: Request, env: Env, path: string): Promise<Response> {
+export async function serveObject(
+  request: Request,
+  env: Env,
+  path: string,
+  ctx?: Pick<ExecutionContext, 'waitUntil'>
+): Promise<Response> {
   if (request.method !== 'GET' && request.method !== 'HEAD') return fail(405, 'METHOD_NOT_ALLOWED');
   if (path.includes('..') || path.includes('//') || new URL(request.url).search) return fail(404, 'NOT_FOUND');
   const gated = GATED.some((p) => path.startsWith(p));
-  if (gated && !(await getUser(request, env))) return fail(401, 'SIGNED_OUT', 'Sign in to continue.');
+  if (gated) {
+    if (!(await hasClipPass(request, env, readCookie(request, env, SESSION_COOKIE))) && !(await getUser(request, env)))
+      return fail(401, 'SIGNED_OUT', 'Sign in to continue.');
+    if (ctx && request.method === 'GET' && !request.headers.has('Range') && !request.headers.has('If-None-Match')) {
+      const cache = await caches.open('fluent-audio-v1').catch(() => null);
+      if (cache) {
+        // The key contains no cookies. Only the internal copy is shareable, never the HTTP response.
+        const key = new Request(request.url);
+        const hit = await cache.match(key).catch(() => null);
+        if (hit?.status === 200) {
+          const result = new Response(hit.body, hit);
+          result.headers.set('Cache-Control', 'private, max-age=31536000, immutable');
+          return result;
+        }
+        const result = await readFile(request, env, path, true);
+        if (result.status === 200) {
+          const copy = result.clone();
+          copy.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+          ctx.waitUntil(cache.put(key, copy).catch(() => undefined));
+        }
+        return result;
+      }
+    }
+  }
+  return readFile(request, env, path, gated);
+}
 
+async function readFile(request: Request, env: Env, path: string, gated: boolean) {
   const key = path.slice(1);
-  const ranged = path.startsWith('/audio/') && request.headers.has('Range');
+  const ranged = gated && request.headers.has('Range');
   // A whole file needs one R2 call, because the bytes come with their metadata. Each R2 call is a trip from the
   // Cloudflare location near the phone to the bucket, so a second one would add its time to every file (decision
   // 0073). A HEAD request and a byte range need the size first.

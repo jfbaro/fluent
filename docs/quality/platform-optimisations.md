@@ -159,3 +159,12 @@ check:headers. A public hit skips the former one R2 read. No live timing
 yet. Recheck cold and warm files, conditional requests and private bypasses
 on staging. Disable caching if hits fail, mutable responses are shared or
 ordinary journeys slow down.
+
+## Private recording cache, 18 December 2026
+
+0239, Wrangler 4.173.1, compatibility date 2026-12-10. The release owner
+rechecks the [Cache API](https://developers.cloudflare.com/workers/runtime-apis/cache/)
+and objects.test.ts. A warm full clip took zero R2 reads locally in the
+cache fixture, down from one. Check real timing and failure rates on each
+domain at release. Use direct R2 reads if edge storage is unavailable.
+Remove this cache if privacy or ordinary clip timings worsen.

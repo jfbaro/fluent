@@ -1,3 +1,4 @@
+import { clipCookie } from './clip-pass.ts';
 import { DAY_MS } from '@fluent/shared/time';
 import type { Env, User } from './env.ts';
 import { hmac, randomToken, safeEqual } from './crypto.ts';
@@ -5,12 +6,13 @@ import { fail, HttpError, json, readCookie, setCookie } from './http.ts';
 import { sendToStore } from './store-client.ts';
 
 export const SESSION_TTL_MS = 180 * DAY_MS;
-const NAME = 'fluent_session';
+export const SESSION_COOKIE = 'fluent_session';
+const passes = new WeakMap<Request, string>();
 const TOKEN = /^[0-9a-f]{64}$/;
 const ROUTED = /^([a-zA-Z0-9_-]{1,80})\.([0-9a-f]{64})\.([0-9a-f]{64})$/;
 const renewals = new WeakMap<Request, string>();
 const cookie = (env: Env, value: string) =>
-  setCookie(env, NAME, value, { maxAgeS: value ? SESSION_TTL_MS / 1000 : 0, sameSite: 'Lax' });
+  setCookie(env, SESSION_COOKIE, value, { maxAgeS: value ? SESSION_TTL_MS / 1000 : 0, sameSite: 'Lax' });
 
 const signature = (env: Env, id: string, token: string) => hmac(env.SESSION_PEPPER, 'session:' + id + ':' + token);
 async function routed(env: Env, id: string, token: string) {
@@ -29,17 +31,19 @@ export async function openSession(env: Env, id: string, now: number, method: Use
 
 /** /me renews a valid cookie daily. Other requests can carry the hourly renewal too. */
 export function renewedSessionCookie(request: Request, env: Env): string | null {
-  const value = readCookie(request, env, NAME);
+  const value = readCookie(request, env, SESSION_COOKIE);
   return renewals.get(request) ?? (value && (ROUTED.test(value) || TOKEN.test(value)) ? cookie(env, value) : null);
 }
 export function attachRenewal(request: Request, response: Response) {
   const value = renewals.get(request);
   if (value && !response.headers.has('Set-Cookie')) response.headers.set('Set-Cookie', value);
+  const pass = passes.get(request);
+  if (pass) response.headers.append('Set-Cookie', pass);
   return response;
 }
 
 async function credentials(request: Request, env: Env, now: number) {
-  const value = readCookie(request, env, NAME);
+  const value = readCookie(request, env, SESSION_COOKIE);
   if (!value) return null;
   const parts = ROUTED.exec(value);
   if (parts) {
@@ -70,6 +74,12 @@ export async function withSession(
     legacy: auth.legacy ? '1' : '0',
     fresh: /^\/api\/v1\/(?:admin\/|me$)/.test(new URL(request.url).pathname) ? '1' : '0'
   });
+  if (result.ok && (action === 'sync' || action === 'check')) {
+    const path = new URL(request.url).pathname;
+    if (path.startsWith('/audio/') || path === '/api/v1/me' || action === 'sync') {
+      passes.set(request, await clipCookie(env, readCookie(request, env, SESSION_COOKIE)!, now));
+    }
+  }
   if (
     result.headers.has('renew') ||
     (auth.legacy && auth.due && result.ok && (action === 'sync' || action === 'check'))
@@ -91,5 +101,7 @@ export async function getUser(request: Request, env: Env): Promise<User | null> 
 export async function signOut(request: Request, env: Env, everywhere: boolean) {
   const result = await withSession(request, env, everywhere ? 'logout-all' : 'logout');
   if (!result.ok && result.status !== 401) throw new HttpError(503, 'SESSION_UNAVAILABLE');
-  return json({ signedOut: true }, 200, { 'Set-Cookie': cookie(env, '') });
+  const answer = json({ signedOut: true }, 200, { 'Set-Cookie': cookie(env, '') });
+  answer.headers.append('Set-Cookie', await clipCookie(env, '', Date.now()));
+  return answer;
 }

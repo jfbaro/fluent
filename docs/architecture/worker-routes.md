@@ -11,7 +11,7 @@ or invalid UTF-8 in JSON returns 400.
 | GET | `/sw.js` | Public | Stable learner service worker |
 | GET | `/assets/*` | Public | Immutable code, styles, icons, install manifest |
 | GET | `/content/*`, `/releases/*` | Public | Immutable catalog text and release manifests, so a phone whose session ended still updates (decision 0113) |
-| GET | `/audio/*` | Signed in | Immutable clips (single byte ranges) |
+| GET | `/audio/*` | Session or session-bound five-minute pass (0239) | Immutable clips (single byte ranges) |
 | GET | `/admin/*` | Public shell | Admin PWA; every admin API call requires the admin role |
 | GET | `/api/v1/auth/options` | Public | Sign-up mode, the human check, Google availability and temporary Admin code access (0221) |
 | POST | `/api/v1/auth/invitation` | Public, rate limited | Status of a twelve-digit code. Email request and Google start take optional `invitation` digits. |
