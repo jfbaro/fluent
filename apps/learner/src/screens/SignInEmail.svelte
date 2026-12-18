@@ -11,6 +11,7 @@
   import TopBar from '../components/TopBar.svelte';
   import { app } from '../lib/app.svelte.ts';
   import { t } from '../lib/i18n.svelte.ts';
+  import { aboveKeyboard } from '../lib/sign-in-keyboard.ts';
   import { router } from '../lib/router.svelte.ts';
   import { addressRefused, signInError } from '../lib/sign-in.ts';
   import { EMAIL_RE } from '@fluent/shared/api';
@@ -69,7 +70,7 @@
     {#snippet center()}<Brand />{/snippet}
   </TopBar>
   <div class="surface">
-    <form class="scroll screen-intro form" onsubmit={submit} novalidate>
+    <form class="scroll screen-intro" onsubmit={submit} novalidate>
       <h1 class="screen-title">{relayed ? t('invitationTitle') : t('emailSignInTitle')}</h1>
       <p class="screen-lead">{relayed ? t('invitationLead') : t('signInLead')}</p>
       <!-- A new address gets no code while sign-up is paused (decision 0045) -->
@@ -78,6 +79,7 @@
       <label for="email" class="field" class:invalid={!!fieldError}>
         <Icon name="mail" size={24} />
         <input
+          use:aboveKeyboard
           id="email"
           type="email"
           inputmode="email"
@@ -105,10 +107,6 @@
 </div>
 
 <style>
-  .form {
-    display: flex;
-    flex-direction: column;
-  }
   .note {
     margin: -24px 0 32px;
     padding: 14px 16px;

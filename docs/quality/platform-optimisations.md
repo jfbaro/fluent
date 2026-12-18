@@ -115,3 +115,17 @@ It now reaches 26, 40 and 60 at 130, 200 and 300 percent in the browser tests (R
 Validated with simulated type changes in Playwright on 17 December. Still check Dynamic Type on a physical
 iPhone in Safari and from the Home Screen at release review and on iOS changes. Remove the WebKit rule
 when the browser default follows Dynamic Type directly.
+
+## Sign-in keyboard clearance, 17 December 2026
+
+The learner UI maintainer uses the [visual viewport](https://webkit.org/blog/9674/new-webkit-features-in-safari-13/)
+in `apps/learner/src/lib/sign-in-keyboard.ts` ([0210](../decisions/0210-sign-in-keyboard.md)). It reads layout on
+focus and viewport changes, never the entered value. It leaves pinch zoom and native AutoFill alone. With no API,
+keep ordinary form scrolling. No additional requests.
+
+R228 in `tests/browser/sign-in.spec.ts` failed before the change and passed after it with simulated keyboard
+geometry in Playwright 1.66.0 on macOS 15.7.3, Chromium 160.0.8195.19 and WebKit 27.2. With a 390 by 844 pt
+screen, a 58 pt top inset and a keyboard starting at 518 pt, the email field's bottom moved from 517 to 356 pt.
+The toolbar started at 462 pt. The keyboard and insets were simulated. Check the actual toolbar and AutoFill in
+Safari and the installed app at release review and after iOS changes. Remove the adjustment when normal browser
+scrolling reliably exposes the full field above the toolbar at all supported sizes.

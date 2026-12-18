@@ -865,6 +865,96 @@ test.describe('signing out', () => {
   });
 });
 
+/** A phone keyboard can shrink the visible area without resizing the app. The toolbar floats above it. */
+async function keyboardArea(page: Page, height: number, top = 0) {
+  await page.evaluate(
+    ({ height, top }) => {
+      const viewport = window.visualViewport!;
+      const resized = viewport.height !== height;
+      Object.defineProperties(viewport, {
+        height: { configurable: true, value: height },
+        offsetTop: { configurable: true, value: top }
+      });
+      viewport.dispatchEvent(new Event(resized ? 'resize' : 'scroll'));
+    },
+    { height, top }
+  );
+}
+
+test(
+  'typing an address or code keeps the whole field above the keyboard toolbar (R228)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openSignIn(page);
+    await screenSettled(page);
+    const email = page.locator('#email');
+    const field = page.locator('.field');
+    const before = await field.boundingBox();
+    await email.tap();
+    // A hardware keyboard leaves the whole screen available.
+    await expect(email).toHaveAttribute('autocomplete', 'email');
+    await expect(field).toBeInViewport({ ratio: 1 });
+    expect(await field.boundingBox()).toEqual(before);
+    const address = uniqueEmail('keyboard');
+    await email.fill(address);
+    const visible = async (selector: string, top: number, bottom: number) => {
+      await expect
+        .poll(() =>
+          page.locator(selector).evaluate(
+            (el, { top, bottom }) => {
+              const rect = el.getBoundingClientRect();
+              return (
+                rect.top >= Math.max(top, el.closest('form')!.getBoundingClientRect().top) && rect.bottom <= bottom - 60
+              );
+            },
+            { top, bottom }
+          )
+        )
+        .toBe(true);
+    };
+    // Even the first keyboard height leaves the address behind the floating navigation row.
+    const keyboard = Math.round(before!.y + before!.height) + 4;
+    await keyboardArea(page, keyboard);
+    await visible('.field', 0, keyboard);
+    await visible('.submit', 0, keyboard);
+    await keyboardArea(page, 326, 80);
+    await visible('.field', 80, 406);
+    await keyboardArea(page, 326);
+    await visible('.field', 0, 326);
+    await visible('.submit', 0, 326);
+    await expect(email).toBeFocused();
+    await expect(email).toHaveValue(address);
+    await keyboardArea(page, 844);
+    await expect.poll(() => field.boundingBox()).toEqual(before);
+    // Open it again and send without dismissing the keyboard first.
+    await keyboardArea(page, keyboard);
+    await visible('.submit', 0, keyboard);
+    await page.locator('.submit').tap();
+    await page.waitForURL('**/sign-in/code');
+    await screenSettled(page);
+    const code = page.locator('.hidden-input');
+    await code.focus();
+    await keyboardArea(page, 310);
+    await code.fill('123');
+    await visible('.boxes', 0, 310);
+    await expect(code).toBeFocused();
+    await expect(code).toHaveValue('123');
+  }
+);
+
+test('without a visual viewport the email form keeps its ordinary scrolling and focus', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'visualViewport', { value: null }));
+  await openSignIn(page);
+  await screenSettled(page);
+  const field = page.locator('#email');
+  await field.tap();
+  await page.keyboard.insertText('alex@example.com');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('alex@example.com');
+  await expect(page.locator('form')).toHaveCSS('margin-bottom', '0px');
+});
+
 test('a tap on the edge or icon of the email field starts typing (R173)', { tag: '@regression' }, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await openSignIn(page);
