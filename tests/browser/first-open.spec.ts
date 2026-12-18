@@ -7,7 +7,7 @@ import {
   codeCount,
   localCount,
   nextCode,
-  putTipsAway,
+  cardAtRest,
   settingsSaved,
   showMeaning,
   signOutInApp,
@@ -179,7 +179,7 @@ test.describe('someone new on a phone that speaks only English (decision 0093)',
     await page.getByRole('button', { name: 'Start studying' }).click();
     await page.waitForURL((url) => url.pathname === '/');
     await settingsSaved(page, { explanations: 'en', newPerDay: 5, choicesMade: true, translateToChosen: false });
-    await putTipsAway(page);
+    await cardAtRest(page);
     await showMeaning(page);
     await expect(page.getByRole('button', { name: 'Translate' })).toHaveCount(0);
   });

@@ -407,7 +407,9 @@
         <Panel title="Gestures">
           <Facts
             items={[
-              { label: 'Tips shown again', value: formatCount(c(totals, 'tips.replayed')) },
+              { label: 'Gesture demo watched', value: formatCount(c(totals, 'gestureDemo.watched')) },
+              { label: 'Gesture demo stopped early', value: formatCount(c(totals, 'gestureDemo.stopped')) },
+              { label: 'Gesture demo shown again', value: formatCount(c(totals, 'gestureDemo.replayed')) },
               { label: 'Note about two ratings shown', value: formatCount(c(totals, 'note.twoRatings')) },
               ...(c(totals, 'guide.shown') + c(totals, 'guide.replayed') > 0
                 ? [

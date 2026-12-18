@@ -90,7 +90,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0076](0076-sign-in-says-where-the-code-comes-from.md) | Sign in leads with Continue with Google; the code way in has its own screen and, where codes are relayed, asks for an invitation code from the person who invited you | Accepted |
 | [0077](0077-staging-runs-like-production.md) | Match site configuration with explicit per-site exceptions | Amended by 0081, 0212, 0237 and 0240 to 0243 |
 | [0078](0078-the-admin-lines-up-and-says-failures-in-words.md) | The admin starts on one edge, fits its tables in their panels, names things instead of showing codes, and says every failure in a sentence | Accepted. See 0229 to 0232 |
-| [0079](0079-a-welcome-your-way-and-a-guided-first-card.md) | Someone new opens on a welcome with a card to try, Add to Home Screen first on an iPhone; Your way after the first sign-in; three tips on the first card | Accepted, amended by 0092, 0093, 0100, 0127 and 0101. See 0213 |
+| [0079](0079-a-welcome-your-way-and-a-guided-first-card.md) | Someone new opens on a welcome with a card to try, Add to Home Screen first on an iPhone; Your way after the first sign-in; three tips on the first card | Accepted, amended by 0092, 0093, 0100, 0127 and 0101; tips replaced by 0264. See 0213 |
 | [0080](0080-pix-in-support-fluent.md) | Pix in Support Fluent: the key, Copy key and a static Pix QR code drawn once in the repository, no library in the app | Accepted |
 | [0081](0081-publish-to-production-from-staging.md) | Start the production workflow from staging after the release checks | Amended by 0207 and 0222 |
 | [0082](0082-new-cards-at-the-learners-level.md) | Place learners by first answers and choose new cards by level and topic | Topic fallback amended by 0148. Basic floor superseded by 0189 |
@@ -174,7 +174,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0173](0173-fit-before-paint.md) | Fit text before the next paint | Accepted |
 | [0174](0174-space-for-large-words.md) | Keep large words clear of their neighbours | Accepted |
 | [0175](0175-one-meaning.md) | Write the meaning once | Accepted |
-| [0176](0176-available-swipe-hints.md) | Show only swipes that work | Accepted |
+| [0176](0176-available-swipe-hints.md) | Show only swipes that work | Accepted; tip wording replaced by 0264 |
 | [0177](0177-support-sheet.md) | One column for supporting Fluent | Accepted |
 | [0178](0178-release-on-demand.md) | One full run for the release commit | Amended by 0198, 0206 and 0207 |
 | [0179](0179-restored-plan.md) | Count restored answers in today’s plan | Accepted |
@@ -260,3 +260,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0259](0259-stacked-selection.md) | Keep the selected period inside its control | Accepted |
 | [0260](0260-own-photo.md) | Let the learner add an own photo on this phone | Accepted |
 | [0262](0262-codes-leave-at-once.md) | Send a code at once, proven on Cloudflare's runtime | Accepted |
+| [0264](0264-a-hand-shows-the-gestures-on-the-first-card.md) | A hand shows the gestures on the first card | Accepted |

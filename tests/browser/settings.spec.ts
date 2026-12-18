@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import {
   gradeCatalog,
   offlineReady,
-  putTipsAway,
+  cardAtRest,
   settingsSaved,
   settled,
   showMeaning,
@@ -230,7 +230,7 @@ test('In English, Translation assistance starts off, also on a phone that lists 
 test('In Portuguese, Spanish and French, Translate follows the learner’s language as before: no switch, a list with Don’t translate, and the translation under the English (decision 0093)', async ({
   learner: { page }
 }) => {
-  await putTipsAway(page);
+  await cardAtRest(page);
   for (const [name, code, list, translate, hide, off] of [
     ['Português', 'pt-BR', 'Traduzir para', 'Traduzir', 'Ocultar tradução', 'Não traduzir'],
     ['Español', 'es', 'Traducir a', 'Traducir', 'Ocultar traducción', 'No traducir'],
@@ -586,7 +586,7 @@ test(
   'one result and one immediate Undo during feedback, including consecutive answers (R187)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {
-    await putTipsAway(page);
+    await cardAtRest(page);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     for (const [key, label] of [
       ['2', 'Knew it'],

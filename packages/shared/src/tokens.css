@@ -216,6 +216,8 @@
   --dur-fly: 820ms; /* the same label flying into its count at the top (0111) */
   --dur-bump: 260ms; /* the count it lands in growing for a moment (0111) */
   --dur-nudge: 700ms; /* the arrow under the Home Screen steps, bobbing toward the browser's button (0074) */
+  --dur-demo-pull: 560ms; /* the gesture demonstration's hand pulling the card toward a swipe (0264) */
+  --dur-demo-hold: 480ms; /* the same hand holding still, so a step reads before the next (0264) */
 }
 
 /* Narrow phones (iPhone SE, first generation) and larger text keep 4pt more for words on each side */

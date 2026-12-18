@@ -29,8 +29,7 @@
 <style>
   .hero {
     margin: 0;
-    /* --title-scale: the study card makes room for its first tip with a smaller expression (lib/front-fit.ts, R94) */
-    font-size: max(var(--fs-subhead), calc(var(--fs-display) * var(--fit, 1) * var(--title-scale, 1)));
+    font-size: max(var(--fs-subhead), calc(var(--fs-display) * var(--fit, 1)));
     font-weight: 800;
     letter-spacing: var(--track-display);
     line-height: 1.01;

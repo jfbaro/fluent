@@ -1,5 +1,6 @@
 /**
- * Test fixtures: every page gets the human-check stand-in and has answered the install and reminder prompts, console errors fail the test, `learner` is a
+ * Test fixtures: every page gets the human-check stand-in and has answered the install and reminder prompts and seen the
+ * gesture demonstration (every context the browser makes, see `browser` below), console errors fail the test, `learner` is a
  * fresh learner signed in on a phone, and `admin` is the owner signed in to /admin on a desktop. An English phone's
  * browser lists Portuguese after English, unless a test sets `languages`.
  */
@@ -9,6 +10,7 @@ import {
   adminSession,
   fakeHumanCheck,
   quietPrompts,
+  seenGestureDemo,
   signIn,
   speaks,
   uniqueEmail,
@@ -43,11 +45,27 @@ interface Fixtures {
 }
 
 export const test = base.extend<Fixtures>({
+  // Contexts a test makes itself (a second phone, a desktop) have seen the gesture demonstration too, so its catcher
+  // never takes their touches (decision 0264).
+  browser: [
+    async ({ browser }, use) => {
+      const newContext = browser.newContext.bind(browser);
+      browser.newContext = async (options) => {
+        const context = await newContext(options);
+        await seenGestureDemo(context);
+        return context;
+      };
+      await use(browser);
+      browser.newContext = newContext;
+    },
+    { scope: 'worker' }
+  ],
   prompts: [false, { option: true }],
   languages: [null, { option: true }],
   context: async ({ context, prompts, languages, locale }, use) => {
     await fakeHumanCheck(context);
     if (!prompts) await quietPrompts(context);
+    await seenGestureDemo(context);
     const english = !locale || locale.startsWith('en');
     const list = languages ?? (english ? [locale ?? 'en-US', 'pt-BR'] : null);
     if (list) await speaks(context, list);

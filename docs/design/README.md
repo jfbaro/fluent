@@ -11,7 +11,7 @@
 | 19 to 21 | Listen: its list, the wait, the meaning | `mockups/day/19-listen.png`, `20-listen-player.png`, `21-listen-meaning.png` |
 | 25 | Progress as one long page: target, time and days studied, the new-cards suggestion, Coming up, Hardest for you | `mockups/day/25-progress-whole.png` |
 | 26 | The invitation code way in, where an administrator relays codes | `mockups/day/26-invitation-code.png` |
-| 27 to 31 | The welcome (in Safari on an iPhone, and elsewhere), Your way, the guided first card on its front and back | `mockups/day/27-welcome-iphone-safari.png`, `28-welcome.png`, `29-your-way.png`, `30-first-card-tip.png`, `31-first-card-tip-back.png` |
+| 27 to 31 | The welcome (in Safari on an iPhone, and elsewhere), Your way, the gesture demonstration on the first card: the hand turning the front, and pulling the back toward Knew it | `mockups/day/27-welcome-iphone-safari.png`, `28-welcome.png`, `29-your-way.png`, `30-gesture-demo.png`, `31-gesture-demo-swipe.png` |
 | 32 to 36 | The tab bar on Study, Listen, Library, Progress and Settings | `mockups/day/32-study-tabs.png`, `33-listen-tabs.png`, `34-library-tabs.png`, `35-progress-tabs.png`, `36-settings-tabs.png` |
 | 37 | The launch image an iPhone shows while Fluent opens from the Home Screen | `mockups/day/37-launch.png` |
 
@@ -47,8 +47,10 @@ of the email screen, now titled "Sign in with email" and reached from Sign in. R
 with the sign-in options changed to relayed codes on their way to the page.
 
 Mockups 27 to 31 are the first-open screens of [0079](../decisions/0079-a-welcome-your-way-and-a-guided-first-card.md),
-drawn in Portuguese and approved on 13 December 2026. Mockups 30 and 31 also show the bottom tab bar; they give the
-tip bubble, the dimmed answers and the card around them.
+drawn in Portuguese and approved on 13 December 2026. Mockups 30 and 31 are the gesture demonstration of
+[0264](../decisions/0264-a-hand-shows-the-gestures-on-the-first-card.md), which replaced the tips: drawn from the
+real app (the render held still) after Jean chose the one-time tour and the hand as an outline in the accent blue on
+18 December 2026. The renders are in English.
 
 Mockups 32 to 36 are the tab bar of [0084](../decisions/0084-tabs-at-the-bottom.md) on each tab's first screen,
 drawn in Portuguese on the real app and approved on 13 December 2026. Renders 32 to 36 show the same screens in

@@ -130,7 +130,7 @@ test('statistics are kept while offline, uploaded when back, and reported to the
   await expect(chart).toHaveAttribute('aria-valuenow', '0');
 });
 
-test('a swipe layout change and Show tips are counted, and the layout is reported', async ({
+test('a swipe layout change and Show the gestures are counted, and the layout is reported', async ({
   learner: { page },
   admin
 }) => {
@@ -138,12 +138,12 @@ test('a swipe layout change and Show tips are counted, and the layout is reporte
   await page.locator('button.row', { hasText: 'Swipe left' }).click();
   await page.locator('dialog[open] button[role=radio]', { hasText: 'Knew it' }).click();
   await expect(page.locator('button.row', { hasText: 'Swipe left' })).toContainText('Knew it');
-  await page.getByRole('button', { name: 'Show tips' }).click();
+  await page.getByRole('button', { name: 'Show the gestures' }).click();
   await page.waitForURL((url) => url.pathname === '/');
   await uploadEverything(page);
   const report = (await admin.call('GET', '/api/v1/admin/usage?days=7')).json();
   expect(report.totals.counters['gestures.changed']).toBeGreaterThanOrEqual(1);
-  expect(report.totals.counters['tips.replayed']).toBeGreaterThanOrEqual(1);
+  expect(report.totals.counters['gestureDemo.replayed']).toBeGreaterThanOrEqual(1);
   expect(report.gestures.some((g: { value: string }) => g.value === 'knew,missed,known,hide')).toBe(true);
 });
 
@@ -216,8 +216,6 @@ test('a changed choice, how much of the plan is done and how fast taps answer ar
   await page.getByRole('radio', { name: 'Night', exact: true }).click();
   await page.getByRole('button', { name: 'Back' }).click();
   await expect.poll(() => localCount(page, 'setting.appearance')).toBe(1);
-  // Fluent's own records, such as the hints left on the card, are not choices.
-  expect(await localCount(page, 'setting.tipsLeft')).toBe(0);
 
   // Each tap, click and key counts once in tap response, where the browser can time it (Event Timing).
   if (await page.evaluate(() => PerformanceObserver.supportedEntryTypes.includes('event'))) {

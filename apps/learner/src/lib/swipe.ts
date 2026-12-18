@@ -68,6 +68,19 @@ const FLICK_MIN_PX = 44;
 const TAP_MS = 500;
 /** The closest the top of a card dragged up comes to the top of the screen, in px, so its label stays in sight */
 const TOP_GAP = 8;
+
+/** How far a card can rise before its top reaches TOP_GAP from the top of the screen, in px; read when a drag starts */
+export function headroomOf(card: HTMLElement): number {
+  return card.getBoundingClientRect().top - TOP_GAP;
+}
+
+/**
+ * Where a card dragged `travel` px up stands: with the finger at first, then slower as its top nears the top of the
+ * screen, so the label at its top never leaves it
+ */
+export function risen(travel: number, headroom: number): number {
+  return headroom <= 0 ? travel : -headroom * Math.tanh(-travel / headroom);
+}
 /** With Reduce Motion, the card fades at most this much under the finger, so it never looks frozen */
 const MAX_FADE = 0.18;
 
@@ -153,8 +166,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
    */
   function progress(): number {
     if (mode === 'fade') return Math.min(MAX_FADE, Math.abs(travel) / width);
-    if (axis === 'x' || travel >= 0 || headroom <= 0) return travel;
-    return -headroom * Math.tanh(-travel / headroom);
+    return axis === 'x' || travel >= 0 ? travel : risen(travel, headroom);
   }
 
   function paint(): void {
@@ -278,7 +290,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
       dragging = true;
       width = node.offsetWidth || innerWidth;
       reach = axis === 'x' ? width / 2 : (node.offsetHeight || innerHeight) / 2;
-      headroom = axis === 'y' ? node.getBoundingClientRect().top - TOP_GAP : 0;
+      headroom = axis === 'y' ? headroomOf(node) : 0;
       mode = opts.turn.slideMode();
       node.setPointerCapture(e.pointerId);
       node.style.willChange = mode === 'fade' ? 'opacity' : 'transform';
