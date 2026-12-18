@@ -67,7 +67,7 @@ const dictionary: Dictionary = {
   changeEmail: 'Cambiar correo',
   quickGoogle: 'Ahora es más rápido entrar con Google.',
   slowCode: 'Tu código puede tardar unos minutos. Es válido durante 10 minutos desde que lo enviamos.',
-  codeMinutes: 'Espera unos {n} min.',
+  codeMinutes: 'Espera unos {n} min.',
   codeArrival: 'Llegará sobre las {time}.',
   codeWaiting: 'Tu código está en camino.',
   libraryResumes: 'La descarga de la biblioteca se reanudará sobre las {time}. Puedes seguir estudiando.',

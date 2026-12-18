@@ -67,7 +67,7 @@ export const en = {
   changeEmail: 'Change email',
   quickGoogle: 'Google is the quickest way to sign in right now.',
   slowCode: 'Your code may take a few minutes. It works for 10 minutes from the time we send it.',
-  codeMinutes: 'Allow about {n} min.',
+  codeMinutes: 'Allow about {n} min.',
   codeArrival: 'Expected around {time}.',
   codeWaiting: 'Your code is on its way.',
   libraryResumes: 'Your library download will resume around {time}. You can keep studying.',

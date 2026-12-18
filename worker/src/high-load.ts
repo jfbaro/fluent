@@ -14,7 +14,7 @@ export function backgroundLoad(env: Env, ctx: ExecutionContext) {
   const last = recent.get(env);
   if (last && last.until > now) return last.active;
   recent.set(env, { active: false, until: now + 5000 });
-  ctx.waitUntil(currentLoad(env, now).catch(() => undefined));
+  ctx.waitUntil?.(currentLoad(env, now).catch(() => undefined));
   return last?.active ?? false;
 }
 
