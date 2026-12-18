@@ -1,41 +1,45 @@
-/**
- * What a shared link to Fluent shows (decision 0047): the title, description and image that WhatsApp, LinkedIn,
- * Facebook, iMessage, Telegram, Slack, Discord, X and the rest read from the learner page, and the robots.txt that
- * lets every one of them read it. In English only: link previews read it, the app never shows it.
- *
- * Addresses in a preview must be absolute, and the release does not know where it will be served, so the tags carry
- * ORIGIN_PLACEHOLDER and the Worker writes the request's origin in its place (worker/src/publication.ts).
- */
+/** Shared link previews (0047, 0211). The Worker supplies the public origin and selects one language. */
+import { sharePath } from '../../packages/shared/src/link-preview.ts';
+import { preview as en } from '../../apps/learner/src/lib/strings.ts';
+import { preview as pt } from '../../apps/learner/src/lib/strings-pt-br.ts';
+import { preview as es } from '../../apps/learner/src/lib/strings-es.ts';
+import { preview as fr } from '../../apps/learner/src/lib/strings-fr.ts';
 
 export const ORIGIN_PLACEHOLDER = '__FLUENT_ORIGIN__';
 
-export const LINK_PREVIEW = {
-  title: 'Fluent: for English that’s already good',
-  description:
-    '2,700 idioms and expressions that native speakers use without thinking, each with its meaning, a real ' +
-    'example and audio. Spaced repetition brings them back just before you forget.',
-  image: {
-    /** Rendered from the real study card by npm run render:link-preview */
-    source: 'apps/learner/src/assets/link-preview.png',
-    width: 1200,
-    height: 630,
-    type: 'image/png',
-    alt: 'A Fluent study card for “in the same breath”, with its pronunciation and the Missed it and Knew it buttons.'
-  }
+function preview(copy, locale) {
+  return {
+    ...copy,
+    locale,
+    image: {
+      source: `apps/learner/src/assets/link-preview.${locale}.png`,
+      width: 1200,
+      height: 630,
+      type: 'image/png',
+      alt: `Fluent. ${copy.headline} ${copy.audience}`
+    }
+  };
+}
+
+export const LINK_PREVIEWS = {
+  en: preview(en, 'en_US'),
+  'pt-BR': preview(pt, 'pt_BR'),
+  es: preview(es, 'es_ES'),
+  fr: preview(fr, 'fr_FR')
 };
 
 const escape = (text) =>
   text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** The head tags of the learner page; imagePath is the image's content-addressed path, such as /assets/x.png */
-export function linkPreviewTags(imagePath) {
-  const { title, description, image } = LINK_PREVIEW;
+export function linkPreviewTags(language, imagePath) {
+  const { title, description, locale, image } = LINK_PREVIEWS[language];
   const tags = [
     ['name', 'description', description],
     ['property', 'og:type', 'website'],
     ['property', 'og:site_name', 'Fluent'],
-    ['property', 'og:locale', 'en_US'],
-    ['property', 'og:url', `${ORIGIN_PLACEHOLDER}/`],
+    ['property', 'og:locale', locale],
+    ['property', 'og:url', `${ORIGIN_PLACEHOLDER}${sharePath(language)}`],
     ['property', 'og:title', title],
     ['property', 'og:description', description],
     ['property', 'og:image', `${ORIGIN_PLACEHOLDER}${imagePath}`],

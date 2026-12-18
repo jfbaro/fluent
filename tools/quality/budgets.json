@@ -50,7 +50,7 @@
       "kb": 5200
     },
     "link preview image": {
-      "files": "apps/learner/src/assets/link-preview.png",
+      "files": "apps/learner/src/assets/link-preview.*.png",
       "kb": 60
     }
   }

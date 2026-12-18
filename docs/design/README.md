@@ -85,10 +85,10 @@ Day and Night into `rendered/day/` and `rendered/night/`, with two overviews and
 which puts each mockup beside its Day and Night render. Look at the comparison sheets when reviewing a visual
 change. The renders use Inter; an iPhone shows the same layout in SF Pro.
 
-`npm run render:link-preview` (local Worker running) draws the image other apps show when someone shares Fluent's
-address: the study card for "in the same breath", front face, on the accent colour
-([0047](../decisions/0047-link-previews.md)). Run it again after a change to the study card's look and commit
-`apps/learner/src/assets/link-preview.png`.
+`npm run render:link-preview` draws four versions of the shared image from Fluent’s mark, colours, type and
+localized copy ([0211](../decisions/0211-share-fluent.md)). The image names the level and who it is for,
+even in a chat that hides the description. Run it after a change to this copy or the design and commit the
+four `apps/learner/src/assets/link-preview.*.png` files. No local server or account is needed.
 
 ## Typography
 

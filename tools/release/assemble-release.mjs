@@ -3,7 +3,7 @@
  * Assembles one learner release from the Vite output and the content shards:
  *  - copies icons and screenshots and writes the install manifest under content-addressed names (screenshots,
  *    decision 0091, are for Android's install sheet; phones never download them for the app),
- *  - adds the link preview image and its head tags (link-preview.mjs); phones never download the image,
+ *  - adds the preview images and tags (link-preview.mjs). Phones never download those images,
  *  - adds the iPhone launch images with their media queries (decision 0087); read by iOS when Fluent is added to
  *    the Home Screen, never downloaded by the app,
  *  - writes the release inventory (releases/manifest.<sha>.json) listing every object with its SHA-256,
@@ -18,7 +18,8 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { INSTALL_SCREENSHOTS, INSTALL_SCREENSHOT_SIZE } from '../design/install-screenshots.mjs';
 import { LAUNCH_SCREENS, LAUNCH_THEMES, launchFile, launchMedia } from '../design/launch-screens.mjs';
-import { LINK_PREVIEW, ROBOTS_TXT, linkPreviewTags } from './link-preview.mjs';
+import { previewBlock } from '../../packages/shared/src/link-preview.ts';
+import { LINK_PREVIEWS, ROBOTS_TXT, linkPreviewTags } from './link-preview.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const LEARNER = join(root, 'build/learner');
@@ -123,7 +124,7 @@ const install = {
   id: '/',
   name: 'Fluent',
   short_name: 'Fluent',
-  description: LINK_PREVIEW.description,
+  description: LINK_PREVIEWS.en.description,
   start_url: '/',
   scope: '/',
   display: 'standalone',
@@ -143,7 +144,10 @@ const install = {
 const installBytes = Buffer.from(JSON.stringify(install));
 const installUrl = addObject(`assets/install.${sha(installBytes).slice(0, 16)}.webmanifest`, installBytes).url;
 // Read by link previews on other services, never by the app, so phones do not download it (decision 0047).
-const previewUrl = addFile(join(root, LINK_PREVIEW.image.source), { forPhones: false });
+const previews = Object.entries(LINK_PREVIEWS).map(([language, preview]) => {
+  const url = addFile(join(root, preview.image.source), { forPhones: false });
+  return previewBlock(language, linkPreviewTags(language, url));
+});
 // What an iPhone shows while Fluent opens from the Home Screen (decision 0087); iOS keeps its own copy.
 const launchImages = LAUNCH_SCREENS.flatMap((screen) =>
   Object.keys(LAUNCH_THEMES).map((theme) => ({
@@ -155,6 +159,8 @@ const launchImages = LAUNCH_SCREENS.flatMap((screen) =>
 // 3. Content shards (text is required offline; the audio index is required, clips are optional; Listen's indexes
 //    are optional and load only when Listen opens)
 const contentIndex = JSON.parse(readFileSync(join(CONTENT, 'content-index.json'), 'utf8'));
+// The link titles promise more than 3,000 words and expressions (0211).
+if (!(contentIndex.cards > 3000)) throw new Error('Review the catalog count in the share titles before publishing');
 const content = { locales: {} };
 const listenNames = new Map(Object.entries(contentIndex.listen?.locales ?? {}).map(([locale, name]) => [name, locale]));
 if (contentIndex.listen) content.listen = { voice: contentIndex.listen.voice, locales: {} };
@@ -211,10 +217,7 @@ let html = readFileSync(join(LEARNER, 'index.html'), 'utf8');
 html = html
   .replace('__FLUENT_RELEASE_MANIFEST_SHA256__', manifestSha)
   .replace('__FLUENT_RELEASE_MANIFEST__', `/${manifestKey}`)
-  .replace(
-    '</head>',
-    () => [...headLinks, ...linkPreviewTags(previewUrl)].map((tag) => `  ${tag}\n  `).join('') + '</head>'
-  );
+  .replace('</head>', () => [...headLinks, ...previews].map((tag) => `  ${tag}\n  `).join('') + '</head>');
 if (!html.includes('__FLUENT_PUBLICATION__')) throw new Error('HTML template lost its publication placeholder');
 const htmlBytes = Buffer.from(html);
 const htmlKey = `html/learner.${sha(htmlBytes).slice(0, 32)}.html`;

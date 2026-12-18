@@ -8,7 +8,7 @@
  * "verification code" in its subject, preview and text, and its only code is one run of six digits, also in the
  * HTML, where letter-spacing alone spaces them out.
  */
-import { INTERFACE_LANGUAGES, type InterfaceLanguage } from '@fluent/shared/api';
+import type { InterfaceLanguage } from '@fluent/shared/api';
 import type { Env } from './env.ts';
 
 interface SignInCopy {
@@ -60,22 +60,7 @@ const SIGN_IN: Record<InterfaceLanguage, SignInCopy> = {
   }
 };
 
-/**
- * The email's language: the one the sign-in screen sent, else the browser's first supported language
- * (Accept-Language), else English.
- */
-export function emailLanguage(requested: unknown, acceptLanguage: string | null): InterfaceLanguage {
-  if (typeof requested === 'string' && (INTERFACE_LANGUAGES as readonly string[]).includes(requested))
-    return requested as InterfaceLanguage;
-  for (const part of (acceptLanguage ?? '').split(',')) {
-    const tag = part.split(';')[0]!.trim().toLowerCase();
-    if (tag.startsWith('pt')) return 'pt-BR';
-    if (tag.startsWith('es')) return 'es';
-    if (tag.startsWith('fr')) return 'fr';
-    if (tag.startsWith('en')) return 'en';
-  }
-  return 'en';
-}
+export { requestLanguage as emailLanguage } from './request-language.ts';
 
 /** Top-level names kept for examples and tests (RFC 2606 and 6761): no mail server answers for them */
 const RESERVED_TOP = new Set(['example', 'invalid', 'localhost', 'test']);

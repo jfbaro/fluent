@@ -6,8 +6,8 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { BASE, finishSession, localCount, runFromAfternoon, wait } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
-const ADDRESS = `${BASE}/`;
-const LINE = 'I’ve been using Fluent to polish my English. I think you’d like it.';
+const ADDRESS = `${BASE}/?lang=en`;
+const LINE = 'I think you’d like Fluent.';
 const invitation = (page: Page) => page.locator('.offer', { hasText: 'Enjoying Fluent?' });
 
 interface Recorded {
@@ -124,7 +124,7 @@ test.describe('Settings', () => {
     await page.getByRole('button', { name: 'Share Fluent' }).click();
     await expect
       .poll(async () => (await recorded(page)).shared)
-      .toEqual([{ title: 'Fluent', text: LINE, url: 'https://fluent.barolab.dev/' }]);
+      .toEqual([{ title: 'Fluent', text: LINE, url: 'https://fluent.barolab.dev/?lang=en' }]);
   });
 
   test(
@@ -220,3 +220,22 @@ test.describe('invitation after a strong day', () => {
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('fluent.prompts')!).shareInvited)).toBeUndefined();
   });
 });
+
+test(
+  'sharing offline uses the browser language even from an English screen (R230)',
+  { tag: '@regression' },
+  async ({ context, learner: { page } }) => {
+    await fakePhone(context, true);
+    await page.goto('/settings');
+    const share = page.getByRole('button', { name: 'Share Fluent' });
+    await expect(share).toBeVisible();
+    await page.evaluate(() =>
+      Object.defineProperty(navigator, 'languages', { configurable: true, value: ['de-DE', 'pt-PT', 'en'] })
+    );
+    await context.setOffline(true);
+    await share.click();
+    await expect
+      .poll(async () => (await recorded(page)).shared)
+      .toEqual([{ title: 'Fluent', text: 'Acho que você vai gostar do Fluent.', url: `${BASE}/?lang=pt-BR` }]);
+  }
+);

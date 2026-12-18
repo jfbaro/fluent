@@ -55,8 +55,8 @@ describe('sending the link', () => {
     expect(await sendLink(DATA, blocked)).toBe('failed');
   });
 
-  it('shares the address it is given, with a closing slash', () => {
-    expect(fluentAddress('https://fluent.barolab.dev')).toBe('https://fluent.barolab.dev/');
+  it('shares the address it is given, with the preview language', () => {
+    expect(fluentAddress('pt-BR', 'https://fluent.barolab.dev')).toBe('https://fluent.barolab.dev/?lang=pt-BR');
   });
 
   it('shares the address the page names, not the one it was opened from (0123)', () => {
@@ -64,7 +64,7 @@ describe('sending the link', () => {
     vi.stubGlobal('document', {
       querySelector: () => ({ getAttribute: () => 'https://fluent.barolab.dev/' })
     });
-    expect(fluentAddress()).toBe('https://fluent.barolab.dev/');
+    expect(fluentAddress('fr')).toBe('https://fluent.barolab.dev/?lang=fr');
     vi.unstubAllGlobals();
   });
 });
@@ -83,12 +83,23 @@ describe('sharing Fluent', () => {
     expect(notes).toEqual(['linkCopied']);
   });
 
+  it('keeps the preview language when the phone can only copy a link', async () => {
+    const phone = target({});
+    vi.stubGlobal('navigator', { ...phone, languages: ['ja', 'es-MX', 'fr'] });
+    expect(await shareFluent('settings', vi.fn())).toBe('copied');
+    expect(phone.copied).toEqual(['https://fluent.example/?lang=es']);
+  });
+
   it('says nothing more after the share sheet', async () => {
     const share = vi.fn(async () => undefined);
     vi.stubGlobal('navigator', target({ share }));
     const notes: string[] = [];
     expect(await shareFluent('invitation', (m) => notes.push(m))).toBe('sent');
-    expect(share).toHaveBeenCalledWith({ title: 'appName', text: 'shareMessage', url: 'https://fluent.example/' });
+    expect(share).toHaveBeenCalledWith({
+      title: 'appName',
+      text: 'I think you’d like Fluent.',
+      url: 'https://fluent.example/?lang=en'
+    });
     expect(counted).toEqual(['share.invitation', 'share.sent']);
     expect(notes).toEqual([]);
   });
@@ -97,6 +108,6 @@ describe('sharing Fluent', () => {
     vi.stubGlobal('navigator', {});
     const notes: string[] = [];
     expect(await shareFluent('settings', (m) => notes.push(m))).toBe('failed');
-    expect(notes).toEqual(['shareFailed {"url":"https://fluent.example/"}']);
+    expect(notes).toEqual(['shareFailed {"url":"https://fluent.example/?lang=en"}']);
   });
 });

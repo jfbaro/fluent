@@ -338,11 +338,13 @@ Copy key button and QR code
   gestures, audio, screens, choices changed in Settings, how far the day's plan got, Listen use, speed, tap response
   and error counts, stored on the phone while offline and uploaded about once every 24 hours. Never which card, card text, notes or answers. Settings › Account & data switches them off.
 
-## Link previews ([0047](../decisions/0047-link-previews.md))
+## Link previews ([0211](../decisions/0211-share-fluent.md))
 
-A link to Fluent pasted into WhatsApp, LinkedIn, iMessage, Telegram, Slack, Discord, X or any other app that builds
-previews shows a title, a one-line description and a close-up of a real study card. The image is a small PNG that
-phones never download. Search engines can read the page but do not list it.
+The image offers advanced English practice to people who already speak it well. The title gives the size of
+the catalog and the description explains the practice. Both Share Fluent actions use the browser’s language
+for the invitation and preview, including when copying the address offline. A pasted bare address follows
+the preview request’s preferred language. English is the fallback. The link never changes the reader’s settings.
+The four PNGs stay outside phone downloads. Search engines can read the page but do not list it.
 
 ## Admin console
 

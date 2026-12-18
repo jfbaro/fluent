@@ -1,11 +1,14 @@
 /**
  * Share Fluent (docs/decisions/0044-share-fluent.md).
  *
- * Opens the phone's own share sheet with one line in the learner's interface language and Fluent's address, so
+ * Opens the phone's own share sheet with one line in the browser’s language and Fluent's address, so
  * the learner picks WhatsApp, Messages or any other app and one or several friends there. Where the phone has no
  * share sheet, the address is copied instead. Fluent's server takes no part: the phone hands the link to the app
  * the learner picks, and only daily counts of these taps are kept (usage statistics).
  */
+import { sharePath } from '@fluent/shared/link-preview';
+import { interfaceFor, type InterfaceLanguage } from './interface-language.ts';
+import { shareMessages } from './strings.ts';
 import { fluentOrigin } from './address.ts';
 import { t } from './i18n.svelte.ts';
 import { usage } from './usage.ts';
@@ -22,8 +25,8 @@ export interface ShareTarget {
 }
 
 /** Fluent's address as the page names it (decision 0123), so a friend lands at the address Fluent is known by */
-export function fluentAddress(origin = fluentOrigin()): string {
-  return `${origin}/`;
+export function fluentAddress(language: InterfaceLanguage, origin = fluentOrigin()): string {
+  return `${origin}${sharePath(language)}`;
 }
 
 /**
@@ -57,9 +60,10 @@ export async function sendLink(
  * or could not be handed over (then it shows the address itself, to copy by hand).
  */
 export async function shareFluent(source: ShareSource, notify: (message: string) => void): Promise<ShareOutcome> {
-  const url = fluentAddress();
+  const language = interfaceFor(navigator.languages?.length ? navigator.languages : [navigator.language || 'en']);
+  const url = fluentAddress(language);
   usage.count(`share.${source}`);
-  const outcome = await sendLink({ title: t('appName'), text: t('shareMessage'), url });
+  const outcome = await sendLink({ title: t('appName'), text: shareMessages[language], url });
   usage.count(`share.${outcome}`);
   if (outcome === 'copied') notify(t('linkCopied'));
   else if (outcome === 'failed') notify(t('shareFailed', { url }));
