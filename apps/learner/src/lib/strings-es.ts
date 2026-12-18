@@ -334,6 +334,11 @@ const dictionary: Dictionary = {
   learning: 'Aprendizaje',
   appearanceLanguage: 'Apariencia e idioma',
   interfaceLanguage: 'Idioma de la app',
+  movedTitle: 'Fluent ha cambiado de dirección',
+  movedBody:
+    'Guarda tu progreso aquí o haz una copia de seguridad. Luego inicia sesión con la misma cuenta en la nueva dirección. Conserva esta copia hasta comprobar tu progreso.',
+  movedSignIn: 'Inicia sesión en la nueva dirección. Si ya usas Fluent, elige la misma cuenta.',
+  openAddress: 'Abrir nueva dirección',
   accountData: 'Cuenta y datos',
   editInitials: 'Editar iniciales',
   initialsHint:

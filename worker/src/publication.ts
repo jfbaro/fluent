@@ -82,7 +82,11 @@ export async function serveLearnerHtml(request: Request, env: Env): Promise<Resp
   const named = publicOrigin(env);
   const url = new URL(request.url);
   const language = requestLanguage(url.searchParams.get('lang'), request.headers.get('Accept-Language'));
-  const etag = `"g${pub.generation}-${language}-${pub.html_sha256.slice(0, 16)}${named ? `-${await addressTag(named)}` : ''}"`;
+  // A moved release still serves the full app on its original origin (0225).
+  const moved =
+    (url.origin === 'https://fluent.jfbaro.workers.dev' && named === 'https://fluent.barolab.dev') ||
+    (url.origin === 'https://fluent-staging.jfbaro.workers.dev' && named === 'https://staging.fluent.barolab.dev');
+  const etag = `"g${pub.generation}-${language}-${pub.html_sha256.slice(0, 16)}${named ? `-${await addressTag(named)}` : ''}${moved ? '-moved' : ''}"`;
   const headers = {
     'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'no-cache, max-age=0, must-revalidate',
@@ -98,6 +102,7 @@ export async function serveLearnerHtml(request: Request, env: Env): Promise<Resp
   const origin = inAttribute(named ?? url.origin);
   const html = selectPreview(await obj.text(), language)
     .replace(PLACEHOLDER, String(pub.generation))
+    .replace('__FLUENT_MOVED__', moved ? origin : '')
     .replace(ORIGIN_PLACEHOLDER, () => origin);
   return new Response(request.method === 'HEAD' ? null : html, { status: 200, headers });
 }

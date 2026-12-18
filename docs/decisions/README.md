@@ -183,6 +183,7 @@ record that names the one it supersedes.
 | [0210](0210-sign-in-keyboard.md) | Keep sign-in fields above the keyboard | Accepted |
 | [0122](0122-fluent-is-open-source.md) | Fluent's code is open source under the MIT license (not the catalog, audio, name or icon); Support Fluent and the end of Settings say so, with the GitHub link | Accepted |
 | [0202](0202-dependency-licences.md) | Check every dependency, including other platforms | Accepted |
+| [0225](0225-moved-release.md) | Offer the new address after a safe launch on the old one | Accepted, amends 0123 |
 | [0123](0123-fluent-has-its-own-address-and-the-old-one-stays.md) | Fluent has its own address (`fluent.barolab.dev`, staging `staging.fluent.barolab.dev`) added to the same Workers; the `workers.dev` addresses keep serving, never redirected, so installed phones keep updating; links the app shares name the new address; a learner moves by backup, or by sign-in once progress sync ships | Accepted |
 | [0124](0124-open-the-mailbox-from-the-code-screen.md) | Open the mailbox from the code screen | Superseded by 0221 |
 | [0221](0221-code-screen.md) | Stay on the code screen for every provider | Accepted |

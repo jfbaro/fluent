@@ -328,6 +328,13 @@ app, for as long as any phone uses it. Never turn `workers.dev` off and never re
 from it stays on its last release for good (its service worker refuses a redirected page and `/sw.js`). Setup always
 writes `"workers_dev": true`, and `npm run deploy` refuses a configuration that does not.
 
+The moved release (0225) offers the matching public address after the first screen.
+At the staging release step, open an old install online and offline. Check Save now,
+a file backup, sign-in at the new address and the restored history. Keep the old
+install and both callbacks until verified. The `install.oldAddress` count covers
+only shared displays. To withdraw the offer, publish a new generation without
+the marker, keeping all data readers. Never remove a domain in use.
+
 Production is `https://fluent.barolab.dev`, staging `https://staging.fluent.barolab.dev`. Both are Cloudflare Custom
 Domains, free, with a certificate Cloudflare issues for the name (staging's two-level name included). Do staging first.
 
