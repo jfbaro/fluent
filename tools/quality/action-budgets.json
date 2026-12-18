@@ -3,7 +3,7 @@
     "observed": {
       "rowsRead": 237,
       "rowsWritten": 53,
-      "r2Reads": 60,
+      "r2Reads": 61,
       "r2Writes": 0,
       "requests": 68,
       "cpuMs": 722
@@ -11,7 +11,7 @@
     "limit": {
       "rowsRead": 240,
       "rowsWritten": 53,
-      "r2Reads": 60,
+      "r2Reads": 61,
       "r2Writes": 0,
       "requests": 69,
       "cpuMs": 1795
