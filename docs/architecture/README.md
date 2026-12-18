@@ -350,3 +350,17 @@ flowchart LR
   Labels --> Share[One share per label] --> Bars[Usage bars]
   Records[Original daily summaries] --> Export[JSON export]
 ```
+
+## AS-IS checkpoint reader (0233)
+
+```mermaid
+flowchart LR
+  Save[Finished save] -->|No work pending| Build[Choose confirmed changes to retain]
+  Build -->|Positions and cursors only| Sync[Progress sync]
+  Sync -->|Checkpoint pages| Merge[Existing account merge]
+  Merge -->|Final page committed| Cursor[Resume newer batches]
+  Merge -->|Interrupted| Retry[Read again]
+```
+
+Ordinary batches use format 1. The phone advertises format 2 for checkpoints.
+See [0233](../decisions/0233-phone-checkpoints.md).

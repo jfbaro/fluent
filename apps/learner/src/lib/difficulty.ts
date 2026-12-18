@@ -8,8 +8,7 @@
  */
 import type { ReviewRecord } from './db.ts';
 
-/** Rated days sampled per card */
-const SAMPLE_DAYS = 5;
+import { SAMPLE_DAYS } from '@fluent/shared/study-limits';
 
 /** A rating that counts: the three grades a rating can save (1 missed, 3 and 4 recalled) */
 export type Rating = Pick<ReviewRecord, 'cardId' | 'grade' | 'at' | 'day'> & { id?: number };

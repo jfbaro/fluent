@@ -10,6 +10,8 @@
  * This module is on the way to the first card, so it stays small: sending, merging and their checks load later
  * (progress-sync.ts).
  */
+import { keyOf, later } from '@fluent/shared/progress-order';
+export { keyOf, later };
 import { TOPICS } from '@fluent/shared/catalog';
 import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
 import type {
@@ -76,23 +78,6 @@ export function latestRating<T extends { at: number }>(ratings: readonly T[]): T
   let last: T | undefined;
   for (const r of ratings) if (!last || r.at > last.at) last = r;
   return last;
-}
-
-/** Where a change waits in the meta store, after PENDING: one place per thing it changes */
-export function keyOf(change: ProgressChange): string {
-  switch (change.k) {
-    case 'review':
-    case 'undo':
-      return `${change.k}:${change.card}@${change.at}`;
-    case 'hide':
-      return `hide:${change.card}`;
-    case 'personal':
-      return `personal:${change.id}`;
-    case 'snapshot':
-      return `snapshot:${change.day}`;
-    case 'setting':
-      return `setting:${change.key}`;
-  }
 }
 
 /** Queues changes in a transaction that has the meta store */
@@ -167,11 +152,6 @@ function isDefaultSetting(key: SyncedSetting, value: unknown): boolean {
  */
 export function settingAt(key: SyncedSetting, value: unknown, times: SettingTimes | undefined): number {
   return times?.[key] ?? (isDefaultSetting(key, value) ? -Infinity : LEGACY_AT);
-}
-
-/** Of two changes to the same thing, the one every phone keeps: the later, and on a tie the larger as JSON (0115) */
-export function later<T extends { at: number }>(a: T, b: T): T {
-  return b.at > a.at || (b.at === a.at && JSON.stringify(b) > JSON.stringify(a)) ? b : a;
 }
 
 /**

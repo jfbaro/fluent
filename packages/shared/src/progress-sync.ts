@@ -11,7 +11,8 @@ import { TOPICS, type Topic } from './catalog.ts';
 import type { SyncedSetting, SyncedSettings } from './synced-settings.ts';
 
 /** Version of the change format inside a batch. A phone stops at a batch with a newer one until it is updated. */
-export const PROGRESS_FORMAT = 1;
+export const BATCH_FORMAT = 1;
+export const PROGRESS_FORMAT = 2;
 
 export const PROGRESS_LIMITS = {
   /** Changes in one batch */
@@ -145,7 +146,25 @@ export interface ProgressBatch {
   changes: ProgressChange[];
 }
 
+interface CheckpointRange {
+  base: number;
+  upTo: number;
+  id: string;
+  since: number;
+}
+
+export interface CheckpointSource extends CheckpointRange {
+  changes: ProgressChange[];
+}
+
+export interface Checkpoint extends CheckpointRange {
+  keep: number[];
+}
+
 export interface ProgressSyncRequest {
+  format?: number;
+  page?: { upTo: number; after: string };
+  checkpoint?: Checkpoint;
   /** The account the phone's database belongs to; refused when it is not the session's (409) */
   accountId: string;
   /** The number of the last batch this phone has from the server, 0 at first */
@@ -167,6 +186,9 @@ export interface PulledBatch {
 }
 
 export interface ProgressSyncResponse {
+  source?: CheckpointSource;
+  folded?: boolean;
+  page?: ProgressSyncRequest['page'];
   /** The number each sent batch has on the server, also for a batch it already had */
   stored: { id: string; seq: number }[];
   /** Batches after the cursor, oldest first, without the ones this request sent */
