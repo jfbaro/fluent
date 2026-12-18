@@ -34,7 +34,7 @@ Reading the code (main `08deb94`) found five gaps:
    (`inventory()` in the service worker). After a release that changes a Listen index, Listen cannot open that index
    offline. If another release arrives before Listen is opened with a network, the old index leaves the kept
    releases, and the cleanup deletes the Portuguese and Spanish meanings and the narration lines. Two browser tests
-   show both in Chrome (R290, R291; see the second check below).
+   show both in Chrome (R290, R295; see the second check below).
 5. Until [PR 197](https://github.com/jfbaro/fluent/pull/197) merges (R250), the browser's own HTTP cache keeps a
    second copy of every recording, which the service worker can neither see nor delete.
 
@@ -155,7 +155,7 @@ What could go wrong:
 
 | Case | Result |
 | --- | --- |
-| A Listen index changed by a release, then another release, Listen not opened with a network between | **Wrong.** The cleanup deletes narration recordings the newest release still uses (R291) |
+| A Listen index changed by a release, then another release, Listen not opened with a network between | **Wrong.** The cleanup deletes narration recordings the newest release still uses (R295) |
 | Listen opened with no network after a release that changed its index | **Wrong.** "Your list needs the internet" although the recordings are on the phone (R290) |
 | An update check that starts while a long cleanup runs | **Risk, found by reading.** The check can find a file already there that the cleanup deletes a moment later; that release then needs the network at its first launch. It needs a release published during a long cleanup that reuses files from a release older than the one before, such as a Republish |
 | A kept release whose lists cannot be read | Safe: the cleanup stops and deletes nothing |
@@ -163,7 +163,7 @@ What could go wrong:
 | Several tabs or windows | Safe: a page that is open keeps its release; a closed one keeps it for 24 hours |
 | The phone's clock changes | Safe: only the 24-hour rule reads it; a wrong clock keeps more, and open pages are always kept |
 | A full phone | Safe: the cleanup only deletes; a refused write stops a download, not the cleanup |
-| The learner's database | Safe: the cleanup never opens it; R291 also checks that the history is unchanged |
+| The learner's database | Safe: the cleanup never opens it; R295 also checks that the history is unchanged |
 
 Where a phone could keep an old list:
 
@@ -179,7 +179,7 @@ Where a phone could keep an old list:
 
 Fixes proposed, each needing the owner's go:
 
-1. **R290 and R291.** When a release is staged, also download the Listen indexes of the languages whose index the
+1. **R290 and R295.** When a release is staged, also download the Listen indexes of the languages whose index the
    phone holds for the active release. Prototyped on 18 December: both tests fail without it and pass with it in
    Chrome. A later cleanup can also keep every file named by a Listen index on the phone until a newer index of that
    language is there.
