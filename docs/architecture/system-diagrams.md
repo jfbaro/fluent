@@ -9,6 +9,11 @@ flowchart LR
   SW -->|Background updates and audio| Worker
   Learner -->|Account sync, invitations and usage| Worker
   Learner -->|After a complete save| Checkpoint[Format 2 checkpoint builder and reader]
+  Checkpoint -->|Confirmed positions| Worker
+  Worker -->|Private progress sync| Store[(SQLite Durable Object per learner)]
+  Store -->|Verify checkpoint in one transaction| Fold[Replace covered batches older than 35 days]
+  D1 -->|Copy then retain for 30 days| Store
+  Cron[Reminder cron] -->|Migrate dormant accounts and purge removed stores| Worker
   Worker --> D1[(D1)]
   Worker --> R2[(Immutable objects)]
   Worker --> Google[Google sign-in]
@@ -36,8 +41,7 @@ See [0150](../decisions/0150-issue-attempts.md) and [invitations](invitations.md
 
 ```mermaid
 flowchart LR
-  Checkpoint[Phone checkpoint] -.-> Store[Per-account SQLite verification and cleanup]
-  Store -.-> Sessions[Sign-in sessions]
+  Store[Per-account store] -.-> Sessions[Sign-in sessions]
   Cron[Reminder cron] -.-> Retention[Usage and report cleanup]
   Health[Admin Health] -.-> Alerts[Owner notifications]
 ```

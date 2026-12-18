@@ -1,3 +1,4 @@
+import { learnerStores } from './learner-store.mjs';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -70,6 +71,12 @@ export async function withWorker(run) {
           : new Response(null, { status: 404 })
     }
   };
+  env.LEARNERS = learnerStores({
+    ...env,
+    get DB() {
+      return active?.DB ?? DB;
+    }
+  });
   async function handle(req, res) {
     if ('http://' + req.headers.host !== origin || !active) {
       res.writeHead(400).end();
@@ -126,6 +133,7 @@ export async function withWorker(run) {
     await run({ measure, origin, DB, env, workerRequests: () => workerRequests });
     return results;
   } finally {
+    env.LEARNERS.close();
     server.close();
     server.closeAllConnections();
     await local.dispose();

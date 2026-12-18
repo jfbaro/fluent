@@ -50,6 +50,7 @@ import { publishBuild } from './publish.mjs';
 import { sitePublisher } from './publisher.mjs';
 import { checkoutCommit, productionProblems, requireFullRun } from './release-gate.mjs';
 import { RESEND_KEY_FILE, resendKey, senderProblem } from './resend-setup.mjs';
+import { bindLearnerStore } from './learner-config.mjs';
 import { siteOf } from './sites.mjs';
 import { newVapidKeys, REMINDER_CRON } from './vapid.mjs';
 
@@ -197,6 +198,7 @@ const wranglerConfig = {
   ],
   observability: { enabled: true, head_sampling_rate: 0.1 }
 };
+bindLearnerStore(wranglerConfig);
 writeFileSync(config, JSON.stringify(wranglerConfig, null, 2));
 
 wrangler(['d1', 'migrations', 'apply', 'DB', '--remote', '--config', config]);

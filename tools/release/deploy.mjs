@@ -33,6 +33,7 @@ import { publishBuild } from './publish.mjs';
 import { sitePublisher } from './publisher.mjs';
 import { checkoutCommit, productionProblems, requireFullRun } from './release-gate.mjs';
 import { readSiteFiles, siteFilesDigest } from './site-files.mjs';
+import { bindLearnerStore } from './learner-config.mjs';
 import { siteOf } from './sites.mjs';
 import { newVapidKeys, REMINDER_CRON } from './vapid.mjs';
 
@@ -84,6 +85,7 @@ if (lost) {
 }
 wranglerConfig.vars = { ...wranglerConfig.vars, VAPID_PUBLIC_KEY: deployment.vapidPublicKey };
 wranglerConfig.triggers = { crons: [REMINDER_CRON] };
+bindLearnerStore(wranglerConfig);
 writeFileSync(config, JSON.stringify(wranglerConfig, null, 2));
 
 // Staging tests a release only if it runs like production (decision 0077). Staging stops while it lacks something

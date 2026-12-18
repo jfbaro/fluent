@@ -8,6 +8,8 @@
  */
 import {
   BATCH_FORMAT,
+  PROGRESS_FORMAT,
+  type ProgressSyncRequest,
   PROGRESS_LIMITS,
   parseBatch,
   type ProgressBatch,
@@ -16,23 +18,18 @@ import {
 import { DAY_MS } from '@fluent/shared/time';
 import type { Env } from './env.ts';
 import { requireUser } from './auth.ts';
-import { exceededLimit } from './protection.ts';
-import { HttpError, readJson } from './http.ts';
-
-interface StoredRow {
-  id: string;
-  seq: number;
-  v: number;
-  changes: string;
-}
+import { sendToStore } from './store-client.ts';
+import { acceptCheckpoint, checkpointHead, offer, readCheckpoint } from './checkpoint.ts';
+import { HttpError, json, readJson } from './http.ts';
 
 export async function syncProgress(request: Request, env: Env, now = Date.now()): Promise<Response> {
   const user = await requireUser(request, env);
-  const body = await readJson<{ accountId?: unknown; cursor?: unknown; cursorId?: unknown; push?: unknown }>(
-    request,
-    PROGRESS_LIMITS.requestBytes
-  );
-  if (body.accountId !== user.id)
+  return sendToStore(env, user.id, 'sync', request, now);
+}
+
+export async function progressRequest(request: Request, userId: string) {
+  const body = await readJson<ProgressSyncRequest>(request, PROGRESS_LIMITS.requestBytes);
+  if (body.accountId !== userId)
     throw new HttpError(409, 'ACCOUNT_MISMATCH', 'This progress belongs to another account.');
   const cursor = body.cursor;
   if (typeof cursor !== 'number' || !Number.isSafeInteger(cursor) || cursor < 0)
@@ -50,79 +47,77 @@ export async function syncProgress(request: Request, env: Env, now = Date.now())
   }
   if (new Set(push.map((b) => b.id)).size !== push.length) throw new HttpError(400, 'INVALID_BATCH');
 
-  if (push.length) {
-    const limited = await exceededLimit(
-      env,
-      [{ bucket: `progress:${user.id}`, max: PROGRESS_LIMITS.pushesPerDay, windowMs: DAY_MS }],
-      now
-    );
-    if (limited) throw new HttpError(429, 'RATE_LIMITED', 'Too many uploads today.', limited.retryAfter);
-  }
-
-  // The batch under the cursor must still be the one the phone read: otherwise the server lost batches
-  if (cursor > 0) {
-    const at = await env.DB.prepare(`SELECT id FROM progress_batches WHERE user_id = ? AND seq = ?`)
-      .bind(user.id, cursor)
-      .first<{ id: string }>();
-    if (!at || at.id !== cursorId)
-      return answer({ stored: [], pull: '', cursor: 0, cursorId: null, more: false }, true);
-  }
-
-  const statements: D1PreparedStatement[] = push.map((batch) =>
-    env.DB.prepare(
-      `INSERT OR IGNORE INTO progress_batches (user_id, seq, id, v, received_at, changes_count, changes)
-       SELECT ?1, COALESCE(MAX(seq), 0) + 1, ?2, ?3, ?4, ?5, ?6 FROM progress_batches WHERE user_id = ?1`
-    ).bind(user.id, batch.id, BATCH_FORMAT, now, batch.changes.length, JSON.stringify(batch.changes))
-  );
-  const ids = push.map((b) => b.id);
-  if (ids.length)
-    statements.push(
-      env.DB.prepare(
-        `SELECT id, seq FROM progress_batches WHERE user_id = ? AND id IN (${ids.map(() => '?').join(', ')})`
-      ).bind(user.id, ...ids)
-    );
-  statements.push(
-    env.DB.prepare(
-      `SELECT id, seq, v, changes FROM progress_batches WHERE user_id = ? AND seq > ? ORDER BY seq LIMIT ?`
-    ).bind(user.id, cursor, PROGRESS_LIMITS.pullBatches + 1)
-  );
-  const results = await env.DB.batch(statements);
-  const pulled = (results.at(-1)?.results ?? []) as StoredRow[];
-  const storedRows = (ids.length ? (results.at(-2)?.results ?? []) : []) as { id: string; seq: number }[];
-  const seqOf = new Map(storedRows.map((r) => [r.id, r.seq]));
-  // A batch that could not be numbered (it lost a race for its number) is not confirmed: the phone sends it again
-  const stored = ids.flatMap((id) => (seqOf.has(id) ? [{ id, seq: seqOf.get(id)! }] : []));
-  const own = new Set(ids);
-
-  let next = cursor;
-  let nextId = cursorId;
-  let bytes = 0;
-  const parts: string[] = [];
-  let more = false;
-  for (const [i, row] of pulled.entries()) {
-    if (i === PROGRESS_LIMITS.pullBatches || (parts.length && bytes + row.changes.length > PROGRESS_LIMITS.pullBytes)) {
-      more = true;
-      break;
-    }
-    next = row.seq;
-    nextId = row.id;
-    if (own.has(row.id)) continue;
-    bytes += row.changes.length;
-    parts.push(`{"id":${JSON.stringify(row.id)},"seq":${row.seq},"v":${row.v},"changes":${row.changes}}`);
-  }
-  // A batch this request stored past the page comes back with a later page: merged again, it changes nothing (0115)
-  return answer({ stored, pull: parts.join(','), cursor: next, cursorId: nextId, more });
+  if (body.checkpoint && (push.length || body.format !== PROGRESS_FORMAT))
+    throw new HttpError(400, 'INVALID_CHECKPOINT');
+  return { ...body, cursorId, push };
 }
 
-/** The answer, written by hand so stored changes go out as stored, without being read and written again */
-function answer(
-  a: { stored: ProgressSyncResponse['stored']; pull: string; cursor: number; cursorId: string | null; more: boolean },
-  reset = false
-): Response {
-  const text =
-    `{"stored":${JSON.stringify(a.stored)},"pull":[${a.pull}],"cursor":${a.cursor},` +
-    `"cursorId":${JSON.stringify(a.cursorId)},"more":${a.more}${reset ? ',"reset":true' : ''}}`;
-  return new Response(text, {
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, no-store' }
-  });
+/** Called in one SQLite transaction with the account's upload count and checkpoint. */
+export function exchange(sql: SqlStorage, body: ProgressSyncRequest, now: number) {
+  const { cursor, cursorId, push } = body;
+  const head = checkpointHead(sql);
+  if (cursor > 0 && cursor >= head.seq) {
+    const id =
+      cursor === head.seq
+        ? head.id
+        : sql.exec<{ id: string }>('SELECT id FROM progress_batches WHERE seq=?', cursor).toArray()[0]?.id;
+    if (!id || id !== cursorId)
+      return json({ stored: [], pull: [], cursor: 0, cursorId: null, more: false, reset: true });
+  }
+  if (body.checkpoint) {
+    acceptCheckpoint(sql, head, body, now);
+    return json({ stored: [], pull: [], cursor, cursorId, more: false });
+  }
+  const stored: ProgressSyncResponse['stored'] = [];
+  if (push.length) {
+    const quota = sql
+      .exec<{ window_start: number; count: number }>('SELECT window_start,count FROM upload_limit')
+      .toArray()[0];
+    const active = quota && quota.window_start > now - DAY_MS ? quota : { window_start: now, count: 0 };
+    if (active.count >= PROGRESS_LIMITS.pushesPerDay)
+      throw new HttpError(
+        429,
+        'RATE_LIMITED',
+        'Too many uploads today.',
+        Math.ceil((active.window_start + DAY_MS - now) / 1000)
+      );
+    sql.exec('INSERT OR REPLACE INTO upload_limit VALUES(1,?,?)', active.window_start, active.count + 1);
+    for (const b of push) {
+      sql.exec(
+        `INSERT OR IGNORE INTO progress_batches(seq,id,v,received_at,changes_count,changes)
+        SELECT COALESCE(MAX(seq),?)+1,?,?,?,?,? FROM progress_batches`,
+        head.seq,
+        b.id,
+        BATCH_FORMAT,
+        now,
+        b.changes.length,
+        JSON.stringify(b.changes)
+      );
+      stored.push(sql.exec<{ id: string; seq: number }>('SELECT id,seq FROM progress_batches WHERE id=?', b.id).one());
+    }
+  }
+  if (cursor < head.seq) return json(readCheckpoint(sql, head, body, stored));
+  const own = new Set(push.map((b) => b.id));
+  const answer: ProgressSyncResponse = { stored, pull: [], cursor, cursorId, more: false };
+  let bytes = 0,
+    i = 0;
+  for (const row of sql.exec<{ id: string; seq: number; v: number; changes: string }>(
+    'SELECT id,seq,v,changes FROM progress_batches WHERE seq>? ORDER BY seq LIMIT ?',
+    cursor,
+    PROGRESS_LIMITS.pullBatches + 1
+  )) {
+    if (i++ === PROGRESS_LIMITS.pullBatches || (bytes && bytes + row.changes.length > PROGRESS_LIMITS.pullBytes)) {
+      answer.more = true;
+      break;
+    }
+    answer.cursor = row.seq;
+    answer.cursorId = row.id;
+    if (!own.has(row.id)) {
+      bytes += row.changes.length;
+      answer.pull.push({ ...row, changes: JSON.parse(row.changes) });
+    }
+  }
+  if (!answer.more && body.format === PROGRESS_FORMAT && answer.cursor > head.seq && !answer.pull.length)
+    answer.source = offer(sql, head, now, answer.cursor);
+  return json(answer);
 }

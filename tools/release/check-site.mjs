@@ -130,13 +130,19 @@ try {
     await answers('/audio/site-check.mp3', 401);
   });
   if (learner) {
-    await step(`signs in as ${learner.email} with a code`, () => {
+    await step(`signs in as ${learner.email} with a code`, async () => {
       // A site's own test learner signs in at every deploy: start its code counters afresh first (R81), and what it
       // saved to its account at the deploys before, which a new phone would take back and fill its day's plan (R162)
       if (!values.url) {
         const run = (sql) => d1Rows({ root, config: site.config(root) }, sql);
         clearCodeLimits(run, learner.email);
         clearSavedProgress(run, learner.email);
+        const reset = await fetch(base + '/api/v1/publish/reset-check-account', {
+          method: 'POST',
+          redirect: 'error',
+          headers: { Authorization: 'Bearer ' + readFileSync(site.tokenFile(root), 'utf8').trim() }
+        });
+        if (!reset.ok) throw Error('Could not reset the staging test account');
       }
       return signIn(page, learner.email, learner.sentCode());
     });

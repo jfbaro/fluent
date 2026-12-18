@@ -1,3 +1,6 @@
+import { maintainStores } from '../../worker/src/store-client.ts';
+import { buildCheckpoint } from '../../packages/shared/src/checkpoint.ts';
+import { learnerStores } from './support/learner-store.mjs';
 // The progress sync endpoint on the real D1 schema (decision 0114), with every migration run on SQLite
 // (support/d1-sqlite.mjs).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -14,9 +17,13 @@ let env;
 beforeEach(() => {
   db = migratedDatabase(['ana', 'bob']);
   env = { SESSION_PEPPER: 'fixture'.repeat(6), OTP_DELIVERY: 'dev-log', DB: d1(db) };
+  env.LEARNERS = learnerStores(env);
 });
 
-afterEach(() => db.close());
+afterEach(() => {
+  env.LEARNERS.close();
+  db.close();
+});
 
 async function cookieOf(userId) {
   const setCookie = await openSession(env, userId, NOW, 'code');
@@ -63,7 +70,11 @@ const review = (card, at, before = null) => ({
 });
 const batch = (id, changes) => ({ id: id.padEnd(16, '0'), changes });
 const rows = () =>
-  db.prepare('SELECT user_id, seq, id, changes_count FROM progress_batches ORDER BY user_id, seq').all();
+  ['ana', 'bob'].flatMap((id) =>
+    env.LEARNERS.sql(id)
+      .prepare('SELECT ? AS user_id, seq, id, changes_count FROM progress_batches ORDER BY seq')
+      .all(id)
+  );
 
 describe('progress sync on the server', () => {
   it('numbers each sent batch per account and hands it to the account’s other phones', async () => {
@@ -206,14 +217,14 @@ describe('progress sync on the server', () => {
       after: { ...memory(NOW), cardId: 'c1' }
     };
     await sync('ana', { accountId: 'ana', cursor: 0, cursorId: null, push: [batch('clean', [extra])] });
-    const stored = JSON.parse(db.prepare('SELECT changes FROM progress_batches').get().changes);
+    const stored = JSON.parse(env.LEARNERS.sql('ana').prepare('SELECT changes FROM progress_batches').get().changes);
     expect(stored).toEqual([review('c1', NOW, memory(NOW - 86_400_000))]);
     expect(stored[0]).toEqual(parseChange(stored[0]));
   });
 
   it('tells a phone to send everything again when the batch under its cursor is gone or different (a restore)', async () => {
     await sync('ana', { accountId: 'ana', cursor: 0, cursorId: null, push: [batch('a1', [review('c1', NOW - 3000)])] });
-    db.exec('DELETE FROM progress_batches'); // the database went back to before the batch
+    env.LEARNERS.sql('ana').exec('DELETE FROM progress_batches'); // the database went back to before the batch
     await sync('ana', { accountId: 'ana', cursor: 0, cursorId: null, push: [batch('b1', [review('c2', NOW - 2000)])] });
     // seq 1 exists again, but it is another batch: the phone that read a1 as 1 must not trust its cursor
     const stale = await sync('ana', {
@@ -249,6 +260,8 @@ describe('progress sync on the server', () => {
   it('removes an account’s progress with the account', async () => {
     await sync('ana', { accountId: 'ana', cursor: 0, cursorId: null, push: [batch('a1', [review('c1', NOW)])] });
     db.exec("DELETE FROM users WHERE id = 'ana'");
+    await maintainStores(env);
+    await maintainStores(env);
     expect(rows()).toHaveLength(0);
   });
 
@@ -266,4 +279,97 @@ describe('progress sync on the server', () => {
     expect(res.body.stored).toHaveLength(PROGRESS_LIMITS.pushBatches);
     expect(env.DB.counts.queries - before).toBeLessThanOrEqual(12);
   });
+});
+
+const DAY = 86400000;
+function seed(count) {
+  const stmt = db.prepare("INSERT INTO progress_batches VALUES('ana',?,?,1,?,1,?)");
+  for (let i = 1; i <= count; i++)
+    stmt.run(
+      i,
+      'old-' + String(i).padStart(16, '0'),
+      NOW - 50 * DAY + i,
+      JSON.stringify([review('c', NOW - (60 - i / 100) * DAY)])
+    );
+}
+it('copies a lost phone’s D1 history once, resuming at a verified page after interruption', async () => {
+  seed(40);
+  const legacy = db.prepare('SELECT seq,id,changes FROM progress_batches ORDER BY seq').all();
+  const store = env.LEARNERS.sql('ana');
+  store.exec(
+    "CREATE TRIGGER interrupt BEFORE INSERT ON progress_batches WHEN NEW.seq=22 BEGIN SELECT RAISE(ABORT,'stop'); END;"
+  );
+  expect((await sync('ana', { accountId: 'ana', cursor: 0 })).status).toBe(503);
+  expect(rows()).toHaveLength(16);
+  expect(db.prepare('SELECT verified_at FROM progress_moves').get().verified_at).toBeNull();
+  expect(() => seed(1)).toThrow('Progress moved');
+  store.exec('DROP TRIGGER interrupt');
+  const res = await sync('ana', { accountId: 'ana', cursor: 0 });
+  expect(res.body.pull).toHaveLength(40);
+  expect(store.prepare('SELECT seq,id,changes FROM progress_batches ORDER BY seq').all()).toEqual(legacy);
+  expect(db.prepare('SELECT seq,id,changes FROM progress_batches ORDER BY seq').all()).toEqual(legacy);
+  expect(db.prepare('SELECT verified_at FROM progress_moves').get().verified_at).toBe(NOW);
+});
+it('requires exact coverage, survives a crash, racing phones, a late proposal and an old cursor', async () => {
+  seed(40);
+  const ask = { accountId: 'ana', cursor: 40, cursorId: 'old-' + String(40).padStart(16, '0'), format: 2 };
+  const { source } = (await sync('ana', ask)).body;
+  const checkpoint = buildCheckpoint(source);
+  const body = { ...ask, checkpoint };
+  expect(checkpoint.keep.length).toBeLessThan(40);
+  expect((await sync('ana', { ...ask, checkpoint: { ...checkpoint, keep: checkpoint.keep.slice(1) } })).status).toBe(
+    400
+  );
+  expect(rows()).toHaveLength(40);
+  const store = env.LEARNERS.sql('ana');
+  store.exec("CREATE TRIGGER interrupt BEFORE DELETE ON progress_batches BEGIN SELECT RAISE(ABORT,'stop'); END;");
+  expect((await sync('ana', body)).status).toBe(503);
+  expect(store.prepare('SELECT * FROM checkpoint').all()).toEqual([]);
+  expect(store.prepare('SELECT * FROM checkpoint_parts').all()).toEqual([]);
+  store.exec('DROP TRIGGER interrupt');
+  const pushed = await sync('ana', { ...ask, push: [batch('next', [review('d', NOW)])] });
+  expect(pushed.body.cursor).toBe(41);
+  const replies = await Promise.all([sync('ana', body), sync('ana', body)]);
+  expect(replies.map((r) => r.status)).toEqual([200, 200]);
+  expect(rows().map((r) => r.seq)).toEqual([41]);
+  const stale = await sync('ana', { ...ask, cursor: 2, cursorId: 'old' });
+  expect(stale.body).toMatchObject({ cursor: 40, folded: true, more: true });
+  expect(stale.body.pull[0].changes).toEqual(checkpoint.keep.map((i) => source.changes[i]));
+  expect((await sync('ana', { accountId: 'ana', cursor: 0 })).body.pull[0].v).toBe(2);
+  expect((await sync('ana', ask)).body.pull[0].seq).toBe(41);
+  const next = { ...ask, cursor: 41, cursorId: pushed.body.cursorId };
+  const now = NOW + 36 * DAY;
+  const source2 = (await sync('ana', next, { now })).body.source;
+  await sync('ana', { ...next, checkpoint: buildCheckpoint(source2) }, { now });
+  await sync('ana', body, { now });
+  expect(store.prepare('SELECT seq FROM checkpoint').all()).toEqual([{ seq: 41 }]);
+  expect(rows()).toHaveLength(0);
+  expect((await sync('ana', { ...next, push: [batch('later', [review('e', now)])] }, { now })).body.cursor).toBe(42);
+});
+
+it('keeps the only copy for a dormant learner and retires D1 only 30 days after verification', async () => {
+  seed(4);
+  await maintainStores(env, NOW);
+  expect(rows()).toHaveLength(4);
+  await maintainStores(env, NOW + 30 * DAY);
+  expect(db.prepare('SELECT COUNT(*) AS n FROM progress_batches').get().n).toBe(4);
+  await maintainStores(env, NOW + 30 * DAY + 1);
+  expect(db.prepare('SELECT COUNT(*) AS n FROM progress_batches').get().n).toBe(0);
+  expect((await sync('ana', { accountId: 'ana', cursor: 0 })).body.pull).toHaveLength(4);
+});
+
+it('offers no production reset and never lets a caller choose another staging learner', async () => {
+  const { resetCheckAccount } = await import('../../worker/src/store-client.ts');
+  const url = new URL('https://fluent.barolab.dev/api/v1/publish/reset-check-account');
+  const request = () => new Request(url, { method: 'POST', headers: { Authorization: 'Bearer ' + env.PUBLISH_TOKEN } });
+  env.PUBLISH_TOKEN = 'fixture'.repeat(6);
+  await expect(resetCheckAccount(request(), env, url)).rejects.toMatchObject({ status: 404 });
+  url.hostname = 'staging.fluent.barolab.dev';
+  await expect(resetCheckAccount(new Request(url), env, url)).rejects.toMatchObject({ status: 401 });
+  await expect(resetCheckAccount(request(), env, url)).rejects.toMatchObject({ status: 404 });
+  db.exec("UPDATE users SET email='site-check@example.com' WHERE id='ana'");
+  for (const id of ['ana', 'bob'])
+    await sync(id, { accountId: id, cursor: 0, push: [batch('same', [review('a', NOW)])] });
+  expect((await resetCheckAccount(request(), env, url)).ok).toBe(true);
+  expect(rows().map((r) => r.user_id)).toEqual(['bob']);
 });

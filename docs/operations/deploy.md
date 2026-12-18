@@ -259,7 +259,7 @@ converted `mine` library. If no compatible generation is available to republish,
 forward in a fixed release. Never reset a library to make an older page open.
 
 `/admin` > Releases > Republish on a known-good generation. It becomes a new, higher generation with the old
-content; installed apps never move backwards and adopt it at their next launch. Worker code rollback:
+content; installed apps never move backwards and adopt it at their next launch. Worker code rollback only within the same storage generation (see [0234](#learner-stores-0234)):
 `npx wrangler rollback --config .fluent/wrangler.production.jsonc` (it also puts the previous `/sw.js` back). A
 rollback skips staging: it goes back to something production already ran. The update rehearsal proves both ways back
 for every release before production takes it.
@@ -424,3 +424,23 @@ to `build/dev-server.log`, where the tests read sign-in codes), or reuses one al
 Install, offline relaunch and update on a real iPhone and Android phone; VoiceOver and TalkBack; the feel of
 swipes, the edge swipe back and haptics; storage persistence. These are open in decision 0010. Once learners use
 the app, Admin › Usage reports launch time and frames on time from their phones.
+
+## Learner stores (0234)
+
+Check migration 0012 on the intended site. Setup and deployment add the site's own
+`LEARNERS` binding and the `learner-v1` SQLite class migration. Preserve both in the
+site files and refresh the promotion bundle before promotion. Never delete the class.
+On staging, use a test account with an existing save. Verify a clean phone restores
+it with the original phone offline. Check the fixed outside account can start again.
+
+The first sync or a scheduled copy freezes each account's D1 batches and verifies
+the transfer. Count unfinished moves with `SELECT count(*) FROM progress_moves WHERE
+verified_at IS NULL`. A long copy may take another attempt. The source stays for 30
+days after verification. Do not clear a move to resolve an error.
+
+For rollback republish compatible learner assets and retain the Worker with its learner
+store. Do not roll back across the binding change. D1 only holds the pre-move copy.
+If recovery is needed, first stop writes for that account, preserve its current store
+and reconcile later batches before reopening it. Never restore D1 over newer saves.
+Delete an account by blocking it first, then removing its D1 account row. The next
+cron retires the private store and retries while the removal remains queued.

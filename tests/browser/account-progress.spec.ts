@@ -1,3 +1,4 @@
+import { savedProgress } from '../support/saved-progress.ts';
 /**
  * Progress saved in the cloud (requirements: Save progress to the cloud; decisions 0114 and 0115): a copy of the progress
  * kept with the account, for a new phone, switched on by default and off on request.
@@ -5,8 +6,8 @@
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 import {
   accountRecords,
-  addExpression,
   d1,
+  addExpression,
   nextCode,
   codeCount,
   BASE,
@@ -65,11 +66,8 @@ async function cardsOn(page: Page): Promise<{ id: string; hidden: boolean; due: 
 }
 
 /** What the account holds on the server: every change of every batch the learner's phones sent */
-function changesOnServer(email: string): { k: string; card?: string }[] {
-  const rows = d1(
-    `SELECT b.changes FROM progress_batches b JOIN users u ON u.id = b.user_id WHERE u.email = '${email}' ORDER BY b.seq`
-  ) as { changes: string }[];
-  return rows.flatMap((r) => JSON.parse(r.changes) as { k: string; card?: string }[]);
+async function changesOnServer(page: Page) {
+  return (await savedProgress(page)).flatMap((b) => b.changes);
 }
 
 /** Settings › Account › Save now, and the message that it worked */
@@ -237,7 +235,7 @@ test.describe('progress in your account', () => {
   }) => {
     await knewIt(page, 1);
     await leaveAndComeBack(page);
-    await expect.poll(() => changesOnServer(email).some((c) => c.k === 'review')).toBe(true);
+    await expect.poll(async () => (await changesOnServer(page)).some((c) => c.k === 'review')).toBe(true);
     const { phone, page: other, errors } = await newPhone(browser);
     await signIn(other, email);
     const first = await answersOn(page);
@@ -248,7 +246,7 @@ test.describe('progress in your account', () => {
     await page.locator('dialog[open]').getByRole('button', { name: 'Undo' }).click();
     await expect.poll(() => answersOn(page)).toEqual([]);
     await leaveAndComeBack(page);
-    await expect.poll(() => changesOnServer(email).some((c) => c.k === 'undo')).toBe(true);
+    await expect.poll(async () => (await changesOnServer(page)).some((c) => c.k === 'undo')).toBe(true);
 
     // The second phone answers another card, then both save
     await knewIt(other, 1);
@@ -266,7 +264,7 @@ test.describe('progress in your account', () => {
   test(
     'with Save automatically off, nothing leaves the phone until Save now (R121)',
     { tag: '@regression' },
-    async ({ learner: { page, email } }) => {
+    async ({ learner: { page } }) => {
       await page.goto('/settings/account');
       const automatic = page.getByRole('switch', { name: 'Save automatically' });
       await expect(automatic).toHaveAttribute('aria-checked', 'true');
@@ -292,17 +290,17 @@ test.describe('progress in your account', () => {
       await page.goto('/library');
       await wait(4000);
       expect(sent, 'nothing sent with automatic saving off').toEqual([]);
-      expect(changesOnServer(email).filter((c) => c.k === 'review')).toEqual([]);
+      expect((await changesOnServer(page)).filter((c) => c.k === 'review')).toEqual([]);
 
       await saveNow(page);
       expect(sent).toEqual(['POST']);
-      expect(changesOnServer(email).filter((c) => c.k === 'review')).toHaveLength(2);
+      expect((await changesOnServer(page)).filter((c) => c.k === 'review')).toHaveLength(2);
       await expect(page.getByRole('switch', { name: 'Save automatically' })).toHaveAttribute('aria-checked', 'false');
     }
   );
 
   test('offline, Save now says so, and the answers go by themselves once the phone is back online', async ({
-    learner: { page, email },
+    learner: { page },
     context
   }) => {
     await offlineReady(page);
@@ -316,12 +314,12 @@ test.describe('progress in your account', () => {
     await expect(page.locator('.problem[role=status]')).toContainText(
       'Your progress is on this phone. Fluent will try again when you’re online.'
     );
-    expect(changesOnServer(email).filter((c) => c.k === 'review')).toEqual([]);
+    expect((await changesOnServer(page)).filter((c) => c.k === 'review')).toEqual([]);
 
     const saved = page.waitForResponse((r) => r.url().endsWith(SYNC), { timeout: 20_000 });
     await context.setOffline(false);
     expect((await saved).status()).toBe(200);
-    await expect.poll(() => changesOnServer(email).filter((c) => c.k === 'review').length).toBe(1);
+    await expect.poll(async () => (await changesOnServer(page)).filter((c) => c.k === 'review').length).toBe(1);
   });
 
   test('when the session has ended, Save now says to sign in again and offers it', async ({
@@ -345,7 +343,7 @@ test.describe('progress in your account', () => {
   }) => {
     await knewIt(page, 1);
     await leaveAndComeBack(page);
-    await expect.poll(() => changesOnServer(email).some((c) => c.k === 'review')).toBe(true);
+    await expect.poll(async () => (await changesOnServer(page)).some((c) => c.k === 'review')).toBe(true);
     const { phone, page: other } = await newPhone(browser, { serviceWorkers: 'block' });
     // The account answers slowly for now: the first card does not wait for it
     let slow = true;
@@ -390,4 +388,28 @@ test.describe('progress in your account', () => {
       await phone.close();
     }
   );
+});
+
+test('a lost phone is unnecessary when a new phone restores an old D1 save and folds it', async ({ browser }) => {
+  const email = uniqueEmail('old-save');
+  const id = crypto.randomUUID();
+  const at = Date.now() - 50 * 86400000;
+  const changes = JSON.stringify([{ k: 'setting', key: 'newPerDay', at, value: 15 }]);
+  // The original phone does not exist. Seed the old schema only, before the first sign-in.
+  d1(
+    `INSERT INTO users(id,email,role,status,created_at,updated_at) VALUES ('${id}','${email}','learner','active',${at},${at})`
+  );
+  d1(`INSERT INTO progress_batches VALUES ('${id}',1,'pre-move-batch-001',1,${at},1,'${changes}')`);
+  const { phone, page } = await newPhone(browser);
+  try {
+    await signIn(page, email);
+    await saveNow(page);
+    await page.goto('/settings/new-cards');
+    await expect(page.getByRole('radio', { name: '15', exact: true })).toHaveAttribute('aria-checked', 'true');
+    const restored = await savedProgress(page);
+    expect(restored[0]).toMatchObject({ v: 2, changes: JSON.parse(changes) });
+    expect(d1(`SELECT COUNT(*) AS n FROM progress_batches WHERE user_id='${id}'`)).toEqual([{ n: 1 }]);
+  } finally {
+    await phone.close();
+  }
 });
