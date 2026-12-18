@@ -71,7 +71,8 @@ function fitWords(nodes: Iterable<HTMLElement>): void {
   // Trial sizes can briefly shorten the scroll area and move a reader away from the end (0227).
   // Read the previous heights together before changing any styles. Release them after the final fit.
   const held = blocks
-    .filter((el) => el.hasAttribute('data-tight'))
+    // A paragraph can lose a line even at full size when a dialog is open (0257).
+    .filter((el) => el.matches('[data-tight],dialog[open] *'))
     .map((el) => [el, el.offsetHeight, el.style.blockSize] as const);
   for (const [el, height] of held) el.style.blockSize = height + 'px';
   for (const el of blocks) {
