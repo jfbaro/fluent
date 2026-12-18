@@ -7,6 +7,9 @@ describe('admin sections', () => {
     expect(sectionOf('#health')).toBe('health');
     expect(sectionOf('releases')).toBe('releases');
     expect(sectionOf('')).toBe('overview');
+    expect(sectionOf('', true)).toBe('invitations');
+    expect(sectionOf('#users', true)).toBe('users');
+    expect(sectionOf('#invitations')).toBe('invitations');
     expect(sectionOf('#nonsense')).toBe('overview');
   });
 

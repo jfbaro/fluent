@@ -3,18 +3,19 @@
  * column per day, oldest on the left, so a person reads each event across time. Events are grouped by what they
  * are about; an event with no count in the period is named under the table instead of filling a row with zeros.
  */
+import { invitations as text } from './invitation-copy.ts';
 import type { SecurityEvent, SecurityReport } from '@fluent/shared/api';
 import { formatMonth } from './format.ts';
 
 const EVENT_LABELS: Record<SecurityEvent, string> = {
-  'invitation.created': 'Invitations created',
-  'invitation.used': 'People who joined by invitation',
-  'invitation.notValid': 'Unrecognised invitation codes',
-  'invitation.extraGiven': 'Members granted extra invitations',
-  'invitation.seatTaken': 'Seats taken',
-  'invitation.seatsFull': 'Invitations that filled up',
-  'code.withoutInvitation': 'New email requests without an invitation',
-  'google.withoutInvitation': 'New Google accounts refused without an invitation',
+  'invitation.created': text.made,
+  'invitation.used': text.joined,
+  'invitation.notValid': text.noCode,
+  'invitation.extraGiven': text.extra,
+  'invitation.seatTaken': text.taken,
+  'invitation.seatsFull': text.filled,
+  'code.withoutInvitation': text.withoutEmail,
+  'google.withoutInvitation': text.withoutGoogle,
   'code.sentExisting': 'Codes to existing accounts',
   'code.sentNew': 'Codes to new addresses',
   'account.created': 'New accounts',
@@ -39,7 +40,7 @@ const EVENT_LABELS: Record<SecurityEvent, string> = {
 /** Every event belongs to one group; a test keeps it that way when an event is added */
 export const ACTIVITY_GROUPS: { title: string; events: SecurityEvent[] }[] = [
   {
-    title: 'Invitations',
+    title: text.title,
     events: [
       'invitation.created',
       'invitation.used',

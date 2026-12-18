@@ -84,7 +84,6 @@
     width: min(100%, 360px);
     text-align: center;
     margin: auto;
-    overflow-wrap: anywhere;
   }
   button {
     min-height: var(--tap);

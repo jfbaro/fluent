@@ -1,5 +1,6 @@
 <script lang="ts">
   /** A section's title, one line on what it is for, and the controls that act on the whole page */
+  import { fitText } from '@fluent/shared/fit-text';
   import type { Snippet } from 'svelte';
 
   let { title, lead, actions }: { title: string; lead?: string; actions?: Snippet } = $props();
@@ -7,7 +8,7 @@
 
 <header class="page-head">
   <div>
-    <h1 class="page-title" tabindex="-1">{title}</h1>
+    <h1 class="page-title" use:fitText={{ min: 0.8, text: title }} tabindex="-1">{title}</h1>
     {#if lead}<p class="page-lead">{lead}</p>{/if}
   </div>
   {#if actions}<div class="actions">{@render actions()}</div>{/if}

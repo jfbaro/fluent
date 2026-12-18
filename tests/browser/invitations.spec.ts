@@ -145,3 +145,206 @@ test('a member shares once, reopens digits and QR offline, then cancels and reco
     await configure(call, 'open');
   }
 });
+
+test('phone Admin opens on Invitations, changes the three positions both ways and sets a zero starting grant', async ({
+  admin
+}) => {
+  const { page, call } = admin;
+  const settings = '/api/v1/admin/settings';
+  const read = async () => (await call('GET', '/api/v1/admin/security')).json();
+  const before = await read();
+  try {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/admin/?phone');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Invitations');
+    await expect(page.locator('nav button').first()).toHaveText('Invitations');
+    await page.getByRole('button', { name: 'Overview', exact: true }).click();
+    const change = async (button: string, state: string) => {
+      page.once('dialog', (d) => void d.accept());
+      await page.locator('section.sign-ups').getByRole('button', { name: button }).click();
+      await expect(page.locator('.sign-ups-state')).toHaveText(state);
+    };
+    await change('By invitation', 'By invitation');
+    await change('Pause sign‑ups', 'Paused');
+    await change('By invitation', 'By invitation');
+    await change('Open to everyone', 'Open');
+    await change('By invitation', 'By invitation');
+    const values = { initial: 0, days: 40, window: 90, award: 2, cap: 5 };
+    const save = page.getByRole('button', { name: 'Save rules' });
+    await page.locator('[name=window]').fill('91');
+    await expect(save).toBeDisabled();
+    for (const [name, value] of Object.entries(values))
+      await page.locator('input[name=' + name + ']').fill(String(value));
+    await save.click();
+    await expect.poll(async () => (await read()).invitationRules).toEqual(values);
+    const email = uniqueEmail('starts-zero');
+    expect((await call('POST', '/api/v1/admin/users', { email })).status).toBe(201);
+    const id = (await call('GET', '/api/v1/admin/users'))
+      .json()
+      .users.find((u: { email: string }) => u.email === email).id;
+    const history = async () => (await call('GET', '/api/v1/admin/users/' + id + '/invitations')).json();
+    expect((await history()).available).toBe(0);
+    await call('PATCH', settings, { invitationRules: before.invitationRules });
+    expect((await history()).available).toBe(0);
+    await page.getByRole('button', { name: 'People', exact: true }).click();
+    await page.getByLabel('Search people').fill(email);
+    const row = page.getByRole('row').filter({ hasText: email });
+    await row.locator('summary').click();
+    await expect(row.getByText('Added by an administrator')).toBeVisible();
+  } finally {
+    await call('PATCH', settings, { signUp: before.signUp, invitationRules: before.invitationRules });
+  }
+});
+
+test('Admin sends a seats code in Portuguese, revokes access without a refund and ends new joins @smoke', async ({
+  admin,
+  page: guest
+}) => {
+  const { page, call } = admin;
+  const email = uniqueEmail('public-seat');
+  const note = 'Reading group ' + Date.now();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/admin/?seats');
+  await page.getByRole('button', { name: 'New invitation' }).click();
+  const modal = page.locator('dialog[open]').first();
+  await modal.getByRole('button', { name: 'Seats', exact: true }).click();
+  await modal.getByLabel(/Where will you share/).fill(note);
+  await modal.getByLabel('Number of seats').fill('2');
+  await modal.getByLabel('Message language').selectOption('pt-BR');
+  await modal.getByRole('button', { name: 'Create', exact: true }).click();
+  const whats = modal.getByRole('link', { name: 'WhatsApp' });
+  await expect(whats).toBeVisible();
+  const message = new URL((await whats.getAttribute('href'))!).searchParams.get('text')!;
+  expect(message).toContain('expressões avançadas');
+  expect(message).not.toContain(note);
+  const url = message.split('\n').at(-1)!;
+  expect(url).toMatch(/\/invite#\d{12}$/);
+  expect(
+    new URL((await modal.getByRole('link', { name: 'Email' }).getAttribute('href'))!).searchParams.get('body')
+  ).toBe(message);
+  await modal.getByRole('button', { name: 'Close' }).click();
+  await guest.goto(url);
+  await guest.getByRole('button', { name: 'Continue with Google' }).click();
+  await guest.fill('#google-email', email);
+  await guest.getByRole('button', { name: 'Continue' }).click();
+  await guest.waitForURL('**/your-way');
+  await page.reload();
+  await page.getByRole('button', { name: new RegExp(note) }).click();
+  await expect(modal.getByText(email)).toBeVisible();
+  page.once('dialog', (d) => void d.accept());
+  await modal.getByRole('button', { name: 'Revoke' }).click();
+  await expect(modal.getByText('Blocked')).toBeVisible();
+  expect((await apiCaller(guest)('GET', '/api/v1/me')).status).toBe(401);
+  const list = async () =>
+    (await call('GET', '/api/v1/admin/invitations')).json().items.find((i: { note: string }) => i.note === note);
+  expect((await list()).taken).toBe(1);
+  page.once('dialog', (d) => void d.accept());
+  await modal.getByRole('button', { name: 'End now' }).click();
+  await expect(modal).not.toBeVisible();
+  expect((await list()).cancelled).toBeTruthy();
+  expect((await call('GET', '/api/v1/admin/usage?days=7')).json().invitationDays[0].used).toBeGreaterThan(0);
+});
+
+test(
+  'phone invitations, the switch and the seats form fit at double text size (R231)',
+  { tag: '@regression' },
+  async ({ admin: { page, call } }) => {
+    await configure(call, 'invitations');
+    try {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.goto('/admin/?large');
+      await page.getByRole('button', { name: 'New invitation' }).waitFor();
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '32px';
+        document.documentElement.style.setProperty('--text-unit', '2px');
+      });
+      const fits = async (selector: string) => {
+        await expect
+          .poll(() => page.locator(selector).evaluate((el) => el.scrollWidth - el.clientWidth))
+          .toBeLessThanOrEqual(1);
+      };
+      await expect
+        .poll(() =>
+          page
+            .locator('h1')
+            .evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight))
+        )
+        .toBeLessThan(1.2);
+      await page.getByRole('button', { name: 'New invitation' }).click();
+      await page.getByRole('button', { name: 'Seats', exact: true }).click();
+      await fits('dialog[open] form');
+      await page.getByRole('button', { name: 'Close' }).click();
+      await page.getByRole('button', { name: 'Overview', exact: true }).click();
+      await page.locator('.sign-ups-state').waitFor();
+      await fits('.sign-ups-state');
+      await fits('body');
+    } finally {
+      await configure(call, 'open');
+    }
+  }
+);
+test('without an invitation, a new Google address gets a way back and an existing account can still sign in', async ({
+  page,
+  admin: { call }
+}) => {
+  await configure(call, 'invitations');
+  try {
+    const email = uniqueEmail('ask-member');
+    await page.goto('/sign-in');
+    const google = async () => {
+      await page.getByRole('button', { name: 'Continue with Google' }).click();
+      await page.fill('#google-email', email);
+      await page.getByRole('button', { name: 'Continue' }).click();
+    };
+    await google();
+    await expect(page.getByRole('heading', { name: 'An invitation is needed to join' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'I have an invitation' })).toBeVisible();
+    expect((await call('POST', '/api/v1/admin/users', { email })).status).toBe(201);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await google();
+    await page.waitForURL('**/your-way');
+  } finally {
+    await configure(call, 'open');
+  }
+});
+
+test('Admin sees one notice when a group fills and can offer a further seat on the same link', async ({
+  browser,
+  admin
+}) => {
+  const { page, call } = admin;
+  const group = await make(call, 2);
+  const path = '/api/v1/admin/invitations/' + group.id;
+  for (let place = 1; place <= 2; place++) {
+    const ctx = await browser.newContext();
+    try {
+      const guest = await ctx.newPage();
+      await guest.goto('/invite#' + group.code);
+      await guest.getByRole('button', { name: 'Continue with Google' }).click();
+      await guest.fill('#google-email', uniqueEmail('seat-' + place));
+      await guest.getByRole('button', { name: 'Continue' }).click();
+      await guest.waitForURL('**/your-way');
+      expect((await apiCaller(guest)('PATCH', path, { seats: 3 })).status).toBe(403);
+    } finally {
+      await ctx.close();
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/admin/?filled#invitations');
+  const toast = page.locator('.toast');
+  await expect(toast).toContainText('All seats taken', { timeout: 3500 });
+  await page.reload();
+  await page.getByRole('button', { name: 'Used', exact: true }).click();
+  const row = page.locator('.invite').filter({ hasText: '2 / 2' }).first();
+  await expect(row).toBeVisible();
+  await expect(toast).toHaveCount(0);
+  await row.click();
+  const dialog = page.locator('dialog[open]').first();
+  page.once('dialog', (d) => void d.accept());
+  await dialog.getByRole('button', { name: 'Add one seat' }).click();
+  await expect(dialog.getByText('2 / 3', { exact: false }).first()).toBeVisible();
+  await expect(dialog.locator('.digits')).toHaveText(group.code.match(/.{4}/g).join(' '));
+  expect((await call('PATCH', path, { seats: 3 })).status).toBe(409);
+  expect((await call('PATCH', path, { seats: 51 })).status).toBe(400);
+  expect((await call('PATCH', '/api/v1/admin/invitations/' + (await make(call)).id, { seats: 2 })).status).toBe(409);
+});

@@ -173,7 +173,6 @@
     padding: var(--pad);
     font-size: var(--fs-subhead);
     line-height: 1.4;
-    overflow-wrap: anywhere;
   }
   p {
     margin: 0 0 16px;

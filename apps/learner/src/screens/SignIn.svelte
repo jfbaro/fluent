@@ -87,7 +87,7 @@
   const relayed = $derived(options?.signUp === 'invite');
 
   $effect(() => {
-    void app.loadSignInOptions();
+    if (!withBack || app.boot === 'ready' || !options) void app.loadSignInOptions();
   });
 
   // Without Google, a code is the only way in: straight to it.

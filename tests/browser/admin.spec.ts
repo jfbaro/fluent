@@ -41,7 +41,7 @@ test('the owner signs in with Google; the console offers no email code @smoke', 
   await page.fill('#google-email', OWNER);
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Sign‑ups' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Who can join' })).toBeVisible();
   await expect(fact(page, 'Human check').getByRole('definition')).toHaveText('On');
   await expect(fact(page, 'Google sign‑in').getByRole('definition')).toHaveText('On');
 });
@@ -79,7 +79,7 @@ test.describe('break glass', () => {
     await page.getByRole('button', { name: 'Send code' }).click();
     await page.getByLabel('Code').fill(await nextCode(OWNER, seen));
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByRole('heading', { name: 'Sign‑ups' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Who can join' })).toBeVisible();
   });
 });
 
@@ -462,7 +462,7 @@ test('every section fits a 320 pt phone: nothing runs off the side and no label 
   admin: { page }
 }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  for (const tab of ['overview', 'usage', 'users', 'submissions', 'catalog', 'releases']) {
+  for (const tab of ['overview', 'invitations', 'usage', 'users', 'submissions', 'catalog', 'releases']) {
     await page.goto(`/admin/#${tab}`);
     await page.reload();
     await page.locator('.main .panel').first().waitFor();

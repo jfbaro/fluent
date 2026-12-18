@@ -15,6 +15,7 @@
   import { needsSignIn, session, signOut, startSession } from './lib/session.svelte.ts';
   import Catalog from './screens/Catalog.svelte';
   import Health from './screens/Health.svelte';
+  import Invitations from './screens/Invitations.svelte';
   import Overview from './screens/Overview.svelte';
   import People from './screens/People.svelte';
   import Releases from './screens/Releases.svelte';
@@ -22,7 +23,11 @@
   import Submissions from './screens/Submissions.svelte';
   import Usage from './screens/Usage.svelte';
 
-  let section = $state<Section>(sectionOf(location.hash));
+  const phone = matchMedia('(max-width: 767px)').matches;
+  const sections = phone
+    ? [...SECTIONS].sort((a, b) => Number(b.id === 'invitations') - Number(a.id === 'invitations'))
+    : SECTIONS;
+  let section = $state<Section>(sectionOf(location.hash, phone));
 
   /** A tab pressed: a new history entry, so Back comes here again */
   function open(id: Section) {
@@ -104,7 +109,7 @@
         <span>Fluent <span class="role">Admin</span></span>
       </div>
       <nav aria-label="Sections" use:scrollEdges>
-        {#each SECTIONS as s (s.id)}
+        {#each sections as s (s.id)}
           <button
             class:active={section === s.id}
             aria-current={section === s.id ? 'page' : undefined}
@@ -128,6 +133,7 @@
         </div>
       {/if}
       {#if section === 'overview'}<Overview />
+      {:else if section === 'invitations'}<Invitations />
       {:else if section === 'usage'}<Usage />
       {:else if section === 'health'}<Health />
       {:else if section === 'users'}<People self={session.me.id} />

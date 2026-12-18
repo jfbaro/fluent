@@ -223,7 +223,21 @@ export async function usageReport(env: Env, url: URL): Promise<Response> {
     return [...out].map(([value, installs]) => ({ value, installs })).sort((a, b) => b.installs - a.installs);
   };
 
+  // Sign-in events are aggregate counts. The expiry range is indexed and never walks members.
+  const invitationDays = await env.DB.prepare(
+    `SELECT day,
+  sum(CASE WHEN event='invitation.created' THEN n ELSE 0 END) AS created,
+  sum(CASE WHEN event='invitation.used' THEN n ELSE 0 END) AS used,
+  sum(CASE WHEN event='expired' THEN n ELSE 0 END) AS expired,
+  sum(CASE WHEN event='invitation.extraGiven' THEN n ELSE 0 END) AS earned
+  FROM (SELECT day,event,count AS n FROM security_days WHERE day>=? AND event IN ('invitation.created','invitation.used','invitation.extraGiven')
+   UNION ALL SELECT date(expires_at/1000,'unixepoch'),'expired',1 FROM invitations WHERE expires_at BETWEEN ? AND ? AND cancelled_at IS NULL AND seats_taken<seats)
+  GROUP BY day ORDER BY day DESC`
+  )
+    .bind(from, Date.parse(from), now)
+    .all<NonNullable<UsageReport['invitationDays']>[number]>();
   const report: UsageReport = {
+    invitationDays: invitationDays.results,
     days,
     from,
     installs: latestByInstall.size,

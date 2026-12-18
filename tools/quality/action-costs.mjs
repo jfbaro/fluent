@@ -17,7 +17,7 @@ import { fixtureEnv } from '../audio/audio-folders.mjs';
 import { withWorker } from './support/cost-worker.mjs';
 import { metrics, excesses } from './support/action-meter.mjs';
 
-async function journeys(browser, { origin, measure, DB, env }) {
+async function journeys(browser, { origin, measure, DB, env, workerRequests }) {
   const context = await browser.newContext({ ...PHONE, baseURL: origin, locale: 'en-US' });
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
@@ -28,9 +28,16 @@ async function journeys(browser, { origin, measure, DB, env }) {
   try {
     const code = () => DB.prepare("SELECT relay_code FROM otp_challenges WHERE user_id='phone1'").first('relay_code');
     await measure('first sign-in and offline install', async () => {
+      // Include the first background upload here. Otherwise it can land in any later action.
+      const usage = page.waitForResponse(
+        (res) => new URL(res.url()).pathname === '/api/v1/usage' && res.request().method() === 'POST'
+      );
       await signIn(page, 'phone1@example.com', code, { origin });
       await offlineReady(page);
       await putTipsAway(page);
+      expect((await usage).status()).toBe(200);
+      // Registration and its background update check both belong to launch.
+      await expect.poll(workerRequests, { timeout: 15000 }).toBeGreaterThanOrEqual(2);
     });
     await measure('study and save', async () => {
       const term = await heroText(page);
@@ -91,7 +98,16 @@ async function journeys(browser, { origin, measure, DB, env }) {
     await context.close();
   }
   const session = await openSession({ ...env, DB }, 'phone1000', Date.now(), 'google');
-  for (const name of ['overview', 'users', 'submissions', 'security', 'publications', 'usage', 'health']) {
+  for (const name of [
+    'overview',
+    'users',
+    'submissions',
+    'security',
+    'publications',
+    'usage',
+    'health',
+    'invitations'
+  ]) {
     await measure('admin ' + name, async () => {
       const res = await fetch(origin + '/api/v1/admin/' + name, { headers: { cookie: session.split(';')[0] } });
       if (!res.ok) throw Error('Admin ' + name + ' returned ' + res.status);

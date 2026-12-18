@@ -3,6 +3,7 @@
    * Usage statistics (decision 0011): what learners do and how fast the app is on their phones; what goes wrong is on
    * Health (decision 0116). Counts and timings only; no card, note or answer is ever uploaded, so none can appear here.
    */
+  import { invitations as text } from '../lib/invitation-copy.ts';
   import type { UsageReport, UsageSummary, UsageTiming } from '@fluent/shared/api';
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
@@ -184,6 +185,33 @@
       ]}
     />
 
+    {#if report.invitationDays?.length}
+      <Panel title={text.title}>
+        <ScrollTable label={text.title}>
+          <thead>
+            <tr>
+              <th scope="col">{text.day}</th>{#each [text.created, text.used, text.expired, text.earned] as heading}<th
+                  class="num"
+                  scope="col"
+                >
+                  {heading}
+                </th>{/each}
+            </tr>
+          </thead>
+          <tbody>
+            {#each report.invitationDays as day (day.day)}
+              <tr>
+                <th scope="row">
+                  {formatDayShort(day.day)}
+                </th>{#each [day.created, day.used, day.expired, day.earned] as count}<td class="num">
+                    {count}
+                  </td>{/each}
+              </tr>
+            {/each}
+          </tbody>
+        </ScrollTable>
+      </Panel>
+    {/if}
     {#if !report.daily.length}
       <Panel title="No statistics yet">
         <p class="note">

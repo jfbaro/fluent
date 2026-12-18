@@ -3,7 +3,11 @@
    * Overview: the red button that pauses sign-ups (decision 0045), counts of people, submissions and the live
    * release, sign-in protection with the last 14 days of sign-in activity (decision 0014), and Ko-fi tips (0013).
    */
+  import InvitationRules from '../components/InvitationRules.svelte';
+  import { invitations as text } from '../lib/invitation-copy.ts';
+  import { utcDay } from '@fluent/shared/time';
   import type { SecurityReport, SignUpChoice, SupportReport } from '@fluent/shared/api';
+  import { fitText } from '@fluent/shared/fit-text';
   import { joinMeta } from '@fluent/shared/typeset';
   import Figures from '../components/Figures.svelte';
   import PageHeader from '../components/PageHeader.svelte';
@@ -43,7 +47,14 @@
     }
   }
 
-  async function saveSettings(patch: { signUp?: SignUpChoice; dailyCap?: number }, done: string) {
+  async function saveSettings(
+    patch: {
+      signUp?: SignUpChoice;
+      dailyCap?: number;
+      invitationRules?: import('@fluent/shared/invitations').InvitationRules;
+    },
+    done: string
+  ) {
     try {
       await api('/api/v1/admin/settings', { method: 'PATCH', body: patch });
       flash(done);
@@ -56,11 +67,16 @@
   /** The red button (decision 0045): pauses or resumes sign-up after a confirmation that says what changes */
   function switchSignUp(to: SignUpChoice) {
     const question =
-      to === 'paused'
-        ? 'Pause sign-ups?\n\nNew people who try to sign up are told to try again later. Everyone with an account keeps signing in and studying.'
-        : 'Resume sign-ups?\n\nAnyone can create an account again.';
+      to === 'invitations'
+        ? text.ask
+        : to === 'paused'
+          ? 'Pause sign-ups?\n\nNew people who try to sign up are told to try again later. Everyone with an account keeps signing in and studying.'
+          : 'Resume sign-ups?\n\nAnyone can create an account again.';
     if (!confirm(question)) return;
-    void saveSettings({ signUp: to }, to === 'paused' ? 'Sign-ups are paused.' : 'Sign-ups are open again.');
+    void saveSettings(
+      { signUp: to },
+      to === 'invitations' ? text.current : to === 'paused' ? 'Sign-ups are paused.' : 'Sign-ups are open again.'
+    );
   }
 
   /** An empty field asks for a number and sends nothing; 0 stops codes to new addresses, so it asks first (0185) */
@@ -90,18 +106,44 @@
   <div class="stack">
     <section class="panel sign-ups" class:paused aria-labelledby="sign-ups-title">
       <div class="state">
-        <h2 id="sign-ups-title" class="group-title">Sign-ups</h2>
-        <p class="sign-ups-state"><span class="dot" aria-hidden="true"></span>{paused ? 'Paused' : 'Open'}</p>
+        <h2 id="sign-ups-title" class="group-title">{text.join}</h2>
+        <p class="sign-ups-state" use:fitText={{ min: 0.77, text: security.signUp }}>
+          <span class="dot" aria-hidden="true"></span><span class="mode">
+            {paused ? text.paused : security.signUp === 'invitations' ? text.mode : text.open}
+          </span>
+        </p>
         <p class="note">{signUpSummary(security)}</p>
         {#if security.signUpChangedAt}<p class="note">{signUpChange(security)}</p>{/if}
       </div>
-      {#if paused}
-        <button class="button primary big" onclick={() => switchSignUp('open')}>Resume sign-ups</button>
-      {:else}
-        <button class="button red" onclick={() => switchSignUp('paused')}>Pause sign-ups</button>
-      {/if}
+      <div class="modes">
+        {#if paused}
+          <button class="button primary big" onclick={() => switchSignUp('open')}>Resume sign-ups</button>
+        {:else}
+          <button class="button red" onclick={() => switchSignUp('paused')}>Pause sign-ups</button>
+        {/if}
+        {#if security.signUp !== 'invitations'}<button class="button" onclick={() => switchSignUp('invitations')}>
+            {text.mode}
+          </button>{/if}
+        {#if security.signUp === 'invitations'}<button class="button" onclick={() => switchSignUp('open')}>
+            {text.everyone}
+          </button>{/if}
+      </div>
+      <p class="note totals">
+        {text.week}
+        <b>
+          {security.days
+            .filter((row) => row.day >= utcDay(Date.now() - 6 * 86400000))
+            .reduce((n, row) => n + (row.events['invitation.used'] ?? 0), 0)}
+        </b>
+      </p>
+      <p class="note totals">{text.waiting} <b>{security.waitingInvitations ?? 0}</b></p>
     </section>
-
+    {#if security.invitationRules}
+      {#key security.invitationRules}<InvitationRules
+          value={security.invitationRules}
+          save={(invitationRules) => saveSettings({ invitationRules }, text.saved)}
+        />{/key}
+    {/if}
     <Figures
       label="At a glance"
       items={[
@@ -271,6 +313,32 @@
 
 <style>
   /* Sign-ups: the state in large type and what it means on the left, the one button on the right */
+  .totals {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+  }
+  .totals b {
+    color: var(--ink);
+  }
+  .sign-ups .button {
+    white-space: normal;
+    padding-inline: 12px;
+  }
+  .sign-ups .state,
+  .sign-ups .totals {
+    min-width: 0;
+  }
+  .mode {
+    min-width: 0;
+  }
+  .modes {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+  }
   .sign-ups {
     display: grid;
     gap: 20px;
@@ -284,10 +352,13 @@
     align-items: center;
     gap: 12px;
     margin: 0 0 8px;
-    font-size: var(--fs-title);
+    font-size: calc(var(--fs-title) * var(--fit, 1));
     font-weight: 800;
     letter-spacing: var(--track-title);
     line-height: 1.1;
+  }
+  .sign-ups-state:not([data-overfull]) {
+    white-space: nowrap;
   }
   .sign-ups-state .dot {
     width: 12px;

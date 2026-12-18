@@ -43,6 +43,7 @@ Admin is online and in English. Learner language and appearance settings do not 
 | Health | Faults, errors, health and operational indicators without exposing progress |
 | People | Search, filters, long addresses, invite, block, unblock, role change, confirmation and cancellation |
 | Submissions | List and inspect shared expressions, review decisions, failure recovery and private notes excluded |
+| Invitations | Phone default, three reversible modes, zero start, forward grants, email and Google, offline digits and QR, cancellation, seat limits, one notice, capacity changes and revocation (`invitations.spec.ts` and `invitations.test.mjs`) |
 | Catalog | Search, detail, full ID, recording coverage, keyboard and back |
 | Releases | History, republish locally, simulated promotion, missing conditions, confirmation and status. Never click a live promotion during a test |
 
