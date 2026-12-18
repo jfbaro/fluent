@@ -11,6 +11,7 @@ import pt from '../../apps/learner/src/lib/strings-pt-br.ts';
 import type { Page } from '@playwright/test';
 import { seedDemoHistory } from '../support/demo-history.ts';
 import {
+  LANGUAGES,
   addExpression,
   openTab,
   putTipsAway,
@@ -45,14 +46,6 @@ const SCREENS = [
   '/settings/about',
   '/settings/reminders'
 ];
-
-/** Every interface language: French and Portuguese run longest in titles and rows, Spanish in some buttons */
-const LANGUAGES = [
-  ['English', 'en'],
-  ['Português', 'pt-BR'],
-  ['Español', 'es'],
-  ['Français', 'fr']
-] as const;
 
 /** A word the browser broke across two lines, and whether it would have fit on a line of its own */
 interface BrokenWord {
