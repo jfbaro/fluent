@@ -9,6 +9,10 @@ and [0212](../decisions/0212-invitation-rules.md). The controls and defaults bel
 | By invitation | Needs a valid code | Signs in | Works |
 | Paused | Nobody | Signs in | Keeps its expiry date and works again when reopened |
 
+A new account also needs room under the optional per-minute limit (0243).
+When the limit is reached the person can try again after a minute with a still-valid code.
+The limit leaves existing sign-ins and unspent places alone.
+
 Changing the switch never spends an invitation. Admin can still add someone directly. The daily cap on codes
 for new addresses still applies. In relay installations only pre-existing addresses receive a relayed code.
 
@@ -25,7 +29,8 @@ In invitation mode, Settings offers Invite in place of Share Fluent. All done ma
 an invitation is available. Offer it just once under the usual sharing rule. Mention a new grant quietly once
 on the day it arrives. No countdown.
 
-Members start with the number set by Admin, including zero. Each personal invitation reserves one place for
+The defaults are three invitations at the start, one more for 40 days of use in 60,
+and a cap of three unspent invitations including reservations. Admin can set the starting number to zero. Each personal invitation reserves one place for
 30 days. Show its dates, share again, read the code aloud, show a QR code or cancel. The last list and waiting
 codes work offline. Creating, joining and cancelling need a connection. When someone joins, show the full email
 and date to the inviter. A closed account leaves a used place with no address. Blocking an inviter suspends

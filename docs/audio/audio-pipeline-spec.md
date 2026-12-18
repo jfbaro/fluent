@@ -1,9 +1,27 @@
 # Recorded Audio Specification
 
-**Version:** 3.0 · **Date:** 2026-12-13 · **Replaces:** version 2.0 (ElevenLabs `eleven_v4`, English only)
+**Recording plan** v3, 13 December 2026. Replaces v2 (ElevenLabs `eleven_v4`, English only)
 **Catalog:** `content/catalog/catalog.csv` (3,232 cards) · **Narration:** `content/audio/listen-prompts.csv`
 **Voice:** Google Cloud Text-to-Speech, Chirp 3 HD, one voice name in four languages ([0046](../decisions/0046-recorded-voice.md))
 **Tool:** `tools/audio/` (Python 3.9+ standard library; `ffmpeg` to master; Whisper to check)
+
+## Recordings in the repository manifests
+
+On 18 December 2026 both indexes name `google-charon`, mono MP3 at 64 kbps and 24 kHz.
+The 14,853 references have distinct digests. This inventory describes the files named
+by Git. Check a particular site's release and storage separately.
+
+| Language | Expressions | Meanings | Examples | Listen prompts |
+| --- | ---: | ---: | ---: | ---: |
+| English | 3,232 | 3,232 | 3,232 | 71 |
+| Brazilian Portuguese | 0 | 2,472 | 0 | 71 |
+| Spanish | 0 | 2,472 | 0 | 71 |
+| French | 0 | 0 | 0 | 0 |
+
+English covers every Study card. Listen reuses those clips. Portuguese and Spanish
+each lack 760 recorded meanings. French has written content and the option to
+[listen in English for one visit](../decisions/0160-english-audio-for-a-visit.md).
+The plan below counts intended lines, including those still to record.
 
 ## 1. What changed from v2
 
@@ -36,8 +54,7 @@
 
 December's free tier held the first run (821,000 characters, catalog v8.1.0) and 96,000 characters of catalog v10. One
 paid run on 14 December completed English (79,000 characters, decision
-[0092](../decisions/0092-one-paid-run-for-english.md)). The 363,000 left, French among them, follow from 1 January 2027
-(Pacific time). Study's names are unchanged, so Study's clips
+[0092](../decisions/0092-one-paid-run-for-english.md)). The remaining 363,000 characters, including French, were planned for January 2027. Study's names are unchanged, so Study's clips
 keep working whatever voice made them.
 
 Lines are recorded in the order a learner meets them: the narration first, then card by card (editorial priority,
@@ -71,8 +88,9 @@ All wording is decided in `tools/audio/spoken_lines.py`, so every voice reads ex
 
 ## 4. Free tier and cost
 
-Google gives 1,000,000 Chirp 3 HD characters free each month and charges US$30 per million beyond. It needs a
-billing account even for free use; the account has a US$1 budget alert.
+The December 2026 plan assumed a monthly allowance of 1,000,000 characters,
+US$30 per million beyond it and a US$1 budget alert. Check the provider account
+before a run. The tool enforces its own local limit independently of billing.
 
 The tool keeps `audio/characters.json`: characters sent per provider and month, by every command on that Mac
 (Pacific time, as Google bills). Before each request it checks the monthly cap, by default 950,000; at the cap it
@@ -148,15 +166,15 @@ python3 tools/audio/generate_audio.py generate --languages en,pt-BR,es
 python3 tools/audio/generate_audio.py generate --languages en,pt-BR,es --retake   # then check again
 python3 tools/audio/generate_audio.py verdict --ok NAME.wav --redo OTHER.wav   # after listening to review.html
 python3 tools/audio/generate_audio.py master --archive-flac
-npm run deploy                                             # uploads only clips R2 does not have yet
 npm run audio:archive                                      # then upload the file it names to Google Drive (section 9)
 ```
 
-`--voice NAME` picks a voice other than the chosen one (decision 0046). In January: the same commands with
-`--languages en,pt-BR,es,fr`, then `master` and `npm run deploy` again.
-
-After deploy, the admin Catalog view shows clip coverage per card, and learners' phones replace the device voice
-(decision 0006) with the recordings as clips arrive.
+`--voice NAME` selects a different voice (0046). Include `fr` in `--languages` to
+prepare French. Recheck the verdicts and rerun `master` before archiving. Commit
+the manifests with the matching catalog through a pull request. Follow the
+[release procedure](../operations/deploy.md#routine-release) from clean main after
+Full passes. Staging needs the files. Production promotion copies staged bytes.
+Admin Catalog reports coverage for the release it reads.
 
 ## 8. Integration contract
 
@@ -175,12 +193,17 @@ After deploy, the admin Catalog view shows clip coverage per card, and learners'
   "prompts": [ { "cue": "intro.hello", "locale": "en", "sha256": "…", "bytes": 12288, "text": "Welcome to Fluent." } ] }
 ```
 
-Clips are sorted by id (then language), prompts by cue (then locale). Any clip or prompt may be missing (not yet
-recorded, or failed the check); the app falls back for it.
+A line can be absent from a manifest after a failed check or before recording.
+A missing file named by a manifest stops a staging publish. The required
+`/content/audio-index.<digest>.json` maps Study slots to optional recordings.
+A slot without a reference can use device speech. A failed fetch for an indexed
+clip does not switch to speech. Listen only plays verified recordings.
 
-`npm run build` maps it into `content/audio-index.<sha>.json`, which the release manifest lists as required.
-The clips themselves are optional offline objects: two-card lookahead fetches them as you study, and Offline
-downloads > Full library fetches the rest. Every clip is verified against its SHA-256 before it is stored.
+The [offline specification](../architecture/cache-offline-release-spec.md#93-study-lookahead)
+describes the short Study queue and the 200-card forecast. Full library covers
+required files and Study recordings. Separate optional Listen indexes, additional
+meanings and prompts download as needed. The service worker checks SHA-256 before
+keeping a complete recording.
 
 Changing a meaning or example in the catalog changes its text; the next `generate` re-creates only that clip,
 and `master` gives it a new digest, so phones download only that file.
@@ -198,7 +221,7 @@ Where they live:
 | --- | --- | --- |
 | `audio/` on the owner's Mac (`FLUENT_AUDIO_DIR`) | everything: seed WAV, FLAC copies, checks, verdicts, app MP3s | the tools and `npm run deploy` |
 | Google Drive, folder "Fluent recordings" | the archive below, the two newest | the owner, to restore |
-| R2, production and staging buckets | the app MP3s of each release | the Worker, for signed-in learners only |
+| R2, production and staging buckets | the app MP3s of each release | the Worker after a session or a [five-minute pass](../decisions/0239-clip-pass.md) check |
 
 After every recording session (after `master`):
 
@@ -219,5 +242,5 @@ npm run audio:restore -- ~/Downloads/fluent-recordings-<date>.tar   # into FLUEN
 ```
 
 It checks every file against `SHA256SUMS`, never overwrites a file that differs (it stops and names the first one),
-and decodes the seed back to WAV, so `generate` skips what was recorded, the verdicts still hold, and `npm run deploy`
-works at once.
+and decodes the seed back to WAV. Check the restored collection against the current manifests
+before preparing another release.

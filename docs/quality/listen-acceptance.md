@@ -1,5 +1,8 @@
 # Listen against the handoff's acceptance plan
 
+> Historical acceptance results for the builds reviewed below. 0160 adds the temporary English choice and 0209 changes the player controls.
+> See [current requirements](../product/requirements.md) and the [recording inventory](../audio/audio-pipeline-spec.md#recordings-in-the-repository-manifests).
+
 The ChatGPT handoff of 12 December 2026 came with a test plan (`ACCEPTANCE.md`). This is each of its Listen rows,
 walked one by one when Listen was built ([0050](../decisions/0050-listen-on-the-phone.md),
 [0051](../decisions/0051-listen-plays-one-recording.md)) and again when it became one long playlist
