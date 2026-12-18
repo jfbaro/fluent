@@ -249,3 +249,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0248](0248-current-documentation.md) | Keep the current contract separate from its history | Accepted |
 | [0249](0249-install-sync.md) | Count the first automatic save in installation | Accepted |
 | [0250](0250-literal-test-matches.md) | Match test messages literally | Accepted |
+| [0251](0251-local-network-test.md) | Keep the network test on its local Worker | Accepted |
