@@ -55,3 +55,15 @@ it('writes only rule IDs and severities in all four languages before blocking Hi
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+it('keeps rule labels as plain text in the staging HTML report (R257)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fluent-reports-'));
+  try {
+    publish(dir, '17', { learner: [{ rule: '<test> & review', risk: 1 }], admin: [] });
+    const html = readFileSync(join(dir, 'en', 'zap-learner.html'), 'utf8');
+    expect(html).toContain('&lt;test&gt; &amp; review');
+    expect(html).not.toContain('<test>');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

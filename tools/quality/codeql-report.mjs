@@ -1,3 +1,4 @@
+import { reportText } from './report-text.mjs';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -24,7 +25,6 @@ export function findings(report) {
   });
 }
 export function reportMarkup(rows) {
-  const escape = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
   return (
     '<!doctype html><html lang="en"><meta charset="utf-8"><title>Fluent CodeQL</title><h1>Fluent CodeQL</h1><p>' +
     rows.length +
@@ -35,9 +35,9 @@ export function reportMarkup(rows) {
       .map(
         (row) =>
           '<tr><td>' +
-          escape(row.id) +
+          reportText(row.id) +
           '</td><td>' +
-          escape(row.score) +
+          reportText(row.score) +
           '</td><td>' +
           (row.block ? 'Block' : 'Review') +
           '</td></tr>'

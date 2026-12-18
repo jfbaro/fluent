@@ -1,3 +1,4 @@
+import { reportText } from '../report-text.mjs';
 import { isGeneration } from './capture.mjs';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -115,16 +116,38 @@ export function publish(dir, generation, findings) {
     for (const [lang, words] of Object.entries(languages)) {
       const [site, build, learner, admin, subject, rule, risk, empty, stop, pass, ...levels] = words;
       const title = 'ZAP · ' + (role === 'learner' ? learner : admin);
-      const table = rows.map((row) => '<tr><td>' + row.rule + '</td><td>' + levels[row.risk] + '</td></tr>').join('');
-      const html = `<!doctype html><html lang="${lang}"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
-<style>:root{color-scheme:light dark}body{font:1rem/1.5 system-ui;margin:3rem auto;padding:0 1rem;max-width:40rem;overflow-wrap:anywhere}
-h1{font-size:1.65rem;margin-bottom:0}table{width:100%;table-layout:fixed;border-collapse:collapse}th,td{padding:.6rem 0;border-bottom:1px solid #8886;text-align:left}</style>
-<header>Fluent · ${site} · ${build} ${generation}</header><h1>${title}</h1>${subject}
-<p><strong>${blocked ? stop : pass}</strong></p>
-${table ? '<table><tr><th>' + rule + '</th><th>' + risk + '</th></tr>' + table + '</table>' : '<p>' + empty + '</p>'}</html>`;
+      const html = [
+        '<!doctype html><html lang="',
+        lang,
+        '"><meta charset="utf-8">',
+        '<meta name="viewport" content="width=device-width,initial-scale=1"><title>',
+        reportText(title),
+        '</title>',
+        `<style>:root{color-scheme:light dark}body{font:1rem/1.5 system-ui;margin:3rem auto;padding:0 1rem;max-width:40rem;overflow-wrap:anywhere}
+h1{font-size:1.65rem;margin-bottom:0}table{width:100%;table-layout:fixed;border-collapse:collapse}th,td{padding:.6rem 0;border-bottom:1px solid #8886;text-align:left}</style>`,
+        '<header>Fluent · ',
+        reportText(site),
+        ' · ',
+        reportText(build),
+        ' ',
+        reportText(generation),
+        '</header><h1>',
+        reportText(title),
+        '</h1>',
+        reportText(subject),
+        '<p><strong>',
+        reportText(blocked ? stop : pass),
+        '</strong></p>'
+      ];
+      if (rows.length) {
+        html.push('<table><tr><th>', reportText(rule), '</th><th>', reportText(risk), '</th></tr>');
+        for (const row of rows)
+          html.push('<tr><td>', reportText(row.rule), '</td><td>', reportText(levels[row.risk]), '</td></tr>');
+        html.push('</table>');
+      } else html.push('<p>', reportText(empty), '</p>');
+      html.push('</html>');
       mkdirSync(join(dir, lang), { recursive: true });
-      writeFileSync(join(dir, lang, 'zap-' + role + '.html'), html);
+      writeFileSync(join(dir, lang, 'zap-' + role + '.html'), html.join(''));
     }
   }
   return failed;
