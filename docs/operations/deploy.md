@@ -488,3 +488,7 @@ twice on staging for a hit. Run check:headers against staging. Also verify
 that two signed-in accounts never share an API response and a new generation
 still reaches an old installation. Keep HTML private and both service worker
 scripts uncached. Restore the previous setting on both sites if needed.
+
+Verify audio signed in and signed out on staging. A full recording uses the
+named Cache API store only after access is checked. A remote block ends API
+access immediately and new clip access within five minutes (0239).

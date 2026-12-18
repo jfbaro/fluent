@@ -45,6 +45,11 @@ flowchart LR
   D1 -->|Indexed stopped list and learner details| Usage
   Totals --> Health
   Learner -->|Public immutable files| Edge[Workers Cache per version] -->|Miss| Worker
+  Worker -->|Audio only| Pass[Session-bound five-minute pass]
+  Pass -->|Missing or invalid| Store
+  Pass -->|Valid| Clips[Private clip cache]
+  Store -->|Authorised recording| Clips
+  Clips -->|Miss, HEAD or range| R2
   Worker --> R2[(Immutable objects)]
   Worker --> Google[Google sign-in]
   Worker --> Resend[Email codes]
@@ -179,21 +184,19 @@ flowchart LR
   Queue -.-> Batch[Resend batches]
   Worker -.-> Mode[High load mode]
   Mode -.-> Admission[New sign-up pacing]
-  Worker -.-> Cache[Signed clip pass and private clip cache]
   Worker -.-> Reports[Optional report details]
   Cron[Reminder cron] -.-> Notify[Owner notifications]
   Notify -.-> Push[Owner Web Push]
   Notify -.-> Telegram[Telegram bot]
   Watcher[Outside watcher] -.-> Telegram
   classDef planned stroke-dasharray: 6 4
-  class Mail,Queue,Batch,Mode,Admission,Cache,Reports,Notify,Push,Telegram,Watcher planned
+  class Mail,Queue,Batch,Mode,Admission,Reports,Notify,Push,Telegram,Watcher planned
 ```
 
 | Planned change | Source and status |
 | --- | --- |
 | Paced mail and a queue, with codes valid for ten minutes after sending | [0154](../decisions/0154-a-spike-never-slows-a-normal-day.md) sets the rule. Delivery design proposed in section 14.2. |
 | High load mode and sign-up pacing | Proposed under 0154, sections 14.3 and 14.4. |
-| Private cache and a distinct clip pass | Proposed in section 14.5. Current signed sessions are checked in the account store. |
 | More detailed issue reports | Proposed in section 11. Only the tap is recorded today under [0150](../decisions/0150-issue-attempts.md). |
 | Owner Web Push, Telegram and an outside watcher | [0155](../decisions/0155-alerts-reach-the-owner-off-email.md) selects the channels. Delivery is pending. |
 

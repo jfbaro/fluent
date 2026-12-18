@@ -111,3 +111,50 @@ describe('what a phone without a session gets', () => {
     }
   });
 });
+
+it('keeps the device pass short and checks it before sharing a whole clip', async () => {
+  const { env, calls } = r2();
+  env.SESSION_PEPPER = crypto.randomUUID();
+  env.OTP_DELIVERY = 'dev-log';
+  const { clipCookie, hasClipPass } = await import('./clip-pass.ts');
+  const path = '/audio/example.mp3';
+  const now = Date.now();
+  const token = crypto.randomUUID();
+  const pass = (await clipCookie(env, token, now)).split(';')[0];
+  const req = request(path, { headers: { cookie: 'fluent_session=' + token + '; ' + pass } });
+  expect(await hasClipPass(req, env, token, now + 299999)).toBe(true);
+  expect(await hasClipPass(req, env, token, now + 300000)).toBe(false);
+  expect(await hasClipPass(req, env, token + 'x', now)).toBe(false);
+  expect(await hasClipPass(req, env, null, now)).toBe(false);
+  const pending: Promise<unknown>[] = [];
+  const ctx = { waitUntil: (task: Promise<unknown>) => pending.push(task) };
+  let copy: Response | undefined;
+  const match = vi.fn(async () => copy?.clone());
+  const put = vi.fn(async (key: Request, res: Response) => {
+    expect(key.headers.has('Cookie')).toBe(false);
+    expect(res.headers.has('Set-Cookie')).toBe(false);
+    copy = res;
+  });
+  vi.stubGlobal('caches', { open: async () => ({ match, put }) });
+  const user = session.user;
+  session.user = null;
+  try {
+    const first = await serveObject(req, env, path, ctx);
+    expect(first.status).toBe(200);
+    await Promise.all(pending);
+    expect(put).toHaveBeenCalledOnce();
+    const denied = await serveObject(request(path), env, path, ctx);
+    expect(denied.status).toBe(401);
+    expect(match).toHaveBeenCalledOnce();
+    const hit = await serveObject(req, env, path, ctx);
+    expect(hit.headers.get('Cache-Control')).toContain('private');
+    expect(await hit.text()).toBe(await first.text());
+    expect(calls).toEqual(['get']);
+    match.mockRejectedValueOnce(new Error('unavailable'));
+    expect((await serveObject(req, env, path, ctx)).status).toBe(200);
+    expect(calls).toEqual(['get', 'get']);
+  } finally {
+    session.user = user;
+    vi.unstubAllGlobals();
+  }
+});
