@@ -226,10 +226,22 @@
     height: 100%;
     padding: 0;
     margin: 0;
-    opacity: 0;
-    font-size: 16px; /* 16px or more stops iOS from zooming into the field */
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    /* Never opacity 0: iOS Safari then shows no Paste callout on a long press (R280). The field is painted and
+       selectable; only its digits, caret and selection are clear, because the boxes show the code. */
+    color: transparent;
+    -webkit-text-fill-color: transparent;
     caret-color: transparent;
+    outline: none; /* the box with the caret shows the focus */
+    -webkit-user-select: text;
+    user-select: text;
+    font-size: 16px; /* 16px or more stops iOS from zooming into the field */
     z-index: 1;
+  }
+  .hidden-input::selection {
+    background: transparent;
   }
   .box {
     display: grid;

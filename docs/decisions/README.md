@@ -151,7 +151,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0150](0150-issue-attempts.md) | Show attempts to report an issue in Admin Health | Accepted, amended by 0236 |
 | [0151](0151-google-button.md) | A familiar Google sign-in button in Day and Night | Accepted |
 | [0152](0152-private-initials.md) | Optional initials in Settings stay on this phone | Accepted |
-| [0153](0153-email-and-code.md) | Full tap targets, six visible digits and a manual retry after losing the connection | Accepted. See 0210 |
+| [0153](0153-email-and-code.md) | Full tap targets, six visible digits and a manual retry after losing the connection | Accepted. See 0210, 0264 |
 | [0154](0154-a-spike-never-slows-a-normal-day.md) | Protect normal use during a spike and pace email | Accepted, implemented by 0238 to 0241 and 0243 |
 | [0155](0155-alerts-reach-the-owner-off-email.md) | Alert the owner by Web Push and Telegram | Implemented by 0242 |
 | [0156](0156-architecture-diagrams-stay-current.md) | Keep AS-IS and TARGET current with each pull request | Accepted, amends 0040 |
@@ -260,3 +260,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0259](0259-stacked-selection.md) | Keep the selected period inside its control | Accepted |
 | [0260](0260-own-photo.md) | Let the learner add an own photo on this phone | Accepted |
 | [0262](0262-codes-leave-at-once.md) | Send a code at once, proven on Cloudflare's runtime | Accepted |
+| [0264](0264-code-field-paste-menu.md) | Keep the code field painted so iPhone can show Paste | Accepted |

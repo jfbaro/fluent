@@ -173,6 +173,40 @@ test.describe('the code field', () => {
     await expect(field).toHaveValue('482');
     await expect(page.locator('.box.filled')).toHaveCount(3);
   });
+
+  test(
+    'the field stays a real, visible input under the boxes, so iPhone shows Paste on a long press (R280)',
+    { tag: '@regression' },
+    async ({ page }) => {
+      await codeScreen(page, 'paste-menu');
+      const field = page.locator('.hidden-input');
+      await field.scrollIntoViewIfNeeded();
+      // iOS Safari offers its Paste callout only for an input it paints and lets be selected: not opacity 0,
+      // not pointer-events or user-select none. The digits hide through a transparent colour instead.
+      const style = await field.evaluate((input) => {
+        const s = getComputedStyle(input);
+        const box = input.getBoundingClientRect();
+        const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return {
+          opacity: s.opacity,
+          visibility: s.visibility,
+          pointerEvents: s.pointerEvents,
+          userSelect: s.userSelect || s.webkitUserSelect,
+          color: s.color,
+          caret: s.caretColor,
+          onTop: top === input
+        };
+      });
+      expect(style.opacity).toBe('1');
+      expect(style.visibility).toBe('visible');
+      expect(style.pointerEvents).not.toBe('none');
+      expect(style.userSelect).not.toBe('none');
+      expect(style.color).toBe('rgba(0, 0, 0, 0)');
+      expect(style.caret).toBe('rgba(0, 0, 0, 0)');
+      // A tap or long press lands on the input itself, never on a box beside it
+      expect(style.onTop).toBe(true);
+    }
+  );
 });
 
 test.describe('pasting a code', () => {
