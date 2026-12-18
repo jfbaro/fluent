@@ -204,9 +204,10 @@ export function readLog(): string {
   return existsSync(LOG) ? readFileSync(LOG, 'utf8').replace(/\u001b\[[0-9;]*m/g, '') : '';
 }
 
-function codesFor(email: string): string[] {
-  const escaped = email.replace(/[.+]/g, '\\$&');
-  return [...readLog().matchAll(new RegExp(`sign-in code for ${escaped}: (\\d{6})`, 'g'))].map((m) => m[1]!);
+function codesFor(email: string) {
+  return [...readLog().matchAll(/sign-in code for (\S+): (\d{6})(?: \(([^)\r\n]+)\))?/g)]
+    .filter((entry) => entry[1] === email)
+    .map((entry) => ({ code: entry[2]!, language: entry[3] }));
 }
 
 /** Waits until the log shows a code for `email` beyond the `seen` codes already there */
@@ -214,7 +215,7 @@ export async function nextCode(email: string, seen = 0, timeoutMs = 8000): Promi
   const until = Date.now() + timeoutMs;
   for (;;) {
     const codes = codesFor(email);
-    if (codes.length > seen) return codes.at(-1)!;
+    if (codes.length > seen) return codes.at(-1)!.code;
     if (Date.now() > until) throw new Error(`no sign-in code for ${email} in ${LOG}`);
     await wait(100);
   }
@@ -222,8 +223,7 @@ export async function nextCode(email: string, seen = 0, timeoutMs = 8000): Promi
 
 /** The language the last sign-in email to `email` was written in, as the dev server logs it */
 export function codeLanguage(email: string): string | undefined {
-  const escaped = email.replace(/[.+]/g, '\\$&');
-  return [...readLog().matchAll(new RegExp(`sign-in code for ${escaped}: \\d{6} \\(([^)]+)\\)`, 'g'))].at(-1)?.[1];
+  return codesFor(email).findLast((entry) => entry.language)?.language;
 }
 
 export function codeCount(email: string): number {
