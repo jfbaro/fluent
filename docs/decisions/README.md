@@ -143,6 +143,7 @@ record that names the one it supersedes.
 | [0176](0176-available-swipe-hints.md) | Show only swipes that work | Accepted |
 | [0177](0177-support-sheet.md) | One column for supporting Fluent | Accepted |
 | [0178](0178-release-on-demand.md) | One full run for the release commit | Accepted |
+| [0206](0206-full-command.md) | Dispatch one Full run and report every required job | Accepted |
 | [0179](0179-restored-plan.md) | Count restored answers in today’s plan | Accepted |
 | [0180](0180-safari-install-help.md) | Keep Safari’s alternative steps nearby | Accepted |
 | [0181](0181-library-return.md) | Protect drafts and return to the start of Library | Accepted |

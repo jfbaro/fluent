@@ -29,6 +29,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:browser": "playwright test -c tests/browser/playwright.config.ts",
+    "test:full": "node tools/quality/run-full.mjs",
     "test:browser:chrome": "playwright test -c tests/browser/playwright.config.ts --project=chrome",
     "test:browser:safari": "playwright test -c tests/browser/playwright.config.ts --project=safari",
     "test:light": "npm run test:browser -- --grep \"@smoke|\\(R207\\)\" --retries=0 --fail-on-flaky-tests",
