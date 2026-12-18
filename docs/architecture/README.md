@@ -158,6 +158,12 @@ requestAnimationFrame loop; the refresh rate is estimated per motion (60, 90 or 
 
 ## Checks
 
+Local browser tests with a new database ([0218](../decisions/0218-browser-start.md))
+
+```text
+Worker starts → sign-in API available → first local release committed → GET / succeeds → first browser journey
+```
+
 Pull requests run the first five checks, security and smoke journeys in Chrome and Safari.
 Use [Light between batches and Full before publishing](../operations/deploy.md#testing-between-batches-and-before-release).
 See the [journey inventory](../operations/test-coverage.md) for remaining device checks.

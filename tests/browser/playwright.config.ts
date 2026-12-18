@@ -43,7 +43,8 @@ export default defineConfig({
   webServer: {
     command: `mkdir -p build && node tools/release/dev.mjs --owner owner@example.com --audio-fixtures > "${LOG}" 2>&1`,
     cwd: ROOT,
-    url: `${BASE}/api/v1/auth/options`,
+    // The API can answer before the first local release exists. The learner page returns 503 until then (0218).
+    url: BASE,
     reuseExistingServer: true,
     // Plain log lines: the tests read sign-in codes and requests from this output
     env: { NO_COLOR: '1', FORCE_COLOR: '0' },
