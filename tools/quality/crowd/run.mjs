@@ -273,15 +273,18 @@ try {
     });
     if (unanswered(asked)) return 'again';
     if (asked.status !== 200 || !asked.body?.accepted) return false;
-    const message = await Promise.race([mail.nextCode(learner.email, asked.at), waitAtMost(180_000)]);
+    // The person opens the newest email they have not used yet, which may come from an earlier try
+    const message = await Promise.race([mail.nextCode(learner.email, learner.mailSeen ?? 0), waitAtMost(180_000)]);
     if (!message) return ((entry.lost = true), false);
-    entry.waitMs = message.at - asked.at;
+    learner.mailSeen = message.at + 1;
+    entry.waitMs = Math.max(0, message.at - asked.at);
     entry.beforeAnswer = message.at <= asked.at + asked.ms;
     const verified = await client.request('code', '/api/v1/auth/verify', {
       phone,
       body: { email: learner.email, code: message.code }
     });
     entry.verified = verified.status;
+    entry.refusedAs = verified.body?.error;
     if (unanswered(verified)) return 'again';
     if (verified.status !== 200) return false;
     const again = await client.request('reuse', '/api/v1/auth/verify', {
@@ -562,7 +565,21 @@ try {
     chaos: stats,
     mail: {
       ...mail.summary(),
-      signIns: summarizeSignIns(signIns)
+      signIns: summarizeSignIns(signIns),
+      // What went wrong for each sign-in that did not end signed in, with no address or code
+      failedSignIns: signIns
+        .filter((s) => s.verified !== 200)
+        .map(({ kind, attempts, status, queued, waitSeconds, beforeAnswer, lost, verified, refusedAs }) => ({
+          kind,
+          attempts,
+          status,
+          queued,
+          waitSeconds,
+          beforeAnswer,
+          lost,
+          verified,
+          refusedAs
+        }))
     }
   };
   const signedUp = Object.values(result.mail.signIns);

@@ -24,9 +24,9 @@ export function mailbox({ random, failRate = 0, lostRate = 0, latencyMs = [60, 1
   const waiting = new Map();
   let refusedHosts = 0;
 
-  /** Resolves with the next code emailed to this address, or one that came since `after` */
+  /** Resolves with the newest code emailed to this address since `after`, or the next one to arrive */
   function nextCode(to, after = 0) {
-    const ready = (inbox.get(to) ?? []).find((m) => m.at >= after);
+    const ready = (inbox.get(to) ?? []).findLast((m) => m.at >= after);
     if (ready) return Promise.resolve(ready);
     return new Promise((resolve) => waiting.set(to, { after, resolve }));
   }
@@ -61,7 +61,14 @@ export function mailbox({ random, failRate = 0, lostRate = 0, latencyMs = [60, 1
     const now = Date.now();
     for (const email of emails) {
       const code = CODE.exec(email.text)?.[1];
-      const message = { to: email.to, code, at: now, key };
+      const message = {
+        to: email.to,
+        code,
+        at: now,
+        key,
+        emails: emails.length,
+        tries: requests.filter((r) => r.key === key).length
+      };
       deliveries.push(message);
       inbox.set(email.to, [...(inbox.get(email.to) ?? []), message]);
       const listener = waiting.get(email.to);
@@ -95,6 +102,14 @@ export function mailbox({ random, failRate = 0, lostRate = 0, latencyMs = [60, 1
       repeatsAnsweredOnce: requests.filter((r) => r.repeat).length,
       emails: deliveries.length,
       duplicateEmails: [...perAddress.values()].filter((n) => n > 1).length,
+      // For each email sent twice: the size of each request that carried it and whether its key had been sent before
+      duplicates: [...perAddress]
+        .filter(([, n]) => n > 1)
+        .map(([pair]) =>
+          deliveries
+            .filter((d) => d.to + ' ' + d.code === pair)
+            .map((d) => ({ emails: d.emails, keyTries: d.tries, at: d.at - (requests[0]?.at ?? 0) }))
+        ),
       otherHosts: refusedHosts
     };
   }
