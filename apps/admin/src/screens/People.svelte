@@ -3,6 +3,8 @@
    * People: invite someone, pass on sign-in codes while the admin relays them (decision 0008), and find, block,
    * unblock or change the role of anyone with an account (decision 0014).
    */
+  import { invitations as text } from '../lib/invitation-copy.ts';
+  import InvitationHistory from '../components/InvitationHistory.svelte';
   import type { UserView } from '@fluent/shared/api';
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import Segmented from '@fluent/shared/components/Segmented.svelte';
@@ -114,7 +116,7 @@
 />
 
 <div class="stack">
-  <Panel title="Invite someone" note="They can sign in at once, even while sign-ups are paused.">
+  <Panel title={text.add} note="They can sign in at once, even while sign-ups are paused.">
     <form class="invite" onsubmit={invite}>
       <input
         class="field"
@@ -202,6 +204,7 @@
                     u.lastSeenAt ? `seen\u00a0${formatDay(u.lastSeenAt)}` : null
                   ])}
                 </div>
+                <InvitationHistory id={u.id} />
                 <div class="when-narrow">{@render actions(u)}</div>
               </td>
               <td class="when-wide">{@render status(u)}</td>

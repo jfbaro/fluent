@@ -72,8 +72,8 @@ async function list(env: Env, id: string, now: number, params: URLSearchParams, 
     const people = await env.DB.batch<Invitation['people'][number]>(
       used.map((item) =>
         env.DB.prepare(
-          `SELECT u.id,u.email,s.used_at AS used FROM invitation_uses s JOIN users u ON u.id=s.user_id WHERE s.invitation_id=? ORDER BY s.used_at`
-        ).bind(item.id)
+          `SELECT CASE WHEN ? THEN u.id ELSE '' END AS id, CASE WHEN ? THEN u.status='blocked' END AS blocked,u.email,s.used_at AS used FROM invitation_uses s JOIN users u ON u.id=s.user_id WHERE s.invitation_id=? ORDER BY s.used_at`
+        ).bind(+admin, +admin, item.id)
       )
     );
     used.forEach((item, index) => {
@@ -92,7 +92,20 @@ export async function handleInvitations(request: Request, env: Env, user: User, 
   const params = new URL(request.url).searchParams;
   let created: string | undefined;
   if (request.method === 'POST' && !id) created = await create(env, user, admin, request, now);
-  else if (request.method === 'DELETE' && id) {
+  else if (request.method === 'PATCH' && admin && id) {
+    const { seats } = await readJson(request);
+    if (typeof seats !== 'number' || !Number.isInteger(seats) || seats < 2 || seats > 50)
+      throw new HttpError(400, 'INVALID_INVITATION');
+    const result = await env.DB.prepare(
+      `UPDATE invitations SET seats=? WHERE id=? AND inviter_id=? AND by_admin=1 AND
+ seats>1 AND seats=? AND cancelled_at IS NULL AND expires_at>?`
+    )
+      .bind(seats, id, user.id, seats - 1, now)
+      .run();
+    if (!result.meta.changes) throw new HttpError(409, 'INVITATION_ENDED');
+    await recordEvent(env, user.email, 'invitation.extend', { id, seats });
+    return json({ seats, code: await invitationCode(env, id) });
+  } else if (request.method === 'DELETE' && id) {
     const result = await env.DB.prepare(
       `UPDATE invitations SET cancelled_at=? WHERE id=? AND inviter_id=? AND by_admin=? AND
  cancelled_at IS NULL AND expires_at>? AND seats_taken<seats`

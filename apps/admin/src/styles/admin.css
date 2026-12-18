@@ -67,9 +67,13 @@ body {
 
 /* ---------- Type roles ---------- */
 
+.page-title:not([data-overfull]) {
+  white-space: nowrap;
+}
+
 .page-title {
   margin: 0;
-  font-size: var(--fs-title);
+  font-size: calc(var(--fs-title) * var(--fit, 1));
   font-weight: 800;
   letter-spacing: var(--track-title);
   line-height: 1.1;
@@ -219,6 +223,15 @@ code {
 
 .facts .meta {
   display: block;
+}
+
+@container (width < 12rem) {
+  .facts > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .facts dd {
+    text-align: left;
+  }
 }
 
 /* A wide panel sets its facts in two columns, so a value stays near its label instead of a screen's width away */

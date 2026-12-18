@@ -27,7 +27,7 @@
   const relayed = $derived(options?.signUp === 'invite');
 
   $effect(() => {
-    void app.loadSignInOptions();
+    if (!options) void app.loadSignInOptions();
   });
 
   async function submit(e: SubmitEvent) {

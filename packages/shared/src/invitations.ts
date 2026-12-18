@@ -28,7 +28,7 @@ export interface Invitation {
   cancelled: number | null;
   seats: number;
   taken: number;
-  people: { id: string; email: string; used: number }[];
+  people: { blocked?: boolean; id: string; email: string; used: number }[];
 }
 export interface Invitations {
   mode: SignUpChoice;

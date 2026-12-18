@@ -41,7 +41,7 @@ test('the owner signs in with Google; the console offers no email code @smoke', 
   await page.fill('#google-email', OWNER);
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Sign‑ups' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Who can join' })).toBeVisible();
   await expect(fact(page, 'Human check').getByRole('definition')).toHaveText('On');
   await expect(fact(page, 'Google sign‑in').getByRole('definition')).toHaveText('On');
 });
@@ -79,7 +79,7 @@ test.describe('break glass', () => {
     await page.getByRole('button', { name: 'Send code' }).click();
     await page.getByLabel('Code').fill(await nextCode(OWNER, seen));
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByRole('heading', { name: 'Sign‑ups' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Who can join' })).toBeVisible();
   });
 });
 
@@ -130,46 +130,52 @@ test.describe('sign-up and protection', () => {
     await expect(card.getByText(new RegExp(`^Opened .+\\sUTC by ${OWNER}\\.$`))).toBeVisible();
   });
 
-  test('the switch takes open or paused, nothing else', async ({ admin }) => {
+  test('the sign-up switch refuses the legacy relay value', async ({ admin }) => {
     const res = await admin.call('PATCH', '/api/v1/admin/settings', { signUp: 'invite' });
     expect(res.status).toBe(400);
   });
 
-  test('setting the daily cap, and the sign-in activity table', async ({ admin: { page }, browser }) => {
-    // Seed a new address even when this journey runs first against an empty Worker.
-    const learner = await browser.newPage();
-    await learner.goto('/');
-    try {
-      expect((await signInByApi(apiCaller(learner), uniqueEmail('cap'))).status).toBe(200);
-    } finally {
-      await learner.close();
+  test(
+    'setting the daily cap beside Save rules and reading sign-in activity (R235)',
+    { tag: '@regression' },
+    async ({ admin: { page }, browser }) => {
+      // Seed a new address even when this journey runs first against an empty Worker.
+      const learner = await browser.newPage();
+      await learner.goto('/');
+      try {
+        expect((await signInByApi(apiCaller(learner), uniqueEmail('cap'))).status).toBe(200);
+      } finally {
+        await learner.close();
+      }
+      await page.goto('/admin/#overview');
+      await page.reload();
+      const cap = page.getByLabel('Daily cap on codes to new addresses');
+      const save = page.getByRole('button', { name: 'Save', exact: true });
+      await expect(page.getByRole('button', { name: 'Save rules', exact: true })).toBeVisible();
+      // An empty field asks for a number and sends nothing; 0 asks first, and Cancel keeps the cap (R141, 0185)
+      let saves = 0;
+      page.on('request', (r) => void (r.method() === 'PATCH' && r.url().endsWith('/admin/settings') && saves++));
+      await cap.fill('');
+      await save.click();
+      await expect(page.getByRole('alert')).toHaveText('Enter a daily cap.');
+      await expect(cap).toBeFocused();
+      let question = '';
+      page.once('dialog', (d) => ((question = d.message()), void d.dismiss()));
+      await cap.fill('0');
+      await save.click();
+      await expect.poll(() => question).toContain('Set the daily cap to 0?');
+      expect(saves).toBe(0);
+      await cap.fill('250');
+      await save.click();
+      await expect(page.getByText('Daily cap set to 250.')).toBeVisible();
+      await expect(fact(page, 'Codes to new addresses today').getByRole('definition')).toHaveText(/^\d+ of 250$/);
+      // One row per event, one column per UTC day, today last
+      const table = page.locator('table.activity');
+      await expect(table.getByRole('rowheader', { name: 'Codes to new addresses', exact: true })).toBeVisible();
+      await expect(table.locator(`thead time[datetime="${new Date().toISOString().slice(0, 10)}"]`)).toBeVisible();
+      await expect(table.locator('thead').getByRole('columnheader').last()).toHaveText('Total');
     }
-    await page.goto('/admin/#overview');
-    await page.reload();
-    const cap = page.getByLabel('Daily cap on codes to new addresses');
-    // An empty field asks for a number and sends nothing; 0 asks first, and Cancel keeps the cap (R141, 0185)
-    let saves = 0;
-    page.on('request', (r) => void (r.method() === 'PATCH' && r.url().endsWith('/admin/settings') && saves++));
-    await cap.fill('');
-    await page.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByRole('alert')).toHaveText('Enter a daily cap.');
-    await expect(cap).toBeFocused();
-    let question = '';
-    page.once('dialog', (d) => ((question = d.message()), void d.dismiss()));
-    await cap.fill('0');
-    await page.getByRole('button', { name: 'Save' }).click();
-    await expect.poll(() => question).toContain('Set the daily cap to 0?');
-    expect(saves).toBe(0);
-    await cap.fill('250');
-    await page.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByText('Daily cap set to 250.')).toBeVisible();
-    await expect(fact(page, 'Codes to new addresses today').getByRole('definition')).toHaveText(/^\d+ of 250$/);
-    // One row per event, one column per UTC day, today last
-    const table = page.locator('table.activity');
-    await expect(table.getByRole('rowheader', { name: 'Codes to new addresses', exact: true })).toBeVisible();
-    await expect(table.locator(`thead time[datetime="${new Date().toISOString().slice(0, 10)}"]`)).toBeVisible();
-    await expect(table.locator('thead').getByRole('columnheader').last()).toHaveText('Total');
-  });
+  );
 });
 
 test.describe('people', () => {
@@ -462,7 +468,7 @@ test('every section fits a 320 pt phone: nothing runs off the side and no label 
   admin: { page }
 }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  for (const tab of ['overview', 'usage', 'users', 'submissions', 'catalog', 'releases']) {
+  for (const tab of ['overview', 'invitations', 'usage', 'users', 'submissions', 'catalog', 'releases']) {
     await page.goto(`/admin/#${tab}`);
     await page.reload();
     await page.locator('.main .panel').first().waitFor();

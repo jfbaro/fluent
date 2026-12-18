@@ -259,7 +259,7 @@ test.describe('sign in with Google', () => {
     await page.getByRole('button', { name: 'Continue with Google' }).click();
     await chooseAccount(page, 'owner@example.com');
     await page.waitForURL('**/admin/**');
-    await expect(page.getByRole('heading', { name: 'Sign‑ups' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'Who can join' })).toBeVisible({ timeout: 15_000 });
     await ctx.close();
   });
 });

@@ -259,6 +259,7 @@ export interface StoppedLearner {
 }
 
 export interface UsageReport {
+  invitationDays?: { day: string; created: number; used: number; expired: number; earned: number }[];
   days: number;
   /** First day included, YYYY-MM-DD */
   from: string;

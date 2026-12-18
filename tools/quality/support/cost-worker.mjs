@@ -16,7 +16,8 @@ async function seed({ DB, OBJECTS }) {
     .sort()) {
     const sql = readFileSync('worker/migrations/' + file, 'utf8').replace(/--.*$/gm, '');
     for (const statement of sql
-      .split(';')
+      // Keep the trigger body's final statement with its END (migration 0011).
+      .split(/;(?!\s*END\s*;)/i)
       .map((s) => s.trim())
       .filter(Boolean))
       await DB.prepare(statement).run();
@@ -53,6 +54,7 @@ export async function withWorker(run) {
   });
   const { DB, OBJECTS } = local.env;
   const errors = [];
+  let workerRequests = 0;
   let origin, active, started;
   const pending = new Set();
   const env = {
@@ -73,6 +75,7 @@ export async function withWorker(run) {
       res.writeHead(400).end();
       return;
     }
+    if (req.url === '/sw.js') workerRequests++;
     const action = active;
     action.counters.requests++;
     const body = [];
@@ -120,7 +123,7 @@ export async function withWorker(run) {
       while (pending.size) await Promise.all(pending);
       if (errors.length) throw errors[0];
     }
-    await run({ measure, origin, DB, env });
+    await run({ measure, origin, DB, env, workerRequests: () => workerRequests });
     return results;
   } finally {
     server.close();

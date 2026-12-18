@@ -40,7 +40,8 @@ The first signed-in visit each day counts even if usage sharing is off. An award
 Admin can make unlimited personal codes or one code for 2 to 50 seats, valid for up to 30 days. Start with
 ten seats for seven days. Allow a private note and a choice of message language. Open WhatsApp or the sender's
 mail app, copy the link or show the digits or QR code. Fluent sends no invitation email. End a code to stop more
-joins. Revoking a seat blocks that account and ends its sessions. The seat stays taken. Show who invited whom
+joins. Only the sender can add one seat at a time, up to 50, without extending the expiry date.
+When a code fills, Invitations shows a notice once per browser at that capacity. Revoking a seat blocks that account and ends its sessions. The seat stays taken. Show who invited whom
 under People. Keep counts free of addresses and codes.
 
 For storage and sign-in see [the architecture](../architecture/invitations.md).

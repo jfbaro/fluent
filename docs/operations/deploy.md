@@ -83,17 +83,24 @@ site's own keys, the people and the test learner differ; sign-ups are open on bo
 Ko-fi, a domain, email codes) goes to staging first, `npm run setup:cloudflare -- --staging` with its option, then
 to production with the same option. Setup on staging makes production wait for the next staging deploy, and
 production setup asks what a production deploy asks (main, green, passed on staging). Removing a setting goes the
-other way, production first. Each site keeps its own red button for sign-ups and its own break glass. Every `deploy`
+other way, production first. Each site keeps its own sign-up controls and its own break glass. Every `deploy`
 compares the two sites first: staging refuses while it lacks something production has and warns about anything else;
 production refuses at any difference. `npm run check:parity` lists the differences on its own.
 
 ## Learners
 
-With email codes on, anyone can sign up: they open the address on their phone, confirm a code, then use
-Share > Add to Home Screen (iOS Safari) or Install app (Android Chrome). From then on Fluent opens offline.
-`/admin` > Overview has the red button: Pause sign-ups turns new people away kindly while everyone with an account
-keeps signing in; Resume sign-ups opens them again. `/admin` > People invites, blocks and unblocks.
-In admin-relay mode, sign-up with a code is invite only.
+In `/admin` > Overview, confirm who can join. Open lets anyone sign up. By invitation requires an
+invitation for a new account. Paused stops new accounts. Existing members can still sign in under all
+three modes. Changes to invitation rules apply to future grants. In admin-relay mode, signing up with
+an email code still requires an administrator.
+
+On a phone, Admin opens on Invitations. Send a personal invitation or a link for a group from there.
+Ending a link stops new joins. Blocking an account ends its sessions and leaves its place taken.
+Use People to unblock an account.
+
+An invited person should join in the browser first, then choose Share > Add to Home Screen (iOS Safari)
+or Install app (Android Chrome). If prompted, sign in again with the same account. After setup the
+installed app opens offline.
 
 **Sign in with Google** (decision 0022) is free and needs no email: follow
 [google-sign-in.md](google-sign-in.md) to create the OAuth client, then

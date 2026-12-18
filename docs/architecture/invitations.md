@@ -17,6 +17,15 @@ flowchart TD
   List -->|Online only| Reserve[Create or cancel a reservation]
   Reserve --> Cache
   List -->|Even offline| QR[Code, share sheet or local QR]
+  Admin[Phone Admin] --> Queue[Invitations list and seat holders]
+  Queue --> Reserve
+  Queue --> QR
+  Queue -->|Full| Notice[Local notice once per group and capacity]
+  Queue -->|Add one seat| Increase[Only the sender can raise the current total up to 50]
+  Queue -->|Revoke confirmed| Block[Block account and end sessions]
+  Admin --> Settings
+  Admin --> People[Invitation links by member ID]
+  Admin --> Usage[UTC counts without addresses or codes]
   Settings[Admin settings] --> Rules[(D1 signUp and invitationRules)]
   Session[Signed-in request] --> Day{First contact today?}
   Day -->|Yes| Member[(One user row with 90 bits and balance)]
