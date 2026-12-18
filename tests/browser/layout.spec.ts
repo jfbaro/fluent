@@ -937,6 +937,27 @@ test(
   }
 );
 
+test(
+  'the account explanation keeps triple size with the bundled font on a narrow phone (R262)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/settings/account');
+    const body = page.locator('.body').first();
+    await body.waitFor();
+    await page.evaluate(async () => {
+      document.documentElement.style.setProperty('--text-unit', '3px');
+      document.documentElement.style.setProperty('--font', '"Inter Variable", sans-serif');
+      await document.fonts.load('60px "Inter Variable"');
+      document.documentElement.style.fontSize = '48px';
+    });
+    await settled(page);
+    await expect(body).toHaveCSS('font-size', '60px');
+    expect(await splitWords(page, '.body')).toEqual([]);
+    expect(await overflowing(page)).toEqual([]);
+  }
+);
+
 for (const [language, code] of LANGUAGES) {
   test('every screen reflows at 200% and 300% in ' + language, async ({ learner: { page } }) => {
     if (code !== 'en') await useInterface(page, language, code);

@@ -450,7 +450,7 @@ const dictionary: Dictionary = {
   never: 'Nunca',
   accountProgress: 'Guardar el progreso en la nube',
   accountProgressBody:
-    'Este teléfono guarda tu progreso, tus expresiones y tus notas privadas. Guarda una copia en tu cuenta para continuar en otro teléfono. Solo tú puedes leer tus notas.',
+    'Este teléfono guarda tu progreso, las tarjetas que creas y tus notas privadas. Guarda una copia en tu cuenta para seguir en otro teléfono. Solo tú puedes leer tus notas.',
   saveAutomatically: 'Guardar automáticamente',
   saveAutomaticallyNote: 'Si lo desactivas, los cambios se quedan en este teléfono hasta que toques Guardar ahora.',
   lastSaved: 'Última actualización de la cuenta',

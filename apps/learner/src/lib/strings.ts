@@ -454,7 +454,7 @@ export const en = {
   never: 'Never',
   accountProgress: 'Save progress to the cloud',
   accountProgressBody:
-    'This phone keeps your progress, expressions and private notes. Save a copy to your account to continue on another phone. Only you can read your notes.',
+    'This phone keeps your progress, the cards you add and your private notes. Save a copy to your account to continue on another phone. Only you can read your notes.',
   saveAutomatically: 'Save automatically',
   saveAutomaticallyNote: 'When off, new changes stay on this phone until you tap Save now.',
   lastSaved: 'Last account update',

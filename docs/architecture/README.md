@@ -53,6 +53,7 @@ flowchart LR
 flowchart LR
   Text[Catalog or interface text] --> Display[Shared display copy with whole compounds]
   Display --> Wrap[Wrap between words]
+  Account[Account and data explains which cards the phone keeps in four languages] --> Display
   Wrap -->|One word still too wide| Fit[Adjust spacing then size]
   Fit --> Both[Learner and Admin]
 ```

@@ -1,6 +1,6 @@
 # What Fluent tests
 
-On 18 December 2026 each project listed **518 cases in 25 files**.
+On 18 December 2026 each project listed **519 cases in 25 files**.
 Of those, 28 carry `@smoke`. Light runs those and R207, a file restored
 on a second phone, for 29 per browser. Full runs four parts per browser
 and a separate update rehearsal for each listed production generation.
@@ -18,6 +18,9 @@ npm run test:light -- --list
 The [17 December reference run](https://github.com/jfbaro/fluent/actions/runs/50171691769)
 on `a2abcd9` passed 462 Chrome and 448 Safari journeys. The Safari table
 below explains the 14 skips in that earlier run.
+
+At 320 pt, R184 checks changes to system type. R262 also loads the bundled
+Inter font to check the account explanation at triple size.
 
 ## Account security
 
