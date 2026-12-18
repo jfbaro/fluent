@@ -458,6 +458,30 @@ test('a new search starts at the top of its results, and Clear search empties it
 });
 
 test(
+  'Library rows touch even before their first height measurements arrive (R291)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    // Capture the first layout in the same turn that inserts the rows, before ResizeObserver can correct it.
+    await page.evaluate(() => {
+      const observer = new MutationObserver(() => {
+        const rows = document.querySelectorAll('.vlist li');
+        if (rows.length < 2) return;
+        observer.disconnect();
+        const boxes = Array.from(rows, (row) => row.getBoundingClientRect());
+        const gaps = boxes.slice(1).map((box, i) => box.top - boxes[i]!.bottom);
+        document.body.dataset.firstRowGaps = JSON.stringify(gaps);
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+    await openLibrary(page);
+    const gaps: number[] = JSON.parse((await page.locator('body').getAttribute('data-first-row-gaps'))!);
+    expect(gaps.length).toBeGreaterThan(0);
+    for (const gap of gaps) expect(Math.abs(gap)).toBeLessThan(1);
+  }
+);
+
+test(
   'names and meanings are whole on the smallest phone, never cut with an ellipsis, and rows keep their places (R105)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {
