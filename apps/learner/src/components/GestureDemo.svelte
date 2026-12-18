@@ -54,6 +54,7 @@
   let running: Animation[] = [];
   let turning: Promise<void> | null = null;
   let ended = false;
+  let stopping = false;
 
   function animate(el: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions): Animation {
     const a = el.animate(keyframes, options);
@@ -121,7 +122,8 @@
    * edge-on.
    */
   export async function stop(): Promise<void> {
-    if (ended) return;
+    if (ended || stopping) return;
+    stopping = true;
     const moving = running.filter((a) => {
       const target = (a.effect as KeyframeEffect | null)?.target;
       return target && !ghost.contains(target);
@@ -154,7 +156,8 @@
     const still = prefersReducedMotion();
     void play(demoSteps(layout, verticalAllowed), still).then(
       () => end('watched'),
-      () => undefined // stopped: stop() ends it
+      // Stopped: stop() cancelled it and ends it. Anything else leaves the card as a stop does, never covered.
+      () => void stop()
     );
     return () => {
       for (const a of running) a.cancel();

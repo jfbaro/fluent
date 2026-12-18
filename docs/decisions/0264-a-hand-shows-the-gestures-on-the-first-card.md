@@ -34,7 +34,11 @@ app's accent blue, on the icons' 24-point grid and line, over the first drawing
 - It moves only `transform` and `opacity`, with the motion tokens, and the hand,
   the card and the label of one step share one timeline. The hand is hidden from
   assistive technology; a screen reader hears the card and its buttons as always.
-- Its component loads only when it plays, so the launch scripts do not grow.
+- Its component loads only when it plays, so the launch scripts do not grow. It
+  imports the study card's motion from the shared script, not from the main
+  one, so a new release does not download it again. All learner scripts grow
+  by about half a kilobyte (budget 205.5 to 206 KB) and the admin's by its
+  three counter notes (75.5 to 75.75 KB).
 - Usage counts `gestures.demoWatched`, `gestures.demoStopped` and
   `gestures.demoReplayed`. The `tips.*` counters stay readable for old days.
 

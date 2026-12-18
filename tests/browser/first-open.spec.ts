@@ -1,6 +1,6 @@
 /**
  * The first open of Fluent on a phone (decision 0079): a welcome with a card to try, Add to Home Screen first in
- * Safari on an iPhone, Your way after the first sign-in on the phone, then the guided first card (gestures.spec.ts).
+ * Safari on an iPhone, Your way after the first sign-in on the phone, then the gesture demonstration on the first card (gestures.spec.ts).
  */
 import type { Page } from '@playwright/test';
 import {

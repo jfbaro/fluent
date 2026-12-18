@@ -49,8 +49,8 @@ with the sign-in options changed to relayed codes on their way to the page.
 Mockups 27 to 31 are the first-open screens of [0079](../decisions/0079-a-welcome-your-way-and-a-guided-first-card.md),
 drawn in Portuguese and approved on 13 December 2026. Mockups 30 and 31 are the gesture demonstration of
 [0264](../decisions/0264-a-hand-shows-the-gestures-on-the-first-card.md), which replaced the tips: drawn from the
-real app (the render held still) after Jean chose the one-time tour and the hand as an outline in the accent blue on
-18 December 2026. The renders are in English.
+real app in English (the Day render, held still) after Jean chose the one-time tour and the hand as an outline in the
+accent blue on 18 December 2026.
 
 Mockups 32 to 36 are the tab bar of [0084](../decisions/0084-tabs-at-the-bottom.md) on each tab's first screen,
 drawn in Portuguese on the real app and approved on 13 December 2026. Renders 32 to 36 show the same screens in
