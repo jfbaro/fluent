@@ -212,8 +212,9 @@ rule takes the next free one.
     ([0041](decisions/0041-trunk-based-development.md)).
 42. **Only green pull requests merge; only fully tested commits ship.** Work on a branch, open a pull request with the
     template filled in, and merge only when every check is green on its latest commit: the quick checks and the
-    smoke journeys in Chrome and Safari, about 5 minutes. Run CI manually on `main` for the release commit. Both sites require all journeys and
-    update rehearsals to pass ([0178](decisions/0178-release-on-demand.md)). Nobody pushes to `main`.
+    smoke journeys in Chrome and Safari, about 5 minutes. Run Light between batches. Both sites require a complete
+    Full run on the exact main commit ([0198](decisions/0198-light-and-full.md), [0207](decisions/0207-full-before-publish.md)).
+    Nobody pushes to `main`.
 43. **Free tiers only.** No service, plan or tool that costs money. A paid option needs a decision first. When a
     free limit is reached, Fluent stops for the day rather than sending a bill
     ([0019](decisions/0019-cost-ceiling.md)).

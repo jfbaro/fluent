@@ -157,8 +157,8 @@ requestAnimationFrame loop; the refresh rate is estimated per motion (60, 90 or 
 ## Checks
 
 Pull requests run the first five checks, security and smoke journeys in Chrome and Safari.
-Run CI manually on main for all four parts per browser, quality and update rehearsals
-before either site changes ([0178](../decisions/0178-release-on-demand.md)).
+Use [Light between batches and Full before publishing](../operations/deploy.md#testing-between-batches-and-before-release).
+See the [journey inventory](../operations/test-coverage.md) for remaining device checks.
 
 | Command | What it proves |
 | --- | --- |
@@ -169,6 +169,8 @@ before either site changes ([0178](../decisions/0178-release-on-demand.md)).
 | `npm run build` | A full production build |
 | `npm run test:browser` | Every scenario in the product requirements, in Chrome (Android phone) and Safari (iPhone): see the table below |
 | `npm run test:smoke` | The browser tests tagged `@smoke`: the core paths a pull request must prove, in about 2 minutes |
+| `npm run test:light` | Core journeys including a backup file round trip and a new release in both browsers |
+| `npm run test:full` | Start and follow one complete CI run on clean main. Include every journey, rehearsal, quality, security, licence and action cost check |
 | `npm run test:regressions` | Only the tests that keep fixed bugs fixed ([register](../quality/regressions.md)) |
 | `npm run render:screens` | Every screen with a month of study history, Day and Night, beside its mockup in `docs/design/rendered/compare/` |
 | `npm run render:link-preview` | The link preview image, a close-up of the real study card ([0047](../decisions/0047-link-previews.md)) |

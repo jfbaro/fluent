@@ -6,12 +6,15 @@
 
 <!-- What you ran and what it showed. Name anything not run (a real iPhone, a real Android phone). -->
 
+<!-- Between batches run npm run test:light. Before publishing to either site run npm run test:full on clean main after merge. Link the Full summary to the release record. -->
+<!-- If a test failed, give its first error, cause or investigation status and trace. Keep the failed attempt visible. -->
+
 ## Checklist
 
 - [ ] Follows `docs/commandments.md`: nothing is written twice, tokens only, plain names
 - [ ] CI is green (quick checks, security and smoke journeys in Chrome and Safari)
 - [ ] A bug fix starts with a test that fails without the fix, tagged `@regression` and listed in `docs/quality/regressions.md`
-- [ ] A new journey or screen has a browser test in `tests/browser/`
+- [ ] New journeys have a browser test and the coverage inventory is current. Any new skip or budget change is explained.
 - [ ] A choice that changes direction has a decision record in `docs/decisions/` (or amends one)
 - [ ] User-facing copy exists in English, Brazilian Portuguese, Spanish and French
 - [ ] Learning progress reaches the server only through progress sync, and no private note reaches the editor or an admin screen (decision 0114)
