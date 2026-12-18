@@ -1,4 +1,5 @@
 import { learnerStores } from './learner-store.mjs';
+import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -13,7 +14,11 @@ const { getPlatformProxy, unstable_splitSqlQuery } = createRequire(
   new URL('../../../worker/package.json', import.meta.url)
 )('wrangler');
 
-async function seed({ DB, OBJECTS }) {
+export function buildFixture() {
+  execFileSync('npm', ['run', 'build'], { env: { ...process.env, ...fixtureEnv(process.cwd()) }, stdio: 'inherit' });
+}
+
+export async function seed({ DB, OBJECTS }, learners, admin = 0) {
   for (const file of readdirSync('worker/migrations')
     .filter((f) => f.endsWith('.sql'))
     .sort()) {
@@ -21,16 +26,15 @@ async function seed({ DB, OBJECTS }) {
     // Use the same trigger boundaries as Wrangler when a body has several statements.
     for (const statement of unstable_splitSqlQuery(sql)) await DB.prepare(statement).run();
   }
-  await DB.prepare(
-    `WITH RECURSIVE ids(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM ids WHERE n<1000)
-    INSERT INTO users(id,email,role,status,created_at,updated_at)
-    SELECT 'phone'||n,'phone'||n||'@example.com', CASE WHEN n=1000 THEN 'admin' ELSE 'learner' END, 'active',n,n FROM ids`
-  ).run();
-  // A scan across other accounts must cost more than one indexed lookup.
-  await DB.prepare(
-    `INSERT INTO progress_batches(user_id,seq,id,v,received_at,changes_count,changes)
-    SELECT id,1,'fixture-batch-01',1,0,0,'[]' FROM users WHERE id <> 'phone1'`
-  ).run();
+  for (let first = 1; first <= learners; first += 1000) {
+    await DB.prepare(
+      `WITH RECURSIVE ids(n) AS (SELECT CAST(?1 AS INTEGER) UNION ALL SELECT n+1 FROM ids WHERE n<?2)
+      INSERT INTO users(id,email,role,status,created_at,updated_at)
+      SELECT 'phone'||n,'phone'||n||'@example.com',CASE WHEN n=?3 THEN 'admin' ELSE 'learner' END,'active',n,n FROM ids`
+    )
+      .bind(first, Math.min(first + 999, learners), admin)
+      .run();
+  }
   const release = JSON.parse(readFileSync('build/release/release.json', 'utf8'));
   const html = release.objects.find((o) => o.key === release.htmlKey);
   const files = release.objects.map((o) => ({ ...o, path: 'build/release/objects/' + o.key }));
@@ -42,6 +46,14 @@ async function seed({ DB, OBJECTS }) {
   )
     .bind(release.releaseId, html.key, html.sha256, release.manifestKey, 'fixture')
     .run();
+}
+
+async function seedActionHistory(DB) {
+  // A scan across other accounts must cost more than one indexed lookup.
+  await DB.prepare(
+    `INSERT INTO progress_batches(user_id,seq,id,v,received_at,changes_count,changes)
+    SELECT id,1,'fixture-batch-01',1,0,0,'[]' FROM users WHERE id <> 'phone1'`
+  ).run();
 }
 
 /** No real credentials, persistent state, outbound destinations or production bindings. */
@@ -115,7 +127,8 @@ export async function withWorker(run) {
     pending.add(current);
   });
   try {
-    await seed({ DB, OBJECTS });
+    await seed({ DB, OBJECTS }, 1000, 1000);
+    await seedActionHistory(DB);
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
     origin = 'http://127.0.0.1:' + server.address().port;

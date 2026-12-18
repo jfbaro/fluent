@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium, expect } from '@playwright/test';
 import {
@@ -14,7 +13,7 @@ import {
 import { openSession } from '../../worker/src/auth.ts';
 import { releaseClips } from '../release/clips.mjs';
 import { fixtureEnv } from '../audio/audio-folders.mjs';
-import { withWorker } from './support/cost-worker.mjs';
+import { buildFixture, withWorker } from './support/cost-worker.mjs';
 import { metrics, excesses } from './support/action-meter.mjs';
 
 async function journeys(browser, { origin, measure, DB, env, workerRequests }) {
@@ -117,7 +116,7 @@ async function journeys(browser, { origin, measure, DB, env, workerRequests }) {
 }
 
 // Keep the workload identical on a developer Mac with recordings and on a new runner.
-execFileSync('npm', ['run', 'build'], { env: { ...process.env, ...fixtureEnv(process.cwd()) }, stdio: 'inherit' });
+buildFixture();
 const browser = await chromium.launch(chromiumLaunchOptions());
 const samples = [];
 try {

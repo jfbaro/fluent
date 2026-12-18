@@ -235,3 +235,4 @@ record that names the one it supersedes.
 | [0241](0241-high-load.md) | Slow resends and background work during high load | Accepted |
 | [0242](0242-owner-alerts.md) | Tell the owner through Web Push and Telegram | Accepted |
 | [0243](0243-sign-up-pace.md) | Leave new account pacing off until needed | Accepted |
+| [0244](0244-isolated-load-test.md) | Replay learner traffic on a temporary Worker with k6 | Accepted |
