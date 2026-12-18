@@ -424,7 +424,7 @@ export const en = {
 
   smartDownload: 'Smart download',
   on: 'On',
-  smartBody: 'Fluent keeps upcoming cards and audio ready as you study.',
+  smartBody: 'When there’s room, Fluent prepares up to 200 cards with audio for offline study.',
   fullLibrary: 'Full library',
   fullBody: 'Download every card and pronunciation for offline study.',
   sizeOf: '{a} of {b}',

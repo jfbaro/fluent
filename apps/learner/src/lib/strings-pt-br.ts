@@ -418,7 +418,7 @@ const dictionary: Dictionary = {
   preview: 'Prévia',
   smartDownload: 'Download inteligente',
   on: 'Ativado',
-  smartBody: 'O Fluent deixa os próximos cartões e áudios prontos enquanto você estuda.',
+  smartBody: 'Se houver espaço, o Fluent prepara até 200 cartões com áudio para você estudar sem internet.',
   fullLibrary: 'Biblioteca completa',
   fullBody: 'Baixe todos os cartões e pronúncias para estudar offline.',
   sizeOf: '{a} de {b}',

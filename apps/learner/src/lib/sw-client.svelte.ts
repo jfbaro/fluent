@@ -65,6 +65,10 @@ class ServiceWorkerClient {
     if (items.length) this.tell({ type: 'want', items, priority });
   }
 
+  smart(ids: string[], allowCellular: boolean): void {
+    this.tell({ type: 'smart', ids, allowCellular });
+  }
+
   booted(): void {
     this.tell({ type: 'booted' });
   }

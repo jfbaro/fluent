@@ -18,6 +18,7 @@ import {
   countProgress,
   dayKey,
   extendPlan,
+  isDoneToday,
   whenNextDue,
   nextNewCards,
   pickNext,
@@ -28,6 +29,7 @@ import {
   studyContext
 } from './scheduler.ts';
 import { settings } from './settings.svelte.ts';
+import { SMART_CARDS } from './sw-protocol.ts';
 import { usage } from './usage.ts';
 
 export type Face = 'question' | 'answer';
@@ -57,6 +59,11 @@ type Action =
 
 /** Tries at a read from disk that ratings saved meanwhile keep overtaking (adopt, relevel) */
 const READ_TRIES = 3;
+
+interface Forecast {
+  topics: string;
+  upcoming: string[];
+}
 
 interface Plan {
   day: string;
@@ -231,7 +238,8 @@ class Study {
       topics: settings.prefs.topics,
       states: this.states,
       count: count - mine.length,
-      skip,
+      // Offline, the preferred order can already include catalog cards. Never draw one of them again.
+      skip: mine.length ? new Set([...(skip ?? []), ...mine]) : skip,
       extra
     });
     return [...mine, ...catalog];
@@ -345,7 +353,15 @@ class Study {
     const skip = new Set(this.plan.ids);
     const personal = await this.personalOrder();
     // If the connection dropped, prefer the batch we asked the worker to cache before the last answer.
-    const order = navigator.onLine ? personal : [...personal, ...this.preview];
+    const order = [...personal];
+    if (!navigator.onLine) {
+      const forecast = await this.db.meta<Forecast>('smartForecast').catch(() => undefined);
+      const upcoming =
+        forecast?.topics === settings.prefs.topics.join() && Array.isArray(forecast.upcoming)
+          ? forecast.upcoming.slice(0, SMART_CARDS)
+          : [];
+      order.push(...new Set([...this.preview, ...upcoming.filter((id) => contentCard(id))]));
+    }
     const fresh = this.chooseNew(order, SCHEDULER_DEFAULTS.moreNewCards, skip, true);
     if (!fresh.length) return false;
     this.plan = {
@@ -424,6 +440,21 @@ class Study {
       }
     }
     this.revision++;
+  }
+
+  /** A disposable prediction for offline rounds. The plan, the scheduler and the daily goal are untouched. */
+  smartDay(): string[] {
+    const now = Date.now();
+    const pending = this.plan.ids
+      .filter((id) => {
+        const state = this.states.get(id);
+        return !state?.hidden && !isDoneToday(state, now) && contentCard(id);
+      })
+      .slice(0, SMART_CARDS);
+    const upcoming = this.chooseNew([], SMART_CARDS - pending.length, new Set(this.plan.ids), true);
+    const forecast: Forecast = { topics: settings.prefs.topics.join(), upcoming };
+    void this.db?.setMeta('smartForecast', forecast).catch(() => undefined);
+    return [...pending, ...upcoming];
   }
 
   /** One round ahead, including the next batch before this one runs out (0148). */
