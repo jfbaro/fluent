@@ -104,11 +104,26 @@ jobs:
           curl -fsSL -o zap.tgz "https://github.com/zaproxy/zaproxy/releases/download/v$VERSION/ZAP_${VERSION}_Linux.tar.gz"
           echo "$SHA256  zap.tgz" | sha256sum -c -
           tar -xzf zap.tgz
-          sudo unshare --net -- sh -ec 'ip link set lo up; exec runuser -u "$1" -- "$2" -cmd -silent -dir "$3/state" -autorun "$3/zap.yaml"' \
-            sh "$(id -un)" "$dir/ZAP_$VERSION/zap.sh" "$dir" > "$dir/zap.log" 2>&1
-      - name: Write HTML reports and reject High or Critical findings
-        if: steps.capture.outputs.review != 'unconfigured'
-        run: node tools/quality/staging/report.mjs
+          cd "$GITHUB_WORKSPACE"
+          sh tools/quality/staging/offline.sh "$dir/ZAP_$VERSION/zap.sh" -cmd -silent \
+            -dir "$dir/state" -autorun "$dir/zap.yaml" > "$dir/zap.log" 2>&1
+          node tools/quality/staging/report.mjs ZAP
+      - name: Check both cache policies with Nuclei offline
+        if: ${{ !cancelled() && steps.capture.outcome == 'success' && steps.capture.outputs.review != 'unconfigured' }}
+        env:
+          VERSION: 3.11.1
+          SHA256: ea63d4ae232808cd7c6bc00d0142428e231fab59dae01042246097d195835ab6
+        run: |
+          dir="$RUNNER_TEMP/fluent-staging"
+          curl -fsSL -o "$dir/nuclei.zip" "https://github.com/projectdiscovery/nuclei/releases/download/v$VERSION/nuclei_${VERSION}_linux_amd64.zip"
+          echo "$SHA256  $dir/nuclei.zip" | sha256sum -c -
+          unzip -q "$dir/nuclei.zip" nuclei -d "$dir"
+          mkdir -p "$dir/config/nuclei"
+          echo '{}' > "$dir/config/nuclei/.nuclei-ignore"
+          sh tools/quality/staging/offline.sh env XDG_CONFIG_HOME="$dir/config" "$dir/nuclei" \
+            -duc -ni -file -pt file -t "$PWD/tools/quality/staging/rules" -target "$dir/policies" \
+            -jsonl -omit-raw -omit-template > "$dir/nuclei.jsonl" 2> "$dir/nuclei.log"
+          node tools/quality/staging/report.mjs Nuclei
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.capture.outcome == 'success' && steps.capture.outputs.review != 'unconfigured' }}
         with:

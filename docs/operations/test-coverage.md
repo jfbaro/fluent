@@ -11,6 +11,11 @@ Checks cover Admin reads and writes, the sign-in method, revocation, invalid ses
 the last code attempt, concurrent confirmations, rate limits and malformed bodies.
 The fixtures use local SQLite. No live account, code delivery or firewall is involved.
 
+`npm test -- tools/quality/staging` checks the restricted staging reads with
+synthetic responses, the ZAP and Nuclei controls, High findings, missing
+evidence and report privacy. Only manual Full runs this check against staging.
+Check its summary for the generation or a skip.
+
 ## Changes to validate together
 
 In `usage.spec.ts`, opening a large learner list and asking for the next page

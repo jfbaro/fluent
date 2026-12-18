@@ -1,3 +1,4 @@
+import { nucleiFindings } from './nuclei.mjs';
 import { reportText } from '../report-text.mjs';
 import { isGeneration } from './capture.mjs';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -106,7 +107,8 @@ const languages = {
   ]
 };
 
-export function publish(dir, generation, findings) {
+export function publish(dir, generation, findings, tool = 'ZAP') {
+  if (!['ZAP', 'Nuclei'].includes(tool)) throw Error('Unexpected report.');
   if (!isGeneration(generation)) throw Error('Missing staging generation.');
   let failed = false;
   for (const role of ['learner', 'admin']) {
@@ -115,7 +117,7 @@ export function publish(dir, generation, findings) {
     if (blocked) failed = true;
     for (const [lang, words] of Object.entries(languages)) {
       const [site, build, learner, admin, subject, rule, risk, empty, stop, pass, ...levels] = words;
-      const title = 'ZAP · ' + (role === 'learner' ? learner : admin);
+      const title = tool + ' · ' + (role === 'learner' ? learner : admin);
       const html = [
         '<!doctype html><html lang="',
         lang,
@@ -123,8 +125,9 @@ export function publish(dir, generation, findings) {
         '<meta name="viewport" content="width=device-width,initial-scale=1"><title>',
         reportText(title),
         '</title>',
-        `<style>:root{color-scheme:light dark}body{font:1rem/1.5 system-ui;margin:3rem auto;padding:0 1rem;max-width:40rem;overflow-wrap:anywhere}
-h1{font-size:1.65rem;margin-bottom:0}table{width:100%;table-layout:fixed;border-collapse:collapse}th,td{padding:.6rem 0;border-bottom:1px solid #8886;text-align:left}</style>`,
+        `<style>:root{color-scheme:light dark}body{font:1rem/1.5 system-ui;margin:min(2.5rem,8vw) auto;padding:0 min(1rem,4vw);max-width:40rem;overflow-wrap:anywhere}
+header{font-size:.9rem;opacity:.8}th:first-child{width:56%}td:first-child{padding-right:.25rem}
+h1{font-size:clamp(1.125rem,7vw,1.65rem);line-height:1.2;margin-bottom:.35rem}table{width:100%;font-size:.94rem;border-collapse:collapse}th,td{padding:.6rem 0;border-bottom:1px solid #8886;text-align:left}</style>`,
         '<header>Fluent · ',
         reportText(site),
         ' · ',
@@ -134,9 +137,9 @@ h1{font-size:1.65rem;margin-bottom:0}table{width:100%;table-layout:fixed;border-
         '</header><h1>',
         reportText(title),
         '</h1>',
-        reportText(subject),
+        reportText(tool === 'ZAP' ? subject : 'Cache-Control'),
         '<p><strong>',
-        reportText(blocked ? stop : pass),
+        reportText(rows.length ? (blocked ? stop : pass) : empty),
         '</strong></p>'
       ];
       if (rows.length) {
@@ -144,10 +147,10 @@ h1{font-size:1.65rem;margin-bottom:0}table{width:100%;table-layout:fixed;border-
         for (const row of rows)
           html.push('<tr><td>', reportText(row.rule), '</td><td>', reportText(levels[row.risk]), '</td></tr>');
         html.push('</table>');
-      } else html.push('<p>', reportText(empty), '</p>');
+      }
       html.push('</html>');
       mkdirSync(join(dir, lang), { recursive: true });
-      writeFileSync(join(dir, lang, 'zap-' + role + '.html'), html.join(''));
+      writeFileSync(join(dir, lang, tool.toLowerCase() + '-' + role + '.html'), html.join(''));
     }
   }
   return failed;
@@ -155,9 +158,10 @@ h1{font-size:1.65rem;margin-bottom:0}table{width:100%;table-layout:fixed;border-
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const dir = join(process.env.RUNNER_TEMP, 'fluent-staging');
-  const load = (file) => JSON.parse(readFileSync(join(dir, file), 'utf8'));
-  const findings = zapFindings(load('zap.json'));
-  if (publish(join(dir, 'reports'), load('responses.har').log.comment, findings)) {
+  const read = (file) => readFileSync(join(dir, file), 'utf8');
+  const tool = process.argv[2];
+  const findings = tool === 'Nuclei' ? nucleiFindings(read('nuclei.jsonl')) : zapFindings(JSON.parse(read('zap.json')));
+  if (publish(join(dir, 'reports'), JSON.parse(read('responses.har')).log.comment, findings, tool)) {
     console.error('High or Critical findings on staging. Review the HTML reports.');
     process.exitCode = 1;
   }

@@ -185,9 +185,17 @@ response fail Full. The job passes only selected response headers to
 The [passive checks](https://www.zaproxy.org/docs/desktop/addons/passive-scanner/job-pscanwait/)
 must recognise a separate sample missing its content security policy.
 
+[Nuclei](https://docs.projectdiscovery.io/templates/protocols/file) checks
+the same three authenticated API responses with two local file rules
+([0247](../decisions/0247-staging-cache-checks.md)). The rule
+`fluent-no-store` reports High if a response lacks the `no-store` cache
+directive. The second rule confirms that Nuclei read every file. Local
+samples with and without the directive check both outcomes. Both tools
+run without external network access. They share the five labelled reads.
+
 Open the **staging-security** artifact in Actions. Choose the language
-folder and the HTML file for each role. Only the staging generation, rule IDs
-and severities are public. Inspect the [ZAP rule](https://www.zaproxy.org/docs/alerts/)
+folder and the ZAP and Nuclei HTML files for each role. The files identify
+the tool, role, generation, rules and risks. Inspect the [ZAP rule](https://www.zaproxy.org/docs/alerts/)
 by number. High or Critical stops Full. Missing results or a tool failure
 also stop Full. Keep raw traffic, cookies, response bodies and logs out of
 artifacts. The checks cover headers only. See [the candidate tests](test-coverage.md#account-security)

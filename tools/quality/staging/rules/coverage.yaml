@@ -1,0 +1,14 @@
+id: fluent-account-response
+
+info:
+  name: Account response checked
+  author: fluent
+  severity: info
+
+file:
+  - extensions:
+      - txt
+    matchers:
+      - type: word
+        words:
+          - 'cache-control:'

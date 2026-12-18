@@ -1,0 +1,15 @@
+id: fluent-no-store
+
+info:
+  name: Account response permits storage
+  author: fluent
+  severity: high
+
+file:
+  - extensions:
+      - txt
+    matchers:
+      - type: regex
+        negative: true
+        regex:
+          - '(?i)(^cache-control:|,)[ \t]*no-store[ \t]*(,|$)'

@@ -1,3 +1,4 @@
+import { writeCachePolicies } from './nuclei.mjs';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -114,6 +115,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     const dir = join(env.RUNNER_TEMP, 'fluent-staging');
     mkdirSync(dir, { mode: 0o700 });
     writeFileSync(join(dir, 'responses.har'), JSON.stringify(archive));
+    writeCachePolicies(join(dir, 'policies'), archive);
     appendFileSync(
       env.GITHUB_STEP_SUMMARY,
       'Checked both sessions on staging generation ' +
