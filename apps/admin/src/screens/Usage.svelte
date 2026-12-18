@@ -21,7 +21,7 @@
   import { clearError } from '../lib/feedback.svelte.ts';
   import {
     formatCount,
-    formatDate,
+    wrappingDate,
     formatDay,
     formatDayShort,
     formatDuration,
@@ -562,7 +562,7 @@
                 <td class="num">{formatCount(l.reviews)}</td>
                 <td class="nowrap">{PLATFORM_NAMES[l.platform ?? ''] ?? '–'}</td>
                 <td class="nowrap">{l.release ? releaseName(l.release) : '–'}</td>
-                <td class="nowrap">{formatDate(l.lastUploadAt)}</td>
+                <td class="nowrap">{wrappingDate(l.lastUploadAt)}</td>
               </tr>
             {/each}
           </tbody>

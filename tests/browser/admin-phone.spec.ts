@@ -218,26 +218,39 @@ test(
   }
 );
 
+async function usageReport(page: Page) {
+  const report = {
+    days: 90,
+    from: '2026-09-01',
+    totals: { counters: {}, timings: {} },
+    daily: [{ day: '2026-09-01', learners: 10, sessions: 20, reviews: 180, activeMs: 3600000 }],
+    platforms: {},
+    learners: [
+      {
+        email: 'helena.costa@example.com',
+        activeDays: 2,
+        sessions: 4,
+        activeMs: 3600000,
+        reviews: 180,
+        lastUploadAt: Date.UTC(2026, 11, 18, 12, 30)
+      }
+    ],
+    cohorts: [],
+    gestures: [],
+    standalone: [],
+    explanations: [],
+    releases: [],
+    stopped: []
+  };
+  await page.route('**/admin/usage?*', (r) => r.fulfill({ json: report }));
+}
+
 test(
   'all 90 chart columns and the first and last day details fit at double size (R253)',
   { tag: '@regression' },
   async ({ admin: { page } }) => {
     await page.setViewportSize(phone);
-    const report = {
-      days: 90,
-      from: '2026-09-01',
-      totals: { counters: {}, timings: {} },
-      daily: [{ day: '2026-09-01', learners: 10, sessions: 20, reviews: 180, activeMs: 3600000 }],
-      platforms: {},
-      learners: [],
-      cohorts: [],
-      gestures: [],
-      standalone: [],
-      explanations: [],
-      releases: [],
-      stopped: []
-    };
-    await page.route('**/admin/usage?*', (r) => r.fulfill({ json: report }));
+    await usageReport(page);
     await page.goto('/admin/?chart#usage');
     const chart = page.getByRole('slider');
     await chart.waitFor();
@@ -316,3 +329,23 @@ test('Health keeps the whole issue report together at 320 pt', async ({ admin: {
   expect(rows[1]).toContain('Anonymous × 2');
   await checkWidth(page, 'body, .panel, .table-wrap, tbody th');
 });
+
+test(
+  'scrolling Usage to the last upload shows the whole UTC date beside the address (R255)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.setViewportSize(phone);
+    await usageReport(page);
+    await page.goto('/admin/?uploads#usage');
+    const table = page.locator('.table-wrap[aria-label="Learners"]');
+    await table.waitFor();
+    const clear = await table.evaluate(async (el) => {
+      await document.fonts.ready;
+      el.scrollLeft = el.scrollWidth;
+      const who = el.querySelector('tbody td')!.getBoundingClientRect();
+      const when = el.querySelector('tbody td:last-child')!.getBoundingClientRect();
+      return who.right <= when.left && when.right <= el.getBoundingClientRect().right + 1;
+    });
+    expect(clear).toBe(true);
+  }
+);
