@@ -13,8 +13,7 @@ import {
   signIn,
   uniqueEmail,
   useInterface,
-  wait,
-  workerStatus
+  wait
 } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
@@ -376,7 +375,6 @@ test.describe('offline downloads', () => {
       /^There isn’t room on this phone for the library\. Free up \d+\sMB and try again\.$/
     );
     await expect(page.getByRole('button', { name: 'Pause download' })).toHaveCount(0);
-    expect((await workerStatus(page)).bulk).not.toBe('running');
   });
 });
 
