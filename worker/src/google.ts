@@ -1,3 +1,4 @@
+import { inspectInvitation } from './invitation-access.ts';
 /**
  * Sign in with Google (decision 0022), next to email codes.
  *
@@ -25,12 +26,13 @@ const ISSUERS = new Set(['https://accounts.google.com', 'accounts.google.com']);
 /** Attempts one network can start in an hour */
 export const GOOGLE_STARTS_PER_NETWORK_HOUR = 30;
 
-type Outcome = 'signedIn' | 'cancelled' | 'unverified' | 'signUpClosed' | 'blocked' | 'failed';
+type Outcome = 'signedIn' | 'cancelled' | 'unverified' | 'signUpClosed' | 'withoutInvitation' | 'blocked' | 'failed';
 
 /** Error codes the apps show for an attempt that did not sign in */
 const REFUSALS: Record<Exclude<Outcome, 'signedIn'>, { code: string; message: string }> = {
   cancelled: { code: 'GOOGLE_CANCELLED', message: 'Google sign-in was cancelled.' },
   unverified: { code: 'GOOGLE_UNVERIFIED', message: 'Google has not confirmed this email address.' },
+  withoutInvitation: { code: 'INVITATION_REQUIRED', message: 'An invitation is needed to join.' },
   signUpClosed: { code: 'GOOGLE_SIGN_UP_CLOSED', message: 'New accounts are not open right now.' },
   blocked: { code: 'GOOGLE_BLOCKED', message: 'This account cannot sign in.' },
   failed: { code: 'GOOGLE_FAILED', message: 'Google sign-in did not work. Try again.' }
@@ -83,13 +85,24 @@ export async function startGoogle(request: Request, env: Env, url: URL): Promise
     );
     if (exceeded) throw new HttpError(429, 'RATE_LIMITED', 'Too many attempts. Try again later.', exceeded.retryAfter);
   }
+  const ticket = body.invitation === undefined ? null : await inspectInvitation(request, env, body.invitation, now);
+  if (ticket && !ticket.id) throw new HttpError(403, 'INVITATION_REQUIRED');
   const state = randomToken();
   const verifier = randomToken(48);
   const nonce = randomToken(16);
   await env.DB.prepare(
-    `INSERT INTO google_sign_ins (id, handoff_mac, code_verifier, nonce, return_to, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO google_sign_ins (id, handoff_mac, code_verifier, nonce, return_to, expires_at, created_at,invitation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
   )
-    .bind(state, await handoffMac(env, handoff), verifier, nonce, returnTo, now + ATTEMPT_TTL_MS, now)
+    .bind(
+      state,
+      await handoffMac(env, handoff),
+      verifier,
+      nonce,
+      returnTo,
+      now + ATTEMPT_TTL_MS,
+      now,
+      ticket?.id ?? null
+    )
     .run();
 
   let target: URL;
@@ -184,6 +197,7 @@ export async function verifiedEmail(
 
 /** What a Google sign-in for this account comes to: blocked accounts and new people while sign-up is paused are refused */
 function outcomeFor(account: Awaited<ReturnType<typeof accountFor>>): { outcome: Outcome; userId?: string } {
+  if (account === 'invitation') return { outcome: 'withoutInvitation' };
   if (account === 'paused') return { outcome: 'signUpClosed' };
   if (!account) return { outcome: 'failed' };
   return account.status === 'blocked' ? { outcome: 'blocked' } : { outcome: 'signedIn', userId: account.id };
@@ -209,10 +223,10 @@ export async function googleCallback(request: Request, env: Env, url: URL, ctx?:
   // Only the first answer for an attempt is used; a repeat finds it answered and is only sent back.
   const attempt = await env.DB.prepare(
     `UPDATE google_sign_ins SET answered_at = ? WHERE id = ? AND answered_at IS NULL AND expires_at > ?
-     RETURNING code_verifier, nonce, return_to`
+     RETURNING code_verifier, nonce, return_to,invitation_id`
   )
     .bind(now, state, now)
-    .first<{ code_verifier: string; nonce: string; return_to: string }>();
+    .first<{ code_verifier: string; nonce: string; return_to: string; invitation_id: string | null }>();
   if (!attempt) {
     const known = await env.DB.prepare(`SELECT return_to FROM google_sign_ins WHERE id = ?`)
       .bind(state)
@@ -228,7 +242,9 @@ export async function googleCallback(request: Request, env: Env, url: URL, ctx?:
     try {
       const email = await verifiedEmail(env, url, code, attempt, now);
       result =
-        email === 'unverified' ? { outcome: 'unverified' } : outcomeFor(await accountFor(request, env, email, now));
+        email === 'unverified'
+          ? { outcome: 'unverified' }
+          : outcomeFor(await accountFor(request, env, email, now, attempt.invitation_id));
     } catch (err) {
       console.error('google sign-in failed', err instanceof Error ? err.message : String(err));
       result = { outcome: 'failed' };

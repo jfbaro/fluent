@@ -7,6 +7,14 @@ import type { SecurityEvent, SecurityReport } from '@fluent/shared/api';
 import { formatMonth } from './format.ts';
 
 const EVENT_LABELS: Record<SecurityEvent, string> = {
+  'invitation.created': 'Invitations created',
+  'invitation.used': 'People who joined by invitation',
+  'invitation.notValid': 'Unrecognised invitation codes',
+  'invitation.extraGiven': 'Members granted extra invitations',
+  'invitation.seatTaken': 'Seats taken',
+  'invitation.seatsFull': 'Invitations that filled up',
+  'code.withoutInvitation': 'New email requests without an invitation',
+  'google.withoutInvitation': 'New Google accounts refused without an invitation',
   'code.sentExisting': 'Codes to existing accounts',
   'code.sentNew': 'Codes to new addresses',
   'account.created': 'New accounts',
@@ -30,6 +38,19 @@ const EVENT_LABELS: Record<SecurityEvent, string> = {
 
 /** Every event belongs to one group; a test keeps it that way when an event is added */
 export const ACTIVITY_GROUPS: { title: string; events: SecurityEvent[] }[] = [
+  {
+    title: 'Invitations',
+    events: [
+      'invitation.created',
+      'invitation.used',
+      'invitation.notValid',
+      'invitation.extraGiven',
+      'invitation.seatTaken',
+      'invitation.seatsFull',
+      'code.withoutInvitation',
+      'google.withoutInvitation'
+    ]
+  },
   { title: 'Accounts', events: ['account.created'] },
   {
     title: 'Email codes',

@@ -13,11 +13,17 @@ export type UserStatus = 'invited' | 'active' | 'blocked';
  * Who can get an account by signing in (decisions 0014 and 0045): open, paused by the admin's sign-up switch, or
  * invitation only, which applies to email codes while an admin relays them.
  */
-export type SignUpMode = 'open' | 'paused' | 'invite';
+export type SignUpMode = 'open' | 'invitations' | 'paused' | 'invite';
 /** The admin's sign-up switch, the red button under Overview (decision 0045) */
 export type SignUpChoice = Exclude<SignUpMode, 'invite'>;
 
+export interface InvitationSummary {
+  mode: SignUpChoice;
+  available: number;
+  earned: number | null;
+}
 export interface MeResponse {
+  invitations?: InvitationSummary;
   user: { id: string; email: string; role: Role };
   /** GET /api/v1/me only: whether this session may use the admin (administrators signed in with Google, decision 0022) */
   adminAccess?: boolean;
@@ -60,12 +66,14 @@ export interface GoogleStart {
 
 /** POST /api/v1/auth/google/start and /collect: the secret only the app that started the attempt knows */
 export interface GoogleHandoff {
+  invitation?: string;
   handoff: string;
   returnTo?: 'learner' | 'admin';
 }
 
 /** POST /api/v1/auth/request */
 export interface CodeRequest {
+  invitation?: string;
   email: string;
   /** Turnstile token from the sign-in screen */
   humanCheck?: string;
@@ -107,6 +115,14 @@ export interface UserView {
 
 /** Sign-in events counted per UTC day (worker/src/auth.ts) */
 export const SECURITY_EVENTS = [
+  'invitation.created',
+  'invitation.used',
+  'invitation.notValid',
+  'invitation.extraGiven',
+  'invitation.seatTaken',
+  'invitation.seatsFull',
+  'code.withoutInvitation',
+  'google.withoutInvitation',
   'code.sentExisting',
   'code.sentNew',
   'account.created',
@@ -132,6 +148,8 @@ export type SecurityEvent = (typeof SECURITY_EVENTS)[number];
 /** GET /api/v1/admin/security */
 export interface SecurityReport {
   /** Sign-up as the admin set it, and the mode in force for email codes (admin-relay delivery is always invitation only) */
+  invitationRules?: import('./invitations.ts').InvitationRules;
+  waitingInvitations?: number;
   signUp: SignUpChoice;
   signUpInForce: SignUpMode;
   /** When the switch last changed and who changed it; null until someone changes it */

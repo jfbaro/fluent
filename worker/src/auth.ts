@@ -1,3 +1,6 @@
+import { createLearner, inspectInvitation } from './invitation-access.ts';
+import { visit, type VisitBalance } from './invitation-days.ts';
+import { balance } from './invitations.ts';
 /**
  * Email one-time-code sign-in with open sign-up (docs/decisions/0008, 0014, 0107).
  * Codes are 6 digits, expire in 10 minutes and allow 5 attempts. An address without an account gets a code
@@ -75,20 +78,16 @@ export async function accountFor(
   request: Request,
   env: Env,
   email: string,
-  now: number
-): Promise<ExistingUser | 'paused' | null> {
+  now: number,
+  invitation: string | null = null
+): Promise<ExistingUser | 'paused' | 'invitation' | null> {
   const existing = await accountByEmail(env, email);
   if (existing) return existing;
-  if ((await signUpSettings(env)).chosen !== 'open') return 'paused';
-  const country = request.headers.get('CF-IPCountry');
-  const created = await env.DB.prepare(
-    `INSERT INTO users (id, email, role, status, country, created_at, updated_at) VALUES (?, ?, 'learner', 'active', ?, ?, ?)
-     ON CONFLICT(email) DO NOTHING RETURNING id`
-  )
-    .bind(randomId(), email, country && /^[A-Z]{2}$/.test(country) ? country : null, now, now)
-    .first<{ id: string }>();
+  const created = await createLearner(request, env, email, now, invitation);
   if (created) await countEvent(env, 'account.created', now);
-  return accountByEmail(env, email);
+  const account = await accountByEmail(env, email);
+  if (account) return account;
+  return (await signUpSettings(env)).chosen === 'paused' ? 'paused' : 'invitation';
 }
 
 function tooMany(retryAfter: number): HttpError {
@@ -106,6 +105,8 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
     ctx ? ctx.waitUntil(work.catch(() => undefined)) : void work.catch(() => undefined);
 
   const ip = request.headers.get('CF-Connecting-IP');
+  const ticket = body.invitation === undefined ? null : await inspectInvitation(request, env, body.invitation, now);
+  if (ticket && !ticket.id) return json({ accepted: true });
   const user = await accountByEmail(env, email);
   // The human check applies to every request, so its answer never tells whether an address has an account.
   // When Cloudflare cannot be asked, people who already have an account still get their code.
@@ -175,7 +176,7 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   if (user) send = user.status !== 'blocked';
   else {
     const settings = await signUpSettings(env);
-    if (settings.mode === 'open') {
+    if (settings.mode === 'open' || (settings.mode === 'invitations' && ticket?.id)) {
       const today = await exceededLimit(
         env,
         [{ bucket: `code-new-day:${utcDay(now)}`, max: settings.dailyCap, windowMs: 2 * DAY }],
@@ -185,7 +186,18 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
         later(countEvent(env, 'code.newAddressCapReached', now));
         later(alertOwner(env, now));
       } else send = true;
-    } else later(countEvent(env, settings.mode === 'paused' ? 'code.signUpPaused' : 'code.invitationOnly', now));
+    } else
+      later(
+        countEvent(
+          env,
+          settings.mode === 'paused'
+            ? 'code.signUpPaused'
+            : settings.mode === 'invitations'
+              ? 'code.withoutInvitation'
+              : 'code.invitationOnly',
+          now
+        )
+      );
   }
   if (!send) {
     if (user?.status === 'blocked') later(countEvent(env, 'code.blockedAccount', now));
@@ -203,8 +215,8 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
       emailMac
     ),
     env.DB.prepare(
-      `INSERT INTO otp_challenges (id, email_mac, user_id, code_mac, relay_code, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`
-    ).bind(id, emailMac, user?.id ?? null, mac, relay, now + CODE_TTL_MS, now)
+      `INSERT INTO otp_challenges (id, email_mac, user_id, code_mac, relay_code, expires_at, created_at, invitation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(id, emailMac, user?.id ?? null, mac, relay, now + CODE_TTL_MS, now, ticket?.id ?? null)
   ]);
   const language = emailLanguage(body.language, request.headers.get('Accept-Language'));
   try {
@@ -257,10 +269,10 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
   }
   const emailMac = await hmac(env.OTP_PEPPER, email);
   const row = await env.DB.prepare(
-    `SELECT id, code_mac, expires_at FROM otp_challenges WHERE email_mac = ? AND consumed_at IS NULL ORDER BY created_at DESC LIMIT 1`
+    `SELECT id, code_mac, expires_at,invitation_id FROM otp_challenges WHERE email_mac = ? AND consumed_at IS NULL ORDER BY created_at DESC LIMIT 1`
   )
     .bind(emailMac)
-    .first<{ id: string; code_mac: string; expires_at: number }>();
+    .first<{ id: string; code_mac: string; expires_at: number; invitation_id: string | null }>();
   // Every guess spends an attempt before it is checked, in one statement, so parallel guesses cannot
   // get past the limit.
   const counted =
@@ -288,7 +300,8 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
   // The first verified code creates the account, unless sign-up was paused after the code was sent (R32). This
   // person proved the address, so saying sign-up is paused tells them nothing about anyone else's. A blocked address
   // never gets here (it gets no code), but the status is checked again in case it was blocked while the code was open.
-  const user = await accountFor(request, env, email, now);
+  const user = await accountFor(request, env, email, now, row.invitation_id);
+  if (user === 'invitation') throw new HttpError(403, 'INVITATION_REQUIRED');
   if (user === 'paused') {
     later(countEvent(env, 'code.signUpPaused', now));
     throw new HttpError(403, 'SIGN_UP_PAUSED', 'New sign-ups are paused. Try again later.');
@@ -304,12 +317,24 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
  * account has progress saved on the server. A phone with no history waits for that progress before its first card
  * only when there is some (decisions 0114 and 0188).
  */
+export async function invitationSummary(env: Env, user: User, now: number) {
+  const choice = await env.DB.prepare("SELECT value FROM app_settings WHERE key='signUp'").first<{ value: string }>();
+  const mode =
+    choice?.value === 'invitations'
+      ? ('invitations' as const)
+      : choice?.value === 'open'
+        ? ('open' as const)
+        : ('paused' as const);
+  return { mode, ...(mode === 'invitations' ? await balance(env, user.id, now) : { available: 0, earned: null }) };
+}
 export async function signedIn(env: Env, user: User, now: number, method: User['via']): Promise<Response> {
   const cookie = await openSession(env, user.id, now, method);
   const saved = await env.DB.prepare(`SELECT 1 AS saved FROM progress_batches WHERE user_id = ? LIMIT 1`)
     .bind(user.id)
     .first<{ saved: number }>();
+  await visit(env, user.id, now);
   const answer: MeResponse = {
+    invitations: await invitationSummary(env, user, now),
     user: { id: user.id, email: user.email, role: user.role },
     savedProgress: saved !== null
   };
@@ -356,21 +381,24 @@ export async function getUser(request: Request, env: Env): Promise<User | null> 
   const tokenMac = await hmac(env.SESSION_PEPPER, token);
   const now = Date.now();
   const row = await env.DB.prepare(
-    `SELECT s.last_seen_at, s.method AS via, u.id, u.email, u.role, u.status
+    `SELECT s.last_seen_at, s.method AS via, u.invitation_day AS day,u.invitation_bits AS bits,u.invitation_balance AS balance,u.id, u.email, u.role, u.status
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_mac = ? AND s.revoked_at IS NULL AND s.expires_at > ? AND u.status = 'active'`
   )
     .bind(tokenMac, now)
-    .first<User & { last_seen_at: number }>();
+    .first<User & VisitBalance & { last_seen_at: number }>();
   if (!row) return null;
-  if (now - row.last_seen_at > TOUCH_INTERVAL_MS) {
+  const firstToday = row.role === 'learner' && (row.day === null || row.day < Math.floor(now / DAY));
+  const touch = now - row.last_seen_at > TOUCH_INTERVAL_MS;
+  if (firstToday) await visit(env, row.id, now, row, touch);
+  if (touch) {
     await env.DB.batch([
       env.DB.prepare(`UPDATE sessions SET last_seen_at = ?, expires_at = ? WHERE token_mac = ?`).bind(
         now,
         now + SESSION_TTL_MS,
         tokenMac
       ),
-      env.DB.prepare(`UPDATE users SET last_seen_at = ? WHERE id = ?`).bind(now, row.id)
+      ...(firstToday ? [] : [env.DB.prepare(`UPDATE users SET last_seen_at = ? WHERE id = ?`).bind(now, row.id)])
     ]);
   }
   return { id: row.id, email: row.email, role: row.role, status: row.status, via: row.via };

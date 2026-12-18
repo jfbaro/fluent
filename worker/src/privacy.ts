@@ -11,8 +11,11 @@ const HEAD = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 
 const BODY = `</style></head><body>
 <h1>Fluent privacy policy</h1>
-<p class="muted">Last updated 2026-12-15</p>
+<p class="muted">Last updated 2026-12-17</p>
 
+<h2>Invitations</h2>
+<p>If you join by invitation, your inviter and administrators can see the email you join with and when you joined.
+Only administrators see invitation notes. We record up to 90 days of signed-in visits to calculate invitations, even if you turn off usage sharing. This uses no study data. Inactive accounts discard older days on their next visit. A short-lived network hash limits seats per invitation. Unused codes are removed 90 days after they end. Deleting either account removes the link between them.</p>
 <p>Fluent is a small app for learning advanced English expressions. It is built to keep as little about you as
 possible. This page says what reaches Fluent's server and why.</p>
 

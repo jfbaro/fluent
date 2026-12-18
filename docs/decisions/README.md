@@ -73,6 +73,7 @@ record that names the one it supersedes.
 | [0060](0060-words-stay-whole.md) | Words stay whole: a word that does not fit moves to the next line, no hyphen is ever added, and an expression gets smaller before a word breaks | Accepted, amended by 0159 |
 | [0159](0159-whole-compounds.md) | Hyphenated compounds stay together, even at larger text sizes | Accepted |
 | [0061](0061-quick-pull-requests-full-tests-before-a-release.md) | A pull request runs quick checks and the smoke journeys (about 5 minutes); every journey runs on `main`, for offline and release code, and must be green before a release | Accepted, amended by 0063 |
+| [0218](0218-browser-start.md) | Start browser journeys when the learner page is available | Accepted |
 | [0199](0199-light-journeys.md) | Run the core journeys once in each browser | Accepted |
 | [0062](0062-the-admin-looks-like-fluent.md) | The admin looks like Fluent: the learner's type and tokens, panels, rows and tables that line up, shared code in `packages/shared` | Accepted |
 | [0063](0063-staging-before-production.md) | Every release goes to staging (`fluent-staging`) first and passes an outside check there; production takes only that commit, once GitHub's checks are green | Accepted, amended by 0077, 0081 and 0143 |
@@ -183,6 +184,8 @@ record that names the one it supersedes.
 | [0142](0142-the-admin-is-set-for-a-desk.md) | From 1024 px the admin sets the learner's type, control and corner tokens one step down (14 px text, 36 px controls, 16 px panels); phones and tablets keep the learner's sizes; admin styles budget 7.5 KB | Accepted |
 | [0143](0143-the-deploy-check-starts-its-test-learner-afresh-and-proves-the-save.md) | The deploy's outside check forgets what its test learner saved to its account before it signs in (five deploys a day filled the day's ten new cards and the sixth check found none, R162), saves one answer on the live site through Settings › Account and requires it to work, and asks the save route with nobody signed in on every site | Accepted |
 | [0144](0144-listen-shows-its-choices-on-first-use-only.md) | Listen's four choices show on its first screen until a pass has played; afterwards the screen shows where it stopped, Continue and Start from the beginning, and a top-bar icon opens Settings › Listen | Accepted, amended by 0158 |
+| [0212](0212-invitation-rules.md) | Count days on one member row and apply the current rules to future grants | Accepted |
+| [0157](0157-fluent-can-be-by-invitation.md) | Members can invite someone and admins can offer seats | Accepted as amended by 0212 |
 | [0158](0158-listen-value-menus.md) | Speed and Time to think open small menus beside their controls | Accepted |
 | [0209](0209-listen-values-only.md) | Only values in the Listen menus | Accepted |
 | [0145](0145-settings-groups-by-subject.md) | Settings has an account card and three groups of eleven rows, none a switch; Study, Appearance & language, Account & data and About Fluent hold the rest, and Advanced is gone | Accepted |
