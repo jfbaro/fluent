@@ -1,0 +1,256 @@
+{
+  "at": "2026-12-18T22:00:28.537Z",
+  "commit": "6b63c5d4c2c824886705b5bc7d0506904735de3b",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cores": 4,
+    "os": "linux 6.18.44-fc-v2836 x64",
+    "node": "v22.23.5"
+  },
+  "size": "50",
+  "seed": 20261218,
+  "minutes": 1.4,
+  "learners": {
+    "total": 50,
+    "existing": 34,
+    "signUp": 8,
+    "legacy": 8,
+    "dormant": 0,
+    "phones": 117,
+    "restoredMidway": 11
+  },
+  "requests": {
+    "total": 7519,
+    "routes": {
+      "code": {
+        "count": 38,
+        "p50": 133.2,
+        "p95": 670.2,
+        "p99": 670.3,
+        "max": 670.3,
+        "statuses": {
+          "200": 38
+        }
+      },
+      "reuse": {
+        "count": 19,
+        "p50": 10.2,
+        "p95": 165.2,
+        "p99": 165.2,
+        "max": 165.2,
+        "statuses": {
+          "401": 19
+        }
+      },
+      "sync": {
+        "count": 6865,
+        "p50": 145.5,
+        "p95": 276.2,
+        "p99": 503.9,
+        "max": 589.2,
+        "statuses": {
+          "0": 111,
+          "200": 6750,
+          "500": 4
+        }
+      },
+      "usage": {
+        "count": 597,
+        "p50": 138.9,
+        "p95": 227.3,
+        "p99": 290.9,
+        "max": 338.6,
+        "statuses": {
+          "0": 9,
+          "200": 588
+        }
+      }
+    },
+    "duringBurst": {
+      "sync": {
+        "count": 228,
+        "p50": 252.9,
+        "p95": 408.3,
+        "p99": 422.3,
+        "max": 425.6,
+        "statuses": {
+          "200": 228
+        }
+      },
+      "usage": {
+        "count": 16,
+        "p50": 155.7,
+        "p95": 338.6,
+        "p99": 338.6,
+        "max": 338.6,
+        "statuses": {
+          "200": 16
+        }
+      },
+      "code": {
+        "count": 6,
+        "p50": 339.8,
+        "p95": 670.3,
+        "p99": 670.3,
+        "max": 670.3,
+        "statuses": {
+          "200": 6
+        }
+      },
+      "reuse": {
+        "count": 3,
+        "p50": 84.4,
+        "p95": 85.1,
+        "p99": 85.1,
+        "max": 85.1,
+        "statuses": {
+          "401": 3
+        }
+      }
+    },
+    "herd": {
+      "sync": {
+        "count": 151,
+        "p50": 480.6,
+        "p95": 506.8,
+        "p99": 510.8,
+        "max": 516.9,
+        "statuses": {
+          "200": 151
+        }
+      }
+    }
+  },
+  "phases": {
+    "study": 65.3,
+    "burst": 1,
+    "herd": 1.3,
+    "check": 3.3
+  },
+  "failures": {
+    "deliberate": 124,
+    "unexpected": 0,
+    "kinds": {}
+  },
+  "correctness": {
+    "checks": 25353,
+    "mismatches": 0,
+    "examples": []
+  },
+  "reused": {
+    "401": 19
+  },
+  "store": {
+    "accounts": 50,
+    "gaps": 0,
+    "foreign": 0,
+    "lostConfirmed": 0,
+    "withCheckpoint": 47,
+    "legacyCopied": 8,
+    "sessionsLive": 167
+  },
+  "usage": {
+    "uploads": 114,
+    "resent": 0,
+    "mismatches": 0,
+    "closedDays": 6,
+    "totalMismatches": 0,
+    "rawLeft": 0
+  },
+  "retire": {
+    "before": 126,
+    "after": 0
+  },
+  "chaos": {
+    "checkpoints": 93,
+    "foldedPages": 58,
+    "storeRestarts": 84,
+    "workerRestarts": 1,
+    "maintenance": 13,
+    "ticks": 1
+  },
+  "mail": {
+    "requests": 19,
+    "batches": 0,
+    "busiestSecond": 3,
+    "refusedByResendPace": 0,
+    "failedOnPurpose": 0,
+    "repliesLostOnPurpose": 0,
+    "repeatsAnsweredOnce": 0,
+    "emails": 19,
+    "duplicateEmails": 0,
+    "otherHosts": 0,
+    "signIns": {
+      "quiet": {
+        "count": 5,
+        "refused": 0,
+        "queued": 0,
+        "sentBeforeAnswer": 5,
+        "neverArrived": 0,
+        "signedIn": 5,
+        "codeUsedTwice": 0,
+        "answerMs": {
+          "count": 5,
+          "p50": 138.4,
+          "p95": 183.5,
+          "p99": 183.5,
+          "max": 183.5
+        },
+        "emailMs": {
+          "count": 5,
+          "p50": 131,
+          "p95": 177,
+          "p99": 177,
+          "max": 177
+        }
+      },
+      "sign-up burst": {
+        "count": 3,
+        "refused": 0,
+        "queued": 0,
+        "sentBeforeAnswer": 3,
+        "neverArrived": 0,
+        "signedIn": 3,
+        "codeUsedTwice": 0,
+        "answerMs": {
+          "count": 3,
+          "p50": 670.2,
+          "p95": 670.3,
+          "p99": 670.3,
+          "max": 670.3
+        },
+        "emailMs": {
+          "count": 3,
+          "p50": 322,
+          "p95": 344,
+          "p99": 344,
+          "max": 344
+        }
+      },
+      "new phone": {
+        "count": 11,
+        "refused": 0,
+        "queued": 0,
+        "sentBeforeAnswer": 11,
+        "neverArrived": 0,
+        "signedIn": 11,
+        "codeUsedTwice": 0,
+        "answerMs": {
+          "count": 11,
+          "p50": 237.5,
+          "p95": 428,
+          "p99": 428,
+          "max": 428
+        },
+        "emailMs": {
+          "count": 11,
+          "p50": 157,
+          "p95": 284,
+          "p99": 284,
+          "max": 284
+        }
+      }
+    }
+  },
+  "passed": true
+}

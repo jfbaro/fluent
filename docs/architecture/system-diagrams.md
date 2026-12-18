@@ -370,6 +370,29 @@ flowchart LR
   Command -->|Also on error| End[Stop the Worker and remove the test directory]
 ```
 
+## AS-IS crowd test (0263)
+
+The [crowd test](../operations/load-test.md#check-many-learners-at-once) has
+no route to a live site. Its learner store wrapper and preparation routes
+exist only in the test bundle.
+
+```mermaid
+flowchart LR
+  Command[Crowd test] --> Phones[Phones running the app's progress code]
+  Phones -->|Saves, usage and sign-in| App[Fluent Worker in workerd]
+  App --> Store[(SQLite Durable Object per learner)]
+  App --> D1[(Local D1)]
+  App -->|Codes| Resend[Stand-in Resend on the machine]
+  Resend -->|Code| Phones
+  Chaos[Jobs every 5 s and every minute, store and Worker restarts] --> App
+  Phones --> Expect[What each learner did]
+  Store --> Check[Every phone, a fresh phone and every store compared]
+  D1 --> Check
+  Expect --> Check
+  Check --> Report[Must be zero report]
+  Command -->|Also on interruption| End[Stop the Worker and remove the test directory]
+```
+
 ## AS-IS account security checks (0245)
 
 ```mermaid
