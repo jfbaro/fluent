@@ -903,6 +903,34 @@ test(
   }
 );
 
+test(
+  'long words stay whole when the measured line rounds to the nearest pixel (R263)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/library/en-c8c1d055705f8a95');
+    await expect(page.locator('h1.hero')).toContainText('back‑of‑the‑envelope');
+    await page.evaluate(async () => {
+      document.documentElement.style.fontSize = '32px';
+      await document.fonts.load('64px "Inter Variable"');
+      for (const word of ['desproporcionadamente', 'décrochage-raccrochage']) {
+        for (const width of [196, 197.75, 202, 204]) {
+          const p = document.createElement('p');
+          p.className = 'rounding-test';
+          p.style.cssText = `position:fixed;top:0;width:${width}px;font:2rem "Inter Variable"`;
+          p.textContent = 'a ' + word;
+          document.querySelector('#app')!.append(p);
+        }
+      }
+    });
+    await settled(page);
+    expect(await splitWords(page, '.rounding-test')).toEqual([]);
+    expect(
+      await page.locator('.rounding-test').evaluateAll((nodes) => nodes.every((el) => el.scrollWidth <= el.clientWidth))
+    ).toBe(true);
+  }
+);
+
 test('the French tab names fit at double text on a narrow phone (R180)', { tag: '@regression' }, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await signIn(page, uniqueEmail('layout-tab-words'));
