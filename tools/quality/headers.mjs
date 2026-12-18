@@ -38,6 +38,8 @@ async function get(path) {
 }
 
 function common(path, res) {
+  if (!path.startsWith('/assets/') && !/private|no-store/.test(res.headers.get('cache-control') ?? ''))
+    fail(path, 'mutable and private responses must bypass the shared cache');
   for (const [name, re] of Object.entries(EVERYWHERE)) {
     const v = res.headers.get(name);
     if (v === null) fail(path, `no ${name}`);
@@ -71,6 +73,10 @@ csp('/', learner);
 const admin = await get('/admin/');
 common('/admin/', admin);
 csp('/admin/', admin);
+
+for (const path of ['/admin', '/privacy', '/api/v1/me', '/api/v1/not-found', '/audio/missing.mp3']) {
+  common(path, await fetch(BASE + path, { redirect: 'manual' }));
+}
 
 const sw = await get('/sw.js');
 common('/sw.js', sw);

@@ -229,3 +229,4 @@ record that names the one it supersedes.
 | [0235](0235-session-routing.md) | Validate and revoke sessions in the learner store | Accepted |
 | [0236](0236-daily-cleanup.md) | Close each usage day once | Accepted, amended by 0237 |
 | [0237](0237-admin-analytics.md) | Read exact Admin totals from Workers Analytics Engine | Accepted |
+| [0238](0238-immutable-edge.md) | Share only immutable release files at the edge | Accepted |

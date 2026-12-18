@@ -480,3 +480,11 @@ sessions active. Keep the binding and session reader in any rollback.
 Apply 0013 before switching traffic to the Worker that reads daily totals.
 Keep the existing ten-minute trigger on both sites. After 06:00 UTC check
 [Health](health.md) for completion. A rollback must still read the totals.
+
+## Immutable files (0238)
+
+Setup and deploy enable Workers Cache on both sites. Check a hashed script
+twice on staging for a hit. Run check:headers against staging. Also verify
+that two signed-in accounts never share an API response and a new generation
+still reaches an old installation. Keep HTML private and both service worker
+scripts uncached. Restore the previous setting on both sites if needed.
