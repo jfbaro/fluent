@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { findings, html } from './codeql-report.mjs';
+import { findings, reportMarkup } from './codeql-report.mjs';
 
 const rule = (score) => ({ id: 'rule', properties: { 'security-severity': score } });
 const report = (score, level = 'warning') => ({
@@ -19,7 +19,7 @@ it('does not treat missing or failed analysis as an empty result', () => {
 it('quotes text from the report and leaves out snippets', () => {
   const data = report(9);
   data.runs[0].results = [{ ruleId: '<img>', message: { text: 'source' } }];
-  const result = html(findings(data));
+  const result = reportMarkup(findings(data));
   expect(result).toContain('&lt;img&gt;');
   expect(result).not.toContain('source');
 });

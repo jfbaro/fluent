@@ -23,7 +23,7 @@ export function findings(report) {
     });
   });
 }
-export function html(rows) {
+export function reportMarkup(rows) {
   const escape = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
   return (
     '<!doctype html><html lang="en"><meta charset="utf-8"><title>Fluent CodeQL</title><h1>Fluent CodeQL</h1><p>' +
@@ -51,7 +51,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   const files = readdirSync(dir).filter((f) => f.endsWith('.sarif'));
   if (!files.length) throw Error('Missing CodeQL report');
   const rows = files.flatMap((file) => findings(JSON.parse(readFileSync(join(dir, file), 'utf8'))));
-  writeFileSync(join(dir, 'index.html'), html(rows));
+  writeFileSync(join(dir, 'index.html'), reportMarkup(rows));
   const blocked = rows.filter((r) => r.block);
   console.log(rows.length, 'findings,', blocked.length, 'blocking');
   if (blocked.length) process.exitCode = 1;
