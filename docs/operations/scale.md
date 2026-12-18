@@ -1,13 +1,14 @@
 # How many learners Fluent holds, and what limits it first
 
-> **Step A, 18 December 2026.** The measurements and scenarios below date from
+> **Steps A and B, 18 December 2026.** The measurements and scenarios below date from
 > 13 and 16 December. They describe the old D1 design unless marked as implemented.
 > Costs and capacities are estimates. No production load test was run.
 > The current design is in sections 9.7a, 12 and 15 and the
 > [system diagrams](../architecture/system-diagrams.md). Sections 10, 11, 13
 > and 14 retain the planning assumptions, including D1 costs that changed with
-> Step A. The richer issue report, email queue, clip pass, alerts and Analytics
-> Engine remain proposals. Only issue attempts are recorded (0150).
+> both steps. The richer issue report, email queue, clip pass and alerts remain
+> proposals. Only issue attempts are recorded (0150). For current Admin
+> measurements see [section 15.4](#154-admin-totals-step-b).
 
 
 An assessment of the architecture as it is on 13 December 2026, on the plans it runs on today: Workers Free, D1 and
@@ -625,8 +626,8 @@ unfolded batches can grow. The size estimates assume a typical active learner.
 ### 12.2 The reports
 
 A daily total preserves counts, timing buckets by platform, daily learner
-counts, plan reach and faults by release. Usage and Health read the raw rows
-and closed days in one snapshot. A closed day contributes exactly once even
+counts, plan reach and faults by release. Usage reads the counts in section
+15.4. Health reads raw rows and closed days together. A closed day contributes once even
 if some raw rows are still waiting for deletion. The 90-day report keeps its
 daily series. Account and device breakdowns and JSON exports cover up to 30
 days. The 26 sign-up weeks use retained return dates plus open days. The
@@ -1099,7 +1100,7 @@ can move to a Durable Object later without any caller changing.
 
 Steps 2 to 5 each need their own decision record when built; 0154 and 0155 hold the rules they must keep.
 
-## 15. One SQLite Durable Object per account
+## 15. Account storage and Admin totals
 
 **Implemented 18 December 2026.** Decisions [0234](../decisions/0234-learner-store.md)
 and [0235](../decisions/0235-session-routing.md) replace the initial proposal to
@@ -1150,11 +1151,65 @@ copy temporarily costs extra space. Including ordinary session checks
 increases object requests. The 16 December costs in sections 9 and 13 are
 planning figures. Do not treat the old D1 estimates as a new capacity test.
 
-Keep usage in D1 because Admin aggregates across learners. Step B would move
-usage aggregation to Analytics Engine when measured traffic warrants it. The
-original planning trigger was about 100,000 daily learners. Email pacing,
-traffic controls, clip access and owner alerts remain separate proposals in
-section 14. No decision here changes a service plan.
+Email pacing, traffic controls, clip access and owner alerts remain separate
+proposals in section 14. No decision here changes a service plan.
+
+### 15.4 Admin totals (Step B)
+
+Implemented on 18 December 2026 ([0237](../decisions/0237-admin-analytics.md)).
+Deployment and credentials are separate. The 2,003-row Overview budget was
+mostly a count of accounts by status. The old Usage report also read each
+learner and each recent phone report to calculate Coming back.
+
+Migration 0014 seeds counts from existing rows. A change to a report removes
+the previous contribution before adding the new one. Each sign-up day counts
+learners who reported a session one, seven and 30 days or more after joining.
+Group those dates into the latest 26 sign-up weeks at read time. Only learners
+old enough on that UTC day enter each denominator.
+
+The ten-minute cron publishes anonymous groups to Workers Analytics Engine
+after maintenance. The SQL API returns the latest parts for this site's report.
+Verify their digest, then replace changed groups with their current D1 values.
+An old, sampled, partial or unavailable answer uses compact D1 counts. The
+Worker still checks access. D1 also supplies the current release, invitation
+events and the 50 most recent people who stopped. Over 100 learners sharing,
+Admin requests names separately in pages of 100. A ranked page can still sort
+all recent reports. Health and JSON exports have their own costs.
+
+Three local runs on the same Cloudflare binding with 1,000 accounts, no
+phone uploads and one Admin session gave these D1 rows per request.
+
+| Endpoint | Previous | Verified snapshot | Local fallback |
+| --- | ---: | ---: | ---: |
+| Overview | 2,002 | 3 | 4 |
+| Usage including Coming back | 1,006 | 106 | 113 |
+
+With the first phone upload in the action cost test, the original and fallback
+Usage reads were 1,008 and 147. First install rose from 32 reads and 31 writes
+to as many as 237 reads and 53 writes, including the upload. Recheck the D1
+write allowance before increasing sign-ups. Opening the study card offline
+still makes no request.
+
+A separate local test used one million learner accounts across 365 sign-up
+dates and one administrator. Every learner had one phone reporting three
+sessions on the same day. It verified one million active learners and three
+million sessions. These are milliseconds across 20 warm samples on an Apple
+M1, macOS 15.7.3, Node 24.7.0, in-memory SQLite and a local Analytics Engine
+stand-in. The old query alone excludes the rest of its handler.
+
+| Work | Median | p95 | Worst |
+| --- | ---: | ---: | ---: |
+| Original Overview account query | 183.82 | 185.01 | 199.30 |
+| New Overview handler | 0.87 | 1.27 | 4.41 |
+| New Usage handler with Coming back | 1.38 | 1.84 | 9.88 |
+
+The grouped backfill took 20.17 seconds locally. Check a representative copy
+before a large migration. D1 has a [30-second limit](https://developers.cloudflare.com/d1/platform/limits/)
+and more days and counters add work. Split a large import into bounded batches
+before switching traffic if it would exceed that limit. The test covers reads
+on a populated database. It excludes remote latency, real ingestion, concurrent
+uploads and the storage and write limits of one D1 database. It establishes
+no service capacity or new free tier allowance.
 
 ## Sources
 
@@ -1191,3 +1246,9 @@ section 14. No decision here changes a service plan.
   Pushover <https://pushover.net/pricing>; ntfy <https://docs.ntfy.sh/publish/>.
 - Read on 16 December 2026 for section 15: Durable Objects pricing (above, including the Free plan's SQLite limits) and
   SQLite storage with point-in-time recovery <https://developers.cloudflare.com/durable-objects/api/sql-storage/>.
+
+- Checked 18 December 2026 for Step B. Cloudflare documents
+  [sampling](https://developers.cloudflare.com/analytics/analytics-engine/sampling/),
+  [retention and write limits](https://developers.cloudflare.com/analytics/analytics-engine/limits/),
+  [the SQL API](https://developers.cloudflare.com/analytics/analytics-engine/sql-api/) and
+  [plan allowances](https://developers.cloudflare.com/analytics/analytics-engine/pricing/).

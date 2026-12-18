@@ -4,6 +4,12 @@ Audit of main `a2abcd9` on 17 December 2026. [The reference run](https://github.
 
 ## Changes to validate together
 
+In `usage.spec.ts`, opening a large learner list and asking for the next page
+keeps the count for the whole period (0237). `tools/quality/admin-analytics.test.mjs`
+compares the old and new reports at 7, 30 and 90 days. It covers a partial
+cleanup at upgrade, duplicate and corrected uploads, missing or sampled
+parts, an update during publication, role changes and a UTC day boundary.
+
 The old address offers a move after the first screen (0225, `link-preview.spec.ts`).
 In `audio.spec.ts`, a 200-card forecast survives an offline restart, a recording
 at position 200 plays offline and the daily plan keeps its original size (0226).

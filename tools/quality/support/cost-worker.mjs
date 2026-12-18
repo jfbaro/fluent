@@ -9,19 +9,17 @@ import { releaseClips } from '../../release/clips.mjs';
 import { fixtureEnv } from '../../audio/audio-folders.mjs';
 import { meter } from './action-meter.mjs';
 
-const { getPlatformProxy } = createRequire(new URL('../../../worker/package.json', import.meta.url))('wrangler');
+const { getPlatformProxy, unstable_splitSqlQuery } = createRequire(
+  new URL('../../../worker/package.json', import.meta.url)
+)('wrangler');
 
 async function seed({ DB, OBJECTS }) {
   for (const file of readdirSync('worker/migrations')
     .filter((f) => f.endsWith('.sql'))
     .sort()) {
     const sql = readFileSync('worker/migrations/' + file, 'utf8').replace(/--.*$/gm, '');
-    for (const statement of sql
-      // Keep the trigger body's final statement with its END (migration 0011).
-      .split(/;(?!\s*END\s*;)/i)
-      .map((s) => s.trim())
-      .filter(Boolean))
-      await DB.prepare(statement).run();
+    // Use the same trigger boundaries as Wrangler when a body has several statements.
+    for (const statement of unstable_splitSqlQuery(sql)) await DB.prepare(statement).run();
   }
   await DB.prepare(
     `WITH RECURSIVE ids(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM ids WHERE n<1000)
@@ -128,6 +126,9 @@ export async function withWorker(run) {
       results[name] = active.counters;
       await step();
       while (pending.size) await Promise.all(pending);
+      // The Admin session created between journeys is fixture setup. A store also
+      // looks up its D1 binding here, so never charge it to the previous action.
+      active = undefined;
       if (errors.length) throw errors[0];
     }
     await run({ measure, origin, DB, env, workerRequests: () => workerRequests });

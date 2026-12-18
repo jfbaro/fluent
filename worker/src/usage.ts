@@ -12,25 +12,20 @@
  */
 import {
   USAGE_KEEP_UNSENT_DAYS,
-  HISTOGRAM_NAMES,
   USAGE_MAX_BODY_BYTES,
   USAGE_MAX_DAYS_PER_UPLOAD,
-  emptyDay,
-  mergeDay,
-  quantile,
-  ratingsIn,
   sanitizeDay,
-  type Platform,
   type UsageDay,
   type UsageUploadResult
 } from '@fluent/shared/usage';
-import type { PlanReach, UsageReport, UsageSummary } from '@fluent/shared/api';
-import { plansOf, platformsOf, type Total } from './usage-totals.ts';
+import type { UsageReport } from '@fluent/shared/api';
+import { type Total } from './usage-totals.ts';
 import type { Env } from './env.ts';
 import { requireUser } from './auth.ts';
 import { exceededLimit } from './protection.ts';
 import { HttpError, json, readJson } from './http.ts';
-import { cohorts, stopped, type LearnerActivity } from './retention.ts';
+import { adminCounts } from './admin-analytics.ts';
+import { usageCounts, stoppedLearners, learnerPage, LEARNER_PAGE } from './usage-counts.ts';
 import { DAY_MS, utcDay } from '@fluent/shared/time';
 import { browserAndSystem } from '@fluent/shared/user-agent';
 
@@ -140,138 +135,38 @@ export function parse(row: Row): UsageDay | null {
   }
 }
 
-function summary(day: UsageDay): UsageSummary {
-  const timings = {} as UsageSummary['timings'];
-  for (const name of HISTOGRAM_NAMES) {
-    const counts = day.timings[name];
-    timings[name] = { counts: counts ?? null, p50: quantile(name, counts, 0.5), p90: quantile(name, counts, 0.9) };
-  }
-  return { counters: day.counters, timings };
-}
-
-const reviews = (d: UsageDay) => ratingsIn(d.counters);
-
-/** How far one phone's daily plan got on a day (decision 0066), or null when the day has no plan to count */
-export function planReach(day: UsageDay): PlanReach | null {
-  const { planDone = 0, planTotal } = day.context;
-  if (!planTotal) return null;
-  if ((day.counters['study.done'] ?? 0) > 0 || planDone >= planTotal) return 'finished';
-  const share = planDone / planTotal;
-  return share >= 0.75 ? 'most' : share >= 0.5 ? 'half' : share > 0 ? 'some' : 'none';
-}
-
-/**
- * Every learner who signed up (administrators and invitations never accepted are left out), with the days their
- * phones reported a session, all time (decision 0066)
- */
-async function learnerActivity(env: Env): Promise<LearnerActivity[]> {
-  const { results: users } = await env.DB.prepare(
-    `SELECT u.id,u.email,u.status,u.created_at,u.last_seen_at,
-   r.last_day,r.days,r.day1,r.day7,r.day30,
-   (SELECT json_group_array(DISTINCT d.day) FROM usage_days d WHERE d.user_id=u.id
-   AND NOT EXISTS(SELECT 1 FROM usage_totals t WHERE t.day=d.day)
-   AND json_extract(d.data,'$.counters."session.count"')>0) AS recent
-   FROM users u LEFT JOIN usage_returns r ON r.user_id=u.id
-   WHERE u.role='learner' AND u.status!='invited'`
-  ).all<{
-    id: string;
-    email: string;
-    status: string;
-    created_at: number;
-    last_seen_at: number | null;
-    last_day: string | null;
-    days: number | null;
-    day1: string | null;
-    day7: string | null;
-    day30: string | null;
-    recent: string;
-  }>();
-  return users.map((u) => {
-    const recent = JSON.parse(u.recent) as string[];
-    const dates = new Set([u.last_day, u.day1, u.day7, u.day30].filter((d): d is string => !!d));
-    return {
-      email: u.email,
-      createdAt: u.created_at,
-      lastSeenAt: u.last_seen_at,
-      blocked: u.status === 'blocked',
-      studyDays: [...dates, ...recent],
-      studyCount: (u.days ?? 0) + recent.length
-    };
-  });
+/** Asking for names is separate from loading a large report. */
+export async function usageLearners(env: Env, url: URL) {
+  const { days, from } = periodOf(url);
+  const offset = Number(url.searchParams.get('offset'));
+  if (!Number.isSafeInteger(offset) || offset < 0) throw new HttpError(400, 'INVALID_OFFSET');
+  return json(await learnerPage(env.DB, days > USAGE_KEEP_UNSENT_DAYS ? recentFrom() : from, offset));
 }
 
 export async function usageReport(env: Env, url: URL): Promise<Response> {
   const { days, from } = periodOf(url);
-  const [{ rows, archive, recent }, activity] = await Promise.all([rowsSince(env, from), learnerActivity(env)]);
   const now = Date.now();
-  const totals = emptyDay(from);
-  const plans: Record<PlanReach, number> = { finished: 0, most: 0, half: 0, some: 0, none: 0 };
-  const platforms = new Map<Platform, UsageDay>();
-  const daily = new Map<string, { learners: Set<string>; sessions: number; activeMs: number; reviews: number }>();
-  const learners = new Map<
-    string,
-    { installs: Set<string>; days: Set<string>; data: UsageDay; lastUploadAt: number }
-  >();
-  const latestByInstall = new Map<string, UsageDay>();
+  const recent = days > USAGE_KEEP_UNSENT_DAYS ? recentFrom() : from;
+  const [groups, inactive, invitations] = await Promise.all([
+    adminCounts(env, 'usage', from),
+    stoppedLearners(env.DB, now),
+    invitationCounts(env.DB, from, now)
+  ]);
+  const report = usageCounts(groups.rows, recent, from, now);
+  // Never rank the entire audience before showing the numbers.
+  const learners = report.sharing && report.sharing <= LEARNER_PAGE ? await learnerPage(env.DB, recent, 0) : [];
+  return json(
+    { ...report, from, days, learners, invitationDays: invitations.results, stopped: inactive } satisfies UsageReport,
+    200,
+    { 'X-Fluent-Analytics': groups.source }
+  );
+}
 
-  for (const row of rows) {
-    const data = parse(row);
-    if (!data) continue;
-    mergeDay(totals, data);
-    const reach = planReach(data);
-    if (reach) plans[reach]++;
-    const platform = data.context.platform ?? 'other';
-    mergeDay(platforms.get(platform) ?? platforms.set(platform, emptyDay(from)).get(platform)!, data);
-
-    const d =
-      daily.get(row.day) ??
-      daily.set(row.day, { learners: new Set(), sessions: 0, activeMs: 0, reviews: 0 }).get(row.day)!;
-    d.learners.add(row.email);
-    d.sessions += data.counters['session.count'] ?? 0;
-    d.activeMs += data.counters['session.activeMs'] ?? 0;
-    d.reviews += reviews(data);
-
-    if (row.day < recent) continue;
-    const l =
-      learners.get(row.email) ??
-      learners
-        .set(row.email, { installs: new Set(), days: new Set(), data: emptyDay(from), lastUploadAt: 0 })
-        .get(row.email)!;
-    l.installs.add(row.install_id);
-    if ((data.counters['session.count'] ?? 0) > 0) l.days.add(row.day);
-    mergeDay(l.data, data);
-    l.lastUploadAt = Math.max(l.lastUploadAt, row.received_at);
-    latestByInstall.set(row.install_id, data); // rows are ordered by day, so the last one wins
-  }
-
-  const older = archive.map((row) => {
-    const sum = emptyDay(row.day);
-    for (const [key, part] of platformsOf(row)) {
-      mergeDay(sum, part);
-      mergeDay(platforms.get(key) ?? platforms.set(key, emptyDay(from)).get(key)!, part);
-    }
-    mergeDay(totals, sum);
-    for (const [key, count] of plansOf(row)) plans[key] += count;
-    return {
-      day: row.day,
-      learners: row.learners,
-      sessions: sum.counters['session.count'] ?? 0,
-      activeMs: sum.counters['session.activeMs'] ?? 0,
-      reviews: reviews(sum)
-    };
-  });
-  const tally = (pick: (d: UsageDay) => string | undefined) => {
-    const out = new Map<string, number>();
-    for (const d of latestByInstall.values()) {
-      const key = pick(d) ?? 'unknown';
-      out.set(key, (out.get(key) ?? 0) + 1);
-    }
-    return [...out].map(([value, installs]) => ({ value, installs })).sort((a, b) => b.installs - a.installs);
-  };
-
+function invitationCounts(db: D1Database, from: string, now: number) {
   // Sign-in events are aggregate counts. The expiry range is indexed and never walks members.
-  const invitationDays = await env.DB.prepare(
-    `SELECT day,
+  return db
+    .prepare(
+      `SELECT day,
   sum(CASE WHEN event='invitation.created' THEN n ELSE 0 END) AS created,
   sum(CASE WHEN event='invitation.used' THEN n ELSE 0 END) AS used,
   sum(CASE WHEN event='expired' THEN n ELSE 0 END) AS expired,
@@ -279,51 +174,9 @@ export async function usageReport(env: Env, url: URL): Promise<Response> {
   FROM (SELECT day,event,count AS n FROM security_days WHERE day>=? AND event IN ('invitation.created','invitation.used','invitation.extraGiven')
    UNION ALL SELECT date(expires_at/1000,'unixepoch'),'expired',1 FROM invitations WHERE expires_at BETWEEN ? AND ? AND cancelled_at IS NULL AND seats_taken<seats)
   GROUP BY day ORDER BY day DESC`
-  )
+    )
     .bind(from, Date.parse(from), now)
     .all<NonNullable<UsageReport['invitationDays']>[number]>();
-  const report: UsageReport = {
-    invitationDays: invitationDays.results,
-    days,
-    from,
-    installs: latestByInstall.size,
-    totals: summary(totals),
-    platforms: Object.fromEntries([...platforms].map(([p, d]) => [p, summary(d)])) as UsageReport['platforms'],
-    daily: older
-      .concat(
-        [...daily].map(([day, d]) => ({
-          day,
-          learners: d.learners.size,
-          sessions: d.sessions,
-          activeMs: d.activeMs,
-          reviews: d.reviews
-        }))
-      )
-      .sort((a, b) => a.day.localeCompare(b.day)),
-    learners: [...learners]
-      .map(([email, l]) => ({
-        email,
-        installs: l.installs.size,
-        activeDays: l.days.size,
-        sessions: l.data.counters['session.count'] ?? 0,
-        activeMs: l.data.counters['session.activeMs'] ?? 0,
-        reviews: reviews(l.data),
-        platform: l.data.context.platform ?? null,
-        release: l.data.context.release ?? null,
-        lastUploadAt: l.lastUploadAt
-      }))
-      .sort((a, b) => b.reviews - a.reviews),
-    releases: tally((d) => d.context.release),
-    gestures: tally((d) => d.context.gestures),
-    explanations: tally((d) => d.context.explanations),
-    standalone: tally((d) =>
-      d.context.standalone === undefined ? undefined : d.context.standalone ? 'installed' : 'browser tab'
-    ),
-    plans,
-    cohorts: cohorts(activity, now),
-    stopped: stopped(activity, now)
-  };
-  return json(report);
 }
 
 export async function usageExport(env: Env, url: URL): Promise<Response> {

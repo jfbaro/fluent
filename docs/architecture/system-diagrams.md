@@ -1,6 +1,6 @@
 # System diagrams
 
-Checked against the Worker, migrations 0001 to 0013 and the phone on
+Checked against the Worker, migrations 0001 to 0014 and the phone on
 18 December 2026. AS-IS describes the code on main. Release status is
 separate. Dashed lines in TARGET show work still to build. See
 [0156](../decisions/0156-architecture-diagrams-stay-current.md).
@@ -33,7 +33,16 @@ flowchart LR
   Cleanup -->|Save totals and return dates before deletion| Totals[(13 months of daily totals)]
   Cleanup -->|Remove attempts after three months| Attempts
   Cleanup --> Runs[(90 days of cleanup history)] --> Health
-  Totals --> Usage
+  Totals --> Groups
+  D1 -->|In the same transaction| Groups[(Anonymous daily and account counts)]
+  Cron -->|After reminders and cleanup| Snapshot[Publish totals and a digest]
+  Groups --> Snapshot --> Engine[Workers Analytics Engine per site]
+  Engine -->|SQL API| Check[Verify snapshot and apply changes]
+  Groups -->|Newer counts or complete fallback| Check
+  Check --> Overview[Overview]
+  Check --> Usage
+  Usage --> Returns[Coming back]
+  D1 -->|Indexed stopped list and learner details| Usage
   Totals --> Health
   Worker --> R2[(Immutable objects)]
   Worker --> Google[Google sign-in]
@@ -127,6 +136,39 @@ A real cursor mismatch still allows recovery. A rollback keeps the store,
 the newer saves and the session reader. See [scale](../operations/scale.md)
 sections 9.7a, 12 and 15.
 
+## AS-IS Admin totals
+
+[0237](../decisions/0237-admin-analytics.md) keeps all account and phone identifiers in D1.
+The digest identifies one complete snapshot. A missing part, an old response or sampling
+takes the same fallback path. A corrected day replaces its previous contribution.
+
+```mermaid
+sequenceDiagram
+  participant D as D1
+  participant C as Ten-minute cron
+  participant E as Analytics Engine
+  participant W as Worker
+  participant A as Admin
+  C->>D: Capture anonymous groups and clear change flags atomically
+  C->>E: Write numbered parts for this site
+  C->>D: Save digest only if this capture is still current
+  A->>W: Request Overview or Usage
+  W->>W: Check session and administrator role
+  W->>E: Read latest parts for this report
+  W->>D: Read digest and changed groups together
+  alt Complete and verified
+    W->>W: Replace any groups changed since capture
+  else Missing credentials, error, sampling or digest mismatch
+    W->>D: Read the small aggregate groups
+  end
+  W-->>A: Exact totals, including sign-up weeks on Usage
+  opt Larger list requested separately
+    A->>W: Show learners
+    W->>D: Read a page of up to 100 names
+    W-->>A: Learner details
+  end
+```
+
 ## TARGET
 
 ```mermaid
@@ -137,14 +179,13 @@ flowchart LR
   Worker -.-> Mode[High load mode]
   Mode -.-> Admission[New sign-up pacing]
   Worker -.-> Cache[Workers Cache and clip pass]
-  Worker -.-> Engine[Analytics Engine]
   Worker -.-> Reports[Optional report details]
   Cron[Reminder cron] -.-> Notify[Owner notifications]
   Notify -.-> Push[Owner Web Push]
   Notify -.-> Telegram[Telegram bot]
   Watcher[Outside watcher] -.-> Telegram
   classDef planned stroke-dasharray: 6 4
-  class Mail,Queue,Batch,Mode,Admission,Cache,Engine,Reports,Notify,Push,Telegram,Watcher planned
+  class Mail,Queue,Batch,Mode,Admission,Cache,Reports,Notify,Push,Telegram,Watcher planned
 ```
 
 | Planned change | Source and status |
@@ -154,7 +195,6 @@ flowchart LR
 | Workers Cache and a distinct clip pass | Proposed in section 14.5. Current signed sessions are checked in the account store. |
 | More detailed issue reports | Proposed in section 11. Only the tap is recorded today under [0150](../decisions/0150-issue-attempts.md). |
 | Owner Web Push, Telegram and an outside watcher | [0155](../decisions/0155-alerts-reach-the-owner-off-email.md) selects the channels. Delivery is pending. |
-| Analytics Engine for usage totals | Proposed Step B in section 15. Daily totals are in D1 today. |
 
 ### Proposed email delivery
 

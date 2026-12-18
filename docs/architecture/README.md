@@ -72,7 +72,8 @@ flowchart LR
 | Store | Holds | Never holds |
 | --- | --- | --- |
 | R2 `fluent-objects` | Learner HTML snapshots, release manifests, code, text shards, audio clips. Keys contain SHA-256 digests; bytes under a key never change. | Personal data |
-| D1 `fluent-core` | Users, roles and status, code challenges keyed by an HMAC of the address, legacy session fingerprints, rate limit windows, sign-up settings (`app_settings`), sign-in events per day (`security_days`), shared submissions, publication generations, audit log, daily usage statistics (`usage_days`), anonymous totals, return dates and cleanup runs (0236), attempts to report an issue (`issue_attempts`), Ko-fi payments (`support_payments`), push addresses and reminder times for phones with reminders on (`push_subscriptions`) | Supporter emails and addresses that never confirmed a code. Legacy progress, including notes, stays for 30 days after verified copy (0234). |
+| D1 `fluent-core` | Users, roles and status, code challenges keyed by an HMAC of the address, legacy session fingerprints, rate limit windows, sign-up settings (`app_settings`), sign-in events per day (`security_days`), shared submissions, publication generations, audit log, daily usage statistics (`usage_days`), anonymous totals, return dates, cleanup runs (0236), current Admin counts, snapshot digests and the stopped list index (0237), attempts to report an issue (`issue_attempts`), Ko-fi payments (`support_payments`), push addresses and reminder times for phones with reminders on (`push_subscriptions`) | Supporter emails and addresses that never confirmed a code. Legacy progress, including notes, stays for 30 days after verified copy (0234). |
+| Workers Analytics Engine | Anonymous totals for one site, including timing buckets and return counts by UTC sign-up date | Accounts, emails, install IDs, fault details, private progress and notes |
 | SQLite Durable Object `LearnerStore` | One account’s saved batches, checkpoint, upload limit and sessions (0235) | Other accounts or admin reports |
 | Phone: Cache Storage | Verified immutable objects (`fluent-assets-v1`) and committed HTML snapshots (`fluent-html-v1`) | API responses |
 | Phone: IndexedDB `fluent-release` | Active, previous and candidate snapshot pointers, verification records, client pins | Study data |
@@ -227,7 +228,7 @@ flowchart LR
 - Keyboard: Space or Enter turns the card; 1 Missed it, 2 Knew it; H hides; Z undoes. Keys follow ratings, not
   the swipe layout.
 
-## Usage statistics (decision 0011)
+## Usage statistics (0011, 0236 and 0237)
 
 ```text
 Settings › Report an issue ──localStorage──> POST /api/v1/issue-attempts ──> D1 issue_attempts ──> Admin › Health (0150)
@@ -242,9 +243,16 @@ crashes, failed launches, saves, audio, worker ──fault()──┘ (kind, one
                POST /api/v1/usage ──sanitizeDay (fixed labels from counts)──> D1 usage_days (highest revision per user, install, day)
                                              │
                                              ▼
-                      GET /api/v1/admin/usage ──> Admin › Usage (totals, daily chart, speed, learners)
+                      D1 changes ──> anonymous counts ──> scheduled snapshots in Workers Analytics Engine
+                      Verified SQL results + later D1 changes ──> Overview, Usage and Coming back
+                      D1 only ──> stopped list, named learner pages and export
                       GET /api/v1/admin/health ──> Admin › Health (faults by release, browser and system; storage)
 ```
+
+The [Admin read path](system-diagrams.md#as-is-admin-totals) checks the digest and
+change flags together. A timeout or incomplete snapshot falls back to the same small D1
+groups. The most recent session date answers each return threshold. UTC dates determine
+when a learner enters its denominator. A phone's latest reported settings count once.
 
 Faults (decision 0116): `lib/faults.ts` keeps an error's one-word name and the first place in Fluent's own scripts
 its stack names; `lib/last-run.ts` keeps a small record in localStorage that tells the next launch whether the last
@@ -305,7 +313,7 @@ See the [journey inventory](../operations/test-coverage.md) for remaining device
 | `listen.spec.ts` | Listen locked until five expressions were missed, the hands-free playlist hardest first, moving between expressions, passes that start again, Resume and Start from the beginning, new misses joining, the wait, languages without recordings, refused recordings, offline |
 | `data.spec.ts` | Offline study, library and progress; the offline sign-in message; backup across phones and its refusals |
 | `account-progress.spec.ts` | Progress saved in the account: a D1 copy and checkpoint without the old phone, a new phone gets the answers, hidden cards, expressions and notes; Undo across phones; Save automatically off sends nothing; offline; a session that ended; a slow account |
-| `usage.spec.ts` | Usage statistics kept offline and uploaded, the admin report and export, switching statistics off; faults reaching Health without their message, a launch that could not open the learner's data, a real crash, a full phone, a missing page, the fault-details switch and the cleanup warning |
+| `usage.spec.ts` | Usage statistics kept offline and uploaded, the admin report, learner pages and export, switching statistics off; faults reaching Health without their message, a launch that could not open the learner's data, a real crash, a full phone, a missing page, the fault-details switch and the cleanup warning |
 | `home-screen.spec.ts` | The Add to Home Screen note and its steps for each iPhone browser, Install on Android, weekly reminders by Web Push, the note on computers |
 | `updates.spec.ts` | Partial updates, next-launch adoption, owner rollback, automatic rollback after two failed starts |
 | `admin-phone.spec.ts` | Large type, resizing, invitation sheets, search, account actions, releases, Health and the 90-day chart |

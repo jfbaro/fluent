@@ -371,6 +371,11 @@ sign-up week and who stopped, decision 0066), People (search, joined this week,
 block and unblock, invite, roles, sign-in codes in relay mode), Submissions (accept or reject),
 Catalog (read-only, with audio coverage) and Releases (history and rollback).
 
+Usage counts everyone who reported activity in the period. Learner details
+cover up to 30 days. Above 100 people sharing statistics, Show learners opens
+the first 100 in order of reviews. Show more keeps the totals for the whole
+period ([0237](../decisions/0237-admin-analytics.md)).
+
 ## Quality bar
 
 | Area | Requirement |

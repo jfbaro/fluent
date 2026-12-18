@@ -60,6 +60,13 @@ export function configGaps(production, staging) {
   for (const path of [...new Set([...ours.keys(), ...theirs.keys()])].sort()) {
     if (path === '$schema') continue;
     const [a, b] = [ours.get(path), theirs.get(path)];
+    if (path === 'vars.ADMIN_DATASET' || /^analytics_engine_datasets\.\d+\.dataset$/.test(path)) {
+      if (a === '"fluent_admin"' && b === '"fluent_staging_admin"') continue;
+      if (a !== undefined && b !== undefined) {
+        gaps.push({ text: `${path}: use a separate Admin dataset per site`, stagingLacks: true });
+        continue;
+      }
+    }
     if (a === undefined)
       gaps.push({ text: `${path}: staging has ${show(b)}, production has nothing`, stagingLacks: false });
     else if (b === undefined)

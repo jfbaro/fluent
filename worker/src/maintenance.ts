@@ -1,3 +1,4 @@
+import { prepareAnalytics } from './admin-analytics.ts';
 import type { Env } from './env.ts';
 import { cleanup } from './cleanup.ts';
 import { maintainStores } from './store-client.ts';
@@ -22,6 +23,11 @@ export async function maintenance(env: Env, now: number) {
       await cleanup(env, now);
     } catch {
       console.error('Cleanup unavailable');
+    }
+    try {
+      await prepareAnalytics(env, now);
+    } catch {
+      console.error('Admin counts unavailable');
     }
   }
 }

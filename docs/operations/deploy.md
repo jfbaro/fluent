@@ -411,6 +411,33 @@ Admin › Usage shows the last 7, 30 or 90 days; Export JSON downloads the raw d
 about once a day, so a new install shows up after its first launch with a connection (decision 0011). Coming back
 and Who stopped cover all time (decision 0066). Release bars group installations by displayed generation (0230).
 
+### Admin totals on both sites
+
+[0237](../decisions/0237-admin-analytics.md) adds migration 0014 after 0013.
+It builds the first counts from existing rows. Check the current database
+size and rehearse that migration on staging before moving traffic. For
+large imports see [section 15.4](scale.md#154-admin-totals-step-b).
+Keep the original usage, return and account tables for rollback.
+
+Setup and deploy bind `ADMIN_ANALYTICS` and set `ADMIN_DATASET` together.
+Staging writes to `fluent_staging_admin` and production to `fluent_admin`.
+Check that Workers Analytics Engine is enabled for the account. Provide
+each Worker with the same two secret names through the normal release process.
+
+- `ANALYTICS_ACCOUNT_ID` is the account's 32-character lowercase hexadecimal ID.
+- `ANALYTICS_TOKEN` is a separate, revocable read token for that site with
+  [Account Analytics Read](https://developers.cloudflare.com/analytics/analytics-engine/sql-api/)
+  limited to the account. Its scope covers account analytics. Never give it
+  to a browser, put it in Git or reuse a deploy token.
+
+Run parity. After the ten-minute cron and ingestion, open Overview and Usage
+as an administrator on staging. Check the response header `X-Fluent-Analytics`
+on both requests. Expect `analytics-engine` and compare the figures before
+and after a revised test upload. `d1` means exact fallback. If it persists,
+check the binding, dataset, secrets, cron and API availability. Revoking the
+read token leaves the original data and counters intact. Keep the Full and
+staging gates for any release.
+
 ## Tests
 
 Pull requests run quick checks, security and smoke journeys. Use [Light and Full](#testing-between-batches-and-before-release) for batches and releases. The full

@@ -252,6 +252,9 @@ export interface StoppedLearner {
 }
 
 export interface UsageReport {
+  /** All recent accounts, including those outside the visible page. */
+  activeLearners: number;
+  sharing: number;
   invitationDays?: { day: string; created: number; used: number; expired: number; earned: number }[];
   days: number;
   /** First day included, YYYY-MM-DD */

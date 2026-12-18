@@ -14,6 +14,7 @@
   },
   "durable_objects": { "bindings": [{ "name": "LEARNERS", "class_name": "LearnerStore" }] },
   "migrations": [{ "tag": "learner-v1", "new_sqlite_classes": ["LearnerStore"] }],
+  "analytics_engine_datasets": [{ "binding": "ADMIN_ANALYTICS", "dataset": "fluent_local_admin" }],
   "d1_databases": [
     {
       "binding": "DB",
@@ -24,6 +25,7 @@
   ],
   "r2_buckets": [{ "binding": "OBJECTS", "bucket_name": "fluent-objects" }],
   "vars": {
+    "ADMIN_DATASET": "fluent_local_admin",
     "OTP_DELIVERY": "dev-log",
     "SENDER_EMAIL": "",
     // Cloudflare's test site key: an invisible widget that always passes (decision 0014). The matching test

@@ -609,3 +609,43 @@ test('Health shows the last cleanup and explains the shorter account history', a
   await page.getByRole('radio', { name: '90 days' }).click();
   await expect(page.getByText('Account details, phone counts and exports cover the last 30 days.')).toBeVisible();
 });
+
+test('Usage keeps the active count when opening a large list of learners', async ({ admin: { page } }) => {
+  await page.route('**/admin/usage?*', async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    await route.fulfill({
+      json: {
+        ...data,
+        activeLearners: 950000,
+        sharing: 1000000,
+        learners: [],
+        daily: [{ day: data.from, learners: 950000, sessions: 950000, activeMs: 9600000, reviews: 950000 }]
+      }
+    });
+  });
+  await page.route('**/admin/usage/learners?*', (route) => {
+    const offset = new URL(route.request().url()).searchParams.get('offset');
+    return route.fulfill({
+      json: [
+        {
+          email: `member${offset}@example.com`,
+          activeDays: 2,
+          installs: 1,
+          sessions: 4,
+          reviews: 12,
+          activeMs: 10000,
+          lastUploadAt: Date.now()
+        }
+      ]
+    });
+  });
+  await page.goto('/admin/?large#usage');
+  const count = page.locator('[aria-label="This period"] dd').first();
+  await expect(count).toHaveText('950,000');
+  await page.getByRole('button', { name: 'Show learners' }).click();
+  await expect(page.getByText('member0@example.com')).toBeVisible();
+  await page.getByRole('button', { name: 'Show more', exact: true }).click();
+  await expect(page.getByText('member1@example.com')).toBeVisible();
+  await expect(count).toHaveText('950,000');
+});
