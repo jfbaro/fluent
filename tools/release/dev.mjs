@@ -87,7 +87,19 @@ run('npx', [
 
 const worker = spawn(
   'npx',
-  ['wrangler', 'dev', '--local', '--ip', '127.0.0.1', '--port', values.port, '--config', 'worker/wrangler.jsonc'],
+  [
+    'wrangler',
+    'dev',
+    '--local',
+    '--ip',
+    '127.0.0.1',
+    '--port',
+    values.port,
+    '--var',
+    `OWNER_EMAIL:${email}`,
+    '--config',
+    'worker/wrangler.jsonc'
+  ],
   { cwd: root, env, stdio: ['inherit', 'pipe', 'inherit'] }
 );
 let published = false;

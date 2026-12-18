@@ -1,3 +1,6 @@
+import { countEvent } from './protection.ts';
+import { signal } from './alerts.ts';
+import { requirePublisher } from './publication.ts';
 import { currentLoad, backgroundLoad } from './high-load.ts';
 import { drainMail } from './mail.ts';
 import { attachRenewal } from './sessions.ts';
@@ -58,7 +61,18 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
   const path = url.pathname;
   const method = request.method;
 
+  if (path === '/api/v1/health' && method === 'GET') {
+    await env.DB.prepare('SELECT 1').first();
+    return json({ ok: true });
+  }
   if (path.startsWith('/api/v1/publish/')) {
+    if (path === '/api/v1/publish/check' && method === 'POST') {
+      await requirePublisher(request, env);
+      const { passed } = await readJson(request);
+      if (typeof passed !== 'boolean') throw new HttpError(400, 'INVALID_RESULT');
+      ctx?.waitUntil?.(signal(env, { deploy: passed ? 0 : 1 }, Date.now()).catch(() => undefined));
+      return json({ ok: true });
+    }
     if (path === '/api/v1/publish/reset-check-account' && method === 'POST')
       return resetCheckAccount(request, env, url);
     if (path === '/api/v1/publish/missing' && method === 'POST') return listMissing(request, env);
@@ -191,6 +205,11 @@ export default {
       const url = new URL(request.url);
       return edgePolicy(url.pathname, attachRenewal(request, withSecurityHeaders(await route(request, env, url, ctx))));
     } catch (err) {
+      if (!(err instanceof HttpError) || err.status >= 500) {
+        ctx?.waitUntil?.(countEvent(env, 'server.error').catch(() => undefined));
+        if (err instanceof Error && /D1_ERROR|SQLITE_BUSY|SQLITE_FULL/.test(err.message))
+          ctx?.waitUntil?.(signal(env, { database: 1 }, Date.now()).catch(() => undefined));
+      }
       if (err instanceof HttpError) return withSecurityHeaders(fail(err.status, err.code, err.message, err.retryAfter));
       // The error itself, so Workers Logs keeps its stack and groups it under Issues (decision 0116)
       console.error('unhandled', err instanceof Error ? err : String(err));

@@ -26,7 +26,10 @@ or invalid UTF-8 in JSON returns 400.
 | GET | `/api/v1/submissions/mine` | Session | Status of shared expressions |
 | POST | `/api/v1/submissions/:clientId/withdraw` | Session | Withdraw a shared expression |
 | POST | `/api/v1/issue-attempts` | Same origin, session for details | One retry key per tap, anonymous when sharing is off (0150) |
-| GET | `/api/v1/admin/health` | Admin | Release health, recent issue attempts and the last completed cleanup |
+| GET | `/api/v1/health` | Public, rate limited | Database probe. Only `{ok:true}` on success. |
+| POST | `/api/v1/publish/check` | Publisher token | Outside release check result, a boolean. Never grants a staging pass. |
+| POST, PUT, DELETE | `/api/v1/admin/alerts` | Google owner | Check, register or remove the supplied push endpoint. Never list devices. |
+| GET | `/api/v1/admin/health` | Admin | Release health, recent issue attempts the last completed cleanup and incident counts |
 | POST | `/api/v1/progress/sync` | Session, own account only | Batches and format 2 checkpoint pages. The 280,000 byte limit also covers a checkpoint proposal. |
 | POST | `/api/v1/publish/reset-check-account` | Staging host and publish token | Clear only the designated staging test learner’s progress (0234). |
 | POST | `/api/v1/usage` | Session, 48 a day | Upload up to 30 days back in daily usage statistics for the signed-in account (decision 0011) |

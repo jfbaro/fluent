@@ -189,6 +189,8 @@ export async function sendPush(
     const body = await encryptPayload(target, encoder.encode(JSON.stringify(payload)));
     const res = await fetch(target.endpoint, {
       method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(7000),
       headers: {
         Authorization: await vapidAuthorization(target.endpoint, vapid, nowMs),
         'Content-Encoding': 'aes128gcm',

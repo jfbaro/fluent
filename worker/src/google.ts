@@ -1,3 +1,4 @@
+import { signal } from './alerts.ts';
 import { inspectInvitation } from './invitation-access.ts';
 /**
  * Sign in with Google (decision 0022), next to email codes.
@@ -237,7 +238,10 @@ export async function googleCallback(request: Request, env: Env, url: URL, ctx?:
   const devEmail = devStandIn(env) ? url.searchParams.get('email') : null;
   const code = devEmail ? `dev:${devEmail.trim().toLowerCase()}` : url.searchParams.get('code');
   let result: { outcome: Outcome; userId?: string };
-  if (url.searchParams.get('error') || !code) result = { outcome: 'cancelled' };
+  if (url.searchParams.get('error') === 'rate_limit_exceeded') {
+    later(Promise.all([signal(env, { google: 1 }, now), countEvent(env, 'google.limited', now)]));
+    result = { outcome: 'failed' };
+  } else if (url.searchParams.get('error') || !code) result = { outcome: 'cancelled' };
   else {
     try {
       const email = await verifiedEmail(env, url, code, attempt, now);

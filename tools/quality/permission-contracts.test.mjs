@@ -34,6 +34,7 @@ it('requires an administrator at every Admin read boundary, even with a valid le
     'promotion',
     'support',
     'health',
+    'alerts',
     'usage',
     'usage/learners',
     'audit'

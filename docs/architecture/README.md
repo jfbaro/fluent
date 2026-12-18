@@ -257,7 +257,7 @@ when a learner enters its denominator. A phone's latest reported settings count 
 Faults (decision 0116): `lib/faults.ts` keeps an error's one-word name and the first place in Fluent's own scripts
 its stack names; `lib/last-run.ts` keeps a small record in localStorage that tells the next launch whether the last
 one crashed on screen or never showed its first screen; the service worker keeps its own faults in `fluent-usage`
-for the app to count. `worker/src/health.ts` builds the Health report from `usage_days`, `usage_totals`, `cleanup_runs` and `issue_attempts`.
+for the app to count. `worker/src/alerts.ts` adds the site’s incident list from settings. `worker/src/health.ts` builds the Health report from `usage_days`, `usage_totals`, `cleanup_runs` and `issue_attempts`.
 The cron runs after reminders, from 06:00 UTC. Close a day and preserve return dates in the same D1 batch as its first delete. [0236](../decisions/0236-daily-cleanup.md) sets each cutoff.
 
 `lib/frames.ts` measures frame pacing during swipes, screen changes and library scroll with a
@@ -317,7 +317,7 @@ See the [journey inventory](../operations/test-coverage.md) for remaining device
 | `home-screen.spec.ts` | The Add to Home Screen note and its steps for each iPhone browser, Install on Android, weekly reminders by Web Push, the note on computers |
 | `updates.spec.ts` | Partial updates, next-launch adoption, owner rollback, automatic rollback after two failed starts |
 | `admin-phone.spec.ts` | Large type, resizing, invitation sheets, search, account actions, releases, Health and the 90-day chart |
-| `admin.spec.ts` | Console sign-in, the sign-up red button and daily cap, people (block, invite, roles), catalog, releases |
+| `admin.spec.ts` | Console sign-in, owner alert switch and notification worker, the sign-up red button and daily cap, people (block, invite, roles), catalog, releases |
 | `support.spec.ts` | Ko-fi webhook checks and privacy, the Support card, the Support line and its note in Settings |
 | `invitations.spec.ts` | Join by link or code, show and share saved codes offline, manage grants and seats in Admin |
 | `share.spec.ts` | Settings › About: Share Fluent and its copy fallback, Report an issue on GitHub; the one-time invitation after a strong day |

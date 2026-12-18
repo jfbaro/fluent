@@ -26,7 +26,10 @@ export interface Env {
   /** Google OAuth client for Sign in with Google (decision 0022); the button shows when both are set */
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
-  /** The owner's address, told once a day when the cap on codes to new addresses is reached */
+  TELEGRAM_BOT_TOKEN?: string;
+  TELEGRAM_CHAT_ID?: string;
+  RESEND_MONTHLY_LIMIT?: number;
+  /** Only this administrator can register devices for owner alerts. */
   OWNER_EMAIL?: string;
   /**
    * The address this site is known by, `https://fluent.example` (decision 0123). Set by setup:cloudflare --domain.

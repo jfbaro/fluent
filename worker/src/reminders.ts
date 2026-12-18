@@ -21,7 +21,8 @@ import { DAY_MS } from '@fluent/shared/time';
 import { requireUser } from './auth.ts';
 import type { Env } from './env.ts';
 import { HttpError, json, readJson } from './http.ts';
-import { isPushService, sendPush, type KeyPairB64, type PushTarget } from './web-push.ts';
+import { pushTarget, vapidKeys } from './push-target.ts';
+import { sendPush, type PushTarget } from './web-push.ts';
 
 export const REMINDER_BATCH = 40;
 /** Phones per account; the oldest address is dropped past this */
@@ -31,24 +32,9 @@ const MAX_FAILURES = 5;
 const RETRY_MS = 60 * 60 * 1000;
 /** A reminder the phone could not receive within this long is not worth delivering late */
 const TTL_SECONDS = 12 * 3600;
-const B64URL = /^[A-Za-z0-9_-]+$/;
-
-type Vapid = KeyPairB64 & { subject: string };
-
-export function vapidKeys(env: Env): Vapid | null {
-  const subject = env.VAPID_SUBJECT || (env.OWNER_EMAIL ? `mailto:${env.OWNER_EMAIL}` : '');
-  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !subject) return null;
-  return { publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY, subject };
-}
-
 function validSubscription(body: Partial<ReminderSubscription>, now: number): ReminderSubscription {
-  const { endpoint, p256dh, auth, frequency, nextAt } = body;
-  if (typeof endpoint !== 'string' || endpoint.length > 1024 || !isPushService(endpoint))
-    throw new HttpError(400, 'INVALID_ENDPOINT', 'This browser’s push service is not supported.');
-  if (typeof p256dh !== 'string' || p256dh.length < 80 || p256dh.length > 100 || !B64URL.test(p256dh))
-    throw new HttpError(400, 'INVALID_KEY');
-  if (typeof auth !== 'string' || auth.length < 16 || auth.length > 32 || !B64URL.test(auth))
-    throw new HttpError(400, 'INVALID_KEY');
+  const { frequency, nextAt } = body;
+  const { endpoint, p256dh, auth } = pushTarget(body);
   if (!REMINDER_FREQUENCIES.includes(frequency as ReminderFrequency)) throw new HttpError(400, 'INVALID_FREQUENCY');
   if (typeof nextAt !== 'number' || !Number.isFinite(nextAt) || nextAt < now - DAY_MS || nextAt > now + 40 * DAY_MS)
     throw new HttpError(400, 'INVALID_TIME');

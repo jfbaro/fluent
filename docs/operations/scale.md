@@ -990,6 +990,11 @@ and its guarantees as they are.
 
 ### 14.6 Alerts that do not depend on email
 
+Implemented by [0242](../decisions/0242-owner-alerts.md). The proposal below
+sets the goals. See [setup and measurement limits](deploy.md#owner-alerts-0242).
+Incident claims replace the cap email. An unreachable database needs the
+outside watcher. An expired subscription gets a separate Telegram prompt.
+
 The owner asked for alerts on problems, not only by email, since email may be what is broken
 ([0155](../decisions/0155-alerts-reach-the-owner-off-email.md)).
 

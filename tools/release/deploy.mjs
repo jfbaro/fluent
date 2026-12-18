@@ -117,9 +117,21 @@ const message = values.note ? ['--message', values.note] : [];
 run('npx', ['wrangler', 'deploy', '--config', config, '--tag', commit.slice(0, 12), ...message]);
 const siteFlag = values.staging ? ['--staging'] : [];
 
+// Reporting can never change a gate result or conceal the original failure.
+async function outsideCheck() {
+  const target = sitePublisher(root, site);
+  let passed = false;
+  try {
+    run('node', ['tools/release/check-site.mjs', ...siteFlag]);
+    passed = true;
+  } finally {
+    await target.reportCheck(passed).catch(() => console.warn('Could not record the outside check in Health.'));
+  }
+}
+
 if (site.name === 'staging') {
   await publishBuild(root, staging, values.note);
-  run('node', ['tools/release/check-site.mjs', '--staging']);
+  await outsideCheck();
   const release = JSON.parse(readFileSync(join(root, 'build/release/release.json'), 'utf8'));
   if (commit.endsWith('+changes'))
     console.log(
@@ -143,7 +155,7 @@ if (site.name === 'staging') {
     expect: pass.manifestKey,
     note: values.note
   });
-  run('node', ['tools/release/check-site.mjs', ...siteFlag]);
+  await outsideCheck();
   await staging.keep('production-release', { commit, ...copied });
   console.log(
     `Production serves release ${copied.releaseId} from ${commit.slice(0, 7)}, generation ${copied.generation}.`

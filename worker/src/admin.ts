@@ -1,3 +1,4 @@
+import { handleAlerts } from './alerts.ts';
 import { currentLoad } from './high-load.ts';
 import { adminCounts } from './admin-analytics.ts';
 import { sendToStore } from './store-client.ts';
@@ -277,7 +278,8 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
 
   if (section === 'support' && method === 'GET' && !id) return supportReport(env);
 
-  if (section === 'health' && method === 'GET' && !id) return healthReport(env, new URL(request.url));
+  if (section === 'alerts' && !id) return handleAlerts(request, env, admin);
+  if (section === 'health' && method === 'GET' && !id) return healthReport(env, new URL(request.url), admin);
 
   if (section === 'usage' && method === 'GET') {
     const url = new URL(request.url);

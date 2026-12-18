@@ -1,3 +1,4 @@
+import { alertReport } from './alerts.ts';
 /**
  * How releases run on learners' phones (decision 0116):
  *
@@ -15,7 +16,7 @@ import {
   type HealthReport,
   type HealthRow
 } from '@fluent/shared/api';
-import type { Env } from './env.ts';
+import type { Env, User } from './env.ts';
 import { json } from './http.ts';
 import { cleanupStatus } from './cleanup.ts';
 import type { PastFault } from './usage-totals.ts';
@@ -208,13 +209,14 @@ export function buildHealth(
   };
 }
 
-export async function healthReport(env: Env, url: URL): Promise<Response> {
+export async function healthReport(env: Env, url: URL, admin?: User): Promise<Response> {
   const { days, from } = periodOf(url);
-  const [{ rows, archive, recent }, diagnostics, attempts, cleanup] = await Promise.all([
+  const [{ rows, archive, recent }, diagnostics, attempts, cleanup, alerts] = await Promise.all([
     rowsSince(env, from),
     diagnosticsOn(env),
     recentAttempts(env, from),
-    cleanupStatus(env)
+    cleanupStatus(env),
+    admin ? alertReport(env, admin) : undefined
   ]);
   const parsed = rows
     .filter((r) => r.day >= recent)
@@ -230,5 +232,13 @@ export async function healthReport(env: Env, url: URL): Promise<Response> {
         for (const f of day.faults ?? [])
           older.push({ generation: f.generation || generationOf(day.context.release), kind: f.kind, count: f.count });
     }
-  return json({ days, from, diagnostics, attempts, cleanup, ...buildHealth(parsed, older) } satisfies HealthReport);
+  return json({
+    days,
+    from,
+    diagnostics,
+    attempts,
+    cleanup,
+    alerts,
+    ...buildHealth(parsed, older)
+  } satisfies HealthReport);
 }
