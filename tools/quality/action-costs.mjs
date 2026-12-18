@@ -14,7 +14,7 @@ import { openSession } from '../../worker/src/auth.ts';
 import { releaseClips } from '../release/clips.mjs';
 import { fixtureEnv } from '../audio/audio-folders.mjs';
 import { buildFixture, withWorker } from './support/cost-worker.mjs';
-import { metrics, excesses } from './support/action-meter.mjs';
+import { metrics, excesses, installUploads, progressResponse } from './support/action-meter.mjs';
 
 async function journeys(browser, { origin, measure, DB, env, workerRequests }) {
   const context = await browser.newContext({ ...PHONE, baseURL: origin, locale: 'en-US' });
@@ -27,14 +27,11 @@ async function journeys(browser, { origin, measure, DB, env, workerRequests }) {
   try {
     const code = () => DB.prepare("SELECT relay_code FROM otp_challenges WHERE user_id='phone1'").first('relay_code');
     await measure('first sign-in and offline install', async () => {
-      // Include the first background upload here. Otherwise it can land in any later action.
-      const usage = page.waitForResponse(
-        (res) => new URL(res.url()).pathname === '/api/v1/usage' && res.request().method() === 'POST'
-      );
+      const uploads = installUploads(page);
       await signIn(page, 'phone1@example.com', code, { origin });
       await offlineReady(page);
       await putTipsAway(page);
-      expect((await usage).status()).toBe(200);
+      for (const response of await uploads) expect(response.status()).toBe(200);
       // Registration and its background update check both belong to launch.
       await expect.poll(workerRequests, { timeout: 15000 }).toBeGreaterThanOrEqual(2);
     });
@@ -77,7 +74,7 @@ async function journeys(browser, { origin, measure, DB, env, workerRequests }) {
       await expect(page.locator('article.card .hero')).not.toHaveText(term);
     });
     await measure('reconnect and sync', async () => {
-      const saved = page.waitForResponse((res) => res.url().endsWith('/api/v1/progress/sync'));
+      const saved = progressResponse(page);
       await context.setOffline(false);
       await page.goto('/settings/account');
       await page.getByRole('button', { name: 'Save now' }).click();

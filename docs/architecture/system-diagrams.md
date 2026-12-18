@@ -129,7 +129,10 @@ flowchart TD
   Main --> Light[Light between batches]
   Main --> Full[Manual Full on the release commit]
   Full --> Parts[Four parts per browser and all listed upgrade bases]
-  Full --> Jobs[Quality, security, licences, costs and staging evidence]
+  Full --> Jobs[Quality, security, licences and staging evidence]
+  Full --> Install[Count usage and first sync in installation costs]
+  Install --> Save[Measure Study and Save now separately]
+  Save --> Gate
   Parts --> Gate[One successful first attempt and matching commit]
   Jobs --> Gate
   Gate --> Stage[Check parity and deploy to staging]

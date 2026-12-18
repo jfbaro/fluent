@@ -1,6 +1,19 @@
 /** Count local Cloudflare calls, including scanned rows even when SQL returns one value. */
 export const metrics = ['rowsRead', 'rowsWritten', 'r2Reads', 'r2Writes', 'requests', 'cpuMs'];
 
+function postResponse(page, path) {
+  return page.waitForResponse((res) => new URL(res.url()).pathname === path && res.request().method() === 'POST');
+}
+
+export function progressResponse(page) {
+  return postResponse(page, '/api/v1/progress/sync');
+}
+
+/** Observe both background requests before sign-in. Either can finish first (0249). */
+export function installUploads(page) {
+  return Promise.all([postResponse(page, '/api/v1/usage'), progressResponse(page)]);
+}
+
 export function meter({ DB, OBJECTS = {} }) {
   const counters = Object.fromEntries(metrics.map((k) => [k, 0]));
   const record = ({ meta }) => {
