@@ -38,6 +38,7 @@
     "test:perf": "node tests/perf/frame-timing.mjs",
     "test:perf:sync": "node tests/perf/progress-sync.mjs",
     "load-test": "node --experimental-transform-types tools/quality/load/run.mjs",
+    "test:crowd": "node --experimental-transform-types tools/quality/crowd/run.mjs",
     "test:network": "node tests/perf/network.mjs",
     "test:lighthouse": "node tools/quality/lighthouse.mjs",
     "render:screens": "node tools/design/render-screens.mjs",

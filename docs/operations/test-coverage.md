@@ -38,6 +38,20 @@ synthetic responses, the ZAP and Nuclei controls, High findings, missing
 evidence and report privacy. Only manual Full runs this check against staging.
 Check its summary for the generation or a skip.
 
+## Many learners at once
+
+[0263](../decisions/0263-crowd-test.md) adds `npm run test:crowd -- 50` (also
+`200`, `1k` and `3k`). Run it before a change to progress, sign-in or the
+scheduled jobs. Learners on one to three phones run the app's own progress
+code against a local Worker while the cleanup and copy jobs run, learner
+stores and the whole Worker restart, new people sign up in a burst through a
+stand-in Resend and everyone comes back online at once. Every phone, a fresh
+phone per account, each account's store, the usage totals and the old D1
+rows are then checked exactly. Reports are in
+[`docs/quality/load-tests/`](../quality/load-tests/crowd-1k.md). It does not
+run in CI and never reaches a site. Real phones, Cloudflare's own latency and
+a real inbox stay outside it.
+
 ## Checks that depend on several parts of the app
 
 In `usage.spec.ts`, opening a large learner list and asking for the next page
