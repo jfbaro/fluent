@@ -96,6 +96,7 @@ record that names the one it supersedes.
 | [0078](0078-the-admin-lines-up-and-says-failures-in-words.md) | The admin starts on one edge, fits its tables in their panels, names things instead of showing codes, and says every failure in a sentence | Accepted |
 | [0079](0079-a-welcome-your-way-and-a-guided-first-card.md) | Someone new opens on a welcome with a card to try, Add to Home Screen first on an iPhone; Your way after the first sign-in; three tips on the first card | Accepted, amended by 0092, 0093, 0100, 0127 and 0101 |
 | [0080](0080-pix-in-support-fluent.md) | Pix in Support Fluent: the key, Copy key and a static Pix QR code drawn once in the repository, no library in the app | Accepted |
+| [0222](0222-guided-promotion.md) | Guide promotion setup with explicit hidden paste | Accepted |
 | [0081](0081-publish-to-production-from-staging.md) | Publish to production from staging's admin: GitHub runs the same deploy and gate, production copies the release staging tested byte for byte, and the commit only has to be on main | Accepted |
 | [0082](0082-new-cards-at-the-learners-level.md) | New cards at the learner's level: an Elo (1PL IRT) placement from the top on general cards, a bell of difficulty bands with a 3% basic floor, topics to choose; reviews stay with FSRS | Accepted |
 | [0083](0083-only-the-interface-language-at-launch.md) | Fluent loads only the interface language's copy: English in the main script, each other language in a script of its own | Accepted |
