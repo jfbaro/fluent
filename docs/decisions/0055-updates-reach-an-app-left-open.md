@@ -1,5 +1,10 @@
 # 0055 Updates reach an app left open
 
+**Current scope.** A session is no longer required for release files
+([0113](0113-releases-need-no-session.md)). The first setup still follows sign-in. See
+[0106](0106-no-phone-stays-behind-in-silence.md) for recovery and [0145](0145-settings-groups-by-subject.md)
+for About Fluent.
+
 **Amended by** [0106](0106-no-phone-stays-behind-in-silence.md): Check for updates says what a found release waits
 for (its download, a sign-in or room on the phone), and an ended session offers Sign in again on All done.
 

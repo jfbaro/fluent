@@ -1,5 +1,10 @@
 # 0025 Quality, performance and security checks in CI
 
+**Current scope.** The original job selection is superseded by [0178](0178-release-on-demand.md),
+[0198](0198-light-and-full.md) and [0205](0205-full-repository-security.md). See
+[0207](0207-full-before-publish.md) for publication and [0246](0246-staging-response-checks.md) and
+[0247](0247-staging-cache-checks.md) for optional staging evidence in Full.
+
 **Status.** Accepted, amended by [0054](0054-the-repository-is-public.md): the repository is public now.
 
 **Decision.** Besides the checks in [0016](0016-repository-ci-and-no-regressions.md), every change is measured the way a

@@ -1,5 +1,8 @@
 # 0110 New cards go on while the next days have room
 
+**Current scope.** The room check for a manual round is superseded by [0148](0148-extra-rounds.md). Learn 10
+more works even at a zero goal. The seven-day guard still applies to automatic rounds.
+
 **Status.** Accepted. Recorded on 14 December 2026. Amends [0057](0057-studying-never-stops-to-wait.md) (Learn 10
 more becomes Keep going) and [0070](0070-a-round-then-the-missed-cards.md) (what the ring at the top shows).
 

@@ -1,5 +1,8 @@
 # 0016 Repository, continuous integration and no regressions
 
+**Current scope.** The original main-branch schedule was superseded by [0178](0178-release-on-demand.md) and [0198](0198-light-and-full.md).
+Pull requests run quick checks, security and smoke. Full is manual before either publish ([0207](0207-full-before-publish.md)).
+
 **Status.** Accepted, amended by [0054](0054-the-repository-is-public.md): the repository is public now, and by
 [0061](0061-quick-pull-requests-full-tests-before-a-release.md): a pull request runs the smoke journeys, every
 journey runs on `main` and before a release.

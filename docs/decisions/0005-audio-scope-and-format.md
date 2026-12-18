@@ -1,5 +1,10 @@
 # 0005 Audio scope and format
 
+**Current scope.** The original provider and accent control are superseded by [0046](0046-recorded-voice.md)
+and [0105](0105-no-accent-choice-before-uk-recordings.md). See
+[0085](0085-catalog-v10-is-the-published-source.md) and [0092](0092-one-paid-run-for-english.md) for the
+catalog and English run.
+
 **Decision.**
 - Every card gets three US clips: the expression, its English meaning and its English example.
 - UK audio is parked. The Pronunciation screen keeps the US / UK control from the mockup; with no UK clips,

@@ -1,6 +1,6 @@
 # 0124 Open the mailbox from the code screen
 
-**Status.** Accepted. Recorded on 15 December 2026, changed the same day (see "Changed after the first test" and "Reopened"). Builds on [0107](0107-resend-emails-sign-in-codes.md) (codes are
+**Status.** Superseded by [0221](0221-code-screen.md). The original experiment follows. Recorded on 15 December 2026, changed the same day (see "Changed after the first test" and "Reopened"). Builds on [0107](0107-resend-emails-sign-in-codes.md) (codes are
 emailed from a sender the owner sets) and [0121](0121-sign-in-emails-for-mail-apps-that-find-codes.md).
 
 **Context.** After "Send code" a learner has to leave Fluent, find the email and come back. Sign-in screens that

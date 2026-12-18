@@ -1,5 +1,8 @@
 # 0044 Share Fluent with friends, and report an issue
 
+**Current scope.** The issue tap is also saved under [0150](0150-issue-attempts.md). Sharing follows
+[0211](0211-share-fluent.md) and the invitation rules in [0214](0214-member-invitations.md).
+
 **Status.** Accepted. Recorded on 13 December 2026.
 
 **Context.** Fluent runs full screen from the Home Screen, so the browser's own share button is out of reach. The

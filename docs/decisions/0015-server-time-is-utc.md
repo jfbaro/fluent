@@ -1,5 +1,8 @@
 # 0015 Server time is UTC
 
+**Current scope.** Study dates still follow the phone. The device-only premise was superseded by [0114](0114-progress-is-kept-in-the-learners-account.md).
+The account copy preserves study events. Usage days and server schedules stay in UTC.
+
 **Decision.** Everything the server stores, counts or schedules is in UTC. Only the learner app turns time into
 the learner's own time zone. Amends [0011](0011-usage-statistics.md): usage days are UTC days.
 

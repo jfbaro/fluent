@@ -1,5 +1,9 @@
 # 0004 Two-card lookahead and background update discovery
 
+**Current scope.** The two-card limit is superseded by [0148](0148-extra-rounds.md) and
+[0226](0226-smart-study-day.md). Discovery still applies, with manual checks in About Fluent
+([0145](0145-settings-groups-by-subject.md)).
+
 **Amended by** [0055](0055-updates-reach-an-app-left-open.md): the app also looks when it comes back to the front or
 online, and opens a ready release when the learner comes back to study after five minutes away.
 

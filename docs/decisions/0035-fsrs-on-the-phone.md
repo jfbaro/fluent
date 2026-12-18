@@ -1,5 +1,8 @@
 # 0035 Scheduling with FSRS-6 on the phone
 
+**Current scope.** Scheduling remains local. The device-only storage premise was superseded by [0114](0114-progress-is-kept-in-the-learners-account.md).
+See [0233](0233-phone-checkpoints.md) for the history a new phone receives.
+
 **Status.** Accepted. Recorded on 13 December 2026; the choice predates the decision records. Grades change with
 [0030](0030-two-grade-study-card.md); learning steps change with [0057](0057-studying-never-stops-to-wait.md); the order of new cards and when a missed card
 comes back change with [0070](0070-a-round-then-the-missed-cards.md); which new cards come, at the learner's level, changes with

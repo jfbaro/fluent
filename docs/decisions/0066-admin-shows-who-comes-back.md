@@ -1,5 +1,9 @@
 # 0066 The admin shows who comes back, who stopped, and the statistics of 0064 and 0065
 
+**Current scope.** Unbounded named history is superseded by [0236](0236-daily-cleanup.md). See
+[0237](0237-admin-analytics.md) for exact totals and paged names, and [0230](0230-usage-labels.md) for
+generation labels.
+
 **Status.** Accepted, 13 December 2026. Amends [0011](0011-usage-statistics.md).
 
 **Context.** The owner asked what Fluent should measure to learn how it is used and what to improve. The first

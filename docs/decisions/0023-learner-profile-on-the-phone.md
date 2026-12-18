@@ -1,5 +1,8 @@
 # 0023 Collection never stops, and a learner profile stays on the phone
 
+**Current scope.** The profile still stays on the phone. The separate account copy follows [0114](0114-progress-is-kept-in-the-learners-account.md).
+See [0150](0150-issue-attempts.md) for anonymous issue taps and [0236](0236-daily-cleanup.md) for upload and retention windows.
+
 **Decision.** The learner app always records usage statistics while an account is open, and builds a learner
 profile on the phone that is never uploaded. Share usage statistics controls only whether days are uploaded.
 

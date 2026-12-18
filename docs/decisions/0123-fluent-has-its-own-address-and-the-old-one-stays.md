@@ -1,5 +1,8 @@
 # 0123 Fluent has its own address, and the old one stays
 
+**Current scope.** The proposed move is superseded by [0225](0225-moved-release.md). Keep both addresses
+working. Sign-in can now restore account progress ([0114](0114-progress-is-kept-in-the-learners-account.md)).
+
 **Status.** Accepted. Recorded on 15 December 2026. Supersedes [0027](0027-workers-dev-address.md). Amends
 [0001](0001-one-worker-at-one-address.md): still one Worker per site, now answering on two addresses.
 

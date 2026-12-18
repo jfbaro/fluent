@@ -1,5 +1,10 @@
 # 0077 Staging runs like production
 
+**Current scope.** The shared switches are the daily cap and invitation rules
+([0212](0212-invitation-rules.md)). Sign-up mode, emergency access, diagnostics, High load mode, account pace
+and alert state are site-specific. See [0237](0237-admin-analytics.md) and [0240](0240-paced-mail.md) to
+[0243](0243-sign-up-pace.md) for the datasets, permits and switches.
+
 **Status.** Accepted. Recorded on 13 December 2026. Amends
 [0063](0063-staging-before-production.md) (every release goes to staging first). Amended by
 [0081](0081-publish-to-production-from-staging.md): `GITHUB_PROMOTE_TOKEN` is the one secret only staging holds.

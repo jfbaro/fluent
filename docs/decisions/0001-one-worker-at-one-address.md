@@ -1,5 +1,10 @@
 # 0001 One Worker at one address
 
+**Current scope.** One Worker per site serves both addresses
+([0123](0123-fluent-has-its-own-address-and-the-old-one-stays.md)). The storage and cache rows below are
+amended by [0234](0234-learner-store.md), [0235](0235-session-routing.md), [0238](0238-immutable-edge.md) and
+[0239](0239-clip-pass.md). The stable learner worker uses no-store.
+
 **Decision.** A single Cloudflare Worker named `fluent` serves the whole product on one address:
 
 | Path | Served from | Cache policy |

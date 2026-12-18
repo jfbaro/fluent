@@ -1,5 +1,10 @@
 # 0017 Metrics and alerts: see problems before learners report them
 
+**Current scope.** The original email alert plan and thresholds are superseded by
+[0155](0155-alerts-reach-the-owner-off-email.md) and [0242](0242-owner-alerts.md). See
+[0116](0116-faults-reach-admin-health.md) for Health. The proposed daily digest and rollout controls remain
+unbuilt. Account saving follows [0114](0114-progress-is-kept-in-the-learners-account.md).
+
 **Decision.** Fluent watches four kinds of signal, all in UTC ([0015](0015-server-time-is-utc.md)), and tells the
 owner when one crosses a limit. Learning history stays on the phones
 ([0002](0002-learning-history-stays-on-the-device.md)): no signal contains a card, a rating or a note.

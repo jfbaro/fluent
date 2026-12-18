@@ -1,5 +1,8 @@
 # 0041 Trunk-based development
 
+**Current scope.** Use [0198](0198-light-and-full.md) for Light between batches and [0207](0207-full-before-publish.md) for the manual Full release gate.
+A push to main runs the security workflow. It does not dispatch Full.
+
 **Status.** Accepted, amended by [0054](0054-the-repository-is-public.md) and
 [0061](0061-quick-pull-requests-full-tests-before-a-release.md) (the release, not each pull request, waits for every
 journey). Adds to

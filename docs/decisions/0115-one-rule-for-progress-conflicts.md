@@ -1,5 +1,9 @@
 # 0115 One rule for progress conflicts
 
+**Current scope.** The merge rules survive. The phone selects retained history in
+[0233](0233-phone-checkpoints.md). The store checks the proposal and removes only covered batches under
+[0234](0234-learner-store.md).
+
 **Status.** Accepted. Recorded on 15 December 2026, with [0114](0114-progress-is-kept-in-the-learners-account.md).
 
 **Context.** A learner may use more than one phone, and a phone may send late, twice, out of order or after a long

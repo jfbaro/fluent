@@ -1,5 +1,11 @@
 # 0014 Open sign-up, blocking, and protection against abuse
 
+**Current scope.** The original two sign-up positions are superseded by
+[0157](0157-fluent-can-be-by-invitation.md) and [0212](0212-invitation-rules.md). See
+[0235](0235-session-routing.md) for sessions, [0240](0240-paced-mail.md) for codes, [0241](0241-high-load.md)
+for resends, [0242](0242-owner-alerts.md) for owner alerts and [0243](0243-sign-up-pace.md) for optional
+account pacing.
+
 **Decision.** Anyone can create an account by confirming a code sent to their address; the owner can block an
 account later. Sign-in is protected in layers that a real learner does not notice. Supersedes the
 invitation-only rule of [0008](0008-sign-in-code-delivery.md); delivery modes stay as 0008 describes.

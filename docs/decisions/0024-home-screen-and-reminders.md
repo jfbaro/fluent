@@ -1,5 +1,8 @@
 # 0024 Add to Home Screen, study reminders and the note on computers
 
+**Current scope.** The computer notice was replaced by the phone window check in [0164](0164-phone-window.md). The reminder
+service still sees no ratings. Account saving uses the separate route in [0114](0114-progress-is-kept-in-the-learners-account.md).
+
 **Status.** Reminders amended by [0112](0112-reminders-only-when-asked.md): off until turned on in Settings, never offered on All done.
 
 The install flow is amended by [0119](0119-harden-add-to-home-screen.md): a refused or closed prompt, nothing on a computer or once installed, and three more counters.

@@ -1,5 +1,9 @@
 # 0107 Resend emails sign-in codes
 
+**Current scope.** See [0147](0147-the-code-emails-header-and-tracking.md) for the delivered message format.
+The unpaced path is superseded by [0240](0240-paced-mail.md) and [0241](0241-high-load.md). The new-address
+cap and new-account pace are separate ([0243](0243-sign-up-pace.md)).
+
 **Status.** Accepted. Recorded on 14 December 2026. Amends [0008](0008-sign-in-code-delivery.md) (what sends the
 email in `email` mode), [0014](0014-open-sign-up-and-abuse-protection.md) (the owner alert, the error a learner
 sees when the quota is used up) and [0026](0026-free-tiers-only.md) (email sending, and one paid domain used only to
