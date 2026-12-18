@@ -20,10 +20,15 @@ export function counter(s: UsageSummary | undefined, name: string): number {
   return s?.counters[name] ?? 0;
 }
 
-/** Each entry's share of the group's total */
+/** Each displayed name gets one bar, even if several release IDs name the same generation (0230). */
 export function shares(entries: [string, number][]): Share[] {
-  const total = entries.reduce((n, [, v]) => n + v, 0);
-  return entries.map(([label, value]) => ({ label, value, share: total ? value / total : 0 }));
+  const counts = new Map<string, number>();
+  let total = 0;
+  for (const [label, value] of entries) {
+    counts.set(label, (counts.get(label) ?? 0) + value);
+    total += value;
+  }
+  return [...counts].map(([label, value]) => ({ label, value, share: total ? value / total : 0 }));
 }
 
 /**
