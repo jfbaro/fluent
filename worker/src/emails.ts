@@ -5,7 +5,7 @@
  *
  * A sign-in email is written for the mail apps that find a code on their own (decision 0121): Gmail's Copy code on
  * Android and iPhone, and AutoFill of codes from Apple Mail. Neither publishes what it looks for, so the email says
- * "verification code" in its subject, preview and text, and its only code is one run of six digits, also in the
+ * "verification code" in its subject, first line and text, and its only code is one run of six digits, also in the
  * HTML, where letter-spacing alone spaces them out.
  */
 import type { InterfaceLanguage } from '@fluent/shared/api';
@@ -26,7 +26,7 @@ const SIGN_IN: Record<InterfaceLanguage, SignInCopy> = {
     subject: '{code} is your Fluent verification code',
     heading: 'Your verification code',
     body: 'Enter this verification code in Fluent to sign in.',
-    expiry: 'It expires in 10 minutes and works once.',
+    expiry: 'It expires in ten minutes and works once.',
     ignore:
       'If you didn’t ask for it, you can ignore this email. Nobody can sign in without the code, so never share it.',
     tagline: 'Advanced English, one expression at a time'
@@ -35,7 +35,7 @@ const SIGN_IN: Record<InterfaceLanguage, SignInCopy> = {
     subject: '{code} é o seu código de verificação do Fluent',
     heading: 'Seu código de verificação',
     body: 'Digite este código de verificação no Fluent para entrar.',
-    expiry: 'Ele expira em 10 minutos e só pode ser usado uma vez.',
+    expiry: 'Ele expira em dez minutos e só pode ser usado uma vez.',
     ignore:
       'Se você não pediu este código, pode ignorar este email. Ninguém entra sem ele, então não o compartilhe com ninguém.',
     tagline: 'Inglês avançado, uma expressão por vez'
@@ -44,7 +44,7 @@ const SIGN_IN: Record<InterfaceLanguage, SignInCopy> = {
     subject: '{code} es tu código de verificación de Fluent',
     heading: 'Tu código de verificación',
     body: 'Escribe este código de verificación en Fluent para iniciar sesión.',
-    expiry: 'Caduca en 10 minutos y solo sirve una vez.',
+    expiry: 'Caduca en diez minutos y solo sirve una vez.',
     ignore:
       'Si no lo pediste, puedes ignorar este correo. Nadie puede entrar sin el código, así que no lo compartas con nadie.',
     tagline: 'Inglés avanzado, una expresión a la vez'
@@ -53,7 +53,7 @@ const SIGN_IN: Record<InterfaceLanguage, SignInCopy> = {
     subject: '{code} est votre code de vérification Fluent',
     heading: 'Votre code de vérification',
     body: 'Saisissez ce code de vérification dans Fluent pour vous connecter.',
-    expiry: 'Il expire dans 10 minutes et ne sert qu’une fois.',
+    expiry: 'Il expire dans dix minutes et ne sert qu’une fois.',
     ignore:
       'Si vous ne l’avez pas demandé, vous pouvez ignorer cet e-mail. Personne ne peut se connecter sans ce code, alors ne le communiquez à personne.',
     tagline: 'L’anglais avancé, une expression à la fois'
@@ -93,7 +93,6 @@ const DAY = {
   ink: '#141622',
   ink2: '#535a6c',
   line: '#e6e8ee',
-  accent: '#4858ca',
   accentText: '#4050c0',
   accentSoft: '#e8ebfc'
 };
@@ -135,7 +134,7 @@ export function signInEmail(
   origin?: string
 ): { subject: string; text: string; html: string; headers?: Record<string, string> } {
   const c = SIGN_IN[language];
-  const text = `${c.heading}: ${code}\n\n${c.body} ${c.expiry}\n\n${c.ignore}\n\nFluent\n${c.tagline}`;
+  const text = `${c.heading}\n\n${code}\n\n${c.body} ${c.expiry}\n\n${c.ignore}\n\nFluent\n${c.tagline}`;
   // nosemgrep: javascript.lang.security.html-in-template-string -- fixed copy, colours, a language code and digits only
   const html = `<!doctype html>
 <html lang="${language}">
@@ -154,23 +153,22 @@ export function signInEmail(
   .code { background: ${NIGHT.accentSoft} !important; color: ${NIGHT.accentText} !important; }
   .rule { border-color: ${NIGHT.line} !important; }
 }
+@media (max-width: 480px) {
+  .code { font-size:min(2rem, 11vw) !important; }
+  .heading { font-size:min(1.625rem, 11vw) !important; }
+}
 </style>
 </head>
 <body class="page" style="margin:0;padding:0;background:${DAY.page};">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${c.heading}: ${code}. ${c.expiry}</div>
 <table role="presentation" class="page" width="100%" cellpadding="0" cellspacing="0" style="background:${DAY.page};padding:32px 12px;font-family:${FONT};">
 <tr><td align="center">
 <table role="presentation" class="card" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;background:${DAY.surface};border-radius:24px;padding:32px 28px;color:${DAY.ink};">
-<tr><td style="padding-bottom:28px;">
-<table role="presentation" cellpadding="0" cellspacing="0"><tr>
-<td width="32" height="32" align="center" valign="middle" style="width:32px;height:32px;background:${DAY.accent};border-radius:9px;color:#ffffff;font-size:19px;font-weight:800;line-height:32px;">✓</td>
-<td class="ink" style="padding-left:10px;font-size:21px;font-weight:800;letter-spacing:-0.026em;color:${DAY.ink};">Fluent</td>
-</tr></table>
+<tr><td class="ink heading" style="font-size:26px;font-weight:800;letter-spacing:-0.025em;line-height:1.15;padding-bottom:10px;color:${DAY.ink};">${c.heading}</td></tr>
+<tr><td class="code" align="center" style="white-space:nowrap;font-size:2rem;font-weight:700;letter-spacing:0.16em;font-variant-numeric:tabular-nums;padding:18px 0 18px 0.16em;background:${DAY.accentSoft};color:${DAY.accentText};border-radius:16px;">
+${code}
 </td></tr>
-<tr><td class="ink" style="font-size:26px;font-weight:800;letter-spacing:-0.025em;line-height:1.15;padding-bottom:10px;color:${DAY.ink};">${c.heading}</td></tr>
-<tr><td class="ink2" style="font-size:17px;line-height:1.45;color:${DAY.ink2};padding-bottom:24px;">${c.body}</td></tr>
-<tr><td class="code" align="center" style="font-size:40px;font-weight:700;letter-spacing:0.25em;font-variant-numeric:tabular-nums;padding:20px 0 20px 0.25em;background:${DAY.accentSoft};color:${DAY.accentText};border-radius:16px;">${code}</td></tr>
-<tr><td class="ink2" style="font-size:15px;line-height:1.45;color:${DAY.ink2};padding-top:20px;">${c.expiry}</td></tr>
+<tr><td class="ink2" style="font-size:17px;line-height:1.45;color:${DAY.ink2};padding-top:20px;">${c.body}</td></tr>
+<tr><td class="ink2" style="font-size:15px;line-height:1.45;color:${DAY.ink2};padding-top:6px;">${c.expiry}</td></tr>
 <tr><td style="padding-top:24px;"><div class="rule" style="border-top:1px solid ${DAY.line};"></div></td></tr>
 <tr><td class="ink2" style="font-size:14px;line-height:1.45;color:${DAY.ink2};padding-top:20px;">${c.ignore}</td></tr>
 </table>

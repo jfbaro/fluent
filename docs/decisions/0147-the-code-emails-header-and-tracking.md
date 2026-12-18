@@ -3,6 +3,20 @@
 **Status.** Accepted. Recorded on 15 December 2026. Amends [0121](0121-sign-in-emails-for-mail-apps-that-find-codes.md)
 (which left the `OTP-Token` header out) and [0107](0107-resend-emails-sign-in-codes.md) (tracking on the sending domain).
 
+## Amendment on 18 December 2026
+
+Keep the verification label in the subject and make it the first visible line in both
+parts. Put six consecutive digits on a line of their own, with the same heading above
+in plain text and HTML. Remove the hidden duplicate and spell out ten minutes.
+Only CSS spaces the digits. Keep the one-time header, no links or images and no
+tracking. This replaces the preview and first-line guidance below and in 0121.
+
+The message must work on its own. Only a delivered message can show whether Gmail
+offers Copy code. Check both parts and authentication in Show original, then the card
+in the app. See the [email checklist](../operations/deploy.md#email-codes-through-resend-decision-0107).
+
+## Original decision
+
 **Context.** The owner sent a research note on what to put in an email so that Gmail shows "Copy code" and other
 mail apps can fill the code in, and asked which of its points make sense and are not done yet. Point by point:
 
