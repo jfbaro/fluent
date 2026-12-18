@@ -7,7 +7,7 @@
  * changes them. Every phone merges the changes itself, by the same rules (0115).
  */
 import {
-  PROGRESS_FORMAT,
+  BATCH_FORMAT,
   PROGRESS_LIMITS,
   parseBatch,
   type ProgressBatch,
@@ -72,7 +72,7 @@ export async function syncProgress(request: Request, env: Env, now = Date.now())
     env.DB.prepare(
       `INSERT OR IGNORE INTO progress_batches (user_id, seq, id, v, received_at, changes_count, changes)
        SELECT ?1, COALESCE(MAX(seq), 0) + 1, ?2, ?3, ?4, ?5, ?6 FROM progress_batches WHERE user_id = ?1`
-    ).bind(user.id, batch.id, PROGRESS_FORMAT, now, batch.changes.length, JSON.stringify(batch.changes))
+    ).bind(user.id, batch.id, BATCH_FORMAT, now, batch.changes.length, JSON.stringify(batch.changes))
   );
   const ids = push.map((b) => b.id);
   if (ids.length)

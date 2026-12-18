@@ -9,6 +9,7 @@
  * it is on disk: a merge cut short is done again, with the same result.
  */
 import {
+  BATCH_FORMAT,
   PROGRESS_FORMAT,
   PROGRESS_LIMITS,
   parseChange,
@@ -23,6 +24,8 @@ import {
   type SettingChange,
   type SnapshotChange
 } from '@fluent/shared/progress-sync';
+import { laterPersonal } from '@fluent/shared/progress-order';
+import { buildCheckpoint } from '@fluent/shared/checkpoint';
 import { SYNCED_SETTINGS, type SyncedSetting } from '@fluent/shared/synced-settings';
 import {
   done,
@@ -56,6 +59,7 @@ import {
 
 export interface SyncState {
   /** Number and id of the last server batch merged here */
+  page?: ProgressSyncRequest['page'];
   cursor: number;
   cursorId: string | null;
   /** Every review with this id or a lower one is on the server, or came from it */
@@ -199,12 +203,6 @@ function remoteRecord(change: ReviewChange): ReviewRecord {
     after: fromWire(change.after, change.card),
     remote: true
   };
-}
-
-/** A personal expression's latest change; a deletion is final */
-function laterPersonal(a: PersonalChange, b: PersonalChange): PersonalChange {
-  if (!a.item !== !b.item) return a.item ? b : a;
-  return later(a, b);
 }
 
 /** The time a snapshot counts as written; one from before sync has none and counts from the start of its day */
@@ -383,7 +381,7 @@ export async function startOver(db: UserDb): Promise<void> {
     const fullUntil = (last.result?.key as number | undefined) ?? 0;
     meta.delete(OUT_KEY);
     meta.delete(SEEDED_KEY);
-    updateState(meta, (s) => ({ ...s, cursor: 0, cursorId: null, reviewMark: 0, fullUntil }));
+    updateState(meta, (s) => ({ ...s, page: undefined, cursor: 0, cursorId: null, reviewMark: 0, fullUntil }));
   };
   await done(tx);
 }
@@ -583,7 +581,7 @@ async function mergePersonal(
 async function mergeSnapshots(
   db: UserDb,
   changes: readonly SnapshotChange[],
-  cursor: Pick<SyncState, 'cursor' | 'cursorId'>,
+  cursor: Pick<SyncState, 'cursor' | 'cursorId' | 'page'>,
   refused: number,
   now: number
 ): Promise<void> {
@@ -601,6 +599,7 @@ async function mergeSnapshots(
   }
   updateState(tx.objectStore('meta'), (s) => ({
     ...s,
+    page: cursor.page,
     cursor: cursor.cursor,
     cursorId: cursor.cursorId,
     skipped: s.skipped + refused,
@@ -620,16 +619,16 @@ export interface Pulled {
  */
 export async function applyPulled(
   db: UserDb,
-  answer: Pick<ProgressSyncResponse, 'pull' | 'cursor' | 'cursorId'>,
+  answer: Pick<ProgressSyncResponse, 'pull' | 'cursor' | 'cursorId' | 'page' | 'folded'>,
   hooks: MergeHooks,
   now: number
 ): Promise<Pulled> {
-  const newer = answer.pull.findIndex((b) => b.v > PROGRESS_FORMAT);
+  const newer = answer.pull.findIndex((b) => b.v > (answer.folded ? PROGRESS_FORMAT : BATCH_FORMAT));
   const usable: PulledBatch[] = newer < 0 ? answer.pull : answer.pull.slice(0, newer);
   const lastUsable = usable.at(-1);
   const cursor =
     newer < 0
-      ? { cursor: answer.cursor, cursorId: answer.cursorId }
+      ? { cursor: answer.cursor, cursorId: answer.cursorId, page: answer.page }
       : lastUsable
         ? { cursor: lastUsable.seq, cursorId: lastUsable.id }
         : null;
@@ -849,7 +848,8 @@ export async function syncRound(
   accountId: string,
   send: Send,
   hooks: MergeHooks,
-  clock: () => number = Date.now
+  clock: () => number = Date.now,
+  allowCheckpoint: () => boolean = () => true
 ): Promise<Round> {
   if (!(await db.meta(SEEDED_KEY))) await prepare(db, hooks, clock());
   await catchUpPersonal(db);
@@ -858,6 +858,8 @@ export async function syncRound(
   const state = await readState(db);
   const answer = await send({
     accountId,
+    format: PROGRESS_FORMAT,
+    page: state.page,
     cursor: state.cursor,
     cursorId: state.cursorId,
     push: sealed.out?.batches ?? []
@@ -875,6 +877,22 @@ export async function syncRound(
     } else again = true;
   }
   const pulled = await applyPulled(db, answer, hooks, clock());
+  if (answer.source && !again && !answer.more && !pulled.needsUpdate && allowCheckpoint()) {
+    // A failed maintenance request never invalidates the save. It can be offered again later.
+    const saved = await readSaveState(db);
+    if (!saved.pending && !saved.skipped && answer.source.upTo <= answer.cursor) {
+      const checkpoint = buildCheckpoint(answer.source);
+      if (allowCheckpoint())
+        await send({
+          accountId,
+          format: PROGRESS_FORMAT,
+          cursor: answer.cursor,
+          cursorId: answer.cursorId,
+          push: [],
+          checkpoint
+        }).catch(() => undefined);
+    }
+  }
   return { again: again || (answer.more && !pulled.needsUpdate), needsUpdate: pulled.needsUpdate };
 }
 

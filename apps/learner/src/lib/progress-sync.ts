@@ -249,7 +249,14 @@ export class SyncEngine {
         const limit = manual ? ROUNDS_FOR_SYNC_NOW : ROUNDS_PER_RUN;
         for (let i = 0; i < limit && !this.stopped; i++) {
           revision = this.revision;
-          const round = await syncRound(db, accountId, send, hooks);
+          const round = await syncRound(
+            db,
+            accountId,
+            send,
+            hooks,
+            Date.now,
+            () => !this.stopped && !this.flushing && (manual || this.host.auto())
+          );
           needsUpdate ||= round.needsUpdate;
           more = round.again;
           if (!more) break;

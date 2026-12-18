@@ -737,3 +737,33 @@ describe('progress sync between phones', () => {
     });
   }
 });
+
+it('a phone builds only from a completed save and resumes an interrupted format 2 checkpoint', async () => {
+  const phone = await Phone.open(new World(), 'restore');
+  const hide = { k: 'hide', card: 'a.1', hidden: true, at: START };
+  const page = { upTo: 8, after: 'hide:a.1' };
+  const sent = [];
+  const send = async (request) => {
+    sent.push(request);
+    if (request.checkpoint) throw new Failure(503);
+    return {
+      folded: true,
+      pull: [{ v: 2, id: 'last', seq: 8, changes: [hide] }],
+      stored: [],
+      cursor: request.page ? 8 : 0,
+      cursorId: request.page ? 'last' : null,
+      more: !request.page,
+      page: request.page ? undefined : page,
+      source: { base: 0, upTo: 8, since: START, id: 'last', changes: [hide] }
+    };
+  };
+  const run = () => syncRound(phone.db, 'ana', send, phone.hooks);
+  expect((await run()).again).toBe(true);
+  expect(await readState(phone.db)).toMatchObject({ cursor: 0, page });
+  expect(sent).toHaveLength(1);
+  await expect(run()).resolves.toEqual({ again: false, needsUpdate: false });
+  expect(sent[1].page).toEqual(page);
+  expect(sent[2].checkpoint).toMatchObject({ upTo: 8, keep: [0] });
+  expect(await readState(phone.db)).toMatchObject({ cursor: 8, cursorId: 'last', page: undefined });
+  expect((await phone.db.get('cards', 'a.1')).hidden).toBe(true);
+});

@@ -8,6 +8,7 @@ flowchart LR
   Learner --> SW[Service worker] --> Cache[(Verified releases and clips)]
   SW -->|Background updates and audio| Worker
   Learner -->|Account sync, invitations and usage| Worker
+  Learner -->|After a complete save| Checkpoint[Format 2 checkpoint builder and reader]
   Worker --> D1[(D1)]
   Worker --> R2[(Immutable objects)]
   Worker --> Google[Google sign-in]
@@ -35,6 +36,9 @@ See [0150](../decisions/0150-issue-attempts.md) and [invitations](invitations.md
 
 ```mermaid
 flowchart LR
+  Checkpoint[Phone checkpoint] -.-> Store[Per-account SQLite verification and cleanup]
+  Store -.-> Sessions[Sign-in sessions]
+  Cron[Reminder cron] -.-> Retention[Usage and report cleanup]
   Health[Admin Health] -.-> Alerts[Owner notifications]
 ```
 

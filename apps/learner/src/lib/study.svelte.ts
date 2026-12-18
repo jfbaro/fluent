@@ -1,3 +1,4 @@
+import { UNDO_DEPTH } from '@fluent/shared/study-limits';
 /**
  * The study session: today's plan, the visible card and face, transactional ratings, hiding and Undo.
  * Every rating writes the card state, the review event and the learner's level in one IndexedDB transaction before
@@ -623,7 +624,7 @@ class Study {
 
   private push(action: Action): void {
     this.undoStack.push(action);
-    if (this.undoStack.length > 20) this.undoStack.shift();
+    if (this.undoStack.length > UNDO_DEPTH) this.undoStack.shift();
     this.canUndo = true;
   }
 
