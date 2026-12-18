@@ -10,7 +10,8 @@
   import Brand from '../components/Brand.svelte';
   import ButtonLabel from '../components/ButtonLabel.svelte';
   import Icon from '../components/Icon.svelte';
-  import Sheet, { SHEET_CLOSE_MS } from '../components/Sheet.svelte';
+  import ConfirmSheet from '../components/ConfirmSheet.svelte';
+  import { SHEET_CLOSE_MS } from '../components/Sheet.svelte';
   import TopBar from '../components/TopBar.svelte';
   import Waveform from '../components/Waveform.svelte';
   import { app } from '../lib/app.svelte.ts';
@@ -152,16 +153,17 @@
 </div>
 
 {#if installFirst}
-  <Sheet open={warned} onclose={() => (warned = false)} label={t('browserWarningTitle')}>
-    <h2 class="sheet-title">{t('browserWarningTitle')}</h2>
-    <p class="sheet-body">{inSafari ? t('browserWarningSafari') : t('browserWarningBrowser')}</p>
-    <button class="btn-primary sheet-cta" type="button" onclick={() => leaveWarning(() => void homeScreen.add())}>
-      {t('addToHomeScreen')}
-    </button>
-    <button class="btn-plain sheet-cancel" type="button" onclick={() => leaveWarning(signIn)}>
-      {inSafari ? t('continueInSafariAnyway') : t('continueInBrowserAnyway')}
-    </button>
-  </Sheet>
+  <ConfirmSheet
+    open={warned}
+    onclose={() => (warned = false)}
+    title={t('browserWarningTitle')}
+    body={inSafari ? t('browserWarningSafari') : t('browserWarningBrowser')}
+    confirm={{ label: t('addToHomeScreen'), onclick: () => leaveWarning(() => void homeScreen.add()) }}
+    cancel={{
+      label: inSafari ? t('continueInSafariAnyway') : t('continueInBrowserAnyway'),
+      onclick: () => leaveWarning(signIn)
+    }}
+  />
 {/if}
 
 <style>

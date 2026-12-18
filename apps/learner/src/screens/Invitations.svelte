@@ -4,7 +4,7 @@
   import InvitationCode from '@fluent/shared/components/InvitationCode.svelte';
   import TopBar from '../components/TopBar.svelte';
   import Icon from '../components/Icon.svelte';
-  import Sheet from '../components/Sheet.svelte';
+  import ConfirmSheet from '../components/ConfirmSheet.svelte';
   import { toast } from '../components/Toast.svelte';
   import { app } from '../lib/app.svelte.ts';
   import { api } from '../lib/api.ts';
@@ -149,13 +149,15 @@
     </div>
   </div>
 </div>
-<Sheet label={t('inviteCancel')} open={!!cancelling} onclose={() => (cancelling = null)}>
-  <p>{t('inviteCancelAsk')}</p>
-  <button class="btn-secondary danger" disabled={!app.online} onclick={() => load('cancel')}>
-    {t('inviteCancel')}
-  </button>
-  <button class="btn-text" onclick={() => (cancelling = null)}>{t('inviteKeep')}</button>
-</Sheet>
+<ConfirmSheet
+  open={!!cancelling}
+  onclose={() => (cancelling = null)}
+  title={t('inviteCancel')}
+  body={t('inviteCancelAsk')}
+  danger
+  confirm={{ label: t('inviteCancel'), onclick: () => load('cancel'), disabled: !app.online }}
+  cancel={{ label: t('inviteKeep') }}
+/>
 {#if showing}
   <InvitationCode
     code={showing.code}
