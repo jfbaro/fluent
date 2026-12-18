@@ -1,13 +1,13 @@
 /**
  * The first open of Fluent on a phone (decision 0079): a welcome with a card to try, Add to Home Screen first in
- * Safari on an iPhone, Your way after the first sign-in on the phone, then the guided first card (gestures.spec.ts).
+ * Safari on an iPhone, Your way after the first sign-in on the phone, then the gesture demonstration on the first card (gestures.spec.ts).
  */
 import type { Page } from '@playwright/test';
 import {
   codeCount,
   localCount,
   nextCode,
-  putTipsAway,
+  cardAtRest,
   settingsSaved,
   showMeaning,
   signOutInApp,
@@ -179,7 +179,7 @@ test.describe('someone new on a phone that speaks only English (decision 0093)',
     await page.getByRole('button', { name: 'Start studying' }).click();
     await page.waitForURL((url) => url.pathname === '/');
     await settingsSaved(page, { explanations: 'en', newPerDay: 5, choicesMade: true, translateToChosen: false });
-    await putTipsAway(page);
+    await cardAtRest(page);
     await showMeaning(page);
     await expect(page.getByRole('button', { name: 'Translate' })).toHaveCount(0);
   });

@@ -180,18 +180,48 @@ export async function fakeHumanCheck(
 
 /**
  * Answers the Add to Home Screen note, the reminder offer and the invitation to share as a learner who has seen them,
- * so tests and renders show the screens as the mockups do. Tests of those prompts opt out
- * (tests/browser/home-screen.spec.ts, tests/browser/share.spec.ts).
+ * and plays the gesture demonstration as already seen (decision 0290), so tests and renders show the screens as the
+ * mockups do. Tests of those prompts opt out (tests/browser/home-screen.spec.ts, tests/browser/share.spec.ts and the
+ * gesture demonstration in tests/browser/gestures.spec.ts).
  */
 export async function quietPrompts(context: BrowserContext): Promise<void> {
   await context.addInitScript(() => {
     try {
-      if (!localStorage.getItem('fluent.prompts'))
-        localStorage.setItem('fluent.prompts', JSON.stringify({ installSnoozes: 3, shareInvited: true }));
+      const prompts = JSON.parse(localStorage.getItem('fluent.prompts') ?? '{}') as Record<string, unknown>;
+      const quiet: Record<string, unknown> = { installSnoozes: 3, shareInvited: true, gestureDemoShown: true };
+      if (Object.keys(quiet).some((key) => prompts[key] === undefined))
+        localStorage.setItem('fluent.prompts', JSON.stringify({ ...quiet, ...prompts }));
     } catch {
       /* pages without storage */
     }
   });
+}
+
+/**
+ * Plays the gesture demonstration of the first card as already seen on every page of `context` (decision 0290), so a
+ * test that studies a new learner's first card is never waiting behind it. It only fills in a phone that has no answer
+ * yet: a test of the demonstration sets `gestureDemoShown` to false (`showGestureDemo`) and the app's own answer stays.
+ * Every context in the browser tests gets it (tests/browser/fixtures.ts).
+ */
+export async function seenGestureDemo(context: BrowserContext): Promise<void> {
+  await context.addInitScript(() => {
+    try {
+      const prompts = JSON.parse(localStorage.getItem('fluent.prompts') ?? '{}') as Record<string, unknown>;
+      if (prompts.gestureDemoShown === undefined)
+        localStorage.setItem('fluent.prompts', JSON.stringify({ ...prompts, gestureDemoShown: true }));
+    } catch {
+      /* pages without storage */
+    }
+  });
+}
+
+/** Opens Study as on a phone that never showed the gesture demonstration, so it plays on the card */
+export async function showGestureDemo(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const prompts = JSON.parse(localStorage.getItem('fluent.prompts') ?? '{}') as Record<string, unknown>;
+    localStorage.setItem('fluent.prompts', JSON.stringify({ ...prompts, gestureDemoShown: false }));
+  });
+  await page.goto('/');
 }
 
 // ---------- Sign-in codes from the dev server log ----------
@@ -449,19 +479,6 @@ export async function comeBackAfter(page: Page, awayMs: number): Promise<void> {
     Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
   }, awayMs);
-}
-
-/**
- * Puts the tips of the first cards away, as Skip tips does (decision 0079). A tip takes room on the card, so on a
- * short screen a long back scrolls with it, and up and down are then the text's. A test of a swipe up or down on
- * the first cards starts from a card without a tip; the tips have tests of their own in gestures.spec.ts.
- */
-export async function putTipsAway(page: Page): Promise<void> {
-  await cardAtRest(page);
-  const tip = page.locator('article.card .coach');
-  if ((await tip.count()) === 0) return;
-  await tip.getByRole('button', { name: /^(Skip tips|Got it)$/ }).click();
-  await expect(tip).toHaveCount(0);
 }
 
 /**

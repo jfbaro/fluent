@@ -26,7 +26,8 @@
     type Exit
   } from '../lib/gestures.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { settings, TIPS_SHOWN } from '../lib/settings.svelte.ts';
+  import { settings } from '../lib/settings.svelte.ts';
+  import { demoReplay } from '../lib/gesture-demo-replay.svelte.ts';
   import { usage } from '../lib/usage.ts';
 
   const layout = $derived(settings.prefs.gestures);
@@ -44,9 +45,10 @@
     usage.count('gestures.reset');
   }
 
-  function showTips() {
-    usage.count('tips.replayed');
-    void settings.set('tipsLeft', TIPS_SHOWN);
+  /** The gesture demonstration plays again over the study card (decision 0290) */
+  function showGestures() {
+    usage.count('gestures.demoReplayed');
+    demoReplay.asked = true;
     router.go('/', { direction: 'back' });
   }
 </script>
@@ -88,7 +90,7 @@
         {/each}
       </details>
       <ul class="rows more">
-        <li><button class="row" onclick={showTips}><span class="grow">{t('showTips')}</span></button></li>
+        <li><button class="row" onclick={showGestures}><span class="grow">{t('showGestures')}</span></button></li>
         {#if !isDefault(layout)}
           <li><button class="row" onclick={reset}><span class="grow">{t('resetLayout')}</span></button></li>
         {/if}

@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import {
   gradeCatalog,
   offlineReady,
-  putTipsAway,
+  cardAtRest,
   screenSettled,
   settingsSaved,
   settled,
@@ -83,7 +83,7 @@ test('Appearance: Automatic never reads the clock, only the phone (decision 0126
 test('Appearance: when the phone changes while Fluent is open, every screen looks as if it had been opened that way (decision 0126)', async ({
   learner: { page }
 }) => {
-  await putTipsAway(page);
+  await cardAtRest(page);
   for (const path of ['/', '/library', '/progress', '/settings', '/settings/appearance']) {
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto(path);
@@ -284,7 +284,7 @@ test('In English, Translation assistance starts off, also on a phone that lists 
 test('In Portuguese, Spanish and French, Translate follows the learner’s language as before: no switch, a list with Don’t translate, and the translation under the English (decision 0093)', async ({
   learner: { page }
 }) => {
-  await putTipsAway(page);
+  await cardAtRest(page);
   for (const [name, code, list, translate, hide, off] of [
     ['Português', 'pt-BR', 'Traduzir para', 'Traduzir', 'Ocultar tradução', 'Não traduzir'],
     ['Español', 'es', 'Traducir a', 'Traducir', 'Ocultar traducción', 'No traducir'],
@@ -640,7 +640,7 @@ test(
   'one result and one immediate Undo during feedback, including consecutive answers (R187)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {
-    await putTipsAway(page);
+    await cardAtRest(page);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     for (const [key, label] of [
       ['2', 'Knew it'],

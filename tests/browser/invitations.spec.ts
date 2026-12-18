@@ -8,7 +8,7 @@ import {
   offlineReady,
   signIn,
   openTab,
-  putTipsAway,
+  cardAtRest,
   type Call
 } from '../support/fluent.ts';
 
@@ -100,7 +100,7 @@ test('a member shares once, reopens digits and QR offline, then cancels and reco
   try {
     expect((await call('POST', '/api/v1/admin/users', { email })).status).toBe(201);
     await signIn(page, email);
-    await putTipsAway(page);
+    await cardAtRest(page);
     await offlineReady(page);
     await openTab(page, 'Settings');
     await page.getByRole('button', { name: /Invite\s*3/ }).click();
@@ -358,7 +358,7 @@ test(
       const email = uniqueEmail('invitation-update');
       expect((await call('POST', '/api/v1/admin/users', { email })).status).toBe(201);
       await signIn(page, email);
-      await putTipsAway(page);
+      await cardAtRest(page);
       await offlineReady(page);
       await context.setOffline(true);
       await openTab(page, 'Settings');

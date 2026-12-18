@@ -20,7 +20,6 @@ import {
   localCount,
   offlineReady,
   openTab,
-  putTipsAway,
   ROOT,
   runFromAfternoon,
   screenSettled,
@@ -155,7 +154,7 @@ test.describe('faces', () => {
   test('the four actions are aligned: names of up and down on the card’s middle line, two equal buttons, equal space above and below them (decision 0130)', async ({
     learner: { page }
   }) => {
-    await putTipsAway(page);
+    await cardAtRest(page);
     await cardAtRest(page);
     for (const [width, height] of [
       [390, 844],
@@ -233,7 +232,7 @@ test.describe('faces', () => {
     'Hide card shows its swipe as the other gestures do: the down arrow on its button, its drag label and what it did, in the type of Mastered, under it, in every language (R99)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
-      await putTipsAway(page);
+      await cardAtRest(page);
       // The arrow of each swipe, as the Swipe guide draws it: left, right, up, down
       await page.goto('/settings/swipe-guide');
       await expect(page.locator('.rows .arrow svg')).toHaveCount(4);
@@ -377,7 +376,7 @@ test.describe('Translation assistance in English (decision 0118)', () => {
   async function toBack(page: Page): Promise<void> {
     await turnOnTranslationAssistance(page);
     await page.goto('/');
-    await putTipsAway(page);
+    await cardAtRest(page);
     await showMeaning(page);
   }
 
@@ -386,7 +385,7 @@ test.describe('Translation assistance in English (decision 0118)', () => {
   }) => {
     await turnOnTranslationAssistance(page);
     await page.goto('/');
-    await putTipsAway(page);
+    await cardAtRest(page);
     const term = await heroText(page);
     await showMeaning(page);
     const english = await shownLines(page);
@@ -417,7 +416,7 @@ test.describe('Translation assistance in English (decision 0118)', () => {
   }) => {
     await turnOnTranslationAssistance(page);
     await page.goto('/');
-    await putTipsAway(page);
+    await cardAtRest(page);
     const term = await heroText(page);
     await showMeaning(page);
     const english = await shownLines(page);
@@ -493,7 +492,7 @@ test.describe('Translation assistance in English (decision 0118)', () => {
     await context.setOffline(true);
     await page.reload();
     await page.waitForSelector('article.card .hero', { timeout: 15_000 });
-    await putTipsAway(page);
+    await cardAtRest(page);
     await showMeaning(page);
     await translate(page).click();
     await settled(page);
@@ -533,7 +532,7 @@ test.describe('Translation assistance in English (decision 0118)', () => {
   });
 
   async function checkFirstMeaning(page: Page) {
-    await putTipsAway(page);
+    await cardAtRest(page);
     await page.goto('/settings/explanations');
     await page.getByRole('radiogroup', { name: 'Meaning language' }).getByRole('radio', { name: 'Português' }).click();
     await settingsSaved(page, { explanations: 'pt-BR' });
@@ -793,7 +792,7 @@ test.describe('rating', () => {
       'a swipe up rates Mastered from either face, while the text fits (R90)',
       { tag: '@regression' },
       async ({ learner: { page } }) => {
-        await putTipsAway(page);
+        await cardAtRest(page);
         for (const face of ['front', 'back'] as const) {
           const term = await heroText(page);
           if (face === 'back') await showMeaning(page);
@@ -810,7 +809,7 @@ test.describe('rating', () => {
     test('a swipe down hides the card from either face, asking first as Hide card does; Cancel keeps it', async ({
       learner: { page }
     }) => {
-      await putTipsAway(page);
+      await cardAtRest(page);
       const term = await heroText(page);
       await cardAtRest(page);
       const box = (await page.locator('article.card').boundingBox())!;
@@ -1444,7 +1443,7 @@ test.describe('the counter at the top (decision 0111)', () => {
   test('counts today’s answers by gesture, each under its swipe’s arrow, and Undo takes one back @smoke', async ({
     learner: { page }
   }) => {
-    await putTipsAway(page);
+    await cardAtRest(page);
     // In the order the swipes point: left, up, right, down
     await expect(page.locator('.count .tally')).toHaveCount(4);
     expect(
@@ -1477,7 +1476,7 @@ test.describe('the counter at the top (decision 0111)', () => {
     'one swipe changes its count once on arrival and Undo changes it back once (R171)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
-      await putTipsAway(page);
+      await cardAtRest(page);
       await settle();
       const count = tally(page, 'knew');
       await count.evaluate((el) => {
@@ -1501,7 +1500,7 @@ test.describe('the counter at the top (decision 0111)', () => {
   test('what a swipe did flies into its count, which goes up as it lands; with Reduce Motion it fades where it is', async ({
     learner: { page }
   }) => {
-    await putTipsAway(page);
+    await cardAtRest(page);
     // Records the script animations of the result label and the counts
     await page.evaluate(() => {
       const seen: { kind: string; to: string }[] = [];

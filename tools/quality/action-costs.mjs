@@ -6,7 +6,7 @@ import {
   quietPrompts,
   signIn,
   openTab,
-  putTipsAway,
+  cardAtRest,
   offlineReady,
   heroText
 } from '../../tests/support/fluent.ts';
@@ -30,7 +30,7 @@ async function journeys(browser, { origin, measure, DB, env, workerRequests }) {
       const uploads = installUploads(page);
       await signIn(page, 'phone1@example.com', code, { origin });
       await offlineReady(page);
-      await putTipsAway(page);
+      await cardAtRest(page);
       for (const response of await uploads) expect(response.status()).toBe(200);
       // Registration and its background update check both belong to launch.
       await expect.poll(workerRequests, { timeout: 15000 }).toBeGreaterThanOrEqual(2);

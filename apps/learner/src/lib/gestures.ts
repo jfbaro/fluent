@@ -7,8 +7,8 @@
  * included (decision 0096). The swipe layout says which of the four actions each of the four directions carries: by
  * default left is Missed it, right is Knew it, up is Mastered and down is Hide card, and the learner can
  * assign them differently, each action to exactly one direction (decision 0130). Keys belong to actions and never
- * move with the layout. Everything that names or performs a swipe (the card, its buttons, the hints, Settings and
- * usage statistics) reads it from here, so no screen hard-codes a direction.
+ * move with the layout. Everything that names or performs a swipe (the card, its buttons, the gesture demonstration,
+ * Settings and usage statistics) reads it from here, so no screen hard-codes a direction.
  */
 import type { Outcome } from '@fluent/shared/fsrs-settings';
 
@@ -46,14 +46,6 @@ export const SWIPE_LABELS = {
   right: 'swipeRight',
   up: 'swipeUp',
   down: 'swipeDown'
-} as const satisfies Record<Exit, string>;
-
-/** String key of each direction as a hint says it ("swipe the card left"); in some languages it carries its preposition */
-export const DIRECTION_WORDS = {
-  left: 'sideLeft',
-  right: 'sideRight',
-  up: 'sideUp',
-  down: 'sideDown'
 } as const satisfies Record<Exit, string>;
 
 /** Arrow icon of each swipe */

@@ -14,7 +14,7 @@ import {
   LANGUAGES,
   addExpression,
   openTab,
-  putTipsAway,
+  cardAtRest,
   settled,
   showMeaning,
   shownLines,
@@ -260,7 +260,7 @@ test(
 test('Translate in place fits a 320 pt phone and 130% text in Portuguese and Spanish: no word broken or cut off, nothing past the edge, and Translate stays where it was (decision 0118)', async ({
   learner: { page }
 }) => {
-  await putTipsAway(page);
+  await cardAtRest(page);
   for (const language of ['pt-BR', 'es'] as const) {
     await turnOnTranslationAssistance(page, language);
     for (const [width, zoom] of [
@@ -1080,7 +1080,7 @@ test(
   { tag: '@regression' },
   async ({ learner: { page } }) => {
     await page.setViewportSize({ width: 320, height: 568 });
-    await putTipsAway(page);
+    await cardAtRest(page);
     await page.evaluate(() => (document.documentElement.style.zoom = '2'));
     const card = page.locator('article.card');
     await expect(card.locator('.hero')).toBeInViewport({ timeout: 2500 });
@@ -1209,7 +1209,7 @@ test(
     await page.setViewportSize({ width: 320, height: 568 });
     await seedDemoHistory(page, { starTerm: 'in the same breath' });
     await page.reload();
-    await putTipsAway(page);
+    await cardAtRest(page);
     const hero = page.locator('article.card .hero');
     await expect(hero).toHaveText('in the same breath');
     await expect(page.locator('.tabs .name')).toHaveCount(5);

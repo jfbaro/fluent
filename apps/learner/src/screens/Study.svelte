@@ -9,7 +9,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import Offer from '../components/Offer.svelte';
-  import CoachTip from '../components/CoachTip.svelte';
   import ConfirmSheet from '../components/ConfirmSheet.svelte';
   import DontAskAgain from '../components/DontAskAgain.svelte';
   import Icon from '../components/Icon.svelte';
@@ -27,7 +26,7 @@
   import { card as cardById } from '../lib/content.ts';
   import { LANGUAGE_NAMES, t, uiLanguage, when } from '../lib/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { settings, TIPS_SHOWN, translateLanguage, type TwoRatingsNote } from '../lib/settings.svelte.ts';
+  import { settings, translateLanguage, type TwoRatingsNote } from '../lib/settings.svelte.ts';
   import { study, type Answers, type Face } from '../lib/study.svelte.ts';
   import { swipe, type MotionResult, type SwipeNode } from '../lib/swipe.ts';
   import { highlight, meaningOf, translations } from '../lib/translations.svelte.ts';
@@ -36,7 +35,6 @@
   import { whenIdle } from '../lib/idle.ts';
   import { CardTurn, reachOf, type Flight } from '../lib/card-turn.ts';
   import {
-    DIRECTION_WORDS,
     EXITS,
     HIDE_KEY,
     RATING_KEYS,
@@ -50,7 +48,10 @@
   } from '../lib/gestures.ts';
   import { usage } from '../lib/usage.ts';
   import { homeScreen } from '../lib/home-screen.svelte.ts';
-  import { prefersReducedMotion } from '../lib/platform.ts';
+  import { prefersReducedMotion, readPrompts, writePrompts } from '../lib/platform.ts';
+  import { DEMO_HOLD_MS, demoDue } from '../lib/gesture-demo.ts';
+  import { demoReplay } from '../lib/gesture-demo-replay.svelte.ts';
+  import type GestureDemo from '../components/GestureDemo.svelte';
   import { reminders } from '../lib/reminders.svelte.ts';
   import { shareFluent } from '../lib/share.ts';
   import { declineInvitation, invitationDue, markInvited } from '../lib/share-invitation.ts';
@@ -58,7 +59,6 @@
   import { saveBackup } from '../lib/backup.ts';
   import { DUR_BUMP_MS, DUR_TURN_MS, EASE_OUT } from '../lib/motion.ts';
   import { fitText, wholeWords } from '@fluent/shared/fit-text';
-  import { fitFront } from '../lib/front-fit.ts';
   import { openLibraryAt } from '../lib/library-memo.ts';
   import { isEcho, lockAt, type PointerAt, type TapLock } from '../lib/tap-lock.ts';
 
@@ -72,20 +72,12 @@
   let shownId = $state<string | null>(study.currentId);
   let shownFace = $state<Face>(study.face);
   /**
-   * The guided first card (decisions 0030, 0079), and again after Show tips: try to remember, then tap (on the front);
-   * which button or swipe says how it went (on the back); on the next card, Mastered, once.
+   * The gesture demonstration (decision 0290), loaded only when it plays: on a phone's first card, and again after
+   * Show the gestures. While it plays the card takes no gesture, key or button, and its face is the demonstration's.
    */
-  const tipStep = $derived(
-    study.status !== 'card' || settings.prefs.tipsLeft <= 0
-      ? 0
-      : settings.prefs.tipsLeft >= TIPS_SHOWN
-        ? shownFace === 'question'
-          ? 1
-          : 2
-        : 3
-  );
-  /** A direction as a hint says it: "left", "up"; with its preposition where a language needs one */
-  const directionName = (exit: Exit) => t(DIRECTION_WORDS[exit]);
+  let Demo = $state<typeof GestureDemo | null>(null);
+  let demoView = $state<{ stop: () => Promise<void> }>();
+  let demoOn = $state(false);
   let translationOpen = $state(false);
   /** Counts each card that arrives, the same card coming back included, so Play automatically plays it again */
   let arrivals = $state(0);
@@ -189,7 +181,7 @@
     const id = study.currentId;
     const face = study.face;
     void study.revision;
-    if (animating) return;
+    if (animating || demoOn) return;
     if (id !== shownId) translationOpen = false;
     shownId = id;
     shownFace = face;
@@ -199,13 +191,8 @@
   /** The heading and answer need more room than the card has, so they scroll under a fade */
   let readingScrolls = $state(false);
   let scrollTogether = $state(false);
-  let tapStep = $state(0);
 
-  function suggestTap(action: Action): boolean {
-    return tapStep === tipStep && !SIDE_EXITS.includes(exitOf(layout, action));
-  }
-
-  /** Measured when the reading area or its content changes size, and each time the first tip's front is fitted */
+  /** Measured when the reading area or its content changes size */
   function measureReading(): void {
     if (!readingEl || !cardEl) return;
     // Keep the cross in one piece. When it leaves less than two lines and their margins,
@@ -217,10 +204,6 @@
     const title = readingEl.querySelector<HTMLElement>(':root[data-large-text] .head .hero');
     scrollTogether = available < Math.max(4 * em, (title?.offsetHeight ?? 0) + 3 * em);
     readingScrolls = scrollTogether || readingEl.scrollHeight > readingEl.clientHeight + 1;
-    // A shorter tap hint can make the card fit again. Keep it for this
-    // step so the two wordings never switch back and forth as the available room changes.
-    // The next tip can arrive while the old answer is still leaving.
-    if (!animating && (readingScrolls || tapStep !== tipStep)) tapStep = readingScrolls ? tipStep : 0;
   }
 
   $effect(() => {
@@ -291,7 +274,7 @@
     const id = shownId;
     const face = shownFace;
     void arrivals;
-    if (!id || study.status !== 'card') return;
+    if (!id || study.status !== 'card' || demoOn) return;
     untrack(() => {
       // A card that Undo brings back has been heard already
       if (autoPlayed.id !== id) Object.assign(autoPlayed, { id, term: undoing, meaning: undoing });
@@ -356,7 +339,8 @@
     if (settings.prefs.twoRatingsNote !== 'none') void settings.set('twoRatingsNote', 'none');
   }
 
-  const active = () => study.status === 'card' && !!shownId && !hideOpen && !menuOpen && !noteOpen && !planOpen;
+  const active = () =>
+    study.status === 'card' && !!shownId && !hideOpen && !menuOpen && !noteOpen && !planOpen && !demoOn;
 
   /** How the card moves: it turns like a coin between its faces (decision 0127) and slides away when rated (0072) */
   const turn = new CardTurn();
@@ -368,20 +352,51 @@
   function turnOver(how: 'tap' | 'button' | 'key'): boolean {
     // Not while a rating or a hide is taking the card away, or a sheet is open
     if (animating || !active() || !cardEl) return false;
-    const toBack = shownFace === 'question';
-    const copy = turn.cover(cardEl);
-    if (toBack) {
+    if (shownFace === 'question') {
       study.reveal();
       usage.count(`reveal.${how}`);
     } else {
       study.showQuestion();
       usage.count('turn.front');
     }
+    void turnFace(cardEl);
+    return true;
+  }
+
+  /** Turns the card to its other face on screen only; the session is told by the caller, if at all */
+  function turnFace(card: HTMLElement): Promise<void> {
+    const toBack = shownFace === 'question';
+    const copy = turn.cover(card);
     shownFace = toBack ? 'answer' : 'question';
     lockTaps();
     const way = toBack ? 'right' : 'left';
-    void turn.play(cardEl, copy, { way, mode: turn.mode(), reach: reachOf(cardEl, way) });
-    return true;
+    return turn.play(card, copy, { way, mode: turn.mode(), reach: reachOf(card, way) });
+  }
+
+  // The gesture demonstration plays on this phone's first card, once (decision 0290), or when Show the gestures asks.
+  // It waits until the card has been still on its front a moment, so it never starts over a card arriving or turning.
+  $effect(() => {
+    const wanted = demoReplay.asked || demoDue(readPrompts().gestureDemoShown, study.states.size);
+    if (!wanted || demoOn || shownFace !== 'question' || !active() || router.route.name !== 'study') return;
+    const timer = setTimeout(startDemo, DEMO_HOLD_MS);
+    return () => clearTimeout(timer);
+  });
+
+  async function startDemo(): Promise<void> {
+    if (animating || turn.busy) return void setTimeout(startDemo, DEMO_HOLD_MS);
+    Demo ??= (await import('../components/GestureDemo.svelte')).default;
+    if (demoOn || !active() || shownFace !== 'question' || router.route.name !== 'study') return;
+    demoReplay.asked = false;
+    dismissToast();
+    demoOn = true;
+  }
+
+  /** The demonstration has ended, watched or stopped: it is not shown again here, and the card is left on its front */
+  async function endDemo(how: 'watched' | 'stopped'): Promise<void> {
+    writePrompts({ gestureDemoShown: true });
+    usage.count(how === 'watched' ? 'gestures.demoWatched' : 'gestures.demoStopped');
+    if (shownFace === 'answer' && cardEl) await turnFace(cardEl);
+    demoOn = false;
   }
 
   /** The buttons of the two sideways swipes sit side by side, those of up and down one above the other (R99) */
@@ -432,9 +447,6 @@
     if (action === 'hide' && dontAsk) void settings.set('confirmHide', false);
     // "After a day without studying" moves its next reminder to a day from now (decision 0112)
     if (action !== 'hide') reminders.studied();
-    // The first answer moves the tips on to Mastered; the answer after that tip ends them
-    if (action !== 'hide' && settings.prefs.tipsLeft > 0)
-      void settings.set('tipsLeft', tipStep === 3 ? 0 : settings.prefs.tipsLeft - 1);
     usage.count(`via.${via}`);
     if (via === 'swipe') usage.count(`swipe.${exit}`);
     return true;
@@ -561,26 +573,23 @@
     router.toTab('/library');
   }
 
-  /** Skip tips puts the guided first card away; Show tips in the menu brings it back */
-  function skipTips(): void {
-    usage.count('tips.skipped');
-    void settings.set('tipsLeft', 0);
-  }
-
-  function endTips(): void {
-    void settings.set('tipsLeft', 0);
-  }
-
-  function showTips(): void {
+  /** Show the gestures, in the menu: the demonstration plays again over the card on screen (decision 0290) */
+  function showGestures(): void {
     menuOpen = false;
-    usage.count('tips.replayed');
-    void settings.set('tipsLeft', TIPS_SHOWN);
+    usage.count('gestures.demoReplayed');
+    demoReplay.asked = true;
   }
 
   /** Study shortcuts belong to the Study screen only, and never take a key from a focused control. */
   function onKey(e: KeyboardEvent): void {
     if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
     if (router.route.name !== 'study') return;
+    // Any key stops the gesture demonstration, and does nothing else
+    if (demoOn) {
+      e.preventDefault();
+      void demoView?.stop();
+      return;
+    }
     const target = e.target as HTMLElement;
     // A sheet that is sliding away no longer owns the keyboard
     if (
@@ -796,9 +805,17 @@
       </button>
     {/snippet}
     {#snippet right()}
-      <button class="icon-btn" aria-label={t('moreActions')} onclick={() => (menuOpen = true)}>
-        <Icon name="more" size={26} />
-      </button>
+      <!-- While the gesture demonstration plays, Skip stands where More actions is, above the layer that takes every
+           other touch (decision 0290) -->
+      {#if demoOn}
+        <button class="btn-text nav skip-demo" aria-label={t('skipGestureDemo')} onclick={() => void demoView?.stop()}>
+          {t('skip')}
+        </button>
+      {:else}
+        <button class="icon-btn" aria-label={t('moreActions')} onclick={() => (menuOpen = true)}>
+          <Icon name="more" size={26} />
+        </button>
+      {/if}
     {/snippet}
   </TopBar>
 
@@ -828,15 +845,9 @@
         <div class="reading" class:scrolls={readingScrolls} bind:this={readingEl}>
           <div class="reading-inner">
             {#if shownFace === 'question'}
-              <div class="head" use:fitFront={{ active: tipStep === 1, cardId: current.i, fitted: measureReading }}>
+              <div class="head">
                 <ExpressionTitle text={current.t} />
                 <div class="player"><AudioRow cardId={current.i} /></div>
-                <!-- The first tip points up at the card it is about, under its sound (mockup 30) -->
-                {#if tipStep === 1}
-                  <div class="tip-up">
-                    <CoachTip text={t('tipFront')} step={1} total={3} point="up" onskip={skipTips} />
-                  </div>
-                {/if}
               </div>
             {:else}
               <!-- The back leaves the expression to the front (decision 0059); a screen reader still hears it first. -->
@@ -910,40 +921,12 @@
         </div>
         <!-- The same buttons on both faces, as the swipes are the same on both (decision 0059) -->
         <div class="foot">
-          {#if tipStep === 2}
-            <CoachTip
-              text={suggestTap('knew') || suggestTap('missed')
-                ? t('tipBackTap')
-                : t('tipBack', {
-                    knewSide: directionName(exitOf(layout, 'knew')),
-                    missedSide: directionName(exitOf(layout, 'missed'))
-                  })}
-              bold={{ knew: t('knewIt'), missed: t('missedIt') }}
-              step={2}
-              total={3}
-              point="down"
-              onskip={skipTips}
-            />
-          {/if}
-          {#if tipStep === 3}
-            <CoachTip
-              text={suggestTap('known')
-                ? t('tipHeartTap')
-                : t('tipHeart', { heartSide: directionName(exitOf(layout, 'known')) })}
-              bold={{ heart: t('knowItByHeart') }}
-              step={3}
-              total={3}
-              point="down"
-              onskip={skipTips}
-              ondone={endTips}
-            />
-          {/if}
           <!--
             The actions sit where their swipes go (decision 0130): up above, left and right as buttons side by side, down
             below, centred, each with the arrow of its swipe. What a swipe carries is the learner's to choose, so a
             slot shows whichever action its swipe carries.
           -->
-          <div class="pad" class:quiet={tipStep === 1}>
+          <div class="pad">
             <button
               class="slot slot-up whole-words"
               use:fitText={{ min: 0.4, parts: '.swipe-name', text: t(exitLabel(layout, 'up')) }}
@@ -1049,6 +1032,17 @@
     </article>
     <SwipeResult bind:this={resultLayer} />
   </div>
+  {#if demoOn && Demo && cardEl}
+    <Demo
+      bind:this={demoView}
+      card={cardEl}
+      {layout}
+      verticalAllowed={!readingScrolls}
+      turn={() => (cardEl ? turnFace(cardEl) : Promise.resolve())}
+      label={(way: Exit) => cardEl?.querySelector<HTMLElement>(`.label-${way}`) ?? null}
+      onend={endDemo}
+    />
+  {/if}
 </div>
 
 <Sheet open={planOpen} onclose={() => (planOpen = false)} label={t('todaysPlan')}>
@@ -1090,8 +1084,8 @@
 <Sheet open={menuOpen} onclose={() => (menuOpen = false)} label={t('moreActions')} close>
   <ul class="rows menu">
     <li>
-      <button class="row" onclick={showTips}>
-        <Icon name="help" />{t('showTips')}
+      <button class="row" onclick={showGestures}>
+        <Icon name="help" />{t('showGestures')}
       </button>
     </li>
     <li>
@@ -1222,13 +1216,9 @@
   }
   .head {
     flex: none;
-    /* Clears the fade when the front scrolls (the first tip on the smallest phones), as .body does on the back (R91).
-       Not tied to the fade, which comes and goes with the scrolling it would change. While the first tip shows,
-       lib/front-fit.ts sets this room and the room above the expression to make the front fit (R94). */
+    /* Clears the fade when the front scrolls (the smallest phones, large text), as .body does on the back (R91).
+       Not tied to the fade, which comes and goes with the scrolling it would change. */
     padding-bottom: 28px;
-  }
-  .tip-up {
-    margin-top: 26px;
   }
   .player {
     margin-top: 32px;
@@ -1568,7 +1558,9 @@
   .menu .row:disabled {
     color: var(--ink-3);
   }
-  .quiet {
-    opacity: 0.45;
+  /* Above the gesture demonstration's touch catcher (GestureDemo.svelte, z-index 30) */
+  .skip-demo {
+    position: relative;
+    z-index: 32;
   }
 </style>
