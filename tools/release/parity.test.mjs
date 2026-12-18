@@ -154,3 +154,21 @@ describe('staging is as close to production as it can be (decision 0077)', () =>
     expect([...used].sort()).toEqual([...SHARED_SWITCHES, ...OWN_SWITCHES].sort());
   });
 });
+
+it('binds a separate local SQLite namespace per site on first setup and repeat deployments', async () => {
+  const { bindLearnerStore } = await import('./learner-config.mjs');
+  const first = config(production);
+  const second = structuredClone(first);
+  bindLearnerStore(first);
+  bindLearnerStore(first);
+  bindLearnerStore(second);
+  const local = JSON.parse(readFileSync('worker/wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+  expect(first.durable_objects).toEqual(local.durable_objects);
+  expect(first.migrations).toEqual(local.migrations);
+  expect(configGaps(first, second)).toEqual([]);
+  expect(() =>
+    bindLearnerStore({
+      durable_objects: { bindings: [{ name: 'LEARNERS', class_name: 'LearnerStore', script_name: 'other' }] }
+    })
+  ).toThrow();
+});

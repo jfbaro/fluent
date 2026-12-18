@@ -1,3 +1,4 @@
+import { learnerStores } from './support/learner-store.mjs';
 // Progress sync end to end (decisions 0114 and 0115): phones with their own IndexedDB (fake-indexeddb) study, undo,
 // hide, write personal expressions and change settings, and sync through the real Worker endpoint on the real D1
 // schema (support/d1-sqlite.mjs). Requests are lost, doubled, refused and cut off on purpose. However that goes,
@@ -41,7 +42,7 @@ const fsrs = (before, card, grade, at) => review(before, card, grade, at, RETENT
 /** A memory as every phone writes it, whatever order its fields have */
 const wire = (memory) => JSON.stringify(memory ? toWire(memory) : null);
 
-let server;
+let server, shared;
 let env;
 let cookie;
 let databases = 0;
@@ -54,12 +55,17 @@ class Failure extends Error {
 }
 
 beforeEach(async () => {
-  server = migratedDatabase(['ana']);
-  env = { SESSION_PEPPER: 'fixture'.repeat(6), OTP_DELIVERY: 'dev-log', DB: d1(server) };
+  shared = migratedDatabase(['ana']);
+  env = { SESSION_PEPPER: 'fixture'.repeat(6), OTP_DELIVERY: 'dev-log', DB: d1(shared) };
+  env.LEARNERS = learnerStores(env);
+  server = env.LEARNERS.sql('ana');
   cookie = (await openSession(env, 'ana', Date.now(), 'code')).split(';')[0];
 });
 
-afterEach(() => server.close());
+afterEach(() => {
+  env.LEARNERS.close();
+  shared.close();
+});
 
 /** The Worker's answer to a request, as the app's api() sees it: JSON, or a Failure with the status */
 async function post(request) {
@@ -530,8 +536,8 @@ describe('progress sync between phones', () => {
     await a.settle();
     server
       .prepare(
-        `INSERT INTO progress_batches (user_id, seq, id, v, received_at, changes_count, changes)
-         VALUES ('ana', 2, 'a-newer-format-batch', 2, 0, 1, '[{"k":"streak","days":3}]')`
+        `INSERT INTO progress_batches (seq, id, v, received_at, changes_count, changes)
+         VALUES (2, 'a-newer-format-batch', 2, 0, 1, '[{"k":"streak","days":3}]')`
       )
       .run();
     world.time += MINUTE;

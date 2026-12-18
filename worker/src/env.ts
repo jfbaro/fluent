@@ -1,5 +1,6 @@
 export interface Env {
   DB: D1Database;
+  LEARNERS: DurableObjectNamespace;
   OBJECTS: R2Bucket;
   ASSETS: Fetcher;
   /** 'email' sends codes through Resend (decision 0107); 'admin-relay' shows them to admins; 'dev-log' logs them (local only) */

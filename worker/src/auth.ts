@@ -1,3 +1,4 @@
+import { sendToStore } from './store-client.ts';
 import { createLearner, inspectInvitation } from './invitation-access.ts';
 import { visit, type VisitBalance } from './invitation-days.ts';
 import { balance } from './invitations.ts';
@@ -329,14 +330,13 @@ export async function invitationSummary(env: Env, user: User, now: number) {
 }
 export async function signedIn(env: Env, user: User, now: number, method: User['via']): Promise<Response> {
   const cookie = await openSession(env, user.id, now, method);
-  const saved = await env.DB.prepare(`SELECT 1 AS saved FROM progress_batches WHERE user_id = ? LIMIT 1`)
-    .bind(user.id)
-    .first<{ saved: number }>();
+  const saved = await sendToStore(env, user.id, 'saved');
+  if (!saved.ok) throw new HttpError(503, 'PROGRESS_UNAVAILABLE');
   await visit(env, user.id, now);
   const answer: MeResponse = {
     invitations: await invitationSummary(env, user, now),
     user: { id: user.id, email: user.email, role: user.role },
-    savedProgress: saved !== null
+    savedProgress: (await saved.json<{ saved: boolean }>()).saved
   };
   return json(answer, 200, { 'Set-Cookie': cookie });
 }

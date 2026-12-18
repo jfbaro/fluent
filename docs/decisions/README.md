@@ -222,3 +222,4 @@ record that names the one it supersedes.
 | [0232](0232-admin-tables.md) | Keep actions with records and make every column reachable on a phone | Accepted |
 | [0140](0140-data-kept-for-a-set-time-and-cleaned-every-night.md) | Retention and repeatable cleanup | Accepted in part, amended by 0233 |
 | [0233](0233-phone-checkpoints.md) | A phone builds a checkpoint in parts | Accepted |
+| [0234](0234-learner-store.md) | Verify the move to a per-account SQLite store | Accepted |

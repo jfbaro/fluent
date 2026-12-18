@@ -1,3 +1,5 @@
+export { LearnerStore } from './learner-store.ts';
+import { maintainStores, resetCheckAccount } from './store-client.ts';
 import { handleInvitations } from './invitations.ts';
 import { inspectInvitation } from './invitation-access.ts';
 /**
@@ -53,6 +55,8 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
   const method = request.method;
 
   if (path.startsWith('/api/v1/publish/')) {
+    if (path === '/api/v1/publish/reset-check-account' && method === 'POST')
+      return resetCheckAccount(request, env, url);
     if (path === '/api/v1/publish/missing' && method === 'POST') return listMissing(request, env);
     if (path === '/api/v1/publish/commit' && method === 'POST') return commitRelease(request, env);
     if (path === '/api/v1/publish/status' && method === 'GET') return publicationStatus(request, env);
@@ -189,6 +193,6 @@ export default {
   },
 
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(sendDueReminders(env).then(() => undefined));
+    ctx.waitUntil(sendDueReminders(env).then(() => maintainStores(env)));
   }
 } satisfies ExportedHandler<Env>;

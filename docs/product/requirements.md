@@ -332,6 +332,9 @@ Copy key button and QR code
   back on screen, and as the app leaves the screen; a connected phone in use is never more than 5 minutes behind. A
   phone with nothing stored fetches the account's progress before its first card, for at most 15 seconds. Phones
   agree by one rule: an answer is kept once and never changed, and for everything else the most recent change wins.
+  The account restores the last 35 days in full. For earlier days it keeps the answers needed for
+  schedules, Undo, level and Listen, with estimates and deletion markers. Original phones retain
+  their complete local history ([0233](../decisions/0233-phone-checkpoints.md)).
   Account & data also exports a checksummed file and restores it on another phone. When the progress has not reached
   the account for a week and the learner has studied on 14 days since their last backup, All done offers a backup, at
   most once a month ([0089](../decisions/0089-a-backup-reminder-on-all-done.md)). With automatic saving on, signing out tries to send pending changes. Signing out

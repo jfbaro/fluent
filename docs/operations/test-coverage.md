@@ -93,3 +93,7 @@ See [Playwright service worker routing](https://playwright.dev/docs/service-work
 - The new matrix exercises the five tabs offline for each language, width and appearance. This supplements the detailed functional tests. It does not multiply all 462 journeys by every visual combination. Verify VoiceOver, TalkBack, haptics, storage eviction, hardware keyboards and interrupted installs on devices.
 
 Use [decision 0198](../decisions/0198-light-and-full.md) for the two tiers. The next consolidation run must validate these changes together.
+
+Account progress (0234) also starts with an old D1 save and no surviving phone in
+both engines. The isolated SQLite tests stop the copy between pages, interrupt a
+checkpoint transaction, retry from two phones and exercise the 30-day boundary.

@@ -21,13 +21,13 @@
  *   SYNC_CARDS, SYNC_RATINGS, SYNC_WINDOW_MS and SYNC_WAIT_MS change the history and how long each part runs
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { savedProgress } from '../support/saved-progress.ts';
 import { chromium } from '@playwright/test';
 
 import {
   BASE,
   cardAtRest,
   chromiumLaunchOptions,
-  d1,
   PHONE,
   showMeaning,
   signIn,
@@ -445,11 +445,12 @@ try {
   });
 
   // What the account holds now
-  const [kept] = d1(
-    `SELECT COUNT(*) AS batches, COALESCE(SUM(changes_count), 0) AS changes, COALESCE(SUM(LENGTH(changes)), 0) AS bytes
-     FROM progress_batches b JOIN users u ON u.id = b.user_id WHERE u.email = '${email}'`
-  );
-
+  const batches = await savedProgress(page);
+  const kept = {
+    batches: batches.length,
+    changes: batches.reduce((n, b) => n + b.changes.length, 0),
+    bytes: batches.reduce((n, b) => n + Buffer.byteLength(JSON.stringify(b.changes)), 0)
+  };
   // The learner leaves the app: what is still waiting goes out as it hides, so the account holds every answer
   const flushed = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/v1/progress/sync');
   await page.evaluate(() => {
