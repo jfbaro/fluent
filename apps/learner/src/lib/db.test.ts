@@ -37,6 +37,23 @@ describe('account database upgrades', () => {
     ]);
     previous.close();
   });
+
+  it('leaves the old library intact if another tab blocks the upgrade, then upgrades on retry', async () => {
+    const { name, expression, rating } = await legacyLibrary('blocked-library');
+    const otherTab = await req(indexedDB.open(name, 1));
+    try {
+      await expect(UserDb.open('blocked-library')).rejects.toMatchObject({ name: 'BlockedError' });
+    } finally {
+      otherTab.close();
+    }
+    const original = await req(indexedDB.open(name, 1));
+    expect(await req(original.transaction('mine').objectStore('mine').getAll())).toEqual([expression]);
+    original.close();
+    const retried = await UserDb.open('blocked-library');
+    expect(await retried.all('personal')).toEqual([expression]);
+    expect(await retried.allReviews()).toEqual([rating]);
+    retried.close();
+  });
 });
 
 describe('reading the whole history (decision 0114)', () => {
