@@ -3,6 +3,7 @@
   import ExpressionTitle from '../components/ExpressionTitle.svelte';
   import Icon from '../components/Icon.svelte';
   import MiniPlay from '../components/MiniPlay.svelte';
+  import ConfirmSheet from '../components/ConfirmSheet.svelte';
   import Sheet, { SHEET_CLOSE_MS } from '../components/Sheet.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
@@ -216,20 +217,16 @@
   </ul>
 </Sheet>
 
-<Sheet open={deleteOpen} onclose={() => (deleteOpen = false)} label={t('deleteExpression')}>
-  <h2 class="sheet-title">{t('deleteTitle', { term: c?.t ?? '' })}</h2>
-  <p class="sheet-body">
-    {t('deleteBody')}
-    {#if record?.status === 'with_editor'}{t('deleteWithdraws')}{/if}
-  </p>
-  <button class="btn-plain sheet-cancel prominent" onclick={() => (deleteOpen = false)}>{t('cancel')}</button>
-  <button class="btn-plain sheet-cancel danger" disabled={deleting} onclick={remove}>{t('deleteExpression')}</button>
-</Sheet>
+<ConfirmSheet
+  open={deleteOpen}
+  onclose={() => (deleteOpen = false)}
+  title={t('deleteTitle', { term: c?.t ?? '' })}
+  body={record?.status === 'with_editor' ? `${t('deleteBody')} ${t('deleteWithdraws')}` : t('deleteBody')}
+  danger
+  confirm={{ label: t('deleteExpression'), onclick: remove, disabled: deleting }}
+/>
 
 <style>
-  .prominent {
-    font-weight: 600;
-  }
   .back {
     display: inline-flex;
     align-items: center;
