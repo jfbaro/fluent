@@ -7,6 +7,5 @@ export { default as Welcome } from './Welcome.svelte';
 export { default as SignIn } from './SignIn.svelte';
 export { default as SignInEmail } from './SignInEmail.svelte';
 export { default as SignInCode } from './SignInCode.svelte';
-export { default as SignInMailTest } from './SignInMailTest.svelte';
 export { default as SignInGoogle } from './SignInGoogle.svelte';
 export { default as YourWay } from './YourWay.svelte';

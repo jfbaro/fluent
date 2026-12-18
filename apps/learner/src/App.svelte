@@ -267,7 +267,6 @@
   {:else if r.name === 'sign-in' && signedOut}<signedOut.SignIn />
   {:else if r.name === 'sign-in-email' && signedOut}<signedOut.SignInEmail />
   {:else if r.name === 'sign-in-code' && signedOut}<signedOut.SignInCode />
-  {:else if r.name === 'sign-in-mail-test' && signedOut}<signedOut.SignInMailTest />
   {:else if r.name === 'sign-in-google' && signedOut}<signedOut.SignInGoogle />
   {:else if r.name === 'library'}<Library />
   {:else if r.name === 'expression' && r.param}<Expression id={r.param} />

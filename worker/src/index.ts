@@ -82,12 +82,7 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
       signUp: settings.mode,
       humanCheck: humanCheckEnabled(env) ? { siteKey: env.TURNSTILE_SITE_KEY! } : null,
       google: googleEnabled(env) ? { signUp: settings.chosen } : null,
-      adminCodes: await adminCodesAllowed(env),
-      emailsCodes: env.OTP_DELIVERY === 'email',
-      mailTest:
-        env.OTP_DELIVERY === 'email' && env.SENDER_EMAIL && env.GITHUB_PROMOTE_TOKEN
-          ? { sender: env.SENDER_EMAIL }
-          : null
+      adminCodes: await adminCodesAllowed(env)
     };
     return json(options);
   }
