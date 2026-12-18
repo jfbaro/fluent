@@ -4,6 +4,14 @@ import { highlight } from './highlight.ts';
 const match = (example: string, term: string) => highlight(example, term)?.match;
 
 describe('highlight', () => {
+  it('matches alternate forms without inventing words in the example', () => {
+    expect(match('The hiring freeze hamstrung the launch team.', 'hamstring')).toBe('hamstrung');
+    expect(match('They drip-fed the news.', 'drip-feed')).toBe('drip-fed');
+    expect(match('He quit smoking cold turkey.', 'go cold turkey')).toBe('cold turkey');
+    expect(match('I plan to go cold turkey.', 'go cold turkey')).toBe('go cold turkey');
+    expect(match('Nothing here.', 'go cold turkey')).toBeUndefined();
+  });
+
   it('finds exact and inflected expressions', () => {
     expect(match("Let's circle back once we have the numbers.", 'circle back')).toBe('circle back');
     expect(match('We circled back on Friday.', 'circle back')).toBe('circled back');

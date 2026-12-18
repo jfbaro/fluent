@@ -198,12 +198,11 @@ describe('Listen indexes', () => {
 });
 
 describe('catalog coverage', () => {
-  it('emphasizes the expression in its example on every card, but the very few examples that leave it out', () => {
+  it('emphasizes the expression in every published example (R239)', () => {
     const missed = catalogRows()
       .filter((row) => row.example && !highlight(row.example, row.term))
       .map((row) => `${row.term}: ${row.example}`);
-    // 12 of 3,232 on 13 December 2026, each an example without its expression ("go cold turkey": "quit smoking cold turkey")
-    expect(missed.length, missed.join('\n')).toBeLessThanOrEqual(12);
+    expect(missed).toEqual([]);
   });
 
   // Decision 0092: the English on the front of a card is never the phone's voice, on any card or on the welcome.

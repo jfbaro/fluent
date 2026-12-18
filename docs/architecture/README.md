@@ -122,6 +122,19 @@ flowchart LR
 | 10 Storage and GC | `sw/service-worker.ts` (`collectGarbage`) |
 | 11 Recovery, privacy | stable `/sw.js`, `apps/learner/src/lib/backup.ts`, decision 0002 |
 
+## AS-IS example emphasis (0223)
+
+```mermaid
+flowchart LR
+  Catalog[English example] --> Match[Deferred expression matcher]
+  Match -->|No direct match| Alternate[Alternate catalog wording]
+  Match --> Answer[Original text with emphasis]
+  Alternate --> Answer
+  Answer --> Study
+  Answer --> Listen
+  Answer --> Library
+```
+
 ## Learner study engine
 
 - `lib/scheduler.ts`: FSRS-6 with 90% retention, 365-day maximum, one learning and one relearning step of 10
