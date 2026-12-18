@@ -1,5 +1,10 @@
 # System diagrams
 
+Checked against the Worker, migrations 0001 to 0013 and the phone on
+18 December 2026. AS-IS describes the code on main. Release status is
+separate. Dashed lines in TARGET show work still to build. See
+[0156](../decisions/0156-architecture-diagrams-stay-current.md).
+
 ## AS-IS
 
 ```mermaid
@@ -10,7 +15,7 @@ flowchart LR
   Learner -->|Account sync, invitations and usage| Worker
   Learner -->|After a complete save| Checkpoint[Format 2 checkpoint builder and reader]
   Checkpoint -->|Confirmed positions| Worker
-  Worker -->|Signed account id and token fingerprint| Store
+  Worker -->|Verified account route and token fingerprint| Store
   Worker -->|Old cookie only| Legacy[D1 session lookup] -->|Recheck and import| Store
   Store -->|Check or revoke immediately| Sessions[Sessions and expiry alarm]
   Store -->|Account status, role and hourly visit| D1
@@ -18,7 +23,12 @@ flowchart LR
   Store -->|Verify checkpoint in one transaction| Fold[Replace covered batches older than 35 days]
   D1 -->|Copy then retain for 30 days| Store
   Cron[Reminder cron] -->|Migrate dormant accounts and purge removed stores| Worker
-  Worker --> D1[(D1)]
+  Worker --> D1[(Accounts, codes, visits, usage, invitations, releases and audit in D1)]
+  Worker --> Turnstile[Human check]
+  Worker --> Push[Study reminder services]
+  KoFi[Ko-fi] -->|Webhook| Worker
+  Worker <-->|Publish through staging| Actions[GitHub Actions]
+  D1 -->|Deleted account| Purge[Retry object deletion] --> Store
   Cron -->|After reminders from 06:00 UTC| Cleanup[Leased D1 cleanup]
   Cleanup -->|Save totals and return dates before deletion| Totals[(13 months of daily totals)]
   Cleanup -->|Remove attempts after three months| Attempts
@@ -42,16 +52,132 @@ flowchart LR
   Health --> Tables[Comparison tables scroll inside panels]
   Usage --> Tables
   Usage --> Chart[Daily chart with selected day below]
+  Health -->|Latest run and delays over 48 hours| Status[Cleanup details]
 ```
 
 An attempt says someone tapped the link. It cannot tell us whether GitHub received a report.
 See [0150](../decisions/0150-issue-attempts.md) and [invitations](invitations.md).
 
+
+## AS-IS sign-in and revocation
+
+```mermaid
+sequenceDiagram
+  participant P as Phone
+  participant W as Worker
+  participant D as D1
+  participant S as LearnerStore
+  P->>W: Request an email code or continue with Google
+  W->>D: Check admission, limits and proof of address
+  W->>S: Issue a session for this account
+  S->>D: Activate only an eligible account
+  S->>S: Keep the token fingerprint and schedule expiry
+  W-->>P: Signed account id and random token
+  opt Older token-only cookie
+    P->>W: Existing cookie
+    W->>D: Look up account by live fingerprint
+    W->>S: Recheck and adopt the legacy session
+    W-->>P: Include the account route at hourly renewal
+  end
+  opt Block or sign out everywhere
+    W->>S: Revoke all sessions for the account
+    S->>D: Revoke legacy sessions and apply any block
+    S-->>W: Confirm revocation
+  end
+```
+
+Hourly activity and admin role checks still reach D1. The store serialises
+sign-in and blocking. A failed block can require a fresh sign-in. A completed
+block leaves no session alive. The learner keeps the offline copy.
+
+## AS-IS progress and recovery
+
+```mermaid
+sequenceDiagram
+  participant P as Phone and IndexedDB
+  participant W as Worker
+  participant S as LearnerStore
+  participant D as D1
+  Note over P: The first card never waits for a save
+  P->>W: Sync cursor and new batches
+  W->>S: Verified account route and token fingerprint
+  S->>S: Check live session
+  opt First move for this account
+    S->>D: Freeze sequence and read pages in order
+    S->>S: Verify each row and wait for durable storage
+    S->>D: Start the 30-day rollback window
+  end
+  S->>S: Recheck session and save changes once
+  alt Cursor below the checkpoint
+    S-->>P: Checkpoint pages, then later batches
+  else Current cursor
+    S-->>P: New changes and cursor
+  end
+  opt Caught up and old batches available
+    S-->>P: Confirmed source range and previous entries
+    P->>P: Select retained positions
+    P->>W: Same sync route with checkpoint
+    W->>S: Check session and proposal
+    S->>S: Commit the new head and covered deletes atomically
+  end
+```
+
+An interrupted move resumes without exposing an empty or partial account.
+A real cursor mismatch still allows recovery. A rollback keeps the store,
+the newer saves and the session reader. See [scale](../operations/scale.md)
+sections 9.7a, 12 and 15.
+
 ## TARGET
 
 ```mermaid
 flowchart LR
-  Health[Admin Health] -.-> Alerts[Owner notifications]
+  Worker[Worker] -.-> Mail[Paced email delivery]
+  Mail -.-> Queue[Encrypted queue]
+  Queue -.-> Batch[Resend batches]
+  Worker -.-> Mode[High load mode]
+  Mode -.-> Admission[New sign-up pacing]
+  Worker -.-> Cache[Workers Cache and clip pass]
+  Worker -.-> Engine[Analytics Engine]
+  Worker -.-> Reports[Optional report details]
+  Cron[Reminder cron] -.-> Notify[Owner notifications]
+  Notify -.-> Push[Owner Web Push]
+  Notify -.-> Telegram[Telegram bot]
+  Watcher[Outside watcher] -.-> Telegram
+  classDef planned stroke-dasharray: 6 4
+  class Mail,Queue,Batch,Mode,Admission,Cache,Engine,Reports,Notify,Push,Telegram,Watcher planned
 ```
 
-Dashed lines show proposals. No notification leaves Health today.
+| Planned change | Source and status |
+| --- | --- |
+| Paced mail and a queue, with codes valid for ten minutes after sending | [0154](../decisions/0154-a-spike-never-slows-a-normal-day.md) sets the rule. Delivery design proposed in section 14.2. |
+| High load mode and sign-up pacing | Proposed under 0154, sections 14.3 and 14.4. |
+| Workers Cache and a distinct clip pass | Proposed in section 14.5. Current signed sessions are checked in the account store. |
+| More detailed issue reports | Proposed in section 11. Only the tap is recorded today under [0150](../decisions/0150-issue-attempts.md). |
+| Owner Web Push, Telegram and an outside watcher | [0155](../decisions/0155-alerts-reach-the-owner-off-email.md) selects the channels. Delivery is pending. |
+| Analytics Engine for usage totals | Proposed Step B in section 15. Daily totals are in D1 today. |
+
+### Proposed email delivery
+
+```mermaid
+sequenceDiagram
+  participant W as Worker
+  participant M as Mail module
+  participant Q as Queue
+  participant R as Resend
+  W->>M: Accepted email request
+  alt Slot available and queue empty
+    M->>R: Send immediately
+  else Busy
+    M->>Q: Enqueue encrypted message
+    Q->>M: Deliver up to 100 eligible requests
+    M->>R: Send batch
+  end
+  Note over W,R: Start the code window at delivery
+```
+
+## Keeping the diagrams current
+
+Update both views when a store, binding, service, queue, cron job or outside
+party changes, or when a request reads or writes a different store. Move
+completed pieces into AS-IS in the same pull request. Record any new direction
+in TARGET with the decision that sets it. See [rule 58](../commandments.md#4-structure).

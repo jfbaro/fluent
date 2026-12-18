@@ -12,7 +12,7 @@ GitHub issue and a branch; when a choice inside it changes direction, it gets a 
 | 1a | Cost guard before Workers Paid | A US$ 10 Workers spending limit and an R2 meter in the Worker that stops audio before the free allowance ends ([0019](decisions/0019-cost-ceiling.md)) |
 | 2 | Recorded audio | Record English, Portuguese and Spanish with the chosen voice, check, master, `npm run deploy`; French from 1 January 2027; later, a similar female voice as a learner's choice ([0046](decisions/0046-recorded-voice.md)) |
 | 3 | Privacy notice and account deletion | What is kept and for how long (item 4), deletion from Settings, LGPD wording in four languages |
-| 4 | Nightly data cleanup | Sessions 30 days after they end, rate-limit counters 3 days, unused codes 1 day, sign-in activity 90 days, usage statistics 13 months, declined suggestions 1 year, admin log 2 years; payments kept |
+| 4 | Remaining data cleanup | Declined suggestions after one year and the admin log after two years remain open. Keep payments. Usage, issue attempts, expired sessions and sign-in records are covered by 0236. |
 | 5 | Alerts and a daily summary | [0017](decisions/0017-metrics-and-alerts.md) step 1 |
 | 6 | Install prompt, per platform | Done: [0024](decisions/0024-home-screen-and-reminders.md) |
 | 7 | Real-phone pass | iPhone and Android, VoiceOver and TalkBack, before each public release ([0010](decisions/0010-parked-items.md)) |
@@ -23,6 +23,11 @@ GitHub issue and a branch; when a choice inside it changes direction, it gets a 
 | --- | --- | --- |
 | 8 | Reminders by Web Push | Done: [0024](decisions/0024-home-screen-and-reminders.md) |
 | 9 | Server metrics and release health | Release health done: Admin › Health ([0116](decisions/0116-faults-reach-admin-health.md)). Server metrics per route and capacity are next ([0017](decisions/0017-metrics-and-alerts.md) steps 2 and 4) |
+| 9a | Optional issue details | Compare the proposal in [scale](operations/scale.md) section 11 with the existing tap record (0150). Protect cards, notes and personal text. |
+| 9b | Owner alerts | Web Push and Telegram, with an outside check ([0155](decisions/0155-alerts-reach-the-owner-off-email.md)). |
+| 9c | Traffic spikes | Admission pacing, mail queue, High load mode, cache and clip pass ([0154](decisions/0154-a-spike-never-slows-a-normal-day.md)). Test on staging. |
+| 9d | Progress and sessions | Implemented by 0233 to 0235. Keep the verified D1 source for 30 days from each transfer. |
+| 9e | Step B | Measure before moving daily usage totals to Analytics Engine. See [scale](operations/scale.md) section 15. |
 | 10 | Visual regression tests | Each screen compared in CI with an approved image, Day and Night |
 | 11 | Type-aware linting | ESLint with typescript-eslint, starting with unawaited promises |
 | 12 | Admin passkey | Face ID or Touch ID for the admin, email code as backup, admin sessions of 7 days |
