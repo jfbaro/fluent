@@ -286,6 +286,7 @@ sequenceDiagram
     M->>Q: Start ten minutes and clear ciphertext
   else Temporary failure or quota
     M->>Q: Back off or delay for quota
+    Note over M,Q: The same messages go again together under the same key (R273)
     Note over M,Q: Retire failed envelopes after one hour
   end
 ```

@@ -34,14 +34,14 @@ interface State {
 
 function permit(env: Env, lease: string, now: number, direct: boolean) {
   // D1 serialises this reservation. Only the consumer may pass somebody who is ready to go. A retry that is not due
-  // yet waits for its own time and holds nobody back (0262).
+  // yet waits for its own time and holds nobody back (0262). Mail in flight is due only after its lease ends.
   return env.DB.prepare(
     `UPDATE mail_permits SET ready_at=?1+?2,holder=?3
     WHERE slot=(SELECT slot FROM mail_permits WHERE slot<=?4 AND ready_at<=?1 ORDER BY ready_at LIMIT 1)
     AND (SELECT quota_until FROM mail_state WHERE id=1)<=?1
     AND (?5=1 OR EXISTS (SELECT 1 FROM mail_queue WHERE due_at<=?1))
     AND (?5=0 OR (EXISTS (SELECT 1 FROM mail_queue WHERE id=?3)
-      AND NOT EXISTS (SELECT 1 FROM mail_queue WHERE lease IS NULL AND due_at<=?1 AND id!=?3)))
+      AND NOT EXISTS (SELECT 1 FROM mail_queue WHERE due_at<=?1 AND id!=?3)))
     RETURNING slot`
   ).bind(now, LEASE, lease, env.MAIL_SLOTS === 7 ? 7 : 1, direct ? 1 : 0);
 }
@@ -139,7 +139,8 @@ async function dispatch(
   const db = env.DB;
   let sent = false,
     plain = false,
-    quota = false;
+    quota = false,
+    refused = false;
   const attempts = Math.max(...jobs.map((j) => j.attempts));
   try {
     const emails =
@@ -162,6 +163,8 @@ async function dispatch(
       console.error('Mail attempt failed', result.status, reason);
       plain = result.status === 422;
       quota = reason === 'monthly_quota_exceeded' || reason === 'daily_quota_exceeded';
+      // Resend sent nothing. A server error, or a key still being handled, leaves that unknown.
+      refused = result.status < 500 && reason !== 'concurrent_idempotent_requests';
     }
   } catch (error) {
     // A lost reply goes back through the same pace. The log names the kind of failure, never a message or a payload.
@@ -199,11 +202,16 @@ async function dispatch(
   } else {
     statements.push(event(quota ? 'email.quotaReached' : 'email.failed', 1));
     if (quota) statements.push(db.prepare('UPDATE mail_state SET quota_until=? WHERE id=1').bind(quotaUntil));
+    // Mail that may have reached Resend keeps its lease: it goes again together, under the same key, so Resend never
+    // sends it twice (R273), and its codes already work (R274). Mail Resend refused is free to go in any batch.
     else
       statements.push(
         db
-          .prepare(`UPDATE mail_queue SET lease=NULL,attempts=attempts+1,due_at=?,plain=max(plain,?) WHERE lease=?`)
-          .bind(now + delay, Number(plain), lease)
+          .prepare(
+            `UPDATE mail_queue SET lease=CASE WHEN ?2 THEN NULL ELSE lease END,attempts=attempts+1,due_at=?1,
+           plain=max(plain,?3) WHERE lease=?4`
+          )
+          .bind(now + delay, Number(refused), Number(plain), lease)
       );
   }
   if (sent || quota) statements.push(db.prepare('DELETE FROM mail_queue WHERE lease=?').bind(lease));
@@ -264,16 +272,23 @@ export async function drainMail(env: Env) {
       const [, , rows] = await db.batch<Job>([
         db
           .prepare(
-            `DELETE FROM mail_queue WHERE id IN (SELECT id FROM mail_queue WHERE due_at<=? AND address_mac IS NOT NULL
-         AND NOT ${codeMail.wanted} LIMIT 100)`
+            // Mail nobody wants goes, unless it went out with mail somebody still wants: that goes again whole
+            `DELETE FROM mail_queue WHERE id IN (SELECT id FROM mail_queue m WHERE due_at<=? AND address_mac IS NOT NULL
+         AND NOT ${codeMail.wanted('m')} AND NOT EXISTS (SELECT 1 FROM mail_queue o WHERE o.lease=m.lease
+         AND o.id!=m.id AND (o.address_mac IS NULL OR ${codeMail.wanted('o')})) LIMIT 100)`
           )
           .bind(at),
         permit(env, lease, at, false),
+        // The first mail due decides: new mail goes in a batch of up to 100, and mail that went out before goes
+        // again exactly as it went, so its key and payload stay the same (R273).
         db
           .prepare(
-            `UPDATE mail_queue SET lease=?1,due_at=?2 WHERE id IN (
-         SELECT id FROM mail_queue WHERE due_at<=?3 AND created_at>?4 AND (address_mac IS NULL OR ${codeMail.wanted})
-         ORDER BY due_at,created_at LIMIT CASE WHEN EXISTS (
+            `WITH ready AS (SELECT id,lease,due_at,created_at FROM mail_queue
+           WHERE due_at<=?3 AND created_at>?4 AND (address_mac IS NULL OR lease IS NOT NULL OR ${codeMail.wanted()})),
+         first AS (SELECT lease FROM ready ORDER BY due_at,created_at LIMIT 1)
+         UPDATE mail_queue SET lease=?1,due_at=?2 WHERE id IN (
+         SELECT id FROM ready WHERE lease IS (SELECT lease FROM first)
+         ORDER BY due_at,created_at LIMIT CASE WHEN (SELECT lease FROM first) IS NULL AND EXISTS (
          SELECT 1 FROM mail_queue WHERE due_at<=?3 AND plain=1) THEN 1 ELSE ?5 END)
          AND EXISTS (SELECT 1 FROM mail_permits WHERE holder=?1)
          AND EXISTS (SELECT 1 FROM mail_state WHERE consumer=?6)

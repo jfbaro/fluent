@@ -29,10 +29,17 @@ export function keepPrevious(env: Env, emailMac: string, now: number, reservatio
   ).bind(now, emailMac, reservation);
 }
 
+/**
+ * A pending code whose email is with Resend, or may be: mail in the queue keeps a lease only while it is being sent
+ * or when nobody knows whether Resend took it (0262, R274). The person may hold that code before Resend's answer.
+ */
+export const MAY_HAVE_ARRIVED = `(expires_at=-1 AND id IN (SELECT id FROM mail_queue WHERE lease IS NOT NULL))`;
+
 /** Only IDs and fingerprints participate in the checks. A successful sign-in closes outstanding requests. */
 export const codeMail = {
-  wanted: `EXISTS (SELECT 1 FROM otp_challenges c LEFT JOIN users u ON u.id=c.user_id WHERE c.id=mail_queue.id
-     AND c.consumed_at IS NULL AND c.expires_at=-1 AND (c.user_id IS NULL OR u.status!='blocked'))`,
+  /** Mail in `queue` (the table or its alias) whose code can still be used by someone who may sign in */
+  wanted: (queue = 'mail_queue') => `EXISTS (SELECT 1 FROM otp_challenges c LEFT JOIN users u ON u.id=c.user_id
+     WHERE c.id=${queue}.id AND c.consumed_at IS NULL AND c.expires_at=-1 AND (c.user_id IS NULL OR u.status!='blocked'))`,
   sent(env: Env, lease: string, now: number) {
     return env.DB.prepare(
       `UPDATE otp_challenges SET expires_at=? WHERE consumed_at IS NULL AND expires_at=-1

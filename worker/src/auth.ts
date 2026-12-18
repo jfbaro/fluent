@@ -20,7 +20,7 @@ import { utcDay } from '@fluent/shared/time';
 import { codeDelivery, emailLanguage, signInEmail } from './emails.ts';
 import { HttpError, json, readJson, str } from './http.ts';
 import { deliver, pendingCode } from './mail.ts';
-import { challenge, keepPrevious } from './code-mail.ts';
+import { CODE_TTL_MS, MAY_HAVE_ARRIVED, challenge, keepPrevious } from './code-mail.ts';
 import {
   DAY,
   browserAllows,
@@ -278,10 +278,11 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
     if (exceeded) throw new HttpError(429, 'RATE_LIMITED', 'Too many attempts. Try again later.', exceeded.retryAfter);
   }
   const emailMac = await hmac(env.OTP_PEPPER, email);
-  // Spend an attempt on both before checking either, including concurrent guesses.
+  // Spend an attempt on both before checking either, including concurrent guesses. A code whose email may be in the
+  // inbox already counts, even before Resend's answer is known (R274).
   const guesses = await env.DB.prepare(
-    `UPDATE otp_challenges SET attempts=attempts+1 WHERE email_mac=?
-    AND consumed_at IS NULL AND expires_at>=? AND attempts<? RETURNING id,code_mac,invitation_id`
+    `UPDATE otp_challenges SET attempts=attempts+1 WHERE email_mac=?1
+    AND consumed_at IS NULL AND (expires_at>=?2 OR ${MAY_HAVE_ARRIVED}) AND attempts<?3 RETURNING id,code_mac,invitation_id`
   )
     .bind(emailMac, now, MAX_ATTEMPTS)
     .all<{ id: string; code_mac: string; invitation_id: string | null }>();
@@ -299,11 +300,13 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
     throw new HttpError(401, 'INVALID_CODE', 'That code is not right. Check it and try again.');
   }
   // A code signs in once: only the request that consumes it creates a session.
+  // A code used before Resend answered starts its ten minutes now, in case a paced sign-up hands it back.
   const consumed = await env.DB.prepare(
-    `UPDATE otp_challenges SET consumed_at = ?1, relay_code = NULL WHERE email_mac=?3 AND consumed_at IS NULL
-     AND ?2 IN (SELECT id FROM otp_challenges WHERE id=?2 AND consumed_at IS NULL AND expires_at>=?1)`
+    `UPDATE otp_challenges SET consumed_at = ?1, relay_code = NULL,
+     expires_at = CASE WHEN id=?2 AND expires_at=-1 THEN ?1+?4 ELSE expires_at END WHERE email_mac=?3 AND consumed_at IS NULL
+     AND ?2 IN (SELECT id FROM otp_challenges WHERE id=?2 AND consumed_at IS NULL AND (expires_at>=?1 OR ${MAY_HAVE_ARRIVED}))`
   )
-    .bind(now, row.id, emailMac)
+    .bind(now, row.id, emailMac, CODE_TTL_MS)
     .run();
   if (!consumed.meta.changes) throw new HttpError(401, 'CODE_EXPIRED', 'This code has expired. Request a new one.');
 
