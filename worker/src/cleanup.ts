@@ -91,7 +91,7 @@ export async function cleanup(env: Env, now = Date.now()) {
       'otp_challenges',
       db
         .prepare(
-          'DELETE FROM otp_challenges WHERE rowid IN (SELECT rowid FROM otp_challenges WHERE expires_at<? LIMIT 500)'
+          'DELETE FROM otp_challenges WHERE rowid IN (SELECT rowid FROM otp_challenges WHERE expires_at<?1 AND (expires_at>=0 OR created_at<?1) LIMIT 500)'
         )
         .bind(now - DAY_MS)
     );

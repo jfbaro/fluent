@@ -492,3 +492,18 @@ scripts uncached. Restore the previous setting on both sites if needed.
 Verify audio signed in and signed out on staging. A full recording uses the
 named Cache API store only after access is checked. A remote block ends API
 access immediately and new clip access within five minutes (0239).
+
+## Mail admission (0240)
+
+Migrate 0015 before switching code. Setup and deploy configure a separate
+D1 queue and a one-minute rescue tick on each site. Verify seven production
+permits and one staging permit, including retries. Use a separate test team
+for the standalone operator preflight. Keep the OTP secret on each site
+until all pending envelopes have cleared. Changing it makes them unreadable.
+A rollback must keep the consumer until drained. Do not export queue bodies.
+
+Test with synthetic recipients on staging. Check that pending codes are
+unusable, a repeated request keeps its place, retries share the pace and
+the ten minutes start at acceptance. A quota refusal pauses delivery until
+the next hourly probe or midnight UTC, whichever comes first. Review write
+limits and the cost of storing pending mail before increasing any cap.

@@ -805,7 +805,12 @@ estimate, not a published number).
 
 ### 14.2 Emails: a steady 8 a second, with a queue that never turns anyone away
 
-**Today** a Send code request writes the code, calls Resend inside the request (6 s at most, one retry 1.1 s later)
+Implemented in [0240](../decisions/0240-paced-mail.md). The original estimate
+below assumed bucket boundaries, immediate retries and a separate queue.
+The running design shares eight permits across sites, also charges retries
+and holds each permit through the reply. The figures below are upper bounds.
+
+**Before 0240** a Send code request writes the code, calls Resend inside the request (6 s at most, one retry 1.1 s later)
 and answers. On a spike, a busy second gets a 429 from Resend, the one retry can get another, and the person sees "We
 cannot send codes right now" (503). That error is the failure the owner wants to avoid.
 

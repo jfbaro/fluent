@@ -1,6 +1,6 @@
 # System diagrams
 
-Checked against the Worker, migrations 0001 to 0014 and the phone on
+Checked against the Worker, migrations 0001 to 0015 and the phone on
 18 December 2026. AS-IS describes the code on main. Release status is
 separate. Dashed lines in TARGET show work still to build. See
 [0156](../decisions/0156-architecture-diagrams-stay-current.md).
@@ -52,7 +52,12 @@ flowchart LR
   Clips -->|Miss, HEAD or range| R2
   Worker --> R2[(Immutable objects)]
   Worker --> Google[Google sign-in]
-  Worker --> Resend[Email codes]
+  Worker --> Mail[Mail module]
+  Mail --> Queue[(D1 encrypted mail and permits)]
+  Minute[Minute recovery tick] --> Consumer[Leased consumer]
+  Queue --> Consumer
+  Consumer -->|Up to 100| Resend
+  Mail -->|Free permit| Resend[Resend]
   Learner -->|Report an issue| Form[Public GitHub form]
   Learner -->|One retry key per tap| Pending[(Local queue)]
   Pending -->|Anonymous if sharing is off| Worker[Cloudflare Worker]
@@ -175,14 +180,32 @@ sequenceDiagram
   end
 ```
 
+## AS-IS email delivery (0240)
+
+```mermaid
+sequenceDiagram
+  participant W as Worker
+  participant M as Mail module
+  participant Q as Encrypted D1 queue
+  participant R as Resend
+  W->>M: Accepted email request
+  M->>Q: Write with code and try to reserve a permit
+  alt Slot available and queue empty
+    M->>R: Send immediately
+  else Busy
+    M-->>W: Expected wait in seconds
+    Q->>M: Deliver up to 100 eligible requests
+    M->>R: Send batch
+  end
+  R-->>M: Accepted
+  M->>Q: Start ten minutes and clear ciphertext
+```
+
 ## TARGET
 
 ```mermaid
 flowchart LR
-  Worker[Worker] -.-> Mail[Paced email delivery]
-  Mail -.-> Queue[Encrypted queue]
-  Queue -.-> Batch[Resend batches]
-  Worker -.-> Mode[High load mode]
+  Worker[Worker] -.-> Mode[High load mode]
   Mode -.-> Admission[New sign-up pacing]
   Worker -.-> Reports[Optional report details]
   Cron[Reminder cron] -.-> Notify[Owner notifications]
@@ -190,34 +213,14 @@ flowchart LR
   Notify -.-> Telegram[Telegram bot]
   Watcher[Outside watcher] -.-> Telegram
   classDef planned stroke-dasharray: 6 4
-  class Mail,Queue,Batch,Mode,Admission,Reports,Notify,Push,Telegram,Watcher planned
+  class Mode,Admission,Reports,Notify,Push,Telegram,Watcher planned
 ```
 
 | Planned change | Source and status |
 | --- | --- |
-| Paced mail and a queue, with codes valid for ten minutes after sending | [0154](../decisions/0154-a-spike-never-slows-a-normal-day.md) sets the rule. Delivery design proposed in section 14.2. |
 | High load mode and sign-up pacing | Proposed under 0154, sections 14.3 and 14.4. |
 | More detailed issue reports | Proposed in section 11. Only the tap is recorded today under [0150](../decisions/0150-issue-attempts.md). |
 | Owner Web Push, Telegram and an outside watcher | [0155](../decisions/0155-alerts-reach-the-owner-off-email.md) selects the channels. Delivery is pending. |
-
-### Proposed email delivery
-
-```mermaid
-sequenceDiagram
-  participant W as Worker
-  participant M as Mail module
-  participant Q as Queue
-  participant R as Resend
-  W->>M: Accepted email request
-  alt Slot available and queue empty
-    M->>R: Send immediately
-  else Busy
-    M->>Q: Enqueue encrypted message
-    Q->>M: Deliver up to 100 eligible requests
-    M->>R: Send batch
-  end
-  Note over W,R: Start the code window at delivery
-```
 
 ## Keeping the diagrams current
 

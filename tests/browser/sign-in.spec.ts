@@ -125,7 +125,7 @@ test.describe('open sign-up', () => {
     await expect(page.getByRole('alert')).toHaveText('This code has expired. Request a new one.');
   });
 
-  test('Resend waits a minute, then sends a new code that replaces the old one', async ({ page }) => {
+  test('Resend waits a minute and either of the last two codes works once', async ({ page }) => {
     await page.clock.install();
     const email = uniqueEmail('resend');
     await openSignIn(page);
@@ -142,9 +142,9 @@ test.describe('open sign-up', () => {
     await expect(page.locator('.toast')).toContainText('A new code is on its way.');
     const second = await nextCode(email, seen + 1);
     const call = apiCaller(page);
-    if (second !== first) expect((await call('POST', '/api/v1/auth/verify', { email, code: first })).status).toBe(401);
-    await page.locator('.hidden-input').fill(second);
+    await page.locator('.hidden-input').fill(first);
     await toFirstCard(page);
+    expect((await call('POST', '/api/v1/auth/verify', { email, code: second })).status).toBe(401);
   });
 });
 

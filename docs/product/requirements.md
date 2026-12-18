@@ -53,6 +53,9 @@ This document says what Fluent does today and the bar it must meet. Choices made
 
 ## Sign-in
 
+A queued email keeps its place. The last two codes work for ten minutes from sending.
+Five guesses per code. A successful verification closes both (0240).
+
 The code screen stays in Fluent for every provider. Switch to your mail app to read the code ([0221](../decisions/0221-code-screen.md)).
 
 Sign in leads with Continue with Google; a code is the text button under it, named after where the code comes from
