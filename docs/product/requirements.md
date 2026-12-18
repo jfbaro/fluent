@@ -12,12 +12,12 @@ This document says what Fluent does today and the bar it must meet. Choices made
 
 - **Learners**: adults who speak English well but not as their first language, usually executives and
   professionals in senior roles who use English at work ([0120](../decisions/0120-who-fluent-is-for.md)); mostly
-  Portuguese, Spanish or French speakers, on an iPhone or Android phone. Anyone can
-  sign up by confirming a code sent to their email ([0014](../decisions/0014-open-sign-up-and-abuse-protection.md)).
+  Portuguese, Spanish or French speakers, on an iPhone or Android phone. New accounts follow the site's sign-up setting
+  (Open, By invitation or Paused). An existing active member can still sign in.
   The learner app is phone-only and installs to the home screen.
 - **Administrators**: control sign-up, block or invite people, relay sign-in codes, review shared expressions,
-  publish and roll back releases, and read usage statistics, from `/admin` on a phone or a computer.
-- **One address**: learner at `/`, admin at `/admin`, API at `/api/v1`, all on one Cloudflare Worker
+  inspect releases, roll back a release and read usage statistics, from `/admin` on a phone or a computer.
+- **One Worker per site.** Learner at `/`, Admin at `/admin` and API at `/api/v1` share the same origin
   ([0001](../decisions/0001-one-worker-at-one-address.md)).
 
 ## Terms
@@ -30,13 +30,13 @@ This document says what Fluent does today and the bar it must meet. Choices made
 | Hide | Removes a card from study without a rating; reversible in Library |
 | Daily plan | The cards set for today: due cards first, then new ones |
 | Swipe layout | Which of Missed it, Knew it, Mastered and Hide card each of the four swipes gives, on both faces |
-| Release | One published version of the app and its content, named by a generation number |
+| Release | An immutable app and content snapshot identified by `releaseId`. A generation orders changes to the active release, including rollbacks |
 | Usage statistics | Daily counts, timings and error counts a phone uploads about once a day |
 
 ## First open ([0079](../decisions/0079-a-welcome-your-way-and-a-guided-first-card.md))
 
 - **Welcome.** Someone with no account on this phone opens on a welcome: what Fluent does, in one title and one
-  line, with a card to try (tap to see its meaning and back; its play button says it with the phone's English voice)
+  line, with a card to try (tap to see its meaning and back; its play button plays a bundled English recording, 0092)
   and Get started. In a browser tab on an iPhone it recommends Add to Home Screen first, with Continue in Safari (or
   Continue in the browser) as the second, quieter choice; that one first says in a sheet that the browser can't
   send reminders and keeps its progress apart from the Home Screen app, with Add to Home Screen and Continue anyway
@@ -53,29 +53,34 @@ This document says what Fluent does today and the bar it must meet. Choices made
 
 ## Sign-in
 
-A queued email keeps its place. The last two codes work for ten minutes from sending.
-Five guesses per code. A successful verification closes both (0240).
+An [invitation](invitations.md) can start the join flow from a link, QR code or twelve digits.
+The fragment stays out of the initial HTTP request. The app sends the code for validation and
+explains who will see the joining address. A seat is taken only when a new account is created.
+An existing member signs in without taking one. The invitation includes no learning history.
 
-The code screen stays in Fluent for every provider. Switch to your mail app to read the code ([0221](../decisions/0221-code-screen.md)).
-
-Sign in leads with Continue with Google; a code is the text button under it, named after where the code comes from
-([0076](../decisions/0076-sign-in-says-where-the-code-comes-from.md)). Where an administrator relays codes, they are
-by invitation only: the screens say the person who invited you gives the code, and send everyone else back to Google.
-Email, then a six-digit code ([0008](../decisions/0008-sign-in-code-delivery.md)), sent in the language the sign-in screen shows, through Resend once a
-domain is verified there ([0107](../decisions/0107-resend-emails-sign-in-codes.md)), as a verification code that Gmail's Copy code and
-Apple Mail's AutoFill can find ([0121](../decisions/0121-sign-in-emails-for-mail-apps-that-find-codes.md)). A code pasted, or filled in at once from Mail or a keyboard's
-suggestion, signs in as copied, with its space or dash, or in a line of the email. Both fields take a tap anywhere
-inside. While typing, the whole field stays above the keyboard toolbar ([0210](../decisions/0210-sign-in-keyboard.md)).
-All six digits stay visible at large text sizes. If the connection fails during verification, the learner
-can retry without retyping ([0153](../decisions/0153-email-and-code.md)). A new address becomes an account
-when its code is confirmed. An invisible human check runs on the email screens; Resend waits a minute; one browser can ask codes for two addresses,
-then waits 15 minutes before a third (resends never count); limits per address and per network, and a daily cap on codes to new addresses, keep one person or
-script from flooding inboxes or the email quota ([0014](../decisions/0014-open-sign-up-and-abuse-protection.md)). Continue with Google
-signs in to the account with the same address, or creates one when sign-up is open; it needs no email
-([0022](../decisions/0022-sign-in-with-google.md)). A session lasts 180 days after its last use, and the server renews it on hourly use and the app checks once a day, so learners rarely see these
-screens. When a session has ended, study goes on and All done offers Sign in again, so new releases come again
-([0106](../decisions/0106-no-phone-stays-behind-in-silence.md)).
-Blocking an account ends its sessions and takes precedence over a sign-in already under way.
+- Where configured, Continue with Google leads. A verified address opens the same account
+  as email sign-in. Both routes check admission when creating an account. In relay mode a
+  code goes only to an existing address through an administrator. The wire value `invite`
+  means relay. The separate choice `invitations` requires a member or Admin invitation for
+  a new account. Google follows the site's chosen setting (0212).
+- Email sign-in uses a six-digit code. Fluent stays on the code screen while the learner
+  checks mail (0221). Paste a whole line or use AutoFill. Keep all digits visible at large
+  text sizes and the field above the keyboard. A connection failure allows another attempt
+  without retyping (0153, 0210).
+- The configured human check, per-browser, address and network limits, and a daily cap on
+  codes for new addresses protect delivery. A failed check refuses the request. If the check
+  service is unavailable, existing accounts can still request codes. An optional pace limits
+  new accounts separately (0243).
+- Resend delivers the message in the sign-in language. Another request is normally available
+  in one minute, or two during High load. A queued request keeps its place. A pending code
+  cannot sign in. Its ten minutes start when Resend accepts the message, immediately for
+  relay and local codes. Each guess spends one of five attempts on each live code. The latest
+  two can work and one success closes both (0240).
+- Sessions expire after 180 days without use. The server renews on hourly use and the app
+  checks daily after launch. Blocking closes sessions and prevents sign-in. An expired session
+  leaves local study and public releases available. Sign in again for account services. The
+  [release specification](../architecture/cache-offline-release-spec.md) covers cached audio
+  and the short access window for new recording requests.
 
 ## Getting around ([0084](../decisions/0084-tabs-at-the-bottom.md))
 
@@ -89,8 +94,8 @@ Blocking an account ends its sessions and takes precedence over a sign-in alread
 
 ## Study
 
-1. **Question face.** The expression, a play button for its pronunciation and a progress count (cards done of
-   today's plan). A tap on the card, Space or Enter turns the card over to its answer face, and another tap turns
+1. **Question face.** The expression, a play button for its pronunciation and a progress ring with four
+   action counts. A tap on the card, Space or Enter turns the card over to its answer face, and another tap turns
    it back ([0021](../decisions/0021-card-turns-over.md), [0059](../decisions/0059-card-turns-both-ways.md)). For
    the keyboard and screen readers a Show meaning button (Show expression on the back) does the same.
 2. **Answer face.** The meaning (with its own play button), an English example with the expression in bold
@@ -108,9 +113,10 @@ Blocking an account ends its sessions and takes precedence over a sign-in alread
    T shows or hides the translation on the back.
    Missed it rates from the front too, by swipe, button or key, as the other ratings do
    ([0096](../decisions/0096-missed-it-rates-from-the-front.md)); a tap turns the card first for the meaning.
-   What the swipe did rises from its side in the rating's colour and fades
-   ([0020](../decisions/0020-swipe-result.md)); Settings can turn this off.
-4. **Hide.** A button or a swipe down, on either face. It asks first unless the learner chose "Don't ask me again",
+   When enabled, the result travels to the counter. During the flight the notice shows only
+   Undo. Without the flight the notice includes the result. A screen reader hears both (0165).
+4. **Hide.** Use Hide card, its assigned swipe or H on either face.
+   It asks first unless the learner chose "Don't ask me again",
    and Undo restores the card.
 5. **End of a session.** The app tells apart a finished plan ("All done for today", with the next review time)
    and an empty plan. It never stops to wait for a learning step
@@ -119,7 +125,7 @@ Blocking an account ends its sessions and takes precedence over a sign-in alread
    ([0110](../decisions/0110-new-cards-go-on-while-the-next-days-have-room.md)). It makes at most one offer per
    visit, never a reminder ([0112](../decisions/0112-reminders-only-when-asked.md)): after 14 study days without
    one a backup, or, once per phone after a strong day, an invitation to share Fluent
-   ([0044](../decisions/0044-share-fluent.md)).
+   ([0044](../decisions/0044-share-fluent.md)). In invitation mode this offer needs an available invitation.
 
 A failed save keeps the card on screen and says so. A rating never appears under the learner's finger before the
 card has settled, and a tap that turns the card cannot become a rating.
@@ -152,7 +158,7 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   scrolls it.
 - **Hints.** The guided first card (see First open) takes the place of the one-line hints. A learner who
   used the four swipes from before 0030 sees a short note about the ratings once.
-- **Swipe layout.** Settings › Swipe guide explains the four swipes and lets the learner choose the action of each:
+- **Swipe layout.** Settings › Study › Swipe guide explains the four swipes and lets the learner choose the action of each:
   choosing one that another swipe has swaps the two, so every action keeps a swipe ([0130](../decisions/0130-the-four-swipes-are-the-learners-to-assign.md)).
   The guide previews both assignments before a swap. The buttons follow the swipes. Keyboard keys belong to actions and never move. The layout stays on the phone.
 - **Back.** In the installed iPhone app, a drag from the left edge pulls the screen back and reveals the
@@ -168,7 +174,8 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   distinct cards. Personal expressions with a meaning come before catalog cards. Catalog cards come at the learner's
   level ([0082](../decisions/0082-new-cards-at-the-learners-level.md)): an Elo (1PL IRT) rating that starts at the
   top and moves only with each card's first answer (10 general cards place the learner) chooses a difficulty band
-  for each new card from a bell around the level, with at least 3% basic ones, from the topics the learner chose.
+  for each new card from the chosen topics. Above Basic, the regular plan skips new Basic cards.
+  Existing reviews stay. Extra rounds can reach the last Basic cards (0189).
   Within a band, cards come in the learner's own shuffled order: the same on every visit and device, each card once,
   priority 1 before priority 2, never two of one category in a row while another can go between
   ([0070](../decisions/0070-a-round-then-the-missed-cards.md)). Reviews follow FSRS alone.
@@ -183,8 +190,8 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   marked early and left out of scheduled recall.
 - At the top, a ring fills with the cards of today's plan answered today, whatever the rating, and turns into a check
   once the plan is done; its label says how many missed cards come back today. Beside it, four counts say what
-  today's answers did, each under the arrow of its swipe in the learner's layout: left, up, right and down (Hide
-  card). What a swipe did flies from where the card left into its count, which goes up as it lands; with Reduce
+  today's answers did, each under the arrow of its swipe in the learner's layout: left, up, right and down.
+  What a swipe did flies from where the card left into its count, which goes up as it lands; with Reduce
   Motion, or "Show what each swipe did" off, the count just goes up
   ([0111](../decisions/0111-a-counter-for-each-gesture.md)).
 - After 2 minutes in the background, a revealed card returns to its question face.
@@ -197,7 +204,9 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
 - An expression's page shows its meaning, example, translation (when there is a Translate language), category and
   review state, and can hide or restore it.
 - **Add an expression**: the English term is required; meaning and a private note are optional. Similar catalog
-  cards are suggested. Keep private (default off, [0117](../decisions/0117-keep-private-starts-off.md)) keeps it from the editor. Switched off, the term, meaning and
+  cards are suggested. Only an exact match is labelled Already in Fluent. Edit a personal expression
+  in Mine without changing its ID, history or a submission already received by the editor (0189).
+  Keep private (default off, [0117](../decisions/0117-keep-private-starts-off.md)) keeps it from the editor. Switched off, the term, meaning and
   meaning language are sent to the editor; the status shows Queued, With editor, Accepted, Not accepted or
   Withdrawn. Once a release has a catalog card with the same words, a shared expression's page says it is now in
   Fluent and links to the official card; the learner may delete their own. The note never goes to the editor; it is kept on the phone and in the learner’s own account (0114).
@@ -226,32 +235,35 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 ## Audio
 
 - Three slots per card: the expression, its English meaning and its English example
-  ([0005](../decisions/0005-audio-scope-and-format.md)). A published recording always plays when it exists;
-  otherwise the phone's own English voice reads the text, offline ([0006](../decisions/0006-device-voice-until-recordings-exist.md)).
+  ([0005](../decisions/0005-audio-scope-and-format.md)). The audio index selects a recording.
+  If it is unavailable, the phone may need a connection to fetch it. For text with no indexed
+  recording, Study can use an English voice installed on the phone (0006). Listen uses recordings only.
 - Speeds 1×, 0.75× and 0.5× with the pitch kept. US accent; UK is parked, and Pronunciation offers no accent choice
   until it is published ([0105](../decisions/0105-no-accent-choice-before-uk-recordings.md)).
 - **Play automatically** (Settings › Pronunciation, both off by default, [0059](../decisions/0059-card-turns-both-ways.md)):
   the expression once when a card arrives, the meaning once when its back first shows. Turning the card back and
   forth or Undo never plays them again, and the play buttons stay. A phone may keep the first card of a visit
   quiet until the learner's first tap.
-- Smart download prepares the next round first (0148). After setup it prepares up to 200 cards with audio
-  in the background, subject to space and connection limits (0226). Full library downloads everything,
-  waits for Wi-Fi unless mobile data is allowed, and can pause and resume.
+- Smart download starts with the current and next cards and the next round (0148). After eight
+  seconds in Study it can use idle time to prepare up to 200 cards, subject to data and storage
+  limits (0226). Predictions never add a review or change a goal. Full library covers Study
+  recordings. Listen has a separate queue. Full library can pause and resume, and waits on
+  detected cellular connections unless the learner allows mobile data. Some browsers cannot
+  identify the connection.
 
 ## Listen ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md), [0071](../decisions/0071-listen-plays-one-long-playlist.md), [0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md))
 
 - The Listen tab plays, hands-free, one long pass: first every expression the learner missed recently and has not
   heard since, hardest first or shuffled, then the whole catalog of their topics, very difficult and difficult cards
-  first and easier ones coming in after the first 30%. Hidden cards and cards whose latest rating is Know it by
-  heart stay out. Each expression is a soft cue, the English expression, a silent wait to recall its meaning (5, 10
+  first and easier ones coming in after the first 30%. Hidden cards and cards whose latest rating is Mastered stay out. Each expression is a soft cue, the English expression, a silent wait to recall its meaning (5, 10
   or 15 s), then the meaning in the Meaning language, the English example and the expression once more.
 - Offered once the release has Listen recordings. Opens after 5 different expressions have a recent miss; before
   that its tab opens a screen that explains the rule with the progress ("2 of 5 expressions"). Stays open once a
   list has played.
-- The first sound comes at once: the first expression is prepared while Listen's screen is open, and the rest
+- The first expression is prepared while Listen's screen is open, and the rest
   downloads while it plays. Listen's four choices show on its first screen until a pass has played; after that the
-  screen shows where the pass stopped, Resume and Start from the beginning, and an icon in the top bar opens the
-  choices in Settings › Listen ([0144](../decisions/0144-listen-shows-its-choices-on-first-use-only.md)). The place in the pass is kept: Listen offers Resume and Start from the beginning, and
+  screen shows where the pass stopped, Resume and Start from the beginning. An icon in the top bar opens the
+  choices in Settings › Listen ([0144](../decisions/0144-listen-shows-its-choices-on-first-use-only.md)). Restart preserves the saved place until playback begins. New
   expressions missed since then come right after the one playing, even if the pass played them already. At the end
   of a pass the next one starts by itself in a new order; the list sheet marks the expressions played in this pass.
 - Previous, Play or Pause and Next, the list in a sheet, Hear meaning now and Skip intro.
@@ -261,7 +273,12 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
   every speed. Guided narration on the first list, Minimal afterwards unless chosen. Shuffle (in the player's top
   bar and the choices) plays the missed expressions in a shuffled order. The wait, guidance and Shuffle apply
   from the next expression.
-- Plays with no network as far as it was downloaded (20 expressions ahead, about an hour off mobile data). Saves no rating, leaves the daily plan and Progress unchanged, and sends
+- If French recordings are missing and English is available, the learner can choose English
+  instructions and spoken meanings for this visit. Written text and saved preferences stay
+  as chosen. The learner starts playback (0160).
+- Offline playback lasts as far as verified recordings allow. Listen prepares up to 20 expressions
+  ahead on detected cellular data without bulk permission, up to 150 otherwise.
+  It saves no rating, leaves the daily plan and Progress unchanged, and sends
   nothing about the list. Usage statistics count only how Listen is used: opened, passes started, resumed and
   finished, time playing ([0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)). The place in the pass survives closing the app.
 
@@ -277,14 +294,15 @@ hiding, show what each swipe did and the swipe guide; the review schedule, 85, 9
 [0009](../decisions/0009-meaning-language-and-translation.md); Translate follows the browser's Portuguese, Spanish or
 French and is off without one, unless picked here, [0093](../decisions/0093-translate-follows-the-browsers-language.md);
 in English it is the Translation assistance switch, off by default, with Português or Español,
-[0118](../decisions/0118-translation-assistance-in-english.md)), Pronunciation (accent, speed and Play
+[0118](../decisions/0118-translation-assistance-in-english.md)), Pronunciation (speed and Play
 automatically) and Listen (time to think, speed, guidance, order of the missed expressions; also opened by the icon
 on Listen's screen, [0144](../decisions/0144-listen-shows-its-choices-on-first-use-only.md)). **This phone**:
 Appearance & language (Automatic, Day, Night; device language, English, Português, Español, Français), Reminders (Off,
 After a day without studying, Every week), Offline downloads (cards and pronunciations, with Listen recordings separate) and Add to Home
 Screen while in a browser tab. **About**: Report an issue, which explains that reports are public, opens GitHub and records the attempt in Admin › Health. With usage sharing off only an anonymous count is sent ([0150](../decisions/0150-issue-attempts.md)). Share Fluent opens the
-phone's share sheet ([0044](../decisions/0044-share-fluent.md)), and About Fluent (version, check for updates, storage
-protection). Account & data holds everything that leaves the phone: progress saved to the account, the backup file,
+phone's share sheet ([0044](../decisions/0044-share-fluent.md)). By invitation replaces Share Fluent with
+[Invite](invitations.md). About Fluent shows version, check for updates and storage
+protection. Account & data groups progress saved to the account, the backup file,
 usage statistics and sign out. At the very bottom, a quiet "Support Fluent" line opens a short note.
 One centred column ([0177](../decisions/0177-support-sheet.md)) holds the note, a link to the source code on GitHub,
 a button to support the creator on Ko-fi ([0013](../decisions/0013-support-the-creator.md)) and the Pix key,
@@ -319,26 +337,31 @@ Copy key button and QR code
 
 ## Offline, updates and data
 
-- After the first sign-in, Fluent opens and studies with no network. Nothing waits on the network before the
-  first card.
-- New releases download in the background, only the files that changed, and take effect at the next launch, or
-  when the learner comes back to study after five minutes away
-  ([0055](../decisions/0055-updates-reach-an-app-left-open.md)). A release that fails to start twice rolls back by itself
-  ([cache specification](../architecture/cache-offline-release-spec.md)).
+- Once set up, the installed app opens and studies offline. A returning learner can see
+  the first card without any network, authentication or update check.
+- A background check can install a release only after all required objects verify. The new
+  release opens on navigation. Returning after five minutes can trigger a reload in Study, subject
+  to the [update and recovery rules](../architecture/cache-offline-release-spec.md).
 - Learning history, progress, personal notes and settings are written on the phone first, and Fluent never waits for
   the network to study. **Save progress to the cloud** ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md),
   [0115](../decisions/0115-one-rule-for-progress-conflicts.md)): a copy of the answers, hidden cards, expressions with
-  their private notes, Progress estimates and four study settings is kept in the account and given to a phone signed in
-  to it after a successful save. Settings › Account & data has **Save automatically** (on by default;
-  off, nothing is sent until **Save now**), **Last account update** and **Save now**. Pending changes remain visible ([0162](../decisions/0162-confirmed-saves.md)). Saving starts 3 seconds after the app
-  opens, within 4 minutes of a change, every 5 minutes while the app is used, when the phone is back online or the app
-  back on screen, and as the app leaves the screen; a connected phone in use is never more than 5 minutes behind. A
-  phone with nothing stored fetches the account's progress before its first card, for at most 15 seconds. Phones
-  agree by one rule: an answer is kept once and never changed, and for everything else the most recent change wins.
+  their private notes, Progress estimates and four study settings (new cards per day, topics,
+  retention and maximum interval) syncs with the learner's own phones. Settings › Account & data
+  shows Last account update, pending changes and Save now. Save automatically starts on. When
+  switched off, no progress goes to the account until Save now (0162).
+  Ordinary automatic saves are scheduled three seconds after launch, within four minutes of a
+  change, every five minutes in use, two seconds after a return to the screen or network, and
+  as the app leaves the screen. Failures, large histories and High load can delay completion.
+  Immediately after sign-in only, an empty phone with automatic saving on, a connection and
+  possible saved progress can wait up to 15 seconds for a restore. After four seconds the phone
+  explains the wait. Remaining changes can arrive after study starts (0188).
+  Answers are immutable and deduplicated. For other items the most recent change wins.
   The account restores the last 35 days in full. For earlier days it keeps the answers needed for
   schedules, Undo, level and Listen, with estimates and deletion markers. Original phones retain
   their complete local history ([0233](../decisions/0233-phone-checkpoints.md)).
-  Account & data also exports a checksummed file and restores it on another phone. When the progress has not reached
+  Account & data can export a checksummed file and merge it on another phone. The receiving
+  phone keeps its choices for automatic saving, usage sharing and sharing confirmation.
+  When the progress has not reached
   the account for a week and the learner has studied on 14 days since their last backup, All done offers a backup, at
   most once a month ([0089](../decisions/0089-a-backup-reminder-on-all-done.md)). With automatic saving on, signing out tries to send pending changes. Signing out
   locks the profile without deleting it.
@@ -346,7 +369,9 @@ Copy key button and QR code
   [0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)): daily counts of sessions, ratings,
   gestures, audio, screens, choices changed in Settings, how far the day's plan got, Listen use, speed, tap response
   and error counts, stored on the phone while offline and uploaded about once every 24 hours. Never which card, card text, notes or answers. Settings › Account & data switches them off.
-  The upload window is 30 days. Scheduled cleanup closes days older than 31 days after a safety interval.
+  The phone keeps 90 days for its local profile. Days marked local only stay private even
+  after sharing resumes. The upload and named reporting window is 30 days. Scheduled cleanup
+  closes days older than 31 days before removing the raw rows.
   Anonymous totals last 13 months. Attempts to report an issue expire after three calendar months (0236).
 
 ## Link previews ([0211](../decisions/0211-share-fluent.md))
@@ -369,7 +394,7 @@ inside its panel with a finger or the keyboard. Every day in the chart can be re
 it or in the table ([0232](../decisions/0232-admin-tables.md)).
 
 Invitations (individual codes, groups, sharing and seat management), Health (release reports,
-issue attempts and fault details), Overview (the red button that pauses sign-ups, the daily cap, sign-in activity, Ko-fi tips), Usage (with who comes back by
+issue attempts and fault details), Overview (sign-up mode, daily cap, optional pace, High load, sign-in activity and Ko-fi tips), Usage (with who comes back by
 sign-up week and who stopped, decision 0066), People (search, joined this week,
 block and unblock, invite, roles, sign-in codes in relay mode), Submissions (accept or reject),
 Catalog (read-only, with audio coverage) and Releases (history and rollback).
@@ -378,29 +403,6 @@ Usage counts everyone who reported activity in the period. Learner details
 cover up to 30 days. Above 100 people sharing statistics, Show learners opens
 the first 100 in order of reviews. Show more keeps the totals for the whole
 period ([0237](../decisions/0237-admin-analytics.md)).
-
-## Quality bar
-
-| Area | Requirement |
-| --- | --- |
-| Launch | First card within 500 ms of a warm launch, with no network |
-| Rating | Saved within 50 ms; the next card is ready before the outgoing card leaves |
-| Motion | At least 99% of frames on time during swipes and screen changes on a mid-range phone, at the display's rate |
-| Audio | A cached clip starts within 100 ms |
-| Size | Entry JavaScript and CSS within 150 KB gzip |
-| Accessibility | WCAG 2.2 AA in Day and Night; 44 pt touch targets; usable at 320 pt wide and with larger text; VoiceOver and TalkBack; Reduce Motion respected |
-| Languages | All interface copy in English, Brazilian Portuguese, Spanish and French; headwords and examples in English |
-| Platforms | iOS 16.4 or later (haptics from iOS 18) and Chrome on Android 111 or later, installed to the home screen |
-| Reliability | No lost rating: one transaction per rating; Undo always available; updates atomic with rollback |
-
-The usage statistics report launch time, save time, audio start time and frames on time per platform from
-learners' phones, so these targets are measured in the field, not only in the lab.
-
-## Not in Fluent
-
-Social features, rankings, streaks, advertising, runtime AI, speech grading and cloud sync of learning history.
-Parked for now: UK audio, Anki export, in-app catalog editing, email sending without a domain
-([0010](../decisions/0010-parked-items.md)).
 
 ### High load mode
 
@@ -420,6 +422,29 @@ the same warnings. Sign-in and study never wait for delivery.
 ### Optional sign-up pace
 
 A site can limit new accounts per minute in Overview. The default is
-zero, meaning off. An existing account can always sign in. A newcomer
+zero, meaning off. The pace exempts existing accounts. A newcomer
 may retry a valid code after a minute. An invitation stays available
 until an account is created or the invitation ends (0243).
+
+## Quality bar
+
+| Area | Requirement |
+| --- | --- |
+| Launch | First card within 500 ms of a warm launch, with no network |
+| Rating | Saved within 50 ms; the next card is ready before the outgoing card leaves |
+| Motion | At least 99% of frames on time during swipes and screen changes on a mid-range phone, at the display's rate |
+| Audio | A cached clip starts within 100 ms |
+| Size | Launch scripts including the largest language bundle up to 135.75 KB gzip, learner styles 14.1 KB, all learner scripts 204.25 KB. See [budgets](../../tools/quality/budgets.json) |
+| Accessibility | WCAG 2.2 AA in Day and Night; 44 pt touch targets; usable at 320 pt wide and with larger text; VoiceOver and TalkBack; Reduce Motion respected |
+| Languages | Learner interface copy in English, Brazilian Portuguese, Spanish and French; headwords and examples in English |
+| Platforms | iOS 16.4 or later (haptics from iOS 18) and Chrome on Android 111 or later, installed to the home screen |
+| Reliability | No lost rating: one transaction per rating; Undo always available; updates atomic with rollback |
+
+The usage statistics report launch time, save time, audio start time and frames on time per platform from
+learners' phones, so these targets are measured in the field, not only in the lab.
+
+## Not in Fluent
+
+Social features, rankings, streaks, advertising, runtime AI and speech grading.
+Parked for now: UK audio, Anki export, in-app catalog editing, email sending without a domain
+([0010](../decisions/0010-parked-items.md)).

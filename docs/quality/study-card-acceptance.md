@@ -1,5 +1,8 @@
 # The study card against the handoff's acceptance plan
 
+> Historical acceptance results for the builds reviewed below. 0165 changes result feedback and 0226 extends audio preparation.
+> See [current requirements](../product/requirements.md) and the [recording inventory](../audio/audio-pipeline-spec.md#recordings-in-the-repository-manifests).
+
 The ChatGPT handoff of 12 December 2026 came with a test plan (`ACCEPTANCE.md`). This is each of its rows for the
 study card ([0030](../decisions/0030-two-grade-study-card.md), [0052](../decisions/0052-two-grade-card-as-built.md)),
 the catalog row it needs and the recordings, walked one by one. **Met** names the test that shows it. **Different**
