@@ -292,6 +292,17 @@ Every ten minutes, reminders run first. Daily cleanup starts from 06:00 UTC. Clo
 `lib/frames.ts` measures frame pacing during swipes, screen changes and library scroll with a
 requestAnimationFrame loop; the refresh rate is estimated per motion (60, 90 or 120 Hz).
 
+## AS-IS audio checks between Listen passes (0258)
+
+```mermaid
+flowchart LR
+  Read[WebKit reads WAV length] --> Range[Failed byte range]
+  Range -->|Starts at the length| Playing{Same address playing?}
+  Range -->|Other byte| Error[Keep console error]
+  Playing -->|No| Error
+  Playing -->|Yes| Probe[Account for one end probe]
+```
+
 ## Checks
 
 Local browser tests with a new database ([0218](../decisions/0218-browser-start.md))

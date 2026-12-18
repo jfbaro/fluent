@@ -29,7 +29,8 @@ import {
   playbackRate,
   recordedCards,
   saveMisses,
-  traceMedia
+  traceMedia,
+  watchWavEnd
 } from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
 
@@ -240,8 +241,11 @@ test.describe('playing', () => {
   );
 
   test('a pass played to its end starts the next one by itself, with the missed expressions heard by then', async ({
-    learner: { page }
+    learner: { page },
+    browserName,
+    consoleErrors
   }) => {
+    const checkEnd = watchWavEnd(page, browserName);
     await openListen(page);
     await shortWait(page);
     await page.getByRole('button', { name: 'Play my list' }).click();
@@ -254,6 +258,7 @@ test.describe('playing', () => {
     await expect(page.getByText('1 of 12 expressions')).toBeVisible({ timeout: 40_000 });
     await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
     expect(await localCount(page, 'listen.finished')).toBe(1);
+    await checkEnd(consoleErrors);
     // The missed expressions were heard in the last pass: they now wait in the catalog like the rest, not first.
     await page.getByRole('button', { name: 'Back' }).click();
     await expect(page.getByText('No missed expressions waiting: the catalog plays on.')).toBeVisible();

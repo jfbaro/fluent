@@ -256,3 +256,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0255](0255-selected-label.md) | Measure the selected label before a tap | Accepted |
 | [0256](0256-download-keyboard.md) | Reach completed downloads by keyboard | Accepted |
 | [0257](0257-dialog-reading-position.md) | Hold the reading position in an open dialog | Accepted |
+| [0258](0258-webkit-audio-probe.md) | Recognise a WebKit check past the end of a recording | Accepted |
