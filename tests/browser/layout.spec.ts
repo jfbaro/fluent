@@ -1202,3 +1202,33 @@ test(
     await expect(page.locator('.layer:not(.under) h1')).not.toHaveText('');
   }
 );
+
+test(
+  'invitation entry and refusal keep every word of the title whole at double text size (R234)',
+  { tag: '@regression' },
+  async ({ browser }) => {
+    for (const [, locale] of LANGUAGES) {
+      const page = await browser.newPage({ viewport: { width: 320, height: 568 }, locale });
+      try {
+        // An incomplete link opens the field so the person can enter their code.
+        await page.goto('/invite#incomplete');
+        const input = page.locator('form input');
+        await input.waitFor();
+        await page.evaluate(() => (document.documentElement.style.fontSize = '32px'));
+        const fits = async () => {
+          await page.evaluate(() => document.fonts.ready);
+          await settled(page);
+          expect(await splitWords(page, 'h1.screen-title'), locale).toEqual([]);
+          expect(await page.locator('h1.screen-title').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+        };
+        await fits();
+        await input.fill('000000000000');
+        await page.locator('form .btn-primary').click();
+        await page.locator('h1[tabindex="-1"]').waitFor();
+        await fits();
+      } finally {
+        await page.close();
+      }
+    }
+  }
+);
