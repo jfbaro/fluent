@@ -116,6 +116,7 @@ export const OWN_SWITCHES = [
   'diagnostics',
   'signUp',
   'highLoad',
+  'signUpPace',
   'alertDevices',
   'alertState',
   'alertSamples'

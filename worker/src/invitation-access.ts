@@ -41,6 +41,19 @@ export async function inspectInvitation(
   return { status: 'invalid' };
 }
 
+// Both inserts bind the creation time in position four. CASE skips the indexed count when off.
+const ROOM = `CASE WHEN coalesce((SELECT cast(value AS INTEGER) FROM app_settings WHERE key='signUpPace'),0)>0
+ THEN (SELECT count(*) FROM users WHERE created_at>?4-60000 AND role='learner' AND status<>'invited') <
+ (SELECT cast(value AS INTEGER) FROM app_settings WHERE key='signUpPace') ELSE 1 END`;
+
+/** Only needed to explain a failed insert to an already verified newcomer. */
+export async function paceReached(env: Env, now: number) {
+  const row = await env.DB.prepare(`SELECT ${ROOM.replace('?4', '?1')} AS room`)
+    .bind(now)
+    .first<{ room: number }>();
+  return row?.room === 0;
+}
+
 /** All predicates are checked in the inserting statement, inside the same transaction as the use.
  * A fresh account id gates every subsequent write, even when another phone just joined with this email. */
 export async function createLearner(request: Request, env: Env, email: string, now: number, invitation: string | null) {
@@ -51,6 +64,7 @@ export async function createLearner(request: Request, env: Env, email: string, n
     const created = await env.DB.prepare(
       `INSERT INTO users(id,email,role,status,country,created_at,updated_at)
  SELECT ?,?,'learner','active',?,?,? WHERE (SELECT value FROM app_settings WHERE key='signUp')='open'
+ AND ${ROOM}
  ON CONFLICT(email) DO NOTHING`
     )
       .bind(id, email, country, now, now)
@@ -66,6 +80,7 @@ export async function createLearner(request: Request, env: Env, email: string, n
  WHERE i.id=? AND owner.status='active' AND i.cancelled_at IS NULL AND i.expires_at>? AND i.seats_taken<i.seats
  AND (SELECT value FROM app_settings WHERE key='signUp') IN ('open','invitations')
  AND (i.seats=1 OR ? IS NULL OR (SELECT count(*) FROM invitation_uses WHERE invitation_id=i.id AND network_mac=? AND used_at>?)<3)
+ AND ${ROOM}
  ON CONFLICT(email) DO NOTHING`
     ).bind(id, email, country, now, now, invitation, now, net, net, now - HOUR),
     env.DB.prepare(

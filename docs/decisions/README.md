@@ -182,7 +182,7 @@ record that names the one it supersedes.
 | [0107](0107-resend-emails-sign-in-codes.md) | Email codes go through Resend from a domain verified there; a code for an address on an example or test domain is relayed, never emailed | Accepted, amended by 0121 |
 | [0121](0121-sign-in-emails-for-mail-apps-that-find-codes.md) | Sign-in emails for mail apps that find codes: "verification code" in the subject, preview and text of every language, one code of six digits in a row spaced by CSS; no OTP-Token header until something reads it | Accepted, amended by 0147 |
 | [0153](0153-email-and-code.md) | Full tap targets, six visible digits and a manual retry after losing the connection | Accepted |
-| [0154](0154-a-spike-never-slows-a-normal-day.md) | Protect existing learners during traffic spikes and pace email delivery | Accepted, implemented by 0238 to 0241 |
+| [0154](0154-a-spike-never-slows-a-normal-day.md) | Protect existing learners during traffic spikes and pace email delivery | Accepted, implemented by 0238 to 0241 and 0243 |
 | [0155](0155-alerts-reach-the-owner-off-email.md) | Send owner alerts through Web Push and Telegram | Accepted, amends 0017 |
 | [0156](0156-architecture-diagrams-stay-current.md) | Keep AS-IS and TARGET current with each pull request | Accepted, amends 0040 |
 | [0210](0210-sign-in-keyboard.md) | Keep sign-in fields above the keyboard | Accepted |
@@ -234,3 +234,4 @@ record that names the one it supersedes.
 | [0240](0240-paced-mail.md) | Pace mail and keep each code with its place in line | Accepted |
 | [0241](0241-high-load.md) | Slow resends and background work during high load | Accepted |
 | [0242](0242-owner-alerts.md) | Tell the owner through Web Push and Telegram | Accepted |
+| [0243](0243-sign-up-pace.md) | Leave new account pacing off until needed | Accepted |

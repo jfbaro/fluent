@@ -147,6 +147,7 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
       signUpChangedAt: changed?.updated_at ?? null,
       signUpChangedBy: changed?.updated_by ?? null,
       dailyCap: settings.dailyCap,
+      signUpPace: settings.signUpPace ?? 0,
       newAddressCodesToday: Math.min(cap?.count ?? 0, settings.dailyCap),
       humanCheck: !!(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY),
       google: googleEnabled(env),
@@ -199,6 +200,21 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
         ).bind(body.highLoad, now, admin.email)
       );
     }
+    if (body.signUpPace !== undefined) {
+      if (
+        typeof body.signUpPace !== 'number' ||
+        !Number.isInteger(body.signUpPace) ||
+        body.signUpPace < 0 ||
+        body.signUpPace > 100000
+      )
+        throw new HttpError(400, 'INVALID_SETTING');
+      writes.push(
+        env.DB.prepare(
+          `INSERT INTO app_settings(key,value,updated_at,updated_by) VALUES('signUpPace',?,?,?)
+       ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at,updated_by=excluded.updated_by`
+        ).bind(String(body.signUpPace), now, admin.email)
+      );
+    }
     if (body.dailyCap !== undefined) {
       if (!Number.isInteger(body.dailyCap) || (body.dailyCap as number) < 0 || (body.dailyCap as number) > 100_000)
         throw new HttpError(400, 'INVALID_SETTING', 'The daily cap is a whole number from 0 to 100,000.');
@@ -216,6 +232,7 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
       invitationRules: body.invitationRules,
       signUp: body.signUp,
       dailyCap: body.dailyCap,
+      signUpPace: body.signUpPace,
       diagnostics: body.diagnostics
     });
     return json({ updated: true });

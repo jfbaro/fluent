@@ -181,6 +181,8 @@ const dictionary: Dictionary = {
   googleCancelledNote: 'Aucun compte choisi. Réessayez ou utilisez un code.',
   errGoogleUnverified: 'Google n’a pas confirmé l’adresse e-mail de ce compte. Utilisez un code par e-mail.',
   errGoogleBlocked: 'Ce compte ne peut pas se connecter à Fluent.',
+  signUpPaced: 'Les inscriptions sont nombreuses. Réessayez dans une minute.',
+  googleBusy: 'Google est très sollicité. Vous pouvez utiliser un code par e-mail.',
   errGoogleFailed: 'La connexion avec Google n’a pas fonctionné. Réessayez.',
   preparing: 'Préparation de votre bibliothèque…',
   preparingFailed: 'Fluent n’a pas pu charger votre bibliothèque. Vérifiez la connexion et réessayez.',

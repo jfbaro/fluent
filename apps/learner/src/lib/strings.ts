@@ -174,6 +174,8 @@ export const en = {
   googleCancelledNote: 'No account chosen. Try again, or use a code instead.',
   errGoogleUnverified: 'Google hasn’t confirmed this account’s email address. Use a code by email instead.',
   errGoogleBlocked: 'This account can’t sign in to Fluent.',
+  signUpPaced: 'Lots of people are joining. Try again in a minute.',
+  googleBusy: 'Google is busy. You can use an email code instead.',
   errGoogleFailed: 'Google sign-in didn’t work. Try again.',
   preparing: 'Preparing your library…',
   preparingFailed: 'Fluent couldn’t load your library. Check your connection and try again.',

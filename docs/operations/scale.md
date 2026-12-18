@@ -894,9 +894,8 @@ Admin:
 2. **A long wait is said, not refused.** If the wait ever passes 5 minutes (only if Resend is slow or down, since
    the batch call clears thousands a minute), the code screen gives the time the code should arrive ("about 14:40"),
    keeps the person's place in the queue, and offers Google as the faster way.
-3. **A pace for new accounts**, set by the owner in Admin › Overview, off by default: at most N new accounts a minute,
-   by code and by Google. It is one more counter in the same D1 statement as today's daily cap, so it adds no time on a
-   normal day. Past it, the same calm screen with a time a minute later. It keeps D1 free for existing learners.
+3. **A pace for new accounts** ([0243](../decisions/0243-sign-up-pace.md)), set by the owner in Admin › Overview, off by default: at most N new accounts a minute,
+   by code and by Google. The account insert checks the previous minute only when pacing is enabled. Past it, the same calm screen with a time a minute later. It keeps D1 free for existing learners.
 4. **Google's own limit** (`rate_limit_exceeded`) comes back to the callback as an error: Fluent shows its calm screen
    and offers the code instead, rather than Google's error page.
 5. **The red button** ([0045](../decisions/0045-sign-up-red-button.md)) still pauses all new sign-ups at once.

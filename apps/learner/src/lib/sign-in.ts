@@ -18,6 +18,8 @@ export function addressRefused(err: unknown): boolean {
 export function signInError(err: unknown): string {
   if (!(err instanceof ApiFailure)) return t('errGeneric');
   if (err.status === 0) return t('offlineSignIn');
+  if (err.code === 'SIGN_UP_PACED') return t('signUpPaced');
+  if (err.code === 'GOOGLE_LIMITED') return t('googleBusy');
   if (err.status === 429 && err.code !== 'BROWSER_LIMIT') {
     const s = err.retryAfter ?? 60;
     return s < 90 ? t('errTooManySeconds', { n: s }) : t('errTooManyMinutes', { n: Math.ceil(s / 60) });

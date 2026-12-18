@@ -33,6 +33,7 @@
   let overview = $state<OverviewReport | null>(null);
   let support = $state<SupportReport | null>(null);
   let security = $state<SecurityReport | null>(null);
+  let paceInput = $state<number>();
   let capInput = $state<string | number | null>('');
   let capField: HTMLInputElement | undefined = $state();
 
@@ -43,6 +44,7 @@
         api<SupportReport>('/api/v1/admin/support'),
         api<SecurityReport>('/api/v1/admin/security')
       ]);
+      paceInput = security.signUpPace;
       capInput = String(security?.dailyCap ?? '');
     } catch (err) {
       fail(err, load);
@@ -54,6 +56,7 @@
       signUp?: SignUpChoice;
       highLoad?: LoadMode;
       dailyCap?: number;
+      signUpPace?: number;
       invitationRules?: import('@fluent/shared/invitations').InvitationRules;
     },
     done: string
@@ -170,6 +173,32 @@
           {security.highLoad.active ? traffic.loadOn : traffic.loadOff}
           {security.highLoad.active ? traffic.loadNote : ''}
         </p>
+      </Panel>
+    {/if}
+    {#if security.signUpPace !== undefined}
+      <Panel title={traffic.pace} note={traffic.paceNote} class="pace">
+        <form
+          class="inline-form cap"
+          onsubmit={(e) => {
+            e.preventDefault();
+            if (paceInput !== undefined) void saveSettings({ signUpPace: paceInput }, traffic.paceSaved);
+          }}
+        >
+          <label class="labelled">
+            {traffic.minute}
+            <input
+              class="field"
+              required
+              type="number"
+              min="0"
+              max="100000"
+              step="1"
+              inputmode="numeric"
+              bind:value={paceInput}
+            />
+          </label>
+          <button class="button">{traffic.applyPace}</button>
+        </form>
       </Panel>
     {/if}
     {#if security.invitationRules}

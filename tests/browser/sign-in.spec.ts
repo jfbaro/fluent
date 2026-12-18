@@ -16,6 +16,7 @@ import {
   screenSettled,
   showMeaning,
   signIn,
+  signInByApi,
   swipeCard,
   toCodeSignIn,
   toFirstCard,
@@ -982,5 +983,41 @@ test('Overview can slow resends, Google stays first and returning to Automatic r
     await expect(mode).toHaveValue('automatic');
   } finally {
     await admin.call('PATCH', '/api/v1/admin/settings', { highLoad: 'automatic' });
+  }
+});
+
+test('Overview can pace new accounts and a verified newcomer can retry the same code', async ({
+  admin,
+  page,
+  browser
+}) => {
+  const existing = await browser.newPage();
+  await existing.goto('/');
+  const member = uniqueEmail('existing');
+  expect((await signInByApi(apiCaller(existing), member)).status).toBe(200);
+  const settings = admin.page;
+  await settings.reload();
+  const pace = settings.getByRole('spinbutton', { name: 'Accounts per minute' });
+  const email = uniqueEmail('paced');
+  await expect(pace).toHaveValue('0');
+  try {
+    await pace.fill('1');
+    await settings.getByRole('button', { name: 'Save limit' }).click();
+    await expect(settings.getByText(/Sign[-‑]up limit saved\./)).toBeVisible();
+    expect((await apiCaller(existing)('GET', '/api/v1/me')).json().user.email).toBe(member);
+    await openSignIn(page);
+    await sendCode(page, email);
+    await page.waitForURL('**/sign-in/code');
+    const code = await nextCode(email, 0);
+    await page.locator('.hidden-input').fill(code);
+    await expect(page.getByText(/Lots of people are joining/)).toBeVisible();
+    await expect(page.locator('.hidden-input')).toHaveValue(code);
+    await admin.call('PATCH', '/api/v1/admin/settings', { signUpPace: 0 });
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await page.waitForURL('**/your-way');
+    expect(codeCount(email)).toBe(1);
+  } finally {
+    await existing.close();
+    await admin.call('PATCH', '/api/v1/admin/settings', { signUpPace: 0 });
   }
 });

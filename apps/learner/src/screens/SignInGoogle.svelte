@@ -6,6 +6,7 @@
    * page without choosing an account is no failure: Sign in shows its ways again; a real failure offers Try again and
    * the email code (decision 0188).
    */
+  import { ApiFailure } from '../lib/api.ts';
   import Brand from '../components/Brand.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { app } from '../lib/app.svelte.ts';
@@ -18,6 +19,7 @@
 
   let phase = $state<'finishing' | 'elsewhere' | 'failed'>('finishing');
   let error = $state('');
+  let waiting = $state(false);
 
   $effect(() => {
     let stopped = false;
@@ -41,6 +43,7 @@
         if (app.needsInvitation || app.signUpRefused || app.googleCancelled)
           return router.go('/sign-in', { replace: true, direction: 'back' });
         phase = 'failed';
+        waiting = err instanceof ApiFailure && (err.code === 'GOOGLE_LIMITED' || err.code === 'SIGN_UP_PACED');
         error = signInError(err);
       }
     };
@@ -65,7 +68,7 @@
         <p class="screen-lead">{t('googleReturnBody')}</p>
       {:else}
         <h1 class="screen-title">{t('signInTitle')}</h1>
-        <p class="error" role="alert">{error}</p>
+        <p class={waiting ? 'screen-lead' : 'error'} role={waiting ? 'status' : 'alert'}>{error}</p>
         <div class="actions">
           <button
             class="btn-primary"

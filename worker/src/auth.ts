@@ -3,7 +3,7 @@ import { currentLoad } from './high-load.ts';
 import { openSession, getUser } from './sessions.ts';
 export { openSession, getUser, signOut, renewedSessionCookie } from './sessions.ts';
 import { sendToStore } from './store-client.ts';
-import { createLearner, inspectInvitation } from './invitation-access.ts';
+import { createLearner, inspectInvitation, paceReached } from './invitation-access.ts';
 import { visit } from './invitation-days.ts';
 import { balance } from './invitations.ts';
 /**
@@ -82,14 +82,17 @@ export async function accountFor(
   email: string,
   now: number,
   invitation: string | null = null
-): Promise<ExistingUser | 'paused' | 'invitation' | null> {
+): Promise<ExistingUser | 'paused' | 'invitation' | 'paced' | null> {
   const existing = await accountByEmail(env, email);
   if (existing) return existing;
   const created = await createLearner(request, env, email, now, invitation);
   if (created) await countEvent(env, 'account.created', now);
   const account = await accountByEmail(env, email);
   if (account) return account;
-  return (await signUpSettings(env)).chosen === 'paused' ? 'paused' : 'invitation';
+  const settings = await signUpSettings(env);
+  if (settings.chosen === 'paused') return 'paused';
+  if (settings.signUpPace && (await paceReached(env, now))) return 'paced';
+  return 'invitation';
 }
 
 function tooMany(retryAfter: number): HttpError {
@@ -308,6 +311,17 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
   // person proved the address, so saying sign-up is paused tells them nothing about anyone else's. A blocked address
   // never gets here (it gets no code), but the status is checked again in case it was blocked while the code was open.
   const user = await accountFor(request, env, email, now, row.invitation_id);
+  if (user === 'paced') {
+    // This request alone claimed the matching code and has issued no session. Keep the original deadline.
+    await env.DB.prepare(
+      `UPDATE otp_challenges SET consumed_at=NULL,attempts=attempts-1
+      WHERE id=? AND consumed_at=? AND expires_at>? AND NOT EXISTS (
+        SELECT 1 FROM otp_challenges WHERE email_mac=? AND created_at>?)`
+    )
+      .bind(row.id, now, now, emailMac, now)
+      .run();
+    throw new HttpError(429, 'SIGN_UP_PACED', 'Try again in a minute.', 60);
+  }
   if (user === 'invitation') throw new HttpError(403, 'INVITATION_REQUIRED');
   if (user === 'paused') {
     later(countEvent(env, 'code.signUpPaused', now));

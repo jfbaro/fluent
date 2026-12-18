@@ -553,3 +553,10 @@ Test with a private staging chat and a consenting device before relying
 on either channel. Disable the watcher by clearing its origin and switch
 off individual devices in Health. Removing both Telegram secrets on each
 site stops Worker messages. Keep reminder keys in place.
+
+### Optional sign-up pace (0243)
+
+Overview accepts zero to leave account pacing off, or a maximum number
+of new accounts per rolling minute on this site. It applies to both
+Google and codes. Return to zero after the spike. A change to this
+number never changes the daily cap or High load mode.
