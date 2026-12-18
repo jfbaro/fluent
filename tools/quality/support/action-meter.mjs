@@ -1,7 +1,7 @@
 /** Count local Cloudflare calls, including scanned rows even when SQL returns one value. */
 export const metrics = ['rowsRead', 'rowsWritten', 'r2Reads', 'r2Writes', 'requests', 'cpuMs'];
 
-export function meter({ DB, OBJECTS }) {
+export function meter({ DB, OBJECTS = {} }) {
   const counters = Object.fromEntries(metrics.map((k) => [k, 0]));
   const record = ({ meta }) => {
     if (![meta?.rows_read, meta?.rows_written].every(Number.isSafeInteger)) throw Error('Missing D1 counters');
@@ -30,7 +30,7 @@ export function meter({ DB, OBJECTS }) {
     (method, counter) =>
     (...args) => {
       counters[counter]++;
-      return OBJECTS[method](...args);
+      return method.call(OBJECTS, ...args);
     };
   return {
     counters,
@@ -43,11 +43,11 @@ export function meter({ DB, OBJECTS }) {
       }
     },
     OBJECTS: {
-      get: call('get', 'r2Reads'),
-      head: call('head', 'r2Reads'),
-      list: call('list', 'r2Reads'),
-      put: call('put', 'r2Writes'),
-      delete: call('delete', 'r2Writes')
+      get: call(OBJECTS.get, 'r2Reads'),
+      head: call(OBJECTS.head, 'r2Reads'),
+      list: call(OBJECTS.list, 'r2Reads'),
+      put: call(OBJECTS.put, 'r2Writes'),
+      delete: call(OBJECTS.delete, 'r2Writes')
     }
   };
 }
