@@ -12,7 +12,7 @@ returns a seat. Keep notes private. Open the sender’s own apps. A filled code 
 and in the existing activity counters. No third party receives a code until the sender chooses a channel.
 
 Use the shared title fitter on narrow screens (0159). At double text size a value can go below
-its label. The new console, translated copy and locally generated QR bring scripts to 67.9 KB
+its label. The new console, translated copy and locally generated QR bring scripts to 67.8 KB
 compressed, including the QR chunk requested only on demand. Allow 8.25 KB for styles
 (8 measured). No QR service receives a code. See [0216](0216-measure-first-use.md) for the cost check.
 

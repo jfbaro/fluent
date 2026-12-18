@@ -199,8 +199,7 @@
       {#each rows as entry (entry.id)}
         <button class="invite" onclick={() => open(entry)}>
           <strong>
-            {heading(entry)}{#if !entry.note && entry.code}
-              · {entry.code.slice(-4)}{/if}
+            {heading(entry)}{!entry.note && entry.code ? ' · ' + entry.code.slice(-4) : ''}
           </strong>
           <span class="note">
             {entry.seats > 1 ? entry.taken + ' / ' + entry.seats : languages[entry.language]} · {status(entry)}
