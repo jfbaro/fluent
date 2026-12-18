@@ -251,14 +251,14 @@
             </button>{:else if filter === 'hidden'}{t('emptyHidden')}{/if}
         </p>
       {:else}
-        <ul class="vlist" style="height:{offsets[results.length]}px" aria-label={t('library')}>
+        <!-- Only the space above the window is estimated. The browser stacks the visible rows immediately (0291). -->
+        <ul
+          class="vlist"
+          style="height:{offsets[results.length]}px;padding-top:{offsets[first]}px"
+          aria-label={t('library')}
+        >
           {#each visible as c, i (c.i)}
-            <li
-              data-id={c.i}
-              data-index={first + i}
-              style="transform:translate3d(0,{offsets[first + i]}px,0)"
-              use:sized
-            >
+            <li data-id={c.i} data-index={first + i} use:sized>
               <button class="entry" onclick={() => router.go(`/library/${c.i}`)}>
                 <span class="text">
                   <span class="term whole-words" lang="en" use:fitText={{ min: 0.75, text: c.t }}>{c.t}</span>
@@ -357,16 +357,11 @@
     contain: strict;
   }
   .vlist {
-    position: relative;
     list-style: none;
     margin: 0;
     padding: 0;
   }
   .vlist li {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
     /* Each row is laid out and painted on its own; no permanent layer per row */
     contain: layout paint;
   }

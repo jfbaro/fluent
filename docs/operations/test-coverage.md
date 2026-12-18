@@ -1,6 +1,6 @@
 # What Fluent tests
 
-On 18 December 2026 each project listed **533 cases in 25 files**.
+On 18 December 2026 each project listed **535 cases in 25 files**.
 Of those, 28 carry `@smoke`. Light runs those and R207, a file restored
 on a second phone, for 29 per browser. Full runs four parts per browser
 and a separate update rehearsal for each listed production generation.
@@ -26,6 +26,8 @@ R264 selects the longest review interval at 320 pt and checks both weights.
 R281 checks alignment, the width of switch notes and the accessible explanation when Keep private changes.
 R282 compares the edges, heading styles and line spacing on six Settings screens.
 R283 checks the gap after the focused expression field at normal and double size.
+R291 checks the first Library layout before height measurements. R105 also checks the
+rows after scrolling and returning from an expression.
 The typography unit test checks new learner components for local changes to shared type.
 
 ## Account security
@@ -93,9 +95,9 @@ The catalog detail keeps Copy ID visible after a second font measurement
 | --- | --- | --- |
 | First visit | first-open (8), home-screen (32). Welcome, installed or tab, iOS versions, Android, embedded browsers, install, refusal, reminders, permission, Your way, first card and tips | Actual Home Screen relaunch, prompts and notifications need a device |
 | Identity | sign-in (45), google-sign-in (17). New and returning, paused, invite, caps, human check, email, paste, verify, resend, failure, return link, Google callback, cancellation and recovery | Local mail and identity provider substitutes. No real inbox or Google consent |
-| Navigation | navigation (11), gestures (36). Tabs, history, deep links, back, edge swipe, swipe assignments, scroll, thresholds, motion, dots, keyboard and undo | Android vibration and genuine touch input have platform limits |
+| Navigation | navigation (11), gestures (37). Tabs, history, deep links, back, edge swipe, swipe assignments, scroll, thresholds, motion, dots, keyboard and undo | Android vibration and genuine touch input have platform limits |
 | Study | study (73). Front and back, meaning and translation, ratings, hide, restore, schedule, topics, plan, counts, extra rounds, review order, rollover and undo | Long histories also covered by scheduler and progress tests. Real touch needs a phone |
-| Library | library (21), share (8). Search and filters, Mine, details, hidden cards, add, edit, draft, notes, matching, sharing, editor consent and submissions | Check private fields separately at the Worker boundary |
+| Library | library (22), share (8). Search and filters, Mine, details, hidden cards, add, edit, draft, notes, matching, sharing, editor consent and submissions | Check private fields separately at the Worker boundary |
 | Progress | progress (11). Counts, time periods, charts, estimates, difficult cards, drill down and return | Offline navigation in both themes and all three widths also runs in phone-matrix |
 | Listening | listen (38), audio (14). Locked and ready lists, French fallback, playback, thinking time, speed, pause, queue, navigation, shuffle, restart, resume, media controls, audio ranges, cache, downloads and reconnect | R54 holds two requests on a local server in both browsers. Check actual lock screen and headphones by hand |
 | Settings | settings (32), support (3), link-preview (7). Language, appearance, explanations, voice, downloads, plan, topics, swipes, reminders, listening, account, avatar, privacy, About, issue link, Pix, support and sharing metadata | External links and payment destinations are not real transactions |

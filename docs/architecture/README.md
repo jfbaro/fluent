@@ -85,6 +85,18 @@ flowchart LR
 The unit check reads learner components, including screens loaded on demand.
 R280 to R283 measure the result in both browsers.
 
+## AS-IS Library layout (0103, 0291)
+
+```mermaid
+flowchart LR
+  Cache[Measured heights and estimates] --> Window[Rows near the viewport]
+  Cache --> Space[List height and space above the first drawn row]
+  Window --> Flow[Browser stacks the drawn rows at their actual heights]
+  Space --> Flow
+  Flow --> Observer[ResizeObserver updates the cache and scroll position]
+  Observer --> Cache
+```
+
 ## AS-IS moving to the new address (0225)
 
 ```mermaid
