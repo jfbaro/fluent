@@ -1,3 +1,4 @@
+import { sendToStore } from './store-client.ts';
 import { handleInvitations, memberHistory } from './invitations.ts';
 import { validRules } from '@fluent/shared/invitations';
 import { invitationRules } from './invitation-days.ts';
@@ -89,11 +90,8 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
         await env.DB.prepare(`UPDATE users SET role = ?, updated_at = ? WHERE id = ?`).bind(body.role, now, id).run();
       }
       if (body.status === 'blocked') {
-        // Blocking ends every session at once; the address gets no more codes.
-        await env.DB.batch([
-          env.DB.prepare(`UPDATE users SET status = 'blocked', updated_at = ? WHERE id = ?`).bind(now, id),
-          env.DB.prepare(`UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL`).bind(now, id)
-        ]);
+        const result = await sendToStore(env, id, 'block', undefined, now);
+        if (!result.ok) throw new HttpError(503, 'SESSION_UNAVAILABLE');
       } else if (body.status === 'active') {
         // Unblocking: the person signs in again with a new code.
         await env.DB.prepare(`UPDATE users SET status = 'active', updated_at = ? WHERE id = ? AND status = 'blocked'`)

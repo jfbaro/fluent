@@ -17,14 +17,13 @@ import {
 } from '@fluent/shared/progress-sync';
 import { DAY_MS } from '@fluent/shared/time';
 import type { Env } from './env.ts';
-import { requireUser } from './auth.ts';
-import { sendToStore } from './store-client.ts';
+import { withSession } from './sessions.ts';
+
 import { acceptCheckpoint, checkpointHead, offer, readCheckpoint } from './checkpoint.ts';
 import { HttpError, json, readJson } from './http.ts';
 
 export async function syncProgress(request: Request, env: Env, now = Date.now()): Promise<Response> {
-  const user = await requireUser(request, env);
-  return sendToStore(env, user.id, 'sync', request, now);
+  return withSession(request, env, 'sync', now);
 }
 
 export async function progressRequest(request: Request, userId: string) {

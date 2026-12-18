@@ -944,3 +944,18 @@ test(
     await toFirstCard(page);
   }
 );
+
+test('a signed-in phone routes its own saves and cannot reuse its cookie after sign-out', async ({
+  learner: { page },
+  context
+}) => {
+  const call = apiCaller(page);
+  const { user } = (await call('GET', '/api/v1/me')).json();
+  const old = (await context.cookies()).find((c) => c.name.endsWith('fluent_session'))!;
+  expect(old.httpOnly).toBe(true);
+  expect(old.value.split('.')[0]).toBe(user.id);
+  expect((await call('POST', '/api/v1/auth/logout')).status).toBe(200);
+  await context.addCookies([old]);
+  expect((await call('POST', '/api/v1/progress/sync', { accountId: user.id, cursor: 0, push: [] })).status).toBe(401);
+  expect((await call('GET', '/api/v1/me')).status).toBe(401);
+});

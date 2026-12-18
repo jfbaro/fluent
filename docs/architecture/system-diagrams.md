@@ -10,6 +10,10 @@ flowchart LR
   Learner -->|Account sync, invitations and usage| Worker
   Learner -->|After a complete save| Checkpoint[Format 2 checkpoint builder and reader]
   Checkpoint -->|Confirmed positions| Worker
+  Worker -->|Signed account id and token fingerprint| Store
+  Worker -->|Old cookie only| Legacy[D1 session lookup] -->|Recheck and import| Store
+  Store -->|Check or revoke immediately| Sessions[Sessions and expiry alarm]
+  Store -->|Account status, role and hourly visit| D1
   Worker -->|Private progress sync| Store[(SQLite Durable Object per learner)]
   Store -->|Verify checkpoint in one transaction| Fold[Replace covered batches older than 35 days]
   D1 -->|Copy then retain for 30 days| Store
@@ -41,7 +45,6 @@ See [0150](../decisions/0150-issue-attempts.md) and [invitations](invitations.md
 
 ```mermaid
 flowchart LR
-  Store[Per-account store] -.-> Sessions[Sign-in sessions]
   Cron[Reminder cron] -.-> Retention[Usage and report cleanup]
   Health[Admin Health] -.-> Alerts[Owner notifications]
 ```

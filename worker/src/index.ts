@@ -1,3 +1,4 @@
+import { attachRenewal } from './sessions.ts';
 export { LearnerStore } from './learner-store.ts';
 import { maintainStores, resetCheckAccount } from './store-client.ts';
 import { handleInvitations } from './invitations.ts';
@@ -183,7 +184,7 @@ async function route(request: Request, env: Env, ctx?: ExecutionContext): Promis
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     try {
-      return withSecurityHeaders(await route(request, env, ctx));
+      return attachRenewal(request, withSecurityHeaders(await route(request, env, ctx)));
     } catch (err) {
       if (err instanceof HttpError) return withSecurityHeaders(fail(err.status, err.code, err.message, err.retryAfter));
       // The error itself, so Workers Logs keeps its stack and groups it under Issues (decision 0116)

@@ -1,3 +1,4 @@
+import { expireSessions, identify, issueSession, liveSession, revoke } from './store-sessions.ts';
 import type { Env } from './env.ts';
 import { fail, HttpError, json } from './http.ts';
 import { exchange, progressRequest } from './progress.ts';
@@ -22,7 +23,33 @@ export class LearnerStore implements DurableObject {
         sql.exec('CREATE TABLE imported(done INTEGER PRIMARY KEY)');
         sql.exec('INSERT INTO versions VALUES(1)');
       });
+    if (!sql.exec('SELECT 1 FROM versions WHERE version=2').toArray().length)
+      ctx.storage.transactionSync(() => {
+        sql.exec(
+          'CREATE TABLE sessions(token_mac TEXT PRIMARY KEY,via TEXT,last_seen_at INTEGER,expires_at INTEGER,revoked_at INTEGER,email TEXT,role TEXT)'
+        );
+        sql.exec('CREATE TABLE legacy_closed(singleton INTEGER PRIMARY KEY)');
+        sql.exec('INSERT INTO versions VALUES(2)');
+      });
   }
+
+  async alarm() {
+    await expireSessions(this.ctx.storage, Date.now());
+  }
+
+  // A failure inside blockConcurrencyWhile would otherwise restart the instance.
+  private async serial<T>(fn: () => Promise<T>): Promise<T> {
+    const result = await this.ctx.blockConcurrencyWhile(async () => {
+      try {
+        return { value: await fn() };
+      } catch (error) {
+        return { error };
+      }
+    });
+    if ('error' in result) throw result.error;
+    return result.value;
+  }
+
   async fetch(request: Request): Promise<Response> {
     try {
       const id = request.headers.get('account')!;
@@ -53,20 +80,32 @@ export class LearnerStore implements DurableObject {
           .first();
         return json({ saved: !!legacy });
       }
+      const mac = request.headers.get('mac') ?? '';
+      if (path === '/open') {
+        await this.serial(() => issueSession(storage, this.env, id, mac, request.headers.get('via')!, now));
+        return json({ opened: true });
+      }
+      if (path === '/block' || path === '/logout' || path === '/logout-all') {
+        await this.serial(async () => {
+          if (path !== '/block') await identify(storage, this.env, id, mac, now, request.headers);
+          await revoke(storage, this.env, id, mac, path, now);
+        });
+        return json({ ended: true });
+      }
+      const session =
+        path === '/copy' ? null : await this.serial(() => identify(storage, this.env, id, mac, now, request.headers));
+      if (path === '/check' && session) return json(session.user, 200, session.renew ? { renew: '1' } : {});
       if (path !== '/sync' && path !== '/copy') return fail(404, 'NOT_FOUND');
       const body = path === '/sync' ? await progressRequest(request, id) : null;
-      if (!sql.exec('SELECT 1 FROM imported').toArray().length) {
-        const failed = await this.ctx.blockConcurrencyWhile(async () => {
-          try {
-            await moveProgress(storage, this.env, id, now);
-            return false;
-          } catch {
-            return true;
-          }
-        });
-        if (failed) return fail(503, 'COPY_IN_PROGRESS', 'Try again shortly.', 10);
-      }
-      return body ? storage.transactionSync(() => exchange(sql, body, now)) : json({ copied: true });
+      if (!sql.exec('SELECT 1 FROM imported').toArray().length)
+        await this.serial(() => moveProgress(storage, this.env, id, now));
+      if (!body) return json({ copied: true });
+      return storage.transactionSync(() => {
+        if (!liveSession(sql, mac, now)) return fail(401, 'SIGNED_OUT');
+        const answer = exchange(sql, body, now);
+        if (session?.renew) answer.headers.set('renew', '1');
+        return answer;
+      });
     } catch (err) {
       if (err instanceof HttpError) return fail(err.status, err.code, err.message, err.retryAfter);
       // Do not send private SQLite errors to the Worker log.

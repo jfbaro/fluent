@@ -80,6 +80,7 @@ async function post(request) {
     if (typeof err?.status === 'number') throw new Failure(err.status);
     throw err;
   });
+  if (!res.ok) throw new Failure(res.status);
   return res.json();
 }
 

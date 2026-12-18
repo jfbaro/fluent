@@ -26,7 +26,7 @@ flowchart LR
 | `apps/learner/src/sw` | Learner service worker, served at the stable URL `/sw.js` | The learner's phone |
 | `apps/admin` | Admin PWA at `/admin`, for a computer first and fine on a phone, online only ([0062](../decisions/0062-the-admin-looks-like-fluent.md), [0078](../decisions/0078-the-admin-lines-up-and-says-failures-in-words.md)) | Any browser |
 | `worker` | The only server code: routing, sign-in, admin API, publication, immutable objects | Cloudflare Workers |
-| `worker/migrations` | D1 schema: accounts, sessions, codes, submissions, publications, audit, usage statistics, frozen progress during migration ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md)) | Cloudflare D1 |
+| `worker/migrations` | D1 schema: accounts, legacy sessions, codes, submissions, publications, audit, usage statistics, frozen progress during migration ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md)) | Cloudflare D1 |
 | `packages/shared` | Contracts shared by all three: release manifest, content shards, API types, usage statistics format, security headers, design tokens; base styles, text fitting, punctuation and the components both apps use | Build time |
 | `tools/catalog` | Catalog CSV to content-addressed text shards | Developer machine |
 | `tools/release` | Release assembly, publishing, deployment to staging and production with its gate and outside check, local development | Developer machine |
@@ -72,8 +72,8 @@ flowchart LR
 | Store | Holds | Never holds |
 | --- | --- | --- |
 | R2 `fluent-objects` | Learner HTML snapshots, release manifests, code, text shards, audio clips. Keys contain SHA-256 digests; bytes under a key never change. | Personal data |
-| D1 `fluent-core` | Users, roles and status, code challenges keyed by an HMAC of the address, sessions (HMAC), rate limit windows, sign-up settings (`app_settings`), sign-in events per day (`security_days`), shared submissions, publication generations, audit log, daily usage statistics (`usage_days`), attempts to report an issue (`issue_attempts`), Ko-fi payments (`support_payments`), push addresses and reminder times for phones with reminders on (`push_subscriptions`) | Supporter emails and addresses that never confirmed a code. Legacy progress, including notes, stays for 30 days after verified copy (0234). |
-| SQLite Durable Object `LearnerStore` | One account’s saved batches, checkpoint and upload limit | Other accounts or admin reports |
+| D1 `fluent-core` | Users, roles and status, code challenges keyed by an HMAC of the address, legacy session fingerprints, rate limit windows, sign-up settings (`app_settings`), sign-in events per day (`security_days`), shared submissions, publication generations, audit log, daily usage statistics (`usage_days`), attempts to report an issue (`issue_attempts`), Ko-fi payments (`support_payments`), push addresses and reminder times for phones with reminders on (`push_subscriptions`) | Supporter emails and addresses that never confirmed a code. Legacy progress, including notes, stays for 30 days after verified copy (0234). |
+| SQLite Durable Object `LearnerStore` | One account’s saved batches, checkpoint, upload limit and sessions (0235) | Other accounts or admin reports |
 | Phone: Cache Storage | Verified immutable objects (`fluent-assets-v1`) and committed HTML snapshots (`fluent-html-v1`) | API responses |
 | Phone: IndexedDB `fluent-release` | Active, previous and candidate snapshot pointers, verification records, client pins | Study data |
 | Phone: IndexedDB `fluent-user-<account>` | Card memory states, review events, daily plan, snapshots, personal expressions, outbox, settings | Anything from other accounts |

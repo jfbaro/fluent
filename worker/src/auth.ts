@@ -1,6 +1,8 @@
+import { openSession, getUser } from './sessions.ts';
+export { openSession, getUser, signOut, renewedSessionCookie } from './sessions.ts';
 import { sendToStore } from './store-client.ts';
 import { createLearner, inspectInvitation } from './invitation-access.ts';
-import { visit, type VisitBalance } from './invitation-days.ts';
+import { visit } from './invitation-days.ts';
 import { balance } from './invitations.ts';
 /**
  * Email one-time-code sign-in with open sign-up (docs/decisions/0008, 0014, 0107).
@@ -11,10 +13,10 @@ import { balance } from './invitations.ts';
  */
 import { EMAIL_RE, type MeResponse } from '@fluent/shared/api';
 import type { Env, User } from './env.ts';
-import { hmac, randomCode, randomId, randomToken, safeEqual } from './crypto.ts';
+import { hmac, randomCode, randomId, safeEqual } from './crypto.ts';
 import { utcDay } from '@fluent/shared/time';
 import { capReachedEmail, codeDelivery, emailLanguage, signInEmail } from './emails.ts';
-import { HttpError, json, readCookie, readJson, setCookie, str } from './http.ts';
+import { HttpError, json, readJson, str } from './http.ts';
 import { EmailQuotaReached, sendEmail } from './resend.ts';
 import {
   DAY,
@@ -34,9 +36,7 @@ import {
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
-const SESSION_TTL_MS = 180 * 24 * 60 * 60 * 1000;
-const TOUCH_INTERVAL_MS = 60 * 60 * 1000;
-const SESSION_COOKIE = 'fluent_session';
+
 const HOUR = 60 * 60 * 1000;
 
 /** Limits on sign-in codes (decision 0014). The daily cap on codes to new addresses is an admin setting. */
@@ -341,69 +341,6 @@ export async function signedIn(env: Env, user: User, now: number, method: User['
   return json(answer, 200, { 'Set-Cookie': cookie });
 }
 
-/** Starts a 180-day session for an account that just proved its address, and returns its cookie. */
-export async function openSession(env: Env, userId: string, now: number, method: User['via']): Promise<string> {
-  const token = randomToken();
-  const tokenMac = await hmac(env.SESSION_PEPPER, token);
-  // A block may have committed after the address check. Only activate an eligible account,
-  // then issue its session in the same D1 transaction as that decision.
-  const [, session] = await env.DB.batch([
-    env.DB.prepare(
-      `UPDATE users SET status = 'active', last_seen_at = ?, updated_at = ?
-       WHERE id = ? AND status IN ('invited', 'active')`
-    ).bind(now, now, userId),
-    env.DB.prepare(
-      `INSERT INTO sessions (token_mac, user_id, created_at, expires_at, last_seen_at, method)
-       SELECT ?, id, ?, ?, ?, ? FROM users WHERE id = ? AND status = 'active'`
-    ).bind(tokenMac, now, now + SESSION_TTL_MS, now, method, userId)
-  ]);
-  if (!session?.meta.changes) throw new HttpError(401, 'SIGNED_OUT', 'Sign in to continue.');
-  return sessionCookie(env, token);
-}
-
-const sessionCookie = (env: Env, token: string) =>
-  setCookie(env, SESSION_COOKIE, token, { maxAgeS: SESSION_TTL_MS / 1000, sameSite: 'Lax' });
-
-/**
- * The cookie of a session that getUser() has just accepted, for another 180 days. The server already keeps a session
- * for 180 days after its last use; without this the browser still dropped the cookie 180 days after sign-in, however
- * often the app was used, and the phone stopped taking new releases with no word (R108, decision 0106). The token is
- * the same, so the session's life on the server is unchanged.
- */
-export function renewedSessionCookie(request: Request, env: Env): string | null {
-  const token = readCookie(request, env, SESSION_COOKIE);
-  return token && /^[0-9a-f]{64}$/.test(token) ? sessionCookie(env, token) : null;
-}
-
-export async function getUser(request: Request, env: Env): Promise<User | null> {
-  const token = readCookie(request, env, SESSION_COOKIE);
-  if (!token || !/^[0-9a-f]{64}$/.test(token)) return null;
-  const tokenMac = await hmac(env.SESSION_PEPPER, token);
-  const now = Date.now();
-  const row = await env.DB.prepare(
-    `SELECT s.last_seen_at, s.method AS via, u.invitation_day AS day,u.invitation_bits AS bits,u.invitation_balance AS balance,u.id, u.email, u.role, u.status
-       FROM sessions s JOIN users u ON u.id = s.user_id
-      WHERE s.token_mac = ? AND s.revoked_at IS NULL AND s.expires_at > ? AND u.status = 'active'`
-  )
-    .bind(tokenMac, now)
-    .first<User & VisitBalance & { last_seen_at: number }>();
-  if (!row) return null;
-  const firstToday = row.role === 'learner' && (row.day === null || row.day < Math.floor(now / DAY));
-  const touch = now - row.last_seen_at > TOUCH_INTERVAL_MS;
-  if (firstToday) await visit(env, row.id, now, row, touch);
-  if (touch) {
-    await env.DB.batch([
-      env.DB.prepare(`UPDATE sessions SET last_seen_at = ?, expires_at = ? WHERE token_mac = ?`).bind(
-        now,
-        now + SESSION_TTL_MS,
-        tokenMac
-      ),
-      ...(firstToday ? [] : [env.DB.prepare(`UPDATE users SET last_seen_at = ? WHERE id = ?`).bind(now, row.id)])
-    ]);
-  }
-  return { id: row.id, email: row.email, role: row.role, status: row.status, via: row.via };
-}
-
 export async function requireUser(request: Request, env: Env): Promise<User> {
   const user = await getUser(request, env);
   if (!user) throw new HttpError(401, 'SIGNED_OUT', 'Sign in to continue.');
@@ -432,24 +369,4 @@ export async function adminCodesAllowed(env: Env, now = Date.now()): Promise<boo
 /** Whether this administrator's session may use the admin */
 export async function adminAccess(env: Env, user: User): Promise<boolean> {
   return user.role === 'admin' && (user.via === 'google' || (await adminCodesAllowed(env)));
-}
-
-export async function signOut(request: Request, env: Env, everywhere: boolean): Promise<Response> {
-  const token = readCookie(request, env, SESSION_COOKIE);
-  const now = Date.now();
-  if (token && /^[0-9a-f]{64}$/.test(token)) {
-    const tokenMac = await hmac(env.SESSION_PEPPER, token);
-    if (everywhere) {
-      await env.DB.prepare(
-        `UPDATE sessions SET revoked_at = ? WHERE user_id = (SELECT user_id FROM sessions WHERE token_mac = ?) AND revoked_at IS NULL`
-      )
-        .bind(now, tokenMac)
-        .run();
-    } else {
-      await env.DB.prepare(`UPDATE sessions SET revoked_at = ? WHERE token_mac = ?`).bind(now, tokenMac).run();
-    }
-  }
-  return json({ signedOut: true }, 200, {
-    'Set-Cookie': setCookie(env, SESSION_COOKIE, '', { maxAgeS: 0, sameSite: 'Lax' })
-  });
 }
