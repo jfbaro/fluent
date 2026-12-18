@@ -408,7 +408,7 @@
     padding-left: 16px;
   }
   :global(.activity) tbody th[scope='row'] {
-    min-width: 11rem;
+    min-width: min(11rem, 45cqi);
   }
   /* A group's name spans the whole row, and stays in view on the left while the days scroll sideways */
   .group-row th span {

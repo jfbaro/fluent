@@ -27,6 +27,11 @@ export function formatDate(ms: number | null | undefined): string {
   return ms ? unbroken(`${dateTime.format(ms)} UTC`) : '–';
 }
 
+/** In a short row the date and the UTC time may each have their own line. */
+export function wrappingDate(ms: number | null | undefined): string {
+  return formatDate(ms).replace(/\u00a0(?=\d{2}:\d{2})/, ' ');
+}
+
 /** The same without " UTC", for a column whose heading says UTC */
 export function formatDateInUtc(ms: number | null | undefined): string {
   return ms ? unbroken(dateTime.format(ms)) : '–';

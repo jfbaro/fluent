@@ -17,7 +17,7 @@
   import { clearError, flash } from '../lib/feedback.svelte.ts';
   import { utcDay } from '@fluent/shared/time';
   import { issues } from '../lib/strings.ts';
-  import { formatCount, formatShare, formatDateInUtc } from '../lib/format.ts';
+  import { formatCount, formatShare, formatDateInUtc, wrappingDate } from '../lib/format.ts';
   import { fail } from '../lib/session.svelte.ts';
   import { timingCell } from '../lib/usage-view.ts';
 
@@ -142,13 +142,13 @@
   <div class="stack" class:refreshing={loading}>
     {#if report.attempts?.length}
       <Panel title={issues.title} note={issues.note}>
-        <ScrollTable label={issues.title}>
-          <thead>
+        <ScrollTable label={issues.title} class="records">
+          <thead class="head-when-wide">
             <tr>
-              <th scope="col">UTC</th><th scope="col">{issues.user}</th><th scope="col">{issues.release}</th>
-              <th scope="col">{issues.device}</th><th scope="col">{issues.language}</th><th scope="col">
-                {issues.faults}
-              </th>
+              <th scope="col">UTC</th>
+              {#each [issues.user, issues.release, issues.device, issues.language, issues.faults] as label (label)}
+                <th scope="col" class="when-wide">{label}</th>
+              {/each}
             </tr>
           </thead>
           <tbody>
@@ -156,23 +156,38 @@
               {@const detail = attempt.details}
               <tr>
                 {#if detail}
-                  <th scope="row" class="nowrap">{formatDateInUtc(attempt.at)}</th>
-                  <td>{attempt.email}</td>
-                  <td>{detail.release}</td>
-                  <td>
+                  {#snippet device()}
                     {detail.platform} · {detail.os} · {detail.browser}<span class="sub meta">
                       {detail.standalone ? issues.installed : issues.tab}
                     </span>
-                  </td>
-                  <td>{detail.interfaceLanguage}</td>
-                  <td>
+                  {/snippet}
+                  {#snippet faults()}
                     {#each detail.faults ?? [] as fault}
                       <div>{KIND_NAMES[fault.kind]} · {fault.name} <code>{fault.where}</code> × {fault.count}</div>
                     {:else}–{/each}
-                  </td>
+                  {/snippet}
+                  <th scope="row">
+                    <span class="when-wide nowrap">{formatDateInUtc(attempt.at)}</span>
+                    <div class="when-narrow">
+                      <strong>{wrappingDate(attempt.at)}</strong>
+                      <div>{attempt.email}</div>
+                      <div class="meta">{issues.release} {detail.release} · {detail.interfaceLanguage}</div>
+                      {@render device()}
+                      {#if detail.faults?.length}{@render faults()}{/if}
+                    </div>
+                  </th>
+                  <td class="when-wide">{attempt.email}</td>
+                  <td class="when-wide">{detail.release}</td>
+                  <td class="when-wide">{@render device()}</td>
+                  <td class="when-wide">{detail.interfaceLanguage}</td>
+                  <td class="when-wide">{@render faults()}</td>
                 {:else}
-                  <th scope="row">{utcDay(attempt.at)}</th>
-                  <td colspan="5">{issues.anonymous} × {formatCount(attempt.total)}</td>
+                  {@const count = `${issues.anonymous} × ${formatCount(attempt.total)}`}
+                  <th scope="row">
+                    {utcDay(attempt.at)}
+                    <div class="when-narrow">{count}</div>
+                  </th>
+                  <td class="when-wide" colspan="5">{count}</td>
                 {/if}
               </tr>
             {/each}

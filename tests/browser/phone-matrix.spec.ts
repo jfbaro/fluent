@@ -65,6 +65,13 @@ for (const scheme of ['light', 'dark'] as const) {
         await test.step(`${size.width} pt · ${label}`, async () => {
           await checkScreen(page, scheme);
           await expect(page.locator('.main .page-title')).toBeVisible();
+          await page.evaluate(async () => {
+            document.documentElement.style.fontSize = '32px';
+            for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+          });
+          await checkScreen(page, scheme);
+          await expect(navigation.locator('[aria-current]')).toBeInViewport({ ratio: 1 });
+          await page.evaluate(() => document.documentElement.style.removeProperty('font-size'));
         });
       }
     }

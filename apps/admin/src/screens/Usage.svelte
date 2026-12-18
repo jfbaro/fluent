@@ -21,7 +21,7 @@
   import { clearError } from '../lib/feedback.svelte.ts';
   import {
     formatCount,
-    formatDate,
+    wrappingDate,
     formatDay,
     formatDayShort,
     formatDuration,
@@ -250,7 +250,7 @@
             </tbody>
           </ScrollTable>
         {:else}
-          <DailyChart {series} />
+          {#key report.days}<DailyChart {series} />{/key}
         {/if}
       </Panel>
 
@@ -277,8 +277,8 @@
                 <tr>
                   <th scope="row">
                     <time datetime={w.week}>{formatDayShort(w.week)}</time>
-                    <div class="meta when-narrow nowrap">{w.signedUp} signed up</div>
-                    <div class="meta when-narrow nowrap">{w.reporting} sharing</div>
+                    <div class="meta when-narrow">{w.signedUp} signed up</div>
+                    <div class="meta when-narrow">{w.reporting} sharing</div>
                   </th>
                   <td class="num when-wide">{w.signedUp}</td>
                   <td class="num when-wide">{w.reporting}</td>
@@ -298,7 +298,7 @@
         {#if !report.stopped.length}
           <p class="empty">Every learner was seen in the last 7 days.</p>
         {:else}
-          <ScrollTable label="Who stopped">
+          <ScrollTable label="Who stopped" class="records">
             <thead>
               <tr>
                 <th scope="col">Learner</th>
@@ -562,7 +562,7 @@
                 <td class="num">{formatCount(l.reviews)}</td>
                 <td class="nowrap">{PLATFORM_NAMES[l.platform ?? ''] ?? '–'}</td>
                 <td class="nowrap">{l.release ? releaseName(l.release) : '–'}</td>
-                <td class="nowrap">{formatDate(l.lastUploadAt)}</td>
+                <td class="nowrap">{wrappingDate(l.lastUploadAt)}</td>
               </tr>
             {/each}
           </tbody>

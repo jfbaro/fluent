@@ -6,7 +6,7 @@
   import { api } from '../lib/api.ts';
   import { fail } from '../lib/session.svelte.ts';
   import { flash, clearError } from '../lib/feedback.svelte.ts';
-  import { formatDate, formatDay } from '../lib/format.ts';
+  import { wrappingDate, formatDay } from '../lib/format.ts';
   import { invitations as text, languages, messages } from '../lib/invitation-copy.ts';
   import PageHeader from '../components/PageHeader.svelte';
 
@@ -251,7 +251,7 @@
         <div class="person">
           <div>
             {person.email}
-            <p class="note">{formatDate(person.used)}</p>
+            <p class="note">{wrappingDate(person.used)}</p>
           </div>
           {#if item.seats > 1}
             {#if person.blocked}<span>{text.blocked}</span>

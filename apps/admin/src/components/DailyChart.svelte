@@ -24,18 +24,10 @@
   /** Whether the day's numbers show */
   let shown = $state(false);
   let plot = $state<HTMLElement>();
-  const columns: HTMLElement[] = [];
   const row = $derived(series[picked]);
 
   function describe(d: Day) {
     return `${formatDayShort(d.day)}: ${plural(d.reviews, 'review', 'reviews')}, ${plural(d.learners, 'learner', 'learners')}`;
-  }
-
-  /** The centre of the picked column, from the plot's left edge */
-  function tipX() {
-    const col = columns[picked];
-    if (!col) return 0;
-    return col.offsetLeft + col.offsetWidth / 2;
   }
 
   function pick(e: PointerEvent) {
@@ -46,8 +38,8 @@
   }
 
   /** A mouse moving away hides the numbers; a lifted finger keeps them, and so does a plot reached by keyboard */
-  function leave(e: PointerEvent) {
-    if (e.pointerType === 'mouse' && !plot?.matches(':focus-visible')) shown = false;
+  function leave(e: PointerEvent & { currentTarget: HTMLElement }) {
+    if (e.pointerType === 'mouse' && !e.currentTarget.matches(':focus-visible')) shown = false;
   }
 
   function key(e: KeyboardEvent) {
@@ -63,64 +55,57 @@
   }
 
   function focus() {
-    if (picked < 0) picked = series.length - 1;
+    if (!row) picked = series.length - 1;
     shown = true;
   }
 </script>
 
-<div class="chart">
+<div
+  class="chart"
+  role="slider"
+  tabindex="0"
+  aria-label={wording.daily}
+  aria-valuemin={0}
+  aria-valuemax={Math.max(series.length - 1, 0)}
+  aria-valuenow={Math.max(picked, 0)}
+  aria-valuetext={row ? describe(row) : wording.arrows}
+  onpointerdown={pick}
+  onpointermove={pick}
+  onpointerleave={leave}
+  onkeydown={key}
+  onfocus={focus}
+  onblur={() => (shown = false)}
+>
   <div class="scale" aria-hidden="true">
     <span>{formatCount(top)}</span>
     <span>{formatCount(top / 2)}</span>
     <span>0</span>
   </div>
-  <div
-    class="plot"
-    bind:this={plot}
-    role="slider"
-    tabindex="0"
-    aria-label={wording.daily}
-    aria-valuemin={0}
-    aria-valuemax={Math.max(series.length - 1, 0)}
-    aria-valuenow={Math.max(picked, 0)}
-    aria-valuetext={row ? describe(row) : wording.arrows}
-    onpointerdown={pick}
-    onpointermove={pick}
-    onpointerleave={leave}
-    onkeydown={key}
-    onfocus={focus}
-    onblur={() => (shown = false)}
-  >
+  <div class="plot" bind:this={plot}>
     {#each series as d, i (d.day)}
-      <span class="col" class:picked={shown && i === picked} bind:this={columns[i]}>
+      <span class="col" class:picked={shown && i === picked}>
         <span class="bar" style:height="{(d.reviews / top) * 100}%"></span>
       </span>
     {/each}
-    {#if shown && row}
-      <div
-        class="tip"
-        class:start={picked < series.length / 4}
-        class:end={picked >= (series.length * 3) / 4}
-        style:left="{tipX()}px"
-        aria-hidden="true"
-      >
-        <strong>{formatCount(row.reviews)} reviews</strong>
-        <span>{formatDayShort(row.day)}</span>
-        <span>
-          {joinMeta([
-            plural(row.learners, 'learner', 'learners'),
-            plural(row.sessions, 'session', 'sessions'),
-            formatDuration(row.activeMs)
-          ])}
-        </span>
-      </div>
-    {/if}
   </div>
   <div class="axis meta" aria-hidden="true">
     <span>{formatDayShort(series[0]?.day ?? '')}</span>
     {#if middle}<span>{formatDayShort(middle.day)}</span>{/if}
     <span>{formatDayShort(series.at(-1)?.day ?? '')}</span>
   </div>
+  {#if shown && row}
+    <div class="tip" aria-hidden="true">
+      <strong>{formatCount(row.reviews)} reviews</strong>
+      <span>{formatDayShort(row.day)}</span>
+      <span>
+        {joinMeta([
+          plural(row.learners, 'learner', 'learners'),
+          plural(row.sessions, 'session', 'sessions'),
+          formatDuration(row.activeMs)
+        ])}
+      </span>
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -129,6 +114,7 @@
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-rows: 200px auto;
     column-gap: 12px;
+    padding-block: 0.65em;
   }
   .scale {
     display: flex;
@@ -141,10 +127,9 @@
     font-variant-numeric: tabular-nums;
   }
   .plot {
-    position: relative;
     display: flex;
     align-items: flex-end;
-    gap: 3px;
+    gap: min(3px, 0.34%);
     /* Gridlines at the top, the middle and the base */
     background:
       linear-gradient(var(--line), var(--line)) top / 100% 1px no-repeat,
@@ -175,33 +160,27 @@
     background: var(--accent-pressed);
   }
   .tip {
-    position: absolute;
-    top: 0;
-    transform: translate(-50%, calc(-100% - 8px));
-    display: grid;
-    gap: 2px;
-    padding: 10px 14px;
-    border-radius: var(--radius-control);
-    background: var(--surface);
-    box-shadow:
-      var(--surface-shadow),
-      0 0 0 1px var(--line);
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    margin-top: 12px;
     font-size: var(--fs-caption);
     color: var(--ink-2);
-    white-space: nowrap;
-    pointer-events: none;
-    z-index: 2;
-  }
-  /* Near either end the tip hangs inwards from the day, so it stays inside the panel */
-  .tip.start {
-    transform: translate(-16px, calc(-100% - 8px));
-  }
-  .tip.end {
-    transform: translate(calc(-100% + 16px), calc(-100% - 8px));
+    font-variant-numeric: tabular-nums;
   }
   .tip strong {
     color: var(--ink);
     font-size: var(--fs-footnote);
+  }
+  @container (width < 20rem) {
+    .axis span:nth-child(2) {
+      display: none;
+    }
+    .chart .axis {
+      grid-column: 1 / -1;
+    }
   }
   .axis {
     grid-column: 2;

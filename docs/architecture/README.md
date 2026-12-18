@@ -306,6 +306,7 @@ See the [journey inventory](../operations/test-coverage.md) for remaining device
 | `usage.spec.ts` | Usage statistics kept offline and uploaded, the admin report and export, switching statistics off; faults reaching Health without their message, a launch that could not open the learner's data, a real crash, a full phone, a missing page, the fault-details switch |
 | `home-screen.spec.ts` | The Add to Home Screen note and its steps for each iPhone browser, Install on Android, weekly reminders by Web Push, the note on computers |
 | `updates.spec.ts` | Partial updates, next-launch adoption, owner rollback, automatic rollback after two failed starts |
+| `admin-phone.spec.ts` | Large type, resizing, invitation sheets, search, account actions, releases, Health and the 90-day chart |
 | `admin.spec.ts` | Console sign-in, the sign-up red button and daily cap, people (block, invite, roles), catalog, releases |
 | `support.spec.ts` | Ko-fi webhook checks and privacy, the Support card, the Support line and its note in Settings |
 | `invitations.spec.ts` | Join by link or code, show and share saved codes offline, manage grants and seats in Admin |
@@ -318,7 +319,7 @@ Not covered in a browser: waiting for Wi-Fi before a full download (the service 
 type, which a test cannot set), and how anything feels on a real phone. Real iPhone and Android passes are
 still to be done (decision 0010).
 
-## AS-IS Admin workspace (0229, 0231)
+## AS-IS Admin workspace (0229, 0231, 0232)
 
 ```mermaid
 flowchart LR
@@ -328,6 +329,12 @@ flowchart LR
   Desk --> Page[English page heading and actions]
   Phone --> Page
   Page --> Panels[Counts, filters, lists and empty states]
+  Panels --> Records[Accounts, pending codes, issues and releases]
+  Records --> Wide[Columns on a wide panel]
+  Records --> Narrow[Details and actions below the name on a phone]
+  Panels --> Data[Scrollable comparison tables]
+  Panels --> Daily[Daily chart and keyboard selection]
+  Daily --> Readout[Selected day under the plot]
   Page --> Invitations[Invitations with a separate message language]
   Invitations --> Sheet[Scrolling sheet with Close in reach]
   Type[System text size] --> Page

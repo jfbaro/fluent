@@ -11,7 +11,8 @@ import {
   formatLanguage,
   formatMonth,
   formatShare,
-  plural
+  plural,
+  wrappingDate
 } from './format.ts';
 
 describe('admin formats', () => {
@@ -23,6 +24,13 @@ describe('admin formats', () => {
     expect(formatDay(ms)).toMatch(/13/);
     expect(formatDay(ms)).not.toMatch(/23:05/);
     expect(formatDay(undefined)).toBe('–');
+  });
+
+  it('allows a narrow row to wrap before the UTC time', () => {
+    const ms = Date.UTC(2026, 11, 13, 23, 5);
+    expect(wrappingDate(ms)).toMatch(/2026.* 23:05\u00a0UTC$/);
+    expect(wrappingDate(ms).replaceAll(' ', '\u00a0')).toBe(formatDate(ms));
+    expect(wrappingDate(null)).toBe('–');
   });
 
   it('keeps a date in one piece, so it never ends a line with half of it', () => {

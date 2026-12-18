@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { wording } from '../lib/wording.ts';
   /**
    * Catalog: the published cards, read-only, with their recorded audio. A card picked from the list shows its details
    * beside the list on a wide screen, and over the foot of the screen on a phone.
@@ -94,14 +95,10 @@
       title="Published cards"
       note={joinMeta([plural(catalog.cards.length, 'card', 'cards'), plural(clips, 'audio clip', 'audio clips')])}
     >
-      <input
-        type="search"
-        class="field search"
-        placeholder="Search expressions, meanings or IDs"
-        value={query}
-        oninput={(e) => search(e.currentTarget.value)}
-        aria-label="Search catalog"
-      />
+      <label class="labelled search">
+        <span>{wording.findCard}</span>
+        <input type="search" class="field" value={query} oninput={(e) => search(e.currentTarget.value)} />
+      </label>
       {#if !shown.length}
         <p class="empty" role="status">No card matches.</p>
       {:else}

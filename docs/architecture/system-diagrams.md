@@ -21,6 +21,11 @@ flowchart LR
   Admin --> Sections[Sidebar or resizing phone tabs] --> Health
   Sections --> Invitations[Invitations] --> Sheet[Scrollable invitation sheet]
   Sections --> Usage[Usage] --> Bars[One bar per displayed name]
+  Sections --> Lists[People and Releases] --> Rows[Details within narrow records]
+  Health --> Rows
+  Health --> Tables[Comparison tables scroll inside panels]
+  Usage --> Tables
+  Usage --> Chart[Daily chart with selected day below]
 ```
 
 An attempt says someone tapped the link. It cannot tell us whether GitHub received a report.
