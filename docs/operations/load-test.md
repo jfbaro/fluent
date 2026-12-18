@@ -1,6 +1,6 @@
 # Measure a day of learner traffic
 
-[Decision 0244](../decisions/0244-isolated-load-test.md) · [Architecture](../architecture/system-diagrams.md#as-is-local-load-test-0244) · [10k results](../quality/load-tests/10k.md)
+[Decision 0244](../decisions/0244-isolated-load-test.md) · [Architecture](../architecture/system-diagrams.md#as-is-local-load-test-0244) · [10k results](../quality/load-tests/10k.md) · [Crowd test](#check-many-learners-at-once)
 
 Use a quiet Mac or Linux machine with the project dependencies installed
 and the [k6 CLI](https://grafana.com/docs/k6/latest/set-up/install-k6/)
@@ -63,6 +63,7 @@ remains under `build/`. No production or staging credential is required.
   cold. A site's hit rate depends on where people are and which clips they
   need. This run excludes installation, external providers, scheduled jobs,
   multi-phone conflicts and the [live launch rehearsal](scale.md#147-proving-it-on-staging-before-a-launch).
+  The [crowd test](#check-many-learners-at-once) covers the jobs, sign-in email and phones.
 
 ## Use an existing usage export
 
@@ -134,3 +135,51 @@ misleading at smaller populations.
 
 These are planning estimates before retained storage, email, logging and
 maintenance. No plan changes. Recheck prices before a spending decision.
+
+## Check many learners at once
+
+The k6 replay measures speed and cost. The crowd test
+([0263](../decisions/0263-crowd-test.md)) checks that nobody's progress is
+lost, duplicated or mixed with another account's while many learners save at
+once. It needs no k6. Run one size from the repository root.
+
+```sh
+npm run test:crowd -- 50
+npm run test:crowd -- 1k
+```
+
+`50` takes about one and a half minutes, `1k` about eight minutes on four cores.
+The run uses a fixed seed, so the same commit draws the same learners and
+actions. The order of requests still varies with timing.
+
+- Each learner has one to three phones that run the app's own progress code
+  in Node with an in-memory IndexedDB. A person studies on one phone at a
+  time, 18 to 25 days each, and the phones save whenever they like. One save
+  in ten loses its answer, is sent twice or never arrives.
+- Seven in ten accounts exist before the run, two in ten sign up in a burst
+  two seconds in, and one in ten has an old D1 history and an old cookie.
+  A fifth of those never come back, so only the nightly copy moves them.
+  About one learner in eight takes a new phone midway.
+- While the crowd studies, the cleanup and copy job runs every five seconds,
+  the minute tick every minute, two learner stores restart every 1.5 seconds
+  and the whole Worker restarts once. Everyone ends the run offline for two
+  days and comes back at the same moment.
+- A stand-in Resend on the same machine refuses more than ten requests a
+  second, answers a repeated key without a second email, fails one send in
+  twenty and loses three replies in a hundred after taking the email. Any other host
+  is refused and counted.
+
+When everyone has saved, the run compares every phone and a fresh phone per
+account with what the learner did, reads each account's store, checks the
+usage uploads and closed days, and runs the jobs 31 days later so the old D1
+progress is retired. The report in `docs/quality/load-tests/crowd-<size>.md`
+starts with the "Must be zero" table. The run fails unless every number
+there is zero, every failed request fell inside a planned restart, every
+code signed in once and never twice, and quiet codes left before the answer.
+
+The test bundle wraps the Worker with a learner store that restarts and
+reports on request, and with routes that prepare accounts. They need a
+random secret and never ship. Like the k6 replay, the run uses a random
+loopback port, temporary storage and no site credential, and removes its
+directory on exit or interruption. Timings are from one machine. They show
+where the code waits, not what Cloudflare would answer.

@@ -24,3 +24,19 @@ the same option. The tests replaced `fetch`, so none of them could notice.
 On a normal day the reservation shares the write that saves the code, and
 nothing else comes before the email or after Resend's answer. The queue is for
 more than one code a second on staging and more than seven in production.
+
+Amended on 18 December 2026 (R273 and R274), after the crowd test (0263).
+
+- Resend keeps one key per request, and a batch is one request. Mail that
+  may have reached Resend (no answer, a server error, or the same key still
+  being handled) therefore goes again together, under the same key and with
+  the same content, until Resend answers. New mail never joins it. It stays
+  whole even when some of its codes were used meanwhile, and goes only when
+  nobody in it still needs a code.
+- Mail Resend refused (any other answer that is not ok) sent nothing, so it
+  is free to go in any batch. After a refused header, each email goes alone
+  without it, under a key of its own.
+- The person may hold such a code before Resend answers. It signs in, and
+  its ten minutes start then if they had not. This amends "a pending code
+  cannot sign in" in 0240: a code that is still waiting in line, or that
+  Resend refused, still cannot.

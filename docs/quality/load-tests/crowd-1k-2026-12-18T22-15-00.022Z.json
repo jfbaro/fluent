@@ -1,0 +1,1087 @@
+{
+  "at": "2026-12-18T22:15:00.022Z",
+  "commit": "151cf875e3914e5e9f40e918ea8989d9fea94729",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cores": 4,
+    "os": "linux 6.18.44-fc-v2836 x64",
+    "node": "v22.23.5"
+  },
+  "size": "1k",
+  "seed": 20261218,
+  "minutes": 9.6,
+  "learners": {
+    "total": 1000,
+    "existing": 705,
+    "signUp": 193,
+    "legacy": 102,
+    "dormant": 20,
+    "phones": 2182,
+    "restoredMidway": 175
+  },
+  "requests": {
+    "total": 133416,
+    "routes": {
+      "code": {
+        "count": 744,
+        "p50": 1095.7,
+        "p95": 1437,
+        "p99": 2089.2,
+        "max": 2143.8,
+        "statuses": {
+          "0": 6,
+          "200": 657,
+          "401": 81
+        }
+      },
+      "reuse": {
+        "count": 287,
+        "p50": 542.3,
+        "p95": 733.8,
+        "p99": 1058.7,
+        "max": 1124.5,
+        "statuses": {
+          "0": 1,
+          "401": 286
+        }
+      },
+      "sync": {
+        "count": 122647,
+        "p50": 555.9,
+        "p95": 881.7,
+        "p99": 1197,
+        "max": 1898.7,
+        "statuses": {
+          "0": 4680,
+          "200": 117942,
+          "500": 25
+        }
+      },
+      "usage": {
+        "count": 9738,
+        "p50": 576.1,
+        "p95": 827.2,
+        "p99": 1034.9,
+        "max": 1475.4,
+        "statuses": {
+          "0": 107,
+          "200": 9629,
+          "500": 2
+        }
+      }
+    },
+    "duringBurst": {
+      "sync": {
+        "count": 5224,
+        "p50": 534.9,
+        "p95": 1220.3,
+        "p99": 1460.8,
+        "max": 1509.9,
+        "statuses": {
+          "200": 5222,
+          "500": 2
+        }
+      },
+      "code": {
+        "count": 376,
+        "p50": 1258.4,
+        "p95": 1437,
+        "p99": 2142.7,
+        "max": 2143.8,
+        "statuses": {
+          "200": 295,
+          "401": 81
+        }
+      },
+      "usage": {
+        "count": 328,
+        "p50": 527.4,
+        "p95": 790.1,
+        "p99": 1438.4,
+        "max": 1475.4,
+        "statuses": {
+          "200": 327,
+          "500": 1
+        }
+      },
+      "reuse": {
+        "count": 107,
+        "p50": 410.3,
+        "p95": 579.7,
+        "p99": 579.8,
+        "max": 579.8,
+        "statuses": {
+          "401": 107
+        }
+      }
+    },
+    "herd": {
+      "sync": {
+        "count": 2678,
+        "p50": 866.8,
+        "p95": 1326.2,
+        "p99": 1399.7,
+        "max": 1461.3,
+        "statuses": {
+          "200": 2678
+        }
+      }
+    }
+  },
+  "phases": {
+    "study": 470.8,
+    "burst": 21,
+    "herd": 14.2,
+    "check": 54.8
+  },
+  "failures": {
+    "deliberate": 4820,
+    "unexpected": 81,
+    "kinds": {
+      "code 401": 81
+    }
+  },
+  "correctness": {
+    "checks": 446329,
+    "mismatches": 0,
+    "examples": []
+  },
+  "reused": {
+    "0": 1,
+    "401": 286
+  },
+  "store": {
+    "accounts": 919,
+    "gaps": 0,
+    "foreign": 0,
+    "lostConfirmed": 0,
+    "withCheckpoint": 808,
+    "legacyCopied": 102,
+    "sessionsLive": 2976
+  },
+  "usage": {
+    "uploads": 2020,
+    "resent": 19,
+    "mismatches": 0,
+    "closedDays": 6,
+    "totalMismatches": 0,
+    "rawLeft": 0
+  },
+  "retire": {
+    "before": 1388,
+    "after": 0
+  },
+  "chaos": {
+    "checkpoints": 1499,
+    "foldedPages": 899,
+    "storeRestarts": 480,
+    "workerRestarts": 1,
+    "maintenance": 91,
+    "ticks": 8
+  },
+  "mail": {
+    "requests": 146,
+    "batches": 7,
+    "busiestSecond": 7,
+    "refusedByResendPace": 0,
+    "failedOnPurpose": 8,
+    "repliesLostOnPurpose": 2,
+    "repeatsAnsweredOnce": 3,
+    "emails": 370,
+    "duplicateEmails": 0,
+    "duplicates": [],
+    "otherHosts": 0,
+    "signIns": {
+      "quiet": {
+        "count": 5,
+        "refused": 0,
+        "queued": 0,
+        "sentBeforeAnswer": 5,
+        "neverArrived": 0,
+        "signedIn": 5,
+        "codeUsedTwice": 0,
+        "answerMs": {
+          "count": 5,
+          "p50": 133.3,
+          "p95": 181.4,
+          "p99": 181.4,
+          "max": 181.4
+        },
+        "emailMs": {
+          "count": 5,
+          "p50": 126,
+          "p95": 175,
+          "p99": 175,
+          "max": 175
+        }
+      },
+      "sign-up burst": {
+        "count": 188,
+        "refused": 0,
+        "queued": 181,
+        "sentBeforeAnswer": 7,
+        "neverArrived": 0,
+        "signedIn": 107,
+        "codeUsedTwice": 0,
+        "answerMs": {
+          "count": 188,
+          "p50": 1257.2,
+          "p95": 1274.8,
+          "p99": 2143.2,
+          "max": 2143.8
+        },
+        "emailMs": {
+          "count": 188,
+          "p50": 3354,
+          "p95": 9684,
+          "p99": 9686,
+          "max": 9686
+        }
+      },
+      "new phone": {
+        "count": 176,
+        "refused": 0,
+        "queued": 101,
+        "sentBeforeAnswer": 112,
+        "neverArrived": 1,
+        "signedIn": 175,
+        "codeUsedTwice": 0,
+        "answerMs": {
+          "count": 176,
+          "p50": 1090.2,
+          "p95": 1685,
+          "p99": 2001,
+          "max": 2136.3
+        },
+        "emailMs": {
+          "count": 175,
+          "p50": 740,
+          "p95": 5118,
+          "p99": 6106,
+          "max": 7364
+        }
+      }
+    },
+    "failedSignIns": [
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "sign-up burst",
+        "attempts": 1,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 2,
+        "beforeAnswer": false,
+        "verified": 401,
+        "refusedAs": "CODE_EXPIRED"
+      },
+      {
+        "kind": "new phone",
+        "attempts": 2,
+        "status": 200,
+        "queued": true,
+        "waitSeconds": 65,
+        "lost": true
+      }
+    ]
+  },
+  "passed": false
+}

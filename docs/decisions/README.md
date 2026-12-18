@@ -260,6 +260,8 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0259](0259-stacked-selection.md) | Keep the selected period inside its control | Accepted |
 | [0260](0260-own-photo.md) | Let the learner add an own photo on this phone | Accepted |
 | [0262](0262-codes-leave-at-once.md) | Send a code at once, proven on Cloudflare's runtime | Accepted |
+| [0263](0263-crowd-test.md) | Check every learner's end state with a crowd on a local Worker | Accepted |
 | [0264](0264-code-field-paste-menu.md) | Keep the code field painted so iPhone can show Paste | Accepted |
 | [0270](0270-one-question-sheet.md) | Ask every question in one sheet | Accepted |
 | [0271](0271-reading-column.md) | One reading column for explanations | Accepted |
+| [0280](0280-retire-a-recording-on-phones.md) | Retire a recording that phones already hold | Proposed |
