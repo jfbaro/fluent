@@ -126,7 +126,7 @@ flowchart LR
    loads itself again to take a ready release when the learner comes back to the study card after five minutes away
    (`lib/release-watch.ts`, [0055](../decisions/0055-updates-reach-an-app-left-open.md)).
 5. **Audio.** After every card change the page asks for the current, next and remaining batch clips (0148) at priorities
-   0, 1 and 2. Full library downloads use priority 4 and pause on cellular unless allowed.
+   0, 1 and 2. Full library uses priority 4. The longer forecast uses priority 5 after setup (0226).
 6. **Cleanup.** After a healthy boot, objects not reachable from the active, previous, candidate or
    live-pinned releases are deleted.
 7. **Listen** ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md),
@@ -139,6 +139,19 @@ flowchart LR
    decodes clips and joins them into one WAV; `listen-recordings.ts` keeps the indexes, decodes what the blocks
    around the playing one need and downloads ahead; `listen-player.svelte.ts` plays block after block through one
    `<audio>` element and the Media Session. Listen indexes and clips are optional release objects, kept by cleanup while their release is.
+
+## AS-IS Smart download (0226)
+
+```mermaid
+flowchart LR
+  Study[First card] --> Near[Current, next and near round]
+  Study -->|After setup and idle| Plan[Plan and forecast up to 200]
+  Plan --> Local[Local order for offline rounds]
+  Plan --> Limit[Space and connection checks]
+  Limit -->|One card at a time| Queue[Background queue after updates]
+  Near --> Cache[Verified cache]
+  Queue --> Cache
+```
 
 ## Spec coverage
 

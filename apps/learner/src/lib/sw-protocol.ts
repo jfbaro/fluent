@@ -1,6 +1,8 @@
 /** Messages between learner pages and the service worker. Versioned and validated on both sides. */
 
 export const SW_PROTOCOL = 1;
+/** Maximum number of study cards to prepare in idle time (0226). */
+export const SMART_CARDS = 200;
 
 /** The Cache Storage cache of verified immutable objects. Pages only read it, to know what is already on the phone. */
 export const ASSET_CACHE = 'fluent-assets-v1';
@@ -42,6 +44,7 @@ export type PageMessage =
   | { type: 'discover' }
   | { type: 'booted' }
   | { type: 'want'; items: WantItem[]; priority: 0 | 1 | 2 }
+  | { type: 'smart'; ids: string[]; allowCellular: boolean }
   | { type: 'bulk'; action: 'start' | 'pause'; allowCellular: boolean }
   /** Words of the study reminder notification, in the interface language (decision 0024) */
   | { type: 'reminder-copy'; title: string; body: string };

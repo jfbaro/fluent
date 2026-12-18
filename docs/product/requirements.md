@@ -231,7 +231,8 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
   the expression once when a card arrives, the meaning once when its back first shows. Turning the card back and
   forth or Undo never plays them again, and the play buttons stay. A phone may keep the first card of a visit
   quiet until the learner's first tap.
-- Smart download prepares up to ten upcoming cards and previews the next round with three cards left (0148). Full library downloads everything,
+- Smart download prepares the next round first (0148). After setup it prepares up to 200 cards with audio
+  in the background, subject to space and connection limits (0226). Full library downloads everything,
   waits for Wi-Fi unless mobile data is allowed, and can pause and resume.
 
 ## Listen ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md), [0071](../decisions/0071-listen-plays-one-long-playlist.md), [0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md))

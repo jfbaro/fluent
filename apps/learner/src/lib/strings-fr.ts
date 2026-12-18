@@ -429,7 +429,7 @@ const dictionary: Dictionary = {
   preview: 'Aperçu',
   smartDownload: 'Téléchargement intelligent',
   on: 'Activé',
-  smartBody: 'Fluent prépare les prochaines cartes et leur audio pendant que vous étudiez.',
+  smartBody: 'Si l’espace le permet, Fluent prépare jusqu’à 200 cartes avec leur audio pour étudier hors ligne.',
   fullLibrary: 'Bibliothèque complète',
   fullBody: 'Téléchargez toutes les cartes et prononciations pour étudier hors ligne.',
   sizeOf: '{a} sur {b}',

@@ -38,6 +38,7 @@ import { done } from '../lib/db.ts';
 import { codePlace, eventPlace, faultName, fileKind } from '../lib/faults.ts';
 import { addUnclaimed, uploadIfDue } from '../lib/usage-store.ts';
 import type { FaultKind } from '@fluent/shared/usage';
+import { smartBatches, smartRoom } from './smart-download.ts';
 import { needsConnectionPage } from './offline-page.ts';
 import { sha256Hex } from '@fluent/shared/digest';
 import { documentHeaders } from '@fluent/shared/security';
@@ -231,7 +232,7 @@ async function cachedResponse(url: string): Promise<Response | undefined> {
 
 // ---------------------------------------------------------------------------------------------
 // Download coordinator: one queue, deduplicated by URL, prioritized (spec 9.4)
-// P0 current card / user request, P1 next card, P2 second card, P3 update staging, P4 bulk
+// P0 current card / user request, P1 next card, P2 second card, P3 update staging, P4 bulk, P5 Smart download
 // ---------------------------------------------------------------------------------------------
 
 interface Job {
@@ -337,6 +338,7 @@ async function runJob(job: Job): Promise<void> {
         if (job.priority === 4) setBulkState('offline');
         break;
       }
+      if (job.priority === 5) break; // The next study window can retry a speculative download.
       await new Promise((r) => setTimeout(r, Math.min(30_000, 1000 * 2 ** attempt) * (0.8 + Math.random() * 0.4)));
     }
   }
@@ -350,6 +352,7 @@ async function runJob(job: Job): Promise<void> {
 interface ReleaseInventory {
   manifest: ReleaseManifest;
   required: AssetEntry[];
+  clips: AudioIndexShard['clips'];
   /** Study's clips: what Full library downloads */
   optional: { url: string; sha256: string; bytes: number }[];
   /**
@@ -384,7 +387,7 @@ async function inventory(rec: ReleaseRecord | undefined): Promise<ReleaseInvento
           const held = await cachedResponse(url);
           if (held) listen.push(...clipRefs((await held.json()) as ListenIndexShard).map(ref));
         }
-        return { manifest, required: manifest.assets.filter((a) => a.required), optional, listen };
+        return { manifest, required: manifest.assets.filter((a) => a.required), clips: audio.clips, optional, listen };
       } catch {
         return null;
       }
@@ -824,6 +827,39 @@ function bulkMayRun(): boolean {
   return true;
 }
 
+// Keep one card at a time in the background slots. A new prediction supersedes earlier work across tabs.
+let smartRun = 0;
+async function startSmart(ids: string[], mobile: boolean, clientId: string): Promise<void> {
+  const run = ++smartRun;
+  const connection = (navigator as WorkerNavigator & { connection?: { saveData?: boolean } }).connection;
+  const allowed = () =>
+    run === smartRun &&
+    navigator.onLine &&
+    !connection?.saveData &&
+    (mobile || !onCellular()) &&
+    bulk !== 'running' &&
+    bulk !== 'waiting-wifi' &&
+    !storageFull;
+  if (!allowed() || !navigator.storage?.estimate) return;
+  const estimate = await navigator.storage.estimate().catch(() => null);
+  if (!estimate) return;
+  const release = (await pinOf(clientId)) ?? (await control()).active;
+  const inv = await inventory(await getRelease(release));
+  if (!inv) return;
+  await loadVerified();
+  let used = 0;
+  for (const item of verified.values()) used += item.bytes;
+  let count = 0;
+  for (const batch of smartBatches(ids, inv.clips, verified, smartRoom(estimate, used))) {
+    if (!allowed()) return;
+    if (count++ % 8 === 0) {
+      const client = (await self.clients.get(clientId)) as WindowClient | undefined;
+      if (client?.visibilityState !== 'visible') return;
+    }
+    if (!(await Promise.all(batch.map((item) => request(item, 5)))).every(Boolean)) return;
+  }
+}
+
 async function startBulk(): Promise<void> {
   const ctl = await control();
   // Still setting up the first release: the download is on, and stage() starts it once the release is in (R48).
@@ -924,6 +960,9 @@ self.addEventListener('message', (event) => {
         }
         return;
       }
+      case 'smart':
+        if (source && Array.isArray(msg.ids)) await startSmart(msg.ids, msg.allowCellular === true, source.id);
+        return;
       case 'bulk':
         allowCellular = !!msg.allowCellular;
         if (msg.action === 'start') void startBulk();

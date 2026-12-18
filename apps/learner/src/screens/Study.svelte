@@ -20,7 +20,7 @@
   import Sheet, { SHEET_CLOSE_MS } from '../components/Sheet.svelte';
   import SwipeResult from '../components/SwipeResult.svelte';
   import { dismissToast, toast } from '../components/Toast.svelte';
-  import type { Outcome } from '@fluent/shared/fsrs-settings';
+  import { SCHEDULER_DEFAULTS, type Outcome } from '@fluent/shared/fsrs-settings';
   import { app } from '../lib/app.svelte.ts';
   import { player } from '../lib/audio.svelte.ts';
   import { card as cardById } from '../lib/content.ts';
@@ -31,6 +31,7 @@
   import { swipe, type MotionResult, type SwipeNode } from '../lib/swipe.ts';
   import { highlight, meaningOf, translations } from '../lib/translations.svelte.ts';
   import { frameProbe } from '../lib/frames.ts';
+  import { sw } from '../lib/sw-client.svelte.ts';
   import { whenIdle } from '../lib/idle.ts';
   import { CardTurn, reachOf, type Flight } from '../lib/card-turn.ts';
   import {
@@ -305,6 +306,38 @@
   $effect(() => {
     void shownId;
     if (app.online) whenIdle(() => app.prefetch());
+  });
+
+  // Refresh the long prediction once per two rounds. A new launch, reconnect or change of topics starts afresh.
+  // Leave launch, the worker check and the first interactions clear. Brief visits need only the near queue.
+  const SMART_DELAY_MS = 8000;
+  let foreground = $state(!document.hidden);
+  const offlineReady = $derived(sw.status.offlineReady);
+  const windowKey = $derived(
+    [
+      app.online,
+      offlineReady,
+      settings.prefs.topics.join(),
+      settings.prefs.bulkOnMobileData,
+      settings.prefs.downloadAll,
+      Math.floor(study.progress.done / (2 * SCHEDULER_DEFAULTS.moreNewCards))
+    ].join(':')
+  );
+  $effect(() => {
+    void windowKey;
+    if (!foreground || !app.online || !offlineReady || settings.prefs.downloadAll) return;
+    let cancelled = false;
+    const timer = setTimeout(
+      () =>
+        whenIdle(() => {
+          if (!cancelled && app.boot === 'ready') sw.smart(study.smartDay(), settings.prefs.bulkOnMobileData);
+        }),
+      SMART_DELAY_MS
+    );
+    return () => {
+      clearTimeout(timer);
+      cancelled = true;
+    };
   });
 
   // A learner who studied with the four swipes hears once, over the first card, what changed (decision 0030).
@@ -708,6 +741,7 @@
   };
 </script>
 
+<svelte:document onvisibilitychange={() => (foreground = !document.hidden)} />
 <svelte:window
   onkeydown={onKey}
   onpointerdowncapture={(e) => (lastDown = { x: e.clientX, y: e.clientY, time: e.timeStamp })}

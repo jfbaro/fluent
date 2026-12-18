@@ -7,6 +7,8 @@ import type { Page } from '@playwright/test';
 import { completedLibrary } from '../perf/library-download.ts';
 import {
   cardAtRest,
+  accountRecords,
+  todaysPlan,
   offlineReady,
   settingsSaved,
   showMeaning,
@@ -427,3 +429,84 @@ test(
     await expect(page.locator('.state')).toContainText('Cartes et prononciations téléchargées');
   }
 );
+
+test('Smart download keeps a 200-card forecast separate from the daily plan across an offline restart', async ({
+  learner: { page },
+  context
+}) => {
+  await offlineReady(page);
+  await page.addInitScript(() => {
+    const post = ServiceWorker.prototype.postMessage;
+    ServiceWorker.prototype.postMessage = function (message, transfer) {
+      if (message.type === 'smart') {
+        document.body.dataset.smart = JSON.stringify(message.ids);
+        document.body.dataset.launched = String(!!document.querySelector('article.card'));
+      }
+      return Reflect.apply(post, this, [message, transfer]);
+    };
+  });
+  await page.reload();
+  await expect(page.locator('article.card').first()).toBeVisible();
+  await expect(page.locator('body')).not.toHaveAttribute('data-smart', /./);
+  await expect(page.locator('body')).toHaveAttribute('data-launched', 'true', { timeout: 20_000 });
+  const ids = JSON.parse((await page.locator('body').getAttribute('data-smart'))!) as string[];
+  expect(ids).toHaveLength(200);
+  expect(new Set(ids).size).toBe(200);
+  const plan = await todaysPlan(page);
+  expect(plan.length).toBeLessThan(200);
+  expect(ids.slice(0, plan.length)).toEqual(plan);
+  const extra = ids.slice(plan.length);
+  await expect
+    .poll(async () => (await accountRecords<{ upcoming?: string[] }>(page, 'meta')).find((v) => v?.upcoming)?.upcoming)
+    .toEqual(extra);
+  // Only one card remains in the test plan when the phone goes offline.
+  await page.evaluate(async () => {
+    const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('fluent-user-'))!.name!;
+    const db = await new Promise<IDBDatabase>((resolve) => {
+      const r = indexedDB.open(name);
+      r.onsuccess = () => resolve(r.result);
+    });
+    const tx = db.transaction('meta', 'readwrite');
+    const store = tx.objectStore('meta');
+    const read = store.get('plan');
+    read.onsuccess = () => store.put({ ...read.result, ids: read.result.ids.slice(0, 1) }, 'plan');
+    await new Promise((resolve) => (tx.oncomplete = resolve));
+    db.close();
+  });
+  await context.setOffline(true);
+  await page.reload();
+  await cardAtRest(page);
+  await page.keyboard.press('2');
+  await page.getByRole('button', { name: 'Learn 10 more' }).click();
+  await expect.poll(async () => (await todaysPlan(page)).slice(1)).toEqual(extra.slice(0, 10));
+  await expect(page.locator('article.card .hero')).toBeVisible();
+});
+
+test('the background queue prepares recordings far beyond the next round for an offline day', async ({
+  learner: { page },
+  context
+}) => {
+  await offlineReady(page);
+  const index = await audioIndex(page);
+  const id = Object.keys(index).find((id) => Object.keys(index[id]!).length === 3);
+  test.skip(!id, 'requires a recorded card');
+  const urls = Object.values(index[id!]!).map((clip) => clip[0]);
+  await page.evaluate((id) => {
+    const ids = Array.from({ length: 199 }, (_, i) => 'absent' + i);
+    navigator.serviceWorker.controller!.postMessage({
+      protocol: 1,
+      type: 'smart',
+      ids: [...ids, id],
+      allowCellular: true
+    });
+  }, id);
+  await expect
+    .poll(() =>
+      page.evaluate(async (urls) => (await Promise.all(urls.map((u) => caches.match(u)))).filter(Boolean).length, urls)
+    )
+    .toBe(3);
+  await context.setOffline(true);
+  expect(
+    await page.evaluate(async (urls) => Promise.all(urls.map(async (url) => (await fetch(url)).ok)), urls)
+  ).toEqual([true, true, true]);
+});

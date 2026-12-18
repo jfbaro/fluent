@@ -419,6 +419,11 @@ On unknown transport, use a clear message: “Fluent can't detect Wi-Fi on this 
 
 ### 9.3 Sliding window: two-card lookahead
 
+**Amended by [0226](../decisions/0226-smart-study-day.md).** Keep the near queue below. After setup,
+prepare up to 200 cards at priority 5 in idle time. Use the smaller of 500 MB and reported quota,
+reserve 20 MB and allow at least 4 KB or 10% extra per clip. Stop on failure. Skip this longer queue
+on data saver, a known mobile connection without permission, or unknown storage capacity.
+
 **Amended by [0148](../decisions/0148-extra-rounds.md).** Throughout this specification the two-card
 audio window becomes up to ten upcoming cards, with the next round requested when three cards remain.
 
