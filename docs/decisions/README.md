@@ -214,7 +214,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0213](0213-joining-by-invitation.md) | Join before installing on the Home Screen | Accepted |
 | [0214](0214-member-invitations.md) | Keep waiting invitations on the member’s phone | Accepted |
 | [0215](0215-phone-admin-invitations.md) | Open Admin on Invitations on a phone | Accepted. See 0231 |
-| [0216](0216-measure-first-use.md) | Charge setup and its first usage upload to installation | Accepted, amended by 0237 |
+| [0216](0216-measure-first-use.md) | Charge setup and its first usage upload to installation | Accepted, amended by 0237 and 0249 |
 | [0217](0217-invitations-update.md) | Keep About Fluent and Invitations in one file for small updates | Accepted |
 | [0218](0218-browser-start.md) | Start browser journeys when the learner page is available | Accepted |
 | [0219](0219-invitation-headings.md) | Keep sign-in and invitation headings readable on small screens | Accepted |
@@ -247,3 +247,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0246](0246-staging-response-checks.md) | Check authenticated staging responses in Full | Accepted. See 0247 |
 | [0247](0247-staging-cache-checks.md) | Check the cache policy in the same staging sample | Accepted |
 | [0248](0248-current-documentation.md) | Keep the current contract separate from its history | Accepted |
+| [0249](0249-install-sync.md) | Count the first automatic save in installation | Accepted |

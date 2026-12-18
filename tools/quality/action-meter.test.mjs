@@ -1,5 +1,22 @@
 import { it, expect } from 'vitest';
-import { meter, metrics, excesses } from './support/action-meter.mjs';
+import { meter, metrics, excesses, installUploads } from './support/action-meter.mjs';
+
+it('counts a late first progress sync in installation alongside usage (R258)', async () => {
+  const response = (path, method) => ({
+    url: () => 'http://localhost/api/v1/' + path,
+    request: () => ({ method: () => method })
+  });
+  const usage = response('usage', 'POST');
+  const sync = response('progress/sync', 'POST');
+  const late = Promise.withResolvers();
+  const uploads = installUploads({
+    waitForResponse(match) {
+      return [response('progress/sync', 'GET'), usage].find(match) ?? late.promise.then((res) => match(res) && res);
+    }
+  });
+  late.resolve(sync);
+  expect(await uploads).toEqual([usage, sync]);
+});
 
 it('uses rows scanned for first and batched statements, and counts object calls', async () => {
   const answer = { results: [{ n: 42 }], meta: { rows_read: 1000, rows_written: 1 } };
