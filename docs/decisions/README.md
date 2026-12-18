@@ -252,3 +252,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0251](0251-local-network-test.md) | Keep the network test on its local Worker | Accepted |
 | [0252](0252-release-files.md) | Write local release files safely | Accepted |
 | [0253](0253-account-line-width.md) | Use shorter words for the account explanation | Accepted |
+| [0254](0254-word-width-rounding.md) | Allow for rounding when measuring a word | Accepted |

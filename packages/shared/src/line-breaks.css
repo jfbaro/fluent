@@ -14,6 +14,8 @@
 
 [data-measure-words] {
   overflow-wrap: normal;
+  /* The two integer widths can hide a fraction of a pixel of overflow (0254). */
+  border-inline-end: 1px solid transparent;
 }
 [data-tight] {
   letter-spacing: var(--track-display) !important;
