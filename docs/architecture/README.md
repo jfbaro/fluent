@@ -57,7 +57,8 @@ then does it insert the next generation. A rollback republishes an older HTML ob
 1. **Launch.** The service worker answers the navigation with the committed HTML snapshot and the same security
    headers and Content Security Policy the Worker sends (`packages/shared/src/security.ts`). No network wait.
 2. **Boot.** The page loads its own release manifest (from its HTML), the English catalog and the audio
-   index from Cache Storage, opens the account database and shows the first card.
+   index from Cache Storage, opens the account database and shows the first card. An old `mine` store
+   becomes `personal` in one offline transaction ([0220](../decisions/0220-upgrade-personal-expressions.md)).
 3. **After the first card.** The page acknowledges a healthy boot (Sign in on screen counts too), asks for an update
    check, flushes the
    submission outbox, requests persistent storage, records launch time, builds the Library order in idle time

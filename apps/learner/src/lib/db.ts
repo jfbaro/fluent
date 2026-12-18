@@ -3,6 +3,7 @@
  * network, and progress sync keeps a copy on the server (decision 0114, which replaced 0002).
  * One database per account: fluent-user-<accountId>. A small shell database remembers the last account.
  */
+import { LOCAL_DATA_SCHEMA } from '@fluent/shared/release';
 
 export interface MemoryState {
   stability: number;
@@ -79,16 +80,19 @@ export interface Snapshot {
 
 export type StoreName = 'cards' | 'reviews' | 'personal' | 'outbox' | 'snapshots' | 'meta';
 
-const VERSION = 1;
+const PERSONAL_STORE_VERSION = 2;
 
-function upgrade(db: IDBDatabase): void {
+function upgrade(db: IDBDatabase, tx: IDBTransaction): void {
   if (!db.objectStoreNames.contains('cards')) db.createObjectStore('cards', { keyPath: 'id' });
   if (!db.objectStoreNames.contains('reviews')) {
     const reviews = db.createObjectStore('reviews', { keyPath: 'id', autoIncrement: true });
     reviews.createIndex('day', 'day');
     reviews.createIndex('cardId', 'cardId');
   }
-  if (!db.objectStoreNames.contains('personal')) db.createObjectStore('personal', { keyPath: 'id' });
+  if (!db.objectStoreNames.contains('personal')) {
+    if (db.objectStoreNames.contains('mine')) tx.objectStore('mine').name = 'personal';
+    else db.createObjectStore('personal', { keyPath: 'id' });
+  }
   if (!db.objectStoreNames.contains('outbox')) db.createObjectStore('outbox', { keyPath: 'id' });
   if (!db.objectStoreNames.contains('snapshots')) db.createObjectStore('snapshots', { keyPath: 'day' });
   if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
@@ -109,10 +113,14 @@ export function done(tx: IDBTransaction): Promise<void> {
   });
 }
 
-function open(name: string, upgrader: (db: IDBDatabase) => void, version = VERSION): Promise<IDBDatabase> {
+function open(
+  name: string,
+  upgrader: (db: IDBDatabase, tx: IDBTransaction) => void,
+  version?: number
+): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const r = indexedDB.open(name, version);
-    r.onupgradeneeded = () => upgrader(r.result);
+    r.onupgradeneeded = () => upgrader(r.result, r.transaction!);
     r.onsuccess = () => {
       const db = r.result;
       db.onversionchange = () => db.close();
@@ -120,7 +128,11 @@ function open(name: string, upgrader: (db: IDBDatabase) => void, version = VERSI
     };
     r.onerror = () => reject(r.error);
     // Named so a fault record can tell it apart (decision 0116): another tab holds an older version open
-    r.onblocked = () => reject(Object.assign(new Error('database blocked by another tab'), { name: 'BlockedError' }));
+    r.onblocked = () => {
+      // The request stays queued. Do not change the library after reporting a failed launch.
+      r.onupgradeneeded = () => r.transaction!.abort();
+      reject(Object.assign(new Error('database blocked by another tab'), { name: 'BlockedError' }));
+    };
   });
 }
 
@@ -131,7 +143,19 @@ export class UserDb {
   private constructor(readonly db: IDBDatabase) {}
 
   static async open(accountId: string): Promise<UserDb> {
-    return new UserDb(await open(`fluent-user-${accountId}`, upgrade));
+    // Both layouts used version 1. Only bump the one that needs the rename:
+    // older releases explicitly open version 1 on rollback (decision 0220).
+    const name = `fluent-user-${accountId}`;
+    const db = await open(name, upgrade);
+    if (db.version > LOCAL_DATA_SCHEMA.readMax) {
+      db.close();
+      throw new DOMException('Newer library version', 'VersionError');
+    }
+    if (db.version === 1 && !db.objectStoreNames.contains('personal')) {
+      db.close();
+      return new UserDb(await open(name, upgrade, PERSONAL_STORE_VERSION));
+    }
+    return new UserDb(db);
   }
 
   tx(stores: StoreName[], mode: IDBTransactionMode = 'readonly'): IDBTransaction {
@@ -223,9 +247,13 @@ export interface LocalAccount {
 
 let shell: Promise<IDBDatabase> | null = null;
 function shellDb(): Promise<IDBDatabase> {
-  shell ??= open('fluent-shell', (db) => {
-    if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
-  });
+  shell ??= open(
+    'fluent-shell',
+    (db) => {
+      if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+    },
+    1
+  );
   return shell;
 }
 

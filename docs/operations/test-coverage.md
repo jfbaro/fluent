@@ -4,6 +4,9 @@ Audit of main `a2abcd9` on 17 December 2026. [The reference run](https://github.
 
 ## Changes to validate together
 
+In `data.spec.ts`, R236 opens an installed library with the old `mine` store offline. It checks
+the first card, the saved rating, the private expression and note, and the empty submission outbox.
+
 The proposed Light selection lists 26 journeys per browser. It includes a second phone restoring a backup file, alongside the 25 smoke journeys. For a case-by-case list, run `npm run test:light -- --list` after `npm ci`. Discovery works before local setup (R226).
 
 The proposed browser suite lists 472 in each engine across 23 files. Expect 472 in Chrome and 466 in Safari with the standard recordings and Media Session support. Inspect any other skip, including a missing recording or browser feature. These are selected cases, not measured passes.

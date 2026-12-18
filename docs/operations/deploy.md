@@ -241,6 +241,11 @@ reminders on: their phones would stop receiving them until they choose a frequen
 
 ## Rollback
 
+After the first release with [0220](../decisions/0220-upgrade-personal-expressions.md), use a learner
+build that can open both account database versions. A page that requests version 1 cannot read a
+converted `mine` library. If no compatible generation is available to republish, carry the reader
+forward in a fixed release. Never reset a library to make an older page open.
+
 `/admin` > Releases > Republish on a known-good generation. It becomes a new, higher generation with the old
 content; installed apps never move backwards and adopt it at their next launch. Worker code rollback:
 `npx wrangler rollback --config .fluent/wrangler.production.jsonc` (it also puts the previous `/sw.js` back). A
