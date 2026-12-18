@@ -147,11 +147,15 @@
             </span><span class="mark"><Icon name="external" size={22} /></span>
           </a>
         </li>
-        <li>
-          <button class="row" onclick={() => void shareFluent('settings', toast)}>
-            <span class="grow">{t('shareFluent')}</span><span class="mark"><Icon name="share" size={22} /></span>
-          </button>
-        </li>
+        {#if app.invitationInfo?.mode === 'invitations'}
+          <NavRow label={t('invite')} value={String(app.invitationInfo.available)} path="/settings/invitations" />
+        {:else if app.invitationInfo?.mode !== 'paused'}
+          <li>
+            <button class="row" onclick={() => void shareFluent('settings', toast)}>
+              <span class="grow">{t('shareFluent')}</span><span class="mark"><Icon name="share" size={22} /></span>
+            </button>
+          </li>
+        {/if}
         <NavRow label={t('aboutFluent')} path="/settings/about" />
       </ul>
       <!-- The quiet last lines: who made Fluent, and where its open source code is (decisions 0013, 0049 and 0122) -->

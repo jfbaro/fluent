@@ -1,5 +1,16 @@
+import jsQR from 'jsqr';
 import { expect, test } from './fixtures.ts';
-import { apiCaller, codeCount, nextCode, uniqueEmail, type Call } from '../support/fluent.ts';
+import {
+  apiCaller,
+  codeCount,
+  nextCode,
+  uniqueEmail,
+  offlineReady,
+  signIn,
+  openTab,
+  putTipsAway,
+  type Call
+} from '../support/fluent.ts';
 
 async function configure(call: Call, signUp: string) {
   const answer = await call('PATCH', '/api/v1/admin/settings', { signUp });
@@ -77,3 +88,90 @@ test('a cancelled code offers a new invitation and ordinary sign-in', async ({ p
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
 });
+
+test('a member shares once, reopens digits and QR offline, then cancels and recovers the place @smoke', async ({
+  page,
+  admin,
+  context
+}) => {
+  const email = uniqueEmail('offline-invitations');
+  const { call } = admin;
+  await configure(call, 'invitations');
+  try {
+    expect((await call('POST', '/api/v1/admin/users', { email })).status).toBe(201);
+    await signIn(page, email);
+    await putTipsAway(page);
+    await offlineReady(page);
+    await openTab(page, 'Settings');
+    await page.getByRole('button', { name: /Invite\s*3/ }).click();
+    await page.evaluate(() =>
+      Object.defineProperty(navigator, 'share', {
+        value: async (d: ShareData) => sessionStorage.setItem('sent', JSON.stringify(d))
+      })
+    );
+    await page.getByRole('button', { name: 'Invite someone' }).click();
+    await expect(page.getByText(/Available invitations: 2/)).toBeVisible();
+    const sent = await page.evaluate(() => JSON.parse(sessionStorage.getItem('sent') ?? '{}'));
+    expect(sent.url).toMatch(/\/invite#\d{12}$/);
+    const code = sent.url.split('#')[1];
+    expect(sent.text.replaceAll(' ', '')).toContain(code);
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Invite someone' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Show code' }).click();
+    await expect(page.getByRole('dialog').locator('strong')).toHaveText(code.match(/.{4}/g).join(' '));
+    await page.getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('button', { name: 'QR code' }).click();
+    await expect(page.getByRole('dialog').locator('canvas')).toHaveAttribute('width', /^[4-9]\d\d$/);
+    const { width, pixels } = await page.locator('dialog canvas').evaluate((canvas: HTMLCanvasElement) => {
+      const ctx = canvas.getContext('2d')!;
+      const width = canvas.width / 3;
+      const pixels = [];
+      for (let y = 1; y < canvas.height; y += 3) {
+        const row = ctx.getImageData(0, y, canvas.width, 1).data;
+        for (let x = 1; x < canvas.width; x += 3) pixels.push(row[x * 4]!);
+      }
+      return { width, pixels };
+    });
+    expect(jsQR(new Uint8ClampedArray(pixels.flatMap((v) => [v, v, v, 255])), width, width)?.data).toBe(sent.url);
+    await page.getByRole('button', { name: 'Close' }).click();
+    await context.setOffline(false);
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page.getByRole('button', { name: 'Cancel invitation' }).click();
+    await expect(page.getByText(/Available invitations: 3/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Show code' })).toHaveCount(0);
+  } finally {
+    await context.setOffline(false);
+    await configure(call, 'open');
+  }
+});
+
+test(
+  'after About Fluent, Invitations opens offline without another script (R232)',
+  { tag: '@regression' },
+  async ({ page, admin: { call }, context }) => {
+    await configure(call, 'invitations');
+    try {
+      const email = uniqueEmail('invitation-update');
+      expect((await call('POST', '/api/v1/admin/users', { email })).status).toBe(201);
+      await signIn(page, email);
+      await putTipsAway(page);
+      await offlineReady(page);
+      await context.setOffline(true);
+      await openTab(page, 'Settings');
+      await page.getByRole('button', { name: 'About Fluent' }).click();
+      await expect(page.getByRole('heading', { name: 'About Fluent' })).toBeVisible();
+      await page.getByRole('button', { name: 'Back', exact: true }).click();
+      const scripts: string[] = [];
+      page.on('request', (request) => {
+        if (request.resourceType() === 'script') scripts.push(new URL(request.url()).pathname);
+      });
+      await page.getByRole('button', { name: /Invite\s*3/ }).click();
+      await expect(page.getByRole('heading', { name: 'Invitations' })).toBeVisible();
+      expect(scripts).toEqual([]);
+    } finally {
+      await context.setOffline(false);
+      await configure(call, 'open');
+    }
+  }
+);

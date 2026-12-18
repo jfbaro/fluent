@@ -5,6 +5,7 @@
  * Once a day, after the first card and only online, the app asks the Worker who is signed in. The answer renews the
  * session and its cookie for another 180 days, or says the session has ended, and All done then offers Sign in.
  */
+import type { MeResponse } from '@fluent/shared/api';
 import { ApiFailure, api } from './api.ts';
 
 /** How often a phone online confirms its sign-in */
@@ -22,9 +23,10 @@ export function signInCheckDue(checkedAt: number | undefined, now = Date.now()):
 /**
  * Asks the Worker. Only its own "signed out" answer ends a sign-in: offline, a timeout or a server error say nothing.
  */
-export async function confirmSignIn(): Promise<SignInCheck> {
+export async function confirmSignIn(confirmed?: (account: MeResponse) => void): Promise<SignInCheck> {
   try {
-    await api('/api/v1/me', { timeoutMs: 8000 });
+    const account = await api<MeResponse>('/api/v1/me', { timeoutMs: 8000 });
+    confirmed?.(account);
     return 'signed-in';
   } catch (err) {
     return err instanceof ApiFailure && err.status === 401 && err.code === 'SIGNED_OUT' ? 'ended' : 'unknown';

@@ -72,6 +72,13 @@ class AppState {
   /** When the last code was requested, and until when the Worker refuses another one for an address, for the Resend countdown */
   codeSentAt = $state(0);
   codeRefused = $state<{ email: string; until: number } | null>(null);
+  invitationInfo = $state<MeResponse['invitations']>();
+  saveInvitations(info: MeResponse['invitations']) {
+    if (!info || !this.db) return;
+    const { mode, available, earned } = info;
+    this.invitationInfo = { mode, available, earned };
+    void this.db.setMeta('invitationInfo', { mode, available, earned }).catch(() => undefined);
+  }
   invitation = $state('');
   invitationLink = $state<string | null>(null);
   needsInvitation = $state(false);
@@ -232,6 +239,7 @@ class AppState {
     this.boot = 'booting';
     try {
       this.account = account;
+      this.invitationInfo = undefined;
       this.db = await UserDb.open(account.id);
       await settings.load(this.db);
       // The learner's interface language loads beside the content, never after it (decision 0083)
@@ -243,6 +251,7 @@ class AppState {
       await this.loadPersonal();
       await study.init(this.db, account.id);
       await copy;
+      this.saveInvitations(signIn?.invitations);
       this.boot = 'ready';
       // Right after the first sign-in on this phone, Your way comes before the first card (decision 0079). Google's
       // answer to Sign in again stays, so its screen collects it (decision 0106).
@@ -252,6 +261,13 @@ class AppState {
       // Everything below is background work after the first card is on screen.
       const db = this.db;
       requestAnimationFrame(() => {
+        if (!signIn)
+          void db
+            .meta<MeResponse['invitations']>('invitationInfo')
+            .then((info) => {
+              if (this.db === db && !this.invitationInfo) this.invitationInfo = info;
+            })
+            .catch(() => undefined);
         usage.launched();
         if (this.db === db) void startSync(this.syncHost(db, account.id));
         void sw.request({ type: 'setup' });
@@ -379,6 +395,7 @@ class AppState {
       // Signed in again while studying (decision 0106): the open profile stays, and the waiting release downloads now.
       await writeLocalAccount(account);
       this.account = account;
+      this.saveInvitations(res.invitations);
       this.sessionEnded = false;
       void this.db?.setMeta(SIGN_IN_CHECKED_KEY, Date.now()).catch(() => undefined);
       router.go('/', { replace: true, direction: 'back' });
@@ -411,7 +428,9 @@ class AppState {
       return;
     this.signInCheck = { at: Date.now(), running: true };
     try {
-      const result = await confirmSignIn();
+      const result = await confirmSignIn((me) => {
+        if (this.db === db && me.user.id === this.account?.id) this.saveInvitations(me.invitations);
+      });
       if (this.db !== db) return;
       if (result === 'signed-in') {
         this.sessionEnded = false;

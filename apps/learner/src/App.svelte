@@ -41,7 +41,7 @@
   const ListenSetup = () => import('./screens/Listen.svelte');
   const ListenPlayer = () => import('./screens/ListenPlayer.svelte');
   const ListenSettings = () => import('./screens/ListenSettings.svelte');
-  const About = () => import('./screens/About.svelte');
+  const aboutScreens = () => import('./screens/about-screens.ts');
   const studySettings = () => import('./screens/study-settings-screens.ts');
 
   /** How long the note that a new phone's progress keeps coming stays: longer than a toast, as it is read once */
@@ -279,7 +279,9 @@
   {:else if r.name === 'pronunciation'}<Pronunciation />
   {:else if r.name === 'downloads'}<Downloads />
   {:else if r.name === 'account'}<Account />
-  {:else if r.name === 'about'}{#await About() then m}<m.default />{:catch}{@render couldNotOpen()}{/await}
+  {:else if r.name === 'invitations'}{#await aboutScreens() then m}<m.Invitations
+      />{:catch}{@render couldNotOpen()}{/await}
+  {:else if r.name === 'about'}{#await aboutScreens() then m}<m.About />{:catch}{@render couldNotOpen()}{/await}
   {:else if r.name === 'settings-study'}{#await studySettings() then m}<m.StudySettings
       />{:catch}{@render couldNotOpen()}{/await}
   {:else if r.name === 'swipe-guide'}<SwipeGuide />

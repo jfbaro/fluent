@@ -8,6 +8,15 @@ flowchart TD
   Strip -->|Signed out| Code
   Paste[Type or paste message] --> Code
   Strip -->|Already signed in| Study[Study without spending a place]
+  SignIn --> Summary[Mode and available invitations]
+  Summary --> Cache[(Member database on this phone)]
+  Cache --> List[Settings and Invitations]
+  About[About Fluent or Invite] -->|On first open| Pages[One shared script]
+  Pages --> List
+  List -->|Show QR code| Generator[Separate offline QR generator]
+  List -->|Online only| Reserve[Create or cancel a reservation]
+  Reserve --> Cache
+  List -->|Even offline| QR[Code, share sheet or local QR]
   Settings[Admin settings] --> Rules[(D1 signUp and invitationRules)]
   Session[Signed-in request] --> Day{First contact today?}
   Day -->|Yes| Member[(One user row with 90 bits and balance)]

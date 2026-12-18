@@ -586,6 +586,35 @@
   // of study without one, a backup (decision 0089); otherwise, once per phone and right after a strong day, an
   // invitation to share Fluent (decision 0044). Reminders are never offered: they are on only when the learner turns
   // them on in Settings (decision 0112).
+  const inviting = $derived(app.invitationInfo?.mode === 'invitations');
+  const canShare = $derived(inviting ? !!app.invitationInfo?.available : app.invitationInfo?.mode !== 'paused');
+  let earnedNote = $state(false);
+  $effect(() => {
+    const earned = app.invitationInfo?.earned;
+    const db = app.db;
+    if (
+      !db ||
+      !inviting ||
+      !earned ||
+      study.status !== 'done' ||
+      Math.floor(earned / 86400000) !== Math.floor(Date.now() / 86400000)
+    ) {
+      earnedNote = false;
+      return;
+    }
+    let live = true;
+    void db
+      .meta<number>('invitationShown')
+      .then((shown) => {
+        if (!live || shown === earned) return;
+        earnedNote = true;
+        return db.setMeta('invitationShown', earned);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  });
   let offer = $state<'sign-in' | 'install' | 'backup' | 'share' | null>(null);
   let offerAnswered = $state(false);
   let savingBackup = $state(false);
@@ -618,6 +647,7 @@
         offer = 'backup';
         return void markBackupOffered(db);
       }
+      if (!canShare) return;
       if (!(await invitationDue(db, { finishedHere, otherOffer: homeScreen.offerDue }))) return;
       if (study.status !== 'done' || offer) return;
       offer = 'share';
@@ -656,6 +686,7 @@
 
   function shareFromInvitation(): void {
     offerAnswered = true;
+    if (inviting) return router.go('/settings/invitations');
     void shareFluent('invitation', toast);
   }
 
@@ -931,6 +962,7 @@
           {:else if study.nextDueAt}
             <p class="state-body">{t('nothingTitle')}</p>
           {/if}
+          {#if earnedNote}<p class="state-body">{t('inviteEarned')}</p>{/if}
           {#if offer === 'sign-in' && !offerAnswered}
             <Offer
               icon="person"
@@ -959,12 +991,12 @@
               onaction={saveBackupNow}
               onnotnow={noBackup}
             />
-          {:else if offer === 'share' && !offerAnswered}
+          {:else if offer === 'share' && canShare && !offerAnswered}
             <Offer
               icon="share"
               title={t('shareOfferTitle')}
-              body={t('shareOfferBody')}
-              action={t('shareFluent')}
+              body={t(inviting ? 'inviteTerms' : 'shareOfferBody')}
+              action={t(inviting ? 'invite' : 'shareFluent')}
               onaction={shareFromInvitation}
               onnotnow={noShare}
             />
