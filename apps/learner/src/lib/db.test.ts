@@ -1,8 +1,43 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { UserDb, type ReviewRecord } from './db.ts';
+import { legacyLibrary } from '../../../../tests/support/legacy-library.ts';
+import { req, UserDb, type ReviewRecord } from './db.ts';
 
 afterEach(() => vi.restoreAllMocks());
+
+describe('account database upgrades', () => {
+  it('keeps the private expression, its rating and the next review key across an upgrade and a restart', async () => {
+    const { expression, rating } = await legacyLibrary('old-library');
+    const db = await UserDb.open('old-library');
+    expect(await db.all('personal')).toEqual([expression]);
+    expect(await db.reviewsOn(rating.day)).toEqual([rating]);
+    expect(await db.meta('settings')).toEqual({ autoSync: false });
+    expect(db.db.version).toBe(2);
+    expect(db.db.objectStoreNames.contains('mine')).toBe(false);
+    const { id, ...review } = rating;
+    await db.put('reviews', { ...review, at: rating.at + 1 });
+    db.close();
+
+    const reopened = await UserDb.open('old-library');
+    expect(await reopened.all('personal')).toEqual([expression]);
+    expect(await reopened.allReviews()).toEqual([rating, { ...rating, id: id + 1, at: rating.at + 1 }]);
+    reopened.close();
+  });
+
+  it('keeps a library already using personal readable by releases that request version 1', async () => {
+    const db = await UserDb.open('current-library');
+    await db.put('personal', { id: 'u-current', note: 'keep this' });
+    db.close();
+    const next = await UserDb.open('current-library');
+    expect(await next.count('personal')).toBe(1);
+    next.close();
+    const previous = await req(indexedDB.open('fluent-user-current-library', 1));
+    expect(await req(previous.transaction('personal').objectStore('personal').getAll())).toEqual([
+      { id: 'u-current', note: 'keep this' }
+    ]);
+    previous.close();
+  });
+});
 
 describe('reading the whole history (decision 0114)', () => {
   it('gives every rating once and in order, in several reads so no single one holds the page up', async () => {

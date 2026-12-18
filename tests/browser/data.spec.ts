@@ -9,6 +9,7 @@ import {
   fakeHumanCheck,
   finishSession,
   heroText,
+  idbAll,
   offlineReady,
   quietPrompts,
   settingsSaved,
@@ -19,6 +20,7 @@ import {
   uniqueEmail,
   wait
 } from '../support/fluent.ts';
+import { legacyLibrary } from '../support/legacy-library.ts';
 import { expect, test } from './fixtures.ts';
 
 /** Phones that can share files open the share sheet instead of downloading; tests take the download path. */
@@ -51,6 +53,44 @@ async function saveBackup(page: Page): Promise<string> {
 }
 
 test.describe('offline', () => {
+  test(
+    'an older library opens offline with its rating and private expression after an update (R236)',
+    { tag: '@regression' },
+    async ({ learner: { page }, context }) => {
+      await offlineReady(page);
+      await context.setOffline(true);
+      // Leave the installed release in place and point its shell at a returning learner from before the rename.
+      const id = 'legacy';
+      const { name, expression, rating } = await page.evaluate(legacyLibrary, id);
+      await page.evaluate(async (id) => {
+        const shell = indexedDB.open('fluent-shell', 1);
+        await new Promise<void>((resolve, reject) => {
+          shell.onerror = () => reject(shell.error);
+          shell.onsuccess = () => {
+            const tx = shell.result.transaction('kv', 'readwrite');
+            tx.objectStore('kv').put(
+              { id, email: 'legacy@example.com', role: 'learner', signedInAt: Date.now(), locked: false },
+              'account'
+            );
+            tx.oncomplete = () => resolve();
+            tx.onabort = () => reject(tx.error);
+            shell.result.close();
+          };
+        });
+      }, id);
+
+      const launch = await page.goto('/');
+      expect(launch?.fromServiceWorker()).toBe(true);
+      await expect(page.locator('article.card .hero')).toBeVisible();
+      await page.goto(`/library/${expression.id}`);
+      await expect(page.getByText(expression.note)).toBeVisible();
+      await expect(page.locator('.meta')).toContainText('Private');
+      expect(await idbAll(page, name, 'reviews')).toEqual([rating]);
+      expect(await idbAll(page, name, 'personal')).toEqual([expression]);
+      expect(await idbAll(page, name, 'outbox')).toEqual([]);
+    }
+  );
+
   test('after the first sign-in, Fluent opens, studies and browses with no network @smoke', async ({
     learner: { page },
     context
