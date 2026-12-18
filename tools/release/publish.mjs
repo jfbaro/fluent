@@ -13,6 +13,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { releaseClips } from './clips.mjs';
+import { localWorker } from './local-worker.mjs';
 import { publisher } from './publisher.mjs';
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -24,9 +25,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       'allow-missing-clips': { type: 'boolean' }
     }
   });
-  if (!/^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):[0-9]+\/?$/.test(values.url ?? ''))
-    throw new Error('This command is for a local Worker only. Use the checked deploy command for a site.');
-  const target = publisher(new URL(values.url).origin, process.env.FLUENT_PUBLISH_TOKEN ?? '', {
+  const target = publisher(localWorker(values.url).origin, process.env.FLUENT_PUBLISH_TOKEN ?? '', {
     fetch: (url, init) => fetch(url, { ...init, redirect: 'error' })
   });
   await publishBuild(resolve(dirname(fileURLToPath(import.meta.url)), '../..'), target, values.note, {

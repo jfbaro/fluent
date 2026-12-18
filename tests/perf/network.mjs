@@ -25,6 +25,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import zlib from 'node:zlib';
 import { chromium } from '@playwright/test';
+import { localWorker, workerPath } from '../../tools/release/local-worker.mjs';
 import { completedLibrary } from './library-download.ts';
 
 const WORKER = process.env.WORKER ?? 'http://127.0.0.1:8787';
@@ -79,9 +80,14 @@ function throwawayCertificate() {
 }
 
 function startEdge({ key, cert }, log) {
-  const upstream = new URL(WORKER);
+  const upstream = localWorker(WORKER);
   const server = http2.createSecureServer({ key, cert, allowHTTP1: true });
   server.on('request', (req, res) => {
+    const path = workerPath(req.url);
+    if (!path) {
+      res.writeHead(400).end();
+      return;
+    }
     const startedAt = Date.now();
     const headers = {};
     for (const [k, v] of Object.entries(req.headers)) if (!k.startsWith(':') && !HOP_BY_HOP.has(k)) headers[k] = v;
@@ -90,7 +96,7 @@ function startEdge({ key, cert }, log) {
     if (headers.origin) headers.origin = upstream.origin;
     delete headers['accept-encoding'];
     const accepts = String(req.headers['accept-encoding'] ?? '');
-    const forward = http.request(new URL(req.url, WORKER), { method: req.method, headers }, (answer) => {
+    const forward = http.request(upstream, { path, method: req.method, headers }, (answer) => {
       const chunks = [];
       answer.on('data', (c) => chunks.push(c));
       answer.on('end', () => {
