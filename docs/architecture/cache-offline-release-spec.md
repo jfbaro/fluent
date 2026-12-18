@@ -177,7 +177,9 @@ stateDiagram-v2
    non-redirected 200 response with the expected digest. Construct a fresh
    response with type derived from the URL and the actual byte length. Write
    the cache before marking the URL verified. Cached jobs check for both a
-   matching record and a cached response.
+   matching record and a cached response. Also download the Listen index of
+   each language whose index the phone holds for the active release, so Listen
+   opens offline after the switch and cleanup sees its recordings (R290, R295).
 5. With no active release, commit the verified first installation as healthy.
    Otherwise mark it ready. At navigation, commit the pointers and release
    records together in IndexedDB. Retain the last healthy snapshot as previous.
