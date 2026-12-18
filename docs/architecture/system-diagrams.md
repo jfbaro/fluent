@@ -285,7 +285,7 @@ flowchart LR
   Stores --> Verify
 ```
 
-## AS-IS staging security checks (0246)
+## AS-IS staging security checks (0246 and 0247)
 
 ```mermaid
 flowchart LR
@@ -296,7 +296,9 @@ flowchart LR
   Site --> Verify[Check roles and generation]
   Verify --> Archive[Response policy headers only]
   Archive --> ZAP[ZAP passive checks offline]
-  ZAP --> Reports[HTML per role]
+  Archive -->|API cache directives| Nuclei[Nuclei file checks offline]
+  ZAP --> Reports[HTML per tool and role]
+  Nuclei --> Reports
   Reports --> Gate[High or Critical stops Full]
   Verify -->|Incomplete| Stop[Fail Full]
 ```
