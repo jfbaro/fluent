@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { wording } from '../lib/wording.ts';
   /**
    * People: invite someone, pass on sign-in codes while the admin relays them (decision 0008), and find, block,
    * unblock or change the role of anyone with an account (decision 0014).
@@ -179,7 +180,7 @@
       aria-label="Search people"
     />
     {#if !shown.length}
-      <p class="empty">Nobody here.</p>
+      <p class="empty" role="status">{wording.noAccounts}</p>
     {:else}
       <ScrollTable label="People" class="people">
         <thead class="head-when-wide">

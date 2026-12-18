@@ -17,6 +17,8 @@ const messages = {
       `Reject “${term}”?\n\nThe learner’s phone shows it was not accepted. Their own expression stays on their phone.`,
     republish: (generation: number) =>
       `Republish generation ${generation} as the live release?\n\nIts files go live again as a new generation; nothing published is changed. Phones take it at their next launch.`,
+    noAccounts: 'No accounts match these filters.',
+    noSubmissions: 'No submissions in this list.',
     reload: `Reload`,
     daily: `Reviews per day`,
     arrows: `Use the arrow keys to read each day`
@@ -38,6 +40,8 @@ const messages = {
     reject: (term: string) => `Recusar “${term}”? O aluno verá a decisão e manterá a expressão no celular.`,
     republish: (generation: number) =>
       `Republicar a geração ${generation}? Os mesmos arquivos entrarão no ar em uma nova geração na próxima abertura do app.`,
+    noAccounts: 'Nenhuma conta corresponde a esses filtros.',
+    noSubmissions: 'Não há sugestões nesta lista.',
     reload: `Recarregar`,
     daily: `Revisões por dia`,
     arrows: `Use as setas para consultar cada dia.`
@@ -61,6 +65,8 @@ const messages = {
       `¿Rechazar «${term}»? El estudiante verá la decisión y conservará la expresión en el teléfono.`,
     republish: (generation: number) =>
       `¿Volver a publicar la generación ${generation}? Los mismos archivos se publicarán en una nueva generación al abrir la aplicación de nuevo.`,
+    noAccounts: 'Ninguna cuenta coincide con estos filtros.',
+    noSubmissions: 'No hay sugerencias en esta lista.',
     reload: `Recargar`,
     daily: `Repasos por día`,
     arrows: `Usa las flechas para consultar cada día.`
@@ -84,6 +90,8 @@ const messages = {
       `Refuser « ${term} » ? L’élève verra la décision et gardera son expression sur son téléphone.`,
     republish: (generation: number) =>
       `Republier la génération ${generation} ? Les mêmes fichiers seront disponibles dans une nouvelle génération à la prochaine ouverture de l’application.`,
+    noAccounts: 'Aucun compte ne correspond à ces filtres.',
+    noSubmissions: 'Aucune suggestion dans cette liste.',
     reload: `Recharger`,
     daily: `Révisions par jour`,
     arrows: `Parcourez les jours avec les flèches.`

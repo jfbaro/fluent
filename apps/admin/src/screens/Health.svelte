@@ -294,54 +294,7 @@
 {/if}
 
 <style>
-  .period {
-    width: 18rem;
-  }
-  .refreshing {
-    opacity: 0.55;
-    transition: opacity var(--dur-fast);
-  }
-  .zero {
-    color: var(--ink-3);
-  }
-  .sub {
-    display: block;
-    font-size: var(--fs-caption);
-  }
   code {
     font-size: var(--fs-footnote);
-  }
-  .notes summary {
-    cursor: pointer;
-    min-height: var(--tap);
-    display: flex;
-    align-items: center;
-    list-style: none;
-  }
-  .notes summary::-webkit-details-marker {
-    display: none;
-  }
-  .notes dl {
-    display: grid;
-    grid-template-columns: minmax(0, auto) 1fr;
-    gap: 8px 20px;
-    margin: 8px 0 0;
-    font-size: var(--fs-footnote);
-  }
-  .notes dd {
-    margin: 0;
-    color: var(--ink-2);
-  }
-  @media (max-width: 767.98px) {
-    .period {
-      width: 100%;
-    }
-    .notes dl {
-      grid-template-columns: 1fr;
-      gap: 2px;
-    }
-    .notes dd {
-      margin-bottom: 10px;
-    }
   }
 </style>

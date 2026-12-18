@@ -81,7 +81,7 @@
     />
   {/snippet}
   {#if !submissions.length}
-    <p class="empty">Nothing here.</p>
+    <p class="empty" role="status">{wording.noSubmissions}</p>
   {:else}
     <ul class="rows">
       {#each submissions as s (s.id)}

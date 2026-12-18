@@ -50,7 +50,7 @@ R240 covers the narrowest phone at double type with long examples in every langu
 
 ## Admin
 
-Admin is online and in English. Learner language and appearance settings do not translate it. The 24 admin cases plus usage, share and accessibility cover these flows. Test the real Admin layout in both browser colour schemes and at phone widths, as well as the existing desktop checks. Offline, check that stale figures are not presented as live confirmations.
+Admin is online and in English. Learner language and appearance settings do not translate it. The Admin, usage, invitation and accessibility cases cover these flows. R243 checks Sign out in a short desktop window. R244 checks English Health labels with a Brazilian browser. Test the real Admin layout in both browser colour schemes and at phone widths, as well as the existing desktop checks. Offline, check that stale figures are not presented as live confirmations.
 
 | Section | Actions to keep covered |
 | --- | --- |

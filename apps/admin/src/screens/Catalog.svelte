@@ -103,7 +103,7 @@
         aria-label="Search catalog"
       />
       {#if !shown.length}
-        <p class="empty">No card matches.</p>
+        <p class="empty" role="status">No card matches.</p>
       {:else}
         <ul class="rows cards">
           {#each shown as c (c.i)}
