@@ -52,7 +52,7 @@ flowchart LR
   Downloads -->|Complete| Region[Named scroll area]
 ```
 
-## AS-IS text fitting (0224)
+## AS-IS text fitting (0224, 0255, 0259)
 
 ```mermaid
 flowchart LR
@@ -62,7 +62,9 @@ flowchart LR
   Wrap --> Measure[Reserve one pixel while measuring words]
   Measure -->|One word still too wide| Fit[Adjust spacing then size]
   Fit --> Both[Learner and Admin]
-  Segments[Measure regular and selected labels] --> Uniform[One size for all choices] --> Both
+  Segments[Measure regular and selected labels] --> Uniform[One size for all choices]
+  Uniform -->|One row| Slide[Slide highlight between options] --> Both
+  Uniform -->|Stacked| Fill[Selected button shows its own background] --> Both
 ```
 
 ## AS-IS moving to the new address (0225)

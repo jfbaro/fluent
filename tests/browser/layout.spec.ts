@@ -193,6 +193,51 @@ for (const [label, width, zoom, regression] of [
 }
 
 test(
+  'the Progress selection stays inside its control when French labels stack or return to one row (R268)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedDemoHistory(page);
+    await useInterface(page, 'Français', 'fr');
+    await page.goto('/progress');
+    const group = page.getByRole('radiogroup').first();
+    await expect(group).toBeVisible();
+    const results = await group.evaluate(async (el) => {
+      await document.fonts.ready;
+      const thumb = el.querySelector<HTMLElement>('.thumb')!;
+      const sample = async (size: number) => {
+        document.documentElement.style.setProperty('--text-unit', size + 'px');
+        await new Promise(requestAnimationFrame);
+        const box = el.getBoundingClientRect();
+        const animations = thumb.getAnimations();
+        // Sample the first part of the change even on a fast phone.
+        for (const animation of animations) {
+          animation.pause();
+          animation.currentTime = Number(animation.effect!.getComputedTiming().duration) / 10;
+        }
+        const selected = thumb.getClientRects().length ? thumb : el.querySelector<HTMLElement>('[aria-checked=true]')!;
+        const rect = selected.getBoundingClientRect();
+        const inside =
+          rect.width > 0 &&
+          getComputedStyle(selected).backgroundColor !== 'rgba(0, 0, 0, 0)' &&
+          rect.left >= box.left - 1 &&
+          rect.right <= box.right + 1 &&
+          rect.top >= box.top - 1 &&
+          rect.bottom <= box.bottom + 1;
+        for (const animation of animations) animation.finish();
+        return { stacked: el.hasAttribute('data-overfull'), inside };
+      };
+      return [await sample(1), await sample(2), await sample(1)];
+    });
+    expect(results).toEqual([
+      { stacked: false, inside: true },
+      { stacked: true, inside: true },
+      { stacked: false, inside: true }
+    ]);
+  }
+);
+
+test(
   'a switch row keeps the longest word of its label whole, and the switch goes under the label when they do not fit (R134)',
   { tag: '@regression' },
   async ({ page }) => {
