@@ -8,6 +8,7 @@ Open the installed version. Only a version 1 library missing `personal` needs a 
 at version 2. Rename `mine` in the upgrade transaction. The keys and records already match.
 An abort leaves version 1 intact. No copy, reset, network request or new submission is needed.
 
+The manifest advertises reading versions 1 and 2. New records still use the version 1 format.
 Keep new and existing `personal` libraries and the account shell at version 1 for rollback
 ([0108](0108-every-release-is-rehearsed-on-old-phones.md)). A build that requests version 1
 cannot open version 2. A rollback after the rename must include this reader.

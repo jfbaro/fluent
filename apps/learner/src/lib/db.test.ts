@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import { LOCAL_DATA_SCHEMA } from '@fluent/shared/release';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { legacyLibrary } from '../../../../tests/support/legacy-library.ts';
 import { req, UserDb, type ReviewRecord } from './db.ts';
@@ -13,6 +14,7 @@ describe('account database upgrades', () => {
     expect(await db.reviewsOn(rating.day)).toEqual([rating]);
     expect(await db.meta('settings')).toEqual({ autoSync: false });
     expect(db.db.version).toBe(2);
+    expect(LOCAL_DATA_SCHEMA.readMax).toBeGreaterThanOrEqual(db.db.version);
     expect(db.db.objectStoreNames.contains('mine')).toBe(false);
     const { id, ...review } = rating;
     await db.put('reviews', { ...review, at: rating.at + 1 });
@@ -26,6 +28,7 @@ describe('account database upgrades', () => {
 
   it('keeps a library already using personal readable by releases that request version 1', async () => {
     const db = await UserDb.open('current-library');
+    expect(db.db.version).toBe(LOCAL_DATA_SCHEMA.write);
     await db.put('personal', { id: 'u-current', note: 'keep this' });
     db.close();
     const next = await UserDb.open('current-library');
@@ -36,6 +39,12 @@ describe('account database upgrades', () => {
       { id: 'u-current', note: 'keep this' }
     ]);
     previous.close();
+  });
+
+  it('refuses a newer library outside the advertised range', async () => {
+    const future = await req(indexedDB.open('fluent-user-future', LOCAL_DATA_SCHEMA.readMax + 1));
+    future.close();
+    await expect(UserDb.open('future')).rejects.toMatchObject({ name: 'VersionError' });
   });
 
   it('leaves the old library intact if another tab blocks the upgrade, then upgrades on retry', async () => {

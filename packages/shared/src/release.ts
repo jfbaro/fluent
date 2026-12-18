@@ -5,7 +5,8 @@
 
 export const RELEASE_SCHEMA = 1;
 export const WORKER_PROTOCOL = 1;
-export const LOCAL_DATA_SCHEMA = { readMin: 1, readMax: 1, write: 1 } as const;
+// New libraries and the record format stay at 1. Renaming the old mine store requires version 2 (0220).
+export const LOCAL_DATA_SCHEMA = { readMin: 1, readMax: 2, write: 1 } as const;
 export const API_CONTRACT = 1;
 
 export type AssetKind = 'script' | 'style' | 'font' | 'image' | 'manifest' | 'text' | 'audio' | 'index';

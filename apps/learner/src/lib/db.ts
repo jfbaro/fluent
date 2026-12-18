@@ -3,6 +3,7 @@
  * network, and progress sync keeps a copy on the server (decision 0114, which replaced 0002).
  * One database per account: fluent-user-<accountId>. A small shell database remembers the last account.
  */
+import { LOCAL_DATA_SCHEMA } from '@fluent/shared/release';
 
 export interface MemoryState {
   stability: number;
@@ -146,6 +147,10 @@ export class UserDb {
     // older releases explicitly open version 1 on rollback (decision 0220).
     const name = `fluent-user-${accountId}`;
     const db = await open(name, upgrade);
+    if (db.version > LOCAL_DATA_SCHEMA.readMax) {
+      db.close();
+      throw new DOMException('Newer library version', 'VersionError');
+    }
     if (db.version === 1 && !db.objectStoreNames.contains('personal')) {
       db.close();
       return new UserDb(await open(name, upgrade, PERSONAL_STORE_VERSION));
