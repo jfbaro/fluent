@@ -168,3 +168,18 @@ it('uses only the site switch on a relay day and shares the answer across reques
   expect(ctx.waitUntil).not.toHaveBeenCalled();
   expect(query.mock.calls.flat().join(' ')).not.toMatch(/mail_queue|mail_state/);
 });
+
+it('keeps two live codes through a refused reservation and retires the oldest on the next issue', async () => {
+  const key = 'test';
+  const { keepPrevious, challenge } = await import('../../worker/src/code-mail.ts');
+  const issue = (id, when, ticket = null) =>
+    env.DB.batch([keepPrevious(env, key, when, ticket), challenge(env, id, key, null, id, null, when, null, !!ticket)]);
+  await issue('one', start);
+  await issue('two', start + 1);
+  const live = () =>
+    count('SELECT id FROM otp_challenges WHERE consumed_at IS NULL ORDER BY created_at').map((r) => r.id);
+  await issue('missing', start + 2, 'missing');
+  expect(live()).toEqual(['one', 'two']);
+  await issue('three', start + 3);
+  expect(live()).toEqual(['two', 'three']);
+});

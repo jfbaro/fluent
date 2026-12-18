@@ -20,11 +20,13 @@ export function challenge(
   ).bind(id, emailMac, userId, mac, relay, pending ? -1 : now + CODE_TTL_MS, now, invitation, pending ? 1 : 0);
 }
 
-export function keepLastTwo(env: Env, emailMac: string, now: number) {
+/** First statement of the pair. Only retire an old code if its successor will be inserted. */
+export function keepPrevious(env: Env, emailMac: string, now: number, reservation: string | null) {
   return env.DB.prepare(
     `UPDATE otp_challenges SET consumed_at=?1,relay_code=NULL WHERE email_mac=?2 AND consumed_at IS NULL
-    AND id NOT IN (SELECT id FROM otp_challenges WHERE email_mac=?2 AND consumed_at IS NULL ORDER BY created_at DESC,rowid DESC LIMIT 2)`
-  ).bind(now, emailMac);
+    AND (?3 IS NULL OR EXISTS (SELECT 1 FROM mail_queue WHERE id=?3))
+    AND id NOT IN (SELECT id FROM otp_challenges WHERE email_mac=?2 AND consumed_at IS NULL ORDER BY created_at DESC,rowid DESC LIMIT 1)`
+  ).bind(now, emailMac, reservation);
 }
 
 /** Only IDs and fingerprints participate in the checks. A successful sign-in closes outstanding requests. */

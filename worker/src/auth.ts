@@ -20,7 +20,7 @@ import { utcDay } from '@fluent/shared/time';
 import { codeDelivery, emailLanguage, signInEmail } from './emails.ts';
 import { HttpError, json, readJson, str } from './http.ts';
 import { deliver, pendingCode } from './mail.ts';
-import { challenge, keepLastTwo } from './code-mail.ts';
+import { challenge, keepPrevious } from './code-mail.ts';
 import {
   DAY,
   browserAllows,
@@ -228,8 +228,8 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   const delivery = codeDelivery(env, email);
   const relay = delivery === 'relay' && user ? code : null;
   const prepare = [
-    challenge(env, id, emailMac, user?.id ?? null, mac, relay, now, ticket?.id ?? null, delivery === 'email'),
-    keepLastTwo(env, emailMac, now)
+    keepPrevious(env, emailMac, now, delivery === 'email' ? id : null),
+    challenge(env, id, emailMac, user?.id ?? null, mac, relay, now, ticket?.id ?? null, delivery === 'email')
   ];
   const language = emailLanguage(body.language, request.headers.get('Accept-Language'));
   if (delivery === 'email') {

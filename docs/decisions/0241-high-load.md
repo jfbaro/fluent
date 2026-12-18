@@ -32,3 +32,9 @@ and 55 writes for a first sign-in and installation in the local check.
 Use only the site switch in relay mode. Share the recent value between
 requests to the same store binding. Count code use for deliverability
 only where Fluent sends email. Keep the existing action limits.
+
+The first pass still read 246 rows. Read only the sign-up switch for
+the opening screen. Retire all but the previous code just before
+inserting its successor in the same transaction. A first code then
+has no earlier row to read. A refused or duplicate reservation leaves
+the earlier codes alone. Keep both checks on verification.
