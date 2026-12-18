@@ -170,6 +170,7 @@ describe('the Publish to production button', () => {
       })),
       { id: i + 3, name: rehearsalJob(browser, 8), status: 'completed', conclusion: 'success' }
     ]);
+    checkRuns.push({ id: 100, name: 'Full release summary', status: 'completed', conclusion: 'success' });
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
       github.push({ url, method: init.method ?? 'GET', body: init.body ? JSON.parse(String(init.body)) : null });
       if (url.includes('/compare/')) return Response.json({ ahead_by: 0 });

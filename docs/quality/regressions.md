@@ -100,6 +100,7 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R204 | On a scrolling card the arrows and tips could suggest a vertical swipe that could only scroll. | this PR | `tests/browser/gestures.spec.ts` › the card only suggests swipes that can act on the current face (R204) |
 | R205 | The support note and Pix did not line up. Copy key could open out of sight and the French link could run off the sheet. | this PR | `tests/browser/support.spec.ts` › the support note and Pix fit one centred column offline at normal and double type (R205) |
 | R206 | One part per browser could pass as the complete suite. | this PR | `packages/shared/src/release-checks.test.ts` › a partial browser run cannot authorise a deploy (R206) |
+| R225 | A direct publish could send a local build to a site without checking Full. | this PR | `tools/release/release-gate.test.mjs` › the local build command refuses remote publication before reading credentials (R225) |
 | R207 | A restored answer not in the receiving plan disappeared from today’s count. | this PR | `tests/browser/data.spec.ts` › a restored answer outside the second phone’s plan counts once (R207) |
 | R208 | IN01. Safari instructions assumed one toolbar. | this PR | `tests/browser/home-screen.spec.ts` › Safari offers a second way to find Share and the missing action (R208) |
 | R209 | BI01. A single tap lost a draft. | this PR | `tests/browser/library.spec.ts` › Cancel and Back keep a private draft until I discard it (R209) |

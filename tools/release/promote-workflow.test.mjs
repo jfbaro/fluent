@@ -41,3 +41,11 @@ describe('Publish to production on GitHub (decision 0081)', () => {
     expect(later).toContain('secrets.CLOUDFLARE_API_TOKEN');
   });
 });
+
+it('applies the current Full rule even when the candidate predates it', () => {
+  const all = steps(workflow);
+  const gate = all.findIndex((step) => step.includes('gate.requireFullRun(process.cwd())'));
+  expect(gate).toBeGreaterThan(all.findIndex((step) => step.includes('git merge-base')));
+  expect(all[gate]).toContain('git archive origin/main');
+  expect(gate).toBeLessThan(all.findIndex((step) => step.includes('npm ci')));
+});

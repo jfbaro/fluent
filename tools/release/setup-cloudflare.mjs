@@ -46,6 +46,7 @@ import { cleanDomain, domainConfig, waitUntilServing } from './domain.mjs';
 import { googleClient } from './google-client.mjs';
 import { listed, parityGaps } from './parity.mjs';
 import { shareSiteFiles } from './promotion.mjs';
+import { publishBuild } from './publish.mjs';
 import { sitePublisher } from './publisher.mjs';
 import { checkoutCommit, productionProblems, requireFullRun } from './release-gate.mjs';
 import { RESEND_KEY_FILE, resendKey, senderProblem } from './resend-setup.mjs';
@@ -301,7 +302,7 @@ if (pass)
     expect: pass.manifestKey,
     note
   });
-else execFileSync('node', ['tools/release/publish.mjs', ...siteFlag, '--note', note], { cwd: root, stdio: 'inherit' });
+else await publishBuild(root, sitePublisher(root, site), note);
 // The same outside check a deploy runs (decision 0063); on staging it does not record a pass, a deploy does.
 execFileSync('node', ['tools/release/check-site.mjs', ...siteFlag], { cwd: root, stdio: 'inherit' });
 console.log(

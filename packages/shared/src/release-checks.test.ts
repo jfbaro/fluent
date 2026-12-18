@@ -18,7 +18,8 @@ const green = () => [
   run('Lighthouse, installability, security headers, bundle size'),
   run('Secrets in the whole history'),
   ...journeys(),
-  ...rehearsals()
+  ...rehearsals(),
+  run('Full release summary')
 ];
 
 describe('the checks a release needs', () => {

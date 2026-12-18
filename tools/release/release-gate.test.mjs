@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { fullRunPassed, basesProblems, repository, stagingProblems, upgradeBases } from './release-gate.mjs';
+import {
+  fullJobProblems,
+  fullRunPassed,
+  basesProblems,
+  repository,
+  stagingProblems,
+  upgradeBases
+} from './release-gate.mjs';
 
 describe('staging before production', () => {
   const commit = 'a'.repeat(40);
@@ -58,6 +65,8 @@ describe('the update rehearsal starts from what production serves (0108)', () =>
 
 it('requires a successful manual CI run on main for this very commit', () => {
   const run = {
+    id: 42,
+    run_attempt: 1,
     event: 'workflow_dispatch',
     head_branch: 'main',
     head_sha: 'a',
@@ -66,6 +75,8 @@ it('requires a successful manual CI run on main for this very commit', () => {
   };
   expect(fullRunPassed(run, 'a')).toBe(true);
   for (const change of [
+    { run_attempt: 2 },
+    { id: undefined },
     { event: 'pull_request' },
     { head_branch: 'other' },
     { head_sha: 'b' },
@@ -91,5 +102,48 @@ it('runs smoke on PRs and all release jobs only by manual dispatch', async () =>
   for (const name of ['rehearsal', 'quality', 'browser']) {
     expect(workflow(name)).toContain('workflow_call:');
     expect(workflow(name)).not.toMatch(/^  (push|pull_request):/m);
+  }
+});
+
+it('the local build command refuses remote publication before reading credentials (R225)', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const result = spawnSync(
+    process.execPath,
+    ['tools/release/publish.mjs', '--url', 'https://example.invalid', '--dry-run'],
+    {
+      encoding: 'utf8',
+      env: { FLUENT_PUBLISH_TOKEN: 'invalid' }
+    }
+  );
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('local Worker only');
+});
+
+it('one Full attempt must contain every gate, both browsers and all bases', () => {
+  const names = [
+    'Format, types, unused code, unit tests, build',
+    'Quality / Lighthouse, installability, security headers, bundle size',
+    'Dependency licences',
+    'Action cost budgets',
+    'Full release summary',
+    ...[
+      'Dependency advisories and signatures',
+      'Secrets in the whole history',
+      'Code and workflow scan',
+      'CodeQL',
+      'OSV dependencies'
+    ].map((n) => 'Full security / ' + n),
+    ...['chrome', 'safari'].flatMap((b) => [
+      ...[1, 2, 3, 4].map((i) => 'Every journey / ' + b + ', part ' + i),
+      'Update rehearsal / ' + b + ' from generation 9'
+    ])
+  ];
+  const jobs = names.map((name, id) => ({ name, id, status: 'completed', conclusion: 'success' }));
+  expect(fullJobProblems(jobs, [9])).toEqual([]);
+  for (const job of jobs) {
+    const rest = jobs.filter((other) => other !== job);
+    expect(fullJobProblems(rest, [9]), job.name).not.toEqual([]);
+    for (const conclusion of ['skipped', 'neutral', 'cancelled', 'failure'])
+      expect(fullJobProblems([...rest, { ...job, conclusion }], [9]), job.name).not.toEqual([]);
   }
 });
