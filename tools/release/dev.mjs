@@ -35,7 +35,8 @@ const env = {
 };
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { cwd: root, stdio: 'inherit', env, ...opts });
 
-const vars = join(root, 'worker/.dev.vars');
+// The rehearsal links Wrangler to the base checkout. Open the original key file directly (0252).
+const vars = join(env.REHEARSAL_BASE || root, 'worker/.dev.vars');
 const previous = optionalText(vars);
 const secret = () => randomBytes(32).toString('hex');
 const initial = previous ?? `OTP_PEPPER=${secret()}\nSESSION_PEPPER=${secret()}\nPUBLISH_TOKEN=${secret()}\n`;

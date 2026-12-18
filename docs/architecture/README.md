@@ -292,6 +292,7 @@ Local browser tests with a new database ([0218](../decisions/0218-browser-start.
 Worker starts → sign-in API available → first local release committed → GET / succeeds → first browser journey
 Local code request → Worker log → exact address match → code and language for the test
 Network test → local HTTP/2 edge → path and query only → fixed loopback Worker
+Update rehearsal → base checkout’s local keys → same signed-in phone after the update
 ```
 
 Pull requests run the first five checks, security and smoke journeys in Chrome and Safari.
