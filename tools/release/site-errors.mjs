@@ -24,6 +24,10 @@ export function isCloudflareBeaconBlock(text) {
   return url === BEACON || url.startsWith(`${BEACON}/`) || url.startsWith(`${BEACON}?`);
 }
 
+/** Chrome leaves the address out of a failed request's message. The path names it; a query could hold something private */
+const failedRequest = (text, url) =>
+  text.startsWith('Failed to load resource') && URL.canParse(url) ? ` (${new URL(url).pathname})` : '';
+
 /**
  * Starts collecting the script errors a page shows. `errors` holds them as they come; the beacon's refusal is
  * written to `log` once and left out.
@@ -35,7 +39,7 @@ export function collectScriptErrors(page, log = console.log) {
   page.on('console', (message) => {
     if (message.type() !== 'error') return;
     const text = message.text();
-    if (!isCloudflareBeaconBlock(text)) return void errors.push(text);
+    if (!isCloudflareBeaconBlock(text)) return void errors.push(text + failedRequest(text, message.location().url));
     if (!ignored) log("  --  skipped: Cloudflare's Web Analytics beacon, which the Content Security Policy keeps out");
     ignored = true;
   });
