@@ -39,7 +39,7 @@
     },
     "admin scripts": {
       "files": "build/admin/assets/*.js",
-      "gzipKb": 69.25
+      "gzipKb": 68
     },
     "admin styles": {
       "files": "build/admin/assets/*.css",
