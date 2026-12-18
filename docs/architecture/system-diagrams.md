@@ -49,7 +49,7 @@ flowchart LR
   Pass -->|Missing or invalid| Store
   Pass -->|Valid| Clips[Private clip cache]
   Store -->|Authorised recording| Clips
-  Clips -->|Miss, HEAD or range| R2
+  Clips -->|Miss, no Cache API, HEAD or range| R2
   Worker --> R2[(Immutable objects)]
   Worker --> Google[Google sign-in]
   Worker --> Mail[Mail module]
