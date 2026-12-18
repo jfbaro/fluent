@@ -112,6 +112,7 @@ record that names the one it supersedes.
 | [0105](0105-no-accent-choice-before-uk-recordings.md) | Pronunciation offers no accent choice until UK recordings are published | Accepted |
 | [0106](0106-no-phone-stays-behind-in-silence.md) | No phone stays behind in silence: a session in use renews its cookie daily, an ended one offers Sign in again on All done, and Check for updates says what a new release waits for | Accepted |
 | [0108](0108-every-release-is-rehearsed-on-old-phones.md) | Every release is rehearsed on old phones: production refuses a commit unless a phone on each live production generation takes it in Chrome and Safari, offline cases and Republish included; offline first gains rules 55 to 57 | Accepted |
+| [0200](0200-service-worker-network-tests.md) | Interrupt downloads at the phone’s local server | Accepted |
 | [0109](0109-the-way-out-of-a-bad-release.md) | The way out of a bad release: rollback and Republish for a bad page, a fixed /sw.js the browser installs on its own for a bad worker; never deletes learner data | Accepted |
 | [0110](0110-new-cards-go-on-while-the-next-days-have-room.md) | The day keeps its plan (Anki's new cards per day); Keep going on All done, then rounds of 10 new cards come on their own while each of the next 7 days has room under 100 reviews | Accepted |
 | [0111](0111-a-counter-for-each-gesture.md) | The plan's ring turns into a check, beside four counts of today's answers by gesture; what a swipe did flies into its count | Accepted |

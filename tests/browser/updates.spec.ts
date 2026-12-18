@@ -230,8 +230,7 @@ test('a release that fails to start twice rolls back by itself', async ({
 test(
   'a new release that could not be read in full is tried again at the next check, not refused for good (R51)',
   { tag: '@regression' },
-  async ({ learner: { page }, context, browserName }) => {
-    test.skip(browserName !== 'chromium', 'only Chrome lets a test fail a request of the service worker');
+  async ({ networkPage: page, network }) => {
     const genA = await publish('A3');
     await adopt(page, genA);
     // The new release has to fetch its list of recordings again, and that first try fails, as on a dropped connection.
@@ -241,10 +240,16 @@ test(
       await (await caches.open('fluent-assets-v1')).delete(index);
       return index;
     });
-    await context.route(`**${audioIndex}`, (route) => route.abort('internetdisconnected'));
+    let failures = 0;
+    network.interrupt = (path) => {
+      if (path !== audioIndex) return 0;
+      failures++;
+      return 503;
+    };
     const genB = await publish('B3');
     await checkForUpdate(page);
-    await context.unroute(`**${audioIndex}`);
+    expect(failures).toBeGreaterThan(0);
+    network.interrupt = () => 0;
     await checkForUpdate(page);
     await updateReady(page);
     await page.reload();
@@ -427,25 +432,19 @@ test(
 );
 
 test('Check for updates says a new release waits for a sign-in when the Worker refuses it', async ({
-  learner: { page },
-  context,
-  browserName
+  networkPage: page,
+  network
 }) => {
-  // Only Chrome lets a test answer the service worker's own requests. The Worker since decision 0113 serves releases
-  // without a session; one rolled back to before it still refuses them, and the phone must say so.
-  test.skip(browserName !== 'chromium', "only Chrome routes the service worker's requests");
   const genA = await publish('A7');
   await adopt(page, genA);
-  await context.route('**/releases/**', (route) =>
-    route.fulfill({ status: 401, json: { error: { code: 'SIGNED_OUT', message: 'Sign in to continue.' } } })
-  );
+  network.interrupt = (path) => (path.startsWith('/releases/') ? 401 : 0);
   await publish('B7');
   const refused = await checkForUpdate(page);
   expect(refused.updateReady).toBe(false);
   expect(refused.updateWaitsFor).toBe('sign-in');
 
   // Check for updates says what the new release waits for, never that Fluent is up to date
-  await page.goto(`${BASE}/settings/about`);
+  await page.goto(`${network.origin}/settings/about`);
   await page.getByRole('button', { name: 'Check for updates' }).click();
   await expect(page.locator('.toast')).toContainText('Sign in again to get it.', { timeout: 60_000 });
   // A long message wraps beside its button, whose label stays on one line
@@ -456,7 +455,7 @@ test('Check for updates says a new release waits for a sign-in when the Worker r
   });
   expect(lines).toBe(1);
 
-  await context.unrouteAll({ behavior: 'ignoreErrors' });
+  network.interrupt = () => 0;
   await checkForUpdate(page);
   await updateReady(page);
 });

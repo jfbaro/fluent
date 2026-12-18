@@ -2,8 +2,9 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Browser, Page } from '@playwright/test';
+import type { Browser, BrowserContext, Page } from '@playwright/test';
 import {
+  workerStatus,
   addExpression,
   fakeHumanCheck,
   finishSession,
@@ -71,6 +72,17 @@ test.describe('offline', () => {
     await context.setOffline(false);
   });
 
+  /** A new visitor has a service worker but no installed release until sign-in (0113). */
+  async function incompleteSetup(context: BrowserContext) {
+    const page = await context.newPage();
+    await page.goto('/');
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    expect((await workerStatus(page)).offlineReady).toBe(false);
+    await context.setOffline(true);
+    await page.reload();
+    return page;
+  }
+
   for (const [locale, lang, words, again] of [
     ['pt-BR', 'pt-BR', 'Conecte-se à internet para o Fluent terminar de preparar sua biblioteca.', 'Tentar de novo'],
     ['es-ES', 'es', 'Conéctate a internet para que Fluent termine de preparar tu biblioteca.', 'Reintentar'],
@@ -80,16 +92,9 @@ test.describe('offline', () => {
     test(
       `before Fluent has finished setting up, its page for no connection speaks the phone’s language, ${locale} (R85)`,
       { tag: '@regression' },
-      async ({ browser, browserName }) => {
-        test.skip(browserName !== 'chromium', 'Playwright holds back a service worker’s downloads only in Chrome');
+      async ({ browser }) => {
         const context = await browser.newContext({ locale });
-        // The release never finishes downloading, so the phone has no copy of Fluent to open yet
-        await context.route('**/content/**', (route) => route.abort());
-        const page = await context.newPage();
-        await page.goto('/');
-        await page.evaluate(() => navigator.serviceWorker.ready);
-        await context.setOffline(true);
-        await page.reload();
+        const page = await incompleteSetup(context);
         await expect(page.locator('p')).toHaveText(words);
         await expect(page.getByRole('link')).toHaveText(again);
         await expect(page.locator('html')).toHaveAttribute('lang', lang);
@@ -100,15 +105,9 @@ test.describe('offline', () => {
   test(
     'before Fluent has finished setting up, its page for no connection follows Night and offers Try again, which opens Fluent once back online (R166)',
     { tag: '@regression' },
-    async ({ browser, browserName }) => {
-      test.skip(browserName !== 'chromium', 'Playwright holds back a service worker’s downloads only in Chrome');
+    async ({ browser }) => {
       const context = await browser.newContext({ locale: 'en-US', colorScheme: 'dark' });
-      await context.route('**/content/**', (route) => route.abort());
-      const page = await context.newPage();
-      await page.goto('/');
-      await page.evaluate(() => navigator.serviceWorker.ready);
-      await context.setOffline(true);
-      await page.reload();
+      const page = await incompleteSetup(context);
       const again = page.getByRole('link', { name: 'Try again' });
       await expect(again).toBeVisible();
       // The app's Night page and ink, not a light page in a dark phone
@@ -120,7 +119,6 @@ test.describe('offline', () => {
       expect((await again.boundingBox())!.height, 'a whole touch target').toBeGreaterThanOrEqual(44);
       // Back online, Try again opens the same address, and Fluent answers this time
       await context.setOffline(false);
-      await context.unroute('**/content/**');
       await again.click();
       await expect(page.locator('#app')).toBeAttached();
       await expect(again).toHaveCount(0);
