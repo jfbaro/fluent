@@ -1,5 +1,8 @@
 # 0145 Settings groups its rows by subject, with one screen for each
 
+**Current scope.** The fixed row count is superseded by the conditional invitation and sharing controls in
+[0214](0214-member-invitations.md). Initials stay on this phone ([0152](0152-private-initials.md)).
+
 **Status.** Accepted, 15 December 2026. The owner asked for a full rethink of Settings in the way iOS Settings is
 built, and approved the drawings the same day. Changes the lists of [0003](0003-mockups-are-the-visual-authority.md)'s
 Settings mockup and the places named in [0011](0011-usage-statistics.md), [0044](0044-share-fluent.md),

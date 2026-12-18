@@ -1,5 +1,9 @@
 # 0019 Cost ceiling: Fluent cannot run up a Cloudflare bill
 
+**Current scope.** The read ceiling applies to serving a file. A HEAD uses one metadata read. A valid range
+can add a body read. A hit can avoid R2 under [0238](0238-immutable-edge.md) and [0239](0239-clip-pass.md).
+Publishing verifies many objects separately.
+
 **Status.** Accepted, refined by [0073](0073-getting-the-most-from-http3.md): a whole file now takes one R2 read
 (`get`); a HEAD request or a byte range still takes two.
 

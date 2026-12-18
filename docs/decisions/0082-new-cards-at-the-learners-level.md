@@ -1,5 +1,9 @@
 # 0082 New cards at the learner's level: an Elo placement from the top, a bell of bands, topics to choose
 
+**Current scope.** The 3% basic floor is superseded by [0189](0189-library-meaning.md). Above Basic, routine
+selection excludes basic cards. Voluntary rounds can reach the last ones when other choices run out
+([0148](0148-extra-rounds.md)).
+
 **Status.** Accepted. Recorded on 14 December 2026. Amends [0070](0070-a-round-then-the-missed-cards.md) (the order of
 new cards: the hardest no longer come early by rule) and [0035](0035-fsrs-on-the-phone.md) (which new cards come).
 

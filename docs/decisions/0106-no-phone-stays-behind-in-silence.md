@@ -1,5 +1,9 @@
 # 0106 No phone stays behind on an old release in silence
 
+**Current scope.** The sign-in requirement for release files is superseded by
+[0113](0113-releases-need-no-session.md). The daily phone check remains. See [0235](0235-session-routing.md)
+for hourly session renewal.
+
 **Status.** Accepted. Recorded on 14 December 2026. Amends [0038](0038-backup-file-not-sync.md) (180-day sessions)
 and [0055](0055-updates-reach-an-app-left-open.md). Since [0113](0113-releases-need-no-session.md) releases and catalog
 text need no session, so an ended session no longer holds a release back; it still holds back recordings.

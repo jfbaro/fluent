@@ -1,5 +1,10 @@
 # 0063 Every release goes to staging first
 
+**Current scope.** The release gate is amended by [0081](0081-publish-to-production-from-staging.md),
+[0143](0143-the-deploy-check-starts-its-test-learner-afresh-and-proves-the-save.md) and
+[0207](0207-full-before-publish.md). Both sites require Full. Production takes the learner release that passed
+staging.
+
 **Status.** Accepted. Recorded on 13 December 2026. Adds to
 [0061](0061-quick-pull-requests-full-tests-before-a-release.md) (what a release needs) and
 [0039](0039-immutable-releases.md) (how a release is published). Amended by

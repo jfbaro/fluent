@@ -1,5 +1,8 @@
 # 0032 How pull requests land on main
 
+**Current scope.** The automatic Full run on main is superseded by [0178](0178-release-on-demand.md) and
+[0198](0198-light-and-full.md). The green pull request and squash rules stand.
+
 **Status.** Accepted. Adds detail to [0016](0016-repository-ci-and-no-regressions.md). Amended by
 [0061](0061-quick-pull-requests-full-tests-before-a-release.md): the checks a pull request waits for are the quick
 ones and the smoke journeys in Chrome and Safari; every journey runs on `main` and before a release.

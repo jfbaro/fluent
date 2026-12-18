@@ -1,5 +1,10 @@
 # 0154 A traffic spike never slows a normal day
 
+**Current scope.** The proposed mail buckets and queue are superseded by [0240](0240-paced-mail.md). See
+[0238](0238-immutable-edge.md) and [0239](0239-clip-pass.md) for caching, [0241](0241-high-load.md) for timing
+and [0243](0243-sign-up-pace.md) for admission. The local exercise in [0244](0244-isolated-load-test.md)
+leaves live capacity unverified.
+
 **Status.** Accepted (the rule). Recorded on 16 December 2026. The rule is the owner's; the measures in
 [scale](../operations/scale.md) section 14 are proposals, each with its own decision record when built. The code window (10 minutes, counted from
 sending) and the pace of 8 emails a second with a queue that never refuses are the owner's choices of the same day.

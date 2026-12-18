@@ -1,5 +1,9 @@
 # 0108 Every release is rehearsed on old phones before production
 
+**Current scope.** The original timing and retries are superseded by [0178](0178-release-on-demand.md),
+[0198](0198-light-and-full.md) and [0207](0207-full-before-publish.md). Full rehearses each listed base in
+both engines on the first attempt.
+
 **Status.** Accepted. Recorded on 14 December 2026. Adds rules 55 to 57 to the
 [commandments](../commandments.md#6-offline-first) and a condition to the release gate of
 [0061](0061-quick-pull-requests-full-tests-before-a-release.md), [0063](0063-staging-before-production.md) and

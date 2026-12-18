@@ -1,5 +1,10 @@
 # 0028 Google sign-in stays in Testing until the privacy page is live
 
+**Current scope.** The original device-only policy wording is superseded by
+[0114](0114-progress-is-kept-in-the-learners-account.md). The public page also covers
+[0150](0150-issue-attempts.md) and [0236](0236-daily-cleanup.md). Check publication of the OAuth client
+independently.
+
 **Status.** Accepted.
 
 **Context.** Google lets anyone use an OAuth client only after it is published, and publishing needs a home page

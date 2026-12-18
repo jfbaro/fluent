@@ -1,5 +1,8 @@
 # 0047 A shared link shows a close-up of a study card
 
+**Current scope.** The single English preview is superseded by [0211](0211-share-fluent.md). The preview still
+uses separate images outside the offline release.
+
 **Status.** Accepted. Recorded on 13 December 2026. The image moved to the card's front with
 [0059](0059-card-turns-both-ways.md), which leaves the expression to the front.
 

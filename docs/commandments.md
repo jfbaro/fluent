@@ -102,7 +102,7 @@ Each rule here answers the same question: when this needs to change, how much el
 16. **Every file has one home.** `apps/learner`, `apps/admin`, `worker`, `packages/shared`, `content`, `tools`,
    `tests`, `docs` ([`architecture/README.md`](architecture/README.md)). A new top-level folder or a new
    dependency needs a decision record. Why: a small, known map is what makes the code navigable.
-17. **One server, one language.** All server code is the one Cloudflare Worker, in TypeScript, with D1 and R2
+17. **One server, one language.** All server code is the one Cloudflare Worker, in TypeScript, with D1, private R2, per-account SQLite Durable Objects and anonymous Analytics Engine totals
     ([0001](decisions/0001-one-worker-at-one-address.md)). Apps are Svelte 5 and TypeScript. No Node-only libraries
     in the Worker, no second UI framework.
 18. **History is append-only.** Migrations are new files, never edited after release. Card IDs never change.
@@ -117,17 +117,21 @@ Each rule here answers the same question: when this needs to change, how much el
 ## 5. Security
 
 20. **The server trusts nothing it receives.** Read bodies with `readJson` (size cap) and fields with `str` (length
-    cap) from `worker/src/http.ts`. Every handler checks who is calling first, with `requireUser` or
-    `requireAdmin`. SQL uses bound parameters only, never values pasted into the query.
-21. **Secrets live in Cloudflare.** `wrangler secret put`, never in the repository, a test or a log. Codes and
-    sessions are stored as HMACs, compared with `safeEqual`. CI runs gitleaks over the history.
+    cap) from `worker/src/http.ts`. Check access before reading private data. Use the account or Admin guard, a publisher or webhook token, or the documented public contract in [Worker routes](architecture/worker-routes.md). SQL uses bound parameters only, never values pasted into the query.
+21. **Keep secrets out of Git, tests and logs.** Use Worker secrets and the designated GitHub secrets for workflows.
+    Keep session fingerprints and verify code HMACs. Only relay mode needs a readable code for an administrator.
+    Encrypt pending mail and remove it on delivery or cancellation ([0240](decisions/0240-paced-mail.md)).
+    Use synthetic credentials in tests. CI scans the history with gitleaks.
 22. **Headers come from one place.** Security headers and the Content Security Policy come from
     `packages/shared/src/security.ts`, for the Worker and the service worker alike. No inline scripts, no
     `unsafe-eval`, no `{@html}` with text from a person or the network, no new third-party origin without a decision.
 23. **Keep the least data.** The learner's progress is kept in their own account, for changing phones, and read by
     their own phones only: never by an admin screen, never in a log, and a private note never goes to the editor
-    ([0114](decisions/0114-progress-is-kept-in-the-learners-account.md)). The learner can switch the copy off.
-    Usage statistics are daily counts with no card or text ([0011](decisions/0011-usage-statistics.md)).
+    ([0114](decisions/0114-progress-is-kept-in-the-learners-account.md)). With automatic saving off, send no progress until Save now.
+    Only `POST /api/v1/progress/sync` exchanges batches and verified checkpoints with the learner's own store
+    ([0233](decisions/0233-phone-checkpoints.md), [0234](decisions/0234-learner-store.md)).
+    Usage reports contain counts and limited diagnostics, never card text or notes. With sharing off, an issue
+    tap still sends an anonymous retry key ([0150](decisions/0150-issue-attempts.md)).
 
 ## 6. Offline first
 
@@ -137,8 +141,8 @@ make the installed app wait for the network, need it, or lose anything without i
 December 2026 ([0108](decisions/0108-every-release-is-rehearsed-on-old-phones.md)); numbers never change, so a new
 rule takes the next free one.
 
-24. **The first card needs no network.** No request, sign-in check or update check before the first card renders.
-    Network work starts after it ([architecture](architecture/README.md#on-the-phone)).
+24. **The first card needs no network.** An installed learner with a ready account opens from local data. Defer sign-in and update checks until the first card renders.
+    First setup and recovery on a new phone need a connection ([architecture](architecture/README.md#on-the-phone)).
 25. **Every write survives.** A rating is one IndexedDB transaction; Undo always works; a failed save says so
     instead of pretending it worked. Updates apply only after every object is verified, and only at a navigation.
 55. **No network is the normal case, not an error.** Every screen and every background job works, or waits quietly,
@@ -149,8 +153,8 @@ rule takes the next free one.
     from the server clears IndexedDB, the review log, settings or work not yet sent. A rescue replaces code only:
     the service worker and release files. The Worker never sends `Clear-Site-Data` and never unregisters the service
     worker ([0109](decisions/0109-the-way-out-of-a-bad-release.md)).
-57. **Every release reaches every phone, and can leave it.** Before production takes a commit, the update rehearsal
-    proves, in Chrome and Safari, that a phone on each production release still in use takes it: offline right after
+57. **Every release reaches every phone, and can leave it.** Before either site takes a release, Full
+    proves, in Chrome and Safari, that a phone on each listed production generation takes it: offline right after
     it is out, with the download cut off halfway, under its old service worker, then with the new one, signed in,
     with its history, and offline after; and that a Republish of the release before it goes back and forth. `npm run
     deploy` refuses production without that, and refuses while production serves a release the rehearsal does not
@@ -163,7 +167,7 @@ rule takes the next free one.
 ## 7. Performance
 
 26. **Meet the budgets.** First card within 500 ms of a warm launch, a rating saved within 50 ms, at least 99% of
-    frames on time, entry JavaScript and CSS within 150 KB gzip ([quality bar](product/requirements.md#quality-bar)).
+    frames on time, entry JavaScript and CSS within 150 KB gzip, subject to the [individual limits](../tools/quality/budgets.json) ([quality bar](product/requirements.md#quality-bar)).
     A pull request that raises a budget says why.
 27. **Animate the compositor only.** Motion writes `transform`, `opacity` and CSS variables. No layout or style reads
     inside a frame, no animated `width`, `height`, `top` or `margin`. Why: that is what keeps a swipe at 60 frames a
@@ -182,13 +186,17 @@ rule takes the next free one.
 32. **Every gesture has a button and a key.** Swipes go through the swipe layout (`lib/gestures.ts`), never a
     hard-coded direction, and each one has a button on the card and a key ([0052](decisions/0052-two-grade-card-as-built.md),
     [0059](decisions/0059-card-turns-both-ways.md)).
-33. **Same word, four languages.** All copy lives in `strings.ts` (English) and its Brazilian Portuguese, Spanish
-    and French modules beside it, and a term means the same thing on every screen.
+33. **Same word, four languages.** Keep learner copy in `strings.ts` and the Brazilian Portuguese, Spanish
+    and French modules beside it. Keep the standalone offline page, public privacy page, mail and invitation
+    messages in all four languages too. Admin uses its English document language. The sender chooses the
+    invitation language separately ([0229](decisions/0229-admin-workspace.md)).
 
 ## 9. Accessibility
 
 34. **WCAG 2.2 AA, Day and Night.** axe-core passes on every screen, sheet and guide. Touch targets are at least
-    44 pt (`var(--tap)`). Screens work at 320 pt wide and with 130% text.
+    44 pt (`var(--tap)`). Check 320 pt and enlarged system text, including 200% and 300% reflow
+    ([0163](decisions/0163-system-text.md)). Wide Admin tables scroll within their panels. Compact desktop
+    Admin controls follow [0142](decisions/0142-the-admin-is-set-for-a-desk.md).
 35. **Reduce Motion is respected.** Every animation has a still or a short fade when Reduce Motion is on. Tokenised
     durations already collapse; motion written in script must check it.
 36. **Everything works without a finger.** Every control has a label a screen reader can read, a visible focus and a
@@ -215,13 +223,13 @@ rule takes the next free one.
     the code it guards), not on a branch; the flag goes away when the work ships
     ([0041](decisions/0041-trunk-based-development.md)).
 42. **Only green pull requests merge; only fully tested commits ship.** Work on a branch, open a pull request with the
-    template filled in, and merge only when every check is green on its latest commit: the quick checks and the
-    smoke journeys in Chrome and Safari, about 5 minutes. Run Light between batches. Both sites require a complete
-    Full run on the exact main commit ([0198](decisions/0198-light-and-full.md), [0207](decisions/0207-full-before-publish.md)).
+    template filled in, and merge only when every check is green on its latest commit: the quick checks, security and the
+    smoke journeys in Chrome and Safari. Run Light between batches. Both sites require one complete manual
+    Full run on the exact main commit, successful on its first attempt ([0198](decisions/0198-light-and-full.md), [0207](decisions/0207-full-before-publish.md)).
     Nobody pushes to `main`.
-43. **Free tiers only.** No service, plan or tool that costs money. A paid option needs a decision first. When a
-    free limit is reached, Fluent stops for the day rather than sending a bill
-    ([0019](decisions/0019-cost-ceiling.md)).
+43. **Free tiers only.** A paid option needs a decision first. Keep the [cost ceiling](decisions/0019-cost-ceiling.md)
+    and the explicit exceptions for the English recording run and domain ([0026](decisions/0026-free-tiers-only.md)).
+    Quota pressure never authorises a plan change.
 44. **Write plainly.** Copy, docs, commit messages and decision records are short and plain. No filler, no em
     dashes.
 
@@ -265,7 +273,7 @@ rule takes the next free one.
 - [ ] New names use the product's words and the naming table.
 - [ ] No raw colours, sizes or durations; motion is `transform` and `opacity`; Reduce Motion is handled.
 - [ ] Copy is in all four languages.
-- [ ] Inputs are checked on the server; no learning history leaves the phone.
+- [ ] The server checks inputs. Only the learner's own sync can carry private progress. Admin, logs and the editor never receive it.
 - [ ] Offline first: it works with no network and with one that drops halfway, and nothing it does deletes the
       learner's data. A change to how phones update keeps the update rehearsal green (rules 55 to 57).
 - [ ] Tests: a failing test first for a bug, a test for new behaviour; I ran `npm run format`, `check`,

@@ -1,5 +1,10 @@
 # 0011 Usage statistics
 
+**Current scope.** The collection switch was superseded by [0023](0023-learner-profile-on-the-phone.md). See
+[0116](0116-faults-reach-admin-health.md) for faults, [0150](0150-issue-attempts.md) for issue taps,
+[0236](0236-daily-cleanup.md) for retention and [0237](0237-admin-analytics.md) for verified Admin totals.
+Private progress travels separately under [0114](0114-progress-is-kept-in-the-learners-account.md).
+
 **Decision.** The learner app records how it is used and how it performs, stores that on the phone, and uploads
 it about once every 24 hours so the owner can improve the app.
 

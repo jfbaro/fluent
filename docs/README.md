@@ -4,7 +4,7 @@
 
 Apply the priority order in [commandments](commandments.md). When two documents disagree, the higher one decides.
 
-1. [Decisions](decisions/README.md): choices made while building, numbered and never rewritten.
+1. [Decisions](decisions/README.md): choices made while building, numbered and preserved. Follow the current scope and supersession notes ([0248](decisions/0248-current-documentation.md)).
 2. [Mockups](design/README.md): layout, hierarchy and wording of every screen, Day and Night.
 3. [Cache, offline-first and release specification](architecture/cache-offline-release-spec.md).
 4. [Recorded audio specification](audio/audio-pipeline-spec.md).
@@ -18,10 +18,10 @@ Apply the priority order in [commandments](commandments.md). When two documents 
 | `decisions/` | Decision records, numbered from 0001 |
 | `product/` | Product requirements |
 | `design/` | Mockups (Day screens as PNGs, the first PDF, overview sheets, the Night study screen) and the built app rendered in Day and Night |
-| `architecture/` | How the code is organised, the cache and release specification, Worker routes |
+| `architecture/` | [AS-IS and TARGET](architecture/system-diagrams.md), storage, invitations, release specification and Worker routes |
 | `audio/` | Audio specification; how Listen's recordings reach a release ([`listen-recordings.md`](audio/listen-recordings.md)) |
 | `catalog/` | The published catalog and how to change it |
-| `operations/` | Deploy, invite, release, roll back, test, set up Sign in with Google, read what goes wrong on phones ([`health.md`](operations/health.md)), and how many learners the free plans hold ([`scale.md`](operations/scale.md)) |
+| `operations/` | Deploy, invite, release, roll back, test, set up Sign in with Google, read what goes wrong on phones ([`health.md`](operations/health.md)), [test coverage](operations/test-coverage.md), [local load test](operations/load-test.md) and [dated capacity estimates](operations/scale.md) |
 | `quality/` | The register of fixed bugs and the tests that keep them fixed; the acceptance walks of the study card and Listen; a prompt for an independent review |
 | [`backlog.md`](backlog.md) | What is planned, in order |
 

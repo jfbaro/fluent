@@ -1,5 +1,8 @@
 # 0235 Sessions live beside the learner’s progress
 
+**Current scope.** Immediate revocation still applies to account APIs. Only recordings can use a previously
+signed pass for up to five minutes ([0239](0239-clip-pass.md)).
+
 **Accepted.** Amends 0014, 0106 and 0234. A new cookie contains the account
 id, a random token and an authentication code covering both. This prevents a
 fabricated route from opening databases. Only the token fingerprint is stored.
