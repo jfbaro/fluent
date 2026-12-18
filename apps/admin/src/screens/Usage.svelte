@@ -60,6 +60,7 @@
     clearError();
     try {
       report = await api<UsageReport>(`/api/v1/admin/usage?days=${period}`);
+      offset = report.learners.length;
     } catch (err) {
       fail(err, () => load(period));
     } finally {
@@ -79,7 +80,26 @@
 
   const totals = $derived(report?.totals);
   const reviewCount = $derived(reviews(totals));
-  const activeLearners = $derived(report?.learners.filter((l) => l.activeDays > 0).length ?? 0);
+  let paging = $state(false);
+  let offset = $state(0);
+  async function more(current: UsageReport) {
+    paging = true;
+    clearError();
+    try {
+      const page = await api<UsageReport['learners']>(
+        `/api/v1/admin/usage/learners?days=${current.days}&offset=${offset}`
+      );
+      if (current !== report) return;
+      offset += page.length;
+      const byEmail = new Map([...current.learners, ...page].map((row) => [row.email, row]));
+      current.learners = [...byEmail.values()];
+      if (!page.length) offset = current.sharing;
+    } catch (err) {
+      fail(err, () => more(current));
+    } finally {
+      paging = false;
+    }
+  }
   const series = $derived(report ? dailySeries(report) : []);
   const platforms = $derived(Object.entries(report?.platforms ?? {}) as [string, UsageSummary][]);
   const plans = $derived(planShares(report?.plans));
@@ -180,7 +200,10 @@
     <Figures
       label="This period"
       items={[
-        { label: 'Active learners', value: formatCount(activeLearners) },
+        {
+          label: 'Active learners',
+          value: formatCount(report.activeLearners ?? report.learners.filter((l) => l.activeDays > 0).length)
+        },
         { label: 'Sessions', value: formatCount(c(totals, 'session.count')) },
         { label: 'Time in use', value: formatDuration(c(totals, 'session.activeMs')) },
         { label: 'Reviews', value: formatCount(reviewCount) }
@@ -538,37 +561,44 @@
       </Panel>
 
       <Panel title="Learners" note="Learners who share usage statistics, busiest first.">
-        <ScrollTable label="Learners">
-          <thead>
-            <tr>
-              <th scope="col">Learner</th>
-              <th scope="col" class="num">Active days</th>
-              <th scope="col" class="num">Sessions</th>
-              <th scope="col" class="num">Time in use</th>
-              <th scope="col" class="num">Reviews</th>
-              <th scope="col">Phone</th>
-              <th scope="col">Release</th>
-              <th scope="col">Last upload</th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each report.learners as l (l.email)}
+        {#if report.learners.length || !report.sharing}
+          <ScrollTable label="Learners">
+            <thead>
               <tr>
-                <td class="learner">
-                  <EmailAddress address={l.email} />{#if l.installs > 1}
-                    <span class="badge">{l.installs} phones</span>{/if}
-                </td>
-                <td class="num">{l.activeDays}</td>
-                <td class="num">{formatCount(l.sessions)}</td>
-                <td class="num">{formatDuration(l.activeMs)}</td>
-                <td class="num">{formatCount(l.reviews)}</td>
-                <td class="nowrap">{PLATFORM_NAMES[l.platform ?? ''] ?? '–'}</td>
-                <td class="nowrap">{l.release ? releaseName(l.release) : '–'}</td>
-                <td class="nowrap">{wrappingDate(l.lastUploadAt)}</td>
+                <th scope="col">Learner</th>
+                <th scope="col" class="num">Active days</th>
+                <th scope="col" class="num">Sessions</th>
+                <th scope="col" class="num">Time in use</th>
+                <th scope="col" class="num">Reviews</th>
+                <th scope="col">Phone</th>
+                <th scope="col">Release</th>
+                <th scope="col">Last upload</th>
               </tr>
-            {/each}
-          </tbody>
-        </ScrollTable>
+            </thead>
+            <tbody>
+              {#each report.learners as l (l.email)}
+                <tr>
+                  <td class="learner">
+                    <EmailAddress address={l.email} />{#if l.installs > 1}
+                      <span class="badge">{l.installs} phones</span>{/if}
+                  </td>
+                  <td class="num">{l.activeDays}</td>
+                  <td class="num">{formatCount(l.sessions)}</td>
+                  <td class="num">{formatDuration(l.activeMs)}</td>
+                  <td class="num">{formatCount(l.reviews)}</td>
+                  <td class="nowrap">{PLATFORM_NAMES[l.platform ?? ''] ?? '–'}</td>
+                  <td class="nowrap">{l.release ? releaseName(l.release) : '–'}</td>
+                  <td class="nowrap">{wrappingDate(l.lastUploadAt)}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </ScrollTable>
+        {/if}
+        {#if offset < report.sharing}
+          <button class="button" disabled={paging || loading} onclick={() => more(report!)}>
+            {report.learners.length ? text.more : issues.showLearners}
+          </button>
+        {/if}
       </Panel>
 
       <Panel title="Phones and settings">

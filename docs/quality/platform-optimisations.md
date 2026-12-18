@@ -129,3 +129,23 @@ screen, a 58 pt top inset and a keyboard starting at 518 pt, the email field's b
 The toolbar started at 462 pt. The keyboard and insets were simulated. Check the actual toolbar and AutoFill in
 Safari and the installed app at release review and after iOS changes. Remove the adjustment when normal browser
 scrolling reliably exposes the full field above the toolbar at all supported sizes.
+
+## Admin totals on Cloudflare, 18 December 2026
+
+The Worker maintainer owns `worker/src/admin-analytics.ts` and migration 0014
+([0237](../decisions/0237-admin-analytics.md)). Adopted and checked locally on
+18 December with Wrangler 4.173.1, Node 24.7.0 and macOS 15.7.3. No browser
+or installed learner dependency. See [measurements](../operations/scale.md#154-admin-totals-step-b)
+and [Cloudflare sampling](https://developers.cloudflare.com/analytics/analytics-engine/sampling/).
+
+Overview fell from 2,002 D1 reads to 3 with a verified snapshot and 4 with
+fallback. The first usage upload costs extra writes. Only Admin can request a
+report. No identity, fault or answer enters the dataset. No work runs on
+the learner device. `admin-analytics.test.mjs` compares both paths with the
+old report. `usage.spec.ts` checks accessible buttons and the unchanged count.
+
+Before each release and on changes to sampling, SQL, retention or limits,
+verify the source header and exact counts on staging. Live latency and
+ingestion remain unverified. Keep the compact fallback if the credential is
+absent or verification fails. Retire the external read if it cannot provide
+complete results reliably or no longer reduces work at the measured load.

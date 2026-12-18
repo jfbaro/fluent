@@ -35,6 +35,7 @@ it('requires an administrator at every Admin read boundary, even with a valid le
     'support',
     'health',
     'usage',
+    'usage/learners',
     'audit'
   ]) {
     const path = '/api/v1/admin/' + section;

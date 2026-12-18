@@ -1,6 +1,6 @@
 import { emptyDay } from '@fluent/shared/usage';
 import { describe, expect, it } from 'vitest';
-import { planReach } from './usage.ts';
+import { planReach } from '../../tools/quality/support/usage-reference.ts';
 
 const day = (planDone: number | undefined, planTotal: number | undefined, done = 0) => {
   const d = emptyDay('2026-12-13');

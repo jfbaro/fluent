@@ -31,14 +31,15 @@ or invalid UTF-8 in JSON returns 400.
 | POST | `/api/v1/publish/reset-check-account` | Staging host and publish token | Clear only the designated staging test learner’s progress (0234). |
 | POST | `/api/v1/usage` | Session, 48 a day | Upload up to 30 days back in daily usage statistics for the signed-in account (decision 0011) |
 | POST | `/api/v1/webhooks/ko-fi` | Ko-fi verification token | Record a Ko-fi payment once per `message_id` (decision 0013) |
-| GET | `/api/v1/admin/overview` | Admin | Counts and delivery mode |
+| GET | `/api/v1/admin/overview` | Admin | Verified account and submission counts, publication and delivery mode (0237) |
 | GET | `/api/v1/admin/security` | Admin | Sign-up mode, invitation rules, waiting invitations, daily cap, today's use and 14 days of sign-in events |
 | PATCH | `/api/v1/admin/settings` | Admin | `{ signUp: 'open' \| 'paused' \| 'invitations', dailyCap, invitationRules }` |
 | GET, POST, PATCH | `/api/v1/admin/users[/:id]` | Admin | People, invitations, roles, `status: 'blocked' \| 'active'` |
 | GET | `/api/v1/admin/sign-in-codes` | Admin | Live codes in admin-relay mode |
 | GET, POST | `/api/v1/admin/submissions[/:id/resolve]` | Admin | Review shared expressions |
 | GET, POST | `/api/v1/admin/publications[/:gen/republish]` | Admin | History and rollback |
-| GET | `/api/v1/admin/usage?days=7\|30\|90` | Admin | Usage report |
+| GET | `/api/v1/admin/usage?days=7\|30\|90` | Admin | Verified totals, Coming back, stopped list and learner details for lists up to 100 (0237) |
+| GET | `/api/v1/admin/usage/learners?days=30&offset=0` | Admin | Up to 100 learners by reviews, same periods as Usage, at most 30 days of named activity |
 | GET | `/api/v1/admin/usage/export?days=7\|30\|90` | Admin | Raw daily summaries as a JSON download, capped at 30 days |
 | GET | `/api/v1/admin/support` | Admin | Ko-fi totals and latest supporters |
 | GET | `/api/v1/admin/audit` | Admin | Last 100 administrative events |

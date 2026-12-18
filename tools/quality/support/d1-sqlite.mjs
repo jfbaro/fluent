@@ -38,13 +38,13 @@ export function d1(db) {
   };
 }
 
-/** An in-memory database with every migration applied and a learner for each id in `learners` */
-export function migratedDatabase(learners = []) {
+/** An in-memory database with migrations applied through the requested number and a learner for each id in `learners` */
+export function migratedDatabase(learners = [], through = Infinity) {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON');
   const migrations = new URL('../../../worker/migrations/', import.meta.url);
   for (const name of readdirSync(migrations)
-    .filter((f) => f.endsWith('.sql'))
+    .filter((f) => f.endsWith('.sql') && Number(f.slice(0, 4)) <= through)
     .sort())
     db.exec(readFileSync(new URL(name, migrations), 'utf8'));
   for (const id of learners)

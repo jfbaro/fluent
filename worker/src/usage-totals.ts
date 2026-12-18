@@ -1,5 +1,4 @@
-import type { PlanReach } from '@fluent/shared/api';
-import type { FaultKind, Platform, UsageDay } from '@fluent/shared/usage';
+import type { FaultKind } from '@fluent/shared/usage';
 
 // Close an entire day inside D1, without loading individual phones into the cron.
 // Closing the same day again after partial deletion must leave both tables alone.
@@ -53,5 +52,3 @@ export function closeDay(db: D1Database, day: string) {
 }
 export type Total = { day: string; learners: number; platforms: string; plans: string; faults: string };
 export type PastFault = { generation: number; kind: FaultKind; count: number };
-export const platformsOf = (row: Total) => Object.entries(JSON.parse(row.platforms)) as [Platform, UsageDay][];
-export const plansOf = (row: Total) => Object.entries(JSON.parse(row.plans)) as [PlanReach, number][];

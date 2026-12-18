@@ -40,3 +40,14 @@ export function siteOf(values) {
     tokenFile: (root) => join(dir(root), `${site.prefix}publish-token`)
   };
 }
+
+/** The SQL reader and writer must always select the same site's dataset. */
+export function bindAdminAnalytics(config, site) {
+  const dataset = site.name === 'staging' ? 'fluent_staging_admin' : 'fluent_admin';
+  const binding = 'ADMIN_ANALYTICS';
+  config.analytics_engine_datasets ??= [];
+  const existing = config.analytics_engine_datasets.find((b) => b.binding === binding);
+  if (existing && existing.dataset !== dataset) throw Error('Unexpected Admin dataset');
+  if (!existing) config.analytics_engine_datasets.push({ binding, dataset });
+  config.vars.ADMIN_DATASET = dataset;
+}

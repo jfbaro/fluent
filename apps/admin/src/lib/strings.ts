@@ -2,6 +2,7 @@
 const labels = {
   en: {
     usage: 'Usage',
+    showLearners: 'Show learners',
     sessions: 'Sessions',
     other: 'Other records',
     cleanup: 'Last cleanup',
@@ -23,6 +24,7 @@ const labels = {
   },
   'pt-BR': {
     usage: 'Uso',
+    showLearners: 'Ver alunos',
     sessions: 'Sessões',
     other: 'Outros registros',
     cleanup: 'Última limpeza',
@@ -44,6 +46,7 @@ const labels = {
   },
   es: {
     usage: 'Uso',
+    showLearners: 'Ver estudiantes',
     sessions: 'Sesiones',
     other: 'Otros registros',
     cleanup: 'Última limpieza',
@@ -65,6 +68,7 @@ const labels = {
   },
   fr: {
     usage: 'Utilisation',
+    showLearners: 'Voir les apprenants',
     sessions: 'Sessions',
     other: 'Autres données',
     cleanup: 'Dernier nettoyage',

@@ -1,3 +1,4 @@
+import { adminCounts } from './admin-analytics.ts';
 import { sendToStore } from './store-client.ts';
 import { handleInvitations, memberHistory } from './invitations.ts';
 import { validRules } from '@fluent/shared/invitations';
@@ -22,7 +23,7 @@ import { HttpError, json, readJson, str } from './http.ts';
 import { promotionView, startPromotion } from './promotion.ts';
 import { listPublications, republish } from './publication.ts';
 import { supportReport } from './support.ts';
-import { usageExport, usageReport } from './usage.ts';
+import { usageExport, usageLearners, usageReport } from './usage.ts';
 
 const audit = (env: Env, actor: User, action: string, detail: unknown) => recordEvent(env, actor.email, action, detail);
 
@@ -35,19 +36,23 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
   if (section === 'invitations') return handleInvitations(request, env, admin, true, id);
   if (section === 'users' && id && action === 'invitations' && method === 'GET') return memberHistory(env, id);
   if (section === 'overview' && method === 'GET') {
-    const [users, pending, pub] = await Promise.all([
-      env.DB.prepare(`SELECT status, COUNT(*) AS n FROM users GROUP BY status`).all<{ status: string; n: number }>(),
-      env.DB.prepare(`SELECT COUNT(*) AS n FROM submissions WHERE status = 'with_editor'`).first<{ n: number }>(),
+    const [counts, pub] = await Promise.all([
+      adminCounts(env, 'overview'),
       env.DB.prepare(
         `SELECT generation, release_id, published_at FROM publications ORDER BY generation DESC LIMIT 1`
       ).first()
     ]);
-    return json({
-      users: Object.fromEntries(users.results.map((r) => [r.status, r.n])),
-      submissionsWithEditor: pending?.n ?? 0,
-      publication: pub ?? null,
-      otpDelivery: env.OTP_DELIVERY
-    });
+    const { pending = 0, ...users } = JSON.parse(counts.rows[0]!.counts);
+    return json(
+      {
+        users,
+        submissionsWithEditor: pending,
+        publication: pub ?? null,
+        otpDelivery: env.OTP_DELIVERY
+      },
+      200,
+      { 'X-Fluent-Analytics': counts.source }
+    );
   }
 
   if (section === 'users') {
@@ -263,6 +268,7 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
   if (section === 'usage' && method === 'GET') {
     const url = new URL(request.url);
     if (!id) return usageReport(env, url);
+    if (id === 'learners') return usageLearners(env, url);
     if (id === 'export') return usageExport(env, url);
   }
 

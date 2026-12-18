@@ -1,5 +1,10 @@
 export interface Env {
   DB: D1Database;
+  /** Anonymous Admin counts. Only the Worker holds the read-only SQL API token (0237). */
+  ADMIN_ANALYTICS?: AnalyticsEngineDataset;
+  ADMIN_DATASET?: string;
+  ANALYTICS_ACCOUNT_ID?: string;
+  ANALYTICS_TOKEN?: string;
   LEARNERS: DurableObjectNamespace;
   OBJECTS: R2Bucket;
   ASSETS: Fetcher;

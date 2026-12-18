@@ -172,3 +172,19 @@ it('binds a separate local SQLite namespace per site on first setup and repeat d
     })
   ).toThrow();
 });
+
+it('binds and queries only the local site’s Admin dataset and requires both read secrets', async () => {
+  const { bindAdminAnalytics, siteOf } = await import('./sites.mjs');
+  const a = config(production),
+    b = config(staging);
+  bindAdminAnalytics(a, siteOf({}));
+  expect(configGaps(a, b).every((g) => g.stagingLacks)).toBe(true);
+  bindAdminAnalytics(b, siteOf({ staging: true }));
+  bindAdminAnalytics(b, siteOf({ staging: true }));
+  expect(b.analytics_engine_datasets).toEqual([{ binding: 'ADMIN_ANALYTICS', dataset: b.vars.ADMIN_DATASET }]);
+  expect(a.vars.ADMIN_DATASET).not.toBe(b.vars.ADMIN_DATASET);
+  expect(configGaps(a, b)).toEqual([]);
+  expect(() => bindAdminAnalytics(a, siteOf({ staging: true }))).toThrow();
+  expect(configGaps(a, a)).toHaveLength(2);
+  expect(secretGaps(['ANALYTICS_ACCOUNT_ID', 'ANALYTICS_TOKEN'], [])).toHaveLength(2);
+});
