@@ -32,7 +32,7 @@ import {
   verifyCode
 } from './auth.ts';
 import { collectGoogle, devAccountPage, googleCallback, googleEnabled, startGoogle } from './google.ts';
-import { edgeAllows, humanCheckEnabled, limitedNetwork, signUpSettings } from './protection.ts';
+import { edgeAllows, humanCheckEnabled, limitedNetwork, signUpOptions } from './protection.ts';
 import { handleAdmin } from './admin.ts';
 import { privacyPage } from './privacy.ts';
 import { readJson, HttpError, fail, json, withSecurityHeaders, edgePolicy } from './http.ts';
@@ -100,7 +100,7 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
   }
 
   if (path === '/api/v1/auth/options' && method === 'GET') {
-    const [settings, load] = await Promise.all([signUpSettings(env), currentLoad(env)]);
+    const [settings, load] = await Promise.all([signUpOptions(env), currentLoad(env)]);
     const options: SignInOptions = {
       signUp: settings.mode,
       ...(load.active ? { highLoad: true } : {}),

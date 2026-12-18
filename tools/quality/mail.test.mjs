@@ -156,3 +156,30 @@ it('turns on only above one minute, keeps fifteen quiet minutes, and respects th
   vi.setSystemTime(start + 80000);
   await expect(ask()).rejects.toMatchObject({ status: 429, retryAfter: 40 });
 });
+
+it('uses only the site switch on a relay day and shares the answer across requests to the same learner store', async () => {
+  const { currentLoad, backgroundLoad } = await import('../../worker/src/high-load.ts');
+  env.OTP_DELIVERY = 'admin-relay';
+  db.exec("INSERT INTO app_settings VALUES('highLoad','on',0,null)");
+  const query = vi.spyOn(env.DB, 'prepare');
+  expect(await currentLoad(env, start)).toMatchObject({ mode: 'on', active: true, waitSeconds: 0 });
+  const ctx = { waitUntil: vi.fn() };
+  expect(backgroundLoad({ ...env }, ctx)).toBe(true);
+  expect(ctx.waitUntil).not.toHaveBeenCalled();
+  expect(query.mock.calls.flat().join(' ')).not.toMatch(/mail_queue|mail_state/);
+});
+
+it('keeps two live codes through a refused reservation and retires the oldest on the next issue', async () => {
+  const key = 'test';
+  const { keepPrevious, challenge } = await import('../../worker/src/code-mail.ts');
+  const issue = (id, when, ticket = null) =>
+    env.DB.batch([keepPrevious(env, key, when, ticket), challenge(env, id, key, null, id, null, when, null, !!ticket)]);
+  await issue('one', start);
+  await issue('two', start + 1);
+  const live = () =>
+    count('SELECT id FROM otp_challenges WHERE consumed_at IS NULL ORDER BY created_at').map((r) => r.id);
+  await issue('missing', start + 2, 'missing');
+  expect(live()).toEqual(['one', 'two']);
+  await issue('three', start + 3);
+  expect(live()).toEqual(['two', 'three']);
+});

@@ -228,13 +228,7 @@ export async function signUpSettings(env: Env): Promise<SignUpSettings> {
     `SELECT key, value FROM app_settings WHERE key IN ('signUp', 'signUpDailyCap','signUpPace')`
   ).all<{ key: string; value: string }>();
   const values = Object.fromEntries(results.map((r) => [r.key, r.value]));
-  // Before decision 0045 the admin could also choose 'invite', which turned new people away exactly like 'paused'.
-  const chosen: SignUpChoice =
-    values.signUp === 'invitations'
-      ? 'invitations'
-      : values.signUp === 'paused' || values.signUp === 'invite'
-        ? 'paused'
-        : 'open';
+  const chosen = signUpChoice(values.signUp);
   const cap = Number(values.signUpDailyCap);
   const pace = Number(values.signUpPace);
   return {
@@ -255,3 +249,15 @@ export async function countEvent(env: Env, event: string, now = Date.now()): Pro
 }
 
 export const DAY = DAY_MS;
+
+function signUpChoice(value: string | undefined): SignUpChoice {
+  // Before decision 0045 the admin could also choose 'invite', which turned new people away exactly like 'paused'.
+  return value === 'invitations' ? 'invitations' : value === 'paused' || value === 'invite' ? 'paused' : 'open';
+}
+
+/** The first sign-in screen never displays caps or needs their counts. */
+export async function signUpOptions(env: Env): Promise<Pick<SignUpSettings, 'chosen' | 'mode'>> {
+  const row = await env.DB.prepare("SELECT value FROM app_settings WHERE key='signUp'").first<{ value: string }>();
+  const chosen = signUpChoice(row?.value);
+  return { chosen, mode: env.OTP_DELIVERY === 'admin-relay' ? 'invite' : chosen };
+}
