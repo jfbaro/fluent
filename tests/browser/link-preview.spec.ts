@@ -12,16 +12,16 @@ function tag(html: string, key: string): string | undefined {
   return new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)"`).exec(html)?.[1];
 }
 
-test('a shared link shows a title, a description and a close-up of a study card', async ({ request }) => {
+test('a shared link shows a title, a description and the benefit of using Fluent', async ({ request }) => {
   const res = await request.get('/', { headers: { 'User-Agent': 'facebookexternalhit/1.1' } });
   expect(res.status()).toBe(200);
   const html = await res.text();
   expect(tag(html, 'og:title')).toMatch(/^Fluent: /);
   expect(tag(html, 'og:description')).toBeTruthy();
   expect(tag(html, 'og:description')).toBe(tag(html, 'description'));
-  expect(tag(html, 'og:url')).toBe(`${ORIGIN}/`);
+  expect(tag(html, 'og:url')).toBe(`${ORIGIN}/?lang=en`);
   expect(tag(html, 'twitter:card')).toBe('summary_large_image');
-  expect(tag(html, 'og:image:alt')).toContain('study card');
+  expect(tag(html, 'og:image:alt')).toContain('Advanced English for fluent speakers.');
   expect(tag(html, 'robots')).toBe('noindex');
 
   const imageUrl = tag(html, 'og:image')!;
@@ -52,4 +52,47 @@ test('the phone never downloads the preview image', async ({ learner }) => {
   });
   expect(urls.length).toBeGreaterThan(0);
   expect(urls.filter((url: string) => url.includes('link-preview'))).toEqual([]);
+});
+
+test('the shared title and image follow the browser language (R229)', { tag: '@regression' }, async ({ request }) => {
+  const images = new Set<string>();
+  for (const [language, locale, title, headline] of [
+    ['pt-BR', 'pt_BR', 'mais de 3 mil palavras e expressões', 'Inglês avançado para quem já fala muito bem.'],
+    ['es', 'es_ES', 'más de 3000 palabras y expresiones', 'Inglés avanzado para quienes ya lo hablan muy bien.'],
+    ['fr', 'fr_FR', 'plus de 3 000 mots et expressions', 'Anglais avancé pour ceux qui le parlent déjà très bien.'],
+    ['en', 'en_US', 'over 3,000 words and expressions', 'Advanced English for fluent speakers.']
+  ] as const) {
+    const url = `${ORIGIN}/?lang=${language}`;
+    const response = await request.get(url, { headers: { 'Accept-Language': 'de-DE,en;q=0.8' } });
+    const html = await response.text();
+    expect(tag(html, 'og:locale')).toBe(locale);
+    expect(tag(html, 'og:url')).toBe(url);
+    expect(tag(html, 'og:title')).toContain(title);
+    expect(tag(html, 'og:image:alt')).toContain(headline);
+    expect(tag(html, 'og:description')).toBe(tag(html, 'description'));
+    expect(html.match(/property="og:image"/g)).toHaveLength(1);
+    const image = tag(html, 'og:image')!;
+    expect((await request.get(image)).status()).toBe(200);
+    images.add(image);
+  }
+  expect(images.size).toBe(4);
+});
+
+test('a pasted address follows the request language and never reuses a different translation', async ({ request }) => {
+  const first = await request.get('/', { headers: { 'Accept-Language': 'es;q=0.1,fr-CA;q=0.9' } });
+  expect(tag(await first.text(), 'og:locale')).toBe('fr_FR');
+  expect(first.headers().vary).toMatch(/Accept-Language/i);
+  const next = await request.get('/', {
+    headers: { 'Accept-Language': 'pt-PT', 'If-None-Match': first.headers().etag! }
+  });
+  expect(next.status()).toBe(200);
+  expect(tag(await next.text(), 'og:locale')).toBe('pt_BR');
+  const unknown = await request.get('/?lang=unsupported', { headers: { 'Accept-Language': 'fr;q=0,ja' } });
+  expect(tag(await unknown.text(), 'og:locale')).toBe('en_US');
+});
+
+test('opening a shared link keeps the reader’s language', async ({ page }) => {
+  await page.goto('/?lang=fr');
+  await expect(page.getByRole('button', { name: /^(Get started|Continue in .+)$/ })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });

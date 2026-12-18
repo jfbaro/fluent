@@ -6,6 +6,8 @@
  * a new, strictly higher generation in one D1 statement. A rollback commits a newer generation that
  * points at older HTML, so clients never see the generation decrease.
  */
+import { selectPreview } from '@fluent/shared/link-preview';
+import { requestLanguage } from './request-language.ts';
 import { LIMITS, validateManifest, type ReleaseManifest } from '@fluent/shared/release';
 import type { PublicationView } from '@fluent/shared/api';
 import type { Env } from './env.ts';
@@ -78,21 +80,23 @@ export async function serveLearnerHtml(request: Request, env: Env): Promise<Resp
   }
   // The page carries the site's address, so a copy cached before the address was set is not "not modified"
   const named = publicOrigin(env);
-  const etag = `"g${pub.generation}-${pub.html_sha256.slice(0, 16)}${named ? `-${await addressTag(named)}` : ''}"`;
+  const url = new URL(request.url);
+  const language = requestLanguage(url.searchParams.get('lang'), request.headers.get('Accept-Language'));
+  const etag = `"g${pub.generation}-${language}-${pub.html_sha256.slice(0, 16)}${named ? `-${await addressTag(named)}` : ''}"`;
   const headers = {
     'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'no-cache, max-age=0, must-revalidate',
     ETag: etag,
     'X-Fluent-Publication': String(pub.generation),
-    Vary: 'Accept-Encoding'
+    Vary: 'Accept-Encoding, Accept-Language'
   };
   if (notModified(request, etag)) return new Response(null, { status: 304, headers });
   const obj = await env.OBJECTS.get(pub.html_key);
   if (!obj) return fail(503, 'PUBLICATION_MISSING', 'The current release is unavailable.');
   // The site's own address when it has one (decision 0123): an app installed from the old workers.dev address then
   // shares the new one. A request never picks it, so a forged Host header cannot name another site in a preview.
-  const origin = inAttribute(named ?? new URL(request.url).origin);
-  const html = (await obj.text())
+  const origin = inAttribute(named ?? url.origin);
+  const html = selectPreview(await obj.text(), language)
     .replace(PLACEHOLDER, String(pub.generation))
     .replace(ORIGIN_PLACEHOLDER, () => origin);
   return new Response(request.method === 'HEAD' ? null : html, { status: 200, headers });

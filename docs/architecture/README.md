@@ -171,13 +171,13 @@ before either site changes ([0178](../decisions/0178-release-on-demand.md)).
 | `npm run test:smoke` | The browser tests tagged `@smoke`: the core paths a pull request must prove, in about 2 minutes |
 | `npm run test:regressions` | Only the tests that keep fixed bugs fixed ([register](../quality/regressions.md)) |
 | `npm run render:screens` | Every screen with a month of study history, Day and Night, beside its mockup in `docs/design/rendered/compare/` |
-| `npm run render:link-preview` | The link preview image, a close-up of the real study card ([0047](../decisions/0047-link-previews.md)) |
+| `npm run render:link-preview` | The four share images, one for each language ([0211](../decisions/0211-share-fluent.md)) |
 | `npm run render:pix-qr` | The Pix QR code in Support Fluent, from the key in `lib/support.ts` ([0080](../decisions/0080-pix-in-support-fluent.md)) |
 | `npm run test:perf` | Frame pacing and layout counts with the CPU slowed four times |
 | `npm run test:perf:sync` | Saving a long history (1,600 cards, 20,000 ratings from before sync) to the account while the learner studies, and a new phone restoring it: frames, long tasks, requests and bytes with the CPU slowed four times ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md)) |
 | `npm run test:network` | Requests, bytes and waits of a first install, a launch and Download library behind a stand-in for Cloudflare's edge (HTTP/2, compression, a delay per answer) |
 | `npm run test:lighthouse` | Lighthouse scores and lab Web Vitals on a phone within budget, and both apps installable ([0025](../decisions/0025-quality-and-security-checks.md)) |
-| `npm run check:size` | Scripts, styles, fonts, service worker, the offline release and the link preview image within their size budgets |
+| `npm run check:size` | Scripts, styles, fonts, service worker, the offline release and all four link preview images together within their size budgets |
 | `npm run check:pwa` | pwa-check, pinned, on the install manifest, its icons and screenshots, the launch images and the service worker; fails on any warning not listed with its reason ([0091](../decisions/0091-install-screenshots-and-pwa-check.md)) |
 | `npm run check:headers` | Content Security Policy and the other security headers on documents, assets, the service worker and the API |
 | `npm run check:site` | What every deploy checks on staging and production from outside: headers, sign-in, the service worker, the release refused when signed out, the admin; the save route turning a signed-out phone away; on staging and in CI also a learner who signs in with nothing saved, studies, saves the answer to the account and studies offline ([0063](../decisions/0063-staging-before-production.md), [0143](../decisions/0143-the-deploy-check-starts-its-test-learner-afresh-and-proves-the-save.md)) |
@@ -204,7 +204,7 @@ before either site changes ([0178](../decisions/0178-release-on-demand.md)).
 | `share.spec.ts` | Settings › About: Share Fluent and its copy fallback, Report an issue on GitHub; the one-time invitation after a strong day |
 | `accessibility.spec.ts` | axe-core WCAG 2.2 A and AA on every screen, sheet and guide, Day, Night and 320 pt, and the admin console |
 | `layout.spec.ts` | No sideways overflow on any screen at 320 pt or with 130% text |
-| `link-preview.spec.ts` | Preview tags with absolute addresses, the image they name, `robots.txt`, and phones never downloading the image |
+| `link-preview.spec.ts` | Preview languages, cache validation, absolute addresses, localized images, `robots.txt`, and phones never downloading the image |
 
 Not covered in a browser: waiting for Wi-Fi before a full download (the service worker reads the connection
 type, which a test cannot set), and how anything feels on a real phone. Real iPhone and Android passes are

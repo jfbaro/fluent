@@ -519,7 +519,6 @@ export const en = {
   shareFluent: 'Share Fluent',
   shareOfferTitle: 'Enjoying Fluent?',
   shareOfferBody: 'If you have friends who are learning English, they might like it too. Want to send them the link?',
-  shareMessage: 'I’ve been using Fluent to polish my English. I think you’d like it.',
   linkCopied: 'Link copied',
   shareFailed: 'Couldn’t open sharing. Fluent’s address is {url}',
 
@@ -615,3 +614,20 @@ export function readDictionary(copy: Dictionary | string[]): Dictionary {
   if (!Array.isArray(copy)) return copy;
   return Object.fromEntries(Object.keys(en).map((key, index) => [key, copy[index]]));
 }
+
+/** Only used when rendering shared links (0211). */
+export const preview = {
+  headline: 'Advanced English',
+  audience: 'for fluent speakers.',
+  title: 'Fluent: over 3,000 words and expressions',
+  description:
+    'Speak English more naturally. Hear each expression, see it in context and revisit the ones you find tricky.'
+};
+
+/** The share sheet needs the browser’s language synchronously, even with a different dictionary open (0211). */
+export const shareMessages = {
+  en: 'I think you’d like Fluent.',
+  'pt-BR': 'Acho que você vai gostar do Fluent.',
+  es: 'Creo que te va a gustar Fluent.',
+  fr: 'Je pense que Fluent va te plaire.'
+};

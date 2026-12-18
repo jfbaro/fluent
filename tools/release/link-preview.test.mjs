@@ -3,7 +3,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LINK_PREVIEW, ORIGIN_PLACEHOLDER, ROBOTS_TXT, linkPreviewTags } from './link-preview.mjs';
+import { INTERFACE_LANGUAGES } from '../../packages/shared/src/api.ts';
+import { previewBlock, selectPreview } from '../../packages/shared/src/link-preview.ts';
+import { releaseObjects } from './copy-release.mjs';
+import { LINK_PREVIEWS, ORIGIN_PLACEHOLDER, ROBOTS_TXT, linkPreviewTags } from './link-preview.mjs';
 
 const ROOT = new URL('../..', import.meta.url).pathname;
 const IMAGE = '/assets/link-preview.0123456789abcdef.png';
@@ -30,8 +33,9 @@ function robotsAllows(path) {
   return rules[0]?.allow ?? true;
 }
 
-describe('link preview tags', () => {
-  const tags = readTags(linkPreviewTags(IMAGE));
+describe.each(INTERFACE_LANGUAGES)('link preview tags in %s', (language) => {
+  const preview = LINK_PREVIEWS[language];
+  const tags = readTags(linkPreviewTags(language, IMAGE));
 
   it('carry everything WhatsApp, LinkedIn, Facebook, iMessage, Telegram, Slack, Discord and X read', () => {
     expect(Object.keys(tags).sort()).toEqual(
@@ -57,20 +61,24 @@ describe('link preview tags', () => {
   });
 
   it('name the page and the image by absolute address, filled in by the Worker', () => {
-    expect(tags['og:url']).toBe(`${ORIGIN_PLACEHOLDER}/`);
+    expect(tags['og:url']).toBe(`${ORIGIN_PLACEHOLDER}/?lang=${language}`);
     expect(tags['og:image']).toBe(`${ORIGIN_PLACEHOLDER}${IMAGE}`);
   });
 
   it('keep the copy short and plain', () => {
-    const { title, description, image } = LINK_PREVIEW;
+    const { title, description, image } = preview;
     // Longer titles and descriptions are cut off in a chat bubble or a feed.
     expect(title.length).toBeLessThanOrEqual(60);
-    expect(description.length).toBeLessThanOrEqual(200);
+    expect(description.length).toBeLessThanOrEqual(120);
+    // A chat may omit the image. The remaining text still needs to identify the language being learned.
+    expect(description).toMatch(/English|inglês|inglés|anglais/);
+    expect(image.alt).toContain(preview.headline);
+    expect(image.alt).toContain(preview.audience);
     for (const text of [title, description, image.alt]) expect(text).not.toMatch(/[—–]/);
   });
 
   it('point at an image of the size and type they declare', () => {
-    const { source, width, height, type } = LINK_PREVIEW.image;
+    const { source, width, height, type } = preview.image;
     const png = readFileSync(join(ROOT, source));
     expect(type).toBe('image/png');
     expect(png.subarray(1, 4).toString()).toBe('PNG');
@@ -96,4 +104,24 @@ describe('robots.txt', () => {
     ];
     for (const path of closed) expect(robotsAllows(path), path).toBe(false);
   });
+});
+
+it('release copying sees every language but the visitor gets one set of tags', () => {
+  const images = INTERFACE_LANGUAGES.map(
+    (language) => `/assets/link-preview.${LINK_PREVIEWS[language].locale}.0123456789abcdef.png`
+  );
+  const blocks = INTERFACE_LANGUAGES.map((language, i) => previewBlock(language, linkPreviewTags(language, images[i])));
+  const html = blocks.join('');
+  const keys = releaseObjects({
+    html,
+    htmlKey: 'html/page.html',
+    manifestKey: 'releases/test.json',
+    manifestSha256: '',
+    manifest: { assets: [] }
+  }).map((o) => o.key);
+  for (const [i, language] of INTERFACE_LANGUAGES.entries()) {
+    expect(keys).toContain(images[i].slice(1));
+    expect(robotsAllows(images[i])).toBe(true);
+    expect(selectPreview(html, language)).toBe(linkPreviewTags(language, images[i]).join('\n'));
+  }
 });

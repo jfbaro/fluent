@@ -7,7 +7,7 @@ or invalid UTF-8 in JSON returns 400.
 
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |
-| GET | `/`, any learner path | Public | Current publication HTML |
+| GET | `/`, any learner path | Public | Current publication HTML. Preview tags follow a supported `?lang=` or `Accept-Language`, then English ([0211](../decisions/0211-share-fluent.md)). |
 | GET | `/sw.js` | Public | Stable learner service worker |
 | GET | `/assets/*` | Public | Immutable code, styles, icons, install manifest |
 | GET | `/content/*`, `/releases/*` | Public | Immutable catalog text and release manifests, so a phone whose session ended still updates (decision 0113) |

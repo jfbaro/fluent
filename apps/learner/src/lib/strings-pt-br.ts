@@ -511,7 +511,6 @@ const dictionary: Dictionary = {
   shareFluent: 'Indicar o Fluent',
   shareOfferTitle: 'Está gostando do Fluent?',
   shareOfferBody: 'Se você tem amigos aprendendo inglês, eles também podem gostar. Quer mandar o link para eles?',
-  shareMessage: 'Estou usando o Fluent para afiar meu inglês. Acho que você vai gostar.',
   linkCopied: 'Link copiado',
   shareFailed: 'Não deu para abrir o compartilhamento. O endereço do Fluent é {url}',
 
@@ -602,3 +601,11 @@ const dictionary: Dictionary = {
 };
 
 export default dictionary;
+
+/** Only used when rendering shared links (0211). */
+export const preview = {
+  headline: 'Inglês avançado',
+  audience: 'para quem já fala muito bem.',
+  title: 'Fluent: mais de 3 mil palavras e expressões',
+  description: 'Fale inglês com mais naturalidade. Ouça a pronúncia, veja exemplos e revise o que ainda não domina.'
+};
