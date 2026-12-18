@@ -56,7 +56,7 @@ Admin is online and in English. Learner language and appearance settings do not 
 | --- | --- |
 | Sign-in and navigation | Google, temporary email access, refusal for a learner, sign out, history, tab titles, focus and narrow screens |
 | Overview | Pause or resume sign-ups, confirm or cancel, daily cap, code activity and protection |
-| Usage | Date ranges, learner counts, activity, aggregate counters and empty states |
+| Usage | Date ranges, learner counts, activity, aggregate counters, repeated generation labels (R245) and empty states |
 | Health | Faults, errors, health and operational indicators without exposing progress |
 | People | Search, filters, long addresses, invite, block, unblock, role change, confirmation and cancellation |
 | Submissions | List and inspect shared expressions, review decisions, failure recovery and private notes excluded |

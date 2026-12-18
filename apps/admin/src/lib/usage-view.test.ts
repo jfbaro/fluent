@@ -24,6 +24,18 @@ describe('usage page', () => {
     expect(shares([['a', 0]])[0]!.share).toBe(0);
   });
 
+  it('counts every install when two releases show the same generation (R245)', () => {
+    const reports: [string, number][] = [
+      ['12·83ab1730', 3],
+      ['11·da57b7a3', 5],
+      ['12·af395ef0', 2]
+    ];
+    expect(shares(reports.map(([release, count]) => [releaseName(release), count]))).toEqual([
+      { label: 'Generation 12', value: 5, share: 0.5 },
+      { label: 'Generation 11', value: 5, share: 0.5 }
+    ]);
+  });
+
   it('keeps old choices only while the period still holds some', () => {
     const rows = sharesKeeping(2, [
       ['Knew it', 4],

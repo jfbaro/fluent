@@ -20,6 +20,7 @@ flowchart LR
   Admin[Online Admin] -->|Authorised requests| Worker
   Admin --> Sections[Sidebar or tabs] --> Health
   Sections --> Invitations[Invitations]
+  Sections --> Usage[Usage] --> Bars[One bar per displayed name]
 ```
 
 An attempt says someone tapped the link. It cannot tell us whether GitHub received a report.

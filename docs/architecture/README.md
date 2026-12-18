@@ -330,3 +330,13 @@ flowchart LR
   Page --> Panels[Counts, filters, lists and empty states]
   Page --> Invitations[Invitations with a separate message language]
 ```
+
+## AS-IS Usage bars (0230)
+
+```mermaid
+flowchart LR
+  Installs[Latest record per install] --> Counts[Counts by release ID]
+  Counts --> Labels[Group by displayed generation]
+  Labels --> Share[One share per label] --> Bars[Usage bars]
+  Records[Original daily summaries] --> Export[JSON export]
+```
