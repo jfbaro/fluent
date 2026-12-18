@@ -61,7 +61,7 @@
   </TopBar>
   <div class="surface">
     <div class="scroll">
-      <p class="caption intro">{t('tapToTurn')}</p>
+      <p class="caption">{t('tapToTurn')}</p>
       <h2 class="group-title">{t('swipes')}</h2>
       <ul class="rows">
         {#each EXITS as exit (exit)}
@@ -71,16 +71,16 @@
               <!-- With larger text the action moves under the swipe, so no word of either is broken -->
               <span class="pair">
                 <span class="grow">{t(SWIPE_LABELS[exit])}</span>
-                <span class="value">{t(ACTION_LABELS[layout[exit]])}</span>
+                <span class="value caption">{t(ACTION_LABELS[layout[exit]])}</span>
               </span>
               <span class="chev"><Icon name="chevron" size={22} stroke={2.1} /></span>
             </button>
           </li>
         {/each}
       </ul>
-      <p class="caption note">{t('swipeSwapNote')}</p>
-      <p class="caption note">{t('upDownNote')}</p>
-      <p class="caption note">{t('recallTip')} {t('recognitionTip')}</p>
+      <p class="caption">{t('swipeSwapNote')}</p>
+      <p class="caption">{t('upDownNote')}</p>
+      <p class="caption">{t('recallTip')} {t('recognitionTip')}</p>
       <details>
         <summary>{t('keyboard')}</summary>
         {#each ACTIONS as action}
@@ -139,14 +139,6 @@
     place-items: center;
     width: 32px;
     color: var(--accent);
-  }
-  .intro {
-    margin: 0 0 22px;
-    line-height: 1.4;
-  }
-  .note {
-    margin: 14px 0 0;
-    line-height: 1.4;
   }
   .more {
     margin-top: 22px;

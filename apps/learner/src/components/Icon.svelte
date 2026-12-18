@@ -14,7 +14,6 @@
     | 'cards'
     | 'translate'
     | 'eye-off'
-    | 'lock'
     | 'download'
     | 'clock'
     | 'document'
@@ -109,9 +108,6 @@
   {:else if name === 'eye-off'}<path d="M3 3l18 18" /><path
       d="M10.6 5.2A10.6 10.6 0 0 1 12 5c5 0 8.5 4.2 9.5 7-.4 1.1-1.2 2.5-2.4 3.8M6.6 6.6C4.6 7.9 3.2 9.9 2.5 12c1 2.8 4.5 7 9.5 7 1.8 0 3.4-.5 4.8-1.3"
     /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
-  {:else if name === 'lock'}<rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path
-      d="M8 10.5V8a4 4 0 0 1 8 0v2.5"
-    />
   {:else if name === 'download'}<path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5" /><path
       d="M4.5 15.5v2a3 3 0 0 0 3 3h9a3 3 0 0 0 3-3v-2"
     />

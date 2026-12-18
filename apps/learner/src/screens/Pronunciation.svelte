@@ -95,9 +95,6 @@
 </div>
 
 <style>
-  .note {
-    margin: 12px 0 6px;
-  }
   .sep {
     margin: 30px 0 22px;
   }

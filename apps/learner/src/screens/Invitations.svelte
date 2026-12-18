@@ -116,7 +116,7 @@
           </button>
         {:else}<p>{t('inviteNone')}</p>{/if}
         {#if waiting.length}
-          <h2>{t('inviteWaiting')}</h2>
+          <h2 class="group-title">{t('inviteWaiting')}</h2>
           {#each waiting as item (item.id)}
             <section>
               <b>{t('inviteSent', { date: date(item.created) })}</b>
@@ -134,7 +134,7 @@
           {/each}
         {/if}
         {#if used.length}
-          <h2>{t('inviteUsed')}</h2>
+          <h2 class="group-title">{t('inviteUsed')}</h2>
           {#each used as item (item.id)}
             <section>
               <b>{item.people[0]?.email ?? t('inviteClosed')}</b>
@@ -183,10 +183,6 @@
   b,
   strong {
     color: var(--ink);
-  }
-  h2 {
-    margin: 24px 0 0;
-    font-size: var(--fs-list-title);
   }
   section {
     padding: 14px 0;

@@ -4,7 +4,7 @@
   import DontAskAgain from '../components/DontAskAgain.svelte';
   import Icon from '../components/Icon.svelte';
   import Sheet from '../components/Sheet.svelte';
-  import Toggle from '../components/Toggle.svelte';
+  import ToggleRow from '../components/ToggleRow.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
   import { app } from '../lib/app.svelte.ts';
@@ -154,7 +154,7 @@
           <button class="match" onclick={() => router.go(`/library/${same.i}`)}>
             <span lang="en">{same.t}</span><Icon name="chevron" size={18} />
           </button>
-          <p class="own">{t('ownVersionNote')}</p>
+          <p class="caption">{t('ownVersionNote')}</p>
         </div>
       {:else if matches.length}
         <!-- While the expression is being typed, or is another one: only similar, never "already there" -->
@@ -192,15 +192,17 @@
       {/if}
 
       {#if !editing}
-        <div class="row private">
-          <Icon name="lock" size={26} />
-          <span class="grow">{t('keepPrivate')}</span>
-          <Toggle checked={keepPrivate} label={t('keepPrivate')} onchange={(v) => (keepPrivate = v)} />
-        </div>
-        <p class="caption note">{keepPrivate ? t('savedOnDevice') : t('sharedWithEditor')}</p>
+        <ul class="rows">
+          <ToggleRow
+            label={t('keepPrivate')}
+            checked={keepPrivate}
+            note={keepPrivate ? t('savedOnDevice') : t('sharedWithEditor')}
+            onchange={(v) => (keepPrivate = v)}
+          />
+        </ul>
       {:else if sentAlready}
         <!-- Editing keeps where it went: the editor keeps the words it was sent (decision 0189) -->
-        <p class="caption note">{t('editKeepsSent')}</p>
+        <p class="caption">{t('editKeepsSent')}</p>
       {/if}
     </div>
   </div>
@@ -254,12 +256,7 @@
     caret-color: var(--accent);
   }
   .matches {
-    margin: -6px 0 14px;
-  }
-  .own {
-    margin: 4px 0 0;
-    font-size: var(--fs-footnote);
-    color: var(--ink-2);
+    margin: var(--text-gap) 0 14px;
   }
   .match {
     display: flex;
@@ -303,15 +300,5 @@
   .field textarea:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
-  }
-  .private {
-    min-height: 82px;
-    gap: 16px;
-    border-bottom: 0;
-    font-size: var(--fs-row);
-  }
-  .note {
-    margin: 0;
-    font-size: var(--fs-subhead);
   }
 </style>

@@ -110,12 +110,6 @@
     padding: 8px 0;
     font-size: var(--fs-row);
   }
-  .group-title {
-    margin-top: 26px;
-  }
-  .group-title:first-child {
-    margin-top: 4px;
-  }
   /* A control under the group's title: its own name above it, in the secondary ink */
   .sub {
     margin: 14px 0 8px;

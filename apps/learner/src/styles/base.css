@@ -72,7 +72,7 @@ body {
   margin: 0;
   font-size: var(--fs-title);
   font-weight: 800;
-  letter-spacing: -0.03em;
+  letter-spacing: var(--track-title);
   line-height: 1.08;
 }
 
@@ -101,11 +101,11 @@ body {
 
 /* Section headings in a screen */
 .group-title {
-  margin: 28px 0 8px;
-  font-size: var(--fs-heading);
-  font-weight: 750;
-  letter-spacing: var(--track-heading);
-  line-height: 1.15;
+  margin: var(--section-gap) 0 var(--text-gap);
+  font-size: var(--fs-list-title);
+  font-weight: 680;
+  letter-spacing: var(--track-list);
+  line-height: 1.2;
   text-wrap: balance;
 }
 
@@ -188,10 +188,28 @@ form.typing .btn-primary {
   box-shadow: inset 0 1px 0 var(--line);
 }
 
+/* A paragraph owns the column. Its container owns the outer gutter (0271). */
+.prose,
 .caption {
   font-size: var(--fs-subhead);
   color: var(--ink-2);
-  line-height: 1.4;
+  line-height: 1.45;
+  letter-spacing: var(--track-small);
+  text-wrap: pretty;
+}
+
+.prose {
+  font-size: var(--fs-row);
+}
+
+p.caption,
+p.prose {
+  margin: var(--text-gap) 0 0;
+}
+
+.group-title + :is(.caption, .prose),
+p.caption:first-child {
+  margin-top: 0;
 }
 
 /* ---------- Sheets and choices ---------- */
@@ -246,7 +264,7 @@ form.typing .btn-primary {
   color: var(--accent-ink);
   font-size: var(--fs-button);
   font-weight: 680;
-  letter-spacing: -0.016em;
+  letter-spacing: var(--track-list);
   text-decoration: none;
   transition:
     transform var(--dur-fast) var(--ease-out),
@@ -275,7 +293,7 @@ form.typing .btn-primary {
   color: var(--ink);
   font-size: var(--fs-button);
   font-weight: 600;
-  letter-spacing: -0.016em;
+  letter-spacing: var(--track-list);
   transition: transform var(--dur-fast) var(--ease-out);
 }
 
@@ -358,7 +376,7 @@ form.typing .btn-primary {
   min-width: 0;
 }
 
-.row .value {
+.row .value:not(.caption) {
   flex: 0 1000 auto;
   text-align: right;
   text-wrap: balance;
