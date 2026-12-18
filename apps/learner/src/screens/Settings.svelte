@@ -2,7 +2,7 @@
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import { app } from '../lib/app.svelte.ts';
   import { player } from '../lib/audio.svelte.ts';
-  import Initials from '../components/Initials.svelte';
+  import Avatar from '../components/Avatar.svelte';
   import Icon from '../components/Icon.svelte';
   import Sheet from '../components/Sheet.svelte';
   import NavRow from '../components/NavRow.svelte';
@@ -82,7 +82,7 @@
     <div class="scroll">
       <!-- The account first, as on an iPhone: who is signed in and whether the progress is kept (decision 0145) -->
       <div class="account-card">
-        <Initials fallback={email.charAt(0).toUpperCase()} />
+        <Avatar fallback={email.charAt(0).toUpperCase()} />
         <button class="account" data-destination="/settings/account" onclick={() => router.go('/settings/account')}>
           <span class="who">
             <span class="email"><EmailAddress address={email} /></span>
@@ -358,7 +358,7 @@
   .pix.after {
     margin-top: 14px;
   }
-  /* Keep editing initials available. Give the progress line the space below the initials on narrow rows. */
+  /* Keep editing the avatar available. Give the progress line the space below the initials on narrow rows. */
   @container (max-width:18em) {
     .account-card .who .state {
       max-width: none;

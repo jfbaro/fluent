@@ -258,4 +258,5 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0257](0257-dialog-reading-position.md) | Hold the reading position in an open dialog | Accepted |
 | [0258](0258-webkit-audio-probe.md) | Recognise a WebKit check past the end of a recording | Accepted |
 | [0259](0259-stacked-selection.md) | Keep the selected period inside its control | Accepted |
+| [0260](0260-own-photo.md) | Let the learner add an own photo on this phone | Accepted |
 | [0261](0261-owner-approves-production-on-github.md) | Staging's button only asks; the owner approves every publish to production on GitHub, which holds the production keys | Accepted |
