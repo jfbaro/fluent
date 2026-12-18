@@ -157,7 +157,7 @@
     await tick();
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
-    dialog.querySelector('h2')?.focus();
+    dialog.querySelector('h2')?.focus({ preventScroll: true });
   }
   async function copy() {
     try {
@@ -214,10 +214,10 @@
   {/if}
 </div>
 <dialog class="panel" bind:this={dialog} aria-labelledby="invite-title" onclose={() => (display = undefined)}>
-  <header>
-    <h2 class="panel-title" tabindex="-1" id="invite-title">{item ? heading(item) : text.createNew}</h2>
+  <div class="detail-actions">
     <button class="link" onclick={() => dialog.close()}>{text.close}</button>
-  </header>
+  </div>
+  <h2 class="panel-title" tabindex="-1" id="invite-title">{item ? heading(item) : text.createNew}</h2>
   {#if item}
     {@const active = invitationStatus(item, now) === 'valid'}
     <p class="note">{item.seats > 1 ? item.taken + ' / ' + item.seats : languages[item.language]} · {status(item)}</p>
@@ -354,14 +354,12 @@
   }
   .choices,
   .pair,
-  .person,
-  header {
+  .person {
     display: flex;
     gap: 8px;
     align-items: center;
     flex-wrap: wrap;
   }
-  header,
   .person {
     justify-content: space-between;
   }
@@ -372,13 +370,15 @@
     gap: 3px;
   }
   .choices .button {
-    flex: 1;
+    flex: 1 0 auto;
     padding-inline: 6px;
     font-size: var(--fs-footnote);
   }
-  .button {
-    max-width: 100%;
-    white-space: normal;
+  @container (width < 16rem) {
+    .choices {
+      flex-direction: column;
+      align-items: stretch;
+    }
   }
   .button[aria-pressed='true'] {
     background: var(--surface);
@@ -431,9 +431,6 @@
     overflow: auto;
     color: var(--ink);
   }
-  dialog::backdrop {
-    background: var(--scrim);
-  }
   h2:focus {
     outline: none;
   }
@@ -446,10 +443,11 @@
   .pair label {
     flex: 1 1 9rem;
   }
-  .field,
-  .labelled {
-    grid-template-columns: minmax(0, 1fr);
+  .person > div,
+  .invite strong,
+  .invite .note {
     min-width: 0;
+    max-width: 100%;
   }
   .digits,
   h3 {
@@ -461,8 +459,11 @@
   .person {
     padding: 10px 0;
   }
-  .danger {
-    margin: 12px auto 0;
+  .person .danger {
+    margin-left: auto;
+  }
+  dialog > .button {
+    margin-top: var(--inset);
   }
   @media (min-width: 768px) {
     dialog {

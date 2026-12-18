@@ -354,6 +354,8 @@ The four PNGs stay outside phone downloads. Search engines can read the page but
 Admin is online and in English. A desktop opens Overview with a scrollable sidebar. A phone
 opens Invitations. A link to a section takes precedence. Both layouts keep the same controls,
 counts and empty states in Day and Night ([0229](../decisions/0229-admin-workspace.md)).
+At double type the selected tab remains visible, actions stack and Close stays in reach while
+a long invitation scrolls ([0231](../decisions/0231-admin-phone-controls.md)).
 
 Invitations (individual codes, groups, sharing and seat management), Health (release reports,
 issue attempts and fault details), Overview (the red button that pauses sign-ups, the daily cap, sign-in activity, Ko-fi tips), Usage (with who comes back by

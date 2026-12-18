@@ -55,14 +55,16 @@
    * Keeps the open section's tab in view where the tabs scroll sideways across a phone's top, centred so the tabs on
    * either side show too. Only the row scrolls: the page stays where it is.
    */
-  function inView(node: HTMLElement, active: boolean) {
-    const show = (on: boolean) => {
-      const row = node.parentElement;
-      if (!on || !row || row.scrollWidth <= row.clientWidth) return;
-      row.scrollLeft = node.offsetLeft - (row.clientWidth - node.offsetWidth) / 2;
+  function inView(row: HTMLElement, _section: Section) {
+    const center = () => {
+      if (row.scrollWidth <= row.clientWidth) return;
+      const tab = row.querySelector<HTMLElement>('[aria-current]');
+      if (tab) row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
     };
-    show(active);
-    return { update: show };
+    const observer = new ResizeObserver(center);
+    observer.observe(row);
+    for (const tab of row.children) observer.observe(tab);
+    return { update: () => void tick().then(center), destroy: () => observer.disconnect() };
   }
 
   $effect(() => {
@@ -106,15 +108,14 @@
     <header class="side">
       <div class="brand">
         <img src="./icon.svg" alt="" width="32" height="32" />
-        <span>Fluent <span class="role">Admin</span></span>
+        <span><strong>Fluent</strong> <span class="role">Admin</span></span>
       </div>
-      <nav aria-label="Sections" use:scrollEdges>
+      <nav aria-label="Sections" use:scrollEdges use:inView={section}>
         {#each sections as s (s.id)}
           <button
             class:active={section === s.id}
             aria-current={section === s.id ? 'page' : undefined}
             onclick={() => open(s.id)}
-            use:inView={section === s.id}
           >
             {s.label}
           </button>
@@ -170,7 +171,8 @@
   }
   .side {
     position: sticky;
-    top: 0;
+    --brand-height: max(var(--tabbar), 1.5em);
+    top: calc(-1 * var(--brand-height));
     z-index: 5;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -184,13 +186,13 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    min-height: 56px;
-    font-size: var(--fs-row);
+    min-height: var(--brand-height);
+    font-size: var(--fs-subhead);
     font-weight: 750;
     letter-spacing: var(--track-list);
   }
   .brand img {
-    border-radius: 8px;
+    border-radius: var(--inset);
   }
   .role {
     font-weight: 500;
@@ -206,6 +208,19 @@
     margin: 0 calc(-1 * var(--gutter));
     padding: 0 var(--gutter);
     scroll-padding-inline: var(--gutter);
+  }
+  @media (max-width: 1023.98px) {
+    .brand {
+      container-type: inline-size;
+    }
+    @container (width < 9em) {
+      .brand strong {
+        display: none;
+      }
+    }
+    nav button:focus-visible {
+      outline-offset: calc(-1 * var(--inset) / 2);
+    }
   }
   nav::-webkit-scrollbar {
     display: none;
@@ -262,7 +277,7 @@
     margin: 0;
   }
   .failure .button {
-    margin: -10px -12px;
+    margin-left: calc(-1 * var(--inset));
   }
 
   /* A computer: the sections in a column on the left, the signed-in address and Sign out at its foot. The brand's
@@ -270,9 +285,10 @@
   @media (min-width: 1024px) {
     .shell {
       display: grid;
-      grid-template-columns: clamp(14rem, 18vw, 16rem) minmax(0, 1fr);
+      grid-template-columns: min(30vw, clamp(14rem, 18vw, 16rem)) minmax(0, 1fr);
     }
     .side {
+      top: 0;
       height: 100dvh;
       scroll-padding-block: var(--inset);
       overflow-y: auto;

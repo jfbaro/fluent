@@ -36,9 +36,17 @@
     min-width: 0;
   }
   .actions {
+    min-width: 0;
+    max-width: 100%;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 12px;
+  }
+  @media (max-width: 767.98px) {
+    .actions,
+    .actions :global(.button) {
+      width: 100%;
+    }
   }
 </style>

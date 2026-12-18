@@ -225,7 +225,7 @@
     display: grid;
     gap: 12px;
   }
-  @media (min-width: 768px) {
+  @container (min-width: 38rem) {
     .invite {
       grid-template-columns: minmax(0, 1fr) 17rem auto;
       align-items: center;
@@ -270,6 +270,8 @@
   .when-narrow .buttons {
     display: flex;
     gap: 8px;
-    margin: 4px 0 -8px -12px;
+    flex-wrap: wrap;
+    margin: 0.25em 0 0;
+    justify-content: space-between;
   }
 </style>

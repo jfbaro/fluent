@@ -318,17 +318,20 @@ Not covered in a browser: waiting for Wi-Fi before a full download (the service 
 type, which a test cannot set), and how anything feels on a real phone. Real iPhone and Android passes are
 still to be done (decision 0010).
 
-## AS-IS Admin workspace (0229)
+## AS-IS Admin workspace (0229, 0231)
 
 ```mermaid
 flowchart LR
   Session[Online Admin session] --> Sections[Section in browser history]
   Sections --> Desk[Independent desktop sidebar]
-  Sections --> Phone[Phone tabs]
+  Sections --> Phone[Phone tabs keep selection in view]
   Desk --> Page[English page heading and actions]
   Phone --> Page
   Page --> Panels[Counts, filters, lists and empty states]
   Page --> Invitations[Invitations with a separate message language]
+  Invitations --> Sheet[Scrolling sheet with Close in reach]
+  Type[System text size] --> Page
+  Type --> Phone
 ```
 
 ## AS-IS Usage bars (0230)

@@ -8,8 +8,30 @@
 html,
 body {
   min-height: 100%;
-  font-size: var(--fs-subhead);
   line-height: 1.45;
+}
+
+/* The root tracks the reader’s preferred size. All Admin type, including the desktop scale, follows it. */
+html {
+  --text-unit: calc(1rem / 16);
+}
+
+@supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
+  html {
+    font: -apple-system-body;
+    --text-unit: calc(1rem / 17);
+  }
+}
+
+body {
+  font-size: var(--fs-subhead);
+}
+
+@media (max-width: 1023.98px) {
+  html {
+    scroll-padding-bottom: calc(env(safe-area-inset-bottom) + var(--gutter));
+    scroll-padding-top: calc(env(safe-area-inset-top) + var(--tabbar) + var(--inset));
+  }
 }
 
 /* The admin's geometry (decision 0078). On a phone the brand, the first tab's word, the page title and the panels
@@ -46,7 +68,6 @@ body {
 @media (min-width: 1024px) {
   :root {
     --gutter: 16px;
-    --tap: 36px;
     --row-height: 44px;
     --button-big: 40px;
     --badge-height: 22px;
@@ -55,20 +76,26 @@ body {
     --radius-field: 10px;
     --seg-radius: 10px;
     --seg-thumb-radius: 7px;
-    --fs-title: 28px;
-    --fs-list-title: 20px;
-    --fs-button: 15px;
-    --fs-row: 16px;
-    --fs-callout: 15px;
-    --fs-subhead: 14px;
-    --fs-footnote: 13px;
-    --fs-caption: 12px;
+    --fs-title: calc(28 * var(--text-unit));
+    --fs-list-title: calc(20 * var(--text-unit));
+    --fs-button: calc(15 * var(--text-unit));
+    --fs-row: calc(16 * var(--text-unit));
+    --fs-callout: calc(15 * var(--text-unit));
+    --fs-subhead: calc(14 * var(--text-unit));
+    --fs-footnote: calc(13 * var(--text-unit));
+    --fs-caption: calc(12 * var(--text-unit));
+  }
+}
+
+@media (min-width: 1024px) and (pointer: fine) {
+  :root {
+    --tap: 36px;
   }
 }
 
 /* ---------- Type roles ---------- */
 
-.page-title:not([data-overfull]) {
+.page-head .page-title:not([data-overfull]) {
   white-space: nowrap;
 }
 
@@ -384,12 +411,17 @@ code {
   justify-content: center;
   gap: 8px;
   min-height: var(--tap);
-  padding: 0 18px;
+  padding: 0.3em var(--gutter);
   border-radius: var(--radius-control);
   background: var(--chip);
   color: var(--ink);
   font-weight: 600;
-  white-space: nowrap;
+  min-width: 0;
+  max-width: 100%;
+  line-height: 1.25;
+  white-space: normal;
+  text-align: center;
+  text-wrap: balance;
   text-decoration: none;
   transition: transform var(--dur-fast) var(--ease-out);
 }
@@ -431,19 +463,17 @@ code {
 }
 
 /* The one big action of a panel: Resume sign-ups, Publish to production */
-.button.big {
+.button.big,
+.button.red {
   min-height: var(--button-big);
-  padding: 0 28px;
+  padding: 0.25em var(--pad);
   font-size: var(--fs-row);
 }
 
 /* The red button: pauses sign-ups, after a confirmation (decision 0045) */
 .button.red {
-  min-height: var(--button-big);
-  padding: 0 28px;
   background: var(--danger);
   color: var(--danger-ink);
-  font-size: var(--fs-row);
   font-weight: 700;
 }
 
@@ -453,6 +483,13 @@ code {
   color: var(--accent-text);
   font-weight: 600;
   text-decoration: none;
+}
+
+.field,
+.labelled,
+.panel-head > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .field {
@@ -477,6 +514,7 @@ code {
 /* A label over its field */
 .labelled {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   font-size: var(--fs-footnote);
   font-weight: 600;
@@ -600,14 +638,32 @@ code {
   color: var(--ink-2);
 }
 @media (max-width: 767.98px) {
-  .period {
+  .seg.sm button {
+    min-height: var(--tap);
+  }
+  .period,
+  .panel-head .seg {
     width: 100%;
   }
   .notes dl {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2px;
   }
   .notes dd {
     margin-bottom: 10px;
   }
+}
+
+/* Only Close stays above a scrolling invitation or card. */
+dialog::backdrop {
+  background: var(--scrim);
+}
+.detail-actions {
+  display: flex;
+  justify-content: flex-end;
+  position: sticky;
+  top: calc(-1 * var(--pad));
+  z-index: 1;
+  background: var(--surface);
+  padding-block: 0.25em;
 }

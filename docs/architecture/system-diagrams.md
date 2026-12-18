@@ -18,8 +18,8 @@ flowchart LR
   Worker --> Attempts[(D1 issue_attempts)]
   Attempts -->|Latest 100 rows via admin API| Health[Admin Health]
   Admin[Online Admin] -->|Authorised requests| Worker
-  Admin --> Sections[Sidebar or tabs] --> Health
-  Sections --> Invitations[Invitations]
+  Admin --> Sections[Sidebar or resizing phone tabs] --> Health
+  Sections --> Invitations[Invitations] --> Sheet[Scrollable invitation sheet]
   Sections --> Usage[Usage] --> Bars[One bar per displayed name]
 ```
 

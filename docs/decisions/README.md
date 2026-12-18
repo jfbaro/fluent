@@ -218,3 +218,4 @@ record that names the one it supersedes.
 | [0150](0150-issue-attempts.md) | Show attempts to report an issue in Admin Health | Accepted |
 | [0229](0229-admin-workspace.md) | One workspace for Admin with a scrollable sidebar and consistent language | Accepted |
 | [0230](0230-usage-labels.md) | Count every installation once under the name shown in Usage | Accepted |
+| [0231](0231-admin-phone-controls.md) | Let Admin controls grow with text and keep the selected tab in reach | Accepted |
