@@ -740,3 +740,31 @@ test(
     await expect(page).toHaveURL(/\/settings$/);
   }
 );
+
+test(
+  'a Settings heading leaves focus on the control I already reached (R242)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.goto('/settings');
+    await expect(page.getByRole('heading', { name: 'Settings' })).toBeFocused();
+    // A fast keyboard user focuses a row as soon as the lazy screen arrives, before its first frame.
+    await page.evaluate(() => {
+      const watch = new MutationObserver(() => {
+        const guide = document.querySelector<HTMLElement>(
+          '.layer:not([inert]) [data-destination="/settings/swipe-guide"]'
+        );
+        if (!guide) return;
+        watch.disconnect();
+        guide.focus();
+      });
+      watch.observe(document.body, { childList: true, subtree: true });
+    });
+    await page.locator('.row', { hasText: 'Study' }).first().click();
+    await expect(page).toHaveTitle(/Study/);
+    await settled(page);
+    const guide = page.getByRole('button', { name: 'Swipe guide' });
+    await expect(guide).toBeFocused({ timeout: 1000 });
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveTitle(/Swipe guide/);
+  }
+);

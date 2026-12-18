@@ -17,6 +17,8 @@
       frame = requestAnimationFrame(() => {
         if (!node.isConnected || node.closest('[inert]')) return;
         document.title = text + ' · Fluent';
+        // A keyboard user can reach a row before this frame. Keep the focus they chose (0228).
+        if (layer?.contains(document.activeElement) && document.activeElement !== node) return;
         const { returnRow, top } = history.state ?? {};
         const list = layer?.querySelector('.scroll');
         const row = returnRow && list?.querySelector<HTMLElement>('[data-destination="' + CSS.escape(returnRow) + '"]');

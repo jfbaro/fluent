@@ -25,6 +25,9 @@ The proposed browser suite lists 472 in each engine across 23 files. Expect 472 
 - [Licences](https://github.com/jfbaro/fluent/pull/182), [local access checks](https://github.com/jfbaro/fluent/pull/184) and [repository security](https://github.com/jfbaro/fluent/pull/185) cover separate risks. Live authenticated scans remain outside this evidence. See the [release guide](deploy.md).
 - [Full](https://github.com/jfbaro/fluent/pull/186) and [publication](https://github.com/jfbaro/fluent/pull/187) address malformed workflow references (R224), missing parts, mixed runs and direct remote publication without proof (R225).
 
+The catalog detail keeps Copy ID visible after a second font measurement
+(R241). A Settings row reached before the first frame keeps focus (R242).
+
 ## Learner
 
 | Area | Journeys and evidence at the audit | Boundary or gap |

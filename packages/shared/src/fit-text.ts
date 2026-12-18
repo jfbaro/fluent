@@ -68,6 +68,12 @@ const PROSE = 'p,h1,h2,h3,h4,.body,.caption,.whole-words';
 
 function fitWords(nodes: Iterable<HTMLElement>): void {
   const blocks = [...nodes].filter((el) => el.isConnected && !el.classList.contains('visually-hidden'));
+  // Trial sizes can briefly shorten the scroll area and move a reader away from the end (0227).
+  // Read the previous heights together before changing any styles. Release them after the final fit.
+  const held = blocks
+    .filter((el) => el.hasAttribute('data-tight'))
+    .map((el) => [el, el.offsetHeight, el.style.blockSize] as const);
+  for (const [el, height] of held) el.style.blockSize = height + 'px';
   for (const el of blocks) {
     el.removeAttribute('data-tight');
     el.style.removeProperty('--word-size');
@@ -90,6 +96,7 @@ function fitWords(nodes: Iterable<HTMLElement>): void {
     } else el.style.setProperty('--word-size', size * scale + 'px');
   }
   for (const el of blocks) el.removeAttribute('data-measure-words');
+  for (const [el, , prior] of held) el.style.blockSize = prior;
 }
 
 function keepWords(node: Node, prose?: Set<HTMLElement>): void {

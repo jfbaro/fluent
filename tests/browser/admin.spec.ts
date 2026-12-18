@@ -781,3 +781,28 @@ test(
     expect(split).toEqual([]);
   }
 );
+
+test(
+  'Copy ID stays fully visible when the catalog font finishes loading at double text size (R241)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/admin/#catalog');
+    await page.reload();
+    await page.locator('.cards .entry').first().press('Enter');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await page.evaluate(async () => {
+      document.documentElement.style.setProperty('--text-unit', '2px');
+      await document.fonts.ready;
+      for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+    });
+    const distance = await dialog.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+      document.fonts.dispatchEvent(new Event('loadingdone'));
+      return el.scrollHeight - el.scrollTop - el.clientHeight;
+    });
+    expect(distance).toBeLessThanOrEqual(1);
+    await expect(dialog.getByRole('button', { name: 'Copy ID' })).toBeInViewport({ ratio: 1 });
+  }
+);
