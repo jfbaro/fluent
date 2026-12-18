@@ -607,13 +607,6 @@
 {/if}
 
 <style>
-  .period {
-    width: 18rem;
-  }
-  .usage.refreshing {
-    opacity: 0.55;
-    transition: opacity var(--dur-fast);
-  }
   /* Bar groups flow down two columns in a wide panel, each group whole, so a short group leaves no hole beside a
      long one */
   .share-grid {
@@ -662,51 +655,7 @@
   .layout {
     flex: 1 1 0;
   }
-  .sub {
-    display: block;
-    font-size: var(--fs-caption);
-    font-weight: 400;
-  }
   .learner .badge {
     margin-left: 8px;
-  }
-  .notes summary {
-    cursor: pointer;
-    min-height: var(--tap);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    list-style: none;
-  }
-  .notes summary::-webkit-details-marker {
-    display: none;
-  }
-  .notes .link {
-    display: flex;
-    align-items: center;
-  }
-  .notes dl {
-    display: grid;
-    grid-template-columns: minmax(0, auto) 1fr;
-    gap: 8px 20px;
-    margin: 16px 0 0;
-    font-size: var(--fs-footnote);
-  }
-  .notes dd {
-    margin: 0;
-    color: var(--ink-2);
-  }
-  @media (max-width: 767.98px) {
-    .period {
-      width: 100%;
-    }
-    .notes dl {
-      grid-template-columns: 1fr;
-      gap: 2px;
-    }
-    .notes dd {
-      margin-bottom: 10px;
-    }
   }
 </style>

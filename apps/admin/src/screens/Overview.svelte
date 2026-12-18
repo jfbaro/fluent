@@ -128,22 +128,18 @@
             {text.everyone}
           </button>{/if}
       </div>
-      <p class="note totals">
-        {text.week}
-        <b>
-          {security.days
-            .filter((row) => row.day >= utcDay(Date.now() - 6 * 86400000))
-            .reduce((n, row) => n + (row.events['invitation.used'] ?? 0), 0)}
-        </b>
-      </p>
-      <p class="note totals">{text.waiting} <b>{security.waitingInvitations ?? 0}</b></p>
+      <div class="counts">
+        <p class="note totals">
+          {text.week}
+          <b>
+            {security.days
+              .filter((row) => row.day >= utcDay(Date.now() - 6 * 86400000))
+              .reduce((n, row) => n + (row.events['invitation.used'] ?? 0), 0)}
+          </b>
+        </p>
+        <p class="note totals">{text.waiting} <b>{security.waitingInvitations ?? 0}</b></p>
+      </div>
     </section>
-    {#if security.invitationRules}
-      {#key security.invitationRules}<InvitationRules
-          value={security.invitationRules}
-          save={(invitationRules) => saveSettings({ invitationRules }, text.saved)}
-        />{/key}
-    {/if}
     <Figures
       label="At a glance"
       items={[
@@ -155,6 +151,12 @@
       ]}
     />
 
+    {#if security.invitationRules}
+      {#key security.invitationRules}<InvitationRules
+          value={security.invitationRules}
+          save={(invitationRules) => saveSettings({ invitationRules }, text.saved)}
+        />{/key}
+    {/if}
     <Panel title="Sign-in protection">
       <dl class="facts">
         <div>
@@ -313,7 +315,14 @@
 
 <style>
   /* Sign-ups: the state in large type and what it means on the left, the one button on the right */
+  .counts {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--gutter) var(--pad);
+  }
   .totals {
+    max-width: none;
     display: flex;
     justify-content: space-between;
     gap: 12px;
@@ -353,7 +362,7 @@
     gap: 12px;
     margin: 0 0 8px;
     font-size: calc(var(--fs-title) * var(--fit, 1));
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: var(--track-title);
     line-height: 1.1;
   }
@@ -372,7 +381,7 @@
   @media (min-width: 768px) {
     .sign-ups {
       grid-template-columns: minmax(0, 1fr) auto;
-      gap: 32px;
+      gap: var(--pad);
     }
   }
 

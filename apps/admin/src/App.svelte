@@ -270,24 +270,30 @@
   @media (min-width: 1024px) {
     .shell {
       display: grid;
-      grid-template-columns: 244px minmax(0, 1fr);
+      grid-template-columns: clamp(14rem, 18vw, 16rem) minmax(0, 1fr);
     }
     .side {
-      height: 100vh;
+      height: 100dvh;
+      scroll-padding-block: var(--inset);
+      overflow-y: auto;
+      background: var(--field);
+      border-right: var(--menu-line) solid var(--line);
       display: flex;
       flex-direction: column;
       align-items: stretch;
-      padding: 32px 16px 24px 20px;
+      padding: var(--pad) var(--gutter);
       box-shadow: none;
     }
     .brand {
-      min-height: 40px;
-      padding-left: 12px;
-      margin-bottom: 28px;
+      flex: none;
+      padding-left: var(--inset);
+      margin-bottom: var(--gutter);
+      font-size: var(--fs-callout);
     }
     nav {
+      flex: none;
       flex-direction: column;
-      gap: 2px;
+      gap: 0.25em;
       overflow: visible;
       padding: 0;
       margin: 0;
@@ -297,29 +303,34 @@
       mask-image: none;
     }
     nav button {
-      padding: 0 12px;
+      padding: 0.4em var(--inset);
+      font-weight: 500;
       border: 0;
       border-radius: var(--radius-control);
       text-align: left;
       transition: background var(--dur-fast);
     }
     nav button.active {
-      background: var(--accent-soft);
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 650;
     }
     .account {
       margin-top: auto;
       flex-direction: column;
       align-items: flex-start;
       gap: 2px;
-      padding: 0 12px;
+      padding: var(--gutter) var(--inset) 0;
     }
     .account .meta {
       display: block;
       max-width: 100%;
     }
     .main {
-      max-width: 1168px;
-      padding: 32px 48px 64px 24px;
+      width: 100%;
+      max-width: 80rem;
+      justify-self: center;
+      padding: calc(2 * var(--gutter)) clamp(var(--pad), 3vw, 3.5rem) calc(3 * var(--pad));
     }
     .failure {
       margin: 0 0 24px;

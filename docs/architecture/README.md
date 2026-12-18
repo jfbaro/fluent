@@ -317,3 +317,16 @@ See the [journey inventory](../operations/test-coverage.md) for remaining device
 Not covered in a browser: waiting for Wi-Fi before a full download (the service worker reads the connection
 type, which a test cannot set), and how anything feels on a real phone. Real iPhone and Android passes are
 still to be done (decision 0010).
+
+## AS-IS Admin workspace (0229)
+
+```mermaid
+flowchart LR
+  Session[Online Admin session] --> Sections[Section in browser history]
+  Sections --> Desk[Independent desktop sidebar]
+  Sections --> Phone[Phone tabs]
+  Desk --> Page[English page heading and actions]
+  Phone --> Page
+  Page --> Panels[Counts, filters, lists and empty states]
+  Page --> Invitations[Invitations with a separate message language]
+```

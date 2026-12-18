@@ -45,6 +45,7 @@ body {
 
 @media (min-width: 1024px) {
   :root {
+    --gutter: 16px;
     --tap: 36px;
     --row-height: 44px;
     --button-big: 40px;
@@ -74,7 +75,7 @@ body {
 .page-title {
   margin: 0;
   font-size: calc(var(--fs-title) * var(--fit, 1));
-  font-weight: 800;
+  font-weight: 740;
   letter-spacing: var(--track-title);
   line-height: 1.1;
 }
@@ -88,7 +89,7 @@ body {
 .panel-title {
   margin: 0;
   font-size: var(--fs-row);
-  font-weight: 720;
+  font-weight: 670;
   letter-spacing: var(--track-list);
   line-height: 1.25;
 }
@@ -142,7 +143,7 @@ code {
   gap: 12px 20px;
   flex-wrap: wrap;
   min-height: var(--tap);
-  margin: -6px 0 10px;
+  margin: 0 0 var(--gutter);
 }
 
 .panel-head > :first-child {
@@ -151,7 +152,7 @@ code {
 }
 
 .panel-head .note {
-  margin-top: 2px;
+  margin-top: 0.3em;
 }
 
 .panel > * + .group,
@@ -162,7 +163,7 @@ code {
 /* Panels stack with one gap; a pair shares a row on a wide screen */
 .stack {
   display: grid;
-  gap: 16px;
+  gap: var(--gutter);
 }
 
 .pair {
@@ -190,7 +191,7 @@ code {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 4px 24px;
+  gap: 0.25em var(--pad);
   flex-wrap: wrap;
   min-height: var(--row-height);
   padding: 13px 0;
@@ -217,6 +218,7 @@ code {
   max-width: 24ch;
   margin: 0;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   text-align: right;
   text-wrap: balance;
 }
@@ -273,15 +275,17 @@ code {
 
 .table th,
 .table td {
-  padding: 11px 12px;
+  padding: 0.85em 0.9em;
   text-align: left;
   vertical-align: baseline;
   border-bottom: 1px solid var(--line);
 }
 
 .table thead th {
-  padding-top: 0;
+  padding-block: 0.6em;
+  border-bottom-color: var(--track);
   vertical-align: bottom;
+  letter-spacing: var(--track-small);
   font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--ink-2);
@@ -309,7 +313,19 @@ code {
 }
 
 .table tbody th {
-  font-weight: 500;
+  font-weight: 550;
+}
+
+.table tbody:last-child tr:last-child > *,
+.rows > li:last-child {
+  border-bottom: 0;
+}
+
+@media (hover: hover) {
+  .table tbody tr:hover > :is(th, td),
+  .rows > li:has(button):hover:not(.selected) {
+    background: var(--field);
+  }
 }
 
 /* The first column stays in view while a wide table scrolls sideways */
@@ -494,7 +510,7 @@ code {
   gap: 6px;
   min-height: var(--badge-height);
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--chip);
   color: var(--ink-2);
   font-size: var(--fs-caption);
@@ -535,6 +551,63 @@ code {
 
 .empty {
   margin: 0;
-  padding: 12px 0 4px;
+  padding: var(--pad) var(--inset);
+  border-radius: var(--radius-control);
+  background: var(--field);
   color: var(--ink-2);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Health and Usage share a range, timing cells and a glossary. */
+.period {
+  width: 18rem;
+}
+.refreshing {
+  opacity: 0.55;
+  transition: opacity var(--dur-fast);
+}
+.sub {
+  display: block;
+  font-size: var(--fs-caption);
+  font-weight: 400;
+}
+.notes summary {
+  cursor: pointer;
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  list-style: none;
+}
+.notes summary::-webkit-details-marker {
+  display: none;
+}
+.notes .link {
+  display: flex;
+  align-items: center;
+}
+.notes dl {
+  display: grid;
+  grid-template-columns: minmax(0, auto) 1fr;
+  gap: 8px 20px;
+  margin: 16px 0 0;
+  font-size: var(--fs-footnote);
+}
+.notes dd {
+  margin: 0;
+  color: var(--ink-2);
+}
+@media (max-width: 767.98px) {
+  .period {
+    width: 100%;
+  }
+  .notes dl {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .notes dd {
+    margin-bottom: 10px;
+  }
 }

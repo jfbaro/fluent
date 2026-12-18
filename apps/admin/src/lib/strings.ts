@@ -1,4 +1,4 @@
-/** Labels for the issue list in Health, in the browser's language. */
+/** Labels for the issue list in Health, in the document language. */
 const labels = {
   en: {
     title: 'Issue report attempts',
@@ -12,7 +12,7 @@ const labels = {
     installed: 'Home Screen',
     tab: 'Browser tab'
   },
-  pt: {
+  'pt-BR': {
     title: 'Tentativas de relatar um problema',
     note: 'Toques em Relatar um problema, mesmo sem envio no GitHub. Últimas 100 linhas.',
     user: 'Conta',
@@ -49,4 +49,4 @@ const labels = {
     tab: 'Onglet du navigateur'
   }
 };
-export const issues = labels[navigator.language.split('-')[0] as keyof typeof labels] ?? labels.en;
+export const issues = labels[document.documentElement.lang as keyof typeof labels] ?? labels.en;

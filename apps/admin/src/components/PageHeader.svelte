@@ -27,6 +27,7 @@
   /* The title starts on the panels' edge, as the brand and the first tab do on a phone */
   @media (min-width: 1024px) {
     .page-head {
+      align-items: center;
       padding-top: 0;
     }
   }

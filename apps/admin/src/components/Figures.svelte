@@ -39,6 +39,7 @@
   dd {
     margin: 0;
     font-size: var(--fs-list-title);
+    font-weight: 680;
   }
   @media (min-width: 768px) {
     .figures {
@@ -47,7 +48,7 @@
     }
     .figure {
       flex-direction: column;
-      justify-content: flex-start;
+      justify-content: space-between;
       gap: 10px;
       padding: 0 20px;
       border-bottom: 0;

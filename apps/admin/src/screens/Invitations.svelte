@@ -186,29 +186,30 @@
 <PageHeader
   title={text.title}
   lead={list ? (list.mode === 'invitations' ? text.mode : list.mode === 'paused' ? text.paused : text.open) : undefined}
-/>
-<div class="stack invites">
-  <button class="button primary big" onclick={() => open()} disabled={busy}>{text.createNew}</button>
+>
+  {#snippet actions()}
+    <button class="button primary big" onclick={() => open()} disabled={busy}>{text.createNew}</button>
+  {/snippet}
+</PageHeader>
+<div class="panel invites">
   <div class="choices">
     {#each filters as tab}<button class="button" aria-pressed={tab === filter} onclick={() => (filter = tab)}>
         {text[tab]}
       </button>{/each}
   </div>
   {#if list}
-    <div class="panel">
-      {#each rows as entry (entry.id)}
-        <button class="invite" onclick={() => open(entry)}>
-          <strong>
-            {heading(entry)}{!entry.note && entry.code ? ' · ' + entry.code.slice(-4) : ''}
-          </strong>
-          <span class="note">
-            {entry.seats > 1 ? entry.taken + ' / ' + entry.seats : languages[entry.language]} · {status(entry)}
-          </span>
-        </button>
-      {:else}
-        <p class="note">{text.empty}</p>
-      {/each}
-    </div>
+    {#each rows as entry (entry.id)}
+      <button class="invite" onclick={() => open(entry)}>
+        <strong>
+          {heading(entry)}{!entry.note && entry.code ? ' · ' + entry.code.slice(-4) : ''}
+        </strong>
+        <span class="note">
+          {entry.seats > 1 ? entry.taken + ' / ' + entry.seats : languages[entry.language]} · {status(entry)}
+        </span>
+      </button>
+    {:else}
+      <p class="empty" role="status">{text.empty}</p>
+    {/each}
     {#if list.more}<button class="button" disabled={busy} onclick={() => update('more')}>{text.more}</button>{/if}
   {/if}
 </div>
@@ -344,9 +345,12 @@
 {/if}
 
 <style>
-  .invites,
-  dialog {
-    max-width: 36rem;
+  .invites .choices {
+    max-width: 26rem;
+    margin-bottom: var(--gutter);
+  }
+  .invite:hover strong {
+    color: var(--accent-text);
   }
   .choices,
   .pair,
@@ -399,6 +403,18 @@
     flex-direction: column;
     align-items: start;
     gap: 4px;
+  }
+  @container (min-width: 40rem) {
+    .invite {
+      flex-direction: row;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--pad);
+    }
+    .invite .note {
+      flex: none;
+      font-variant-numeric: tabular-nums;
+    }
   }
   .invite:last-child {
     border-bottom: none;

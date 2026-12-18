@@ -216,3 +216,4 @@ record that names the one it supersedes.
 | [0149](0149-tally-on-arrival.md) | Count a swipe when its result arrives | Accepted |
 | [0151](0151-google-button.md) | A familiar Google sign-in button in Day and Night | Accepted |
 | [0150](0150-issue-attempts.md) | Show attempts to report an issue in Admin Health | Accepted |
+| [0229](0229-admin-workspace.md) | One workspace for Admin with a scrollable sidebar and consistent language | Accepted |

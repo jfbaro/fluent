@@ -806,3 +806,38 @@ test(
     await expect(dialog.getByRole('button', { name: 'Copy ID' })).toBeInViewport({ ratio: 1 });
   }
 );
+
+test(
+  'on a short desktop the sidebar can scroll to Sign out without moving the page (R243)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.setViewportSize({ width: 1200, height: 360 });
+    await page.goto('/admin/?short#overview');
+    const signOut = page.getByRole('button', { name: 'Sign out' });
+    await signOut.evaluate((button) => button.scrollIntoView({ block: 'nearest' }));
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    await expect(signOut).toBeInViewport({ ratio: 1 });
+    await page.getByRole('navigation').getByRole('button', { name: 'Overview' }).click();
+    await expect(page.locator('.sign-ups')).toBeVisible();
+    const counts = await page
+      .locator('.sign-ups .totals')
+      .evaluateAll((rows) => rows.map((row) => Math.round(row.getBoundingClientRect().width)));
+    expect(counts).toHaveLength(2);
+    expect(Math.abs(counts[0]! - counts[1]!)).toBeLessThanOrEqual(1);
+  }
+);
+
+test(
+  'Health uses the English Admin labels on a Brazilian browser (R244)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'language', { value: 'pt-BR' }));
+    await page.route('**/admin/health?*', (route) =>
+      route.fulfill({ json: { releases: [], attempts: [{ at: Date.UTC(2026, 11, 18), total: 3 }] } })
+    );
+    await page.goto('/admin/?language#health');
+    await expect(page.getByText('2026-12-18')).toBeVisible();
+    expect(await page.locator('h2').first().innerText()).toBe('Issue report attempts');
+    await expect(page.getByRole('cell', { name: 'Anonymous × 3' })).toBeVisible();
+  }
+);

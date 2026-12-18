@@ -17,6 +17,9 @@ flowchart LR
   Pending -->|Anonymous if sharing is off| Worker[Cloudflare Worker]
   Worker --> Attempts[(D1 issue_attempts)]
   Attempts -->|Latest 100 rows via admin API| Health[Admin Health]
+  Admin[Online Admin] -->|Authorised requests| Worker
+  Admin --> Sections[Sidebar or tabs] --> Health
+  Sections --> Invitations[Invitations]
 ```
 
 An attempt says someone tapped the link. It cannot tell us whether GitHub received a report.
