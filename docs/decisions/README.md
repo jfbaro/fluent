@@ -231,3 +231,4 @@ record that names the one it supersedes.
 | [0237](0237-admin-analytics.md) | Read exact Admin totals from Workers Analytics Engine | Accepted |
 | [0238](0238-immutable-edge.md) | Share only immutable release files at the edge | Accepted |
 | [0239](0239-clip-pass.md) | Check a short clip pass before the private edge cache | Accepted |
+| [0240](0240-paced-mail.md) | Pace mail and keep each code with its place in line | Accepted |

@@ -84,7 +84,8 @@ if (lost) {
   process.exit(1);
 }
 wranglerConfig.vars = { ...wranglerConfig.vars, VAPID_PUBLIC_KEY: deployment.vapidPublicKey };
-wranglerConfig.triggers = { crons: [REMINDER_CRON] };
+wranglerConfig.triggers = { crons: [REMINDER_CRON, '* * * * *'] };
+wranglerConfig.vars.MAIL_SLOTS = site.name === 'staging' ? 1 : 7;
 wranglerConfig.cache = { enabled: true };
 bindLearnerStore(wranglerConfig);
 bindAdminAnalytics(wranglerConfig, site);

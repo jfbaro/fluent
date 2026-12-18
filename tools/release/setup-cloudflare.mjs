@@ -190,7 +190,7 @@ const wranglerConfig = {
     ...domainVars
   },
   // Study reminders that are due go out every 10 minutes (decision 0024).
-  triggers: { crons: [REMINDER_CRON] },
+  triggers: { crons: [REMINDER_CRON, '* * * * *'] },
   // In-memory limits per network, in front of the limits kept in D1 (decision 0014); each site counts its own
   ratelimits: [
     { name: 'AUTH_LIMITER', namespace_id: site.limiters.auth, simple: { limit: 20, period: 60 } },
@@ -198,6 +198,7 @@ const wranglerConfig = {
   ],
   observability: { enabled: true, head_sampling_rate: 0.1 }
 };
+wranglerConfig.vars.MAIL_SLOTS = site.name === 'staging' ? 1 : 7;
 wranglerConfig.cache = { enabled: true };
 bindLearnerStore(wranglerConfig);
 bindAdminAnalytics(wranglerConfig, site);

@@ -60,6 +60,10 @@ export function configGaps(production, staging) {
   for (const path of [...new Set([...ours.keys(), ...theirs.keys()])].sort()) {
     if (path === '$schema') continue;
     const [a, b] = [ours.get(path), theirs.get(path)];
+    if (path === 'vars.MAIL_SLOTS') {
+      if (a !== '7' || b !== '1') gaps.push({ text: 'Share eight mail permits between sites', stagingLacks: true });
+      continue;
+    }
     if (path === 'vars.ADMIN_DATASET' || /^analytics_engine_datasets\.\d+\.dataset$/.test(path)) {
       if (a === '"fluent_admin"' && b === '"fluent_staging_admin"') continue;
       if (a !== undefined && b !== undefined) {

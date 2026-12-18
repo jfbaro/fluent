@@ -1,3 +1,4 @@
+import { drainMail } from './mail.ts';
 import { attachRenewal } from './sessions.ts';
 export { LearnerStore } from './learner-store.ts';
 import { resetCheckAccount } from './store-client.ts';
@@ -195,6 +196,7 @@ export default {
   },
 
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(maintenance(env, _controller.scheduledTime));
+    if (_controller.cron === '* * * * *') ctx.waitUntil(drainMail(env));
+    else ctx.waitUntil(maintenance(env, _controller.scheduledTime));
   }
 } satisfies ExportedHandler<Env>;

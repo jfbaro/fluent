@@ -17,7 +17,8 @@ import { hmac, randomCode, randomId, safeEqual } from './crypto.ts';
 import { utcDay } from '@fluent/shared/time';
 import { capReachedEmail, codeDelivery, emailLanguage, signInEmail } from './emails.ts';
 import { HttpError, json, readJson, str } from './http.ts';
-import { EmailQuotaReached, sendEmail } from './resend.ts';
+import { deliver, pendingCode } from './mail.ts';
+import { challenge, keepLastTwo } from './code-mail.ts';
 import {
   DAY,
   browserAllows,
@@ -33,7 +34,6 @@ import {
   type Limit
 } from './protection.ts';
 
-const CODE_TTL_MS = 10 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
 
 const HOUR = 60 * 60 * 1000;
@@ -107,7 +107,11 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   const ip = request.headers.get('CF-Connecting-IP');
   const ticket = body.invitation === undefined ? null : await inspectInvitation(request, env, body.invitation, now);
   if (ticket && !ticket.id) return json({ accepted: true });
-  const user = await accountByEmail(env, email);
+  const emailMac = await hmac(env.OTP_PEPPER, email);
+  const [user, waiting] = await Promise.all([
+    accountByEmail(env, email),
+    env.OTP_DELIVERY === 'email' ? pendingCode(env, emailMac, now) : 0
+  ]);
   // The human check applies to every request, so its answer never tells whether an address has an account.
   // When Cloudflare cannot be asked, people who already have an account still get their code.
   const check = await verifyHumanCheck(env, body.humanCheck, ip);
@@ -118,7 +122,6 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   if (check === 'unavailable' && !user)
     throw new HttpError(503, 'HUMAN_CHECK_UNAVAILABLE', 'Sign-up is briefly unavailable. Try again in a minute.');
 
-  const emailMac = await hmac(env.OTP_PEPPER, email);
   const isNew = !user;
   // The browser's key, or a new one for a browser that passed the human check without one.
   const known = await browserKey(request, env);
@@ -169,6 +172,7 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
     );
   }
 
+  if (waiting) return json({ accepted: true, waitSeconds: waiting }, 200, setBrowser);
   // Who gets a code. The answer to the browser is the same either way, so it cannot be used to learn
   // whether an address has an account, is blocked, or arrived while sign-up was closed.
   let send = false;
@@ -183,7 +187,7 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
       );
       if (today) {
         later(countEvent(env, 'code.newAddressCapReached', now));
-        later(alertOwner(env, now));
+        later(alertOwner(env, now, ctx));
       } else send = true;
     } else
       later(
@@ -208,42 +212,43 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   const mac = await hmac(env.OTP_PEPPER, `${id}:${emailMac}:${code}`);
   const delivery = codeDelivery(env, email);
   const relay = delivery === 'relay' && user ? code : null;
-  await env.DB.batch([
-    env.DB.prepare(`UPDATE otp_challenges SET consumed_at = ? WHERE email_mac = ? AND consumed_at IS NULL`).bind(
-      now,
-      emailMac
-    ),
-    env.DB.prepare(
-      `INSERT INTO otp_challenges (id, email_mac, user_id, code_mac, relay_code, expires_at, created_at, invitation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-    ).bind(id, emailMac, user?.id ?? null, mac, relay, now + CODE_TTL_MS, now, ticket?.id ?? null)
-  ]);
+  const prepare = [
+    challenge(env, id, emailMac, user?.id ?? null, mac, relay, now, ticket?.id ?? null, delivery === 'email'),
+    keepLastTwo(env, emailMac, now)
+  ];
   const language = emailLanguage(body.language, request.headers.get('Accept-Language'));
-  try {
-    if (delivery === 'email')
-      await sendEmail(
-        env,
-        { to: email, ...signInEmail(language, code, new URL(request.url).origin) },
-        `sign-in-code/${id}`
-      );
-    else if (delivery === 'log') console.log(`[fluent dev] sign-in code for ${email}: ${code} (${language})`);
-    // relay: administrators see the code in /admin until it expires
-  } catch (err) {
-    const quota = err instanceof EmailQuotaReached;
-    later(countEvent(env, quota ? 'email.quotaReached' : 'email.failed', now));
-    console.error('code delivery failed', err instanceof Error ? err.message : String(err));
-    if (quota) throw new HttpError(503, 'EMAIL_QUOTA_REACHED', 'No more email codes can be sent today.');
-    throw new HttpError(503, 'EMAIL_UNAVAILABLE', 'We cannot send codes right now. Try again later.');
+  if (delivery === 'email') {
+    const answer = await deliver(
+      env,
+      { to: email, ...signInEmail(language, code, new URL(request.url).origin) },
+      { id, addressMac: emailMac, newAddress: isNew, prepare },
+      ctx
+    );
+    if (answer.status === 'later')
+      throw new HttpError(503, 'EMAIL_QUOTA_REACHED', 'Email limit reached.', answer.retryAfterSeconds);
+    return json(
+      { accepted: true, ...(answer.status === 'queued' ? { waitSeconds: answer.waitSeconds } : {}) },
+      200,
+      setBrowser
+    );
   }
+  await env.DB.batch(prepare);
+  if (delivery === 'log') console.log(`[fluent dev] sign-in code for ${email}: ${code} (${language})`);
   later(countEvent(env, isNew ? 'code.sentNew' : 'code.sentExisting', now));
   return json({ accepted: true }, 200, setBrowser);
 }
 
 /** Tells the owner, once a UTC day, that the daily cap on codes to new addresses was reached */
-async function alertOwner(env: Env, now: number): Promise<void> {
+async function alertOwner(env: Env, now: number, ctx?: ExecutionContext): Promise<void> {
   if (env.OTP_DELIVERY !== 'email' || !env.OWNER_EMAIL) return;
   const once = await exceededLimit(env, [{ bucket: `alert-cap:${utcDay(now)}`, max: 1, windowMs: 2 * DAY }], now);
   if (once) return;
-  await sendEmail(env, { to: env.OWNER_EMAIL, ...capReachedEmail() }, `cap-reached/${randomId()}`);
+  await deliver(
+    env,
+    { to: env.OWNER_EMAIL, ...capReachedEmail() },
+    { id: randomId(), addressMac: null, newAddress: false },
+    ctx
+  );
 }
 
 export async function verifyCode(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
@@ -267,32 +272,32 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
     if (exceeded) throw new HttpError(429, 'RATE_LIMITED', 'Too many attempts. Try again later.', exceeded.retryAfter);
   }
   const emailMac = await hmac(env.OTP_PEPPER, email);
-  const row = await env.DB.prepare(
-    `SELECT id, code_mac, expires_at,invitation_id FROM otp_challenges WHERE email_mac = ? AND consumed_at IS NULL ORDER BY created_at DESC LIMIT 1`
+  // Spend an attempt on both before checking either, including concurrent guesses.
+  const guesses = await env.DB.prepare(
+    `UPDATE otp_challenges SET attempts=attempts+1 WHERE email_mac=?
+    AND consumed_at IS NULL AND expires_at>=? AND attempts<? RETURNING id,code_mac,invitation_id`
   )
-    .bind(emailMac)
-    .first<{ id: string; code_mac: string; expires_at: number; invitation_id: string | null }>();
-  // Every guess spends an attempt before it is checked, in one statement, so parallel guesses cannot
-  // get past the limit.
-  const counted =
-    row && row.expires_at >= now
-      ? await env.DB.prepare(
-          `UPDATE otp_challenges SET attempts = attempts + 1 WHERE id = ? AND attempts < ? AND consumed_at IS NULL RETURNING attempts`
-        )
-          .bind(row.id, MAX_ATTEMPTS)
-          .first<{ attempts: number }>()
-      : null;
-  if (!row || !counted) throw new HttpError(401, 'CODE_EXPIRED', 'This code has expired. Request a new one.');
-  const expected = await hmac(env.OTP_PEPPER, `${row.id}:${emailMac}:${code}`);
-  if (!safeEqual(expected, row.code_mac)) {
+    .bind(emailMac, now, MAX_ATTEMPTS)
+    .all<{ id: string; code_mac: string; invitation_id: string | null }>();
+  if (!guesses.results.length) throw new HttpError(401, 'CODE_EXPIRED', 'This code has expired. Request a new one.');
+  const matches = await Promise.all(
+    guesses.results.map(async (candidate) =>
+      safeEqual(await hmac(env.OTP_PEPPER, `${candidate.id}:${emailMac}:${code}`), candidate.code_mac)
+        ? candidate
+        : null
+    )
+  );
+  const row = matches.find(Boolean);
+  if (!row) {
     later(countEvent(env, 'verify.wrongCode', now));
     throw new HttpError(401, 'INVALID_CODE', 'That code is not right. Check it and try again.');
   }
   // A code signs in once: only the request that consumes it creates a session.
   const consumed = await env.DB.prepare(
-    `UPDATE otp_challenges SET consumed_at = ?, relay_code = NULL WHERE id = ? AND consumed_at IS NULL`
+    `UPDATE otp_challenges SET consumed_at = ?1, relay_code = NULL WHERE email_mac=?3 AND consumed_at IS NULL
+     AND ?2 IN (SELECT id FROM otp_challenges WHERE id=?2 AND consumed_at IS NULL AND expires_at>=?1)`
   )
-    .bind(now, row.id)
+    .bind(now, row.id, emailMac)
     .run();
   if (!consumed.meta.changes) throw new HttpError(401, 'CODE_EXPIRED', 'This code has expired. Request a new one.');
 
@@ -328,6 +333,13 @@ export async function invitationSummary(env: Env, user: User, now: number) {
 }
 export async function signedIn(env: Env, user: User, now: number, method: User['via']): Promise<Response> {
   const cookie = await openSession(env, user.id, now, method);
+  if (method === 'google' && env.OTP_DELIVERY === 'email') {
+    await env.DB.prepare(
+      'UPDATE otp_challenges SET consumed_at=? WHERE email_mac=? AND consumed_at IS NULL AND expires_at=-1'
+    )
+      .bind(now, await hmac(env.OTP_PEPPER, user.email))
+      .run();
+  }
   const saved = await sendToStore(env, user.id, 'saved');
   if (!saved.ok) throw new HttpError(503, 'PROGRESS_UNAVAILABLE');
   await visit(env, user.id, now);

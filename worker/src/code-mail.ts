@@ -1,0 +1,40 @@
+import type { Env } from './env.ts';
+
+export const CODE_TTL_MS = 600_000;
+
+export function challenge(
+  env: Env,
+  id: string,
+  emailMac: string,
+  userId: string | null,
+  mac: string,
+  relay: string | null,
+  now: number,
+  invitation: string | null,
+  pending: boolean
+) {
+  // A negative deadline is never valid, even to a Worker on the previous release.
+  return env.DB.prepare(
+    `INSERT INTO otp_challenges(id,email_mac,user_id,code_mac,relay_code,expires_at,created_at,invitation_id)
+    SELECT ?1,?2,?3,?4,?5,?6,?7,?8 WHERE ?9=0 OR EXISTS (SELECT 1 FROM mail_queue WHERE id=?1)`
+  ).bind(id, emailMac, userId, mac, relay, pending ? -1 : now + CODE_TTL_MS, now, invitation, pending ? 1 : 0);
+}
+
+export function keepLastTwo(env: Env, emailMac: string, now: number) {
+  return env.DB.prepare(
+    `UPDATE otp_challenges SET consumed_at=?1,relay_code=NULL WHERE email_mac=?2 AND consumed_at IS NULL
+    AND id NOT IN (SELECT id FROM otp_challenges WHERE email_mac=?2 AND consumed_at IS NULL ORDER BY created_at DESC,rowid DESC LIMIT 2)`
+  ).bind(now, emailMac);
+}
+
+/** Only IDs and fingerprints participate in the checks. A successful sign-in closes outstanding requests. */
+export const codeMail = {
+  wanted: `EXISTS (SELECT 1 FROM otp_challenges c LEFT JOIN users u ON u.id=c.user_id WHERE c.id=mail_queue.id
+     AND c.consumed_at IS NULL AND c.expires_at=-1 AND (c.user_id IS NULL OR u.status!='blocked'))`,
+  sent(env: Env, lease: string, now: number) {
+    return env.DB.prepare(
+      `UPDATE otp_challenges SET expires_at=? WHERE consumed_at IS NULL AND expires_at=-1
+      AND id IN (SELECT id FROM mail_queue WHERE lease=?)`
+    ).bind(now + CODE_TTL_MS, lease);
+  }
+};

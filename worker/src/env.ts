@@ -14,6 +14,7 @@ export interface Env {
   SENDER_EMAIL: string;
   /** Resend API key with sending access only, for that domain only; email delivery needs it */
   RESEND_API_KEY?: string;
+  MAIL_SLOTS?: number;
   OTP_PEPPER: string;
   SESSION_PEPPER: string;
   PUBLISH_TOKEN: string;

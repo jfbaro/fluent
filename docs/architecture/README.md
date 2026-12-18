@@ -15,7 +15,7 @@ flowchart LR
   SignIn[Sign in] --> Google[Continue with Google] --> Account
   SignIn --> Email[Email address] --> Code[Code field in Fluent]
   Code -->|Verify| Account[Same account]
-  Code -->|Resend| EmailService[Email delivery]
+  Code --> Mail[Paced delivery and encrypted overflow] --> EmailService[Resend]
 ```
 
 ## Components
@@ -72,7 +72,7 @@ flowchart LR
 | Store | Holds | Never holds |
 | --- | --- | --- |
 | R2 `fluent-objects` | Learner HTML snapshots, release manifests, code, text shards, audio clips. Keys contain SHA-256 digests; bytes under a key never change. | Personal data |
-| D1 `fluent-core` | Users, roles and status, code challenges keyed by an HMAC of the address, legacy session fingerprints, rate limit windows, sign-up settings (`app_settings`), sign-in events per day (`security_days`), shared submissions, publication generations, audit log, daily usage statistics (`usage_days`), anonymous totals, return dates, cleanup runs (0236), current Admin counts, snapshot digests and the stopped list index (0237), attempts to report an issue (`issue_attempts`), Ko-fi payments (`support_payments`), push addresses and reminder times for phones with reminders on (`push_subscriptions`) | Supporter emails and addresses that never confirmed a code. Legacy progress, including notes, stays for 30 days after verified copy (0234). |
+| D1 `fluent-core` | Encrypted mail for up to an hour, permits, users, roles and status, code challenges keyed by an HMAC of the address, legacy session fingerprints, rate limit windows, sign-up settings (`app_settings`), sign-in events per day (`security_days`), shared submissions, publication generations, audit log, daily usage statistics (`usage_days`), anonymous totals, return dates, cleanup runs (0236), current Admin counts, snapshot digests and the stopped list index (0237), attempts to report an issue (`issue_attempts`), Ko-fi payments (`support_payments`), push addresses and reminder times for phones with reminders on (`push_subscriptions`) | Supporter emails and unconfirmed addresses in plain text. Legacy progress, including notes, stays for 30 days after verified copy (0234). |
 | Workers Analytics Engine | Anonymous totals for one site, including timing buckets and return counts by UTC sign-up date | Accounts, emails, install IDs, fault details, private progress and notes |
 | SQLite Durable Object `LearnerStore` | One account’s saved batches, checkpoint, upload limit and sessions (0235) | Other accounts or admin reports |
 | Phone: Cache Storage | Verified immutable objects (`fluent-assets-v1`) and committed HTML snapshots (`fluent-html-v1`) | API responses |

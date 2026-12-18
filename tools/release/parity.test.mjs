@@ -188,3 +188,10 @@ it('binds and queries only the local site’s Admin dataset and requires both re
   expect(configGaps(a, a)).toHaveLength(2);
   expect(secretGaps(['ANALYTICS_ACCOUNT_ID', 'ANALYTICS_TOKEN'], [])).toHaveLength(2);
 });
+
+it('keeps one of the eight mail permits for staging', () => {
+  const site = (slots) => ({ vars: { MAIL_SLOTS: slots } });
+  expect(configGaps(site(7), site(1))).toEqual([]);
+  expect(configGaps(site(7), site(7))).toHaveLength(1);
+  expect(configGaps(site(8), site(1))).toHaveLength(1);
+});
