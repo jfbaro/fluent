@@ -170,21 +170,36 @@
     margin: 0 auto;
     padding: calc(clamp(48px, 14vh, 128px) + env(safe-area-inset-top)) var(--gutter) 48px;
     display: grid;
-    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gutter);
   }
   .brand {
     display: grid;
     justify-items: center;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
     margin-bottom: 12px;
     text-align: center;
+  }
+  @media (max-width: 767.98px) {
+    .sign-in {
+      padding-top: calc(env(safe-area-inset-top) + var(--pad));
+    }
+    .brand {
+      margin: 0;
+      gap: var(--inset);
+    }
+    .brand .page-title {
+      font-size: var(--fs-list-title);
+    }
   }
   .brand img {
     border-radius: 15px;
   }
   .panel {
     display: grid;
-    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gutter);
     text-align: center;
   }
   .panel .note {

@@ -6,7 +6,7 @@
   let { items, label }: { items: { label: string; value: string | number }[]; label: string } = $props();
 </script>
 
-<dl class="figures panel" aria-label={label} style:--n={items.length}>
+<dl class="figures panel" aria-label={label}>
   {#each items as item (item.label)}
     <div class="figure">
       <dt>{item.label}</dt>
@@ -19,11 +19,13 @@
   .figures {
     margin: 0;
     display: grid;
-    padding-block: 8px;
+    grid-auto-columns: minmax(0, 1fr);
+    padding-block: var(--inset);
   }
   .figure {
     display: flex;
     align-items: baseline;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: 16px;
     padding: 12px 0;
@@ -41,16 +43,14 @@
     font-size: var(--fs-list-title);
     font-weight: 680;
   }
-  @media (min-width: 768px) {
-    .figures {
-      grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-      padding-block: var(--pad);
-    }
+  @container (min-width: 42rem) {
     .figure {
       flex-direction: column;
+      flex-wrap: nowrap;
+      grid-row: 1;
       justify-content: space-between;
       gap: 10px;
-      padding: 0 20px;
+      padding: var(--gutter);
       border-bottom: 0;
       border-left: 1px solid var(--line);
     }

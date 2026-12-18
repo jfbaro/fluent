@@ -54,15 +54,10 @@
     gap: 16px;
   }
   .numbers {
-    grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
     align-items: end;
-  }
-  .field,
-  .labelled {
-    min-width: 0;
   }
   button {
     justify-self: start;
-    white-space: normal;
   }
 </style>

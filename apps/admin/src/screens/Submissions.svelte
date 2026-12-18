@@ -131,7 +131,8 @@
   }
   .decide {
     display: grid;
-    grid-template-columns: repeat(2, 7.5rem);
-    gap: 8px;
+    width: min(100%, 15.5rem);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+    gap: var(--inset);
   }
 </style>
