@@ -155,6 +155,8 @@ record that names the one it supersedes.
 | [0180](0180-safari-install-help.md) | Keep Safari’s alternative steps nearby | Accepted |
 | [0181](0181-library-return.md) | Protect drafts and return to the start of Library | Accepted |
 | [0182](0182-progress-return.md) | Keep Progress in context | Accepted |
+| [0227](0227-preserve-reading-position.md) | Keep Copy ID in reach while text refits | Accepted, amends 0183 and 0224 |
+| [0228](0228-respect-keyboard-focus.md) | Preserve keyboard focus already inside Settings | Accepted, amends 0166 |
 | [0183](0183-admin-details.md) | Keep the active record and action clear | Accepted |
 | [0184](0184-privacy-on-restore.md) | Keep sharing choices on this phone | Accepted |
 | [0185](0185-admin-decisions.md) | Confirm consequential admin changes | Accepted |

@@ -110,6 +110,8 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R210 | BI02. Tapping Library again ignored its virtual list. | this PR | `tests/browser/library.spec.ts` › tapping Library again returns to the top of the filtered list (R210) |
 | R211 | PR01. A difficult card forgot the tab and time range. | this PR | `tests/browser/progress.spec.ts` › a difficult card returns to its row and period in Progress (R211) |
 | R212 | PR02, PR03. Low peaks had no number and a single card was plural. | this PR | `tests/browser/progress.spec.ts` › the first review shows a singular total and a peak of one (R212) |
+| R241 | AD01 and AD04. A second font measurement moved the end of the panel out of reach. Hold its height during the search (0227). | this PR | `tests/browser/admin.spec.ts` › Copy ID stays fully visible when the catalog font finishes loading at double text size (R241) |
+| R242 | AJ03. The heading stole focus from a row reached before the next frame (0228). | this PR | `tests/browser/settings.spec.ts` › a Settings heading leaves focus on the control I already reached (R242) |
 | R213 | AD01, AD04. The ID ran off the panel and focus stayed behind it. | this PR | `tests/browser/admin.spec.ts` › a narrow catalog detail fits and gives focus back on Escape (R213) |
 | R214 | AD02, AD03. Repeated button names and faint field hints obscured their purpose. | this PR | `tests/browser/admin.spec.ts` › account actions identify the person and field hints stay legible (R214) |
 | R234 | At 320 pt with double text size, “Invitation” broke across lines. The heading now fits the longest word in each language. | #194 | `tests/browser/layout.spec.ts` › invitation entry and refusal keep every word of the title whole at double text size (R234) |

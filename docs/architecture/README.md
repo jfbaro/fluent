@@ -34,6 +34,17 @@ flowchart LR
 | `tools/design` | App icon PNGs from the SVG sources, and the admin's copies; the Pix QR code | Developer machine |
 | `tests` | Browser tests (`browser/`), shared helpers (`support/`) and frame timing (`perf/`) against a local Worker | Developer machine and CI |
 
+## AS-IS reading position and keyboard focus (0227, 0228)
+
+```mermaid
+flowchart LR
+  Font[Font or type change] --> Hold[Keep paragraph height during trial sizes]
+  Hold --> Fit[Apply final size] --> End[Keep the end of the panel in reach]
+  Settings[Settings opens] --> Title[Update page title]
+  Title -->|Already inside| Row[Keep chosen control]
+  Title -->|Outside| Back[Heading or saved row]
+```
+
 ## AS-IS text fitting (0224)
 
 ```mermaid
