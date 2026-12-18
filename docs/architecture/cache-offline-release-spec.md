@@ -82,7 +82,7 @@ Example paths are illustrative; actual hostnames are deployment configuration. P
 | PWA manifest | `/assets/install.<hash>.webmanifest` | Same immutable policy | Cache-first | Long freshness |
 | JS/CSS/fonts/icons | `/assets/app.<hash>.js` | Same immutable policy | Cache-first | Long freshness |
 | Text catalog and indexes | `/content/en.<hash>.json` | Same immutable policy | Cache-first | Long freshness |
-| Pronunciation audio | `/audio/<hash>.mp3` | Same immutable policy | Cache-first, optional by default | Long freshness |
+| Pronunciation audio | `/audio/<hash>.mp3` | `private, no-store`: the service worker's verified copy is the only one on the phone ([0250](../decisions/0250-download-library-in-parallel.md)) | Cache-first, optional by default | Worker keeps a public copy in the location's cache (Cache API) on a custom domain |
 | Service worker | `/sw.js` | `no-cache, max-age=0, must-revalidate` | Browser-managed registration; not served by application cache | Bypass/revalidate |
 | Worker implementation, if split | `/assets/sw-engine.<hash>.js` | Immutable | Browser-managed script dependency | Long freshness |
 | Personal/auth/sync APIs | `/api/...` | `private, no-store` | No generic response caching; structured local data only | Bypass |
@@ -455,7 +455,33 @@ Both modes and the updater MUST use one logical coordinator and one shared asset
 | P3 | Mandatory update staging |
 | P4 | Full-library optional background downloads |
 
-Run at most six concurrent resource fetches, at most four of them for update staging and bulk jobs, so two slots stay free for urgent work ([decision 0073](../decisions/0073-getting-the-most-from-http3.md); the first design started with three, which suits HTTP/1.1, while HTTP/2 and HTTP/3 carry all of them on one connection). Send each fetch with a priority hint (high for P0, low for P3 and P4) that the browser passes on as an HTTP priority. Confirm on physical devices. Bound queues and memory usage; avoid large synchronous hashing or JSON parsing on the UI thread. Prefer small objects, asynchronous hashing and worker execution. A user-requested audio resource may join an existing download at higher priority. Avoid starvation: allow bounded progress for an update when urgent work is satisfied, without disrupting study. Independent background sync should have its own bounded policy and never compete unnecessarily with startup.
+**Amended by [0250](../decisions/0250-download-library-in-parallel.md).** P0 to P2 have six fetches of their own that background work never takes. Update staging (P3) and bulk jobs (P4) share a window that starts at 64 fetches, halves when a fetch fails or takes longer than 15 seconds, and grows by one with each file that arrives, never below four. A round of Download library that ends with files missing while the phone is online starts again by itself, up to five rounds that bring nothing, each after a longer wait; a round takes only files that are not verified yet. Verification records are written a quarter of a second at a time in one transaction. (Before 0250: six fetches, at most four for background work, [decision 0073](../decisions/0073-getting-the-most-from-http3.md); the first design started with three, which suits HTTP/1.1, while HTTP/2 and HTTP/3 carry all of them on one connection.)
+
+```mermaid
+sequenceDiagram
+    participant SW as Service worker
+    participant Edge as Cloudflare location
+    participant W as Worker
+    participant D1
+    participant R2
+    SW->>W: GET /audio/a (session cookie)
+    W->>D1: session lookup, once
+    W-->>SW: clip + one-hour recordings pass (cookie)
+    par up to 64 at once
+        SW->>W: GET /audio/b (pass)
+        W->>Edge: cache match, custom domain only
+        alt kept at this location
+            Edge-->>W: clip
+        else first request here
+            W->>R2: get
+            W--)Edge: keep a copy (public, no cookie)
+        end
+        W-->>SW: clip, private, no-store
+    end
+    SW->>SW: verify SHA-256, Cache Storage, verified record in a batch
+```
+
+Send each fetch with a priority hint (high for P0, low for P3 and P4) that the browser passes on as an HTTP priority. Confirm on physical devices. Bound queues and memory usage; avoid large synchronous hashing or JSON parsing on the UI thread. Prefer small objects, asynchronous hashing and worker execution. A user-requested audio resource may join an existing download at higher priority. Avoid starvation: allow bounded progress for an update when urgent work is satisfied, without disrupting study. Independent background sync should have its own bounded policy and never compete unnecessarily with startup.
 
 Network policy: use real fetch outcomes, not just connectivity events; transient errors retry with exponential backoff and jitter (suggested 1s, 2s, 4s up to 60s foreground, slower repeated retries thereafter). Honor `Retry-After` for rate limits, stop permanent 4xx/integrity failures and report diagnostics; a missing published immutable object is a deployment fault. Use timeouts and abort signals, prioritizing foreground demand over optional downloads. Do not spin retry loops offline. Persist enough progress to resume after process termination. Recompute cache misses rather than trust a stale completed flag. No support for byte-range resumption is required initially for small audio files; resume at object boundaries.
 
@@ -479,7 +505,7 @@ Track progress in unique verified bytes, not raw transferred bytes or number of 
 
 500 MB (decimal) is a target, not a guaranteed reservation; the implementation should handle at least 1 GB on capable devices. Modern browser quotas may be much larger but actual availability and eviction vary. Use `navigator.storage.estimate()` where available as an estimate only; it includes origin-wide usage. Request persistent storage and record whether granted. Handle `QuotaExceededError` and failed Cache Storage/IndexedDB operations explicitly. A successful write, not a quota estimate, is the proof of availability.
 
-Before staging an update or bulk downloading, estimate bytes missing from the shared cache, metadata overhead and safety headroom (proposed greater of 20 MB or 10% of the proposed additional bytes). Include coexistence of old/new required resources and protect space for user progress. Do not allocate a second full library for every update. Avoid downloading the entire library on initial startup. Prefer compressed speech audio and compact deterministic text shards; measure actual footprint before selecting final codec/bitrate. Validate audio playback and byte-range handling on both mobile browser engines.
+Before staging an update or bulk downloading, estimate bytes missing from the shared cache, metadata overhead and safety headroom (proposed greater of 20 MB or 10% of the proposed additional bytes). Download library makes this check before it starts and, when the phone is short, says how much to free instead of starting ([0250](../decisions/0250-download-library-in-parallel.md)). Include coexistence of old/new required resources and protect space for user progress. Do not allocate a second full library for every update. Avoid downloading the entire library on initial startup. Prefer compressed speech audio and compact deterministic text shards; measure actual footprint before selecting final codec/bitrate. Validate audio playback and byte-range handling on both mobile browser engines.
 
 When nearing the budget or experiencing quota failures:
 

@@ -2,7 +2,8 @@
 
 **Status.** Accepted, 13 December 2026. Refines [0019](0019-cost-ceiling.md) (a whole file now takes one R2 read)
 and amends the download coordinator in the [cache and offline spec](../architecture/cache-offline-release-spec.md)
-(section 9.4: six downloads at once instead of three).
+(section 9.4: six downloads at once instead of three). Amended by [0250](0250-download-library-in-parallel.md):
+background downloads now share a window of up to 64 that adapts to the network, and the card on screen keeps six.
 
 **Context.** The owner asked to tune the app and its Cloudflare setup to get the most from HTTP/3. HTTP/3 carries
 many requests on one connection without a lost packet holding up the others, sets the connection up sooner and keeps

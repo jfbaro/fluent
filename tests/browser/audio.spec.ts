@@ -323,6 +323,40 @@ test.describe('offline downloads', () => {
       await expect(page.getByText('Cards and pronunciations downloaded')).toBeVisible({ timeout: 20_000 });
     }
   );
+
+  test('Download library takes up again by itself after the connection drops, and never fetches a recording twice', async ({
+    networkPage: page,
+    network
+  }) => {
+    await offlineReady(page);
+    await page.goto(network.origin + '/settings/downloads');
+    // Lets three recordings through, then refuses every recording for ten seconds: longer than one file's own retries
+    // (decision 0250), so the round ends with files missing while the phone still says it is online.
+    const arrived: string[] = [];
+    const after: string[] = [];
+    let refused = 0;
+    let healAt = Infinity;
+    network.interrupt = (path) => {
+      if (!/^\/audio\/[0-9a-f]{64}\.mp3$/.test(path)) return 0;
+      if (Date.now() >= healAt) {
+        after.push(path);
+        return 0;
+      }
+      if (arrived.length < 3) {
+        arrived.push(path);
+        return 0;
+      }
+      if (!refused++) healAt = Date.now() + 10_000;
+      return 503;
+    };
+    await page.getByRole('button', { name: 'Download library' }).click();
+    await expect.poll(() => refused, { timeout: 20_000 }).toBeGreaterThan(0);
+    // Nobody taps Resume: the next round starts on its own and takes only what is missing.
+    await expect(page.getByText('Cards and pronunciations downloaded')).toBeVisible({ timeout: 45_000 });
+    expect(after.length).toBeGreaterThan(0);
+    expect(after.filter((p) => arrived.includes(p))).toEqual([]);
+    expect(new Set(after).size).toBe(after.length);
+  });
 });
 
 test(

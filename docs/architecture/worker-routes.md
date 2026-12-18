@@ -11,7 +11,7 @@ or invalid UTF-8 in JSON returns 400.
 | GET | `/sw.js` | Public | Stable learner service worker |
 | GET | `/assets/*` | Public | Immutable code, styles, icons, install manifest |
 | GET | `/content/*`, `/releases/*` | Public | Immutable catalog text and release manifests, so a phone whose session ended still updates (decision 0113) |
-| GET | `/audio/*` | Signed in | Immutable clips (single byte ranges) |
+| GET | `/audio/*` | Signed in: a session, or the one-hour recordings pass the first clip grants, checked without D1 ([0250](../decisions/0250-download-library-in-parallel.md)) | Immutable clips (single byte ranges), `private, no-store` to the phone; a whole clip is kept in Cloudflare's cache at the location on a custom domain |
 | GET | `/admin/*` | Public shell | Admin PWA; every admin API call requires the admin role |
 | GET | `/api/v1/auth/options` | Public | Sign-up mode, the human check's site key (decision 0014) whether codes are emailed, and on staging only the sender for the Gmail link test (decision 0124) |
 | POST | `/api/v1/auth/invitation` | Public, rate limited | Status of a twelve-digit code. Email request and Google start take optional `invitation` digits. |

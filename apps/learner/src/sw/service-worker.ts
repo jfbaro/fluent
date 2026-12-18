@@ -185,6 +185,7 @@ function markVerified(v: Verified): void {
 }
 
 async function saveVerified(): Promise<void> {
+  if (savingVerified) clearTimeout(savingVerified);
   savingVerified = null;
   const batch = [...unsaved.values()];
   unsaved.clear();
@@ -903,6 +904,7 @@ async function bulkOnce(): Promise<void> {
   if (bulk !== 'running') return;
   if (results.every(Boolean)) {
     fruitlessRounds = 0;
+    void saveVerified();
     return setBulkState('complete');
   }
   if (!navigator.onLine) return setBulkState('offline');

@@ -90,7 +90,7 @@ Web Install API is "volatile", `beforeinstallprompt` is the fallback) and a
 | Field | NET-01: six downloads at once, with priority hints ([decision 0073](../decisions/0073-getting-the-most-from-http3.md)) |
 | --- | --- |
 | Added and adopted | 13 December 2026. Owner: the release reviewer. |
-| Code | `MAX_CONCURRENT`, `BULK_SLOTS` and `fetchPriority()` in `apps/learner/src/sw/service-worker.ts` |
+| Code | `FOREGROUND_SLOTS` and `fetchPriority()` in `apps/learner/src/sw/service-worker.ts`; background downloads moved to NET-02 ([0250](../decisions/0250-download-library-in-parallel.md)) |
 | Scope | Any browser over HTTP/2 or HTTP/3 to `fluent.jfbaro.workers.dev` (Cloudflare's zone). The `priority` hint of `fetch()` is in Chrome 101 and later and Safari 17.2 and later; others ignore it. Cloudflare honours HTTP/3 priorities on every plan ([Cloudflare, 20 June 2023](https://blog.cloudflare.com/better-http-3-prioritization-for-a-faster-web)). Whether `workers.dev` answers over HTTP/3 was not checked from the cloud workspace. |
 | Evidence | `npm run test:network` on 13 December 2026: Playwright 1.66.0, Chromium 160.0.8195.19, HTTP/2 stand-in edge with 100 ms and 250 ms per answer, 300 recordings. Download library 16.9 s to 8.8 s (100 ms, 5 runs each) and 39.0 s to 19.9 s (250 ms, 3 runs); offline ready after sign-in 2.68 s to 2.06 s and 5.88 s to 4.32 s. Requests unchanged. |
 | Fallback | Without the hint the browser sends its default priority. Over HTTP/1.1 the browser itself holds requests to six per site. |
@@ -98,6 +98,18 @@ Web Install API is "volatile", `beforeinstallprompt` is the fallback) and a
 | Checks | No change to what is verified or stored; no new origin; memory bounded by six files in flight (the largest about 1.3 MB). Fewer, shorter radio bursts for the same bytes. |
 | Review | Before each release and when Chrome, Safari or Cloudflare change HTTP/3 or priorities. Confirm the number on a real iPhone and Android phone over mobile data. |
 | Retire | Lower the numbers if a phone shows slower first audio or memory pressure; remove the hint if browsers drop it. |
+
+| Field | NET-02: up to 64 background downloads that adapt, a recordings pass and Cloudflare's cache at the location ([decision 0250](../decisions/0250-download-library-in-parallel.md)) |
+| --- | --- |
+| Added and adopted | 18 December 2026. Owner: the release reviewer. |
+| Code | `BACKGROUND_DOWNLOADS` and `nextWindow()` in `apps/learner/src/lib/download-window.ts`, `DownloadQueue` in `lib/download-queue.ts`, `httpCacheFor()` and `bulkOnce()` in `sw/service-worker.ts`; `worker/src/audio-pass.ts` and the edge cache in `worker/src/objects.ts` |
+| Scope | Any browser over HTTP/2 or HTTP/3. The location's cache (Cache API, `caches.default`) works only on a custom domain (`fluent.barolab.dev`, `staging.fluent.barolab.dev`); on `workers.dev` it does nothing. It is per location and not tiered ([Cloudflare, How the cache works](https://developers.cloudflare.com/workers/reference/how-the-cache-works/)). |
+| Evidence | Timings measured from São Paulo on 18 December 2026 (GRU, HTTP/3): Worker 16 to 29 ms, R2 about 174 ms, D1 about 124 ms. `npm run test:network` with those timings, Chromium 158.0.8127.88, 9,696 recordings of real sizes: Download library 805.8 s to 41.2 s (21.1 s when the location holds them); 16 at once 126.4 s, 32 at once 71.4 s; browser HTTP cache after the library 311.8 MB to 1.9 MB. |
+| Fallback | A failing or crawling network halves the window down to four. Without the location's cache every recording comes from R2. Without the pass cookie the session is checked as before. |
+| Tests | `worker/src/objects.test.ts` (pass, location cache, R250), `download-queue.test.ts`, `download-window.test.ts`, `library-download.test.ts`, `tests/browser/audio.spec.ts` (resume after a drop, R48, R54). |
+| Checks | No change to what is verified or stored; one copy per recording on the phone; no new origin; the bucket stays private; memory bounded by 70 files in flight. |
+| Review | Before each release. Confirm on a real iPhone and Android phone over Wi-Fi and mobile data that the card on screen still plays at once during Download library; check `Server-Timing` on staging for `pass` and `edge`. |
+| Retire | Lower `most` if a real phone shows slower first audio, memory pressure or radio trouble; drop the location's cache if Cloudflare offers a cheaper tiered cache that still runs the sign-in check. |
 
 ## Record each adoption
 

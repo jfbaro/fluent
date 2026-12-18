@@ -68,7 +68,11 @@ then does it insert the next generation. A rollback republishes an older HTML ob
    loads itself again to take a ready release when the learner comes back to the study card after five minutes away
    (`lib/release-watch.ts`, [0055](../decisions/0055-updates-reach-an-app-left-open.md)).
 5. **Audio.** After every card change the page asks for the current, next and remaining batch clips (0148) at priorities
-   0, 1 and 2. Full library downloads use priority 4 and pause on cellular unless allowed.
+   0, 1 and 2. Full library downloads use priority 4 and pause on cellular unless allowed. Background downloads share
+   a window of up to 64 that adapts to the network; a round that ends with files missing starts again by itself and
+   takes only those (`lib/download-queue.ts`, `lib/download-window.ts`,
+   [0250](../decisions/0250-download-library-in-parallel.md)). The Worker answers clips with a one-hour recordings
+   pass instead of a D1 lookup each, and from Cloudflare's cache at the location when it holds them.
 6. **Cleanup.** After a healthy boot, objects not reachable from the active, previous, candidate or
    live-pinned releases are deleted.
 7. **Listen** ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md),
@@ -94,7 +98,7 @@ then does it insert the next generation. A rollback republishes an older HTML ob
 | 6.2 Range requests | `sw/service-worker.ts` (`sliceRange`), `worker/src/objects.ts` |
 | 7 Atomic promotion, health, rollback | `sw/service-worker.ts` (`discover`, `stage`, `promote`, `rollback`, `acknowledge`) |
 | 8 Publish and rollback | `tools/release/publish.mjs`, `worker/src/publication.ts`; staging first: `tools/release/deploy.mjs`, `release-gate.mjs`, `check-site.mjs` ([0063](../decisions/0063-staging-before-production.md)); production copies staging's release: `copy-release.mjs`, `.github/workflows/promote.yml`, `worker/src/promotion.ts` ([0081](../decisions/0081-publish-to-production-from-staging.md)) |
-| 9 Smart and full downloads | `sw/service-worker.ts` (coordinator, `startBulk`), `apps/learner/src/lib/app.svelte.ts` (`prefetch`) |
+| 9 Smart and full downloads | `sw/service-worker.ts` (coordinator, `startBulk`), `lib/download-queue.ts`, `lib/download-window.ts`, `lib/library-download.ts`, `apps/learner/src/lib/app.svelte.ts` (`prefetch`); `worker/src/audio-pass.ts`, `objects.ts` (edge cache) |
 | 10 Storage and GC | `sw/service-worker.ts` (`collectGarbage`) |
 | 11 Recovery, privacy | stable `/sw.js`, `apps/learner/src/lib/backup.ts`, decision 0002 |
 

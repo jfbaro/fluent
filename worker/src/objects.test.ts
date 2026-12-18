@@ -169,7 +169,7 @@ describe('the recordings pass', () => {
     }
   });
 
-  it("a recording is never kept in the browser's HTTP cache, which would hold the library twice (R250)", async () => {
+  it(`a recording is never kept in the browser's HTTP cache, which would hold the library twice (R250)`, async () => {
     const { env } = r2();
     const clip = await serveObject(request('/audio/clip.mp3'), env, '/audio/clip.mp3');
     expect(clip.headers.get('Cache-Control')).toBe('private, no-store');
