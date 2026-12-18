@@ -23,6 +23,9 @@ export function learnerStores(env) {
     const storage = {
       sql,
       sync: async () => {},
+      setAlarm: async (at) => {
+        storage.alarm = at;
+      },
       transactionSync(fn) {
         db.exec('BEGIN');
         try {
@@ -43,6 +46,8 @@ export function learnerStores(env) {
     let queue = Promise.resolve();
     const store = {
       db,
+      storage,
+      instance,
       fetch(url, init) {
         const request = new Request(url, { ...init, duplex: 'half' });
         const response = queue.then(() => instance.fetch(request));

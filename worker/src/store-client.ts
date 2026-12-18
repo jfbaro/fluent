@@ -6,15 +6,16 @@ import { requirePublisher } from './publication.ts';
 export function sendToStore(
   env: Env,
   id: string,
-  action: 'saved' | 'sync' | 'remove' | 'reset' | 'copy',
+  action: 'saved' | 'sync' | 'remove' | 'reset' | 'copy' | 'open' | 'logout' | 'logout-all' | 'check' | 'block',
   request?: Request,
-  now = Date.now()
+  now = Date.now(),
+  session: Record<string, string> = {}
 ) {
   const store = env.LEARNERS.get(env.LEARNERS.idFromName(id));
   // Construct the private request from scratch. Never forward cookies, paths or routing headers.
   return store.fetch('https://learner/' + action, {
     method: 'POST',
-    headers: { account: id, time: String(now) },
+    headers: { ...session, account: id, time: String(now) },
     body: request?.body
   });
 }

@@ -444,3 +444,8 @@ If recovery is needed, first stop writes for that account, preserve its current 
 and reconcile later batches before reopening it. Never restore D1 over newer saves.
 Delete an account by blocking it first, then removing its D1 account row. The next
 cron retires the private store and retries while the removal remains queued.
+
+Keep the same `SESSION_PEPPER` on each site across the change. Existing token-only
+cookies find their account in D1 and switch at the next hourly renewal (0235).
+Revoke through the running Worker. Changing D1 sessions alone leaves routed
+sessions active. Keep the binding and session reader in any rollback.

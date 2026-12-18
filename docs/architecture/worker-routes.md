@@ -61,11 +61,13 @@ The learner service worker adds the same headers to the HTML it serves offline.
 
 ## Sign-in and blocking
 
-Email and Google use the same final check in `worker/src/auth.ts`. The D1 batches are atomic.
-Whichever batch runs first, a blocked account has no usable server session. A block cannot
-erase a phone's offline copy.
+Email and Google both use `issueSession`. A cookie names its account and carries a random
+token and a signature over both. Verify the signature before routing. Only the fingerprint
+reaches the store. Old cookies find the account in D1 and get their signed route at renewal.
+A save checks the session again after reading the upload. Every admin request checks the
+current D1 role. A block leaves the offline copy on each phone alone.
 
 ```text
-Proof of address -> [activate eligible account -> insert only for active user] -> cookie on insert
-Admin block      -> [block account -> revoke all its sessions]
+Proof of address -> account store -> activate eligible account in D1 -> issue session
+Admin block      -> account store -> end sessions -> block in D1 and end old sessions
 ```

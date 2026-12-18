@@ -223,3 +223,4 @@ record that names the one it supersedes.
 | [0140](0140-data-kept-for-a-set-time-and-cleaned-every-night.md) | Retention and repeatable cleanup | Accepted in part, amended by 0233 |
 | [0233](0233-phone-checkpoints.md) | A phone builds a checkpoint in parts | Accepted |
 | [0234](0234-learner-store.md) | Verify the move to a per-account SQLite store | Accepted |
+| [0235](0235-session-routing.md) | Validate and revoke sessions in the learner store | Accepted |
