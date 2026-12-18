@@ -1,5 +1,7 @@
 # Invitations
 
+## As-is
+
 ```mermaid
 flowchart TD
   Link[Link or QR fragment] --> Strip[Remove fragment]
@@ -30,7 +32,8 @@ flowchart TD
   Rules --> Member
   Code[Invitation digits] --> MAC[Keyed lookup]
   MAC --> Check[Public status only]
-  Check --> Proof[Google or email challenge holds the invitation ID]
+  Check -->|Refused| Reason[Show the reason and offer another code]
+  Check -->|Valid| Proof[Google or email challenge holds the invitation ID]
   Proof --> Existing{Existing account?}
   Existing -->|Yes| SignIn[Usual sign-in and block check]
   Existing -->|No| Tx[Single D1 transaction]

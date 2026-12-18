@@ -5,6 +5,7 @@
    * administrator relays them (sign-up mode 'invite'), so nobody waits for an email that never comes (R72).
    */
   import { onMount } from 'svelte';
+  import { fitText } from '@fluent/shared/fit-text';
   import { invitationDigits, type InvitationStatus } from '@fluent/shared/invitations';
   import { api, ApiFailure } from '../lib/api.ts';
   import googleMark from '../assets/google-g.png';
@@ -174,7 +175,9 @@
   <div class="surface">
     {#if app.needsInvitation || reason}
       <div class="scroll screen-intro">
-        <h1 class="screen-title" tabindex="-1" bind:this={refusedTitle}>{reason || t('invitationRequired')}</h1>
+        <h1 class="screen-title whole-words" use:fitText={{ min: 0.4 }} tabindex="-1" bind:this={refusedTitle}>
+          {reason || t('invitationRequired')}
+        </h1>
         {#if !reason}<p class="screen-lead">{t('wordOfMouth')}</p>{/if}
         <button class="btn-primary" onclick={() => reset(true)}>
           {reason ? t('anotherInvitation') : t('enterInvitation')}
@@ -189,7 +192,7 @@
           void checkInvitation();
         }}
       >
-        <h1 class="screen-title">{t('invitationCode')}</h1>
+        <h1 class="screen-title whole-words" use:fitText={{ min: 0.4 }}>{t('invitationCode')}</h1>
         <p class="screen-lead">{t('invitationHint')}</p>
         <label class="field">
           <input
@@ -213,7 +216,9 @@
     {:else if app.signUpRefused}
       <!-- Sign-up is paused and this person has no account (decision 0045) -->
       <div class="scroll screen-intro">
-        <h1 class="screen-title" tabindex="-1" bind:this={refusedTitle}>{t('signUpPausedTitle')}</h1>
+        <h1 class="screen-title whole-words" use:fitText={{ min: 0.4 }} tabindex="-1" bind:this={refusedTitle}>
+          {t('signUpPausedTitle')}
+        </h1>
         <p class="screen-lead">{t('signUpPausedBody')}</p>
         <p class="existing">{t('signUpPausedExisting')}</p>
         <button class="btn-secondary" type="button" onclick={() => (app.signUpRefused = false)}>
@@ -222,7 +227,9 @@
       </div>
     {:else}
       <div class="scroll screen-intro ways">
-        <h1 class="screen-title">{app.invitation ? t('invitedTitle') : t('signInTitle')}</h1>
+        <h1 class="screen-title whole-words" use:fitText={{ min: 0.4 }}>
+          {app.invitation ? t('invitedTitle') : t('signInTitle')}
+        </h1>
         <p class="screen-lead">
           {app.invitation ? t('invitedLead') : inviteOnly ? t('byInvitation') : t('signInGoogleLead')}
         </p>
@@ -261,14 +268,16 @@
 </div>
 
 <style>
+  .screen-title {
+    font-size: max(var(--fs-subhead), calc(var(--fs-screen) * var(--fit, 1)));
+  }
   .screen-title:focus {
     outline: none;
   }
-  form .field {
-    display: block;
-    margin-block-end: 20px;
+  .field {
+    margin-bottom: 20px;
   }
-  form input {
+  input {
     min-width: 0;
     width: 100%;
     min-height: 62px;

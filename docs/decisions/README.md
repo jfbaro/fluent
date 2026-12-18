@@ -70,6 +70,7 @@ record that names the one it supersedes.
 | [0057](0057-studying-never-stops-to-wait.md) | Studying never stops to wait: Knew it finishes a new card, a missed card comes back after the others, no wait screen; Learn 10 more after All done | Accepted, amended by 0070; Learn 10 more became Keep going in 0110 |
 | [0058](0058-text-fits-small-phones-in-every-language.md) | Listen's words and wide buttons fit small phones in every language: one line where it fits, a fade and an edge where a screen goes on | Accepted |
 | [0059](0059-card-turns-both-ways.md) | The card turns both ways and rates from either face: up is Know it by heart, Coin animations and Play automatically switches | Accepted, amended by 0070, 0072 and 0129; its front-turn amendment superseded by 0096; Coin animations switch taken away by 0100; the coin turn kept by 0127 |
+| [0219](0219-invitation-headings.md) | Keep sign-in and invitation headings readable on small screens | Accepted |
 | [0060](0060-words-stay-whole.md) | Words stay whole: a word that does not fit moves to the next line, no hyphen is ever added, and an expression gets smaller before a word breaks | Accepted, amended by 0159 |
 | [0159](0159-whole-compounds.md) | Hyphenated compounds stay together, even at larger text sizes | Accepted |
 | [0061](0061-quick-pull-requests-full-tests-before-a-release.md) | A pull request runs quick checks and the smoke journeys (about 5 minutes); every journey runs on `main`, for offline and release code, and must be green before a release | Accepted, amended by 0063 |
