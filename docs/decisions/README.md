@@ -27,6 +27,7 @@ record that names the one it supersedes.
 | [0017](0017-metrics-and-alerts.md) | Metrics and alerts: phone, sign-in, Worker logs; alerts and server metrics next | Accepted, limits to confirm, amended by 0116 |
 | [0018](0018-staged-rollout.md) | Staged rollout: a candidate release for a share of installs, promoted after weeks | Accepted, to build at 1,000 weekly installs |
 | [0019](0019-cost-ceiling.md) | Cost ceiling: on Workers Free the account cannot be charged; a private bucket, two R2 reads per request at most | Accepted, refined by 0073 |
+| [0203](0203-action-costs.md) | Give each main action its own cost budget | Accepted |
 | [0020](0020-swipe-result.md) | What each swipe did rises from its side in the action's tone and fades; on by default, a Settings switch | Accepted, timing to confirm on phones; amended by 0052; fly into the counter by 0111 |
 | [0021](0021-card-turns-over.md) | Show meaning turns the card over to its answer face | Accepted, extended by 0059 (a tap turns it back); motion replaced by 0100, restored by 0127 |
 | [0022](0022-sign-in-with-google.md) | Sign in with Google next to email codes, collected by the app that started it | Accepted, amended by 0028, 0029 and 0076 |

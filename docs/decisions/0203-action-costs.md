@@ -1,0 +1,11 @@
+# 0203 Give each main action its own cost budget
+
+**Accepted.** A single query can scan a whole table. Count [D1 rows read and written](https://developers.cloudflare.com/d1/worker-api/return-object/) on the local Cloudflare bindings, including batches and the work behind first(). Count R2 calls and Worker requests at the same boundary. Use a new local database with the real migrations, synthetic accounts and the built learner. A browser makes the requests. Never contact a live site. Offline navigation should cost zero.
+
+Use Node process CPU while serving locally as a regression signal. It includes local dispatch overhead and excludes the database process. It cannot tell us [billed Worker CPU](https://developers.cloudflare.com/workers/platform/limits/). Keep repeated measurements and allow more variation for CPU than row counts. No green result if an action or counter is missing. Changing a ceiling requires a review with the measurement (0019, 0068). The job writes observations separately and never updates its own limits.
+
+Run `node --experimental-transform-types tools/quality/action-costs.mjs` from the repository root. It rebuilds with the test recordings. The initial measurements used arm64 macOS, Node 24.7.0, Playwright 1.66.0 Chromium and 1,000 synthetic users. Full uses Linux. Use the largest count in three fresh runs and the median CPU. Record raw samples in `build/quality/action-costs.json`. Keep up to five times the measured CPU with a 60 ms floor for server actions to allow runner differences. Offline stays at zero. Allow small variations during installation, update checks, restore and reconnect, which can share background requests.
+
+A scan of all 1,000 accounts is already visible in Overview, People and Usage. Keep their actual baselines so growth is detectable. A lookup such as saving an answer must stay cheap even when other phones have progress. Measure the local backup round trip and each primary tab separately.
+
+Seed a saved batch for each of the other 999 accounts. With those records in place the three samples of study and save each read 7 rows instead of 6 and wrote 5. Reconnecting read 10 instead of 9. Use that populated fixture for the baseline. Opening each tab and studying offline cost zero server requests in every sample.
