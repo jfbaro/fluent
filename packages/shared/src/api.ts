@@ -1,6 +1,6 @@
 /** JSON contracts between the PWAs and the Worker under /api/v1. */
 
-import type { FaultKind, HistogramName, UsageContext } from './usage.ts';
+import type { FaultKind, HistogramName, UsageContext, UsageFault } from './usage.ts';
 
 export type Role = 'learner' | 'admin';
 
@@ -316,8 +316,21 @@ export interface HealthFault {
   platforms: string[];
 }
 
+/** Report an issue (0150). No identifiers or diagnostics for anonymous counts. */
+export type IssueDetails = Pick<
+  UsageContext,
+  'platform' | 'release' | 'interfaceLanguage' | 'standalone' | 'browser' | 'os'
+> & { faults?: UsageFault[] };
+export interface IssueAttempt {
+  at: number;
+  email: string | null;
+  details: IssueDetails | null;
+  total: number;
+}
+
 /** GET /api/v1/admin/health: how releases run on learners' phones (decision 0116) */
 export interface HealthReport {
+  attempts: IssueAttempt[];
   days: number;
   /** First day included, YYYY-MM-DD */
   from: string;

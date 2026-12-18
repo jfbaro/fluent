@@ -86,3 +86,10 @@ The Worker writes its own uncaught errors, with their stack, to Workers Logs: Cl
 `head_sampling_rate` in `tools/release/setup-cloudflare.mjs`, run `npm run setup:cloudflare` for that site (staging
 first; production is gated like a deploy), and change it back afterwards: at 1.0 every request's IP address is kept
 for 7 days, and the free plan stops taking logs after 0.5 GB a day.
+
+## Issue report attempts
+
+Each tap opens the GitHub form. A row confirms only the tap, even if the learner closed GitHub.
+Look at the release and recent faults to investigate. A fault may be unrelated. A day with an
+anonymous count shows when the server received it and has no account or device details.
+Health shows the latest 100 rows in the selected period ([0150](../decisions/0150-issue-attempts.md)).

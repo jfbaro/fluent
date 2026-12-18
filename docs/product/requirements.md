@@ -278,7 +278,7 @@ automatically) and Listen (time to think, speed, guidance, order of the missed e
 on Listen's screen, [0144](../decisions/0144-listen-shows-its-choices-on-first-use-only.md)). **This phone**:
 Appearance & language (Automatic, Day, Night; device language, English, Português, Español, Français), Reminders (Off,
 After a day without studying, Every week), Offline downloads (cards and pronunciations, with Listen recordings separate) and Add to Home
-Screen while in a browser tab. **About**: Report an issue, which identifies GitHub reports as public and opens a GitHub issue, Share Fluent, which opens the
+Screen while in a browser tab. **About**: Report an issue, which explains that reports are public, opens GitHub and records the attempt in Admin › Health. With usage sharing off only an anonymous count is sent ([0150](../decisions/0150-issue-attempts.md)). Share Fluent opens the
 phone's share sheet ([0044](../decisions/0044-share-fluent.md)), and About Fluent (version, check for updates, storage
 protection). Account & data holds everything that leaves the phone: progress saved to the account, the backup file,
 usage statistics and sign out. At the very bottom, a quiet "Support Fluent" line opens a short note.

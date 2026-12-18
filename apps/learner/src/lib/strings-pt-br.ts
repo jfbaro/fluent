@@ -475,7 +475,7 @@ const dictionary: Dictionary = {
   mobileDataBody: 'Permite continuar o download da biblioteca quando o Wi-Fi não é detectado.',
   shareUsage: 'Compartilhar estatísticas de uso',
   shareUsageBody:
-    'Contagens, velocidade e erros, enviados cerca de uma vez por dia para melhorar o Fluent. Nunca seus cartões, notas ou respostas.',
+    'Contagens, velocidade e erros, enviados cerca de uma vez por dia para melhorar o Fluent. Nunca seus cartões, notas ou respostas. Ao relatar um problema, você compartilha sua conta e os dados do aparelho com o administrador. Com a opção desativada, só enviamos uma contagem anônima.',
   checkForUpdates: 'Procurar atualizações',
   upToDate: 'O Fluent está atualizado.',
   updateOffline: 'Você está offline, então o Fluent não pôde procurar atualizações.',

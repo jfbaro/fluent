@@ -140,7 +140,7 @@
             aria-label={t('reportIssue')}
             target="_blank"
             rel="noopener noreferrer"
-            onclick={() => usage.count('report.opened')}
+            onclick={() => void usage.reportAttempt(uiLanguage()).catch(() => undefined)}
           >
             <span class="grow">
               {t('reportIssue')}<span id="report-public" class="caption">{t('reportPublic')}</span>

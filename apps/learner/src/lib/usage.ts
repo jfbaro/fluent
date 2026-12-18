@@ -34,6 +34,7 @@ import {
 import { currentRelease, pageGeneration, releaseName } from './content.ts';
 import { codePlace, eventPlace, faultName } from './faults.ts';
 import { encodeLayout } from './gestures.ts';
+import { attachFaults, queueAttempt, sendAttempts } from './issue-attempts.ts';
 import { Interactions } from './interactions.ts';
 import { platform, prefersReducedMotion, standalone } from './platform.ts';
 import { nightShown, settings } from './settings.svelte.ts';
@@ -300,9 +301,39 @@ class UsageCollector {
     await this.recover();
     await this.flush();
     this.sharing = on;
-    if (!on) await keepLocal(id).catch(() => undefined);
+    if (!on) {
+      this.retryAttempts();
+      await keepLocal(id).catch(() => undefined);
+    }
     await setActiveAccount(on ? id : null).catch(() => undefined);
     if (on) void this.upload();
+  }
+
+  /** Keep the GitHub link synchronous. A report is an attempt, even if the form never opens. */
+  async reportAttempt(language: string): Promise<void> {
+    this.count('report.opened');
+    const account = this.accountId;
+    if (!account) return;
+    const sharing = this.sharing && settings.prefs.shareUsage;
+    const id = queueAttempt(sharing ? account : null, {
+      release: releaseName('·') ?? undefined,
+      platform: platform(),
+      standalone: standalone(),
+      interfaceLanguage: language
+    });
+    if (sharing && this.diagnostics) {
+      await this.recover();
+      await this.flush();
+      await attachFaults(id, account).catch(() => undefined);
+    }
+    this.retryAttempts();
+  }
+
+  private retryAttempts(): void {
+    if (this.accountId)
+      void sendAttempts(this.accountId, this.sharing && settings.prefs.shareUsage, this.diagnostics).catch(
+        () => undefined
+      );
   }
 
   /** Whether days may be uploaded */
@@ -636,6 +667,7 @@ class UsageCollector {
 
   /** Stores pending changes, then uploads if 24 hours have passed since the last upload. */
   upload(force = false): Promise<UploadOutcome> {
+    this.retryAttempts();
     if (!this.accountId || !this.sharing) return Promise.resolve('disabled');
     if (this.uploading) return this.uploading;
     const accountId = this.accountId;

@@ -5,7 +5,7 @@
  *
  * Built from the daily summaries phones already send with usage statistics (decision 0011): faults with their names
  * and places in Fluent's own code, the counters that counted errors before faults existed, launch times, frames, and
- * each phone's storage. Nothing is stored for it, and it reads no table of its own.
+ * each phone's storage. Report attempts come separately from issue_attempts (0150).
  */
 import { HISTOGRAMS, quantile, type FaultKind, type UsageDay } from '@fluent/shared/usage';
 import {
@@ -17,6 +17,7 @@ import {
 } from '@fluent/shared/api';
 import type { Env } from './env.ts';
 import { json } from './http.ts';
+import { recentAttempts } from './issue-attempts.ts';
 import { diagnosticsOn, parse, periodOf, rowsSince } from './usage.ts';
 
 /** The problem each kind of fault adds to */
@@ -116,7 +117,7 @@ function row(key: string, t: Tally): HealthRow {
  */
 export function buildHealth(
   days: { install: string; data: UsageDay }[]
-): Omit<HealthReport, 'days' | 'from' | 'diagnostics'> {
+): Omit<HealthReport, 'days' | 'from' | 'diagnostics' | 'attempts'> {
   const releases = new Map<number, Tally>();
   const platforms = new Map<string, Tally>();
   const faults = new Map<
@@ -204,10 +205,14 @@ export function buildHealth(
 
 export async function healthReport(env: Env, url: URL): Promise<Response> {
   const { days, from } = periodOf(url);
-  const [rows, diagnostics] = await Promise.all([rowsSince(env, from), diagnosticsOn(env)]);
+  const [rows, diagnostics, attempts] = await Promise.all([
+    rowsSince(env, from),
+    diagnosticsOn(env),
+    recentAttempts(env, from)
+  ]);
   const parsed = rows.flatMap((r) => {
     const data = parse(r);
     return data ? [{ install: r.install_id, data }] : [];
   });
-  return json({ days, from, diagnostics, ...buildHealth(parsed) } satisfies HealthReport);
+  return json({ days, from, diagnostics, attempts, ...buildHealth(parsed) } satisfies HealthReport);
 }

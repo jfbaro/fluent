@@ -33,7 +33,7 @@ The proposed browser suite lists 472 in each engine across 23 files. Expect 472 
 | Settings | settings (27), support (3), link-preview (3). Language, appearance, explanations, voice, downloads, plan, topics, swipes, reminders, listening, account, avatar, privacy, About, issue link, Pix, support and sharing metadata | External links and payment destinations are not real transactions |
 | Progress and backup | account-progress (10), data (12). Save now, automatic save, sharing off, reconnect, two devices, restore, merge, invalid file, privacy, sign out and first offline setup | Smoke covered account sync but omitted the backup file round trip. Add R207 to Light |
 | Updates | updates (11). Download only changes, interruptions, rollback, old worker, refused release, retry, out of space, activation on navigation and rescue | Light exercises one update. Full also starts from each production base in both browsers |
-| Usage and failures | usage (12). Consent, daily counters, upload, faults, return from background and Admin visibility | Real page termination remains a Chrome control |
+| Usage and failures | usage (14). Issue attempts after an offline restart and with sharing off, consent, daily counters, upload, faults, return from background and Admin visibility | Real page termination remains a Chrome control |
 | Cross-cutting | layout (45), accessibility (9). Four languages, small phones, text size, whole words, tap areas, keyboard, focus, motion, contrast, axe and sheets | Axe samples Day at 320 and 390, Night at 390. It did not cross every language with both themes and 320, 390 and 440 pt |
 
 R176 checks every catalog word across the source and all translations, plus the four dictionaries.
