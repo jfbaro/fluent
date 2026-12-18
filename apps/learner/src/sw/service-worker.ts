@@ -35,6 +35,8 @@ import {
   type WorkerMessage
 } from '../lib/sw-protocol.ts';
 import { done } from '../lib/db.ts';
+import { DownloadQueue } from '../lib/download-queue.ts';
+import { BACKGROUND_DOWNLOADS, nextWindow } from '../lib/download-window.ts';
 import { codePlace, eventPlace, faultName, fileKind } from '../lib/faults.ts';
 import { addUnclaimed, uploadIfDue } from '../lib/usage-store.ts';
 import type { FaultKind } from '@fluent/shared/usage';
@@ -51,10 +53,16 @@ const SNAPSHOT_PREFIX = '/__fluent/snapshot/';
 const LISTEN_SHARD_PREFIX = '/content/listen-';
 /**
  * Downloads in flight at once. HTTP/2 and HTTP/3 carry them all on one connection, so several in flight hide each
- * other's round trip instead of waiting for it; two stay free for the card on screen (decision 0073).
+ * other's round trip instead of waiting for it (decision 0073). The card on screen and the next ones have slots of
+ * their own, never taken by background work; updates and Download library share a window that adapts to the network,
+ * up to 64 (decision 0250, lib/download-window.ts).
  */
-const MAX_CONCURRENT = 6;
-const BULK_SLOTS = 4;
+const FOREGROUND_SLOTS = 6;
+/** P3 (an update) and P4 (Download library) are background work */
+const BACKGROUND = 3;
+/** Download library goes on by itself after a connection drops, a few times, each after a longer wait */
+const BULK_ROUNDS = 5;
+const BULK_ROUND_WAIT_MS = 5_000;
 const MAX_BOOT_ATTEMPTS = 2;
 
 type ReleaseState = 'staging' | 'ready' | 'active-unconfirmed' | 'healthy' | 'quarantined';
@@ -161,12 +169,36 @@ function loadVerified(): Promise<void> {
   return verifiedLoaded;
 }
 
-async function markVerified(v: Verified): Promise<void> {
+/**
+ * Records verified files a quarter of a second at a time, in one transaction (decision 0250). One transaction for each
+ * of a library's 9,696 recordings took 8.5 s in Chromium on a laptop, in batches 0.35 s. The bytes are already in
+ * Cache Storage, and the map in memory answers at once; a record lost when the worker stops in that quarter second
+ * only means that file is downloaded again.
+ */
+const unsaved = new Map<string, Verified>();
+let savingVerified: ReturnType<typeof setTimeout> | null = null;
+
+function markVerified(v: Verified): void {
   verified.set(v.url, v);
-  const d = await db();
-  const tx = d.transaction('verified', 'readwrite');
-  tx.objectStore('verified').put(v);
-  await done(tx);
+  unsaved.set(v.url, v);
+  savingVerified ??= setTimeout(() => void saveVerified(), 250);
+}
+
+async function saveVerified(): Promise<void> {
+  savingVerified = null;
+  const batch = [...unsaved.values()];
+  unsaved.clear();
+  if (!batch.length) return;
+  try {
+    const d = await db();
+    const tx = d.transaction('verified', 'readwrite');
+    for (const v of batch) tx.objectStore('verified').put(v);
+    await done(tx);
+  } catch (err) {
+    // The files stay in Cache Storage; without their records they are downloaded again after a restart
+    if (isStorageFull(err)) storageFull = true;
+    noteFault(isStorageFull(err) ? 'space' : 'worker', err, 'verified');
+  }
 }
 
 async function forgetVerified(urls: string[]): Promise<void> {
@@ -175,6 +207,7 @@ async function forgetVerified(urls: string[]): Promise<void> {
   const tx = d.transaction('verified', 'readwrite');
   for (const u of urls) {
     verified.delete(u);
+    unsaved.delete(u);
     tx.objectStore('verified').delete(u);
   }
   await done(tx);
@@ -201,9 +234,16 @@ class IntegrityError extends Error {}
 /** The phone has no room left for Fluent: Cache Storage or IndexedDB refused a write */
 const isStorageFull = (err: unknown) => err instanceof DOMException && err.name === 'QuotaExceededError';
 
+/**
+ * How the browser's HTTP cache takes part in a download. Recordings skip it: the worker keeps the verified copy, and a
+ * second one there would hold the whole library twice (decision 0250, R250). Code and text revalidate, because the
+ * page has usually just fetched them and the answer is then a 304 with no bytes (decision 0073).
+ */
+const httpCacheFor = (url: string): RequestCache => (url.startsWith('/audio/') ? 'no-store' : 'no-cache');
+
 /** Fetches a complete object, verifies its digest and stores it. Never stores unverified bytes. */
 async function fetchAndStore(url: string, expectedSha: string, priority: RequestPriority = 'auto'): Promise<Response> {
-  const res = await fetch(url, { credentials: 'same-origin', cache: 'no-cache', priority });
+  const res = await fetch(url, { credentials: 'same-origin', cache: httpCacheFor(url), priority });
   if (res.status === 401) throw new AuthRequired(url);
   if (res.status !== 200 || res.redirected || res.type !== 'basic') throw new Error(`${url}: HTTP ${res.status}`);
   const bytes = await res.arrayBuffer();
@@ -213,9 +253,8 @@ async function fetchAndStore(url: string, expectedSha: string, priority: Request
     status: 200,
     headers: { 'Content-Type': typeOf(url), 'Content-Length': String(bytes.byteLength), ETag: `"${actual}"` }
   });
-  const cache = await caches.open(ASSET_CACHE);
-  await cache.put(url, stored.clone());
-  await markVerified({ url, sha256: actual, bytes: bytes.byteLength });
+  await (await assetCache()).put(url, stored.clone());
+  markVerified({ url, sha256: actual, bytes: bytes.byteLength });
   // A Listen index now held locally makes its clips known: rebuild the inventories that list them.
   if (url.startsWith(LISTEN_SHARD_PREFIX)) {
     inventories.clear();
@@ -224,9 +263,14 @@ async function fetchAndStore(url: string, expectedSha: string, priority: Request
   return stored;
 }
 
+let assetCachePromise: Promise<Cache> | null = null;
+function assetCache(): Promise<Cache> {
+  assetCachePromise ??= caches.open(ASSET_CACHE);
+  return assetCachePromise;
+}
+
 async function cachedResponse(url: string): Promise<Response | undefined> {
-  const cache = await caches.open(ASSET_CACHE);
-  return cache.match(url);
+  return (await assetCache()).match(url);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -243,10 +287,12 @@ interface Job {
   resolve: (ok: boolean) => void;
 }
 
-const queue: Job[] = [];
+const queue = new DownloadQueue<Job>(5);
 const inflight = new Map<string, Job>();
-let running = 0;
-let runningBulk = 0;
+let runningForeground = 0;
+let runningBackground = 0;
+/** Background downloads allowed at once now: starts at the most and adapts to the network (decision 0250) */
+let backgroundWindow: number = BACKGROUND_DOWNLOADS.most;
 /** The Worker refused a download because this phone's session has ended (HTTP 401) */
 let authBlocked = false;
 /** A download could not be stored because the phone is out of space */
@@ -258,40 +304,41 @@ let storageFull = false;
 let updateStopped: 'sign-in' | 'space' | null = null;
 
 function request(item: WantItem, priority: number): Promise<boolean> {
-  const existing = inflight.get(item.url) ?? queue.find((j) => j.url === item.url);
+  const existing = inflight.get(item.url) ?? queue.get(item.url);
   if (existing) {
-    if (priority < existing.priority) existing.priority = priority;
+    if (inflight.has(item.url)) existing.priority = Math.min(existing.priority, priority);
+    else queue.raise(existing, priority);
     pump();
     return existing.promise;
   }
   let resolve!: (ok: boolean) => void;
   const promise = new Promise<boolean>((r) => (resolve = r));
-  queue.push({ ...item, priority, promise, resolve });
+  queue.add({ ...item, priority, promise, resolve });
   pump();
   return promise;
 }
 
+const mayStart = (priority: number) =>
+  priority < BACKGROUND ? runningForeground < FOREGROUND_SLOTS : runningBackground < backgroundWindow;
+
 function pump(): void {
-  queue.sort((a, b) => a.priority - b.priority);
-  while (running < MAX_CONCURRENT && queue.length) {
-    const idx = queue.findIndex((j) => j.priority < 3 || (j.priority >= 3 && runningBulk < BULK_SLOTS));
-    if (idx < 0) break;
-    const job = queue.splice(idx, 1)[0]!;
+  for (let job = queue.take(mayStart); job; job = queue.take(mayStart)) {
     if (job.priority === 4 && !bulkMayRun()) {
       // Bulk is paused: drop the job; it is recomputed from the inventory on resume.
       job.resolve(false);
       continue;
     }
-    running++;
     // A job gives back the slot it took, even when the page asks for its file meanwhile and raises its priority;
     // otherwise the background slots run out and the first setup or Download library stops for good (R54).
-    const backgroundSlot = job.priority >= 3;
-    if (backgroundSlot) runningBulk++;
+    const background = job.priority >= BACKGROUND;
+    if (background) runningBackground++;
+    else runningForeground++;
     inflight.set(job.url, job);
-    void runJob(job).finally(() => {
-      running--;
-      if (backgroundSlot) runningBulk--;
-      inflight.delete(job.url);
+    const started = job;
+    void runJob(started).finally(() => {
+      if (background) runningBackground--;
+      else runningForeground--;
+      inflight.delete(started.url);
       pump();
     });
   }
@@ -313,8 +360,10 @@ async function runJob(job: Job): Promise<void> {
     return;
   }
   for (let attempt = 0; attempt < 4; attempt++) {
+    const started = Date.now();
     try {
       await fetchAndStore(job.url, job.sha256, fetchPriority(job.priority));
+      backgroundWindow = nextWindow(backgroundWindow, 'arrived', Date.now() - started);
       job.resolve(true);
       onProgress();
       return;
@@ -333,6 +382,7 @@ async function runJob(job: Job): Promise<void> {
         noteFault('space', err, 'download', 'candidate');
         break;
       }
+      backgroundWindow = nextWindow(backgroundWindow, 'failed', Date.now() - started);
       if (!navigator.onLine) {
         if (job.priority === 4) setBulkState('offline');
         break;
@@ -824,7 +874,21 @@ function bulkMayRun(): boolean {
   return true;
 }
 
-async function startBulk(): Promise<void> {
+/** The round of Download library in progress: a second start while one runs joins it */
+let bulkRound: Promise<void> | null = null;
+/** Rounds in a row that downloaded nothing; it stops at BULK_ROUNDS and waits for the learner or the next launch */
+let fruitlessRounds = 0;
+
+function startBulk(): Promise<void> {
+  bulkRound ??= bulkOnce().finally(() => (bulkRound = null));
+  return bulkRound;
+}
+
+/**
+ * One round of Download library: every file of the active release that is not verified on the phone yet. A file
+ * already verified is never asked for again, so a round after a pause, a drop or a restart takes only the rest.
+ */
+async function bulkOnce(): Promise<void> {
   const ctl = await control();
   // Still setting up the first release: the download is on, and stage() starts it once the release is in (R48).
   if (!ctl.active) return setBulkState(onCellular() && !allowCellular ? 'waiting-wifi' : 'running');
@@ -836,7 +900,22 @@ async function startBulk(): Promise<void> {
   const missing = [...inv.required, ...inv.optional].filter((a) => verified.get(a.url)?.sha256 !== a.sha256);
   if (missing.length === 0) return setBulkState('complete');
   const results = await Promise.all(missing.map((a) => request(a, 4)));
-  if (bulk === 'running') setBulkState(results.every(Boolean) ? 'complete' : navigator.onLine ? 'paused' : 'offline');
+  if (bulk !== 'running') return;
+  if (results.every(Boolean)) {
+    fruitlessRounds = 0;
+    return setBulkState('complete');
+  }
+  if (!navigator.onLine) return setBulkState('offline');
+  fruitlessRounds = results.some(Boolean) ? 0 : fruitlessRounds + 1;
+  if (authBlocked || storageFull || fruitlessRounds >= BULK_ROUNDS) return setBulkState('paused');
+  // A connection that dropped for a moment while the phone still says it is online: take the rest again by itself,
+  // waiting longer each time it brings nothing (decision 0250).
+  setTimeout(
+    () => {
+      if (bulk === 'running') void startBulk();
+    },
+    BULK_ROUND_WAIT_MS * 2 ** fruitlessRounds
+  );
 }
 
 async function status(): Promise<SwStatus> {
@@ -929,8 +1008,7 @@ self.addEventListener('message', (event) => {
         if (msg.action === 'start') void startBulk();
         else {
           setBulkState('paused');
-          for (let i = queue.length - 1; i >= 0; i--)
-            if (queue[i]!.priority === 4) queue.splice(i, 1)[0]!.resolve(false);
+          for (const job of queue.drain(4)) job.resolve(false);
         }
         return reply();
       case 'reminder-copy':

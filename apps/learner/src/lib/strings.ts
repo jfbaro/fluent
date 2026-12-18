@@ -438,6 +438,7 @@ export const en = {
   pauseDownload: 'Pause download',
   resumeDownload: 'Resume download',
   libraryDownloaded: 'Cards and pronunciations downloaded',
+  libraryNeedsSpace: 'There isn’t room on this phone for the library. Free up {n} and try again.',
   keepOpen: 'Keep Fluent open to finish downloading.',
   waitingWifi: 'Paused on mobile data. Connect to Wi-Fi or allow mobile data in Offline downloads.',
   offlinePaused: 'You’re offline. The download continues when you reconnect.',

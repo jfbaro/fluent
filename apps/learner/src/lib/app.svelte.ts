@@ -34,6 +34,7 @@ import {
 import { whenIdle } from './idle.ts';
 import { preloadHighlight } from './translations.svelte.ts';
 import { watchForReleases } from './release-watch.ts';
+import { resumeLibraryDownload } from './library-download.ts';
 import { googleCancelled, signUpPaused } from './sign-in.ts';
 import { SIGN_IN_CHECKED_KEY, confirmSignIn, signInCheckDue } from './sign-in-check.ts';
 import { typeset } from '@fluent/shared/typeset';
@@ -107,6 +108,7 @@ class AppState {
     addEventListener('online', () => {
       this.online = true;
       void this.flushOutbox();
+      resumeLibraryDownload();
     });
     addEventListener('offline', () => (this.online = false));
     void sw.register((err) => usage.fault('worker', err, 'register'));
@@ -271,6 +273,7 @@ class AppState {
         usage.launched();
         if (this.db === db) void startSync(this.syncHost(db, account.id));
         void sw.request({ type: 'setup' });
+        resumeLibraryDownload();
         void this.checkSignIn();
         void this.flushOutbox();
         void this.refreshSubmissions();

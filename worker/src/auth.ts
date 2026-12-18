@@ -14,6 +14,7 @@ import { hmac, randomCode, randomId, randomToken, safeEqual } from './crypto.ts'
 import { utcDay } from '@fluent/shared/time';
 import { capReachedEmail, codeDelivery, emailLanguage, signInEmail } from './emails.ts';
 import { HttpError, json, readCookie, readJson, setCookie, str } from './http.ts';
+import { removedAudioPass } from './audio-pass.ts';
 import { EmailQuotaReached, sendEmail } from './resend.ts';
 import {
   DAY,
@@ -449,7 +450,10 @@ export async function signOut(request: Request, env: Env, everywhere: boolean): 
       await env.DB.prepare(`UPDATE sessions SET revoked_at = ? WHERE token_mac = ?`).bind(now, tokenMac).run();
     }
   }
-  return json({ signedOut: true }, 200, {
+  const out = json({ signedOut: true }, 200, {
     'Set-Cookie': setCookie(env, SESSION_COOKIE, '', { maxAgeS: 0, sameSite: 'Lax' })
   });
+  // The recordings pass goes with the session on this phone (decision 0250)
+  out.headers.append('Set-Cookie', removedAudioPass(env));
+  return out;
 }

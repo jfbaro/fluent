@@ -435,6 +435,7 @@ const dictionary: Dictionary = {
   pauseDownload: 'Pausar descarga',
   resumeDownload: 'Reanudar descarga',
   libraryDownloaded: 'Tarjetas y pronunciaciones descargadas',
+  libraryNeedsSpace: 'No hay espacio en este teléfono para la biblioteca. Libera {n} y vuelve a intentarlo.',
   keepOpen: 'Mantén Fluent abierto para terminar la descarga.',
   waitingWifi: 'En pausa con datos móviles. Conéctate a Wi-Fi o permite datos móviles en Descargas sin conexión.',
   offlinePaused: 'Estás sin conexión. La descarga sigue cuando vuelvas a conectarte.',

@@ -7,6 +7,7 @@
   import ToggleRow from '../components/ToggleRow.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { formatBytes, t } from '../lib/i18n.svelte.ts';
+  import { pauseLibraryDownload, startLibraryDownload } from '../lib/library-download.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import { sw } from '../lib/sw-client.svelte.ts';
@@ -15,6 +16,8 @@
   const pct = $derived(s.totalBytes ? Math.min(100, Math.floor((s.verifiedBytes / s.totalBytes) * 100)) : 0);
   const complete = $derived(s.totalBytes > 0 && s.verifiedBytes >= s.totalBytes);
   const running = $derived(s.bulk === 'running');
+  /** Bytes the phone was short of for the rest of the library when Download library was last tapped */
+  let short = $state(0);
 
   $effect(() => {
     void sw.request({ type: 'status' });
@@ -23,13 +26,8 @@
   });
 
   async function toggle() {
-    if (running || s.bulk === 'waiting-wifi' || s.bulk === 'offline') {
-      await settings.set('downloadAll', false);
-      await sw.request({ type: 'bulk', action: 'pause', allowCellular: settings.prefs.bulkOnMobileData });
-    } else {
-      await settings.set('downloadAll', true);
-      await sw.request({ type: 'bulk', action: 'start', allowCellular: settings.prefs.bulkOnMobileData });
-    }
+    if (running || s.bulk === 'waiting-wifi' || s.bulk === 'offline') await pauseLibraryDownload();
+    else short = await startLibraryDownload(Math.max(0, s.totalBytes - s.verifiedBytes));
   }
 </script>
 
@@ -72,7 +70,10 @@
                 : t('downloadLibrary')}
           />
         </button>
-        {#if s.bulk === 'waiting-wifi'}<p class="caption hint">{t('waitingWifi')}</p>
+        {#if short > 0 && !running}<p class="caption hint" role="status">
+            {t('libraryNeedsSpace', { n: formatBytes(short) })}
+          </p>
+        {:else if s.bulk === 'waiting-wifi'}<p class="caption hint">{t('waitingWifi')}</p>
         {:else if s.bulk === 'offline'}<p class="caption hint">{t('offlinePaused')}</p>
         {:else}<p class="caption hint">{t('keepOpen')}</p>{/if}
         <ul class="rows mobile">

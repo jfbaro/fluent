@@ -168,7 +168,7 @@ async function route(request: Request, env: Env, ctx?: ExecutionContext): Promis
   }
   if (path === '/privacy' && (request.method === 'GET' || request.method === 'HEAD')) return privacyPage();
   if (path === '/admin' || path.startsWith('/admin/')) return serveAdmin(request, env, url);
-  if (isObjectPath(path)) return serveObject(request, env, path);
+  if (isObjectPath(path)) return serveObject(request, env, path, ctx);
   if (request.method !== 'GET' && request.method !== 'HEAD') return fail(405, 'METHOD_NOT_ALLOWED');
   if (/\.[a-z0-9]+$/i.test(path)) {
     const res = await env.ASSETS.fetch(request);

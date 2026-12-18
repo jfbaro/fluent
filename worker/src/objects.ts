@@ -11,6 +11,7 @@
  */
 import type { Env } from './env.ts';
 import { getUser } from './auth.ts';
+import { audioPassCookie, hasAudioPass } from './audio-pass.ts';
 import { fail, notModified } from './http.ts';
 
 const TYPES: Record<string, string> = {
@@ -59,13 +60,17 @@ function parseRange(header: string | null, size: number): { offset: number; leng
 }
 
 /**
- * The trips a request made, as a Server-Timing header: `session` (the session looked up in D1) and `r2` (the bucket),
- * each with its time. Cloudflare's network is far from both for a phone in Brazil (decision 0073), so these name where
- * a file's wait goes. Browsers show them in the developer tools, and npm run test:network adds a modelled delay for
- * each one.
+ * The trips a request made, as a Server-Timing header: `pass` (the recordings pass let it through), `session` (the
+ * session looked up in D1), `edge` (Cloudflare's cache at this location had the file) and `r2` (the bucket), with their
+ * time. D1 and R2 are far from a phone in Brazil (decision 0073), so these name where a file's wait goes. Browsers show
+ * them in the developer tools, and npm run test:network adds a modelled delay for each trip (decision 0250).
  */
 class Trips {
   private readonly entries: string[] = [];
+
+  note(name: string): void {
+    this.entries.push(name);
+  }
 
   async time<T>(name: string, trip: Promise<T>): Promise<T> {
     const started = Date.now();
@@ -79,38 +84,90 @@ class Trips {
   }
 }
 
-export async function serveObject(request: Request, env: Env, path: string): Promise<Response> {
+/**
+ * Cloudflare's cache at the location that took the request (decision 0250). It keeps nothing on workers.dev, and
+ * there is none outside Cloudflare (unit tests). Every file is named by its digest and never changes, so a copy there
+ * is always right, and only this Worker reads it, after its own checks.
+ */
+function edgeCache(): Cache | null {
+  return (globalThis as { caches?: { default?: Cache } }).caches?.default ?? null;
+}
+
+/**
+ * Recordings are kept by the service worker, which verifies each one. A copy in the browser's HTTP cache as well
+ * would hold the whole library twice on the phone, so recordings are never stored there (decision 0250). Everything
+ * else is public and immutable: the page fetches the code first and the service worker then keeps it without
+ * downloading it again (decision 0073).
+ */
+const phoneCaching = (gated: boolean) => (gated ? 'private, no-store' : 'public, max-age=31536000, immutable');
+
+export async function serveObject(request: Request, env: Env, path: string, ctx?: ExecutionContext): Promise<Response> {
   if (request.method !== 'GET' && request.method !== 'HEAD') return fail(405, 'METHOD_NOT_ALLOWED');
   if (path.includes('..') || path.includes('//') || new URL(request.url).search) return fail(404, 'NOT_FOUND');
   const gated = GATED.some((p) => path.startsWith(p));
   const trips = new Trips();
-  if (gated && !(await trips.time('session', getUser(request, env))))
-    return fail(401, 'SIGNED_OUT', 'Sign in to continue.');
+  let newPass: string | null = null;
+  if (gated) {
+    const now = Date.now();
+    if (await hasAudioPass(request, env, now)) trips.note('pass');
+    else if (await trips.time('session', getUser(request, env))) newPass = await audioPassCookie(env, now);
+    else return fail(401, 'SIGNED_OUT', 'Sign in to continue.');
+  }
+  const response = await objectResponse(request, env, path, gated, trips, ctx);
+  response.headers.set('Server-Timing', trips.header());
+  if (newPass) response.headers.append('Set-Cookie', newPass);
+  return response;
+}
 
+async function objectResponse(
+  request: Request,
+  env: Env,
+  path: string,
+  gated: boolean,
+  trips: Trips,
+  ctx?: ExecutionContext
+): Promise<Response> {
   const key = path.slice(1);
   const ranged = path.startsWith('/audio/') && request.headers.has('Range');
+  const whole = request.method === 'GET' && !ranged;
+  const headersFor = (etag: string) =>
+    new Headers({
+      'Content-Type': contentTypeFor(path),
+      'Cache-Control': phoneCaching(gated),
+      ETag: etag,
+      'Accept-Ranges': path.startsWith('/audio/') ? 'bytes' : 'none',
+      'X-Content-Type-Options': 'nosniff'
+    });
+
+  const edge = whole ? edgeCache() : null;
+  const edgeKey = new URL(path, request.url).toString();
+  const kept = await edge?.match(edgeKey);
+  if (kept) {
+    trips.note('edge');
+    const headers = headersFor(kept.headers.get('ETag') ?? '');
+    if (notModified(request, headers.get('ETag')!)) {
+      await kept.body?.cancel();
+      return new Response(null, { status: 304, headers });
+    }
+    const length = kept.headers.get('Content-Length');
+    if (length) headers.set('Content-Length', length);
+    return new Response(kept.body, { status: 200, headers });
+  }
+
   // A whole file needs one R2 call, because the bytes come with their metadata. Each R2 call is a trip from the
   // Cloudflare location near the phone to the bucket, so a second one would add its time to every file (decision
   // 0073). A HEAD request and a byte range need the size first.
   const object: R2Object | R2ObjectBody | null = await trips.time(
     'r2',
-    request.method === 'GET' && !ranged ? env.OBJECTS.get(key) : env.OBJECTS.head(key)
+    whole ? env.OBJECTS.get(key) : env.OBJECTS.head(key)
   );
   if (!object) {
     // Short negative caching only, so a newly uploaded object is never hidden by a cached 404.
     return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
   }
-  const body = 'body' in object ? (object as R2ObjectBody).body : null;
-  const sha = object.customMetadata?.sha256 ?? object.etag;
-  const etag = `"${sha}"`;
-  const headers = new Headers({
-    'Content-Type': contentTypeFor(path),
-    'Cache-Control': `${gated ? 'private' : 'public'}, max-age=31536000, immutable`,
-    ETag: etag,
-    'Accept-Ranges': path.startsWith('/audio/') ? 'bytes' : 'none',
-    'X-Content-Type-Options': 'nosniff',
-    'Server-Timing': trips.header()
-  });
+  let body = 'body' in object ? (object as R2ObjectBody).body : null;
+  const etag = `"${object.customMetadata?.sha256 ?? object.etag}"`;
+  const headers = headersFor(etag);
   if (notModified(request, etag)) {
     await body?.cancel();
     return new Response(null, { status: 304, headers });
@@ -128,11 +185,23 @@ export async function serveObject(request: Request, env: Env, path: string): Pro
   if (range) {
     const part = await trips.time('r2', env.OBJECTS.get(key, { range }));
     if (!part) return fail(404, 'NOT_FOUND');
-    headers.set('Server-Timing', trips.header());
     headers.set('Content-Range', `bytes ${range.offset}-${range.offset + range.length - 1}/${object.size}`);
     headers.set('Content-Length', String(range.length));
     return new Response(part.body, { status: 206, headers });
   }
   headers.set('Content-Length', String(object.size));
+  if (edge && ctx && body) {
+    // The next phone at this location gets the file from here, without the trip to R2. The copy carries no cookie
+    // and is public to the cache only: every request still passes this Worker's checks first.
+    const [toPhone, toEdge] = body.tee();
+    body = toPhone;
+    const copy = new Headers({
+      'Content-Type': headers.get('Content-Type')!,
+      'Content-Length': String(object.size),
+      ETag: etag,
+      'Cache-Control': 'public, max-age=31536000, immutable'
+    });
+    ctx.waitUntil(edge.put(edgeKey, new Response(toEdge, { headers: copy })).catch(() => undefined));
+  }
   return new Response(body, { status: 200, headers });
 }
