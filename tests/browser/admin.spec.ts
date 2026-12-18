@@ -808,6 +808,34 @@ test(
 );
 
 test(
+  'Copy ID stays in view while an unusually long catalog word wraps at full size (R266)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/admin/#catalog');
+    await page.reload();
+    await page.locator('.cards .entry').first().press('Enter');
+    const dialog = page.getByRole('dialog');
+    await dialog.locator('.meaning').evaluate(async (paragraph) => {
+      document.documentElement.style.setProperty('--text-unit', '2px');
+      // A compound too long even at the minimum size wraps at its original size.
+      paragraph.textContent = 'state‑of‑the‑art‑long‑term‑decision‑making‑process‑improvements';
+      await document.fonts.ready;
+      for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+    });
+    const gap = await dialog.evaluate((el) => {
+      // A browser may repair the jump on its own. The panel must also work without that help.
+      el.style.setProperty('overflow-anchor', 'none');
+      el.scrollTop = el.scrollHeight;
+      document.fonts.dispatchEvent(new Event('loadingdone'));
+      return el.scrollHeight - el.clientHeight - el.scrollTop;
+    });
+    expect(gap).toBeLessThanOrEqual(1);
+    await expect(dialog.getByRole('button', { name: 'Copy ID' })).toBeInViewport({ ratio: 1 });
+  }
+);
+
+test(
   'on a short desktop the sidebar can scroll to Sign out without moving the page (R243)',
   { tag: '@regression' },
   async ({ admin: { page } }) => {
