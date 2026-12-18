@@ -330,8 +330,9 @@ test.describe('offline downloads', () => {
   }) => {
     await offlineReady(page);
     await page.goto(network.origin + '/settings/downloads');
-    // Lets three recordings through, then refuses every recording for ten seconds: longer than one file's own retries
-    // (decision 0250), so the round ends with files missing while the phone still says it is online.
+    // Lets one recording through, then refuses every recording for ten seconds: longer than one file's own retries
+    // (decision 0250), so the round ends with files missing while the phone still says it is online. The test library
+    // leaves only a few recordings to Download library once Smart download has run.
     const arrived: string[] = [];
     const after: string[] = [];
     let refused = 0;
@@ -342,7 +343,7 @@ test.describe('offline downloads', () => {
         after.push(path);
         return 0;
       }
-      if (arrived.length < 3) {
+      if (arrived.length < 1) {
         arrived.push(path);
         return 0;
       }
