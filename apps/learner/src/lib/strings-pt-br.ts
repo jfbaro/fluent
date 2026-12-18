@@ -447,7 +447,7 @@ const dictionary: Dictionary = {
   never: 'Nunca',
   accountProgress: 'Salvar progresso na nuvem',
   accountProgressBody:
-    'Seu progresso, suas expressões e suas notas ficam neste celular. Salve uma cópia na conta para continuar em outro celular. Só você lê suas notas.',
+    'Seu progresso, os cartões que você cria e suas notas ficam neste celular. Salve uma cópia na sua conta para continuar em outro celular. Só você pode ler suas notas.',
   saveAutomatically: 'Salvar automaticamente',
   saveAutomaticallyNote: 'Com essa opção desligada, as alterações ficam neste celular até você tocar em Salvar agora.',
   lastSaved: 'Última atualização da conta',

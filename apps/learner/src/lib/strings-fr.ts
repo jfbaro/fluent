@@ -459,7 +459,7 @@ const dictionary: Dictionary = {
   never: 'Jamais',
   accountProgress: 'Enregistrer la progression dans le cloud',
   accountProgressBody:
-    'Ce téléphone conserve vos progrès, vos expressions et vos notes privées. Enregistrez une copie dans votre compte pour continuer sur un autre téléphone. Vous seul pouvez lire vos notes.',
+    'Ce téléphone garde vos progrès, les cartes que vous créez et vos notes privées. Enregistrez une copie dans votre compte pour reprendre sur un autre téléphone. Vous êtes la seule personne à pouvoir lire vos notes.',
   saveAutomatically: 'Enregistrer automatiquement',
   saveAutomaticallyNote:
     'Si vous désactivez cette option, les modifications restent sur ce téléphone jusqu’à ce que vous touchiez Enregistrer maintenant.',
