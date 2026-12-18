@@ -138,8 +138,8 @@
         </div>
       </div>
       <hr class="divider" />
-      <h2 class="group-title section">{t('accountProgress')}</h2>
-      <p class="body">{t('accountProgressBody')}</p>
+      <h2 class="group-title">{t('accountProgress')}</h2>
+      <p class="body prose">{t('accountProgressBody')}</p>
       <ul class="rows">
         <ToggleRow
           label={t('saveAutomatically')}
@@ -149,10 +149,11 @@
         />
       </ul>
       <div class="row when saved">
-        <Icon name="clock" size={26} />
         <span class="pair">
           <span class="grow">{t('lastSaved')}</span>
-          <span class="value">{syncStatus.lastSyncedAt ? formatMoment(syncStatus.lastSyncedAt) : t('never')}</span>
+          <span class="value caption">
+            {syncStatus.lastSyncedAt ? formatMoment(syncStatus.lastSyncedAt) : t('never')}
+          </span>
         </span>
       </div>
       {#if message}
@@ -171,13 +172,12 @@
       >
         <Icon name="cloud-up" size={26} /><ButtonLabel text={syncStatus.running ? t('savingNow') : t('saveNow')} />
       </button>
-      <h2 class="group-title section">{t('studyBackup')}</h2>
-      <p class="body">{t('backupBody')}</p>
+      <h2 class="group-title">{t('studyBackup')}</h2>
+      <p class="body prose">{t('backupBody')}</p>
       <div class="row when last">
-        <Icon name="clock" size={26} />
         <span class="pair">
           <span class="grow">{t('lastBackup')}</span>
-          <span class="value">{lastBackup ? formatDate(lastBackup) : t('never')}</span>
+          <span class="value caption">{lastBackup ? formatDate(lastBackup) : t('never')}</span>
         </span>
       </div>
       <button class="btn-secondary" disabled={saving} aria-busy={saving} onclick={save}>
@@ -190,7 +190,7 @@
         />
       </button>
       <input bind:this={fileInput} type="file" accept="application/json,.json" hidden onchange={pickFile} />
-      <h2 class="group-title section">{t('usageStatistics')}</h2>
+      <h2 class="group-title">{t('usageStatistics')}</h2>
       <ul class="rows">
         <ToggleRow
           label={t('shareUsage')}
@@ -236,8 +236,11 @@
   .who {
     display: flex;
     align-items: center;
-    gap: 18px;
-    padding-bottom: 26px;
+    gap: 12px;
+    padding-bottom: 20px;
+  }
+  .divider {
+    flex: none;
   }
   .avatar {
     display: grid;
@@ -247,38 +250,28 @@
     flex: 1;
     min-width: 0;
   }
-  .who-text .caption {
-    margin: 0;
-    font-size: var(--fs-subhead);
-  }
   .email {
     margin: 2px 0 0;
-    font-size: var(--fs-list-title);
-    font-weight: 500;
-  }
-  .section {
-    margin: 30px 0 10px;
+    font-size: var(--fs-row);
+    font-weight: 550;
   }
   .body {
-    margin: 0 0 26px;
-    font-size: var(--fs-row);
-    line-height: 1.42;
-    color: var(--ink-2);
+    margin-bottom: 16px;
   }
   /* A row without its rule; the date moves under its label when both do not fit on one line */
   .when {
     flex: none;
-    gap: 14px;
+    font-size: var(--fs-subhead);
     min-height: 0;
-    margin-bottom: 26px;
+    margin-bottom: 18px;
     padding: 0;
     border-bottom: 0;
   }
   .saved {
-    margin-top: 18px;
+    margin-top: 16px;
   }
   .problem {
-    margin: -12px 0 22px;
+    margin: 0 0 18px;
   }
   .sign-in {
     display: block;

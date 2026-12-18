@@ -52,7 +52,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0037](0037-what-fluent-does-not-do.md) | Exclude social features, streaks, advertising and runtime AI | Device-only restriction superseded by 0114 |
 | [0038](0038-backup-file-not-sync.md) | Keep file backups and 180-day sessions | No-sync rule superseded by 0114. Sessions amended by 0106 and 0235 |
 | [0039](0039-immutable-releases.md) | Releases are immutable and switch at launch, with automatic rollback | Accepted, amended by 0055 and 0063 |
-| [0040](0040-engineering-commandments.md) | Engineering commandments: one short list of rules every change follows, for people and every agent | Accepted, amended by 0052, 0059 and 0156 |
+| [0040](0040-engineering-commandments.md) | Engineering commandments: one short list of rules every change follows, for people and every agent | Accepted, amended by 0052, 0059, 0156 and 0271 |
 | [0041](0041-trunk-based-development.md) | Trunk-based development: small branches that live for hours and merge when green; unfinished work behind a flag | Amended by 0054, 0061 and 0178 |
 | [0042](0042-common-idioms-are-covered.md) | The catalog covers the common English idioms; a test keeps the audit list covered | Accepted, amended by 0085 |
 | [0043](0043-scale-measure-before-changing.md) | Scale: measure now, change when a trigger is reached; the numbers live in `operations/scale.md` | Amended by 0234 and 0237. Local load test in 0244 |
@@ -262,3 +262,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0262](0262-codes-leave-at-once.md) | Send a code at once, proven on Cloudflare's runtime | Accepted |
 | [0264](0264-code-field-paste-menu.md) | Keep the code field painted so iPhone can show Paste | Accepted |
 | [0270](0270-one-question-sheet.md) | Ask every question in one sheet | Accepted |
+| [0271](0271-reading-column.md) | One reading column for explanations | Accepted |

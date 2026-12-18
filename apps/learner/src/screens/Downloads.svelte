@@ -44,16 +44,13 @@
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div class="scroll" role="region" aria-label={t('offlineDownloads')} tabindex={complete ? 0 : undefined}>
       <div class="smart">
-        <span class="dl"><Icon name="download" size={30} /></span>
-        <div class="smart-head">
-          <h2 class="smart-title">{t('smartDownload')}</h2>
-          <span class="on">{t('on')}</span>
-        </div>
+        <h2 class="group-title smart-title">{t('smartDownload')}</h2>
+        <span class="on">{t('on')}</span>
       </div>
-      <p class="body">{t('smartBody')}</p>
+      <p class="body caption">{t('smartBody')}</p>
       <hr class="divider sep" />
       <h2 class="group-title section">{t('fullLibrary')}</h2>
-      <p class="body">{t('fullBody')}</p>
+      <p class="body caption">{t('fullBody')}</p>
       <p class="numeral pct" aria-live="polite" use:fitText={{ min: 0.45, text: String(pct) }}>{pct}%</p>
       <ProgressBar percent={pct} label={t('fullLibrary')} />
       <div class="sizes">
@@ -74,10 +71,10 @@
                 : t('downloadLibrary')}
           />
         </button>
-        {#if s.bulkRetryAt}<p class="caption hint">{t('libraryResumes', { time: formatMoment(s.bulkRetryAt) })}</p>
-        {:else if s.bulk === 'waiting-wifi'}<p class="caption hint">{t('waitingWifi')}</p>
-        {:else if s.bulk === 'offline'}<p class="caption hint">{t('offlinePaused')}</p>
-        {:else}<p class="caption hint">{t('keepOpen')}</p>{/if}
+        {#if s.bulkRetryAt}<p class="caption">{t('libraryResumes', { time: formatMoment(s.bulkRetryAt) })}</p>
+        {:else if s.bulk === 'waiting-wifi'}<p class="caption">{t('waitingWifi')}</p>
+        {:else if s.bulk === 'offline'}<p class="caption">{t('offlinePaused')}</p>
+        {:else}<p class="caption">{t('keepOpen')}</p>{/if}
         <ul class="rows mobile">
           <ToggleRow
             label={t('mobileData')}
@@ -100,49 +97,24 @@
   }
   .smart {
     display: flex;
-    align-items: flex-start;
-    gap: 16px;
-  }
-  /* The icon sits in the middle of the title's first line, however many lines a translation takes */
-  .dl {
-    flex: none;
-    display: grid;
-    place-items: center;
-    height: calc(var(--fs-list-title) * 1.2);
-    color: var(--accent);
-  }
-  /* "On" stays beside the title while both fit, and moves under it when they do not (Téléchargement intelligent) */
-  .smart-head {
-    flex: 1;
-    min-width: 0;
-    display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    column-gap: 12px;
+    gap: 4px 12px;
   }
-  .smart-title {
+  .smart .smart-title {
     margin: 0;
-    font-size: var(--fs-list-title);
-    font-weight: 700;
-    letter-spacing: var(--track-list);
-    line-height: 1.2;
   }
   .on {
-    font-size: var(--fs-row);
-    color: var(--ink-2);
-  }
-  .body {
-    margin: 12px 0 0;
-    font-size: var(--fs-row);
-    line-height: 1.42;
+    font-size: var(--fs-subhead);
+    font-weight: 600;
     color: var(--ink-2);
   }
   .sep {
-    margin: 30px 0 34px;
+    margin: var(--section-gap) 0;
   }
   .section {
-    margin: 0;
+    margin-top: 0;
   }
   .pct {
     margin: 30px 0 14px;
@@ -157,11 +129,6 @@
     margin: 14px 0 34px;
     font-size: var(--fs-callout);
     color: var(--ink-2);
-  }
-  .hint {
-    text-align: center;
-    margin: 18px 0 0;
-    font-size: var(--fs-subhead);
   }
   .state {
     display: flex;

@@ -243,7 +243,7 @@
       </li>
     {/each}
   </ol>
-  {#if shownTo < count}<p class="caption more">{t('listenMoreAfter', { n: formatNumber(count - shownTo) })}</p>{/if}
+  {#if shownTo < count}<p class="caption">{t('listenMoreAfter', { n: formatNumber(count - shownTo) })}</p>{/if}
 </Sheet>
 
 <style>
@@ -426,10 +426,6 @@
   }
   .queue .played :global(svg) {
     color: var(--ink-3);
-  }
-  .more {
-    margin: 14px 0 0;
-    text-align: center;
   }
   /* Shuffle is on: the icon takes the accent, on a soft disc, as music players show it */
   .shuffle[aria-pressed='true'] {

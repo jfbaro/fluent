@@ -47,6 +47,14 @@ test(
 
     // 7 days (the default period)
     await expect(page.getByRole('radio', { name: '7 days' })).toHaveAttribute('aria-checked', 'true');
+    const detail = page.locator('.metric.level .m-sub');
+    await expect(detail).toBeVisible();
+    const remaining = await detail.evaluate((el) => el.parentElement!.clientWidth - el.getBoundingClientRect().width);
+    expect(Math.abs(remaining)).toBeLessThan(1);
+    await expect(page.locator('.range')).toHaveCSS(
+      'font-size',
+      await detail.evaluate((el) => getComputedStyle(el).fontSize)
+    );
     const reviewsChart = page.locator('.chart').first();
     await expect(reviewsChart.locator('.axis-tick')).toHaveCount(7);
     await expect(metric(page, 'Recall retention')).toContainText('90%');

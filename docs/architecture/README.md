@@ -67,6 +67,24 @@ flowchart LR
   Uniform -->|Stacked| Fill[Selected button shows its own background] --> Both
 ```
 
+## AS-IS learner typography (0271)
+
+```mermaid
+flowchart LR
+  Tokens[Shared sizes and spacing] --> Base[Learner type roles in base.css]
+  Base --> Section[Section heading and paragraph]
+  Base --> Question[ConfirmSheet uses the same heading and note]
+  Base --> Row[ToggleRow with label and switch]
+  Row --> Note[Full width note linked to the switch]
+  Section --> Column[One column set by the container]
+  Question --> Column
+  Note --> Column
+  Column --> Fit[Shared text fitting]
+```
+
+The unit check reads learner components, including screens loaded on demand.
+R280 to R283 measure the result in both browsers.
+
 ## AS-IS moving to the new address (0225)
 
 ```mermaid

@@ -63,8 +63,8 @@
 
 <Sheet {open} {onclose} label={title}>
   <div class="confirm">
-    <h2 class="title">{title}</h2>
-    {#if body}<p class="body">{body}</p>{/if}
+    <h2 class="group-title title">{title}</h2>
+    {#if body}<p class="caption body">{body}</p>{/if}
     {#if children}<div class="extra">{@render children()}</div>{/if}
     <div class="answers">
       {#each answers as answer (answer.look)}
@@ -80,22 +80,6 @@
   .confirm {
     display: flex;
     flex-direction: column;
-  }
-  /* A question, not a state: the section-heading size, balanced so a long expression name wraps evenly */
-  .title {
-    margin: 0 0 10px;
-    font-size: var(--fs-heading);
-    font-weight: 800;
-    letter-spacing: var(--track-heading);
-    line-height: 1.15;
-    text-wrap: balance;
-  }
-  .body {
-    margin: 0;
-    font-size: var(--fs-callout);
-    line-height: 1.4;
-    color: var(--ink-2);
-    text-wrap: pretty;
   }
   .extra {
     margin-top: 14px;

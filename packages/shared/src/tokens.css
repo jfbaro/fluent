@@ -40,7 +40,6 @@
   --track: #d6d9e3;
   --scrim: rgba(20, 22, 34, 0.32);
   --sheet-shadow: 0 -1px 0 rgba(20, 22, 34, 0.04);
-  --key: #ffffff;
   --danger: #c2334d;
   /* Text on a --danger fill (the admin's red button), 4.5:1 or more in its theme */
   --danger-ink: #ffffff;
@@ -81,7 +80,6 @@
   --track: #3a3b42;
   --scrim: rgba(0, 0, 0, 0.55);
   --sheet-shadow: 0 -1px 0 rgba(255, 255, 255, 0.04);
-  --key: #4a4b52;
   --danger: #ff7a8f;
   --danger-ink: #10131f;
   --chart-bar: #7f8ff0;
@@ -115,7 +113,6 @@
     --track: #3a3b42;
     --scrim: rgba(0, 0, 0, 0.55);
     --sheet-shadow: 0 -1px 0 rgba(255, 255, 255, 0.04);
-    --key: #4a4b52;
     --danger: #ff7a8f;
     --danger-ink: #10131f;
     --chart-bar: #7f8ff0;
@@ -173,8 +170,8 @@
   --fs-title: calc(34 * var(--text-unit, 1px)); /* sheet and state titles */
   --code-height: 48px; /* minimum tap area across all six digits */
   --code-digit-max: 14vw; /* tabular digits fit even at double text size on a 320 pt phone */
-  --fs-heading: calc(28 * var(--text-unit, 1px)); /* section headings */
-  --fs-list-title: calc(24 * var(--text-unit, 1px)); /* expression names in lists */
+  --fs-heading: calc(28 * var(--text-unit, 1px)); /* brand, large initials and form text */
+  --fs-list-title: calc(24 * var(--text-unit, 1px)); /* section headings and expression names in lists */
   --fs-bar: calc(23 * var(--text-unit, 1px)); /* top bar title */
   --fs-button: calc(22 * var(--text-unit, 1px)); /* filled buttons and sheet actions */
   --fs-nav: calc(21 * var(--text-unit, 1px)); /* text buttons in the top bar */
@@ -185,6 +182,9 @@
   --fs-footnote: calc(15 * var(--text-unit, 1px)); /* captions, labels, notes */
   --fs-caption: calc(14 * var(--text-unit, 1px)); /* the smallest text: keyboard hints, the support line */
   --fs-tab: calc(11 * var(--text-unit, 1px)); /* the names under the tab icons, as on iPhone and Android (0084) */
+
+  --section-gap: 28px;
+  --text-gap: 10px;
 
   --track-numeral: -0.04em; /* the large figures on Progress and Downloads */
   --track-display: -0.036em;

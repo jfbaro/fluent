@@ -35,7 +35,7 @@
 
 <section class="suggestion">
   <p class="title">{t(suggestion.why === 'doingWell' ? 'suggestMoreTitle' : 'suggestFewerTitle')}</p>
-  <p class="body">{body}</p>
+  <p class="caption body">{body}</p>
   <button class="btn-primary" onclick={onaccept}>{t('suggestTry', { n: suggestion.newPerDay })}</button>
   <button class="btn-text later" onclick={ondismiss}>{t('notNow')}</button>
 </section>
@@ -55,9 +55,6 @@
   }
   .body {
     margin: 6px 0 16px;
-    font-size: var(--fs-subhead);
-    line-height: 1.4;
-    color: var(--ink-2);
   }
   .later {
     display: block;

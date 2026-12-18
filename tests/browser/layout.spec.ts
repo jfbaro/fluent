@@ -1448,3 +1448,107 @@ test(
     }
   }
 );
+
+test(
+  'a switch lines up with its label and the explanation has the full column (R281)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.goto('/settings/account');
+    const toggle = page.getByRole('switch').first();
+    await toggle.waitFor();
+    for (const [width, zoom] of [
+      [390, 1],
+      [320, 1],
+      [320, 2],
+      [440, 1]
+    ] as const) {
+      await page.setViewportSize({ width, height: 760 });
+      await page.evaluate((z) => (document.documentElement.style.fontSize = z * 16 + 'px'), zoom);
+      await settled(page);
+      const rows = await page.locator('.row:has([role=switch])').evaluateAll((els) =>
+        els.map((el) => {
+          const label = el.querySelector('.grow')!.getBoundingClientRect();
+          const note = el.querySelector('.caption')!;
+          const hint = note.getBoundingClientRect();
+          const button = el.querySelector('[role=switch]')!.getBoundingClientRect();
+          const row = el.getBoundingClientRect();
+          return {
+            gap: hint.top - Math.max(label.bottom, button.bottom),
+            offset: hint.left - row.left,
+            lost: row.right - hint.right,
+            center: Math.abs((label.top + label.bottom - button.top - button.bottom) / 2),
+            size: parseFloat(getComputedStyle(note).fontSize)
+          };
+        })
+      );
+      expect(rows).toHaveLength(2);
+      for (const row of rows) {
+        expect(Math.abs(row.lost)).toBeLessThan(1);
+        expect(Math.abs(row.offset)).toBeLessThan(1);
+        expect(row.gap).toBeGreaterThanOrEqual(4);
+        if (zoom === 1 && width >= 390) expect(row.center).toBeLessThan(1);
+        expect(row.size).toBeGreaterThanOrEqual(16 * zoom);
+      }
+    }
+    await expect(toggle).toHaveAccessibleDescription(en.saveAutomaticallyNote);
+    await page.goto('/library/new');
+    const privacy = page.getByRole('switch', { name: en.keepPrivate });
+    await expect(privacy).toHaveAccessibleDescription(en.sharedWithEditor);
+    await privacy.click();
+    await expect(privacy).toHaveAccessibleDescription(en.savedOnDevice);
+  }
+);
+
+test(
+  'section titles, guidance and controls use the same column and type across screens (R282)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    const sizes = new Set<string>();
+    for (const path of ['appearance', 'downloads', 'listen', 'swipe-guide', 'account', 'study']) {
+      await page.goto('/settings/' + path);
+      await page.locator('.scroll h2').first().waitFor();
+      await settled(page);
+      const styles = await page.locator('.scroll h2, .scroll > p.caption, .scroll > p.body').evaluateAll((nodes) =>
+        nodes.map((el) => {
+          const parent = el.closest('.scroll')!;
+          const start = parent.getBoundingClientRect().left + parseFloat(getComputedStyle(parent).paddingLeft);
+          const s = getComputedStyle(el);
+          return {
+            name: el.textContent,
+            offset: el.getBoundingClientRect().left - start,
+            heading: el.matches('h2'),
+            font: s.fontSize + ' ' + s.fontWeight + ' ' + s.letterSpacing,
+            leading: parseFloat(s.lineHeight) / parseFloat(s.fontSize)
+          };
+        })
+      );
+      for (const item of styles) {
+        expect.soft(Math.abs(item.offset), path + ' ' + item.name).toBeLessThan(1);
+        if (item.heading) sizes.add(item.font);
+        else expect.soft(item.leading, path + ' ' + item.name).toBeGreaterThanOrEqual(1.43);
+      }
+    }
+    expect([...sizes]).toHaveLength(1);
+  }
+);
+
+test(
+  'suggestions leave a clear gap below the focused expression field (R283)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/library/new');
+    const term = page.locator('#term');
+    await term.fill('circle back');
+    const heading = page.getByText(en.alreadyInFluent);
+    await expect(heading).toBeVisible();
+    for (const size of ['100%', '200%']) {
+      await page.evaluate((s) => (document.documentElement.style.fontSize = s), size);
+      await settled(page);
+      await expect(term).toBeFocused();
+      const bottom = await term.evaluate((el) => el.getBoundingClientRect().bottom);
+      const top = await heading.evaluate((el) => el.getBoundingClientRect().top);
+      expect(top - bottom).toBeGreaterThanOrEqual(8);
+    }
+  }
+);
