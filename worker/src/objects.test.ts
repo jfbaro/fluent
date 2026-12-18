@@ -158,3 +158,17 @@ it('keeps the device pass short and checks it before sharing a whole clip', asyn
     vi.unstubAllGlobals();
   }
 });
+
+it('plays an authorised clip when the runtime has no Cache API (R256)', async () => {
+  const { env, calls } = r2();
+  const path = '/audio/example.mp3';
+  vi.stubGlobal('caches', undefined);
+  try {
+    const response = await serveObject(request(path), env, path, { waitUntil: () => {} });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Cache-Control')).toContain('private');
+    expect(calls).toEqual(['get']);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

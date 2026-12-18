@@ -75,7 +75,13 @@ export async function serveObject(
       return fail(401, 'SIGNED_OUT', 'Sign in to continue.');
     if (request.headers.get('X-Fluent-Download') === 'library' && (await bulkPaused(env)))
       return fail(503, 'LIBRARY_PAUSED', 'Library download paused.', 3600);
-    if (ctx && request.method === 'GET' && !request.headers.has('Range') && !request.headers.has('If-None-Match')) {
+    if (
+      ctx &&
+      typeof caches !== 'undefined' &&
+      request.method === 'GET' &&
+      !request.headers.has('Range') &&
+      !request.headers.has('If-None-Match')
+    ) {
       const cache = await caches.open('fluent-audio-v1').catch(() => null);
       if (cache) {
         // The key contains no cookies. Only the internal copy is shareable, never the HTTP response.

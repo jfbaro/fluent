@@ -13,3 +13,6 @@ Check access before looking in a separate edge cache. Keep whole clips
 there without cookies. A hit avoids R2. Keep ranges, HEAD and failures
 on the existing path. A miss costs a local lookup. Measure that cost and
 the saved account trips in staging. No extra phone request or launch work.
+
+The cache is optional. When the runtime lacks the Cache API, read R2
+after the same check. The local cost check exercises this path (R256).
