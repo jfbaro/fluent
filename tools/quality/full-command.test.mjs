@@ -2,10 +2,14 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
 const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
-it('calls each reusable workflow with a valid relative path (R224)', () => {
+it('calls each local workflow with the self-repository prefix (R224)', () => {
   const calls = workflow.split('\n').filter((line) => line.includes('uses:') && line.includes('.github/workflows/'));
   expect(calls.length).toBeGreaterThanOrEqual(4);
-  for (const line of calls) expect(line.trim()).toMatch(/^uses: \.\/\.github\/workflows\/[\w-]+\.yml$/);
+  for (const line of calls) {
+    const path = /^uses: \$\/(\.github\/workflows\/[\w-]+\.yml)$/.exec(line.trim());
+    expect(path, line).not.toBeNull();
+    expect(readFileSync(path[1], 'utf8')).toContain('workflow_call:');
+  }
 });
 
 import { full } from './run-full.mjs';

@@ -116,7 +116,7 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R221 | With the extra Safari help closed, the bottom of the installation arrow fell below the screen. | this PR | `tests/browser/layout.spec.ts` › the Safari steps, whole words, Got it and the arrow fit in every language (R221) |
 | R222 | The screen renderer waited for a generic question after Hide started naming the card. | this PR | `tests/browser/study.spec.ts` › Hide card asks first on either face (R222) |
 | R223 | The screen renderer could match both Pause and Pause and go back. | this PR | `tests/browser/listen.spec.ts` › Previous, Next, the list sheet and Pause move between expressions (R223) |
-| R224 | Local reusable workflow paths had an invalid prefix, so the workflow failed validation. | this PR | `tools/quality/full-command.test.mjs` › calls each reusable workflow with a valid relative path (R224) |
+| R224 | The workflow scan rejected calls without the self-repository prefix. | this PR | `tools/quality/full-command.test.mjs` › calls each local workflow with the self-repository prefix (R224) |
 | R62 | With 130% text in Portuguese, Settings › Swipe guide broke “Deslizar” inside the word: the rating beside it kept its width and squeezed the side’s name | this PR | `tests/browser/layout.spec.ts` › with 130% text in Portuguese the swipe guide puts the rating under the side instead of breaking “Deslizar” |
 | R63 | The frame benchmark pressed twice in one stroke and moved outside the phone | #48, #56 | `tools/quality/study-drag.test.mjs` |
 | R64 | A sign-in already under way could reopen a blocked account | S03 | `tools/quality/session-block.test.mjs` |
