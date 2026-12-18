@@ -170,8 +170,8 @@ class Phone {
    * may land in between), saved after the card's latest rating
    */
   async rate(card, grade, stale) {
-    // A personal expression can be studied only on a phone that has it
-    if (card.startsWith('u-') && !(await this.db.get('personal', card))) return false;
+    // A personal expression can be studied only on a phone that has it, or had it when its card was read
+    if (!stale && card.startsWith('u-') && !(await this.db.get('personal', card))) return false;
     const before = stale ?? (await this.db.get('cards', card));
     if (before?.hidden) return false;
     const now = this.now();
@@ -487,6 +487,33 @@ describe('progress sync between phones', () => {
     expect(views.personal).toEqual([]);
     expect(views.cards.some((c) => JSON.parse(c).id === 'u-1')).toBe(false);
     expect(views.reviews.filter((r) => r.startsWith('u-1@'))).toHaveLength(2);
+  });
+
+  it('a personal expression deleted on another phone while its card is on screen gets no card back (R272)', async () => {
+    const world = new World();
+    const a = await Phone.open(world, 'a');
+    const b = await Phone.open(world, 'b');
+    await a.savePersonal('u-1', {});
+    await a.rate('u-1', 3);
+    await a.settle();
+    await b.settle();
+    world.time += MINUTE;
+    await b.deletePersonal('u-1');
+    await b.settle();
+    // a shows the card. While the learner thinks, a merges the deletion; then the learner rates and takes it back.
+    const shown = await a.db.get('cards', 'u-1');
+    await a.settle();
+    world.time += MINUTE;
+    expect(await a.rate('u-1', 4, shown)).toBe(true);
+    expect(await a.db.get('cards', 'u-1')).toBeUndefined();
+    const { views } = await expectConverged(world, [a, b]);
+    expect(views.reviews.filter((r) => r.startsWith('u-1@'))).toHaveLength(2);
+    // Undo and Hide on the card still on screen leave no card either
+    world.time += MINUTE;
+    expect(await a.undo()).toBe(true);
+    await a.setHidden('u-1', true);
+    expect(await a.db.get('cards', 'u-1')).toBeUndefined();
+    await expectConverged(world, [a, b]);
   });
 
   it('a server that lost batches gets everything again, and nothing is doubled on a phone', async () => {

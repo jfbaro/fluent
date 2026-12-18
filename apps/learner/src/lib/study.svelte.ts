@@ -542,7 +542,8 @@ class Study {
       if (this.face === 'question') usage.count('rate.front');
       if (this.early) usage.count('rate.early');
       else if (before?.memory?.state === 2) usage.recalled(grade === 1);
-      this.states.set(id, saved.card);
+      if (saved.card) this.states.set(id, saved.card);
+      else this.states.delete(id);
       this.rated.push(id);
       this.grades.push(grade);
       this.push({

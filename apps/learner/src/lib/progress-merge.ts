@@ -50,10 +50,12 @@ import {
   later,
   latestRating,
   personalChange,
+  readDeleted,
   settingAt,
   settingChange,
   snapshotChange,
   toWire,
+  wasDeleted,
   type SettingTimes
 } from './progress-log.ts';
 
@@ -442,7 +444,7 @@ async function withCards(
     ratings: stores.reviews.index('cardId').getAll(id),
     shownAt: stores.meta.get(SHOWN_AT + id),
     undone: stores.meta.getAllKeys(prefix(`${UNDONE}${id}@`)),
-    deleted: id.startsWith('u-') ? stores.meta.get(DELETED + id) : null
+    deleted: readDeleted(stores.meta, id)
   }));
   // Requests answer in the order they were made: when this one is in, every read above is too
   const last = stores.meta.count(STATE_KEY);
@@ -523,7 +525,7 @@ async function mergeCards(
           hiddenAt = hidden ? inc.hide.at : undefined;
         }
       }
-      if (read.deleted && read.deleted.result !== undefined) {
+      if (wasDeleted(read.deleted)) {
         if (state) {
           cards.delete(read.id);
           changed.push(read.id);
@@ -782,7 +784,7 @@ async function fillAfter(db: UserDb, ids: readonly string[], now: number, onChun
         reviews.put(r);
       }
       const last = ratings.at(-1);
-      if (!last?.after || sameMemory(last.after, state?.memory) || read.deleted?.result !== undefined) return;
+      if (!last?.after || sameMemory(last.after, state?.memory) || wasDeleted(read.deleted)) return;
       const hidden = state?.hidden ?? false;
       cards.put({
         id: read.id,
