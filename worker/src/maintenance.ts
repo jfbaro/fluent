@@ -1,3 +1,4 @@
+import { checkAlerts } from './alert-checks.ts';
 import { prepareAnalytics } from './admin-analytics.ts';
 import type { Env } from './env.ts';
 import { cleanup } from './cleanup.ts';
@@ -29,5 +30,6 @@ export async function maintenance(env: Env, now: number) {
     } catch {
       console.error('Admin counts unavailable');
     }
+    await checkAlerts(env, now).catch(() => console.error('Alert check unavailable'));
   }
 }

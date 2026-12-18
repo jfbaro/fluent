@@ -514,3 +514,42 @@ Overview on each site defaults to Automatic. On staging, choose On and
 check the two-minute resend wait, Google, the Full library pause and Save
 now. Return to Automatic. Other workers can take a minute to refresh.
 Off disables the change in timing. The mail limit always applies.
+
+### Owner alerts (0242)
+
+Both sites use their own owner, reminder keys, Admin dataset and canonical
+origin. Set the origin on each site for the full link to Health. On an
+iPhone, add Admin to the Home Screen, sign in with the owner's Google
+account and turn on Alerts on this iPhone in Health. Up to three devices
+can receive alerts. The Admin worker only handles notifications.
+
+For Telegram, start a private conversation with the bot. Set the Worker
+secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` on both sites.
+Keep the same names in parity. Never put their values in a file or log.
+A missing secret disables that channel. Staging messages begin with
+“Staging”. The [Bot API](https://core.telegram.org/bots/api#sendmessage)
+receives a short label, a count and the link to Health.
+
+The separate GitHub watcher needs repository secrets of those two names
+and the repository variable `FLUENT_WATCH_ORIGIN` set to the HTTPS site
+origin without a trailing slash. Leave it unset until the health route
+is live. Check both URLs every fifteen minutes. The watcher saves only
+its last state in Actions cache. Cache eviction can repeat a warning and
+[scheduled runs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+can be late. It cannot write to Admin during an outage.
+
+Health shows the latest state per kind even with no delivery channel.
+A warning can repeat after an hour. A clear reading sends one recovery.
+The ten-minute check uses changes in counters, so it needs two samples
+for rates and an hour for code use. Missing windows are skipped. Check
+the per-site monthly threshold (`RESEND_MONTHLY_LIMIT`, default 3,000)
+against the actual team plan and other senders. No automatic spending.
+Server errors are observed exceptions, five per interval. Database size
+comes from D1 metadata. Phone errors use aggregate launch, script, boot,
+save and audio counters. A failing outside release check reports only
+pass or fail. A reporting failure cannot change a release gate.
+
+Test with a private staging chat and a consenting device before relying
+on either channel. Disable the watcher by clearing its origin and switch
+off individual devices in Health. Removing both Telegram secrets on each
+site stops Worker messages. Keep reminder keys in place.

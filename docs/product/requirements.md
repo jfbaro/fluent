@@ -409,3 +409,10 @@ Overview can switch High load mode on or off or leave it on Automatic
 code and offer Google first. During high load allow another code after two
 minutes. Pause Full library for an hour and space automatic saves fifteen
 minutes apart. Keep study, offline files, restores and Save now available.
+
+### Owner alerts
+
+Health shows each incident and its latest count or recovery in UTC
+([0242](../decisions/0242-owner-alerts.md)). Only the owner signed in
+with Google can enable push alerts. A private Telegram chat can receive
+the same warnings. Sign-in and study never wait for delivery.

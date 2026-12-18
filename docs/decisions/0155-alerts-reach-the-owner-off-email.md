@@ -1,7 +1,7 @@
 # 0155 Alerts reach the owner by push and Telegram, not only by email
 
 **Status.** Accepted. Recorded on 16 December 2026; the owner chose both channels. Amends step 1 of
-[0017](0017-metrics-and-alerts.md), which sent alerts by email only. Not built yet; the alert thresholds stay those of
+[0017](0017-metrics-and-alerts.md), which sent alerts by email only. Implemented by [0242](0242-owner-alerts.md). The proposed thresholds come from
 0017 and [scale](../operations/scale.md) section 14.6, to confirm with real traffic.
 
 **Context.** 0017 planned to email the owner when something breaks. Email is one of the things that can break (Resend

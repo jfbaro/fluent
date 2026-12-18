@@ -841,3 +841,16 @@ test(
     await expect(page.getByRole('cell', { name: 'Anonymous × 3' })).toBeVisible();
   }
 );
+
+test('Health offers the owner a separate switch and the Admin worker only handles notifications', async ({ admin }) => {
+  const { page, call } = admin;
+  await page.goto('/admin/?alerts#health');
+  await expect(page.getByRole('switch', { name: 'Alerts on this iPhone' })).toHaveAttribute('aria-checked', 'false');
+  const health = await call('GET', '/api/v1/health');
+  expect(health.status).toBe(200);
+  expect(JSON.parse(health.body)).toEqual({ ok: true });
+  const script = await page.request.get('/admin/alerts.js');
+  expect(script.ok()).toBe(true);
+  expect(await script.text()).toContain('notificationclick');
+  expect(await script.text()).not.toMatch(/addEventListener\(['"]fetch|caches\./);
+});

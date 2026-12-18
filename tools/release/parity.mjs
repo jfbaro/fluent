@@ -111,7 +111,15 @@ export function secretGaps(production, staging) {
  * 0116, for the same reason as sign-ups). A new key goes in one of the two lists; a test fails until it does.
  */
 export const SHARED_SWITCHES = ['signUpDailyCap', 'invitationRules'];
-export const OWN_SWITCHES = ['adminCodesUntil', 'diagnostics', 'signUp', 'highLoad'];
+export const OWN_SWITCHES = [
+  'adminCodesUntil',
+  'diagnostics',
+  'signUp',
+  'highLoad',
+  'alertDevices',
+  'alertState',
+  'alertSamples'
+];
 
 /** @returns {Gap[]} how the switches both sites share differ, set in each site's /admin */
 export function settingGaps(production, staging) {

@@ -185,14 +185,3 @@ ${code}
     ...(headers['OTP-Token'] ? { headers } : {})
   };
 }
-
-/** The owner's note, once a UTC day, when the cap on codes to new addresses is reached (decision 0014) */
-export function capReachedEmail(): { subject: string; text: string } {
-  return {
-    subject: 'Fluent: new sign-ups paused for today',
-    text:
-      'Fluent reached its daily cap on sign-in codes to new addresses, so new sign-ups wait until midnight UTC.\n' +
-      'People who already have an account are not affected.\n\n' +
-      'If this is a real wave of new learners, raise the cap under Overview in /admin. If it looks like abuse, pause sign-ups there.'
-  };
-}
