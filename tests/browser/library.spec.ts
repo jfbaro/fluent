@@ -312,7 +312,7 @@ test(
     await page.goto('/library/new');
     await page.fill('#term', 'touch base');
     await page.getByRole('button', { name: 'Save' }).click();
-    await page.locator('dialog[open]').getByText('Don’t ask me again').click();
+    await page.locator('dialog[open]').getByRole('switch', { name: 'Don’t ask me again' }).click();
     await page.locator('dialog[open]').getByRole('button', { name: 'Send to the editor' }).click();
     await page.waitForURL(/\/library\/u-/);
     await settingsSaved(page, { confirmShare: false });
@@ -390,8 +390,8 @@ test(
     const url = page.url();
     await page.getByRole('button', { name: 'More actions' }).click();
     await page.locator('dialog[open]').getByText('Delete expression').click();
-    const sheet = page.getByRole('dialog', { name: 'Delete expression' });
-    await expect(sheet.locator('.sheet-title')).toHaveText('Delete “ballpark figure”?');
+    const sheet = page.getByRole('dialog', { name: 'Delete “ballpark figure”?' });
+    await expect(sheet.getByRole('heading')).toHaveText('Delete “ballpark figure”?');
     await sheet.getByRole('button', { name: 'Cancel' }).click();
     await wait(400);
     expect(page.url()).toBe(url);
@@ -406,7 +406,7 @@ test('deleting a personal expression removes it everywhere', async ({ learner: {
   await page.getByRole('button', { name: 'More actions' }).click();
   await page.locator('dialog[open]').getByText('Delete expression').click();
   await page
-    .getByRole('dialog', { name: 'Delete expression' })
+    .getByRole('dialog', { name: 'Delete “ballpark figure”?' })
     .getByRole('button', { name: 'Delete expression' })
     .click();
   await page.waitForURL((u) => !/\/library\/u-/.test(u.pathname));
@@ -507,7 +507,7 @@ test(
     await expect(page.locator('dialog[open]')).toBeVisible();
     await page.setViewportSize({ width: 320, height: 568 });
     await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
-    const question = page.locator('dialog[open] .question');
+    const question = page.locator('dialog[open] .confirm .title');
     await expect(question).toBeVisible();
     expect(
       await question.evaluate((el) => {
