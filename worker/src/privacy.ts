@@ -11,7 +11,7 @@ const pages = {
         'Your progress',
         'Your study progress lives on your phone first. You can study offline. By default, your account also saves your answers, schedule, hidden cards, progress estimates, personal expressions and private notes, along with four settings for new cards, topics, retention and the longest interval. Only your own phones receive this copy. It stays out of Admin and the editor never sees it. If you share an expression, the editor receives the expression and meaning without your note and records whether it was accepted.',
         'Your phone keeps its history. After a successful save, it can summarise answers older than 35 days for your account. Fluent checks the summary before removing any answers it covers. It keeps what your other phones need for study and Undo. Without a verified summary the answers stay. During the move to new storage, the old copy remains for 30 days after verification.',
-        'In Settings, under Account &amp; data, turn off Save automatically to stop sending changes until you tap Save now. What is already saved stays until you delete your account. You keep any backup file you make. Signing out leaves your study data on your phone.'
+        'In Settings, under Account & data, turn off Save automatically to stop sending changes until you tap Save now. What is already saved stays until you delete your account. You keep any backup file you make. Signing out leaves your study data on your phone.'
       ],
       [
         'Your account and sign-in',
@@ -20,7 +20,7 @@ const pages = {
       ],
       [
         'Usage statistics',
-        'You can turn off sharing in Account &amp; data. Unsent statistics then stay on your phone. When sharing is on, Fluent receives daily counts and timings, general settings, device type, browser and system versions and any fault type, name and location in our code. These summaries contain no card identifiers, card text, private notes, typed text or error messages.',
+        'You can turn off sharing in Account & data. Unsent statistics then stay on your phone. When sharing is on, Fluent receives daily counts and timings, general settings, device type, browser and system versions and any fault type, name and location in our code. These summaries contain no card identifiers, card text, private notes, typed text or error messages.',
         'The upload window is 30 days. The phone keeps local summaries for 90 days for your profile. After an extra day for late uploads, scheduled cleanup removes server records older than 31 days. Anonymous daily totals stay for 13 months. The account keeps the dates you first returned after one, seven and 30 days, your latest reported study day and the number of study days.'
       ],
       [
@@ -140,23 +140,42 @@ h2 { font-size: 1.2em; line-height:1.3; margin: 2em 0 0.4em; }
 .muted { color: GrayText; margin-top: 0; }
 a { color: LinkText; }
 `;
+function escapeHtml(text: string) {
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
 export function privacyPage(request: Request): Response {
   const lang = requestLanguage(new URL(request.url).searchParams.get('lang'), request.headers.get('Accept-Language'));
   const page = pages[lang];
-  return new Response(
-    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${page.title}</title><style>${STYLE}</style></head><body>
-<main><h1>${page.title}</h1><p class="muted">${page.updated}</p>
-${page.sections.map(([title, ...paragraphs]) => `<h2>${title}</h2><p>${paragraphs.join('</p><p>')}</p>`).join('')}
-<p><a href="/">${page.open}</a></p></main></body></html>`,
-    {
-      headers: {
-        'content-type': 'text/html; charset=utf-8',
-        'Content-Language': lang,
-        'Cache-Control': 'public, max-age=3600',
-        Vary: 'Accept-Language'
-      }
+  const content = [
+    '<!doctype html><html lang="',
+    escapeHtml(lang),
+    '"><head><meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1"><title>',
+    escapeHtml(page.title),
+    '</title><style>',
+    STYLE,
+    '</style></head><body><main><h1>',
+    escapeHtml(page.title),
+    '</h1><p class="muted">',
+    escapeHtml(page.updated),
+    '</p>'
+  ];
+  for (const [heading, ...paragraphs] of page.sections) {
+    content.push('<h2>', escapeHtml(heading!), '</h2>');
+    for (const line of paragraphs) content.push('<p>', escapeHtml(line), '</p>');
+  }
+  content.push('<p><a href="/">', escapeHtml(page.open), '</a></p></main></body></html>');
+  return new Response(content.join(''), {
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'Content-Language': lang,
+      'Cache-Control': 'public, max-age=3600',
+      Vary: 'Accept-Language'
     }
-  );
+  });
 }
