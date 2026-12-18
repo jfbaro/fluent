@@ -4,6 +4,7 @@
  * opens with no network and says it needs one.
  */
 export { default as Welcome } from './Welcome.svelte';
+export { default as Moved } from './Moved.svelte';
 export { default as SignIn } from './SignIn.svelte';
 export { default as SignInEmail } from './SignInEmail.svelte';
 export { default as SignInCode } from './SignInCode.svelte';

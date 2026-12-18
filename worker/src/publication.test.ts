@@ -59,6 +59,7 @@ describe('checking which objects R2 has', () => {
 
 const TEMPLATE = [
   '<html><head><meta name="fluent-publication" content="__FLUENT_PUBLICATION__">',
+  '<meta name="fluent-moved" content="__FLUENT_MOVED__" />',
   '<meta property="og:url" content="__FLUENT_ORIGIN__/" />',
   '<meta property="og:image" content="__FLUENT_ORIGIN__/assets/link-preview.0123456789abcdef.png" />',
   '</head></html>'
@@ -76,6 +77,30 @@ const pageEnv = {
 const served = async (url: string) => (await serveLearnerHtml(new Request(url), pageEnv)).text();
 
 describe('the learner page for link previews', () => {
+  it('offers only the matching domain on an old address, keeping the release usable (0225)', async () => {
+    for (const [old, target, other] of [
+      ['https://fluent.jfbaro.workers.dev', 'https://fluent.barolab.dev', 'https://staging.fluent.barolab.dev'],
+      ['https://fluent-staging.jfbaro.workers.dev', 'https://staging.fluent.barolab.dev', 'https://fluent.barolab.dev']
+    ] as const) {
+      const env = { ...pageEnv, PUBLIC_ORIGIN: target };
+      const main = await serveLearnerHtml(new Request(target), env);
+      const legacy = await serveLearnerHtml(
+        new Request(old + '/?secret=test', { headers: { 'If-None-Match': main.headers.get('ETag')! } }),
+        env
+      );
+      expect(legacy.status).toBe(200);
+      expect(legacy.headers.get('Location')).toBeNull();
+      expect(legacy.headers.get('X-Fluent-Publication')).toBe('7');
+      expect(await legacy.text()).toContain(`name="fluent-moved" content="${target}"`);
+      for (const normal of [
+        main,
+        await serveLearnerHtml(new Request(old), { ...env, PUBLIC_ORIGIN: other }),
+        await serveLearnerHtml(new Request(old), pageEnv)
+      ])
+        expect(await normal.text()).toContain('name="fluent-moved" content=""');
+    }
+  });
+
   it('names the page and its preview image on the origin it was asked on', async () => {
     const html = await served('https://fluent.example/library');
     expect(html).toContain('<meta property="og:url" content="https://fluent.example/" />');
