@@ -20,7 +20,8 @@
  * (.github/workflows/promote.yml), with the site files GitHub keeps (site-files.mjs).
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { optionalText, replaceText } from '../local-files.mjs';
+import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -42,10 +43,12 @@ const { values } = parseArgs({ options: { staging: { type: 'boolean' }, note: { 
 const site = siteOf(values);
 const config = site.config(root);
 const deploymentFile = site.deploymentFile(root);
-if (!existsSync(config))
-  throw new Error(`Set ${site.name} up first: npm run setup:cloudflare${values.staging ? ' -- --staging' : ''}`);
+const configText = optionalText(config);
+const deploymentText = optionalText(deploymentFile);
+if (configText === undefined || deploymentText === undefined)
+  throw new Error(`Missing ${site.name} site files. Recover the original files before deploying.`);
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { cwd: root, stdio: 'inherit', ...opts });
-const deployment = JSON.parse(readFileSync(deploymentFile, 'utf8'));
+const deployment = JSON.parse(deploymentText);
 /** On GitHub (promote.yml) the site files come from a secret, and nothing here may change them */
 const onGitHub = process.env.GITHUB_ACTIONS === 'true';
 const staging = sitePublisher(root, siteOf({ staging: true }));
@@ -74,9 +77,9 @@ if (!deployment.vapidPublicKey) {
     stdio: ['pipe', 'inherit', 'inherit']
   });
   deployment.vapidPublicKey = keys.publicKey;
-  writeFileSync(deploymentFile, JSON.stringify(deployment, null, 2));
+  replaceText(deploymentFile, JSON.stringify(deployment, null, 2));
 }
-const wranglerConfig = JSON.parse(readFileSync(config, 'utf8'));
+const wranglerConfig = JSON.parse(configText);
 // Phones installed from the workers.dev address stay there (decision 0123): a deploy never turns it off
 const lost = oldAddressProblem(wranglerConfig);
 if (lost) {
@@ -89,7 +92,7 @@ wranglerConfig.vars.MAIL_SLOTS = site.name === 'staging' ? 1 : 7;
 wranglerConfig.cache = { enabled: true };
 bindLearnerStore(wranglerConfig);
 bindAdminAnalytics(wranglerConfig, site);
-writeFileSync(config, JSON.stringify(wranglerConfig, null, 2));
+replaceText(config, JSON.stringify(wranglerConfig, null, 2));
 
 // Staging tests a release only if it runs like production (decision 0077). Staging stops while it lacks something
 // production has; production stops at any difference, so a setting tried on staging first reaches both or neither.
