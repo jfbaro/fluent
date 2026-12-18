@@ -104,7 +104,8 @@
   .bold {
     display: block;
     height: 0;
-    line-height: 0;
+    /* A zero line height hides the selected width from WebKit (0255). */
+    line-height: 1px;
     font-weight: 600;
     visibility: hidden;
   }
