@@ -33,14 +33,15 @@ interface State {
 }
 
 function permit(env: Env, lease: string, now: number, direct: boolean) {
-  // D1 serialises this reservation. Only the consumer may pass somebody who is waiting.
+  // D1 serialises this reservation. Only the consumer may pass somebody who is ready to go. A retry that is not due
+  // yet waits for its own time and holds nobody back (0262).
   return env.DB.prepare(
     `UPDATE mail_permits SET ready_at=?1+?2,holder=?3
     WHERE slot=(SELECT slot FROM mail_permits WHERE slot<=?4 AND ready_at<=?1 ORDER BY ready_at LIMIT 1)
     AND (SELECT quota_until FROM mail_state WHERE id=1)<=?1
     AND (?5=1 OR EXISTS (SELECT 1 FROM mail_queue WHERE due_at<=?1))
     AND (?5=0 OR (EXISTS (SELECT 1 FROM mail_queue WHERE id=?3)
-      AND NOT EXISTS (SELECT 1 FROM mail_queue WHERE lease IS NULL AND id!=?3)))
+      AND NOT EXISTS (SELECT 1 FROM mail_queue WHERE lease IS NULL AND due_at<=?1 AND id!=?3)))
     RETURNING slot`
   ).bind(now, LEASE, lease, env.MAIL_SLOTS === 7 ? 7 : 1, direct ? 1 : 0);
 }
@@ -113,7 +114,8 @@ export async function deliver(
         }
       ],
       now,
-      [mail]
+      [mail],
+      ctx
     );
     if (result.status !== 'queued') return result;
     waitSeconds = result.waitSeconds;
@@ -131,7 +133,8 @@ async function dispatch(
   lease: string,
   jobs: Job[],
   reserved: number,
-  ready?: OutgoingEmail[]
+  ready?: OutgoingEmail[],
+  ctx?: ExecutionContext
 ): Promise<Delivery> {
   const db = env.DB;
   let sent = false,
@@ -156,11 +159,13 @@ async function dispatch(
     sent = result.ok;
     if (!sent) {
       const reason = await errorName(result);
+      console.error('Mail attempt failed', result.status, reason);
       plain = result.status === 422;
       quota = reason === 'monthly_quota_exceeded' || reason === 'daily_quota_exceeded';
     }
-  } catch {
-    /* A lost reply goes back through the same pace. No payload or provider error in logs. */
+  } catch (error) {
+    // A lost reply goes back through the same pace. The log names the kind of failure, never a message or a payload.
+    console.error('Mail attempt failed', error instanceof Error ? error.name : 'unknown');
   }
   const now = Date.now();
   const delay = Math.round((1000 + Math.random() * 1000) * 2 ** Math.min(attempts, 5));
@@ -202,7 +207,14 @@ async function dispatch(
       );
   }
   if (sent || quota) statements.push(db.prepare('DELETE FROM mail_queue WHERE lease=?').bind(lease));
-  await db.batch(statements);
+  const recorded = db.batch(statements);
+  // The email is on its way, so the person does not wait for our bookkeeping. If the record is lost, the lease ends and
+  // the minute tick repeats the same key, which Resend never sends twice (0262).
+  if (sent && ctx) {
+    ctx.waitUntil(recorded.catch(() => console.error('Mail delivery will be recorded again')));
+    return { status: 'sent' };
+  }
+  await recorded;
   if (quota) return later(quotaUntil, now);
   return sent ? { status: 'sent' } : { status: 'queued', waitSeconds: Math.ceil(delay / 1000) };
 }

@@ -263,7 +263,7 @@ sequenceDiagram
   end
 ```
 
-## AS-IS email delivery (0240)
+## AS-IS email delivery (0240, 0262)
 
 ```mermaid
 sequenceDiagram
@@ -273,7 +273,7 @@ sequenceDiagram
   participant R as Resend
   W->>M: Accepted email request
   M->>Q: Save challenge and encrypted mail together, try permit
-  alt Slot available and queue empty
+  alt Slot available and nobody due before
     M->>R: Send immediately
   else Busy
     M-->>W: Expected wait in seconds
@@ -282,6 +282,7 @@ sequenceDiagram
   end
   alt Accepted
     R-->>M: Accepted
+    M-->>W: Sent, answer the phone
     M->>Q: Start ten minutes and clear ciphertext
   else Temporary failure or quota
     M->>Q: Back off or delay for quota
