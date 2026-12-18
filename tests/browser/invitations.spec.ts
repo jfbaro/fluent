@@ -145,3 +145,33 @@ test('a member shares once, reopens digits and QR offline, then cancels and reco
     await configure(call, 'open');
   }
 });
+
+test(
+  'after About Fluent, Invitations opens offline without another script (R232)',
+  { tag: '@regression' },
+  async ({ page, admin: { call }, context }) => {
+    await configure(call, 'invitations');
+    try {
+      const email = uniqueEmail('invitation-update');
+      expect((await call('POST', '/api/v1/admin/users', { email })).status).toBe(201);
+      await signIn(page, email);
+      await putTipsAway(page);
+      await offlineReady(page);
+      await context.setOffline(true);
+      await openTab(page, 'Settings');
+      await page.getByRole('button', { name: 'About Fluent' }).click();
+      await expect(page.getByRole('heading', { name: 'About Fluent' })).toBeVisible();
+      await page.getByRole('button', { name: 'Back', exact: true }).click();
+      const scripts: string[] = [];
+      page.on('request', (request) => {
+        if (request.resourceType() === 'script') scripts.push(new URL(request.url()).pathname);
+      });
+      await page.getByRole('button', { name: /Invite\s*3/ }).click();
+      await expect(page.getByRole('heading', { name: 'Invitations' })).toBeVisible();
+      expect(scripts).toEqual([]);
+    } finally {
+      await context.setOffline(false);
+      await configure(call, 'open');
+    }
+  }
+);
