@@ -19,6 +19,12 @@ flowchart LR
   D1 -->|Copy then retain for 30 days| Store
   Cron[Reminder cron] -->|Migrate dormant accounts and purge removed stores| Worker
   Worker --> D1[(D1)]
+  Cron -->|After reminders from 06:00 UTC| Cleanup[Leased D1 cleanup]
+  Cleanup -->|Save totals and return dates before deletion| Totals[(13 months of daily totals)]
+  Cleanup -->|Remove attempts after three months| Attempts
+  Cleanup --> Runs[(90 days of cleanup history)] --> Health
+  Totals --> Usage
+  Totals --> Health
   Worker --> R2[(Immutable objects)]
   Worker --> Google[Google sign-in]
   Worker --> Resend[Email codes]
@@ -45,7 +51,6 @@ See [0150](../decisions/0150-issue-attempts.md) and [invitations](invitations.md
 
 ```mermaid
 flowchart LR
-  Cron[Reminder cron] -.-> Retention[Usage and report cleanup]
   Health[Admin Health] -.-> Alerts[Owner notifications]
 ```
 

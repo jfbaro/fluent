@@ -330,6 +330,7 @@ export interface IssueAttempt {
 
 /** GET /api/v1/admin/health: how releases run on learners' phones (decision 0116) */
 export interface HealthReport {
+  cleanup?: { finishedAt: number | null; deleted: Record<string, number>; overdue: boolean };
   attempts: IssueAttempt[];
   days: number;
   /** First day included, YYYY-MM-DD */

@@ -449,3 +449,7 @@ Keep the same `SESSION_PEPPER` on each site across the change. Existing token-on
 cookies find their account in D1 and switch at the next hourly renewal (0235).
 Revoke through the running Worker. Changing D1 sessions alone leaves routed
 sessions active. Keep the binding and session reader in any rollback.
+
+Apply 0013 before switching traffic to the Worker that reads daily totals.
+Keep the existing ten-minute trigger on both sites. After 06:00 UTC check
+[Health](health.md) for completion. A rollback must still read the totals.

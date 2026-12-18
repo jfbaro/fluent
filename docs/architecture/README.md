@@ -72,7 +72,7 @@ flowchart LR
 | Store | Holds | Never holds |
 | --- | --- | --- |
 | R2 `fluent-objects` | Learner HTML snapshots, release manifests, code, text shards, audio clips. Keys contain SHA-256 digests; bytes under a key never change. | Personal data |
-| D1 `fluent-core` | Users, roles and status, code challenges keyed by an HMAC of the address, legacy session fingerprints, rate limit windows, sign-up settings (`app_settings`), sign-in events per day (`security_days`), shared submissions, publication generations, audit log, daily usage statistics (`usage_days`), attempts to report an issue (`issue_attempts`), Ko-fi payments (`support_payments`), push addresses and reminder times for phones with reminders on (`push_subscriptions`) | Supporter emails and addresses that never confirmed a code. Legacy progress, including notes, stays for 30 days after verified copy (0234). |
+| D1 `fluent-core` | Users, roles and status, code challenges keyed by an HMAC of the address, legacy session fingerprints, rate limit windows, sign-up settings (`app_settings`), sign-in events per day (`security_days`), shared submissions, publication generations, audit log, daily usage statistics (`usage_days`), anonymous totals, return dates and cleanup runs (0236), attempts to report an issue (`issue_attempts`), Ko-fi payments (`support_payments`), push addresses and reminder times for phones with reminders on (`push_subscriptions`) | Supporter emails and addresses that never confirmed a code. Legacy progress, including notes, stays for 30 days after verified copy (0234). |
 | SQLite Durable Object `LearnerStore` | One account’s saved batches, checkpoint, upload limit and sessions (0235) | Other accounts or admin reports |
 | Phone: Cache Storage | Verified immutable objects (`fluent-assets-v1`) and committed HTML snapshots (`fluent-html-v1`) | API responses |
 | Phone: IndexedDB `fluent-release` | Active, previous and candidate snapshot pointers, verification records, client pins | Study data |
@@ -249,7 +249,8 @@ crashes, failed launches, saves, audio, worker ──fault()──┘ (kind, one
 Faults (decision 0116): `lib/faults.ts` keeps an error's one-word name and the first place in Fluent's own scripts
 its stack names; `lib/last-run.ts` keeps a small record in localStorage that tells the next launch whether the last
 one crashed on screen or never showed its first screen; the service worker keeps its own faults in `fluent-usage`
-for the app to count. `worker/src/health.ts` builds the Health report from `usage_days` and `issue_attempts`.
+for the app to count. `worker/src/health.ts` builds the Health report from `usage_days`, `usage_totals`, `cleanup_runs` and `issue_attempts`.
+The cron runs after reminders, from 06:00 UTC. Close a day and preserve return dates in the same D1 batch as its first delete. [0236](../decisions/0236-daily-cleanup.md) sets each cutoff.
 
 `lib/frames.ts` measures frame pacing during swipes, screen changes and library scroll with a
 requestAnimationFrame loop; the refresh rate is estimated per motion (60, 90 or 120 Hz).
@@ -271,7 +272,7 @@ See the [journey inventory](../operations/test-coverage.md) for remaining device
 | `npm run format:check` | Code is formatted by Prettier (Markdown and content are not) |
 | `npm run check` | Type and Svelte checks with zero errors and zero warnings |
 | `npm run check:unused` | No unused files, exports or dependencies (knip) |
-| `npm test` | Unit tests: scheduler, progress, highlight, typography, release manifest, catalog build, usage format and store, swipe layout, frame pacing, backup, progress sync (the Worker's checks, several phones, when rounds run), sign-in emails, protection, UTC days, the regression register |
+| `npm test` | Unit tests: 100 days of interrupted, simultaneous and repeated cleanup, scheduler, progress, highlight, typography, release manifest, catalog build, usage format and store, swipe layout, frame pacing, backup, progress sync (the Worker's checks, several phones, when rounds run), sign-in emails, protection, UTC days, the regression register |
 | `npm run build` | A full production build |
 | `npm run test:browser` | Every scenario in the product requirements, in Chrome (Android phone) and Safari (iPhone): see the table below |
 | `npm run test:smoke` | The browser tests tagged `@smoke`: the core paths a pull request must prove, in about 2 minutes |
@@ -304,7 +305,7 @@ See the [journey inventory](../operations/test-coverage.md) for remaining device
 | `listen.spec.ts` | Listen locked until five expressions were missed, the hands-free playlist hardest first, moving between expressions, passes that start again, Resume and Start from the beginning, new misses joining, the wait, languages without recordings, refused recordings, offline |
 | `data.spec.ts` | Offline study, library and progress; the offline sign-in message; backup across phones and its refusals |
 | `account-progress.spec.ts` | Progress saved in the account: a D1 copy and checkpoint without the old phone, a new phone gets the answers, hidden cards, expressions and notes; Undo across phones; Save automatically off sends nothing; offline; a session that ended; a slow account |
-| `usage.spec.ts` | Usage statistics kept offline and uploaded, the admin report and export, switching statistics off; faults reaching Health without their message, a launch that could not open the learner's data, a real crash, a full phone, a missing page, the fault-details switch |
+| `usage.spec.ts` | Usage statistics kept offline and uploaded, the admin report and export, switching statistics off; faults reaching Health without their message, a launch that could not open the learner's data, a real crash, a full phone, a missing page, the fault-details switch and the cleanup warning |
 | `home-screen.spec.ts` | The Add to Home Screen note and its steps for each iPhone browser, Install on Android, weekly reminders by Web Push, the note on computers |
 | `updates.spec.ts` | Partial updates, next-launch adoption, owner rollback, automatic rollback after two failed starts |
 | `admin-phone.spec.ts` | Large type, resizing, invitation sheets, search, account actions, releases, Health and the 90-day chart |

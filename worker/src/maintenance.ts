@@ -1,0 +1,27 @@
+import type { Env } from './env.ts';
+import { cleanup } from './cleanup.ts';
+import { maintainStores } from './store-client.ts';
+import { sendDueReminders } from './reminders.ts';
+
+/** Reminders always get the first turn. A failed task cannot cancel the next one. */
+export async function maintenance(env: Env, now: number) {
+  try {
+    await sendDueReminders(env);
+  } finally {
+    try {
+      await maintainStores(env, now);
+    } catch {
+      console.error('Store maintenance failed');
+    }
+    try {
+      await env.DB.prepare(
+        'UPDATE invitation_uses SET network_mac=NULL WHERE rowid IN (SELECT rowid FROM invitation_uses WHERE network_mac IS NOT NULL AND used_at<? LIMIT 500)'
+      )
+        .bind(now - 3600000)
+        .run();
+      await cleanup(env, now);
+    } catch {
+      console.error('Cleanup unavailable');
+    }
+  }
+}

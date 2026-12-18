@@ -17,6 +17,7 @@
   import Panel from '../components/Panel.svelte';
   import ScrollTable from '../components/ScrollTable.svelte';
   import Shares from '../components/Shares.svelte';
+  import { issues } from '../lib/strings.ts';
   import { api } from '../lib/api.ts';
   import { clearError } from '../lib/feedback.svelte.ts';
   import {
@@ -175,6 +176,7 @@
 
 {#if report}
   <div class="stack usage" class:refreshing={loading}>
+    {#if report.days > 30}<div class="meta">{issues.recent}</div>{/if}
     <Figures
       label="This period"
       items={[

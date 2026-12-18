@@ -4,7 +4,7 @@
  * Shared by the page and the service worker, so it uses only IndexedDB and fetch. One record per
  * account and UTC day (decision 0015) holds the merged summary and two revisions: `revision` grows with every
  * local write, `sentRevision` is the last one the server confirmed. A day is pending until they match.
- * Without a connection nothing is lost: records wait here (up to 45 days) until an upload succeeds.
+ * Without a connection nothing is lost: records wait here (up to 30 days) until an upload succeeds.
  * Collection never stops: while the learner has Share usage statistics off, days are still recorded but
  * marked `localOnly`, and a local-only day is never uploaded, even after sharing is switched back on.
  * Every day stays on the phone for 90 days so the learner profile (profile.ts) can read it.
@@ -213,7 +213,7 @@ async function eachRecord(accountId: string, visit: (r: DayRecord, store: IDBObj
 }
 
 /**
- * Deletes days older than 90 days. A day still unsent after 45 days is no longer uploaded (it stays on
+ * Deletes days older than 90 days. A day still unsent after 30 days is no longer uploaded (it stays on
  * the phone as local-only); those are counted in today's summary, so the console can show that data was
  * lost to a long offline spell.
  */

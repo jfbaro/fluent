@@ -584,3 +584,28 @@ test('Report an issue with sharing off sends a one-use retry key without cookies
   expect(JSON.stringify(health.attempts)).not.toContain(email);
   expect(health.attempts.find((a: { email: string | null }) => !a.email).details).toBeNull();
 });
+
+test('Health shows the last cleanup and explains the shorter account history', async ({ admin }) => {
+  const page = admin.page;
+  await page.route('**/api/v1/admin/health?*', async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    expect(data.cleanup).toHaveProperty('overdue');
+    await route.fulfill({
+      response,
+      json: {
+        ...data,
+        cleanup: { finishedAt: Date.now() - 3 * 86400000, deleted: { sessions: 2, usage_days: 11 }, overdue: true }
+      }
+    });
+  });
+  await page.goto('/admin/#health');
+  await page.reload();
+  const line = page.getByText('Last cleanup ·', { exact: false });
+  await expect(line).toContainText('Rows removed 13');
+  await expect(line).toContainText('Over 48 hours');
+  await line.click();
+  await expect(page.getByText('Usage 11 ·', { exact: false })).toBeVisible();
+  await page.getByRole('radio', { name: '90 days' }).click();
+  await expect(page.getByText('Account details, phone counts and exports cover the last 30 days.')).toBeVisible();
+});

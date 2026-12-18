@@ -140,6 +140,27 @@
 
 {#if report}
   <div class="stack" class:refreshing={loading}>
+    {#if report.cleanup}
+      {@const run = report.cleanup}
+      {#if run.finishedAt}
+        {@const total = Object.values(run.deleted).reduce((a, b) => a + b, 0)}
+        {@const { usage_days = 0, issue_attempts = 0, sessions = 0 } = run.deleted}
+        <details class="meta">
+          <summary>
+            {issues.cleanup} · {wrappingDate(run.finishedAt)} · {issues.removed}
+            {formatCount(total)}
+            {#if run.overdue}<strong>{issues.late}</strong>{/if}
+          </summary>
+          {issues.usage}
+          {formatCount(usage_days)} · {issues.title}
+          {formatCount(issue_attempts)} ·
+          {issues.sessions}
+          {formatCount(sessions)} · {issues.other}
+          {formatCount(total - usage_days - issue_attempts - sessions)}
+        </details>
+      {:else}<div class="meta">{issues.pending}</div>{/if}
+    {/if}
+    {#if report.days > 30}<div class="meta">{issues.recent}</div>{/if}
     {#if report.attempts?.length}
       <Panel title={issues.title} note={issues.note}>
         <ScrollTable label={issues.title} class="records">

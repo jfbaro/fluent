@@ -23,6 +23,8 @@ export interface LearnerActivity {
   blocked: boolean;
   /** UTC days with a session reported, without repeats */
   studyDays: string[];
+  /** Lifetime count including days reduced to return dates. */
+  studyCount?: number;
 }
 
 const addDays = (day: string, n: number) => utcDay(Date.parse(`${day}T00:00:00Z`) + n * DAY_MS);
@@ -72,7 +74,7 @@ export function stopped(learners: readonly LearnerActivity[], now: number): Stop
       email: l.email,
       signedUpAt: l.createdAt,
       lastActive: latest([utcDay(l.createdAt), l.lastSeenAt ? utcDay(l.lastSeenAt) : '', ...l.studyDays]),
-      studyDays: l.studyDays.length
+      studyDays: l.studyCount ?? l.studyDays.length
     }))
     .filter((l) => l.lastActive <= since)
     .sort((a, b) => (a.lastActive < b.lastActive ? 1 : a.lastActive > b.lastActive ? -1 : b.studyDays - a.studyDays))

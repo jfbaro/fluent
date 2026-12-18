@@ -26,10 +26,10 @@ or invalid UTF-8 in JSON returns 400.
 | GET | `/api/v1/submissions/mine` | Session | Status of shared expressions |
 | POST | `/api/v1/submissions/:clientId/withdraw` | Session | Withdraw a shared expression |
 | POST | `/api/v1/issue-attempts` | Same origin, session for details | One retry key per tap, anonymous when sharing is off (0150) |
-| GET | `/api/v1/admin/health` | Admin | Release health and recent issue attempts |
+| GET | `/api/v1/admin/health` | Admin | Release health, recent issue attempts and the last completed cleanup |
 | POST | `/api/v1/progress/sync` | Session, own account only | Batches and format 2 checkpoint pages. The 280,000 byte limit also covers a checkpoint proposal. |
 | POST | `/api/v1/publish/reset-check-account` | Staging host and publish token | Clear only the designated staging test learner’s progress (0234). |
-| POST | `/api/v1/usage` | Session, 48 a day | Upload daily usage statistics for the signed-in account (decision 0011) |
+| POST | `/api/v1/usage` | Session, 48 a day | Upload up to 30 days back in daily usage statistics for the signed-in account (decision 0011) |
 | POST | `/api/v1/webhooks/ko-fi` | Ko-fi verification token | Record a Ko-fi payment once per `message_id` (decision 0013) |
 | GET | `/api/v1/admin/overview` | Admin | Counts and delivery mode |
 | GET | `/api/v1/admin/security` | Admin | Sign-up mode, invitation rules, waiting invitations, daily cap, today's use and 14 days of sign-in events |
@@ -39,7 +39,7 @@ or invalid UTF-8 in JSON returns 400.
 | GET, POST | `/api/v1/admin/submissions[/:id/resolve]` | Admin | Review shared expressions |
 | GET, POST | `/api/v1/admin/publications[/:gen/republish]` | Admin | History and rollback |
 | GET | `/api/v1/admin/usage?days=7\|30\|90` | Admin | Usage report |
-| GET | `/api/v1/admin/usage/export?days=7\|30\|90` | Admin | Raw daily summaries as a JSON download |
+| GET | `/api/v1/admin/usage/export?days=7\|30\|90` | Admin | Raw daily summaries as a JSON download, capped at 30 days |
 | GET | `/api/v1/admin/support` | Admin | Ko-fi totals and latest supporters |
 | GET | `/api/v1/admin/audit` | Admin | Last 100 administrative events |
 | GET, POST | `/api/v1/admin/promotion` | Admin, staging only | Publish to production (decision 0081): what staging serves, its pass, the checks and the last run; POST `{ commit }` asks GitHub to publish that commit once every check says yes |
