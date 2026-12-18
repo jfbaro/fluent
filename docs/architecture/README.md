@@ -32,6 +32,16 @@ flowchart LR
 | `tools/design` | App icon PNGs from the SVG sources, and the admin's copies; the Pix QR code | Developer machine |
 | `tests` | Browser tests (`browser/`), shared helpers (`support/`) and frame timing (`perf/`) against a local Worker | Developer machine and CI |
 
+## AS-IS text fitting (0224)
+
+```mermaid
+flowchart LR
+  Text[Catalog or interface text] --> Display[Shared display copy with whole compounds]
+  Display --> Wrap[Wrap between words]
+  Wrap -->|One word still too wide| Fit[Adjust spacing then size]
+  Fit --> Both[Learner and Admin]
+```
+
 ## Storage
 
 | Store | Holds | Never holds |

@@ -11,3 +11,13 @@
   hyphens: none;
   overflow-wrap: break-word;
 }
+
+[data-measure-words] {
+  overflow-wrap: normal;
+}
+[data-tight] {
+  letter-spacing: var(--track-display) !important;
+}
+[data-tight='fit'] {
+  font-size: var(--word-size) !important;
+}
