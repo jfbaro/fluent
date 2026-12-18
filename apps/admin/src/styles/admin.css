@@ -145,7 +145,8 @@ body {
 
 code {
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 0.88em;
+  /* The whole 16-character release ID fits even in a double-size phone row. */
+  font-size: min(0.88em, 9cqi);
   letter-spacing: 0;
   padding: 1px 6px;
   border-radius: 6px;
@@ -289,10 +290,6 @@ code {
   mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
 }
 
-.table-wrap.more-before .table.sticky :is(th, td):first-child:not([colspan]) {
-  box-shadow: inset -1px 0 var(--line);
-}
-
 .table {
   width: 100%;
   border-collapse: separate;
@@ -355,12 +352,29 @@ code {
   }
 }
 
-/* The first column stays in view while a wide table scrolls sideways */
-.table.sticky :is(th, td):first-child {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  background: var(--surface);
+/* Row names stay in view while there is space for a value beside them. */
+@container (min-width: 16rem) {
+  .table.sticky :is(th, td):first-child:not([colspan]) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--surface);
+  }
+  .table-wrap.more-before .table.sticky :is(th, td):first-child:not([colspan]) {
+    box-shadow: inset -1px 0 var(--line);
+  }
+}
+
+@container (width < 16rem) {
+  .table.sticky {
+    --name-width: 80cqi;
+  }
+  .table-wrap.more-before {
+    mask-image: linear-gradient(to left, #000 calc(100% - 24px), transparent);
+  }
+  .table-wrap.more-before.more-after {
+    mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+  }
 }
 
 .table .num {
@@ -393,6 +407,21 @@ code {
 
 /* Column headings for the wide columns only: read aloud in a narrow panel, where one heading over a list says nothing */
 @container (width < 56rem) {
+  .table.records {
+    table-layout: fixed;
+  }
+  .table.records tbody :is(th, td):not(.when-wide) {
+    padding-inline: 0;
+    font-weight: 400;
+  }
+  .table.sticky:not(.records) :is(th, td):first-child:not([colspan]) {
+    max-width: var(--name-width, 45cqi);
+    white-space: normal;
+  }
+  .table.sticky:not(.records) tbody td:not(.num, :first-child, [colspan]) {
+    max-width: 84cqi;
+    white-space: normal;
+  }
   .head-when-wide {
     position: absolute;
     width: 1px;
@@ -638,6 +667,10 @@ code {
   color: var(--ink-2);
 }
 @media (max-width: 767.98px) {
+  /* A thumb changing from a row to a column must stay inside its track. */
+  .seg.sm {
+    overflow: clip;
+  }
   .seg.sm button {
     min-height: var(--tap);
   }

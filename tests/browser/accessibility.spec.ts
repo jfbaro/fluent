@@ -235,7 +235,7 @@ test('admin console, signed out and every section (R5)', { tag: '@regression' },
   await page.getByRole('button', { name: 'Continue with Google' }).waitFor();
   expect(await violations(page), 'admin sign-in').toEqual([]);
   const { page: admin, context } = await adminSession(browser, OWNER);
-  for (const tab of ['overview', 'invitations', 'usage', 'users', 'submissions', 'catalog', 'releases']) {
+  for (const tab of ['overview', 'invitations', 'usage', 'health', 'users', 'submissions', 'catalog', 'releases']) {
     await admin.goto(`/admin/#${tab}`);
     await admin.reload();
     await admin.waitForSelector('.main .panel');

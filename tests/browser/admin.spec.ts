@@ -468,7 +468,7 @@ test('every section fits a 320 pt phone: nothing runs off the side and no label 
   admin: { page }
 }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  for (const tab of ['overview', 'invitations', 'usage', 'users', 'submissions', 'catalog', 'releases']) {
+  for (const tab of ['overview', 'invitations', 'usage', 'health', 'users', 'submissions', 'catalog', 'releases']) {
     await page.goto(`/admin/#${tab}`);
     await page.reload();
     await page.locator('.main .panel').first().waitFor();

@@ -12,11 +12,11 @@
   import ScrollTable from '../components/ScrollTable.svelte';
   import { api } from '../lib/api.ts';
   import { flash } from '../lib/feedback.svelte.ts';
-  import { formatDate } from '../lib/format.ts';
+  import { wrappingDate } from '../lib/format.ts';
   import { PROMOTION_POLL_MS, confirmQuestion, runSentence, shortCommit } from '../lib/promotion.ts';
   import { fail } from '../lib/session.svelte.ts';
 
-  let publications = $state<PublicationView[]>([]);
+  let publications = $state<PublicationView[]>();
   let promotion = $state<PromotionView | null>(null);
   let starting = $state(false);
 
@@ -113,13 +113,13 @@
         </div>
         <div>
           <dt>Passed its outside check</dt>
-          <dd>{formatDate(view.pass?.at)}</dd>
+          <dd>{wrappingDate(view.pass?.at)}</dd>
         </div>
         <div>
           <dt>Production last got</dt>
           <dd>
             {view.production ? `Generation ${view.production.generation}` : 'Not known yet'}
-            {#if view.production}<span class="meta">{formatDate(view.production.at)}</span>{/if}
+            {#if view.production}<span class="meta">{wrappingDate(view.production.at)}</span>{/if}
           </dd>
         </div>
       </dl>
@@ -162,57 +162,70 @@
     title="Publication history"
     note="Republishing an earlier generation creates a new one with the same content, so installed apps never move backwards."
   >
-    <ScrollTable label="Publication history" class="releases">
-      <thead>
-        <tr>
-          <th scope="col">Generation</th>
-          <th scope="col">Release</th>
-          <th scope="col" class="when-wide">Published</th>
-          <th scope="col" class="action when-wide"><span class="visually-hidden">State</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each publications as p (p.generation)}
+    {#if publications?.length === 0}
+      <p class="empty" role="status">{wording.noReleases}</p>
+    {:else if publications}
+      <ScrollTable label="Publication history" class="releases records">
+        <thead class="head-when-wide">
           <tr>
-            <td class="generation">{p.generation}</td>
-            <td class="release">
-              <code>{p.releaseId}</code>
-              {#if p.note}<span class="meta">{p.note}</span>{/if}
-              <div class="when-narrow">
-                <span class="meta">{formatDate(p.publishedAt)}</span>
-                <div class="state">{@render state(p)}</div>
-              </div>
-            </td>
-            <td class="when-wide">
-              <span class="nowrap">{formatDate(p.publishedAt)}</span>
-              <span class="meta">{p.publishedBy}</span>
-            </td>
-            <td class="action when-wide">{@render state(p)}</td>
+            <th scope="col" class="when-wide">{wording.generation}</th>
+            <th scope="col">Release</th>
+            <th scope="col" class="when-wide">Published</th>
+            <th scope="col" class="action when-wide"><span class="visually-hidden">State</span></th>
           </tr>
-        {/each}
-      </tbody>
-    </ScrollTable>
+        </thead>
+        <tbody>
+          {#each publications as p (p.generation)}
+            <tr>
+              <td class="generation when-wide">{p.generation}</td>
+              <td class="release">
+                <div class="generation when-narrow">{wording.generation} {p.generation}</div>
+                <code>{p.releaseId}</code>
+                {#if p.note}<span class="meta">{p.note}</span>{/if}
+                <div class="when-narrow">
+                  <span class="meta">{wrappingDate(p.publishedAt)}</span>
+                  <span class="meta">{p.publishedBy}</span>
+                  <div class="state">{@render state(p)}</div>
+                </div>
+              </td>
+              <td class="when-wide">
+                <span class="nowrap">{wrappingDate(p.publishedAt)}</span>
+                <span class="meta">{p.publishedBy}</span>
+              </td>
+              <td class="action when-wide">{@render state(p)}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </ScrollTable>
+    {/if}
   </Panel>
 </div>
 
 <style>
-  /* These values are a date or a release code, which never break. When one cannot sit beside its label, it moves
-     whole to its own line, still on the right, instead of running out of the panel */
-  .long-values > div {
-    display: flex;
-  }
   .long-values dd {
-    margin-left: auto;
+    min-width: 0;
+  }
+  @container (width < 32rem) {
+    .long-values > div {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .long-values dd {
+      text-align: left;
+    }
+  }
+  a.link {
+    display: inline-flex;
+    align-items: center;
   }
   /* A check's words on the left, its answer on the right; why not, under the words */
   .before {
     margin-top: 24px;
   }
   .checks li {
-    flex-wrap: nowrap;
     align-items: center;
   }
   .check {
+    flex: 1 1 10rem;
     min-width: 0;
   }
   .check .meta {
@@ -222,10 +235,6 @@
   .run {
     margin-top: 16px;
   }
-  .run .link {
-    min-height: 0;
-    margin-left: 4px;
-  }
   .publish {
     display: flex;
     flex-wrap: wrap;
@@ -233,14 +242,13 @@
     gap: 12px 20px;
     margin-top: 20px;
   }
-  /* In one wide row the cells meet in the middle; in a narrow panel the generation sits by the release's first line */
+  /* In one wide row the cells meet in the middle; in a narrow panel the generation starts its own line */
   @container (min-width: 56rem) {
     :global(.releases) td {
       vertical-align: middle;
     }
   }
   .generation {
-    width: 4.5rem;
     font-size: var(--fs-row);
     font-weight: 700;
   }

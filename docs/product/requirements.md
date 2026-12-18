@@ -356,6 +356,9 @@ opens Invitations. A link to a section takes precedence. Both layouts keep the s
 counts and empty states in Day and Night ([0229](../decisions/0229-admin-workspace.md)).
 At double type the selected tab remains visible, actions stack and Close stays in reach while
 a long invitation scrolls ([0231](../decisions/0231-admin-phone-controls.md)).
+At 320 pt, actions and the reports they affect fit together. A wide comparison scrolls
+inside its panel with a finger or the keyboard. Every day in the chart can be read below
+it or in the table ([0232](../decisions/0232-admin-tables.md)).
 
 Invitations (individual codes, groups, sharing and seat management), Health (release reports,
 issue attempts and fault details), Overview (the red button that pauses sign-ups, the daily cap, sign-in activity, Ko-fi tips), Usage (with who comes back by

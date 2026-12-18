@@ -83,6 +83,15 @@ test(
     await expect(dialog).toContainText(person.email);
     await dialog.evaluate((el) => (el.scrollTop = el.scrollHeight));
     await checkWidth(page, 'body, dialog[open], .person');
+    // Keep the time and UTC together, even if the date needs a line of its own.
+    expect(
+      await dialog.locator('.person .note').evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        range.setStart(el.firstChild!, el.textContent!.length - 9);
+        return range.getClientRects().length;
+      })
+    ).toBe(1);
     await expect(dialog.getByRole('button', { name: 'End now' })).toBeInViewport({ ratio: 1 });
     await expect(dialog.getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 });
     await page.keyboard.press('Escape');
@@ -114,3 +123,196 @@ test(
     }
   }
 );
+
+test(
+  'a pending code and the account actions fit under a long address (R250)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.setViewportSize(phone);
+    const email = 'lucas@a-longer-domain.example.com';
+    const user = { email, id: 'person', role: 'learner', status: 'active', createdAt: Date.now() };
+    await page.route('**/admin/users', (r) => r.fulfill({ json: { users: [user] } }));
+    await page.route('**/admin/sign-in-codes', (r) =>
+      r.fulfill({ json: { codes: [{ email, code: '538041', expiresAt: Date.now() + 600000 }] } })
+    );
+    await page.goto('/admin/?codes#users');
+    await page.locator('table.codes').waitFor();
+    await largeText(page);
+    await checkWidth(page, 'body, .panel, .table-wrap, .person');
+    await expect(page.locator('table.codes tbody')).toContainText('538041');
+    await expect(page.locator('table.codes tbody')).toContainText('UTC');
+    const button = page.getByRole('button', { name: 'Block ' + email });
+    await button.scrollIntoViewIfNeeded();
+    await expect(button).toBeInViewport({ ratio: 1 });
+  }
+);
+
+test(
+  'release checks and the action for an earlier generation fit at double size (R251)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.setViewportSize(phone);
+    const entry = {
+      generation: 11,
+      releaseId: '87c40d07be62ea75',
+      publishedAt: Date.now(),
+      publishedBy: 'team@example.com',
+      note: 'Restore personal expressions',
+      current: false
+    };
+    await page.route('**/admin/publications', (r) => r.fulfill({ json: { publications: [entry] } }));
+    const promotion = {
+      available: true,
+      staging: entry,
+      pass: { commit: 'a'.repeat(40), at: Date.now() },
+      checks: [{ label: 'Every check on GitHub is green', ok: false }],
+      ready: false,
+      run: null
+    };
+    await page.route('**/admin/promotion', (r) => r.fulfill({ json: promotion }));
+    await page.goto('/admin/?checks#releases');
+    await page.locator('.publish').waitFor();
+    await largeText(page);
+    await checkWidth(page, 'body, .panel, .table-wrap, .publish, .checks li');
+    await expect(page.locator('.publish button')).toBeDisabled();
+    const button = page.getByRole('button', { name: 'Republish generation 11' });
+    await button.scrollIntoViewIfNeeded();
+    await expect(button).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.releases tbody')).toContainText(entry.releaseId);
+    expect(await page.locator('.release code').evaluate((el) => el.getClientRects().length)).toBe(1);
+  }
+);
+
+test(
+  'the last column in Health is readable past a long row heading (R252)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.setViewportSize(phone);
+    const row = {
+      key: 'Android 15 · Chrome 136',
+      phones: 12,
+      launches: 43,
+      problems: {},
+      frames: { total: 100, slow: 2 }
+    };
+    await page.route('**/admin/health?*', (r) =>
+      r.fulfill({ json: { releases: [{ ...row, key: '12' }], platforms: [row], faults: [] } })
+    );
+    await page.goto('/admin/?table#health');
+    const region = page.locator('.table-wrap[aria-label="Browsers and systems"]');
+    await region.waitFor();
+    await largeText(page);
+    await region.focus();
+    await expect(region).toBeFocused();
+    const last = region.locator('tbody td:last-child');
+    await expect(last).toHaveText('98%');
+    expect(
+      await region.evaluate((el) => {
+        el.scrollLeft = el.scrollWidth;
+        const first = el.querySelector('tbody th')!.getBoundingClientRect();
+        const value = el.querySelector('tbody td:last-child')!.getBoundingClientRect();
+        return first.right <= value.left && value.left >= el.getBoundingClientRect().left;
+      })
+    ).toBe(true);
+    await checkWidth(page, 'body, .panel');
+  }
+);
+
+test(
+  'all 90 chart columns and the first and last day details fit at double size (R253)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.setViewportSize(phone);
+    const report = {
+      days: 90,
+      from: '2026-09-01',
+      totals: { counters: {}, timings: {} },
+      daily: [{ day: '2026-09-01', learners: 10, sessions: 20, reviews: 180, activeMs: 3600000 }],
+      platforms: {},
+      learners: [],
+      cohorts: [],
+      gestures: [],
+      standalone: [],
+      explanations: [],
+      releases: [],
+      stopped: []
+    };
+    await page.route('**/admin/usage?*', (r) => r.fulfill({ json: report }));
+    await page.goto('/admin/?chart#usage');
+    const chart = page.getByRole('slider');
+    await chart.waitFor();
+    await largeText(page);
+    for (const key of ['Home', 'End']) {
+      await chart.press(key);
+      await expect(chart).toHaveAttribute('aria-valuenow', key === 'Home' ? '0' : '89');
+      await expect(page.locator('.tip')).toBeVisible();
+      await checkWidth(page, 'body, .panel, .chart, .plot, .axis, .tip');
+    }
+    const bars = chart.locator('.bar');
+    await expect(bars).toHaveCount(90);
+    expect(await bars.evaluateAll((els) => els.every((el) => el.getBoundingClientRect().width >= 1))).toBe(true);
+    await page.getByRole('button', { name: 'Show as table' }).click();
+    await expect(page.locator('.table-wrap[aria-label="Reviews per day"]')).toContainText('180');
+  }
+);
+
+test(
+  'the search instructions stay readable above the typed text on a phone (R254)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.setViewportSize(phone);
+    for (const [section, field, hint] of [
+      ['catalog', 'Search catalog', 'Search catalog by expression, meaning or ID'],
+      ['users', 'Search people', 'Search people by email']
+    ] as const) {
+      await page.goto('/admin/?fields=' + section + '#' + section);
+      const search = page.getByRole('searchbox', { name: field });
+      await search.waitFor();
+      await largeText(page);
+      await search.fill('bravo');
+      const label = page.getByText(hint, { exact: true });
+      await expect(label).toBeVisible({ timeout: 1500 });
+      await label.click();
+      await expect(search).toBeFocused();
+      await expect(search).toHaveValue('bravo');
+      await checkWidth(page, 'body, .panel, label');
+    }
+  }
+);
+
+test('a new site has an empty publication history with no action to take', async ({ admin: { page } }) => {
+  await page.setViewportSize(phone);
+  await page.route('**/admin/publications', (r) => r.fulfill({ json: { publications: [] } }));
+  await page.route('**/admin/promotion', (r) => r.fulfill({ json: { available: false } }));
+  await page.goto('/admin/?empty#releases');
+  await expect(page.getByText('No releases have been published yet.')).toBeVisible();
+  await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
+});
+
+test('Health keeps the whole issue report together at 320 pt', async ({ admin: { page } }) => {
+  const email = 'teresa@a-longer-domain.example.com';
+  const details = {
+    release: '12·96219d6f',
+    platform: 'iPhone',
+    os: 'iOS 18',
+    browser: 'Safari',
+    standalone: true,
+    interfaceLanguage: 'fr',
+    faults: [{ kind: 'script', name: 'TypeError', where: 'index-report.js:1:2345', count: 1 }]
+  };
+  const attempts = [
+    { at: Date.now(), email, details },
+    { at: Date.now(), total: 2 }
+  ];
+  await page.route('**/admin/health?*', (r) => r.fulfill({ json: { attempts, releases: [] } }));
+  await page.setViewportSize(phone);
+  await page.goto('/admin/?details#health');
+  const list = page.locator('.table-wrap[aria-label="Issue report attempts"]');
+  await list.waitFor();
+  await largeText(page);
+  const rows = await list.locator('tbody tr').allInnerTexts();
+  for (const text of [email, 'UTC', '12·96219d6f', 'fr', 'Safari', 'index-report.js:1:2345'])
+    expect(rows[0]).toContain(text);
+  expect(rows[1]).toContain('Anonymous × 2');
+  await checkWidth(page, 'body, .panel, .table-wrap, tbody th');
+});

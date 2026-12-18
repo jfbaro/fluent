@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
    * A table that scrolls sideways when it is wider than its panel. The scrolling region takes keyboard focus, so it
-   * can be scrolled without a pointer (WCAG 2.1.1), its first column stays in view, and the edge that has more
+   * can be scrolled without a pointer (WCAG 2.1.1), its first column stays in view where space allows, and the edge that has more
    * columns past it fades. `startAtEnd` opens it on its last columns, for days that run oldest to newest.
    */
   import type { Snippet } from 'svelte';

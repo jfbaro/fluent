@@ -15,7 +15,7 @@
   import ScrollTable from '../components/ScrollTable.svelte';
   import { api } from '../lib/api.ts';
   import { flash } from '../lib/feedback.svelte.ts';
-  import { formatCountry, formatDate, formatDateInUtc, formatDay, plural } from '../lib/format.ts';
+  import { formatCountry, wrappingDate, formatDateInUtc, formatDay, plural } from '../lib/format.ts';
   import { peopleShown, type PeopleFilter } from '../lib/people.ts';
   import { inviteQuestion, roleQuestion } from '../lib/roles.ts';
   import { fail } from '../lib/session.svelte.ts';
@@ -122,10 +122,10 @@
       <input
         class="field"
         type="email"
-        placeholder="name@example.com"
+        placeholder={wording.email}
         required
         bind:value={inviteEmail}
-        aria-label="Email address"
+        aria-label={wording.email}
       />
       <Segmented
         size="sm"
@@ -143,14 +143,26 @@
 
   {#if codes.length}
     <Panel title="Pending sign-in codes" note="Pass each code on to its person. Codes expire after a few minutes.">
-      <table class="table codes">
-        <thead><tr><th scope="col">Email</th><th scope="col">Code</th><th scope="col">Until</th></tr></thead>
+      <table class="table codes records">
+        <thead class="head-when-wide">
+          <tr>
+            <th scope="col">Email</th><th scope="col" class="when-wide">Code</th><th scope="col" class="when-wide">
+              {wording.until}
+            </th>
+          </tr>
+        </thead>
         <tbody>
           {#each codes as c (c.email + c.code)}
             <tr>
-              <td><EmailAddress address={c.email} /></td>
-              <td class="code">{c.code}</td>
-              <td class="nowrap">{formatDate(c.expiresAt)}</td>
+              <td>
+                <EmailAddress address={c.email} />
+                <div class="when-narrow">
+                  <div class="code">{c.code}</div>
+                  <div class="meta">{wording.until} {wrappingDate(c.expiresAt)}</div>
+                </div>
+              </td>
+              <td class="code when-wide">{c.code}</td>
+              <td class="when-wide">{wrappingDate(c.expiresAt)}</td>
             </tr>
           {/each}
         </tbody>
@@ -172,22 +184,19 @@
         ]}
       />
     {/snippet}
-    <input
-      type="search"
-      class="field search"
-      placeholder="Search by email"
-      bind:value={query}
-      aria-label="Search people"
-    />
+    <label class="labelled search">
+      <span>{wording.findPerson}</span>
+      <input type="search" class="field" bind:value={query} />
+    </label>
     {#if !shown.length}
       <p class="empty" role="status">{wording.noAccounts}</p>
     {:else}
-      <ScrollTable label="People" class="people">
+      <ScrollTable label="People" class="people records">
         <thead class="head-when-wide">
           <tr>
             <th scope="col">Person</th>
             <th scope="col" class="when-wide">Status</th>
-            <th scope="col" class="when-wide">Joined</th>
+            <th scope="col" class="when-wide">{wording.joined}</th>
             <th scope="col" class="when-wide">Last seen (UTC)</th>
             <th scope="col" class="actions when-wide"><span class="visually-hidden">Actions</span></th>
           </tr>
@@ -202,7 +211,8 @@
                   {@render status(u)}{' '}{joinMeta([
                     ROLE[u.role],
                     u.country && formatCountry(u.country),
-                    u.lastSeenAt ? `seen\u00a0${formatDay(u.lastSeenAt)}` : null
+                    `${wording.joined} ${formatDay(u.createdAt)}`,
+                    u.lastSeenAt ? `seen ${wrappingDate(u.lastSeenAt)}` : null
                   ])}
                 </div>
                 <InvitationHistory id={u.id} />
