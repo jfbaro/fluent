@@ -8,7 +8,7 @@ import { en } from '../../apps/learner/src/lib/strings.ts';
 import fr from '../../apps/learner/src/lib/strings-fr.ts';
 import es from '../../apps/learner/src/lib/strings-es.ts';
 import pt from '../../apps/learner/src/lib/strings-pt-br.ts';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { seedDemoHistory } from '../support/demo-history.ts';
 import {
   LANGUAGES,
@@ -1139,18 +1139,36 @@ test(
   'a short card can switch scrolling areas and still reset after Undo (R197)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {
+    // Double text on the smallest phone. With an expression of several lines the front scrolls whole, buttons and all.
+    // Its back has no heading, so it scrolls above the buttons.
     await page.setViewportSize({ width: 320, height: 480 });
-    await showMeaning(page);
+    await seedDemoHistory(page, { starTerm: 'in the same breath' });
+    await page.reload();
     const card = page.locator('article.card');
+    await expect(card.locator('.hero')).toHaveText('in the same breath');
+    await page.evaluate(() => (document.documentElement.style.fontSize = '32px'));
+    const reading = card.locator('.reading');
+    const scrolledToEnd = (area: Locator) =>
+      area.evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+        return el.scrollTop > 0;
+      });
+    const atTop = () => card.evaluate((el) => el.scrollTop === 0 && el.querySelector('.reading')!.scrollTop === 0);
+
     await expect(card).toHaveClass(/together/);
-    await card.evaluate((el) => (el.scrollTop = el.scrollHeight));
-    expect(await card.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect(await scrolledToEnd(card)).toBe(true);
+    await page.keyboard.press('Space');
+    await expect(card).toHaveAttribute('data-face', 'answer');
+    await expect(card).not.toHaveClass(/together/);
+    await expect.poll(atTop).toBe(true);
+    expect(await scrolledToEnd(reading)).toBe(true);
     await page.keyboard.press('2');
     await expect(card).toHaveAttribute('data-face', 'question');
-    await expect.poll(() => card.evaluate((el) => el.scrollTop)).toBe(0);
+    await expect.poll(atTop).toBe(true);
     await page.keyboard.press('z');
     await expect(card.locator('.meaning')).toBeVisible();
-    await expect.poll(() => card.evaluate((el) => el.scrollTop)).toBe(0);
+    await expect(card).not.toHaveClass(/together/);
+    await expect.poll(atTop).toBe(true);
   }
 );
 
