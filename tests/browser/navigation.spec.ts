@@ -191,3 +191,36 @@ for (const [language, code, names] of [
     expect(height).toBeGreaterThanOrEqual(44);
   });
 }
+
+test(
+  'an interrupted slide from Your way leaves only the first card on screen (R328)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/your-way');
+    const skip = page.getByRole('button', { name: 'Skip', exact: true });
+    await expect(skip).toBeVisible();
+    // Interrupt only the departing screen, after the slide has begun. Keep all browser and framework events real.
+    await page.locator('.layer').evaluate((layer) => {
+      layer.addEventListener(
+        'outrostart',
+        () =>
+          requestAnimationFrame(() => {
+            for (const animation of layer.getAnimations()) {
+              animation.cancel();
+              document.body.dataset.interrupted = 'true';
+            }
+          }),
+        { once: true }
+      );
+    });
+    await skip.click();
+    await expect(page.locator('body')).toHaveAttribute('data-interrupted', 'true');
+    await screenSettled(page);
+    await expect(page.locator('.your-way')).toHaveCount(0);
+    await expect(page.locator('article.card')).toBeVisible();
+    await openTab(page, 'Settings');
+    await openTab(page, 'Study');
+    await expect(page.locator('article.card')).toHaveCount(1);
+  }
+);

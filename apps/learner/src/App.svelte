@@ -241,33 +241,37 @@
     edgeFrom = 0;
   });
 
-  // Native push and pop. Only transform and opacity change, so the compositor does the work.
-  function screenIn(_node: Element) {
+  // Both sides of a push or pop follow the same curve. Back can begin part of the way across the screen.
+  function slide(_node: Element, entering: boolean) {
     const dir = router.direction;
     if (dir === 'none' || prefersReducedMotion()) return { duration: 0 };
     const from = dir === 'back' ? edgeFrom : 0;
+    const front = (dir === 'forward') === entering;
     return {
       duration: PUSH_MS * (1 - from * 0.6),
       easing: ease,
-      css: (t: number) =>
-        dir === 'forward'
-          ? `z-index:2;transform:translate3d(${(1 - t) * 100}%,0,0);--edge-shade:${t}`
-          : `z-index:1;transform:translate3d(${-(1 - from) * (1 - t) * 28}%,0,0);opacity:${0.65 + 0.35 * (from + (1 - from) * t)}`
+      css: (t: number) => {
+        if (front) return `z-index:2;transform:translate3d(${(1 - (1 - from) * t) * 100}%,0,0);--edge-shade:${t}`;
+        const away = (1 - from) * (1 - t);
+        return `z-index:1;transform:translate3d(${-28 * away}%,0,0);opacity:${1 - 0.35 * away}`;
+      }
     };
   }
 
-  function screenOut(_node: Element) {
-    const dir = router.direction;
-    if (dir === 'none' || prefersReducedMotion()) return { duration: 0 };
-    const from = dir === 'back' ? edgeFrom : 0;
-    return {
-      duration: PUSH_MS * (1 - from * 0.6),
-      easing: ease,
-      css: (t: number) =>
-        dir === 'forward'
-          ? `z-index:1;transform:translate3d(${-(1 - t) * 28}%,0,0);opacity:${0.65 + 0.35 * t}`
-          : `z-index:2;transform:translate3d(${(from + (1 - from) * (1 - t)) * 100}%,0,0);--edge-shade:${t}`
-    };
+  // The outgoing animation starts just after outrostart. A browser cancellation skips its
+  // finish event and leaves the old screen inert in the stack. Only finish our own slide,
+  // never a child or a transition Svelte has already discarded (0316).
+  function watchExit(layer: HTMLElement) {
+    queueMicrotask(() => {
+      const exit = layer.getAnimations().at(-1);
+      exit?.addEventListener(
+        'cancel',
+        () => {
+          if (layer.isConnected && layer.inert && exit.effect && exit.playState === 'idle') exit.finish();
+        },
+        { once: true }
+      );
+    });
   }
 </script>
 
@@ -325,7 +329,15 @@
       </div>
     {/if}
     {#key route.path}
-      <div class="layer" class:tabbed={!!tab} in:screenIn out:screenOut>{@render screen(route)}</div>
+      <div
+        class="layer"
+        class:tabbed={!!tab}
+        in:slide={true}
+        out:slide={false}
+        onoutrostart={(event) => watchExit(event.currentTarget)}
+      >
+        {@render screen(route)}
+      </div>
     {/key}
   </div>
   {#if tab}<div class="tab-bar" transition:fade={{ duration: prefersReducedMotion() ? 0 : 160 }}>
