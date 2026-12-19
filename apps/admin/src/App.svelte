@@ -9,6 +9,7 @@
    */
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import { clearError, feedback } from './lib/feedback.svelte.ts';
+  import { openScreen } from './lib/screen.ts';
   import { scrollEdges } from './lib/scroll-edges.ts';
   import { tick } from 'svelte';
   import { SECTIONS, sectionOf, sectionTitle, type Section } from './lib/sections.ts';
@@ -38,6 +39,7 @@
   /** Shows a section and moves focus to its title, as a page load would, so a screen reader starts there */
   async function show(id: Section) {
     section = id;
+    openScreen();
     clearError();
     await tick();
     document.querySelector<HTMLElement>('.main .page-title')?.focus({ preventScroll: true });

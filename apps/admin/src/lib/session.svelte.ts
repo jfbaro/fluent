@@ -6,7 +6,8 @@ import type { GoogleHandoff, GoogleStart, MeResponse } from '@fluent/shared/api'
 import { beginHandoff, clearHandoff, pendingHandoff } from '@fluent/shared/google-sign-in';
 import { api, ApiFailure } from './api.ts';
 import { errorMessage } from './errors.ts';
-import { showError } from './feedback.svelte.ts';
+import { feedback, showError } from './feedback.svelte.ts';
+import { currentScreen } from './screen.ts';
 
 export const session = $state<{ me: MeResponse['user'] | null; access: boolean; checking: boolean }>({
   me: null,
@@ -21,10 +22,17 @@ export const session = $state<{ me: MeResponse['user'] | null; access: boolean; 
  */
 export function fail(err: unknown, reload?: () => unknown): void {
   const known = err instanceof ApiFailure;
+  if (known && err.status === 401) session.me = null;
+  if (known && err.code === 'ADMIN_NEEDS_GOOGLE') session.access = false;
+  // A section left while its request was out (R316): a read of it means nothing here, and its Reload would load a
+  // section no longer on screen. A change it asked for still says what happened, if nothing else is shown.
+  const left = known && err.screen !== currentScreen();
+  if (left && (!err.change || feedback.error)) return;
   const unsettled = !known || err.status === 0 || err.status >= 500;
-  showError(known ? err.message : 'Something went wrong. Reload the page and try again.', unsettled ? reload : null);
-  if (err instanceof ApiFailure && err.status === 401) session.me = null;
-  if (err instanceof ApiFailure && err.code === 'ADMIN_NEEDS_GOOGLE') session.access = false;
+  showError(
+    known ? err.message : 'Something went wrong. Reload the page and try again.',
+    unsettled && !left ? reload : null
+  );
 }
 
 /** Signed out, or an administrator whose session the admin does not take */
