@@ -291,3 +291,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0312](0312-text-size-through-navigation.md) | Keep the whole screen in step with system text | Accepted |
 | [0313](0313-one-type-scale.md) | Give titles, controls and reading text a clear order | Accepted |
 | [0314](0314-library-scroll-area.md) | Keep Library filters and results within reach at large text sizes | Accepted |
+| [0315](0315-room-for-sheet-content.md) | Keep sheet titles, choices and list positions whole | Accepted |

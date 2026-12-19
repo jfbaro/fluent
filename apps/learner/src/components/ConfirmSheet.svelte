@@ -9,6 +9,7 @@
    */
   import type { Snippet } from 'svelte';
 
+  import ButtonLabel from './ButtonLabel.svelte';
   import Sheet from './Sheet.svelte';
   import { t } from '../lib/i18n/i18n.svelte.ts';
 
@@ -69,7 +70,7 @@
     <div class="answers">
       {#each answers as answer (answer.look)}
         <button class={answer.look} type="button" disabled={answer.disabled} onclick={answer.onclick}>
-          {answer.label}
+          <ButtonLabel text={answer.label} />
         </button>
       {/each}
     </div>
@@ -82,18 +83,21 @@
     flex-direction: column;
   }
   .extra {
-    margin-top: 14px;
+    margin-top: 16px;
   }
   .answers {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
     margin-top: 24px;
   }
   .destroy {
     color: var(--danger);
   }
   .btn-plain.not-now {
+    display: flex;
+    justify-content: center;
+    align-items: center;
     width: 100%;
     min-height: 56px;
     font-size: var(--fs-button);

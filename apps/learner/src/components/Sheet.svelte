@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  /** Let a sheet close from its handle, a button, Escape or Back (0190). */
   import { DUR_SLOW_MS } from '../lib/motion.ts';
 
   /** How long a sheet takes to slide away (--dur-slow) */
@@ -217,8 +218,8 @@
     outline-offset: -4px;
     border-radius: 50%;
   }
-  /* A title beside the Close button keeps clear of it */
+  /* Reserve space outside the measured column so even the longest word clears Close (0315). */
   .closable > :global(.sheet-title:first-child) {
-    padding-inline-end: 34px;
+    margin-inline-end: calc(var(--tap) + 8px - var(--pad));
   }
 </style>
