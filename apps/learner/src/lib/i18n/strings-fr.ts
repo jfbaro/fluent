@@ -221,7 +221,7 @@ const dictionary: Dictionary = {
   back: 'Retour',
   close: 'Fermer',
   library: 'Bibliothèque',
-  searchExpressions: 'Rechercher des expressions',
+  searchExpressions: 'Rechercher',
   all: 'Toutes',
   mine: 'Les miennes',
   hidden: 'Masquées',

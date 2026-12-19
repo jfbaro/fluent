@@ -5,16 +5,19 @@ import {
   addExpression,
   codeCount,
   fadesAtEnd,
+  LANGUAGES,
   footShowsEdge,
   nextCode,
   openTab,
   screenSettled,
   settingsSaved,
+  settled,
   signOutInApp,
   toCodeSignIn,
   toFirstCard,
   turnOnTranslationAssistance,
   uniqueEmail,
+  useInterface,
   wait
 } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
@@ -569,5 +572,73 @@ test(
       await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(0);
       await expect(q).toHaveValue('a');
     }
+  }
+);
+
+test(
+  'Library filters and results stay within reach at triple text in every language (R323)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    for (const [language, code] of LANGUAGES) {
+      await useInterface(page, language, code);
+      await page.goto('/library');
+      const row = page.locator('.entry .term').first();
+      await expect(row).toBeVisible();
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '300%';
+      });
+      await settled(page);
+      const scroll = page.locator('[data-tab-scroll]');
+      await expect(scroll).toHaveCount(1);
+      expect.soft(await scroll.evaluate((el) => el.clientHeight), language).toBeGreaterThan(200);
+      const filters = page.getByRole('radio');
+      await expect(filters).toHaveCount(3);
+      // All three choices should be visible together, even before scrolling down to results.
+      const room = await filters
+        .last()
+        .evaluate((el) => el.closest('.surface')!.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom);
+      expect.soft(room, language).toBeGreaterThanOrEqual(0);
+
+      for (const item of [...(await filters.all()), row]) {
+        await item.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+        await settled(page);
+        const reachable = await item.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          return !!document
+            .elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+            ?.closest('button')
+            ?.contains(el);
+        });
+        expect.soft(reachable, language + ' ' + (await item.textContent())).toBe(true);
+      }
+      await page.locator('.tabs a[href="/library"]').click();
+      await expect.poll(() => scroll.evaluate((el) => el.scrollTop)).toBe(0);
+      await expect(page.getByRole('searchbox')).toBeInViewport();
+    }
+  }
+);
+
+test(
+  'measuring a new window of Library rows never starts a resize loop (R324)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 440, height: 956 });
+    await openLibrary(page);
+    await page.getByRole('searchbox').fill('a');
+    // These jumps keep bringing rows with unknown heights into view. The console fixture catches
+    // a second resize at the same depth in one frame. Also check what is actually under the finger.
+    const gaps = await page.locator('.list').evaluate(async (list) => {
+      const blank: number[] = [];
+      const r = list.getBoundingClientRect();
+      for (const offset of [8400, 16800, 25200, 0, 33600, 42000, 50400, 0]) {
+        list.scrollTop = offset;
+        for (let n = 0; n < 3; n++) await new Promise(requestAnimationFrame);
+        if (!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.entry')) blank.push(offset);
+      }
+      return blank;
+    });
+    expect(gaps).toEqual([]);
+    expect(await rowsStack(page)).toBe(true);
   }
 );

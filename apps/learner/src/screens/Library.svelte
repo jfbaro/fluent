@@ -28,7 +28,9 @@
   const memo = recallLibrary(app.account?.id, router.direction === 'back');
   let query = $state(memo.q);
   let filter = $state<Filter>(memo.f);
-  let scroller: HTMLDivElement | undefined = $state();
+  let scroller: HTMLElement | undefined;
+  /** Height above the results inside the active scroll area. Zero when the filters stay put (0314). */
+  let beforeRows = 0;
   let searchInput: HTMLInputElement | undefined = $state();
   /** Exact scroll offset, kept for coming back; not reactive, so scrolling within a row re-renders nothing */
   let scrollTop = 0;
@@ -38,6 +40,7 @@
   let viewport = $state(600);
   /** Counts the rows measured anew, so their places are worked out again (decision 0103) */
   let measured = $state(0);
+  let drawFrame = 0;
 
   const sorted = $derived.by(() => {
     void study.revision;
@@ -63,8 +66,9 @@
 
   /** The rows at the top and the bottom of the view, from the scroll position */
   function placeView(): void {
-    const top = rowAt(offsets, scrollTop);
-    const bottom = rowAt(offsets, scrollTop + viewport);
+    const y = scrollTop - beforeRows;
+    const top = rowAt(offsets, y);
+    const bottom = rowAt(offsets, y + viewport);
     if (top !== topRow) topRow = top;
     if (bottom !== bottomRow) bottomRow = bottom;
   }
@@ -97,7 +101,12 @@
       scrollTop += above;
       scroller.scrollTop = scrollTop;
     }
-    measured++;
+    // Mount new rows after this resize callback. WebKit cannot report more rows at the same depth here.
+    if (!drawFrame)
+      drawFrame = requestAnimationFrame(() => {
+        drawFrame = 0;
+        measured++;
+      });
   });
 
   function sized(row: HTMLElement) {
@@ -113,7 +122,7 @@
     if (!rowHeights.setWidth(list.clientWidth)) return;
     const row = topRow;
     measured++;
-    scrollTop = offsets[row] ?? 0;
+    scrollTop = row ? beforeRows + (offsets[row] ?? 0) : Math.min(scrollTop, beforeRows);
     list.scrollTop = scrollTop;
     for (const drawn of list.querySelectorAll('li')) {
       sizes.unobserve(drawn);
@@ -121,24 +130,40 @@
     }
   }
 
-  $effect(() => {
-    if (!scroller) return;
-    const list = scroller;
-    const ro = untrack(() => {
-      viewport = list.clientHeight;
-      rowHeights.setWidth(list.clientWidth);
-      list.scrollTop = memo.top;
-      scrollTop = memo.top;
+  /** Keep one scroll area. When search and filters need over half the surface, scroll them with the rows. */
+  function scrollArea(list: HTMLDivElement) {
+    const panel = list.parentElement!;
+    const controls = panel.querySelector('.controls')!;
+    function measure() {
+      const height = controls.clientHeight;
+      const inset = height * 2 > panel.clientHeight ? height : 0;
+      const area = inset ? panel : list;
+      if (scroller && scrollTop > beforeRows) scrollTop += inset - beforeRows;
+      beforeRows = inset;
+      if (area !== scroller) {
+        scroller?.removeAttribute('data-tab-scroll');
+        scroller = area;
+        area.setAttribute('data-tab-scroll', '');
+      }
+      viewport = area.clientHeight;
+      newWidth(area);
+      area.scrollTop = scrollTop;
       placeView();
-      return new ResizeObserver(() => {
-        viewport = list.clientHeight;
-        newWidth(list);
-      });
-    });
-    ro.observe(list);
-    return () => ro.disconnect();
-  });
-  $effect(() => () => sizes.disconnect());
+    }
+    scrollTop = memo.top;
+    rowHeights.setWidth(list.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(panel);
+    observer.observe(controls);
+    return {
+      destroy: () => {
+        observer.disconnect();
+        sizes.disconnect();
+        cancelAnimationFrame(drawFrame);
+      }
+    };
+  }
 
   $effect(() => {
     void topRow;
@@ -148,8 +173,8 @@
     return () => untrack(remember);
   });
 
-  /** A new search starts at the top of its results */
-  function onQuery(): void {
+  /** A new search or filter starts at the top of its results. */
+  function restartList(): void {
     scrollTop = 0;
     topRow = 0;
     if (scroller) scroller.scrollTop = 0;
@@ -157,7 +182,7 @@
 
   function clearQuery(): void {
     query = '';
-    onQuery();
+    restartList();
     searchInput?.focus();
   }
 
@@ -182,9 +207,7 @@
 
   function setFilter(f: Filter) {
     filter = f;
-    scrollTop = 0;
-    topRow = 0;
-    if (scroller) scroller.scrollTop = 0;
+    restartList();
   }
 </script>
 
@@ -198,7 +221,7 @@
         <Icon name="plus" size={28} />
       </button>{/snippet}
   </TopBar>
-  <div class="surface">
+  <div class="surface" onscroll={onScroll}>
     <div class="controls">
       <label class="search">
         <Icon name="search" size={24} />
@@ -208,7 +231,7 @@
           placeholder={t('searchExpressions')}
           bind:value={query}
           bind:this={searchInput}
-          oninput={onQuery}
+          oninput={restartList}
           autocapitalize="off"
           autocomplete="off"
           spellcheck="false"
@@ -233,7 +256,7 @@
         ]}
       />
     </div>
-    <div class="list" data-tab-scroll bind:this={scroller} onscroll={onScroll}>
+    <div class="list" use:scrollArea onscroll={onScroll}>
       {#if results.length === 0}
         <!-- An empty Mine leads to the way to add one, as an empty search leads to clearing it (decision 0189) -->
         <p class="empty">
@@ -291,16 +314,16 @@
     flex: none;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
-    padding: 26px var(--pad) 8px;
+    gap: 16px;
+    padding: 24px var(--pad) 8px;
   }
   .search {
     display: flex;
     align-items: center;
     gap: 12px;
     min-height: 58px;
-    padding: 0 18px;
-    border-radius: 16px;
+    padding: 0 16px;
+    border-radius: var(--radius-field);
     background: var(--field);
     color: var(--ink-2);
   }
@@ -313,11 +336,6 @@
     background: transparent;
     font-size: var(--fs-row);
     color: var(--ink);
-  }
-  /* A translation longer than the field ends with an ellipsis instead of a letter cut in half */
-  .search input,
-  .search input::placeholder {
-    text-overflow: ellipsis;
   }
   .search input::placeholder {
     color: var(--ink-2);
@@ -346,14 +364,20 @@
     color: var(--accent-text);
     font-weight: 600;
   }
+  .list:global([data-tab-scroll]),
+  .surface:global([data-tab-scroll]) {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    overflow-anchor: none;
+  }
+  .surface:global([data-tab-scroll]) .list {
+    flex: none;
+    contain: none;
+  }
   .list {
     position: relative;
     flex: 1;
     min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    /* The list keeps its rows in view itself when one above them is measured (decision 0103) */
-    overflow-anchor: none;
     padding: 0 var(--pad);
     contain: strict;
   }

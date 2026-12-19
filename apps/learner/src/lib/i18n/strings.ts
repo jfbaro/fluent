@@ -218,7 +218,7 @@ export const en = {
   close: 'Close',
 
   library: 'Library',
-  searchExpressions: 'Search expressions',
+  searchExpressions: 'Search',
   all: 'All',
   mine: 'Mine',
   hidden: 'Hidden',
