@@ -93,7 +93,7 @@ The catalog detail keeps Copy ID visible after a second font measurement
 
 | Area | Cases listed on 18 December | Boundary or gap |
 | --- | --- | --- |
-| First visit | first-open (8), home-screen (34). Welcome, installed or tab, iOS versions, Android welcome with and without an install prompt, embedded browsers, refusal, reminders, permission, Your way, first card and gesture demonstration | Actual Home Screen relaunch, prompts and notifications need a device |
+| First visit | first-open (8), home-screen (35). Welcome, installed or tab, iOS versions, Android welcome with an early, late or absent install prompt, embedded browsers, refusal, reminders, permission, Your way, first card and gesture demonstration | Actual Home Screen relaunch, prompts and notifications need a device |
 | Identity | sign-in (45), google-sign-in (17). New and returning, paused, invite, caps, human check, email, paste, verify, resend, failure, return link, Google callback, cancellation and recovery | Local mail and identity provider substitutes. No real inbox or Google consent |
 | Navigation | navigation (11), gestures (38). Tabs, history, deep links, back, edge swipe, swipe assignments, scroll, thresholds, motion, dots, keyboard and undo | Android vibration and genuine touch input have platform limits |
 | Study | study (73). Front and back, meaning and translation, ratings, hide, restore, schedule, topics, plan, counts, extra rounds, review order, rollover and undo | Long histories also covered by scheduler and progress tests. Real touch needs a phone |
