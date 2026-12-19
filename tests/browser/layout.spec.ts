@@ -14,6 +14,7 @@ import {
   LANGUAGES,
   addExpression,
   openTab,
+  planOnly,
   cardAtRest,
   screenSettled,
   settled,
@@ -1582,19 +1583,7 @@ test(
     await cardAtRest(page);
     await turnOnTranslationAssistance(page, 'pt-BR');
     // Use the long example from the failed run in this phone's test plan.
-    await page.evaluate(async () => {
-      const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('fluent-user-'))!.name!;
-      const db = await new Promise<IDBDatabase>((resolve) => {
-        const r = indexedDB.open(name);
-        r.onsuccess = () => resolve(r.result);
-      });
-      const tx = db.transaction('meta', 'readwrite');
-      const store = tx.objectStore('meta');
-      const get = store.get('plan');
-      get.onsuccess = () => store.put({ ...get.result, ids: ['en-884df7d20868399b'] }, 'plan');
-      await new Promise((resolve) => (tx.oncomplete = resolve));
-      db.close();
-    });
+    await planOnly(page, 'en-884df7d20868399b');
     await page.setViewportSize({ width: 390, height: 640 });
     await page.goto('/');
     await expect(page.locator('article.card .hero')).toHaveText('loom large');

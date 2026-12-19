@@ -20,6 +20,7 @@ import {
   localCount,
   offlineReady,
   openTab,
+  planOnly,
   ROOT,
   runFromAfternoon,
   screenSettled,
@@ -276,8 +277,11 @@ test.describe('faces', () => {
         }
       }
       // A drag down names Hide card with the down arrow, as a drag up names Mastered with the up arrow
+      // Up and down belong to the text when it scrolls (0059). Use the installed phone as in R90.
+      await page.setViewportSize(WHOLE_IPHONE_15);
       await page.goto('/');
       await cardAtRest(page);
+      await expect(page.locator('article.card')).not.toHaveClass(/text-scrolls/);
       const box = (await page.locator('article.card').boundingBox())!;
       const x = box.x + box.width / 2;
       const y = box.y + box.height * 0.3;
@@ -293,6 +297,26 @@ test.describe('faces', () => {
       const result = page.locator('.results .result[data-action="hide"]');
       await expect(result).toHaveCount(1);
       expect(await result.locator('svg').innerHTML(), 'Card hidden shows the down arrow').toBe(down);
+    }
+  );
+
+  test(
+    'a long front keeps the downward drag for reading until it fits (R303)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await cardAtRest(page);
+      await planOnly(page, 'en-94e8e0d63793da01');
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.goto('/');
+      const card = page.locator('article.card');
+      await expect(card.locator('.hero')).toHaveText('leave something to be desired');
+      await expect(card).toHaveClass(/text-scrolls/);
+      await swipeCard(page, 0, 220);
+      await expect(page.locator('dialog[open]')).toHaveCount(0);
+      await page.setViewportSize(WHOLE_IPHONE_15);
+      await expect(card).not.toHaveClass(/text-scrolls/);
+      await swipeCard(page, 0, 220);
+      await expect(page.locator('dialog[open]').getByRole('button', { name: 'Hide card' })).toBeVisible();
     }
   );
 

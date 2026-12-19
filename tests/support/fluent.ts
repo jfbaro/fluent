@@ -488,6 +488,23 @@ export async function comeBackAfter(page: Page, awayMs: number): Promise<void> {
  */
 export const WHOLE_IPHONE_15 = { width: 393, height: 852 };
 
+/** Give this test phone a specific catalog card on its next opening. Use after the first plan is ready. */
+export async function planOnly(page: Page, id: string): Promise<void> {
+  await page.evaluate(async (id) => {
+    const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('fluent-user-'))!.name!;
+    const db = await new Promise<IDBDatabase>((resolve) => {
+      const r = indexedDB.open(name);
+      r.onsuccess = () => resolve(r.result);
+    });
+    const tx = db.transaction('meta', 'readwrite');
+    const store = tx.objectStore('meta');
+    const get = store.get('plan');
+    get.onsuccess = () => store.put({ ...get.result, ids: [id] }, 'plan');
+    await new Promise((resolve) => (tx.oncomplete = resolve));
+    db.close();
+  }, id);
+}
+
 /** Waits until the study card is at rest: no turn, arrival or return still moving it, so it takes a finger again */
 export async function cardAtRest(page: Page): Promise<void> {
   await page.waitForFunction(() => {
