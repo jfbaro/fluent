@@ -41,6 +41,35 @@ test.afterEach(async ({ learner: { page } }, testInfo) => {
   if (testInfo.status !== testInfo.expectedStatus) console.log(`Audio trace:\n${await mediaTrace(page)}`);
 });
 
+test(
+  'the audio trace reads the end of the same range it counted when a recording empties (R293)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.reload();
+    await page.waitForSelector('article.card');
+    await page.evaluate(() => {
+      const audio = new Audio();
+      let reads = 0;
+      // The first snapshot holds a second of sound. The next one is empty.
+      Object.defineProperty(audio, 'buffered', {
+        get() {
+          const length = reads++ === 0 ? 1 : 0;
+          return {
+            length,
+            end(index: number) {
+              if (index !== 0 || !length) throw new DOMException('Range disappeared', 'IndexSizeError');
+              return 1;
+            }
+          };
+        }
+      });
+      audio.pause();
+      audio.pause();
+    });
+    expect(await mediaTrace(page)).toMatch(/buffered=1\.00[\s\S]*buffered=-/);
+  }
+);
+
 /** Saves misses on the first `n` recorded cards and opens Listen's tab */
 async function openListen(page: Page, n = 5): Promise<string[]> {
   const ids = (await recordedCards(page)).slice(0, n);

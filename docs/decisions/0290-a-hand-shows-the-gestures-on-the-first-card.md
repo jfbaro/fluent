@@ -39,6 +39,8 @@ app's accent blue, on the icons' 24-point grid and line, over the first drawing
   one, so a new release does not download it again. All learner scripts grow
   by about half a kilobyte (budget 205.5 to 206 KB) and the admin's by its
   three counter notes (75.5 to 75.75 KB).
+- The component is one more file kept for offline use, so a new phone's first
+  setup reads one more object from R2, once (0203, limit 60 to 61).
 - Usage counts `gestures.demoWatched`, `gestures.demoStopped` and
   `gestures.demoReplayed`. The `tips.*` counters stay readable for old days.
 

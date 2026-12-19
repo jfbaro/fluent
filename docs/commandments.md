@@ -175,6 +175,14 @@ rule takes the next free one.
 28. **Do the rest later.** Work not needed for the current screen waits for idle time (`whenIdle` in `lib/idle.ts`)
     or the next screen. Measure motion with `lib/frames.ts` and `npm run test:perf`.
 
+60. **Keep every gesture fluid on Android and iOS.** Meet the 99% on-time frame target for each interaction
+    on each phone, in the browser and installed. Follow the active refresh rate, including 90 and 120 Hz
+    when available. At 60, 90 and 120 Hz a frame has 16.7, 11.1 and 8.3 ms respectively. Check the first
+    response, the whole movement and the landing. Averages across screens or platforms can hide a stall.
+    Never force a faster rate with hidden scrolling or polling. Honour Reduce Motion and power saving.
+    Run both engines and record what still needs a real phone using the [motion protocol](quality/performance-protocol.md#motion-on-phones)
+    ([0295](decisions/0295-motion-on-both-phones.md)).
+
 ## 8. Design and UX
 
 29. **The mockups decide.** Layout, hierarchy and wording follow `design/mockups/` (Day) and `design/rendered/night/`
@@ -281,6 +289,7 @@ rule takes the next free one.
 - [ ] It fits who Fluent is for: an advanced, non-native English speaker, usually an executive, with little time.
 - [ ] New names use the product's words and the naming table.
 - [ ] No raw colours, sizes or durations; motion is `transform` and `opacity`; Reduce Motion is handled.
+- [ ] Motion changes include Chromium and WebKit results per interaction and separate Android and iOS device evidence or gaps (rule 60).
 - [ ] Copy is in all four languages.
 - [ ] For UI I checked the shared type, common edges and reading width with real copy and enlarged text (rule 59).
 - [ ] The server checks inputs. Only the learner's own sync can carry private progress. Admin, logs and the editor never receive it.

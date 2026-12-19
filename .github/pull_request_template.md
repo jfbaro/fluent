@@ -17,6 +17,7 @@
 - [ ] New journeys have a browser test and the coverage inventory is current. Any new skip or budget change is explained.
 - [ ] A choice that changes direction has a decision record in `docs/decisions/` (or amends one)
 - [ ] UI uses the shared type roles. Common edges and reading width hold with real copy and enlarged text (rule 59)
+- [ ] Motion changes include Chromium and WebKit results per interaction and separate Android and iOS device evidence or gaps (rule 60).
 - [ ] User-facing copy exists in English, Brazilian Portuguese, Spanish and French
 - [ ] Learning progress reaches the server only through progress sync, and no private note reaches the editor or an admin screen (decision 0114)
 - [ ] D1 changes are a new migration; published objects are never overwritten

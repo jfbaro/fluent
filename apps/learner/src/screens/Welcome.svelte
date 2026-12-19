@@ -3,7 +3,7 @@
    * The first screen of someone new on this phone (decision 0079): what Fluent does, with a card to try. In Safari on
    * an iPhone it recommends adding Fluent to the Home Screen before signing in, because the Home Screen app keeps its
    * own storage: signing in there once keeps the progress, and nobody signs in twice. Going on in the browser asks
-   * once more, in plain words, what the browser can't do (decision 0101). Anywhere else, Get started.
+   * once more, in plain words, what the browser can't do (decision 0101). Android offers installation below Get started (0292).
    */
   import { onMount, tick } from 'svelte';
   import recordingUrl from '../assets/welcome.mp3';
@@ -146,7 +146,14 @@
         <button class="btn-primary" type="button" onclick={signIn}>
           <ButtonLabel text={t('getStarted')} />
         </button>
-        <p class="note">{t('welcomeFreeNote')}</p>
+        {#if homeScreen.androidWelcome}
+          <button class="btn-text" type="button" onclick={() => homeScreen.add()}>
+            {t('addToHomeScreen')}
+          </button>
+        {/if}
+        <p class="note">
+          {homeScreen.androidWelcome ? t('welcomeFreeNote') : `${t('welcomeFreeNote')} ${t('welcomeSaveNote')}`}
+        </p>
       {/if}
     </div>
   </div>
@@ -220,6 +227,10 @@
   .card.turned .front,
   .card:not(.turned) .back {
     opacity: 0;
+  }
+  /* With large text the hidden example can push the actions a full screen below the expression. */
+  :global(:root[data-large-text]) .face[inert] {
+    display: none;
   }
   .expression {
     margin: 0;

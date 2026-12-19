@@ -9,9 +9,11 @@
 import { platform, readPrompts, standalone, writePrompts } from './platform.ts';
 import { usage } from './usage.ts';
 
+type InstallChoice = { outcome: 'accepted' | 'dismissed' };
+
 interface InstallPromptEvent extends Event {
-  prompt(): Promise<unknown>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+  prompt(): Promise<InstallChoice | void>;
+  userChoice: Promise<InstallChoice>;
 }
 
 /** Not now, or closing the browser's own prompt, hides the offer for two weeks, at most three times */
@@ -27,6 +29,7 @@ class HomeScreen {
   /** The steps are open. One sheet serves the welcome, All done, Settings and Reminders. */
   guideOpen = $state(false);
   private snoozed = $state(false);
+  private pending = false;
   private deferred: InstallPromptEvent | null = null;
 
   listen(): void {
@@ -50,12 +53,17 @@ class HomeScreen {
     addEventListener('appinstalled', () => this.markInstalled());
   }
 
+  /** Android can always show the browser's steps before sign-in, even while waiting for its prompt (0292). */
+  get androidWelcome(): boolean {
+    return !this.snoozed && (this.way === 'menu' || this.way === 'prompt');
+  }
+
   /** The offer on All done after a finished session (decision 0075): never beside the card, which keeps the screen */
   get offerDue(): boolean {
     return (this.way === 'prompt' || this.way === 'ios') && !this.snoozed;
   }
 
-  /** The row in Settings, which stays after Not now; the only offer where the browser's menu adds Fluent */
+  /** The row in Settings, which stays after Not now; also in browsers that use their menu */
   get offered(): boolean {
     return this.way === 'prompt' || this.guided;
   }
@@ -67,26 +75,34 @@ class HomeScreen {
 
   /** One tap: the browser's own install prompt where there is one (Android), the steps elsewhere */
   async add(): Promise<void> {
+    if (this.pending) return;
     const event = this.deferred;
     if (!event) {
       if (this.guided) this.showGuide();
       return;
     }
     usage.count('install.prompted');
-    // A prompt opens once. Until Chrome says how it went, another tap shows its menu's steps instead.
+    // The browser may offer a fresh prompt before the first one answers (0294).
+    this.closeGuide();
+    this.pending = true;
     this.deferred = null;
-    this.way = 'menu';
     let outcome: 'accepted' | 'dismissed';
     try {
       // Nothing is awaited before this: Chrome opens its prompt only during the tap
-      await event.prompt();
-      ({ outcome } = await event.userChoice);
+      // Newer browsers return the choice here. Earlier versions resolve userChoice separately.
+      const answer = await event.prompt();
+      ({ outcome } = answer ?? (await event.userChoice));
     } catch {
       // Chrome refused to open it (R126); its menu still installs, so its steps show instead
+      if (this.way === 'installed') return;
+      if (!this.deferred) this.way = 'menu';
       usage.count('install.failed');
       this.showGuide();
       return;
+    } finally {
+      this.pending = false;
     }
+    if (this.way === 'installed') return;
     if (outcome === 'accepted') {
       this.markInstalled();
       return;
@@ -94,7 +110,7 @@ class HomeScreen {
     // Closing Chrome's prompt is a Not now (R127). Chrome offers a fresh prompt at once, which Settings keeps.
     usage.count('install.dismissed');
     this.putOff();
-    if (this.deferred) this.way = 'prompt';
+    if (!this.deferred) this.way = 'menu';
   }
 
   showGuide(): void {
@@ -120,6 +136,7 @@ class HomeScreen {
 
   /** The browser installed Fluent, by its prompt or its menu; its two answers, `appinstalled` and the choice, count once */
   private markInstalled(): void {
+    this.closeGuide();
     const counted = this.way === 'installed';
     this.deferred = null;
     this.way = 'installed';
