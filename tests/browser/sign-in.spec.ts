@@ -805,6 +805,19 @@ test.describe('signing out', () => {
 });
 
 /** A phone keyboard can shrink the visible area without resizing the app. The toolbar floats above it. */
+/**
+ * The local mail pace can queue a code behind the ones earlier tests asked for, and the code screen then adds a line
+ * that says when it will come. That line moved the code 29 points down in 3 of 24 Safari runs, so the field no longer
+ * fitted above the keyboard and the form scrolled. For tests about where the code sits, the code leaves at once.
+ */
+async function codeLeavesAtOnce(page: Page) {
+  await page.route('**/api/v1/auth/request', async (route) => {
+    const response = await route.fetch();
+    const { waitSeconds: _queued, ...sent } = (await response.json()) as Record<string, unknown>;
+    await route.fulfill({ response, json: sent });
+  });
+}
+
 async function keyboardArea(page: Page, height: number, top = 0) {
   await page.evaluate(
     ({ height, top }) => {
@@ -900,6 +913,7 @@ for (const [motion, width, height, available, title] of [
     await openSignIn(page);
     await screenSettled(page);
     const address = uniqueEmail('code-slide');
+    await codeLeavesAtOnce(page);
     await page.locator('#email').fill(address);
     await keyboardArea(page, available);
     await expect(page.locator('form.typing')).toBeVisible();
