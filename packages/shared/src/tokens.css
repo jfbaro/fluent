@@ -144,7 +144,8 @@
   --topbar: 72px;
   --tabbar: 52px; /* the learner's tabs, above the home indicator (0084) */
   --tap: 44px;
-  --menu-line: 1px;
+  /* The edge of a raised piece on a surface of the same colour: menus, the welcome card, the admin sidebar */
+  --hairline: 1px;
   --menu-shadow: 0 6px 24px rgba(12, 16, 27, 0.18);
   --google-padding: 12px;
   --google-border: 1px;

@@ -86,7 +86,7 @@
     inset: auto;
     margin: 0;
     padding: 0;
-    border: var(--menu-line) solid var(--line);
+    border: var(--hairline) solid var(--line);
     border-radius: var(--radius-control);
     box-shadow: var(--menu-shadow);
     background: var(--surface);
@@ -111,7 +111,7 @@
     font-variant-numeric: tabular-nums;
   }
   button + button {
-    border-top: var(--menu-line) solid var(--line);
+    border-top: var(--hairline) solid var(--line);
   }
   /* WebKit can draw a keyboard ring on the checked row after a tap. */
   div:not(.keyboard) button:focus {

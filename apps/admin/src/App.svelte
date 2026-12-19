@@ -293,7 +293,7 @@
       scroll-padding-block: var(--inset);
       overflow-y: auto;
       background: var(--field);
-      border-right: var(--menu-line) solid var(--line);
+      border-right: var(--hairline) solid var(--line);
       display: flex;
       flex-direction: column;
       align-items: stretch;

@@ -201,7 +201,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0200](0200-service-worker-network-tests.md) | Interrupt downloads at the phone’s local server | Accepted |
 | [0201](0201-offline-screen-matrix.md) | Check the five tabs offline at both phone limits | Accepted |
 | [0202](0202-dependency-licences.md) | Check every dependency, including other platforms | Accepted |
-| [0203](0203-action-costs.md) | Give each main action its own cost budget | Accepted, amended by 0216 and 0237 |
+| [0203](0203-action-costs.md) | Give each main action its own cost budget | Accepted, amended by 0216, 0237 and 0310 |
 | [0204](0204-permission-contracts.md) | Prove account boundaries in an isolated database | Accepted. See 0245 |
 | [0205](0205-full-repository-security.md) | Keep repository security results with Full | Accepted. See 0246 |
 | [0206](0206-full-command.md) | Dispatch one Full run and report every required job | Accepted |
@@ -286,3 +286,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0307](0307-code-before-disabled-button.md) | Give a visible code field priority over a disabled button | Proposed |
 | [0308](0308-code-by-context.md) | Group the code by context and ask the platform in one place | Accepted |
 | [0309](0309-check-the-installed-worker.md) | Verify the active worker and its scope in a fresh browser | Proposed |
+| [0310](0310-cpu-budgets-from-the-runner.md) | Take the action CPU baselines from the runner that checks them | Accepted |
