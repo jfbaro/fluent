@@ -407,6 +407,40 @@ test.describe('a page opened inside Instagram on Android', () => {
   });
 });
 
+test.describe('Android welcome in Samsung Internet', () => {
+  test.use({
+    userAgent:
+      'Mozilla/5.0 (Linux; Android 16; SM-S731B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/29.0 Chrome/136.0.0.0 Mobile Safari/537.36'
+  });
+
+  test(
+    'a new phone can add Fluent before signing in without a native install prompt (R292)',
+    { tag: '@regression' },
+    async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 780 });
+      await page.goto('/');
+      await page.waitForURL('**/welcome');
+      const add = page.getByRole('button', { name: 'Add to Home Screen' });
+      await expect(add).toBeInViewport({ ratio: 1 });
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.evaluate(() => (document.documentElement.style.fontSize = '32px'));
+      const face = page.locator('.welcome .front');
+      await expect(page.locator('html')).toHaveAttribute('data-large-text', /.*/);
+      expect(await face.evaluate((el) => el.clientHeight)).toBeLessThan(568);
+      await add.scrollIntoViewIfNeeded();
+      await expect(add).toBeInViewport({ ratio: 1 });
+      await add.click();
+      await expect(steps(page)).toHaveText([
+        'Tap the browser’s menu, ⋮ or ☰.',
+        'Tap Add to Home screen or Install app.'
+      ]);
+      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: 'Get started' }).click();
+      await expect(page).toHaveURL(/\/sign-in$/);
+    }
+  );
+});
+
 test.describe('an Android browser without the install prompt', () => {
   test.use({ userAgent: ANDROID_FIREFOX_UA });
 
@@ -560,6 +594,25 @@ test('the install manifest shows Android four screenshots and the education cate
 
 test.describe('Android', () => {
   test.use({ userAgent: ANDROID_UA });
+
+  test('the Android welcome opens Chrome’s prompt once and removes the offer after installation', async ({
+    context,
+    page
+  }) => {
+    await chromePrompt(context, 'accepted');
+    await page.goto('/');
+    await page.waitForURL('**/welcome');
+    await promptOffered(page);
+    const add = page.getByRole('button', { name: 'Add to Home Screen' });
+    expect(await prompts(page)).toBe(0);
+    await add.click();
+    await expect.poll(() => prompts(page)).toBe(1);
+    await expect(add).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Get started' })).toBeVisible();
+    await page.reload();
+    await page.waitForURL('**/welcome');
+    await expect(add).toHaveCount(0);
+  });
 
   test('after a finished session, Install opens the browser’s own install prompt in one tap', async ({
     context,

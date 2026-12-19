@@ -50,12 +50,17 @@ class HomeScreen {
     addEventListener('appinstalled', () => this.markInstalled());
   }
 
+  /** Android can always show the browser's steps before sign-in, even while waiting for its prompt (0292). */
+  get androidWelcome(): boolean {
+    return !this.snoozed && (this.way === 'menu' || this.way === 'prompt');
+  }
+
   /** The offer on All done after a finished session (decision 0075): never beside the card, which keeps the screen */
   get offerDue(): boolean {
     return (this.way === 'prompt' || this.way === 'ios') && !this.snoozed;
   }
 
-  /** The row in Settings, which stays after Not now; the only offer where the browser's menu adds Fluent */
+  /** The row in Settings, which stays after Not now; also in browsers that use their menu */
   get offered(): boolean {
     return this.way === 'prompt' || this.guided;
   }

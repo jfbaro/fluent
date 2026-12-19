@@ -267,3 +267,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0280](0280-retire-a-recording-on-phones.md) | Retire a recording that phones already hold | Proposed |
 | [0290](0290-a-hand-shows-the-gestures-on-the-first-card.md) | A hand shows the gestures on the first card | Accepted |
 | [0291](0291-library-row-flow.md) | Let visible Library rows follow one another | Accepted |
+| [0292](0292-android-welcome-install.md) | Offer installation on the Android welcome screen | Accepted |
