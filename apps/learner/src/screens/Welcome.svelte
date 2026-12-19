@@ -202,6 +202,7 @@
     display: grid;
     min-height: 210px;
     border-radius: 24px;
+    border: var(--hairline) solid var(--line);
     background: var(--surface);
     box-shadow: var(--surface-shadow);
   }

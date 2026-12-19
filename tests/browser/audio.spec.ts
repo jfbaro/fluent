@@ -261,7 +261,14 @@ test.describe('offline downloads', () => {
       await expect(page.getByText('Cards and pronunciations downloaded')).toBeVisible({ timeout: 20_000 });
       return;
     }
-    await page.getByRole('button', { name: 'Download library' }).click();
+    // Full on 621ce69 once waited 90 s for this button without saying what the screen showed instead: say it.
+    const download = page.getByRole('button', { name: 'Download library' });
+    await download.waitFor({ timeout: 20_000 }).catch(async (cause: unknown) => {
+      throw new Error(`No Download library button. The screen shows: ${await page.locator('.surface').innerText()}`, {
+        cause
+      });
+    });
+    await download.click();
     // The test recordings are a few small files, so the download can finish before Pause is pressed.
     const pause = page.getByRole('button', { name: 'Pause download' });
     const done = page.getByText('Cards and pronunciations downloaded');
