@@ -65,12 +65,7 @@ class HomeScreen {
 
   /** The row in Settings, which stays after Not now; also in browsers that use their menu */
   get offered(): boolean {
-    return this.way === 'prompt' || this.guided;
-  }
-
-  /** The browser has no one-step prompt here, so the steps sheet shows its own buttons */
-  get guided(): boolean {
-    return this.way === 'ios' || this.way === 'menu';
+    return this.way !== 'installed' && this.way !== 'none';
   }
 
   /** One tap: the browser's own install prompt where there is one (Android), the steps elsewhere */
@@ -78,7 +73,7 @@ class HomeScreen {
     if (this.pending) return;
     const event = this.deferred;
     if (!event) {
-      if (this.guided) this.showGuide();
+      if (this.offered) this.showGuide();
       return;
     }
     usage.count('install.prompted');
@@ -137,11 +132,11 @@ class HomeScreen {
   /** The browser installed Fluent, by its prompt or its menu; its two answers, `appinstalled` and the choice, count once */
   private markInstalled(): void {
     this.closeGuide();
-    const counted = this.way === 'installed';
+    if (this.way === 'installed') return;
     this.deferred = null;
     this.way = 'installed';
     writePrompts({ installed: true });
-    if (!counted) usage.count('install.done');
+    usage.count('install.done');
   }
 
   private putOff(): void {

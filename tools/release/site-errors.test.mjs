@@ -19,7 +19,8 @@ function fakePage() {
   const listeners = {};
   return {
     on: (event, listener) => void (listeners[event] = listener),
-    console: (text, type = 'error') => listeners.console({ type: () => type, text: () => text }),
+    console: (text, type = 'error', url = '') =>
+      listeners.console({ type: () => type, text: () => text, location: () => ({ url }) }),
     pageerror: (message) => listeners.pageerror({ message })
   };
 }
@@ -89,6 +90,15 @@ describe('the script errors the outside check collects', () => {
     page.console('Something broke');
     page.pageerror('Uncaught ReferenceError: x is not defined');
     expect(errors).toEqual([other, elsewhere, connect, 'Something broke', 'Uncaught ReferenceError: x is not defined']);
+  });
+
+  it('names the request that failed, without its query', () => {
+    const page = fakePage();
+    const errors = collectScriptErrors(page, () => undefined);
+    const lost = 'Failed to load resource: net::ERR_INTERNET_DISCONNECTED';
+    page.console(lost, 'error', 'https://fluent.example/api/v1/usage?token=secret');
+    page.console('Something broke', 'error', 'https://fluent.example/assets/app.js');
+    expect(errors).toEqual([`${lost} (/api/v1/usage)`, 'Something broke']);
   });
 
   it('leaves out what the page only logs', () => {
