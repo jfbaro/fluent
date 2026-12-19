@@ -32,8 +32,9 @@ export function aboveKeyboard(input: HTMLInputElement) {
     const top = Math.max(area.top, view.offsetTop);
     const room = area.bottom - top;
     const box = field.getBoundingClientRect();
-    const action = form.querySelector('[type=submit]')!.getBoundingClientRect();
-    // Include the button and the label if they fit. The input takes priority at large text sizes.
+    // The code submits itself. Scrolling to its disabled button would push a visible field away (0307).
+    const action = form.querySelector('[type=submit]:enabled')?.getBoundingClientRect() ?? box;
+    // Include a usable button and the label if they fit. The input takes priority at large text sizes.
     const end = action.bottom - box.top <= room ? action.bottom : box.bottom;
     if (end > area.bottom || box.top < top) {
       const label = input.labels![0]!.getBoundingClientRect().top;
