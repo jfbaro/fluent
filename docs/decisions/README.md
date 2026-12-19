@@ -276,3 +276,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0298](0298-mail-retry-clock.md) | Test both sides of the mail retry time | Accepted |
 | [0299](0299-update-without-reloading.md) | Keep the local Worker running during a learner update | Accepted |
 | [0300](0300-translate-stays-put.md) | Keep Translate in place on long cards | Accepted |
+| [0301](0301-room-for-both-labels.md) | Give both Translate labels the same room at large text sizes | Accepted |

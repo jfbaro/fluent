@@ -1619,3 +1619,31 @@ test(
     }
   }
 );
+
+test(
+  'Hide translation stays above the fade at double text size (R302)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await cardAtRest(page);
+    await turnOnTranslationAssistance(page, 'pt-BR');
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/');
+    await cardAtRest(page);
+    await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+    await settled(page);
+    await showMeaning(page);
+    const button = page.locator('article.card button.translate');
+    await button.scrollIntoViewIfNeeded();
+    const height = () => button.evaluate((b) => b.getBoundingClientRect().height);
+    const before = await height();
+    await button.tap();
+    await settled(page);
+    await expect(button).toHaveText('Hide translation');
+    expect(await height()).toBe(before);
+    expect(
+      await button.evaluate(
+        (b) => b.closest('.reading')!.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom
+      )
+    ).toBeGreaterThanOrEqual(22);
+  }
+);
