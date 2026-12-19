@@ -38,6 +38,7 @@
     'android-in-app': [['compass', 'installOpenInBrowser'], ...ANDROID_MENU]
   };
   const pointed = safariTab(path);
+  const native = $derived(homeScreen.way === 'prompt');
   /** Inside an app, which may hide its own Open in Safari or Open in browser */
   const inApp = path === 'in-app' || path === 'android-in-app';
   const android = path === 'android-menu' || path === 'android-in-app';
@@ -66,7 +67,11 @@
   <ol class="steps">
     {#each STEPS[path] as [icon, text], i (text)}
       <!-- The step the arrow points at is filled, like the arrow, so the two read as one -->
-      <li><span class="mark" class:expand={icon === 'chevron'} class:target={i === 0 && pointed}><Icon name={icon} size={24} /></span>{t(text)}</li>
+      <li>
+        <span class="mark" class:expand={icon === 'chevron'} class:target={i === 0 && pointed}>
+          <Icon name={icon} size={24} />
+        </span>{t(text)}
+      </li>
     {/each}
   </ol>
   <!-- An Android app shares the browser's storage, so it opens signed in; an iPhone's Home Screen app does not -->
@@ -75,11 +80,10 @@
   {#if pointed}
     <details class="then"><summary>{t('installHelp')}</summary>{t('installAlternatives')}</details>
   {/if}
-  {#if homeScreen.way === 'prompt'}
-    <button class="btn-secondary copy" onclick={() => homeScreen.add()}>{t('install')}</button>
-  {/if}
-  {#if inApp}
-    <button class="btn-secondary copy" onclick={copyLink}><Icon name="link" size={22} />{t('copyLink')}</button>
+  {#if native || inApp}
+    <button class="btn-secondary copy" onclick={native ? () => homeScreen.add() : copyLink}>
+      {t(native ? 'install' : 'copyLink')}
+    </button>
   {/if}
   <button class="btn-primary sheet-cta" onclick={() => homeScreen.closeGuide()}>{t('gotIt')}</button>
   {#if pointed}
@@ -90,6 +94,19 @@
 </Sheet>
 
 <style>
+  /* Put the next action high on iPhone before Share covers the lower part of the page (0296).
+     Leave the arrow at Safari's bar. Longer text still scrolls inside the shared sheet. */
+  :global(.content):has(> .pointer) {
+    height: 88vh;
+    display: flex;
+    flex-direction: column;
+  }
+  :global(.content):has(> .pointer) > :global(*) {
+    flex-shrink: 0;
+  }
+  details {
+    flex-grow: 1;
+  }
   .steps {
     list-style: none;
     margin: 0 0 16px;

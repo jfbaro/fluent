@@ -513,7 +513,8 @@ const dictionary: Dictionary = {
   installViewMore: 'Ver Mais perto de Copiar, se aparecer',
   installOpenInSafari: 'Abra esta página no Safari.',
   installHelp: 'Não encontrou o botão?',
-  installAlternatives: 'Se já vir Compartilhar, toque ali. Falta uma opção? Toque em Editar Ações no fim da lista. Deixe Abrir como App da Web ativado.',
+  installAlternatives:
+    'Se já vir Compartilhar, toque ali. Falta uma opção? Toque em Editar Ações no fim da lista. Deixe Abrir como App da Web ativado.',
   installThenOpen: 'Depois, abra o Fluent pela Tela de Início e entre na sua conta.',
   installThenOpenAndroid: 'Depois, abra o Fluent pela tela inicial.',
   installFromAppSafari: 'Abriu esta página por outro app? Abra no Safari primeiro.',

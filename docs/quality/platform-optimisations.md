@@ -79,6 +79,15 @@ app", so Fluent's steps do not add it), Chrome's guide
 Web Install API is "volatile", `beforeinstallprompt` is the fallback) and a
 [report on Chrome and Edge 158](https://helpdeskgeek.com/edge-chrome-web-install-api-install-web-apps/) (desktop only).
 
+Reviewed 18 December 2026 for [0294](../decisions/0294-keep-install-steps.md) and
+[0296](../decisions/0296-phone-install-menus.md). The release reviewer checks the [Chrome menu](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en),
+[Firefox](https://support.mozilla.org/en-US/kb/use-web-apps-firefox-android), [Samsung Internet](https://community.samsung.com/uk/conversations/other-smartphones/save-page-to-home-scrren/eu_10144051)
+and [Safari layouts](https://github.com/wlkr-si/pwa/blob/main/docs/screens.md) at each release and when those browsers change.
+InstallSteps uses the generic menu for unknown Android browsers and keeps the embedded browser route first.
+R294 and R296 cover a late offer and the Galaxy menu. The profiles exercise Fluent's choices only.
+Check the actual menu and final launcher confirmation on physical phones. Retire a hint when the browser
+offers a consistent native route or the wording changes.
+
 | Change and reason | Evidence, fallback and removal |
 | --- | --- |
 | `homeScreenPath()` in `apps/learner/src/lib/platform.ts` reads Safari's `Version/` to place the Add to Home Screen arrow (the Page Menu at the left of the address bar from Safari 27, ⋯ at the bottom right in Safari 26, Share in the middle before it) and add the View More step, and knows in-app views by name | `platform.test.ts` and `tests/browser/home-screen.spec.ts` check each browser. Fallback: any other browser, an iPad or an unknown string gets the steps without an arrow. Revalidate with each iOS release; remove the arrow if Safari moves its buttons again, or the whole guide if Safari gains an install prompt. Not yet checked on a real iPhone: where the arrow lands on the Page Menu (about 116 pt from the left edge, measured on Apple's picture) on an SE and a Pro Max, and that the Open as Web App toggle shows on when Fluent is added. |
