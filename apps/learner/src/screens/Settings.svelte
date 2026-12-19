@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** The learner’s settings and current account status, including what stays on this phone (0145). */
   import { copyText } from '@fluent/shared/clipboard';
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import { app } from '../lib/app.svelte.ts';
@@ -81,7 +82,7 @@
         <button class="account" data-destination="/settings/account" onclick={() => router.go('/settings/account')}>
           <span class="who">
             <span class="email"><EmailAddress address={email} /></span>
-            <span class="state">{accountLine}</span>
+            <span class="state whole-words">{accountLine}</span>
           </span>
           <span class="chev"><Icon name="chevron" size={22} stroke={2.1} /></span>
         </button>

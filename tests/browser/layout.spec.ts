@@ -1636,3 +1636,92 @@ test(
     ).toBeGreaterThanOrEqual(22);
   }
 );
+
+test(
+  'changing text size on the email and code screens keeps the name and headings whole (R319)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/sign-in');
+    await toCodeSignIn(page);
+    for (const field of ['#email', '.hidden-input']) {
+      await expect(page.locator(field)).toBeAttached();
+      await screenSettled(page);
+      for (const z of [3, 2, 1]) {
+        await page.evaluate((z) => {
+          document.documentElement.style.fontSize = z * 100 + '%';
+        }, z);
+        await page.evaluate(() => document.fonts.ready);
+        await settled(page);
+        expect
+          .soft(await page.locator('html').evaluate((el) => el.hasAttribute('data-large-text')), field + z)
+          .toBe(z > 1);
+        expect.soft(await splitWords(page, '.screen-title,.screen-lead,.brand'), field + z).toEqual([]);
+        expect
+          .soft(
+            await page.locator('header .brand').evaluate((el) => {
+              const name = el.getBoundingClientRect();
+              const slot = el.parentElement!.getBoundingClientRect();
+              return name.left >= slot.left - 1 && name.right <= slot.right + 1 && el.scrollWidth <= el.clientWidth + 1;
+            }),
+            field + z
+          )
+          .toBe(true);
+      }
+      if (field === '#email') {
+        await page.locator(field).fill(uniqueEmail('large'));
+        await page.locator('button[type=submit]').click();
+        await page.waitForURL('**/sign-in/code');
+      }
+    }
+  }
+);
+
+test(
+  'the Google label leaves room for every line when system text grows (R320)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/sign-in');
+    const label = page.locator('.google .btn-label');
+    await expect(label).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    for (const z of [1, 2, 3]) {
+      await page.evaluate((z) => {
+        document.documentElement.style.fontSize = z * 100 + '%';
+      }, z);
+      await settled(page);
+      const result = await label.evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const box = el.getBoundingClientRect();
+        return [...range.getClientRects()].every((r) => r.top >= box.top - 1 && r.bottom <= box.bottom + 1);
+      });
+      expect.soft(result, z + 'x').toBe(true);
+    }
+  }
+);
+
+test(
+  'long labels fit their rows and buttons at triple text in every language (R321)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await saveMisses(page, (await recordedCards(page)).slice(0, 5));
+    for (const [name, code] of LANGUAGES) {
+      await useInterface(page, name, code);
+      for (const path of ['/settings', '/settings/topics', '/settings/account', '/listen']) {
+        await page.goto(path);
+        await page.waitForSelector(path === '/listen' ? '.foot .btn-primary' : '.screen');
+        await page.evaluate(() => {
+          document.documentElement.style.fontSize = '300%';
+        });
+        await page.evaluate(() => document.fonts.ready);
+        await settled(page);
+        const controls = '.row .pair, .row > .grow, .account .state, .btn-label, .signout';
+        expect.soft(await splitWords(page, controls), code + path).toEqual([]);
+        expect.soft(await overflowing(page), code + path).toEqual([]);
+      }
+    }
+  }
+);

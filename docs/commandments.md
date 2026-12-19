@@ -231,9 +231,10 @@ rule takes the next free one in the section it belongs to; rules 61 to 66 were a
     A short centred block such as Support stays centred as a whole.
     Check real words in each supported language, Day and Night, at 320, 390 and 440 pt. Include double
     text and check triple text at 320 pt with system and bundled fonts. Test the edges, hierarchy and
-    reading width even when everything fits ([0271](decisions/0271-reading-column.md)). Words stay whole: no
-    added hyphen, a line breaks between words or after a hyphen the text already has, and text gets smaller
-    before a lone word breaks ([0060](decisions/0060-words-stay-whole.md)).
+    reading width even when everything fits ([0271](decisions/0271-reading-column.md)). Keep whole words together.
+    Move a compound to the next line with its hyphen. Fit it there before allowing a break inside a
+    word wider than the entire line ([0159](decisions/0159-whole-compounds.md),
+    [0224](decisions/0224-fit-long-words.md)).
 
 ## 9. Accessibility
 
