@@ -899,7 +899,10 @@ for (const [motion, width, height, available, title] of [
     await page.setViewportSize({ width, height });
     await openSignIn(page);
     await screenSettled(page);
-    const address = uniqueEmail('code-slide');
+    // A short address stays on one line at 320 points. A longer one breaks after its @ (R31), the field then no longer
+    // fits above the keyboard and the form scrolls, as it should: in about 1 in 10 CI runs the old 'code-slide'
+    // address was just long enough, in Safari and Chrome alike.
+    const address = uniqueEmail('cs');
     await page.locator('#email').fill(address);
     await keyboardArea(page, available);
     await expect(page.locator('form.typing')).toBeVisible();

@@ -262,9 +262,19 @@ export function codeCount(email: string): number {
 
 // ---------- Local database ----------
 
-/** Runs SQL against the local D1 database through Wrangler (about a second; use sparingly) */
+/**
+ * Runs SQL against the local D1 database through Wrangler (about a second; use sparingly), beside the running Worker
+ * that holds the same database. One call failed in a Full run (Safari, b6e7c4e) and its log kept no reason, so a
+ * failure prints what Wrangler said and tries once more. Use statements that are safe to run twice.
+ */
 export function d1(sql: string): unknown[] {
-  return d1Rows({ root: ROOT, config: 'worker/wrangler.jsonc', local: true }, sql);
+  const run = () => d1Rows({ root: ROOT, config: 'worker/wrangler.jsonc', local: true }, sql);
+  try {
+    return run();
+  } catch (error) {
+    console.warn(String(error));
+    return run();
+  }
 }
 
 // ---------- API calls from inside a page ----------
