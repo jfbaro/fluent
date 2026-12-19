@@ -59,7 +59,7 @@ async function signInWithCode(page: Page, email: string): Promise<void> {
   await page.locator('.hidden-input').fill(await nextCode(email, seen));
 }
 
-test.describe('someone new, anywhere but Safari on an iPhone', () => {
+test.describe('someone new on Android who put off installation', () => {
   test.use({ userAgent: ANDROID_UA });
 
   test('opens on the welcome: a card to try, then Get started leads to Sign in and Back returns', async ({ page }) => {
@@ -69,7 +69,10 @@ test.describe('someone new, anywhere but Safari on an iPhone', () => {
     await expect(page.getByRole('heading', { name: 'Advanced English, one expression at a time' })).toBeVisible();
     await expect(card(page)).toContainText('in the same breath');
     await expect(page.getByText('Free. No ads. Save your progress to continue on another phone.')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Add to Home Screen' }), 'no install offer here').toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'Add to Home Screen' }),
+      'an installation the learner put off stays out of the way'
+    ).toHaveCount(0);
 
     // The card turns over like a coin to its meaning and back, as a study card does (0127): a turn of the whole card
     const turned = page.evaluate(

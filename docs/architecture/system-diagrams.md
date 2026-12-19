@@ -39,6 +39,17 @@ The [route table](worker-routes.md) names each caller. The [storage map](README.
 shows which data can reach each store. Admin uses account and aggregate data.
 There is no Admin route into the learner's private progress.
 
+### First visit on Android ([0292](../decisions/0292-android-welcome-install.md))
+
+```mermaid
+flowchart LR
+  Welcome -->|Get started| SignIn[Sign in]
+  Welcome -->|Add to Home Screen if due| Available{Browser prompt available?}
+  Available -->|Yes| Prompt[Native install prompt]
+  Available -->|No| Steps[Browser menu steps]
+  Prompt -->|Cannot open| Steps
+```
+
 ### Installed launch and release delivery
 
 ```mermaid

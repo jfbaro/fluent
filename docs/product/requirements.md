@@ -315,7 +315,9 @@ Copy key button and QR code
 
 ## Home Screen and reminders ([0024](../decisions/0024-home-screen-and-reminders.md))
 
-- **Add to Home Screen.** On an iPhone, the welcome recommends it before signing in (0079). In a browser tab, after
+- **Add to Home Screen.** On an iPhone, the welcome recommends it before signing in (0079).
+  On Android the welcome offers installation under Get started, unless installed or put off
+  ([0292](../decisions/0292-android-welcome-install.md)). In a browser tab, after
   a finished session, the first offer on All done, never under the card
   ([0075](../decisions/0075-first-open-like-a-finished-app.md)): Install on Android (one tap,
   Chrome's prompt), Show me on iPhone: the browser's own buttons in order (the Page Menu and Share in Safari 27, ⋯,
@@ -325,7 +327,7 @@ Copy key button and QR code
   [0119](../decisions/0119-harden-add-to-home-screen.md)).
   Not now, or closing Chrome's prompt, waits two weeks, at most three times; a prompt Chrome refuses shows the
   browser's menu steps. Never shown once installed, nor on a computer, which keeps its browser's own install button.
-  An Android browser without Chrome's prompt (Firefox, Samsung Internet) gets the steps in its own menu from Settings;
+  An Android browser without Chrome's prompt (Firefox, Samsung Internet) gets menu steps on the welcome and in Settings;
   a page inside an app gets a browser first and Copy link
   ([0088](../decisions/0088-home-screen-steps-on-android-and-copy-link.md)). The install manifest shows Android four
   screenshots of the app ([0091](../decisions/0091-install-screenshots-and-pwa-check.md)).
