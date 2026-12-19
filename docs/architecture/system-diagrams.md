@@ -47,6 +47,7 @@ flowchart LR
   Welcome -->|Add to Home Screen if due| Available{Browser prompt available?}
   Available -->|Yes| Prompt[Native install prompt]
   Available -->|No| Steps[Samsung Internet, Firefox or general menu steps]
+  Steps -->|Late offer and a new tap on Install| Prompt
   Prompt -->|Cannot open| Steps
 ```
 

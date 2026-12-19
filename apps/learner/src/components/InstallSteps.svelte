@@ -75,6 +75,9 @@
   {#if pointed}
     <details class="then"><summary>{t('installHelp')}</summary>{t('installAlternatives')}</details>
   {/if}
+  {#if homeScreen.way === 'prompt'}
+    <button class="btn-secondary copy" onclick={() => homeScreen.add()}>{t('install')}</button>
+  {/if}
   {#if inApp}
     <button class="btn-secondary copy" onclick={copyLink}><Icon name="link" size={22} />{t('copyLink')}</button>
   {/if}
