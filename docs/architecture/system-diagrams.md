@@ -46,7 +46,8 @@ flowchart LR
   Welcome -->|Get started| SignIn[Sign in]
   Welcome -->|Add to Home Screen if due| Available{Browser prompt available?}
   Available -->|Yes| Prompt[Native install prompt]
-  Available -->|No| Steps[Browser menu steps]
+  Available -->|No| Steps[Samsung Internet, Firefox or general menu steps]
+  Steps -->|Late offer and a new tap on Install| Prompt
   Prompt -->|Cannot open| Steps
 ```
 
@@ -141,6 +142,7 @@ flowchart TD
   Main --> Full[Manual Full on the release commit]
   Full --> Parts[Four parts per browser and all listed upgrade bases]
   Full --> Jobs[Quality, security, licences and staging evidence]
+  Jobs --> Frames[Chromium and WebKit frame reports by interaction]
   Full --> Install[Count usage and first sync in installation costs]
   Install --> Save[Measure Study and Save now separately]
   Save --> Gate

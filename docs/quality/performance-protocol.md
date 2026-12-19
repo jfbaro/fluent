@@ -18,7 +18,7 @@ failures and missing measurements. Link raw results. Do not claim physical valid
 | Long sessions | Memory trend, CPU/GPU, battery and thermal behaviour |
 
 Run `npm run test:perf` with the same runner and browser; JSON evidence is saved to
-`build/quality/frame-timing.json` and retained by the quality workflow for 14 days on ready PRs and main. Save a copy with the review.
+`build/quality/frame-timing.json` and `build/quality/frame-timing-webkit.json` and retained by the quality workflow for 14 days on ready PRs and main. Save a copy with the review.
 `npm run test:perf:sync` does the same for saving progress to the account ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md)):
 a phone with two years of study (1,600 cards, 20,000 ratings from before sync) answers cards for 30 seconds with the first
 upload running, and the report in `build/quality/progress-sync.json` gives frames, long tasks, requests, bytes, the time to
@@ -53,3 +53,23 @@ functional invariants. No lower-priority gain may compromise higher priorities.
 For each proposal include source location, why, before/after evidence, security/correctness/UX/maintenance checks,
 tests, docs, risks and removal plan. Reject unmeasured complexity. Keep security/correctness investigations ahead
 of optimisations that touch the same paths.
+
+## Motion on phones
+
+For rule 60, compare each interaction on its own. Include opening the first card, the hand, a slow drag
+across the threshold and back, a quick release, flip, Undo, a sheet, tab changes and a long Library scroll.
+Repeat in a tab and installed, warm and offline. Repeat with Reduce Motion and battery saving enabled.
+Use a 60 Hz Android phone, a high refresh Android phone and a ProMotion iPhone. Record the actual mode.
+Cover both Chrome and Samsung Internet on a Galaxy, and Safari on iPhone. Check cancellation, zoom,
+VoiceOver or TalkBack, and that work stops at rest.
+
+Use a presentation trace or high-speed recording to compare input and display. Count frames delivered
+on time at the active rate per interaction. Record missed frames, p95, worst gap, and input to first
+visible response. Aim for at least 99% on time. Investigate every stall over 50 ms even if the total passes.
+
+The Chromium and WebKit JSON reports measure main-thread callbacks during repeatable mouse input.
+Only Chromium uses CPU slowdown. Mobile WebKit delivers synthetic moves in bursts and has no wheel input.
+Send one move per frame there and use scripted scrolling. Chromium uses wheel input over the list. The reports estimate the callback interval from the fastest steady
+samples, as the learner does. A gap over 1.5 intervals is slow. Fewer than four intervals cannot establish
+a rate. Results are diagnostic on shared runners (0025). Keep device results separate and mark missing
+physical evidence explicitly. R297 protects the two stacking contexts even when timing is noisy.

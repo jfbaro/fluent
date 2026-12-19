@@ -22,7 +22,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install the browser
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium webkit
       - name: Start the local Worker (builds everything first)
         run: |
           mkdir -p build
@@ -43,7 +43,7 @@ jobs:
         run: npm run test:lighthouse
       - name: PWA check, pinned (decision 0091)
         run: npm run check:pwa
-      - name: Frame pacing with a 4x slower CPU (report only)
+      - name: Frame pacing in Chromium at 4x slowdown and WebKit at normal speed (report only)
         continue-on-error: true
         run: npm run test:perf
       - name: Progress saved in the account, a long history and a 4x slower CPU (report only, decision 0114)

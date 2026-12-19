@@ -24,7 +24,7 @@ authors own the evidence; release reviewers own revalidation. Exact affected ver
 
 | ID | Source and hypothesis | Standard fallback and retirement condition |
 | --- | --- | --- |
-| PWA-01 | [Safari 60 FPS experiment, 20 Nov 2026](https://rida.dev/blog/bypassing-ios-safari-60-fps-limit), [WebKit frame-rate explainer](https://webkit.github.io/explainers/animation-frame-rate/): distinguish callbacks, compositor presentation and panel refresh. Investigate native asynchronous scrolling and timelines before unconventional techniques. | Current Pointer Events/rAF/WAAPI engine; no busy polling or forced power-policy circumvention. Revalidate each iOS/WebKit release; retire when standard rendering is equivalent or benefit/energy/correctness fails. |
+| PWA-01 | [Safari 60 FPS experiment, 20 Nov 2026](https://rida.dev/blog/bypassing-ios-safari-60-fps-limit), [WebKit frame-rate explainer](https://webkit.github.io/explainers/animation-frame-rate/): distinguish callbacks, compositor presentation and panel refresh. Investigate native asynchronous scrolling and timelines before unconventional techniques. | Reviewed 18 December 2026 in [0295](../decisions/0295-motion-on-both-phones.md). Keep stable stacking contexts on the Study card and release label (R297). Current Pointer Events/rAF/WAAPI engine; no busy polling or forced power-policy circumvention. Revalidate each iOS/WebKit release; retire when standard rendering is equivalent or benefit/energy/correctness fails. |
 | PWA-02 | [React Aria swipeable sheet](https://react-aria.adobe.com/blog/sheet): native scroll snap and timelines may avoid per-frame JS. | Current sheet and card semantics; test focus, nested scrolling, cancellation, keyboard and reduced motion. Retire special cases when standard primitives suffice. |
 | PWA-03 | [Pointer Events Level 3](https://www.w3.org/TR/pointerevents3/): coalesced and predicted input may improve tracking. | Current sampling; prediction visual only, never authoritative. Retire if jitter, energy or latency worsens. |
 | PWA-04 | [CSS @property](https://developer.mozilla.org/en-US/docs/Web/CSS/@property): local non-inheriting properties or direct opacity may reduce invalidation. | Existing --swipe behaviour; measure style and compositor work. Remove if engine improvements make simpler code equivalent. |
@@ -78,6 +78,15 @@ app", so Fluent's steps do not add it), Chrome's guide
 [Installing web applications](https://developer.chrome.com/docs/modern-web-guidance/guides/pwa/install-web-app) (the
 Web Install API is "volatile", `beforeinstallprompt` is the fallback) and a
 [report on Chrome and Edge 158](https://helpdeskgeek.com/edge-chrome-web-install-api-install-web-apps/) (desktop only).
+
+Reviewed 18 December 2026 for [0294](../decisions/0294-keep-install-steps.md) and
+[0296](../decisions/0296-phone-install-menus.md). The release reviewer checks the [Chrome menu](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en),
+[Firefox](https://support.mozilla.org/en-US/kb/use-web-apps-firefox-android), [Samsung Internet](https://community.samsung.com/uk/conversations/other-smartphones/save-page-to-home-scrren/eu_10144051)
+and [Safari layouts](https://github.com/wlkr-si/pwa/blob/main/docs/screens.md) at each release and when those browsers change.
+InstallSteps uses the generic menu for unknown Android browsers and keeps the embedded browser route first.
+R294 and R296 cover a late offer and the Galaxy menu. The profiles exercise Fluent's choices only.
+Check the actual menu and final launcher confirmation on physical phones. Retire a hint when the browser
+offers a consistent native route or the wording changes.
 
 | Change and reason | Evidence, fallback and removal |
 | --- | --- |

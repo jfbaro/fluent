@@ -201,7 +201,7 @@ test.describe('someone new in Safari on an iPhone', () => {
     ).toBeVisible();
     await page.getByRole('button', { name: 'Add to Home Screen' }).click();
     const sheet = page.locator('dialog[open]');
-    await expect(sheet.getByText('Add Fluent to your Home Screen')).toBeVisible();
+    await expect(sheet.getByText('Install Fluent')).toBeVisible();
     await sheet.getByRole('button', { name: 'Got it' }).click();
     await expect(sheet).toHaveCount(0);
     await page.getByRole('button', { name: 'Continue in Safari' }).click();
@@ -240,7 +240,7 @@ test.describe('someone new in Safari on an iPhone', () => {
     ).toBeVisible();
     // Add to Home Screen: the warning goes, and the steps take its place
     await warning.getByRole('button', { name: 'Add to Home Screen' }).click();
-    const steps = page.getByRole('dialog', { name: 'Add Fluent to your Home Screen' });
+    const steps = page.getByRole('dialog', { name: 'Install Fluent' });
     await expect(steps).toBeVisible();
     await expect(warning).toHaveCount(0);
     await steps.getByRole('button', { name: 'Got it' }).click();

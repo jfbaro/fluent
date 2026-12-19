@@ -1152,6 +1152,11 @@
     min-height: 0;
     margin: 0 var(--inset) calc(var(--inset) + var(--below, env(safe-area-inset-bottom)));
   }
+  /* Keep the same stacking contexts as the drag starts and its release label appears (R297). */
+  .card,
+  .label-armed {
+    isolation: isolate;
+  }
   .card {
     position: absolute;
     inset: 0;

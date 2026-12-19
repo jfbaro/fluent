@@ -69,33 +69,42 @@ const copied = (page: Page) => page.evaluate(() => (window as unknown as { copie
  * to open it, as it does for a prompt already used or opened outside a tap. An install says `appinstalled`, and the
  * prompt is offered no more until the app is removed (`test.installed` cleared).
  */
-async function chromePrompt(context: BrowserContext, answer: 'accepted' | 'dismissed' | 'refused'): Promise<void> {
-  await context.addInitScript((answer) => {
-    const seen = window as unknown as { prompts: number; offered: number };
-    seen.prompts = 0;
-    seen.offered = 0;
-    const offer = () => {
-      if (localStorage.getItem('test.installed')) return;
-      const event = new Event('beforeinstallprompt', { cancelable: true }) as Event & Record<string, unknown>;
-      let choose: (choice: { outcome: string }) => void = () => undefined;
-      event.userChoice = new Promise((resolve) => (choose = resolve));
-      event.prompt = async () => {
-        seen.prompts++;
-        if (answer === 'refused')
-          throw new DOMException('The prompt() method must be called with a user gesture', 'NotAllowedError');
-        setTimeout(() => {
-          choose({ outcome: answer });
-          if (answer === 'dismissed') return offer();
-          localStorage.setItem('test.installed', '1');
-          dispatchEvent(new Event('appinstalled'));
-        }, 100);
-        return { outcome: answer };
+async function chromePrompt(
+  context: BrowserContext,
+  answer: 'accepted' | 'dismissed' | 'refused',
+  late = false
+): Promise<void> {
+  await context.addInitScript(
+    ({ answer, late }) => {
+      const seen = window as unknown as { prompts: number; offered: number };
+      seen.prompts = 0;
+      seen.offered = 0;
+      const offer = () => {
+        if (localStorage.getItem('test.installed')) return;
+        const event = new Event('beforeinstallprompt', { cancelable: true }) as Event & Record<string, unknown>;
+        let choose: (choice: { outcome: string }) => void = () => undefined;
+        event.userChoice = new Promise((resolve) => (choose = resolve));
+        event.prompt = async () => {
+          seen.prompts++;
+          if (answer === 'refused')
+            throw new DOMException('The prompt() method must be called with a user gesture', 'NotAllowedError');
+          setTimeout(() => {
+            choose({ outcome: answer });
+            if (answer === 'dismissed') return offer();
+            localStorage.setItem('test.installed', '1');
+            dispatchEvent(new Event('appinstalled'));
+          }, 100);
+          // Cover both shapes. A modern prompt returns the choice. Older ones only resolve userChoice.
+          if (late) return event.userChoice;
+        };
+        seen.offered++;
+        dispatchEvent(event);
       };
-      seen.offered++;
-      dispatchEvent(event);
-    };
-    addEventListener('load', () => setTimeout(offer));
-  }, answer);
+      if (late) addEventListener('test-offer', offer);
+      else addEventListener('load', () => setTimeout(offer));
+    },
+    { answer, late }
+  );
 }
 /** How often Fluent opened Chrome's prompt on this page */
 const prompts = (page: Page) => page.evaluate(() => (window as unknown as { prompts: number }).prompts);
@@ -174,9 +183,9 @@ test.describe('iPhone in a browser tab', () => {
     await expect(offer(page)).toBeVisible();
     await offer(page).getByRole('button', { name: 'Show me' }).click();
     const sheet = page.locator('dialog[open]');
-    await expect(sheet.getByText('Add Fluent to your Home Screen')).toBeVisible();
+    await expect(sheet.getByText('Install Fluent')).toBeVisible();
     // Safari before 26 keeps Share in the middle of its toolbar, right under the page (decision 0074).
-    await expect(steps(page)).toHaveText(['Tap Share below.', 'Scroll down and tap Add to Home Screen.']);
+    await expect(steps(page)).toHaveText(['Tap Share.', 'Add to Home Screen → Add']);
     await expect(sheet.getByText('Then open Fluent from your Home Screen and sign in.')).toBeVisible();
     // An app may show the page in its own view of Safari, which looks the same and has no Add to Home Screen
     await expect(sheet.getByText('Opened from another app? Open this page in Safari first.')).toBeVisible();
@@ -194,12 +203,12 @@ test.describe('iPhone in a browser tab', () => {
 
     // Settings keeps a quiet way back to the steps, and says reminders need the Home Screen app.
     await stepsFromSettings(page);
-    await expect(page.locator('dialog[open]').getByText('Add Fluent to your Home Screen')).toBeVisible();
+    await expect(page.locator('dialog[open]').getByText('Install Fluent')).toBeVisible();
     await page.locator('dialog[open]').getByRole('button', { name: 'Got it' }).click();
     await page.goto('/settings/reminders');
     await expect(page.getByText('Add Fluent to your Home Screen to get reminders.')).toBeVisible();
     await page.getByRole('button', { name: 'Show me' }).click();
-    await expect(page.locator('dialog[open]').getByText('Add Fluent to your Home Screen')).toBeVisible();
+    await expect(page.locator('dialog[open]').getByText('Install Fluent')).toBeVisible();
     await page.locator('dialog[open]').getByRole('button', { name: 'Got it' }).click();
     // Nothing to choose until then, so the screen also leads back to Study (decision 0191)
     await page.getByRole('button', { name: 'Go to Study' }).click();
@@ -212,7 +221,7 @@ test.describe('iPhone in a browser tab', () => {
     await page.goto('/');
     await page.waitForURL('**/welcome');
     await page.getByRole('button', { name: 'Add to Home Screen' }).click();
-    await expect(page.locator('dialog[open]').getByText('Add Fluent to your Home Screen')).toBeVisible();
+    await expect(page.locator('dialog[open]').getByText('Install Fluent')).toBeVisible();
     await signIn(page, uniqueEmail('steps-before-sign-in'));
     await expect.poll(() => localCount(page, 'install.guide')).toBe(1);
   });
@@ -257,7 +266,7 @@ test.describe('a small iPhone in a browser tab', () => {
       });
       expect(reachable, 'Not now can be reached').toBe(true);
       await offer.getByRole('button', { name: 'Show me' }).click();
-      await expect(page.locator('dialog[open]').getByText('Add Fluent to your Home Screen')).toBeVisible();
+      await expect(page.locator('dialog[open]').getByText('Install Fluent')).toBeVisible();
     }
   );
 });
@@ -269,7 +278,12 @@ test.describe('iPhone with Safari 26', () => {
     learner: { page }
   }) => {
     await stepsFromSettings(page);
-    await expect(steps(page)).toHaveText(['Tap ⋯ below.', 'Tap Share.', 'Tap View More, then Add to Home Screen.']);
+    await expect(steps(page)).toHaveText([
+      'Tap ⋯ below.',
+      'Tap Share.',
+      'View More near Copy, if shown',
+      'Add to Home Screen → Add'
+    ]);
     // ⋯ sits at the right end of Safari's bar, about 40 pt from the edge of the screen.
     const arrow = await arrowAt(page);
     expect(Math.abs(arrow.width - arrow.x - 40), 'the arrow points at ⋯').toBeLessThan(6);
@@ -289,6 +303,7 @@ test.describe('iPhone with Safari 27', () => {
       const help = page.locator('dialog[open] summary');
       await expect(help).toBeVisible();
       await help.click();
+      await expect(page.locator('dialog[open] details')).toContainText('Open as Web App');
       await expect(page.locator('dialog[open] details')).toContainText('Edit Actions');
       await expect(page.locator('dialog[open] details')).toContainText('Share');
     }
@@ -306,7 +321,8 @@ test.describe('iPhone with Safari 27', () => {
       await expect(steps(page)).toHaveText([
         'Tap the menu at the left of the address bar.',
         'Tap Share.',
-        'Scroll down and tap Add to Home Screen.'
+        'View More near Copy, if shown',
+        'Add to Home Screen → Add'
       ]);
       await expect(page.locator('dialog[open] .steps li').first().locator('.mark')).toHaveCSS(
         'background-color',
@@ -314,6 +330,9 @@ test.describe('iPhone with Safari 27', () => {
       );
       // The Page Menu sits about 116 pt from the left edge of the screen, at the start of the address bar.
       const arrow = await arrowAt(page);
+      // The share sheet can cover the lower half of the page. Keep the next action above it.
+      const next = steps(page).filter({ hasText: 'View More near Copy' });
+      await expect.poll(() => next.evaluate((el) => el.getBoundingClientRect().bottom / innerHeight)).toBeLessThan(0.5);
       expect(Math.abs(arrow.x - 116), 'the arrow points at the Page Menu').toBeLessThan(6);
       expect(arrow.gap, 'the arrow sits at the bottom edge, next to Safari’s bar').toBeLessThan(24);
     }
@@ -333,7 +352,7 @@ test.describe('iPhone with Safari 27', () => {
         // On the first wide window, continue for this visit before opening the steps (0164).
         if (width === 466) await page.getByRole('button', { name: 'Continue in this browser' }).click();
         await stepsFromSettings(page);
-        await expect(steps(page), `${width} x ${height}`).toHaveCount(3);
+        await expect(steps(page), `${width} x ${height}`).toHaveCount(4);
         await expect(page.locator('dialog[open] .pointer'), `${width} x ${height}`).toBeHidden();
       }
     }
@@ -347,7 +366,7 @@ test.describe('Chrome on iPhone', () => {
     learner: { page }
   }) => {
     await stepsFromSettings(page);
-    await expect(steps(page)).toHaveText(['Tap Share in your browser.', 'Scroll down and tap Add to Home Screen.']);
+    await expect(steps(page)).toHaveText(['Tap Share.', 'View More near Copy, if shown', 'Add to Home Screen → Add']);
     await expect(page.locator('dialog[open] .pointer')).toHaveCount(0);
     await expect(page.locator('dialog[open]').getByText('Opened from another app?', { exact: false })).toHaveCount(0);
   });
@@ -362,7 +381,12 @@ test.describe('a page opened inside Instagram on an iPhone', () => {
   }) => {
     await recordClipboard(context);
     await stepsFromSettings(page);
-    await expect(steps(page)).toHaveText(['Open this page in Safari.', 'Tap Share, then Add to Home Screen.']);
+    await expect(steps(page)).toHaveText([
+      'Open this page in Safari.',
+      'Tap Share.',
+      'View More near Copy, if shown',
+      'Add to Home Screen → Add'
+    ]);
     await expect(page.locator('dialog[open] .pointer')).toHaveCount(0);
     await page.locator('dialog[open]').getByRole('button', { name: 'Copy link' }).click();
     await expect(page.locator('.toast')).toHaveText('Link copied. Paste it into Safari.');
@@ -381,8 +405,8 @@ test.describe('a page opened inside Instagram on Android', () => {
     await stepsFromSettings(page);
     await expect(steps(page)).toHaveText([
       'Open this page in your browser, from this app’s menu.',
-      'Tap the browser’s menu, ⋮ or ☰.',
-      'Tap Add to Home screen or Install app.'
+      'Open the menu.',
+      'Install and create shortcut or Add to Home screen'
     ]);
     await page.locator('dialog[open]').getByRole('button', { name: 'Copy link' }).click();
     await expect(page.locator('.toast')).toHaveText('Link copied. Paste it into your browser.');
@@ -414,6 +438,20 @@ test.describe('Android welcome in Samsung Internet', () => {
   });
 
   test(
+    'Samsung Internet offers Add page to on a Galaxy, even offline (R296)',
+    { tag: '@regression' },
+    async ({ page, context }) => {
+      await page.goto('/');
+      const add = page.getByRole('button', { name: 'Add to Home Screen' });
+      await expect(add).toBeVisible();
+      await context.setOffline(true);
+      await add.click();
+      await expect(steps(page)).toHaveText(['Open the menu.', 'Add page to → Home screen']);
+      await expect(page.getByRole('button', { name: 'Got it' })).toBeEnabled();
+    }
+  );
+
+  test(
     'a new phone can add Fluent before signing in without a native install prompt (R292)',
     { tag: '@regression' },
     async ({ page }) => {
@@ -430,10 +468,7 @@ test.describe('Android welcome in Samsung Internet', () => {
       await add.scrollIntoViewIfNeeded();
       await expect(add).toBeInViewport({ ratio: 1 });
       await add.click();
-      await expect(steps(page)).toHaveText([
-        'Tap the browser’s menu, ⋮ or ☰.',
-        'Tap Add to Home screen or Install app.'
-      ]);
+      await expect(steps(page)).toHaveText(['Open the menu.', 'Add page to → Home screen']);
       await page.keyboard.press('Escape');
       await page.getByRole('button', { name: 'Get started' }).click();
       await expect(page).toHaveURL(/\/sign-in$/);
@@ -451,10 +486,7 @@ test.describe('an Android browser without the install prompt', () => {
     await wait(400);
     await expect(offer(page)).toHaveCount(0);
     await stepsFromSettings(page);
-    await expect(steps(page)).toHaveText([
-      'Tap the browser’s menu, ⋮ or ☰.',
-      'Tap Add to Home screen or Install app.'
-    ]);
+    await expect(steps(page)).toHaveText(['Open the menu.', 'Install → Add automatically']);
     const sheet = page.locator('dialog[open]');
     // The app shares the browser's storage on Android, so it opens signed in
     await expect(sheet.getByText('Then open Fluent from your Home Screen.', { exact: true })).toBeVisible();
@@ -614,6 +646,27 @@ test.describe('Android', () => {
     await expect(add).toHaveCount(0);
   });
 
+  test(
+    'a late install prompt keeps the steps open and waits for a tap (R294)',
+    { tag: '@regression' },
+    async ({ context, page }) => {
+      await chromePrompt(context, 'accepted', true);
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Add to Home Screen' }).click();
+      const guide = page.getByRole('dialog', { name: 'Install Fluent' });
+      await expect(guide).toBeVisible();
+      await page.evaluate(() => dispatchEvent(new Event('test-offer')));
+      await promptOffered(page);
+      const install = guide.getByRole('button', { name: 'Install', exact: true });
+      await expect(install).toBeVisible();
+      expect(await prompts(page)).toBe(0);
+      await install.click();
+      await expect.poll(() => prompts(page)).toBe(1);
+      await expect(guide).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Add to Home Screen' })).toHaveCount(0);
+    }
+  );
+
   test('after a finished session, Install opens the browser’s own install prompt in one tap', async ({
     context,
     page
@@ -639,10 +692,7 @@ test.describe('Android', () => {
       await finishSession(page);
       await promptOffered(page);
       await offer(page).getByRole('button', { name: 'Install' }).click();
-      await expect(steps(page)).toHaveText([
-        'Tap the browser’s menu, ⋮ or ☰.',
-        'Tap Add to Home screen or Install app.'
-      ]);
+      await expect(steps(page)).toHaveText(['Open the menu.', 'Install and create shortcut or Add to Home screen']);
       await expect.poll(() => localCount(page, 'install.failed')).toBe(1);
       await page.locator('dialog[open]').getByRole('button', { name: 'Got it' }).click();
       await openTab(page, 'Settings');

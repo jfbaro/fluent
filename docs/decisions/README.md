@@ -269,4 +269,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0291](0291-library-row-flow.md) | Let visible Library rows follow one another | Accepted |
 | [0292](0292-android-welcome-install.md) | Offer installation on the Android welcome screen | Accepted |
 | [0293](0293-browser-measurements.md) | Measure the state the browser has reached | Accepted |
+| [0294](0294-keep-install-steps.md) | Keep the installation steps open when the browser catches up | Accepted |
+| [0295](0295-motion-on-both-phones.md) | Hold every gesture to the phone's active refresh rate | Accepted |
+| [0296](0296-phone-install-menus.md) | Name the menu the phone actually shows | Accepted |
 | [0297](0297-fault-switch-test.md) | Give the phone a real offline interval in the fault switch test | Accepted |

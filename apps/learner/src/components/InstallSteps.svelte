@@ -19,30 +19,26 @@
   import type { StringKey } from '../lib/strings.ts';
 
   const ADD: [IconName, StringKey] = ['add-square', 'installTapAdd'];
+  const SHARE: [IconName, StringKey][] = [['share', 'installTapShare'], ['chevron', 'installViewMore'], ADD];
+  const path = homeScreenPath();
+  const ua = path === 'android-menu' ? navigator.userAgent : '';
+  const samsung = /SamsungBrowser\//.test(ua);
   const ANDROID_MENU: [IconName, StringKey][] = [
-    ['more-vertical', 'installTapBrowserMenu'],
-    ['add-square', 'installTapAddOrInstall']
+    [samsung ? 'page-menu' : 'more-vertical', 'installTapBrowserMenu'],
+    ['add-square', samsung ? 'installSamsungHome' : /Firefox\//.test(ua) ? 'installFirefox' : 'installTapAddOrInstall']
   ];
   const STEPS: Record<HomeScreenPath, [IconName, StringKey][]> = {
     // Safari 27 moved Share into the Page Menu, at the left end of the address bar
-    'page-menu': [['page-menu', 'installTapPageMenu'], ['share', 'installTapShare'], ADD],
-    // Safari 26 shows a short list of actions first; Add to Home Screen is under View More
-    'more-menu': [
-      ['more', 'installTapMore'],
-      ['share', 'installTapShare'],
-      ['add-square', 'installTapViewMoreAdd']
-    ],
-    toolbar: [['share', 'installTapShareBelow'], ADD],
-    'other-browser': [['share', 'installTapShareInBrowser'], ADD],
-    'in-app': [
-      ['compass', 'installOpenInSafari'],
-      ['share', 'installTapShareAdd']
-    ],
+    'page-menu': [['page-menu', 'installTapPageMenu'], ...SHARE],
+    'more-menu': [['more', 'installTapMore'], ...SHARE],
+    toolbar: [['share', 'installTapShare'], ADD],
+    'other-browser': SHARE,
+    'in-app': [['compass', 'installOpenInSafari'], ...SHARE],
     'android-menu': ANDROID_MENU,
     'android-in-app': [['compass', 'installOpenInBrowser'], ...ANDROID_MENU]
   };
-  const path = homeScreenPath();
   const pointed = safariTab(path);
+  const native = $derived(homeScreen.way === 'prompt');
   /** Inside an app, which may hide its own Open in Safari or Open in browser */
   const inApp = path === 'in-app' || path === 'android-in-app';
   const android = path === 'android-menu' || path === 'android-in-app';
@@ -71,7 +67,11 @@
   <ol class="steps">
     {#each STEPS[path] as [icon, text], i (text)}
       <!-- The step the arrow points at is filled, like the arrow, so the two read as one -->
-      <li><span class="mark" class:target={i === 0 && pointed}><Icon name={icon} size={24} /></span>{t(text)}</li>
+      <li>
+        <span class="mark" class:expand={icon === 'chevron'} class:target={i === 0 && pointed}>
+          <Icon name={icon} size={24} />
+        </span>{t(text)}
+      </li>
     {/each}
   </ol>
   <!-- An Android app shares the browser's storage, so it opens signed in; an iPhone's Home Screen app does not -->
@@ -80,8 +80,10 @@
   {#if pointed}
     <details class="then"><summary>{t('installHelp')}</summary>{t('installAlternatives')}</details>
   {/if}
-  {#if inApp}
-    <button class="btn-secondary copy" onclick={copyLink}><Icon name="link" size={22} />{t('copyLink')}</button>
+  {#if native || inApp}
+    <button class="btn-secondary copy" onclick={native ? () => homeScreen.add() : copyLink}>
+      {t(native ? 'install' : 'copyLink')}
+    </button>
   {/if}
   <button class="btn-primary sheet-cta" onclick={() => homeScreen.closeGuide()}>{t('gotIt')}</button>
   {#if pointed}
@@ -92,18 +94,34 @@
 </Sheet>
 
 <style>
+  /* Put the next action high on iPhone before Share covers the lower part of the page (0296).
+     Leave the arrow at Safari's bar. Longer text still scrolls inside the shared sheet. */
+  :global(.content):has(> .pointer) {
+    height: 88vh;
+    display: flex;
+    flex-direction: column;
+  }
+  :global(.content):has(> .pointer) > :global(*) {
+    flex-shrink: 0;
+  }
+  details {
+    flex-grow: 1;
+  }
   .steps {
     list-style: none;
     margin: 0 0 16px;
     padding: 0;
     display: grid;
-    gap: 14px;
+    gap: 8px;
+  }
+  .expand :global(svg) {
+    transform: rotate(90deg);
   }
   .steps li {
     display: flex;
     align-items: center;
     gap: 14px;
-    font-size: var(--fs-row);
+    font-size: var(--fs-callout);
     line-height: 1.3;
   }
   .mark {
@@ -112,9 +130,12 @@
     place-items: center;
     width: var(--tap);
     height: var(--tap);
-    border-radius: 12px;
+    border-radius: 50%;
     background: var(--chip);
     color: var(--accent-text);
+  }
+  .steps li:last-child {
+    font-weight: 600;
   }
   .then + .then {
     margin-top: 8px;
