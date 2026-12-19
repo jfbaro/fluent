@@ -358,7 +358,7 @@
 <svelte:window onpointerup={allowSoundOnTap} ontouchend={allowSoundOnTap} onclick={allowSoundOnTap} />
 <Toast />
 <!-- One sheet of steps where the browser has no one-step prompt, from the welcome, All done, Settings and Reminders (0074, 0088) -->
-{#if homeScreen.guided}<InstallSteps />{/if}
+{#if homeScreen.offered}<InstallSteps />{/if}
 {#if destination && app.online && signedOut && !onDesktop && ['study', 'welcome', 'sign-in'].includes(route.name)}
   <signedOut.Moved address={destination} onclose={() => (destination = '')} />
 {/if}
