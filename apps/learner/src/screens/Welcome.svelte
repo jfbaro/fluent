@@ -152,8 +152,7 @@
           </button>
         {/if}
         <p class="note">
-          {t('welcomeFreeNote')}{#if !homeScreen.androidWelcome}
-            {t('welcomeSaveNote')}{/if}
+          {homeScreen.androidWelcome ? t('welcomeFreeNote') : `${t('welcomeFreeNote')} ${t('welcomeSaveNote')}`}
         </p>
       {/if}
     </div>
