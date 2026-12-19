@@ -15,9 +15,9 @@
 
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import { t } from '../lib/i18n.svelte.ts';
+  import { t } from '../lib/i18n/i18n.svelte.ts';
   import type { Outcome } from '@fluent/shared/fsrs-settings';
-  import { RATING_LABELS, SWIPE_ICONS, type Exit } from '../lib/gestures.ts';
+  import { RATING_LABELS, SWIPE_ICONS, type Exit } from '../lib/study/gestures.ts';
   import { DUR_FLY_MS, EASE_IN, EASE_OUT } from '../lib/motion.ts';
 
   type Result = { id: number; exit: Exit; action: Outcome | 'hide'; destination?: Destination };

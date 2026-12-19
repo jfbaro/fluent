@@ -13,11 +13,11 @@
   import Sheet from './Sheet.svelte';
   import { toast } from './Toast.svelte';
   import { fluentOrigin } from '../lib/address.ts';
-  import { homeScreen } from '../lib/home-screen.svelte.ts';
-  import { usage } from '../lib/usage.ts';
-  import { t } from '../lib/i18n.svelte.ts';
-  import { androidMenuBrowser, homeScreenPath, safariTab, type HomeScreenPath } from '../lib/platform.ts';
-  import type { StringKey } from '../lib/strings.ts';
+  import { homeScreen } from '../lib/platform/home-screen.svelte.ts';
+  import { usage } from '../lib/usage/usage.ts';
+  import { t } from '../lib/i18n/i18n.svelte.ts';
+  import { androidMenuBrowser, homeScreenPath, safariTab, type HomeScreenPath } from '../lib/platform/platform.ts';
+  import type { StringKey } from '../lib/i18n/strings.ts';
 
   const ADD: [IconName, StringKey] = ['add-square', 'installTapAdd'];
   const SHARE: [IconName, StringKey][] = [['share', 'installTapShare'], ['chevron', 'installViewMore'], ADD];

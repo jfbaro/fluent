@@ -196,7 +196,7 @@ flowchart LR
    and verified. The next launch commits it in one IndexedDB transaction. Two unacknowledged boots roll back
    to the previous healthy snapshot. The page also asks for a check when it comes back to the front or online, and
    loads itself again to take a ready release when the learner comes back to the study card after five minutes away
-   (`lib/release-watch.ts`, [0055](../decisions/0055-updates-reach-an-app-left-open.md)).
+   (`lib/release/release-watch.ts`, [0055](../decisions/0055-updates-reach-an-app-left-open.md)).
 5. **Audio.** After every card change the page asks for the current, next and remaining batch clips (0148) at priorities
    0, 1 and 2. Full library uses priority 4 in adaptive groups of up to 64 (0303). The longer forecast uses priority 5 after setup (0226).
 6. **Cleanup.** After a healthy boot, objects not reachable from the active, previous, candidate or
@@ -204,7 +204,7 @@ flowchart LR
 7. **Listen** ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md),
    [0071](../decisions/0071-listen-plays-one-long-playlist.md),
    [0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md)). The Listen tab reads local
-   reviews when it opens to check eligibility (`lib/listen-entry.ts`). Listen's screens and player load on
+   reviews when it opens to check eligibility (`lib/listen/listen-entry.ts`). Listen's screens and player load on
    demand. Pure modules choose the misses and the catalog order (`listen-selection.ts`), rebuild a pass from its saved
    place (`listen-pass.ts`), write the script of
    a block (`listen-script.ts`) and place it in time (`listen-timeline.ts`); `listen-media.ts` fetches, verifies and
@@ -232,14 +232,14 @@ flowchart LR
 | 3 Resource model and headers | `worker/src/index.ts`, `http.ts` (`edgePolicy`), `objects.ts`, `learner-page.ts` |
 | 3.2 Content addressing | `tools/catalog/build-content.mjs`, `tools/release/assemble-release.mjs`, Vite file names |
 | 4 Manifests | `packages/shared/src/release.ts` |
-| 5 Local storage | `apps/learner/src/lib/db.ts`, `sw/service-worker.ts` |
+| 5 Local storage | `apps/learner/src/lib/storage/db.ts`, `sw/service-worker.ts` |
 | 6 Startup and routing | `sw/service-worker.ts` (`navigate`, `immutable`) |
 | 6.2 Range requests | `sw/service-worker.ts` (`sliceRange`), `worker/src/objects.ts` |
 | 7 Atomic promotion, health, rollback | `sw/service-worker.ts` (`discover`, `stage`, `promote`, `rollback`, `acknowledge`) |
 | 8 Publish and rollback | `tools/release/publish.mjs`, `worker/src/publication.ts`; staging first: `tools/release/deploy.mjs`, `release-gate.mjs`, `check-site.mjs` ([0063](../decisions/0063-staging-before-production.md)); production copies staging's release: `copy-release.mjs`, `.github/workflows/promote.yml`, `worker/src/promotion.ts` ([0081](../decisions/0081-publish-to-production-from-staging.md)) |
 | 9 Smart and full downloads | `sw/service-worker.ts` (coordinator, `startBulk`), `apps/learner/src/lib/app.svelte.ts` (`prefetch`) |
 | 10 Storage and GC | `sw/service-worker.ts` (`collectGarbage`) |
-| 11 Recovery, privacy | stable `/sw.js`, `apps/learner/src/lib/backup.ts`, decisions 0114, 0115 and 0233 to 0235 |
+| 11 Recovery, privacy | stable `/sw.js`, `apps/learner/src/lib/progress/backup.ts`, decisions 0114, 0115 and 0233 to 0235 |
 
 ## AS-IS example emphasis (0223)
 
@@ -256,36 +256,36 @@ flowchart LR
 
 ## Learner study engine
 
-- `lib/scheduler.ts`: FSRS-6 with defaults of 90% retention and a 365-day maximum, one learning and one relearning step of 10
+- `lib/study/scheduler.ts`: FSRS-6 with defaults of 90% retention and a 365-day maximum, one learning and one relearning step of 10
   minutes; the next card never waits for a step (decision 0057). Daily plan: due work first, then new cards up to
   the daily limit, capped at 100. `pickNext` serves the round first, then the cards missed today, spaced by
   `returnGap`, shuffled and at most `maxShowsPerDay` times; `countProgress` counts answered cards and those coming
   back (decision 0070). Both read today's ratings in order.
-- `lib/level.ts`: the learner's level (decision 0082), an online Elo / 1PL IRT rating moved only by a card's first
+- `lib/study/level.ts`: the learner's level (decision 0082), an online Elo / 1PL IRT rating moved only by a card's first
   answer: placement from the top with large steps, smaller ones later, a five-card window a week after the last
   calibration, and the level worked out again from the saved ratings when none is saved.
-- `lib/new-card-choice.ts`: which catalog cards come new (decision 0082): a band drawn from a bell on the level
+- `lib/study/new-card-choice.ts`: which catalog cards come new (decision 0082): a band drawn from a bell on the level
   (Basic only at that level in the daily plan, decision 0189), then the next card of that band in the learner's own order (shuffled by a hash of the
   account and card id, priority first, categories spread, decision 0070), the nearest band when one runs out, and
   general cards only while placing. Voluntary rounds can use other topics and finally basic cards.
   Learn 10 more stays available when new cards remain. Only automatic rounds need room
   across the next seven days (0148). `lib/seeded.ts` holds the seeded hash both this and the scheduler use.
-- `lib/study.svelte.ts`: one rating writes the card state, the review event and, for a first answer, the level in a
+- `lib/study/study.svelte.ts`: one rating writes the card state, the review event and, for a first answer, the level in a
   single transaction, and then chooses again the plan's new cards not yet shown.
   Undo restores the previous state, face and counts. Hiding never creates a review event. It keeps today's
   ratings in order for the scheduler.
-- `lib/swipe.ts`: pointer gesture with axis lock, velocity and distance thresholds, return to rest on an ambiguous
+- `lib/study/swipe.ts`: pointer gesture with axis lock, velocity and distance thresholds, return to rest on an ambiguous
   or reversed drag, act on release through the configured layout on either face.
   Vertical motion scrolls when the card needs it. Drag frames change only compositor properties and CSS variables.
-- `lib/card-turn.ts`: the coin turn between the faces (decisions 0021, 0059 and 0127, also used by the welcome's
+- `lib/study/card-turn.ts`: the coin turn between the faces (decisions 0021, 0059 and 0127, also used by the welcome's
   card through `turnInPlace`), the slide that takes a rated card away, the next card rising in and Undo sliding it
   back (decision 0072), and their Reduce Motion fades.
-- `lib/gestures.ts`: four actions assigned once each to left, right, up and down. Choosing an action
+- `lib/study/gestures.ts`: four actions assigned once each to left, right, up and down. Choosing an action
   swaps it with its previous assignment on this phone (0130).
 - `lib/motion.ts`: easing and duration for animations run from script, equal to the CSS motion tokens.
-- `lib/edge-back.ts`: edge swipe back in the installed iPhone app. `App.svelte` renders the previous screen under
+- `lib/platform/edge-back.ts`: edge swipe back in the installed iPhone app. `App.svelte` renders the previous screen under
   the dragged one and finishes the normal pop transition from the release point.
-- `lib/haptics.ts`: one tick at the commit distance (Vibration API, or the iOS switch haptic).
+- `lib/platform/haptics.ts`: one tick at the commit distance (Vibration API, or the iOS switch haptic).
 - Keyboard: Space or Enter turns the card; 1 Missed it, 2 Knew it, 3 Mastered, H hides, Z undoes. Keys follow ratings, not
   the swipe layout.
 
@@ -315,13 +315,13 @@ change flags together. A timeout or incomplete snapshot falls back to the same s
 groups. The most recent session date answers each return threshold. UTC dates determine
 when a learner enters its denominator. A phone's latest reported settings count once.
 
-Faults (decision 0116): `lib/faults.ts` keeps an error's one-word name and the first place in Fluent's own scripts
-its stack names; `lib/last-run.ts` keeps a small record in localStorage that tells the next launch whether the last
+Faults (decision 0116): `lib/usage/faults.ts` keeps an error's one-word name and the first place in Fluent's own scripts
+its stack names; `lib/usage/last-run.ts` keeps a small record in localStorage that tells the next launch whether the last
 one crashed on screen or never showed its first screen; the service worker keeps its own faults in `fluent-usage`
 for the app to count. `worker/src/alerts.ts` adds the site’s incident list from settings. `worker/src/health.ts` builds the Health report from `usage_days`, `usage_totals`, `cleanup_runs` and `issue_attempts`.
 Every ten minutes, reminders run first. Daily cleanup starts from 06:00 UTC. Close a day and preserve return dates in the same D1 batch as its first delete. [0236](../decisions/0236-daily-cleanup.md) sets each cutoff.
 
-`lib/frames.ts` measures frame pacing during swipes, screen changes and library scroll with a
+`lib/usage/frames.ts` measures frame pacing during swipes, screen changes and library scroll with a
 requestAnimationFrame loop; the refresh rate is estimated per motion (60, 90 or 120 Hz).
 
 ## AS-IS audio checks between Listen passes (0258)

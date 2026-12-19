@@ -96,8 +96,8 @@ npm run email:test -- --to you@example.com --sender auth@fluent.example.com   # 
   time, for the learner's study day and the dates it shows.
 - Swipe motion writes only `transform`, `opacity` and CSS variables during a drag. No layout work per frame.
 - Every swipe has an equivalent button on the card and a key; Undo always works. Swipes go through
-  the learner's swipe layout (`lib/gestures.ts`); never hard-code a direction to an action.
-- User-facing copy lives in `apps/learner/src/lib/strings.ts` (English, the source of every key) and beside it in
+  the learner's swipe layout (`lib/study/gestures.ts`); never hard-code a direction to an action.
+- User-facing copy lives in `apps/learner/src/lib/i18n/strings.ts` (English, the source of every key) and beside it in
   `strings-pt-br.ts`, `strings-es.ts` and `strings-fr.ts`, each loaded only for its own language (decision 0083).
   Every key in all four, written naturally, not word for word. Keep terms consistent across screens. The one
   sentence the service worker shows on its own (no connection before the first setup) is in `src/sw/offline-page.ts`,

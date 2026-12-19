@@ -8,11 +8,11 @@
   import Icon from '../components/Icon.svelte';
   import ToggleRow from '../components/ToggleRow.svelte';
   import TopBar from '../components/TopBar.svelte';
-  import { LANGUAGE_NAMES, t, uiLanguage } from '../lib/i18n.svelte.ts';
-  import { assistedChoices } from '../lib/interface-language.ts';
+  import { LANGUAGE_NAMES, t, uiLanguage } from '../lib/i18n/i18n.svelte.ts';
+  import { assistedChoices } from '../lib/i18n/interface-language.ts';
   import { router } from '../lib/router.svelte.ts';
   import { assistedLanguage, settings, translateLanguage, type Preferences } from '../lib/settings.svelte.ts';
-  import { study } from '../lib/study.svelte.ts';
+  import { study } from '../lib/study/study.svelte.ts';
 
   let { kind }: { kind: 'appearance' | 'interface' | 'explanations' | 'new-cards' } = $props();
 

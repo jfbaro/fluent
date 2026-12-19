@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ShareTarget } from './share.ts';
 
 const counted: string[] = [];
-vi.mock('./usage.ts', () => ({ usage: { count: (name: string) => counted.push(name) } }));
-vi.mock('./i18n.svelte.ts', () => ({
+vi.mock('./usage/usage.ts', () => ({ usage: { count: (name: string) => counted.push(name) } }));
+vi.mock('./i18n/i18n.svelte.ts', () => ({
   t: (key: string, params?: Record<string, string>) => (params ? `${key} ${JSON.stringify(params)}` : key)
 }));
 const { fluentAddress, sendLink, shareFluent } = await import('./share.ts');

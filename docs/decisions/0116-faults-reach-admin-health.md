@@ -112,7 +112,7 @@ Turning usage statistics off in Settings › Advanced still stops every upload; 
 
 1. Safari deletes a site's data after 7 days without a visit when it is used in a tab, not from the Home Screen.
    Health counts iPhones in a browser tab; the Home Screen note (0024) is the remedy.
-2. `lib/db.ts` keeps a database connection for good once opened. When another tab upgrades it, or Safari loses its
+2. `lib/storage/db.ts` keeps a database connection for good once opened. When another tab upgrades it, or Safari loses its
    database process ("Connection to Indexed Database server lost"), every later read and write fails until the app
    is reopened. Shows as `save` or `boot` faults; reopening the connection is the next fix.
 3. An upgrade blocked by another open tab now fails as `BlockedError`, so Health can tell it apart; the learner still

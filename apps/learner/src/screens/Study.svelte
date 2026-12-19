@@ -23,17 +23,17 @@
   import { SCHEDULER_DEFAULTS, type Outcome } from '@fluent/shared/fsrs-settings';
   import { app } from '../lib/app.svelte.ts';
   import { player } from '../lib/audio.svelte.ts';
-  import { card as cardById } from '../lib/content.ts';
-  import { LANGUAGE_NAMES, t, uiLanguage, when } from '../lib/i18n.svelte.ts';
+  import { card as cardById } from '../lib/study/content.ts';
+  import { LANGUAGE_NAMES, t, uiLanguage, when } from '../lib/i18n/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings, translateLanguage, type TwoRatingsNote } from '../lib/settings.svelte.ts';
-  import { study, type Answers, type Face } from '../lib/study.svelte.ts';
-  import { swipe, type MotionResult, type SwipeNode } from '../lib/swipe.ts';
-  import { highlight, meaningOf, translations } from '../lib/translations.svelte.ts';
-  import { frameProbe } from '../lib/frames.ts';
-  import { sw } from '../lib/sw-client.svelte.ts';
-  import { whenIdle } from '../lib/idle.ts';
-  import { CardTurn, reachOf, type Flight } from '../lib/card-turn.ts';
+  import { study, type Answers, type Face } from '../lib/study/study.svelte.ts';
+  import { swipe, type MotionResult, type SwipeNode } from '../lib/study/swipe.ts';
+  import { highlight, meaningOf, translations } from '../lib/i18n/translations.svelte.ts';
+  import { frameProbe } from '../lib/usage/frames.ts';
+  import { sw } from '../lib/release/sw-client.svelte.ts';
+  import { whenIdle } from '../lib/platform/idle.ts';
+  import { CardTurn, reachOf, type Flight } from '../lib/study/card-turn.ts';
   import {
     EXITS,
     HIDE_KEY,
@@ -45,24 +45,24 @@
     exitOf,
     type Action,
     type Exit
-  } from '../lib/gestures.ts';
-  import { usage } from '../lib/usage.ts';
-  import { homeScreen } from '../lib/home-screen.svelte.ts';
-  import { prefersReducedMotion } from '../lib/platform.ts';
-  import { readPrompts, writePrompts } from '../lib/device-prompts.ts';
-  import { DEMO_HOLD_MS, demoDue } from '../lib/gesture-demo.ts';
-  import { demoReplay } from '../lib/gesture-demo-replay.svelte.ts';
+  } from '../lib/study/gestures.ts';
+  import { usage } from '../lib/usage/usage.ts';
+  import { homeScreen } from '../lib/platform/home-screen.svelte.ts';
+  import { prefersReducedMotion } from '../lib/platform/platform.ts';
+  import { readPrompts, writePrompts } from '../lib/storage/device-prompts.ts';
+  import { DEMO_HOLD_MS, demoDue } from '../lib/study/gesture-demo.ts';
+  import { demoReplay } from '../lib/study/gesture-demo-replay.svelte.ts';
   import type GestureDemo from '../components/GestureDemo.svelte';
   import { reminders } from '../lib/reminders.svelte.ts';
   import { shareFluent } from '../lib/share.ts';
   import { declineInvitation, invitationDue, markInvited } from '../lib/share-invitation.ts';
-  import { backupOfferDue, markBackupOffered } from '../lib/backup-offer.ts';
-  import { saveBackup } from '../lib/backup.ts';
+  import { backupOfferDue, markBackupOffered } from '../lib/progress/backup-offer.ts';
+  import { saveBackup } from '../lib/progress/backup.ts';
   import { sameLocalDay } from '../lib/local-day.ts';
   import { DUR_BUMP_MS, DUR_TURN_MS, EASE_OUT } from '../lib/motion.ts';
   import { fitText, wholeWords } from '@fluent/shared/fit-text';
-  import { openLibraryAt } from '../lib/library-memo.ts';
-  import { isEcho, lockAt, type PointerAt, type TapLock } from '../lib/tap-lock.ts';
+  import { openLibraryAt } from '../lib/library/library-memo.ts';
+  import { isEcho, lockAt, type PointerAt, type TapLock } from '../lib/study/tap-lock.ts';
 
   /** The action each direction carries (Settings › Swipe guide) */
   const layout = $derived(settings.prefs.gestures);

@@ -225,7 +225,7 @@ export async function setEstimateGain(page: Page, accountId: string, current: nu
 
 /**
  * Days of usage statistics on the phone for the last `used` days, the plan finished on `finished` of them, so the
- * learner profile (apps/learner/src/lib/profile.ts) can suggest a number of new cards. Reload afterwards: the
+ * learner profile (apps/learner/src/lib/progress/profile.ts) can suggest a number of new cards. Reload afterwards: the
  * profile is built once per launch.
  */
 export async function seedUsageDays(

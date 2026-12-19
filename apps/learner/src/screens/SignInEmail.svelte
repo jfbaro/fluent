@@ -5,16 +5,16 @@
    * and points everyone else back to Google (R72). Where the Worker emails codes, it says it will email one. Only a
    * wrong address marks the field; a connection or service failure is said beside the button (decision 0188).
    */
-  import { requestCode } from '../lib/request-code.ts';
+  import { requestCode } from '../lib/sign-in/request-code.ts';
   import Brand from '../components/Brand.svelte';
   import HumanCheck from '../components/HumanCheck.svelte';
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { app } from '../lib/app.svelte.ts';
-  import { t } from '../lib/i18n.svelte.ts';
-  import { aboveKeyboard } from '../lib/sign-in-keyboard.ts';
+  import { t } from '../lib/i18n/i18n.svelte.ts';
+  import { aboveKeyboard } from '../lib/sign-in/sign-in-keyboard.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { addressRefused, signInError } from '../lib/sign-in.ts';
+  import { addressRefused, signInError } from '../lib/sign-in/sign-in.ts';
   import { EMAIL_RE } from '@fluent/shared/api';
 
   let email = $state(app.pendingEmail);

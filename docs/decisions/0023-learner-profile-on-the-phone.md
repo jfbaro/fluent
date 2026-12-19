@@ -18,7 +18,7 @@ profile on the phone that is never uploaded. Share usage statistics controls onl
   (`recall.reviewed`, `recall.forgotten`, to compare with the retention target), when sessions start
   (`daypart.morning|afternoon|evening|night` in local time, never the exact hour), and with the day's context
   the plan size, cards overdue and cards learned (`planSize`, `overdue`, `learned`).
-- **Learner profile** (`apps/learner/src/lib/profile.ts`), built once per launch when the phone is idle from the
+- **Learner profile** (`apps/learner/src/lib/progress/profile.ts`), built once per launch when the phone is idle from the
   review log and the stored days of the last 30 days, kept in the learner's database (meta `profile`): study
   days, ratings per study day, real recall against the target, seconds per card, the hour the learner usually
   studies, the share of days the plan was finished, and a suggested number of new cards per day (5 more when the

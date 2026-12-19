@@ -44,8 +44,8 @@ and energy benefit remain unknown. Record them with the next device pass.
 
 | Change and reason | Evidence, fallback and removal |
 | --- | --- |
-| `apps/learner/src/lib/edge-back.ts` (0fcf3ce) supplies the missing installed iOS back gesture | `tests/browser/gestures.spec.ts` checks return and cancellation, and that a drag reads the screen width once (again only if the viewport changes mid-drag). The Back button works without it. Remove when the installed shell provides equivalent navigation. |
-| `apps/learner/src/lib/swipe.ts` (19369fc) cancels touch scrolling only during a captured drag | `tests/browser/study.spec.ts` checks touch and long text. Preserve scrolling, buttons and keys. Remove the non-passive listener when touch-action alone passes nested scroll and swipe checks on both phones. |
+| `apps/learner/src/lib/platform/edge-back.ts` (0fcf3ce) supplies the missing installed iOS back gesture | `tests/browser/gestures.spec.ts` checks return and cancellation, and that a drag reads the screen width once (again only if the viewport changes mid-drag). The Back button works without it. Remove when the installed shell provides equivalent navigation. |
+| `apps/learner/src/lib/study/swipe.ts` (19369fc) cancels touch scrolling only during a captured drag | `tests/browser/study.spec.ts` checks touch and long text. Preserve scrolling, buttons and keys. Remove the non-passive listener when touch-action alone passes nested scroll and swipe checks on both phones. |
 
 ## Listen playback
 
@@ -54,7 +54,7 @@ changes Listen's player; the release reviewer checks it on a physical iPhone bef
 
 | Change and reason | Evidence, fallback and removal |
 | --- | --- |
-| `apps/learner/src/lib/listen-player.svelte.ts` plays a pass as blocks of 6 expressions, each one WAV made while the one before plays, switched inside the silent beat that ends a block. One recording for the whole list made the first sound wait for every file (about 100 for 9 expressions). | `tests/browser/listen.spec.ts` (Chrome and Safari in CI) plays across blocks and passes; R33, R34, R49 and R58 still hold per block. Not yet checked: the switch with the screen locked on a physical iPhone (Safari and the Home Screen app), Bluetooth, CarPlay and directions apps. Fallback: larger blocks (`BLOCK`, 10 to 15 minutes). Retire the blocks if a platform API lets a page queue the next recording for background playback without a switch. |
+| `apps/learner/src/lib/listen/listen-player.svelte.ts` plays a pass as blocks of 6 expressions, each one WAV made while the one before plays, switched inside the silent beat that ends a block. One recording for the whole list made the first sound wait for every file (about 100 for 9 expressions). | `tests/browser/listen.spec.ts` (Chrome and Safari in CI) plays across blocks and passes; R33, R34, R49 and R58 still hold per block. Not yet checked: the switch with the screen locked on a physical iPhone (Safari and the Home Screen app), Bluetooth, CarPlay and directions apps. Fallback: larger blocks (`BLOCK`, 10 to 15 minutes). Retire the blocks if a platform API lets a page queue the next recording for background playback without a switch. |
 | `listen-player.svelte.ts` `respeed()` (decision [0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md), R104): a new speed rebuilds the playing block at that speed and switches to it at the same moment (`samePlace` in `listen-timeline.ts`). The speed is baked into the WAV because the wait must stay in real time while speech slows, so `playbackRate` alone cannot do it. | `listen.spec.ts` › a new speed applies at once (Chrome and Safari in CI). Not yet checked: the switch on a physical iPhone, which happens with the screen on (the speed is chosen on screen). Fallback: apply the speed from the next expression again (0071). |
 
 ## Browser guidance
@@ -90,7 +90,7 @@ offers a consistent native route or the wording changes.
 
 | Change and reason | Evidence, fallback and removal |
 | --- | --- |
-| `homeScreenPath()` in `apps/learner/src/lib/platform.ts` reads Safari's `Version/` to place the Add to Home Screen arrow (the Page Menu at the left of the address bar from Safari 27, ⋯ at the bottom right in Safari 26, Share in the middle before it) and add the View More step, and knows in-app views by name | `platform.test.ts` and `tests/browser/home-screen.spec.ts` check each browser. Fallback: any other browser, an iPad or an unknown string gets the steps without an arrow. Revalidate with each iOS release; remove the arrow if Safari moves its buttons again, or the whole guide if Safari gains an install prompt. Not yet checked on a real iPhone: where the arrow lands on the Page Menu (about 116 pt from the left edge, measured on Apple's picture) on an SE and a Pro Max, and that the Open as Web App toggle shows on when Fluent is added. |
+| `homeScreenPath()` in `apps/learner/src/lib/platform/platform.ts` reads Safari's `Version/` to place the Add to Home Screen arrow (the Page Menu at the left of the address bar from Safari 27, ⋯ at the bottom right in Safari 26, Share in the middle before it) and add the View More step, and knows in-app views by name | `platform.test.ts` and `tests/browser/home-screen.spec.ts` check each browser. Fallback: any other browser, an iPad or an unknown string gets the steps without an arrow. Revalidate with each iOS release; remove the arrow if Safari moves its buttons again, or the whole guide if Safari gains an install prompt. Not yet checked on a real iPhone: where the arrow lands on the Page Menu (about 116 pt from the left edge, measured on Apple's picture) on an SE and a Pro Max, and that the Open as Web App toggle shows on when Fluent is added. |
 | `InstallSteps.svelte` shows the arrow only up to 449 pt wide: the iPhone Duo's outer screen is about 466 pt, its inner screen 626 pt, and a phone on its side is wider than 560 pt, and Safari lays its bar out another way on each (R128) | `home-screen.spec.ts` › a wide screen gets the steps without the arrow. Not yet checked on a real Duo or a rotated iPhone. Fallback: raise the limit. Retire with the arrow. |
 | `home-screen.svelte.ts` takes Chrome's `beforeinstallprompt` on phones only, once per event, and never awaits before `prompt()`, which Chrome opens only during a tap; a refusal shows the browser's menu steps, closing the prompt waits two weeks, and an install is remembered in `fluent.prompts` (R126, R127, R129, R130) | `home-screen.spec.ts` with a stand-in prompt that accepts, closes or refuses. Not yet checked on a real Android phone in Chrome or Samsung Internet. Fallback: show the menu steps. Retire the `beforeinstallprompt` path if the browser's own install button is enough. |
 
@@ -124,22 +124,22 @@ again after losing the connection.
 Registered on 19 December 2026 during the code review of the bar-raiser pass. Each one was already in `main` with
 a comment beside it. The release reviewer owns them. Each row names the code, the engine behaviour it answers,
 the fallback and when to remove it. Detection is by capability wherever the browser offers one, and by
-`platform()` in `apps/learner/src/lib/platform.ts` only where it does not. Not yet re-measured on a real phone.
+`platform()` in `apps/learner/src/lib/platform/platform.ts` only where it does not. Not yet re-measured on a real phone.
 
 | Code and engine behaviour | Fallback, test and removal |
 | --- | --- |
 | `keepPitch()` in `lib/audio.svelte.ts` also sets `webkitPreservesPitch`: Safari reads the prefixed name. | Unprefixed `preservesPitch` everywhere else. `listen.spec.ts` speed tests. Remove when Safari reads the standard name. |
 | `lib/audio.svelte.ts` unlocks sound from the first tap (decision 0129): iOS Safari plays sound that no tap started only after a tap has played some. | Elsewhere the unlock is a no-op. `audio.spec.ts`. Remove when WebKit allows media started after a user gesture in the same session. |
-| `hapticTick()` in `lib/haptics.ts` clicks a hidden `<input type="checkbox" switch>` on iPhone: Safari has no Vibration API, and iOS 18 plays the switch haptic. | `navigator.vibrate` where present, nothing elsewhere. Both respect the phone's haptic settings. Remove when Safari ships a haptics or vibration API. |
-| `whenIdle()` in `lib/idle.ts` falls back to a 200 ms delay: Safari has no `requestIdleCallback`. | `requestIdleCallback` where present. Remove the fallback when WebKit ships it. |
+| `hapticTick()` in `lib/platform/haptics.ts` clicks a hidden `<input type="checkbox" switch>` on iPhone: Safari has no Vibration API, and iOS 18 plays the switch haptic. | `navigator.vibrate` where present, nothing elsewhere. Both respect the phone's haptic settings. Remove when Safari ships a haptics or vibration API. |
+| `whenIdle()` in `lib/platform/idle.ts` falls back to a 200 ms delay: Safari has no `requestIdleCallback`. | `requestIdleCallback` where present. Remove the fallback when WebKit ships it. |
 | `sendLink()` in `lib/share.ts` calls `navigator.share` before any `await`: Safari opens the share sheet only inside the tap. | The clipboard when there is no share sheet. `share.spec.ts`. Keep while any engine needs transient activation for Web Share. |
 | `screens/SignInCode.svelte` keeps the hidden code field painted (never `opacity: 0`), R285: iOS Safari shows no Paste callout on a transparent field. Its 16 px font stops iOS zooming into the field. | Same field everywhere. `sign-in.spec.ts` (R285). Remove when iOS offers Paste on an invisible field and no longer zooms below 16 px. |
 | `components/ListenMenu.svelte` removes the focus ring after a tap, keyboard focus keeps it: WebKit draws a keyboard ring on the checked row after a tap. | `:focus-visible` rules stay. Remove when WebKit matches Chromium's focus-visible heuristics for buttons. |
 | `Segmented.svelte` in `packages/shared` sizes the hidden bold label with a 1 px line height (0255): WebKit otherwise includes it in the selected width. | Same markup everywhere. `layout.spec.ts`. Review on each WebKit release. |
-| `afterReturn` in `lib/progress-sync.ts` waits 2 s after the app comes back on screen or online: iOS refuses a request sent at once ("Load failed"). | The next retry would send it anyway. `progress-sync.test.ts`. Remove when iOS sends a request made on `visibilitychange` at once. |
+| `afterReturn` in `lib/progress/progress-sync.ts` waits 2 s after the app comes back on screen or online: iOS refuses a request sent at once ("Load failed"). | The next retry would send it anyway. `progress-sync.test.ts`. Remove when iOS sends a request made on `visibilitychange` at once. |
 | `screens/Study.svelte` lets a ResizeObserver callback finish before it switches the scrolling area (R197): WebKit can drop the next notification. | Same code everywhere. `layout.spec.ts` (R197). Review on each WebKit release. |
 | `lib/settings.svelte.ts` copies each choice to `localStorage` before IndexedDB has it: Chrome drops an IndexedDB write on an immediate reload. | Applied on the next start if still pending. `settings.spec.ts`. Keep: it costs one small synchronous write. |
-| `languageName()` in `lib/i18n.svelte.ts` lowers the first letter in Portuguese, Spanish and French (R92): Safari's `Intl.DisplayNames` capitalises the name, as for a menu. | Other engines already give lower case. `listen.spec.ts` (R92). Remove when Safari follows CLDR's in-sentence casing. |
+| `languageName()` in `lib/i18n/i18n.svelte.ts` lowers the first letter in Portuguese, Spanish and French (R92): Safari's `Intl.DisplayNames` capitalises the name, as for a menu. | Other engines already give lower case. `listen.spec.ts` (R92). Remove when Safari follows CLDR's in-sentence casing. |
 | `screens/Welcome.svelte` holds the sample recording whole before the tap (0092): Safari plays a file from a server only in byte ranges, which Fluent serves for catalog recordings only. | A blob URL plays everywhere. `first-open.spec.ts`. Remove if the sample is served with byte ranges. |
 | `screens/SignIn.svelte` and `SignInGoogle.svelte` collect a Google sign-in started in a sheet: an installed iPhone app opens Google in a separate sheet whose cookies the app does not share. | A browser tab returns to the page as usual. `sign-in.spec.ts`. Keep while installed iOS apps sign in through a sheet. |
 
@@ -163,7 +163,7 @@ when the browser default follows Dynamic Type directly.
 ## Sign-in keyboard clearance, 17 December 2026
 
 The learner UI maintainer uses the [visual viewport](https://webkit.org/blog/9674/new-webkit-features-in-safari-13/)
-in `apps/learner/src/lib/sign-in-keyboard.ts` ([0210](../decisions/0210-sign-in-keyboard.md)). It reads layout on
+in `apps/learner/src/lib/sign-in/sign-in-keyboard.ts` ([0210](../decisions/0210-sign-in-keyboard.md)). It reads layout on
 focus and viewport changes, never the entered value. It leaves pinch zoom and native AutoFill alone. With no API,
 keep ordinary form scrolling. No additional requests.
 

@@ -14,10 +14,10 @@
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { app } from '../lib/app.svelte.ts';
-  import { t } from '../lib/i18n.svelte.ts';
+  import { t } from '../lib/i18n/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { googleCancelled } from '../lib/sign-in-outcome.ts';
-  import { signInError } from '../lib/sign-in.ts';
+  import { googleCancelled } from '../lib/sign-in/sign-in-outcome.ts';
+  import { signInError } from '../lib/sign-in/sign-in.ts';
 
   let entering = $state(false);
   let digits = $state('');

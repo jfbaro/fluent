@@ -8,14 +8,14 @@
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
   import { app } from '../lib/app.svelte.ts';
-  import { card as cardById, categoryName, officialCard } from '../lib/content.ts';
-  import { LANGUAGE_NAMES, personalStatus, t, when } from '../lib/i18n.svelte.ts';
+  import { card as cardById, categoryName, officialCard } from '../lib/study/content.ts';
+  import { LANGUAGE_NAMES, personalStatus, t, when } from '../lib/i18n/i18n.svelte.ts';
   import { overflows } from '../lib/overflow.ts';
-  import { prefersReducedMotion } from '../lib/platform.ts';
+  import { prefersReducedMotion } from '../lib/platform/platform.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings, translateLanguage } from '../lib/settings.svelte.ts';
-  import { study } from '../lib/study.svelte.ts';
-  import { highlight, meaningOf, translations } from '../lib/translations.svelte.ts';
+  import { study } from '../lib/study/study.svelte.ts';
+  import { highlight, meaningOf, translations } from '../lib/i18n/translations.svelte.ts';
   import { joinMeta } from '@fluent/shared/typeset';
 
   let { id }: { id: string } = $props();

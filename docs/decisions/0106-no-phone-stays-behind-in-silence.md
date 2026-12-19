@@ -55,7 +55,7 @@ newest release afresh. The learner page's 304 compares weak and strong ETags wit
   Sign in toast showed "Ent/rar" before).
 - **A full phone is not retried in vain.** A write refused for space ends that download at once; the next check tries
   again, and takes the release once there is room.
-- **Smaller repairs in the service worker.** Its IndexedDB writes use the one `done()` helper of `lib/db.ts`, which also
+- **Smaller repairs in the service worker.** Its IndexedDB writes use the one `done()` helper of `lib/storage/db.ts`, which also
   settles when a write fails (some used to wait for success only, and would have held every later download and check);
   the time limit on a check covers the whole page, not only its first bytes; and a release this worker cannot read
   makes it ask the browser for a newer worker at once, not only at the next launch.

@@ -9,11 +9,11 @@
   import { languageNameIn } from '@fluent/shared/languages';
   import TopBar from '../components/TopBar.svelte';
   import ButtonLabel from '../components/ButtonLabel.svelte';
-  import { t, uiLanguage } from '../lib/i18n.svelte.ts';
+  import { t, uiLanguage } from '../lib/i18n/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { ownLanguage, settings, type ContentLanguage } from '../lib/settings.svelte.ts';
-  import { study } from '../lib/study.svelte.ts';
-  import { usage } from '../lib/usage.ts';
+  import { study } from '../lib/study/study.svelte.ts';
+  import { usage } from '../lib/usage/usage.ts';
 
   const PER_DAY = [5, 10, 20] as const;
   type PerDay = (typeof PER_DAY)[number];

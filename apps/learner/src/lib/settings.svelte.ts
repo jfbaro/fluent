@@ -4,13 +4,24 @@ import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
 import type { SettingChange } from '@fluent/shared/progress-sync';
 import { SYNCED_SETTINGS, type SyncedSetting } from '@fluent/shared/synced-settings';
 import type { LocaleCode } from '@fluent/shared/release';
-import type { UserDb } from './db.ts';
-import { transactionDone } from './idb.ts';
-import { queue, queued, settingChange, winningSettings, type SettingTimes } from './progress-log.ts';
-import { DEFAULT_LAYOUT, readSavedLayout, type SwipeLayout } from './gestures.ts';
-import { assistedLanguageFor, ownLanguageFor, pickedBefore0093, translateLanguageFor } from './interface-language.ts';
-import { SPEED_CHOICES, THINK_CHOICES, type Guidance, type ListenSpeed, type ThinkSeconds } from './listen-choices.ts';
-import { prefersDark } from './platform.ts';
+import type { UserDb } from './storage/db.ts';
+import { transactionDone } from './storage/idb.ts';
+import { queue, queued, settingChange, winningSettings, type SettingTimes } from './progress/progress-log.ts';
+import { DEFAULT_LAYOUT, readSavedLayout, type SwipeLayout } from './study/gestures.ts';
+import {
+  assistedLanguageFor,
+  ownLanguageFor,
+  pickedBefore0093,
+  translateLanguageFor
+} from './i18n/interface-language.ts';
+import {
+  SPEED_CHOICES,
+  THINK_CHOICES,
+  type Guidance,
+  type ListenSpeed,
+  type ThinkSeconds
+} from './listen/listen-choices.ts';
+import { prefersDark } from './platform/platform.ts';
 
 export type Appearance = 'auto' | 'day' | 'night';
 export type InterfaceLanguage = 'auto' | 'en' | 'pt-BR' | 'es' | 'fr';

@@ -27,7 +27,7 @@ stored usage days. None of it is uploaded.
   already overdue counts today. New and hidden cards are left out.
 - **Hardest for you.** The five expressions missed most lately, by the same measure Listen uses to choose its list
   (the first rating of each of a card's last five rated days). Each row says how often it was missed and opens the
-  card in Library. The measure now lives in one module, `apps/learner/src/lib/difficulty.ts`, used by both.
+  card in Library. The measure now lives in one module, `apps/learner/src/lib/study/difficulty.ts`, used by both.
 
 **Not chosen.** The usual study hour and a reminder offered at that hour: the owner left reminders as they are. A
 streak: it punishes a missed day and adds nothing to recall. A comparison with other learners: it would need their

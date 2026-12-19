@@ -4,8 +4,8 @@
    * expressions. The same controls on the setup screen and in Settings › Listen; each change is saved at once.
    */
   import Segmented from '@fluent/shared/components/Segmented.svelte';
-  import { formatSpeed, t } from '../lib/i18n.svelte.ts';
-  import { guidanceFor, SPEED_CHOICES, THINK_CHOICES, type Guidance } from '../lib/listen-choices.ts';
+  import { formatSpeed, t } from '../lib/i18n/i18n.svelte.ts';
+  import { guidanceFor, SPEED_CHOICES, THINK_CHOICES, type Guidance } from '../lib/listen/listen-choices.ts';
   import { settings, type Preferences } from '../lib/settings.svelte.ts';
 
   let { onchange }: { onchange?: () => void } = $props();

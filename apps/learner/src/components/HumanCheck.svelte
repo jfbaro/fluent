@@ -6,7 +6,7 @@
   import { humanCheck, type HumanCheck } from '@fluent/shared/human-check';
   import { onDestroy } from 'svelte';
   import { settings } from '../lib/settings.svelte.ts';
-  import { uiLanguage } from '../lib/i18n.svelte.ts';
+  import { uiLanguage } from '../lib/i18n/i18n.svelte.ts';
 
   let { siteKey }: { siteKey: string | null } = $props();
   let container: HTMLDivElement | undefined = $state();

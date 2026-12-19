@@ -56,7 +56,7 @@ priorities, do not ship it. A decision record may refine a rule but cannot silen
    | One app's repeated piece of screen | `src/components/`, named after what the learner sees |
    | Worker requests and responses | `worker/src/http.ts`; hashing and secrets in `worker/src/crypto.ts` |
    | Colours, sizes, radii, durations, easing | `packages/shared/src/tokens.css` |
-   | Copy | `apps/learner/src/lib/strings.ts` (English) and `strings-pt-br.ts`, `strings-es.ts`, `strings-fr.ts` beside it |
+   | Copy | `apps/learner/src/lib/i18n/strings.ts` (English) and `strings-pt-br.ts`, `strings-es.ts`, `strings-fr.ts` beside it |
 
 5. **Extract on the second use, not the first.** No layers, options or generic helpers for a case that does not
    exist yet. Why: a guessed abstraction is harder to read than two plain lines.
@@ -172,8 +172,8 @@ rule takes the next free one.
 27. **Animate the compositor only.** Motion writes `transform`, `opacity` and CSS variables. No layout or style reads
     inside a frame, no animated `width`, `height`, `top` or `margin`. Why: that is what keeps a swipe at 60 frames a
     second, or 120 on a fast screen, on a mid-range phone.
-28. **Do the rest later.** Work not needed for the current screen waits for idle time (`whenIdle` in `lib/idle.ts`)
-    or the next screen. Measure motion with `lib/frames.ts` and `npm run test:perf`.
+28. **Do the rest later.** Work not needed for the current screen waits for idle time (`whenIdle` in `lib/platform/idle.ts`)
+    or the next screen. Measure motion with `lib/usage/frames.ts` and `npm run test:perf`.
 
 60. **Keep every gesture fluid on Android and iOS.** Meet the 99% on-time frame target for each interaction
     on each phone, in the browser and installed. Follow the active refresh rate, including 90 and 120 Hz
@@ -191,7 +191,7 @@ rule takes the next free one.
     size or millisecond count in a component is a bug, except brand marks drawn in their own colours (Google's logo).
 31. **Reuse the pieces.** Sheets, toasts, toggles, segmented controls, the top bar and icons already exist in
     `components/`. A new screen is built from them. Why: the app feels like one app when its parts are the same parts.
-32. **Every gesture has a button and a key.** Swipes go through the swipe layout (`lib/gestures.ts`), never a
+32. **Every gesture has a button and a key.** Swipes go through the swipe layout (`lib/study/gestures.ts`), never a
     hard-coded direction, and each one has a button on the card and a key ([0052](decisions/0052-two-grade-card-as-built.md),
     [0059](decisions/0059-card-turns-both-ways.md)).
 33. **Same word, four languages.** Keep learner copy in `strings.ts` and the Brazilian Portuguese, Spanish

@@ -29,7 +29,7 @@ nothing new had been published yet, but the code also had three ways to keep a p
   online, as well as at launch. The worker still looks at most once a minute unless the learner taps Check for
   updates.
 - A release that is ready opens when the learner comes back to the study card after five minutes or more away, the
-  same time away that starts a new session in usage statistics (`lib/session.ts`). The page loads again from the
+  same time away that starts a new session in usage statistics (`lib/usage/session.ts`). The page loads again from the
   phone, with no network wait. It does not happen on any other screen (a typed expression or Listen could be lost),
   after a shorter time away, or if the learner touches the screen before the worker answers.
 - A release that cannot be staged yet stays the candidate and is tried again at the next check. A release that needs

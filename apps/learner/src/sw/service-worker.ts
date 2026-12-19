@@ -34,10 +34,10 @@ import {
   type SwStatus,
   type WantItem,
   type WorkerMessage
-} from '../lib/sw-protocol.ts';
-import { openOnce, requestResult, transactionDone } from '../lib/idb.ts';
-import { codePlace, eventPlace, faultName, fileKind } from '../lib/faults.ts';
-import { addUnclaimed, uploadIfDue } from '../lib/usage-store.ts';
+} from '../lib/release/sw-protocol.ts';
+import { openOnce, requestResult, transactionDone } from '../lib/storage/idb.ts';
+import { codePlace, eventPlace, faultName, fileKind } from '../lib/usage/faults.ts';
+import { addUnclaimed, uploadIfDue } from '../lib/usage/usage-store.ts';
 import { USAGE_SYNC_TAG, type FaultKind } from '@fluent/shared/usage';
 import { libraryFits, transfer } from './library-transfer.ts';
 import { smartBatches, smartRoom } from './smart-download.ts';

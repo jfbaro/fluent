@@ -214,7 +214,7 @@ What a learner does here (an assumption; everything below that depends on study 
 - Plays about **30 recordings a day that the phone does not have yet**. The service worker keeps every clip it has
   fetched and answers byte ranges itself, so a clip costs one request, once. A learner who listens a lot fetches more in
   the first weeks and fewer later.
-- Progress is saved as `apps/learner/src/lib/progress-sync.ts` does it: a round 3 seconds after the app opens, at
+- Progress is saved as `apps/learner/src/lib/progress/progress-sync.ts` does it: a round 3 seconds after the app opens, at
   most 4 minutes after a change, every 5 minutes while the app is in use, and one as it leaves the screen. While the
   learner answers cards a change is always waiting, so a round runs about every 4 minutes: **about 15 rounds in an
   hour**, 14 of them sending a batch. A round with nothing to send is still a request: it asks for what other phones
@@ -492,7 +492,7 @@ written are on the Cloudflare dashboard; Admin › Usage shows daily learners.
 
 ### 9.9 How these numbers were made, and what was not checked
 
-- Requests and D1 work per round were counted from the code (`apps/learner/src/lib/progress-sync.ts`,
+- Requests and D1 work per round were counted from the code (`apps/learner/src/lib/progress/progress-sync.ts`,
   `worker/src/progress.ts`, `worker/src/auth.ts`, `worker/src/objects.ts`), not measured on the live site. Launches,
   installs and usage uploads are section 2's measurements.
 - Bytes per rating: synthetic ratings shaped like `ReviewChange` (random cards, memories and times) in SQLite with
@@ -512,8 +512,8 @@ written are on the Cloudflare dashboard; Admin › Usage shows daily learners.
 
 | Upload | Schedule when enabled | Handling a failure |
 | --- | --- | --- |
-| [Account progress](../../apps/learner/src/lib/progress-sync.ts) | Three seconds after launch, within four minutes of a change, every five minutes in use and on return or hide. High load can request a 15-minute interval after a completed save. | Start at 30 seconds and double to 15 minutes. A 429 uses Retry-After with a minimum minute. A 400, 409 or 413 waits an hour. A 401 waits for sign-in. Offline waits for a connection. |
-| [Usage](../../apps/learner/src/lib/usage-store.ts) | Daily. A fault can bring an upload forward after an hour. | Start at two minutes and double to six hours. A 401 waits an hour and a 409 a day. A 429 follows ordinary backoff. Background Sync can help where available. |
+| [Account progress](../../apps/learner/src/lib/progress/progress-sync.ts) | Three seconds after launch, within four minutes of a change, every five minutes in use and on return or hide. High load can request a 15-minute interval after a completed save. | Start at 30 seconds and double to 15 minutes. A 429 uses Retry-After with a minimum minute. A 400, 409 or 413 waits an hour. A 401 waits for sign-in. Offline waits for a connection. |
+| [Usage](../../apps/learner/src/lib/usage/usage-store.ts) | Daily. A fault can bring an upload forward after an hour. | Start at two minutes and double to six hours. A 401 waits an hour and a 409 a day. A 429 follows ordinary backoff. Background Sync can help where available. |
 
 Pending answers remain in IndexedDB until confirmed. Automatic saving off
 leaves Save now available. Usage has a 30-day upload window and a 90-day

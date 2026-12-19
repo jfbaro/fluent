@@ -33,7 +33,7 @@ separate "challenge to a decision", not as a defect.
 
 1. **UI and UX consistency.** Compare every learner screen (`apps/learner/src/screens/`, `components/`) with its
    mockup and with the design tokens in `packages/shared/src/tokens.css`: type scale, spacing, colours, Day and Night,
-   wording and terms (the terms list is in `AGENTS.md`), copy in all four languages in `apps/learner/src/lib/strings.ts`
+   wording and terms (the terms list is in `AGENTS.md`), copy in all four languages in `apps/learner/src/lib/i18n/strings.ts`
    and the `strings-pt-br.ts`, `strings-es.ts` and `strings-fr.ts` beside it (check meaning, tone and length, not
    just presence). Touch targets,
    320 pt screens, 130% text, VoiceOver and TalkBack order and labels, reduced motion, focus handling in sheets.
@@ -41,8 +41,8 @@ separate "challenge to a decision", not as a defect.
 2. **Code quality.** Structure, naming, duplication, dead paths, error handling, types (any `as` casts that hide
    errors), Svelte 5 runes usage (effects that should be derived, state updates in loops), module boundaries between
    `apps/`, `packages/shared` and `worker/`, and how easy each part is to change safely.
-3. **Performance and quality of animations.** Swipes (`lib/swipe.ts`, `lib/gestures.ts`, `screens/Study.svelte`),
-   screen transitions, the card turning over (`lib/card-turn.ts`), the rising label after a swipe
+3. **Performance and quality of animations.** Swipes (`lib/study/swipe.ts`, `lib/study/gestures.ts`, `screens/Study.svelte`),
+   screen transitions, the card turning over (`lib/study/card-turn.ts`), the rising label after a swipe
    (`components/SwipeResult.svelte`), edge swipe back. Rule: during a drag only `transform`, `opacity` and CSS
    variables change. Look for layout or style work per frame, forced reflows, long tasks on the main thread,
    IndexedDB work during motion, and anything that will stutter on a mid-range Android phone or feel off against iOS

@@ -10,13 +10,13 @@
   import NavRow from '../components/NavRow.svelte';
   import ToggleRow from '../components/ToggleRow.svelte';
   import TopBar from '../components/TopBar.svelte';
-  import { catalogCards } from '../lib/content.ts';
-  import { formatNumber, t } from '../lib/i18n.svelte.ts';
-  import { catalogTopics } from '../lib/new-card-choice.ts';
+  import { catalogCards } from '../lib/study/content.ts';
+  import { formatNumber, t } from '../lib/i18n/i18n.svelte.ts';
+  import { catalogTopics } from '../lib/study/new-card-choice.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
-  import { study } from '../lib/study.svelte.ts';
-  import { usage } from '../lib/usage.ts';
+  import { study } from '../lib/study/study.svelte.ts';
+  import { usage } from '../lib/usage/usage.ts';
 
   const p = $derived(settings.prefs);
   /** Topics show once the catalog has cards in more than one (decision 0082) */

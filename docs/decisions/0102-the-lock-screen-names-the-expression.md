@@ -18,7 +18,7 @@ The owner asked for the expression playing.
 - **The picture is the app icon drawn as a full square**, 1024 pixels, in a few colours (about 12 KB). The phone
   rounds its corners itself, as it does for the Home Screen icon. `npm run icons` draws it
   (`apps/learner/src/assets/icons/listen-artwork-1024.png`), and it is part of every release, so it works offline.
-- The words and the picture come from one function, `lib/listen-lock-screen.ts`.
+- The words and the picture come from one function, `lib/listen/listen-lock-screen.ts`.
 
 **Consequences.** Someone who sees the learner's locked phone sees the English expression being practised, never its
 meaning. The first setup downloads 12 KB more. A browser test checks the title follows the expression and that the

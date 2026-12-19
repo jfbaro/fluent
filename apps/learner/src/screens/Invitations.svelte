@@ -8,10 +8,10 @@
   import { toast } from '../components/Toast.svelte';
   import { app } from '../lib/app.svelte.ts';
   import { api } from '../lib/api.ts';
-  import { t, uiLanguage } from '../lib/i18n.svelte.ts';
+  import { t, uiLanguage } from '../lib/i18n/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { sendLink } from '../lib/share.ts';
-  import { usage } from '../lib/usage.ts';
+  import { usage } from '../lib/usage/usage.ts';
   import { fluentOrigin } from '../lib/address.ts';
 
   const db = app.db;

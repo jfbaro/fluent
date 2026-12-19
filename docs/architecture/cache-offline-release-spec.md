@@ -241,7 +241,7 @@ checks data saving and requires a usable storage estimate.
 
 ### 9.3 Study lookahead
 
-The [near queue](../../apps/learner/src/lib/study.svelte.ts) starts with the
+The [near queue](../../apps/learner/src/lib/study/study.svelte.ts) starts with the
 current card and up to ten likely next cards. With at most three including
 the current card, preview the next round while online. These requests replace
 the original two-card limit ([0148](../decisions/0148-extra-rounds.md)).
@@ -327,7 +327,7 @@ This sweep never deletes the learner's databases or server objects.
   use the latest change under [0115](../decisions/0115-one-rule-for-progress-conflicts.md).
   Only new cards per day, topics, retention and maximum interval travel as
   [account settings](../../packages/shared/src/synced-settings.ts).
-- A [file restore](../../apps/learner/src/lib/backup.ts) checks account,
+- A [file restore](../../apps/learner/src/lib/progress/backup.ts) checks account,
   format and checksum before merging in one transaction. Preserve this phone's
   automatic saving, usage sharing and sharing confirmation choices. Keep the
   file private. It contains readable personal data.
@@ -345,7 +345,7 @@ cannot certify real phone timing, storage retention or suspension.
 
 ## 13. Interfaces and compatibility
 
-[Page messages](../../apps/learner/src/lib/sw-protocol.ts) use protocol 1.
+[Page messages](../../apps/learner/src/lib/release/sw-protocol.ts) use protocol 1.
 The worker recognises `status`, `setup`, `check-update`, `discover`, `booted`,
 `want`, `smart`, `bulk` and `reminder-copy`. A `want` carries at most 12
 processed entries with priorities 0 to 2. Only known URL and digest pairs

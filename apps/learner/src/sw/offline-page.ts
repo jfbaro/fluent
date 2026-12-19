@@ -8,7 +8,7 @@
  * to the same address: an installed app shows no address bar to reload from. The worker only answers with this page
  * when it has no copy to open, so it never asks for a connection a ready copy would not need.
  */
-import { interfaceFor, type InterfaceLanguage } from '../lib/interface-language.ts';
+import { interfaceFor, type InterfaceLanguage } from '../lib/i18n/interface-language.ts';
 
 const COPY: Record<InterfaceLanguage, { needsConnection: string; tryAgain: string }> = {
   en: {

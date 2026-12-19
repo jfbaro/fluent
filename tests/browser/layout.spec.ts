@@ -4,10 +4,10 @@
  * (docs/design/README.md, Typography): an expression is never split by an inserted hyphen, icons centre on their text,
  * a dot between facts has a space each side, and an email address breaks after its @.
  */
-import { en } from '../../apps/learner/src/lib/strings.ts';
-import fr from '../../apps/learner/src/lib/strings-fr.ts';
-import es from '../../apps/learner/src/lib/strings-es.ts';
-import pt from '../../apps/learner/src/lib/strings-pt-br.ts';
+import { en } from '../../apps/learner/src/lib/i18n/strings.ts';
+import fr from '../../apps/learner/src/lib/i18n/strings-fr.ts';
+import es from '../../apps/learner/src/lib/i18n/strings-es.ts';
+import pt from '../../apps/learner/src/lib/i18n/strings-pt-br.ts';
 import type { Locator, Page } from '@playwright/test';
 import { seedDemoHistory } from '../support/demo-history.ts';
 import {

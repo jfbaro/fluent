@@ -4,11 +4,11 @@
  * used so every play button works offline (docs/decisions/0006). Pitch is preserved at 0.75x and 0.5x.
  */
 import type { ClipSlot } from '@fluent/shared/catalog';
-import { card, clip } from './content.ts';
-import { speechFault } from './faults.ts';
+import { card, clip } from './study/content.ts';
+import { speechFault } from './usage/faults.ts';
 import { settings } from './settings.svelte.ts';
-import { usage } from './usage.ts';
-import { unlockAudio } from './wav.ts';
+import { usage } from './usage/usage.ts';
+import { unlockAudio } from './listen/wav.ts';
 
 /**
  * UK recordings are parked (decision 0010). Until they are published, Pronunciation offers no accent choice and US

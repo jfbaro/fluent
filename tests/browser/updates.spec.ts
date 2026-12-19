@@ -1,7 +1,7 @@
 /**
  * Releases (cache specification, decision 0004): background discovery, partial downloads, adoption at the
  * next launch, rollback by the owner, and automatic rollback of a release that fails to start twice.
- * Builds and publishes its own variants by changing apps/learner/src/lib/build-mark.ts, then restores it.
+ * Builds and publishes its own variants by changing apps/learner/src/lib/release/build-mark.ts, then restores it.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -32,7 +32,7 @@ import { recordedCards, saveMisses } from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
 import { historyCount, openPhone, phonePage, workerRecords, type PhoneProject } from '../upgrade/phone.ts';
 
-const MARK_FILE = join(ROOT, 'apps/learner/src/lib/build-mark.ts');
+const MARK_FILE = join(ROOT, 'apps/learner/src/lib/release/build-mark.ts');
 const MARK_HEADER = '/** Changes only to prove partial updates in tests/browser/updates.spec.ts. */\n';
 const publishToken = () =>
   process.env.FLUENT_PUBLISH_TOKEN ??

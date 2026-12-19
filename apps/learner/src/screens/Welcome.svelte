@@ -16,10 +16,10 @@
   import Waveform from '../components/Waveform.svelte';
   import { app } from '../lib/app.svelte.ts';
   import { player } from '../lib/audio.svelte.ts';
-  import { turnInPlace } from '../lib/card-turn.ts';
-  import { homeScreen } from '../lib/home-screen.svelte.ts';
-  import { t } from '../lib/i18n.svelte.ts';
-  import { prefersReducedMotion, safariTab } from '../lib/platform.ts';
+  import { turnInPlace } from '../lib/study/card-turn.ts';
+  import { homeScreen } from '../lib/platform/home-screen.svelte.ts';
+  import { t } from '../lib/i18n/i18n.svelte.ts';
+  import { prefersReducedMotion, safariTab } from '../lib/platform/platform.ts';
   import { overflows } from '../lib/overflow.ts';
   import { router } from '../lib/router.svelte.ts';
 
