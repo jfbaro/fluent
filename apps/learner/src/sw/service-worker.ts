@@ -204,17 +204,23 @@ class IntegrityError extends Error {}
 /** The phone has no room left for Fluent: Cache Storage or IndexedDB refused a write */
 const isStorageFull = (err: unknown) => err instanceof DOMException && err.name === 'QuotaExceededError';
 
-/** Fetches a complete object, verifies its digest and stores it. Never stores unverified bytes. */
+/**
+ * Fetches a complete object, verifies its digest and stores it. Never stores unverified bytes.
+ *
+ * Every object's address names its bytes, so a copy the browser already holds is the object: the default cache mode
+ * uses it with no request at all (0306). Cache Storage owns the verified recordings, so they skip a second copy in
+ * the HTTP cache. A held copy that fails the digest was damaged on the phone and is fetched once more past it.
+ */
 async function fetchAndStore(
   url: string,
   expectedSha: string,
   priority: RequestPriority = 'auto',
-  library = false
+  library = false,
+  mode: RequestCache = url.startsWith('/audio/') ? 'no-store' : 'default'
 ): Promise<Response> {
   const res = await fetch(url, {
     credentials: 'same-origin',
-    // Cache Storage owns the verified recording. Skip a second copy in the HTTP cache.
-    cache: url.startsWith('/audio/') ? 'no-store' : 'no-cache',
+    cache: mode,
     priority,
     ...(library ? { headers: { 'X-Fluent-Download': 'library' } } : {})
   });
@@ -223,7 +229,10 @@ async function fetchAndStore(
   if (res.status !== 200 || res.redirected || res.type !== 'basic') throw new Error(`${url}: HTTP ${res.status}`);
   const bytes = await res.arrayBuffer();
   const actual = await sha256Hex(bytes);
-  if (actual !== expectedSha) throw new IntegrityError(`${url}: digest mismatch`);
+  if (actual !== expectedSha) {
+    if (mode === 'default') return fetchAndStore(url, expectedSha, priority, library, 'reload');
+    throw new IntegrityError(`${url}: digest mismatch`);
+  }
   const stored = new Response(bytes, {
     status: 200,
     headers: { 'Content-Type': typeOf(url), 'Content-Length': String(bytes.byteLength), ETag: `"${actual}"` }

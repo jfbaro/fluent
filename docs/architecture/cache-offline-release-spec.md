@@ -1,7 +1,7 @@
 # Cache, offline study and release management
 
-Checked on 18 December 2026 against the [service worker](../../apps/learner/src/sw/service-worker.ts),
-[publication handler](../../worker/src/publication.ts) and [release builder](../../tools/release/assemble-release.mjs).
+Checked on 19 December 2026 against the [service worker](../../apps/learner/src/sw/service-worker.ts),
+[learner page](../../worker/src/learner-page.ts), [publication handler](../../worker/src/publication.ts) and [release builder](../../tools/release/assemble-release.mjs).
 This is the implemented contract. The [original design](https://github.com/jfbaro/fluent/blob/d2934b290b1637b856188b3dbe46cb8a7bc53a64/docs/architecture/cache-offline-release-spec.md)
 records earlier alternatives. The [decisions](../decisions/README.md) take precedence.
 
@@ -37,11 +37,11 @@ update paths. See [0225](../decisions/0225-moved-release.md).
 
 | Request | Origin and access | Response and reuse |
 | --- | --- | --- |
-| `/` and learner routes | Current D1 publication and R2 HTML template, public | Private, no-cache, max-age 0, must revalidate. An ETag match can return 304 before the R2 read. |
-| `/sw.js` | Static Assets, public, scope `/` | Private, no-store, no-cache, max-age 0, must revalidate. Keep this URL unredirected. |
+| `/` and learner routes | Current D1 publication and R2 HTML template, public | Private, no-cache, max-age 0, must revalidate. The edge keeps one copy per variant until a publication purges it ([0306](../decisions/0306-learner-page-at-the-edge.md)). An ETag match returns 304. |
+| `/sw.js` | Static Assets, public, scope `/` | Private, no-cache, max-age 0, must revalidate. An unchanged worker answers 304. Never kept at the edge. Keep this URL unredirected. |
 | `/assets/`, `/content/`, `/releases/` | Immutable objects from private R2, public through the Worker | One year, public, immutable for successful whole responses. No query string. |
 | `/audio/` | Authorised recording from a separate Cache API store or R2 | One year, private, immutable on success. Single byte ranges supported. |
-| `/admin/` and `/admin/alerts.js` | Static Assets | Revalidate privately. The scoped alert worker only handles notifications. |
+| `/admin/`, `/admin/alerts.js`, `/robots.txt` | Static Assets | Revalidate privately with the asset's ETag. The scoped alert worker only handles notifications. |
 | `/admin/assets/` | Static Assets | Eligible for the same public immutable policy as learner assets. |
 | `/api/v1/` | See [Worker routes](worker-routes.md) | Private responses. JSON uses no-store. Never enter the learner caches. |
 
@@ -51,11 +51,16 @@ policy and no Set-Cookie. It removes CDN override headers. [Security headers](..
 also apply to local HTML. A public release lets an older phone update even if
 its account session has ended ([0113](../decisions/0113-releases-need-no-session.md)).
 
-The HTML pointer is the highest publication generation. A Worker instance can
-reuse its D1 lookup for two seconds. The Worker substitutes the generation,
-preview language, public origin and any matching old-address notice. The ETag
-distinguishes those variants. HTML varies by Accept-Encoding and Accept-Language.
-There is no zone HTML purge or scheduled freshness window.
+The HTML pointer is the highest publication generation. The router computes the
+variant: language, the address the page names and any old-address notice. It
+asks the `LearnerPage` entrypoint for it with those values in the query, because
+Workers Cache keys by path, query and Worker version, never by host or header.
+A hit skips D1 and R2. A miss reads the pointer (each Worker instance keeps it
+for two seconds), renders the variant and tags it `learner-page` for at most a
+day. Each commit and republish purges the tag, then purges it again after five
+seconds for a miss that read the old pointer during the commit. A runtime without
+purge stores nothing. The ETag names the generation, language, template digest,
+address and notice. HTML varies by Accept-Encoding and Accept-Language for the browser.
 
 ### 3.2 Content addressing
 
@@ -173,8 +178,10 @@ stateDiagram-v2
    Fetch and validate the manifest and Study index. An unreadable inventory,
    newer minimum worker protocol or higher minimum local read format prompts a
    worker update. Preserve the working release.
-4. Require every mandatory download. A new download must be a basic,
-   non-redirected 200 response with the expected digest. Construct a fresh
+4. Require every mandatory download. A copy the browser already holds is
+   used without a request, because each address names its bytes; a held copy
+   that fails the digest is fetched once more past the browser cache. A new
+   download must be a basic, non-redirected 200 response with the expected digest. Construct a fresh
    response with type derived from the URL and the actual byte length. Write
    the cache before marking the URL verified. Cached jobs check for both a
    matching record and a cached response. Also download the Listen index of

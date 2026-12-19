@@ -7,7 +7,9 @@ import type { Env } from './env.ts';
 const session = vi.hoisted(() => ({ user: { id: 'u1', role: 'learner', status: 'active' } as object | null }));
 vi.mock('./auth.ts', () => ({ getUser: async () => session.user }));
 const { serveObject } = await import('./objects.ts');
-const { serveLearnerHtml } = await import('./publication.ts');
+const { currentPublication } = await import('./publication.ts');
+const { serveLearnerPage } = await import('./learner-page.ts');
+const serveLearnerHtml = (req: Request, env: Env) => serveLearnerPage(req, env, currentPublication);
 
 const BODY = new TextEncoder().encode('x'.repeat(4096));
 

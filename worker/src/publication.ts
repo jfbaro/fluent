@@ -1,20 +1,19 @@
 /**
- * Learner entry point and release publication (docs/architecture/cache-offline-release-spec.md sections 7 and 8).
+ * Release publication (docs/architecture/cache-offline-release-spec.md sections 7 and 8).
  *
- * The learner HTML is the only mutable release pointer. Each publication generation points at an
- * immutable HTML object in R2. Publishing uploads immutable objects first, verifies them, then commits
- * a new, strictly higher generation in one D1 statement. A rollback commits a newer generation that
- * points at older HTML, so clients never see the generation decrease.
+ * The learner HTML is the only mutable release pointer (learner-page.ts serves it). Each publication generation
+ * points at an immutable HTML object in R2. Publishing uploads immutable objects first, verifies them, then commits
+ * a new, strictly higher generation in one D1 statement and purges the page's edge copies. A rollback commits a
+ * newer generation that points at older HTML, so clients never see the generation decrease.
  */
-import { selectPreview } from '@fluent/shared/link-preview';
-import { requestLanguage } from './request-language.ts';
 import { LIMITS, validateManifest, type ReleaseManifest } from '@fluent/shared/release';
 import type { PublicationView } from '@fluent/shared/api';
 import type { Env } from './env.ts';
 import { recordEvent } from './audit.ts';
 import { hmac, safeEqual, sha256Hex } from './crypto.ts';
-import { HttpError, fail, json, notModified, readJson, str } from './http.ts';
+import { HttpError, json, readJson, str } from './http.ts';
 import { contentTypeFor } from './objects.ts';
+import { PUBLICATION_PLACEHOLDER, forgetLearnerPage, type PageContext } from './learner-page.ts';
 
 export interface PublicationRow {
   generation: number;
@@ -27,33 +26,6 @@ export interface PublicationRow {
   note: string | null;
 }
 
-const PLACEHOLDER = '__FLUENT_PUBLICATION__';
-/** Link preview tags need absolute addresses; the release leaves the origin to the Worker (decision 0047) */
-const ORIGIN_PLACEHOLDER = /__FLUENT_ORIGIN__/g;
-const inAttribute = (text: string) => text.replace(/[&"'<>]/g, (c) => `&#${c.charCodeAt(0)};`);
-
-const addressTags = new Map<string, string>();
-/** A short digest of the site's address, for the learner page's ETag; the Worker keeps it for its lifetime */
-async function addressTag(origin: string): Promise<string> {
-  let tag = addressTags.get(origin);
-  if (!tag) addressTags.set(origin, (tag = (await sha256Hex(origin)).slice(0, 8)));
-  return tag;
-}
-
-/**
- * The address the site is known by (decision 0123), or null to use the one the page was asked on. Only a plain
- * https origin counts: anything else in the setting is ignored rather than written into the page.
- */
-export function publicOrigin(env: Env): string | null {
-  const text = (env.PUBLIC_ORIGIN ?? '').trim();
-  if (!text) return null;
-  try {
-    const url = new URL(text);
-    return url.protocol === 'https:' && url.origin === text.replace(/\/$/, '') ? url.origin : null;
-  } catch {
-    return null;
-  }
-}
 export const OBJECT_KEY = /^(assets|content|releases|audio|html)\/[A-Za-z0-9][A-Za-z0-9._-]{0,180}$/;
 let cached: { at: number; row: PublicationRow | null } | null = null;
 
@@ -65,46 +37,6 @@ export async function currentPublication(env: Env, fresh = false): Promise<Publi
   ).first<PublicationRow>();
   cached = { at: now, row: row ?? null };
   return cached.row;
-}
-
-export async function serveLearnerHtml(request: Request, env: Env): Promise<Response> {
-  const pub = await currentPublication(env);
-  if (!pub) {
-    return new Response(
-      '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Fluent</title><p style="font:17px system-ui;padding:40px">Fluent is being prepared. Try again in a few minutes.</p>',
-      {
-        status: 503,
-        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '120' }
-      }
-    );
-  }
-  // The page carries the site's address, so a copy cached before the address was set is not "not modified"
-  const named = publicOrigin(env);
-  const url = new URL(request.url);
-  const language = requestLanguage(url.searchParams.get('lang'), request.headers.get('Accept-Language'));
-  // A moved release still serves the full app on its original origin (0225).
-  const moved =
-    (url.origin === 'https://fluent.jfbaro.workers.dev' && named === 'https://fluent.barolab.dev') ||
-    (url.origin === 'https://fluent-staging.jfbaro.workers.dev' && named === 'https://staging.fluent.barolab.dev');
-  const etag = `"g${pub.generation}-${language}-${pub.html_sha256.slice(0, 16)}${named ? `-${await addressTag(named)}` : ''}${moved ? '-moved' : ''}"`;
-  const headers = {
-    'Content-Type': 'text/html; charset=utf-8',
-    'Cache-Control': 'no-cache, max-age=0, must-revalidate',
-    ETag: etag,
-    'X-Fluent-Publication': String(pub.generation),
-    Vary: 'Accept-Encoding, Accept-Language'
-  };
-  if (notModified(request, etag)) return new Response(null, { status: 304, headers });
-  const obj = await env.OBJECTS.get(pub.html_key);
-  if (!obj) return fail(503, 'PUBLICATION_MISSING', 'The current release is unavailable.');
-  // The site's own address when it has one (decision 0123): an app installed from the old workers.dev address then
-  // shares the new one. A request never picks it, so a forged Host header cannot name another site in a preview.
-  const origin = inAttribute(named ?? url.origin);
-  const html = selectPreview(await obj.text(), language)
-    .replace(PLACEHOLDER, String(pub.generation))
-    .replace('__FLUENT_MOVED__', moved ? origin : '')
-    .replace(ORIGIN_PLACEHOLDER, () => origin);
-  return new Response(request.method === 'HEAD' ? null : html, { status: 200, headers });
 }
 
 export async function requirePublisher(request: Request, env: Env): Promise<void> {
@@ -168,7 +100,7 @@ async function verifyRelease(
   const [html, manifestObj] = await Promise.all([env.OBJECTS.get(htmlKey), env.OBJECTS.get(manifestKey)]);
   if (!html || !manifestObj) throw new HttpError(409, 'RELEASE_INCOMPLETE', 'HTML or manifest object is missing.');
   const htmlText = await html.text();
-  if (!htmlText.includes(PLACEHOLDER)) throw new HttpError(422, 'HTML_TEMPLATE_INVALID');
+  if (!htmlText.includes(PUBLICATION_PLACEHOLDER)) throw new HttpError(422, 'HTML_TEMPLATE_INVALID');
   if (!htmlText.includes(`content="/${manifestKey}"`)) throw new HttpError(422, 'HTML_MANIFEST_MISMATCH');
   const manifestBytes = await manifestObj.arrayBuffer();
   if (`releases/manifest.${(await sha256Hex(manifestBytes)).slice(0, 32)}.json` !== manifestKey)
@@ -192,8 +124,9 @@ async function verifyRelease(
 async function commit(
   env: Env,
   row: Omit<PublicationRow, 'generation' | 'published_at'>,
-  expected: number | null
-): Promise<number> {
+  expected: number | null,
+  ctx?: PageContext
+): Promise<{ generation: number; page: Awaited<ReturnType<typeof forgetLearnerPage>> }> {
   const now = Date.now();
   // Serialized by D1: the generation is computed and inserted in one statement, guarded by the expected value.
   const result = await env.DB.prepare(
@@ -217,11 +150,11 @@ async function commit(
     note: row.note
   });
   cached = null;
-  return result.generation;
+  return { generation: result.generation, page: await forgetLearnerPage(ctx) };
 }
 
 /** POST /api/v1/publish/commit { htmlKey, manifestKey, expectedGeneration?, note? } */
-export async function commitRelease(request: Request, env: Env): Promise<Response> {
+export async function commitRelease(request: Request, env: Env, ctx?: PageContext): Promise<Response> {
   await requirePublisher(request, env);
   const body = await readJson(request);
   const htmlKey = str(body.htmlKey, 200);
@@ -232,9 +165,11 @@ export async function commitRelease(request: Request, env: Env): Promise<Respons
   const { manifest, htmlSha } = await verifyRelease(env, htmlKey, manifestKey);
   const current = await currentPublication(env, true);
   if (current && current.html_sha256 === htmlSha) {
-    return json({ generation: current.generation, releaseId: manifest.releaseId, unchanged: true });
+    // Publishing the same release again also repairs a purge that failed the first time.
+    const page = await forgetLearnerPage(ctx);
+    return json({ generation: current.generation, releaseId: manifest.releaseId, unchanged: true, page });
   }
-  const generation = await commit(
+  const { generation, page } = await commit(
     env,
     {
       release_id: manifest.releaseId,
@@ -244,9 +179,10 @@ export async function commitRelease(request: Request, env: Env): Promise<Respons
       published_by: 'publisher',
       note: str(body.note, 200)
     },
-    expected
+    expected,
+    ctx
   );
-  return json({ generation, releaseId: manifest.releaseId, unchanged: false }, 201);
+  return json({ generation, releaseId: manifest.releaseId, unchanged: false, page }, 201);
 }
 
 /** GET /api/v1/publish/status: the live generation and the release it serves, which production copies (0081) */
@@ -299,14 +235,14 @@ export async function listPublications(env: Env): Promise<PublicationView[]> {
 }
 
 /** Admin rollback: republish an earlier generation's HTML as a new, higher generation. */
-export async function republish(env: Env, generation: number, actor: string): Promise<number> {
+export async function republish(env: Env, generation: number, actor: string, ctx?: PageContext): Promise<number> {
   const row = await env.DB.prepare(`SELECT * FROM publications WHERE generation = ?`)
     .bind(generation)
     .first<PublicationRow>();
   if (!row) throw new HttpError(404, 'NOT_FOUND');
   await verifyRelease(env, row.html_key, row.manifest_key);
   const current = await currentPublication(env, true);
-  return commit(
+  const committed = await commit(
     env,
     {
       release_id: row.release_id,
@@ -316,6 +252,8 @@ export async function republish(env: Env, generation: number, actor: string): Pr
       published_by: actor,
       note: `Republished generation ${generation}`
     },
-    current?.generation ?? 0
+    current?.generation ?? 0,
+    ctx
   );
+  return committed.generation;
 }
