@@ -8,6 +8,7 @@ import { completedLibrary } from '../perf/library-download.ts';
 import {
   cardAtRest,
   accountRecords,
+  keepLibraryForDownload,
   todaysPlan,
   offlineReady,
   settingsSaved,
@@ -249,38 +250,36 @@ test.describe('recordings', () => {
 });
 
 test.describe('offline downloads', () => {
-  test('Smart download is on, and Full library shows its size and progress', async ({ learner: { page } }) => {
-    await page.goto('/settings/downloads');
-    await expect(page.locator('.smart-title')).toHaveText('Smart download');
-    await expect(page.getByText('On', { exact: true })).toBeVisible();
-    await expect(page.getByRole('progressbar', { name: 'Full library' })).toBeVisible();
-    await expect(page.getByText(/MB of [\d.,]+\sMB/)).toBeVisible();
-    const clips = await audioIndex(page);
-    if (Object.values(clips).every((c) => Object.keys(c).length === 0)) {
-      // Text only: the library is complete once the release is installed.
-      await expect(page.getByText('Cards and pronunciations downloaded')).toBeVisible({ timeout: 20_000 });
-      return;
-    }
-    // Full on 621ce69 once waited 90 s for this button without saying what the screen showed instead: say it.
-    const download = page.getByRole('button', { name: 'Download library' });
-    await download.waitFor({ timeout: 20_000 }).catch(async (cause: unknown) => {
-      throw new Error(`No Download library button. The screen shows: ${await page.locator('.surface').innerText()}`, {
-        cause
-      });
-    });
-    await download.click();
-    // The test recordings are a few small files, so the download can finish before Pause is pressed.
-    const pause = page.getByRole('button', { name: 'Pause download' });
-    const done = page.getByText('Cards and pronunciations downloaded');
-    await expect(pause.or(done)).toBeVisible();
-    if (
-      await pause.click({ timeout: 1_000 }).then(
-        () => true,
-        () => false
+  test(
+    'Smart download is on, and Full library shows its size and progress (R314)',
+    { tag: '@regression' },
+    async ({ page }) => {
+      await prepareLibrary(page);
+      await page.goto('/settings/downloads');
+      await expect(page.locator('.smart-title')).toHaveText('Smart download');
+      await expect(page.getByText('On', { exact: true })).toBeVisible();
+      await expect(page.getByRole('progressbar', { name: 'Full library' })).toBeVisible();
+      await expect(page.getByText(/MB of [\d.,]+\sMB/)).toBeVisible();
+      const clips = await audioIndex(page);
+      if (Object.values(clips).every((c) => Object.keys(c).length === 0)) {
+        // Text only: the library is complete once the release is installed.
+        await expect(page.getByText('Cards and pronunciations downloaded')).toBeVisible({ timeout: 20_000 });
+        return;
+      }
+      await page.getByRole('button', { name: 'Download library' }).click();
+      // The test recordings are a few small files, so the download can finish before Pause is pressed.
+      const pause = page.getByRole('button', { name: 'Pause download' });
+      const done = page.getByText('Cards and pronunciations downloaded');
+      await expect(pause.or(done)).toBeVisible();
+      if (
+        await pause.click({ timeout: 1_000 }).then(
+          () => true,
+          () => false
+        )
       )
-    )
-      await expect(page.getByRole('button', { name: /Resume download|Download library/ }).or(done)).toBeVisible();
-  });
+        await expect(page.getByRole('button', { name: /Resume download|Download library/ }).or(done)).toBeVisible();
+    }
+  );
 
   test(
     'Download library tapped while Fluent is still setting up starts once setup is done (R48)',
@@ -307,8 +306,8 @@ test.describe('offline downloads', () => {
   test(
     'Download library finishes when the app asks for recordings that it is still downloading (R54)',
     { tag: '@regression' },
-    async ({ networkPage: page, network }) => {
-      await offlineReady(page);
+    async ({ page, network }) => {
+      await prepareLibrary(page, network.origin);
       // Holds the first two recordings Download library fetches until the app has asked for them too, as it does when
       // the learner plays an expression whose recording the download is still fetching.
       const held: string[] = [];
@@ -519,13 +518,7 @@ test('the background queue prepares recordings far beyond the next round for an 
 });
 
 async function prepareLibrary(page: Page, origin?: string) {
-  // The fixture has three distinct tones. Leave all three for the explicit download.
-  await page.addInitScript(() => {
-    const post = ServiceWorker.prototype.postMessage;
-    ServiceWorker.prototype.postMessage = function (message, transfer) {
-      if (message.type !== 'smart' && message.type !== 'want') return Reflect.apply(post, this, [message, transfer]);
-    };
-  });
+  await keepLibraryForDownload(page);
   await signIn(page, uniqueEmail('downloadLibrary'), undefined, { origin });
   await offlineReady(page);
 }

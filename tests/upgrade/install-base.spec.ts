@@ -20,7 +20,8 @@ test('update rehearsal: a learner installs the base release and studies', async 
   if (!profile || !resultFile) throw new Error('run this through tools/release/rehearse-upgrade.mjs');
   // Every attempt starts on a new phone
   rmSync(profile, { recursive: true, force: true });
-  const phone = await openPhone(testInfo.project.name as PhoneProject, profile);
+  const project = testInfo.project.name as PhoneProject;
+  let phone = await openPhone(project, profile);
   try {
     await fluent.fakeHumanCheck(phone);
     await helpers.quietPrompts?.(phone);
@@ -28,8 +29,23 @@ test('update rehearsal: a learner installs the base release and studies', async 
     const email = `rehearsal-${Date.now().toString(36)}@example.com`;
     await fluent.signIn(page, email);
     await helpers.finishSession?.(page);
-    await fluent.offlineReady(page);
-    const result: BaseResult = { email, onScreen: await onScreen(page), history: await historyCount(page) };
+    let ready = page;
+    try {
+      await fluent.offlineReady(ready);
+    } catch (error) {
+      // Generation 4's first setup can stall for good (R54, fixed in generation 5) until the service worker restarts.
+      // A learner on that release gets out by closing and opening the app, so the rehearsal does the same, once.
+      if (!process.env.REHEARSAL_SETUP_CAN_STALL) throw error;
+      testInfo.annotations.push({ type: 'R54', description: 'first setup stalled; the app was closed and opened' });
+      await phone.close();
+      phone = await openPhone(project, profile);
+      await fluent.fakeHumanCheck(phone);
+      await helpers.quietPrompts?.(phone);
+      ready = await phonePage(phone);
+      await ready.goto(`${fluent.BASE}/`);
+      await fluent.offlineReady(ready);
+    }
+    const result: BaseResult = { email, onScreen: await onScreen(ready), history: await historyCount(ready) };
     writeFileSync(resultFile, JSON.stringify(result, null, 2));
   } finally {
     await phone.close();
