@@ -882,18 +882,26 @@ test(
   }
 );
 
-for (const [motion, title] of [
-  ['no-preference', 'the code field slides into place once as the email keyboard closes (R305)'],
-  ['reduce', 'with Reduce Motion the code opens in its final position on the first frame (R306)']
+for (const [motion, width, height, available, title] of [
+  ['no-preference', 390, 844, 440, 'the code field slides into place once as the email keyboard closes (R305)'],
+  ['reduce', 390, 844, 440, 'with Reduce Motion the code opens in its final position on the first frame (R306)'],
+  [
+    'no-preference',
+    320,
+    640,
+    378,
+    'the code stays still on a short phone when the disabled button falls below the keyboard (R308)'
+  ],
+  ['reduce', 360, 780, 421, 'with reduced motion a narrow phone keeps the code steady when the keyboard closes (R309)']
 ] as const) {
   test(title, { tag: '@regression' }, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: motion });
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width, height });
     await openSignIn(page);
     await screenSettled(page);
     const address = uniqueEmail('code-slide');
     await page.locator('#email').fill(address);
-    await keyboardArea(page, 440);
+    await keyboardArea(page, available);
     await expect(page.locator('form.typing')).toBeVisible();
     // Follow the actual push, including the frame where the old screen leaves.
     const samples = await page.evaluateHandle(() => {
@@ -912,7 +920,9 @@ for (const [motion, title] of [
     await page.locator('.submit').tap();
     await expect(page.locator('.hidden-input')).toBeFocused();
     await page.waitForFunction((rows) => rows.some((r) => r.code !== undefined), samples);
-    await keyboardArea(page, 844);
+    const bottom = await page.locator('.boxes').evaluate((el) => el.getBoundingClientRect().bottom);
+    expect(bottom).toBeLessThanOrEqual(available - 60);
+    await keyboardArea(page, height);
     await screenSettled(page);
     await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
     const frames = await samples.jsonValue();

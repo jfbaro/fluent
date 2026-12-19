@@ -282,3 +282,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0304](0304-email-to-code.md) | Keep the code field still during sign-in | Proposed |
 | [0305](0305-refuse-the-intended-write.md) | Simulate a full disk at the write being tested | Proposed |
 | [0306](0306-learner-page-at-the-edge.md) | Keep the learner page at the edge and purge it on publish | Accepted |
+| [0307](0307-code-before-disabled-button.md) | Give a visible code field priority over a disabled button | Proposed |
