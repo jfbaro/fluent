@@ -1,3 +1,6 @@
+/**
+ * Link previews (decisions 0047 and 0211): the shared path, and the preview tags of one language in the page.
+ */
 import type { InterfaceLanguage } from './api.ts';
 
 /** Only the preview language travels with the link. It never changes the reader's settings. */

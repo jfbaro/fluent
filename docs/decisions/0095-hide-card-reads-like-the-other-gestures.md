@@ -14,7 +14,7 @@ owner found Hide card out of step with the other gestures.
 
 - Hide card is named the way every gesture is: the arrow of its swipe (down) before its name, on its button, on the
   label of a drag down and on "Card hidden". One snippet in `Study.svelte` draws all of them, from `exitLabel()` and
-  `SWIPE_ICONS` in `lib/gestures.ts`.
+  `SWIPE_ICONS` in `lib/study/gestures.ts`.
 - Know it by heart and Hide card share one type: the subhead size, weight 600, the accent colour.
 - They stand one above the other in every language, up above down as the swipes go, in one column centred under the
   ratings, so both arrows line up and both names start at the same place. A name too long for the line wraps between

@@ -1,14 +1,15 @@
 <script lang="ts">
+  import { prefersReducedMotion } from '../lib/platform/platform.ts';
   /**
    * The tabs at the bottom (decision 0084): Study, Listen, Library, Progress and Settings, each with its name, always
    * in sight. The current tab is in the accent colour and its icon fills in. A tap on the current tab goes back to
    * its first screen, and on that screen scrolls it to the top.
    */
   import { fitText } from '@fluent/shared/fit-text';
-  import { t } from '../lib/i18n.svelte.ts';
-  import { listenPublished } from '../lib/listen-entry.ts';
+  import { t } from '../lib/i18n/i18n.svelte.ts';
+  import { listenPublished } from '../lib/listen/listen-entry.ts';
   import { router, type Tab } from '../lib/router.svelte.ts';
-  import type { StringKey } from '../lib/strings.ts';
+  import type { StringKey } from '../lib/i18n/strings.ts';
 
   let { current }: { current: Tab } = $props();
 
@@ -29,7 +30,7 @@
     if (router.route.path === tab) {
       document
         .querySelector('.stack > .layer:not(.under):not([inert]) :is(.scroll,[data-tab-scroll])')
-        ?.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        ?.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
       return;
     }
     router.toTab(tab);

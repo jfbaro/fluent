@@ -17,9 +17,10 @@ repetition and pronunciation audio, plus an online-only admin at `/admin`, all s
 ## Layout
 
 ```
-apps/learner     learner PWA (Svelte 5, TypeScript); src/sw is the service worker at /sw.js
+apps/learner     learner PWA (Svelte 5, TypeScript); src/sw is the service worker at /sw.js,
+                 src/lib is grouped by context (study/, listen/, progress/, platform/ ...)
 apps/admin       admin PWA under /admin
-worker           Cloudflare Worker and D1 migrations
+worker           Cloudflare Worker (src/ grouped by context: release/, sign-in/, mail/ ...) and D1 migrations
 packages/shared  contracts and design tokens shared by all of the above
 content          catalog CSV and the audio manifest
 tools            catalog build, release assembly and publishing, audio generation, icons
@@ -29,6 +30,9 @@ docs             specifications, decisions, design, operations, quality (regress
 .githooks        pre-push check, installed by npm ci
 TRASH            git-ignored; old material kept locally, never read or modify it
 ```
+
+Each folder is one context; the tables in [`docs/architecture/README.md`](docs/architecture/README.md#code-layout)
+say what each holds. The learner asks which browser or OS it runs on only through `apps/learner/src/lib/platform/`.
 
 ## Commands
 
@@ -90,14 +94,14 @@ npm run email:test -- --to you@example.com --sender auth@fluent.example.com   # 
 - A new release becomes active only after every required object is verified, and only at a navigation.
 - Card IDs in `content/catalog/` never change.
 - Cost ceiling (decision 0019): the R2 bucket is never public, and a request reads R2 at most twice and never
-  writes to it outside publishing. `worker/src/objects.test.ts` guards it.
+  writes to it outside publishing. `worker/src/release/objects.test.ts` guards it.
 - The server works in UTC (decision 0015): timestamps are epoch milliseconds, days are UTC `YYYY-MM-DD` from
   `utcDay` in `@fluent/shared/time`, schedules are UTC, and the admin shows UTC. Only the learner app uses local
   time, for the learner's study day and the dates it shows.
 - Swipe motion writes only `transform`, `opacity` and CSS variables during a drag. No layout work per frame.
 - Every swipe has an equivalent button on the card and a key; Undo always works. Swipes go through
-  the learner's swipe layout (`lib/gestures.ts`); never hard-code a direction to an action.
-- User-facing copy lives in `apps/learner/src/lib/strings.ts` (English, the source of every key) and beside it in
+  the learner's swipe layout (`lib/study/gestures.ts`); never hard-code a direction to an action.
+- User-facing copy lives in `apps/learner/src/lib/i18n/strings.ts` (English, the source of every key) and beside it in
   `strings-pt-br.ts`, `strings-es.ts` and `strings-fr.ts`, each loaded only for its own language (decision 0083).
   Every key in all four, written naturally, not word for word. Keep terms consistent across screens. The one
   sentence the service worker shows on its own (no connection before the first setup) is in `src/sw/offline-page.ts`,

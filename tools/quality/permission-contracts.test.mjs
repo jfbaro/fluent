@@ -1,9 +1,9 @@
 import { learnerStores } from './support/learner-store.mjs';
 import worker from '../../worker/src/index.ts';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
-import { openSession, getUser, signOut } from '../../worker/src/auth.ts';
+import { openSession, getUser, signOut } from '../../worker/src/sign-in/auth.ts';
 import { handleAdmin } from '../../worker/src/admin.ts';
-import { exceededLimit } from '../../worker/src/protection.ts';
+import { exceededLimit } from '../../worker/src/sign-in/protection.ts';
 import { d1, migratedDatabase } from './support/d1-sqlite.mjs';
 
 // In-memory requests, no server, external account or deployed site.
@@ -143,7 +143,7 @@ it('blocking and logout-all include untouched legacy cookies and cannot be undon
   expect(await getUser(await phone('ana'), env)).toMatchObject({ id: 'ana' });
 });
 it('alarms remove only long-ended sessions and keep the next expiry scheduled', async () => {
-  const { expireSessions } = await import('../../worker/src/store-sessions.ts');
+  const { expireSessions } = await import('../../worker/src/learner-store/store-sessions.ts');
   const first = await phone('ana');
   await phone('ana');
   await signOut(first, env, false);

@@ -1,5 +1,6 @@
 /** Same-origin JSON calls to the Worker. Never used on the study critical path. */
 import type { ApiError } from '@fluent/shared/api';
+import { REQUEST_TIMEOUT_MS } from '@fluent/shared/api';
 
 export class ApiFailure extends Error {
   constructor(
@@ -18,7 +19,7 @@ export async function api<T>(
   init: { method?: string; body?: unknown; timeoutMs?: number; keepalive?: boolean } = {}
 ): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), init.timeoutMs ?? 15_000);
+  const timer = setTimeout(() => controller.abort(), init.timeoutMs ?? REQUEST_TIMEOUT_MS);
   try {
     const res = await fetch(path, {
       method: init.method ?? (init.body ? 'POST' : 'GET'),

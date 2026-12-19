@@ -3,7 +3,7 @@ import { d1 } from './support/d1-sqlite.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { openSession } from '../../worker/src/auth.ts';
+import { openSession } from '../../worker/src/sign-in/auth.ts';
 
 // Run the sign-in statements on the real schema. The block commits just before D1 runs the session batch.
 it('a block that wins the race with sign-in stays in force for both methods (R64)', async () => {

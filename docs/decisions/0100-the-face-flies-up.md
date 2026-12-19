@@ -21,7 +21,7 @@ the motion to fly up and fade away instead.
 - **Coin animations is gone** from Settings › Study, with its string in the four languages. Every learner gets the
   same turn; a saved choice for the switch is left behind. Its counters, `coin.turnedOn` and `coin.turnedOff`, are no
   longer counted (`COUNTER_NOTES` says so).
-- **The welcome's card to try turns the same way**, with the same code (`swapFaces` in `lib/card-turn.ts`).
+- **The welcome's card to try turns the same way**, with the same code (`swapFaces` in `lib/study/card-turn.ts`).
 - **Reduce Motion** cross-fades the two faces where they are, in 140 ms. Ratings, hides and Undo still slide as 0072
   says.
 - Only transform and opacity move. The motion values are tokens: `--dur-turn`, `--dur-face-in`, `--face-lift` and

@@ -24,7 +24,7 @@ iPhone sheet had three steps and a paragraph, and it said Share without saying w
 - **Shorter.** Two or three short steps and one line: open Fluent from the Home Screen and sign in. The paragraph
   on separate progress is gone; 0024 keeps the reason.
 - **How the browser is told apart.** Safari 26 reports iOS 18.6 whatever the system is, so `homeScreenPath()` in
-  `lib/platform.ts` reads Safari's own `Version/`. A browser that names itself (`CriOS`, `FxiOS`, `EdgiOS` and
+  `lib/platform/platform.ts` reads Safari's own `Version/`. A browser that names itself (`CriOS`, `FxiOS`, `EdgiOS` and
   others) is another browser; a string without `Safari/`, or naming an app, is an app's own view. A page cannot read
   which tabs layout the learner chose; Compact is the default, and in Bottom or Top the Share button shows itself.
 - **One sheet.** The study note, Settings and Reminders open the same sheet, kept in `App.svelte` and opened through

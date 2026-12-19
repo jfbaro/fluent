@@ -4,11 +4,17 @@
 // phone must end with. Checks go through the World's `check`, so the same phones serve vitest and a counting report.
 import 'fake-indexeddb/auto';
 import { SYNCED_SETTINGS } from '../../../packages/shared/src/synced-settings.ts';
-import { UserDb } from '../../../apps/learner/src/lib/db.ts';
+import { UserDb } from '../../../apps/learner/src/lib/storage/db.ts';
 import { dayKey } from '../../../apps/learner/src/lib/local-day.ts';
-import { review } from '../../../apps/learner/src/lib/scheduler.ts';
-import { later, queue, settingChange, toWire, winningSettings } from '../../../apps/learner/src/lib/progress-log.ts';
-import { syncRound } from '../../../apps/learner/src/lib/progress-merge.ts';
+import { review } from '../../../apps/learner/src/lib/study/scheduler.ts';
+import {
+  later,
+  queue,
+  settingChange,
+  toWire,
+  winningSettings
+} from '../../../apps/learner/src/lib/progress/progress-log.ts';
+import { syncRound } from '../../../apps/learner/src/lib/progress/progress-merge.ts';
 import {
   removePersonal,
   savePersonal,
@@ -16,7 +22,7 @@ import {
   saveSnapshot,
   saveUndoRating,
   saveVisibility
-} from '../../../apps/learner/src/lib/study-writes.ts';
+} from '../../../apps/learner/src/lib/study/study-writes.ts';
 
 export const MINUTE = 60_000;
 export const DAY = 86_400_000;

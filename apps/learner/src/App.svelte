@@ -21,20 +21,20 @@
   import InstallSteps from './components/InstallSteps.svelte';
   import { allowSoundOnTap } from './lib/audio.svelte.ts';
   import { app } from './lib/app.svelte.ts';
-  import { prepareInterface, t, uiLanguage } from './lib/i18n.svelte.ts';
-  import { edgeBack, edgeBackSupported } from './lib/edge-back.ts';
-  import { frameProbe } from './lib/frames.ts';
-  import { runScreen } from './lib/last-run.ts';
+  import { prepareInterface, t, uiLanguage } from './lib/i18n/i18n.svelte.ts';
+  import { edgeBack, edgeBackSupported } from './lib/platform/edge-back.ts';
+  import { frameProbe } from './lib/usage/frames.ts';
+  import { runScreen } from './lib/usage/last-run.ts';
   import { parse, router, tabOf, TABS, type Route, type Tab } from './lib/router.svelte.ts';
   import { tick } from 'svelte';
   import { fade } from 'svelte/transition';
-  import { usage } from './lib/usage.ts';
-  import { DESKTOP_QUERY, prefersReducedMotion, standalone } from './lib/platform.ts';
+  import { usage } from './lib/usage/usage.ts';
+  import { DESKTOP_QUERY, prefersReducedMotion, standalone } from './lib/platform/platform.ts';
   import { reminders } from './lib/reminders.svelte.ts';
-  import { homeScreen } from './lib/home-screen.svelte.ts';
-  import { endListen } from './lib/listen-entry.ts';
+  import { homeScreen } from './lib/platform/home-screen.svelte.ts';
+  import { endListen } from './lib/listen/listen-entry.ts';
   import { loadOnce } from './lib/load-once.ts';
-  import { study } from './lib/study.svelte.ts';
+  import { study } from './lib/study/study.svelte.ts';
 
   // Listen and its settings load only when the learner opens them (decision 0051).
   const AddExpression = loadOnce(() => import('./screens/AddExpression.svelte'));

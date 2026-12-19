@@ -4,7 +4,7 @@
   onMount(() => dialog.showModal());
   import Brand from './Brand.svelte';
   import { fluentOrigin } from '../lib/address.ts';
-  import { t } from '../lib/i18n.svelte.ts';
+  import { t } from '../lib/i18n/i18n.svelte.ts';
 
   let { oncontinue }: { oncontinue: () => void } = $props();
   const url = new URL(fluentOrigin()).host;

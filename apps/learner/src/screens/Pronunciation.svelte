@@ -6,13 +6,13 @@
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import ToggleRow from '../components/ToggleRow.svelte';
   import TopBar from '../components/TopBar.svelte';
-  import { catalogCards } from '../lib/content.ts';
+  import { catalogCards } from '../lib/study/content.ts';
   import { fitText } from '@fluent/shared/fit-text';
-  import { formatSpeed, t } from '../lib/i18n.svelte.ts';
+  import { formatSpeed, t } from '../lib/i18n/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
-  import { highlight } from '../lib/translations.svelte.ts';
-  import { usage } from '../lib/usage.ts';
+  import { highlight } from '../lib/i18n/translations.svelte.ts';
+  import { usage } from '../lib/usage/usage.ts';
 
   const sample = catalogCards().find((c) => c.t.toLowerCase() === 'tried and true') ?? catalogCards()[0];
   const parts = $derived(sample ? highlight(sample.x, sample.t) : null);

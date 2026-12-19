@@ -8,18 +8,6 @@ See [system diagrams](system-diagrams.md) for the running system and proposed ch
 
 See [invitations](invitations.md) for admission, offline sharing, reservations, daily awards and Admin seat controls.
 
-## AS-IS sign-in (0221)
-
-```mermaid
-flowchart LR
-  SignIn[Sign in] --> Google[Continue with Google] --> Account
-  SignIn --> Email[Email address] --> Mail[Paced delivery or relay]
-  Mail -->|Email| Resend[Resend]
-  Resend --> Code[Code field in Fluent]
-  Mail -->|Relay| Code
-  Code -->|Verify| Account[Same account]
-```
-
 ## Components
 
 | Folder | What it is | Runs on |
@@ -36,78 +24,37 @@ flowchart LR
 | `tools/design` | App icon PNGs from the SVG sources, and the admin's copies; the Pix QR code | Developer machine |
 | `tests` | Browser tests (`browser/`), shared helpers (`support/`) and frame timing (`perf/`) against a local Worker | Developer machine and CI |
 
-## AS-IS reading position and keyboard focus (0227, 0228, 0256, 0257)
+## Code layout
 
-```mermaid
-flowchart LR
-  Font[Font or type change] -->|Open dialog| All[All measured paragraphs and headings]
-  Font -->|Elsewhere| Tight[Previously fitted paragraphs]
-  All --> Hold[Keep height during trial sizes]
-  Tight --> Hold
-  Hold --> Fit[Apply final size] --> End[Keep the end of the panel in reach]
-  Settings[Settings opens] --> Title[Update page title]
-  Title -->|Already inside| Row[Keep chosen control]
-  Title -->|Outside| Back[Heading or saved row]
-  Downloads[Tab on Offline downloads] -->|Files pending| Controls[Download controls]
-  Downloads -->|Complete| Region[Named scroll area]
-```
+Each folder holds one context. Shared contracts live in `packages/shared`, and code that depends on a browser or an
+operating system lives in `lib/platform/` (learner) behind capability checks, with every adaptation registered in
+the [platform register](../quality/platform-optimisations.md). A module's first comment says what it is for.
 
-## AS-IS text fitting (0224, 0255, 0259)
+| Learner `apps/learner/src/lib/` | Holds |
+| --- | --- |
+| top level | The app shell: boot and account (`app.svelte.ts`), API calls, router, settings, the address, share, reminders, support and small helpers (`motion`, `overflow`, `seeded`, `load-once`, `local-day`) |
+| `study/` | The study session, its writes, FSRS scheduling, level, new-card choice, the card's swipe, turn and gestures, the gesture demonstration, catalog content |
+| `listen/` | Listen's selection, pass, script, timeline, recordings, media, player, lock screen and sounds |
+| `progress/` | Progress metrics, the learner profile, progress sync (log, merge, engine, status), backup and its offer |
+| `sign-in/` | Sign-in messages, the code field and keyboard clearance, the code request, staying signed in |
+| `storage/` | IndexedDB (`idb.ts`, the account database `db.ts`), small localStorage records, the phone's prompt state |
+| `platform/` | Which phone and browser, Add to Home Screen, edge swipe back, haptics, idle work |
+| `usage/` | Usage statistics, their store, faults, frame pacing, tap response, the last run, sessions, issue reports |
+| `i18n/` | The four string files, language choice and on-demand translations |
+| `release/` | The service worker's client and protocol, keeping an open app current, Check for updates |
+| `library/` | The Library's memory, row heights and the expression being added |
 
-```mermaid
-flowchart LR
-  Text[Catalog or interface text] --> Display[Shared display copy with whole compounds]
-  Display --> Wrap[Wrap between words]
-  Account[Account and data explains which cards the phone keeps in four languages] --> Display
-  Wrap --> Measure[Reserve one pixel while measuring words]
-  Measure -->|One word still too wide| Fit[Adjust spacing then size]
-  Fit --> Both[Learner and Admin]
-  Segments[Measure regular and selected labels] --> Uniform[One size for all choices]
-  Uniform -->|One row| Slide[Slide highlight between options] --> Both
-  Uniform -->|Stacked| Fill[Selected button shows its own background] --> Both
-```
-
-## AS-IS learner typography (0271)
-
-```mermaid
-flowchart LR
-  Tokens[Shared sizes and spacing] --> Base[Learner type roles in base.css]
-  Base --> Section[Section heading and paragraph]
-  Base --> Question[ConfirmSheet uses the same heading and note]
-  Base --> Row[ToggleRow with label and switch]
-  Row --> Note[Full width note linked to the switch]
-  Section --> Column[One column set by the container]
-  Question --> Column
-  Note --> Column
-  Column --> Fit[Shared text fitting]
-```
-
-The unit check reads learner components, including screens loaded on demand.
-R280 to R283 measure the result in both browsers.
-
-## AS-IS Library layout (0103, 0291)
-
-```mermaid
-flowchart LR
-  Cache[Measured heights and estimates] --> Window[Rows near the viewport]
-  Cache --> Space[List height and space above the first drawn row]
-  Window --> Flow[Browser stacks the drawn rows at their actual heights]
-  Space --> Flow
-  Flow --> Observer[ResizeObserver updates the cache and scroll position]
-  Observer --> Cache
-```
-
-## AS-IS moving to the new address (0225)
-
-```mermaid
-flowchart LR
-  Old[Old address] --> Original[Full release and local storage]
-  Original --> First[First screen]
-  First -->|Online with matching domain| Offer[Move notice]
-  Offer --> Save[Account and data or keep studying]
-  Offer -->|New tab| Domain[Same account at the new address]
-  Original -->|Offline| Study[Study]
-```
+| Worker `worker/src/` | Holds |
+| --- | --- |
+| top level | `index.ts` (routing and the scheduled jobs), `env.ts`, HTTP helpers and security headers, crypto, the admin router, the privacy and support pages, submissions |
+| `release/` | Immutable objects, publication, the learner page at the edge, the recording pass, Publish to production and GitHub |
+| `sign-in/` | Email codes, Google, sessions, abuse protection, invitations, the request's language |
+| `mail/` | The mail queue, its sealed envelopes, Resend and the email templates |
+| `learner-store/` | The per-account SQLite Durable Object, its client and its sessions |
+| `progress/` | Progress sync, the checkpoint and the move from D1 |
+| `usage/` | Usage statistics, daily totals, Admin counts, Health, issue attempts, return rates |
+| `operations/` | Alerts, the daily cleanup, the ten-minute maintenance run, High load mode, the audit trail |
+| `reminders/` | Study reminders and Web Push |
 
 ## Storage
 
@@ -135,16 +82,6 @@ The page also uses localStorage for small records including pending issue taps,
 last-run recovery and a usage flush when hidden. Separate storage at a new
 origin needs sign-in and restore or an explicit file import.
 
-## AS-IS promotion setup (0222)
-
-```mermaid
-flowchart LR
-  Owner -->|Hidden paste| Setup[Guided setup]
-  Setup -->|Cloudflare token and site files| Environment[GitHub production environment]
-  Setup -->|Read workflow| GitHub
-  Setup -->|GitHub Actions token for Fluent| Staging[Staging Worker]
-```
-
 ## Release flow
 
 [Publication](system-diagrams.md#release-checks-and-publication) requires a green first
@@ -168,19 +105,6 @@ The Worker verifies that the HTML and manifest exist, that the HTML points at th
 manifest digest matches its key and that every required object is stored with the declared digest. Only
 then does it insert the next generation. A rollback republishes an older HTML object as a newer generation.
 
-## AS-IS verification email (0147)
-
-```mermaid
-flowchart LR
-  Request[Email sign-in] --> Template[One language and one verification code]
-  Template --> Plain[Plain text]
-  Template --> Html[HTML without links or images]
-  Html --> Resend
-  Plain --> Resend
-  Request -->|OTP-Token for the requesting origin| Resend
-  Resend -->|Multipart alternative| Inbox
-```
-
 ## On the phone
 
 1. **Launch.** The service worker answers the navigation with the committed HTML snapshot and the same security
@@ -196,7 +120,7 @@ flowchart LR
    and verified. The next launch commits it in one IndexedDB transaction. Two unacknowledged boots roll back
    to the previous healthy snapshot. The page also asks for a check when it comes back to the front or online, and
    loads itself again to take a ready release when the learner comes back to the study card after five minutes away
-   (`lib/release-watch.ts`, [0055](../decisions/0055-updates-reach-an-app-left-open.md)).
+   (`lib/release/release-watch.ts`, [0055](../decisions/0055-updates-reach-an-app-left-open.md)).
 5. **Audio.** After every card change the page asks for the current, next and remaining batch clips (0148) at priorities
    0, 1 and 2. Full library uses priority 4 in adaptive groups of up to 64 (0303). The longer forecast uses priority 5 after setup (0226).
 6. **Cleanup.** After a healthy boot, objects not reachable from the active, previous, candidate or
@@ -204,26 +128,13 @@ flowchart LR
 7. **Listen** ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md),
    [0071](../decisions/0071-listen-plays-one-long-playlist.md),
    [0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md)). The Listen tab reads local
-   reviews when it opens to check eligibility (`lib/listen-entry.ts`). Listen's screens and player load on
+   reviews when it opens to check eligibility (`lib/listen/listen-entry.ts`). Listen's screens and player load on
    demand. Pure modules choose the misses and the catalog order (`listen-selection.ts`), rebuild a pass from its saved
    place (`listen-pass.ts`), write the script of
    a block (`listen-script.ts`) and place it in time (`listen-timeline.ts`); `listen-media.ts` fetches, verifies and
    decodes clips and joins them into one WAV; `listen-recordings.ts` keeps the indexes, decodes what the blocks
    around the playing one need and downloads ahead; `listen-player.svelte.ts` plays block after block through one
    `<audio>` element and the Media Session. Listen indexes and clips are optional release objects, kept by cleanup while their release is.
-
-## AS-IS Smart download (0226)
-
-```mermaid
-flowchart LR
-  Study[First card] --> Near[Current, next and near round]
-  Study -->|After setup and idle| Plan[Plan and forecast up to 200]
-  Plan --> Local[Local order for offline rounds]
-  Plan --> Limit[Space and connection checks]
-  Limit -->|One card at a time| Queue[Background queue after updates]
-  Near --> Cache[Verified cache]
-  Queue --> Cache
-```
 
 ## Spec coverage
 
@@ -232,60 +143,47 @@ flowchart LR
 | 3 Resource model and headers | `worker/src/index.ts`, `http.ts` (`edgePolicy`), `objects.ts`, `learner-page.ts` |
 | 3.2 Content addressing | `tools/catalog/build-content.mjs`, `tools/release/assemble-release.mjs`, Vite file names |
 | 4 Manifests | `packages/shared/src/release.ts` |
-| 5 Local storage | `apps/learner/src/lib/db.ts`, `sw/service-worker.ts` |
+| 5 Local storage | `apps/learner/src/lib/storage/db.ts`, `sw/service-worker.ts` |
 | 6 Startup and routing | `sw/service-worker.ts` (`navigate`, `immutable`) |
-| 6.2 Range requests | `sw/service-worker.ts` (`sliceRange`), `worker/src/objects.ts` |
+| 6.2 Range requests | `sw/service-worker.ts` (`sliceRange`), `worker/src/release/objects.ts` |
 | 7 Atomic promotion, health, rollback | `sw/service-worker.ts` (`discover`, `stage`, `promote`, `rollback`, `acknowledge`) |
-| 8 Publish and rollback | `tools/release/publish.mjs`, `worker/src/publication.ts`; staging first: `tools/release/deploy.mjs`, `release-gate.mjs`, `check-site.mjs` ([0063](../decisions/0063-staging-before-production.md)); production copies staging's release: `copy-release.mjs`, `.github/workflows/promote.yml`, `worker/src/promotion.ts` ([0081](../decisions/0081-publish-to-production-from-staging.md)) |
+| 8 Publish and rollback | `tools/release/publish.mjs`, `worker/src/release/publication.ts`; staging first: `tools/release/deploy.mjs`, `release-gate.mjs`, `check-site.mjs` ([0063](../decisions/0063-staging-before-production.md)); production copies staging's release: `copy-release.mjs`, `.github/workflows/promote.yml`, `worker/src/release/promotion.ts` ([0081](../decisions/0081-publish-to-production-from-staging.md)) |
 | 9 Smart and full downloads | `sw/service-worker.ts` (coordinator, `startBulk`), `apps/learner/src/lib/app.svelte.ts` (`prefetch`) |
 | 10 Storage and GC | `sw/service-worker.ts` (`collectGarbage`) |
-| 11 Recovery, privacy | stable `/sw.js`, `apps/learner/src/lib/backup.ts`, decisions 0114, 0115 and 0233 to 0235 |
-
-## AS-IS example emphasis (0223)
-
-```mermaid
-flowchart LR
-  Catalog[English example] --> Match[Deferred expression matcher]
-  Match -->|No direct match| Alternate[Alternate catalog wording]
-  Match --> Answer[Original text with emphasis]
-  Alternate --> Answer
-  Answer --> Study
-  Answer --> Listen
-  Answer --> Library
-```
+| 11 Recovery, privacy | stable `/sw.js`, `apps/learner/src/lib/progress/backup.ts`, decisions 0114, 0115 and 0233 to 0235 |
 
 ## Learner study engine
 
-- `lib/scheduler.ts`: FSRS-6 with defaults of 90% retention and a 365-day maximum, one learning and one relearning step of 10
+- `lib/study/scheduler.ts`: FSRS-6 with defaults of 90% retention and a 365-day maximum, one learning and one relearning step of 10
   minutes; the next card never waits for a step (decision 0057). Daily plan: due work first, then new cards up to
   the daily limit, capped at 100. `pickNext` serves the round first, then the cards missed today, spaced by
   `returnGap`, shuffled and at most `maxShowsPerDay` times; `countProgress` counts answered cards and those coming
   back (decision 0070). Both read today's ratings in order.
-- `lib/level.ts`: the learner's level (decision 0082), an online Elo / 1PL IRT rating moved only by a card's first
+- `lib/study/level.ts`: the learner's level (decision 0082), an online Elo / 1PL IRT rating moved only by a card's first
   answer: placement from the top with large steps, smaller ones later, a five-card window a week after the last
   calibration, and the level worked out again from the saved ratings when none is saved.
-- `lib/new-card-choice.ts`: which catalog cards come new (decision 0082): a band drawn from a bell on the level
+- `lib/study/new-card-choice.ts`: which catalog cards come new (decision 0082): a band drawn from a bell on the level
   (Basic only at that level in the daily plan, decision 0189), then the next card of that band in the learner's own order (shuffled by a hash of the
   account and card id, priority first, categories spread, decision 0070), the nearest band when one runs out, and
   general cards only while placing. Voluntary rounds can use other topics and finally basic cards.
   Learn 10 more stays available when new cards remain. Only automatic rounds need room
   across the next seven days (0148). `lib/seeded.ts` holds the seeded hash both this and the scheduler use.
-- `lib/study.svelte.ts`: one rating writes the card state, the review event and, for a first answer, the level in a
+- `lib/study/study.svelte.ts`: one rating writes the card state, the review event and, for a first answer, the level in a
   single transaction, and then chooses again the plan's new cards not yet shown.
   Undo restores the previous state, face and counts. Hiding never creates a review event. It keeps today's
   ratings in order for the scheduler.
-- `lib/swipe.ts`: pointer gesture with axis lock, velocity and distance thresholds, return to rest on an ambiguous
+- `lib/study/swipe.ts`: pointer gesture with axis lock, velocity and distance thresholds, return to rest on an ambiguous
   or reversed drag, act on release through the configured layout on either face.
   Vertical motion scrolls when the card needs it. Drag frames change only compositor properties and CSS variables.
-- `lib/card-turn.ts`: the coin turn between the faces (decisions 0021, 0059 and 0127, also used by the welcome's
+- `lib/study/card-turn.ts`: the coin turn between the faces (decisions 0021, 0059 and 0127, also used by the welcome's
   card through `turnInPlace`), the slide that takes a rated card away, the next card rising in and Undo sliding it
   back (decision 0072), and their Reduce Motion fades.
-- `lib/gestures.ts`: four actions assigned once each to left, right, up and down. Choosing an action
+- `lib/study/gestures.ts`: four actions assigned once each to left, right, up and down. Choosing an action
   swaps it with its previous assignment on this phone (0130).
 - `lib/motion.ts`: easing and duration for animations run from script, equal to the CSS motion tokens.
-- `lib/edge-back.ts`: edge swipe back in the installed iPhone app. `App.svelte` renders the previous screen under
+- `lib/platform/edge-back.ts`: edge swipe back in the installed iPhone app. `App.svelte` renders the previous screen under
   the dragged one and finishes the normal pop transition from the release point.
-- `lib/haptics.ts`: one tick at the commit distance (Vibration API, or the iOS switch haptic).
+- `lib/platform/haptics.ts`: one tick at the commit distance (Vibration API, or the iOS switch haptic).
 - Keyboard: Space or Enter turns the card; 1 Missed it, 2 Knew it, 3 Mastered, H hides, Z undoes. Keys follow ratings, not
   the swipe layout.
 
@@ -310,30 +208,19 @@ crashes, failed launches, saves, audio, worker ──fault()──┘ (kind, one
                       GET /api/v1/admin/health ──> Admin › Health (faults by release, browser and system; storage)
 ```
 
-The [Admin read path](system-diagrams.md#as-is-admin-totals) checks the digest and
+The [Admin read path](system-diagrams.md#admin-totals) checks the digest and
 change flags together. A timeout or incomplete snapshot falls back to the same small D1
 groups. The most recent session date answers each return threshold. UTC dates determine
 when a learner enters its denominator. A phone's latest reported settings count once.
 
-Faults (decision 0116): `lib/faults.ts` keeps an error's one-word name and the first place in Fluent's own scripts
-its stack names; `lib/last-run.ts` keeps a small record in localStorage that tells the next launch whether the last
+Faults (decision 0116): `lib/usage/faults.ts` keeps an error's one-word name and the first place in Fluent's own scripts
+its stack names; `lib/usage/last-run.ts` keeps a small record in localStorage that tells the next launch whether the last
 one crashed on screen or never showed its first screen; the service worker keeps its own faults in `fluent-usage`
-for the app to count. `worker/src/alerts.ts` adds the site’s incident list from settings. `worker/src/health.ts` builds the Health report from `usage_days`, `usage_totals`, `cleanup_runs` and `issue_attempts`.
+for the app to count. `worker/src/operations/alerts.ts` adds the site’s incident list from settings. `worker/src/usage/health.ts` builds the Health report from `usage_days`, `usage_totals`, `cleanup_runs` and `issue_attempts`.
 Every ten minutes, reminders run first. Daily cleanup starts from 06:00 UTC. Close a day and preserve return dates in the same D1 batch as its first delete. [0236](../decisions/0236-daily-cleanup.md) sets each cutoff.
 
-`lib/frames.ts` measures frame pacing during swipes, screen changes and library scroll with a
+`lib/usage/frames.ts` measures frame pacing during swipes, screen changes and library scroll with a
 requestAnimationFrame loop; the refresh rate is estimated per motion (60, 90 or 120 Hz).
-
-## AS-IS audio checks between Listen passes (0258)
-
-```mermaid
-flowchart LR
-  Read[WebKit reads WAV length] --> Range[Failed byte range]
-  Range -->|Starts at the length| Playing{Same address playing?}
-  Range -->|Other byte| Error[Keep console error]
-  Playing -->|No| Error
-  Playing -->|Yes| Probe[Account for one end probe]
-```
 
 ## Checks
 
@@ -411,7 +298,182 @@ Not covered in a browser: waiting for Wi-Fi before a full download (the service 
 type, which a test cannot set), and how anything feels on a real phone. Real iPhone and Android passes are
 still to be done (decision 0010).
 
-## AS-IS Admin workspace (0229, 0231, 0232)
+## Feature flows
+
+One flow per decision, as the code runs today. The [system diagrams](system-diagrams.md) show the whole system.
+
+### Sign-in and email
+
+#### Sign-in (0221)
+
+```mermaid
+flowchart LR
+  SignIn[Sign in] --> Google[Continue with Google] --> Account
+  SignIn --> Email[Email address] --> Mail[Paced delivery or relay]
+  Mail -->|Email| Resend[Resend]
+  Resend --> Code[Code field in Fluent]
+  Mail -->|Relay| Code
+  Code -->|Verify| Account[Same account]
+```
+
+#### Verification email (0147)
+
+```mermaid
+flowchart LR
+  Request[Email sign-in] --> Template[One language and one verification code]
+  Template --> Plain[Plain text]
+  Template --> Html[HTML without links or images]
+  Html --> Resend
+  Plain --> Resend
+  Request -->|OTP-Token for the requesting origin| Resend
+  Resend -->|Multipart alternative| Inbox
+```
+
+### Reading and type
+
+#### Reading position and keyboard focus (0227, 0228, 0256, 0257)
+
+```mermaid
+flowchart LR
+  Font[Font or type change] -->|Open dialog| All[All measured paragraphs and headings]
+  Font -->|Elsewhere| Tight[Previously fitted paragraphs]
+  All --> Hold[Keep height during trial sizes]
+  Tight --> Hold
+  Hold --> Fit[Apply final size] --> End[Keep the end of the panel in reach]
+  Settings[Settings opens] --> Title[Update page title]
+  Title -->|Already inside| Row[Keep chosen control]
+  Title -->|Outside| Back[Heading or saved row]
+  Downloads[Tab on Offline downloads] -->|Files pending| Controls[Download controls]
+  Downloads -->|Complete| Region[Named scroll area]
+```
+
+#### Text fitting (0224, 0255, 0259)
+
+```mermaid
+flowchart LR
+  Text[Catalog or interface text] --> Display[Shared display copy with whole compounds]
+  Display --> Wrap[Wrap between words]
+  Account[Account and data explains which cards the phone keeps in four languages] --> Display
+  Wrap --> Measure[Reserve one pixel while measuring words]
+  Measure -->|One word still too wide| Fit[Adjust spacing then size]
+  Fit --> Both[Learner and Admin]
+  Segments[Measure regular and selected labels] --> Uniform[One size for all choices]
+  Uniform -->|One row| Slide[Slide highlight between options] --> Both
+  Uniform -->|Stacked| Fill[Selected button shows its own background] --> Both
+```
+
+#### Learner typography (0271)
+
+```mermaid
+flowchart LR
+  Tokens[Shared sizes and spacing] --> Base[Learner type roles in base.css]
+  Base --> Section[Section heading and paragraph]
+  Base --> Question[ConfirmSheet uses the same heading and note]
+  Base --> Row[ToggleRow with label and switch]
+  Row --> Note[Full width note linked to the switch]
+  Section --> Column[One column set by the container]
+  Question --> Column
+  Note --> Column
+  Column --> Fit[Shared text fitting]
+```
+
+The unit check reads learner components, including screens loaded on demand.
+R280 to R283 measure the result in both browsers.
+
+#### Example emphasis (0223)
+
+```mermaid
+flowchart LR
+  Catalog[English example] --> Match[Deferred expression matcher]
+  Match -->|No direct match| Alternate[Alternate catalog wording]
+  Match --> Answer[Original text with emphasis]
+  Alternate --> Answer
+  Answer --> Study
+  Answer --> Listen
+  Answer --> Library
+```
+
+### Library, downloads and Listen
+
+#### Library layout (0103, 0291)
+
+```mermaid
+flowchart LR
+  Cache[Measured heights and estimates] --> Window[Rows near the viewport]
+  Cache --> Space[List height and space above the first drawn row]
+  Window --> Flow[Browser stacks the drawn rows at their actual heights]
+  Space --> Flow
+  Flow --> Observer[ResizeObserver updates the cache and scroll position]
+  Observer --> Cache
+```
+
+#### Smart download (0226)
+
+```mermaid
+flowchart LR
+  Study[First card] --> Near[Current, next and near round]
+  Study -->|After setup and idle| Plan[Plan and forecast up to 200]
+  Plan --> Local[Local order for offline rounds]
+  Plan --> Limit[Space and connection checks]
+  Limit -->|One card at a time| Queue[Background queue after updates]
+  Near --> Cache[Verified cache]
+  Queue --> Cache
+```
+
+#### Audio checks between Listen passes (0258)
+
+```mermaid
+flowchart LR
+  Read[WebKit reads WAV length] --> Range[Failed byte range]
+  Range -->|Starts at the length| Playing{Same address playing?}
+  Range -->|Other byte| Error[Keep console error]
+  Playing -->|No| Error
+  Playing -->|Yes| Probe[Account for one end probe]
+```
+
+### Progress
+
+#### Checkpoint reader (0233)
+
+```mermaid
+flowchart LR
+  Save[Finished save] -->|No work pending| Build[Choose confirmed changes to retain]
+  Build -->|Positions and cursors only| Sync[Progress sync]
+  Sync -->|Checkpoint pages| Merge[Existing account merge]
+  Merge -->|Final page committed| Cursor[Resume newer batches]
+  Merge -->|Interrupted| Retry[Read again]
+```
+
+Ordinary batches use format 1. The phone advertises format 2 for checkpoints.
+See [0233](../decisions/0233-phone-checkpoints.md).
+
+### Address and promotion
+
+#### Moving to the new address (0225)
+
+```mermaid
+flowchart LR
+  Old[Old address] --> Original[Full release and local storage]
+  Original --> First[First screen]
+  First -->|Online with matching domain| Offer[Move notice]
+  Offer --> Save[Account and data or keep studying]
+  Offer -->|New tab| Domain[Same account at the new address]
+  Original -->|Offline| Study[Study]
+```
+
+#### Promotion setup (0222)
+
+```mermaid
+flowchart LR
+  Owner -->|Hidden paste| Setup[Guided setup]
+  Setup -->|Cloudflare token and site files| Environment[GitHub production environment]
+  Setup -->|Read workflow| GitHub
+  Setup -->|GitHub Actions token for Fluent| Staging[Staging Worker]
+```
+
+### Admin
+
+#### Admin workspace (0229, 0231, 0232)
 
 ```mermaid
 flowchart LR
@@ -433,7 +495,7 @@ flowchart LR
   Type --> Phone
 ```
 
-## AS-IS Usage bars (0230)
+#### Usage bars (0230)
 
 ```mermaid
 flowchart LR
@@ -442,17 +504,3 @@ flowchart LR
   Labels --> Share[One share per label] --> Bars[Usage bars]
   Records[Original daily summaries] --> Export[JSON export]
 ```
-
-## AS-IS checkpoint reader (0233)
-
-```mermaid
-flowchart LR
-  Save[Finished save] -->|No work pending| Build[Choose confirmed changes to retain]
-  Build -->|Positions and cursors only| Sync[Progress sync]
-  Sync -->|Checkpoint pages| Merge[Existing account merge]
-  Merge -->|Final page committed| Cursor[Resume newer batches]
-  Merge -->|Interrupted| Retry[Read again]
-```
-
-Ordinary batches use format 1. The phone advertises format 2 for checkpoints.
-See [0233](../decisions/0233-phone-checkpoints.md).

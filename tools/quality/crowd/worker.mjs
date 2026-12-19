@@ -2,7 +2,7 @@
 // that only the test can call, with the run's random secret: create accounts, copy a history into the old D1 table,
 // restart one learner store, and list what a store holds. None of them ships in the Worker.
 import worker, { LearnerStore } from '../../../worker/src/index.ts';
-import { openSession, SESSION_TTL_MS } from '../../../worker/src/sessions.ts';
+import { openSession, SESSION_TTL_MS } from '../../../worker/src/sign-in/sessions.ts';
 import { hmac, randomToken } from '../../../worker/src/crypto.ts';
 
 /** The real store, plus a restart and a listing that only the test can ask for */

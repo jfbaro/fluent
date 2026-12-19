@@ -17,7 +17,7 @@ lines between 320 and 430 pt.
   first, down to 75%, with the fitText action the titles use; only past that does the word break.
 - **A row is as tall as its text.** A row with one line of each is the 92 pt row of the mockup; longer ones grow.
 - **The list still draws only the rows near the screen.** Each drawn row reports its height (a ResizeObserver), and
-  the list places every row under the ones above it (`lib/row-heights.ts`). A row not drawn yet counts as 140 pt.
+  the list places every row under the ones above it (`lib/library/row-heights.ts`). A row not drawn yet counts as 140 pt.
   Heights are kept for the visit and the width, so Back from an expression finds every row where it was. When a row
   above the view turns out taller or shorter than its estimate (after a jump far down), the scroll position moves by
   as much, so the rows in view stay still. The list turns off the browser's own scroll anchoring for this.

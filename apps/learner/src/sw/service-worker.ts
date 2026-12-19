@@ -34,11 +34,11 @@ import {
   type SwStatus,
   type WantItem,
   type WorkerMessage
-} from '../lib/sw-protocol.ts';
-import { openOnce, requestResult, transactionDone } from '../lib/idb.ts';
-import { codePlace, eventPlace, faultName, fileKind } from '../lib/faults.ts';
-import { addUnclaimed, uploadIfDue } from '../lib/usage-store.ts';
-import type { FaultKind } from '@fluent/shared/usage';
+} from '../lib/release/sw-protocol.ts';
+import { openOnce, requestResult, transactionDone } from '../lib/storage/idb.ts';
+import { codePlace, eventPlace, faultName, fileKind } from '../lib/usage/faults.ts';
+import { addUnclaimed, uploadIfDue } from '../lib/usage/usage-store.ts';
+import { USAGE_SYNC_TAG, type FaultKind } from '@fluent/shared/usage';
 import { libraryFits, transfer } from './library-transfer.ts';
 import { smartBatches, smartRoom } from './smart-download.ts';
 import { needsConnectionPage } from './offline-page.ts';
@@ -1120,7 +1120,7 @@ interface SyncEventLike extends ExtendableEvent {
 self.addEventListener(
   'sync' as keyof ServiceWorkerGlobalScopeEventMap,
   ((event: SyncEventLike) => {
-    if (event.tag !== 'fluent-usage') return;
+    if (event.tag !== USAGE_SYNC_TAG) return;
     // A rejected promise asks the browser to retry the sync later with its own backoff.
     event.waitUntil(
       uploadIfDue().then((outcome) => {
@@ -1133,7 +1133,7 @@ self.addEventListener(
 self.addEventListener(
   'periodicsync' as keyof ServiceWorkerGlobalScopeEventMap,
   ((event: SyncEventLike) => {
-    if (event.tag === 'fluent-usage') event.waitUntil(uploadIfDue().then(() => undefined));
+    if (event.tag === USAGE_SYNC_TAG) event.waitUntil(uploadIfDue().then(() => undefined));
   }) as EventListener
 );
 

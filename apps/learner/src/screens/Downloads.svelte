@@ -1,15 +1,15 @@
 <script lang="ts">
   import { fitText } from '@fluent/shared/fit-text';
-  import { listenPublished } from '../lib/listen-entry.ts';
+  import { listenPublished } from '../lib/listen/listen-entry.ts';
   import ButtonLabel from '../components/ButtonLabel.svelte';
   import Icon from '../components/Icon.svelte';
   import ProgressBar from '../components/ProgressBar.svelte';
   import ToggleRow from '../components/ToggleRow.svelte';
   import TopBar from '../components/TopBar.svelte';
-  import { formatBytes, formatMoment, t } from '../lib/i18n.svelte.ts';
+  import { formatBytes, formatMoment, t } from '../lib/i18n/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
-  import { sw } from '../lib/sw-client.svelte.ts';
+  import { sw } from '../lib/release/sw-client.svelte.ts';
 
   const s = $derived(sw.status);
   const pct = $derived(s.totalBytes ? Math.min(100, Math.floor((s.verifiedBytes / s.totalBytes) * 100)) : 0);

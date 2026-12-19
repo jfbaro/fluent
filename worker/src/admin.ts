@@ -1,13 +1,13 @@
-import { handleAlerts } from './alerts.ts';
-import { currentLoad } from './high-load.ts';
-import { adminCounts } from './admin-analytics.ts';
-import { sendToStore } from './store-client.ts';
-import { handleInvitations, memberHistory } from './invitations.ts';
+import { handleAlerts } from './operations/alerts.ts';
+import { currentLoad } from './operations/high-load.ts';
+import { adminCounts } from './usage/admin-analytics.ts';
+import { sendToStore } from './learner-store/store-client.ts';
+import { handleInvitations, memberHistory } from './sign-in/invitations.ts';
 import { validRules } from '@fluent/shared/invitations';
-import { invitationRules } from './invitation-days.ts';
+import { invitationRules } from './sign-in/invitation-days.ts';
 /** Administrator API: people and sign-up, sign-in protection, submissions, publications and Publish to production, usage statistics, health on phones and support payments. Every handler requires the admin role. */
-import { googleEnabled } from './google.ts';
-import { healthReport } from './health.ts';
+import { googleEnabled } from './sign-in/google.ts';
+import { healthReport } from './usage/health.ts';
 import {
   SECURITY_EVENTS,
   type SecurityEvent,
@@ -16,17 +16,17 @@ import {
   type UserView
 } from '@fluent/shared/api';
 import type { Env, User } from './env.ts';
-import { accountByEmail, normalizeEmail, requireAdmin } from './auth.ts';
-import { recordEvent } from './audit.ts';
+import { accountByEmail, normalizeEmail, requireAdmin } from './sign-in/auth.ts';
+import { recordEvent } from './operations/audit.ts';
 import { DAY_MS, utcDay } from '@fluent/shared/time';
-import { signUpSettings } from './protection.ts';
+import { signUpSettings } from './sign-in/protection.ts';
 import { randomId } from './crypto.ts';
 import { HttpError, json, readJson, str } from './http.ts';
-import { promotionView, startPromotion } from './promotion.ts';
-import { listPublications, republish } from './publication.ts';
-import type { PageContext } from './learner-page.ts';
+import { promotionView, startPromotion } from './release/promotion.ts';
+import { listPublications, republish } from './release/publication.ts';
+import type { PageContext } from './release/learner-page.ts';
 import { supportReport } from './support.ts';
-import { usageExport, usageLearners, usageReport } from './usage.ts';
+import { usageExport, usageLearners, usageReport } from './usage/usage.ts';
 
 const audit = (env: Env, actor: User, action: string, detail: unknown) => recordEvent(env, actor.email, action, detail);
 

@@ -13,11 +13,11 @@
   import ProgressRing from '../components/ProgressRing.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { app } from '../lib/app.svelte.ts';
-  import { card } from '../lib/content.ts';
-  import { formatNumber, languageName, t } from '../lib/i18n.svelte.ts';
-  import { currentRelease } from '../lib/content.ts';
-  import { listenAccess, readListenSource } from '../lib/listen-entry.ts';
-  import { ListenProblem, type ProblemKind } from '../lib/listen-media.ts';
+  import { card } from '../lib/study/content.ts';
+  import { formatNumber, languageName, t } from '../lib/i18n/i18n.svelte.ts';
+  import { currentRelease } from '../lib/study/content.ts';
+  import { listenAccess, readListenSource } from '../lib/listen/listen-entry.ts';
+  import { ListenProblem, type ProblemKind } from '../lib/listen/listen-media.ts';
   import {
     currentPass,
     missesLeftOut,
@@ -27,17 +27,17 @@
     poolOf,
     type PassOrder,
     type PassPlace
-  } from '../lib/listen-pass.ts';
-  import { listen } from '../lib/listen-player.svelte.ts';
-  import { UNLOCK_CARDS } from '../lib/listen-selection.ts';
-  import type { Opening } from '../lib/listen-script.ts';
+  } from '../lib/listen/listen-pass.ts';
+  import { listen } from '../lib/listen/listen-player.svelte.ts';
+  import { UNLOCK_CARDS } from '../lib/listen/listen-selection.ts';
+  import type { Opening } from '../lib/listen/listen-script.ts';
   import { overflows } from '../lib/overflow.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
-  import { study } from '../lib/study.svelte.ts';
+  import { study } from '../lib/study/study.svelte.ts';
   import { fitText } from '@fluent/shared/fit-text';
   import { joinMeta } from '@fluent/shared/typeset';
-  import { usage } from '../lib/usage.ts';
+  import { usage } from '../lib/usage/usage.ts';
   import type { ListenLocale } from '@fluent/shared/release';
   import { onDestroy, untrack } from 'svelte';
 

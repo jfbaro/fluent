@@ -139,7 +139,7 @@ describe('staging is as close to production as it can be (decision 0077)', () =>
       ['worker/migrations', /\.sql$/],
       ['tools/release', /^(?!parity\.)(?!.*\.test\.).*\.mjs$/]
     ].flatMap(([folder, pattern]) =>
-      readdirSync(join(root, folder))
+      readdirSync(join(root, folder), { recursive: true })
         .filter((name) => pattern.test(name))
         .map((name) => readFileSync(join(root, folder, name), 'utf8'))
     );

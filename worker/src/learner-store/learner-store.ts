@@ -1,0 +1,119 @@
+/**
+ * The per-account SQLite Durable Object (decisions 0234 and 0235): the account's saved progress batches, its
+ * checkpoint, its upload limit and its sessions. Only this Worker reaches it, and only for its own account.
+ */
+import { expireSessions, identify, issueSession, liveSession, revoke } from './store-sessions.ts';
+import type { Env } from '../env.ts';
+import { fail, HttpError, json } from '../http.ts';
+import { exchange, progressRequest } from '../progress/progress.ts';
+import { moveProgress } from '../progress/progress-move.ts';
+
+/** One private SQLite database for each account. Only the Worker holds the binding. */
+export class LearnerStore implements DurableObject {
+  constructor(
+    private ctx: DurableObjectState,
+    private env: Env
+  ) {
+    const sql = ctx.storage.sql;
+    sql.exec('CREATE TABLE IF NOT EXISTS versions(version INTEGER PRIMARY KEY)');
+    if (!sql.exec('SELECT 1 FROM versions WHERE version=1').toArray().length)
+      ctx.storage.transactionSync(() => {
+        sql.exec(
+          'CREATE TABLE progress_batches(seq INTEGER PRIMARY KEY,id TEXT UNIQUE,v INTEGER,received_at INTEGER,changes_count INTEGER,changes TEXT)'
+        );
+        sql.exec('CREATE TABLE checkpoint(singleton INTEGER PRIMARY KEY,seq INTEGER,id TEXT,next_at INTEGER)');
+        sql.exec('CREATE TABLE checkpoint_parts(name TEXT PRIMARY KEY, changes TEXT)');
+        sql.exec('CREATE TABLE upload_limit(singleton INTEGER PRIMARY KEY,window_start INTEGER,count INTEGER)');
+        sql.exec('CREATE TABLE imported(done INTEGER PRIMARY KEY)');
+        sql.exec('INSERT INTO versions VALUES(1)');
+      });
+    if (!sql.exec('SELECT 1 FROM versions WHERE version=2').toArray().length)
+      ctx.storage.transactionSync(() => {
+        sql.exec(
+          'CREATE TABLE sessions(token_mac TEXT PRIMARY KEY,via TEXT,last_seen_at INTEGER,expires_at INTEGER,revoked_at INTEGER,email TEXT,role TEXT)'
+        );
+        sql.exec('CREATE TABLE legacy_closed(singleton INTEGER PRIMARY KEY)');
+        sql.exec('INSERT INTO versions VALUES(2)');
+      });
+  }
+
+  async alarm() {
+    await expireSessions(this.ctx.storage, Date.now());
+  }
+
+  // A failure inside blockConcurrencyWhile would otherwise restart the instance.
+  private async serial<T>(fn: () => Promise<T>): Promise<T> {
+    const result = await this.ctx.blockConcurrencyWhile(async () => {
+      try {
+        return { value: await fn() };
+      } catch (error) {
+        return { error };
+      }
+    });
+    if ('error' in result) throw result.error;
+    return result.value;
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    try {
+      const id = request.headers.get('account')!;
+      const now = Number(request.headers.get('time'));
+      const path = new URL(request.url).pathname;
+      const storage = this.ctx.storage,
+        sql = storage.sql;
+      if (path === '/remove') {
+        await this.ctx.blockConcurrencyWhile(() => storage.deleteAll());
+        return json({ removed: true });
+      }
+      if (path === '/reset') {
+        storage.transactionSync(() => {
+          sql.exec('DELETE FROM progress_batches');
+          sql.exec('DELETE FROM checkpoint');
+          sql.exec('DELETE FROM checkpoint_parts');
+          sql.exec('DELETE FROM upload_limit');
+          sql.exec('INSERT OR IGNORE INTO imported VALUES(1)');
+        });
+        return json({ reset: true });
+      }
+      if (path === '/saved') {
+        const saved =
+          sql.exec('SELECT 1 FROM progress_batches UNION ALL SELECT 1 FROM checkpoint LIMIT 1').toArray().length > 0;
+        if (saved || sql.exec('SELECT 1 FROM imported').toArray().length) return json({ saved });
+        const legacy = await this.env.DB.prepare('SELECT 1 FROM progress_batches WHERE user_id=? LIMIT 1')
+          .bind(id)
+          .first();
+        return json({ saved: !!legacy });
+      }
+      const mac = request.headers.get('mac') ?? '';
+      if (path === '/open') {
+        await this.serial(() => issueSession(storage, this.env, id, mac, request.headers.get('via')!, now));
+        return json({ opened: true });
+      }
+      if (path === '/block' || path === '/logout' || path === '/logout-all') {
+        await this.serial(async () => {
+          if (path !== '/block') await identify(storage, this.env, id, mac, now, request.headers);
+          await revoke(storage, this.env, id, mac, path, now);
+        });
+        return json({ ended: true });
+      }
+      const session =
+        path === '/copy' ? null : await this.serial(() => identify(storage, this.env, id, mac, now, request.headers));
+      if (path === '/check' && session) return json(session.user, 200, session.renew ? { renew: '1' } : {});
+      if (path !== '/sync' && path !== '/copy') return fail(404, 'NOT_FOUND');
+      const body = path === '/sync' ? await progressRequest(request, id) : null;
+      if (!sql.exec('SELECT 1 FROM imported').toArray().length)
+        await this.serial(() => moveProgress(storage, this.env, id, now));
+      if (!body) return json({ copied: true });
+      return storage.transactionSync(() => {
+        if (!liveSession(sql, mac, now)) return fail(401, 'SIGNED_OUT');
+        const answer = exchange(sql, body, now, request.headers.get('busy') === '1');
+        if (session?.renew) answer.headers.set('renew', '1');
+        return answer;
+      });
+    } catch (err) {
+      if (err instanceof HttpError) return fail(err.status, err.code, err.message, err.retryAfter);
+      // Do not send private SQLite errors to the Worker log.
+      return fail(503, 'STORE_UNAVAILABLE', 'Try again shortly.', 30);
+    }
+  }
+}

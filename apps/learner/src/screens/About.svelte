@@ -4,11 +4,11 @@
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
   import { app } from '../lib/app.svelte.ts';
-  import { releaseName } from '../lib/content.ts';
-  import { t } from '../lib/i18n.svelte.ts';
+  import { releaseName } from '../lib/study/content.ts';
+  import { t } from '../lib/i18n/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { sw } from '../lib/sw-client.svelte.ts';
-  import { updateCheckAnswer } from '../lib/update-check.ts';
+  import { sw } from '../lib/release/sw-client.svelte.ts';
+  import { updateCheckAnswer } from '../lib/release/update-check.ts';
   import { META_SEPARATOR } from '@fluent/shared/typeset';
 
   let persisted = $state<boolean | null>(null);

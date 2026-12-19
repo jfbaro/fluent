@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, it, expect, vi } from 'vitest';
 import { d1, migratedDatabase } from './support/d1-sqlite.mjs';
 import { newVapidKeys } from '../release/vapid.mjs';
-import { handleAlerts, alertReport, signal } from '../../worker/src/alerts.ts';
-import { checkAlerts } from '../../worker/src/alert-checks.ts';
+import { handleAlerts, alertReport, signal } from '../../worker/src/operations/alerts.ts';
+import { checkAlerts } from '../../worker/src/operations/alert-checks.ts';
 import { probe } from './uptime.mjs';
 import { publisher } from '../release/publisher.mjs';
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { frameProbe } from '../lib/frames.ts';
+  import { frameProbe } from '../lib/usage/frames.ts';
   import Icon from '../components/Icon.svelte';
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import TopBar from '../components/TopBar.svelte';
@@ -11,12 +11,12 @@
     mergeOrdered,
     search,
     type Card
-  } from '../lib/content.ts';
-  import { personalStatus, t, uiLanguage } from '../lib/i18n.svelte.ts';
+  } from '../lib/study/content.ts';
+  import { personalStatus, t, uiLanguage } from '../lib/i18n/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { study } from '../lib/study.svelte.ts';
-  import { recallLibrary, rememberLibrary, rowHeights, type LibraryFilter } from '../lib/library-memo.ts';
-  import { rowAt } from '../lib/row-heights.ts';
+  import { study } from '../lib/study/study.svelte.ts';
+  import { recallLibrary, rememberLibrary, rowHeights, type LibraryFilter } from '../lib/library/library-memo.ts';
+  import { rowAt } from '../lib/library/row-heights.ts';
   import { fitText } from '@fluent/shared/fit-text';
   import { untrack } from 'svelte';
 

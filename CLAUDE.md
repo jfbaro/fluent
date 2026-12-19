@@ -8,7 +8,7 @@
   performance rules. For performance or platform-specific work, follow the protocol and dated register linked there.
 - Start every task by reading the decision records that touch it (`docs/decisions/`) and, for UI work, the
   matching mockup in `docs/design/mockups/day/` and render in `docs/design/rendered/night/`.
-- Plan first for anything that touches `apps/learner/src/sw/`, `worker/src/publication.ts`, the release tools or
+- Plan first for anything that touches `apps/learner/src/sw/`, `worker/src/release/publication.ts`, the release tools or
   the D1 schema. These carry the offline and immutability guarantees.
 - After UI changes, run the browser tests of the screens you changed
   (`npm run test:browser -- tests/browser/<area>.spec.ts`), `npm run test:smoke` and `npm run render:screens`, and

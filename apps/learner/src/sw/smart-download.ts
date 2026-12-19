@@ -1,5 +1,9 @@
+/**
+ * Smart download (decision 0226): how much room the phone can give recordings, and the background queue of the
+ * forecast's cards, one card per turn.
+ */
 import type { AudioIndexShard } from '@fluent/shared/catalog';
-import { SMART_CARDS, type WantItem } from '../lib/sw-protocol.ts';
+import { SMART_CARDS, type WantItem } from '../lib/release/sw-protocol.ts';
 
 const RESERVE_BYTES = 20_000_000;
 const TARGET_BYTES = 500_000_000;

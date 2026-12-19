@@ -1,3 +1,4 @@
+// Decision 0309 requires a real controller even when the static checker finds a worker file.
 import { expect, it } from 'vitest';
 import { pwaPasses } from './pwa-check.mjs';
 

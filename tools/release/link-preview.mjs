@@ -1,9 +1,9 @@
 /** Shared link previews (0047, 0211). The Worker supplies the public origin and selects one language. */
 import { sharePath } from '../../packages/shared/src/link-preview.ts';
-import { preview as en } from '../../apps/learner/src/lib/strings.ts';
-import { preview as pt } from '../../apps/learner/src/lib/strings-pt-br.ts';
-import { preview as es } from '../../apps/learner/src/lib/strings-es.ts';
-import { preview as fr } from '../../apps/learner/src/lib/strings-fr.ts';
+import { preview as en } from '../../apps/learner/src/lib/i18n/strings.ts';
+import { preview as pt } from '../../apps/learner/src/lib/i18n/strings-pt-br.ts';
+import { preview as es } from '../../apps/learner/src/lib/i18n/strings-es.ts';
+import { preview as fr } from '../../apps/learner/src/lib/i18n/strings-fr.ts';
 
 export const ORIGIN_PLACEHOLDER = '__FLUENT_ORIGIN__';
 

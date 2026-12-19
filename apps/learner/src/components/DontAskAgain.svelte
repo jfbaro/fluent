@@ -4,7 +4,7 @@
    * question asks again until it is on (Hide card, decision 0070; Send to the editor, decision 0184).
    */
   import ToggleRow from './ToggleRow.svelte';
-  import { t } from '../lib/i18n.svelte.ts';
+  import { t } from '../lib/i18n/i18n.svelte.ts';
 
   let { checked = $bindable(false) }: { checked?: boolean } = $props();
 </script>

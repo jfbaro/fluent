@@ -691,7 +691,7 @@ export async function idbAll<T = any>(page: Page, dbName: string, store: string)
   );
 }
 
-/** A day of usage statistics as the phone stores it (apps/learner/src/lib/usage-store.ts) */
+/** A day of usage statistics as the phone stores it (apps/learner/src/lib/usage/usage-store.ts) */
 export interface StoredUsageDay {
   day: string;
   revision: number;

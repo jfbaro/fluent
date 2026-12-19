@@ -4,12 +4,12 @@ import { migratedDatabase, d1 } from './support/d1-sqlite.mjs';
 import { learnerStores } from './support/learner-store.mjs';
 import { DAY_MS as DAY, monthsBefore, utcDay } from '../../packages/shared/src/time.ts';
 import { emptyDay, addTiming } from '../../packages/shared/src/usage.ts';
-import { cleanup, cleanupStatus } from '../../worker/src/cleanup.ts';
-import { usageReport, receiveUsage, usageExport } from '../../worker/src/usage.ts';
-import { healthReport } from '../../worker/src/health.ts';
-import { openSession } from '../../worker/src/sessions.ts';
+import { cleanup, cleanupStatus } from '../../worker/src/operations/cleanup.ts';
+import { usageReport, receiveUsage, usageExport } from '../../worker/src/usage/usage.ts';
+import { healthReport } from '../../worker/src/usage/health.ts';
+import { openSession } from '../../worker/src/sign-in/sessions.ts';
 import worker from '../../worker/src/index.ts';
-import * as reminders from '../../worker/src/reminders.ts';
+import * as reminders from '../../worker/src/reminders/reminders.ts';
 
 const NOW = Date.parse('2026-05-31T06:00:00Z');
 const ago = (n) => utcDay(NOW - n * DAY);

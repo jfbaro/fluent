@@ -43,7 +43,7 @@ progress or text. Backlog items 6 and 8.
   are skipped, never sent in a burst. Monthly on the 31st falls on the last day of shorter months.
 - **Sending.** A cron trigger every 10 minutes sends what is due, at most 40 per run because the free plan allows
   50 outgoing requests per invocation (about 5,700 a day). Payloads are encrypted (RFC 8291, aes128gcm) and
-  signed with VAPID (RFC 8292) using WebCrypto only; `worker/src/web-push.ts` reproduces the RFC's example byte
+  signed with VAPID (RFC 8292) using WebCrypto only; `worker/src/reminders/web-push.ts` reproduces the RFC's example byte
   for byte. The push carries no text: the service worker shows the words the page last gave it in the learner's
   interface language.
 - **Addresses.** Only Apple, Google, Mozilla and Microsoft push services are accepted, so the Worker never posts

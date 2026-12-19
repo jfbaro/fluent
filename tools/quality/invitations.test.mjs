@@ -1,10 +1,10 @@
 import { beforeEach, afterEach, expect, it } from 'vitest';
 import { migratedDatabase, d1 } from './support/d1-sqlite.mjs';
 import { validRules, invitationDigits } from '../../packages/shared/src/invitations.ts';
-import { accountFor, requestCode } from '../../worker/src/auth.ts';
-import { inspectInvitation } from '../../worker/src/invitation-access.ts';
-import { balance, handleInvitations } from '../../worker/src/invitations.ts';
-import { visit, nextVisit } from '../../worker/src/invitation-days.ts';
+import { accountFor, requestCode } from '../../worker/src/sign-in/auth.ts';
+import { inspectInvitation } from '../../worker/src/sign-in/invitation-access.ts';
+import { balance, handleInvitations } from '../../worker/src/sign-in/invitations.ts';
+import { visit, nextVisit } from '../../worker/src/sign-in/invitation-days.ts';
 import { DAY_MS } from '@fluent/shared/time';
 let db, env;
 const now = Date.now(),

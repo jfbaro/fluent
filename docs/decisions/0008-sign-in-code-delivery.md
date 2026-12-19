@@ -13,7 +13,7 @@ Worker variable `OTP_DELIVERY`:
 recipients requires the Workers Paid plan. A `workers.dev` address on Workers Free has neither.
 Admin relay keeps an invitation-only flow working for a small audience until a domain is added.
 The email is written in the sign-in screen's language (the browser's, or the one chosen in Settings), falling back to
-the browser's Accept-Language and then English, with a plain-text and a simple HTML version (`worker/src/emails.ts`).
+the browser's Accept-Language and then English, with a plain-text and a simple HTML version (`worker/src/mail/emails.ts`).
 Codes expire in 10 minutes and allow five attempts, each counted before it is checked so parallel guesses
 cannot exceed the limit. A code signs in once. Only HMACs are stored, except the short-lived relay copy.
 

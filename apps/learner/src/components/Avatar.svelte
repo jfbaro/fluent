@@ -1,7 +1,7 @@
 <script lang="ts">
   import { app } from '../lib/app.svelte.ts';
   import { AVATAR_PHOTO_KEY, shrinkPhoto } from '../lib/avatar-photo.ts';
-  import { t } from '../lib/i18n.svelte.ts';
+  import { t } from '../lib/i18n/i18n.svelte.ts';
   import Sheet from './Sheet.svelte';
   import { toast } from './Toast.svelte';
 

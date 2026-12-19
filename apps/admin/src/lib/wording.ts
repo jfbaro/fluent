@@ -1,3 +1,6 @@
+/**
+ * The admin's sentences for checks and failures, in the admin's language.
+ */
 const messages = {
   en: {
     missing: `Enter a daily cap.`,

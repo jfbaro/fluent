@@ -4,8 +4,8 @@
    * to the largest bar, its number above it, with the same numbers in a table for screen readers. Seven bars each
    * show their number; on a chart of 24 or 30 narrow bars only the largest does, so the numbers never crowd.
    */
-  import { formatDate, formatHour } from '../lib/i18n.svelte.ts';
-  import type { Bar } from '../lib/progress.ts';
+  import { formatDate, formatHour } from '../lib/i18n/i18n.svelte.ts';
+  import type { Bar } from '../lib/progress/progress.ts';
 
   let {
     bars,
@@ -26,7 +26,7 @@
   /** In the interface language, not the browser's (decision 0191) */
   const name = (ms: number) => (hourly ? formatHour(ms) : formatDate(ms));
 
-  import { chartPeak } from '../lib/progress.ts';
+  import { chartPeak } from '../lib/progress/progress.ts';
   const peak = $derived(chartPeak(bars.map((b) => b.value)));
   const dense = $derived(bars.length > 7);
   /** The bar a dense chart numbers: the largest, the latest of equals */

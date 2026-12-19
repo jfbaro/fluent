@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { usage } from '../lib/usage.ts';
+  import { usage } from '../lib/usage/usage.ts';
   import ButtonLabel from '../components/ButtonLabel.svelte';
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import Icon from '../components/Icon.svelte';
@@ -8,15 +8,15 @@
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
   import { app } from '../lib/app.svelte.ts';
-  import { applyBackup, readBackup, saveBackup, type RestorePreview } from '../lib/backup.ts';
-  import { LAST_BACKUP_KEY } from '../lib/backup-offer.ts';
-  import { formatDate, formatMoment, t } from '../lib/i18n.svelte.ts';
-  import type { SyncProblem } from '../lib/progress-sync.ts';
+  import { applyBackup, readBackup, saveBackup, type RestorePreview } from '../lib/progress/backup.ts';
+  import { LAST_BACKUP_KEY } from '../lib/progress/backup-offer.ts';
+  import { formatDate, formatMoment, t } from '../lib/i18n/i18n.svelte.ts';
+  import type { SyncProblem } from '../lib/progress/progress-sync.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
-  import type { StringKey } from '../lib/strings.ts';
-  import { study } from '../lib/study.svelte.ts';
-  import { autoSyncChanged, syncNow, syncStatus } from '../lib/sync-status.svelte.ts';
+  import type { StringKey } from '../lib/i18n/strings.ts';
+  import { study } from '../lib/study/study.svelte.ts';
+  import { autoSyncChanged, syncNow, syncStatus } from '../lib/progress/sync-status.svelte.ts';
 
   /** What keeps the progress from reaching the account now, in the learner's words (decision 0114) */
   const PROBLEM: Record<NonNullable<SyncProblem>, StringKey> = {

@@ -1,7 +1,7 @@
 # Cache, offline study and release management
 
 Checked on 19 December 2026 against the [service worker](../../apps/learner/src/sw/service-worker.ts),
-[learner page](../../worker/src/learner-page.ts), [publication handler](../../worker/src/publication.ts) and [release builder](../../tools/release/assemble-release.mjs).
+[learner page](../../worker/src/release/learner-page.ts), [publication handler](../../worker/src/release/publication.ts) and [release builder](../../tools/release/assemble-release.mjs).
 This is the implemented contract. The [original design](https://github.com/jfbaro/fluent/blob/d2934b290b1637b856188b3dbe46cb8a7bc53a64/docs/architecture/cache-offline-release-spec.md)
 records earlier alternatives. The [decisions](../decisions/README.md) take precedence.
 
@@ -241,7 +241,7 @@ checks data saving and requires a usable storage estimate.
 
 ### 9.3 Study lookahead
 
-The [near queue](../../apps/learner/src/lib/study.svelte.ts) starts with the
+The [near queue](../../apps/learner/src/lib/study/study.svelte.ts) starts with the
 current card and up to ten likely next cards. With at most three including
 the current card, preview the next round while online. These requests replace
 the original two-card limit ([0148](../decisions/0148-extra-rounds.md)).
@@ -317,7 +317,7 @@ This sweep never deletes the learner's databases or server objects.
   also tries to flush on hide. High load can request 15 minutes between
   automatic saves after a complete round. Save now and unfinished transfers
   continue ([0241](../decisions/0241-high-load.md)).
-- [Account recovery](system-diagrams.md#as-is-progress-and-recovery) uses
+- [Account recovery](system-diagrams.md#progress-and-recovery) uses
   format 1 batches, format 2 checkpoint pages and the learner's SQLite store.
   The phone proposes retained positions for confirmed batches older than
   35 days. The store verifies them and removes only covered rows in the same
@@ -327,7 +327,7 @@ This sweep never deletes the learner's databases or server objects.
   use the latest change under [0115](../decisions/0115-one-rule-for-progress-conflicts.md).
   Only new cards per day, topics, retention and maximum interval travel as
   [account settings](../../packages/shared/src/synced-settings.ts).
-- A [file restore](../../apps/learner/src/lib/backup.ts) checks account,
+- A [file restore](../../apps/learner/src/lib/progress/backup.ts) checks account,
   format and checksum before merging in one transaction. Preserve this phone's
   automatic saving, usage sharing and sharing confirmation choices. Keep the
   file private. It contains readable personal data.
@@ -345,7 +345,7 @@ cannot certify real phone timing, storage retention or suspension.
 
 ## 13. Interfaces and compatibility
 
-[Page messages](../../apps/learner/src/lib/sw-protocol.ts) use protocol 1.
+[Page messages](../../apps/learner/src/lib/release/sw-protocol.ts) use protocol 1.
 The worker recognises `status`, `setup`, `check-update`, `discover`, `booted`,
 `want`, `smart`, `bulk` and `reminder-copy`. A `want` carries at most 12
 processed entries with priorities 0 to 2. Only known URL and digest pairs

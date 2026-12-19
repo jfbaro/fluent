@@ -4,12 +4,24 @@ import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
 import type { SettingChange } from '@fluent/shared/progress-sync';
 import { SYNCED_SETTINGS, type SyncedSetting } from '@fluent/shared/synced-settings';
 import type { LocaleCode } from '@fluent/shared/release';
-import type { UserDb } from './db.ts';
-import { transactionDone } from './idb.ts';
-import { queue, queued, settingChange, winningSettings, type SettingTimes } from './progress-log.ts';
-import { DEFAULT_LAYOUT, readSavedLayout, type SwipeLayout } from './gestures.ts';
-import { assistedLanguageFor, ownLanguageFor, pickedBefore0093, translateLanguageFor } from './interface-language.ts';
-import { SPEED_CHOICES, THINK_CHOICES, type Guidance, type ListenSpeed, type ThinkSeconds } from './listen-choices.ts';
+import type { UserDb } from './storage/db.ts';
+import { transactionDone } from './storage/idb.ts';
+import { queue, queued, settingChange, winningSettings, type SettingTimes } from './progress/progress-log.ts';
+import { DEFAULT_LAYOUT, readSavedLayout, type SwipeLayout } from './study/gestures.ts';
+import {
+  assistedLanguageFor,
+  ownLanguageFor,
+  pickedBefore0093,
+  translateLanguageFor
+} from './i18n/interface-language.ts';
+import {
+  SPEED_CHOICES,
+  THINK_CHOICES,
+  type Guidance,
+  type ListenSpeed,
+  type ThinkSeconds
+} from './listen/listen-choices.ts';
+import { prefersDark } from './platform/platform.ts';
 
 export type Appearance = 'auto' | 'day' | 'night';
 export type InterfaceLanguage = 'auto' | 'en' | 'pt-BR' | 'es' | 'fr';
@@ -143,7 +155,7 @@ const PAGE_NIGHT = '#0b0b10';
 
 /** Night is showing: the learner chose it, or chose Automatic while the phone is in dark mode */
 export function nightShown(value: Appearance): boolean {
-  return value === 'night' || (value === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  return value === 'night' || (value === 'auto' && prefersDark());
 }
 
 function applyAppearance(value: Appearance): void {

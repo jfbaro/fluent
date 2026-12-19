@@ -3,8 +3,8 @@
    * The learner profile's suggestion of a different number of new cards per day, on Progress (decisions 0023 and
    * 0065). It changes nothing until the learner taps it.
    */
-  import { t } from '../lib/i18n.svelte.ts';
-  import type { LearnerProfile, NewPerDaySuggestion } from '../lib/profile.ts';
+  import { t } from '../lib/i18n/i18n.svelte.ts';
+  import type { LearnerProfile, NewPerDaySuggestion } from '../lib/progress/profile.ts';
 
   let {
     suggestion,

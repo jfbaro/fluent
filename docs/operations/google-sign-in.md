@@ -1,6 +1,6 @@
 # Set up Sign in with Google
 
-The [Worker](../../worker/src/google.ts) uses a web OAuth client and requests
+The [Worker](../../worker/src/sign-in/google.ts) uses a web OAuth client and requests
 `openid email`. The app that started sign-in collects the session, even when a
 different browser opened Google. A verified email opens the matching Fluent
 account. Existing members keep their history. Keep the same client and all

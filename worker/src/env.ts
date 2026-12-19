@@ -1,3 +1,6 @@
+/**
+ * The Worker's bindings, secrets and settings, and the signed-in user every handler receives.
+ */
 export interface Env {
   DB: D1Database;
   /** Anonymous Admin counts. Only the Worker holds the read-only SQL API token (0237). */

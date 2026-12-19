@@ -7,7 +7,7 @@ import { MINUTE_MS } from './time.ts';
 import { toHex } from './bytes.ts';
 export type GoogleApp = 'learner' | 'admin';
 
-/** An attempt lives 10 minutes on the Worker (worker/src/google.ts) */
+/** An attempt lives 10 minutes on the Worker (worker/src/sign-in/google.ts) */
 const ATTEMPT_MS = 10 * MINUTE_MS;
 
 const key = (app: GoogleApp) => `fluent.googleSignIn.${app}`;
