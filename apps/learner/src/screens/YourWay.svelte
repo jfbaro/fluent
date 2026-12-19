@@ -60,7 +60,7 @@
       <h1 class="screen-title">{t('yourWayTitle')}</h1>
       <p class="screen-lead">{own ? t('yourWayLead') : t('yourWayLeadOne')}</p>
       {#if own}
-        <h2 class="choice-title">{t('meaningLanguage')}</h2>
+        <h2 class="group-title choice-title">{t('meaningLanguage')}</h2>
         <Segmented
           label={t('meaningLanguage')}
           options={[
@@ -70,16 +70,16 @@
           value={meanings}
           onchange={(v) => (meanings = v)}
         />
-        <p class="choice-note">{meanings === 'en' ? englishNote : t('meaningsOwnNote')}</p>
+        <p class="caption choice-note">{meanings === 'en' ? englishNote : t('meaningsOwnNote')}</p>
       {/if}
-      <h2 class="choice-title">{t('newCardsPerDay')}</h2>
+      <h2 class="group-title choice-title">{t('newCardsPerDay')}</h2>
       <Segmented
         label={t('newCardsPerDay')}
         options={PER_DAY.map((n) => ({ value: n, label: String(n) }))}
         value={perDay}
         onchange={(v) => (perDay = v)}
       />
-      <p class="choice-note">
+      <p class="caption choice-note">
         {perDay === 5 ? t('newPerDayFewNote') : perDay === 10 ? t('newPerDayGoodNote') : t('newPerDayManyNote')}
       </p>
       <div class="actions">
@@ -97,16 +97,10 @@
     flex-direction: column;
   }
   .choice-title {
-    margin: 0 0 12px;
-    font-size: var(--fs-list-title);
-    font-weight: 700;
-    letter-spacing: var(--track-list);
+    margin-top: 0;
   }
   .choice-note {
-    margin: 12px 0 32px;
-    font-size: var(--fs-footnote);
-    line-height: 1.4;
-    color: var(--ink-2);
+    margin-bottom: var(--section-gap);
   }
   .actions {
     margin-top: auto;

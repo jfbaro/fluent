@@ -18,12 +18,10 @@
   /** An administrator relays codes (decision 0076): the person who invited you gives it, no email comes */
   const relayed = $derived(app.signInOptions?.signUp === 'invite');
   let busy = $state(false);
-  let focused = $state(false);
   let error = $state('');
   let paced = $state(false);
   let retry = $state(false);
   let input: HTMLInputElement | undefined = $state();
-  const digits = $derived(Array.from({ length: CODE_LENGTH }, (_, i) => code[i] ?? ''));
   let check: HumanCheck | undefined = $state();
   let now = $state(Date.now());
   let resending = $state(false);
@@ -51,7 +49,8 @@
 
   $effect(() => {
     if (!app.pendingEmail) router.go('/sign-in', { replace: true, direction: 'back' });
-    input?.focus();
+    // The screen is entering from the right. Only the form may scroll to reveal the code (0304).
+    input?.focus({ preventScroll: true });
   });
 
   /** The field holds only the code, and a whole code signs in at once */
@@ -159,14 +158,12 @@
           bind:value={code}
           oninput={onInput}
           onpaste={onPaste}
-          onfocus={() => (focused = true)}
-          onblur={() => (focused = false)}
           readonly={busy}
           aria-invalid={!!error && !retry}
           aria-describedby={error ? 'code-error' : undefined}
         />
-        {#each digits as d, i (i)}
-          <span class="box" class:filled={!!d} class:caret={focused && i === code.length && !busy}>{d}</span>
+        {#each { length: CODE_LENGTH } as _, i (i)}
+          <span class="box" class:filled={i < code.length}>{code[i] ?? ''}</span>
         {/each}
       </label>
       {#if error}<p class={paced ? 'hint' : 'error'} id="code-error" role={paced ? 'status' : 'alert'}>{error}</p>{/if}
@@ -226,10 +223,22 @@
     height: 100%;
     padding: 0;
     margin: 0;
-    opacity: 0;
-    font-size: 16px; /* 16px or more stops iOS from zooming into the field */
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    /* Never opacity 0: iOS Safari then shows no Paste callout on a long press (R285). The field is painted and
+       selectable; only its digits, caret and selection are clear, because the boxes show the code. */
+    color: transparent;
+    -webkit-text-fill-color: transparent;
     caret-color: transparent;
+    outline: none; /* the box with the caret shows the focus */
+    -webkit-user-select: text;
+    user-select: text;
+    font-size: 16px; /* 16px or more stops iOS from zooming into the field */
     z-index: 1;
+  }
+  .hidden-input::selection {
+    background: transparent;
   }
   .box {
     display: grid;
@@ -245,7 +254,9 @@
     font-variant-numeric: tabular-nums;
     border: 1.5px solid transparent;
   }
-  .box.caret {
+  /* Focus belongs to the native input. Mark only the first empty cell. */
+  .hidden-input:focus + .box:not(.filled),
+  .boxes:focus-within .filled + .box:not(.filled) {
     border-color: var(--accent);
   }
   .error {

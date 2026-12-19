@@ -4,8 +4,8 @@
  * 0114). A merge of another phone's progress (decision 0115) is a transaction too, so it lands wholly before or after
  * one of these, never in between, and nothing has to be checked or tried again.
  */
+import { transactionDone } from './idb.ts';
 import {
-  done,
   type CardState,
   type MemoryState,
   type OutboxRecord,
@@ -23,12 +23,17 @@ import {
   queueDeleted,
   queueShown,
   queueUndone,
-  snapshotChange
+  readDeleted,
+  snapshotChange,
+  wasDeleted
 } from './progress-log.ts';
 
-/** A card as saved: removed when it has neither a memory nor a hide to keep */
-function putCard(cards: IDBObjectStore, card: CardState): CardState | undefined {
-  if (card.memory || card.hidden) {
+/**
+ * A card as saved: removed when it has neither a memory nor a hide to keep, and when its personal expression was
+ * deleted, here or on another phone, even while the card was still on screen (R272). `deleted` is readDeleted's.
+ */
+function putCard(cards: IDBObjectStore, card: CardState, deleted: IDBRequest | null): CardState | undefined {
+  if ((card.memory || card.hidden) && !wasDeleted(deleted)) {
     cards.put(card);
     return card;
   }
@@ -55,7 +60,7 @@ async function afterRead(tx: IDBTransaction, read: IDBRequest, write: () => void
     }
   };
   try {
-    await done(tx);
+    await transactionDone(tx);
   } catch (error) {
     throw refusal.refused ? refusal.error : error;
   }
@@ -65,7 +70,8 @@ export interface SavedRating {
   id: number;
   /** The rating's time: later than every rating of the card already saved, even another phone's */
   at: number;
-  card: CardState;
+  /** None when the card's personal expression was deleted meanwhile: the rating is kept, the card is not */
+  card: CardState | undefined;
 }
 
 /**
@@ -82,20 +88,24 @@ export async function saveRating(
   const cards = tx.objectStore('cards');
   const reviews = tx.objectStore('reviews');
   const stored = cards.get(record.cardId);
+  const deleted = readDeleted(tx.objectStore('meta'), record.cardId);
   const ratings = reviews.index('cardId').getAll(record.cardId);
   const saved = {} as SavedRating;
   await afterRead(tx, ratings, () => {
     const last = latestRating(ratings.result as ReviewRecord[]);
     saved.at = Math.max(record.at, (last?.at ?? 0) + 1);
     const now = stored.result as CardState | undefined;
-    saved.card = {
-      id: record.cardId,
-      memory: record.after,
-      hidden: now?.hidden ?? false,
-      ...(now?.hidden && now.hiddenAt ? { hiddenAt: now.hiddenAt } : {}),
-      updatedAt: saved.at
-    };
-    cards.put(saved.card);
+    saved.card = putCard(
+      cards,
+      {
+        id: record.cardId,
+        memory: record.after,
+        hidden: now?.hidden ?? false,
+        ...(now?.hidden && now.hiddenAt ? { hiddenAt: now.hiddenAt } : {}),
+        updatedAt: saved.at
+      },
+      deleted
+    );
     const key = reviews.add({ ...record, at: saved.at });
     key.onsuccess = () => (saved.id = key.result as number);
     if (level) tx.objectStore('meta').put(level, LEVEL_KEY);
@@ -112,11 +122,12 @@ export async function saveVisibility(
 ): Promise<CardState | undefined> {
   const tx = db.tx(['cards', 'meta'], 'readwrite');
   const cards = tx.objectStore('cards');
+  const deleted = readDeleted(tx.objectStore('meta'), id);
   const stored = cards.get(id);
   let card: CardState | undefined;
   await afterRead(tx, stored, () => {
     const memory = (stored.result as CardState | undefined)?.memory ?? null;
-    card = putCard(cards, { id, memory, hidden, ...(hidden ? { hiddenAt: at } : {}), updatedAt: at });
+    card = putCard(cards, { id, memory, hidden, ...(hidden ? { hiddenAt: at } : {}), updatedAt: at }, deleted);
     queueShown(tx, id, hidden, at);
   });
   return card;
@@ -138,6 +149,7 @@ export async function saveUndoRating(
   const cards = tx.objectStore('cards');
   const reviews = tx.objectStore('reviews');
   const stored = cards.get(rating.cardId);
+  const deleted = readDeleted(tx.objectStore('meta'), rating.cardId);
   const ratings = reviews.index('cardId').getAll(rating.cardId);
   let card: CardState | undefined;
   await afterRead(tx, ratings, () => {
@@ -146,13 +158,17 @@ export async function saveUndoRating(
     const last = latestRating(all.filter((r) => r.at !== rating.at));
     const now = stored.result as CardState | undefined;
     const hidden = now?.hidden ?? false;
-    card = putCard(cards, {
-      id: rating.cardId,
-      memory: last ? (last.after ?? before) : null,
-      hidden,
-      ...(hidden && now?.hiddenAt ? { hiddenAt: now.hiddenAt } : {}),
-      updatedAt: Date.now()
-    });
+    card = putCard(
+      cards,
+      {
+        id: rating.cardId,
+        memory: last ? (last.after ?? before) : null,
+        hidden,
+        ...(hidden && now?.hiddenAt ? { hiddenAt: now.hiddenAt } : {}),
+        updatedAt: Date.now()
+      },
+      deleted
+    );
     if (level) tx.objectStore('meta').put(level, LEVEL_KEY);
     queueUndone(tx, rating.cardId, rating.at);
   });
@@ -164,7 +180,7 @@ export async function saveSnapshot(db: UserDb, snapshot: Required<Snapshot>): Pr
   const tx = db.tx(['snapshots', 'meta'], 'readwrite');
   tx.objectStore('snapshots').put(snapshot);
   queue(tx, snapshotChange(snapshot));
-  await done(tx);
+  await transactionDone(tx);
 }
 
 /** A personal expression saved, new or changed, and queued; `outbox` also sends it to the editor */
@@ -178,7 +194,7 @@ export async function savePersonal(
   tx.objectStore('personal').put(saved);
   if (outbox) tx.objectStore('outbox').put(outbox);
   queue(tx, personalChange(saved));
-  await done(tx);
+  await transactionDone(tx);
   return saved;
 }
 
@@ -189,5 +205,5 @@ export async function removePersonal(db: UserDb, id: string, at: number): Promis
   tx.objectStore('outbox').delete(id);
   tx.objectStore('cards').delete(id);
   queueDeleted(tx, id, at);
-  await done(tx);
+  await transactionDone(tx);
 }

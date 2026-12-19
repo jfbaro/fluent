@@ -1,13 +1,13 @@
 /**
  * The first open of Fluent on a phone (decision 0079): a welcome with a card to try, Add to Home Screen first in
- * Safari on an iPhone, Your way after the first sign-in on the phone, then the guided first card (gestures.spec.ts).
+ * Safari on an iPhone, Your way after the first sign-in on the phone, then the gesture demonstration on the first card (gestures.spec.ts).
  */
 import type { Page } from '@playwright/test';
 import {
   codeCount,
   localCount,
   nextCode,
-  putTipsAway,
+  cardAtRest,
   settingsSaved,
   showMeaning,
   signOutInApp,
@@ -59,7 +59,7 @@ async function signInWithCode(page: Page, email: string): Promise<void> {
   await page.locator('.hidden-input').fill(await nextCode(email, seen));
 }
 
-test.describe('someone new, anywhere but Safari on an iPhone', () => {
+test.describe('someone new on Android who put off installation', () => {
   test.use({ userAgent: ANDROID_UA });
 
   test('opens on the welcome: a card to try, then Get started leads to Sign in and Back returns', async ({ page }) => {
@@ -69,7 +69,10 @@ test.describe('someone new, anywhere but Safari on an iPhone', () => {
     await expect(page.getByRole('heading', { name: 'Advanced English, one expression at a time' })).toBeVisible();
     await expect(card(page)).toContainText('in the same breath');
     await expect(page.getByText('Free. No ads. Save your progress to continue on another phone.')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Add to Home Screen' }), 'no install offer here').toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'Add to Home Screen' }),
+      'an installation the learner put off stays out of the way'
+    ).toHaveCount(0);
 
     // The card turns over like a coin to its meaning and back, as a study card does (0127): a turn of the whole card
     const turned = page.evaluate(
@@ -179,7 +182,7 @@ test.describe('someone new on a phone that speaks only English (decision 0093)',
     await page.getByRole('button', { name: 'Start studying' }).click();
     await page.waitForURL((url) => url.pathname === '/');
     await settingsSaved(page, { explanations: 'en', newPerDay: 5, choicesMade: true, translateToChosen: false });
-    await putTipsAway(page);
+    await cardAtRest(page);
     await showMeaning(page);
     await expect(page.getByRole('button', { name: 'Translate' })).toHaveCount(0);
   });
@@ -198,7 +201,7 @@ test.describe('someone new in Safari on an iPhone', () => {
     ).toBeVisible();
     await page.getByRole('button', { name: 'Add to Home Screen' }).click();
     const sheet = page.locator('dialog[open]');
-    await expect(sheet.getByText('Add Fluent to your Home Screen')).toBeVisible();
+    await expect(sheet.getByText('Install Fluent')).toBeVisible();
     await sheet.getByRole('button', { name: 'Got it' }).click();
     await expect(sheet).toHaveCount(0);
     await page.getByRole('button', { name: 'Continue in Safari' }).click();
@@ -237,7 +240,7 @@ test.describe('someone new in Safari on an iPhone', () => {
     ).toBeVisible();
     // Add to Home Screen: the warning goes, and the steps take its place
     await warning.getByRole('button', { name: 'Add to Home Screen' }).click();
-    const steps = page.getByRole('dialog', { name: 'Add Fluent to your Home Screen' });
+    const steps = page.getByRole('dialog', { name: 'Install Fluent' });
     await expect(steps).toBeVisible();
     await expect(warning).toHaveCount(0);
     await steps.getByRole('button', { name: 'Got it' }).click();

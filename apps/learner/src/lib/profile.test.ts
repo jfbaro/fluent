@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addCount, emptyDay, type UsageDay } from '@fluent/shared/usage';
 import type { MemoryState, ReviewRecord } from './db.ts';
 import { buildProfile, offeredSuggestion } from './profile.ts';
-import { dayKey } from './scheduler.ts';
+import { dayKey } from './local-day.ts';
 
 const NOW = new Date('2026-12-12T21:00:00').getTime();
 const DAY = 86_400_000;

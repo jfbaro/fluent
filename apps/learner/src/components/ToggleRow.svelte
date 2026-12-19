@@ -4,6 +4,7 @@
    * Topics). A disabled switch keeps its value.
    */
   import Toggle from './Toggle.svelte';
+  const description = $props.id();
 
   let {
     label,
@@ -21,16 +22,14 @@
 </script>
 
 <li class="row">
-  <span class="grow">
-    {label}{#if note}<span class="caption note">{note}</span>{/if}
-  </span>
-  <Toggle {checked} {label} {disabled} {onchange} />
+  <span class="grow">{label}</span>
+  <Toggle {checked} {label} description={note ? description : undefined} {disabled} {onchange} />
+  {#if note}<span id={description} class="caption note">{note}</span>{/if}
 </li>
 
 <style>
   .note {
-    display: block;
-    margin-top: 4px;
+    flex: 0 0 100%;
   }
   /*
    * The switch never squeezes its label to a column narrower than the label's longest word (a word is not broken
@@ -44,6 +43,9 @@
   .row .grow {
     flex: 1 1 0;
     min-width: min-content;
+  }
+  .row:has(.note) .grow {
+    font-weight: 550;
   }
   .row > :global(.toggle) {
     margin-left: auto;

@@ -13,23 +13,25 @@
 
   const s = $derived(sw.status);
   const pct = $derived(s.totalBytes ? Math.min(100, Math.floor((s.verifiedBytes / s.totalBytes) * 100)) : 0);
-  const complete = $derived(s.totalBytes > 0 && s.verifiedBytes >= s.totalBytes);
-  const running = $derived(s.bulk === 'running');
+  const complete = $derived(pct === 100);
+  const refresh = () => void sw.request({ type: 'status' });
 
   $effect(() => {
-    void sw.request({ type: 'status' });
-    const id = setInterval(() => void sw.request({ type: 'status' }), 1500);
+    refresh();
+    const id = setInterval(refresh, 1500);
     return () => clearInterval(id);
   });
 
+  const active = $derived(!!s.bulkRetryAt || s.bulk === 'running' || s.bulk === 'waiting-wifi' || s.bulk === 'offline');
+
   async function toggle() {
-    if (running || s.bulkRetryAt || s.bulk === 'waiting-wifi' || s.bulk === 'offline') {
-      await settings.set('downloadAll', false);
-      await sw.request({ type: 'bulk', action: 'pause', allowCellular: settings.prefs.bulkOnMobileData });
-    } else {
-      await settings.set('downloadAll', true);
-      await sw.request({ type: 'bulk', action: 'start', allowCellular: settings.prefs.bulkOnMobileData });
-    }
+    const start = !active;
+    await settings.set('downloadAll', start);
+    await sw.request({
+      type: 'bulk',
+      action: start ? 'start' : 'pause',
+      allowCellular: settings.prefs.bulkOnMobileData
+    });
   }
 </script>
 
@@ -44,16 +46,13 @@
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div class="scroll" role="region" aria-label={t('offlineDownloads')} tabindex={complete ? 0 : undefined}>
       <div class="smart">
-        <span class="dl"><Icon name="download" size={30} /></span>
-        <div class="smart-head">
-          <h2 class="smart-title">{t('smartDownload')}</h2>
-          <span class="on">{t('on')}</span>
-        </div>
+        <h2 class="group-title smart-title">{t('smartDownload')}</h2>
+        <span class="on">{t('on')}</span>
       </div>
-      <p class="body">{t('smartBody')}</p>
+      <p class="body caption">{t('smartBody')}</p>
       <hr class="divider sep" />
       <h2 class="group-title section">{t('fullLibrary')}</h2>
-      <p class="body">{t('fullBody')}</p>
+      <p class="body caption">{t('fullBody')}</p>
       <p class="numeral pct" aria-live="polite" use:fitText={{ min: 0.45, text: String(pct) }}>{pct}%</p>
       <ProgressBar percent={pct} label={t('fullLibrary')} />
       <div class="sizes">
@@ -65,19 +64,24 @@
         {#if listenPublished()}<p class="caption">{t('separateListen')}</p>{/if}
       {:else}
         <button class="btn-primary" onclick={toggle}>
-          <Icon name={running ? 'pause' : 'download'} size={24} />
+          <Icon name={active ? 'pause' : 'download'} size={24} />
           <ButtonLabel
-            text={running || s.bulkRetryAt || s.bulk === 'waiting-wifi' || s.bulk === 'offline'
-              ? t('pauseDownload')
-              : s.verifiedBytes > 0 && settings.prefs.downloadAll === false && s.bulk === 'paused'
-                ? t('resumeDownload')
-                : t('downloadLibrary')}
+            text={active ? t('pauseDownload') : s.bulk === 'paused' ? t('resumeDownload') : t('downloadLibrary')}
           />
         </button>
-        {#if s.bulkRetryAt}<p class="caption hint">{t('libraryResumes', { time: formatMoment(s.bulkRetryAt) })}</p>
-        {:else if s.bulk === 'waiting-wifi'}<p class="caption hint">{t('waitingWifi')}</p>
-        {:else if s.bulk === 'offline'}<p class="caption hint">{t('offlinePaused')}</p>
-        {:else}<p class="caption hint">{t('keepOpen')}</p>{/if}
+        <p class="caption" role="status">
+          {s.bulkRetryAt
+            ? t('libraryResumes', { time: formatMoment(s.bulkRetryAt) })
+            : t(
+                s.bulk === 'waiting-wifi'
+                  ? 'waitingWifi'
+                  : s.bulk === 'offline'
+                    ? 'offlinePaused'
+                    : s.bulk === 'space'
+                      ? 'audioStorage'
+                      : 'keepOpen'
+              )}
+        </p>
         <ul class="rows mobile">
           <ToggleRow
             label={t('mobileData')}
@@ -100,49 +104,24 @@
   }
   .smart {
     display: flex;
-    align-items: flex-start;
-    gap: 16px;
-  }
-  /* The icon sits in the middle of the title's first line, however many lines a translation takes */
-  .dl {
-    flex: none;
-    display: grid;
-    place-items: center;
-    height: calc(var(--fs-list-title) * 1.2);
-    color: var(--accent);
-  }
-  /* "On" stays beside the title while both fit, and moves under it when they do not (Téléchargement intelligent) */
-  .smart-head {
-    flex: 1;
-    min-width: 0;
-    display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    column-gap: 12px;
+    gap: 4px 12px;
   }
-  .smart-title {
+  .smart .smart-title {
     margin: 0;
-    font-size: var(--fs-list-title);
-    font-weight: 700;
-    letter-spacing: var(--track-list);
-    line-height: 1.2;
   }
   .on {
-    font-size: var(--fs-row);
-    color: var(--ink-2);
-  }
-  .body {
-    margin: 12px 0 0;
-    font-size: var(--fs-row);
-    line-height: 1.42;
+    font-size: var(--fs-subhead);
+    font-weight: 600;
     color: var(--ink-2);
   }
   .sep {
-    margin: 30px 0 34px;
+    margin: var(--section-gap) 0;
   }
   .section {
-    margin: 0;
+    margin-top: 0;
   }
   .pct {
     margin: 30px 0 14px;
@@ -157,11 +136,6 @@
     margin: 14px 0 34px;
     font-size: var(--fs-callout);
     color: var(--ink-2);
-  }
-  .hint {
-    text-align: center;
-    margin: 18px 0 0;
-    font-size: var(--fs-subhead);
   }
   .state {
     display: flex;

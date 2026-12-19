@@ -8,13 +8,15 @@ import { en } from '../../apps/learner/src/lib/strings.ts';
 import fr from '../../apps/learner/src/lib/strings-fr.ts';
 import es from '../../apps/learner/src/lib/strings-es.ts';
 import pt from '../../apps/learner/src/lib/strings-pt-br.ts';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { seedDemoHistory } from '../support/demo-history.ts';
 import {
   LANGUAGES,
   addExpression,
   openTab,
-  putTipsAway,
+  planOnly,
+  cardAtRest,
+  screenSettled,
   settled,
   showMeaning,
   shownLines,
@@ -260,7 +262,7 @@ test(
 test('Translate in place fits a 320 pt phone and 130% text in Portuguese and Spanish: no word broken or cut off, nothing past the edge, and Translate stays where it was (decision 0118)', async ({
   learner: { page }
 }) => {
-  await putTipsAway(page);
+  await cardAtRest(page);
   for (const language of ['pt-BR', 'es'] as const) {
     await turnOnTranslationAssistance(page, language);
     for (const [width, zoom] of [
@@ -439,12 +441,14 @@ test(
     const seen: string[] = [];
     for (let shown = 0; shown < terms.length; shown++) {
       if (seen.length) await expect(hero).not.toHaveText(seen.at(-1)!);
+      await cardAtRest(page);
       const term = (await hero.textContent())!.trim();
       expect(terms).toContain(term.replaceAll('‑', '-'));
       // 320 pt is the smallest phone; 393 pt is the iPhone the hyphens were seen on
       for (const width of [320, 393]) {
         await page.setViewportSize({ width, height: 700 });
-        await wait(300);
+        // Fitting runs on the next frame after the resize notification.
+        await settled(page);
         const where = `"${term}" at ${width} pt`;
         expect(await splitWords(page, 'article.card .hero'), where).toEqual([]);
         expect((await lineBreaks(page, 'article.card')).hyphenated, where).toEqual([]);
@@ -598,12 +602,13 @@ test(
     // The audit's phone: 320 × 568 with the browser's zoom at 130%
     await openListenIn(page, 'layout-listen-zoom', { width: 320, height: 568 });
     await page.evaluate(() => (document.documentElement.style.zoom = '1.3'));
-    await wait(350);
+    await settled(page);
     expect(await overflowing(page), 'Listen').toEqual([]);
     await page.locator('.foot .btn-primary').click();
     await page.waitForURL(/\/listen\/player$/);
     await page.locator('.transport .main').waitFor();
-    await wait(350);
+    await screenSettled(page);
+    await settled(page);
     expect(await overflowing(page), 'player').toEqual([]);
     for (const control of ['.transport .side:first-child', '.transport .main', '.transport .side:last-child'])
       expect(await tappable(page, control), control).toBe(true);
@@ -848,7 +853,7 @@ test('the welcome and Your way fit a 320 pt screen in every language: nothing cu
         // The warning before going on in Safari (decision 0101): whole words, and both its ways in sight
         await welcome.locator('.welcome .quiet').click();
         const sheet = welcome.locator('dialog[open]');
-        await sheet.locator('.sheet-cancel').waitFor();
+        await sheet.locator('.not-now').waitFor();
         await wait(400);
         const { broken } = await lineBreaks(welcome, 'dialog[open]');
         expect(
@@ -1080,7 +1085,7 @@ test(
   { tag: '@regression' },
   async ({ learner: { page } }) => {
     await page.setViewportSize({ width: 320, height: 568 });
-    await putTipsAway(page);
+    await cardAtRest(page);
     await page.evaluate(() => (document.documentElement.style.zoom = '2'));
     const card = page.locator('article.card');
     await expect(card.locator('.hero')).toBeInViewport({ timeout: 2500 });
@@ -1139,18 +1144,36 @@ test(
   'a short card can switch scrolling areas and still reset after Undo (R197)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {
+    // Double text on the smallest phone. With an expression of several lines the front scrolls whole, buttons and all.
+    // Its back has no heading, so it scrolls above the buttons.
     await page.setViewportSize({ width: 320, height: 480 });
-    await showMeaning(page);
+    await seedDemoHistory(page, { starTerm: 'in the same breath' });
+    await page.reload();
     const card = page.locator('article.card');
+    await expect(card.locator('.hero')).toHaveText('in the same breath');
+    await page.evaluate(() => (document.documentElement.style.fontSize = '32px'));
+    const reading = card.locator('.reading');
+    const scrolledToEnd = (area: Locator) =>
+      area.evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+        return el.scrollTop > 0;
+      });
+    const atTop = () => card.evaluate((el) => el.scrollTop === 0 && el.querySelector('.reading')!.scrollTop === 0);
+
     await expect(card).toHaveClass(/together/);
-    await card.evaluate((el) => (el.scrollTop = el.scrollHeight));
-    expect(await card.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect(await scrolledToEnd(card)).toBe(true);
+    await page.keyboard.press('Space');
+    await expect(card).toHaveAttribute('data-face', 'answer');
+    await expect(card).not.toHaveClass(/together/);
+    await expect.poll(atTop).toBe(true);
+    expect(await scrolledToEnd(reading)).toBe(true);
     await page.keyboard.press('2');
     await expect(card).toHaveAttribute('data-face', 'question');
-    await expect.poll(() => card.evaluate((el) => el.scrollTop)).toBe(0);
+    await expect.poll(atTop).toBe(true);
     await page.keyboard.press('z');
     await expect(card.locator('.meaning')).toBeVisible();
-    await expect.poll(() => card.evaluate((el) => el.scrollTop)).toBe(0);
+    await expect(card).not.toHaveClass(/together/);
+    await expect.poll(atTop).toBe(true);
   }
 );
 
@@ -1209,7 +1232,7 @@ test(
     await page.setViewportSize({ width: 320, height: 568 });
     await seedDemoHistory(page, { starTerm: 'in the same breath' });
     await page.reload();
-    await putTipsAway(page);
+    await cardAtRest(page);
     const hero = page.locator('article.card .hero');
     await expect(hero).toHaveText('in the same breath');
     await expect(page.locator('.tabs .name')).toHaveCount(5);
@@ -1242,7 +1265,7 @@ test(
     const open = async () => {
       await page.locator('.colophon button.quiet').click();
       await page.locator('dialog[open] .sheet-title').waitFor();
-      await wait(450);
+      await settled(page);
     };
     const sheet = page.locator('dialog[open]');
     await open();
@@ -1380,5 +1403,236 @@ test(
         await page.close();
       }
     }
+  }
+);
+
+test(
+  'every sheet that asks a question is built the same: one title and text size, a switch for “Don’t ask me again”, answers across the whole width (R280)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    const seen: { where: string; title: string; body: string | null; answers: number[]; width: number }[] = [];
+    const look = async (where: string, switches: number) => {
+      const sheet = page.locator('dialog[open]');
+      await sheet.locator('.confirm').waitFor();
+      await wait(450);
+      const found = await sheet.evaluate((dialog) => {
+        const size = (el: Element | null) => (el ? getComputedStyle(el).fontSize : null);
+        const box = dialog.querySelector('.confirm')!.getBoundingClientRect();
+        return {
+          title: size(dialog.querySelector('.confirm .title'))!,
+          body: size(dialog.querySelector('.confirm .body')),
+          answers: [...dialog.querySelectorAll('.answers button')].map((b) =>
+            Math.round(b.getBoundingClientRect().width)
+          ),
+          width: Math.round(box.width),
+          checkboxes: dialog.querySelectorAll('input[type=checkbox]').length,
+          switches: dialog.querySelectorAll('[role=switch]').length
+        };
+      });
+      expect(found.checkboxes, `${where}: a switch, not a web checkbox`).toBe(0);
+      expect(found.switches, `${where}: the “Don’t ask me again” switch`).toBe(switches);
+      seen.push({ where, ...found });
+    };
+    const leave = async () => {
+      await page.keyboard.press('Escape');
+      await expect(page.locator('dialog[open]')).toHaveCount(0);
+    };
+
+    await page.getByRole('button', { name: 'Hide card' }).click();
+    await look('Hide card', 1);
+    await leave();
+
+    await page.goto('/library/new');
+    await page.fill('#term', 'hold the line');
+    await page
+      .locator('.nav')
+      .filter({ hasText: /^Cancel$/ })
+      .click();
+    await look('Discard', 0);
+    await leave();
+    await page.getByRole('button', { name: 'Save' }).click();
+    await look('Share with the editor', 1);
+    await leave();
+
+    await addExpression(page, 'ballpark figure', 'A rough estimate');
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.locator('dialog[open]').getByText('Delete expression').click();
+    await look('Delete', 0);
+    await leave();
+
+    await page.goto('/settings/account');
+    await page.locator('button.signout').click();
+    await look('Sign out', 0);
+
+    for (const one of seen) {
+      expect(one.title, `${one.where}: title size`).toBe(seen[0]!.title);
+      if (one.body) expect(one.body, `${one.where}: text size`).toBe(seen[0]!.body);
+      for (const width of one.answers) expect(width, `${one.where}: an answer across the sheet`).toBe(one.width);
+    }
+  }
+);
+
+test(
+  'a switch lines up with its label and the explanation has the full column (R281)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.goto('/settings/account');
+    const toggle = page.getByRole('switch').first();
+    await toggle.waitFor();
+    for (const [width, zoom] of [
+      [390, 1],
+      [320, 1],
+      [320, 2],
+      [440, 1]
+    ] as const) {
+      await page.setViewportSize({ width, height: 760 });
+      await page.evaluate((z) => (document.documentElement.style.fontSize = z * 16 + 'px'), zoom);
+      await settled(page);
+      const rows = await page.locator('.row:has([role=switch])').evaluateAll((els) =>
+        els.map((el) => {
+          const label = el.querySelector('.grow')!.getBoundingClientRect();
+          const note = el.querySelector('.caption')!;
+          const hint = note.getBoundingClientRect();
+          const button = el.querySelector('[role=switch]')!.getBoundingClientRect();
+          const row = el.getBoundingClientRect();
+          return {
+            gap: hint.top - Math.max(label.bottom, button.bottom),
+            offset: hint.left - row.left,
+            lost: row.right - hint.right,
+            center: Math.abs((label.top + label.bottom - button.top - button.bottom) / 2),
+            size: parseFloat(getComputedStyle(note).fontSize)
+          };
+        })
+      );
+      expect(rows).toHaveLength(2);
+      for (const row of rows) {
+        expect(Math.abs(row.lost)).toBeLessThan(1);
+        expect(Math.abs(row.offset)).toBeLessThan(1);
+        expect(row.gap).toBeGreaterThanOrEqual(4);
+        if (zoom === 1 && width >= 390) expect(row.center).toBeLessThan(1);
+        expect(row.size).toBeGreaterThanOrEqual(16 * zoom);
+      }
+    }
+    await expect(toggle).toHaveAccessibleDescription(en.saveAutomaticallyNote);
+    await page.goto('/library/new');
+    const privacy = page.getByRole('switch', { name: en.keepPrivate });
+    await expect(privacy).toHaveAccessibleDescription(en.sharedWithEditor);
+    await privacy.click();
+    await expect(privacy).toHaveAccessibleDescription(en.savedOnDevice);
+  }
+);
+
+test(
+  'section titles, guidance and controls use the same column and type across screens (R282)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    const sizes = new Set<string>();
+    for (const path of ['appearance', 'downloads', 'listen', 'swipe-guide', 'account', 'study']) {
+      await page.goto('/settings/' + path);
+      await page.locator('.scroll h2').first().waitFor();
+      await settled(page);
+      const styles = await page.locator('.scroll h2, .scroll > p.caption, .scroll > p.body').evaluateAll((nodes) =>
+        nodes.map((el) => {
+          const parent = el.closest('.scroll')!;
+          const start = parent.getBoundingClientRect().left + parseFloat(getComputedStyle(parent).paddingLeft);
+          const s = getComputedStyle(el);
+          return {
+            name: el.textContent,
+            offset: el.getBoundingClientRect().left - start,
+            heading: el.matches('h2'),
+            font: s.fontSize + ' ' + s.fontWeight + ' ' + s.letterSpacing,
+            leading: parseFloat(s.lineHeight) / parseFloat(s.fontSize)
+          };
+        })
+      );
+      for (const item of styles) {
+        expect.soft(Math.abs(item.offset), path + ' ' + item.name).toBeLessThan(1);
+        if (item.heading) sizes.add(item.font);
+        else expect.soft(item.leading, path + ' ' + item.name).toBeGreaterThanOrEqual(1.43);
+      }
+    }
+    expect([...sizes]).toHaveLength(1);
+  }
+);
+
+test(
+  'suggestions leave a clear gap below the focused expression field (R283)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/library/new');
+    const term = page.locator('#term');
+    await term.fill('circle back');
+    const heading = page.getByText(en.alreadyInFluent);
+    await expect(heading).toBeVisible();
+    for (const size of ['100%', '200%']) {
+      await page.evaluate((s) => (document.documentElement.style.fontSize = s), size);
+      await settled(page);
+      await expect(term).toBeFocused();
+      const bottom = await term.evaluate((el) => el.getBoundingClientRect().bottom);
+      const top = await heading.evaluate((el) => el.getBoundingClientRect().top);
+      expect(top - bottom).toBeGreaterThanOrEqual(8);
+    }
+  }
+);
+
+test(
+  'Translate stays in reach at the end of a long example (R301)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await cardAtRest(page);
+    await turnOnTranslationAssistance(page, 'pt-BR');
+    // Use the long example from the failed run in this phone's test plan.
+    await planOnly(page, 'en-884df7d20868399b');
+    await page.setViewportSize({ width: 390, height: 640 });
+    await page.goto('/');
+    await expect(page.locator('article.card .hero')).toHaveText('loom large');
+    await page.evaluate(async () => {
+      await document.fonts.load('20px "Inter Variable"');
+      document.documentElement.style.setProperty('--font', '"Inter Variable"');
+      document.documentElement.style.zoom = '1.3';
+    });
+    await settled(page);
+    await showMeaning(page);
+    const translate = page.locator('article.card button.translate');
+    // At this reading width, the one-pixel word check briefly loses a line in WebKit (0300).
+    await page.addStyleTag({ content: '.reading-inner > div {max-width:222.5px}' });
+    await translate.scrollIntoViewIfNeeded();
+    const before = await translate.boundingBox();
+
+    for (const caption of ['Hide translation', 'Translate']) {
+      await translate.click();
+      await settled(page);
+      await expect(translate).toHaveText(caption);
+      expect((await translate.boundingBox())?.y).toBe(before?.y);
+    }
+  }
+);
+
+test(
+  'Hide translation stays above the fade at double text size (R302)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await cardAtRest(page);
+    await turnOnTranslationAssistance(page, 'pt-BR');
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/');
+    await cardAtRest(page);
+    await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+    await settled(page);
+    await showMeaning(page);
+    const button = page.locator('article.card button.translate');
+    await button.scrollIntoViewIfNeeded();
+    const height = () => button.evaluate((b) => b.getBoundingClientRect().height);
+    const before = await height();
+    await button.tap();
+    await settled(page);
+    await expect(button).toHaveText('Hide translation');
+    expect(await height()).toBe(before);
+    expect(
+      await button.evaluate(
+        (b) => b.closest('.reading')!.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom
+      )
+    ).toBeGreaterThanOrEqual(22);
   }
 );

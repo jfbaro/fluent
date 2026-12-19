@@ -67,6 +67,36 @@ flowchart LR
   Uniform -->|Stacked| Fill[Selected button shows its own background] --> Both
 ```
 
+## AS-IS learner typography (0271)
+
+```mermaid
+flowchart LR
+  Tokens[Shared sizes and spacing] --> Base[Learner type roles in base.css]
+  Base --> Section[Section heading and paragraph]
+  Base --> Question[ConfirmSheet uses the same heading and note]
+  Base --> Row[ToggleRow with label and switch]
+  Row --> Note[Full width note linked to the switch]
+  Section --> Column[One column set by the container]
+  Question --> Column
+  Note --> Column
+  Column --> Fit[Shared text fitting]
+```
+
+The unit check reads learner components, including screens loaded on demand.
+R280 to R283 measure the result in both browsers.
+
+## AS-IS Library layout (0103, 0291)
+
+```mermaid
+flowchart LR
+  Cache[Measured heights and estimates] --> Window[Rows near the viewport]
+  Cache --> Space[List height and space above the first drawn row]
+  Window --> Flow[Browser stacks the drawn rows at their actual heights]
+  Space --> Flow
+  Flow --> Observer[ResizeObserver updates the cache and scroll position]
+  Observer --> Cache
+```
+
 ## AS-IS moving to the new address (0225)
 
 ```mermaid
@@ -89,7 +119,7 @@ not send private progress to Admin, the editor, usage reports or Analytics Engin
 | --- | --- | --- |
 | Worker Static Assets `ASSETS` | Stable `/sw.js`, Admin including `/admin/alerts.js` and supporting static files | Private account data |
 | R2 `OBJECTS` (`fluent-objects`) | Immutable HTML templates, release manifests, code, text shards and clips with digest metadata | Personal data |
-| Workers Cache | Eligible public assets, content and release manifests | HTML, API responses and recordings |
+| Workers Cache | Eligible public assets, content and release manifests; the learner page per variant until a publication purges it (0306) | API responses, recordings and `/sw.js` |
 | Cache API `fluent-audio-v1` | Whole recordings after authorisation. Every access first checks the pass or session. | Session cookies |
 | D1 `DB` (`fluent-core`) | Accounts, roles, legacy sessions, code challenges, encrypted pending mail, permits, limits, invitations, visits, settings, push endpoints, alerts, Ko-fi tips, submissions, publications and audit. Frozen progress stays at least 30 days after verified transfer. | Supporter emails or a copy of new private saves |
 | D1 reporting tables | Security events, issue attempts, daily usage, return dates, anonymous totals, cleanup runs, Admin counts and snapshot digests | Private notes or individual review events |
@@ -168,7 +198,7 @@ flowchart LR
    loads itself again to take a ready release when the learner comes back to the study card after five minutes away
    (`lib/release-watch.ts`, [0055](../decisions/0055-updates-reach-an-app-left-open.md)).
 5. **Audio.** After every card change the page asks for the current, next and remaining batch clips (0148) at priorities
-   0, 1 and 2. Full library uses priority 4. The longer forecast uses priority 5 after setup (0226).
+   0, 1 and 2. Full library uses priority 4 in adaptive groups of up to 64 (0303). The longer forecast uses priority 5 after setup (0226).
 6. **Cleanup.** After a healthy boot, objects not reachable from the active, previous, candidate or
    live-pinned releases are deleted.
 7. **Listen** ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md),
@@ -199,7 +229,7 @@ flowchart LR
 
 | Cache spec | Where |
 | --- | --- |
-| 3 Resource model and headers | `worker/src/index.ts`, `objects.ts`, `publication.ts` |
+| 3 Resource model and headers | `worker/src/index.ts`, `http.ts` (`edgePolicy`), `objects.ts`, `learner-page.ts` |
 | 3.2 Content addressing | `tools/catalog/build-content.mjs`, `tools/release/assemble-release.mjs`, Vite file names |
 | 4 Manifests | `packages/shared/src/release.ts` |
 | 5 Local storage | `apps/learner/src/lib/db.ts`, `sw/service-worker.ts` |
@@ -341,6 +371,7 @@ The job runs separately from the repository scans and has no deployment permissi
 | `npm run test:perf:sync` | Saving a long history (1,600 cards, 20,000 ratings from before sync) to the account while the learner studies, and a new phone restoring it: frames, long tasks, requests and bytes with the CPU slowed four times ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md)) |
 | `npm run test:network` | Requests, bytes and waits of a first install, a launch and Download library behind a stand-in for Cloudflare's edge (HTTP/2, compression, a delay per answer) |
 | `npm run load-test -- 10k` | [Local k6 test](../operations/load-test.md) of concurrent learner days on a temporary Worker. The same command accepts `100k` and `1m`. |
+| `npm run test:crowd -- 50` | [Crowd test](../operations/load-test.md#check-many-learners-at-once): many learners on one to three phones each, with restarts, scheduled jobs and a sign-up burst, on a temporary Worker; every phone and store must end exactly as its learner left it. The same command accepts `200`, `1k` and `3k` ([0263](../decisions/0263-crowd-test.md)) |
 | `npm run test:lighthouse` | Lighthouse scores and lab Web Vitals on a phone within budget, and both apps installable ([0025](../decisions/0025-quality-and-security-checks.md)) |
 | `npm run check:size` | Scripts, styles, fonts, service worker, the offline release and all four link preview images together within their size budgets |
 | `npm run check:pwa` | pwa-check, pinned, on the install manifest, its icons and screenshots, the launch images and the service worker; fails on any warning not listed with its reason ([0091](../decisions/0091-install-screenshots-and-pwa-check.md)) |
@@ -365,7 +396,7 @@ The job runs separately from the repository scans and has no deployment permissi
 | `data.spec.ts` | Offline study, library and progress; the offline sign-in message; backup across phones and its refusals |
 | `account-progress.spec.ts` | Progress saved in the account: a D1 copy and checkpoint without the old phone, a new phone gets the answers, hidden cards, expressions and notes; Undo across phones; Save automatically off sends nothing; offline; a session that ended; a slow account |
 | `usage.spec.ts` | Usage statistics kept offline and uploaded, the admin report, learner pages and export, switching statistics off; faults reaching Health without their message, a launch that could not open the learner's data, a real crash, a full phone, a missing page, the fault-details switch and the cleanup warning |
-| `home-screen.spec.ts` | The Add to Home Screen note and its steps for each iPhone browser, Install on Android, weekly reminders by Web Push, the note on computers |
+| `home-screen.spec.ts` | The Add to Home Screen note and its steps for each iPhone browser, Android installation from the welcome, Settings and All done, weekly reminders by Web Push, the note on computers |
 | `updates.spec.ts` | Partial updates, next-launch adoption, owner rollback, automatic rollback after two failed starts |
 | `admin-phone.spec.ts` | Large type, resizing, invitation sheets, search, account actions, releases, Health and the 90-day chart |
 | `admin.spec.ts` | Console sign-in, owner alert switch and notification worker, sign-up controls, High load mode and daily cap, people (block, invite, roles), catalog, releases |

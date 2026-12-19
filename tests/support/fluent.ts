@@ -180,18 +180,48 @@ export async function fakeHumanCheck(
 
 /**
  * Answers the Add to Home Screen note, the reminder offer and the invitation to share as a learner who has seen them,
- * so tests and renders show the screens as the mockups do. Tests of those prompts opt out
- * (tests/browser/home-screen.spec.ts, tests/browser/share.spec.ts).
+ * and plays the gesture demonstration as already seen (decision 0290), so tests and renders show the screens as the
+ * mockups do. Tests of those prompts opt out (tests/browser/home-screen.spec.ts, tests/browser/share.spec.ts and the
+ * gesture demonstration in tests/browser/gestures.spec.ts).
  */
 export async function quietPrompts(context: BrowserContext): Promise<void> {
   await context.addInitScript(() => {
     try {
-      if (!localStorage.getItem('fluent.prompts'))
-        localStorage.setItem('fluent.prompts', JSON.stringify({ installSnoozes: 3, shareInvited: true }));
+      const prompts = JSON.parse(localStorage.getItem('fluent.prompts') ?? '{}') as Record<string, unknown>;
+      const quiet: Record<string, unknown> = { installSnoozes: 3, shareInvited: true, gestureDemoShown: true };
+      if (Object.keys(quiet).some((key) => prompts[key] === undefined))
+        localStorage.setItem('fluent.prompts', JSON.stringify({ ...quiet, ...prompts }));
     } catch {
       /* pages without storage */
     }
   });
+}
+
+/**
+ * Plays the gesture demonstration of the first card as already seen on every page of `context` (decision 0290), so a
+ * test that studies a new learner's first card is never waiting behind it. It only fills in a phone that has no answer
+ * yet: a test of the demonstration sets `gestureDemoShown` to false (`showGestureDemo`) and the app's own answer stays.
+ * Every context in the browser tests gets it (tests/browser/fixtures.ts).
+ */
+export async function seenGestureDemo(context: BrowserContext): Promise<void> {
+  await context.addInitScript(() => {
+    try {
+      const prompts = JSON.parse(localStorage.getItem('fluent.prompts') ?? '{}') as Record<string, unknown>;
+      if (prompts.gestureDemoShown === undefined)
+        localStorage.setItem('fluent.prompts', JSON.stringify({ ...prompts, gestureDemoShown: true }));
+    } catch {
+      /* pages without storage */
+    }
+  });
+}
+
+/** Opens Study as on a phone that never showed the gesture demonstration, so it plays on the card */
+export async function showGestureDemo(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const prompts = JSON.parse(localStorage.getItem('fluent.prompts') ?? '{}') as Record<string, unknown>;
+    localStorage.setItem('fluent.prompts', JSON.stringify({ ...prompts, gestureDemoShown: false }));
+  });
+  await page.goto('/');
 }
 
 // ---------- Sign-in codes from the dev server log ----------
@@ -452,24 +482,28 @@ export async function comeBackAfter(page: Page, awayMs: number): Promise<void> {
 }
 
 /**
- * Puts the tips of the first cards away, as Skip tips does (decision 0079). A tip takes room on the card, so on a
- * short screen a long back scrolls with it, and up and down are then the text's. A test of a swipe up or down on
- * the first cards starts from a card without a tip; the tips have tests of their own in gestures.spec.ts.
- */
-export async function putTipsAway(page: Page): Promise<void> {
-  await cardAtRest(page);
-  const tip = page.locator('article.card .coach');
-  if ((await tip.count()) === 0) return;
-  await tip.getByRole('button', { name: /^(Skip tips|Got it)$/ }).click();
-  await expect(tip).toHaveCount(0);
-}
-
-/**
  * An installed iPhone 15's whole screen. Safari's test screen (393 x 659, without Safari's bars) is short enough that a
  * long back scrolls, and then a swipe up or down scrolls the text instead of rating or hiding (decision 0059): tests
  * that swipe up or down on the back open on this screen, so they do not pass or fail with the card that comes up (R90).
  */
 export const WHOLE_IPHONE_15 = { width: 393, height: 852 };
+
+/** Give this test phone a specific catalog card on its next opening. Use after the first plan is ready. */
+export async function planOnly(page: Page, id: string): Promise<void> {
+  await page.evaluate(async (id) => {
+    const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('fluent-user-'))!.name!;
+    const db = await new Promise<IDBDatabase>((resolve) => {
+      const r = indexedDB.open(name);
+      r.onsuccess = () => resolve(r.result);
+    });
+    const tx = db.transaction('meta', 'readwrite');
+    const store = tx.objectStore('meta');
+    const get = store.get('plan');
+    get.onsuccess = () => store.put({ ...get.result, ids: [id] }, 'plan');
+    await new Promise((resolve) => (tx.oncomplete = resolve));
+    db.close();
+  }, id);
+}
 
 /** Waits until the study card is at rest: no turn, arrival or return still moving it, so it takes a finger again */
 export async function cardAtRest(page: Page): Promise<void> {

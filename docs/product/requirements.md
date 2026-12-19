@@ -46,10 +46,13 @@ This document says what Fluent does today and the bar it must meet. Choices made
   learner's own language (the browser's Portuguese, Spanish or French; only the next choice without one, 0093), and
   5, 10 or 20 new cards a day (10 at first). Skip keeps the defaults; both stay in Settings. Shown once per phone,
   never to a learner who has studied on it.
-- **Guided first card.** Three short tips instead of a tour: on the front, try to remember and tap the card (the
-  answers wait, dimmed); on the back, which button or side means Knew it and Missed it, in the learner's swipe
-  layout; on the next card, Mastered. Each says "1 of 3" and has Skip tips; the last has Got it. They end
-  after the answer to the next card. Show tips in the study menu shows them again.
+- **Gesture demonstration** ([0290](../decisions/0290-a-hand-shows-the-gestures-on-the-first-card.md)). Instead of
+  a tour or tips, on the phone's first card a hand drawn like the app's icons taps the card so it turns, pulls it
+  toward each swipe so the card names what it does (Knew it, Missed it, Mastered, Hide card, in the learner's swipe
+  layout; only the sideways ones while the text scrolls), and taps it back to its front. It acts on nothing, takes
+  about ten seconds, and plays once on a phone. A touch anywhere, a key or Skip (where ⋯ stands) stops it at once.
+  Show the gestures, in the study menu and in the Swipe guide, plays it again. With Reduce Motion nothing travels:
+  the touch shows and each name fades in and out where it is.
 
 ## Sign-in
 
@@ -90,7 +93,7 @@ An existing member signs in without taking one. The invitation includes no learn
 - Study is always at the foot of the history: another tab opens just above it, in place of the tab that was there,
   so Back (Android's too) leads home in one step. The tab on show returns to its first screen; tapped there, it
   scrolls to the top. A tab's first screen has no Back button and no edge swipe back.
-- Study's ⋯ menu keeps only what acts on the card: Show tips and Undo.
+- Study's ⋯ menu keeps only what acts on the card: Show the gestures and Undo.
 
 ## Study
 
@@ -107,7 +110,7 @@ An existing member signs in without taking one. The invitation includes no learn
    have the room; a screen reader still hears the expression first.
 3. **Rate, from either face.** Both faces end with the actions where their swipes go: the action of up as a line of text above,
    the actions of left and right as two buttons side by side, and the action of down as a line of text below, as the swipe layout places them (by default Missed it, Knew it, Mastered and Hide card), each with its arrow while the swipe works. When the face scrolls, up and down keep their buttons without arrows
-   and tips teach a tap for those actions ([0176](../decisions/0176-available-swipe-hints.md)). A button, a swipe or a key rates the card in one
+   and the gesture demonstration shows only the sideways swipes ([0176](../decisions/0176-available-swipe-hints.md)). A button, a swipe or a key rates the card in one
    local transaction, the card slides away to its side, the next card rises in, and a toast offers Undo for five
    seconds. Keys: Space or Enter turns the card, 1 Missed it, 2 Knew it, 3 Mastered, H hides, Z undoes,
    T shows or hides the translation on the back.
@@ -156,7 +159,7 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   Only transform and opacity move.
 - A drag that starts on the meaning or the example moves the card too; while the text scrolls, a drag up or down
   scrolls it.
-- **Hints.** The guided first card (see First open) takes the place of the one-line hints. A learner who
+- **Hints.** The gesture demonstration (see First open) takes the place of the one-line hints. A learner who
   used the four swipes from before 0030 sees a short note about the ratings once.
 - **Swipe layout.** Settings › Study › Swipe guide explains the four swipes and lets the learner choose the action of each:
   choosing one that another swipe has swaps the two, so every action keeps a swipe ([0130](../decisions/0130-the-four-swipes-are-the-learners-to-assign.md)).
@@ -312,7 +315,9 @@ Copy key button and QR code
 
 ## Home Screen and reminders ([0024](../decisions/0024-home-screen-and-reminders.md))
 
-- **Add to Home Screen.** On an iPhone, the welcome recommends it before signing in (0079). In a browser tab, after
+- **Add to Home Screen.** On an iPhone, the welcome recommends it before signing in (0079).
+  On Android the welcome offers installation under Get started, unless installed or put off
+  ([0292](../decisions/0292-android-welcome-install.md)). In a browser tab, after
   a finished session, the first offer on All done, never under the card
   ([0075](../decisions/0075-first-open-like-a-finished-app.md)): Install on Android (one tap,
   Chrome's prompt), Show me on iPhone: the browser's own buttons in order (the Page Menu and Share in Safari 27, ⋯,
@@ -322,7 +327,7 @@ Copy key button and QR code
   [0119](../decisions/0119-harden-add-to-home-screen.md)).
   Not now, or closing Chrome's prompt, waits two weeks, at most three times; a prompt Chrome refuses shows the
   browser's menu steps. Never shown once installed, nor on a computer, which keeps its browser's own install button.
-  An Android browser without Chrome's prompt (Firefox, Samsung Internet) gets the steps in its own menu from Settings;
+  An Android browser without Chrome's prompt (Firefox, Samsung Internet) gets menu steps on the welcome and in Settings;
   a page inside an app gets a browser first and Copy link
   ([0088](../decisions/0088-home-screen-steps-on-android-and-copy-link.md)). The install manifest shows Android four
   screenshots of the app ([0091](../decisions/0091-install-screenshots-and-pwa-check.md)).

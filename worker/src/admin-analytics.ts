@@ -75,7 +75,7 @@ async function readParts(env: Env, scope: Scope) {
     `https://api.cloudflare.com/client/v4/accounts/${env.ANALYTICS_ACCOUNT_ID}/analytics_engine/sql`,
     {
       method: 'POST',
-      redirect: 'error',
+      redirect: 'manual',
       signal: AbortSignal.timeout(1500),
       headers: { Authorization: `Bearer ${env.ANALYTICS_TOKEN}` },
       body: `SELECT double2 AS part, argMax(blob1,double1) AS body, max(double1) AS at, max(_sample_interval) AS sampling

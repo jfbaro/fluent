@@ -27,15 +27,8 @@ import {
 import { laterPersonal } from '@fluent/shared/progress-order';
 import { buildCheckpoint } from '@fluent/shared/checkpoint';
 import { SYNCED_SETTINGS, type SyncedSetting } from '@fluent/shared/synced-settings';
-import {
-  done,
-  req,
-  type CardState,
-  type PersonalExpression,
-  type ReviewRecord,
-  type Snapshot,
-  type UserDb
-} from './db.ts';
+import { requestResult, transactionDone } from './idb.ts';
+import { type CardState, type PersonalExpression, type ReviewRecord, type Snapshot, type UserDb } from './db.ts';
 import { levelFromHistory, type Band, type Level } from './level.ts';
 import {
   DELETED,
@@ -50,10 +43,12 @@ import {
   later,
   latestRating,
   personalChange,
+  readDeleted,
   settingAt,
   settingChange,
   snapshotChange,
   toWire,
+  wasDeleted,
   type SettingTimes
 } from './progress-log.ts';
 
@@ -137,7 +132,7 @@ export async function readSaveState(db: UserDb) {
       else local = true;
     };
   };
-  await done(tx);
+  await transactionDone(tx);
   const state: SyncState = { ...FRESH, ...saved.result };
   return {
     lastSyncedAt: state.lastSyncedAt,
@@ -234,7 +229,7 @@ export async function seal(db: UserDb): Promise<Sealed> {
   const reviewsRead = read
     .objectStore('reviews')
     .getAll(IDBKeyRange.lowerBound(state.reviewMark, true), REVIEWS_PER_ROUND + 1);
-  await done(read);
+  await transactionDone(read);
   const keys = keysRead.result as string[];
   const values = valuesRead.result as unknown[];
   const reviews = (reviewsRead.result as ReviewRecord[]).slice(0, REVIEWS_PER_ROUND);
@@ -344,7 +339,7 @@ export async function seal(db: UserDb): Promise<Sealed> {
       }));
   };
   try {
-    await done(write);
+    await transactionDone(write);
   } catch (err) {
     if (!other.sealed) throw err;
     return seal(db);
@@ -366,7 +361,7 @@ export async function confirmSent(db: UserDb, out: Outgoing): Promise<void> {
       return { ...s, reviewMark, fullUntil: reviewMark >= s.fullUntil ? 0 : s.fullUntil };
     });
   };
-  await done(tx);
+  await transactionDone(tx);
 }
 
 /**
@@ -383,7 +378,7 @@ export async function startOver(db: UserDb): Promise<void> {
     meta.delete(SEEDED_KEY);
     updateState(meta, (s) => ({ ...s, page: undefined, cursor: 0, cursorId: null, reviewMark: 0, fullUntil }));
   };
-  await done(tx);
+  await transactionDone(tx);
 }
 
 // ---------- Cards ----------
@@ -442,14 +437,14 @@ async function withCards(
     ratings: stores.reviews.index('cardId').getAll(id),
     shownAt: stores.meta.get(SHOWN_AT + id),
     undone: stores.meta.getAllKeys(prefix(`${UNDONE}${id}@`)),
-    deleted: id.startsWith('u-') ? stores.meta.get(DELETED + id) : null
+    deleted: readDeleted(stores.meta, id)
   }));
   // Requests answer in the order they were made: when this one is in, every read above is too
   const last = stores.meta.count(STATE_KEY);
   last.onsuccess = () => {
     for (const read of reads) merge(read, stores);
   };
-  await done(tx);
+  await transactionDone(tx);
 }
 
 export interface CardsMerged {
@@ -523,7 +518,7 @@ async function mergeCards(
           hiddenAt = hidden ? inc.hide.at : undefined;
         }
       }
-      if (read.deleted && read.deleted.result !== undefined) {
+      if (wasDeleted(read.deleted)) {
         if (state) {
           cards.delete(read.id);
           changed.push(read.id);
@@ -574,7 +569,7 @@ async function mergePersonal(
       result.saved.push(record);
     };
   }
-  await done(tx);
+  await transactionDone(tx);
   return result;
 }
 
@@ -605,7 +600,7 @@ async function mergeSnapshots(
     skipped: s.skipped + refused,
     lastSyncedAt: now
   }));
-  await done(tx);
+  await transactionDone(tx);
 }
 
 export interface Pulled {
@@ -721,7 +716,7 @@ async function seedQueue(db: UserDb): Promise<void> {
   const undoneKeys = meta.getAllKeys(prefix(UNDONE));
   const deletedKeys = meta.getAllKeys(prefix(DELETED));
   const deletedTimes = meta.getAll(prefix(DELETED));
-  await done(read);
+  await transactionDone(read);
 
   const changes: ProgressChange[] = [];
   const registers: [string, number][] = [];
@@ -760,7 +755,7 @@ async function seedQueue(db: UserDb): Promise<void> {
     r.onsuccess = () => r.result === undefined && out.put(at, key);
   }
   out.put(1, SEEDED_KEY);
-  await done(write);
+  await transactionDone(write);
 }
 
 /**
@@ -782,7 +777,7 @@ async function fillAfter(db: UserDb, ids: readonly string[], now: number, onChun
         reviews.put(r);
       }
       const last = ratings.at(-1);
-      if (!last?.after || sameMemory(last.after, state?.memory) || read.deleted?.result !== undefined) return;
+      if (!last?.after || sameMemory(last.after, state?.memory) || wasDeleted(read.deleted)) return;
       const hidden = state?.hidden ?? false;
       cards.put({
         id: read.id,
@@ -828,7 +823,7 @@ export async function catchUpPersonal(db: UserDb): Promise<void> {
       personal.put({ ...now, loggedAt: now.updatedAt });
     };
   }
-  await done(tx);
+  await transactionDone(tx);
 }
 
 // ---------- A round ----------

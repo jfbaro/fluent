@@ -100,7 +100,9 @@ export async function traceMedia(page: Page): Promise<void> {
         for (const e of events.split(' ')) el.addEventListener(e, () => note(el, `event ${e}`));
       }
       // The length it knows and how much of it it holds tell a recording read whole from one it read as empty.
-      const held = el.buffered.length ? el.buffered.end(el.buffered.length - 1).toFixed(2) : '-';
+      // Each read returns a new snapshot. The next one can already be empty (R293).
+      const buffered = el.buffered;
+      const held = buffered.length ? buffered.end(buffered.length - 1).toFixed(2) : '-';
       const state =
         `t=${el.currentTime.toFixed(2)} duration=${el.duration.toFixed(2)} buffered=${held} paused=${el.paused} ` +
         `ended=${el.ended} ready=${el.readyState} network=${el.networkState} error=${el.error?.code ?? '-'}`;

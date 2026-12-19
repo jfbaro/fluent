@@ -319,3 +319,35 @@ it('keeps the network allowance across browsers on the same IPv6 network', async
   expect(await blocked.json()).toMatchObject({ error: 'RATE_LIMITED', retryAfter: 3600 });
   expect(db.prepare("SELECT count(*) AS n FROM otp_challenges WHERE user_id='owner'").get().n).toBe(0);
 });
+it('counts sign-in options and sign-out against the request limiter, and sign-in codes against their own (R308)', async () => {
+  const asked = [];
+  const limiter = (name) => ({ limit: async () => (asked.push(name), { success: false }) });
+  Object.assign(env, { REQUEST_LIMITER: limiter('request'), AUTH_LIMITER: limiter('auth') });
+  const call = (path, method = 'GET') =>
+    worker.fetch(
+      new Request('https://fixture.invalid' + path, {
+        method,
+        headers: {
+          'X-Fluent-Test-Network': 'n',
+          Origin: 'https://fixture.invalid',
+          'Content-Type': 'application/json'
+        },
+        ...(method === 'POST' ? { body: JSON.stringify({ email: 'ana@example.com' }) } : {})
+      }),
+      env,
+      { waitUntil: () => undefined }
+    );
+  for (const [path, method] of [
+    ['/api/v1/auth/options', 'GET'],
+    ['/api/v1/auth/logout', 'POST'],
+    ['/api/v1/auth/logout-all', 'POST']
+  ]) {
+    asked.length = 0;
+    const response = await call(path, method);
+    expect(response.status, path).toBe(429);
+    expect(asked, path).toEqual(['request']);
+  }
+  asked.length = 0;
+  expect((await call('/api/v1/auth/request', 'POST')).status).toBe(429);
+  expect(asked).toEqual(['auth']);
+});

@@ -1,5 +1,5 @@
 import { SECTIONS, sectionTitle } from '../../apps/admin/src/lib/sections.ts';
-import { offlineReady, putTipsAway, screenSettled, useInterface, TAB_PATHS, LANGUAGES } from '../support/fluent.ts';
+import { offlineReady, cardAtRest, screenSettled, useInterface, TAB_PATHS, LANGUAGES } from '../support/fluent.ts';
 import { test, expect } from './fixtures.ts';
 import type { Page } from '@playwright/test';
 
@@ -21,7 +21,7 @@ async function checkScreen(page: Page, scheme: string) {
 for (const scheme of ['light', 'dark'] as const) {
   for (const [name, lang] of LANGUAGES) {
     test(`offline tabs in ${lang}, ${scheme}, at all phone widths`, async ({ learner: { page } }) => {
-      await putTipsAway(page);
+      await cardAtRest(page);
       await page.emulateMedia({ colorScheme: scheme });
       if (lang !== 'en') await useInterface(page, name, lang);
       await offlineReady(page);

@@ -66,9 +66,3 @@
   ]}
 />
 <p class="caption note">{t('missedOrderHint')}</p>
-
-<style>
-  .note {
-    margin: 12px 0 0;
-  }
-</style>

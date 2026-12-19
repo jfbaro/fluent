@@ -600,8 +600,15 @@ Keep the existing ten-minute trigger on both sites. After 06:00 UTC check
 Setup and deploy enable Workers Cache on both sites. Check a hashed script
 twice on staging for a hit. Run check:headers against staging. Also verify
 that two signed-in accounts never share an API response and a new generation
-still reaches an old installation. Keep HTML private and both service worker
-scripts uncached. Restore the previous setting on both sites if needed.
+still reaches an old installation. Keep the browser's copy of HTML private and
+both service worker scripts out of the edge. Restore the previous setting on
+both sites if needed.
+
+The learner page is kept at the edge per language and address and purged by
+every publication (0306). After a publication the publisher waits until `/`
+serves the new generation. If that wait fails, publish the same release again:
+it purges again. `wrangler tail` shows `learner page purge failed` with
+Cloudflare's errors when a purge is refused.
 
 Verify audio signed in and signed out on staging. A full recording uses the
 named Cache API store only after access is checked. A remote block ends API
@@ -615,6 +622,10 @@ permits and one staging permit, including retries. Use a separate test team
 for the standalone operator preflight. Keep the OTP secret on each site
 until all pending envelopes have cleared. Changing it makes them unreadable.
 A rollback must keep the consumer until drained. Do not export queue bodies.
+
+After each staging deploy, ask for a code at a real mailbox and sign in with it.
+`check-site` cannot see this, because its learner's code is relayed. A failed
+attempt shows in Workers Logs as `Mail attempt failed` with its kind.
 
 Test with synthetic recipients on staging. Check that pending codes are
 unusable, a repeated request keeps its place, retries share the pace and

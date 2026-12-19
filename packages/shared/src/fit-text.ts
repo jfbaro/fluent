@@ -64,7 +64,8 @@ export function wholeWords(text: string): string {
 
 // Only reading text and headings need the extra measurement. A long word can exceed
 // even the usual minimum at large system sizes (0224). Never resize an input or code.
-const PROSE = 'p,h1,h2,h3,h4,.body,.caption,.whole-words';
+// Measure paragraphs, never the whole card when a button changes its label (0300).
+const PROSE = 'p,h1,h2,h3,h4,.caption,.whole-words';
 
 function fitWords(nodes: Iterable<HTMLElement>): void {
   const blocks = [...nodes].filter((el) => el.isConnected && !el.classList.contains('visually-hidden'));

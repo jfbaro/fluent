@@ -26,7 +26,8 @@
     type Exit
   } from '../lib/gestures.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { settings, TIPS_SHOWN } from '../lib/settings.svelte.ts';
+  import { settings } from '../lib/settings.svelte.ts';
+  import { demoReplay } from '../lib/gesture-demo-replay.svelte.ts';
   import { usage } from '../lib/usage.ts';
 
   const layout = $derived(settings.prefs.gestures);
@@ -44,9 +45,10 @@
     usage.count('gestures.reset');
   }
 
-  function showTips() {
-    usage.count('tips.replayed');
-    void settings.set('tipsLeft', TIPS_SHOWN);
+  /** The gesture demonstration plays again over the study card (decision 0290) */
+  function showGestures() {
+    usage.count('gestures.demoReplayed');
+    demoReplay.asked = true;
     router.go('/', { direction: 'back' });
   }
 </script>
@@ -59,7 +61,7 @@
   </TopBar>
   <div class="surface">
     <div class="scroll">
-      <p class="caption intro">{t('tapToTurn')}</p>
+      <p class="caption">{t('tapToTurn')}</p>
       <h2 class="group-title">{t('swipes')}</h2>
       <ul class="rows">
         {#each EXITS as exit (exit)}
@@ -69,16 +71,16 @@
               <!-- With larger text the action moves under the swipe, so no word of either is broken -->
               <span class="pair">
                 <span class="grow">{t(SWIPE_LABELS[exit])}</span>
-                <span class="value">{t(ACTION_LABELS[layout[exit]])}</span>
+                <span class="value caption">{t(ACTION_LABELS[layout[exit]])}</span>
               </span>
               <span class="chev"><Icon name="chevron" size={22} stroke={2.1} /></span>
             </button>
           </li>
         {/each}
       </ul>
-      <p class="caption note">{t('swipeSwapNote')}</p>
-      <p class="caption note">{t('upDownNote')}</p>
-      <p class="caption note">{t('recallTip')} {t('recognitionTip')}</p>
+      <p class="caption">{t('swipeSwapNote')}</p>
+      <p class="caption">{t('upDownNote')}</p>
+      <p class="caption">{t('recallTip')} {t('recognitionTip')}</p>
       <details>
         <summary>{t('keyboard')}</summary>
         {#each ACTIONS as action}
@@ -88,7 +90,7 @@
         {/each}
       </details>
       <ul class="rows more">
-        <li><button class="row" onclick={showTips}><span class="grow">{t('showTips')}</span></button></li>
+        <li><button class="row" onclick={showGestures}><span class="grow">{t('showGestures')}</span></button></li>
         {#if !isDefault(layout)}
           <li><button class="row" onclick={reset}><span class="grow">{t('resetLayout')}</span></button></li>
         {/if}
@@ -137,14 +139,6 @@
     place-items: center;
     width: 32px;
     color: var(--accent);
-  }
-  .intro {
-    margin: 0 0 22px;
-    line-height: 1.4;
-  }
-  .note {
-    margin: 14px 0 0;
-    line-height: 1.4;
   }
   .more {
     margin-top: 22px;

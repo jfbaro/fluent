@@ -1,6 +1,7 @@
 # 0240 Keep the code and its place in line together
 
 Accepted on 18 December 2026. Implements 0154 and amends 0107.
+[0262](0262-codes-leave-at-once.md) amends who waits, when the answer goes out, and when a code whose email may have arrived works.
 
 The proposed 125 ms buckets allow nine starts in a rolling second. A
 fallback send when a queue is unavailable also breaks the limit. Reserve

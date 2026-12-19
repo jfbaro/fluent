@@ -132,7 +132,16 @@ export function str(value: unknown, max: number): string | null {
   return v.length > 0 && v.length <= max ? v : null;
 }
 
-/** Workers Cache runs before the Worker (0238). Only public release bytes can skip the router. */
+/** The longest a request waits on an outside service with no timing of its own (Google, GitHub) */
+export const OUTSIDE_CALL_MS = 8_000;
+
+/** A file the browser keeps but checks before every use: its ETag turns an unchanged copy into a 304 */
+export const REVALIDATE = 'no-cache, max-age=0, must-revalidate';
+
+/**
+ * Workers Cache runs before the Worker (0238). Only public release bytes can skip the router; everything else is
+ * private. A response that asks to be revalidated stays revalidatable, so its ETag still saves the download.
+ */
 export function edgePolicy(path: string, response: Response): Response {
   const headers = response.headers;
   headers.delete('Cloudflare-CDN-Cache-Control');
@@ -147,6 +156,12 @@ export function edgePolicy(path: string, response: Response): Response {
     return response;
   if (policy.startsWith('private,') && path.startsWith('/audio/')) return response;
   if (policy.includes('no-cache')) headers.set('Cache-Control', 'private, ' + policy);
+  else if (
+    (response.ok || response.status === 304) &&
+    headers.has('ETag') &&
+    /max-age=0\b|must-revalidate/.test(policy)
+  )
+    headers.set('Cache-Control', 'private, ' + REVALIDATE);
   else headers.set('Cache-Control', 'private, no-store');
   return response;
 }

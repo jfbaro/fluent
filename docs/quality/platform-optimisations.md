@@ -24,7 +24,7 @@ authors own the evidence; release reviewers own revalidation. Exact affected ver
 
 | ID | Source and hypothesis | Standard fallback and retirement condition |
 | --- | --- | --- |
-| PWA-01 | [Safari 60 FPS experiment, 20 Nov 2026](https://rida.dev/blog/bypassing-ios-safari-60-fps-limit), [WebKit frame-rate explainer](https://webkit.github.io/explainers/animation-frame-rate/): distinguish callbacks, compositor presentation and panel refresh. Investigate native asynchronous scrolling and timelines before unconventional techniques. | Current Pointer Events/rAF/WAAPI engine; no busy polling or forced power-policy circumvention. Revalidate each iOS/WebKit release; retire when standard rendering is equivalent or benefit/energy/correctness fails. |
+| PWA-01 | [Safari 60 FPS experiment, 20 Nov 2026](https://rida.dev/blog/bypassing-ios-safari-60-fps-limit), [WebKit frame-rate explainer](https://webkit.github.io/explainers/animation-frame-rate/): distinguish callbacks, compositor presentation and panel refresh. Investigate native asynchronous scrolling and timelines before unconventional techniques. | Reviewed 18 December 2026 in [0295](../decisions/0295-motion-on-both-phones.md). Keep stable stacking contexts on the Study card and release label (R297). Current Pointer Events/rAF/WAAPI engine; no busy polling or forced power-policy circumvention. Revalidate each iOS/WebKit release; retire when standard rendering is equivalent or benefit/energy/correctness fails. |
 | PWA-02 | [React Aria swipeable sheet](https://react-aria.adobe.com/blog/sheet): native scroll snap and timelines may avoid per-frame JS. | Current sheet and card semantics; test focus, nested scrolling, cancellation, keyboard and reduced motion. Retire special cases when standard primitives suffice. |
 | PWA-03 | [Pointer Events Level 3](https://www.w3.org/TR/pointerevents3/): coalesced and predicted input may improve tracking. | Current sampling; prediction visual only, never authoritative. Retire if jitter, energy or latency worsens. |
 | PWA-04 | [CSS @property](https://developer.mozilla.org/en-US/docs/Web/CSS/@property): local non-inheriting properties or direct opacity may reduce invalidation. | Existing --swipe behaviour; measure style and compositor work. Remove if engine improvements make simpler code equivalent. |
@@ -79,6 +79,15 @@ app", so Fluent's steps do not add it), Chrome's guide
 Web Install API is "volatile", `beforeinstallprompt` is the fallback) and a
 [report on Chrome and Edge 158](https://helpdeskgeek.com/edge-chrome-web-install-api-install-web-apps/) (desktop only).
 
+Reviewed 18 December 2026 for [0294](../decisions/0294-keep-install-steps.md) and
+[0296](../decisions/0296-phone-install-menus.md). The release reviewer checks the [Chrome menu](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en),
+[Firefox](https://support.mozilla.org/en-US/kb/use-web-apps-firefox-android), [Samsung Internet](https://community.samsung.com/uk/conversations/other-smartphones/save-page-to-home-scrren/eu_10144051)
+and [Safari layouts](https://github.com/wlkr-si/pwa/blob/main/docs/screens.md) at each release and when those browsers change.
+InstallSteps uses the generic menu for unknown Android browsers and keeps the embedded browser route first.
+R294 and R296 cover a late offer and the Galaxy menu. The profiles exercise Fluent's choices only.
+Check the actual menu and final launcher confirmation on physical phones. Retire a hint when the browser
+offers a consistent native route or the wording changes.
+
 | Change and reason | Evidence, fallback and removal |
 | --- | --- |
 | `homeScreenPath()` in `apps/learner/src/lib/platform.ts` reads Safari's `Version/` to place the Add to Home Screen arrow (the Page Menu at the left of the address bar from Safari 27, ⋯ at the bottom right in Safari 26, Share in the middle before it) and add the View More step, and knows in-app views by name | `platform.test.ts` and `tests/browser/home-screen.spec.ts` check each browser. Fallback: any other browser, an iPad or an unknown string gets the steps without an arrow. Revalidate with each iOS release; remove the arrow if Safari moves its buttons again, or the whole guide if Safari gains an install prompt. Not yet checked on a real iPhone: where the arrow lands on the Page Menu (about 116 pt from the left edge, measured on Apple's picture) on an SE and a Pro Max, and that the Open as Web App toggle shows on when Fluent is added. |
@@ -98,6 +107,17 @@ Web Install API is "volatile", `beforeinstallprompt` is the fallback) and a
 | Checks | No change to what is verified or stored; no new origin; memory bounded by six files in flight (the largest about 1.3 MB). Fewer, shorter radio bursts for the same bytes. |
 | Review | Before each release and when Chrome, Safari or Cloudflare change HTTP/3 or priorities. Confirm the number on a real iPhone and Android phone over mobile data. |
 | Retire | Lower the numbers if a phone shows slower first audio or memory pressure; remove the hint if browsers drop it. |
+
+### Full library on a phone (0303)
+
+On 19 December 2026 the download coordinator kept NET-01 for normal use
+and gave the explicit download a separate group. See the [measurement
+and limits](../decisions/0303-library-download.md). A slow group halves
+the next group. Failed downloads stop. An unavailable storage estimate
+leaves the decision to the cache write. The release reviewer should
+return the limit to four if playback or Study slows during downloads,
+or a new measurement shows no benefit. Check a real phone on Wi-Fi and
+again after losing the connection.
 
 ## Record each adoption
 
@@ -129,6 +149,16 @@ screen, a 58 pt top inset and a keyboard starting at 518 pt, the email field's b
 The toolbar started at 462 pt. The keyboard and insets were simulated. Check the actual toolbar and AutoFill in
 Safari and the installed app at release review and after iOS changes. Remove the adjustment when normal browser
 scrolling reliably exposes the full field above the toolbar at all supported sizes.
+
+On 19 December, the same maintainer checked the email-to-code transition
+(0304) on both engines at 390 by 844 pt. With a simulated keyboard closing,
+the largest horizontal scroll of the screen stack went from 228 to 0 pt in
+WebKit and stayed at 0 in Chromium. The visible boxes no longer moved down
+160 pt. They stayed still from the first frame with Reduce Motion too. In
+one local run the longest frame callback interval while closing was 22 ms
+in WebKit and 17 ms in Chromium. These are diagnostics, not proof of the
+99% display target. Physical Android, iOS, power saving and installed mode
+still need a device check. Keep the same fallback and retirement rule.
 
 ## Admin totals on Cloudflare, 18 December 2026
 
@@ -168,3 +198,12 @@ and objects.test.ts. A warm full clip took zero R2 reads locally in the
 cache fixture, down from one. Check real timing and failure rates on each
 domain at release. Use direct R2 reads if edge storage is unavailable.
 Remove this cache if privacy or ordinary clip timings worsen.
+
+## Edge copy of the learner page
+
+Added and adopted 19 December 2026 with [decision 0306](../decisions/0306-learner-page-at-the-edge.md). Owner:
+whoever changes `worker/src/learner-page.ts`; the release reviewer checks it on staging before each release.
+
+| Change and reason | Evidence, fallback and removal |
+| --- | --- |
+| `worker/src/learner-page.ts` serves the page through the `LearnerPage` entrypoint so Workers Cache (Wrangler 4.173.1, compatibility date 2026-12-10) keeps one copy per variant, tagged `learner-page` and purged by `ctx.cache.purge()` at each commit. Cloudflare docs read 19 December 2026: the key is entrypoint, path, query and Worker version; host and headers are not in it. | `worker/src/learner-page.test.ts` runs a stand-in cache with the same key and tag rules, including the purge race. Wrangler does not emulate Workers Cache, so the hit rate and purge timing are unverified until staging: request `/` twice and expect the second `X-Fluent-Publication` from the edge without a D1 read in `wrangler tail`. Fallback: a runtime without `ctx.cache` stores nothing. Remove the entrypoint if Workers Cache gains host and header keys or if purges prove unreliable. |

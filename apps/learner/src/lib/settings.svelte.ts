@@ -4,7 +4,8 @@ import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
 import type { SettingChange } from '@fluent/shared/progress-sync';
 import { SYNCED_SETTINGS, type SyncedSetting } from '@fluent/shared/synced-settings';
 import type { LocaleCode } from '@fluent/shared/release';
-import { done, type UserDb } from './db.ts';
+import type { UserDb } from './db.ts';
+import { transactionDone } from './idb.ts';
 import { queue, queued, settingChange, winningSettings, type SettingTimes } from './progress-log.ts';
 import { DEFAULT_LAYOUT, readSavedLayout, type SwipeLayout } from './gestures.ts';
 import { assistedLanguageFor, ownLanguageFor, pickedBefore0093, translateLanguageFor } from './interface-language.ts';
@@ -43,8 +44,6 @@ export interface Preferences {
   swipeFeedback: boolean;
   /** The rating each side carries on the study card (docs/decisions/0030, 0059) */
   gestures: SwipeLayout;
-  /** Ratings left before the hints on the study card go away (docs/decisions/0030, 0079) */
-  tipsLeft: number;
   /** Your way has been answered or skipped, so it never comes again on this phone (decision 0079) */
   choicesMade: boolean;
   /**
@@ -84,9 +83,6 @@ function translateToPicked<T extends Partial<Preferences>>(saved: T): T {
 
 export type TwoRatingsNote = 'none' | 'pending' | 'pendingLeftChanged';
 
-/** How many ratings the study card shows its hints for, and again after Show tips */
-export const TIPS_SHOWN = 3;
-
 /**
  * Defaults. `gestures`, `topics` and `syncAt` are copied wherever DEFAULTS is spread, so they are never shared by
  * reference.
@@ -107,7 +103,6 @@ const DEFAULTS: Preferences = {
   confirmShare: true,
   swipeFeedback: true,
   gestures: { ...DEFAULT_LAYOUT },
-  tipsLeft: TIPS_SHOWN,
   choicesMade: false,
   twoRatingsNote: 'none',
   retention: SCHEDULER_DEFAULTS.desiredRetention,
@@ -211,15 +206,18 @@ class Settings {
     } catch {
       pending = null;
     }
-    // Coin animations was a switch until decision 0100: whatever an older version saved for it is left behind
+    // Coin animations was a switch until decision 0100, and tipsLeft counted the first card's tips until decision
+    // 0290: whatever an older version saved for them is left behind
     const {
       swipeGuideSeen,
       coinAnimations,
+      tipsLeft,
       ...stored
-    }: Partial<Preferences> & { swipeGuideSeen?: boolean; coinAnimations?: boolean } = translateToPicked({
-      ...(saved ?? {}),
-      ...(pending ?? {})
-    });
+    }: Partial<Preferences> & { swipeGuideSeen?: boolean; coinAnimations?: boolean; tipsLeft?: number } =
+      translateToPicked({
+        ...(saved ?? {}),
+        ...(pending ?? {})
+      });
     const swipes = readSavedLayout(stored.gestures);
     this.prefs = { ...DEFAULTS, ...stored, gestures: swipes.layout, syncAt: { ...stored.syncAt } };
     // Learners who studied with the four swipes from before 0030 hear once what changed (0030).
@@ -312,7 +310,7 @@ class Settings {
       const tx = db.tx(['meta'], 'readwrite');
       tx.objectStore('meta').put(snapshot, 'settings');
       if (changes.length) queue(tx, ...changes);
-      await done(tx);
+      await transactionDone(tx);
       if (changes.length) queued();
       if (revision === this.revision) {
         try {

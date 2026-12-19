@@ -3,7 +3,8 @@ import type { Page } from '@playwright/test';
 import {
   gradeCatalog,
   offlineReady,
-  putTipsAway,
+  cardAtRest,
+  screenSettled,
   settingsSaved,
   settled,
   showMeaning,
@@ -63,6 +64,59 @@ test(
     expect(await barColour(page)).toBe('#eef0f5');
   }
 );
+
+test('Appearance: Automatic never reads the clock, only the phone (decision 0126)', async ({ learner: { page } }) => {
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  // 9 in the evening on a phone in light mode is still Day; noon on a phone in dark mode is already Night
+  await page.clock.install({ time: new Date('2026-12-18T21:00:00') });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/settings');
+  expect(await background()).toBe('rgb(238, 240, 245)');
+  expect(await barColour(page)).toBe('#eef0f5');
+  await page.clock.setFixedTime(new Date('2026-12-18T12:00:00'));
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/settings');
+  expect(await background()).toBe('rgb(11, 11, 16)');
+  expect(await barColour(page)).toBe('#0b0b10');
+});
+
+test('Appearance: when the phone changes while Fluent is open, every screen looks as if it had been opened that way (decision 0126)', async ({
+  learner: { page }
+}) => {
+  await cardAtRest(page);
+  for (const path of ['/', '/library', '/progress', '/settings', '/settings/appearance']) {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto(path);
+    await screenSettled(page);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await wait(800);
+    const changedLive = await page.screenshot();
+    await page.goto(path);
+    await screenSettled(page);
+    await wait(800);
+    // Nothing keeps the colours it had: a surface, a line or a shadow left in Day would show as a difference
+    expect(changedLive.equals(await page.screenshot()), `${path} after the phone went dark`).toBe(true);
+  }
+});
+
+test('Appearance: the admin console follows the phone as it changes, bar included (decision 0126)', async ({
+  admin: { page }
+}) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/admin/#overview');
+  await page.reload();
+  await page.waitForSelector('.main .panel');
+  const look = () =>
+    page.evaluate(() => ({
+      background: getComputedStyle(document.body).backgroundColor,
+      scheme: getComputedStyle(document.documentElement).colorScheme
+    }));
+  expect(await look()).toEqual({ background: 'rgb(238, 240, 245)', scheme: 'light' });
+  expect(await barColour(page)).toBe('#eef0f5');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect.poll(look).toEqual({ background: 'rgb(11, 11, 16)', scheme: 'dark' });
+  expect(await barColour(page)).toBe('#0b0b10');
+});
 
 test('Appearance: Day and Night apply at once and are kept', async ({ learner: { page } }) => {
   await choose(page, '/settings/appearance', 'Night', { appearance: 'night' });
@@ -230,7 +284,7 @@ test('In English, Translation assistance starts off, also on a phone that lists 
 test('In Portuguese, Spanish and French, Translate follows the learner’s language as before: no switch, a list with Don’t translate, and the translation under the English (decision 0093)', async ({
   learner: { page }
 }) => {
-  await putTipsAway(page);
+  await cardAtRest(page);
   for (const [name, code, list, translate, hide, off] of [
     ['Português', 'pt-BR', 'Traduzir para', 'Traduzir', 'Ocultar tradução', 'Não traduzir'],
     ['Español', 'es', 'Traducir a', 'Traducir', 'Ocultar traducción', 'No traducir'],
@@ -586,7 +640,7 @@ test(
   'one result and one immediate Undo during feedback, including consecutive answers (R187)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {
-    await putTipsAway(page);
+    await cardAtRest(page);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     for (const [key, label] of [
       ['2', 'Knew it'],

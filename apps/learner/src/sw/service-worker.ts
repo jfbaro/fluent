@@ -22,6 +22,7 @@ import {
   WORKER_PROTOCOL,
   LOCAL_DATA_SCHEMA,
   type AssetEntry,
+  type ListenLocale,
   type ReleaseManifest
 } from '@fluent/shared/release';
 import { clipRefs, type AudioIndexShard, type ListenIndexShard } from '@fluent/shared/catalog';
@@ -34,10 +35,11 @@ import {
   type WantItem,
   type WorkerMessage
 } from '../lib/sw-protocol.ts';
-import { done } from '../lib/db.ts';
+import { openOnce, requestResult, transactionDone } from '../lib/idb.ts';
 import { codePlace, eventPlace, faultName, fileKind } from '../lib/faults.ts';
 import { addUnclaimed, uploadIfDue } from '../lib/usage-store.ts';
 import type { FaultKind } from '@fluent/shared/usage';
+import { libraryFits, transfer } from './library-transfer.ts';
 import { smartBatches, smartRoom } from './smart-download.ts';
 import { needsConnectionPage } from './offline-page.ts';
 import { sha256Hex } from '@fluent/shared/digest';
@@ -87,53 +89,37 @@ interface Verified {
 // IndexedDB: release metadata. Bytes always live in Cache Storage and are written first.
 // ---------------------------------------------------------------------------------------------
 
-let dbPromise: Promise<IDBDatabase> | null = null;
-function db(): Promise<IDBDatabase> {
-  dbPromise ??= new Promise((resolve, reject) => {
-    const r = indexedDB.open('fluent-release', 1);
-    r.onupgradeneeded = () => {
-      const d = r.result;
-      d.createObjectStore('kv');
-      d.createObjectStore('releases', { keyPath: 'snapshotId' });
-      d.createObjectStore('verified', { keyPath: 'url' });
-      d.createObjectStore('pins');
-    };
-    r.onsuccess = () => resolve(r.result);
-    r.onerror = () => reject(r.error);
-  });
-  return dbPromise;
-}
-
-function wrap<T>(req: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
+/** Release records: a refused open is tried again at the next call, never kept as the answer (openOnce) */
+const db = openOnce('fluent-release', 1, (d) => {
+  d.createObjectStore('kv');
+  d.createObjectStore('releases', { keyPath: 'snapshotId' });
+  d.createObjectStore('verified', { keyPath: 'url' });
+  d.createObjectStore('pins');
+});
 
 async function kvGet<T>(key: string): Promise<T | undefined> {
   const d = await db();
-  return wrap(d.transaction('kv').objectStore('kv').get(key)) as Promise<T | undefined>;
+  return requestResult(d.transaction('kv').objectStore('kv').get(key)) as Promise<T | undefined>;
 }
 
 async function kvSet(key: string, value: unknown): Promise<void> {
   const d = await db();
   const tx = d.transaction('kv', 'readwrite');
   tx.objectStore('kv').put(value, key);
-  await done(tx);
+  await transactionDone(tx);
 }
 
 async function getRelease(id: string | null): Promise<ReleaseRecord | undefined> {
   if (!id) return undefined;
   const d = await db();
-  return wrap(d.transaction('releases').objectStore('releases').get(id)) as Promise<ReleaseRecord | undefined>;
+  return requestResult(d.transaction('releases').objectStore('releases').get(id)) as Promise<ReleaseRecord | undefined>;
 }
 
 async function putRelease(rec: ReleaseRecord): Promise<void> {
   const d = await db();
   const tx = d.transaction('releases', 'readwrite');
   tx.objectStore('releases').put(rec);
-  await done(tx);
+  await transactionDone(tx);
 }
 
 const EMPTY_CONTROL: Control = { active: null, previous: null, candidate: null, highestGeneration: 0 };
@@ -147,7 +133,7 @@ async function commitControl(next: Control, releases: ReleaseRecord[]): Promise<
   const tx = d.transaction(['kv', 'releases'], 'readwrite');
   tx.objectStore('kv').put(next, 'control');
   for (const r of releases) tx.objectStore('releases').put(r);
-  await done(tx);
+  await transactionDone(tx);
   indexCache = null;
 }
 
@@ -156,7 +142,7 @@ let verifiedLoaded: Promise<void> | null = null;
 function loadVerified(): Promise<void> {
   verifiedLoaded ??= (async () => {
     const d = await db();
-    const all = (await wrap(d.transaction('verified').objectStore('verified').getAll())) as Verified[];
+    const all = (await requestResult(d.transaction('verified').objectStore('verified').getAll())) as Verified[];
     for (const v of all) verified.set(v.url, v);
   })();
   return verifiedLoaded;
@@ -167,7 +153,7 @@ async function markVerified(v: Verified): Promise<void> {
   const d = await db();
   const tx = d.transaction('verified', 'readwrite');
   tx.objectStore('verified').put(v);
-  await done(tx);
+  await transactionDone(tx);
 }
 
 async function forgetVerified(urls: string[]): Promise<void> {
@@ -178,7 +164,7 @@ async function forgetVerified(urls: string[]): Promise<void> {
     verified.delete(u);
     tx.objectStore('verified').delete(u);
   }
-  await done(tx);
+  await transactionDone(tx);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -202,16 +188,23 @@ class IntegrityError extends Error {}
 /** The phone has no room left for Fluent: Cache Storage or IndexedDB refused a write */
 const isStorageFull = (err: unknown) => err instanceof DOMException && err.name === 'QuotaExceededError';
 
-/** Fetches a complete object, verifies its digest and stores it. Never stores unverified bytes. */
+/**
+ * Fetches a complete object, verifies its digest and stores it. Never stores unverified bytes.
+ *
+ * Every object's address names its bytes, so a copy the browser already holds is the object: the default cache mode
+ * uses it with no request at all (0306). Cache Storage owns the verified recordings, so they skip a second copy in
+ * the HTTP cache. A held copy that fails the digest was damaged on the phone and is fetched once more past it.
+ */
 async function fetchAndStore(
   url: string,
   expectedSha: string,
   priority: RequestPriority = 'auto',
-  library = false
+  library = false,
+  mode: RequestCache = url.startsWith('/audio/') ? 'no-store' : 'default'
 ): Promise<Response> {
   const res = await fetch(url, {
     credentials: 'same-origin',
-    cache: 'no-cache',
+    cache: mode,
     priority,
     ...(library ? { headers: { 'X-Fluent-Download': 'library' } } : {})
   });
@@ -220,7 +213,10 @@ async function fetchAndStore(
   if (res.status !== 200 || res.redirected || res.type !== 'basic') throw new Error(`${url}: HTTP ${res.status}`);
   const bytes = await res.arrayBuffer();
   const actual = await sha256Hex(bytes);
-  if (actual !== expectedSha) throw new IntegrityError(`${url}: digest mismatch`);
+  if (actual !== expectedSha) {
+    if (mode === 'default') return fetchAndStore(url, expectedSha, priority, library, 'reload');
+    throw new IntegrityError(`${url}: digest mismatch`);
+  }
   const stored = new Response(bytes, {
     status: 200,
     headers: { 'Content-Type': typeOf(url), 'Content-Length': String(bytes.byteLength), ETag: `"${actual}"` }
@@ -278,8 +274,13 @@ function request(item: WantItem, priority: number): Promise<boolean> {
   }
   let resolve!: (ok: boolean) => void;
   const promise = new Promise<boolean>((r) => (resolve = r));
-  queue.push({ ...item, priority, promise, resolve });
-  pump();
+  const pending = { ...item, priority, promise, resolve };
+  // Only transfer() admits a library group. Never fill the study and update slots (0303).
+  if (priority === 4) startJob(pending);
+  else {
+    queue.push(pending);
+    pump();
+  }
   return promise;
 }
 
@@ -289,24 +290,25 @@ function pump(): void {
     const idx = queue.findIndex((j) => j.priority < 3 || (j.priority >= 3 && runningBulk < BULK_SLOTS));
     if (idx < 0) break;
     const job = queue.splice(idx, 1)[0]!;
-    if (job.priority === 4 && !bulkMayRun()) {
-      // Bulk is paused: drop the job; it is recomputed from the inventory on resume.
-      job.resolve(false);
-      continue;
-    }
-    running++;
-    // A job gives back the slot it took, even when the page asks for its file meanwhile and raises its priority;
-    // otherwise the background slots run out and the first setup or Download library stops for good (R54).
-    const backgroundSlot = job.priority >= 3;
-    if (backgroundSlot) runningBulk++;
-    inflight.set(job.url, job);
-    void runJob(job).finally(() => {
-      running--;
-      if (backgroundSlot) runningBulk--;
-      inflight.delete(job.url);
-      pump();
-    });
+    startJob(job);
   }
+}
+
+function startJob(job: Job): void {
+  // Release the original slot even if a learner asks for this URL during a download (R54).
+  const shared = job.priority !== 4;
+  const background = shared && job.priority >= 3;
+  if (shared) running++;
+  if (background) runningBulk++;
+  inflight.set(job.url, job);
+  void runJob(job).finally(() => {
+    inflight.delete(job.url);
+    if (background) runningBulk--;
+    if (shared) {
+      running--;
+      pump();
+    }
+  });
 }
 
 /**
@@ -325,6 +327,7 @@ async function runJob(job: Job): Promise<void> {
     return;
   }
   for (let attempt = 0; attempt < 4; attempt++) {
+    if (job.priority === 4 && !bulkMayRun()) break;
     try {
       await fetchAndStore(
         job.url,
@@ -356,11 +359,12 @@ async function runJob(job: Job): Promise<void> {
       if (isStorageFull(err)) {
         // Trying again fills nothing: the status says so until the next check finds room (R110, decision 0106)
         storageFull = true;
+        if (job.priority === 4 && bulk === 'running') setBulkState('space');
         noteFault('space', err, 'download', 'candidate');
         break;
       }
       if (!navigator.onLine) {
-        if (job.priority === 4) setBulkState('offline');
+        if (job.priority === 4 && bulk === 'running') setBulkState('offline');
         break;
       }
       if (job.priority === 5) break; // The next study window can retry a speculative download.
@@ -421,6 +425,15 @@ async function inventory(rec: ReleaseRecord | undefined): Promise<ReleaseInvento
     void p.then((v) => v === null && inventories.delete(rec.snapshotId));
   }
   return p;
+}
+
+/** The languages whose Listen index this phone holds for a release */
+async function heldListenLocales(rec: ReleaseRecord | undefined): Promise<ListenLocale[]> {
+  const locales = (await inventory(rec))?.manifest.content.listen?.locales ?? {};
+  const held: ListenLocale[] = [];
+  for (const [locale, url] of Object.entries(locales) as [ListenLocale, string][])
+    if (await cachedResponse(url)) held.push(locale);
+  return held;
 }
 
 /** Expected digests for every URL reachable from a protected release. */
@@ -730,7 +743,13 @@ async function stage(snapshotId: string): Promise<void> {
     void self.registration.update().catch(() => undefined);
     return;
   }
-  const results = await Promise.all(inv.required.map((a) => request(a, 3)));
+  // The Listen indexes of the languages this phone already listens in come with the release: Listen then opens offline
+  // after the switch, and the cleanup knows which of its recordings the new release still uses (R290, R295).
+  const listening = await heldListenLocales(await getRelease((await control()).active));
+  const listenIndexes = listening
+    .map((locale) => m.assets.find((a) => a.url === m.content.listen?.locales[locale]))
+    .filter((a): a is AssetEntry => !!a);
+  const results = await Promise.all([...inv.required, ...listenIndexes].map((a) => request(a, 3)));
   if (results.some((ok) => !ok)) return void stopped(); // incomplete: keep the working release and resume later
   const ctl = await control();
   if (!ctl.active) {
@@ -756,14 +775,15 @@ async function pin(clientId: string, snapshotId: string): Promise<void> {
 
 async function pinOf(clientId: string): Promise<string | null> {
   const d = await db();
-  const v = (await wrap(d.transaction('pins').objectStore('pins').get(clientId))) as { snapshotId: string } | undefined;
+  const v = (await requestResult(d.transaction('pins').objectStore('pins').get(clientId))) as
+    { snapshotId: string } | undefined;
   return v?.snapshotId ?? null;
 }
 
 async function livePinned(): Promise<string[]> {
   const d = await db();
   const store = d.transaction('pins').objectStore('pins');
-  const [keys, values] = await Promise.all([wrap(store.getAllKeys()), wrap(store.getAll())]);
+  const [keys, values] = await Promise.all([requestResult(store.getAllKeys()), requestResult(store.getAll())]);
   const live = new Set((await self.clients.matchAll({ includeUncontrolled: true })).map((c) => c.id));
   const out = new Set<string>();
   keys.forEach((k, i) => {
@@ -898,21 +918,41 @@ async function startSmart(ids: string[], mobile: boolean, clientId: string): Pro
   }
 }
 
+let bulkRun = 0;
+let interrupted = false;
+
 async function startBulk(): Promise<void> {
   if (bulkRetryAt > Date.now()) return;
   bulkRetryAt = 0;
+  interrupted = false;
+  const run = ++bulkRun;
   const ctl = await control();
-  // Still setting up the first release: the download is on, and stage() starts it once the release is in (R48).
-  if (!ctl.active) return setBulkState(onCellular() && !allowCellular ? 'waiting-wifi' : 'running');
   const inv = await inventory(await getRelease(ctl.active));
-  if (!inv) return;
-  if (onCellular() && !allowCellular) return setBulkState('waiting-wifi');
-  setBulkState('running');
   await loadVerified();
+  if (run !== bulkRun) return;
+  if (onCellular() && !allowCellular) return setBulkState('waiting-wifi');
+  // During first setup stage() starts the download as soon as the release is ready (R48).
+  if (!inv) return setBulkState('running');
   const missing = [...inv.required, ...inv.optional].filter((a) => verified.get(a.url)?.sha256 !== a.sha256);
-  if (missing.length === 0) return setBulkState('complete');
-  const results = await Promise.all(missing.map((a) => request(a, 4)));
-  if (bulk === 'running') setBulkState(results.every(Boolean) ? 'complete' : navigator.onLine ? 'paused' : 'offline');
+  if (!missing.length) return setBulkState('complete');
+  const estimate = await navigator.storage?.estimate?.().catch(() => undefined);
+  if (run !== bulkRun) return;
+  if (
+    estimate &&
+    !libraryFits(
+      missing.reduce((total, file) => total + file.bytes, 0),
+      estimate
+    )
+  )
+    return setBulkState('space');
+  if (!navigator.onLine) return setBulkState('offline');
+  setBulkState('running');
+  const complete = await transfer(missing, async (group) => {
+    if (run !== bulkRun || !bulkMayRun()) return false;
+    return (await Promise.all(group.map((a) => request(a, 4)))).every(Boolean);
+  });
+  if (run === bulkRun && bulk === 'running')
+    setBulkState(complete ? 'complete' : navigator.onLine ? 'paused' : 'offline');
 }
 
 async function status(): Promise<SwStatus> {
@@ -975,12 +1015,20 @@ self.addEventListener('message', (event) => {
   const work = (async () => {
     switch (msg.type) {
       case 'status':
-        if (bulkRetryAt && bulkRetryAt <= Date.now() && navigator.onLine) void startBulk();
-        if (bulk === 'offline' && navigator.onLine) void startBulk();
-        if (bulk === 'waiting-wifi' && !onCellular()) void startBulk();
-        return reply();
       case 'setup':
-        await discover(true, true);
+        await restoredBulk;
+        if (msg.type === 'setup') await discover(true, true);
+        if (
+          navigator.onLine &&
+          ((interrupted && msg.type === 'setup') ||
+            bulk === 'offline' ||
+            (bulk === 'waiting-wifi' && !onCellular()) ||
+            (bulkRetryAt && bulkRetryAt <= Date.now()))
+        ) {
+          const download = startBulk();
+          await reply();
+          return download;
+        }
         return reply();
       case 'check-update':
         await discover(true);
@@ -1006,14 +1054,18 @@ self.addEventListener('message', (event) => {
         if (source && Array.isArray(msg.ids)) await startSmart(msg.ids, msg.allowCellular === true, source.id);
         return;
       case 'bulk':
+        await restoredBulk;
         allowCellular = !!msg.allowCellular;
-        if (msg.action === 'start') void startBulk();
-        else {
+        if (msg.action === 'start') {
+          const download = startBulk();
+          await reply();
+          return download;
+        } else {
           bulkRetryAt = 0;
           scheduleBulk();
           setBulkState('paused');
-          for (let i = queue.length - 1; i >= 0; i--)
-            if (queue[i]!.priority === 4) queue.splice(i, 1)[0]!.resolve(false);
+          interrupted = false;
+          bulkRun++;
         }
         return reply();
       case 'reminder-copy':
@@ -1028,10 +1080,11 @@ self.addEventListener('message', (event) => {
 });
 
 // Restore bulk state after the worker restarts.
-void kvGet<{ state: BulkState; allowCellular: boolean; bulkRetryAt?: number }>('bulk').then((s) => {
+const restoredBulk = kvGet<{ state: BulkState; allowCellular: boolean; bulkRetryAt?: number }>('bulk').then((s) => {
   if (!s) return;
   allowCellular = s.allowCellular;
-  bulk = s.state === 'running' ? 'paused' : s.state;
+  interrupted = s.state === 'running';
+  bulk = interrupted ? 'paused' : s.state;
   bulkRetryAt = s.bulkRetryAt ?? 0;
   if (bulkRetryAt > Date.now()) scheduleBulk();
 });

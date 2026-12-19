@@ -157,7 +157,7 @@
             <span class="numeral num">{Math.round(estimate.estimate)}</span>
             <span class="of">{t(estimate.studied === 1 ? 'ofOneCard' : 'ofCards', { n: estimate.studied })}</span>
           </p>
-          <p class="estimate-note">{t('estimateNote')}</p>
+          <p class="caption estimate-note">{t('estimateNote')}</p>
           {#if change}
             <p class="change">
               {change.delta > 0
@@ -168,21 +168,19 @@
             </p>
           {/if}
         {:else}
-          <p class="empty">{t('progressEmpty')}</p>
+          <p class="caption empty">{t('progressEmpty')}</p>
         {/if}
 
         {#if graded}
           <!-- Decision 0082: how difficult new cards are, set by the first answer to each new card (named so in 0189) -->
           <div class="metric level">
-            <div>
-              <p class="m-title">{t('newCardDifficulty')}</p>
-              <p class="m-sub">
-                {placing(study.level)
-                  ? t('levelFinding', { n: study.level.cardsRated, total: LEVEL_RULES.placementCards })
-                  : t('levelAdjusted')}
-              </p>
-            </div>
+            <p class="m-title">{t('newCardDifficulty')}</p>
             <span class="m-value">{study.level.cardsRated ? t(LEVEL_NAMES[shownBand(study.level.rating)]) : '–'}</span>
+            <p class="caption m-sub">
+              {placing(study.level)
+                ? t('levelFinding', { n: study.level.cardsRated, total: LEVEL_RULES.placementCards })
+                : t('levelAdjusted')}
+            </p>
           </div>
         {/if}
 
@@ -201,7 +199,7 @@
         </div>
 
         <h3 class="group-title group">{activityTitle}</h3>
-        {#if range}<p class="m-sub lead range">{range}</p>{/if}
+        {#if range}<p class="caption m-sub lead range">{range}</p>{/if}
         <BarChart
           bars={stats.bars}
           caption={joinMeta([activityTitle, range])}
@@ -210,12 +208,10 @@
         />
 
         <div class="metric">
-          <div>
-            <p class="m-title">{t('recallRetention')}</p>
-            <p class="m-sub">{recallLine}</p>
-            <p class="m-sub">{t('yourTarget', { n: Math.round(settings.prefs.retention * 100) })}</p>
-          </div>
+          <p class="m-title">{t('recallRetention')}</p>
           <span class="m-value">{pct === null ? '–' : `${pct}%`}</span>
+          <p class="caption m-sub">{recallLine}</p>
+          <p class="caption m-sub">{t('yourTarget', { n: Math.round(settings.prefs.retention * 100) })}</p>
         </div>
         <div class="metric plain">
           <p class="m-title">{t('reviews')}</p>
@@ -247,8 +243,8 @@
         {/if}
 
         {#if loaded}
-          <h2 class="group-title section">{t('comingUp')}</h2>
-          <p class="m-sub lead">
+          <h2 class="group-title">{t('comingUp')}</h2>
+          <p class="caption m-sub lead">
             {due === 0 ? t('dueNextWeekNone') : due === 1 ? t('dueNextWeekOne') : t('dueNextWeek', { n: due })}
           </p>
           <BarChart bars={coming} caption={t('comingUp')} ahead />
@@ -256,8 +252,8 @@
 
         {#if hard.length}
           <!-- Decision 0104: why they are here, said once; each row says what its expression means -->
-          <h2 class="group-title section">{t('hardestForYou')}</h2>
-          <p class="m-sub lead">{t('hardestLead')}</p>
+          <h2 class="group-title">{t('hardestForYou')}</h2>
+          <p class="caption m-sub lead">{t('hardestLead')}</p>
           <ul class="rows hardest">
             {#each hard as d (d.cardId)}
               {@const c = card(d.cardId)}
@@ -312,23 +308,13 @@
     color: var(--ink-2);
     white-space: nowrap;
   }
-  .change,
-  .estimate-note {
-    margin: 4px 0 0;
-    font-size: var(--fs-row);
-    color: var(--ink-2);
-  }
-  .estimate-note {
-    line-height: 1.35;
-  }
-  .empty {
-    margin: 10px 0 0;
-    font-size: var(--fs-row);
-    line-height: 1.4;
-    color: var(--ink-2);
+  .change {
+    margin: 6px 0 0;
+    font-size: var(--fs-subhead);
+    font-weight: 550;
   }
   .activity {
-    margin: 40px 0 14px;
+    margin-block: var(--section-gap) 14px;
   }
   .seg {
     margin: 0 0 30px;
@@ -337,45 +323,37 @@
     margin-top: 24px;
     border-bottom: 1px solid var(--line);
   }
-  .level .m-value {
-    text-align: right;
-  }
   .group {
-    margin: 0 0 18px;
+    margin: 0 0 var(--text-gap);
   }
   .metric {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 4px 12px;
     padding: 18px 0;
     border-top: 1px solid var(--line);
   }
   :global(:root[data-large-text]) .metric {
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: stretch;
     gap: 6px;
-  }
-  :global(:root[data-large-text]) .metric .m-value {
-    text-align: start;
   }
   .metric.last {
     border-bottom: 1px solid var(--line);
   }
   .m-title {
     margin: 0;
-    font-size: var(--fs-list-title);
-    font-weight: 700;
-    letter-spacing: var(--track-list);
+    font-weight: 550;
   }
-  .m-sub {
-    margin: 4px 0 0;
-    font-size: var(--fs-subhead);
-    color: var(--ink-2);
+  .metric .m-sub {
+    width: 100%;
+    margin: 0;
   }
   .m-value {
-    font-size: var(--fs-list-title);
-    font-weight: 700;
+    font-weight: 650;
     font-variant-numeric: tabular-nums;
   }
   .plain {
@@ -383,15 +361,10 @@
   }
   .plain .m-title,
   .plain .m-value {
-    font-size: var(--fs-row);
     font-weight: 500;
-    letter-spacing: var(--track-text);
-  }
-  .section {
-    margin: 40px 0 18px;
   }
   .lead {
-    margin: -10px 0 20px;
+    margin-bottom: 20px;
   }
   .hardest {
     margin-bottom: 24px;

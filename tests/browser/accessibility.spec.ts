@@ -7,13 +7,14 @@ import { createRequire } from 'node:module';
 import type { Page } from '@playwright/test';
 import {
   adminSession,
+  cardAtRest,
   codeCount,
   nextCode,
   openTab,
   OWNER,
   screenSettled,
   settled,
-  putTipsAway,
+  showGestureDemo,
   showMeaning,
   signIn,
   toCodeSignIn,
@@ -131,7 +132,7 @@ test('Translation assistance: Explanations with the switch on, and the back of a
 }) => {
   await turnOnTranslationAssistance(page);
   await page.goto('/');
-  await putTipsAway(page);
+  await cardAtRest(page);
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/settings/explanations');
@@ -196,7 +197,9 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-test('the first open: welcome, sign-in screens, Your way and the guided first card @smoke', async ({ page }) => {
+test('the first open: welcome, sign-in screens, Your way, the first card and its gesture demonstration @smoke', async ({
+  page
+}) => {
   await page.goto('/');
   await page.waitForURL('**/welcome');
   expect(await violations(page), 'welcome').toEqual([]);
@@ -226,11 +229,14 @@ test('the first open: welcome, sign-in screens, Your way and the guided first ca
   await screenSettled(page);
   expect(await violations(page), 'Your way').toEqual([]);
   await page.getByRole('button', { name: 'Start studying' }).click();
-  await page.locator('article.card .coach').waitFor();
+  await cardAtRest(page);
   await screenSettled(page);
-  expect(await violations(page), 'guided first card, front').toEqual([]);
+  expect(await violations(page), 'first card, front').toEqual([]);
   await showMeaning(page);
-  expect(await violations(page), 'guided first card, back').toEqual([]);
+  expect(await violations(page), 'first card, back').toEqual([]);
+  await showGestureDemo(page);
+  await page.getByRole('button', { name: 'Skip the gesture demonstration' }).waitFor();
+  expect(await violations(page), 'the gesture demonstration').toEqual([]);
 });
 
 test('the kind no when sign-up is paused, Day and Night', async ({ page, admin }) => {

@@ -51,8 +51,6 @@ const ids = await seedDemoHistory(page);
 await seedUsageDays(page, ids.accountId, { used: 10, finished: 9 });
 await page.reload();
 await page.waitForSelector('article.card');
-// A month of history is not a first visit: no guided first card on these renders (renders 30 and 31 show it)
-await page.getByRole('button', { name: 'Skip tips' }).click();
 await page.goto(`${BASE}/progress`);
 await page.waitForSelector('.num');
 const estimate = Number((await page.locator('.num').first().textContent())?.replace(/\D/g, ''));
@@ -63,6 +61,11 @@ await page.goto(`${BASE}/settings/explanations`);
 await page.getByRole('switch', { name: 'Translation assistance' }).click();
 await wait(300);
 
+/** Waits for the moment `reached` sees on the page and holds it: every animation on the page is paused there */
+const stillAt = async (p, reached) => {
+  await p.waitForFunction(reached, undefined, { polling: 'raf' });
+  await p.evaluate(() => document.getAnimations().forEach((a) => a.pause()));
+};
 const settle = (ms = 550) => wait(ms);
 let theme = 'day';
 const shot = async (name) => {
@@ -210,7 +213,7 @@ for (const scheme of ['light', 'dark']) {
   await w.screenshot({ path: `${OUT}/${theme}/27-welcome-iphone-safari.png` });
   // Continue in Safari warns first (decision 0101)
   await w.locator('.welcome .quiet').click();
-  await w.locator('dialog[open] .sheet-cancel').waitFor();
+  await w.locator('dialog[open] .not-now').waitFor();
   await wait(500);
   await w.screenshot({ path: `${OUT}/${theme}/38-welcome-browser-warning.png` });
   await iphone.close();
@@ -235,7 +238,8 @@ for (const scheme of ['light', 'dark']) {
   await p.screenshot({ path: `${OUT}/${theme}/02-one-time-code.png` });
   await signedOut.close();
 
-  // Your way and the guided first card, for someone signing in on this phone for the first time
+  // Your way and the gesture demonstration on the first card, for someone signing in on this phone for the first
+  // time (decision 0290)
   const first = await browser.newContext({ ...PHONE, colorScheme: scheme });
   await fakeHumanCheck(first);
   await speaks(first, ENGLISH_AND_PORTUGUESE); // Your way offers meanings in English or Portuguese (0093)
@@ -251,13 +255,19 @@ for (const scheme of ['light', 'dark']) {
   await wait(600);
   await f.screenshot({ path: `${OUT}/${theme}/29-your-way.png` });
   await f.getByRole('button', { name: 'Start studying' }).click();
-  await f.locator('article.card .coach').waitFor();
-  await wait(700);
-  await f.screenshot({ path: `${OUT}/${theme}/30-first-card-tip.png` });
-  await f.locator('article.card .hero').click();
-  await f.locator('article.card .meaning').waitFor();
-  await wait(900);
-  await f.screenshot({ path: `${OUT}/${theme}/31-first-card-tip-back.png` });
+  // The hand arrives over the front and presses to turn it; then, on the back, it pulls the card toward Knew it. Each
+  // moment is held still (every animation paused) for its picture.
+  await stillAt(f, () => {
+    const ring = document.querySelector('.ghost .ring');
+    return !!ring && Number(getComputedStyle(ring).opacity) > 0.9;
+  });
+  await f.screenshot({ path: `${OUT}/${theme}/30-gesture-demo.png` });
+  await f.evaluate(() => document.getAnimations().forEach((a) => a.play()));
+  await stillAt(f, () => {
+    const name = document.querySelector('article.card .label-right');
+    return !!name && Number(getComputedStyle(name).opacity) > 0.99;
+  });
+  await f.screenshot({ path: `${OUT}/${theme}/31-gesture-demo-swipe.png` });
   await first.close();
 
   // Production's code way in, where an administrator relays codes by invitation (decision 0076)
@@ -284,7 +294,6 @@ for (const scheme of ['light', 'dark']) {
   await quietPrompts(listenCtx);
   const p = await listenCtx.newPage();
   await signIn(p, `listen-${theme}@example.com`);
-  await p.getByRole('button', { name: 'Skip tips' }).click();
   const recorded = await recordedCards(p);
   if (!recorded.length) {
     console.log('Listen skipped: start the Worker with --audio-fixtures to render it');

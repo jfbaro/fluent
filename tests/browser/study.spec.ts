@@ -20,7 +20,7 @@ import {
   localCount,
   offlineReady,
   openTab,
-  putTipsAway,
+  planOnly,
   ROOT,
   runFromAfternoon,
   screenSettled,
@@ -96,28 +96,28 @@ async function rateWithKeys(page: Page, keys: string[]): Promise<void> {
   }
 }
 
-/**
- * Makes the phone's database refuse writes that touch `store`, as a full disk does: every one from now on, or only
- * the next `times`.
- */
-async function refuseWrites(page: Page, store: string, times?: number): Promise<void> {
+/** Refuse only the tested write. Sync may open the same stores before the learner taps (R307). */
+async function refuseWrites(
+  page: Page,
+  store: 'cards' | 'reviews',
+  operation: 'add' | 'put' | 'delete',
+  times?: number
+) {
   await page.evaluate(
-    ({ store, times }) => {
+    ({ store, operation, times }) => {
       let left = times ?? Number.POSITIVE_INFINITY;
-      const original = IDBDatabase.prototype.transaction;
-      IDBDatabase.prototype.transaction = function (
-        this: IDBDatabase,
-        ...args: Parameters<IDBDatabase['transaction']>
-      ) {
-        const [stores, mode] = args;
-        if (left > 0 && mode === 'readwrite' && [stores].flat().includes(store)) {
-          left--;
-          throw new DOMException('Disk full', 'QuotaExceededError');
+      const original = IDBObjectStore.prototype[operation];
+      Object.defineProperty(IDBObjectStore.prototype, operation, {
+        value(this: IDBObjectStore, ...args: unknown[]) {
+          if (this.name === store && left > 0) {
+            left--;
+            throw new DOMException('Disk full', 'QuotaExceededError');
+          }
+          return Reflect.apply(original, this, args);
         }
-        return original.apply(this, args);
-      } as IDBDatabase['transaction'];
+      });
     },
-    { store, times }
+    { store, operation, times }
   );
 }
 
@@ -155,7 +155,7 @@ test.describe('faces', () => {
   test('the four actions are aligned: names of up and down on the card’s middle line, two equal buttons, equal space above and below them (decision 0130)', async ({
     learner: { page }
   }) => {
-    await putTipsAway(page);
+    await cardAtRest(page);
     await cardAtRest(page);
     for (const [width, height] of [
       [390, 844],
@@ -233,7 +233,7 @@ test.describe('faces', () => {
     'Hide card shows its swipe as the other gestures do: the down arrow on its button, its drag label and what it did, in the type of Mastered, under it, in every language (R99)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
-      await putTipsAway(page);
+      await cardAtRest(page);
       // The arrow of each swipe, as the Swipe guide draws it: left, right, up, down
       await page.goto('/settings/swipe-guide');
       await expect(page.locator('.rows .arrow svg')).toHaveCount(4);
@@ -277,8 +277,11 @@ test.describe('faces', () => {
         }
       }
       // A drag down names Hide card with the down arrow, as a drag up names Mastered with the up arrow
+      // Up and down belong to the text when it scrolls (0059). Use the installed phone as in R90.
+      await page.setViewportSize(WHOLE_IPHONE_15);
       await page.goto('/');
       await cardAtRest(page);
+      await expect(page.locator('article.card')).not.toHaveClass(/text-scrolls/);
       const box = (await page.locator('article.card').boundingBox())!;
       const x = box.x + box.width / 2;
       const y = box.y + box.height * 0.3;
@@ -294,6 +297,26 @@ test.describe('faces', () => {
       const result = page.locator('.results .result[data-action="hide"]');
       await expect(result).toHaveCount(1);
       expect(await result.locator('svg').innerHTML(), 'Card hidden shows the down arrow').toBe(down);
+    }
+  );
+
+  test(
+    'a long front keeps the downward drag for reading until it fits (R303)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await cardAtRest(page);
+      await planOnly(page, 'en-94e8e0d63793da01');
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.goto('/');
+      const card = page.locator('article.card');
+      await expect(card.locator('.hero')).toHaveText('leave something to be desired');
+      await expect(card).toHaveClass(/text-scrolls/);
+      await swipeCard(page, 0, 220);
+      await expect(page.locator('dialog[open]')).toHaveCount(0);
+      await page.setViewportSize(WHOLE_IPHONE_15);
+      await expect(card).not.toHaveClass(/text-scrolls/);
+      await swipeCard(page, 0, 220);
+      await expect(page.locator('dialog[open]').getByRole('button', { name: 'Hide card' })).toBeVisible();
     }
   );
 
@@ -377,7 +400,7 @@ test.describe('Translation assistance in English (decision 0118)', () => {
   async function toBack(page: Page): Promise<void> {
     await turnOnTranslationAssistance(page);
     await page.goto('/');
-    await putTipsAway(page);
+    await cardAtRest(page);
     await showMeaning(page);
   }
 
@@ -386,7 +409,7 @@ test.describe('Translation assistance in English (decision 0118)', () => {
   }) => {
     await turnOnTranslationAssistance(page);
     await page.goto('/');
-    await putTipsAway(page);
+    await cardAtRest(page);
     const term = await heroText(page);
     await showMeaning(page);
     const english = await shownLines(page);
@@ -417,7 +440,7 @@ test.describe('Translation assistance in English (decision 0118)', () => {
   }) => {
     await turnOnTranslationAssistance(page);
     await page.goto('/');
-    await putTipsAway(page);
+    await cardAtRest(page);
     const term = await heroText(page);
     await showMeaning(page);
     const english = await shownLines(page);
@@ -493,7 +516,7 @@ test.describe('Translation assistance in English (decision 0118)', () => {
     await context.setOffline(true);
     await page.reload();
     await page.waitForSelector('article.card .hero', { timeout: 15_000 });
-    await putTipsAway(page);
+    await cardAtRest(page);
     await showMeaning(page);
     await translate(page).click();
     await settled(page);
@@ -533,7 +556,7 @@ test.describe('Translation assistance in English (decision 0118)', () => {
   });
 
   async function checkFirstMeaning(page: Page) {
-    await putTipsAway(page);
+    await cardAtRest(page);
     await page.goto('/settings/explanations');
     await page.getByRole('radiogroup', { name: 'Meaning language' }).getByRole('radio', { name: 'Português' }).click();
     await settingsSaved(page, { explanations: 'pt-BR' });
@@ -793,7 +816,7 @@ test.describe('rating', () => {
       'a swipe up rates Mastered from either face, while the text fits (R90)',
       { tag: '@regression' },
       async ({ learner: { page } }) => {
-        await putTipsAway(page);
+        await cardAtRest(page);
         for (const face of ['front', 'back'] as const) {
           const term = await heroText(page);
           if (face === 'back') await showMeaning(page);
@@ -810,7 +833,7 @@ test.describe('rating', () => {
     test('a swipe down hides the card from either face, asking first as Hide card does; Cancel keeps it', async ({
       learner: { page }
     }) => {
-      await putTipsAway(page);
+      await cardAtRest(page);
       const term = await heroText(page);
       await cardAtRest(page);
       const box = (await page.locator('article.card').boundingBox())!;
@@ -1026,7 +1049,7 @@ test.describe('rating', () => {
   test('a save that fails keeps the card on screen and says so', async ({ learner: { page }, consoleErrors }) => {
     const term = await heroText(page);
     await showMeaning(page);
-    await refuseWrites(page, 'reviews');
+    await refuseWrites(page, 'reviews', 'add');
     await swipeCard(page, -260, 0);
     await expect(toast(page)).toContainText('Couldn’t save that review. Try again.');
     expect(await heroText(page)).toBe(term);
@@ -1040,7 +1063,7 @@ test.describe('rating', () => {
   }) => {
     const term = await heroText(page);
     await showMeaning(page);
-    await refuseWrites(page, 'reviews', 1);
+    await refuseWrites(page, 'reviews', 'add', 1);
     await page.keyboard.press('1');
     await expect(toast(page)).toContainText('Couldn’t save that review. Try again.');
     expect(await heroText(page)).toBe(term);
@@ -1164,7 +1187,7 @@ test.describe('keyboard and Undo', () => {
       await page.goto('/library');
       await page.locator('.entry').first().click();
       await page.waitForURL(/\/library\/en-/);
-      await refuseWrites(page, 'cards');
+      await refuseWrites(page, 'cards', 'put');
       await page.getByRole('button', { name: 'More actions' }).click();
       await page.locator('dialog[open]').getByText('Hide from study').click();
       await expect(toast(page)).toContainText('Couldn’t save that change');
@@ -1242,21 +1265,42 @@ test.describe('keyboard and Undo', () => {
     expect(await savedGrades(page)).toEqual([1]);
   });
 
-  test('an Undo that could not be saved keeps the rating, says so, and works when tried again', async ({
-    learner: { page }
-  }) => {
-    const term = await heroText(page);
-    await rateWithKeys(page, ['1']);
-    await refuseWrites(page, 'reviews', 1);
-    await toast(page).getByRole('button', { name: 'Undo' }).click();
-    await expect(toast(page)).toContainText('Couldn’t undo that. Try again.');
-    expect(await heroText(page)).not.toBe(term);
-    expect(await savedGrades(page)).toEqual([1]);
-    await toast(page).getByRole('button', { name: 'Undo' }).click();
-    await expect(page.locator('article.card .hero')).toHaveText(term);
-    await expect(page.locator('article.card .meaning')).toBeVisible();
-    expect(await savedGrades(page)).toEqual([]);
-  });
+  test(
+    'after sync reads the rating, a failed Undo keeps it, says so and can be tried again (R307)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      const term = await heroText(page);
+      await rateWithKeys(page, ['1']);
+      await refuseWrites(page, 'reviews', 'delete', 1);
+      // A progress merge can open these stores between the rating and Undo. It must leave the refusal for Undo.
+      await page.evaluate(async () => {
+        const account = (await indexedDB.databases()).find((db) => db.name?.startsWith('fluent-user-'))!;
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+          const open = indexedDB.open(account.name!);
+          open.onsuccess = () => resolve(open.result);
+          open.onerror = () => reject(open.error);
+        });
+        try {
+          const tx = db.transaction(['cards', 'reviews', 'meta'], 'readwrite');
+          tx.objectStore('reviews').count();
+          await new Promise<void>((resolve, reject) => {
+            tx.oncomplete = () => resolve();
+            tx.onabort = () => reject(tx.error);
+          });
+        } finally {
+          db.close();
+        }
+      });
+      await toast(page).getByRole('button', { name: 'Undo' }).click();
+      await expect(toast(page)).toContainText('Couldn’t undo that. Try again.');
+      expect(await heroText(page)).not.toBe(term);
+      expect(await savedGrades(page)).toEqual([1]);
+      await toast(page).getByRole('button', { name: 'Undo' }).click();
+      await expect(page.locator('article.card .hero')).toHaveText(term);
+      await expect(page.locator('article.card .meaning')).toBeVisible();
+      expect(await savedGrades(page)).toEqual([]);
+    }
+  );
 
   test(
     'a sheet that is sliding away takes no more taps: a double tap on More actions › Undo takes back one rating (R37)',
@@ -1386,7 +1430,7 @@ test.describe('hiding', () => {
 
   test('“Don’t ask me again” hides straight away from then on, and Undo restores', async ({ learner: { page } }) => {
     await page.getByRole('button', { name: 'Hide card' }).click();
-    await page.locator('dialog[open] label.check').click();
+    await page.locator('dialog[open]').getByRole('switch', { name: 'Don’t ask me again' }).click();
     await page.locator('dialog[open] .btn-primary').click();
     await expect(toast(page)).toContainText('Card hidden');
     await settle();
@@ -1444,7 +1488,7 @@ test.describe('the counter at the top (decision 0111)', () => {
   test('counts today’s answers by gesture, each under its swipe’s arrow, and Undo takes one back @smoke', async ({
     learner: { page }
   }) => {
-    await putTipsAway(page);
+    await cardAtRest(page);
     // In the order the swipes point: left, up, right, down
     await expect(page.locator('.count .tally')).toHaveCount(4);
     expect(
@@ -1477,7 +1521,7 @@ test.describe('the counter at the top (decision 0111)', () => {
     'one swipe changes its count once on arrival and Undo changes it back once (R171)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
-      await putTipsAway(page);
+      await cardAtRest(page);
       await settle();
       const count = tally(page, 'knew');
       await count.evaluate((el) => {
@@ -1501,7 +1545,7 @@ test.describe('the counter at the top (decision 0111)', () => {
   test('what a swipe did flies into its count, which goes up as it lands; with Reduce Motion it fades where it is', async ({
     learner: { page }
   }) => {
-    await putTipsAway(page);
+    await cardAtRest(page);
     // Records the script animations of the result label and the counts
     await page.evaluate(() => {
       const seen: { kind: string; to: string }[] = [];

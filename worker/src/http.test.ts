@@ -127,3 +127,16 @@ it('only public immutable files may bypass the Worker on a second request', () =
     expect(policy(path, 200, { 'Set-Cookie': 'x=y' })).toContain('no-store');
   }
 });
+
+it('keeps a revalidated file revalidatable, so an unchanged one answers 304 instead of its bytes (0306)', () => {
+  const policy = (status: number, headers: Record<string, string>) =>
+    edgePolicy('/robots.txt', new Response(status === 304 ? null : 'x', { status, headers })).headers.get(
+      'Cache-Control'
+    );
+  const staticAsset = { 'Cache-Control': 'public, max-age=0, must-revalidate', ETag: '"abc"' };
+  expect(policy(200, staticAsset)).toBe('private, no-cache, max-age=0, must-revalidate');
+  expect(policy(304, staticAsset)).toBe('private, no-cache, max-age=0, must-revalidate');
+  expect(policy(200, { 'Cache-Control': 'public, max-age=0, must-revalidate' })).toBe('private, no-store');
+  expect(policy(404, staticAsset)).toBe('private, no-store');
+  expect(policy(200, { 'Cache-Control': 'public, max-age=3600', ETag: '"abc"' })).toBe('private, no-store');
+});

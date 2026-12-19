@@ -143,7 +143,7 @@
               </li>
             {/each}
           </ul>
-          {#if s.note}<p class="caption note">{s.note}</p>{/if}
+          {#if s.note}<p class="caption">{s.note}</p>{/if}
         {/if}
       {/each}
     </div>
@@ -151,9 +151,6 @@
 </div>
 
 <style>
-  .note {
-    margin: 14px 4px 0;
-  }
   .row {
     min-height: 60px;
     font-size: var(--fs-row);

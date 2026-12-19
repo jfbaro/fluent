@@ -6,7 +6,6 @@ import { randomBytes, createHash } from 'node:crypto';
 import { appendFileSync, mkdtempSync, statfsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { build } from 'esbuild';
 import { utcDay } from '@fluent/shared/time';
 import { emptyDay, addTiming, ratingsIn, sanitizeDay } from '@fluent/shared/usage';
 import { PROGRESS_FORMAT } from '@fluent/shared/progress-sync';
@@ -14,9 +13,9 @@ import { seed } from '../support/cost-worker.mjs';
 import { releaseClips } from '../../release/clips.mjs';
 import { fixtureEnv } from '../../audio/audio-folders.mjs';
 
+import { bundleWorker, localWorker } from '../support/local-worker.mjs';
+
 const require = createRequire(import.meta.url);
-const workerRequire = createRequire(new URL('../../../worker/package.json', import.meta.url));
-const { Miniflare, convertV4MiniflareOptions } = createRequire(workerRequire.resolve('wrangler'))('miniflare');
 const path = (name) => fileURLToPath(new URL(name, import.meta.url));
 const secret = () => randomBytes(32).toString('hex');
 
@@ -171,34 +170,24 @@ export async function withEnvironment(learners, signal, sample) {
   const disk = statfsSync(tmpdir());
   if (disk.bavail * disk.bsize < 2e9 + learners * 100000)
     throw Error('Too little temporary disk space for this population');
-  const bundle = await build({ entryPoints: [path('./worker.mjs')], bundle: true, format: 'esm', write: false });
+  const script = await bundleWorker(path('./worker.mjs'));
   const run = secret();
   const dir = mkdtempSync(join(tmpdir(), 'fluent-load-'));
   let local;
   try {
-    local = new Miniflare(
-      convertV4MiniflareOptions({
-        host: '127.0.0.1',
-        port: 0,
-        cf: false,
-        resourcePersistencePath: join(dir, 'state'),
-        unsafeRegisterWorker: false,
-        compatibilityDate: require('../support/cost-worker.json').compatibility_date,
-        script: bundle.outputFiles[0].text,
-        modules: true,
-        bindings: {
-          OTP_DELIVERY: 'admin-relay',
-          OTP_PEPPER: secret(),
-          SESSION_PEPPER: secret(),
-          RUN: run,
-          SW: readFileSync('build/worker-assets/sw.js', 'utf8')
-        },
-        d1Databases: ['DB'],
-        r2Buckets: ['OBJECTS'],
-        durableObjects: { LEARNERS: { className: 'MeasuredStore', useSQLite: true } },
-        outboundService: () => new Response(null, { status: 403 })
-      })
-    );
+    local = localWorker({
+      dir,
+      script,
+      bindings: {
+        OTP_DELIVERY: 'admin-relay',
+        OTP_PEPPER: secret(),
+        SESSION_PEPPER: secret(),
+        RUN: run,
+        SW: readFileSync('build/worker-assets/sw.js', 'utf8')
+      },
+      store: 'MeasuredStore',
+      outbound: () => new Response(null, { status: 403 })
+    });
     return await exercise(local, dir, learners, run, signal, sample);
   } finally {
     try {

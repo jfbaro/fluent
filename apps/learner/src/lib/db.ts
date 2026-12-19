@@ -4,6 +4,7 @@
  * One database per account: fluent-user-<accountId>. A small shell database remembers the last account.
  */
 import { LOCAL_DATA_SCHEMA } from '@fluent/shared/release';
+import { requestResult, transactionDone } from './idb.ts';
 
 export interface MemoryState {
   stability: number;
@@ -98,21 +99,6 @@ function upgrade(db: IDBDatabase, tx: IDBTransaction): void {
   if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
 }
 
-export function req<T>(request: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-export function done(tx: IDBTransaction): Promise<void> {
-  return new Promise((resolve, reject) => {
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error ?? new Error('transaction failed'));
-    tx.onabort = () => reject(tx.error ?? new Error('transaction aborted'));
-  });
-}
-
 function open(
   name: string,
   upgrader: (db: IDBDatabase, tx: IDBTransaction) => void,
@@ -163,7 +149,7 @@ export class UserDb {
   }
 
   async all<T>(store: StoreName): Promise<T[]> {
-    return req(this.tx([store]).objectStore(store).getAll()) as Promise<T[]>;
+    return requestResult(this.tx([store]).objectStore(store).getAll()) as Promise<T[]>;
   }
 
   /**
@@ -174,7 +160,7 @@ export class UserDb {
     const all: ReviewRecord[] = [];
     let after = 0;
     for (;;) {
-      const part = (await req(
+      const part = (await requestResult(
         this.tx(['reviews']).objectStore('reviews').getAll(IDBKeyRange.lowerBound(after, true), REVIEWS_PART)
       )) as ReviewRecord[];
       for (const r of part) all.push(r);
@@ -186,7 +172,9 @@ export class UserDb {
 
   /** Only the reviews on this local study day, in primary-key order. The index already exists in schema v1. */
   async reviewsOn(day: string): Promise<ReviewRecord[]> {
-    return req(this.tx(['reviews']).objectStore('reviews').index('day').getAll(day)) as Promise<ReviewRecord[]>;
+    return requestResult(this.tx(['reviews']).objectStore('reviews').index('day').getAll(day)) as Promise<
+      ReviewRecord[]
+    >;
   }
 
   /** How many different study days come after `day` in the review log, counting no further than `limit` */
@@ -204,23 +192,23 @@ export class UserDb {
   }
 
   count(store: StoreName): Promise<number> {
-    return req(this.tx([store]).objectStore(store).count());
+    return requestResult(this.tx([store]).objectStore(store).count());
   }
 
   async get<T>(store: StoreName, key: IDBValidKey): Promise<T | undefined> {
-    return req(this.tx([store]).objectStore(store).get(key)) as Promise<T | undefined>;
+    return requestResult(this.tx([store]).objectStore(store).get(key)) as Promise<T | undefined>;
   }
 
   async put(store: StoreName, value: unknown, key?: IDBValidKey): Promise<void> {
     const t = this.tx([store], 'readwrite');
     t.objectStore(store).put(value, key);
-    await done(t);
+    await transactionDone(t);
   }
 
   async delete(store: StoreName, key: IDBValidKey): Promise<void> {
     const t = this.tx([store], 'readwrite');
     t.objectStore(store).delete(key);
-    await done(t);
+    await transactionDone(t);
   }
 
   async meta<T>(key: string): Promise<T | undefined> {
@@ -259,7 +247,7 @@ function shellDb(): Promise<IDBDatabase> {
 
 export async function readLocalAccount(): Promise<LocalAccount | undefined> {
   const db = await shellDb();
-  return req(db.transaction('kv').objectStore('kv').get('account')) as Promise<LocalAccount | undefined>;
+  return requestResult(db.transaction('kv').objectStore('kv').get('account')) as Promise<LocalAccount | undefined>;
 }
 
 export async function writeLocalAccount(account: LocalAccount | null): Promise<void> {
@@ -267,5 +255,5 @@ export async function writeLocalAccount(account: LocalAccount | null): Promise<v
   const t = db.transaction('kv', 'readwrite');
   if (account) t.objectStore('kv').put(account, 'account');
   else t.objectStore('kv').delete('account');
-  await done(t);
+  await transactionDone(t);
 }

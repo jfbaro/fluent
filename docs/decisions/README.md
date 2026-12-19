@@ -13,7 +13,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 
 | No. | Decision | Status |
 | --- | --- | --- |
-| [0001](0001-one-worker-at-one-address.md) | One Worker per site for the learner, Admin and the API | Amended by 0123, 0234, 0235, 0238 and 0239 |
+| [0001](0001-one-worker-at-one-address.md) | One Worker per site for the learner, Admin and the API | Amended by 0123, 0234, 0235, 0238, 0239 and 0306 |
 | [0002](0002-learning-history-stays-on-the-device.md) | Learning history stays on the device | Superseded by 0114 (amended by 0011) |
 | [0003](0003-mockups-are-the-visual-authority.md) | The mockups decide visuals and copy; Night is derived from the paired study screens | Accepted, amended by 0012, 0052, 0059, 0095, 0100, 0111, 0127 and 0130 |
 | [0004](0004-lookahead-and-update-discovery.md) | Background release discovery and audio lookahead | Discovery amended by 0055. Lookahead superseded by 0148 and 0226 |
@@ -52,7 +52,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0037](0037-what-fluent-does-not-do.md) | Exclude social features, streaks, advertising and runtime AI | Device-only restriction superseded by 0114 |
 | [0038](0038-backup-file-not-sync.md) | Keep file backups and 180-day sessions | No-sync rule superseded by 0114. Sessions amended by 0106 and 0235 |
 | [0039](0039-immutable-releases.md) | Releases are immutable and switch at launch, with automatic rollback | Accepted, amended by 0055 and 0063 |
-| [0040](0040-engineering-commandments.md) | Engineering commandments: one short list of rules every change follows, for people and every agent | Accepted, amended by 0052, 0059 and 0156 |
+| [0040](0040-engineering-commandments.md) | Engineering commandments: one short list of rules every change follows, for people and every agent | Accepted, amended by 0052, 0059, 0156 and 0271 |
 | [0041](0041-trunk-based-development.md) | Trunk-based development: small branches that live for hours and merge when green; unfinished work behind a flag | Amended by 0054, 0061 and 0178 |
 | [0042](0042-common-idioms-are-covered.md) | The catalog covers the common English idioms; a test keeps the audit list covered | Accepted, amended by 0085 |
 | [0043](0043-scale-measure-before-changing.md) | Scale: measure now, change when a trigger is reached; the numbers live in `operations/scale.md` | Amended by 0234 and 0237. Local load test in 0244 |
@@ -90,7 +90,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0076](0076-sign-in-says-where-the-code-comes-from.md) | Sign in leads with Continue with Google; the code way in has its own screen and, where codes are relayed, asks for an invitation code from the person who invited you | Accepted |
 | [0077](0077-staging-runs-like-production.md) | Match site configuration with explicit per-site exceptions | Amended by 0081, 0212, 0237 and 0240 to 0243 |
 | [0078](0078-the-admin-lines-up-and-says-failures-in-words.md) | The admin starts on one edge, fits its tables in their panels, names things instead of showing codes, and says every failure in a sentence | Accepted. See 0229 to 0232 |
-| [0079](0079-a-welcome-your-way-and-a-guided-first-card.md) | Someone new opens on a welcome with a card to try, Add to Home Screen first on an iPhone; Your way after the first sign-in; three tips on the first card | Accepted, amended by 0092, 0093, 0100, 0127 and 0101. See 0213 |
+| [0079](0079-a-welcome-your-way-and-a-guided-first-card.md) | Someone new opens on a welcome with a card to try, Add to Home Screen first on an iPhone; Your way after the first sign-in; three tips on the first card | Accepted, amended by 0092, 0093, 0100, 0127 and 0101; tips replaced by 0290. See 0213 |
 | [0080](0080-pix-in-support-fluent.md) | Pix in Support Fluent: the key, Copy key and a static Pix QR code drawn once in the repository, no library in the app | Accepted |
 | [0081](0081-publish-to-production-from-staging.md) | Start the production workflow from staging after the release checks | Amended by 0207, 0222 and 0261 |
 | [0082](0082-new-cards-at-the-learners-level.md) | Place learners by first answers and choose new cards by level and topic | Topic fallback amended by 0148. Basic floor superseded by 0189 |
@@ -151,7 +151,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0150](0150-issue-attempts.md) | Show attempts to report an issue in Admin Health | Accepted, amended by 0236 |
 | [0151](0151-google-button.md) | A familiar Google sign-in button in Day and Night | Accepted |
 | [0152](0152-private-initials.md) | Optional initials in Settings stay on this phone | Accepted |
-| [0153](0153-email-and-code.md) | Full tap targets, six visible digits and a manual retry after losing the connection | Accepted. See 0210 |
+| [0153](0153-email-and-code.md) | Full tap targets, six visible digits and a manual retry after losing the connection | Accepted. See 0210, 0264 |
 | [0154](0154-a-spike-never-slows-a-normal-day.md) | Protect normal use during a spike and pace email | Accepted, implemented by 0238 to 0241 and 0243 |
 | [0155](0155-alerts-reach-the-owner-off-email.md) | Alert the owner by Web Push and Telegram | Implemented by 0242 |
 | [0156](0156-architecture-diagrams-stay-current.md) | Keep AS-IS and TARGET current with each pull request | Accepted, amends 0040 |
@@ -174,7 +174,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0173](0173-fit-before-paint.md) | Fit text before the next paint | Accepted |
 | [0174](0174-space-for-large-words.md) | Keep large words clear of their neighbours | Accepted |
 | [0175](0175-one-meaning.md) | Write the meaning once | Accepted |
-| [0176](0176-available-swipe-hints.md) | Show only swipes that work | Accepted |
+| [0176](0176-available-swipe-hints.md) | Show only swipes that work | Accepted; tip wording replaced by 0290 |
 | [0177](0177-support-sheet.md) | One column for supporting Fluent | Accepted |
 | [0178](0178-release-on-demand.md) | One full run for the release commit | Amended by 0198, 0206 and 0207 |
 | [0179](0179-restored-plan.md) | Count restored answers in today’s plan | Accepted |
@@ -236,7 +236,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0235](0235-session-routing.md) | Validate and revoke sessions in the learner store | Clip exception in 0239 |
 | [0236](0236-daily-cleanup.md) | Close each usage day once | Accepted, amended by 0237 |
 | [0237](0237-admin-analytics.md) | Read exact Admin totals from Workers Analytics Engine | Accepted |
-| [0238](0238-immutable-edge.md) | Share only immutable release files at the edge | Accepted |
+| [0238](0238-immutable-edge.md) | Share only immutable release files at the edge | Amended by 0306 |
 | [0239](0239-clip-pass.md) | Check a short clip pass before the private edge cache | Accepted |
 | [0240](0240-paced-mail.md) | Pace mail and keep each code with its place in line | Accepted |
 | [0241](0241-high-load.md) | Slow resends and background work during high load | Accepted |
@@ -260,3 +260,26 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0259](0259-stacked-selection.md) | Keep the selected period inside its control | Accepted |
 | [0260](0260-own-photo.md) | Let the learner add an own photo on this phone | Accepted |
 | [0261](0261-owner-approves-production-on-github.md) | Staging's button only asks; the owner approves every publish to production on GitHub, which holds the production keys | Accepted |
+| [0262](0262-codes-leave-at-once.md) | Send a code at once, proven on Cloudflare's runtime | Accepted |
+| [0263](0263-crowd-test.md) | Check every learner's end state with a crowd on a local Worker | Accepted |
+| [0264](0264-code-field-paste-menu.md) | Keep the code field painted so iPhone can show Paste | Accepted |
+| [0270](0270-one-question-sheet.md) | Ask every question in one sheet | Accepted |
+| [0271](0271-reading-column.md) | One reading column for explanations | Accepted |
+| [0280](0280-retire-a-recording-on-phones.md) | Retire a recording that phones already hold | Proposed |
+| [0290](0290-a-hand-shows-the-gestures-on-the-first-card.md) | A hand shows the gestures on the first card | Accepted |
+| [0291](0291-library-row-flow.md) | Let visible Library rows follow one another | Accepted |
+| [0292](0292-android-welcome-install.md) | Offer installation on the Android welcome screen | Accepted |
+| [0293](0293-browser-measurements.md) | Measure the state the browser has reached | Accepted |
+| [0294](0294-keep-install-steps.md) | Keep the installation steps open when the browser catches up | Accepted |
+| [0295](0295-motion-on-both-phones.md) | Hold every gesture to the phone's active refresh rate | Accepted |
+| [0296](0296-phone-install-menus.md) | Name the menu the phone actually shows | Accepted |
+| [0297](0297-fault-switch-test.md) | Give the phone a real offline interval in the fault switch test | Accepted |
+| [0298](0298-mail-retry-clock.md) | Test both sides of the mail retry time | Accepted |
+| [0299](0299-update-without-reloading.md) | Keep the local Worker running during a learner update | Accepted |
+| [0300](0300-translate-stays-put.md) | Keep Translate in place on long cards | Accepted |
+| [0301](0301-room-for-both-labels.md) | Give both Translate labels the same room at large text sizes | Accepted |
+| [0302](0302-test-vertical-drags.md) | Test a downward drag with and without room to scroll | Accepted |
+| [0303](0303-library-download.md) | Download the library in small groups | Proposed |
+| [0304](0304-email-to-code.md) | Keep the code field still during sign-in | Proposed |
+| [0305](0305-refuse-the-intended-write.md) | Simulate a full disk at the write being tested | Proposed |
+| [0306](0306-learner-page-at-the-edge.md) | Keep the learner page at the edge and purge it on publish | Accepted |

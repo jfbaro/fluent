@@ -173,6 +173,40 @@ test.describe('the code field', () => {
     await expect(field).toHaveValue('482');
     await expect(page.locator('.box.filled')).toHaveCount(3);
   });
+
+  test(
+    'the field stays a real, visible input under the boxes, so iPhone shows Paste on a long press (R285)',
+    { tag: '@regression' },
+    async ({ page }) => {
+      await codeScreen(page, 'paste-menu');
+      const field = page.locator('.hidden-input');
+      await field.scrollIntoViewIfNeeded();
+      // iOS Safari offers its Paste callout only for an input it paints and lets be selected: not opacity 0,
+      // not pointer-events or user-select none. The digits hide through a transparent colour instead.
+      const style = await field.evaluate((input) => {
+        const s = getComputedStyle(input);
+        const box = input.getBoundingClientRect();
+        const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return {
+          opacity: s.opacity,
+          visibility: s.visibility,
+          pointerEvents: s.pointerEvents,
+          userSelect: s.userSelect || s.webkitUserSelect,
+          color: s.color,
+          caret: s.caretColor,
+          onTop: top === input
+        };
+      });
+      expect(style.opacity).toBe('1');
+      expect(style.visibility).toBe('visible');
+      expect(style.pointerEvents).not.toBe('none');
+      expect(style.userSelect).not.toBe('none');
+      expect(style.color).toBe('rgba(0, 0, 0, 0)');
+      expect(style.caret).toBe('rgba(0, 0, 0, 0)');
+      // A tap or long press lands on the input itself, never on a box beside it
+      expect(style.onTop).toBe(true);
+    }
+  );
 });
 
 test.describe('pasting a code', () => {
@@ -847,6 +881,57 @@ test(
     await expect(code).toHaveValue('123');
   }
 );
+
+for (const [motion, title] of [
+  ['no-preference', 'the code field slides into place once as the email keyboard closes (R305)'],
+  ['reduce', 'with Reduce Motion the code opens in its final position on the first frame (R306)']
+] as const) {
+  test(title, { tag: '@regression' }, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openSignIn(page);
+    await screenSettled(page);
+    const address = uniqueEmail('code-slide');
+    await page.locator('#email').fill(address);
+    await keyboardArea(page, 440);
+    await expect(page.locator('form.typing')).toBeVisible();
+    // Follow the actual push, including the frame where the old screen leaves.
+    const samples = await page.evaluateHandle(() => {
+      const stack = document.querySelector('.stack')!;
+      const rows: { scroll: number; email?: number; code?: number }[] = [];
+      const top = (selector: string) => stack.querySelector(selector)?.getBoundingClientRect().top;
+      const sample = () => {
+        const email = top('.field');
+        const code = top('.boxes');
+        rows.push({ scroll: stack.scrollLeft, email, code });
+        if (email !== undefined || code === undefined) requestAnimationFrame(sample);
+      };
+      sample();
+      return rows;
+    });
+    await page.locator('.submit').tap();
+    await expect(page.locator('.hidden-input')).toBeFocused();
+    await page.waitForFunction((rows) => rows.some((r) => r.code !== undefined), samples);
+    await keyboardArea(page, 844);
+    await screenSettled(page);
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+    const frames = await samples.jsonValue();
+    const boxes = page.locator('.boxes');
+    const codeTops = frames.flatMap((row) => (row.code === undefined ? [] : [row.code]));
+    const emailTops = frames.flatMap((row) => (row.email === undefined ? [] : [row.email]));
+    expect.soft(Math.max(...frames.map((row) => Math.abs(row.scroll)))).toBe(0);
+    expect.soft(new Set(emailTops).size).toBe(1);
+    expect(codeTops.length).toBeGreaterThan(0);
+    const finalTop = await boxes.evaluate((e) => e.getBoundingClientRect().top);
+    for (const top of codeTops) expect(top).toBeCloseTo(finalTop, 0);
+    await expect(page.locator('.hidden-input')).toBeFocused();
+    await expect(page.locator('.box')).toHaveCount(6);
+    await page.getByRole('button', { name: 'Change email' }).click();
+    await expect(page.locator('#email')).toHaveValue(address);
+    await screenSettled(page);
+    await expect(page.locator('.field')).toBeInViewport({ ratio: 1 });
+  });
+}
 
 test('without a visual viewport the email form keeps its ordinary scrolling and focus', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(window, 'visualViewport', { value: null }));

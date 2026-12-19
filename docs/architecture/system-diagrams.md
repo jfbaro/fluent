@@ -21,6 +21,8 @@ flowchart TB
   Admin[Online Admin] --> Site
   Site -->|Eligible public files| Edge[Workers Cache]
   Edge -->|Miss| Worker
+  Worker -->|Learner page by language and address| PageEdge[Workers Cache, purged on publish]
+  PageEdge -->|Miss| Worker
   Site -->|Pages, APIs and recordings| Worker[One Cloudflare Worker]
   Worker -->|Admin and service workers| Assets[Static Assets]
   Worker -->|HTML and immutable objects| R2[(Private R2)]
@@ -38,6 +40,18 @@ flowchart TB
 The [route table](worker-routes.md) names each caller. The [storage map](README.md#storage)
 shows which data can reach each store. Admin uses account and aggregate data.
 There is no Admin route into the learner's private progress.
+
+### First visit on Android ([0292](../decisions/0292-android-welcome-install.md))
+
+```mermaid
+flowchart LR
+  Welcome -->|Get started| SignIn[Sign in]
+  Welcome -->|Add to Home Screen if due| Available{Browser prompt available?}
+  Available -->|Yes| Prompt[Native install prompt]
+  Available -->|No| Steps[Samsung Internet, Firefox or general menu steps]
+  Steps -->|Late offer and a new tap on Install| Prompt
+  Prompt -->|Cannot open| Steps
+```
 
 ### Installed launch and release delivery
 
@@ -72,6 +86,10 @@ flowchart TD
   Public[Public immutable file] --> Cache[Workers Cache]
   Cache -->|Miss on learner file| R2[(Private R2)]
   Cache -->|Miss on Admin asset| Assets[Static Assets]
+  Library[Download library] --> Room{Room for missing files and margin?}
+  Room -->|No| Free[Ask to free space]
+  Room -->|Yes or unknown| Group[One group of 4 to 64 missing files]
+  Group --> Clip
   Clip[Network recording request] --> Pass{Valid pass and matching session cookie?}
   Pass -->|No| Session[Check live session in LearnerStore]
   Session -->|Refused| Stop[No recording]
@@ -84,6 +102,7 @@ flowchart TD
   Whole -->|No| R2
   Internal -->|Hit| Private[Private recording response]
   R2 -->|Authorised recording| Private
+  Private -->|Service worker fetch| Digest[Verify then save one copy in Cache Storage]
 ```
 
 A successful session check on a recording, `/me` or sync can grant a five-minute
@@ -130,10 +149,12 @@ flowchart TD
   Main --> Full[Manual Full on the release commit]
   Full --> Parts[Four parts per browser and all listed upgrade bases]
   Full --> Jobs[Quality, security, licences and staging evidence]
+  Jobs --> Frames[Chromium and WebKit frame reports by interaction]
   Full --> Install[Count usage and first sync in installation costs]
   Install --> Save[Measure Study and Save now separately]
   Save --> Gate
-  Parts --> Gate[One successful first attempt and matching commit]
+  Parts --> Updates[Local learner updates leave the running Worker in place, 0299]
+  Updates --> Gate[One successful first attempt and matching commit]
   Jobs --> Gate
   Gate --> Stage[Check parity and deploy to staging]
   Stage --> Verify[Outside check with fixed test learner]
@@ -160,6 +181,7 @@ sequenceDiagram
   alt Email
     P->>W: Request code with optional invitation
     W->>D: Apply limits and reserve challenge
+    Note over P: Focus the six boxes without scrolling the screen stack (0304)
     P->>W: Submit six digits
     W->>D: Spend attempts and verify a live code
   else Google
@@ -263,7 +285,7 @@ sequenceDiagram
   end
 ```
 
-## AS-IS email delivery (0240)
+## AS-IS email delivery (0240, 0262)
 
 ```mermaid
 sequenceDiagram
@@ -273,7 +295,7 @@ sequenceDiagram
   participant R as Resend
   W->>M: Accepted email request
   M->>Q: Save challenge and encrypted mail together, try permit
-  alt Slot available and queue empty
+  alt Slot available and nobody due before
     M->>R: Send immediately
   else Busy
     M-->>W: Expected wait in seconds
@@ -282,9 +304,11 @@ sequenceDiagram
   end
   alt Accepted
     R-->>M: Accepted
+    M-->>W: Sent, answer the phone
     M->>Q: Start ten minutes and clear ciphertext
   else Temporary failure or quota
     M->>Q: Back off or delay for quota
+    Note over M,Q: The same messages go again together under the same key (R273)
     Note over M,Q: Retire failed envelopes after one hour
   end
 ```
@@ -369,6 +393,29 @@ flowchart LR
   Command -->|Also on error| End[Stop the Worker and remove the test directory]
 ```
 
+## AS-IS crowd test (0263)
+
+The [crowd test](../operations/load-test.md#check-many-learners-at-once) has
+no route to a live site. Its learner store wrapper and preparation routes
+exist only in the test bundle.
+
+```mermaid
+flowchart LR
+  Command[Crowd test] --> Phones[Phones running the app's progress code]
+  Phones -->|Saves, usage and sign-in| App[Fluent Worker in workerd]
+  App --> Store[(SQLite Durable Object per learner)]
+  App --> D1[(Local D1)]
+  App -->|Codes| Resend[Stand-in Resend on the machine]
+  Resend -->|Code| Phones
+  Chaos[Jobs every 5 s and every minute, store and Worker restarts] --> App
+  Phones --> Expect[What each learner did]
+  Store --> Check[Every phone, a fresh phone and every store compared]
+  D1 --> Check
+  Expect --> Check
+  Check --> Report[Must be zero report]
+  Command -->|Also on interruption| End[Stop the Worker and remove the test directory]
+```
+
 ## AS-IS account security checks (0245)
 
 ```mermaid
@@ -409,7 +456,8 @@ cover the candidate. The two never share credentials.
 Only unbuilt changes appear below. The account stores, checkpoints, retention,
 Admin totals, edge caches, D1 mail queue, High load mode, owner alerts, account
 pace and local checks in 0233 to 0247 are in AS-IS. Credentials and live
-measurements remain operational work.
+measurements remain operational work. The phone already groups library
+downloads (0303). Common retry rules across services are still planned.
 
 ```mermaid
 flowchart LR

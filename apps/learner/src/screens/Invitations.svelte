@@ -4,7 +4,7 @@
   import InvitationCode from '@fluent/shared/components/InvitationCode.svelte';
   import TopBar from '../components/TopBar.svelte';
   import Icon from '../components/Icon.svelte';
-  import Sheet from '../components/Sheet.svelte';
+  import ConfirmSheet from '../components/ConfirmSheet.svelte';
   import { toast } from '../components/Toast.svelte';
   import { app } from '../lib/app.svelte.ts';
   import { api } from '../lib/api.ts';
@@ -116,7 +116,7 @@
           </button>
         {:else}<p>{t('inviteNone')}</p>{/if}
         {#if waiting.length}
-          <h2>{t('inviteWaiting')}</h2>
+          <h2 class="group-title">{t('inviteWaiting')}</h2>
           {#each waiting as item (item.id)}
             <section>
               <b>{t('inviteSent', { date: date(item.created) })}</b>
@@ -134,7 +134,7 @@
           {/each}
         {/if}
         {#if used.length}
-          <h2>{t('inviteUsed')}</h2>
+          <h2 class="group-title">{t('inviteUsed')}</h2>
           {#each used as item (item.id)}
             <section>
               <b>{item.people[0]?.email ?? t('inviteClosed')}</b>
@@ -149,13 +149,15 @@
     </div>
   </div>
 </div>
-<Sheet label={t('inviteCancel')} open={!!cancelling} onclose={() => (cancelling = null)}>
-  <p>{t('inviteCancelAsk')}</p>
-  <button class="btn-secondary danger" disabled={!app.online} onclick={() => load('cancel')}>
-    {t('inviteCancel')}
-  </button>
-  <button class="btn-text" onclick={() => (cancelling = null)}>{t('inviteKeep')}</button>
-</Sheet>
+<ConfirmSheet
+  open={!!cancelling}
+  onclose={() => (cancelling = null)}
+  title={t('inviteCancel')}
+  body={t('inviteCancelAsk')}
+  danger
+  confirm={{ label: t('inviteCancel'), onclick: () => load('cancel'), disabled: !app.online }}
+  cancel={{ label: t('inviteKeep') }}
+/>
 {#if showing}
   <InvitationCode
     code={showing.code}
@@ -181,10 +183,6 @@
   b,
   strong {
     color: var(--ink);
-  }
-  h2 {
-    margin: 24px 0 0;
-    font-size: var(--fs-list-title);
   }
   section {
     padding: 14px 0;

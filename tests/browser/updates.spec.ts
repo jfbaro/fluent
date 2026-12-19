@@ -4,7 +4,7 @@
  * Builds and publishes its own variants by changing apps/learner/src/lib/build-mark.ts, then restores it.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
@@ -21,12 +21,14 @@ import {
   finishSession,
   nextCode,
   offlineReady,
+  openTab,
   readLog,
   signOutInApp,
   toCodeSignIn,
   wait,
   workerStatus
 } from '../support/fluent.ts';
+import { recordedCards, saveMisses } from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
 import { historyCount, openPhone, phonePage, workerRecords, type PhoneProject } from '../upgrade/phone.ts';
 
@@ -36,29 +38,24 @@ const publishToken = () =>
   process.env.FLUENT_PUBLISH_TOKEN ??
   /PUBLISH_TOKEN=(\S+)/.exec(readFileSync(join(ROOT, 'worker/.dev.vars'), 'utf8'))?.[1];
 
-/**
- * The local Worker reloads a moment after a build changes its files, and a request in flight during the
- * reload is cut off. Waits for a reload that starts within a few seconds of the build to finish.
- */
-async function settled(logFrom: number): Promise<void> {
-  const startBy = Date.now() + 4000;
-  const deadline = Date.now() + 30_000;
-  for (;;) {
-    const log = readLog().slice(logFrom);
-    const reloading = log.lastIndexOf('Reloading local server');
-    if (reloading === -1 && Date.now() > startBy) return;
-    if (reloading !== -1 && log.lastIndexOf('Local server updated and ready') > reloading) return;
-    if (Date.now() > deadline) throw new Error('the local Worker did not finish reloading');
-    await wait(100);
-  }
+/** Builds the content shards from the given audio manifests: the test recordings unless a test names other ones */
+function buildContent(manifests = fixtureEnv(ROOT).FLUENT_AUDIO_MANIFESTS): void {
+  execFileSync('node', ['tools/catalog/build-content.mjs'], {
+    cwd: ROOT,
+    env: { ...process.env, ...fixtureEnv(ROOT), FLUENT_AUDIO_MANIFESTS: manifests },
+    stdio: 'ignore'
+  });
+}
+
+// Rewriting the running Worker's static assets can cut off a phone request mid-response (0299).
+function assembleLearner(): void {
+  execFileSync('node', ['tools/release/assemble-release.mjs', '--learner-only'], { cwd: ROOT, stdio: 'ignore' });
 }
 
 async function publish(mark: string): Promise<number> {
-  const logFrom = readLog().length;
   writeFileSync(MARK_FILE, `${MARK_HEADER}export const BUILD_MARK = '${mark}';\n`);
   execFileSync('npm', ['run', 'build:learner'], { cwd: ROOT, stdio: 'ignore' });
-  execFileSync('node', ['tools/release/assemble-release.mjs'], { cwd: ROOT, stdio: 'ignore' });
-  await settled(logFrom);
+  assembleLearner();
   // The test recordings the local Worker was started with (--audio-fixtures), not the recorded ones in content/audio
   const out = execFileSync('node', ['tools/release/publish.mjs', '--url', BASE, '--note', `test ${mark}`], {
     cwd: ROOT,
@@ -122,6 +119,14 @@ test.describe.configure({ mode: 'serial', timeout: 300_000 });
 
 test.afterAll(() => {
   writeFileSync(MARK_FILE, `${MARK_HEADER}export const BUILD_MARK = 'release';\n`);
+  buildContent();
+});
+
+test('assembling a learner update leaves the running Worker alone (R300)', { tag: '@regression' }, () => {
+  const assetTime = () => statSync(join(ROOT, 'build/worker-assets/robots.txt'), { bigint: true }).mtimeNs;
+  const before = assetTime();
+  assembleLearner();
+  expect(assetTime()).toBe(before);
 });
 
 test(
@@ -543,3 +548,136 @@ test('with the page unable to run any code, the browser alone installs a repaire
     rmSync(profile, { recursive: true, force: true });
   }
 });
+
+/**
+ * A copy of the test recordings' manifests whose English Listen index names one narration line fewer, as a release that
+ * retires or re-records a Listen recording would. Every other recording stays the same file.
+ */
+function listenChanged(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'fluent-listen-'));
+  const fixtures = fixtureEnv(ROOT).FLUENT_AUDIO_MANIFESTS;
+  writeFileSync(join(dir, 'audio-manifest.json'), readFileSync(join(fixtures, 'audio-manifest.json')));
+  const listen = JSON.parse(readFileSync(join(fixtures, 'listen-manifest.json'), 'utf8'));
+  listen.prompts = listen.prompts.filter(
+    (p: { cue: string; locale: string }) => !(p.cue === 'summary.30' && p.locale === 'en')
+  );
+  writeFileSync(join(dir, 'listen-manifest.json'), JSON.stringify(listen));
+  return dir;
+}
+
+/** Plays the learner's list for a moment with a network, as someone does before leaving: Listen's files are kept */
+async function listenOnce(page: Page): Promise<void> {
+  await saveMisses(page, (await recordedCards(page)).slice(0, 5));
+  await page.reload();
+  await page.waitForSelector('article.card');
+  await openTab(page, 'Listen');
+  await page.getByRole('button', { name: 'Play my list' }).click();
+  await page.getByRole('button', { name: 'Skip intro' }).click();
+  await expect(page.getByRole('button', { name: 'Next expression' })).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await page.goto('/');
+  await page.waitForSelector('article.card');
+}
+
+/** The paths this phone keeps in the service worker's file cache */
+const keptFiles = (page: Page) =>
+  page.evaluate(async () => {
+    const cache = await caches.open('fluent-assets-v1');
+    return (await cache.keys()).map((r) => new URL(r.url).pathname);
+  });
+
+/** The files the active release's Listen index for one language names, and that index's own address */
+const listenFiles = (page: Page, locale: string) =>
+  page.evaluate(async (locale) => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="fluent-release-manifest"]')!.content;
+    const manifest = await (await fetch(meta)).json();
+    const index: string = manifest.content.listen.locales[locale];
+    const shard = await (await fetch(index)).json();
+    const urls = [...Object.values(shard.prompts), ...Object.values(shard.meanings)].map(
+      (ref) => (ref as string[])[0]!
+    );
+    return { index, recordings: [...new Set(urls)] };
+  }, locale);
+
+test(
+  'Listen still plays with no network after an update that changed its recordings (R290)',
+  { tag: '@regression' },
+  async ({ learner: { page }, context }) => {
+    buildContent();
+    await adopt(page, await publish(`listen-a-${Date.now().toString(36)}`));
+    await listenOnce(page);
+    const manifests = listenChanged();
+    try {
+      buildContent(manifests);
+      const genB = await publish(`listen-${Date.now().toString(36)}`);
+      await adopt(page, genB);
+    } finally {
+      buildContent();
+      rmSync(manifests, { recursive: true, force: true });
+    }
+
+    // Opened again from the Home Screen in the car, with no network
+    await context.setOffline(true);
+    await page.goto('/');
+    await page.waitForSelector('article.card .hero', { timeout: 15_000 });
+    await openTab(page, 'Listen');
+    await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('button', { name: 'Resume' }).click();
+    await expect(page).toHaveURL(/\/listen\/player$/);
+    await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+    await context.setOffline(false);
+  }
+);
+
+test(
+  'the cleanup after an update keeps the Listen recordings the new release still uses (R295)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    buildContent();
+    await adopt(page, await publish(`listen-a-${Date.now().toString(36)}`));
+    await listenOnce(page);
+    const history = await historyCount(page);
+    const before = await listenFiles(page, 'en');
+    expect(await keptFiles(page)).toEqual(expect.arrayContaining([before.index, ...before.recordings]));
+
+    // Release B changes the English Listen index; the learner does not open Listen before release C arrives
+    const manifests = listenChanged();
+    try {
+      buildContent(manifests);
+      const genB = await publish(`listen-b-${Date.now().toString(36)}`);
+      await adopt(page, genB);
+      // The pages that used the first release were a day ago
+      await page.evaluate(async () => {
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+          const r = indexedDB.open('fluent-release');
+          r.onsuccess = () => resolve(r.result);
+          r.onerror = () => reject(r.error);
+        });
+        const store = db.transaction('pins', 'readwrite').objectStore('pins');
+        await new Promise<void>((resolve) => {
+          store.openCursor().onsuccess = (e) => {
+            const cursor = (e.target as IDBRequest<IDBCursorWithValue | null>).result;
+            if (!cursor) return resolve();
+            cursor.update({ ...cursor.value, at: cursor.value.at - 25 * 3_600_000 });
+            cursor.continue();
+          };
+        });
+        db.close();
+      });
+      const genC = await publish(`listen-c-${genB}`);
+      await adopt(page, genC);
+    } finally {
+      buildContent();
+      rmSync(manifests, { recursive: true, force: true });
+    }
+
+    // Ten seconds after release C starts, the cleanup removes what no kept release uses: the first Listen index
+    await expect.poll(async () => (await keptFiles(page)).includes(before.index), { timeout: 30_000 }).toBe(false);
+    expect(await historyCount(page), 'the cleanup never touches the learner’s history').toBe(history);
+    const now = await listenFiles(page, 'en');
+    expect(now.recordings.length, 'release C still uses the narration recordings').toBeGreaterThan(0);
+    expect(await keptFiles(page), 'the narration recordings release C uses are still on the phone').toEqual(
+      expect.arrayContaining(now.recordings)
+    );
+  }
+);

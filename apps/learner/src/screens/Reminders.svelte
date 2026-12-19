@@ -68,7 +68,7 @@
               <span>{t(PROBLEMS[problem])}</span>
             </p>{/if}
         </div>
-        <p class="note">{t('remindersAfterADayNote')}</p>
+        <p class="caption">{t('remindersAfterADayNote')}</p>
       </div>
     {:else}
       <!-- Nothing to choose here: one plain state, how to get reminders where there is a way, and back to Study -->
@@ -106,7 +106,7 @@
   .problem {
     display: flex;
     gap: 10px;
-    margin: 18px 4px 0;
+    margin: 18px 0 0;
     font-size: var(--fs-callout);
     line-height: 1.4;
   }
@@ -114,12 +114,6 @@
     flex: none;
     margin-top: 1px;
     color: var(--accent-text);
-  }
-  .note {
-    margin: 16px 4px;
-    font-size: var(--fs-footnote);
-    color: var(--ink-2);
-    line-height: 1.4;
   }
   .state {
     display: flex;

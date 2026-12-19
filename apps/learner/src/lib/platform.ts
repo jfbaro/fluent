@@ -1,6 +1,7 @@
 /** Which phone and browser the learner app runs in, read once per call and never sent with any card or text. */
 import type { Platform } from '@fluent/shared/usage';
 import { IN_APP } from '@fluent/shared/user-agent';
+import { readLocal, writeLocal } from './local-record.ts';
 
 export function platform(): Platform {
   const ua = navigator.userAgent;
@@ -88,6 +89,8 @@ export interface PromptState {
   reminders: 'off' | 'daily' | 'weekly' | 'monthly';
   /** The invitation to share Fluent was shown; it never shows again on this phone (Settings keeps the row) */
   shareInvited: boolean;
+  /** The gesture demonstration has played, or was stopped, on this phone; Show the gestures plays it again (0290) */
+  gestureDemoShown: boolean;
 }
 
 const KEY = 'fluent.prompts';
@@ -97,24 +100,17 @@ const EMPTY: PromptState = {
   installed: false,
   openedInstalled: false,
   reminders: 'off',
-  shareInvited: false
+  shareInvited: false,
+  gestureDemoShown: false
 };
 
 export function readPrompts(): PromptState {
-  try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<PromptState>;
-    return { ...EMPTY, ...raw };
-  } catch {
-    return { ...EMPTY };
-  }
+  return { ...EMPTY, ...readLocal<Partial<PromptState>>(KEY) };
 }
 
+/** Private browsing without storage keeps nothing: the prompt simply shows again next time */
 export function writePrompts(change: Partial<PromptState>): PromptState {
   const next = { ...readPrompts(), ...change };
-  try {
-    localStorage.setItem(KEY, JSON.stringify(next));
-  } catch {
-    /* private browsing without storage: the prompt simply shows again next time */
-  }
+  writeLocal(KEY, next);
   return next;
 }
