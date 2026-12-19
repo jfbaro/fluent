@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 /**
  * Waits until a site's entry point serves a newly committed release (R78). Each Worker instance keeps the current
- * publication in memory for 2 seconds (worker/src/publication.ts), so an instance that answered just before the
+ * publication in memory for 2 seconds (worker/src/release/publication.ts), so an instance that answered just before the
  * commit can still serve the old generation for a moment. One fetch right after the commit proves nothing either way.
  *
  * @param {string} base the site's address, without a trailing slash

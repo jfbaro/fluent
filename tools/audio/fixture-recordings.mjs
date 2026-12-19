@@ -13,7 +13,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { allCues } from '../../apps/learner/src/lib/listen-script.ts';
+import { allCues } from '../../apps/learner/src/lib/listen/listen-script.ts';
 import { parseCsv } from '../catalog/csv.mjs';
 import { audioFolders, fixtureEnv } from './audio-folders.mjs';
 import { ROOT } from '../local-files.mjs';

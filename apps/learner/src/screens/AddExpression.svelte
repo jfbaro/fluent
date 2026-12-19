@@ -7,11 +7,11 @@
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
   import { app } from '../lib/app.svelte.ts';
-  import { catalogCards, normalize, search } from '../lib/content.ts';
-  import { t } from '../lib/i18n.svelte.ts';
+  import { catalogCards, normalize, search } from '../lib/study/content.ts';
+  import { t } from '../lib/i18n/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
-  import { forgetDraft, keepDraft, recallDraft } from '../lib/add-draft.ts';
+  import { forgetDraft, keepDraft, recallDraft } from '../lib/library/add-draft.ts';
 
   /** With `editId`, the same form changes a saved personal expression (decision 0189) */
   let props: { editId?: string } = $props();

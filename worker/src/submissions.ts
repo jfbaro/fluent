@@ -5,8 +5,8 @@
 import { DAY_MS } from '@fluent/shared/time';
 import type { SubmissionView } from '@fluent/shared/api';
 import type { Env } from './env.ts';
-import { requireUser } from './auth.ts';
-import { exceededLimit } from './protection.ts';
+import { requireUser } from './sign-in/auth.ts';
+import { exceededLimit } from './sign-in/protection.ts';
 import { randomId } from './crypto.ts';
 import { HttpError, json, readJson, str } from './http.ts';
 

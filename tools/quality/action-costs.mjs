@@ -10,7 +10,7 @@ import {
   offlineReady,
   heroText
 } from '../../tests/support/fluent.ts';
-import { openSession } from '../../worker/src/auth.ts';
+import { openSession } from '../../worker/src/sign-in/auth.ts';
 import { releaseClips } from '../release/clips.mjs';
 import { fixtureEnv } from '../audio/audio-folders.mjs';
 import { buildFixture, withWorker } from './support/cost-worker.mjs';

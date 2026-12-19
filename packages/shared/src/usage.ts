@@ -11,6 +11,9 @@ import { HOUR_MS, DAY_MS } from './time.ts';
 export const USAGE_SCHEMA = 1;
 
 /** Upload cadence and local retention */
+/** The Background Sync and Periodic Sync tag the learner app registers and the service worker answers */
+export const USAGE_SYNC_TAG = 'fluent-usage';
+
 export const USAGE_UPLOAD_INTERVAL_MS = DAY_MS;
 /** A day not uploaded within this many days is no longer sent (it stays on the phone) */
 export const USAGE_KEEP_UNSENT_DAYS = 30;

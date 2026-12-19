@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { d1, migratedDatabase } from './support/d1-sqlite.mjs';
 import { learnerStores } from './support/learner-store.mjs';
-import { drainMail, deliver } from '../../worker/src/mail.ts';
-import { requestCode, verifyCode } from '../../worker/src/auth.ts';
-import { unseal } from '../../worker/src/mail-envelope.ts';
+import { drainMail, deliver } from '../../worker/src/mail/mail.ts';
+import { requestCode, verifyCode } from '../../worker/src/sign-in/auth.ts';
+import { unseal } from '../../worker/src/mail/mail-envelope.ts';
 
 let db, env, requests, respond;
 const start = Date.UTC(2026, 11, 18, 11, 10);
@@ -292,7 +292,7 @@ it('returns a retry time only for quota and shares it with the next caller', asy
 });
 
 it('turns on only above one minute, keeps fifteen quiet minutes, and respects the owner', async () => {
-  const { mailLoad } = await import('../../worker/src/mail.ts');
+  const { mailLoad } = await import('../../worker/src/mail/mail.ts');
   respond = () => fail('rate_limit_exceeded');
   await ask();
   expect(await mailLoad(env, start + 60000)).toMatchObject({ mode: 'automatic', active: false });
@@ -311,7 +311,7 @@ it('turns on only above one minute, keeps fifteen quiet minutes, and respects th
 });
 
 it('uses only the site switch on a relay day and shares the answer across requests to the same learner store', async () => {
-  const { currentLoad, backgroundLoad } = await import('../../worker/src/high-load.ts');
+  const { currentLoad, backgroundLoad } = await import('../../worker/src/operations/high-load.ts');
   env.OTP_DELIVERY = 'admin-relay';
   db.exec("INSERT INTO app_settings VALUES('highLoad','on',0,null)");
   const query = vi.spyOn(env.DB, 'prepare');
@@ -324,7 +324,7 @@ it('uses only the site switch on a relay day and shares the answer across reques
 
 it('keeps two live codes through a refused reservation and retires the oldest on the next issue', async () => {
   const key = 'test';
-  const { keepPrevious, challenge } = await import('../../worker/src/code-mail.ts');
+  const { keepPrevious, challenge } = await import('../../worker/src/sign-in/code-mail.ts');
   const issue = (id, when, ticket = null) =>
     env.DB.batch([keepPrevious(env, key, when, ticket), challenge(env, id, key, null, id, null, when, null, !!ticket)]);
   await issue('one', start);

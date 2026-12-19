@@ -9,7 +9,7 @@
   import Icon from '../components/Icon.svelte';
   import Sheet from '../components/Sheet.svelte';
   import TopBar from '../components/TopBar.svelte';
-  import { t } from '../lib/i18n.svelte.ts';
+  import { t } from '../lib/i18n/i18n.svelte.ts';
   import {
     ACTIONS,
     HIDE_KEY,
@@ -24,11 +24,11 @@
     isDefault,
     type Action,
     type Exit
-  } from '../lib/gestures.ts';
+  } from '../lib/study/gestures.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
-  import { demoReplay } from '../lib/gesture-demo-replay.svelte.ts';
-  import { usage } from '../lib/usage.ts';
+  import { demoReplay } from '../lib/study/gesture-demo-replay.svelte.ts';
+  import { usage } from '../lib/usage/usage.ts';
 
   const layout = $derived(settings.prefs.gestures);
   let picking = $state<Exit | null>(null);

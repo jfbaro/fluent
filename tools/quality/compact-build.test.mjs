@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import { translationValues } from '../../apps/learner/compact-translations.ts';
-import { en, readDictionary } from '../../apps/learner/src/lib/strings.ts';
-import es from '../../apps/learner/src/lib/strings-es.ts';
-import pt from '../../apps/learner/src/lib/strings-pt-br.ts';
-import fr from '../../apps/learner/src/lib/strings-fr.ts';
+import { en, readDictionary } from '../../apps/learner/src/lib/i18n/strings.ts';
+import es from '../../apps/learner/src/lib/i18n/strings-es.ts';
+import pt from '../../apps/learner/src/lib/i18n/strings-pt-br.ts';
+import fr from '../../apps/learner/src/lib/i18n/strings-fr.ts';
 import { componentScope } from '../release/component-scope.ts';
 
 it('the compact files restore every label and English fallback regardless of source key order', () => {

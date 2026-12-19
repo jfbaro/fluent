@@ -1,26 +1,26 @@
 <script lang="ts">
-  import { card, catalogCards } from '../lib/content.ts';
+  import { card, catalogCards } from '../lib/study/content.ts';
   import BarChart from '../components/BarChart.svelte';
   import Icon from '../components/Icon.svelte';
   import NewCardsSuggestion from '../components/NewCardsSuggestion.svelte';
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { app } from '../lib/app.svelte.ts';
-  import type { ReviewRecord, Snapshot } from '../lib/db.ts';
-  import { hardest, type Difficulty } from '../lib/difficulty.ts';
-  import { LEVEL_RULES, placing, shownBand, type Band } from '../lib/level.ts';
-  import { catalogGraded } from '../lib/new-card-choice.ts';
-  import type { StringKey } from '../lib/strings.ts';
-  import { formatDayRange, formatDuration, t, weekdayShort } from '../lib/i18n.svelte.ts';
-  import { offeredSuggestion, type DismissedSuggestion } from '../lib/profile.ts';
-  import { dueForecast, estimateChange, periodStats, type Period } from '../lib/progress.ts';
+  import type { ReviewRecord, Snapshot } from '../lib/storage/db.ts';
+  import { hardest, type Difficulty } from '../lib/study/difficulty.ts';
+  import { LEVEL_RULES, placing, shownBand, type Band } from '../lib/study/level.ts';
+  import { catalogGraded } from '../lib/study/new-card-choice.ts';
+  import type { StringKey } from '../lib/i18n/strings.ts';
+  import { formatDayRange, formatDuration, t, weekdayShort } from '../lib/i18n/i18n.svelte.ts';
+  import { offeredSuggestion, type DismissedSuggestion } from '../lib/progress/profile.ts';
+  import { dueForecast, estimateChange, periodStats, type Period } from '../lib/progress/progress.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
-  import { study } from '../lib/study.svelte.ts';
+  import { study } from '../lib/study/study.svelte.ts';
   import { fitText } from '@fluent/shared/fit-text';
   import { joinMeta } from '@fluent/shared/typeset';
   import { overflows } from '../lib/overflow.ts';
-  import { usage } from '../lib/usage.ts';
+  import { usage } from '../lib/usage/usage.ts';
 
   const LEVEL_NAMES: Record<Band, StringKey> = {
     1: 'levelBasic',

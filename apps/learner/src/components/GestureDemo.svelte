@@ -2,7 +2,7 @@
   /**
    * The gesture demonstration over the study card (decision 0290): a hand drawn like the app's icons taps the card so
    * it turns, pulls it toward each swipe so the card names what that swipe does, and taps it back. The steps and their
-   * motion come from lib/gesture-demo.ts; this component plays them. It never acts: no rating, no reveal, no hide.
+   * motion come from lib/study/gesture-demo.ts; this component plays them. It never acts: no rating, no reveal, no hide.
    *
    * A touch anywhere on the screen, a key or Skip stops it at once (Study calls `stop`). The hand is decoration and is
    * hidden from assistive technology; the screen reader hears the card and its buttons as always.
@@ -16,11 +16,11 @@
     swipeMotion,
     tapMotion,
     type DemoStep
-  } from '../lib/gesture-demo.ts';
-  import type { Exit, SwipeLayout } from '../lib/gestures.ts';
+  } from '../lib/study/gesture-demo.ts';
+  import type { Exit, SwipeLayout } from '../lib/study/gestures.ts';
   import { DUR_FAST_MS, DUR_SLOW_MS, EASE_OUT } from '../lib/motion.ts';
-  import { prefersReducedMotion } from '../lib/platform.ts';
-  import { headroomOf } from '../lib/swipe.ts';
+  import { prefersReducedMotion } from '../lib/platform/platform.ts';
+  import { headroomOf } from '../lib/study/swipe.ts';
 
   let {
     card,

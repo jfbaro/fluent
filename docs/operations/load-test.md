@@ -1,6 +1,6 @@
 # Measure a day of learner traffic
 
-[Decision 0244](../decisions/0244-isolated-load-test.md) · [Architecture](../architecture/system-diagrams.md#as-is-local-load-test-0244) · [10k results](../quality/load-tests/10k.md) · [Crowd test](#check-many-learners-at-once)
+[Decision 0244](../decisions/0244-isolated-load-test.md) · [Architecture](../architecture/system-diagrams.md#local-load-test-0244) · [10k results](../quality/load-tests/10k.md) · [Crowd test](#check-many-learners-at-once)
 
 Use a quiet Mac or Linux machine with the project dependencies installed
 and the [k6 CLI](https://grafana.com/docs/k6/latest/set-up/install-k6/)

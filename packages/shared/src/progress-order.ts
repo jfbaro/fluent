@@ -1,3 +1,6 @@
+/**
+ * Which of two progress changes wins (decision 0115), the same on every phone and on the server.
+ */
 import type { PersonalChange, ProgressChange } from './progress-sync.ts';
 /** Where a change waits in the meta store, after PENDING: one place per thing it changes */
 export function keyOf(change: ProgressChange): string {

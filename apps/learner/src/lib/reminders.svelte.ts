@@ -7,10 +7,11 @@
 import { addPeriod, type PushKeyResponse, type ReminderFrequency } from '@fluent/shared/reminders';
 import { DAY_MS, HOUR_MS } from '@fluent/shared/time';
 import { api } from './api.ts';
-import { t } from './i18n.svelte.ts';
-import { platform, readPrompts, standalone, writePrompts } from './platform.ts';
-import { sw } from './sw-client.svelte.ts';
-import { usage } from './usage.ts';
+import { t } from './i18n/i18n.svelte.ts';
+import { platform, standalone } from './platform/platform.ts';
+import { readPrompts, writePrompts } from './storage/device-prompts.ts';
+import { sw } from './release/sw-client.svelte.ts';
+import { usage } from './usage/usage.ts';
 import { fromBase64Url } from '@fluent/shared/bytes';
 
 export type ReminderChoice = 'off' | ReminderFrequency;

@@ -19,7 +19,7 @@ reliable and do not make the code more complex.
 - **One function, `notify(env, alert)`**, sends the same short message to both at once and waits for neither. A failure
   on one never stops the other. A push subscription the push service says is gone is removed, and the Telegram message
   then asks the owner to turn alerts on again.
-- **Push** reuses what reminders already use: the VAPID keys and `sendPush` in `worker/src/web-push.ts`. The admin,
+- **Push** reuses what reminders already use: the VAPID keys and `sendPush` in `worker/src/reminders/web-push.ts`. The admin,
   added to the iPhone's Home Screen (iPhone sends Web Push only to Home Screen web apps), gets an "Alerts on this
   iPhone" switch and a tiny service worker that only shows the notification and opens Admin › Health; it caches
   nothing, so the admin stays online-only. Subscriptions live in `app_settings`, at most three devices: no migration.

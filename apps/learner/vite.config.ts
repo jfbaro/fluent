@@ -10,13 +10,13 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
  * bundler moves these between scripts whenever the imports change.
  */
 const SHARED = [
-  /\/lib\/(strings|gestures|listen-choices)\.ts$/,
+  /\/lib\/(i18n\/strings|study\/gestures|listen\/listen-choices)\.ts$/,
   // The study card's motion, which the gesture demonstration loaded on demand shares with Study (decision 0290)
-  /\/lib\/(card-turn|gesture-demo|haptics|motion|swipe)\.ts$/,
-  /\/lib\/(i18n|settings|router)\.svelte\.ts$/,
+  /\/lib\/(study\/(card-turn|gesture-demo|swipe)|platform\/haptics|motion)\.ts$/,
+  /\/lib\/(i18n\/i18n|settings|router)\.svelte\.ts$/,
   // The study state and what it reads at launch, which Listen and the screens loaded on demand also import
-  /\/lib\/study\.svelte\.ts$/,
-  /\/lib\/(api|level)\.ts$/,
+  /\/lib\/study\/study\.svelte\.ts$/,
+  /\/lib\/(api|study\/level)\.ts$/,
   /\/components\/(Icon|TopBar)\.svelte/,
   /\/packages\/shared\/src\/(fit-text|fsrs-settings|languages|typeset)\.ts$/,
   /\/packages\/shared\/src\/components\/Segmented\.svelte/

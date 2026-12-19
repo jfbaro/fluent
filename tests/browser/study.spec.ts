@@ -70,7 +70,7 @@ const ringFilled = (page: Page) =>
 const settle = () => wait(600);
 const toast = (page: Page) => page.locator('.toast');
 
-/** A rating as the phone saves it (apps/learner/src/lib/db.ts) */
+/** A rating as the phone saves it (apps/learner/src/lib/storage/db.ts) */
 interface SavedReview {
   cardId: string;
   grade: number;

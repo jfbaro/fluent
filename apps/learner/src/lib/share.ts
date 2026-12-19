@@ -7,11 +7,11 @@
  * the learner picks, and only daily counts of these taps are kept (usage statistics).
  */
 import { sharePath } from '@fluent/shared/link-preview';
-import { interfaceFor, type InterfaceLanguage } from './interface-language.ts';
-import { shareMessages } from './strings.ts';
+import { interfaceFor, type InterfaceLanguage } from './i18n/interface-language.ts';
+import { shareMessages } from './i18n/strings.ts';
 import { fluentOrigin } from './address.ts';
-import { t } from './i18n.svelte.ts';
-import { usage } from './usage.ts';
+import { t } from './i18n/i18n.svelte.ts';
+import { usage } from './usage/usage.ts';
 
 /** Where the learner asked to share from */
 export type ShareSource = 'settings' | 'invitation';

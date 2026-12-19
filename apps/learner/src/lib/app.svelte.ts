@@ -3,12 +3,12 @@
  * no authentication, sync or update request sits on the path to the first card. Only a phone with no history right
  * after sign-in waits, for at most RESTORE_WAIT_MS, for the progress on the server (decision 0114).
  */
-import { endListen } from './listen-entry.ts';
+import { endListen } from './listen/listen-entry.ts';
 import type { GoogleHandoff, GoogleStart, MeResponse, SignInOptions } from '@fluent/shared/api';
 import { beginHandoff, clearHandoff, pendingHandoff } from '@fluent/shared/google-sign-in';
 import { ApiFailure, api } from './api.ts';
-import { prepareInterface } from './i18n.svelte.ts';
-import { BUILD_MARK } from './build-mark.ts';
+import { prepareInterface } from './i18n/i18n.svelte.ts';
+import { BUILD_MARK } from './release/build-mark.ts';
 import {
   readLocalAccount,
   writeLocalAccount,
@@ -16,11 +16,11 @@ import {
   type LocalAccount,
   type PersonalExpression,
   type OutboxRecord
-} from './db.ts';
-import { queued } from './progress-log.ts';
-import type { SyncHost } from './progress-sync.ts';
-import { removePersonal, savePersonal } from './study-writes.ts';
-import { resumeSync, startSync, stopSync, syncNow } from './sync-status.svelte.ts';
+} from './storage/db.ts';
+import { queued } from './progress/progress-log.ts';
+import type { SyncHost } from './progress/progress-sync.ts';
+import { removePersonal, savePersonal } from './study/study-writes.ts';
+import { resumeSync, startSync, stopSync, syncNow } from './progress/sync-status.svelte.ts';
 import {
   alphabeticalCatalog,
   clip,
@@ -29,25 +29,25 @@ import {
   SignedOutError,
   unregisterPersonal,
   type Card
-} from './content.ts';
-import { whenIdle } from './idle.ts';
-import { preloadHighlight } from './translations.svelte.ts';
-import { watchForReleases } from './release-watch.ts';
-import { googleCancelled, signUpPaused } from './sign-in-outcome.ts';
-import { SIGN_IN_CHECKED_KEY, confirmSignIn, signInCheckDue } from './sign-in-check.ts';
+} from './study/content.ts';
+import { whenIdle } from './platform/idle.ts';
+import { preloadHighlight } from './i18n/translations.svelte.ts';
+import { watchForReleases } from './release/release-watch.ts';
+import { googleCancelled, signUpPaused } from './sign-in/sign-in-outcome.ts';
+import { SIGN_IN_CHECKED_KEY, confirmSignIn, signInCheckDue } from './sign-in/sign-in-check.ts';
 import { typeset } from '@fluent/shared/typeset';
 import { router } from './router.svelte.ts';
 import { settings } from './settings.svelte.ts';
 import { reminders } from './reminders.svelte.ts';
-import { study } from './study.svelte.ts';
-import { forgetLibrary } from './library-memo.ts';
-import { forgetDraft } from './add-draft.ts';
-import { homeScreen } from './home-screen.svelte.ts';
-import { runShown } from './last-run.ts';
-import { sw } from './sw-client.svelte.ts';
-import { usage } from './usage.ts';
-import { records as usageRecords } from './usage-store.ts';
-import { buildProfile, type LearnerProfile } from './profile.ts';
+import { study } from './study/study.svelte.ts';
+import { forgetLibrary } from './library/library-memo.ts';
+import { forgetDraft } from './library/add-draft.ts';
+import { homeScreen } from './platform/home-screen.svelte.ts';
+import { runShown } from './usage/last-run.ts';
+import { sw } from './release/sw-client.svelte.ts';
+import { usage } from './usage/usage.ts';
+import { records as usageRecords } from './usage/usage-store.ts';
+import { buildProfile, type LearnerProfile } from './progress/profile.ts';
 import { HOUR_MS } from '@fluent/shared/time';
 
 /** How long a new phone waits after sign-in for its progress from the server before the first card (decision 0114) */

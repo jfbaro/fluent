@@ -8,9 +8,9 @@
   import { radioGroup } from '@fluent/shared/radio-group';
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
-  import { homeScreen } from '../lib/home-screen.svelte.ts';
-  import { t } from '../lib/i18n.svelte.ts';
-  import { standalone } from '../lib/platform.ts';
+  import { homeScreen } from '../lib/platform/home-screen.svelte.ts';
+  import { t } from '../lib/i18n/i18n.svelte.ts';
+  import { standalone } from '../lib/platform/platform.ts';
   import { REMINDER_CHOICES, reminders, type ReminderChoice } from '../lib/reminders.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
 

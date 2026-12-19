@@ -6,6 +6,9 @@ export type Role = 'learner' | 'admin';
 
 /** Languages of the interface and of the emails Fluent sends */
 export type InterfaceLanguage = 'en' | 'pt-BR' | 'es' | 'fr';
+/** How long an app waits for the Worker before it treats a request as unanswered */
+export const REQUEST_TIMEOUT_MS = 15_000;
+
 export const INTERFACE_LANGUAGES: readonly InterfaceLanguage[] = ['en', 'pt-BR', 'es', 'fr'];
 export type UserStatus = 'invited' | 'active' | 'blocked';
 
@@ -107,7 +110,7 @@ export interface UserView {
   lastSeenAt: number | null;
 }
 
-/** Sign-in events counted per UTC day (worker/src/auth.ts) */
+/** Sign-in events counted per UTC day (worker/src/sign-in/auth.ts) */
 export const SECURITY_EVENTS = [
   'invitation.created',
   'invitation.used',

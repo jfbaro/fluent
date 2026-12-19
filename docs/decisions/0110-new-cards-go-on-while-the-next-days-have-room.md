@@ -28,7 +28,7 @@ give up.
   due on the same day. Otherwise All done shows no Keep going and says: "No more new cards today: the next few days
   already have plenty of reviews." Seven days because a new card comes back on the days after, not only tomorrow.
   100 because it is the cap the plan already uses, so no day of the next week gets more reviews than it can show.
-  The check is `roomForMore` in `apps/learner/src/lib/scheduler.ts`.
+  The check is `roomForMore` in `apps/learner/src/lib/study/scheduler.ts`.
 - Reviews have no new limit: the cap of 100 a day stays as it was.
 
 **Why not endless new cards.** It would go against what Anki recommends and pile reviews on the next days. The room

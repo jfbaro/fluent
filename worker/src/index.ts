@@ -1,13 +1,13 @@
-import { countEvent } from './protection.ts';
-import { signal } from './alerts.ts';
-import { requirePublisher } from './publication.ts';
-import { currentLoad, backgroundLoad } from './high-load.ts';
-import { drainMail } from './mail.ts';
-import { attachRenewal } from './sessions.ts';
-export { LearnerStore } from './learner-store.ts';
-import { resetCheckAccount } from './store-client.ts';
-import { handleInvitations } from './invitations.ts';
-import { inspectInvitation } from './invitation-access.ts';
+import { countEvent } from './sign-in/protection.ts';
+import { signal } from './operations/alerts.ts';
+import { requirePublisher } from './release/publication.ts';
+import { currentLoad, backgroundLoad } from './operations/high-load.ts';
+import { drainMail } from './mail/mail.ts';
+import { attachRenewal } from './sign-in/sessions.ts';
+export { LearnerStore } from './learner-store/learner-store.ts';
+import { resetCheckAccount } from './learner-store/store-client.ts';
+import { handleInvitations } from './sign-in/invitations.ts';
+import { inspectInvitation } from './sign-in/invitation-access.ts';
 /**
  * Fluent Worker: the only server-side component.
  *
@@ -30,9 +30,9 @@ import {
   requestCode,
   signOut,
   verifyCode
-} from './auth.ts';
-import { collectGoogle, devAccountPage, googleCallback, googleEnabled, startGoogle } from './google.ts';
-import { edgeAllows, humanCheckEnabled, limitedNetwork, signUpOptions } from './protection.ts';
+} from './sign-in/auth.ts';
+import { collectGoogle, devAccountPage, googleCallback, googleEnabled, startGoogle } from './sign-in/google.ts';
+import { edgeAllows, humanCheckEnabled, limitedNetwork, signUpOptions } from './sign-in/protection.ts';
 import { handleAdmin } from './admin.ts';
 import { privacyPage } from './privacy.ts';
 import {
@@ -47,8 +47,8 @@ import {
   notFound
 } from './http.ts';
 import type { MeResponse, SignInOptions } from '@fluent/shared/api';
-import { isObjectPath, serveObject } from './objects.ts';
-import { handleRecord } from './promotion.ts';
+import { isObjectPath, serveObject } from './release/objects.ts';
+import { handleRecord } from './release/promotion.ts';
 import {
   commitRelease,
   currentPublication,
@@ -56,15 +56,15 @@ import {
   publicationStatus,
   putObject,
   readObject
-} from './publication.ts';
-import { learnerPageEntrypoint, serveLearnerPage } from './learner-page.ts';
-import { syncProgress } from './progress.ts';
+} from './release/publication.ts';
+import { learnerPageEntrypoint, serveLearnerPage } from './release/learner-page.ts';
+import { syncProgress } from './progress/progress.ts';
 import { handleSubmissions } from './submissions.ts';
 import { receiveKofi } from './support.ts';
-import { receiveAttempt } from './issue-attempts.ts';
-import { receiveUsage } from './usage.ts';
-import { maintenance } from './maintenance.ts';
-import { handleReminders } from './reminders.ts';
+import { receiveAttempt } from './usage/issue-attempts.ts';
+import { receiveUsage } from './usage/usage.ts';
+import { maintenance } from './operations/maintenance.ts';
+import { handleReminders } from './reminders/reminders.ts';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 

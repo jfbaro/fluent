@@ -1,4 +1,4 @@
-import type { PersonalExpression, ReviewRecord } from '../../apps/learner/src/lib/db.ts';
+import type { PersonalExpression, ReviewRecord } from '../../apps/learner/src/lib/storage/db.ts';
 
 /** The version 1 stores from 32be6d3. Runs in IndexedDB in both the browser and the unit tests. */
 export async function legacyLibrary(accountId: string) {

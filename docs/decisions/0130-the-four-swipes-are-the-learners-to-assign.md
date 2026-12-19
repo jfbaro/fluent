@@ -46,6 +46,6 @@ their thumb is.
 - **Usage statistics.** The layout is reported as the actions of left, right, up and down ("missed,knew,known,hide");
   the Worker still accepts the two-rating form and the four-way form from before 0030. Admin › Usage names all four.
 
-**Consequences.** One model (`lib/gestures.ts`: `SwipeLayout` maps each direction to an action) replaces the special
+**Consequences.** One model (`lib/study/gestures.ts`: `SwipeLayout` maps each direction to an action) replaces the special
 cases for up and down in the card, its labels, counter, tips and Settings. Learners who never open the Swipe guide see
 nothing change. Tests: `gestures.test.ts`, `usage.test.ts`, `gestures.spec.ts` (›swipe layout).

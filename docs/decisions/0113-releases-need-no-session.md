@@ -32,7 +32,7 @@ is public): it could only do it by sending a launch to the sign-in screen, which
 first card, against offline first. Renewing cookies from the service worker's requests: an expired cookie is never
 sent, so it cannot be renewed.
 
-**Consequences.** Tests: `worker/src/objects.test.ts` (what a phone without a session gets, R112) and
+**Consequences.** Tests: `worker/src/release/objects.test.ts` (what a phone without a session gets, R112) and
 `tests/browser/updates.spec.ts` (a phone whose session ended still takes every new release and asks to sign in again;
 someone who has not signed in downloads no release; Check for updates when a Worker refuses a release). Anyone can
 download a release's manifest and catalog text, as anyone could already read them in the repository; each file is

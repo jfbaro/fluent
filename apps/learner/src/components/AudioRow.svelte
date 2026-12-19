@@ -2,7 +2,7 @@
   import Icon from './Icon.svelte';
   import Waveform from './Waveform.svelte';
   import { player } from '../lib/audio.svelte.ts';
-  import { t } from '../lib/i18n.svelte.ts';
+  import { t } from '../lib/i18n/i18n.svelte.ts';
   let { cardId }: { cardId: string } = $props();
   const playing = $derived(player.playing === `${cardId}:term`);
 </script>

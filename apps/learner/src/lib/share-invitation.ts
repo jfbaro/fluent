@@ -3,10 +3,10 @@
  * card, right after the learner finished a strong day of study, and never in the same moment as another offer.
  * Once shown it never comes back, whatever the answer; Settings › About keeps Share Fluent.
  */
-import type { ReviewRecord, UserDb } from './db.ts';
-import { readPrompts, writePrompts } from './platform.ts';
+import type { ReviewRecord, UserDb } from './storage/db.ts';
+import { readPrompts, writePrompts } from './storage/device-prompts.ts';
 import { dayKey } from './local-day.ts';
-import { usage } from './usage.ts';
+import { usage } from './usage/usage.ts';
 
 /** Ratings today, first sightings included: a full session, not a quick look */
 export const INVITATION_MIN_RATINGS = 30;

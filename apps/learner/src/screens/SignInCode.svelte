@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { requestCode } from '../lib/request-code.ts';
+  import { requestCode } from '../lib/sign-in/request-code.ts';
   import Brand from '../components/Brand.svelte';
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import HumanCheck from '../components/HumanCheck.svelte';
@@ -8,11 +8,11 @@
   import { toast } from '../components/Toast.svelte';
   import { ApiFailure } from '../lib/api.ts';
   import { app } from '../lib/app.svelte.ts';
-  import { t, formatMoment } from '../lib/i18n.svelte.ts';
-  import { aboveKeyboard } from '../lib/sign-in-keyboard.ts';
+  import { t, formatMoment } from '../lib/i18n/i18n.svelte.ts';
+  import { aboveKeyboard } from '../lib/sign-in/sign-in-keyboard.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { RESEND_AFTER_S, resendLabel, signInError } from '../lib/sign-in.ts';
-  import { CODE_LENGTH, codeFrom } from '../lib/sign-in-code.ts';
+  import { RESEND_AFTER_S, resendLabel, signInError } from '../lib/sign-in/sign-in.ts';
+  import { CODE_LENGTH, codeFrom } from '../lib/sign-in/sign-in-code.ts';
 
   let code = $state('');
   /** An administrator relays codes (decision 0076): the person who invited you gives it, no email comes */

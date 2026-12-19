@@ -15,7 +15,7 @@ day instead. Two rules protect that, and nothing may break them:
    through the Worker.
 2. **A request reads R2 at most twice and never writes to it.** A code file, a text shard or an audio clip costs
    one `head` and one `get`; the learner page costs one `get`. Only the owner's publishing (token-protected) writes.
-   `worker/src/objects.test.ts` fails if a change breaks this.
+   `worker/src/release/objects.test.ts` fails if a change breaks this.
 
 **Why that is a ceiling** (Cloudflare's published limits, checked December 2026):
 

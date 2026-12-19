@@ -4,11 +4,11 @@ import './styles/base.css';
 import App from './App.svelte';
 import { app } from './lib/app.svelte.ts';
 import { applyStoredAppearance } from './lib/settings.svelte.ts';
-import { usage } from './lib/usage.ts';
-import { homeScreen } from './lib/home-screen.svelte.ts';
-import { pageGeneration } from './lib/content.ts';
-import { beginRun } from './lib/last-run.ts';
-import { platform } from './lib/platform.ts';
+import { usage } from './lib/usage/usage.ts';
+import { homeScreen } from './lib/platform/home-screen.svelte.ts';
+import { pageGeneration } from './lib/study/content.ts';
+import { beginRun } from './lib/usage/last-run.ts';
+import { platform } from './lib/platform/platform.ts';
 
 usage.installGlobalHandlers();
 // A crash, or a launch that never got to its first screen, is found here at the next launch (decision 0116). Phones

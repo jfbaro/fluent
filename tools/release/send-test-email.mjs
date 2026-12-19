@@ -14,8 +14,8 @@
  */
 import { parseArgs } from 'node:util';
 import { INTERFACE_LANGUAGES } from '../../packages/shared/src/api.ts';
-import { signInEmail } from '../../worker/src/emails.ts';
-import { sendEmail } from '../../worker/src/resend.ts';
+import { signInEmail } from '../../worker/src/mail/emails.ts';
+import { sendEmail } from '../../worker/src/mail/resend.ts';
 import { RESEND_KEY_FILE, resendKey } from './resend-setup.mjs';
 
 const { values } = parseArgs({

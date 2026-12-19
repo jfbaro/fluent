@@ -103,7 +103,7 @@ job). Background Sync or Periodic Sync (not on iOS, which is where the loss happ
   found by what is stored and do). iOS has no background work: a phone the system kills before the app leaves the
   screen keeps up to 4 minutes of changes until the next open.
 - Tests: `tools/quality/progress-sync-server.test.mjs` (the Worker's checks and storage), `progress-sync-devices.test.mjs`
-  (several phones, random study and faults, every phone ending the same), `apps/learner/src/lib/progress-sync.test.ts`
+  (several phones, random study and faults, every phone ending the same), `apps/learner/src/lib/progress/progress-sync.test.ts`
   (when rounds run and what a failure waits for), `tests/browser/account-progress.spec.ts` (a new phone, undo across
   phones, the switch off, offline, a session that ended, a slow account), and `tests/perf/progress-sync.mjs`
   (`npm run test:perf:sync`: frames, long tasks, requests and times with a large history; report only, like the

@@ -8,7 +8,7 @@
  *   3. the generation production serves now is one of those bases;
  *   4. staging passed its check on the same commit, and still serves the release that passed.
  *
- * The staging admin's Publish to production panel shows the same conditions (worker/src/promotion.ts) and reads the
+ * The staging admin's Publish to production panel shows the same conditions (worker/src/release/promotion.ts) and reads the
  * checks with the same function, checkProblems.
  */
 import { execFileSync } from 'node:child_process';

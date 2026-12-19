@@ -26,7 +26,7 @@ import {
   wait
 } from '../support/fluent.ts';
 
-import { summarize } from '../../apps/learner/src/lib/frame-stats.ts';
+import { summarize } from '../../apps/learner/src/lib/usage/frame-stats.ts';
 import { studyDrag } from './study-drag.mjs';
 const SLOWDOWN = Number(process.env.CPU_SLOWDOWN ?? 4);
 for (const engine of [chromium, webkit]) await measurePhone(engine);

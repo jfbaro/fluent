@@ -1,6 +1,6 @@
 // SQLite and a serial input gate per named object. The browser tests use local workerd.
 import { DatabaseSync } from 'node:sqlite';
-import { LearnerStore } from '../../../worker/src/learner-store.ts';
+import { LearnerStore } from '../../../worker/src/learner-store/learner-store.ts';
 
 export function learnerStores(env) {
   const objects = new Map();

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MemoryState, ReviewRecord, UserDb } from './db.ts';
+import type { MemoryState, ReviewRecord, UserDb } from './storage/db.ts';
 
-vi.mock('./usage.ts', () => ({ usage: { count: () => undefined } }));
+vi.mock('./usage/usage.ts', () => ({ usage: { count: () => undefined } }));
 const { invitationDue, markInvited, strongDay, INVITATION_MIN_RATINGS, INVITATION_MIN_SEEN } =
   await import('./share-invitation.ts');
 

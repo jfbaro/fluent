@@ -18,7 +18,7 @@ smooth as possible, above 60 frames a second.
   toward the right, back to the front toward the left. The card moves back as far as its near edge comes forward, so
   it never grows past its place.
 - **Swipes, buttons and keys that rate or hide slide the card away**, as 0072 says. A swipe never turns the card.
-- **The welcome's card to try turns the same way**, from the same numbers (`turnInPlace` in `lib/card-turn.ts`): the
+- **The welcome's card to try turns the same way**, from the same numbers (`turnInPlace` in `lib/study/card-turn.ts`): the
   card turns to edge-on, the face changes while it cannot be seen, and it turns in again.
 - **Reduce Motion** cross-fades the two faces where they are, in 140 ms, as it did under 0100.
 - **No Coin animations switch.** 0100 took it from Settings and nothing brings it back: every learner gets the same

@@ -1,11 +1,11 @@
-import { maintainStores } from '../../worker/src/store-client.ts';
+import { maintainStores } from '../../worker/src/learner-store/store-client.ts';
 import { buildCheckpoint } from '../../packages/shared/src/checkpoint.ts';
 import { learnerStores } from './support/learner-store.mjs';
 // The progress sync endpoint on the real D1 schema (decision 0114), with every migration run on SQLite
 // (support/d1-sqlite.mjs).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { openSession } from '../../worker/src/auth.ts';
-import { syncProgress } from '../../worker/src/progress.ts';
+import { openSession } from '../../worker/src/sign-in/auth.ts';
+import { syncProgress } from '../../worker/src/progress/progress.ts';
 import { PROGRESS_LIMITS, parseChange } from '../../packages/shared/src/progress-sync.ts';
 import { d1, migratedDatabase } from './support/d1-sqlite.mjs';
 
@@ -359,7 +359,7 @@ it('keeps the only copy for a dormant learner and retires D1 only 30 days after 
 });
 
 it('offers no production reset and never lets a caller choose another staging learner', async () => {
-  const { resetCheckAccount } = await import('../../worker/src/store-client.ts');
+  const { resetCheckAccount } = await import('../../worker/src/learner-store/store-client.ts');
   const url = new URL('https://fluent.barolab.dev/api/v1/publish/reset-check-account');
   const request = () => new Request(url, { method: 'POST', headers: { Authorization: 'Bearer ' + env.PUBLISH_TOKEN } });
   env.PUBLISH_TOKEN = 'fixture'.repeat(6);
