@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Read an expression from the Library with its details and personal note. */
   import AudioRow from '../components/AudioRow.svelte';
   import ExpressionTitle from '../components/ExpressionTitle.svelte';
   import Icon from '../components/Icon.svelte';
@@ -241,6 +242,7 @@
     gap: 12px;
     margin: 2px 0 26px;
     font-size: var(--fs-callout);
+    letter-spacing: var(--track-small);
     color: var(--ink-2);
   }
   .player {
@@ -262,16 +264,18 @@
   .lang {
     margin: 0 0 6px;
     font-size: var(--fs-footnote);
+    letter-spacing: var(--track-small);
     color: var(--ink-2);
   }
   .tr {
     margin: 0 0 6px;
     font-size: var(--fs-row);
-    line-height: 1.4;
+    line-height: 1.45;
   }
   .meta {
     margin: 26px 0 0;
     font-size: var(--fs-footnote);
+    letter-spacing: var(--track-small);
     color: var(--ink-2);
   }
   .official {

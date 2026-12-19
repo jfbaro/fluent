@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Find and reopen an expression without losing the place in a long list (0103). */
   import { frameProbe } from '../lib/usage/frames.ts';
   import Icon from '../components/Icon.svelte';
   import Segmented from '@fluent/shared/components/Segmented.svelte';
@@ -391,7 +392,7 @@
    */
   .term {
     font-size: calc(var(--fs-list-title) * var(--fit, 1));
-    font-weight: 760;
+    font-weight: 700;
     letter-spacing: var(--track-heading);
     line-height: 1.2;
   }
@@ -419,5 +420,6 @@
     text-align: center;
     color: var(--ink-2);
     font-size: var(--fs-callout);
+    letter-spacing: var(--track-small);
   }
 </style>

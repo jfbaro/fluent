@@ -235,10 +235,10 @@
   }
   .expression {
     margin: 0;
-    font-size: 38px;
-    font-weight: 800;
+    font-size: var(--fs-display-sm);
+    font-weight: 700;
     letter-spacing: var(--track-display);
-    line-height: 1.04;
+    line-height: 1.06;
   }
   .audio {
     display: flex;
@@ -259,6 +259,7 @@
   .hint {
     margin: auto 0 0;
     font-size: var(--fs-footnote);
+    letter-spacing: var(--track-small);
     color: var(--ink-2);
     text-align: center;
   }
@@ -266,7 +267,7 @@
   .example {
     margin: 0;
     font-size: var(--fs-reading);
-    line-height: 1.35;
+    line-height: 1.45;
   }
   /* As on the study card: the sentence under the meaning, the expression in it marked */
   .example {
@@ -277,16 +278,16 @@
     font-weight: 700;
   }
   .title {
-    margin: 0 0 14px;
+    margin: 0 0 12px;
     font-size: var(--fs-title);
-    font-weight: 800;
-    letter-spacing: var(--track-display);
-    line-height: 1.08;
-    text-wrap: balance;
+    font-weight: 700;
+    letter-spacing: var(--track-title);
+    line-height: 1.1;
   }
   .lead {
     margin: 0;
     font-size: var(--fs-callout);
+    letter-spacing: var(--track-small);
     line-height: 1.45;
     color: var(--ink-2);
   }
@@ -304,6 +305,7 @@
   .quiet {
     color: var(--ink-2);
     font-size: var(--fs-callout);
+    letter-spacing: var(--track-small);
   }
   /* Short screens (Safari's bars on a 15 Pro or an SE, and 320 pt phones): a smaller card, so the title and the
      line under it fit above the buttons too */
@@ -313,26 +315,27 @@
       padding-bottom: 12px;
     }
     .deck {
-      margin: 0 0 22px;
+      margin: 0 0 20px;
     }
     .card {
       min-height: 0;
     }
     .face {
-      gap: 10px;
+      gap: 8px;
       padding: 16px 20px 12px;
     }
     .expression {
-      font-size: 30px;
+      font-size: var(--fs-heading);
     }
     /* The back's two lines make the card as tall as they are: on a short screen they keep it near the front's size */
     .meaning,
     .example {
       font-size: var(--fs-callout);
+      letter-spacing: var(--track-small);
     }
     .title {
       margin-bottom: 8px;
-      font-size: 30px;
+      font-size: var(--fs-heading);
     }
     .actions {
       gap: 8px;
@@ -344,15 +347,12 @@
     .face {
       gap: 8px;
     }
-    .expression,
-    .title {
-      font-size: 28px;
-    }
   }
   .note {
     margin: 0;
     font-size: var(--fs-footnote);
-    line-height: 1.4;
+    letter-spacing: var(--track-small);
+    line-height: 1.45;
     color: var(--ink-2);
     text-align: center;
     text-wrap: balance;

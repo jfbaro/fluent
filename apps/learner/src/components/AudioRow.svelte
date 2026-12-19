@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Play the pronunciation for one expression in the chosen accent. */
   import Icon from './Icon.svelte';
   import Waveform from './Waveform.svelte';
   import { player } from '../lib/audio.svelte.ts';
@@ -44,8 +45,8 @@
   }
   .accent-label {
     font-size: var(--fs-footnote);
-    font-weight: 500;
+    font-weight: 400;
     color: var(--ink-2);
-    letter-spacing: 0.04em;
+    letter-spacing: var(--track-code);
   }
 </style>

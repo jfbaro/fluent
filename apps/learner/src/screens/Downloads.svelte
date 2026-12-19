@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Show which audio is available offline and how much space it takes. */
   import { fitText } from '@fluent/shared/fit-text';
   import { listenPublished } from '../lib/listen/listen-entry.ts';
   import ButtonLabel from '../components/ButtonLabel.svelte';
@@ -114,6 +115,7 @@
   }
   .on {
     font-size: var(--fs-subhead);
+    letter-spacing: var(--track-small);
     font-weight: 600;
     color: var(--ink-2);
   }
@@ -135,6 +137,7 @@
     column-gap: 16px;
     margin: 14px 0 34px;
     font-size: var(--fs-callout);
+    letter-spacing: var(--track-small);
     color: var(--ink-2);
   }
   .state {

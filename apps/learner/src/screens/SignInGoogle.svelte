@@ -100,6 +100,6 @@
     margin: 0 0 40px;
     color: var(--danger);
     font-size: var(--fs-reading);
-    line-height: 1.4;
+    line-height: 1.45;
   }
 </style>

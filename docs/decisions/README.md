@@ -289,3 +289,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0310](0310-cpu-budgets-from-the-runner.md) | Take the action CPU baselines from the runner that checks them | Accepted |
 | [0311](0311-progress-at-large-sizes.md) | Keep Progress totals whole and give large chart labels their own rows | Accepted |
 | [0312](0312-text-size-through-navigation.md) | Keep the whole screen in step with system text | Accepted |
+| [0313](0313-one-type-scale.md) | Give titles, controls and reading text a clear order | Accepted |

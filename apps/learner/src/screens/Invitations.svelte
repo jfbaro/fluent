@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Show whom the learner has invited and which invitations they can still give. */
   import { onMount } from 'svelte';
   import { type Invitation, type Invitations, invitationStatus, groupedCode } from '@fluent/shared/invitations';
   import InvitationCode from '@fluent/shared/components/InvitationCode.svelte';
@@ -174,7 +175,8 @@
   .invitations {
     padding: var(--pad);
     font-size: var(--fs-subhead);
-    line-height: 1.4;
+    letter-spacing: var(--track-small);
+    line-height: 1.45;
   }
   p {
     margin: 0 0 16px;
@@ -202,6 +204,7 @@
   }
   .btn-text {
     font-size: var(--fs-subhead);
+    letter-spacing: var(--track-small);
   }
   .danger {
     color: var(--danger);

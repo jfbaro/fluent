@@ -225,7 +225,7 @@ rule takes the next free one in the section it belongs to; rules 61 to 66 were a
     invitation language separately ([0229](decisions/0229-admin-workspace.md)).
 59. **Give the eye a single edge to follow.** On every screen and sheet, including new ones, align section
     headings, labels, explanations and dividers to the same start edge. The container sets the margins.
-    Use the shared type for each role. Never retune a heading or a paragraph on one screen. Put a switch
+    Use the [shared type for each role](design/README.md#typography). Never retune a heading or a paragraph on one screen. Put a switch
     beside its label and the explanation across the full column below. Move a long value to its own line
     before narrowing the copy. Keep a clear gap between a focused field and the next line of text.
     A short centred block such as Support stays centred as a whole.

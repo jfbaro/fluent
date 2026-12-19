@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Check the six digits sent to the learner without losing them when the connection drops. */
   import { requestCode } from '../lib/sign-in/request-code.ts';
   import Brand from '../components/Brand.svelte';
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
@@ -234,7 +235,7 @@
     outline: none; /* the box with the caret shows the focus */
     -webkit-user-select: text;
     user-select: text;
-    font-size: 16px; /* 16px or more stops iOS from zooming into the field */
+    font-size: var(--fs-input-min); /* 16px or more stops iOS from zooming into the field */
     z-index: 1;
   }
   .hidden-input::selection {
@@ -250,7 +251,7 @@
     background: var(--field);
     font-size: min(var(--fs-heading), var(--code-digit-max));
     line-height: 1;
-    font-weight: 500;
+    font-weight: 400;
     font-variant-numeric: tabular-nums;
     border: 1.5px solid transparent;
   }
@@ -263,6 +264,7 @@
     margin: 12px 0 0;
     color: var(--danger);
     font-size: var(--fs-subhead);
+    letter-spacing: var(--track-small);
   }
   .submit {
     margin-top: 38px;
@@ -278,7 +280,8 @@
   .note {
     margin: 28px 0 0;
     font-size: var(--fs-subhead);
-    line-height: 1.4;
+    letter-spacing: var(--track-small);
+    line-height: 1.45;
     color: var(--ink-2);
     text-align: center;
     text-wrap: balance;

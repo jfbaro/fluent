@@ -290,6 +290,7 @@
   .first-body {
     margin: 0;
     font-size: var(--fs-callout);
+    letter-spacing: var(--track-small);
     line-height: 1.45;
   }
   .kicker {
@@ -321,7 +322,8 @@
   .change {
     margin: 6px 0 0;
     font-size: var(--fs-subhead);
-    font-weight: 550;
+    letter-spacing: var(--track-small);
+    font-weight: 600;
   }
   .activity {
     margin-block: var(--section-gap) 14px;
@@ -356,14 +358,14 @@
   }
   .m-title {
     margin: 0;
-    font-weight: 550;
+    font-weight: 600;
   }
   .metric .m-sub {
     width: 100%;
     margin: 0;
   }
   .m-value {
-    font-weight: 650;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
   .plain {
@@ -371,7 +373,7 @@
   }
   .plain .m-title,
   .plain .m-value {
-    font-weight: 500;
+    font-weight: 400;
   }
   .lead {
     margin-bottom: 20px;
@@ -389,7 +391,7 @@
   /* Whole words, never cut: a word too wide for the line makes its line smaller first (decision 0104) */
   .term {
     font-size: calc(var(--fs-row) * var(--fit, 1));
-    font-weight: 650;
+    font-weight: 600;
   }
   .meaning {
     font-size: calc(var(--fs-subhead) * var(--fit, 1));

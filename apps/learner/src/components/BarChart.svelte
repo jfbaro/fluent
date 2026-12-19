@@ -154,6 +154,7 @@
     grid-row: auto;
     visibility: visible;
     font-size: var(--fs-footnote);
+    letter-spacing: var(--track-small);
     margin: 0;
     justify-self: start;
   }

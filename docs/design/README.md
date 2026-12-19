@@ -96,21 +96,21 @@ four `apps/learner/src/assets/link-preview.*.png` files. No local server or acco
 
 - One family: the system font on Apple devices (SF Pro, with its optical sizes), and the bundled Inter Variable
   with its optical size axis everywhere else (`packages/shared/src/fonts/`, Latin, 73 KB, SIL Open Font License).
-- Sizes, tracking and weights come only from the `--fs-*` and `--track-*` tokens in `tokens.css`, measured from
-  the mockups: 58 to 60 pt expressions on the card, 50 pt screen titles, 23 pt top bar titles at weight 780,
-  24 pt section headings at weight 680, 22 pt buttons, 21 pt reading text, 20 pt rows and introductions,
-  17 pt secondary lines. Large text tightens (-0.036 em),
-  body text stays near zero.
+- Use the shared sizes and tracking in `tokens.css` ([0313](../decisions/0313-one-type-scale.md)).
+  At the standard setting a note is 17 pt, reading text and controls are 20 pt, a section or bar title
+  is 24 pt and a screen title is 34 to 40 pt. An expression can reach 60 pt. Use regular for reading,
+  semibold for controls and bold for titles and key figures. The Google label keeps its brand style.
+  [Day samples](type-day.png) and [Night samples](type-night.png) show the measured styles at 390 pt
+  before and after 0313, with identical words in each column.
 - Each role has one class in `apps/learner/src/styles/base.css`: `.screen-title`, `.screen-lead`, `.group-title`,
   `.numeral`, `.playable` (reading text with its play button), `.sheet-title`, `.caption`,
   `.prose` and `.screen-intro` (a screen with no top bar starts lower). A screen adds only margins to them (and the size of a
   `.numeral`). These names are global: a screen's own class must never reuse one, or it picks up the role's style.
-- Give repeated sections 28 pt before the heading and 10 pt to the first paragraph. Both `.prose` and
+- Give repeated sections 28 pt before the heading and 12 pt to the first paragraph. Both `.prose` and
   `.caption` use 1.45 line spacing. The container sets one start edge for titles, paragraphs and rows.
   A switch sits beside its label. A note uses the whole row below, including the space under the switch.
   Keep a short centred block such as Support centred throughout. See [0271](../decisions/0271-reading-column.md).
-- Left-aligned headings break greedily, as in the mockups ("Sign in to / Fluent"); paragraphs avoid a lone last
-  word; leads, centred titles and row values are balanced.
+- Balance headings and short labels. Keep a paragraph’s last word with its neighbours when possible.
 - Text is never cut off ([0048](../decisions/0048-text-fits-instead-of-being-cut.md)). A top bar title or a
   segmented label that does not fit gets smaller (`packages/shared/src/fit-text.ts`), then wraps; an ellipsis is the last resort.
   Library rows show the whole expression and the whole meaning, as many lines as they take, and a row is as tall as

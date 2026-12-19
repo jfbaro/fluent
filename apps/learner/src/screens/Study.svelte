@@ -1111,8 +1111,8 @@
     color: inherit;
     gap: calc(12px * var(--fit, 1));
     font-size: calc(var(--fs-row) * var(--fit, 1));
-    font-weight: 650;
-    letter-spacing: 0;
+    font-weight: 600;
+    letter-spacing: normal;
     font-variant-numeric: tabular-nums;
   }
   .plan {
@@ -1242,7 +1242,7 @@
   .tr-example {
     margin: 0;
     font-size: var(--fs-reading);
-    line-height: 1.4;
+    line-height: 1.45;
     letter-spacing: var(--track-text);
   }
   .example,
@@ -1310,12 +1310,13 @@
   .translation .lang {
     margin: 0 0 6px;
     font-size: var(--fs-footnote);
+    letter-spacing: var(--track-small);
     color: var(--ink-2);
   }
   .translation .tr {
     margin: 0 0 8px;
     font-size: var(--fs-row);
-    line-height: 1.38;
+    line-height: 1.45;
   }
   .translate {
     display: inline-flex;
@@ -1324,7 +1325,7 @@
     min-height: var(--tap);
     color: var(--accent-text);
     font-size: var(--fs-row);
-    font-weight: 560;
+    font-weight: 600;
   }
   /* Reserve both lines of the longer label so it stays above the fade (0301). */
   :global([data-large-text]) .translate {
@@ -1349,6 +1350,7 @@
     background: var(--accent-soft);
     color: var(--accent-text);
     font-size: var(--fs-subhead);
+    letter-spacing: var(--track-small);
     font-weight: 600;
   }
   .turn:not(:focus-visible) {
@@ -1375,10 +1377,10 @@
     border-radius: var(--radius-pill);
     background: var(--accent-soft);
     color: var(--accent-text);
-    font-size: max(17px, calc(var(--fs-row) * var(--fit, 1)));
-    font-weight: 680;
-    letter-spacing: -0.016em;
-    line-height: 1.15;
+    font-size: max(var(--fs-action-min), calc(var(--fs-row) * var(--fit, 1)));
+    font-weight: 600;
+    letter-spacing: var(--track-list);
+    line-height: 1.2;
     text-align: center;
     transition: transform var(--dur-fast) var(--ease-out);
   }
@@ -1416,7 +1418,7 @@
     min-height: var(--tap);
     padding: 0 12px;
     color: var(--accent-text);
-    font-size: max(17px, calc(var(--fs-subhead) * var(--fit, 1)));
+    font-size: max(var(--fs-action-min), calc(var(--fs-subhead) * var(--fit, 1)));
     font-weight: 600;
     text-align: center;
   }
@@ -1505,6 +1507,7 @@
   }
   .label-armed {
     font-size: var(--fs-footnote);
+    letter-spacing: var(--track-small);
     color: var(--ink-2);
     opacity: 0;
   }
@@ -1533,7 +1536,7 @@
   .state-body {
     margin: 0 0 10px;
     font-size: var(--fs-row);
-    line-height: 1.4;
+    line-height: 1.45;
     color: var(--ink-2);
   }
   /* What Keep going does, under it */
@@ -1558,7 +1561,7 @@
   }
   .answer-count {
     color: var(--ink);
-    font-weight: 650;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
   .menu .row:disabled {

@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { copyText } from '@fluent/shared/clipboard';
   /**
    * iPhone: Safari has no install prompt (decision 0024), so this sheet names the browser's own buttons in the order
    * they are tapped, each with the symbol the learner will see, and points an arrow at the first one, which sits
@@ -9,6 +8,7 @@
    * first, with Copy link for apps that hide their Open in Safari or browser. An app that shows the page in a view of
    * Safari or Chrome inside itself can't be told apart from the browser, so a last line says what to do there.
    */
+  import { copyText } from '@fluent/shared/clipboard';
   import Icon, { type IconName } from './Icon.svelte';
   import Sheet from './Sheet.svelte';
   import { toast } from './Toast.svelte';
@@ -119,7 +119,8 @@
     align-items: center;
     gap: 14px;
     font-size: var(--fs-callout);
-    line-height: 1.3;
+    letter-spacing: var(--track-small);
+    line-height: 1.35;
   }
   .mark {
     flex: none;
@@ -159,7 +160,8 @@
   .then {
     margin: 0;
     font-size: var(--fs-footnote);
-    line-height: 1.4;
+    letter-spacing: var(--track-small);
+    line-height: 1.45;
     color: var(--ink-2);
   }
   /* The panel's bottom padding holds the arrow, so the sheet grows by only a few points */

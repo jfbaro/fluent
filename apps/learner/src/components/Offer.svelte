@@ -56,6 +56,7 @@
   .offer-body {
     margin: 0 0 10px;
     font-size: var(--fs-footnote);
+    letter-spacing: var(--track-small);
     color: var(--ink-2);
   }
 </style>

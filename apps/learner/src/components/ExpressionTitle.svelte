@@ -30,9 +30,9 @@
   .hero {
     margin: 0;
     font-size: max(var(--fs-subhead), calc(var(--fs-display) * var(--fit, 1)));
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: var(--track-display);
-    line-height: 1.01;
+    line-height: 1.06;
   }
   .page {
     font-size: max(var(--fs-subhead), calc(var(--fs-screen) * var(--fit, 1)));

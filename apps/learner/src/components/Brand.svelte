@@ -11,9 +11,9 @@
     max-width: 100%;
     white-space: nowrap;
     align-items: center;
-    gap: 10px;
-    font-size: var(--fs-heading);
-    font-weight: 780;
-    letter-spacing: -0.026em;
+    gap: 8px;
+    font-size: min(var(--fs-heading), var(--tap));
+    font-weight: 700;
+    letter-spacing: var(--track-heading);
   }
 </style>

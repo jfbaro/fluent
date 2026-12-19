@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { prefersReducedMotion } from '../lib/platform/platform.ts';
   /**
    * The tabs at the bottom (decision 0084): Study, Listen, Library, Progress and Settings, each with its name, always
    * in sight. The current tab is in the accent colour and its icon fills in. A tap on the current tab goes back to
    * its first screen, and on that screen scrolls it to the top.
    */
+  import { prefersReducedMotion } from '../lib/platform/platform.ts';
   import { fitText } from '@fluent/shared/fit-text';
   import { t } from '../lib/i18n/i18n.svelte.ts';
   import { listenPublished } from '../lib/listen/listen-entry.ts';
@@ -101,6 +101,7 @@
     /* ink-2, not ink-3: the names are small, and must still read at 4.5:1 */
     color: var(--ink-2);
     font-size: var(--fs-tab);
+    letter-spacing: var(--track-small);
     font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
@@ -144,8 +145,7 @@
       padding-inline: 2px;
     }
     .tab {
-      font-size: calc(var(--fs-tab) - 1px);
-      letter-spacing: -0.01em;
+      letter-spacing: var(--track-text);
     }
   }
 </style>

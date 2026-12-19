@@ -1,3 +1,4 @@
+/** Guard the learner’s shared text roles on every screen, including those loaded on demand (0271, 0313). */
 import { globSync, readFileSync } from 'node:fs';
 import { parse } from 'svelte/compiler';
 import { expect, it } from 'vitest';
@@ -68,4 +69,53 @@ it('checks headings and local names inside media queries but permits layout and 
       .caption button { font-weight: 500 }
     </style>`)
   ).toEqual(['h2 without a shared role', 'line-height', 'margin']);
+});
+
+function outsideScale(file, source) {
+  const errors = [];
+  const allowed = {
+    'font-size': /^(?:100%|inherit|calc\(1em \* var\(--fit, 1\)\))$|var\(--fs-/,
+    font: /^(?:inherit|-apple-system-body|500 var\(--fs-caption\).+'Google Sans'.+)$/s,
+    'font-weight': /^(400|600|700|inherit)$/,
+    'letter-spacing': /^(?:normal|inherit|var\(--track-\w+\))$/,
+    'line-height': /^(?:1|1\.06|1\.1|1\.2|1\.35|1\.45|inherit)$/
+  };
+  function check(rule) {
+    if (!rule.block || rule.name === 'font-face') return;
+    rule.block.children.forEach(check);
+    for (const { property, value } of rule.block.children) {
+      if (!Object.hasOwn(allowed, property)) continue;
+      // An invisible copy measures the selected width in Safari (0255).
+      if (file.endsWith('/Segmented.svelte') && property === 'line-height' && value === '1px') continue;
+      if (!allowed[property].test(value) || (property === 'font-size' && /\d(?:px|pt|rem)\b/.test(value)))
+        errors.push(property + ' ' + value);
+    }
+  }
+  const component = file.endsWith('.css') ? '<style>' + source + '</style>' : source;
+  parse(component, { modern: true }).css?.children.forEach(check);
+  return errors;
+}
+
+it('keeps every learner style on a shared type size, weight, tracking and leading', () => {
+  const errors = [];
+  for (const file of globSync([
+    'apps/learner/src/**/*.{svelte,css}',
+    'packages/shared/src/components/*.svelte',
+    'packages/shared/src/base.css'
+  ])) {
+    for (const error of outsideScale(file, readFileSync(file, 'utf8'))) errors.push(file + ' ' + error);
+  }
+  expect(errors).toEqual([]);
+});
+
+it('catches loose type even at a breakpoint or without a trailing semicolon', () => {
+  expect(
+    outsideScale(
+      'Example.svelte',
+      `<style lang="css">
+    @media (width < 360px) { p { font-size: min(14px,var(--fs-row)); font-weight: 650 } }
+    small { letter-spacing: -.01em; line-height: 1.37 }
+  </style>`
+    )
+  ).toEqual(['font-size min(14px,var(--fs-row))', 'font-weight 650', 'letter-spacing -.01em', 'line-height 1.37']);
 });

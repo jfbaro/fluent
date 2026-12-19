@@ -97,6 +97,6 @@
     width: 100%;
     min-height: 56px;
     font-size: var(--fs-button);
-    font-weight: 500;
+    font-weight: 400;
   }
 </style>

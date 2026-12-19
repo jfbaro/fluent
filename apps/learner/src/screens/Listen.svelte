@@ -356,7 +356,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .body.missing {
-    font-weight: 650;
+    font-weight: 600;
     line-height: 1.2;
     font-size: calc(var(--fs-row) * var(--fit, 1));
   }
@@ -372,6 +372,7 @@
     margin: 0 0 14px;
     color: var(--ink-2);
     font-size: var(--fs-callout);
+    letter-spacing: var(--track-small);
     font-variant-numeric: tabular-nums;
   }
   .meta :global(svg) {
@@ -382,6 +383,7 @@
   .body {
     margin: 10px 0 0;
     font-size: var(--fs-callout);
+    letter-spacing: var(--track-small);
     line-height: 1.45;
     color: var(--ink-2);
   }
@@ -394,6 +396,7 @@
   .paused {
     margin: 12px 0 0;
     font-size: var(--fs-callout);
+    letter-spacing: var(--track-small);
     font-weight: 600;
     color: var(--accent-text);
   }
@@ -409,19 +412,21 @@
     gap: 10px;
     margin: 0;
     font-size: var(--fs-row);
-    font-weight: 500;
+    font-weight: 400;
     font-variant-numeric: tabular-nums;
   }
   .note {
     margin: 0 0 6px;
     font-size: var(--fs-footnote);
-    line-height: 1.4;
+    letter-spacing: var(--track-small);
+    line-height: 1.45;
     color: var(--ink-2);
   }
   .fact {
     margin: 8px 0 0;
     font-size: var(--fs-footnote);
-    line-height: 1.4;
+    letter-spacing: var(--track-small);
+    line-height: 1.45;
     color: var(--ink-2);
   }
 </style>

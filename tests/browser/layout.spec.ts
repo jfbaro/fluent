@@ -1725,3 +1725,33 @@ test(
     }
   }
 );
+
+test(
+  'Welcome enlarges the trial expression and title on short and tall phones (R322)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    await page.goto('/welcome');
+    const headings = page.locator('.welcome .expression, .welcome h1');
+    await expect(headings).toHaveCount(2);
+    await page.evaluate(() => document.fonts.ready);
+    const sizes = () => headings.evaluateAll((nodes) => nodes.map((el) => parseFloat(getComputedStyle(el).fontSize)));
+    for (const size of [
+      { width: 320, height: 568 },
+      { width: 390, height: 844 },
+      { width: 440, height: 956 }
+    ]) {
+      await page.setViewportSize(size);
+      await page.evaluate(() => document.documentElement.style.removeProperty('font-size'));
+      await settled(page);
+      const base = await sizes();
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%';
+      });
+      await settled(page);
+      const large = await sizes();
+      large.forEach((v, i) => expect.soft(v, size.width + ' heading ' + i).toBeGreaterThan(base[i]!));
+      expect(await splitWords(page, '.welcome .expression, .welcome h1')).toEqual([]);
+      expect(await overflowing(page)).toEqual([]);
+    }
+  }
+);

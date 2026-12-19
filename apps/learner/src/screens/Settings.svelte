@@ -257,7 +257,8 @@
   }
   .state {
     font-size: var(--fs-footnote);
-    line-height: 1.3;
+    letter-spacing: var(--track-small);
+    line-height: 1.35;
     color: var(--ink-2);
   }
   .account .chev {
@@ -289,6 +290,7 @@
     min-height: var(--tap);
     padding: 0 16px;
     font-size: var(--fs-caption);
+    letter-spacing: var(--track-small);
     color: var(--ink-2);
     text-align: center;
     text-decoration: none;
@@ -302,6 +304,7 @@
   }
   .sheet-body {
     font-size: var(--fs-subhead);
+    letter-spacing: var(--track-small);
   }
   /* A postscript to the note, in its ink and one size smaller; the part that leaves the app is in link colour */
   .open-source {
@@ -310,7 +313,8 @@
     margin: -16px 0 14px;
     padding: 10px 0;
     font-size: var(--fs-footnote);
-    line-height: 1.4;
+    letter-spacing: var(--track-small);
+    line-height: 1.45;
     color: var(--ink-2);
     text-decoration: none;
   }
@@ -341,6 +345,7 @@
     max-width: 100%;
     margin-top: 2px;
     font-size: var(--fs-footnote);
+    letter-spacing: var(--track-small);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     -webkit-user-select: all;

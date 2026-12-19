@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Keep a screen’s name between the way back and the actions for this screen. */
   import type { Snippet } from 'svelte';
   import { fitText } from '@fluent/shared/fit-text';
   let {
@@ -93,8 +94,9 @@
   .title {
     margin: 0;
     font-size: calc(var(--fs-bar) * var(--fit, 1));
-    font-weight: 780;
-    letter-spacing: var(--track-heading);
+    font-weight: 700;
+    letter-spacing: var(--track-list);
+    line-height: 1.2;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

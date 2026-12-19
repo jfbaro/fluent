@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends string | number">
+  /** Offer one choice from a short list. Stack all options when the row would cut a label (0255). */
   import { fitText } from '../fit-text.ts';
   import { radioGroup } from '../radio-group.ts';
   import { stackable } from '../typeset.ts';
@@ -93,7 +94,7 @@
     border-radius: var(--seg-thumb-radius, 11px);
     font-size: calc(var(--fs-callout) * var(--fit, 1));
     color: var(--ink);
-    font-weight: 500;
+    font-weight: 400;
   }
   .label {
     display: block;
@@ -112,7 +113,7 @@
   .seg:global([data-overfull]) .label {
     white-space: normal;
     text-wrap: balance;
-    line-height: 1.15;
+    line-height: 1.2;
   }
   /* A label whose word cannot fit its segment even at the smallest size (Accepted at 320 pt with larger text): the
      options stand one under another, each on a whole line, rather than break a word (decision 0190) */

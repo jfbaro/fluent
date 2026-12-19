@@ -114,13 +114,14 @@
     border-radius: var(--radius-field);
     background: var(--field);
     font-size: var(--fs-subhead);
-    line-height: 1.4;
+    letter-spacing: var(--track-small);
+    line-height: 1.45;
     color: var(--ink-2);
   }
   .label {
     display: block;
     font-size: var(--fs-row);
-    font-weight: 650;
+    font-weight: 600;
     margin-bottom: 12px;
   }
   .field {
@@ -155,6 +156,7 @@
     margin: 10px 0 0;
     color: var(--danger);
     font-size: var(--fs-subhead);
+    letter-spacing: var(--track-small);
   }
   .submit {
     flex: none;
@@ -169,7 +171,8 @@
     margin: auto 0 0;
     padding-top: 32px;
     font-size: var(--fs-footnote);
-    line-height: 1.4;
+    letter-spacing: var(--track-small);
+    line-height: 1.45;
     color: var(--ink-2);
     text-align: center;
     text-wrap: balance;

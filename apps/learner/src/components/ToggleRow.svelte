@@ -45,7 +45,7 @@
     min-width: min-content;
   }
   .row:has(.note) .grow {
-    font-weight: 550;
+    font-weight: 600;
   }
   .row > :global(.toggle) {
     margin-left: auto;
