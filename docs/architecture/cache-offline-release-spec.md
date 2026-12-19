@@ -317,7 +317,7 @@ This sweep never deletes the learner's databases or server objects.
   also tries to flush on hide. High load can request 15 minutes between
   automatic saves after a complete round. Save now and unfinished transfers
   continue ([0241](../decisions/0241-high-load.md)).
-- [Account recovery](system-diagrams.md#as-is-progress-and-recovery) uses
+- [Account recovery](system-diagrams.md#progress-and-recovery) uses
   format 1 batches, format 2 checkpoint pages and the learner's SQLite store.
   The phone proposes retained positions for confirmed batches older than
   35 days. The store verifies them and removes only covered rows in the same

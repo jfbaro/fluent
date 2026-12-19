@@ -17,9 +17,10 @@ repetition and pronunciation audio, plus an online-only admin at `/admin`, all s
 ## Layout
 
 ```
-apps/learner     learner PWA (Svelte 5, TypeScript); src/sw is the service worker at /sw.js
+apps/learner     learner PWA (Svelte 5, TypeScript); src/sw is the service worker at /sw.js,
+                 src/lib is grouped by context (study/, listen/, progress/, platform/ ...)
 apps/admin       admin PWA under /admin
-worker           Cloudflare Worker and D1 migrations
+worker           Cloudflare Worker (src/ grouped by context: release/, sign-in/, mail/ ...) and D1 migrations
 packages/shared  contracts and design tokens shared by all of the above
 content          catalog CSV and the audio manifest
 tools            catalog build, release assembly and publishing, audio generation, icons
@@ -29,6 +30,9 @@ docs             specifications, decisions, design, operations, quality (regress
 .githooks        pre-push check, installed by npm ci
 TRASH            git-ignored; old material kept locally, never read or modify it
 ```
+
+Each folder is one context; the tables in [`docs/architecture/README.md`](docs/architecture/README.md#code-layout)
+say what each holds. The learner asks which browser or OS it runs on only through `apps/learner/src/lib/platform/`.
 
 ## Commands
 

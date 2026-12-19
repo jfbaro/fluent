@@ -208,7 +208,7 @@ crashes, failed launches, saves, audio, worker ──fault()──┘ (kind, one
                       GET /api/v1/admin/health ──> Admin › Health (faults by release, browser and system; storage)
 ```
 
-The [Admin read path](system-diagrams.md#as-is-admin-totals) checks the digest and
+The [Admin read path](system-diagrams.md#admin-totals) checks the digest and
 change flags together. A timeout or incomplete snapshot falls back to the same small D1
 groups. The most recent session date answers each return threshold. UTC dates determine
 when a learner enters its denominator. A phone's latest reported settings count once.

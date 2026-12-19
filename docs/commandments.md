@@ -52,7 +52,8 @@ priorities, do not ship it. A decision record may refine a rule but cannot silen
    | Used by | Lives in |
    | --- | --- |
    | Learner, admin and Worker, or a contract between them | `packages/shared/src/` |
-   | One app's logic | that app's `src/lib/`, as a plain `.ts` module with a unit test |
+   | One app's logic | that app's `src/lib/<context>/`, as a plain `.ts` module with a unit test |
+   | Which browser or OS the learner runs on | `apps/learner/src/lib/platform/` (rule 62) |
    | One app's repeated piece of screen | `src/components/`, named after what the learner sees |
    | Worker requests and responses | `worker/src/http.ts`; hashing and secrets in `worker/src/crypto.ts` |
    | Colours, sizes, radii, durations, easing | `packages/shared/src/tokens.css` |
@@ -96,6 +97,9 @@ Each rule here answers the same question: when this needs to change, how much el
 15. **Follow the naming table** in [`AGENTS.md`](../AGENTS.md#naming): kebab-case files, PascalCase components named
    after what the learner sees, units as suffixes (`activeMs`, `storageMb`), `/api/v1/<resource>` paths, plural
    snake_case tables. No abbreviations a newcomer would have to guess.
+63. **Every module says what it is for.** A source file opens with one or two sentences on its job and the decision
+    behind it, not on how it works. A file whose honest summary needs "and" is two files (rule 3). Why: a newcomer
+    reads the first lines of a file to decide whether it is the one they need.
 
 ## 4. Structure
 
@@ -113,6 +117,17 @@ Each rule here answers the same question: when this needs to change, how much el
     in the same pull request as a change to a store, binding, service, queue, cron job or outside party.
     Include changes to which store a request reads or writes. Move built pieces from TARGET to AS-IS so
     the next reviewer can see what runs today ([0156](decisions/0156-architecture-diagrams-stay-current.md)).
+61. **One folder per context.** Inside the learner's `lib/` and the Worker's `src/`, a module lives in the folder
+    of the context it serves (`study/`, `listen/`, `progress/`, `sign-in/`, `release/`, `usage/` ...). The top level
+    keeps only the shell and helpers every context uses. A flat folder (the Admin's `lib/` today) splits the same
+    way once one context has three modules. A new context gets a folder and a row in the
+    [code layout](architecture/README.md#code-layout) in the same pull request. Why: the folder tree is the map;
+    a reader finds a feature by its name, not by searching.
+62. **Ask the platform in one place.** The learner asks which browser, OS or capability it has only through
+    `lib/platform/` (`platform.ts`, `home-screen.svelte.ts`, `haptics.ts` ...), by capability first and by name only when no
+    capability check exists. Every engine-specific branch is listed in the
+    [platform register](quality/platform-optimisations.md) with its standard fallback (rules 50 and 51). Why:
+    when a browser changes, one folder and one register tell you everything that depends on it.
 
 ## 5. Security
 
@@ -138,8 +153,9 @@ Each rule here answers the same question: when this needs to change, how much el
 Fluent is offline first, always. An installed app opens, studies, saves and undoes with no network, for as long as
 the phone has none. The network only ever adds to it: new releases, recordings, backups, statistics. No change may
 make the installed app wait for the network, need it, or lose anything without it. Rules 55 to 57 were added on 14
-December 2026 ([0108](decisions/0108-every-release-is-rehearsed-on-old-phones.md)); numbers never change, so a new
-rule takes the next free one.
+December 2026 ([0108](decisions/0108-every-release-is-rehearsed-on-old-phones.md)). Numbers never change, so a new
+rule takes the next free one in the section it belongs to; rules 61 to 66 were added on 19 December 2026
+([0308](decisions/0308-code-by-context.md)).
 
 24. **The first card needs no network.** An installed learner with a ready account opens from local data. Defer sign-in and update checks until the first card renders.
     First setup and recovery on a new phone need a connection ([architecture](architecture/README.md#on-the-phone)).
@@ -183,6 +199,15 @@ rule takes the next free one.
     Run both engines and record what still needs a real phone using the [motion protocol](quality/performance-protocol.md#motion-on-phones)
     ([0295](decisions/0295-motion-on-both-phones.md)).
 
+64. **Cache by how a file can change.** A file that never changes is named by its bytes and served
+    `immutable` for a year (`IMMUTABLE` in `worker/src/http.ts`); a change gets a new digest and a new address.
+    A file a deploy changes (`/sw.js`, the Admin shell) revalidates every time and answers 304 when unchanged.
+    The learner page, which a publication changes, revalidates in the browser and stays at Cloudflare's edge
+    until the publication purges it by tag at once ([0306](decisions/0306-learner-page-at-the-edge.md)).
+    Personal or private answers are `no-store`. Never give a changing address a long lifetime, and never let a
+    cache stand between a phone and `/sw.js`. Why: a phone downloads each byte once, and a release is visible
+    the moment it is published.
+
 ## 8. Design and UX
 
 29. **The mockups decide.** Layout, hierarchy and wording follow `design/mockups/` (Day) and `design/rendered/night/`
@@ -206,7 +231,9 @@ rule takes the next free one.
     A short centred block such as Support stays centred as a whole.
     Check real words in each supported language, Day and Night, at 320, 390 and 440 pt. Include double
     text and check triple text at 320 pt with system and bundled fonts. Test the edges, hierarchy and
-    reading width even when everything fits ([0271](decisions/0271-reading-column.md)).
+    reading width even when everything fits ([0271](decisions/0271-reading-column.md)). Words stay whole: no
+    added hyphen, a line breaks between words or after a hyphen the text already has, and text gets smaller
+    before a lone word breaks ([0060](decisions/0060-words-stay-whole.md)).
 
 ## 9. Accessibility
 
@@ -280,6 +307,14 @@ rule takes the next free one.
 54. **Keep documentation and code together.** Update affected PRDs, ADRs, diagrams, contracts, tests and operating
     instructions in the same change. Preserve historic decisions and supersede explicitly. Separate hypotheses
     from implemented, verified behaviour.
+65. **Say it once, say it short.** A document states what is true today and points to the one place that owns a
+    fact (a number lives in `budgets.json`, a route in the route table, a decision in its record) instead of
+    copying it. Delete what is stale rather than adding a correction beside it. Diagrams show what a reader needs
+    to change the code, not every box. Why: two copies of a fact drift, and a long document goes unread.
+66. **The README shows, it does not sell.** The repository's front page is for a stranger: what Fluent is, one
+    picture of each main screen, how it is built (one diagram), how to run it, and where to read more. Pictures,
+    commands and links before sentences. No claims a reader cannot check, no filler. Why: it is the first thing
+    anyone sees, and it should look like the code: plain and exact.
 
 ## Before you open a pull request
 
@@ -299,6 +334,9 @@ rule takes the next free one.
       `check:unused`, `npm test`, and for UI the browser tests of the screens I changed, `test:smoke` and
       `render:screens`.
 - [ ] An architecture change updates the AS-IS and TARGET diagrams (rule 58).
+- [ ] New modules sit in their context's folder and open with what they are for; browser or OS checks go through
+      `lib/platform/` and the register (rules 61 to 63).
+- [ ] A new address follows the cache rule for how it can change (rule 64).
 - [ ] Any new decision has a record.
 
 - [ ] The seven priorities are respected; platform-dependent fast paths are dated, registered and have tested fallbacks.

@@ -1,7 +1,7 @@
 # System diagrams
 
 Checked against the Worker, migrations 0001 to 0015 and the phone on
-18 December 2026. AS-IS describes the code on main. Release status is
+19 December 2026. AS-IS describes the code on main. Release status is
 separate. Dashed lines in TARGET show work still to build. See
 [0156](../decisions/0156-architecture-diagrams-stay-current.md).
 
@@ -170,7 +170,7 @@ samples the generation already there or records an explicit skip. A release
 check result can raise an alert but cannot create a staging pass. See the
 [release gates](../operations/deploy.md#routine-release).
 
-## AS-IS sign-in and revocation
+### Sign-in and revocation
 
 ```mermaid
 sequenceDiagram
@@ -213,7 +213,7 @@ Hourly activity and admin role checks still reach D1. The store serialises
 sign-in and blocking. A failed block can require a fresh sign-in. A completed
 block leaves no session alive. The learner keeps the offline copy.
 
-## AS-IS progress and recovery
+### Progress and recovery
 
 ```mermaid
 sequenceDiagram
@@ -252,7 +252,7 @@ A real cursor mismatch still allows recovery. A rollback keeps the store,
 the newer saves and the session reader. See [scale](../operations/scale.md)
 sections 9.7a, 12 and 15.
 
-## AS-IS Admin totals
+### Admin totals
 
 [0237](../decisions/0237-admin-analytics.md) keeps all account and phone identifiers in D1.
 The digest identifies one complete snapshot. A missing part, an old response or sampling
@@ -285,7 +285,7 @@ sequenceDiagram
   end
 ```
 
-## AS-IS email delivery (0240, 0262)
+### Email delivery (0240, 0262)
 
 ```mermaid
 sequenceDiagram
@@ -317,7 +317,7 @@ Production has seven permits and staging has one. A permit remains held for a
 second after the response. Background work and the minute tick share the same
 queue. Relay codes skip Resend and start immediately.
 
-## AS-IS High load mode (0241)
+### High load mode (0241)
 
 ```mermaid
 flowchart LR
@@ -334,7 +334,7 @@ Automatic returns to normal after 15 minutes below 15 seconds. Older clients
 without the bulk marker keep access. The server asks clients to space automatic
 saves only after a complete round ([0241](../decisions/0241-high-load.md)).
 
-## AS-IS Owner alerts (0242)
+### Owner alerts (0242)
 
 ```mermaid
 flowchart LR
@@ -353,7 +353,7 @@ flowchart LR
   Watcher --> Telegram
 ```
 
-## AS-IS New accounts (0243)
+### New accounts (0243)
 
 ```mermaid
 flowchart LR
@@ -369,7 +369,7 @@ flowchart LR
   Admission -->|No| Wait[Retry in one minute without spending a seat]
 ```
 
-## AS-IS local load test (0244)
+### Local load test (0244)
 
 The [load test](../operations/load-test.md) has no route to a live site.
 Its entry point and counters exist only in the local bundle.
@@ -393,7 +393,7 @@ flowchart LR
   Command -->|Also on error| End[Stop the Worker and remove the test directory]
 ```
 
-## AS-IS crowd test (0263)
+### Crowd test (0263)
 
 The [crowd test](../operations/load-test.md#check-many-learners-at-once) has
 no route to a live site. Its learner store wrapper and preparation routes
@@ -416,7 +416,7 @@ flowchart LR
   Command -->|Also on interruption| End[Stop the Worker and remove the test directory]
 ```
 
-## AS-IS account security checks (0245)
+### Account security checks (0245)
 
 ```mermaid
 flowchart LR
@@ -430,7 +430,7 @@ flowchart LR
   Stores --> Verify
 ```
 
-## AS-IS staging security checks (0246 and 0247)
+### Staging security checks (0246 and 0247)
 
 ```mermaid
 flowchart LR
