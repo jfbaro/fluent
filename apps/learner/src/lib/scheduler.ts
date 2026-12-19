@@ -8,6 +8,7 @@ import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
 import type { CardState, MemoryState } from './db.ts';
 import { hash32 } from './seeded.ts';
 import { dayKey, endOfDay, startOfDay } from './local-day.ts';
+import { HOUR_MS, DAY_MS } from '@fluent/shared/time';
 
 type Scheduler = Awaited<ReturnType<typeof DefaultScheduler<'FSRS-6'>>>;
 const cache = new Map<string, Promise<Scheduler>>();
@@ -53,7 +54,7 @@ export async function retrievability(
 ): Promise<number> {
   if (!memory || memory.state === 0 || !memory.lastReviewAt) return 0;
   const s = await scheduler(retention, maxInterval);
-  const elapsed = Math.max(0, (now - memory.lastReviewAt.getTime()) / 86_400_000);
+  const elapsed = Math.max(0, (now - memory.lastReviewAt.getTime()) / DAY_MS);
   return s.model.forgettingCurve({ stability: memory.stability, difficulty: memory.difficulty } as never, elapsed);
 }
 
@@ -302,7 +303,7 @@ export function roomForMore(
   const ahead = new Map<string, number>();
   const start = startOfDay(now);
   // Noon of each day, so a change of clocks never skips or repeats a day
-  for (let d = 1; d <= ROOM_DAYS; d++) ahead.set(dayKey(start + d * 86_400_000 + 43_200_000), 0);
+  for (let d = 1; d <= ROOM_DAYS; d++) ahead.set(dayKey(start + d * DAY_MS + 12 * HOUR_MS), 0);
   for (const s of states.values()) {
     const m = s.memory;
     if (s.hidden || !m || m.state === 0) continue;

@@ -9,6 +9,7 @@
 import type { CardState, ReviewRecord, Snapshot } from './db.ts';
 import { dayKey, endOfDay, startOfDay } from './local-day.ts';
 import { NEW_SESSION_AFTER_MS } from './session.ts';
+import { HOUR_MS, DAY_MS } from '@fluent/shared/time';
 
 /** One card never counts for more than this, however long it stayed on screen */
 const CARD_MAX_MS = 120_000;
@@ -69,7 +70,7 @@ export function periodStats(
     const buckets = Array.from({ length: 24 }, (_, h) => ({
       label: h % 6 === 0 ? String(h) : '',
       value: 0,
-      date: from + h * 3_600_000
+      date: from + h * HOUR_MS
     }));
     for (const r of inPeriod) buckets[new Date(r.at).getHours()]!.value++;
     bars = buckets;
@@ -144,13 +145,13 @@ export function estimateChange(
   days = 30
 ): { delta: number; days: number } | null {
   if (snapshots.length === 0) return null;
-  const target = dayKey(now - days * 86_400_000);
+  const target = dayKey(now - days * DAY_MS);
   const sorted = [...snapshots].sort((a, b) => a.day.localeCompare(b.day));
   const today = dayKey(now);
   const past = sorted.filter((s) => s.day < today);
   if (past.length === 0) return null;
   const base = [...past].reverse().find((s) => s.day <= target) ?? past[0]!;
-  const span = Math.max(1, Math.round((startOfDay(now) - new Date(`${base.day}T00:00:00`).getTime()) / 86_400_000));
+  const span = Math.max(1, Math.round((startOfDay(now) - new Date(`${base.day}T00:00:00`).getTime()) / DAY_MS));
   return { delta: Math.round(current) - Math.round(base.estimate), days: span };
 }
 

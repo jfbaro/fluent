@@ -25,7 +25,7 @@ import {
   type UsageUpload,
   type UsageUploadResult
 } from '@fluent/shared/usage';
-import { utcDay } from '@fluent/shared/time';
+import { DAY_MS, HOUR_MS, MINUTE_MS, utcDay } from '@fluent/shared/time';
 import { openOnce, requestResult, transactionDone } from './idb.ts';
 
 export interface DayRecord {
@@ -55,7 +55,6 @@ const DB_NAME = 'fluent-usage';
 const DAYS = 'days';
 const KV = 'kv';
 const ENDPOINT = '/api/v1/usage';
-const DAY_MS = 86_400_000;
 
 const openDb = openOnce(DB_NAME, 1, (db) => {
   if (!db.objectStoreNames.contains(DAYS))
@@ -211,7 +210,7 @@ export async function prune(accountId: string, now = Date.now()): Promise<number
 }
 
 function backoff(attempts: number): number {
-  return Math.min(6 * 60 * 60 * 1000, 2 ** Math.min(attempts, 12) * 60_000);
+  return Math.min(6 * HOUR_MS, 2 ** Math.min(attempts, 12) * MINUTE_MS);
 }
 
 async function markSent(accountId: string, accepted: UsageUploadResult['accepted']): Promise<void> {
@@ -307,7 +306,7 @@ export async function uploadIfDue(options: UploadOptions = {}): Promise<UploadOu
       return sentAny ? 'sent' : 'failed';
     }
     if (res.status === 401) {
-      await setKv(stateKey, { ...state, nextAttemptAt: now + 60 * 60 * 1000 });
+      await setKv(stateKey, { ...state, nextAttemptAt: now + HOUR_MS });
       return 'signed-out';
     }
     if (res.status === 409) {

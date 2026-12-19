@@ -36,13 +36,12 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { releaseClips } from './clips.mjs';
 import { copyRelease } from './copy-release.mjs';
 import { d1Rows } from './d1.mjs';
-import { cleanDomain, domainConfig, waitUntilServing } from './domain.mjs';
+import { cleanDomain, domainConfig, waitUntilDomainAnswers } from './domain.mjs';
 import { googleClient } from './google-client.mjs';
 import { listed, parityGaps } from './parity.mjs';
 import { shareSiteFiles } from './promotion.mjs';
@@ -53,8 +52,8 @@ import { RESEND_KEY_FILE, resendKey, senderProblem } from './resend-setup.mjs';
 import { bindLearnerStore } from './learner-config.mjs';
 import { bindAdminAnalytics, siteOf } from './sites.mjs';
 import { newVapidKeys, REMINDER_CRON } from './vapid.mjs';
+import { ROOT } from '../local-files.mjs';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const { values } = parseArgs({
   options: {
     owner: { type: 'string' },
@@ -72,17 +71,17 @@ const { values } = parseArgs({
   }
 });
 const site = siteOf(values);
-mkdirSync(join(root, '.fluent'), { recursive: true });
-const config = site.config(root);
-const deploymentFile = site.deploymentFile(root);
+mkdirSync(join(ROOT, '.fluent'), { recursive: true });
+const config = site.config(ROOT);
+const deploymentFile = site.deploymentFile(ROOT);
 const read = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {});
 const deployment = read(deploymentFile);
 // Staging is set up after production, for the same owner
-deployment.owner ??= site.name === 'staging' ? read(siteOf({}).deploymentFile(root)).owner : undefined;
+deployment.owner ??= site.name === 'staging' ? read(siteOf({}).deploymentFile(ROOT)).owner : undefined;
 
 const wrangler = (args, opts = {}) =>
   execFileSync('npx', ['wrangler', ...args], {
-    cwd: root,
+    cwd: ROOT,
     encoding: 'utf8',
     stdio: opts.input ? ['pipe', 'pipe', 'inherit'] : ['inherit', 'pipe', 'inherit'],
     input: opts.input
@@ -95,9 +94,9 @@ console.log(wrangler(['whoami']).trim());
 let pass = null;
 if (site.name === 'production' && deployment.url) {
   const gate = await productionProblems(
-    root,
-    sitePublisher(root, siteOf({ staging: true })),
-    sitePublisher(root, site)
+    ROOT,
+    sitePublisher(ROOT, siteOf({ staging: true })),
+    sitePublisher(ROOT, site)
   );
   pass = gate.pass;
   if (gate.problems.length) {
@@ -106,13 +105,13 @@ if (site.name === 'production' && deployment.url) {
     );
     process.exit(1);
   }
-} else await requireFullRun(root);
+} else await requireFullRun(ROOT);
 
 // A setting changed on staging was not there when staging last passed, so that pass no longer counts: production
 // waits until a staging deploy has checked the new setting (decision 0077).
 const firstSetup = !deployment.url;
 if (site.name === 'staging' && !firstSetup)
-  await sitePublisher(root, site)
+  await sitePublisher(ROOT, site)
     .keep('staging-pass', null)
     .catch((error) => {
       // A staging Worker older than its records (before decision 0081) has no pass to clear
@@ -216,8 +215,8 @@ if (resend && !firstSetup) putResendKey();
 
 // Build and deploy so the Worker exists before secrets are attached. The version carries the commit, as a release's
 // does, so a Worker set up from another commit than the other site's shows in `wrangler deployments list`.
-execFileSync('npm', ['run', 'build'], { cwd: root, stdio: 'inherit' });
-const commit = checkoutCommit(root);
+execFileSync('npm', ['run', 'build'], { cwd: ROOT, stdio: 'inherit' });
+const commit = checkoutCommit(ROOT);
 const deployOut = wrangler([
   'deploy',
   '--config',
@@ -234,10 +233,10 @@ const url = domain
 if (!url) throw new Error('Could not read the workers.dev URL from the deploy output.');
 // A new address can take minutes to answer (DNS, certificate). Nothing is published or saved until it does; the
 // workers.dev address is untouched meanwhile, and running the same command again picks up where this stopped.
-if (domain && url !== deployment.url) await waitUntilServing(url, { log: console.log });
+if (domain && url !== deployment.url) await waitUntilDomainAnswers(url, { log: console.log });
 deployment.url = url;
 
-const tokenFile = site.tokenFile(root);
+const tokenFile = site.tokenFile(ROOT);
 if (!deployment.secretsSet) {
   const secrets = {
     OTP_PEPPER: randomBytes(32).toString('hex'),
@@ -270,7 +269,7 @@ if (google.secret) {
   deployment.google = true;
 }
 
-const d1 = (sql) => d1Rows({ root, config }, sql);
+const d1 = (sql) => d1Rows({ ROOT, config }, sql);
 /** Adds an account as People › Invite does, unless the address already has one */
 const invite = (email, role) => {
   const now = Date.now();
@@ -301,22 +300,22 @@ const note = firstSetup ? 'Initial release' : `Setup on ${commit.slice(0, 7)}`;
 // staging's, are built here.
 if (pass)
   await copyRelease({
-    from: sitePublisher(root, siteOf({ staging: true })),
-    to: sitePublisher(root, site),
-    clips: releaseClips(root),
+    from: sitePublisher(ROOT, siteOf({ staging: true })),
+    to: sitePublisher(ROOT, site),
+    clips: releaseClips(ROOT),
     expect: pass.manifestKey,
     note
   });
-else await publishBuild(root, sitePublisher(root, site), note);
+else await publishBuild(ROOT, sitePublisher(ROOT, site), note);
 // The same outside check a deploy runs (decision 0063); on staging it does not record a pass, a deploy does.
-execFileSync('node', ['tools/release/check-site.mjs', ...siteFlag], { cwd: root, stdio: 'inherit' });
+execFileSync('node', ['tools/release/check-site.mjs', ...siteFlag], { cwd: ROOT, stdio: 'inherit' });
 console.log(
   `\nFluent ${site.name} is live at ${url}\nAdmin: ${url}/admin\nSign-in codes: ${delivery === 'email' ? `emailed through Resend from Fluent <${sender}>` : 'shown to administrators in /admin (no email domain yet)'}`
 );
 
 // Publish to production on GitHub deploys with a copy of these files: give it the new ones (decision 0081)
-await shareSiteFiles(root);
+await shareSiteFiles(ROOT);
 
 // What the other site still needs, so the two stay alike (decision 0077)
-const gaps = parityGaps(root);
+const gaps = parityGaps(ROOT);
 if (gaps.length) console.log(`\nStaging differs from production; set up the other site the same way:\n${listed(gaps)}`);

@@ -18,7 +18,7 @@ import {
 import type { Env, User } from './env.ts';
 import { accountByEmail, normalizeEmail, requireAdmin } from './auth.ts';
 import { recordEvent } from './audit.ts';
-import { utcDay } from '@fluent/shared/time';
+import { DAY_MS, utcDay } from '@fluent/shared/time';
 import { signUpSettings } from './protection.ts';
 import { randomId } from './crypto.ts';
 import { HttpError, json, readJson, str } from './http.ts';
@@ -116,7 +116,7 @@ export async function handleAdmin(request: Request, env: Env, path: string, ctx?
     const today = utcDay();
     const [rows, cap, changed] = await Promise.all([
       env.DB.prepare(`SELECT day, event, count FROM security_days WHERE day >= ? ORDER BY day DESC`)
-        .bind(utcDay(Date.now() - 13 * 86_400_000))
+        .bind(utcDay(Date.now() - 13 * DAY_MS))
         .all<{ day: string; event: string; count: number }>(),
       env.DB.prepare(`SELECT count FROM rate_limits WHERE bucket = ?`)
         .bind(`code-new-day:${today}`)

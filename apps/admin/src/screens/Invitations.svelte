@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { copyText } from '@fluent/shared/clipboard';
   import { onMount, tick } from 'svelte';
   import type { InterfaceLanguage } from '@fluent/shared/api';
   import { groupedCode, invitationStatus, type Invitation, type Invitations } from '@fluent/shared/invitations';
@@ -160,12 +161,8 @@
     dialog.querySelector('h2')?.focus({ preventScroll: true });
   }
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(url);
-      copied = true;
-    } catch {
-      copyFailed = true;
-    }
+    if (await copyText(url)) copied = true;
+    else copyFailed = true;
   }
   async function revoke(person: Invitation['people'][number]) {
     if (!confirm(person.email + '\n\n' + text.revokeAsk)) return;

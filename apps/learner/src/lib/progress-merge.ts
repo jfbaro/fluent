@@ -27,7 +27,7 @@ import {
 import { laterPersonal } from '@fluent/shared/progress-order';
 import { buildCheckpoint } from '@fluent/shared/checkpoint';
 import { SYNCED_SETTINGS, type SyncedSetting } from '@fluent/shared/synced-settings';
-import { requestResult, transactionDone } from './idb.ts';
+import { transactionDone } from './idb.ts';
 import { type CardState, type PersonalExpression, type ReviewRecord, type Snapshot, type UserDb } from './db.ts';
 import { levelFromHistory, type Band, type Level } from './level.ts';
 import {

@@ -9,13 +9,14 @@ import type { UserDb } from './db.ts';
 import { STATE_KEY } from './progress-log.ts';
 import { dayKey } from './local-day.ts';
 import { usage } from './usage.ts';
+import { DAY_MS } from '@fluent/shared/time';
 
 /** Days with at least one rating since the last backup before the offer shows */
 export const BACKUP_OFFER_STUDY_DAYS = 14;
 /** Quiet time after a backup, and after the offer was shown */
-export const BACKUP_OFFER_GAP_MS = 30 * 86_400_000;
+export const BACKUP_OFFER_GAP_MS = 30 * DAY_MS;
 /** A sync this recent keeps the progress on the server too, so no offer (decision 0114) */
-export const BACKUP_OFFER_SYNCED_MS = 7 * 86_400_000;
+export const BACKUP_OFFER_SYNCED_MS = 7 * DAY_MS;
 /** When the learner last saved a backup (epoch ms), written by saveBackup() */
 export const LAST_BACKUP_KEY = 'lastBackupAt';
 const OFFERED_KEY = 'backupOfferedAt';

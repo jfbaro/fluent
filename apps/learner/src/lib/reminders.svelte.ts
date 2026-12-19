@@ -5,12 +5,13 @@
  * the Home Screen.
  */
 import { addPeriod, type PushKeyResponse, type ReminderFrequency } from '@fluent/shared/reminders';
-import { DAY_MS } from '@fluent/shared/time';
+import { DAY_MS, HOUR_MS } from '@fluent/shared/time';
 import { api } from './api.ts';
 import { t } from './i18n.svelte.ts';
 import { platform, readPrompts, standalone, writePrompts } from './platform.ts';
 import { sw } from './sw-client.svelte.ts';
 import { usage } from './usage.ts';
+import { fromBase64Url } from '@fluent/shared/bytes';
 
 export type ReminderChoice = 'off' | ReminderFrequency;
 export type TurnOnResult = 'on' | 'denied' | 'failed';
@@ -23,13 +24,7 @@ export type TurnOnResult = 'on' | 'denied' | 'failed';
 export const REMINDER_CHOICES: readonly ReminderChoice[] = ['off', 'daily', 'weekly'];
 
 /** A study pushes the next "after a day" reminder back at most this often, so studying sends one request an hour */
-const PUSH_BACK_EVERY_MS = 60 * 60 * 1000;
-
-function keyBytes(b64url: string): Uint8Array<ArrayBuffer> {
-  const b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
-  const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
-  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
-}
+const PUSH_BACK_EVERY_MS = HOUR_MS;
 
 class Reminders {
   /** This phone's choice */
@@ -74,7 +69,7 @@ class Reminders {
       if (!(await this.prepare()) || !this.publicKey) throw new Error('no push key');
       const reg = await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
-      const key = keyBytes(this.publicKey);
+      const key = fromBase64Url(this.publicKey);
       if (sub && !sameKey(sub, key)) {
         await sub.unsubscribe();
         sub = null;

@@ -10,19 +10,18 @@
  * Close the window early with `npm run admin:break-glass -- --close`. Add `--staging` for staging's admin.
  */
 import { existsSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { d1Rows } from './d1.mjs';
 import { siteOf } from './sites.mjs';
+import { ROOT } from '../local-files.mjs';
+import { setTimeout as sleep } from 'node:timers/promises';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const { values } = parseArgs({
   options: { close: { type: 'boolean' }, minutes: { type: 'string', default: '60' }, staging: { type: 'boolean' } }
 });
-const config = siteOf(values).config(root);
+const config = siteOf(values).config(ROOT);
 if (!existsSync(config)) throw new Error(`No ${config}: run this in the folder you deploy from.`);
-const d1 = (sql) => d1Rows({ root, config }, sql);
+const d1 = (sql) => d1Rows({ ROOT, config }, sql);
 
 const now = Date.now();
 const until = values.close ? 0 : now + Math.min(Math.max(Number(values.minutes) || 60, 1), 240) * 60_000;
@@ -37,7 +36,6 @@ if (values.close) {
 console.log(`The admin takes email codes until ${new Date(until).toLocaleTimeString()}.`);
 console.log('Open /admin, use "Break-glass sign-in" with your address, and send the code. Waiting for it here…');
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 for (let i = 0; i < 60; i++) {
   await sleep(5000);
   const [row] = d1(

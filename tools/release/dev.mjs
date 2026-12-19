@@ -12,15 +12,13 @@
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { optionalText } from '../local-files.mjs';
+import { optionalText, ROOT } from '../local-files.mjs';
 import { appendFileSync, constants, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fixtureEnv } from '../audio/audio-folders.mjs';
 import { newVapidKeys } from './vapid.mjs';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const { values } = parseArgs({
   options: {
     owner: { type: 'string', default: 'owner@example.com' },
@@ -31,12 +29,12 @@ const { values } = parseArgs({
 const env = {
   ...process.env,
   WRANGLER_SEND_METRICS: 'false',
-  ...(values['audio-fixtures'] ? fixtureEnv(root) : {})
+  ...(values['audio-fixtures'] ? fixtureEnv(ROOT) : {})
 };
-const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { cwd: root, stdio: 'inherit', env, ...opts });
+const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { cwd: ROOT, stdio: 'inherit', env, ...opts });
 
 // The rehearsal links Wrangler to the base checkout. Open the original key file directly (0252).
-const vars = join(env.REHEARSAL_BASE || root, 'worker/.dev.vars');
+const vars = join(env.REHEARSAL_BASE || ROOT, 'worker/.dev.vars');
 const previous = optionalText(vars);
 const secret = () => randomBytes(32).toString('hex');
 const initial = previous ?? `OTP_PEPPER=${secret()}\nSESSION_PEPPER=${secret()}\nPUBLISH_TOKEN=${secret()}\n`;
@@ -99,7 +97,7 @@ const worker = spawn(
     '--config',
     'worker/wrangler.jsonc'
   ],
-  { cwd: root, env, stdio: ['inherit', 'pipe', 'inherit'] }
+  { cwd: ROOT, env, stdio: ['inherit', 'pipe', 'inherit'] }
 );
 let published = false;
 worker.stdout.on('data', (chunk) => {

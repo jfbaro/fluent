@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 /**
  * Waits until a site's entry point serves a newly committed release (R78). Each Worker instance keeps the current
  * publication in memory for 2 seconds (worker/src/publication.ts), so an instance that answered just before the
@@ -24,6 +25,6 @@ export async function waitUntilServing(
         ? `generation ${served} without its manifest`
         : `status ${res.status}, generation ${served}`;
     if (attempt >= tries) throw new Error(`verification failed after ${tries} tries: ${what}`);
-    await new Promise((resolve) => setTimeout(resolve, waitMs));
+    await sleep(waitMs);
   }
 }

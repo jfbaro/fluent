@@ -12,7 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { DAY_MS, utcDay } from '@fluent/shared/time';
 import { emptyDay } from '@fluent/shared/usage';
 import { migrate } from '../support/cost-worker.mjs';
-import { bundleWorker, localWorker } from '../support/local-worker.mjs';
+import { bundleWorker, startLocalWorker } from '../support/local-worker.mjs';
 import { learnerStores } from '../support/learner-store.mjs';
 import { d1, migratedDatabase } from '../support/d1-sqlite.mjs';
 import { DAY, Failure, expectConverged, random } from '../support/phones.mjs';
@@ -147,7 +147,7 @@ async function restartWorker() {
   const outage = { from: Date.now() };
   deliberate.push(outage);
   await local.dispose();
-  local = localWorker(options);
+  local = startLocalWorker(options);
   await local.ready;
   outage.to = Date.now();
   stats.workerRestarts++;
@@ -177,7 +177,7 @@ process.once('exit', () => rmSync(dir, { force: true, recursive: true }));
 for (const name of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(name, () => process.exit(130));
 
 try {
-  local = localWorker(options);
+  local = startLocalWorker(options);
   await local.ready;
   client = new Client(origin, run, 192);
   const { DB } = await local.getBindings();

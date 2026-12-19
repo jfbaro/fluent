@@ -9,6 +9,7 @@
 import { NEW_PER_DAY_CHOICES } from '@fluent/shared/fsrs-settings';
 import type { UsageDay } from '@fluent/shared/usage';
 import type { ReviewRecord } from './db.ts';
+import { DAY_MS } from '@fluent/shared/time';
 
 /** Days of history the profile looks at */
 const PROFILE_WINDOW_DAYS = 30;
@@ -16,7 +17,6 @@ const PROFILE_WINDOW_DAYS = 30;
 const PROFILE_MIN_STUDY_DAYS = 7;
 /** Due reviews needed before the measured recall is trusted */
 const PROFILE_MIN_RECALL_REVIEWS = 30;
-const DAY_MS = 86_400_000;
 
 /**
  * A different number of new cards per day, and why: the plan is finished nearly every day with recall on target

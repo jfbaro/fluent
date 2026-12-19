@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { copyText } from '@fluent/shared/clipboard';
   /**
    * iPhone: Safari has no install prompt (decision 0024), so this sheet names the browser's own buttons in the order
    * they are tapped, each with the symbol the learner will see, and points an arrow at the first one, which sits
@@ -53,12 +54,8 @@
   async function copyLink(): Promise<void> {
     const address = `${fluentOrigin()}/`;
     usage.count('install.copyLink');
-    try {
-      await navigator.clipboard.writeText(address);
-      toast(t(path === 'in-app' ? 'linkCopiedSafari' : 'linkCopiedBrowser'));
-    } catch {
-      toast(t('copyLinkFailed', { address: new URL(address).host }));
-    }
+    if (await copyText(address)) toast(t(path === 'in-app' ? 'linkCopiedSafari' : 'linkCopiedBrowser'));
+    else toast(t('copyLinkFailed', { address: new URL(address).host }));
   }
 </script>
 

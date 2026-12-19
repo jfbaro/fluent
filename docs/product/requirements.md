@@ -439,7 +439,7 @@ until an account is created or the invitation ends (0243).
 | Rating | Saved within 50 ms; the next card is ready before the outgoing card leaves |
 | Motion | At least 99% of frames on time during swipes and screen changes on a mid-range phone, at the display's rate |
 | Audio | A cached clip starts within 100 ms |
-| Size | Launch scripts including the largest language bundle up to 135.75 KB gzip, learner styles 14.1 KB, all learner scripts 204.25 KB. See [budgets](../../tools/quality/budgets.json) |
+| Size | Launch scripts including the largest language bundle, learner styles and all learner scripts stay within the compressed [budgets](../../tools/quality/budgets.json), which hold the numbers |
 | Accessibility | WCAG 2.2 AA in Day and Night; 44 pt touch targets; usable at 320 pt wide and with larger text; VoiceOver and TalkBack; Reduce Motion respected |
 | Languages | Learner interface copy in English, Brazilian Portuguese, Spanish and French; headwords and examples in English |
 | Platforms | iOS 16.4 or later (haptics from iOS 18) and Chrome on Android 111 or later, installed to the home screen |

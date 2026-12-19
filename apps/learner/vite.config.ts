@@ -14,6 +14,9 @@ const SHARED = [
   // The study card's motion, which the gesture demonstration loaded on demand shares with Study (decision 0290)
   /\/lib\/(card-turn|gesture-demo|haptics|motion|swipe)\.ts$/,
   /\/lib\/(i18n|settings|router)\.svelte\.ts$/,
+  // The study state and what it reads at launch, which Listen and the screens loaded on demand also import
+  /\/lib\/study\.svelte\.ts$/,
+  /\/lib\/(api|level)\.ts$/,
   /\/components\/(Icon|TopBar)\.svelte/,
   /\/packages\/shared\/src\/(fit-text|fsrs-settings|languages|typeset)\.ts$/,
   /\/packages\/shared\/src\/components\/Segmented\.svelte/

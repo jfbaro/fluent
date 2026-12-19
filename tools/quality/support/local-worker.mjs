@@ -22,7 +22,7 @@ export async function bundleWorker(entry) {
  * `store` names the learner store class the entry point exports. `outbound` answers every request the Worker makes
  * to another host. The same `dir` and `port` start the same Worker again with everything it saved (a restart).
  */
-export function localWorker({ dir, script, bindings, store, outbound, port = 0 }) {
+export function startLocalWorker({ dir, script, bindings, store, outbound, port = 0 }) {
   return new Miniflare(
     convertV4MiniflareOptions({
       host: '127.0.0.1',

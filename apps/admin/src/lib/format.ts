@@ -3,6 +3,7 @@
  * (decision 0015).
  */
 import { languageNameIn } from '@fluent/shared/languages';
+import { MINUTE_MS, HOUR_MS } from '@fluent/shared/time';
 
 const dateTime = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
@@ -71,8 +72,8 @@ const withUnit = (value: string | number, unit: string) => `${value}\u00a0${unit
 
 /** Time in use: hours with one decimal, whole minutes, or seconds */
 export function formatDuration(ms: number): string {
-  if (ms >= 3_600_000) return withUnit((ms / 3_600_000).toFixed(1), 'h');
-  if (ms >= 60_000) return withUnit(Math.round(ms / 60_000), 'min');
+  if (ms >= HOUR_MS) return withUnit((ms / HOUR_MS).toFixed(1), 'h');
+  if (ms >= MINUTE_MS) return withUnit(Math.round(ms / MINUTE_MS), 'min');
   if (ms > 0) return withUnit(Math.round(ms / 1000), 's');
   return '0';
 }
@@ -81,7 +82,7 @@ export function formatDuration(ms: number): string {
 export function formatBucket(v: number | null): string {
   if (v === null) return '–';
   if (v === Infinity) return 'slower than the last bucket';
-  if (v >= 60_000) return `≤\u00a0${withUnit(v / 60_000, 'min')}`;
+  if (v >= MINUTE_MS) return `≤\u00a0${withUnit(v / MINUTE_MS, 'min')}`;
   if (v >= 1000) return `≤\u00a0${withUnit(v / 1000, 's')}`;
   return `≤\u00a0${withUnit(v, 'ms')}`;
 }

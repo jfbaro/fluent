@@ -1,5 +1,6 @@
 import { constants, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { dirname, join, resolve } from 'node:path';
 
 const readFlag = constants.O_RDONLY | constants.O_NOFOLLOW;
 
@@ -35,3 +36,6 @@ export function writeObject(path, bytes) {
       throw new Error('URL collision with different bytes: ' + path);
   }
 }
+
+/** The repository's root folder, whichever tool asks */
+export const ROOT = resolve(fileURLToPath(import.meta.url), '../..');

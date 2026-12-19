@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CACHED_NOT_FOUND, cleanDomain, domainConfig, oldAddressProblem, waitUntilServing } from './domain.mjs';
+import { CACHED_NOT_FOUND, cleanDomain, domainConfig, oldAddressProblem, waitUntilDomainAnswers } from './domain.mjs';
 
 describe('the domain a site is given', () => {
   it('is a bare host name in lower case', () => {
@@ -65,7 +65,10 @@ describe('waiting for a new address to answer', () => {
 
   it('returns at the first answer from Fluent', async () => {
     const { sleep, slept } = clock();
-    const tries = await waitUntilServing('https://fluent.barolab.dev', { fetchImpl: async () => robots(), sleep });
+    const tries = await waitUntilDomainAnswers('https://fluent.barolab.dev', {
+      fetchImpl: async () => robots(),
+      sleep
+    });
     expect([tries, slept]).toEqual([1, []]);
   });
 
@@ -82,7 +85,7 @@ describe('waiting for a new address to answer', () => {
     ];
     const { sleep, slept } = clock();
     const logged = [];
-    const tries = await waitUntilServing('https://fluent.barolab.dev', {
+    const tries = await waitUntilDomainAnswers('https://fluent.barolab.dev', {
       fetchImpl: () => answers.shift()(),
       sleep,
       log: (line) => logged.push(line)
@@ -95,7 +98,7 @@ describe('waiting for a new address to answer', () => {
   it('gives up with what it last saw, and says the old address is untouched', async () => {
     const { sleep } = clock();
     await expect(
-      waitUntilServing('https://fluent.barolab.dev', {
+      waitUntilDomainAnswers('https://fluent.barolab.dev', {
         fetchImpl: async () =>
           Promise.reject(Object.assign(new TypeError('fetch failed'), { cause: { code: 'ENOTFOUND' } })),
         sleep,
@@ -110,7 +113,7 @@ describe('waiting for a new address to answer', () => {
     const fails = (code) => async () =>
       Promise.reject(Object.assign(new TypeError('fetch failed'), { cause: { code } }));
     const wait = (code) =>
-      waitUntilServing('https://fluent.barolab.dev', {
+      waitUntilDomainAnswers('https://fluent.barolab.dev', {
         fetchImpl: fails(code),
         sleep,
         timeoutMs: 10_000,

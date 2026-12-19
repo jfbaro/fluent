@@ -3,6 +3,7 @@
  * today (decision 0057). A missed card comes back once every card of the round has had its turn, with other cards
  * between, and at most a few times a day (decision 0070).
  */
+import { MINUTE_MS } from './time.ts';
 export const SCHEDULER_DEFAULTS = {
   desiredRetention: 0.9,
   maximumIntervalDays: 365,
@@ -16,7 +17,7 @@ export const SCHEDULER_DEFAULTS = {
   returnGap: 4,
   /** The most times a card shows in a day; a card still missed then comes back the next day (decision 0070) */
   maxShowsPerDay: 3,
-  resumeToRecallAfterMs: 2 * 60 * 1000
+  resumeToRecallAfterMs: 2 * MINUTE_MS
 };
 
 /** The new-card counts Settings offers, and the only ones Progress suggests (decision 0065) */

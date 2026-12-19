@@ -3,8 +3,9 @@
  * release that is ready opens then, as it would at a launch (decision 0055).
  */
 
+import { MINUTE_MS } from '@fluent/shared/time';
 /** Time away after which coming back starts a new session */
-export const NEW_SESSION_AFTER_MS = 5 * 60_000;
+export const NEW_SESSION_AFTER_MS = 5 * MINUTE_MS;
 
 export function startsNewSession(awayMs: number): boolean {
   return awayMs >= NEW_SESSION_AFTER_MS;

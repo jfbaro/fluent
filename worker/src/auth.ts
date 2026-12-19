@@ -16,29 +16,25 @@ import { balance } from './invitations.ts';
 import { EMAIL_RE, type MeResponse } from '@fluent/shared/api';
 import type { Env, User } from './env.ts';
 import { hmac, randomCode, randomId, safeEqual } from './crypto.ts';
-import { utcDay } from '@fluent/shared/time';
+import { DAY_MS, HOUR_MS, utcDay } from '@fluent/shared/time';
 import { codeDelivery, emailLanguage, signInEmail } from './emails.ts';
 import { HttpError, json, readJson, str } from './http.ts';
 import { deliver, pendingCode } from './mail.ts';
 import { CODE_TTL_MS, MAY_HAVE_ARRIVED, challenge, keepPrevious } from './code-mail.ts';
 import {
-  DAY,
   browserAllows,
   browserKey,
   countEvent,
-  edgeAllows,
   exceededLimit,
-  limitedNetwork,
   limitsApply,
   newBrowserKey,
+  signInNetwork,
   signUpSettings,
-  verifyHumanCheck,
-  type Limit
+  type Limit,
+  verifyHumanCheck
 } from './protection.ts';
 
 const MAX_ATTEMPTS = 5;
-
-const HOUR = 60 * 60 * 1000;
 
 /** Limits on sign-in codes (decision 0014). The daily cap on codes to new addresses is an admin setting. */
 export const CODE_LIMITS = {
@@ -95,13 +91,14 @@ export async function accountFor(
   return 'invitation';
 }
 
+const TOO_MANY_CODES = 'Too many codes requested. Try again later.';
+
 function tooMany(retryAfter: number): HttpError {
-  return new HttpError(429, 'RATE_LIMITED', 'Too many codes requested. Try again later.', retryAfter);
+  return new HttpError(429, 'RATE_LIMITED', TOO_MANY_CODES, retryAfter);
 }
 
 export async function requestCode(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
-  const network = limitedNetwork(request, env);
-  if (!(await edgeAllows(env.AUTH_LIMITER, network))) throw tooMany(60);
+  const network = await signInNetwork(request, env, TOO_MANY_CODES);
   const body = await readJson(request);
   const email = normalizeEmail(body.email);
   if (!email) throw new HttpError(400, 'INVALID_EMAIL', 'Enter a valid email address.');
@@ -150,17 +147,17 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
         max: CODE_LIMITS.perAddressMinute,
         windowMs: load.active ? 120_000 : 60_000
       },
-      { bucket: `code-address-hour:${emailMac}`, max: CODE_LIMITS.perAddressHour, windowMs: HOUR },
-      { bucket: `code-address-day:${emailMac}`, max: CODE_LIMITS.perAddressDay, windowMs: DAY }
+      { bucket: `code-address-hour:${emailMac}`, max: CODE_LIMITS.perAddressHour, windowMs: HOUR_MS },
+      { bucket: `code-address-day:${emailMac}`, max: CODE_LIMITS.perAddressDay, windowMs: DAY_MS }
     );
     if (network) {
       const net = await hmac(env.OTP_PEPPER, network);
-      limits.push({ bucket: `code-network-hour:${net}`, max: CODE_LIMITS.perNetworkHour, windowMs: HOUR });
+      limits.push({ bucket: `code-network-hour:${net}`, max: CODE_LIMITS.perNetworkHour, windowMs: HOUR_MS });
       if (isNew)
         limits.push({
           bucket: `code-new-network-hour:${net}`,
           max: CODE_LIMITS.newAddressesPerNetworkHour,
-          windowMs: HOUR
+          windowMs: HOUR_MS
         });
     }
   }
@@ -200,7 +197,7 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
     if (settings.mode === 'open' || (settings.mode === 'invitations' && ticket?.id)) {
       const today = await exceededLimit(
         env,
-        [{ bucket: `code-new-day:${utcDay(now)}`, max: settings.dailyCap, windowMs: 2 * DAY }],
+        [{ bucket: `code-new-day:${utcDay(now)}`, max: settings.dailyCap, windowMs: 2 * DAY_MS }],
         now
       );
       if (today) {
@@ -258,9 +255,7 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
 }
 
 export async function verifyCode(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
-  const network = limitedNetwork(request, env);
-  if (!(await edgeAllows(env.AUTH_LIMITER, network)))
-    throw new HttpError(429, 'RATE_LIMITED', 'Too many attempts. Try again later.', 60);
+  const network = await signInNetwork(request, env);
   const body = await readJson(request);
   const email = normalizeEmail(body.email);
   const code = typeof body.code === 'string' && /^\d{6}$/.test(body.code) ? body.code : null;
@@ -272,7 +267,7 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
     const net = await hmac(env.OTP_PEPPER, network);
     const exceeded = await exceededLimit(
       env,
-      [{ bucket: `verify-network-hour:${net}`, max: CODE_LIMITS.verificationsPerNetworkHour, windowMs: HOUR }],
+      [{ bucket: `verify-network-hour:${net}`, max: CODE_LIMITS.verificationsPerNetworkHour, windowMs: HOUR_MS }],
       now
     );
     if (exceeded) throw new HttpError(429, 'RATE_LIMITED', 'Too many attempts. Try again later.', exceeded.retryAfter);

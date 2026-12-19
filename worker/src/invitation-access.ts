@@ -3,9 +3,9 @@ import { invitationStatus, type Invitation, type InvitationStatus } from '@fluen
 import { hmac, randomId } from './crypto.ts';
 import type { Env } from './env.ts';
 import { HttpError } from './http.ts';
-import { countEvent, edgeAllows, exceededLimit, limitedNetwork, signUpSettings } from './protection.ts';
+import { countEvent, exceededLimit, limitedNetwork, signInNetwork, signUpSettings } from './protection.ts';
+import { HOUR_MS } from '@fluent/shared/time';
 
-const HOUR = 3600000;
 export async function invitationCode(env: Env, id: string) {
   const digest = await hmac(env.OTP_PEPPER, 'invitation:' + id);
   return (BigInt('0x' + digest) % 1000000000000n).toString().padStart(12, '0');
@@ -17,11 +17,10 @@ export async function inspectInvitation(
   code: unknown,
   now: number
 ): Promise<{ status: InvitationStatus; id?: string; seats?: boolean }> {
-  const network = limitedNetwork(request, env);
-  if (!(await edgeAllows(env.AUTH_LIMITER, network))) throw new HttpError(429, 'RATE_LIMITED');
+  const network = await signInNetwork(request, env);
   if (network) {
     const hash = await hmac(env.OTP_PEPPER, 'invitation-network:' + network);
-    const blocked = await exceededLimit(env, [{ bucket: 'invitation:' + hash, max: 60, windowMs: HOUR }], now);
+    const blocked = await exceededLimit(env, [{ bucket: 'invitation:' + hash, max: 60, windowMs: HOUR_MS }], now);
     if (blocked) throw new HttpError(429, 'RATE_LIMITED', undefined, blocked.retryAfter);
   }
   if (typeof code === 'string' && /^\d{12}$/.test(code)) {
@@ -82,7 +81,7 @@ export async function createLearner(request: Request, env: Env, email: string, n
  AND (i.seats=1 OR ? IS NULL OR (SELECT count(*) FROM invitation_uses WHERE invitation_id=i.id AND network_mac=? AND used_at>?)<3)
  AND ${ROOM}
  ON CONFLICT(email) DO NOTHING`
-    ).bind(id, email, country, now, now, invitation, now, net, net, now - HOUR),
+    ).bind(id, email, country, now, now, invitation, now, net, net, now - HOUR_MS),
     env.DB.prepare(
       `INSERT INTO invitation_uses(invitation_id,user_id,used_at,network_mac)
  SELECT ?,id,?,? FROM users WHERE id=?`

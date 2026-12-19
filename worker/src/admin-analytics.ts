@@ -4,6 +4,7 @@
 import { DAY_MS, utcDay } from '@fluent/shared/time';
 import { randomId, sha256Hex } from './crypto.ts';
 import type { Env } from './env.ts';
+import { fromBase64, toBase64 } from '@fluent/shared/bytes';
 
 type Scope = 'overview' | 'usage';
 export type CountGroup = { kind: string; day: string; counts: string };
@@ -35,8 +36,7 @@ async function encode(rows: CountGroup[]) {
   const stream = new Blob([JSON.stringify(rows)]).stream().pipeThrough(new CompressionStream('gzip'));
   const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
   const parts: string[] = [];
-  for (let i = 0; i < bytes.length; i += PART_BYTES)
-    parts.push(btoa(String.fromCharCode(...bytes.subarray(i, i + PART_BYTES))));
+  for (let i = 0; i < bytes.length; i += PART_BYTES) parts.push(toBase64(bytes.subarray(i, i + PART_BYTES)));
   return parts;
 }
 
@@ -104,7 +104,7 @@ export async function adminCounts(env: Env, scope: Scope, from = '') {
           groups(db, scope, from, true)
         ]);
         if ((head!.results[0] as { digest: string | null } | undefined)?.digest === parts.digest) {
-          const bytes = Uint8Array.from(atob(parts.body), (c) => c.charCodeAt(0));
+          const bytes = fromBase64(parts.body);
           const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
           const snapshot = await new Response(stream).json<CountGroup[]>();
           const rows = new Map<string, CountGroup>();

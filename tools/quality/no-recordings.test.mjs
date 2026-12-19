@@ -6,10 +6,8 @@
 import { spawnSync } from 'node:child_process';
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-
-const root = fileURLToPath(new URL('../../', import.meta.url));
+import { ROOT } from '../local-files.mjs';
 
 const SOUND = /\.(mp3|wav|flac|ogg|oga|opus|m4a|aac|aif|aiff|caf|wma)$/i;
 /** The welcome clip is 15 KB and a test tone under 8 KB; a card's real clip is 20 to 40 KB */
@@ -18,7 +16,7 @@ const ALLOWED = [/^apps\/learner\/src\/assets\/welcome\.mp3$/, /^tests\/fixtures
 
 /** Every file Git tracks, or null outside a Git checkout */
 function trackedFiles() {
-  const run = spawnSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' });
+  const run = spawnSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' });
   return run.status === 0 ? run.stdout.split('\0').filter(Boolean) : null;
 }
 
@@ -35,6 +33,6 @@ describe('Recordings', () => {
   it.skipIf(!files)('allow only small files, so a real recording cannot pass as a test tone', () => {
     const allowed = files.filter((path) => ALLOWED.some((pattern) => pattern.test(path)));
     expect(allowed.length).toBeGreaterThan(0);
-    for (const path of allowed) expect(statSync(join(root, path)).size, path).toBeLessThanOrEqual(MAX_BYTES);
+    for (const path of allowed) expect(statSync(join(ROOT, path)).size, path).toBeLessThanOrEqual(MAX_BYTES);
   });
 });

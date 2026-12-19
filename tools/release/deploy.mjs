@@ -20,10 +20,9 @@
  * (.github/workflows/promote.yml), with the site files GitHub keeps (site-files.mjs).
  */
 import { execFileSync } from 'node:child_process';
-import { optionalText, replaceText } from '../local-files.mjs';
+import { optionalText, replaceText, ROOT } from '../local-files.mjs';
 import { readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { releaseClips } from './clips.mjs';
 import { copyRelease } from './copy-release.mjs';
@@ -38,25 +37,24 @@ import { bindLearnerStore } from './learner-config.mjs';
 import { bindAdminAnalytics, siteOf } from './sites.mjs';
 import { newVapidKeys, REMINDER_CRON } from './vapid.mjs';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const { values } = parseArgs({ options: { staging: { type: 'boolean' }, note: { type: 'string' } } });
 const site = siteOf(values);
-const config = site.config(root);
-const deploymentFile = site.deploymentFile(root);
+const config = site.config(ROOT);
+const deploymentFile = site.deploymentFile(ROOT);
 const configText = optionalText(config);
 const deploymentText = optionalText(deploymentFile);
 if (configText === undefined || deploymentText === undefined)
   throw new Error(`Missing ${site.name} site files. Recover the original files before deploying.`);
-const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { cwd: root, stdio: 'inherit', ...opts });
+const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { cwd: ROOT, stdio: 'inherit', ...opts });
 const deployment = JSON.parse(deploymentText);
 /** On GitHub (promote.yml) the site files come from a secret, and nothing here may change them */
 const onGitHub = process.env.GITHUB_ACTIONS === 'true';
-const staging = sitePublisher(root, siteOf({ staging: true }));
+const staging = sitePublisher(ROOT, siteOf({ staging: true }));
 
-const commit = checkoutCommit(root);
+const commit = checkoutCommit(ROOT);
 let pass = null;
 if (site.name === 'production') {
-  const gate = await productionProblems(root, staging, sitePublisher(root, site));
+  const gate = await productionProblems(ROOT, staging, sitePublisher(ROOT, site));
   gate.problems.push(...requestedReleaseProblems(gate.pass, process.env.PROMOTE_RELEASE));
   if (onGitHub) gate.problems.push(...(await siteFilesProblems()));
   if (gate.problems.length) {
@@ -66,7 +64,7 @@ if (site.name === 'production') {
     process.exit(1);
   }
   pass = gate.pass;
-} else await requireFullRun(root);
+} else await requireFullRun(ROOT);
 
 // Study reminders (decision 0024) on a deployment set up before they existed: create the Web Push keys once,
 // and add the public key and the cron trigger to the site's configuration.
@@ -97,7 +95,7 @@ replaceText(config, JSON.stringify(wranglerConfig, null, 2));
 
 // Staging tests a release only if it runs like production (decision 0077). Staging stops while it lacks something
 // production has; production stops at any difference, so a setting tried on staging first reaches both or neither.
-const gaps = parityGaps(root);
+const gaps = parityGaps(ROOT);
 const stopping = site.name === 'staging' ? gaps.filter((gap) => gap.stagingLacks) : gaps;
 if (stopping.length) {
   const fix =
@@ -123,7 +121,7 @@ const siteFlag = values.staging ? ['--staging'] : [];
 
 // Reporting can never change a gate result or conceal the original failure.
 async function outsideCheck() {
-  const target = sitePublisher(root, site);
+  const target = sitePublisher(ROOT, site);
   let passed = false;
   try {
     run('node', ['tools/release/check-site.mjs', ...siteFlag]);
@@ -134,9 +132,9 @@ async function outsideCheck() {
 }
 
 if (site.name === 'staging') {
-  await publishBuild(root, staging, values.note);
+  await publishBuild(ROOT, staging, values.note);
   await outsideCheck();
-  const release = JSON.parse(readFileSync(join(root, 'build/release/release.json'), 'utf8'));
+  const release = JSON.parse(readFileSync(join(ROOT, 'build/release/release.json'), 'utf8'));
   if (commit.endsWith('+changes'))
     console.log(
       'Staging passed, but with uncommitted changes: production will not take it. Commit, then deploy again.'
@@ -150,12 +148,12 @@ if (site.name === 'staging') {
     });
     console.log(`Staging passed on ${commit.slice(0, 7)}. Production can take it once every check on GitHub is green.`);
   }
-  await shareSiteFiles(root);
+  await shareSiteFiles(ROOT);
 } else {
   const copied = await copyRelease({
     from: staging,
-    to: sitePublisher(root, site),
-    clips: releaseClips(root),
+    to: sitePublisher(ROOT, site),
+    clips: releaseClips(ROOT),
     expect: pass.manifestKey,
     note: values.note
   });
@@ -165,13 +163,13 @@ if (site.name === 'staging') {
     `Production serves release ${copied.releaseId} from ${commit.slice(0, 7)}, generation ${copied.generation}.`
   );
   // A deploy from the Mac may have changed production's files (the Web Push keys above): GitHub gets them too
-  if (!onGitHub) await shareSiteFiles(root);
+  if (!onGitHub) await shareSiteFiles(ROOT);
 }
 
 /** On GitHub: the copy of the site files must be the one the Mac has now, or the deploy would put back old settings */
 async function siteFilesProblems() {
   const recorded = await staging.record('site-files');
-  const digest = siteFilesDigest(readSiteFiles(root));
+  const digest = siteFilesDigest(readSiteFiles(ROOT));
   if (recorded?.digest === digest) return [];
   return [
     'GitHub holds older site files than the Mac: run npm run setup:promote -- --share on the Mac, then press again'

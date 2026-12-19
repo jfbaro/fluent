@@ -1,10 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { ROOT } from '../local-files.mjs';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const workflow = readFileSync(resolve(root, '.github/workflows/promote.yml'), 'utf8');
+const workflow = readFileSync(resolve(ROOT, '.github/workflows/promote.yml'), 'utf8');
 
 /** The job's steps, each as its own text, in order */
 function steps(text) {

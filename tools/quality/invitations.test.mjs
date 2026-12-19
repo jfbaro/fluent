@@ -5,7 +5,7 @@ import { accountFor, requestCode } from '../../worker/src/auth.ts';
 import { inspectInvitation } from '../../worker/src/invitation-access.ts';
 import { balance, handleInvitations } from '../../worker/src/invitations.ts';
 import { visit, nextVisit } from '../../worker/src/invitation-days.ts';
-import { DAY } from '../../worker/src/protection.ts';
+import { DAY_MS } from '@fluent/shared/time';
 let db, env;
 const now = Date.now(),
   owner = { id: 'owner', email: 'owner@example.com' },
@@ -50,12 +50,12 @@ it('credits one member once across phones, resets after earning and never claws 
   const amount = async () => (await balance(env, user.id, now)).available;
   expect(await amount()).toBe(0);
   await visit(env, user.id, now);
-  await Promise.all([visit(env, user.id, now + DAY), visit(env, user.id, now + DAY)]);
+  await Promise.all([visit(env, user.id, now + DAY_MS), visit(env, user.id, now + DAY_MS)]);
   expect(await amount()).toBe(2);
-  await visit(env, user.id, now + 2 * DAY);
+  await visit(env, user.id, now + 2 * DAY_MS);
   expect(await amount()).toBe(2);
   rules({ initial: 1, days: 1, window: 3, award: 1, cap: 1 });
-  await visit(env, user.id, now + 3 * DAY);
+  await visit(env, user.id, now + 3 * DAY_MS);
   expect(await amount()).toBe(2);
   expect(db.prepare("SELECT invitation_day AS day FROM users WHERE id='ana'").get().day).toBeNull();
 });
@@ -98,7 +98,7 @@ it('preserves accounts and reservations between modes, returns unused codes and 
   db.exec("UPDATE users SET status='blocked' WHERE id='ana'");
   expect(await accountFor(request(), env, 'no@example.com', now, item.id)).toBe('invitation');
   db.exec("UPDATE users SET status='active' WHERE id='ana'");
-  expect((await balance(env, 'ana', now + 31 * DAY)).available).toBe(3);
+  expect((await balance(env, 'ana', now + 31 * DAY_MS)).available).toBe(3);
   await handleInvitations(request({}, '', 'DELETE'), env, member, false, item.id);
   expect((await balance(env, 'ana', now)).available).toBe(3);
   mode('invitations');

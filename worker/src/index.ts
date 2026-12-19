@@ -35,7 +35,17 @@ import { collectGoogle, devAccountPage, googleCallback, googleEnabled, startGoog
 import { edgeAllows, humanCheckEnabled, limitedNetwork, signUpOptions } from './protection.ts';
 import { handleAdmin } from './admin.ts';
 import { privacyPage } from './privacy.ts';
-import { readJson, HttpError, fail, json, withSecurityHeaders, edgePolicy, REVALIDATE } from './http.ts';
+import {
+  readJson,
+  HttpError,
+  fail,
+  json,
+  withSecurityHeaders,
+  edgePolicy,
+  REVALIDATE,
+  IMMUTABLE,
+  notFound
+} from './http.ts';
 import type { MeResponse, SignInOptions } from '@fluent/shared/api';
 import { isObjectPath, serveObject } from './objects.ts';
 import { handleRecord } from './promotion.ts';
@@ -153,10 +163,7 @@ async function serveAdmin(request: Request, env: Env, url: URL): Promise<Respons
   const res = await env.ASSETS.fetch(new Request(target, request));
   if (res.status === 404) return fail(404, 'NOT_FOUND');
   const out = new Response(res.body, res);
-  out.headers.set(
-    'Cache-Control',
-    url.pathname.startsWith('/admin/assets/') ? 'public, max-age=31536000, immutable' : REVALIDATE
-  );
+  out.headers.set('Cache-Control', url.pathname.startsWith('/admin/assets/') ? IMMUTABLE : REVALIDATE);
   return out;
 }
 
@@ -197,9 +204,7 @@ async function route(request: Request, env: Env, url: URL, ctx?: ExecutionContex
   if (request.method !== 'GET' && request.method !== 'HEAD') return fail(405, 'METHOD_NOT_ALLOWED');
   if (/\.[a-z0-9]+$/i.test(path)) {
     const res = await env.ASSETS.fetch(request);
-    return res.status === 404
-      ? new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } })
-      : res;
+    return res.status === 404 ? notFound() : res;
   }
   return serveLearnerPage(request, env, currentPublication, ctx);
 }

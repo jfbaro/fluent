@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { copyText } from '@fluent/shared/clipboard';
   import { wording } from '../lib/wording.ts';
   /**
    * Catalog: the published cards, read-only, with their recorded audio. A card picked from the list shows its details
@@ -29,13 +30,7 @@
     opener?.focus({ preventScroll: true });
   }
   async function copyId(id: string) {
-    let result;
-    try {
-      await navigator.clipboard.writeText(id);
-      result = copied;
-    } catch {
-      result = manual;
-    }
+    const result = (await copyText(id)) ? copied : manual;
     if (selected?.i === id) copyStatus = result;
   }
   $effect(() => {

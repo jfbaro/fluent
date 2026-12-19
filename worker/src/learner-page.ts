@@ -17,7 +17,7 @@ import { selectPreview } from '@fluent/shared/link-preview';
 import type { InterfaceLanguage } from '@fluent/shared/api';
 import type { Env } from './env.ts';
 import { sha256Hex } from './crypto.ts';
-import { REVALIDATE, fail, json, notModified } from './http.ts';
+import { REVALIDATE, fail, json, notModified, NO_STORE } from './http.ts';
 import { requestLanguage } from './request-language.ts';
 
 /** Written into the release's HTML template by the builder; the Worker swaps in the generation */
@@ -142,7 +142,7 @@ function preparing(): Response {
     '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Fluent</title><p style="font:17px system-ui;padding:40px">Fluent is being prepared. Try again in a few minutes.</p>',
     {
       status: 503,
-      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '120' }
+      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': NO_STORE, 'Retry-After': '120' }
     }
   );
 }
@@ -250,7 +250,7 @@ export function learnerPageEntrypoint(read: (env: Env) => Promise<PublicationPoi
       if (cache) {
         out.headers.set('Cache-Control', `public, max-age=${EDGE_TTL_S}`);
         out.headers.set('Cache-Tag', PAGE_TAG);
-      } else out.headers.set('Cache-Control', 'no-store');
+      } else out.headers.set('Cache-Control', NO_STORE);
       return out;
     }
   };

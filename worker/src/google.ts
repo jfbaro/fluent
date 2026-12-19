@@ -16,11 +16,12 @@ import type { GoogleStart } from '@fluent/shared/api';
 import type { Env, User } from './env.ts';
 import { accountFor, normalizeEmail, signedIn } from './auth.ts';
 import { hmac, randomToken } from './crypto.ts';
-import { HttpError, OUTSIDE_CALL_MS, json, readJson } from './http.ts';
-import { countEvent, edgeAllows, exceededLimit, limitedNetwork, limitsApply } from './protection.ts';
+import { HttpError, OUTSIDE_CALL_MS, json, readJson, NO_STORE } from './http.ts';
+import { countEvent, exceededLimit, limitsApply, signInNetwork } from './protection.ts';
+import { MINUTE_MS, HOUR_MS } from '@fluent/shared/time';
+import { fromBase64Url, toBase64Url } from '@fluent/shared/bytes';
 
-const ATTEMPT_TTL_MS = 10 * 60 * 1000;
-const HOUR = 60 * 60 * 1000;
+const ATTEMPT_TTL_MS = 10 * MINUTE_MS;
 const AUTHORIZE_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const ISSUERS = new Set(['https://accounts.google.com', 'accounts.google.com']);
@@ -63,12 +64,6 @@ function callbackUrl(url: URL): string {
   return `${url.origin}/api/v1/auth/google/callback`;
 }
 
-function base64Url(bytes: Uint8Array): string {
-  let s = '';
-  for (const b of bytes) s += String.fromCharCode(b);
-  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
 function handoffMac(env: Env, handoff: string): Promise<string> {
   return hmac(env.SESSION_PEPPER, `google:${handoff}`);
 }
@@ -81,9 +76,7 @@ function validHandoff(value: unknown): string {
 
 export async function startGoogle(request: Request, env: Env, url: URL): Promise<Response> {
   if (!googleEnabled(env)) throw new HttpError(404, 'NOT_FOUND');
-  const network = limitedNetwork(request, env);
-  if (!(await edgeAllows(env.AUTH_LIMITER, network)))
-    throw new HttpError(429, 'RATE_LIMITED', 'Too many attempts. Try again later.', 60);
+  const network = await signInNetwork(request, env);
   const body = await readJson(request);
   const handoff = validHandoff(body.handoff);
   const returnTo = body.returnTo === 'admin' ? 'admin' : 'learner';
@@ -92,7 +85,7 @@ export async function startGoogle(request: Request, env: Env, url: URL): Promise
     const net = await hmac(env.OTP_PEPPER, network);
     const exceeded = await exceededLimit(
       env,
-      [{ bucket: `google-network-hour:${net}`, max: GOOGLE_STARTS_PER_NETWORK_HOUR, windowMs: HOUR }],
+      [{ bucket: `google-network-hour:${net}`, max: GOOGLE_STARTS_PER_NETWORK_HOUR, windowMs: HOUR_MS }],
       now
     );
     if (exceeded) throw new HttpError(429, 'RATE_LIMITED', 'Too many attempts. Try again later.', exceeded.retryAfter);
@@ -122,7 +115,7 @@ export async function startGoogle(request: Request, env: Env, url: URL): Promise
     target = new URL('/api/v1/auth/google/dev-account', url.origin);
     target.searchParams.set('state', state);
   } else {
-    const challenge = base64Url(
+    const challenge = toBase64Url(
       new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)))
     );
     target = new URL(AUTHORIZE_URL);
@@ -154,9 +147,7 @@ interface Claims {
 function decodeIdToken(token: string): Claims {
   const part = token.split('.')[1];
   if (!part) throw new Error('malformed ID token');
-  const text = atob(part.replace(/-/g, '+').replace(/_/g, '/'));
-  const bytes = Uint8Array.from(text, (c) => c.charCodeAt(0));
-  return JSON.parse(new TextDecoder().decode(bytes)) as Claims;
+  return JSON.parse(new TextDecoder().decode(fromBase64Url(part))) as Claims;
 }
 
 /** Exchanges Google's code for the person's verified address, or says why there is none. Throws when the answer is not for this attempt. */
@@ -222,14 +213,13 @@ function backTo(url: URL, returnTo: string | undefined): Response {
   const path = returnTo === 'admin' ? '/admin/?google=1' : '/sign-in/google';
   return new Response(null, {
     status: 303,
-    headers: { Location: `${url.origin}${path}`, 'Cache-Control': 'no-store' }
+    headers: { Location: `${url.origin}${path}`, 'Cache-Control': NO_STORE }
   });
 }
 
 export async function googleCallback(request: Request, env: Env, url: URL, ctx?: ExecutionContext): Promise<Response> {
   if (!googleEnabled(env)) throw new HttpError(404, 'NOT_FOUND');
-  if (!(await edgeAllows(env.AUTH_LIMITER, limitedNetwork(request, env))))
-    throw new HttpError(429, 'RATE_LIMITED', 'Too many attempts. Try again later.', 60);
+  await signInNetwork(request, env);
   const state = url.searchParams.get('state') ?? '';
   if (!/^[0-9a-f]{64}$/.test(state)) return backTo(url, undefined);
   const now = Date.now();
@@ -278,8 +268,7 @@ export async function googleCallback(request: Request, env: Env, url: URL, ctx?:
 /** The app that started an attempt collects its session with its handoff secret. 202 while Google has not answered. */
 export async function collectGoogle(request: Request, env: Env): Promise<Response> {
   if (!googleEnabled(env)) throw new HttpError(404, 'NOT_FOUND');
-  if (!(await edgeAllows(env.AUTH_LIMITER, limitedNetwork(request, env))))
-    throw new HttpError(429, 'RATE_LIMITED', 'Too many attempts. Try again later.', 60);
+  await signInNetwork(request, env);
   const body = await readJson(request);
   const mac = await handoffMac(env, validHandoff(body.handoff));
   const now = Date.now();
@@ -330,5 +319,5 @@ export function devAccountPage(env: Env, url: URL): Response {
 <button type="submit">Continue</button>
 <button type="submit" name="error" value="access_denied" formnovalidate>Cancel</button>
 </form></body></html>`;
-  return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+  return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': NO_STORE } });
 }

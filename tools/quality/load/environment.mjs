@@ -13,7 +13,7 @@ import { seed } from '../support/cost-worker.mjs';
 import { releaseClips } from '../../release/clips.mjs';
 import { fixtureEnv } from '../../audio/audio-folders.mjs';
 
-import { bundleWorker, localWorker } from '../support/local-worker.mjs';
+import { bundleWorker, startLocalWorker } from '../support/local-worker.mjs';
 
 const require = createRequire(import.meta.url);
 const path = (name) => fileURLToPath(new URL(name, import.meta.url));
@@ -175,7 +175,7 @@ export async function withEnvironment(learners, signal, sample) {
   const dir = mkdtempSync(join(tmpdir(), 'fluent-load-'));
   let local;
   try {
-    local = localWorker({
+    local = startLocalWorker({
       dir,
       script,
       bindings: {

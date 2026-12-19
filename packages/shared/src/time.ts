@@ -4,6 +4,8 @@
  * its own study day.
  */
 
+export const MINUTE_MS = 60_000;
+export const HOUR_MS = 3_600_000;
 export const DAY_MS = 86_400_000;
 
 /** UTC calendar day of a moment, YYYY-MM-DD */

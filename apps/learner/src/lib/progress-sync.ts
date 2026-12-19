@@ -17,21 +17,22 @@ import { ApiFailure, api } from './api.ts';
 import type { UserDb } from './db.ts';
 import { onQueued } from './progress-log.ts';
 import { readSaveState, syncRound, type MergeHooks } from './progress-merge.ts';
+import { MINUTE_MS, HOUR_MS } from '@fluent/shared/time';
 
 export const SYNC_TIMES = {
   afterStart: 3_000,
   /** A change waits at most this long to go out: with the request, within the 5-minute recovery point */
-  afterChange: 4 * 60_000,
+  afterChange: 4 * MINUTE_MS,
   /** Rounds while the learner uses the app, for what other phones send */
-  whileUsed: 5 * 60_000,
+  whileUsed: 5 * MINUTE_MS,
   /** The learner counts as using the app this long after a touch, a key or a change */
-  usedFor: 10 * 60_000,
+  usedFor: 10 * MINUTE_MS,
   /** After the phone is back online or the app back on screen; iOS refuses a request sent at once (Load failed) */
   afterReturn: 2_000,
   firstRetry: 30_000,
-  longestRetry: 15 * 60_000,
+  longestRetry: 15 * MINUTE_MS,
   /** After the Worker refused a batch as not valid: a fixed release is needed, so no hurry */
-  refusedRetry: 60 * 60_000,
+  refusedRetry: HOUR_MS,
   /** After a run that used its rounds with more still waiting (a long history), on screen */
   nextRun: 10_000
 } as const;

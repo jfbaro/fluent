@@ -25,7 +25,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import zlib from 'node:zlib';
 import { chromium } from '@playwright/test';
-import { localWorker, workerPath } from '../../tools/release/local-worker.mjs';
+import { localWorkerUrl, workerPath } from '../../tools/release/local-worker.mjs';
 import { completedLibrary } from './library-download.ts';
 
 const WORKER = process.env.WORKER ?? 'http://127.0.0.1:8787';
@@ -80,7 +80,7 @@ function throwawayCertificate() {
 }
 
 function startEdge({ key, cert }, log) {
-  const upstream = localWorker(WORKER);
+  const upstream = localWorkerUrl(WORKER);
   const server = http2.createSecureServer({ key, cert, allowHTTP1: true });
   server.on('request', (req, res) => {
     const path = workerPath(req.url);

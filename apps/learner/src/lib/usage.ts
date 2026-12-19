@@ -41,7 +41,7 @@ import { platform, prefersReducedMotion, standalone } from './platform.ts';
 import { nightShown, settings } from './settings.svelte.ts';
 import { startsNewSession } from './session.ts';
 import { sw } from './sw-client.svelte.ts';
-import { utcDay } from '@fluent/shared/time';
+import { HOUR_MS, utcDay } from '@fluent/shared/time';
 import {
   addDelta,
   getKv,
@@ -58,7 +58,7 @@ const COUNTED = new Set<string>(COUNTED_CHOICES);
 /** Changes reach the local store within two seconds, so closing the app loses at most that much. */
 const FLUSH_MS = 2_000;
 const ACTIVE_GAP_MS = 30_000;
-const HOURLY = 60 * 60_000;
+const HOURLY = HOUR_MS;
 const SYNC_TAG = 'fluent-usage';
 const MAX_THINK_MS = 120_000;
 
@@ -689,7 +689,7 @@ class UsageCollector {
         ?.query({ name: 'periodic-background-sync' as PermissionName })
         .catch(() => null);
       if (status && status.state !== 'granted') return;
-      await reg.periodicSync.register(SYNC_TAG, { minInterval: 12 * 60 * 60 * 1000 });
+      await reg.periodicSync.register(SYNC_TAG, { minInterval: 12 * HOUR_MS });
     } catch {
       /* not supported or not allowed */
     }

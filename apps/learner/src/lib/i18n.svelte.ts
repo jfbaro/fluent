@@ -3,6 +3,7 @@ import { en, readDictionary, type Dictionary, type StringKey } from './strings.t
 import type { PersonalStatus } from './db.ts';
 import { interfaceOf, type InterfaceLanguage } from './interface-language.ts';
 import { settings } from './settings.svelte.ts';
+import { MINUTE_MS, HOUR_MS, DAY_MS } from '@fluent/shared/time';
 
 /** Each language but English is a module of its own, so a phone downloads and reads only its own (decision 0083) */
 function importCopy(lang: Exclude<InterfaceLanguage, 'en'>): Promise<{ default: Dictionary | string[] }> {
@@ -99,7 +100,7 @@ export function formatBytes(bytes: number): string {
 
 /** A length of time in whole minutes, or hours and minutes from an hour on; a moment of study reads 1 min, not 0 */
 export function formatDuration(ms: number): string {
-  const minutes = ms > 0 ? Math.max(1, Math.round(ms / 60_000)) : 0;
+  const minutes = ms > 0 ? Math.max(1, Math.round(ms / MINUTE_MS)) : 0;
   if (minutes < 60) return t('minutes', { n: minutes });
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
@@ -137,14 +138,14 @@ export function weekdayShort(date: Date): string {
 /** Human description of a future time relative to now: later today, tomorrow, in N days. */
 export function when(target: number, now = Date.now()): string {
   const diff = target - now;
-  if (diff <= 60_000) return t('whenNow');
-  if (diff < 60 * 60_000) return t('whenInMinutes', { n: Math.ceil(diff / 60_000) });
+  if (diff <= MINUTE_MS) return t('whenNow');
+  if (diff < HOUR_MS) return t('whenInMinutes', { n: Math.ceil(diff / MINUTE_MS) });
   const a = new Date(now);
   const b = new Date(target);
   const days = Math.round(
     (new Date(b.getFullYear(), b.getMonth(), b.getDate()).getTime() -
       new Date(a.getFullYear(), a.getMonth(), a.getDate()).getTime()) /
-      86_400_000
+      DAY_MS
   );
   if (days <= 0) return t('whenToday');
   if (days === 1) return t('whenTomorrow');

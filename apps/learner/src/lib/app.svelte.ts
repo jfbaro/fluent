@@ -15,8 +15,7 @@ import {
   UserDb,
   type LocalAccount,
   type PersonalExpression,
-  type OutboxRecord,
-  type ReviewRecord
+  type OutboxRecord
 } from './db.ts';
 import { queued } from './progress-log.ts';
 import type { SyncHost } from './progress-sync.ts';
@@ -49,6 +48,7 @@ import { sw } from './sw-client.svelte.ts';
 import { usage } from './usage.ts';
 import { records as usageRecords } from './usage-store.ts';
 import { buildProfile, type LearnerProfile } from './profile.ts';
+import { HOUR_MS } from '@fluent/shared/time';
 
 /** How long a new phone waits after sign-in for its progress from the server before the first card (decision 0114) */
 const RESTORE_WAIT_MS = 15_000;
@@ -570,7 +570,7 @@ class AppState {
         await this.db.put('outbox', {
           ...item,
           attempts,
-          nextAttemptAt: Date.now() + Math.min(3_600_000, 2 ** attempts * 30_000)
+          nextAttemptAt: Date.now() + Math.min(HOUR_MS, 2 ** attempts * 30_000)
         });
         if ((err as { status?: number }).status === 401) return;
       }

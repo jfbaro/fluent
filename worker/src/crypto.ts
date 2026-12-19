@@ -1,10 +1,7 @@
+import { toHex } from '@fluent/shared/bytes';
 const encoder = new TextEncoder();
 
 export { sha256Hex } from '@fluent/shared/digest';
-
-function toHex(buffer: ArrayBuffer): string {
-  return [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
 
 const keyCache = new Map<string, Promise<CryptoKey>>();
 
@@ -38,9 +35,7 @@ export function randomCode(): string {
 }
 
 export function randomToken(bytes = 32): string {
-  const buf = new Uint8Array(bytes);
-  crypto.getRandomValues(buf);
-  return [...buf].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return toHex(crypto.getRandomValues(new Uint8Array(bytes)));
 }
 
 export function randomId(): string {
