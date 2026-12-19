@@ -19,8 +19,6 @@
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { PROMOTE_WORKFLOW } from '../../packages/shared/src/release-checks.ts';
 import { REPOSITORY } from '../../packages/shared/src/repository.ts';
@@ -33,8 +31,8 @@ import {
 } from './promotion.mjs';
 import { readSiteFiles } from './site-files.mjs';
 import { siteOf } from './sites.mjs';
+import { ROOT } from '../local-files.mjs';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const { values } = parseArgs({ options: { share: { type: 'boolean' } } });
 const staging = siteOf({ staging: true });
 
@@ -43,7 +41,7 @@ try {
 } catch {
   throw new Error('Sign the GitHub CLI in first: gh auth login');
 }
-readSiteFiles(root); // stops here unless both sites are set up on this computer
+readSiteFiles(ROOT); // stops here unless both sites are set up on this computer
 
 if (!values.share) {
   if (!process.stdin.isTTY) throw new Error('Run npm run setup:promote in a terminal.');
@@ -83,18 +81,18 @@ if (!values.share) {
   putGitHubSecret('CLOUDFLARE_API_TOKEN', cloudflare);
   putGitHubSecret('CLOUDFLARE_ACCOUNT_ID', account);
 
-  execFileSync('npx', ['wrangler', 'secret', 'put', 'GITHUB_PROMOTE_TOKEN', '--config', staging.config(root)], {
-    cwd: root,
+  execFileSync('npx', ['wrangler', 'secret', 'put', 'GITHUB_PROMOTE_TOKEN', '--config', staging.config(ROOT)], {
+    cwd: ROOT,
     input: githubToken,
     stdio: ['pipe', 'inherit', 'inherit']
   });
-  const file = staging.deploymentFile(root);
+  const file = staging.deploymentFile(ROOT);
   const deployment = JSON.parse(readFileSync(file, 'utf8'));
   deployment.publishToProduction = true;
   writeFileSync(file, JSON.stringify(deployment, null, 2));
 }
 
-await shareSiteFiles(root);
+await shareSiteFiles(ROOT);
 console.log(
   values.share
     ? 'GitHub has the current site files.'
@@ -110,7 +108,7 @@ function gh(args, { input } = {}) {
 }
 
 function readUrl() {
-  return JSON.parse(readFileSync(staging.deploymentFile(root), 'utf8')).url;
+  return JSON.parse(readFileSync(staging.deploymentFile(ROOT), 'utf8')).url;
 }
 
 async function token(page, site, steps) {

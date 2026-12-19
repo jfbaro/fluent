@@ -6,10 +6,10 @@
  * A flood is turned away before it costs a database write or an email.
  */
 import type { SignUpChoice, SignUpMode } from '@fluent/shared/api';
-import { DAY_MS, utcDay } from '@fluent/shared/time';
+import { utcDay } from '@fluent/shared/time';
 import type { Env } from './env.ts';
 import { hmac, randomId, safeEqual } from './crypto.ts';
-import { readCookie, setCookie } from './http.ts';
+import { HttpError, readCookie, setCookie } from './http.ts';
 
 /**
  * The network a request comes from: an IPv4 address, or the /64 prefix of an IPv6 address (one home or
@@ -52,6 +52,20 @@ export async function edgeAllows(limiter: RateLimit | undefined, key: string | n
   if (!limiter || !key) return true;
   const { success } = await limiter.limit({ key });
   return success;
+}
+
+/**
+ * The first check of every sign-in step: the network behind the request, once the edge limiter lets it through.
+ * Answers 429 with a minute's wait otherwise. Returns the network for the exact limits that follow in D1.
+ */
+export async function signInNetwork(
+  request: Request,
+  env: Env,
+  message = 'Too many attempts. Try again later.'
+): Promise<string | null> {
+  const network = limitedNetwork(request, env);
+  if (!(await edgeAllows(env.AUTH_LIMITER, network))) throw new HttpError(429, 'RATE_LIMITED', message, 60);
+  return network;
 }
 
 export interface Limit {
@@ -247,8 +261,6 @@ export async function countEvent(env: Env, event: string, now = Date.now()): Pro
     .bind(utcDay(now), event)
     .run();
 }
-
-export const DAY = DAY_MS;
 
 function signUpChoice(value: string | undefined): SignUpChoice {
   // Before decision 0045 the admin could also choose 'invite', which turned new people away exactly like 'paused'.

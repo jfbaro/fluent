@@ -5,7 +5,7 @@
  */
 import { topicOf } from '@fluent/shared/catalog';
 import { card, catalogCards, currentRelease } from './content.ts';
-import type { CardState, ReviewRecord, UserDb } from './db.ts';
+import type { CardState, UserDb } from './db.ts';
 import type { Difficulty } from './difficulty.ts';
 import type { ListenSource } from './listen-pass.ts';
 import { listenList, listenUnlock, ratingFacts } from './listen-selection.ts';

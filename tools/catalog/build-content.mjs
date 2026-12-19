@@ -15,19 +15,19 @@
  */
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { audioFolders } from '../audio/audio-folders.mjs';
 import { parseCsv } from './csv.mjs';
+import { ROOT } from '../local-files.mjs';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const CATALOG = join(root, 'content/catalog/catalog.csv');
-const { studyManifest: AUDIO_MANIFEST, listenManifest: LISTEN_MANIFEST } = audioFolders(root);
+const CATALOG = join(ROOT, 'content/catalog/catalog.csv');
+const { studyManifest: AUDIO_MANIFEST, listenManifest: LISTEN_MANIFEST } = audioFolders(ROOT);
 /** The same lists as LISTEN_LOCALES and VOICE_ID in packages/shared/src/release.ts; a test keeps them equal */
 export const LISTEN_LOCALES = ['en', 'pt-BR', 'es', 'fr'];
 export const VOICE_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const CUE_ID = /^[a-z]+\.[A-Za-z0-9]+$/;
-const OUT = join(root, 'build/content');
+const OUT = join(ROOT, 'build/content');
 
 const REQUIRED_COLUMNS = [
   'id',

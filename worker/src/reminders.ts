@@ -17,7 +17,7 @@ import {
   type ReminderSubscription,
   type ReminderUnsubscribe
 } from '@fluent/shared/reminders';
-import { DAY_MS } from '@fluent/shared/time';
+import { DAY_MS, HOUR_MS } from '@fluent/shared/time';
 import { requireUser } from './auth.ts';
 import type { Env } from './env.ts';
 import { HttpError, json, readJson } from './http.ts';
@@ -29,7 +29,7 @@ export const REMINDER_BATCH = 40;
 const MAX_PER_USER = 10;
 /** Failed sends in a row before an address is dropped */
 const MAX_FAILURES = 5;
-const RETRY_MS = 60 * 60 * 1000;
+const RETRY_MS = HOUR_MS;
 /** A reminder the phone could not receive within this long is not worth delivering late */
 const TTL_SECONDS = 12 * 3600;
 function validSubscription(body: Partial<ReminderSubscription>, now: number): ReminderSubscription {

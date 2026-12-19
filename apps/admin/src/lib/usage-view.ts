@@ -3,7 +3,7 @@
  * day of the period, timings in words and swipe layouts by name. Counts and timings only; no card or text.
  */
 import type { PlanReach, UsageReport, UsageSummary, UsageTiming } from '@fluent/shared/api';
-import { utcDay } from '@fluent/shared/time';
+import { DAY_MS, utcDay } from '@fluent/shared/time';
 import { META_SEPARATOR } from '@fluent/shared/typeset';
 import { COUNTED_CHOICES, type CountedChoice } from '@fluent/shared/usage';
 import { formatBucket } from './format.ts';
@@ -44,7 +44,7 @@ export function dailySeries(report: UsageReport): UsageReport['daily'] {
   const byDay = new Map(report.daily.map((d) => [d.day, d]));
   const start = Date.parse(`${report.from}T00:00:00Z`);
   return Array.from({ length: report.days }, (_, i) => {
-    const day = utcDay(start + i * 86_400_000);
+    const day = utcDay(start + i * DAY_MS);
     return byDay.get(day) ?? { day, learners: 0, sessions: 0, activeMs: 0, reviews: 0 };
   });
 }

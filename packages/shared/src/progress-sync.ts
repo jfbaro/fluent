@@ -9,6 +9,7 @@
  */
 import { TOPICS, type Topic } from './catalog.ts';
 import type { SyncedSetting, SyncedSettings } from './synced-settings.ts';
+import { DAY_MS } from './time.ts';
 
 /** Version of the change format inside a batch. A phone stops at a batch with a newer one until it is updated. */
 export const BATCH_FORMAT = 1;
@@ -267,7 +268,7 @@ export function parseChange(v: unknown): ProgressChange | null {
     case 'review': {
       const { card, at, day, grade, ms, early } = v;
       if (typeof card !== 'string' || !CARD_ID.test(card) || !time(at)) return null;
-      if (typeof day !== 'string' || !DAY.test(day) || !int(grade, 1, 4) || !int(ms, 0, 86_400_000)) return null;
+      if (typeof day !== 'string' || !DAY.test(day) || !int(grade, 1, 4) || !int(ms, 0, DAY_MS)) return null;
       if (typeof early !== 'boolean') return null;
       const before = v.before === null ? null : parseMemory(v.before);
       const after = parseMemory(v.after);

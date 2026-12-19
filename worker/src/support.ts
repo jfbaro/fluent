@@ -12,9 +12,9 @@ import type { SupportReport } from '@fluent/shared/api';
 import type { Env } from './env.ts';
 import { hmac, safeEqual } from './crypto.ts';
 import { HttpError, json, parseJsonObject, readBody, str } from './http.ts';
+import { DAY_MS } from '@fluent/shared/time';
 
 const TYPES = new Set(['Donation', 'Subscription', 'Shop Order', 'Commission']);
-const DAY_MS = 86_400_000;
 
 interface KofiPayment {
   verification_token?: unknown;

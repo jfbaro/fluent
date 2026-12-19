@@ -44,6 +44,8 @@ import { smartBatches, smartRoom } from './smart-download.ts';
 import { needsConnectionPage } from './offline-page.ts';
 import { sha256Hex } from '@fluent/shared/digest';
 import { documentHeaders } from '@fluent/shared/security';
+import { HOUR_MS, DAY_MS } from '@fluent/shared/time';
+import { byteRange, contentRange, contentTypeFor } from '@fluent/shared/served-files';
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -171,17 +173,6 @@ async function forgetVerified(urls: string[]): Promise<void> {
 // Hashing and verified storage
 // ---------------------------------------------------------------------------------------------
 
-const TYPES: Record<string, string> = {
-  js: 'text/javascript; charset=utf-8',
-  css: 'text/css; charset=utf-8',
-  json: 'application/json; charset=utf-8',
-  webmanifest: 'application/manifest+json',
-  svg: 'image/svg+xml',
-  png: 'image/png',
-  mp3: 'audio/mpeg'
-};
-const typeOf = (url: string) => TYPES[url.slice(url.lastIndexOf('.') + 1)] ?? 'application/octet-stream';
-
 class AuthRequired extends Error {}
 class IntegrityError extends Error {}
 
@@ -219,7 +210,7 @@ async function fetchAndStore(
   }
   const stored = new Response(bytes, {
     status: 200,
-    headers: { 'Content-Type': typeOf(url), 'Content-Length': String(bytes.byteLength), ETag: `"${actual}"` }
+    headers: { 'Content-Type': contentTypeFor(url), 'Content-Length': String(bytes.byteLength), ETag: `"${actual}"` }
   });
   const cache = await caches.open(ASSET_CACHE);
   await cache.put(url, stored.clone());
@@ -341,7 +332,7 @@ async function runJob(job: Job): Promise<void> {
     } catch (err) {
       if (err instanceof LibraryPause) {
         if (bulk === 'running') {
-          bulkRetryAt = Date.now() + 3_600_000;
+          bulkRetryAt = Date.now() + HOUR_MS;
           setBulkState('paused');
           scheduleBulk();
         }
@@ -592,26 +583,16 @@ async function immutable(req: Request, path: string): Promise<Response> {
 async function sliceRange(full: Response, header: string): Promise<Response> {
   const bytes = await full.arrayBuffer();
   const size = bytes.byteLength;
-  const m = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
-  let start = 0;
-  let end = size - 1;
-  if (m && (m[1] || m[2])) {
-    if (m[1] === '') {
-      start = Math.max(0, size - Number(m[2]));
-    } else {
-      start = Number(m[1]);
-      end = m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
-    }
+  const range = byteRange(header, size);
+  if (!range || range === 'invalid') {
+    return new Response(null, { status: 416, headers: { 'Content-Range': contentRange(null, size) } });
   }
-  if (!m || start > end || start >= size) {
-    return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
-  }
-  return new Response(bytes.slice(start, end + 1), {
+  return new Response(bytes.slice(range.offset, range.offset + range.length), {
     status: 206,
     headers: {
-      'Content-Type': full.headers.get('Content-Type') ?? 'audio/mpeg',
-      'Content-Range': `bytes ${start}-${end}/${size}`,
-      'Content-Length': String(end - start + 1),
+      'Content-Type': full.headers.get('Content-Type') ?? contentTypeFor('.mp3'),
+      'Content-Range': contentRange(range, size),
+      'Content-Length': String(range.length),
       'Accept-Ranges': 'bytes'
     }
   });
@@ -789,7 +770,7 @@ async function livePinned(): Promise<string[]> {
   keys.forEach((k, i) => {
     const v = values[i] as { snapshotId: string; at: number };
     // Unknown liveness is treated conservatively for a day.
-    if (live.has(String(k)) || Date.now() - v.at < 24 * 3_600_000) out.add(v.snapshotId);
+    if (live.has(String(k)) || Date.now() - v.at < DAY_MS) out.add(v.snapshotId);
   });
   return [...out];
 }

@@ -14,25 +14,23 @@
  */
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { writeObject } from '../local-files.mjs';
+import { basename, dirname, join, relative } from 'node:path';
+import { writeObject, ROOT } from '../local-files.mjs';
 import { INSTALL_SCREENSHOTS, INSTALL_SCREENSHOT_SIZE } from '../design/install-screenshots.mjs';
 import { LAUNCH_SCREENS, LAUNCH_THEMES, launchFile, launchMedia } from '../design/launch-screens.mjs';
 import { previewBlock } from '../../packages/shared/src/link-preview.ts';
 import { LOCAL_DATA_SCHEMA } from '../../packages/shared/src/release.ts';
 import { LINK_PREVIEWS, ROBOTS_TXT, linkPreviewTags } from './link-preview.mjs';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const LEARNER = join(root, 'build/learner');
-const CONTENT = join(root, 'build/content');
-const ADMIN = join(root, 'build/admin');
-const ICONS = join(root, 'apps/learner/src/assets/icons');
-const LAUNCH = join(root, 'apps/learner/src/assets/launch');
-const SCREENSHOTS = join(root, 'apps/learner/src/assets/install');
-const OUT = join(root, 'build/release');
+const LEARNER = join(ROOT, 'build/learner');
+const CONTENT = join(ROOT, 'build/content');
+const ADMIN = join(ROOT, 'build/admin');
+const ICONS = join(ROOT, 'apps/learner/src/assets/icons');
+const LAUNCH = join(ROOT, 'apps/learner/src/assets/launch');
+const SCREENSHOTS = join(ROOT, 'apps/learner/src/assets/install');
+const OUT = join(ROOT, 'build/release');
 const OBJECTS = join(OUT, 'objects');
-const WORKER_ASSETS = join(root, 'build/worker-assets');
+const WORKER_ASSETS = join(ROOT, 'build/worker-assets');
 
 const sha = (buf) => createHash('sha256').update(buf).digest('hex');
 const TYPES = {
@@ -145,7 +143,7 @@ const installBytes = Buffer.from(JSON.stringify(install));
 const installUrl = addObject(`assets/install.${sha(installBytes).slice(0, 16)}.webmanifest`, installBytes).url;
 // Read by link previews on other services, never by the app, so phones do not download it (decision 0047).
 const previews = Object.entries(LINK_PREVIEWS).map(([language, preview]) => {
-  const url = addFile(join(root, preview.image.source), { forPhones: false });
+  const url = addFile(join(ROOT, preview.image.source), { forPhones: false });
   return previewBlock(language, linkPreviewTags(language, url));
 });
 // What an iPhone shows while Fluent opens from the Home Screen (decision 0087); iOS keeps its own copy.

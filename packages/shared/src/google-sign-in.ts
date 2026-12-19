@@ -3,17 +3,18 @@
  * keeps it here while the person is at Google, and collects its session with it afterwards. It is kept in
  * localStorage, which survives the page being replaced by Google's and reloaded on the way back.
  */
+import { MINUTE_MS } from './time.ts';
+import { toHex } from './bytes.ts';
 export type GoogleApp = 'learner' | 'admin';
 
 /** An attempt lives 10 minutes on the Worker (worker/src/google.ts) */
-const ATTEMPT_MS = 10 * 60 * 1000;
+const ATTEMPT_MS = 10 * MINUTE_MS;
 
 const key = (app: GoogleApp) => `fluent.googleSignIn.${app}`;
 
 /** Starts an attempt and returns its new secret */
 export function beginHandoff(app: GoogleApp): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  const handoff = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const handoff = toHex(crypto.getRandomValues(new Uint8Array(32)));
   localStorage.setItem(key(app), JSON.stringify({ handoff, startedAt: Date.now() }));
   return handoff;
 }

@@ -8,9 +8,9 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { CHECK_BATCH, inBatches } from './batches.mjs';
 import { waitUntilServing } from './serving.mjs';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
-const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /** The fewest objects a refused check is split into: a site that refuses this few is failing, not busy (R87) */
 const SMALLEST_CHECK = 25;
 
@@ -18,7 +18,7 @@ const SMALLEST_CHECK = 25;
  * @param {string} base the site's address
  * @param {string} token its publish token
  */
-export function publisher(base, token, { fetch: get = fetch, wait = pause, log = console.log } = {}) {
+export function publisher(base, token, { fetch: get = fetch, wait = sleep, log = console.log } = {}) {
   const site = base.replace(/\/$/, '');
   if (token.length < 32) throw new Error(`Missing the publish token of ${site}.`);
   const auth = { Authorization: `Bearer ${token}` };

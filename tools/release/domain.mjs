@@ -7,6 +7,8 @@
  * (`fluent.example.dev`, `staging.fluent.example.dev`); the Worker answers on both addresses.
  */
 
+import { setTimeout as wait } from 'node:timers/promises';
+
 /** One label of a host name: letters, digits and inner hyphens, 1 to 63 long */
 const LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 const TOP_LEVEL = /^[a-z]{2,63}$/;
@@ -73,15 +75,9 @@ export const CACHED_NOT_FOUND =
  * minutes after a domain is added. Resolves with the number of tries; throws when the time is up.
  * @param {string} address such as https://fluent.example.dev
  */
-export async function waitUntilServing(
+export async function waitUntilDomainAnswers(
   address,
-  {
-    fetchImpl = fetch,
-    sleep = (ms) => new Promise((done) => setTimeout(done, ms)),
-    timeoutMs = 15 * 60_000,
-    everyMs = 10_000,
-    log = () => {}
-  } = {}
+  { fetchImpl = fetch, sleep = wait, timeoutMs = 15 * 60_000, everyMs = 10_000, log = () => {} } = {}
 ) {
   let tries = 0;
   let last = 'no answer';

@@ -11,8 +11,8 @@ import type { PublicationView } from '@fluent/shared/api';
 import type { Env } from './env.ts';
 import { recordEvent } from './audit.ts';
 import { hmac, safeEqual, sha256Hex } from './crypto.ts';
-import { HttpError, json, readBody, readJson, str } from './http.ts';
-import { contentTypeFor } from './objects.ts';
+import { HttpError, json, readBody, readJson, str, NO_STORE } from './http.ts';
+import { contentTypeFor } from '@fluent/shared/served-files';
 import { PUBLICATION_PLACEHOLDER, forgetLearnerPage, type PageContext } from './learner-page.ts';
 
 export interface PublicationRow {
@@ -212,7 +212,7 @@ export async function readObject(request: Request, env: Env, key: string): Promi
       'Content-Type': 'application/octet-stream',
       'Content-Length': String(object.size),
       'X-Content-SHA256': object.customMetadata?.sha256 ?? '',
-      'Cache-Control': 'no-store'
+      'Cache-Control': NO_STORE
     }
   });
 }

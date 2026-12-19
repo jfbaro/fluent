@@ -8,6 +8,7 @@
  */
 import { platform, readPrompts, standalone, writePrompts } from './platform.ts';
 import { usage } from './usage.ts';
+import { DAY_MS } from '@fluent/shared/time';
 
 type InstallChoice = { outcome: 'accepted' | 'dismissed' };
 
@@ -17,7 +18,7 @@ interface InstallPromptEvent extends Event {
 }
 
 /** Not now, or closing the browser's own prompt, hides the offer for two weeks, at most three times */
-const SNOOZE_MS = 14 * 86_400_000;
+const SNOOZE_MS = 14 * DAY_MS;
 const MAX_SNOOZES = 3;
 
 /** `menu`: an Android browser that has not offered its prompt, where the browser's menu adds Fluent */

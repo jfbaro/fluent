@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { copyText } from '@fluent/shared/clipboard';
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import { app } from '../lib/app.svelte.ts';
   import { player } from '../lib/audio.svelte.ts';
@@ -64,15 +65,9 @@
   }
 
   async function copyPix() {
-    try {
-      await navigator.clipboard.writeText(support?.pixKey ?? '');
-      copied = true;
-      copyFailed = false;
-      usage.count('support.pix');
-    } catch {
-      copied = false;
-      copyFailed = true;
-    }
+    copied = await copyText(support?.pixKey ?? '');
+    copyFailed = !copied;
+    if (copied) usage.count('support.pix');
   }
 </script>
 

@@ -1,5 +1,5 @@
 /** One entry point and one leased consumer, including retries. See decision 0240. */
-import { utcDay, DAY_MS } from '@fluent/shared/time';
+import { DAY_MS, HOUR_MS, utcDay } from '@fluent/shared/time';
 import { signal } from './alerts.ts';
 import { codeMail } from './code-mail.ts';
 import { randomId, sha256Hex } from './crypto.ts';
@@ -7,7 +7,6 @@ import type { Env } from './env.ts';
 import { seal, unseal } from './mail-envelope.ts';
 import { errorName, postMail, type OutgoingEmail } from './resend.ts';
 
-const HOUR = 3_600_000;
 const LEASE = 30_000;
 const BATCH = 100;
 type Delivery =
@@ -172,7 +171,7 @@ async function dispatch(
   }
   const now = Date.now();
   const delay = Math.round((1000 + Math.random() * 1000) * 2 ** Math.min(attempts, 5));
-  const quotaUntil = quota ? Math.min(now + HOUR, (Math.floor(now / DAY_MS) + 1) * DAY_MS) : 0;
+  const quotaUntil = quota ? Math.min(now + HOUR_MS, (Math.floor(now / DAY_MS) + 1) * DAY_MS) : 0;
   const statements = [
     db.prepare('UPDATE mail_permits SET ready_at=?,holder=NULL WHERE holder=?').bind(now + 1001, lease)
   ];
@@ -252,7 +251,7 @@ export async function drainMail(env: Env) {
           `DELETE FROM mail_queue WHERE id IN
        (SELECT id FROM mail_queue WHERE created_at<=? LIMIT 100) RETURNING id`
         )
-        .bind(now - HOUR)
+        .bind(now - HOUR_MS)
         .all();
       expired += stale.results.length;
       if (stale.results.length)
@@ -294,7 +293,7 @@ export async function drainMail(env: Env) {
          AND EXISTS (SELECT 1 FROM mail_state WHERE consumer=?6)
          RETURNING *`
           )
-          .bind(lease, at + LEASE, at, at - HOUR, BATCH, owner)
+          .bind(lease, at + LEASE, at, at - HOUR_MS, BATCH, owner)
       ]);
       if (rows!.results.length) {
         const result = await dispatch(

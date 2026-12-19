@@ -1,8 +1,9 @@
+import { DAY_MS } from '@fluent/shared/time';
 import { INTERFACE_LANGUAGES, type InterfaceLanguage } from '@fluent/shared/api';
 import { invitationStatus, type Invitation, type Invitations } from '@fluent/shared/invitations';
 import type { Env, User } from './env.ts';
 import { invitationCode, invitationMac } from './invitation-access.ts';
-import { DAY, signUpSettings, countEvent } from './protection.ts';
+import { signUpSettings, countEvent } from './protection.ts';
 import { recordEvent } from './audit.ts';
 import { HttpError, json, readJson, str } from './http.ts';
 import { randomId } from './crypto.ts';
@@ -47,7 +48,7 @@ async function create(env: Env, user: User, admin: boolean, request: Request, no
  ((?=1 AND u.role='admin') OR (?=0 AND (SELECT value FROM app_settings WHERE key='signUp')='invitations'
  AND u.invitation_balance>${reserved}))`
   )
-    .bind(id, mac, +admin, note, language, now, now + days * DAY, seats, user.id, +admin, +admin, now)
+    .bind(id, mac, +admin, note, language, now, now + days * DAY_MS, seats, user.id, +admin, +admin, now)
     .run();
   if (!result.meta.changes) throw new HttpError(409, 'NO_INVITATIONS');
   if (admin) await recordEvent(env, user.email, 'invitation.create', { id, seats, days });

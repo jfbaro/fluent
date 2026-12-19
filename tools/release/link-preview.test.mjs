@@ -7,8 +7,8 @@ import { INTERFACE_LANGUAGES } from '../../packages/shared/src/api.ts';
 import { previewBlock, selectPreview } from '../../packages/shared/src/link-preview.ts';
 import { releaseObjects } from './copy-release.mjs';
 import { LINK_PREVIEWS, ORIGIN_PLACEHOLDER, ROBOTS_TXT, linkPreviewTags } from './link-preview.mjs';
+import { ROOT } from '../local-files.mjs';
 
-const ROOT = new URL('../..', import.meta.url).pathname;
 const IMAGE = '/assets/link-preview.0123456789abcdef.png';
 
 /** The tags as key -> content, the way a preview service reads them */

@@ -7,10 +7,11 @@
  * part of a summary.
  */
 
+import { HOUR_MS, DAY_MS } from './time.ts';
 export const USAGE_SCHEMA = 1;
 
 /** Upload cadence and local retention */
-export const USAGE_UPLOAD_INTERVAL_MS = 24 * 60 * 60 * 1000;
+export const USAGE_UPLOAD_INTERVAL_MS = DAY_MS;
 /** A day not uploaded within this many days is no longer sent (it stays on the phone) */
 export const USAGE_KEEP_UNSENT_DAYS = 30;
 /** Every day, sent or not, stays on the phone this long for the learner profile */
@@ -18,7 +19,7 @@ export const USAGE_KEEP_LOCAL_DAYS = 90;
 export const USAGE_MAX_DAYS_PER_UPLOAD = 14;
 export const USAGE_MAX_BODY_BYTES = 262_144;
 /** After a fault the phone may upload again this soon, so the owner sees it within the hour (decision 0116) */
-export const USAGE_FAULT_UPLOAD_INTERVAL_MS = 60 * 60 * 1000;
+export const USAGE_FAULT_UPLOAD_INTERVAL_MS = HOUR_MS;
 
 /**
  * Histogram upper bounds in milliseconds. Each histogram has bounds.length + 1 buckets; the last one

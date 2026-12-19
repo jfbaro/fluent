@@ -2,10 +2,11 @@
  * Learner submissions. Only an expression the learner chose to share (Keep private switched off)
  * reaches the server: term, meaning and explanation language. Private notes never leave the device.
  */
+import { DAY_MS } from '@fluent/shared/time';
 import type { SubmissionView } from '@fluent/shared/api';
 import type { Env } from './env.ts';
 import { requireUser } from './auth.ts';
-import { DAY, exceededLimit } from './protection.ts';
+import { exceededLimit } from './protection.ts';
 import { randomId } from './crypto.ts';
 import { HttpError, json, readJson, str } from './http.ts';
 
@@ -28,7 +29,7 @@ export async function handleSubmissions(request: Request, env: Env, path: string
   }
 
   if (request.method === 'POST' && !clientId) {
-    const limited = await exceededLimit(env, [{ bucket: `submit:${user.id}`, max: 60, windowMs: DAY }]);
+    const limited = await exceededLimit(env, [{ bucket: `submit:${user.id}`, max: 60, windowMs: DAY_MS }]);
     if (limited)
       throw new HttpError(429, 'RATE_LIMITED', 'Too many suggestions today. Try again tomorrow.', limited.retryAfter);
     const body = await readJson(request);

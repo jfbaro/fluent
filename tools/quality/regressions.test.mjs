@@ -3,8 +3,8 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { ROOT } from '../local-files.mjs';
 
-const ROOT = new URL('../..', import.meta.url).pathname;
 const SKIP = new Set(['node_modules', 'build', 'dist', '.wrangler', 'TRASH', '.git']);
 
 function testFiles(dir) {

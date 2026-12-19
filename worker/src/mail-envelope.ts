@@ -1,6 +1,7 @@
 import type { Env } from './env.ts';
 import { hmac } from './crypto.ts';
 import type { OutgoingEmail } from './resend.ts';
+import { fromBase64, toBase64 } from '@fluent/shared/bytes';
 
 const encoder = new TextEncoder();
 
@@ -17,11 +18,11 @@ export async function seal(env: Env, id: string, mail: OutgoingEmail) {
     await queueKey(env),
     encoder.encode(JSON.stringify(mail))
   );
-  return btoa(String.fromCharCode(...iv, ...new Uint8Array(body)));
+  return toBase64(new Uint8Array([...iv, ...new Uint8Array(body)]));
 }
 
 export async function unseal(env: Env, id: string, envelope: string): Promise<OutgoingEmail> {
-  const bytes = Uint8Array.from(atob(envelope), (c) => c.charCodeAt(0));
+  const bytes = fromBase64(envelope);
   const body = await crypto.subtle.decrypt(
     { name: 'AES-GCM', iv: bytes.slice(0, 12), additionalData: encoder.encode(id) },
     await queueKey(env),

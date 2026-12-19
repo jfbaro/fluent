@@ -11,8 +11,8 @@ import { changeSetting, readSetting } from './alert-settings.ts';
 import { HttpError, json, readJson } from './http.ts';
 import { pushTarget, vapidKeys } from './push-target.ts';
 import { sendPush, type PushTarget } from './web-push.ts';
+import { HOUR_MS } from '@fluent/shared/time';
 
-const HOUR_MS = 3_600_000;
 type Device = PushTarget & { language: AlertLanguage; owner: string };
 type State = Partial<Record<AlertKind, Incident & { sent: number; announced: boolean }>>;
 

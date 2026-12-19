@@ -1,5 +1,5 @@
 /** Only a local development Worker may receive the test traffic or a directly published build. */
-export function localWorker(url) {
+export function localWorkerUrl(url) {
   if (!/^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):[0-9]+\/?$/.test(url ?? ''))
     throw new Error('This command is for a local Worker only. Use the checked deploy command for a site.');
   return new URL(url);

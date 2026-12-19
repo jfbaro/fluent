@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { encryptPayload, fromBase64Url, isPushService, toBase64Url, vapidAuthorization } from './web-push.ts';
+import { fromBase64Url, toBase64Url } from '@fluent/shared/bytes';
+import { encryptPayload, isPushService, vapidAuthorization } from './web-push.ts';
 
 // RFC 8291 section 5 and appendix A.
 const RFC = {

@@ -1,6 +1,7 @@
+import { DAY_MS } from '@fluent/shared/time';
 import type { InvitationRules } from '@fluent/shared/invitations';
 import type { Env } from './env.ts';
-import { DAY, countEvent } from './protection.ts';
+import { countEvent } from './protection.ts';
 
 export interface VisitBalance {
   day: number | null;
@@ -28,7 +29,7 @@ export async function invitationRules(env: Env): Promise<InvitationRules> {
 }
 /** Indexed by primary key. Compare the day again at commit so two sessions can never award twice. */
 export async function visit(env: Env, userId: string, now: number, known?: VisitBalance, touch = false) {
-  const day = Math.floor(now / DAY);
+  const day = Math.floor(now / DAY_MS);
   const member =
     known ??
     (await env.DB.prepare(

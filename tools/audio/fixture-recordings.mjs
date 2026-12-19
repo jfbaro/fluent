@@ -12,14 +12,13 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { allCues } from '../../apps/learner/src/lib/listen-script.ts';
 import { parseCsv } from '../catalog/csv.mjs';
 import { audioFolders, fixtureEnv } from './audio-folders.mjs';
+import { ROOT } from '../local-files.mjs';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const folders = audioFolders(root, fixtureEnv(root));
+const folders = audioFolders(ROOT, fixtureEnv(ROOT));
 const VOICE = 'fixture-tones';
 const FORMAT = 'mp3 mono 64 kbps 24 kHz';
 /** The cards with recordings: the last twelve of the catalog, far from the cards a new learner sees first */
@@ -54,7 +53,7 @@ rmSync(folders.clips, { recursive: true, force: true });
 mkdirSync(folders.clips, { recursive: true });
 const files = Object.fromEntries(Object.entries(TONES).map(([kind, spec]) => [kind, tone(spec)]));
 
-const catalog = parseCsv(readFileSync(join(root, 'content/catalog/catalog.csv'), 'utf8'));
+const catalog = parseCsv(readFileSync(join(ROOT, 'content/catalog/catalog.csv'), 'utf8'));
 const cards = catalog.slice(-CARD_COUNT).map((r) => ({ id: r.id, term: r.term }));
 const sortById = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 

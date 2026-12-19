@@ -5,11 +5,9 @@
 // the separator inside one expression, such as {' · '}, or by joining the parts in script.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parse } from 'svelte/compiler';
 import { describe, expect, it } from 'vitest';
-
-const root = fileURLToPath(new URL('../../', import.meta.url));
+import { ROOT } from '../local-files.mjs';
 
 /** Every .svelte file under a folder */
 function templates(dir) {
@@ -52,12 +50,12 @@ const parsed = (markup) => parse(markup, { modern: true }).fragment.nodes;
 
 describe('templates keep the spaces between words', () => {
   it('no text relies on a space that Svelte drops at the edge of a block', () => {
-    const files = ['apps/learner/src', 'apps/admin/src'].flatMap((dir) => templates(join(root, dir)));
+    const files = ['apps/learner/src', 'apps/admin/src'].flatMap((dir) => templates(join(ROOT, dir)));
     expect(files.length).toBeGreaterThan(20);
     const found = files.flatMap((file) => {
       const source = readFileSync(file, 'utf8');
       const line = (offset) => source.slice(0, offset).split('\n').length;
-      return droppedSpaces(parsed(source)).map((text) => `${relative(root, file)}:${line(text.start)}`);
+      return droppedSpaces(parsed(source)).map((text) => `${relative(ROOT, file)}:${line(text.start)}`);
     });
     expect(found).toEqual([]);
   });

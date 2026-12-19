@@ -6,7 +6,7 @@ import type { GoogleHandoff, GoogleStart, MeResponse } from '@fluent/shared/api'
 import { beginHandoff, clearHandoff, pendingHandoff } from '@fluent/shared/google-sign-in';
 import { api, ApiFailure } from './api.ts';
 import { errorMessage } from './errors.ts';
-import { feedback, showError } from './feedback.svelte.ts';
+import { showError } from './feedback.svelte.ts';
 
 export const session = $state<{ me: MeResponse['user'] | null; access: boolean; checking: boolean }>({
   me: null,

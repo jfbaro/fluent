@@ -52,7 +52,7 @@ export function notModified(request: Request, etag: string): boolean {
 export function json(data: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, no-store', ...headers }
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, ' + NO_STORE, ...headers }
   });
 }
 
@@ -138,6 +138,20 @@ export const OUTSIDE_CALL_MS = 8_000;
 /** A file the browser keeps but checks before every use: its ETag turns an unchanged copy into a 304 */
 export const REVALIDATE = 'no-cache, max-age=0, must-revalidate';
 
+/** Content-addressed bytes that anyone may keep for a year: the URL changes when the bytes do */
+export const IMMUTABLE = 'public, max-age=31536000, immutable';
+
+/** Content-addressed bytes behind the learner's pass (audio): kept for a year by the browser only */
+export const IMMUTABLE_PRIVATE = 'private, max-age=31536000, immutable';
+
+/** Nothing is kept anywhere */
+export const NO_STORE = 'no-store';
+
+/** A plain 404 that no cache keeps */
+export function notFound(): Response {
+  return new Response('Not found', { status: 404, headers: { 'Cache-Control': NO_STORE } });
+}
+
 /**
  * Workers Cache runs before the Worker (0238). Only public release bytes can skip the router; everything else is
  * private. A response that asks to be revalidated stays revalidatable, so its ETag still saves the download.
@@ -151,7 +165,7 @@ export function edgePolicy(path: string, response: Response): Response {
     /^\/(?:assets|content|releases|admin\/assets)\//.test(path) &&
     (response.status === 200 || response.status === 304) &&
     !headers.has('Set-Cookie') &&
-    policy === 'public, max-age=31536000, immutable'
+    policy === IMMUTABLE
   )
     return response;
   if (policy.startsWith('private,') && path.startsWith('/audio/')) return response;
@@ -162,6 +176,6 @@ export function edgePolicy(path: string, response: Response): Response {
     /max-age=0\b|must-revalidate/.test(policy)
   )
     headers.set('Cache-Control', 'private, ' + REVALIDATE);
-  else headers.set('Cache-Control', 'private, no-store');
+  else headers.set('Cache-Control', 'private, ' + NO_STORE);
   return response;
 }

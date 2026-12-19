@@ -20,11 +20,11 @@
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+import { ROOT } from '../local-files.mjs';
+import { setTimeout as sleep } from 'node:timers/promises';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const { values } = parseArgs({
   options: { from: { type: 'string' }, project: { type: 'string' } }
 });
@@ -34,9 +34,9 @@ if (!values.from || !['chrome', 'safari'].includes(values.project ?? ''))
 /** Outside this checkout, so that its own tools never read the base's files */
 const work = process.env.REHEARSAL_DIR ?? join(tmpdir(), 'fluent-rehearsal');
 const base = join(work, 'base');
-const commitOf = (ref) => execFileSync('git', ['rev-parse', `${ref}^{commit}`], { cwd: root, encoding: 'utf8' }).trim();
+const commitOf = (ref) => execFileSync('git', ['rev-parse', `${ref}^{commit}`], { cwd: ROOT, encoding: 'utf8' }).trim();
 // A Worker rollback only from the release production serves now: that is the Worker a rollback goes back to
-const bases = JSON.parse(readFileSync(join(root, 'tools/release/upgrade-bases.json'), 'utf8')).production;
+const bases = JSON.parse(readFileSync(join(ROOT, 'tools/release/upgrade-bases.json'), 'utf8')).production;
 const rollback = bases.at(-1)?.commit === commitOf(values.from);
 const env = {
   ...process.env,
@@ -56,17 +56,17 @@ const answers = () =>
 if (await answers())
   throw new Error(`something already answers on ${BASE}: stop it first, the rehearsal starts its own Workers`);
 for (const own of ['worker/.wrangler', 'worker/.dev.vars'])
-  if (existsSync(join(root, own)) && !lstatSync(join(root, own)).isSymbolicLink())
+  if (existsSync(join(ROOT, own)) && !lstatSync(join(ROOT, own)).isSymbolicLink())
     throw new Error(`${own} exists here: run the rehearsal in a fresh clone or worktree, as CI does`);
 
 // 1. The base release, with its own code, helpers and Worker
-if (existsSync(base)) run(root, 'git', ['worktree', 'remove', '--force', base]);
+if (existsSync(base)) run(ROOT, 'git', ['worktree', 'remove', '--force', base]);
 rmSync(work, { recursive: true, force: true });
 mkdirSync(work, { recursive: true });
-run(root, 'git', ['worktree', 'add', '--detach', base, values.from]);
+run(ROOT, 'git', ['worktree', 'add', '--detach', base, values.from]);
 run(base, 'npm', ['ci', '--no-audit', '--no-fund']);
-copyFileSync(join(root, 'tests/upgrade/install-base.spec.ts'), join(base, 'tests/browser/upgrade-base.spec.ts'));
-copyFileSync(join(root, 'tests/upgrade/phone.ts'), join(base, 'tests/browser/phone.ts'));
+copyFileSync(join(ROOT, 'tests/upgrade/install-base.spec.ts'), join(base, 'tests/browser/upgrade-base.spec.ts'));
+copyFileSync(join(ROOT, 'tests/upgrade/phone.ts'), join(base, 'tests/browser/phone.ts'));
 // This half only sets the phone up, with the old release's own bugs: generation 4's first setup can stall (R54, fixed
 // in generation 5). Keep the failure on that phone (0199), even if the old config enables retries on CI.
 run(base, 'npx', [
@@ -82,9 +82,9 @@ run(base, 'npx', [
 
 // 2. This commit over the same database, objects and secrets, as a deploy over production. The base's Worker must
 // have let go of the address first.
-for (let i = 0; i < 30 && (await answers()); i++) await new Promise((r) => setTimeout(r, 1000));
+for (let i = 0; i < 30 && (await answers()); i++) await sleep(1000);
 for (const shared of ['worker/.wrangler', 'worker/.dev.vars']) {
-  rmSync(join(root, shared), { force: true });
-  symlinkSync(join(base, shared), join(root, shared));
+  rmSync(join(ROOT, shared), { force: true });
+  symlinkSync(join(base, shared), join(ROOT, shared));
 }
-run(root, 'npx', ['playwright', 'test', '-c', 'tests/upgrade/playwright.config.ts', `--project=${values.project}`]);
+run(ROOT, 'npx', ['playwright', 'test', '-c', 'tests/upgrade/playwright.config.ts', `--project=${values.project}`]);

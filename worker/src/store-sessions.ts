@@ -1,10 +1,9 @@
-import { DAY_MS, utcDay } from '@fluent/shared/time';
+import { DAY_MS, HOUR_MS, utcDay } from '@fluent/shared/time';
 import type { Env, User } from './env.ts';
 import { HttpError } from './http.ts';
 import { visit } from './invitation-days.ts';
 import { SESSION_TTL_MS } from './sessions.ts';
 
-const HOUR_MS = 3600000;
 const END_GRACE = 30 * DAY_MS;
 type Session = {
   via: 'code' | 'google';

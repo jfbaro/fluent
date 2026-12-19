@@ -1,5 +1,5 @@
 import { clipCookie } from './clip-pass.ts';
-import { DAY_MS } from '@fluent/shared/time';
+import { DAY_MS, HOUR_MS } from '@fluent/shared/time';
 import type { Env, User } from './env.ts';
 import { hmac, randomToken, safeEqual } from './crypto.ts';
 import { fail, HttpError, json, readCookie, setCookie } from './http.ts';
@@ -58,7 +58,7 @@ async function credentials(request: Request, env: Env, now: number) {
   )
     .bind(mac, now)
     .first<{ user_id: string; last_seen_at: number }>();
-  return row ? { id: row.user_id, token: value, mac, legacy: true, due: now - row.last_seen_at >= 3600000 } : null;
+  return row ? { id: row.user_id, token: value, mac, legacy: true, due: now - row.last_seen_at >= HOUR_MS } : null;
 }
 
 export async function withSession(

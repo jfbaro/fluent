@@ -2,14 +2,13 @@
 /** Bundles the learner service worker to the stable URL /sw.js (Worker static assets). */
 import { build } from 'esbuild';
 import { mkdirSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { ROOT } from '../local-files.mjs';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const outDir = join(root, 'build/worker-assets');
+const outDir = join(ROOT, 'build/worker-assets');
 mkdirSync(outDir, { recursive: true });
 await build({
-  entryPoints: [join(root, 'apps/learner/src/sw/service-worker.ts')],
+  entryPoints: [join(ROOT, 'apps/learner/src/sw/service-worker.ts')],
   outfile: join(outDir, 'sw.js'),
   bundle: true,
   format: 'esm',

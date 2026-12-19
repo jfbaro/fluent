@@ -18,22 +18,20 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium, devices } from '@playwright/test';
 import { clearCodeLimits, clearSavedProgress } from './check-account.mjs';
 import { d1Rows } from './d1.mjs';
 import { collectScriptErrors } from './site-errors.mjs';
 import { siteOf } from './sites.mjs';
+import { ROOT } from '../local-files.mjs';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const { values } = parseArgs({
   options: { staging: { type: 'boolean' }, url: { type: 'string' }, learner: { type: 'boolean' } }
 });
 const site = siteOf(values);
 const name = values.url ? 'the Worker' : site.name;
-const deploymentFile = site.deploymentFile(root);
+const deploymentFile = site.deploymentFile(ROOT);
 const deployment = existsSync(deploymentFile) ? JSON.parse(readFileSync(deploymentFile, 'utf8')) : {};
 const base = (values.url ?? deployment.url ?? '').replace(/\/$/, '');
 if (!base) throw new Error(`No address for ${site.name}: pass --url or set it up first.`);
@@ -69,7 +67,7 @@ async function answers(path, status = 200) {
  */
 function relayedCode(email) {
   const since = Date.now();
-  const d1 = (sql) => d1Rows({ root, config: site.config(root) }, sql);
+  const d1 = (sql) => d1Rows({ ROOT, config: site.config(ROOT) }, sql);
   return async () => {
     for (let tries = 0; tries < 10; tries++) {
       const [row] = d1(
@@ -85,7 +83,7 @@ function relayedCode(email) {
 
 console.log(`Checking ${name} at ${base}`);
 await step('security headers', () =>
-  execFileSync('node', ['tools/quality/headers.mjs'], { cwd: root, env: { ...process.env, BASE: base }, stdio: 'pipe' })
+  execFileSync('node', ['tools/quality/headers.mjs'], { cwd: ROOT, env: { ...process.env, BASE: base }, stdio: 'pipe' })
 );
 await step('sign-in options', async () => {
   const options = await (await answers('/api/v1/auth/options')).json();
@@ -134,13 +132,13 @@ try {
       // A site's own test learner signs in at every deploy: start its code counters afresh first (R81), and what it
       // saved to its account at the deploys before, which a new phone would take back and fill its day's plan (R162)
       if (!values.url) {
-        const run = (sql) => d1Rows({ root, config: site.config(root) }, sql);
+        const run = (sql) => d1Rows({ ROOT, config: site.config(ROOT) }, sql);
         clearCodeLimits(run, learner.email);
         clearSavedProgress(run, learner.email);
         const reset = await fetch(base + '/api/v1/publish/reset-check-account', {
           method: 'POST',
           redirect: 'error',
-          headers: { Authorization: 'Bearer ' + readFileSync(site.tokenFile(root), 'utf8').trim() }
+          headers: { Authorization: 'Bearer ' + readFileSync(site.tokenFile(ROOT), 'utf8').trim() }
         });
         if (!reset.ok) throw Error('Could not reset the staging test account');
       }

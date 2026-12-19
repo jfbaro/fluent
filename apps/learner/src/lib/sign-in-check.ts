@@ -7,9 +7,10 @@
  */
 import type { MeResponse } from '@fluent/shared/api';
 import { ApiFailure, api } from './api.ts';
+import { DAY_MS } from '@fluent/shared/time';
 
 /** How often a phone online confirms its sign-in */
-export const SIGN_IN_CHECK_INTERVAL_MS = 24 * 60 * 60_000;
+export const SIGN_IN_CHECK_INTERVAL_MS = DAY_MS;
 /** When this account's sign-in was last confirmed on this phone (epoch ms), in the account's meta store */
 export const SIGN_IN_CHECKED_KEY = 'signInCheckedAt';
 

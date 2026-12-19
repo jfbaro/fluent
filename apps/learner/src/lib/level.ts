@@ -11,12 +11,11 @@
  * Pure functions over plain values, so the same history always gives the same level.
  */
 import type { MemoryState, ReviewRecord } from './db.ts';
+import { DAY_MS } from '@fluent/shared/time';
 
 /** A difficulty band, as the catalog grades cards: 1 basic, 2 medium, 3 difficult, 4 very difficult */
 export type Band = 1 | 2 | 3 | 4;
 export const BANDS: readonly Band[] = [1, 2, 3, 4];
-
-const DAY_MS = 86_400_000;
 
 /** The numbers of decision 0082 */
 export const LEVEL_RULES = {
