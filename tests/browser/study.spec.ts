@@ -96,28 +96,28 @@ async function rateWithKeys(page: Page, keys: string[]): Promise<void> {
   }
 }
 
-/**
- * Makes the phone's database refuse writes that touch `store`, as a full disk does: every one from now on, or only
- * the next `times`.
- */
-async function refuseWrites(page: Page, store: string, times?: number): Promise<void> {
+/** Refuse only the tested write. Sync may open the same stores before the learner taps (R307). */
+async function refuseWrites(
+  page: Page,
+  store: 'cards' | 'reviews',
+  operation: 'add' | 'put' | 'delete',
+  times?: number
+) {
   await page.evaluate(
-    ({ store, times }) => {
+    ({ store, operation, times }) => {
       let left = times ?? Number.POSITIVE_INFINITY;
-      const original = IDBDatabase.prototype.transaction;
-      IDBDatabase.prototype.transaction = function (
-        this: IDBDatabase,
-        ...args: Parameters<IDBDatabase['transaction']>
-      ) {
-        const [stores, mode] = args;
-        if (left > 0 && mode === 'readwrite' && [stores].flat().includes(store)) {
-          left--;
-          throw new DOMException('Disk full', 'QuotaExceededError');
+      const original = IDBObjectStore.prototype[operation];
+      Object.defineProperty(IDBObjectStore.prototype, operation, {
+        value(this: IDBObjectStore, ...args: unknown[]) {
+          if (this.name === store && left > 0) {
+            left--;
+            throw new DOMException('Disk full', 'QuotaExceededError');
+          }
+          return Reflect.apply(original, this, args);
         }
-        return original.apply(this, args);
-      } as IDBDatabase['transaction'];
+      });
     },
-    { store, times }
+    { store, operation, times }
   );
 }
 
@@ -1049,7 +1049,7 @@ test.describe('rating', () => {
   test('a save that fails keeps the card on screen and says so', async ({ learner: { page }, consoleErrors }) => {
     const term = await heroText(page);
     await showMeaning(page);
-    await refuseWrites(page, 'reviews');
+    await refuseWrites(page, 'reviews', 'add');
     await swipeCard(page, -260, 0);
     await expect(toast(page)).toContainText('Couldn’t save that review. Try again.');
     expect(await heroText(page)).toBe(term);
@@ -1063,7 +1063,7 @@ test.describe('rating', () => {
   }) => {
     const term = await heroText(page);
     await showMeaning(page);
-    await refuseWrites(page, 'reviews', 1);
+    await refuseWrites(page, 'reviews', 'add', 1);
     await page.keyboard.press('1');
     await expect(toast(page)).toContainText('Couldn’t save that review. Try again.');
     expect(await heroText(page)).toBe(term);
@@ -1187,7 +1187,7 @@ test.describe('keyboard and Undo', () => {
       await page.goto('/library');
       await page.locator('.entry').first().click();
       await page.waitForURL(/\/library\/en-/);
-      await refuseWrites(page, 'cards');
+      await refuseWrites(page, 'cards', 'put');
       await page.getByRole('button', { name: 'More actions' }).click();
       await page.locator('dialog[open]').getByText('Hide from study').click();
       await expect(toast(page)).toContainText('Couldn’t save that change');
@@ -1265,21 +1265,42 @@ test.describe('keyboard and Undo', () => {
     expect(await savedGrades(page)).toEqual([1]);
   });
 
-  test('an Undo that could not be saved keeps the rating, says so, and works when tried again', async ({
-    learner: { page }
-  }) => {
-    const term = await heroText(page);
-    await rateWithKeys(page, ['1']);
-    await refuseWrites(page, 'reviews', 1);
-    await toast(page).getByRole('button', { name: 'Undo' }).click();
-    await expect(toast(page)).toContainText('Couldn’t undo that. Try again.');
-    expect(await heroText(page)).not.toBe(term);
-    expect(await savedGrades(page)).toEqual([1]);
-    await toast(page).getByRole('button', { name: 'Undo' }).click();
-    await expect(page.locator('article.card .hero')).toHaveText(term);
-    await expect(page.locator('article.card .meaning')).toBeVisible();
-    expect(await savedGrades(page)).toEqual([]);
-  });
+  test(
+    'after sync reads the rating, a failed Undo keeps it, says so and can be tried again (R307)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      const term = await heroText(page);
+      await rateWithKeys(page, ['1']);
+      await refuseWrites(page, 'reviews', 'delete', 1);
+      // A progress merge can open these stores between the rating and Undo. It must leave the refusal for Undo.
+      await page.evaluate(async () => {
+        const account = (await indexedDB.databases()).find((db) => db.name?.startsWith('fluent-user-'))!;
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+          const open = indexedDB.open(account.name!);
+          open.onsuccess = () => resolve(open.result);
+          open.onerror = () => reject(open.error);
+        });
+        try {
+          const tx = db.transaction(['cards', 'reviews', 'meta'], 'readwrite');
+          tx.objectStore('reviews').count();
+          await new Promise<void>((resolve, reject) => {
+            tx.oncomplete = () => resolve();
+            tx.onabort = () => reject(tx.error);
+          });
+        } finally {
+          db.close();
+        }
+      });
+      await toast(page).getByRole('button', { name: 'Undo' }).click();
+      await expect(toast(page)).toContainText('Couldn’t undo that. Try again.');
+      expect(await heroText(page)).not.toBe(term);
+      expect(await savedGrades(page)).toEqual([1]);
+      await toast(page).getByRole('button', { name: 'Undo' }).click();
+      await expect(page.locator('article.card .hero')).toHaveText(term);
+      await expect(page.locator('article.card .meaning')).toBeVisible();
+      expect(await savedGrades(page)).toEqual([]);
+    }
+  );
 
   test(
     'a sheet that is sliding away takes no more taps: a double tap on More actions › Undo takes back one rating (R37)',

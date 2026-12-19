@@ -280,3 +280,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0302](0302-test-vertical-drags.md) | Test a downward drag with and without room to scroll | Accepted |
 | [0303](0303-library-download.md) | Download the library in small groups | Proposed |
 | [0304](0304-email-to-code.md) | Keep the code field still during sign-in | Proposed |
+| [0305](0305-refuse-the-intended-write.md) | Simulate a full disk at the write being tested | Proposed |
