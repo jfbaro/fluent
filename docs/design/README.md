@@ -81,7 +81,7 @@ Derived from the Day screens with the token mapping in decision 0003 and `packag
 
 ## Renders
 
-`npm run render:screens` (local Worker running) signs in, writes a month of study history like the mockups show
+`npm run render:screens` (local Worker running with `npm run dev -- --audio-fixtures`) signs in, writes a month of study history like the mockups show
 (480 cards, today's plan 6 of 20, 72 reviews in 7 days, 45 of 50 scheduled recalls) and captures every screen in
 Day and Night into `rendered/day/` and `rendered/night/`, with two overviews and `rendered/compare/NN-*.png`,
 which puts each mockup beside its Day and Night render. Look at the comparison sheets when reviewing a visual

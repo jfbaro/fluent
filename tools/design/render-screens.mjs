@@ -5,7 +5,7 @@
  * screens use a second learner whose misses are on the cards with test recordings.
  * Output: docs/design/rendered/{day,night}/NN-*.png, the two overviews and docs/design/rendered/compare/.
  *
- *   npm run render:screens          (local Worker running: npm run dev)
+ *   npm run render:screens          (local Worker running: npm run dev -- --audio-fixtures)
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';

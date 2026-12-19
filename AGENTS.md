@@ -49,7 +49,7 @@ npm run test:smoke                       # the journeys tagged @smoke, as a pull
 npm run test:light                       # between batches, core Chrome and Safari journeys with file restore
 npm run test:full                        # on clean main, dispatch and follow all release checks before either publish
 npm run test:regressions                 # only the tests that keep fixed bugs fixed
-npm run render:screens                   # every screen with a month of history, beside its mockup
+npm run render:screens                   # every screen with a month of history, beside its mockup (dev with --audio-fixtures)
 npm run render:link-preview              # the link preview image, after a change to the study card's look
 npm run render:pix-qr                    # the Pix QR code, after a change to the Pix key (decision 0080)
 npm run test:perf                        # frame pacing with a slowed CPU
