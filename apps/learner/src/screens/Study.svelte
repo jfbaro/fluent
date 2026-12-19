@@ -1330,6 +1330,11 @@
     font-size: var(--fs-row);
     font-weight: 560;
   }
+  /* Reserve both lines of the longer label so it stays above the fade (0301). */
+  :global([data-large-text]) .translate {
+    min-height: max(var(--tap), 2lh);
+    text-align: start;
+  }
   .foot {
     flex: none;
     display: grid;

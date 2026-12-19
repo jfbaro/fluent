@@ -1574,3 +1574,76 @@ test(
     }
   }
 );
+
+test(
+  'Translate stays in reach at the end of a long example (R301)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await cardAtRest(page);
+    await turnOnTranslationAssistance(page, 'pt-BR');
+    // Use the long example from the failed run in this phone's test plan.
+    await page.evaluate(async () => {
+      const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('fluent-user-'))!.name!;
+      const db = await new Promise<IDBDatabase>((resolve) => {
+        const r = indexedDB.open(name);
+        r.onsuccess = () => resolve(r.result);
+      });
+      const tx = db.transaction('meta', 'readwrite');
+      const store = tx.objectStore('meta');
+      const get = store.get('plan');
+      get.onsuccess = () => store.put({ ...get.result, ids: ['en-884df7d20868399b'] }, 'plan');
+      await new Promise((resolve) => (tx.oncomplete = resolve));
+      db.close();
+    });
+    await page.setViewportSize({ width: 390, height: 640 });
+    await page.goto('/');
+    await expect(page.locator('article.card .hero')).toHaveText('loom large');
+    await page.evaluate(async () => {
+      await document.fonts.load('20px "Inter Variable"');
+      document.documentElement.style.setProperty('--font', '"Inter Variable"');
+      document.documentElement.style.zoom = '1.3';
+    });
+    await settled(page);
+    await showMeaning(page);
+    const translate = page.locator('article.card button.translate');
+    // At this reading width, the one-pixel word check briefly loses a line in WebKit (0300).
+    await page.addStyleTag({ content: '.reading-inner > div {max-width:222.5px}' });
+    await translate.scrollIntoViewIfNeeded();
+    const before = await translate.boundingBox();
+
+    for (const caption of ['Hide translation', 'Translate']) {
+      await translate.click();
+      await settled(page);
+      await expect(translate).toHaveText(caption);
+      expect((await translate.boundingBox())?.y).toBe(before?.y);
+    }
+  }
+);
+
+test(
+  'Hide translation stays above the fade at double text size (R302)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await cardAtRest(page);
+    await turnOnTranslationAssistance(page, 'pt-BR');
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/');
+    await cardAtRest(page);
+    await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+    await settled(page);
+    await showMeaning(page);
+    const button = page.locator('article.card button.translate');
+    await button.scrollIntoViewIfNeeded();
+    const height = () => button.evaluate((b) => b.getBoundingClientRect().height);
+    const before = await height();
+    await button.tap();
+    await settled(page);
+    await expect(button).toHaveText('Hide translation');
+    expect(await height()).toBe(before);
+    expect(
+      await button.evaluate(
+        (b) => b.closest('.reading')!.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom
+      )
+    ).toBeGreaterThanOrEqual(22);
+  }
+);
