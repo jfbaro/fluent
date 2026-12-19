@@ -6,25 +6,11 @@
  * production, which is what a drag depends on; compositor-only animations can look smoother than this.
  */
 import type { FrameKind } from '@fluent/shared/usage';
-import { usage, type FrameStats } from './usage.ts';
+import { summarize } from './frame-stats.ts';
+import { usage } from './usage.ts';
 
 const MAX_MS = 4000;
 const running = new Map<FrameKind, () => void>();
-
-export function summarize(deltas: number[]): FrameStats | null {
-  if (deltas.length < 4) return null;
-  const sorted = [...deltas].sort((a, b) => a - b);
-  const fast = sorted[Math.floor(sorted.length * 0.2)]!;
-  const hz: FrameStats['hz'] = fast < 9.5 ? 120 : fast < 13.5 ? 90 : 60;
-  const interval = 1000 / hz;
-  let slow = 0;
-  let severe = 0;
-  for (const d of deltas) {
-    if (d > interval * 1.5) slow++;
-    if (d > 50) severe++;
-  }
-  return { frames: deltas.length, slow, severe, worst: sorted[sorted.length - 1]!, hz };
-}
 
 /** Starts measuring; call the returned function when the motion ends. Measures nothing when statistics are off. */
 export function frameProbe(kind: FrameKind): () => void {
