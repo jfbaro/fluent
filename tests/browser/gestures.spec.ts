@@ -985,3 +985,31 @@ test(
     await expect(card.locator('.slot-down')).toHaveAccessibleName('Missed it');
   }
 );
+test(
+  'the card and release label keep their own stacking contexts through a drag (R297)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    const card = page.locator('article.card');
+    const label = card.locator('.label-left .label-armed');
+    await cardAtRest(page);
+    const stable = async () => {
+      for (const el of [card, label])
+        expect(await el.evaluate((node) => getComputedStyle(node).isolation)).toBe('isolate');
+    };
+    await stable();
+    const box = (await card.boundingBox())!;
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 3;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    try {
+      for (const armed of [false, true, false]) {
+        await page.mouse.move(x - box.width * (armed ? 0.4 : 0.15), y, { steps: 6 });
+        await expect(label).toHaveCSS('opacity', armed ? '1' : '0');
+        await stable();
+      }
+    } finally {
+      await page.mouse.up();
+    }
+  }
+);

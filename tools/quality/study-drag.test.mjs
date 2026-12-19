@@ -24,3 +24,21 @@ it('measures a single uninterrupted pointer stroke in each direction (R63)', asy
     expect(positions.every((x) => x >= 0 && x <= 340)).toBe(true);
   }
 });
+
+it('paces each WebKit move so the stroke spans frames', async () => {
+  let ticks = 0;
+  const moves = [];
+  const page = {
+    locator: () => ({ boundingBox: async () => ({ x: 0, y: 0, width: 340, height: 400 }) }),
+    evaluate: async () => ticks++,
+    mouse: { down: async () => {}, up: async () => {}, move: async () => moves.push(ticks) }
+  };
+  await studyDrag(
+    page,
+    0,
+    async (_, run) => run(),
+    async () => {},
+    true
+  );
+  expect(moves).toEqual(Array.from({ length: 31 }, (_, i) => i));
+});
