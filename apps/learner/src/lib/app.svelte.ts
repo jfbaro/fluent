@@ -107,6 +107,7 @@ class AppState {
     if (link !== null) router.go('/sign-in', { replace: true, direction: 'none' });
     addEventListener('online', () => {
       this.online = true;
+      if (settings.prefs.downloadAll) void sw.request({ type: 'status' });
       void this.flushOutbox();
     });
     addEventListener('offline', () => (this.online = false));

@@ -511,27 +511,76 @@ test('the background queue prepares recordings far beyond the next round for an 
   ).toEqual([true, true, true]);
 });
 
-test('Full library waits an hour under high load while the same study clip stays available', async ({
-  admin,
-  learner: { page }
-}) => {
-  const clips = await audioIndex(page);
-  const clip = Object.values(clips).flatMap((fields) => Object.values(fields))[0]!;
-  const url = clip[0];
-  try {
-    expect((await admin.call('PATCH', '/api/v1/admin/settings', { highLoad: 'on' })).status).toBe(200);
-    const bulk = await page.request.get(url, { headers: { 'X-Fluent-Download': 'library' } });
-    expect(bulk.status()).toBe(503);
-    expect(bulk.headers()['retry-after']).toBe('3600');
-    expect((await page.request.get(url)).status()).toBe(200);
-    await page.goto('/settings/downloads');
-    await page.getByRole('button', { name: 'Download library' }).click();
-    await expect(page.getByText(/Your library download will resume/)).toBeVisible();
-    await page.reload();
-    await expect(page.getByText(/Your library download will resume/)).toBeVisible();
-    await page.getByRole('button', { name: 'Pause download' }).click();
-    await expect(page.getByText(/Your library download will resume/)).toHaveCount(0);
-  } finally {
-    await admin.call('PATCH', '/api/v1/admin/settings', { highLoad: 'automatic' });
+async function prepareLibrary(page: Page, origin?: string) {
+  // The fixture has three distinct tones. Leave all three for the explicit download.
+  await page.addInitScript(() => {
+    const post = ServiceWorker.prototype.postMessage;
+    ServiceWorker.prototype.postMessage = function (message, transfer) {
+      if (message.type !== 'smart' && message.type !== 'want') return Reflect.apply(post, this, [message, transfer]);
+    };
+  });
+  await signIn(page, uniqueEmail('downloadLibrary'), undefined, { origin });
+  await offlineReady(page);
+}
+
+test(
+  'Full library waits an hour under high load while the same study clip stays available (R304)',
+  { tag: '@regression' },
+  async ({ admin, page }) => {
+    await prepareLibrary(page);
+    const clips = await audioIndex(page);
+    const clip = Object.values(clips).flatMap((fields) => Object.values(fields))[0]!;
+    const url = clip[0];
+    try {
+      expect((await admin.call('PATCH', '/api/v1/admin/settings', { highLoad: 'on' })).status).toBe(200);
+      const bulk = await page.request.get(url, { headers: { 'X-Fluent-Download': 'library' } });
+      expect(bulk.status()).toBe(503);
+      expect(bulk.headers()['retry-after']).toBe('3600');
+      expect((await page.request.get(url)).status()).toBe(200);
+      await page.goto('/settings/downloads');
+      const download = page.getByRole('button', { name: 'Download library' });
+      await expect(download).toBeVisible();
+      await download.click();
+      await expect(page.getByText(/Your library download will resume/)).toBeVisible();
+      await page.reload();
+      await expect(page.getByText(/Your library download will resume/)).toBeVisible();
+      await page.getByRole('button', { name: 'Pause download' }).click();
+      await expect(page.getByText(/Your library download will resume/)).toHaveCount(0);
+    } finally {
+      await admin.call('PATCH', '/api/v1/admin/settings', { highLoad: 'automatic' });
+    }
   }
+);
+
+test('pausing library downloads survives reopening and resumes with just the missing clips', async ({
+  page,
+  network
+}) => {
+  await prepareLibrary(page, network.origin);
+  await page.goto(network.origin + '/settings/downloads');
+  const requested: string[] = [];
+  let release!: () => void;
+  const hold = new Promise<void>((resolve) => (release = resolve));
+  network.interrupt = async (path, library) => {
+    if (library) {
+      requested.push(path);
+      if (requested.length > 1) await hold;
+    }
+    return 0;
+  };
+  const resume = page.getByRole('button', { name: 'Resume download' });
+  try {
+    await page.getByRole('button', { name: 'Download library' }).click();
+    await expect.poll(() => requested.length).toBeGreaterThan(1);
+    await expect.poll(() => page.evaluate(async (path) => !!(await caches.match(path)), requested[0]!)).toBe(true);
+    await page.getByRole('button', { name: 'Pause download' }).click();
+    await expect(resume).toBeVisible();
+    await page.reload();
+    await expect(resume).toBeVisible();
+    await resume.click();
+  } finally {
+    release();
+  }
+  await expect(page.getByText('Cards and pronunciations downloaded')).toBeVisible();
+  expect(new Set(requested).size).toBe(requested.length);
 });

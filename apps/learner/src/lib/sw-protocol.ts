@@ -13,7 +13,7 @@ export interface WantItem {
   bytes: number;
 }
 
-export type BulkState = 'idle' | 'running' | 'paused' | 'waiting-wifi' | 'offline' | 'complete';
+export type BulkState = 'idle' | 'running' | 'paused' | 'waiting-wifi' | 'offline' | 'space' | 'complete';
 
 /**
  * What a newer release that is not ready yet waits for (decision 0106): its download (in progress, or tried again at

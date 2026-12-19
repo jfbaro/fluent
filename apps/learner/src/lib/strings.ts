@@ -491,7 +491,7 @@ export const en = {
   maximumInterval: 'Maximum interval',
   nDays: '{n}\u00a0days',
   mobileData: 'Download on mobile data',
-  mobileDataBody: 'Let the full library download continue when Wi-Fi isn’t detected.',
+  mobileDataBody: 'Continue downloading without Wi-Fi.',
   shareUsage: 'Share usage statistics',
   shareUsageBody:
     'Counts, speed and errors, sent about once a day to help improve Fluent. Never your cards, notes or answers. Reporting an issue shares your account and device details with the admin. With sharing off, only an anonymous count is sent.',
@@ -640,7 +640,7 @@ export const en = {
   listenInEnglish: 'Listen in English',
   englishAudioHint: 'You can hear the instructions and meanings in English without changing your settings.',
   audioInvalid: 'The audio couldn’t be verified. Try downloading it again.',
-  audioStorage: 'Free up space on this phone to prepare your list.',
+  audioStorage: 'Free up space to download audio.',
   audioInterrupted: 'Playback was interrupted.',
   audioNeedsTap: 'Tap Play to continue.',
   listFailed: 'Couldn’t prepare the audio. Try again.'
