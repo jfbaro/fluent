@@ -1755,3 +1755,81 @@ test(
     }
   }
 );
+
+test.describe('sheets on a short phone with triple text', () => {
+  test.use({ viewport: { width: 320, height: 568 }, reducedMotion: 'reduce' });
+  const enlarge = async (page: Page) => {
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '300%';
+    });
+    await settled(page);
+  };
+
+  test(
+    'two wide initials stay inside the profile picture (R325)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await page.goto('/settings');
+      await page.getByRole('button', { name: 'Edit profile picture' }).click();
+      await page.locator('#initials').fill('WW');
+      await enlarge(page);
+      const preview = page.locator('dialog[open] .preview');
+      await expect(preview).toHaveText('WW');
+      expect(
+        await preview.evaluate((el) => {
+          const text = document.createRange();
+          text.selectNodeContents(el);
+          const box = el.getBoundingClientRect();
+          const r = text.getBoundingClientRect();
+          return r.top >= box.top && r.left >= box.left && r.bottom <= box.bottom && r.right <= box.right;
+        })
+      ).toBe(true);
+    }
+  );
+
+  test(
+    'the listening list keeps its title, numbers and expressions whole (R326)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await saveMisses(page, await recordedCards(page));
+      await page.goto('/listen');
+      await page.getByRole('button', { name: 'Play my list' }).click();
+      await page.getByRole('button', { name: 'Skip intro' }).click();
+      await page.locator('.hero').waitFor();
+      await page.getByRole('button', { name: 'Pause', exact: true }).click();
+      await page.getByRole('button', { name: 'Listening list', exact: true }).click();
+      const list = page.locator('dialog[open] .queue');
+      await expect(list.locator('.n').nth(10)).toHaveText('11');
+      await enlarge(page);
+      expect.soft(await splitWords(page, 'dialog[open] .sheet-title, .queue .n, .queue .grow')).toEqual([]);
+      const compound = list.getByRole('button', { name: /cutting.edge/i });
+      await compound.click();
+      await expect(page.locator('.hero')).toHaveText('cutting‑edge');
+      await settled(page);
+      expect(await splitWords(page, '.hero')).toEqual([]);
+    }
+  );
+
+  test(
+    'the French sign-out action fits inside the confirmation sheet (R327)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await useInterface(page, 'Français', 'fr');
+      await page.goto('/settings/account');
+      await page.locator('button.signout').click();
+      const action = page.locator('dialog[open] .answers .btn-primary');
+      await expect(action).toHaveText('Se déconnecter');
+      await enlarge(page);
+      await action.scrollIntoViewIfNeeded();
+      expect.soft(await splitWords(page, 'dialog[open] .answers button')).toEqual([]);
+      expect(
+        await action.evaluate((el) => {
+          const text = document.createRange();
+          text.selectNodeContents(el);
+          const box = el.getBoundingClientRect();
+          return [...text.getClientRects()].every((r) => r.left >= box.left && r.right <= box.right);
+        })
+      ).toBe(true);
+    }
+  );
+});

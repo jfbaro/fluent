@@ -410,12 +410,24 @@
     transform: rotate(90deg);
   }
   .queue .row {
-    gap: 14px;
+    gap: 4px 12px;
+  }
+  /* At reading sizes, keep the position with its playback symbol above a full line of English. */
+  :global([data-large-text]) .queue .row {
+    flex-wrap: wrap;
+  }
+  :global([data-large-text]) .queue .grow {
+    order: 1;
+    flex-basis: 100%;
   }
   /* As wide as the widest number the sheet shows, so the expressions start in one column but no further right */
   .queue .n {
+    flex: none;
     min-width: calc(var(--digits, 2) * 1ch);
-    color: var(--ink-3);
+    font-size: var(--fs-subhead);
+    letter-spacing: var(--track-small);
+    white-space: nowrap;
+    color: var(--ink-2);
     font-variant-numeric: tabular-nums;
   }
   .queue [aria-current='true'] {

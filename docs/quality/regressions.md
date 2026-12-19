@@ -311,3 +311,6 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R322 | The Welcome expression and title stayed at 28 points on a short phone when the learner doubled text. | this PR | `tests/browser/layout.spec.ts` › Welcome enlarges the trial expression and title on short and tall phones (R322) |
 | R323 | Search and filters filled a short phone at triple text, leaving no way to reach a result. | this PR | `tests/browser/library.spec.ts` › Library filters and results stay within reach at triple text in every language (R323) |
 | R324 | Drawing more Library rows during a resize notification started a resize loop in WebKit. | this PR | `tests/browser/library.spec.ts` › measuring a new window of Library rows never starts a resize loop (R324) |
+| R325 | Two wide initials overflowed the profile preview at triple text. | this PR | `tests/browser/layout.spec.ts` › two wide initials stay inside the profile picture (R325) |
+| R326 | The listening list split its title, two-digit positions and even compounds when text grew. | this PR | `tests/browser/layout.spec.ts` › the listening list keeps its title, numbers and expressions whole (R326) |
+| R327 | A long French confirmation label reached beyond the edge of its button. | this PR | `tests/browser/layout.spec.ts` › the French sign-out action fits inside the confirmation sheet (R327) |

@@ -119,16 +119,22 @@
 </Sheet>
 
 <style>
-  .avatar {
-    position: relative;
-    flex: none;
-    width: var(--tap);
-    height: var(--tap);
+  /* Initials are a mark inside the same circle as a photo. The editable name still follows text size. */
+  .avatar,
+  .preview {
+    --diameter: var(--tap);
+    width: var(--diameter);
+    height: var(--diameter);
     border-radius: 50%;
     background: var(--accent);
     color: var(--accent-ink);
-    font-size: min(var(--fs-subhead), calc(var(--tap) * 0.38));
+    font-size: min(var(--fs-title), calc(var(--diameter) * 0.38));
     font-weight: 700;
+    white-space: nowrap;
+  }
+  .avatar {
+    position: relative;
+    flex: none;
   }
   img {
     display: block;
@@ -141,14 +147,8 @@
     display: grid;
     place-items: center;
     overflow: hidden;
-    width: 96px;
-    height: 96px;
+    --diameter: 96px;
     margin: 0 auto 16px;
-    border-radius: 50%;
-    background: var(--accent);
-    color: var(--accent-ink);
-    font-size: var(--fs-title);
-    font-weight: 700;
   }
   .photo {
     display: block;
