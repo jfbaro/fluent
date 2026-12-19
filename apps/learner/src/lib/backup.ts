@@ -9,11 +9,11 @@
  */
 import { sha256Hex } from '@fluent/shared/digest';
 import type { CardState, MemoryState, PersonalExpression, ReviewRecord, Snapshot, UserDb } from './db.ts';
-import { done } from './db.ts';
+import { transactionDone } from './idb.ts';
 import { LAST_BACKUP_KEY } from './backup-offer.ts';
 import { LEVEL_KEY } from './level.ts';
 import { SEEDED_KEY } from './progress-log.ts';
-import { dayKey } from './scheduler.ts';
+import { dayKey } from './local-day.ts';
 import { usage } from './usage.ts';
 
 const FORMAT = 'fluent-study-backup';
@@ -185,5 +185,5 @@ export async function applyBackup(db: UserDb, source: BackupFile): Promise<void>
     tx.abort();
     throw err;
   }
-  await done(tx);
+  await transactionDone(tx);
 }

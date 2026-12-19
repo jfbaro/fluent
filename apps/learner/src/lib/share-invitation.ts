@@ -5,7 +5,7 @@
  */
 import type { ReviewRecord, UserDb } from './db.ts';
 import { readPrompts, writePrompts } from './platform.ts';
-import { dayKey } from './scheduler.ts';
+import { dayKey } from './local-day.ts';
 import { usage } from './usage.ts';
 
 /** Ratings today, first sightings included: a full session, not a quick look */

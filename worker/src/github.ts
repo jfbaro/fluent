@@ -5,7 +5,7 @@
  */
 import { REPOSITORY } from '@fluent/shared/repository';
 import type { Env } from './env.ts';
-import { HttpError } from './http.ts';
+import { HttpError, OUTSIDE_CALL_MS } from './http.ts';
 
 const API = `https://api.github.com/repos/${REPOSITORY}`;
 
@@ -22,6 +22,7 @@ export async function github<T>(
   try {
     res = await fetch(`${API}${path}`, {
       method: init.method ?? 'GET',
+      signal: AbortSignal.timeout(OUTSIDE_CALL_MS),
       headers: {
         Accept: 'application/vnd.github+json',
         Authorization: `Bearer ${env.GITHUB_PROMOTE_TOKEN}`,

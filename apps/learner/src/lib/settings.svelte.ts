@@ -4,7 +4,8 @@ import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
 import type { SettingChange } from '@fluent/shared/progress-sync';
 import { SYNCED_SETTINGS, type SyncedSetting } from '@fluent/shared/synced-settings';
 import type { LocaleCode } from '@fluent/shared/release';
-import { done, type UserDb } from './db.ts';
+import type { UserDb } from './db.ts';
+import { transactionDone } from './idb.ts';
 import { queue, queued, settingChange, winningSettings, type SettingTimes } from './progress-log.ts';
 import { DEFAULT_LAYOUT, readSavedLayout, type SwipeLayout } from './gestures.ts';
 import { assistedLanguageFor, ownLanguageFor, pickedBefore0093, translateLanguageFor } from './interface-language.ts';
@@ -309,7 +310,7 @@ class Settings {
       const tx = db.tx(['meta'], 'readwrite');
       tx.objectStore('meta').put(snapshot, 'settings');
       if (changes.length) queue(tx, ...changes);
-      await done(tx);
+      await transactionDone(tx);
       if (changes.length) queued();
       if (revision === this.revision) {
         try {

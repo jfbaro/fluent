@@ -9,6 +9,8 @@
  * screen is a `crash`, with the screen it was on. A page that ended while hidden says nothing: phones end apps in the
  * background all the time. The record holds no card, text or account, and never leaves the phone by itself.
  */
+import { readLocal, writeLocal } from './local-record.ts';
+
 const KEY = 'fluent.run';
 
 interface Run {
@@ -31,12 +33,9 @@ export interface LastRun {
 
 let run: Run | null = null;
 
+/** Storage full or blocked: this launch says nothing next time */
 function save(): void {
-  try {
-    if (run) localStorage.setItem(KEY, JSON.stringify(run));
-  } catch {
-    /* storage full or blocked: this launch says nothing next time */
-  }
+  if (run) writeLocal(KEY, run);
 }
 
 function mark(change: Partial<Run>): void {
@@ -51,8 +50,7 @@ const onScreen = () => document.visibilityState === 'visible';
 export function beginRun(generation: number): LastRun | null {
   let last: LastRun | null = null;
   try {
-    const raw = localStorage.getItem(KEY);
-    const before = raw ? (JSON.parse(raw) as Partial<Run>) : null;
+    const before = readLocal<Partial<Run>>(KEY);
     if (before?.v === true) {
       const g = typeof before.g === 'number' && Number.isInteger(before.g) && before.g >= 0 ? before.g : 0;
       if (before.s === false) last = { kind: 'launch', generation: g, where: '' };

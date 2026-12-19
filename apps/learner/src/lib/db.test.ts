@@ -2,7 +2,8 @@ import 'fake-indexeddb/auto';
 import { LOCAL_DATA_SCHEMA } from '@fluent/shared/release';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { legacyLibrary } from '../../../../tests/support/legacy-library.ts';
-import { req, UserDb, type ReviewRecord } from './db.ts';
+import { UserDb, type ReviewRecord } from './db.ts';
+import { requestResult } from './idb.ts';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -34,29 +35,29 @@ describe('account database upgrades', () => {
     const next = await UserDb.open('current-library');
     expect(await next.count('personal')).toBe(1);
     next.close();
-    const previous = await req(indexedDB.open('fluent-user-current-library', 1));
-    expect(await req(previous.transaction('personal').objectStore('personal').getAll())).toEqual([
+    const previous = await requestResult(indexedDB.open('fluent-user-current-library', 1));
+    expect(await requestResult(previous.transaction('personal').objectStore('personal').getAll())).toEqual([
       { id: 'u-current', note: 'keep this' }
     ]);
     previous.close();
   });
 
   it('refuses a newer library outside the advertised range', async () => {
-    const future = await req(indexedDB.open('fluent-user-future', LOCAL_DATA_SCHEMA.readMax + 1));
+    const future = await requestResult(indexedDB.open('fluent-user-future', LOCAL_DATA_SCHEMA.readMax + 1));
     future.close();
     await expect(UserDb.open('future')).rejects.toMatchObject({ name: 'VersionError' });
   });
 
   it('leaves the old library intact if another tab blocks the upgrade, then upgrades on retry', async () => {
     const { name, expression, rating } = await legacyLibrary('blocked-library');
-    const otherTab = await req(indexedDB.open(name, 1));
+    const otherTab = await requestResult(indexedDB.open(name, 1));
     try {
       await expect(UserDb.open('blocked-library')).rejects.toMatchObject({ name: 'BlockedError' });
     } finally {
       otherTab.close();
     }
-    const original = await req(indexedDB.open(name, 1));
-    expect(await req(original.transaction('mine').objectStore('mine').getAll())).toEqual([expression]);
+    const original = await requestResult(indexedDB.open(name, 1));
+    expect(await requestResult(original.transaction('mine').objectStore('mine').getAll())).toEqual([expression]);
     original.close();
     const retried = await UserDb.open('blocked-library');
     expect(await retried.all('personal')).toEqual([expression]);

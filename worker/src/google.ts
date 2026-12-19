@@ -16,7 +16,7 @@ import type { GoogleStart } from '@fluent/shared/api';
 import type { Env, User } from './env.ts';
 import { accountFor, normalizeEmail, signedIn } from './auth.ts';
 import { hmac, randomToken } from './crypto.ts';
-import { HttpError, json, readJson } from './http.ts';
+import { HttpError, OUTSIDE_CALL_MS, json, readJson } from './http.ts';
 import { countEvent, edgeAllows, exceededLimit, limitedNetwork, limitsApply } from './protection.ts';
 
 const ATTEMPT_TTL_MS = 10 * 60 * 1000;
@@ -184,6 +184,8 @@ export async function verifiedEmail(
   } else {
     const res = await fetcher(TOKEN_URL, {
       method: 'POST',
+      // A Worker request waits at most as long as Google sign-in is worth: never for good
+      signal: AbortSignal.timeout(OUTSIDE_CALL_MS),
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
         code,

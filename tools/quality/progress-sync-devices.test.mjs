@@ -7,7 +7,7 @@ import { learnerStores } from './support/learner-store.mjs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openSession } from '../../worker/src/auth.ts';
 import { syncProgress } from '../../worker/src/progress.ts';
-import { dayKey } from '../../apps/learner/src/lib/scheduler.ts';
+import { dayKey } from '../../apps/learner/src/lib/local-day.ts';
 import { OUT_KEY, SEEDED_KEY } from '../../apps/learner/src/lib/progress-log.ts';
 import { readState, seal, syncRound } from '../../apps/learner/src/lib/progress-merge.ts';
 import { d1, migratedDatabase } from './support/d1-sqlite.mjs';

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CardState, MemoryState, ReviewRecord } from './db.ts';
 import { dueForecast, estimateChange, periodStats, studyTime } from './progress.ts';
-import { dayKey } from './scheduler.ts';
+import { dayKey } from './local-day.ts';
 
 const NOW = new Date('2026-12-12T18:00:00').getTime();
 const mem = (state: 0 | 1 | 2 | 3, dueAt: number): MemoryState => ({

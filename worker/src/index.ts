@@ -160,10 +160,15 @@ async function serveAdmin(request: Request, env: Env, url: URL): Promise<Respons
   return out;
 }
 
-/** Requests that count against the per-network request limiter: the API (sign-in has its own) and the learner page */
+/**
+ * Routes with a limiter of their own: sending and checking codes, Google, invitations (AUTH_LIMITER and D1 limits),
+ * the publisher (its token) and webhooks (their senders' secrets). Every other API call and the learner page count
+ * against the per-network request limiter, sign-in options and sign-out included.
+ */
+const OWN_LIMITER = /^\/api\/v1\/(?:auth\/(?:request|verify|invitation|google\/)|publish\/|webhooks\/)/;
+
 function limitedRequest(path: string): boolean {
-  if (path.startsWith('/api/v1/auth/') || path.startsWith('/api/v1/publish/') || path.startsWith('/api/v1/webhooks/'))
-    return false;
+  if (OWN_LIMITER.test(path)) return false;
   return path.startsWith('/api/') || !/\.[a-z0-9]+$/i.test(path);
 }
 

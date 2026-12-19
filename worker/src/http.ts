@@ -132,6 +132,9 @@ export function str(value: unknown, max: number): string | null {
   return v.length > 0 && v.length <= max ? v : null;
 }
 
+/** The longest a request waits on an outside service with no timing of its own (Google, GitHub) */
+export const OUTSIDE_CALL_MS = 8_000;
+
 /** A file the browser keeps but checks before every use: its ETag turns an unchanged copy into a 304 */
 export const REVALIDATE = 'no-cache, max-age=0, must-revalidate';
 
