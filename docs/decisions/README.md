@@ -285,3 +285,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0306](0306-learner-page-at-the-edge.md) | Keep the learner page at the edge and purge it on publish | Accepted |
 | [0307](0307-code-before-disabled-button.md) | Give a visible code field priority over a disabled button | Proposed |
 | [0308](0308-code-by-context.md) | Group the code by context and ask the platform in one place | Accepted |
+| [0309](0309-check-the-installed-worker.md) | Verify the active worker and its scope in a fresh browser | Proposed |
