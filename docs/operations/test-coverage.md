@@ -1,6 +1,6 @@
 # What Fluent tests
 
-On 19 December 2026 each project listed **565 cases in 25 files**.
+On 19 December 2026 each project listed **574 cases in 26 files**.
 Of those, 28 carry `@smoke`. Light runs those and R207, a file restored
 on a second phone, for 29 per browser. Full runs four parts per browser
 and a separate update rehearsal for each listed production generation.
@@ -18,6 +18,10 @@ npm run test:light -- --list
 The [17 December reference run](https://github.com/jfbaro/fluent/actions/runs/50171691769)
 on `a2abcd9` passed 462 Chrome and 448 Safari journeys. The Safari table
 below explains the 14 skips in that earlier run.
+
+The [type sweep](../../tests/browser/typography.spec.ts) visits every learner route
+in the four languages at 320 pt with normal and triple text. R176 checks
+every distinct catalog and interface word. R329 covers the form labels.
 
 At 320 pt, R184 checks changes to system type. R262 also loads the bundled
 Inter font to check the account explanation at triple size. R263 checks
@@ -106,7 +110,7 @@ The catalog detail keeps Copy ID visible after a second font measurement
 | Progress and backup | account-progress (11), data (13). Save now, automatic save, sharing off, reconnect, two devices, restore, merge, invalid file, privacy, sign out and first offline setup | Light adds the file round trip (R207) to the account sync smoke check |
 | Updates | updates (14). Keep the local Worker running during assembly (R300), keep Listen available offline (R290, R295), download only changes, interruptions, rollback, old worker, refused release, retry, out of space, activation on navigation and rescue | Light exercises one update. Full also starts from each production base in both browsers |
 | Usage and failures | usage (16). Issue attempts after an offline restart and with sharing off, consent, daily counters, upload, faults, return from background and Admin visibility | Real page termination remains a Chrome control |
-| Cross-cutting | layout (64), accessibility (10). Four languages, small phones, text size, whole words, tap areas, keyboard, focus, motion, contrast, axe and sheets | Axe samples Day at 320 and 390, Night at 390. The phone matrix supplements axe with layout checks |
+| Cross-cutting | layout (65), typography (8), accessibility (10). Four languages, small phones, text size, whole words, tap areas, keyboard, focus, motion, contrast, axe and sheets | Axe samples Day at 320 and 390, Night at 390. The phone matrix supplements axe with layout checks |
 
 R306 checks the first frame with Reduce Motion. R305 tracks both forms while the email keyboard closes and checks that Back keeps the address. R311 and R312 cover short and narrow phones with a disabled submit button.
 R303 checks downward drags on a long front with and without room for the whole expression.

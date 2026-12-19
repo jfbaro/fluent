@@ -9,6 +9,7 @@ import fr from '../../apps/learner/src/lib/i18n/strings-fr.ts';
 import es from '../../apps/learner/src/lib/i18n/strings-es.ts';
 import pt from '../../apps/learner/src/lib/i18n/strings-pt-br.ts';
 import type { Locator, Page } from '@playwright/test';
+import { brokenWords, lineBreaks, splitWords } from '../support/typography.ts';
 import { seedDemoHistory } from '../support/demo-history.ts';
 import {
   LANGUAGES,
@@ -49,77 +50,6 @@ const SCREENS = [
   '/settings/reminders'
 ];
 
-/** A word the browser broke across two lines, and whether it would have fit on a line of its own */
-interface BrokenWord {
-  word: string;
-  fits: boolean;
-  where: string;
-}
-
-/**
- * How the browser broke the text inside `selector`, other than in the swipe labels that wait off the card: every word
- * (split at spaces) that it broke across two lines, and the text it is allowed to hyphenate.
- */
-async function lineBreaks(page: Page, selector: string): Promise<{ broken: BrokenWord[]; hyphenated: string[] }> {
-  return page.evaluate((sel) => {
-    const broken: BrokenWord[] = [];
-    const hyphenated = new Set<string>();
-    const describe = (el: Element) =>
-      `${el.tagName.toLowerCase()}.${[...el.classList].join('.')} "${el.textContent?.trim().slice(0, 30)}"`;
-    for (const root of document.querySelectorAll(sel)) {
-      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        const el = node.parentElement!;
-        if (el.closest('.label, .layer.under, [inert], .visually-hidden')) continue;
-        const text = node.textContent ?? '';
-        if (!text.trim()) continue;
-        const style = getComputedStyle(el);
-        if ((style.getPropertyValue('hyphens') || style.getPropertyValue('-webkit-hyphens')) === 'auto')
-          hyphenated.add(describe(el));
-        for (const m of text.matchAll(/\S+/g)) {
-          const range = document.createRange();
-          range.setStart(node, m.index);
-          range.setEnd(node, m.index + m[0].length);
-          const rects = [...range.getClientRects()].filter((r) => r.width > 0);
-          if (new Set(rects.map((r) => Math.round(r.top))).size < 2) continue;
-          // The line is the content box of the nearest block around the text. A flex item squeezed narrower than its
-          // words by its neighbours does not count: the line is then the whole row's. A grid track is a column the
-          // layout chose (the top bar's title between its buttons), so it is the line. Zoom and scale included.
-          const shrinks = (box: Element) => /^(inline-)?flex$/.test(getComputedStyle(box.parentElement!).display);
-          let block = el;
-          while (['inline', 'contents'].includes(getComputedStyle(block).display) && block.parentElement)
-            block = block.parentElement;
-          const where = describe(block);
-          while (block.parentElement && shrinks(block)) block = block.parentElement;
-          const box = getComputedStyle(block);
-          const scale = block.getBoundingClientRect().width / (block.offsetWidth || 1);
-          const line = (block.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight)) * scale;
-          const width = rects.reduce((sum, r) => sum + r.width, 0);
-          broken.push({ word: m[0], fits: width < line - 1, where });
-        }
-      }
-    }
-    return { broken, hyphenated: [...hyphenated] };
-  }, selector);
-}
-
-/** Pieces of the text of `selector` (split at spaces) that the browser broke across two lines */
-async function splitWords(page: Page, selector: string): Promise<string[]> {
-  return (await lineBreaks(page, selector)).broken.map((b) => b.word);
-}
-
-/**
- * Words on screen broken across two lines although they fit on a line of their own, and text that may be hyphenated
- * (decision 0060). Only a word wider than a whole line may break.
- */
-async function brokenWords(page: Page): Promise<string[]> {
-  const { broken, hyphenated } = await lineBreaks(page, '.screen');
-  return [
-    ...broken.filter((b) => b.fits).map((b) => `"${b.word}" is broken in ${b.where}`),
-    ...hyphenated.map((where) => `${where} may add hyphens`)
-  ];
-}
-
 /** Elements that reach past the screen edge, other than the swipe labels that wait off the card */
 async function overflowing(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -129,7 +59,7 @@ async function overflowing(page: Page): Promise<string[]> {
     for (const el of document.querySelectorAll<HTMLElement>(
       '.screen button, .screen a, .screen input, .screen p, .screen h1, .screen h2, .screen span, .screen .value, .screen .term'
     )) {
-      if (el.closest('.label, .layer.under, [inert], .visually-hidden')) continue;
+      if (el.closest('.label[aria-hidden], .layer.under, [inert], .visually-hidden')) continue;
       const r = el.getBoundingClientRect();
       if (r.width && (r.right > innerWidth + 1 || r.left < -1))
         out.push(
@@ -1830,6 +1760,32 @@ test.describe('sheets on a short phone with triple text', () => {
           return [...text.getClientRects()].every((r) => r.left >= box.left && r.right <= box.right);
         })
       ).toBe(true);
+    }
+  );
+});
+
+test.describe('the label above the email field', () => {
+  test.use({ locale: 'es', languages: ['es'], viewport: { width: 320, height: 568 } });
+  test(
+    'Correo electrónico stays whole at triple text without shrinking the input (R329)',
+    { tag: '@regression' },
+    async ({ page }) => {
+      await page.goto('/sign-in/email');
+      const label = page.locator('label[for=email]').filter({ hasText: 'Correo electrónico' });
+      await expect(label).toHaveText('Correo electrónico');
+      await page.evaluate(() => (document.documentElement.style.fontSize = '300%'));
+      await page.evaluate(() => document.fonts.ready);
+      await settled(page);
+      const lines = await label.evaluate((el) => {
+        const word = document.createRange();
+        word.setStart(el.firstChild!, el.textContent!.indexOf('electrónico'));
+        word.setEnd(el.firstChild!, el.textContent!.length);
+        return new Set([...word.getClientRects()].filter((r) => r.width).map((r) => Math.round(r.top))).size;
+      });
+      expect(lines).toBe(1);
+      expect(await page.locator('#email').evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThan(
+        40
+      );
     }
   );
 });

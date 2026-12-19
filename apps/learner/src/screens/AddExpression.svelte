@@ -134,7 +134,7 @@
   </TopBar>
   <div class="surface">
     <div class="scroll">
-      <label class="label" for="term">{t('expression')}</label>
+      <label class="field-label" for="term">{t('expression')}</label>
       <input
         id="term"
         class="term"
@@ -171,7 +171,7 @@
 
       {#if showMeaning}
         <label class="field">
-          <span class="label">{t('meaning')}</span>
+          <span class="field-label">{t('meaning')}</span>
           <textarea rows="3" bind:value={meaning} maxlength="500" data-field="meaning" use:focusOnOpen></textarea>
         </label>
       {:else}
@@ -182,7 +182,7 @@
 
       {#if showNote}
         <label class="field">
-          <span class="label">{t('privateNote')}</span>
+          <span class="field-label">{t('privateNote')}</span>
           <textarea rows="3" bind:value={note} maxlength="1000" use:focusOnOpen></textarea>
         </label>
       {:else}
@@ -237,13 +237,6 @@
   }
   .save:disabled {
     color: var(--ink-3);
-  }
-  .label {
-    display: block;
-    font-size: var(--fs-subhead);
-    letter-spacing: var(--track-small);
-    color: var(--ink-2);
-    margin-bottom: 10px;
   }
   .term {
     width: 100%;

@@ -76,7 +76,7 @@
       <p class="screen-lead">{relayed ? t('invitationLead') : t('signInLead')}</p>
       <!-- A new address gets no code while sign-up is paused (decision 0045) -->
       {#if options?.signUp === 'paused'}<p class="note">{t('signUpPausedNote')}</p>{/if}
-      <label class="label" for="email">{t('emailLabel')}</label>
+      <label class="field-label" for="email">{t('emailLabel')}</label>
       <label for="email" class="field" class:invalid={!!fieldError}>
         <Icon name="mail" size={24} />
         <input
@@ -117,12 +117,6 @@
     letter-spacing: var(--track-small);
     line-height: 1.45;
     color: var(--ink-2);
-  }
-  .label {
-    display: block;
-    font-size: var(--fs-row);
-    font-weight: 600;
-    margin-bottom: 12px;
   }
   .field {
     display: flex;

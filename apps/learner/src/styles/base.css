@@ -107,6 +107,16 @@ body {
 
 /* ---------- Type roles (docs/design/README.md, Typography): one class per role, so a role looks the same everywhere ---------- */
 
+/* The label identifies the field. Its text can fit independently of what the learner types. */
+.field-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: var(--fs-subhead);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: var(--track-small);
+}
+
 /* Section headings in a screen */
 .group-title {
   margin: var(--section-gap) 0 var(--text-gap);

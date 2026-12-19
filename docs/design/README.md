@@ -104,7 +104,7 @@ four `apps/learner/src/assets/link-preview.*.png` files. No local server or acco
   before and after 0313, with identical words in each column.
 - Each role has one class in `apps/learner/src/styles/base.css`: `.screen-title`, `.screen-lead`, `.group-title`,
   `.numeral`, `.playable` (reading text with its play button), `.sheet-title`, `.caption`,
-  `.prose` and `.screen-intro` (a screen with no top bar starts lower). A screen adds only margins to them (and the size of a
+  `.prose`, `.field-label` and `.screen-intro` (a screen with no top bar starts lower). A screen adds only margins to them (and the size of a
   `.numeral`). These names are global: a screen's own class must never reuse one, or it picks up the role's style.
 - Give repeated sections 28 pt before the heading and 12 pt to the first paragraph. Both `.prose` and
   `.caption` use 1.45 line spacing. The container sets one start edge for titles, paragraphs and rows.
