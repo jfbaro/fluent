@@ -1,7 +1,8 @@
 # 0081 Publish to production from staging's admin
 
 **Current scope.** The gate is tightened by [0207](0207-full-before-publish.md). See
-[0222](0222-guided-promotion.md) for guided setup. Promotion keeps the exact staged learner release.
+[0222](0222-guided-promotion.md) for guided setup. Promotion keeps the exact staged learner release. The owner
+approves each publish on GitHub, so staging only asks ([0261](0261-owner-approves-production-on-github.md)).
 
 **Status.** Accepted. Recorded on 14 December 2026. Amends [0063](0063-staging-before-production.md) (deploys stay on
 the Mac; production takes main's newest commit) and [0077](0077-staging-runs-like-production.md) (one secret only
