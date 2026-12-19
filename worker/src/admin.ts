@@ -24,12 +24,13 @@ import { randomId } from './crypto.ts';
 import { HttpError, json, readJson, str } from './http.ts';
 import { promotionView, startPromotion } from './promotion.ts';
 import { listPublications, republish } from './publication.ts';
+import type { PageContext } from './learner-page.ts';
 import { supportReport } from './support.ts';
 import { usageExport, usageLearners, usageReport } from './usage.ts';
 
 const audit = (env: Env, actor: User, action: string, detail: unknown) => recordEvent(env, actor.email, action, detail);
 
-export async function handleAdmin(request: Request, env: Env, path: string): Promise<Response> {
+export async function handleAdmin(request: Request, env: Env, path: string, ctx?: PageContext): Promise<Response> {
   const admin = await requireAdmin(request, env);
   const method = request.method;
   const parts = path.split('/').filter(Boolean); // ['api','v1','admin',...]
@@ -282,7 +283,7 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
   if (section === 'publications') {
     if (method === 'GET' && !id) return json({ publications: await listPublications(env) });
     if (method === 'POST' && id && action === 'republish') {
-      const generation = await republish(env, Number(id), admin.email);
+      const generation = await republish(env, Number(id), admin.email, ctx);
       return json({ generation }, 201);
     }
   }

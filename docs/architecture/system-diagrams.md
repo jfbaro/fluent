@@ -21,6 +21,8 @@ flowchart TB
   Admin[Online Admin] --> Site
   Site -->|Eligible public files| Edge[Workers Cache]
   Edge -->|Miss| Worker
+  Worker -->|Learner page by language and address| PageEdge[Workers Cache, purged on publish]
+  PageEdge -->|Miss| Worker
   Site -->|Pages, APIs and recordings| Worker[One Cloudflare Worker]
   Worker -->|Admin and service workers| Assets[Static Assets]
   Worker -->|HTML and immutable objects| R2[(Private R2)]

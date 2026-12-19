@@ -11,7 +11,7 @@ import { inspectInvitation } from './invitation-access.ts';
 /**
  * Fluent Worker: the only server-side component.
  *
- *   /                  learner PWA entry (current publication HTML from R2)
+ *   /                  learner PWA entry (current publication HTML, kept at the edge: learner-page.ts)
  *   /sw.js             stable learner service worker (static asset, always revalidated)
  *   /assets|content|releases|audio/*   immutable R2 objects
  *   /admin/*           admin PWA (static assets, online only)
@@ -35,18 +35,19 @@ import { collectGoogle, devAccountPage, googleCallback, googleEnabled, startGoog
 import { edgeAllows, humanCheckEnabled, limitedNetwork, signUpOptions } from './protection.ts';
 import { handleAdmin } from './admin.ts';
 import { privacyPage } from './privacy.ts';
-import { readJson, HttpError, fail, json, withSecurityHeaders, edgePolicy } from './http.ts';
+import { readJson, HttpError, fail, json, withSecurityHeaders, edgePolicy, REVALIDATE } from './http.ts';
 import type { MeResponse, SignInOptions } from '@fluent/shared/api';
 import { isObjectPath, serveObject } from './objects.ts';
 import { handleRecord } from './promotion.ts';
 import {
   commitRelease,
+  currentPublication,
   listMissing,
   publicationStatus,
   putObject,
-  readObject,
-  serveLearnerHtml
+  readObject
 } from './publication.ts';
+import { learnerPageEntrypoint, serveLearnerPage } from './learner-page.ts';
 import { syncProgress } from './progress.ts';
 import { handleSubmissions } from './submissions.ts';
 import { receiveKofi } from './support.ts';
@@ -76,7 +77,7 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
     if (path === '/api/v1/publish/reset-check-account' && method === 'POST')
       return resetCheckAccount(request, env, url);
     if (path === '/api/v1/publish/missing' && method === 'POST') return listMissing(request, env);
-    if (path === '/api/v1/publish/commit' && method === 'POST') return commitRelease(request, env);
+    if (path === '/api/v1/publish/commit' && method === 'POST') return commitRelease(request, env, ctx);
     if (path === '/api/v1/publish/status' && method === 'GET') return publicationStatus(request, env);
     if (path.startsWith('/api/v1/publish/objects/') && method === 'PUT')
       return putObject(request, env, path.slice('/api/v1/publish/objects/'.length));
@@ -141,7 +142,7 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
   if (path === '/api/v1/progress/sync' && method === 'POST')
     return syncProgress(request, env, Date.now(), ctx ? backgroundLoad(env, ctx) : false);
   if (path === '/api/v1/push-key' || path === '/api/v1/push-subscriptions') return handleReminders(request, env, path);
-  if (path.startsWith('/api/v1/admin/')) return handleAdmin(request, env, path);
+  if (path.startsWith('/api/v1/admin/')) return handleAdmin(request, env, path, ctx);
   throw new HttpError(404, 'NOT_FOUND');
 }
 
@@ -154,9 +155,7 @@ async function serveAdmin(request: Request, env: Env, url: URL): Promise<Respons
   const out = new Response(res.body, res);
   out.headers.set(
     'Cache-Control',
-    url.pathname.startsWith('/admin/assets/')
-      ? 'public, max-age=31536000, immutable'
-      : 'no-cache, max-age=0, must-revalidate'
+    url.pathname.startsWith('/admin/assets/') ? 'public, max-age=31536000, immutable' : REVALIDATE
   );
   return out;
 }
@@ -182,7 +181,8 @@ async function route(request: Request, env: Env, url: URL, ctx?: ExecutionContex
   if (path === '/sw.js') {
     const res = await env.ASSETS.fetch(new Request(new URL('/sw.js', url.origin), request));
     const out = new Response(res.body, res);
-    out.headers.set('Cache-Control', 'no-store, no-cache, max-age=0, must-revalidate');
+    // Revalidated at every check, never reused unchecked: the unchanged worker answers 304 instead of its bytes (0306)
+    out.headers.set('Cache-Control', REVALIDATE);
     out.headers.set('Service-Worker-Allowed', '/');
     return out;
   }
@@ -196,8 +196,11 @@ async function route(request: Request, env: Env, url: URL, ctx?: ExecutionContex
       ? new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } })
       : res;
   }
-  return serveLearnerHtml(request, env);
+  return serveLearnerPage(request, env, currentPublication, ctx);
 }
+
+/** The learner page's edge entrypoint: Workers Cache keeps its answers until a publication purges them (0306) */
+export const LearnerPage = learnerPageEntrypoint((env) => currentPublication(env));
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {

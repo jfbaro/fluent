@@ -13,7 +13,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 
 | No. | Decision | Status |
 | --- | --- | --- |
-| [0001](0001-one-worker-at-one-address.md) | One Worker per site for the learner, Admin and the API | Amended by 0123, 0234, 0235, 0238 and 0239 |
+| [0001](0001-one-worker-at-one-address.md) | One Worker per site for the learner, Admin and the API | Amended by 0123, 0234, 0235, 0238, 0239 and 0306 |
 | [0002](0002-learning-history-stays-on-the-device.md) | Learning history stays on the device | Superseded by 0114 (amended by 0011) |
 | [0003](0003-mockups-are-the-visual-authority.md) | The mockups decide visuals and copy; Night is derived from the paired study screens | Accepted, amended by 0012, 0052, 0059, 0095, 0100, 0111, 0127 and 0130 |
 | [0004](0004-lookahead-and-update-discovery.md) | Background release discovery and audio lookahead | Discovery amended by 0055. Lookahead superseded by 0148 and 0226 |
@@ -236,7 +236,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0235](0235-session-routing.md) | Validate and revoke sessions in the learner store | Clip exception in 0239 |
 | [0236](0236-daily-cleanup.md) | Close each usage day once | Accepted, amended by 0237 |
 | [0237](0237-admin-analytics.md) | Read exact Admin totals from Workers Analytics Engine | Accepted |
-| [0238](0238-immutable-edge.md) | Share only immutable release files at the edge | Accepted |
+| [0238](0238-immutable-edge.md) | Share only immutable release files at the edge | Amended by 0306 |
 | [0239](0239-clip-pass.md) | Check a short clip pass before the private edge cache | Accepted |
 | [0240](0240-paced-mail.md) | Pace mail and keep each code with its place in line | Accepted |
 | [0241](0241-high-load.md) | Slow resends and background work during high load | Accepted |
@@ -281,3 +281,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0303](0303-library-download.md) | Download the library in small groups | Proposed |
 | [0304](0304-email-to-code.md) | Keep the code field still during sign-in | Proposed |
 | [0305](0305-refuse-the-intended-write.md) | Simulate a full disk at the write being tested | Proposed |
+| [0306](0306-learner-page-at-the-edge.md) | Keep the learner page at the edge and purge it on publish | Accepted |
