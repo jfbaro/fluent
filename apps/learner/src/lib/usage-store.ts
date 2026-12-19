@@ -26,7 +26,7 @@ import {
   type UsageUploadResult
 } from '@fluent/shared/usage';
 import { utcDay } from '@fluent/shared/time';
-import { done } from './db.ts';
+import { openOnce, requestResult, transactionDone } from './idb.ts';
 
 export interface DayRecord {
   /** `${accountId}|${day}` */
@@ -57,43 +57,15 @@ const KV = 'kv';
 const ENDPOINT = '/api/v1/usage';
 const DAY_MS = 86_400_000;
 
-let dbPromise: Promise<IDBDatabase> | null = null;
-
-function openDb(): Promise<IDBDatabase> {
-  dbPromise ??= new Promise((resolve, reject) => {
-    const r = indexedDB.open(DB_NAME, 1);
-    r.onupgradeneeded = () => {
-      const db = r.result;
-      if (!db.objectStoreNames.contains(DAYS))
-        db.createObjectStore(DAYS, { keyPath: 'key' }).createIndex('accountId', 'accountId');
-      if (!db.objectStoreNames.contains(KV)) db.createObjectStore(KV);
-    };
-    r.onsuccess = () => {
-      const db = r.result;
-      db.onversionchange = () => {
-        db.close();
-        dbPromise = null;
-      };
-      resolve(db);
-    };
-    r.onerror = () => {
-      dbPromise = null;
-      reject(r.error);
-    };
-  });
-  return dbPromise;
-}
-
-function wrap<T>(req: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
+const openDb = openOnce(DB_NAME, 1, (db) => {
+  if (!db.objectStoreNames.contains(DAYS))
+    db.createObjectStore(DAYS, { keyPath: 'key' }).createIndex('accountId', 'accountId');
+  if (!db.objectStoreNames.contains(KV)) db.createObjectStore(KV);
+});
 
 export async function getKv<T>(key: string): Promise<T | undefined> {
   const db = await openDb();
-  return (await wrap(db.transaction(KV).objectStore(KV).get(key))) as T | undefined;
+  return (await requestResult(db.transaction(KV).objectStore(KV).get(key))) as T | undefined;
 }
 
 export async function setKv(key: string, value: unknown): Promise<void> {
@@ -101,7 +73,7 @@ export async function setKv(key: string, value: unknown): Promise<void> {
   const tx = db.transaction(KV, 'readwrite');
   if (value === undefined || value === null) tx.objectStore(KV).delete(key);
   else tx.objectStore(KV).put(value, key);
-  await done(tx);
+  await transactionDone(tx);
 }
 
 /** Random id for this install, created on first use */
@@ -132,7 +104,7 @@ export async function addUnclaimed(fault: Omit<UsageFault, 'count'>, now = Date.
     addFault(same, fault);
     store.put(days.slice(-UNCLAIMED_DAYS), 'unclaimed');
   };
-  await done(tx);
+  await transactionDone(tx);
 }
 
 /** Takes the faults the service worker kept, emptying the list in the same transaction */
@@ -146,7 +118,7 @@ export async function takeUnclaimed(): Promise<UsageDay[]> {
     if (Array.isArray(get.result)) days = get.result as UsageDay[];
     if (get.result !== undefined) store.delete('unclaimed');
   };
-  await done(tx);
+  await transactionDone(tx);
   return days;
 }
 
@@ -176,12 +148,14 @@ export async function addDelta(accountId: string, delta: UsageDay, localOnly = f
     if (localOnly) record.localOnly = true;
     store.put(record);
   };
-  await done(tx);
+  await transactionDone(tx);
 }
 
 export async function records(accountId: string): Promise<DayRecord[]> {
   const db = await openDb();
-  const all = (await wrap(db.transaction(DAYS).objectStore(DAYS).index('accountId').getAll(accountId))) as DayRecord[];
+  const all = (await requestResult(
+    db.transaction(DAYS).objectStore(DAYS).index('accountId').getAll(accountId)
+  )) as DayRecord[];
   return all.sort((a, b) => a.day.localeCompare(b.day));
 }
 
@@ -209,7 +183,7 @@ async function eachRecord(accountId: string, visit: (r: DayRecord, store: IDBObj
   all.onsuccess = () => {
     for (const r of all.result as DayRecord[]) visit(r, store);
   };
-  await done(tx);
+  await transactionDone(tx);
 }
 
 /**

@@ -5,7 +5,8 @@
 import 'fake-indexeddb/auto';
 import { SYNCED_SETTINGS } from '../../../packages/shared/src/synced-settings.ts';
 import { UserDb } from '../../../apps/learner/src/lib/db.ts';
-import { dayKey, review } from '../../../apps/learner/src/lib/scheduler.ts';
+import { dayKey } from '../../../apps/learner/src/lib/local-day.ts';
+import { review } from '../../../apps/learner/src/lib/scheduler.ts';
 import { later, queue, settingChange, toWire, winningSettings } from '../../../apps/learner/src/lib/progress-log.ts';
 import { syncRound } from '../../../apps/learner/src/lib/progress-merge.ts';
 import {

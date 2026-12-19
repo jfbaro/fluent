@@ -4,7 +4,6 @@ import type { CardState, MemoryState } from './db.ts';
 import {
   buildPlan,
   countProgress,
-  endOfDay,
   isDoneToday,
   nextNewCards,
   pickNext,
@@ -13,6 +12,7 @@ import {
   studyContext,
   whenNextDue
 } from './scheduler.ts';
+import { endOfDay } from './local-day.ts';
 
 const NOW = new Date('2026-12-12T10:00:00').getTime();
 const MIN = 60_000;

@@ -11,7 +11,7 @@ import type { PublicationView } from '@fluent/shared/api';
 import type { Env } from './env.ts';
 import { recordEvent } from './audit.ts';
 import { hmac, safeEqual, sha256Hex } from './crypto.ts';
-import { HttpError, json, readJson, str } from './http.ts';
+import { HttpError, json, readBody, readJson, str } from './http.ts';
 import { contentTypeFor } from './objects.ts';
 import { PUBLICATION_PLACEHOLDER, forgetLearnerPage, type PageContext } from './learner-page.ts';
 
@@ -77,7 +77,7 @@ export async function putObject(request: Request, env: Env, key: string): Promis
   if (!OBJECT_KEY.test(key)) throw new HttpError(400, 'INVALID_KEY');
   const declared = request.headers.get('X-Content-SHA256') ?? '';
   if (!/^[0-9a-f]{64}$/.test(declared)) throw new HttpError(400, 'MISSING_DIGEST');
-  const bytes = await request.arrayBuffer();
+  const bytes = await readBody(request, LIMITS.maxAssetBytes);
   const actual = await sha256Hex(bytes);
   if (actual !== declared) throw new HttpError(422, 'DIGEST_MISMATCH');
   const existing = await env.OBJECTS.head(key);

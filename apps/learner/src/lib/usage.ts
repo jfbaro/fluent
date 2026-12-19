@@ -36,6 +36,7 @@ import { codePlace, eventPlace, faultName } from './faults.ts';
 import { encodeLayout } from './gestures.ts';
 import { attachFaults, queueAttempt, sendAttempts } from './issue-attempts.ts';
 import { Interactions } from './interactions.ts';
+import { readLocal, removeLocal, writeLocal } from './local-record.ts';
 import { platform, prefersReducedMotion, standalone } from './platform.ts';
 import { nightShown, settings } from './settings.svelte.ts';
 import { startsNewSession } from './session.ts';
@@ -92,27 +93,19 @@ const FAULT_UPLOAD_DELAY_MS = 10_000;
  * in time or at all. Returns false when localStorage refused it.
  */
 function keepInStorage(key: string, delta: UsageDay, maxDays = 60): boolean {
-  try {
-    const days = JSON.parse(localStorage.getItem(key) ?? '[]') as UsageDay[];
-    const same = days.find((d) => d.day === delta.day);
-    if (same) mergeDay(same, delta);
-    else days.push(delta);
-    localStorage.setItem(key, JSON.stringify(days.slice(-maxDays)));
-    return true;
-  } catch {
-    return false;
-  }
+  const kept = readLocal<UsageDay[]>(key);
+  const days = Array.isArray(kept) ? kept : [];
+  const same = days.find((d) => d.day === delta.day);
+  if (same) mergeDay(same, delta);
+  else days.push(delta);
+  return writeLocal(key, days.slice(-maxDays));
 }
 
 /** Takes the days kept under a localStorage key, emptying it */
 function takeFromStorage(key: string): UsageDay[] {
-  try {
-    const days = JSON.parse(localStorage.getItem(key) ?? '[]') as UsageDay[];
-    localStorage.removeItem(key);
-    return Array.isArray(days) ? days : [];
-  } catch {
-    return [];
-  }
+  const days = readLocal<UsageDay[]>(key);
+  removeLocal(key);
+  return Array.isArray(days) ? days : [];
 }
 
 class UsageCollector {
@@ -468,24 +461,16 @@ class UsageCollector {
     if (!this.accountId || !this.sessionStartedAt) return;
     // Time in Listen is not part of a session (see quiet()).
     if (this.quietSince) end = Math.min(end, this.quietSince);
-    try {
-      localStorage.setItem(this.sessionKey(), JSON.stringify({ start: this.sessionStartedAt, end }));
-    } catch {
-      /* storage full or blocked: the session length is lost, nothing else */
-    }
+    // Storage full or blocked: the session length is lost, nothing else
+    writeLocal(this.sessionKey(), { start: this.sessionStartedAt, end });
   }
 
   /** Records the length of the last session once it is over (a new one starts, or sign-out). */
   private endSession(): void {
     if (!this.accountId) return;
-    try {
-      const raw = localStorage.getItem(this.sessionKey());
-      localStorage.removeItem(this.sessionKey());
-      const span = raw ? (JSON.parse(raw) as { start: number; end: number }) : null;
-      if (span && span.end >= span.start) this.timing('sessionMs', span.end - span.start);
-    } catch {
-      /* nothing to record */
-    }
+    const span = readLocal<{ start: number; end: number }>(this.sessionKey());
+    removeLocal(this.sessionKey());
+    if (span && span.end >= span.start) this.timing('sessionMs', span.end - span.start);
     this.sessionStartedAt = 0;
   }
 
@@ -525,20 +510,14 @@ class UsageCollector {
   private stash(): void {
     const delta = this.delta;
     if (!this.accountId || !delta || !this.dirty) return;
-    try {
-      const key = this.stashKey();
-      const days = JSON.parse(localStorage.getItem(key) ?? '[]') as UsageDay[];
-      const same = days.find((d) => d.day === delta.day);
-      if (same) mergeDay(same, delta);
-      else days.push(delta);
-      localStorage.setItem(key, JSON.stringify(days));
-      if (this.flushTimer) clearTimeout(this.flushTimer);
-      this.flushTimer = null;
-      this.delta = emptyDay(delta.day);
-      this.dirty = false;
-    } catch {
+    if (!keepInStorage(this.stashKey(), delta)) {
       void this.flush();
+      return;
     }
+    if (this.flushTimer) clearTimeout(this.flushTimer);
+    this.flushTimer = null;
+    this.delta = emptyDay(delta.day);
+    this.dirty = false;
   }
 
   /**

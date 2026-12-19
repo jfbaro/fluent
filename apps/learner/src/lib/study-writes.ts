@@ -4,8 +4,8 @@
  * 0114). A merge of another phone's progress (decision 0115) is a transaction too, so it lands wholly before or after
  * one of these, never in between, and nothing has to be checked or tried again.
  */
+import { transactionDone } from './idb.ts';
 import {
-  done,
   type CardState,
   type MemoryState,
   type OutboxRecord,
@@ -60,7 +60,7 @@ async function afterRead(tx: IDBTransaction, read: IDBRequest, write: () => void
     }
   };
   try {
-    await done(tx);
+    await transactionDone(tx);
   } catch (error) {
     throw refusal.refused ? refusal.error : error;
   }
@@ -180,7 +180,7 @@ export async function saveSnapshot(db: UserDb, snapshot: Required<Snapshot>): Pr
   const tx = db.tx(['snapshots', 'meta'], 'readwrite');
   tx.objectStore('snapshots').put(snapshot);
   queue(tx, snapshotChange(snapshot));
-  await done(tx);
+  await transactionDone(tx);
 }
 
 /** A personal expression saved, new or changed, and queued; `outbox` also sends it to the editor */
@@ -194,7 +194,7 @@ export async function savePersonal(
   tx.objectStore('personal').put(saved);
   if (outbox) tx.objectStore('outbox').put(outbox);
   queue(tx, personalChange(saved));
-  await done(tx);
+  await transactionDone(tx);
   return saved;
 }
 
@@ -205,5 +205,5 @@ export async function removePersonal(db: UserDb, id: string, at: number): Promis
   tx.objectStore('outbox').delete(id);
   tx.objectStore('cards').delete(id);
   queueDeleted(tx, id, at);
-  await done(tx);
+  await transactionDone(tx);
 }

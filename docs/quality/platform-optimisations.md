@@ -160,7 +160,7 @@ in WebKit and 17 ms in Chromium. These are diagnostics, not proof of the
 99% display target. Physical Android, iOS, power saving and installed mode
 still need a device check. Keep the same fallback and retirement rule.
 
-On 19 December 2026 the same two engines reproduced R308 and R309. The
+On 19 December 2026 the same two engines reproduced R311 and R312. The
 row moved 93 pt at 320 by 640 and 79 to 80 pt at 360 by 780 when a simulated
 keyboard closed. With 0307 it stayed still in both. The address survived
 Back and the email button still fit in R228. Keep the fallback and device

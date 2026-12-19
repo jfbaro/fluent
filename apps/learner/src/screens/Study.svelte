@@ -57,6 +57,7 @@
   import { declineInvitation, invitationDue, markInvited } from '../lib/share-invitation.ts';
   import { backupOfferDue, markBackupOffered } from '../lib/backup-offer.ts';
   import { saveBackup } from '../lib/backup.ts';
+  import { sameLocalDay } from '../lib/local-day.ts';
   import { DUR_BUMP_MS, DUR_TURN_MS, EASE_OUT } from '../lib/motion.ts';
   import { fitText, wholeWords } from '@fluent/shared/fit-text';
   import { openLibraryAt } from '../lib/library-memo.ts';
@@ -635,13 +636,7 @@
   $effect(() => {
     const earned = app.invitationInfo?.earned;
     const db = app.db;
-    if (
-      !db ||
-      !inviting ||
-      !earned ||
-      study.status !== 'done' ||
-      Math.floor(earned / 86400000) !== Math.floor(Date.now() / 86400000)
-    ) {
+    if (!db || !inviting || !earned || study.status !== 'done' || !sameLocalDay(earned, Date.now())) {
       earnedNote = false;
       return;
     }

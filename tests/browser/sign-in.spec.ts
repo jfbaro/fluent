@@ -890,9 +890,9 @@ for (const [motion, width, height, available, title] of [
     320,
     640,
     378,
-    'the code stays still on a short phone when the disabled button falls below the keyboard (R308)'
+    'the code stays still on a short phone when the disabled button falls below the keyboard (R311)'
   ],
-  ['reduce', 360, 780, 421, 'with reduced motion a narrow phone keeps the code steady when the keyboard closes (R309)']
+  ['reduce', 360, 780, 421, 'with reduced motion a narrow phone keeps the code steady when the keyboard closes (R312)']
 ] as const) {
   test(title, { tag: '@regression' }, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: motion });

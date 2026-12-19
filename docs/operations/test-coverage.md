@@ -108,7 +108,7 @@ The catalog detail keeps Copy ID visible after a second font measurement
 | Usage and failures | usage (16). Issue attempts after an offline restart and with sharing off, consent, daily counters, upload, faults, return from background and Admin visibility | Real page termination remains a Chrome control |
 | Cross-cutting | layout (57), accessibility (10). Four languages, small phones, text size, whole words, tap areas, keyboard, focus, motion, contrast, axe and sheets | Axe samples Day at 320 and 390, Night at 390. The phone matrix supplements axe with layout checks |
 
-R306 checks the first frame with Reduce Motion. R305 tracks both forms while the email keyboard closes and checks that Back keeps the address. R308 and R309 cover short and narrow phones with a disabled submit button.
+R306 checks the first frame with Reduce Motion. R305 tracks both forms while the email keyboard closes and checks that Back keeps the address. R311 and R312 cover short and narrow phones with a disabled submit button.
 R303 checks downward drags on a long front with and without room for the whole expression.
 R301 and R302 check that Translate stays under the finger on a long example and clear of the fade at double size.
 R176 checks every catalog word across the source and all translations, plus the four dictionaries.

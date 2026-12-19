@@ -7,6 +7,7 @@ import { DefaultScheduler } from 'ts-fsrs';
 import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
 import type { CardState, MemoryState } from './db.ts';
 import { hash32 } from './seeded.ts';
+import { dayKey, endOfDay, startOfDay } from './local-day.ts';
 
 type Scheduler = Awaited<ReturnType<typeof DefaultScheduler<'FSRS-6'>>>;
 const cache = new Map<string, Promise<Scheduler>>();
@@ -54,21 +55,6 @@ export async function retrievability(
   const s = await scheduler(retention, maxInterval);
   const elapsed = Math.max(0, (now - memory.lastReviewAt.getTime()) / 86_400_000);
   return s.model.forgettingCurve({ stability: memory.stability, difficulty: memory.difficulty } as never, elapsed);
-}
-
-export function dayKey(ms: number): string {
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-export function startOfDay(ms: number): number {
-  const d = new Date(ms);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-}
-
-export function endOfDay(ms: number): number {
-  const d = new Date(ms);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() - 1;
 }
 
 const isLearning = (m: MemoryState) => m.state === 1 || m.state === 3;
