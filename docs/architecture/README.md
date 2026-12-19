@@ -375,10 +375,13 @@ flowchart LR
   Question --> Column
   Note --> Column
   Column --> Fit[Shared text fitting]
+  Screen[System size sample, window and fonts] --> Fit
+  Label[Changed headings, labels and row values] --> Fit
 ```
 
 The unit check reads learner components, including screens loaded on demand.
-R280 to R283 measure the result in both browsers.
+R280 to R283 measure the result in both browsers. R319 to R321 cover live size changes, including
+when no fitted control is mounted (0312).
 
 #### Example emphasis (0223)
 

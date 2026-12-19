@@ -17,4 +17,8 @@
     display: inline-block;
     max-width: 100%;
   }
+  /* Measure both sides including literal hyphens without rewriting the address. */
+  :global([data-measure-words]) .part {
+    white-space: nowrap;
+  }
 </style>

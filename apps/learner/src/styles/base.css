@@ -548,7 +548,6 @@ p.caption:first-child {
 }
 :root[data-large-text] .screen .btn-text {
   white-space: normal;
-  overflow-wrap: break-word;
 }
 :root[data-large-text] .card .pad {
   grid-template-columns: minmax(0, 1fr);

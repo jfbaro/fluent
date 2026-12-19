@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** The learner controls how progress is saved, backed up and shared across their own phones (0114). */
   import { usage } from '../lib/usage/usage.ts';
   import ButtonLabel from '../components/ButtonLabel.svelte';
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
@@ -200,7 +201,7 @@
         />
       </ul>
       <div class="spacer"></div>
-      <button class="btn-text signout" onclick={() => (signOutOpen = true)}>{t('signOut')}</button>
+      <button class="btn-text signout whole-words" onclick={() => (signOutOpen = true)}>{t('signOut')}</button>
     </div>
   </div>
 </div>

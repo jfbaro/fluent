@@ -62,10 +62,10 @@ export function wholeWords(text: string): string {
   );
 }
 
-// Only reading text and headings need the extra measurement. A long word can exceed
-// even the usual minimum at large system sizes (0224). Never resize an input or code.
+// Headings, prose and labels can exceed the usual minimum at large system sizes
+// (0224, 0312). Never resize an input or code.
 // Measure paragraphs, never the whole card when a button changes its label (0300).
-const PROSE = 'p,h1,h2,h3,h4,.caption,.whole-words';
+const PROSE = 'p,h1,h2,h3,h4,.caption,.whole-words,.row .grow,.pair>.value,.btn-label';
 
 function fitWords(nodes: Iterable<HTMLElement>): void {
   const blocks = [...nodes].filter((el) => el.isConnected && !el.classList.contains('visually-hidden'));
@@ -106,12 +106,12 @@ function keepWords(node: Node, prose?: Set<HTMLElement>): void {
     const text = node as Text;
     const parent = text.parentElement;
     if (!text.data.trim() && !parent?.hasAttribute('data-tight')) return;
-    if (!parent || parent.closest('code,pre,textarea,[contenteditable],.part')) return;
+    if (!parent || parent.closest('code,pre,textarea,[contenteditable]')) return;
     if (prose) {
       const block = parent.closest<HTMLElement>(PROSE);
       if (block) prose.add(block);
     }
-    if (!/[-‐]/.test(text.data)) return;
+    if (!/[-‐]/.test(text.data) || parent.classList.contains('part')) return;
     const shown = wholeWords(text.data);
     if (shown !== text.data) text.data = shown;
   } else if (node.nodeType === Node.ELEMENT_NODE) {
@@ -123,6 +123,7 @@ function keepWords(node: Node, prose?: Set<HTMLElement>): void {
 /** Cover ordinary prose as well as fitted headings, including text replaced after navigation.
  * Observe only added or changed text, never layout, attributes or motion. */
 export function watchWords(root: HTMLElement): void {
+  watchSize();
   new MutationObserver((changes) => {
     const prose = new Set<HTMLElement>();
     for (const change of changes) {
@@ -159,54 +160,35 @@ function measure(node: HTMLElement, options: FitTextOptions): void {
 
 /** Every fitted element on screen, measured again together when the window, text size or fonts change */
 const fitted = new Map<HTMLElement, FitTextOptions>();
-let observer: ResizeObserver | null = null;
-let textSize: MutationObserver | null = null;
-let sample: HTMLElement | null = null;
-let frame = 0;
-function measurePage(): void {
-  frame = 0;
-  if (!sample) return;
-  const root = document.documentElement;
-  root.toggleAttribute('data-large-text', sample.offsetWidth > 24 || root.offsetWidth < 260);
-  measureAll();
-}
-
 function measureAll(): void {
   for (const [node, options] of fitted) measure(node, options);
   fitWords(document.querySelectorAll<HTMLElement>(PROSE));
 }
 
-function watch(): void {
-  if (observer) return;
-  // Only the root and the independent sample are observed. Fitting a label cannot trigger another round.
-  observer = new ResizeObserver(() => {
-    if (!frame) frame = requestAnimationFrame(measurePage);
-  });
-  // An independent em changes with system type even when the window does not.
-  sample = document.createElement('span');
+// The whole page follows system type even on screens with no fitted controls (0312).
+function watchSize(): void {
+  const root = document.documentElement;
+  const sample = document.createElement('span');
   sample.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;width:1em;height:1em';
   document.body.append(sample);
+  let frame = 0;
+  function measurePage(): void {
+    frame = 0;
+    root.toggleAttribute('data-large-text', sample.offsetWidth > 24 || root.offsetWidth < 260);
+    measureAll();
+  }
+  // Ignore layout inside the app. A fitted label must never start a new round.
+  const observer = new ResizeObserver(() => {
+    if (!frame) frame = requestAnimationFrame(measurePage);
+  });
   observer.observe(sample);
-  observer.observe(document.documentElement);
-  // Root style changes arrive together before paint. Fit now, even if the viewport stayed the same.
-  textSize = new MutationObserver(() => {
+  observer.observe(root);
+  // An explicit size change should take effect before the next paint.
+  new MutationObserver(() => {
     cancelAnimationFrame(frame);
     measurePage();
-  });
-  textSize.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+  }).observe(root, { attributes: true, attributeFilter: ['style'] });
   document.fonts?.addEventListener('loadingdone', measureAll);
-}
-
-function unwatch(): void {
-  if (fitted.size || !observer) return;
-  cancelAnimationFrame(frame);
-  frame = 0;
-  textSize?.disconnect();
-  observer.disconnect();
-  sample?.remove();
-  sample = null;
-  observer = null;
-  document.fonts?.removeEventListener('loadingdone', measureAll);
 }
 
 /**
@@ -221,7 +203,6 @@ export function refit(node: HTMLElement): void {
 /** Svelte action: `<h1 use:fitText={{ min: 0.8, text: title }}>` with `font-size: calc(var(--fs-bar) * var(--fit, 1))` */
 export function fitText(node: HTMLElement, options: FitTextOptions) {
   fitted.set(node, options);
-  watch();
   measure(node, options);
   return {
     update(next: FitTextOptions) {
@@ -231,7 +212,6 @@ export function fitText(node: HTMLElement, options: FitTextOptions) {
     },
     destroy() {
       fitted.delete(node);
-      unwatch();
     }
   };
 }

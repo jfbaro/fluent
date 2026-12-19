@@ -1,7 +1,6 @@
 /* Inter, variable with optical sizes, Latin subset (SIL Open Font License, fonts/OFL-Inter.txt). */
 @font-face {
   font-family: 'Inter Variable';
-  font-style: normal;
   font-weight: 100 900;
   font-display: swap;
   src: url('./fonts/inter-latin-opsz.woff2') format('woff2');
@@ -148,7 +147,6 @@
   --hairline: 1px;
   --menu-shadow: 0 6px 24px rgba(12, 16, 27, 0.18);
   --google-padding: 12px;
-  --google-border: 1px;
   --google-mark: 20px;
 
   /*

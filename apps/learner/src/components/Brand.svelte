@@ -3,11 +3,13 @@
   import appIcon from '../assets/icons/icon.svg';
 </script>
 
-<span class="brand"><img class="mark" src={appIcon} alt="" width="36" height="36" />Fluent</span>
+<span class="brand whole-words"><img class="mark" src={appIcon} alt="" width="36" height="36" />Fluent</span>
 
 <style>
   .brand {
     display: inline-flex;
+    max-width: 100%;
+    white-space: nowrap;
     align-items: center;
     gap: 10px;
     font-size: var(--fs-heading);

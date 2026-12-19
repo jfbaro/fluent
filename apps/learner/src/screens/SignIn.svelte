@@ -1,9 +1,5 @@
 <script lang="ts">
-  /**
-   * Sign in (decision 0076). Google comes first: it is the one way in that needs nobody else. A code comes second, and
-   * says where it comes from: by email where the Worker sends codes, from the person who invited you where an
-   * administrator relays them (sign-up mode 'invite'), so nobody waits for an email that never comes (R72).
-   */
+  /** Sign in with Google or a code. Explain where the code comes from before requesting one (0076, R72). */
   import { onMount } from 'svelte';
   import { fitText } from '@fluent/shared/fit-text';
   import { invitationDigits, type InvitationStatus } from '@fluent/shared/invitations';
@@ -320,11 +316,11 @@
   .btn-primary.google {
     flex: none;
     padding-inline: var(--google-padding);
-    border: var(--google-border) solid var(--google-line);
+    border: var(--hairline) solid var(--google-line);
     background: var(--google-fill);
     color: var(--google-text);
     font:
-      500 var(--fs-caption) / var(--google-mark) 'Google Sans',
+      500 var(--fs-caption) / 1.42857 'Google Sans',
       var(--font);
     letter-spacing: normal;
   }
