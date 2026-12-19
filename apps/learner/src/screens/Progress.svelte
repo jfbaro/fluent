@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** The learner’s own recall estimate and activity, read from this phone. */
   import { card, catalogCards } from '../lib/study/content.ts';
   import BarChart from '../components/BarChart.svelte';
   import Icon from '../components/Icon.svelte';
@@ -154,8 +155,10 @@
         <p class="kicker">{t('estimatedRecallToday')}</p>
         {#if estimate && estimate.studied > 0}
           <p class="big">
-            <span class="numeral num">{Math.round(estimate.estimate)}</span>
-            <span class="of">{t(estimate.studied === 1 ? 'ofOneCard' : 'ofCards', { n: estimate.studied })}</span>
+            <span class="numeral num whole-words">{Math.round(estimate.estimate)}</span>
+            <span class="of whole-words">
+              {t(estimate.studied === 1 ? 'ofOneCard' : 'ofCards', { n: estimate.studied })}
+            </span>
           </p>
           <p class="caption estimate-note">{t('estimateNote')}</p>
           {#if change}
@@ -175,7 +178,9 @@
           <!-- Decision 0082: how difficult new cards are, set by the first answer to each new card (named so in 0189) -->
           <div class="metric level">
             <p class="m-title">{t('newCardDifficulty')}</p>
-            <span class="m-value">{study.level.cardsRated ? t(LEVEL_NAMES[shownBand(study.level.rating)]) : '–'}</span>
+            <span class="m-value whole-words">
+              {study.level.cardsRated ? t(LEVEL_NAMES[shownBand(study.level.rating)]) : '–'}
+            </span>
             <p class="caption m-sub">
               {placing(study.level)
                 ? t('levelFinding', { n: study.level.cardsRated, total: LEVEL_RULES.placementCards })
@@ -209,26 +214,26 @@
 
         <div class="metric">
           <p class="m-title">{t('recallRetention')}</p>
-          <span class="m-value">{pct === null ? '–' : `${pct}%`}</span>
+          <span class="m-value whole-words">{pct === null ? '–' : `${pct}%`}</span>
           <p class="caption m-sub">{recallLine}</p>
           <p class="caption m-sub">{t('yourTarget', { n: Math.round(settings.prefs.retention * 100) })}</p>
         </div>
         <div class="metric plain">
           <p class="m-title">{t('reviews')}</p>
-          <span class="m-value">{stats.reviews}</span>
+          <span class="m-value whole-words">{stats.reviews}</span>
         </div>
         <div class="metric plain">
           <p class="m-title">{t('newCards')}</p>
-          <span class="m-value">{stats.newCards}</span>
+          <span class="m-value whole-words">{stats.newCards}</span>
         </div>
         <div class="metric plain" class:last={period === 'today'}>
           <p class="m-title">{t('timeStudied')}</p>
-          <span class="m-value">{formatDuration(stats.studyMs)}</span>
+          <span class="m-value whole-words">{formatDuration(stats.studyMs)}</span>
         </div>
         {#if period !== 'today'}
           <div class="metric plain last">
             <p class="m-title">{t('daysStudied')}</p>
-            <span class="m-value">{t('countOf', { n: stats.studyDays, total: stats.days })}</span>
+            <span class="m-value whole-words">{t('countOf', { n: stats.studyDays, total: stats.days })}</span>
           </div>
         {/if}
 
@@ -294,11 +299,17 @@
   }
   /* "of 480 cards" stays in one piece: beside the figure while it fits, under it when it does not */
   .big {
-    margin: 4px 0 2px;
+    margin: 4px 0;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    column-gap: 12px;
+    gap: 0.25em 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .num,
+  .of {
+    min-width: 0;
   }
   .num {
     font-size: var(--fs-numeral);
@@ -306,7 +317,6 @@
   .of {
     font-size: var(--fs-list-title);
     color: var(--ink-2);
-    white-space: nowrap;
   }
   .change {
     margin: 6px 0 0;

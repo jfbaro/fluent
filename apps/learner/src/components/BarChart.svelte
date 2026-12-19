@@ -1,11 +1,11 @@
 <script lang="ts">
   /**
    * Bars on Progress: reviews per day or hour, and reviews coming up (decisions 0065 and 0104). Drawn in proportion
-   * to the largest bar, its number above it, with the same numbers in a table for screen readers. Seven bars each
-   * show their number; on a chart of 24 or 30 narrow bars only the largest does, so the numbers never crowd.
+   * to the largest bar, with the same numbers in a table for screen readers. Only the peak has a number
+   * on a dense chart. When labels need more space, give each bar and count its own row (0311).
    */
   import { formatDate, formatHour } from '../lib/i18n/i18n.svelte.ts';
-  import type { Bar } from '../lib/progress/progress.ts';
+  import { chartPeak, type Bar } from '../lib/progress/progress.ts';
 
   let {
     bars,
@@ -26,22 +26,21 @@
   /** In the interface language, not the browser's (decision 0191) */
   const name = (ms: number) => (hourly ? formatHour(ms) : formatDate(ms));
 
-  import { chartPeak } from '../lib/progress/progress.ts';
   const peak = $derived(chartPeak(bars.map((b) => b.value)));
   const dense = $derived(bars.length > 7);
-  /** The bar a dense chart numbers: the largest, the latest of equals */
-
-  const numbered = (value: number, i: number) => value > 0 && (!dense || i === peak.index);
 </script>
 
-<div class="chart" class:dense class:ahead aria-hidden="true">
+<div class="chart" class:dense class:ahead class:wide={peak.scale >= 1000} aria-hidden="true">
   {#each bars as b, i (b.date)}
+    {@const numbered = b.value > 0 && (!dense || i === peak.index)}
     <div class="col">
+      <span class="axis-tick" class:now={i === today} class:extra={!b.label}>
+        {b.label || (hourly ? i : new Date(b.date).getDate())}
+      </span>
       <div class="track" style="--share:{b.value / peak.scale}">
-        {#if numbered(b.value, i)}<span class="value">{b.value}</span>{/if}
         <span class="fill" class:zero={b.value === 0}></span>
+        <span class="amount" class:value={numbered} class:extra={!numbered}>{b.value}</span>
       </div>
-      <span class="axis-tick" class:now={i === today}>{b.label}</span>
     </div>
   {/each}
 </div>
@@ -59,9 +58,11 @@
     grid-auto-columns: 1fr;
     gap: clamp(6px, 3.4vw, 14px);
     height: 140px;
+    font-variant-numeric: tabular-nums;
     margin-bottom: 28px;
   }
   .chart.dense {
+    padding-inline: var(--inset);
     gap: 4px;
   }
   .col {
@@ -73,19 +74,16 @@
   /* The tallest bar leaves room above it for its number, so nothing reaches the top of the chart */
   .track {
     --number-room: 24px;
-    position: relative;
     display: flex;
-    flex-direction: column;
+    flex-direction: column-reverse;
     align-items: center;
-    justify-content: flex-end;
   }
-  .value {
+  .amount {
     margin-bottom: 6px;
     font-size: var(--fs-caption);
     font-weight: 600;
     line-height: 1;
     letter-spacing: var(--track-small);
-    font-variant-numeric: tabular-nums;
     color: var(--ink-2);
     animation: fade-in var(--dur-slow) var(--ease-out) both;
   }
@@ -123,10 +121,44 @@
     color: var(--ink-2);
     text-align: center;
     white-space: nowrap;
-    height: 18px;
+    grid-row: 2;
+    justify-self: center;
   }
   .axis-tick.now {
     color: var(--ink);
     font-weight: 700;
+  }
+  .extra {
+    visibility: hidden;
+  }
+  /* One label, proportional bar and count per row. Use the same dates, order and accessible table. */
+  .chart.wide,
+  :global([data-large-text]) .chart {
+    height: auto;
+    padding: 0;
+    grid-auto-flow: row;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--inset);
+  }
+  :is(.wide, :global([data-large-text]) .chart) :is(.col, .track) {
+    display: contents;
+  }
+  :is(.wide, :global([data-large-text]) .chart) .fill {
+    width: calc(100% * var(--share));
+    max-width: none;
+    height: var(--inset);
+    animation: none;
+  }
+  :is(.wide, :global([data-large-text]) .chart) :is(.amount, .axis-tick) {
+    grid-row: auto;
+    visibility: visible;
+    font-size: var(--fs-footnote);
+    margin: 0;
+    justify-self: start;
+  }
+  :is(.wide, :global([data-large-text]) .chart) .amount {
+    justify-self: end;
+    color: var(--ink);
   }
 </style>
