@@ -8,7 +8,8 @@ import { addPeriod, type PushKeyResponse, type ReminderFrequency } from '@fluent
 import { DAY_MS, HOUR_MS } from '@fluent/shared/time';
 import { api } from './api.ts';
 import { t } from './i18n.svelte.ts';
-import { platform, readPrompts, standalone, writePrompts } from './platform.ts';
+import { platform, standalone } from './platform.ts';
+import { readPrompts, writePrompts } from './device-prompts.ts';
 import { sw } from './sw-client.svelte.ts';
 import { usage } from './usage.ts';
 import { fromBase64Url } from '@fluent/shared/bytes';

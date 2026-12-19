@@ -48,7 +48,8 @@
   } from '../lib/gestures.ts';
   import { usage } from '../lib/usage.ts';
   import { homeScreen } from '../lib/home-screen.svelte.ts';
-  import { prefersReducedMotion, readPrompts, writePrompts } from '../lib/platform.ts';
+  import { prefersReducedMotion } from '../lib/platform.ts';
+  import { readPrompts, writePrompts } from '../lib/device-prompts.ts';
   import { DEMO_HOLD_MS, demoDue } from '../lib/gesture-demo.ts';
   import { demoReplay } from '../lib/gesture-demo-replay.svelte.ts';
   import type GestureDemo from '../components/GestureDemo.svelte';

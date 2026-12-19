@@ -16,17 +16,17 @@
   import { homeScreen } from '../lib/home-screen.svelte.ts';
   import { usage } from '../lib/usage.ts';
   import { t } from '../lib/i18n.svelte.ts';
-  import { homeScreenPath, safariTab, type HomeScreenPath } from '../lib/platform.ts';
+  import { androidMenuBrowser, homeScreenPath, safariTab, type HomeScreenPath } from '../lib/platform.ts';
   import type { StringKey } from '../lib/strings.ts';
 
   const ADD: [IconName, StringKey] = ['add-square', 'installTapAdd'];
   const SHARE: [IconName, StringKey][] = [['share', 'installTapShare'], ['chevron', 'installViewMore'], ADD];
   const path = homeScreenPath();
-  const ua = path === 'android-menu' ? navigator.userAgent : '';
-  const samsung = /SamsungBrowser\//.test(ua);
+  const browser = path === 'android-menu' ? androidMenuBrowser() : 'other';
+  const samsung = browser === 'samsung';
   const ANDROID_MENU: [IconName, StringKey][] = [
     [samsung ? 'page-menu' : 'more-vertical', 'installTapBrowserMenu'],
-    ['add-square', samsung ? 'installSamsungHome' : /Firefox\//.test(ua) ? 'installFirefox' : 'installTapAddOrInstall']
+    ['add-square', samsung ? 'installSamsungHome' : browser === 'firefox' ? 'installFirefox' : 'installTapAddOrInstall']
   ];
   const STEPS: Record<HomeScreenPath, [IconName, StringKey][]> = {
     // Safari 27 moved Share into the Page Menu, at the left end of the address bar

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { prefersReducedMotion } from '../lib/platform.ts';
   /**
    * The tabs at the bottom (decision 0084): Study, Listen, Library, Progress and Settings, each with its name, always
    * in sight. The current tab is in the accent colour and its icon fills in. A tap on the current tab goes back to
@@ -29,7 +30,7 @@
     if (router.route.path === tab) {
       document
         .querySelector('.stack > .layer:not(.under):not([inert]) :is(.scroll,[data-tab-scroll])')
-        ?.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        ?.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
       return;
     }
     router.toTab(tab);

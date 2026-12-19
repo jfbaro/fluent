@@ -4,7 +4,7 @@
  * Once shown it never comes back, whatever the answer; Settings › About keeps Share Fluent.
  */
 import type { ReviewRecord, UserDb } from './db.ts';
-import { readPrompts, writePrompts } from './platform.ts';
+import { readPrompts, writePrompts } from './device-prompts.ts';
 import { dayKey } from './local-day.ts';
 import { usage } from './usage.ts';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { homeScreenPath, safariTab, type HomeScreenPath } from './platform.ts';
+import { androidMenuBrowser, homeScreenPath, safariTab, type HomeScreenPath } from './platform.ts';
 
 const SAFARI_26 =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
@@ -77,5 +77,14 @@ describe('how an Android phone adds Fluent to the Home Screen without a prompt (
   it('needs a browser first when an app opened the page inside itself', () => {
     for (const ua of [INSTAGRAM_ANDROID, FACEBOOK_ANDROID, WEBVIEW_ANDROID])
       expect(homeScreenPath(ua), ua).toBe('android-in-app');
+  });
+});
+
+describe('androidMenuBrowser', () => {
+  it('names the Android browsers whose menu words the install step differently', () => {
+    const android = 'Mozilla/5.0 (Linux; Android 16; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko)';
+    expect(androidMenuBrowser(`${android} SamsungBrowser/29.0 Chrome/140.0.0.0 Mobile Safari/537.36`)).toBe('samsung');
+    expect(androidMenuBrowser('Mozilla/5.0 (Android 16; Mobile; rv:146.0) Gecko/146.0 Firefox/146.0')).toBe('firefox');
+    expect(androidMenuBrowser(`${android} Chrome/140.0.0.0 Mobile Safari/537.36`)).toBe('other');
   });
 });

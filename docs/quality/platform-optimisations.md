@@ -119,6 +119,30 @@ return the limit to four if playback or Study slows during downloads,
 or a new measurement shows no benefit. Check a real phone on Wi-Fi and
 again after losing the connection.
 
+## Engine adaptations in the code, 19 December 2026
+
+Registered on 19 December 2026 during the code review of the bar-raiser pass. Each one was already in `main` with
+a comment beside it. The release reviewer owns them. Each row names the code, the engine behaviour it answers,
+the fallback and when to remove it. Detection is by capability wherever the browser offers one, and by
+`platform()` in `apps/learner/src/lib/platform.ts` only where it does not. Not yet re-measured on a real phone.
+
+| Code and engine behaviour | Fallback, test and removal |
+| --- | --- |
+| `keepPitch()` in `lib/audio.svelte.ts` also sets `webkitPreservesPitch`: Safari reads the prefixed name. | Unprefixed `preservesPitch` everywhere else. `listen.spec.ts` speed tests. Remove when Safari reads the standard name. |
+| `lib/audio.svelte.ts` unlocks sound from the first tap (decision 0129): iOS Safari plays sound that no tap started only after a tap has played some. | Elsewhere the unlock is a no-op. `audio.spec.ts`. Remove when WebKit allows media started after a user gesture in the same session. |
+| `hapticTick()` in `lib/haptics.ts` clicks a hidden `<input type="checkbox" switch>` on iPhone: Safari has no Vibration API, and iOS 18 plays the switch haptic. | `navigator.vibrate` where present, nothing elsewhere. Both respect the phone's haptic settings. Remove when Safari ships a haptics or vibration API. |
+| `whenIdle()` in `lib/idle.ts` falls back to a 200 ms delay: Safari has no `requestIdleCallback`. | `requestIdleCallback` where present. Remove the fallback when WebKit ships it. |
+| `sendLink()` in `lib/share.ts` calls `navigator.share` before any `await`: Safari opens the share sheet only inside the tap. | The clipboard when there is no share sheet. `share.spec.ts`. Keep while any engine needs transient activation for Web Share. |
+| `screens/SignInCode.svelte` keeps the hidden code field painted (never `opacity: 0`), R285: iOS Safari shows no Paste callout on a transparent field. Its 16 px font stops iOS zooming into the field. | Same field everywhere. `sign-in.spec.ts` (R285). Remove when iOS offers Paste on an invisible field and no longer zooms below 16 px. |
+| `components/ListenMenu.svelte` removes the focus ring after a tap, keyboard focus keeps it: WebKit draws a keyboard ring on the checked row after a tap. | `:focus-visible` rules stay. Remove when WebKit matches Chromium's focus-visible heuristics for buttons. |
+| `Segmented.svelte` in `packages/shared` sizes the hidden bold label with a 1 px line height (0255): WebKit otherwise includes it in the selected width. | Same markup everywhere. `layout.spec.ts`. Review on each WebKit release. |
+| `afterReturn` in `lib/progress-sync.ts` waits 2 s after the app comes back on screen or online: iOS refuses a request sent at once ("Load failed"). | The next retry would send it anyway. `progress-sync.test.ts`. Remove when iOS sends a request made on `visibilitychange` at once. |
+| `screens/Study.svelte` lets a ResizeObserver callback finish before it switches the scrolling area (R197): WebKit can drop the next notification. | Same code everywhere. `layout.spec.ts` (R197). Review on each WebKit release. |
+| `lib/settings.svelte.ts` copies each choice to `localStorage` before IndexedDB has it: Chrome drops an IndexedDB write on an immediate reload. | Applied on the next start if still pending. `settings.spec.ts`. Keep: it costs one small synchronous write. |
+| `languageName()` in `lib/i18n.svelte.ts` lowers the first letter in Portuguese, Spanish and French (R92): Safari's `Intl.DisplayNames` capitalises the name, as for a menu. | Other engines already give lower case. `listen.spec.ts` (R92). Remove when Safari follows CLDR's in-sentence casing. |
+| `screens/Welcome.svelte` holds the sample recording whole before the tap (0092): Safari plays a file from a server only in byte ranges, which Fluent serves for catalog recordings only. | A blob URL plays everywhere. `first-open.spec.ts`. Remove if the sample is served with byte ranges. |
+| `screens/SignIn.svelte` and `SignInGoogle.svelte` collect a Google sign-in started in a sheet: an installed iPhone app opens Google in a separate sheet whose cookies the app does not share. | A browser tab returns to the page as usual. `sign-in.spec.ts`. Keep while installed iOS apps sign in through a sheet. |
+
 ## Record each adoption
 
 Record the source URL, introduction date, code and owner, exact affected versions, reason, baseline

@@ -15,6 +15,7 @@ import { LEVEL_KEY } from './level.ts';
 import { SEEDED_KEY } from './progress-log.ts';
 import { dayKey } from './local-day.ts';
 import { usage } from './usage.ts';
+import { touchFirst } from './platform.ts';
 
 const FORMAT = 'fluent-study-backup';
 const VERSION = 1;
@@ -107,7 +108,7 @@ export async function saveBackup(db: UserDb, accountId: string): Promise<'saved'
   const file = new File([blob], filename, { type: 'application/json' });
   const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
   try {
-    if (nav.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
+    if (nav.canShare?.({ files: [file] }) && touchFirst()) {
       await navigator.share({ files: [file], title: filename });
     } else {
       const url = URL.createObjectURL(blob);

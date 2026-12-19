@@ -6,7 +6,8 @@
  * its menu's steps. Nothing shows once Fluent is installed, nor on a computer, where the browser keeps its own
  * install button.
  */
-import { platform, readPrompts, standalone, writePrompts } from './platform.ts';
+import { platform, standalone } from './platform.ts';
+import { readPrompts, writePrompts } from './device-prompts.ts';
 import { usage } from './usage.ts';
 import { DAY_MS } from '@fluent/shared/time';
 

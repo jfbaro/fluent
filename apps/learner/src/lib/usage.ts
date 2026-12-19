@@ -23,6 +23,7 @@ import {
   daypart,
   emptyDay,
   mergeDay,
+  USAGE_SYNC_TAG,
   type FaultKind,
   type FrameKind,
   type HistogramName,
@@ -37,7 +38,7 @@ import { encodeLayout } from './gestures.ts';
 import { attachFaults, queueAttempt, sendAttempts } from './issue-attempts.ts';
 import { Interactions } from './interactions.ts';
 import { readLocal, removeLocal, writeLocal } from './local-record.ts';
-import { platform, prefersReducedMotion, standalone } from './platform.ts';
+import { platform, prefersReducedMotion, registerPeriodicSync, standalone } from './platform.ts';
 import { nightShown, settings } from './settings.svelte.ts';
 import { startsNewSession } from './session.ts';
 import { sw } from './sw-client.svelte.ts';
@@ -58,8 +59,6 @@ const COUNTED = new Set<string>(COUNTED_CHOICES);
 /** Changes reach the local store within two seconds, so closing the app loses at most that much. */
 const FLUSH_MS = 2_000;
 const ACTIVE_GAP_MS = 30_000;
-const HOURLY = HOUR_MS;
-const SYNC_TAG = 'fluent-usage';
 const MAX_THINK_MS = 120_000;
 
 /** Learner state reported with the day, numbers only (no card) */
@@ -252,7 +251,7 @@ class UsageCollector {
     addEventListener('online', this.onOnline);
     for (const type of ['pointerdown', 'keydown', 'wheel', 'scroll'] as const)
       addEventListener(type, this.onInput, { capture: true, passive: true });
-    this.hourly = setInterval(() => void this.upload(), HOURLY);
+    this.hourly = setInterval(() => void this.upload(), HOUR_MS);
     this.observeLongFrames();
     this.observeTaps();
     await setActiveAccount(sharing ? accountId : null).catch(() => undefined);
@@ -672,27 +671,14 @@ class UsageCollector {
       const reg = (await navigator.serviceWorker?.ready) as ServiceWorkerRegistration & {
         sync?: { register(tag: string): Promise<void> };
       };
-      await reg?.sync?.register(SYNC_TAG);
+      await reg?.sync?.register(USAGE_SYNC_TAG);
     } catch {
       /* not supported or not allowed */
     }
   }
 
   async registerPeriodicSync(): Promise<void> {
-    if (!this.sharing || !standalone()) return;
-    try {
-      const reg = (await navigator.serviceWorker?.ready) as ServiceWorkerRegistration & {
-        periodicSync?: { register(tag: string, options: { minInterval: number }): Promise<void> };
-      };
-      if (!reg?.periodicSync) return;
-      const status = await navigator.permissions
-        ?.query({ name: 'periodic-background-sync' as PermissionName })
-        .catch(() => null);
-      if (status && status.state !== 'granted') return;
-      await reg.periodicSync.register(SYNC_TAG, { minInterval: 12 * HOUR_MS });
-    } catch {
-      /* not supported or not allowed */
-    }
+    if (this.sharing && standalone()) await registerPeriodicSync(USAGE_SYNC_TAG, 12 * HOUR_MS);
   }
 }
 
