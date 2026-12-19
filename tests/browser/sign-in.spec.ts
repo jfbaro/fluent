@@ -805,20 +805,6 @@ test.describe('signing out', () => {
 });
 
 /** A phone keyboard can shrink the visible area without resizing the app. The toolbar floats above it. */
-/**
- * The local mail can queue a code behind the ones earlier tests asked for, or run in High load mode after a slow
- * minute (0154), and the code screen then adds a line that says so. That line moved the code 29 points down in about
- * 1 in 10 Safari and Chrome runs on CI, so the field no longer fitted above the keyboard and the form scrolled, as it
- * should. For tests about where the code sits, the code leaves at once and the load is normal.
- */
-async function codeLeavesAtOnce(page: Page) {
-  await page.route('**/api/v1/auth/request', async (route) => {
-    const response = await route.fetch();
-    const { waitSeconds: _queued, highLoad: _busy, ...sent } = (await response.json()) as Record<string, unknown>;
-    await route.fulfill({ response, json: sent });
-  });
-}
-
 async function keyboardArea(page: Page, height: number, top = 0) {
   await page.evaluate(
     ({ height, top }) => {
@@ -913,8 +899,10 @@ for (const [motion, width, height, available, title] of [
     await page.setViewportSize({ width, height });
     await openSignIn(page);
     await screenSettled(page);
-    const address = uniqueEmail('code-slide');
-    await codeLeavesAtOnce(page);
+    // A short address stays on one line at 320 points. A longer one breaks after its @ (R31), the field then no longer
+    // fits above the keyboard and the form scrolls, as it should: in about 1 in 10 CI runs the old 'code-slide'
+    // address was just long enough, in Safari and Chrome alike.
+    const address = uniqueEmail('cs');
     await page.locator('#email').fill(address);
     await keyboardArea(page, available);
     await expect(page.locator('form.typing')).toBeVisible();
