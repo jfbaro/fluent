@@ -1,3 +1,6 @@
+/**
+ * Closes a usage day into daily totals inside D1 (decision 0236), safe to run again on the same day.
+ */
 import type { FaultKind } from '@fluent/shared/usage';
 
 // Close an entire day inside D1, without loading individual phones into the cron.

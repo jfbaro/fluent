@@ -1,3 +1,7 @@
+/**
+ * Owner alerts (decisions 0155 and 0242): the incident list Admin shows, the owner's phone registering for Web
+ * Push, and sending an alert by Web Push and Telegram.
+ */
 import {
   alertText,
   alertLanguage,

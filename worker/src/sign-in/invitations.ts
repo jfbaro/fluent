@@ -1,3 +1,7 @@
+/**
+ * Invitations (decisions 0157 and 0214): a member's balance, creating, listing and cancelling invitations, and the
+ * history Admin shows in People.
+ */
 import { DAY_MS } from '@fluent/shared/time';
 import { INTERFACE_LANGUAGES, type InterfaceLanguage } from '@fluent/shared/api';
 import { invitationStatus, type Invitation, type Invitations } from '@fluent/shared/invitations';

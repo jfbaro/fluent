@@ -1,3 +1,7 @@
+/**
+ * Sessions kept in the learner store (decision 0235): issue, look up, renew and revoke, each under the store's
+ * input gate so a revoked session can never come back.
+ */
 import { DAY_MS, HOUR_MS, utcDay } from '@fluent/shared/time';
 import type { Env, User } from '../env.ts';
 import { HttpError } from '../http.ts';

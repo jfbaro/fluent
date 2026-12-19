@@ -1,3 +1,6 @@
+/**
+ * The public privacy policy at `/privacy` (decision 0028), in the reader's language, from fixed strings only.
+ */
 import { requestLanguage } from './sign-in/request-language.ts';
 
 // The public page works before installation and sign-in. Only these fixed strings enter the HTML.

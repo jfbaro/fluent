@@ -1,3 +1,7 @@
+/**
+ * Alert state in D1 settings, read and changed with a compare-and-swap so the two crons and the owner's phone
+ * never overwrite each other.
+ */
 import type { Env } from '../env.ts';
 
 type Setting = 'alertDevices' | 'alertState' | 'alertSamples';

@@ -1,3 +1,7 @@
+/**
+ * Seals a queued email with AES-GCM before it is written to D1, and opens it for sending (decision 0240), so the
+ * queue never holds an address or a code in clear.
+ */
 import type { Env } from '../env.ts';
 import { hmac } from '../crypto.ts';
 import type { OutgoingEmail } from './resend.ts';

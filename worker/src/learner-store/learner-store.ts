@@ -1,3 +1,7 @@
+/**
+ * The per-account SQLite Durable Object (decisions 0234 and 0235): the account's saved progress batches, its
+ * checkpoint, its upload limit and its sessions. Only this Worker reaches it, and only for its own account.
+ */
 import { expireSessions, identify, issueSession, liveSession, revoke } from './store-sessions.ts';
 import type { Env } from '../env.ts';
 import { fail, HttpError, json } from '../http.ts';

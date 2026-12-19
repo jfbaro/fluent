@@ -1,3 +1,6 @@
+/**
+ * Report an issue attempts (decision 0150): received from phones, kept to the fields Health shows, read by Admin.
+ */
 import type { IssueAttempt, IssueDetails } from '@fluent/shared/api';
 import { DAY_MS, monthsBefore, utcDay } from '@fluent/shared/time';
 import { emptyDay, sanitizeDay } from '@fluent/shared/usage';

@@ -1,3 +1,7 @@
+/**
+ * The short recording pass (decision 0239): a signed cookie that lets a signed-in phone fetch recordings from the
+ * private edge cache without a store lookup for each clip.
+ */
 import type { Env } from '../env.ts';
 import { hmac, safeEqual } from '../crypto.ts';
 import { readCookie, setCookie } from '../http.ts';

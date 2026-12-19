@@ -1,3 +1,7 @@
+/**
+ * The scheduled alert checks (decision 0242): compare today's daily totals with yesterday's and raise or clear an
+ * owner alert. Reads aggregates only.
+ */
 import { utcDay, DAY_MS } from '@fluent/shared/time';
 import type { AlertKind } from '@fluent/shared/alerts';
 import type { Env } from '../env.ts';

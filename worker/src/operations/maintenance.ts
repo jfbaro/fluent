@@ -1,3 +1,7 @@
+/**
+ * The ten-minute scheduled run: reminders first, then store maintenance, cleanup, Admin counts and the alert
+ * checks, each isolated so one failure never stops the next.
+ */
 import { checkAlerts } from './alert-checks.ts';
 import { prepareAnalytics } from '../usage/admin-analytics.ts';
 import type { Env } from '../env.ts';

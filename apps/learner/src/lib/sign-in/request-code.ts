@@ -1,3 +1,6 @@
+/**
+ * Asks the Worker to email a sign-in code, written in the language this screen is showing.
+ */
 import type { CodeRequest } from '@fluent/shared/api';
 import { ApiFailure, api } from '../api.ts';
 import { uiLanguage } from '../i18n/i18n.svelte.ts';

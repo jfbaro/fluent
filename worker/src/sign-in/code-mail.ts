@@ -1,3 +1,7 @@
+/**
+ * The D1 statements of a sign-in code's life (decisions 0240 and 0262): create the challenge, retire the one it
+ * replaces, and tell whether its email may already have arrived.
+ */
 import type { Env } from '../env.ts';
 
 export const CODE_TTL_MS = 600_000;

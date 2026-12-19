@@ -1,3 +1,6 @@
+/**
+ * Keyed hashes, constant-time comparison and random codes, tokens and IDs, all from Web Crypto.
+ */
 import { toHex } from '@fluent/shared/bytes';
 const encoder = new TextEncoder();
 

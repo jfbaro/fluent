@@ -1,3 +1,6 @@
+/**
+ * Reads a refused sign-in: closed Google page or paused sign-up, which the screens explain instead of an error.
+ */
 import { ApiFailure } from '../api.ts';
 
 /** Error codes of a sign-in refused because the admin paused sign-up and this person has no account (decision 0045) */

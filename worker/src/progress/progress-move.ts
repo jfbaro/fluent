@@ -1,3 +1,7 @@
+/**
+ * Moves an account's progress batches from D1 into its learner store (decision 0234), resumable and verified, so
+ * no phone ever reads a partial copy.
+ */
 import type { Env } from '../env.ts';
 import { HttpError } from '../http.ts';
 

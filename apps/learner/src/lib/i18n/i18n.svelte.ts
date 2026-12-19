@@ -1,3 +1,7 @@
+/**
+ * The interface language (decisions 0036 and 0083): loads only the chosen language's copy, gives `t()` and the
+ * number, date and language-name formats in that language.
+ */
 import { languageNameIn } from '@fluent/shared/languages';
 import { en, readDictionary, type Dictionary, type StringKey } from './strings.ts';
 import type { PersonalStatus } from '../storage/db.ts';

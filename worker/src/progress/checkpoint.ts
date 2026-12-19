@@ -1,3 +1,7 @@
+/**
+ * Checkpoints of an account's progress (decision 0233): which old batches a phone may fold into one, accepting the
+ * checkpoint it sends, and reading it in pages.
+ */
 import { buildCheckpoint } from '@fluent/shared/checkpoint';
 import { keyOf } from '@fluent/shared/progress-order';
 import {

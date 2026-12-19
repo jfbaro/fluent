@@ -1,3 +1,7 @@
+/**
+ * The words of Admin's invitation messages in the four interface languages: the message goes out in the
+ * invited person's language, whatever language Admin is shown in (decision 0215).
+ */
 import type { InterfaceLanguage } from '@fluent/shared/api';
 export const languages: Record<InterfaceLanguage, string> = {
   en: 'English',

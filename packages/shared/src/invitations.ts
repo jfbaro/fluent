@@ -1,3 +1,7 @@
+/**
+ * Invitations as both apps and the Worker read them (decisions 0157 and 0212): the rules, an invitation and its
+ * status, and the twelve digits of a code typed or pasted.
+ */
 import type { InterfaceLanguage, SignUpChoice } from './api.ts';
 export interface InvitationRules {
   initial: number;

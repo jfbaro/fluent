@@ -1,3 +1,6 @@
+/**
+ * Days of use that earn a member invitations (decision 0212): the rules, the next award, and one award per day.
+ */
 import { DAY_MS } from '@fluent/shared/time';
 import type { InvitationRules } from '@fluent/shared/invitations';
 import type { Env } from '../env.ts';

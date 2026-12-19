@@ -1,3 +1,6 @@
+/**
+ * The language a request asks for: the app's own choice, else the browser's best supported match.
+ */
 import { INTERFACE_LANGUAGES, type InterfaceLanguage } from '@fluent/shared/api';
 
 /** A supported explicit choice wins. Otherwise take the browser's best match, keeping its order for ties. */

@@ -1,3 +1,7 @@
+/**
+ * How the Worker talks to an account's learner store: one private request built from scratch, the scheduled
+ * store maintenance, and the reset of the deploy check's test account.
+ */
 import { DAY_MS } from '@fluent/shared/time';
 import type { Env } from '../env.ts';
 import { HttpError } from '../http.ts';

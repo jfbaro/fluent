@@ -1,3 +1,7 @@
+/**
+ * High load (decisions 0154 and 0241): whether the mail queue reports high load, kept briefly per site, so the
+ * Worker slows resends and pauses background downloads.
+ */
 import { mailLoad } from '../mail/mail.ts';
 import type { Env } from '../env.ts';
 

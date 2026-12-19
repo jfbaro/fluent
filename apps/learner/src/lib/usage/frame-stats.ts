@@ -1,3 +1,6 @@
+/**
+ * Frame pacing from a list of frame intervals (decision 0295), the same estimate in the app and the browser reports.
+ */
 import type { FrameStats } from './usage.ts';
 
 /** Use the same callback cadence estimate in the learner and the two browser reports (0295). */

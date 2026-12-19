@@ -1,3 +1,7 @@
+/**
+ * The daily cleanup (decisions 0140 and 0236): closes usage days, then deletes what has outlived its retention, in
+ * small slices under a lease, and reports how the last run went.
+ */
 import { DAY_MS, monthsBefore, utcDay } from '@fluent/shared/time';
 import type { Env } from '../env.ts';
 import { closeDay } from '../usage/usage-totals.ts';

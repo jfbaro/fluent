@@ -1,3 +1,6 @@
+/**
+ * Checks a phone's Web Push subscription and reads the site's VAPID keys.
+ */
 import type { Env } from '../env.ts';
 import { HttpError } from '../http.ts';
 import { isPushService, type KeyPairB64, type PushTarget } from './web-push.ts';

@@ -1,3 +1,8 @@
+/**
+ * Same-origin JSON calls from the admin to the Worker, given up after `REQUEST_TIMEOUT_MS`, and a failure that
+ * names its cause.
+ */
+import { REQUEST_TIMEOUT_MS } from '@fluent/shared/api';
 import { errorMessage, unansweredCode } from './errors.ts';
 
 export class ApiFailure extends Error {
@@ -25,7 +30,8 @@ export async function api<T>(
       method,
       credentials: 'same-origin',
       headers: init.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
-      body: init.body !== undefined ? JSON.stringify(init.body) : undefined
+      body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     });
   } catch {
     const code = unansweredCode(method !== 'GET' && !init.safeToRepeat, navigator.onLine);
