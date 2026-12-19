@@ -33,3 +33,5 @@ review. The moves changed no behaviour: the unit tests, the smoke journeys and t
 
 - `git log` on a moved file needs `--follow`.
 - Open branches written before the move need their imports updated when they merge.
+- The Admin's request timeout adds about 0.05 KB of compressed script: the admin scripts budget goes from 75.75 to
+  76 KB.
