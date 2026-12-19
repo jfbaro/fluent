@@ -32,6 +32,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
   env.LEARNERS.close();
@@ -132,6 +133,8 @@ it('holds an in-flight permit until a full second after the reply', async () => 
   expect(requests).toHaveLength(1);
 });
 it('a retry for somebody else never holds a new code back (R270)', async () => {
+  // Hold the retry until 1,500 ms. The real delay can be as short as 1,000 ms (0298).
+  vi.spyOn(Math, 'random').mockReturnValue(0.5);
   respond = () => fail('internal_server_error', 500);
   expect((await note(1)).status).toBe('queued');
   vi.setSystemTime(start + 1001);
@@ -139,6 +142,19 @@ it('a retry for somebody else never holds a new code back (R270)', async () => {
   expect(await note(2)).toEqual({ status: 'sent' });
   expect(requests).toHaveLength(2);
   expect(count('SELECT attempts FROM mail_queue')).toEqual([{ attempts: 1 }]);
+});
+it('a retry keeps its place as soon as it is due (R299)', async () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0);
+  respond = () => fail('internal_server_error', 500);
+  expect((await note(1)).status).toBe('queued');
+  expect(count('SELECT due_at FROM mail_queue')).toEqual([{ due_at: start + 1000 }]);
+  respond = ok;
+  vi.setSystemTime(start + 999);
+  expect(await note(2)).toEqual({ status: 'sent' });
+  vi.setSystemTime(start + 1000);
+  expect((await note(3)).status).toBe('queued');
+  expect(requests).toHaveLength(2);
+  expect(count('SELECT attempts FROM mail_queue ORDER BY attempts')).toEqual([{ attempts: 0 }, { attempts: 1 }]);
 });
 it('answers as soon as Resend accepts the code, then records the delivery (R271)', async () => {
   const batch = env.DB.batch;

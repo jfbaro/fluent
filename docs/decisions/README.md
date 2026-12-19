@@ -273,3 +273,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0295](0295-motion-on-both-phones.md) | Hold every gesture to the phone's active refresh rate | Accepted |
 | [0296](0296-phone-install-menus.md) | Name the menu the phone actually shows | Accepted |
 | [0297](0297-fault-switch-test.md) | Give the phone a real offline interval in the fault switch test | Accepted |
+| [0298](0298-mail-retry-clock.md) | Test both sides of the mail retry time | Accepted |
