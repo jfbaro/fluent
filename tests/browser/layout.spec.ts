@@ -15,6 +15,7 @@ import {
   addExpression,
   openTab,
   cardAtRest,
+  screenSettled,
   settled,
   showMeaning,
   shownLines,
@@ -439,12 +440,14 @@ test(
     const seen: string[] = [];
     for (let shown = 0; shown < terms.length; shown++) {
       if (seen.length) await expect(hero).not.toHaveText(seen.at(-1)!);
+      await cardAtRest(page);
       const term = (await hero.textContent())!.trim();
       expect(terms).toContain(term.replaceAll('‑', '-'));
       // 320 pt is the smallest phone; 393 pt is the iPhone the hyphens were seen on
       for (const width of [320, 393]) {
         await page.setViewportSize({ width, height: 700 });
-        await wait(300);
+        // Fitting runs on the next frame after the resize notification.
+        await settled(page);
         const where = `"${term}" at ${width} pt`;
         expect(await splitWords(page, 'article.card .hero'), where).toEqual([]);
         expect((await lineBreaks(page, 'article.card')).hyphenated, where).toEqual([]);
@@ -598,12 +601,13 @@ test(
     // The audit's phone: 320 × 568 with the browser's zoom at 130%
     await openListenIn(page, 'layout-listen-zoom', { width: 320, height: 568 });
     await page.evaluate(() => (document.documentElement.style.zoom = '1.3'));
-    await wait(350);
+    await settled(page);
     expect(await overflowing(page), 'Listen').toEqual([]);
     await page.locator('.foot .btn-primary').click();
     await page.waitForURL(/\/listen\/player$/);
     await page.locator('.transport .main').waitFor();
-    await wait(350);
+    await screenSettled(page);
+    await settled(page);
     expect(await overflowing(page), 'player').toEqual([]);
     for (const control of ['.transport .side:first-child', '.transport .main', '.transport .side:last-child'])
       expect(await tappable(page, control), control).toBe(true);
@@ -1260,7 +1264,7 @@ test(
     const open = async () => {
       await page.locator('.colophon button.quiet').click();
       await page.locator('dialog[open] .sheet-title').waitFor();
-      await wait(450);
+      await settled(page);
     };
     const sheet = page.locator('dialog[open]');
     await open();
