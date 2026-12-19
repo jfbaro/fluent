@@ -1,6 +1,6 @@
 # What Fluent tests
 
-On 18 December 2026 each project listed **546 cases in 25 files**.
+On 18 December 2026 each project listed **547 cases in 25 files**.
 Of those, 28 carry `@smoke`. Light runs those and R207, a file restored
 on a second phone, for 29 per browser. Full runs four parts per browser
 and a separate update rehearsal for each listed production generation.
@@ -96,7 +96,7 @@ The catalog detail keeps Copy ID visible after a second font measurement
 | First visit | first-open (8), home-screen (36). Welcome, installed or tab, iOS versions, Android welcome with an early, late or absent install prompt, embedded browsers, Samsung Internet and Firefox menus, refusal, reminders, permission, Your way, first card and gesture demonstration | Actual Home Screen relaunch, prompts and notifications need a device |
 | Identity | sign-in (45), google-sign-in (17). New and returning, paused, invite, caps, human check, email, paste, verify, resend, failure, return link, Google callback, cancellation and recovery | Local mail and identity provider substitutes. No real inbox or Google consent |
 | Navigation | navigation (11), gestures (38). Tabs, history, deep links, back, edge swipe, swipe assignments, scroll, thresholds, motion, dots, keyboard and undo | Android vibration and genuine touch input have platform limits |
-| Study | study (73). Front and back, meaning and translation, ratings, hide, restore, schedule, topics, plan, counts, extra rounds, review order, rollover and undo | Long histories also covered by scheduler and progress tests. Real touch needs a phone |
+| Study | study (74). Front and back, meaning and translation, ratings, hide, restore, schedule, topics, plan, counts, extra rounds, review order, rollover and undo | Long histories also covered by scheduler and progress tests. Real touch needs a phone |
 | Library | library (22), share (8). Search and filters, Mine, details, hidden cards, add, edit, draft, notes, matching, sharing, editor consent and submissions | Check private fields separately at the Worker boundary |
 | Progress | progress (11). Counts, time periods, charts, estimates, difficult cards, drill down and return | Offline navigation in both themes and all three widths also runs in phone-matrix |
 | Listening | listen (39), audio (14). One buffer snapshot per trace entry. Locked and ready lists, French fallback, playback, thinking time, speed, pause, queue, navigation, shuffle, restart, resume, media controls, audio ranges, cache, downloads and reconnect | R54 holds two requests on a local server in both browsers. Check actual lock screen and headphones by hand |
@@ -106,6 +106,7 @@ The catalog detail keeps Copy ID visible after a second font measurement
 | Usage and failures | usage (16). Issue attempts after an offline restart and with sharing off, consent, daily counters, upload, faults, return from background and Admin visibility | Real page termination remains a Chrome control |
 | Cross-cutting | layout (57), accessibility (10). Four languages, small phones, text size, whole words, tap areas, keyboard, focus, motion, contrast, axe and sheets | Axe samples Day at 320 and 390, Night at 390. The phone matrix supplements axe with layout checks |
 
+R303 checks downward drags on a long front with and without room for the whole expression.
 R301 and R302 check that Translate stays under the finger on a long example and clear of the fade at double size.
 R176 checks every catalog word across the source and all translations, plus the four dictionaries.
 R240 covers the narrowest phone at double type with long examples in every language.
