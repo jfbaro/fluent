@@ -659,6 +659,21 @@ export async function workerStatus(
   );
 }
 
+/**
+ * Keeps Smart download and the app's own asks from fetching the test recordings, so Download library still has
+ * them to fetch. The fixture has three; Smart download's 200-card forecast holds all three for some accounts, and
+ * then the screen shows the finished library with no button and no mobile data switch (R314, R315).
+ * Call it before signing in.
+ */
+export async function keepLibraryForDownload(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const post = ServiceWorker.prototype.postMessage;
+    ServiceWorker.prototype.postMessage = function (message, transfer) {
+      if (message.type !== 'smart' && message.type !== 'want') return Reflect.apply(post, this, [message, transfer]);
+    };
+  });
+}
+
 /** Waits until the service worker controls the page and has committed an offline-ready release */
 export async function offlineReady(page: Page, timeoutMs = 30_000): Promise<void> {
   await page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: timeoutMs });

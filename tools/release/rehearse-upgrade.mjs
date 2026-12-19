@@ -37,13 +37,18 @@ const base = join(work, 'base');
 const commitOf = (ref) => execFileSync('git', ['rev-parse', `${ref}^{commit}`], { cwd: ROOT, encoding: 'utf8' }).trim();
 // A Worker rollback only from the release production serves now: that is the Worker a rollback goes back to
 const bases = JSON.parse(readFileSync(join(ROOT, 'tools/release/upgrade-bases.json'), 'utf8')).production;
-const rollback = bases.at(-1)?.commit === commitOf(values.from);
+const from = commitOf(values.from);
+const rollback = bases.at(-1)?.commit === from;
+/** Releases whose first setup can stall until the service worker restarts (R54, fixed in generation 5) */
+const SETUP_CAN_STALL = new Set([4]);
+const generation = bases.find((b) => b.commit === from)?.generation;
 const env = {
   ...process.env,
   REHEARSAL_PROFILE: join(work, 'phone'),
   REHEARSAL_RESULT: join(work, 'base-result.json'),
   REHEARSAL_BASE: base,
-  REHEARSAL_ROLLBACK: rollback ? '1' : ''
+  REHEARSAL_ROLLBACK: rollback ? '1' : '',
+  REHEARSAL_SETUP_CAN_STALL: SETUP_CAN_STALL.has(generation) ? '1' : ''
 };
 const run = (cwd, cmd, args) => execFileSync(cmd, args, { cwd, env, stdio: 'inherit' });
 
@@ -68,7 +73,8 @@ run(base, 'npm', ['ci', '--no-audit', '--no-fund']);
 copyFileSync(join(ROOT, 'tests/upgrade/install-base.spec.ts'), join(base, 'tests/browser/upgrade-base.spec.ts'));
 copyFileSync(join(ROOT, 'tests/upgrade/phone.ts'), join(base, 'tests/browser/phone.ts'));
 // This half only sets the phone up, with the old release's own bugs: generation 4's first setup can stall (R54, fixed
-// in generation 5). Keep the failure on that phone (0199), even if the old config enables retries on CI.
+// in generation 5), and the spec then closes and opens the app once, as a learner would. Never retry the whole test
+// (0199), even if the old config enables retries on CI.
 run(base, 'npx', [
   'playwright',
   'test',

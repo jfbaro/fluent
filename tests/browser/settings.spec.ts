@@ -2,6 +2,7 @@
 import type { Page } from '@playwright/test';
 import {
   gradeCatalog,
+  keepLibraryForDownload,
   offlineReady,
   cardAtRest,
   screenSettled,
@@ -474,30 +475,35 @@ test('Settings lists every section with its current value @smoke', async ({ lear
   await expect(page.getByRole('switch')).toHaveCount(0);
 });
 
-test('every switch and choice is inside the screen of its subject, and Advanced is gone (0145)', async ({
-  learner: { page }
-}) => {
-  await page.goto('/settings');
-  await expect(page.getByRole('button', { name: 'Advanced' })).toHaveCount(0);
-  await page.locator('.row', { hasText: 'Study' }).first().click();
-  await expect(page).toHaveURL(/\/settings\/study$/);
-  await expect(page.getByRole('switch', { name: 'Confirm before hiding' })).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByRole('switch', { name: 'Show what each swipe did' })).toBeVisible();
-  await expect(page.getByRole('radiogroup', { name: 'Desired retention' })).toBeVisible();
-  await expect(page.getByRole('radiogroup', { name: 'Maximum interval' })).toBeVisible();
-  await expect(page.locator('.row', { hasText: 'Swipe guide' })).toBeVisible();
-  await page.goto('/settings/downloads');
-  await expect(page.getByRole('switch', { name: 'Download on mobile data' })).toBeVisible();
-  await page.goto('/settings/account');
-  await expect(page.getByRole('switch', { name: 'Share usage statistics' })).toBeVisible();
-  await page.goto('/settings/about');
-  await expect(page.getByRole('button', { name: 'Check for updates' })).toBeVisible();
-  await page.goto('/settings/appearance');
-  await expect(page.getByRole('radio', { name: 'Night' })).toBeVisible();
-  await expect(page.getByRole('radio', { name: 'Device language' })).toBeVisible();
-  await page.goto('/settings/interface');
-  await expect(page.getByRole('radio', { name: 'Night' })).toBeVisible();
-});
+test(
+  'every switch and choice is inside the screen of its subject, and Advanced is gone (0145) (R315)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    // The mobile data switch shows only while the library is unfinished
+    await keepLibraryForDownload(page);
+    await signIn(page, uniqueEmail('settings-subjects'));
+    await page.goto('/settings');
+    await expect(page.getByRole('button', { name: 'Advanced' })).toHaveCount(0);
+    await page.locator('.row', { hasText: 'Study' }).first().click();
+    await expect(page).toHaveURL(/\/settings\/study$/);
+    await expect(page.getByRole('switch', { name: 'Confirm before hiding' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByRole('switch', { name: 'Show what each swipe did' })).toBeVisible();
+    await expect(page.getByRole('radiogroup', { name: 'Desired retention' })).toBeVisible();
+    await expect(page.getByRole('radiogroup', { name: 'Maximum interval' })).toBeVisible();
+    await expect(page.locator('.row', { hasText: 'Swipe guide' })).toBeVisible();
+    await page.goto('/settings/downloads');
+    await expect(page.getByRole('switch', { name: 'Download on mobile data' })).toBeVisible();
+    await page.goto('/settings/account');
+    await expect(page.getByRole('switch', { name: 'Share usage statistics' })).toBeVisible();
+    await page.goto('/settings/about');
+    await expect(page.getByRole('button', { name: 'Check for updates' })).toBeVisible();
+    await page.goto('/settings/appearance');
+    await expect(page.getByRole('radio', { name: 'Night' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Device language' })).toBeVisible();
+    await page.goto('/settings/interface');
+    await expect(page.getByRole('radio', { name: 'Night' })).toBeVisible();
+  }
+);
 
 test('the last line of Settings says Fluent is open source and links to its code on GitHub, outside the app', async ({
   learner: { page }
