@@ -1789,3 +1789,60 @@ test.describe('the label above the email field', () => {
     }
   );
 });
+
+test(
+  'the side buttons keep their arrows beside each whole label in all four languages (R330)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    for (const custom of [false, true]) {
+      if (custom) {
+        await page.goto('/settings/swipe-guide');
+        await page.locator('button.row').first().click();
+        await page.locator('dialog[open] button[role=radio]').nth(3).click();
+        await page.locator('dialog[open]').waitFor({ state: 'hidden' });
+      }
+      for (const [name, code] of LANGUAGES) {
+        await useInterface(page, name, code);
+        await page.goto('/');
+        await cardAtRest(page);
+        const buttons = page.locator('article.card .rating');
+        await expect(buttons.first()).toHaveAttribute('aria-keyshortcuts', custom ? 'H' : '1');
+        for (const scale of [1, 2, 3]) {
+          await page.evaluate((n) => (document.documentElement.style.fontSize = n * 100 + '%'), scale);
+          await page.evaluate(() => document.fonts.ready);
+          await settled(page);
+          const where = code + ' ' + scale + '× ' + (custom ? 'changed' : 'default');
+          const faults = await buttons.evaluateAll((controls) => {
+            const failures: string[] = [];
+            for (const [index, control] of controls.entries()) {
+              const icon = control.querySelector('svg')!;
+              const arrow = icon.getBoundingClientRect();
+              const label = control.querySelector('.swipe-name')!;
+              const text = label.getBoundingClientRect();
+              const box = control.getBoundingClientRect();
+              if (
+                arrow.width < 18 ||
+                getComputedStyle(icon).visibility !== 'visible' ||
+                (index === 0 ? arrow.right > text.left : arrow.left < text.right)
+              )
+                failures.push('arrow ' + label.textContent);
+              if (
+                text.left < box.left ||
+                text.right > box.right ||
+                label.scrollWidth > label.clientWidth ||
+                parseFloat(getComputedStyle(label).fontSize) < 17
+              )
+                failures.push('name ' + label.textContent);
+              if (Math.abs((text.top + text.bottom - arrow.top - arrow.bottom) / 2) > 1)
+                failures.push('alignment ' + label.textContent);
+            }
+            return failures;
+          });
+          expect.soft(faults, where).toEqual([]);
+          expect.soft(await splitWords(page, 'article.card .rating .swipe-name'), where).toEqual([]);
+        }
+      }
+    }
+  }
+);
