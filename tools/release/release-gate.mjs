@@ -38,6 +38,20 @@ export function stagingProblems(pass, served, commit) {
 }
 
 /**
+ * Problems with the release a publish was asked for, when it was asked for one (Publish to production on GitHub,
+ * decision 0261): the owner may approve hours later, and staging may have a newer release by then. The release in the
+ * request must still be the one that passed.
+ * @param {{ releaseId: string } | null} pass
+ * @param {string | undefined} requested
+ */
+export function requestedReleaseProblems(pass, requested) {
+  if (!requested || !pass || pass.releaseId === requested) return [];
+  return [
+    `the publish was asked for release ${requested}, but the release that passed on staging is ${pass.releaseId}: ask again from staging`
+  ];
+}
+
+/**
  * The production generations phones may still run, which the update rehearsal starts from (decision 0108)
  * @returns {{ generation: number, commit: string }[]}
  */

@@ -31,7 +31,7 @@
     }
   }
 
-  async function publishToProduction() {
+  async function askToPublish() {
     if (!promotion?.available || !promotion.pass || !confirm(confirmQuestion(promotion.pass))) return;
     starting = true;
     try {
@@ -39,7 +39,7 @@
         method: 'POST',
         body: { commit: promotion.pass.commit }
       });
-      flash('GitHub is publishing to production.');
+      flash('Asked GitHub. Approve the publish there.');
     } catch (err) {
       fail(err, load);
     } finally {
@@ -89,7 +89,7 @@
     {@const view = promotion}
     <Panel
       title="Publish to production"
-      note="Production gets exactly the release staging serves, once it has passed every check below. GitHub runs the publish and checks everything again first."
+      note="Production gets exactly the release staging serves, once it has passed every check below. The button only asks. You approve on GitHub, which checks everything again first."
     >
       <dl class="facts long-values">
         <div>
@@ -145,13 +145,15 @@
       {#if view.run}
         <p class="note run">
           {runSentence(view.run)}
-          <a class="link" href={view.run.url} target="_blank" rel="noopener">See it on GitHub</a>
+          <a class="link" href={view.run.url} target="_blank" rel="noopener">
+            {view.run.state === 'approval' ? 'Approve on GitHub' : 'See it on GitHub'}
+          </a>
         </p>
       {/if}
 
       <div class="publish">
-        <button class="button primary big" disabled={!view.ready || starting} onclick={publishToProduction}>
-          Publish to production
+        <button class="button primary big" disabled={!view.ready || starting} onclick={askToPublish}>
+          Ask to publish to production
         </button>
         {#if !view.ready && !isUnderWay(view.run)}<p class="note">The button works once every check says yes.</p>{/if}
       </div>

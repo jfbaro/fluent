@@ -92,7 +92,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0078](0078-the-admin-lines-up-and-says-failures-in-words.md) | The admin starts on one edge, fits its tables in their panels, names things instead of showing codes, and says every failure in a sentence | Accepted. See 0229 to 0232 |
 | [0079](0079-a-welcome-your-way-and-a-guided-first-card.md) | Someone new opens on a welcome with a card to try, Add to Home Screen first on an iPhone; Your way after the first sign-in; three tips on the first card | Accepted, amended by 0092, 0093, 0100, 0127 and 0101; tips replaced by 0290. See 0213 |
 | [0080](0080-pix-in-support-fluent.md) | Pix in Support Fluent: the key, Copy key and a static Pix QR code drawn once in the repository, no library in the app | Accepted |
-| [0081](0081-publish-to-production-from-staging.md) | Start the production workflow from staging after the release checks | Amended by 0207 and 0222 |
+| [0081](0081-publish-to-production-from-staging.md) | Start the production workflow from staging after the release checks | Amended by 0207, 0222 and 0261 |
 | [0082](0082-new-cards-at-the-learners-level.md) | Place learners by first answers and choose new cards by level and topic | Topic fallback amended by 0148. Basic floor superseded by 0189 |
 | [0083](0083-only-the-interface-language-at-launch.md) | Fluent loads only the interface language's copy: English in the main script, each other language in a script of its own | Accepted |
 | [0084](0084-tabs-at-the-bottom.md) | Five bottom tabs with Study at the base of the history | Accepted. See 0166 |
@@ -259,6 +259,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0258](0258-webkit-audio-probe.md) | Recognise a WebKit check past the end of a recording | Accepted |
 | [0259](0259-stacked-selection.md) | Keep the selected period inside its control | Accepted |
 | [0260](0260-own-photo.md) | Let the learner add an own photo on this phone | Accepted |
+| [0261](0261-owner-approves-production-on-github.md) | Staging's button only asks; the owner approves every publish to production on GitHub, which holds the production keys | Accepted |
 | [0262](0262-codes-leave-at-once.md) | Send a code at once, proven on Cloudflare's runtime | Accepted |
 | [0263](0263-crowd-test.md) | Check every learner's end state with a crowd on a local Worker | Accepted |
 | [0264](0264-code-field-paste-menu.md) | Keep the code field painted so iPhone can show Paste | Accepted |

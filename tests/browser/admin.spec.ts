@@ -374,7 +374,7 @@ test('releases: the history, and republishing an earlier generation as a new one
   expect((await call('POST', `/api/v1/admin/publications/${newest.generation}/republish`)).status).toBe(201);
 });
 
-test('releases on staging: Publish to production says what is missing, asks first, then follows GitHub', async ({
+test('releases on staging: Publish to production says what is missing, asks first, then waits for approval on GitHub', async ({
   admin: { page }
 }) => {
   // The local Worker has no GitHub token, like production: no button
@@ -421,7 +421,7 @@ test('releases on staging: Publish to production says what is missing, asks firs
   });
   await page.reload();
   const panel = page.locator('section.panel', { has: title });
-  const button = panel.getByRole('button', { name: 'Publish to production' });
+  const button = panel.getByRole('button', { name: 'Ask to publish to production' });
   await expect(panel.getByText('Every journey / safari, part 2: failure.')).toBeVisible();
   await expect(panel.getByText('Not yet')).toHaveCount(1);
   await expect(button).toBeDisabled();
@@ -437,17 +437,31 @@ test('releases on staging: Publish to production says what is missing, asks firs
   let question = '';
   page.once('dialog', (dialog) => ((question = dialog.message()), dialog.dismiss()));
   await button.click();
-  await expect.poll(() => question).toContain('Production gets release 9072f32ccaf70758 from commit ccccccc');
+  await expect.poll(() => question).toContain('Production would get release 9072f32ccaf70758 from commit ccccccc');
+  expect(question).toContain('This only asks. GitHub then asks you to approve');
   expect(asked).toBeUndefined();
 
   page.once('dialog', (dialog) => dialog.accept());
   await button.click();
-  await expect(page.getByText('GitHub is publishing to production.')).toBeVisible();
+  await expect(page.getByText('Asked GitHub. Approve the publish there.')).toBeVisible();
   expect(asked).toEqual({ commit });
   await expect(panel.getByText(/^Waiting for GitHub to start publishing ccccccc, asked /)).toBeVisible();
   await expect(panel.getByRole('link', { name: 'See it on GitHub' })).toHaveAttribute(
     'href',
     'https://github.com/jfbaro/fluent/actions'
+  );
+  await expect(button).toBeDisabled();
+
+  // Once GitHub holds the run for the owner's approval, the panel says so and links to where to approve
+  answer = {
+    ...answer,
+    run: { state: 'approval', commit, startedAt: Date.now(), url: 'https://github.com/jfbaro/fluent/actions/runs/1' }
+  } as unknown as typeof answer;
+  await page.reload();
+  await expect(panel.getByText(/^Waiting for your approval on GitHub to publish ccccccc, asked /)).toBeVisible();
+  await expect(panel.getByRole('link', { name: 'Approve on GitHub' })).toHaveAttribute(
+    'href',
+    'https://github.com/jfbaro/fluent/actions/runs/1'
   );
   await expect(button).toBeDisabled();
 

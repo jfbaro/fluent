@@ -3,7 +3,8 @@
  * Sets up Publish to production (decision 0081), once, on the Mac that holds both sites' files:
  *
  *   npm run setup:promote              makes the two tokens below with you and puts each where it belongs
- *   npm run setup:promote -- --share   only gives GitHub the current site files again
+ *   npm run setup:promote -- --approval   only makes GitHub ask you to approve every publish (no tokens needed)
+ *   npm run setup:promote -- --share      only gives GitHub the current site files again
  *
  * Lists the steps, opens each token page on macOS, and asks for an explicit hidden paste (0222).
  * 1. A Cloudflare API token that may deploy Workers and use D1 ("Edit Cloudflare Workers" template, plus Account ›
@@ -13,6 +14,9 @@
  *    owner, a year's expiry and that permission filled in). It goes to staging's Worker as the secret
  *    GITHUB_PROMOTE_TOKEN, so staging's admin can start .github/workflows/promote.yml and follow it. It can do
  *    nothing else.
+ *
+ * It also makes the "production" environment ask the owner to approve every run, from main only (decision 0261): the
+ * button in staging's admin only asks, and nothing changes in production until the owner approves on GitHub.
  *
  * Then GitHub gets the site files (tools/release/site-files.mjs), and staging's admin shows the button. Tokens are
  * never shown or written to disk. Needs the GitHub CLI signed in as the repository's owner (gh auth login).
@@ -28,6 +32,9 @@ import {
   CLOUDFLARE_TOKEN_PAGE,
   ENVIRONMENT,
   GITHUB_TOKEN_PAGE,
+  OWNER,
+  environmentProblems,
+  environmentSettings,
   putGitHubSecret,
   shareSiteFiles
 } from './promotion.mjs';
@@ -35,13 +42,20 @@ import { readSiteFiles } from './site-files.mjs';
 import { siteOf } from './sites.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const { values } = parseArgs({ options: { share: { type: 'boolean' } } });
+const { values } = parseArgs({ options: { share: { type: 'boolean' }, approval: { type: 'boolean' } } });
+if (values.share && values.approval) throw new Error('Use --share or --approval, not both.');
 const staging = siteOf({ staging: true });
 
 try {
   execFileSync('gh', ['auth', 'status'], { stdio: 'ignore' });
 } catch {
   throw new Error('Sign the GitHub CLI in first: gh auth login');
+}
+
+if (values.approval) {
+  await requireApproval();
+  console.log(`GitHub now asks ${OWNER} to approve every publish to production, from main only.`);
+  process.exit(0);
 }
 readSiteFiles(root); // stops here unless both sites are set up on this computer
 
@@ -62,24 +76,8 @@ if (!values.share) {
   await checkGitHubToken(githubToken);
   console.log('Workflow found. Only a publish request can confirm Actions write access.');
 
-  // The environment only main may use, so a branch or a pull request can never reach its secrets
-  gh(['api', '-X', 'PUT', `repos/${REPOSITORY}/environments/${ENVIRONMENT}`, '--input', '-'], {
-    input: JSON.stringify({ deployment_branch_policy: { protected_branches: false, custom_branch_policies: true } })
-  });
-  const policies = JSON.parse(
-    gh(['api', `repos/${REPOSITORY}/environments/${ENVIRONMENT}/deployment-branch-policies`])
-  ).branch_policies;
-  if (!policies.some((policy) => policy.name === 'main'))
-    gh([
-      'api',
-      '-X',
-      'POST',
-      `repos/${REPOSITORY}/environments/${ENVIRONMENT}/deployment-branch-policies`,
-      '-f',
-      'name=main',
-      '-f',
-      'type=branch'
-    ]);
+  // The environment only main may use, and that asks the owner before anything runs or any secret is released
+  await requireApproval();
   putGitHubSecret('CLOUDFLARE_API_TOKEN', cloudflare);
   putGitHubSecret('CLOUDFLARE_ACCOUNT_ID', account);
 
@@ -98,8 +96,27 @@ await shareSiteFiles(root);
 console.log(
   values.share
     ? 'GitHub has the current site files.'
-    : `Publish to production is set up. Staging's admin › Releases shows the button: ${readUrl()}/admin/#releases`
+    : `Publish to production is set up. GitHub asks ${OWNER} to approve every publish (a notification in the GitHub app). ` +
+        `Staging's admin › Releases shows the button: ${readUrl()}/admin/#releases`
 );
+
+/**
+ * Makes the "production" environment ask the owner to approve every run, and only main may use it (decision 0261),
+ * then reads it back from GitHub: setup stops unless the environment now says so. Safe to run again.
+ */
+async function requireApproval() {
+  const owner = JSON.parse(gh(['api', 'user']));
+  if (owner.login.toLowerCase() !== OWNER.toLowerCase())
+    throw new Error(`The GitHub CLI is signed in as ${owner.login}, not ${OWNER}: gh auth login`);
+  const environment = `repos/${REPOSITORY}/environments/${ENVIRONMENT}`;
+  gh(['api', '-X', 'PUT', environment, '--input', '-'], { input: JSON.stringify(environmentSettings(owner.id)) });
+  const policies = JSON.parse(gh(['api', `${environment}/deployment-branch-policies`])).branch_policies;
+  if (!policies.some((policy) => policy.name === 'main'))
+    gh(['api', '-X', 'POST', `${environment}/deployment-branch-policies`, '-f', 'name=main', '-f', 'type=branch']);
+  const problems = environmentProblems(JSON.parse(gh(['api', environment])), owner.id);
+  if (problems.length)
+    throw new Error(`The ${ENVIRONMENT} environment is not set as it should be:\n  - ${problems.join('\n  - ')}`);
+}
 
 function gh(args, { input } = {}) {
   return execFileSync('gh', args, {

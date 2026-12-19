@@ -219,7 +219,10 @@ const REQUEST_SHOWN_MS = 120_000;
 const CLOCK_SLACK_MS = 30_000;
 const WORKFLOW_PAGE = `https://github.com/${REPOSITORY}/actions/workflows/${PROMOTE_WORKFLOW}`;
 
-/** A run as the panel shows it; promote.yml names each run after the commit it publishes */
+/**
+ * A run as the panel shows it; promote.yml names each run after the commit it publishes. GitHub calls a run `waiting`
+ * while its environment waits for a reviewer (decision 0261); `queued`, `requested` and `pending` are GitHub starting it.
+ */
 export function runState(run: WorkflowRun): PromotionRun {
   return {
     state:
@@ -229,7 +232,9 @@ export function runState(run: WorkflowRun): PromotionRun {
           : 'failed'
         : run.status === 'in_progress'
           ? 'running'
-          : 'waiting',
+          : run.status === 'waiting'
+            ? 'approval'
+            : 'waiting',
     commit: /\b[0-9a-f]{40}\b/.exec(run.display_title)?.[0] ?? null,
     startedAt: Date.parse(run.created_at),
     url: run.html_url
@@ -289,8 +294,10 @@ export async function promotionView(env: Env): Promise<PromotionView> {
 }
 
 /**
- * POST /api/v1/admin/promotion { commit }: starts promote.yml for the commit the admin saw and confirmed, if every
- * check still holds. GitHub's run checks everything again before it changes production.
+ * POST /api/v1/admin/promotion { commit }: asks GitHub to run promote.yml for the commit the admin saw and confirmed,
+ * if every check still holds. It only asks: the run waits for the owner to approve it on GitHub, which holds the
+ * production keys (decision 0261), and checks everything again before it changes production. The release goes with
+ * the commit, so an approval given hours later cannot publish a release staging has since replaced.
  */
 export async function startPromotion(request: Request, env: Env, admin: User): Promise<Response> {
   const view = await promotionView(env);
@@ -308,7 +315,7 @@ export async function startPromotion(request: Request, env: Env, admin: User): P
   if (failing) throw new HttpError(409, 'NOT_READY', failing.detail ?? `${failing.label}: not yet.`);
   const started = await github(env, `/actions/workflows/${PROMOTE_WORKFLOW}/dispatches`, {
     method: 'POST',
-    body: { ref: 'main', inputs: { commit: view.pass.commit } }
+    body: { ref: 'main', inputs: { commit: view.pass.commit, release: view.pass.releaseId } }
   });
   if (!started)
     throw new HttpError(502, 'GITHUB_UNAVAILABLE', 'GitHub does not have the publish workflow on main yet.');

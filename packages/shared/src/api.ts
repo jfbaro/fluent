@@ -187,9 +187,12 @@ export interface PromotionCheck {
   detail: string | null;
 }
 
-/** The latest publish to production on GitHub, or the request for one GitHub has not started yet */
+/**
+ * The latest publish to production on GitHub, or the request for one GitHub has not started yet. `approval` is a run
+ * that waits for the owner to approve it on GitHub (decision 0261).
+ */
 export interface PromotionRun {
-  state: 'waiting' | 'running' | 'published' | 'failed';
+  state: 'waiting' | 'approval' | 'running' | 'published' | 'failed';
   /** The commit it publishes, when GitHub says */
   commit: string | null;
   startedAt: number;
@@ -197,8 +200,9 @@ export interface PromotionRun {
   url: string;
 }
 
-/** Whether a publish to production is waiting for GitHub or running: the button waits, the panel keeps asking */
-export const isUnderWay = (run: PromotionRun | null): boolean => run?.state === 'waiting' || run?.state === 'running';
+/** Whether a publish to production waits for GitHub or for approval, or runs: the button waits, the panel keeps asking */
+export const isUnderWay = (run: PromotionRun | null): boolean =>
+  run?.state === 'waiting' || run?.state === 'approval' || run?.state === 'running';
 
 /** GET /api/v1/admin/promotion: whether production can take the release staging serves. Staging only. */
 export type PromotionView =
