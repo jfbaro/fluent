@@ -7,7 +7,7 @@
  */
 import type { UserDb } from './db.ts';
 import { STATE_KEY } from './progress-log.ts';
-import { dayKey } from './scheduler.ts';
+import { dayKey } from './local-day.ts';
 import { usage } from './usage.ts';
 
 /** Days with at least one rating since the last backup before the offer shows */

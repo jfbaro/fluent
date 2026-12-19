@@ -7,7 +7,7 @@
  * - Time and days studied, and reviews coming up (decisions 0065 and 0104).
  */
 import type { CardState, ReviewRecord, Snapshot } from './db.ts';
-import { dayKey, endOfDay, startOfDay } from './scheduler.ts';
+import { dayKey, endOfDay, startOfDay } from './local-day.ts';
 import { NEW_SESSION_AFTER_MS } from './session.ts';
 
 /** One card never counts for more than this, however long it stayed on screen */

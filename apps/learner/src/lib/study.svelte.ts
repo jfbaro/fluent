@@ -7,7 +7,8 @@ import { UNDO_DEPTH } from '@fluent/shared/study-limits';
  */
 import type { Topic } from '@fluent/shared/catalog';
 import { OUTCOMES, SCHEDULER_DEFAULTS, type Outcome } from '@fluent/shared/fsrs-settings';
-import { done as txDone, type CardState, type PersonalExpression, type ReviewRecord, type UserDb } from './db.ts';
+import { transactionDone } from './idb.ts';
+import { type CardState, type PersonalExpression, type ReviewRecord, type UserDb } from './db.ts';
 import { card as contentCard, catalogCards } from './content.ts';
 import { LEVEL_KEY, levelAfterRating, levelFromHistory, START_LEVEL, type Level } from './level.ts';
 import { catalogGraded, chooseNewCards } from './new-card-choice.ts';
@@ -17,7 +18,6 @@ import {
   answeredToday,
   buildPlan,
   countProgress,
-  dayKey,
   extendPlan,
   isDoneToday,
   whenNextDue,
@@ -26,9 +26,9 @@ import {
   retrievability,
   review,
   roomForMore,
-  startOfDay,
   studyContext
 } from './scheduler.ts';
+import { dayKey, startOfDay } from './local-day.ts';
 import { settings } from './settings.svelte.ts';
 import { SMART_CARDS } from './sw-protocol.ts';
 import { usage } from './usage.ts';
@@ -697,7 +697,7 @@ class Study {
       const writes = this.writes;
       const tx = db.tx(['cards']);
       const reads = ids.map((id) => [id, tx.objectStore('cards').get(id)] as const);
-      await txDone(tx);
+      await transactionDone(tx);
       if (this.db !== db || writes !== this.writes) continue;
       for (const [id, read] of reads) {
         const state = read.result as CardState | undefined;

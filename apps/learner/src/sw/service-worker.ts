@@ -35,7 +35,7 @@ import {
   type WantItem,
   type WorkerMessage
 } from '../lib/sw-protocol.ts';
-import { done } from '../lib/db.ts';
+import { openOnce, requestResult, transactionDone } from '../lib/idb.ts';
 import { codePlace, eventPlace, faultName, fileKind } from '../lib/faults.ts';
 import { addUnclaimed, uploadIfDue } from '../lib/usage-store.ts';
 import type { FaultKind } from '@fluent/shared/usage';
@@ -89,53 +89,37 @@ interface Verified {
 // IndexedDB: release metadata. Bytes always live in Cache Storage and are written first.
 // ---------------------------------------------------------------------------------------------
 
-let dbPromise: Promise<IDBDatabase> | null = null;
-function db(): Promise<IDBDatabase> {
-  dbPromise ??= new Promise((resolve, reject) => {
-    const r = indexedDB.open('fluent-release', 1);
-    r.onupgradeneeded = () => {
-      const d = r.result;
-      d.createObjectStore('kv');
-      d.createObjectStore('releases', { keyPath: 'snapshotId' });
-      d.createObjectStore('verified', { keyPath: 'url' });
-      d.createObjectStore('pins');
-    };
-    r.onsuccess = () => resolve(r.result);
-    r.onerror = () => reject(r.error);
-  });
-  return dbPromise;
-}
-
-function wrap<T>(req: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
+/** Release records: a refused open is tried again at the next call, never kept as the answer (openOnce) */
+const db = openOnce('fluent-release', 1, (d) => {
+  d.createObjectStore('kv');
+  d.createObjectStore('releases', { keyPath: 'snapshotId' });
+  d.createObjectStore('verified', { keyPath: 'url' });
+  d.createObjectStore('pins');
+});
 
 async function kvGet<T>(key: string): Promise<T | undefined> {
   const d = await db();
-  return wrap(d.transaction('kv').objectStore('kv').get(key)) as Promise<T | undefined>;
+  return requestResult(d.transaction('kv').objectStore('kv').get(key)) as Promise<T | undefined>;
 }
 
 async function kvSet(key: string, value: unknown): Promise<void> {
   const d = await db();
   const tx = d.transaction('kv', 'readwrite');
   tx.objectStore('kv').put(value, key);
-  await done(tx);
+  await transactionDone(tx);
 }
 
 async function getRelease(id: string | null): Promise<ReleaseRecord | undefined> {
   if (!id) return undefined;
   const d = await db();
-  return wrap(d.transaction('releases').objectStore('releases').get(id)) as Promise<ReleaseRecord | undefined>;
+  return requestResult(d.transaction('releases').objectStore('releases').get(id)) as Promise<ReleaseRecord | undefined>;
 }
 
 async function putRelease(rec: ReleaseRecord): Promise<void> {
   const d = await db();
   const tx = d.transaction('releases', 'readwrite');
   tx.objectStore('releases').put(rec);
-  await done(tx);
+  await transactionDone(tx);
 }
 
 const EMPTY_CONTROL: Control = { active: null, previous: null, candidate: null, highestGeneration: 0 };
@@ -149,7 +133,7 @@ async function commitControl(next: Control, releases: ReleaseRecord[]): Promise<
   const tx = d.transaction(['kv', 'releases'], 'readwrite');
   tx.objectStore('kv').put(next, 'control');
   for (const r of releases) tx.objectStore('releases').put(r);
-  await done(tx);
+  await transactionDone(tx);
   indexCache = null;
 }
 
@@ -158,7 +142,7 @@ let verifiedLoaded: Promise<void> | null = null;
 function loadVerified(): Promise<void> {
   verifiedLoaded ??= (async () => {
     const d = await db();
-    const all = (await wrap(d.transaction('verified').objectStore('verified').getAll())) as Verified[];
+    const all = (await requestResult(d.transaction('verified').objectStore('verified').getAll())) as Verified[];
     for (const v of all) verified.set(v.url, v);
   })();
   return verifiedLoaded;
@@ -169,7 +153,7 @@ async function markVerified(v: Verified): Promise<void> {
   const d = await db();
   const tx = d.transaction('verified', 'readwrite');
   tx.objectStore('verified').put(v);
-  await done(tx);
+  await transactionDone(tx);
 }
 
 async function forgetVerified(urls: string[]): Promise<void> {
@@ -180,7 +164,7 @@ async function forgetVerified(urls: string[]): Promise<void> {
     verified.delete(u);
     tx.objectStore('verified').delete(u);
   }
-  await done(tx);
+  await transactionDone(tx);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -791,14 +775,15 @@ async function pin(clientId: string, snapshotId: string): Promise<void> {
 
 async function pinOf(clientId: string): Promise<string | null> {
   const d = await db();
-  const v = (await wrap(d.transaction('pins').objectStore('pins').get(clientId))) as { snapshotId: string } | undefined;
+  const v = (await requestResult(d.transaction('pins').objectStore('pins').get(clientId))) as
+    { snapshotId: string } | undefined;
   return v?.snapshotId ?? null;
 }
 
 async function livePinned(): Promise<string[]> {
   const d = await db();
   const store = d.transaction('pins').objectStore('pins');
-  const [keys, values] = await Promise.all([wrap(store.getAllKeys()), wrap(store.getAll())]);
+  const [keys, values] = await Promise.all([requestResult(store.getAllKeys()), requestResult(store.getAll())]);
   const live = new Set((await self.clients.matchAll({ includeUncontrolled: true })).map((c) => c.id));
   const out = new Set<string>();
   keys.forEach((k, i) => {
