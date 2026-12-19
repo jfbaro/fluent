@@ -331,6 +331,17 @@ flowchart LR
 
 ### Reading and type
 
+#### Leaving a screen (0084, 0316)
+
+```mermaid
+flowchart LR
+  Exit[Old screen becomes inert] --> Slide[Slide out]
+  Slide --> Done[Finish] --> Clear[Svelte removes the old screen]
+  Slide -->|Browser cancels| Check{Still leaving?}
+  Check -->|Yes| Done
+  Check -->|No| Return[Leave the current screen alone]
+```
+
 #### Reading position and keyboard focus (0227, 0228, 0256, 0257)
 
 ```mermaid
