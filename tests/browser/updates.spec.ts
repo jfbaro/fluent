@@ -4,7 +4,7 @@
  * Builds and publishes its own variants by changing apps/learner/src/lib/build-mark.ts, then restores it.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
@@ -38,23 +38,6 @@ const publishToken = () =>
   process.env.FLUENT_PUBLISH_TOKEN ??
   /PUBLISH_TOKEN=(\S+)/.exec(readFileSync(join(ROOT, 'worker/.dev.vars'), 'utf8'))?.[1];
 
-/**
- * The local Worker reloads a moment after a build changes its files, and a request in flight during the
- * reload is cut off. Waits for a reload that starts within a few seconds of the build to finish.
- */
-async function settled(logFrom: number): Promise<void> {
-  const startBy = Date.now() + 4000;
-  const deadline = Date.now() + 30_000;
-  for (;;) {
-    const log = readLog().slice(logFrom);
-    const reloading = log.lastIndexOf('Reloading local server');
-    if (reloading === -1 && Date.now() > startBy) return;
-    if (reloading !== -1 && log.lastIndexOf('Local server updated and ready') > reloading) return;
-    if (Date.now() > deadline) throw new Error('the local Worker did not finish reloading');
-    await wait(100);
-  }
-}
-
 /** Builds the content shards from the given audio manifests: the test recordings unless a test names other ones */
 function buildContent(manifests = fixtureEnv(ROOT).FLUENT_AUDIO_MANIFESTS): void {
   execFileSync('node', ['tools/catalog/build-content.mjs'], {
@@ -64,12 +47,15 @@ function buildContent(manifests = fixtureEnv(ROOT).FLUENT_AUDIO_MANIFESTS): void
   });
 }
 
+// Rewriting the running Worker's static assets can cut off a phone request mid-response (0299).
+function assembleLearner(): void {
+  execFileSync('node', ['tools/release/assemble-release.mjs', '--learner-only'], { cwd: ROOT, stdio: 'ignore' });
+}
+
 async function publish(mark: string): Promise<number> {
-  const logFrom = readLog().length;
   writeFileSync(MARK_FILE, `${MARK_HEADER}export const BUILD_MARK = '${mark}';\n`);
   execFileSync('npm', ['run', 'build:learner'], { cwd: ROOT, stdio: 'ignore' });
-  execFileSync('node', ['tools/release/assemble-release.mjs'], { cwd: ROOT, stdio: 'ignore' });
-  await settled(logFrom);
+  assembleLearner();
   // The test recordings the local Worker was started with (--audio-fixtures), not the recorded ones in content/audio
   const out = execFileSync('node', ['tools/release/publish.mjs', '--url', BASE, '--note', `test ${mark}`], {
     cwd: ROOT,
@@ -134,6 +120,13 @@ test.describe.configure({ mode: 'serial', timeout: 300_000 });
 test.afterAll(() => {
   writeFileSync(MARK_FILE, `${MARK_HEADER}export const BUILD_MARK = 'release';\n`);
   buildContent();
+});
+
+test('assembling a learner update leaves the running Worker alone (R300)', { tag: '@regression' }, () => {
+  const assetTime = () => statSync(join(ROOT, 'build/worker-assets/robots.txt'), { bigint: true }).mtimeNs;
+  const before = assetTime();
+  assembleLearner();
+  expect(assetTime()).toBe(before);
 });
 
 test(

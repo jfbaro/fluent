@@ -146,7 +146,8 @@ flowchart TD
   Full --> Install[Count usage and first sync in installation costs]
   Install --> Save[Measure Study and Save now separately]
   Save --> Gate
-  Parts --> Gate[One successful first attempt and matching commit]
+  Parts --> Updates[Local learner updates leave the running Worker in place, 0299]
+  Updates --> Gate[One successful first attempt and matching commit]
   Jobs --> Gate
   Gate --> Stage[Check parity and deploy to staging]
   Stage --> Verify[Outside check with fixed test learner]
