@@ -892,9 +892,10 @@ for (const [motion, width, height, available, title] of [
     378,
     'the code stays still on a short phone when the disabled button falls below the keyboard (R311)'
   ],
-  ['reduce', 360, 780, 421, 'with reduced motion a narrow phone keeps the code steady when the keyboard closes (R312)']
+  ['reduce', 360, 780, 421, 'with reduced motion a narrow phone keeps the code steady when the keyboard closes (R312)'],
+  ...Array.from({ length: 30 }, (_, i) => ['no-preference', 320, 640, 378, `EXPERIMENT R311 ${i}`] as const)
 ] as const) {
-  test(title, { tag: '@regression' }, async ({ page }) => {
+  test(title, { tag: title.startsWith('EXPERIMENT') ? '@smoke' : '@regression' }, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: motion });
     await page.setViewportSize({ width, height });
     await openSignIn(page);
@@ -936,6 +937,8 @@ for (const [motion, width, height, available, title] of [
     expect.soft(new Set(emailTops).size).toBe(1);
     expect(codeTops.length).toBeGreaterThan(0);
     const finalTop = await boxes.evaluate((e) => e.getBoundingClientRect().top);
+    const lead = await page.locator('.screen-lead').evaluate((e) => e.getBoundingClientRect().height);
+    if (title.startsWith('EXPERIMENT')) console.log('FRAMES', JSON.stringify({ address, finalTop, lead }));
     for (const top of codeTops) expect(top).toBeCloseTo(finalTop, 0);
     await expect(page.locator('.hidden-input')).toBeFocused();
     await expect(page.locator('.box')).toHaveCount(6);
