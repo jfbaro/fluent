@@ -1,5 +1,13 @@
 @import '@fluent/shared/base.css';
 
+/* Balance headings without moving their start edge. Keep body copy easy to scan (0313). */
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
 html,
 body {
   height: 100%;
@@ -71,9 +79,9 @@ body {
 .state-title {
   margin: 0;
   font-size: var(--fs-title);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: var(--track-title);
-  line-height: 1.08;
+  line-height: 1.1;
 }
 
 /* The round mark above a state title, with its icon in the accent colour */
@@ -103,7 +111,7 @@ body {
 .group-title {
   margin: var(--section-gap) 0 var(--text-gap);
   font-size: var(--fs-list-title);
-  font-weight: 680;
+  font-weight: 600;
   letter-spacing: var(--track-list);
   line-height: 1.2;
   text-wrap: balance;
@@ -117,16 +125,16 @@ body {
 .screen-title {
   margin: 0 0 16px;
   font-size: var(--fs-screen);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: var(--track-display);
-  line-height: 1.04;
+  line-height: 1.06;
 }
 
 /* The paragraph under a screen title: two or three short lines, balanced so none ends with a lone word */
 .screen-lead {
-  margin: 0 0 40px;
+  margin: 0 0 32px;
   font-size: var(--fs-reading);
-  line-height: 1.4;
+  line-height: 1.45;
   color: var(--ink-2);
   text-wrap: balance;
 }
@@ -140,6 +148,7 @@ form.screen-intro {
   display: flex;
   flex-direction: column;
 }
+:root[data-large-text] .screen-intro,
 form.typing {
   padding-top: var(--pad);
 }
@@ -176,7 +185,7 @@ form.typing .btn-primary {
 .playable > p {
   margin: 0;
   font-size: var(--fs-reading);
-  line-height: 1.38;
+  line-height: 1.45;
 }
 
 /* A scrolling area whose last line runs under a fixed button fades out instead of being cut through */
@@ -220,7 +229,7 @@ p.caption:first-child {
 .sheet-title {
   margin: 0 0 14px;
   font-size: var(--fs-title);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: var(--track-title);
   line-height: 1.1;
 }
@@ -228,7 +237,7 @@ p.caption:first-child {
 .sheet-body {
   margin: 0 0 22px;
   font-size: var(--fs-reading);
-  line-height: 1.4;
+  line-height: 1.45;
   color: var(--ink-2);
 }
 
@@ -242,7 +251,7 @@ p.caption:first-child {
   margin-top: 10px;
   min-height: 56px;
   font-size: var(--fs-button);
-  font-weight: 500;
+  font-weight: 400;
 }
 
 /* Check mark of the selected option in a single-choice list. A grid, so the icon has no line box around it and
@@ -266,7 +275,7 @@ p.caption:first-child {
   background: var(--accent);
   color: var(--accent-ink);
   font-size: var(--fs-button);
-  font-weight: 680;
+  font-weight: 600;
   letter-spacing: var(--track-list);
   text-decoration: none;
   transition:
@@ -323,7 +332,7 @@ p.caption:first-child {
   padding: 0 4px;
   color: var(--accent-text);
   font-size: var(--fs-nav);
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .btn-plain {
@@ -560,7 +569,7 @@ p.caption:first-child {
   padding-block: 6px;
 }
 :root[data-large-text] .seg[data-overfull] .label {
-  line-height: 1.25;
+  line-height: 1.2;
   overflow: visible;
 }
 :root[data-large-text] .seg .bold {
@@ -581,6 +590,7 @@ p.caption:first-child {
   white-space: normal;
   clip: auto;
   font-size: var(--fs-footnote);
+  letter-spacing: var(--track-small);
   order: -1;
 }
 :root[data-large-text] label input:is([type='search'], [type='email'])::placeholder {

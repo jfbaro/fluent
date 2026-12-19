@@ -362,11 +362,13 @@ flowchart LR
   Uniform -->|Stacked| Fill[Selected button shows its own background] --> Both
 ```
 
-#### Learner typography (0271)
+#### Learner typography (0271, 0312, 0313)
 
 ```mermaid
 flowchart LR
-  Tokens[Shared sizes and spacing] --> Base[Learner type roles in base.css]
+  Tokens[Shared sizes, tracking and spacing] --> Base[Learner type roles in base.css]
+  Base --> Titles[Balanced titles on the same edge]
+  Titles --> Column
   Base --> Section[Section heading and paragraph]
   Base --> Question[ConfirmSheet uses the same heading and note]
   Base --> Row[ToggleRow with label and switch]

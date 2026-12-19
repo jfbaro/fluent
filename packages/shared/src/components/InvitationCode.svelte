@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Show the invitation as a readable code or a QR code for the other phone. */
   import { onMount } from 'svelte';
   import { groupedCode } from '../invitations.ts';
   let {
@@ -95,13 +96,13 @@
   strong {
     font-size: min(18vw, var(--fs-numeral));
     font-variant-numeric: tabular-nums;
-    line-height: 1.08;
+    line-height: 1.1;
     white-space: pre;
     user-select: all;
   }
   p {
     font-size: var(--fs-subhead);
-    line-height: 1.4;
+    line-height: 1.45;
     color: var(--ink-2);
     margin: 20px 0;
   }

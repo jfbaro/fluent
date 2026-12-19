@@ -108,7 +108,8 @@
     gap: 10px;
     margin: 18px 0 0;
     font-size: var(--fs-callout);
-    line-height: 1.4;
+    letter-spacing: var(--track-small);
+    line-height: 1.45;
   }
   .mark {
     flex: none;
@@ -123,6 +124,7 @@
   .body {
     margin: 0;
     font-size: var(--fs-callout);
+    letter-spacing: var(--track-small);
     line-height: 1.45;
   }
 </style>

@@ -294,7 +294,8 @@
   .existing {
     margin: 0 0 16px;
     font-size: var(--fs-subhead);
-    line-height: 1.4;
+    letter-spacing: var(--track-small);
+    line-height: 1.45;
     color: var(--ink-2);
   }
   .note {
@@ -303,7 +304,8 @@
     border-radius: var(--radius-field);
     background: var(--field);
     font-size: var(--fs-subhead);
-    line-height: 1.4;
+    letter-spacing: var(--track-small);
+    line-height: 1.45;
     color: var(--ink-2);
   }
   /* Google Sans Medium for the four button labels only (decision 0151). */
@@ -333,6 +335,7 @@
     margin: 12px 0 0;
     color: var(--danger);
     font-size: var(--fs-subhead);
+    letter-spacing: var(--track-small);
   }
   .hint {
     color: var(--ink-2);
@@ -345,6 +348,7 @@
     margin: 20px 0 4px;
     color: var(--ink-2);
     font-size: var(--fs-subhead);
+    letter-spacing: var(--track-small);
   }
   .or::before,
   .or::after {
@@ -357,13 +361,15 @@
     align-self: center;
     color: var(--ink-2);
     font-size: var(--fs-subhead);
+    letter-spacing: var(--track-small);
   }
   /* What Fluent does with the address, at the foot of the screen */
   .privacy {
     margin: auto 0 0;
     padding-top: 32px;
     font-size: var(--fs-footnote);
-    line-height: 1.4;
+    letter-spacing: var(--track-small);
+    line-height: 1.45;
     color: var(--ink-2);
     text-align: center;
     text-wrap: balance;

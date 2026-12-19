@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Show the learner’s current screen with the right navigation and return path (0084). */
   import Brand from './components/Brand.svelte';
   import appIcon from './assets/icons/icon.svg';
   import DesktopNote from './components/DesktopNote.svelte';
@@ -412,6 +413,7 @@
     text-align: center;
     color: var(--ink-2);
     font-size: var(--fs-callout);
+    letter-spacing: var(--track-small);
     animation: fade-in var(--dur-slow) var(--dur-slow) both;
   }
   /* Under the launch image, so no fade: the same icon in the same place */
@@ -425,6 +427,7 @@
   }
   .restoring .slow {
     font-size: var(--fs-footnote);
+    letter-spacing: var(--track-small);
     animation: fade-in var(--dur-slow) both;
   }
   .splash.launch {

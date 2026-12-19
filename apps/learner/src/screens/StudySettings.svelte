@@ -114,6 +114,7 @@
   .sub {
     margin: 14px 0 8px;
     font-size: var(--fs-callout);
+    letter-spacing: var(--track-small);
     font-weight: 600;
     color: var(--ink-2);
   }

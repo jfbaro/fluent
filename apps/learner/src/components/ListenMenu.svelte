@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Choose a speed or pause length beside the control that opened this menu. */
   import Icon from './Icon.svelte';
   import { formatSpeed, t } from '../lib/i18n/i18n.svelte.ts';
   import { SPEED_CHOICES, THINK_CHOICES } from '../lib/listen/listen-choices.ts';
@@ -108,6 +109,7 @@
     text-align: left;
     gap: var(--inset);
     font-size: var(--fs-subhead);
+    letter-spacing: var(--track-small);
     font-variant-numeric: tabular-nums;
   }
   button + button {

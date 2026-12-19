@@ -197,7 +197,7 @@
           <Icon name="clock" size={22} />
           <span class="chip-text">
             <span class="long">{thinkText}</span><span class="short">{t('secondsShort', { n: think })}</span>
-          </span><span class="caret" aria-hidden="true">⌄</span>
+          </span><Icon name="chevron" size={16} />
         </button>
         <button
           class="chip"
@@ -208,7 +208,7 @@
         >
           <span class="chip-text">
             <span class="long">{speedText}</span><span class="short">{formatSpeed(speed)}</span>
-          </span><span class="caret" aria-hidden="true">⌄</span>
+          </span><Icon name="chevron" size={16} />
         </button>
       </div>
     </div>
@@ -259,12 +259,14 @@
   .position {
     margin: 0 0 18px;
     font-size: var(--fs-callout);
+    letter-spacing: var(--track-small);
     color: var(--ink-2);
     font-variant-numeric: tabular-nums;
   }
   .lead {
     margin: 12px 0 0;
     font-size: var(--fs-callout);
+    letter-spacing: var(--track-small);
     line-height: 1.45;
     color: var(--ink-2);
   }
@@ -300,7 +302,7 @@
   .example {
     margin: 0 0 16px;
     font-size: var(--fs-reading);
-    line-height: 1.4;
+    line-height: 1.45;
     letter-spacing: var(--track-text);
   }
   .example {
@@ -326,6 +328,7 @@
   .notice p {
     margin: 0;
     font-size: var(--fs-footnote);
+    letter-spacing: var(--track-small);
     color: var(--ink-2);
   }
   /* Previous, Play and Next, 36 pt apart where there is room. On a narrow phone with large text the gaps close up
@@ -382,8 +385,7 @@
     font-weight: 600;
     color: var(--accent-text);
   }
-  .chip :global(svg),
-  .caret {
+  .chip :global(svg) {
     flex: none;
   }
   .chip-text {
@@ -396,6 +398,7 @@
   }
   .options:global([data-overfull]) .chip {
     font-size: var(--fs-subhead);
+    letter-spacing: var(--track-small);
   }
   .options:global([data-overfull]) .long {
     display: none;
@@ -403,10 +406,8 @@
   .options:global([data-overfull]) .short {
     display: inline;
   }
-  .caret {
-    font-size: 0.9em;
-    line-height: 1;
-    transform: translateY(-0.2em);
+  .chip :global(svg:last-child) {
+    transform: rotate(90deg);
   }
   .queue .row {
     gap: 14px;

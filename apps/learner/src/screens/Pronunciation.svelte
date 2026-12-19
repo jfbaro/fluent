@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Preview the accent the learner will hear on cards. */
   import AudioRow from '../components/AudioRow.svelte';
   import { UK_RECORDINGS } from '../lib/audio.svelte.ts';
   import Icon from '../components/Icon.svelte';
@@ -104,9 +105,9 @@
   .preview {
     margin: 4px 0 20px;
     font-size: calc(var(--fs-display-sm) * var(--fit, 1));
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: var(--track-display);
-    line-height: 1.05;
+    line-height: 1.06;
   }
   .example {
     color: var(--ink-2);

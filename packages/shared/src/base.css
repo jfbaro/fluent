@@ -37,7 +37,7 @@ select {
   letter-spacing: inherit;
 }
 
-/* Paragraphs avoid a lone last word. Headings keep greedy breaks, as in the mockups ("Sign in to / Fluent"). */
+/* Keep the last line of a paragraph with its neighbours. */
 p {
   text-wrap: pretty;
 }
@@ -68,7 +68,7 @@ button {
 
 /* The large figures: the Progress estimate, the download percentage, the admin's counts */
 .numeral {
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: var(--track-numeral);
   line-height: 1;
   font-variant-numeric: tabular-nums;

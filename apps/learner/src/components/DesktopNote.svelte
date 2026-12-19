@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Explain which phones Fluent supports when the window has the wrong shape (0164). */
   import { onMount } from 'svelte';
   let dialog: HTMLDialogElement;
   onMount(() => dialog.showModal());
@@ -48,7 +49,7 @@
   h1 {
     margin: 8px 0 0;
     font-size: var(--fs-title);
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: var(--track-title);
     line-height: 1.1;
     text-wrap: balance;
@@ -56,6 +57,7 @@
   p {
     margin: 0;
     font-size: var(--fs-callout);
+    letter-spacing: var(--track-small);
     color: var(--ink-2);
     line-height: 1.45;
   }

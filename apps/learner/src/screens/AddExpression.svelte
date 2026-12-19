@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Let the learner add a personal expression or change one they saved. */
   import { untrack } from 'svelte';
   import ConfirmSheet from '../components/ConfirmSheet.svelte';
   import DontAskAgain from '../components/DontAskAgain.svelte';
@@ -240,6 +241,7 @@
   .label {
     display: block;
     font-size: var(--fs-subhead);
+    letter-spacing: var(--track-small);
     color: var(--ink-2);
     margin-bottom: 10px;
   }
@@ -249,7 +251,7 @@
     outline: 0;
     background: transparent;
     font-size: var(--fs-heading);
-    font-weight: 500;
+    font-weight: 400;
     letter-spacing: var(--track-heading);
     padding: 2px 0 20px;
     caret-color: var(--accent);
@@ -264,6 +266,7 @@
     width: 100%;
     min-height: var(--tap);
     font-size: var(--fs-subhead);
+    letter-spacing: var(--track-small);
     color: var(--accent-text);
   }
   .add-row {
@@ -289,7 +292,8 @@
     border-radius: 12px;
     padding: 12px 14px;
     font-size: var(--fs-callout);
-    line-height: 1.4;
+    letter-spacing: var(--track-small);
+    line-height: 1.45;
   }
   /* The fields drop the browser outline for their own look, so the keyboard needs this one */
   .term:focus-visible {

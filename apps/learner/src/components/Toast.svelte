@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  /** Give brief feedback on the last action, with Undo when available. */
   let message = $state<{
     text: string;
     action?: { label: string; run: () => void; compact?: boolean };
@@ -68,7 +69,8 @@
     background: var(--ink);
     color: var(--surface);
     font-size: var(--fs-subhead);
-    font-weight: 500;
+    letter-spacing: var(--track-small);
+    font-weight: 400;
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
     animation: drop var(--dur) var(--ease-out);
   }

@@ -254,7 +254,7 @@
   .email {
     margin: 2px 0 0;
     font-size: var(--fs-row);
-    font-weight: 550;
+    font-weight: 600;
   }
   .body {
     margin-bottom: 16px;
@@ -263,6 +263,7 @@
   .when {
     flex: none;
     font-size: var(--fs-subhead);
+    letter-spacing: var(--track-small);
     min-height: 0;
     margin-bottom: 18px;
     padding: 0;
