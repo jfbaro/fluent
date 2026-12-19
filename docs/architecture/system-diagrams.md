@@ -84,6 +84,10 @@ flowchart TD
   Public[Public immutable file] --> Cache[Workers Cache]
   Cache -->|Miss on learner file| R2[(Private R2)]
   Cache -->|Miss on Admin asset| Assets[Static Assets]
+  Library[Download library] --> Room{Room for missing files and margin?}
+  Room -->|No| Free[Ask to free space]
+  Room -->|Yes or unknown| Group[One group of 4 to 64 missing files]
+  Group --> Clip
   Clip[Network recording request] --> Pass{Valid pass and matching session cookie?}
   Pass -->|No| Session[Check live session in LearnerStore]
   Session -->|Refused| Stop[No recording]
@@ -96,6 +100,7 @@ flowchart TD
   Whole -->|No| R2
   Internal -->|Hit| Private[Private recording response]
   R2 -->|Authorised recording| Private
+  Private -->|Service worker fetch| Digest[Verify then save one copy in Cache Storage]
 ```
 
 A successful session check on a recording, `/me` or sync can grant a five-minute
@@ -449,7 +454,8 @@ cover the candidate. The two never share credentials.
 Only unbuilt changes appear below. The account stores, checkpoints, retention,
 Admin totals, edge caches, D1 mail queue, High load mode, owner alerts, account
 pace and local checks in 0233 to 0247 are in AS-IS. Credentials and live
-measurements remain operational work.
+measurements remain operational work. The phone already groups library
+downloads (0303). Common retry rules across services are still planned.
 
 ```mermaid
 flowchart LR

@@ -1,6 +1,6 @@
 # What Fluent tests
 
-On 19 December 2026 each project listed **549 cases in 25 files**.
+On 19 December 2026 each project listed **550 cases in 25 files**.
 Of those, 28 carry `@smoke`. Light runs those and R207, a file restored
 on a second phone, for 29 per browser. Full runs four parts per browser
 and a separate update rehearsal for each listed production generation.
@@ -70,6 +70,8 @@ The old address offers a move after the first screen (0225, `link-preview.spec.t
 In `audio.spec.ts`, a 200-card forecast survives an offline restart, a recording
 at position 200 plays offline and the daily plan keeps its original size (0226).
 The background recording check uses the standard audio fixtures like R172.
+The explicit download test holds back two recordings, pauses and reloads,
+then checks that resuming fetches each recording only once (0303).
 
 The provider shortcuts and staging link experiment have been retired. R135 in `sign-in.spec.ts` covers the same code form on five domains (0221).
 
@@ -99,7 +101,7 @@ The catalog detail keeps Copy ID visible after a second font measurement
 | Study | study (74). Front and back, meaning and translation, ratings, hide, restore, schedule, topics, plan, counts, extra rounds, review order, rollover and undo | Long histories also covered by scheduler and progress tests. Real touch needs a phone |
 | Library | library (22), share (8). Search and filters, Mine, details, hidden cards, add, edit, draft, notes, matching, sharing, editor consent and submissions | Check private fields separately at the Worker boundary |
 | Progress | progress (11). Counts, time periods, charts, estimates, difficult cards, drill down and return | Offline navigation in both themes and all three widths also runs in phone-matrix |
-| Listening | listen (39), audio (14). One buffer snapshot per trace entry. Locked and ready lists, French fallback, playback, thinking time, speed, pause, queue, navigation, shuffle, restart, resume, media controls, audio ranges, cache, downloads and reconnect | R54 holds two requests on a local server in both browsers. Check actual lock screen and headphones by hand |
+| Listening | listen (39), audio (15). Test pause, reopen and resume without requesting verified files again. One buffer snapshot per trace entry. Locked and ready lists, French fallback, playback, thinking time, speed, pause, queue, navigation, shuffle, restart, resume, media controls, audio ranges, cache, downloads and reconnect | R54 holds two requests on a local server in both browsers. Check actual lock screen and headphones by hand |
 | Settings | settings (32), support (3), link-preview (7). Language, appearance, explanations, voice, downloads, plan, topics, swipes, reminders, listening, account, avatar, privacy, About, issue link, Pix, support and sharing metadata | External links and payment destinations are not real transactions |
 | Progress and backup | account-progress (11), data (13). Save now, automatic save, sharing off, reconnect, two devices, restore, merge, invalid file, privacy, sign out and first offline setup | Light adds the file round trip (R207) to the account sync smoke check |
 | Updates | updates (14). Keep the local Worker running during assembly (R300), keep Listen available offline (R290, R295), download only changes, interruptions, rollback, old worker, refused release, retry, out of space, activation on navigation and rescue | Light exercises one update. Full also starts from each production base in both browsers |

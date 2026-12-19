@@ -486,7 +486,7 @@ const dictionary: Dictionary = {
   maximumInterval: 'Intervalo máximo',
   nDays: '{n}\u00a0días',
   mobileData: 'Descargar con datos móviles',
-  mobileDataBody: 'Permite seguir descargando la biblioteca cuando no se detecta Wi-Fi.',
+  mobileDataBody: 'Continuar la descarga sin wifi.',
   shareUsage: 'Compartir estadísticas de uso',
   shareUsageBody:
     'Recuentos, velocidad y errores, enviados una vez al día aproximadamente para mejorar Fluent. Nunca tus tarjetas, notas ni respuestas. Al informar de un problema, compartes tu cuenta y los datos del dispositivo con el administrador. Si desactivas esta opción, solo enviamos un recuento anónimo.',
@@ -636,7 +636,7 @@ const dictionary: Dictionary = {
   listenInEnglish: 'Escuchar en inglés',
   englishAudioHint: 'Puedes escuchar las instrucciones y los significados en inglés sin cambiar tus ajustes.',
   audioInvalid: 'No se pudo verificar el audio. Vuelve a descargarlo.',
-  audioStorage: 'Libera espacio en el móvil para preparar tu lista.',
+  audioStorage: 'Libera espacio para descargar los audios.',
   audioInterrupted: 'Se interrumpió la reproducción.',
   audioNeedsTap: 'Toca Reproducir para continuar.',
   listFailed: 'No se pudo preparar el audio. Vuelve a intentarlo.'
