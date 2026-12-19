@@ -748,6 +748,43 @@ test(
   }
 );
 
+test(
+  'a section left while its request was still out never takes over Reload from the section on screen (R316)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.goto('/admin/#overview');
+    await page.reload();
+    const nav = page.getByRole('navigation', { name: 'Sections' });
+    const alert = page.getByRole('alert');
+
+    // People's first read gets no answer, and its Reload is still out when the person moves to Overview offline
+    let answer: () => void = () => {};
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    let reads = 0;
+    await page.route('**/api/v1/admin/users', async (route) => {
+      if (++reads > 1) await answered;
+      await route.abort('connectionreset');
+    });
+    await nav.getByRole('button', { name: 'People' }).click();
+    await expect(alert).toHaveText('The server did not answer. Check the connection and try again.');
+    await page.getByRole('button', { name: 'Reload' }).click();
+    await expect.poll(() => reads).toBe(2);
+    await page.context().setOffline(true);
+    await nav.getByRole('button', { name: 'Overview' }).click();
+    await expect(alert).toHaveText('You are offline. The admin needs a connection.');
+    // People's answer arrives late, after the section changed
+    answer();
+    await page.waitForTimeout(500);
+    await page.unroute('**/api/v1/admin/users');
+    await page.context().setOffline(false);
+
+    // Reload loads Overview, the section on screen
+    await page.getByRole('button', { name: 'Reload' }).click();
+    await expect(alert).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Sign‑in protection' })).toBeVisible();
+  }
+);
+
 test('Back and Forward move between the sections opened, and each names its browser tab', async ({
   admin: { page }
 }) => {

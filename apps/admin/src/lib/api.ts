@@ -4,14 +4,24 @@
  */
 import { REQUEST_TIMEOUT_MS } from '@fluent/shared/api';
 import { errorMessage, unansweredCode } from './errors.ts';
+import { currentScreen } from './screen.ts';
 
+/**
+ * A request that failed. `screen` is the section on screen when it was sent (`currentScreen()`), and `change` says
+ * it asked the server to change something.
+ */
 export class ApiFailure extends Error {
+  readonly screen: number;
+  readonly change: boolean;
   constructor(
     readonly status: number,
     readonly code: string,
-    message: string
+    message: string,
+    { screen = currentScreen(), change = false } = {}
   ) {
     super(message);
+    this.screen = screen;
+    this.change = change;
   }
 }
 
@@ -24,6 +34,7 @@ export async function api<T>(
   init: { method?: string; body?: unknown; safeToRepeat?: boolean } = {}
 ): Promise<T> {
   const method = init.method ?? (init.body !== undefined ? 'POST' : 'GET');
+  const asked = { screen: currentScreen(), change: method !== 'GET' && !init.safeToRepeat };
   let res: Response;
   try {
     res = await fetch(path, {
@@ -34,13 +45,13 @@ export async function api<T>(
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     });
   } catch {
-    const code = unansweredCode(method !== 'GET' && !init.safeToRepeat, navigator.onLine);
-    throw new ApiFailure(0, code, errorMessage(0, code));
+    const code = unansweredCode(asked.change, navigator.onLine);
+    throw new ApiFailure(0, code, errorMessage(0, code), asked);
   }
   const data = (await res.json().catch(() => ({}))) as T & { error?: string; message?: string };
   if (!res.ok) {
     const code = data.error ?? 'HTTP';
-    throw new ApiFailure(res.status, code, errorMessage(res.status, code, data.message));
+    throw new ApiFailure(res.status, code, errorMessage(res.status, code, data.message), asked);
   }
   return data;
 }
