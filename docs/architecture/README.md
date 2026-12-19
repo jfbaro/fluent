@@ -400,16 +400,21 @@ flowchart LR
 
 ### Library, downloads and Listen
 
-#### Library layout (0103, 0291)
+#### Library layout (0103, 0291, 0314)
 
 ```mermaid
 flowchart LR
-  Cache[Measured heights and estimates] --> Window[Rows near the viewport]
+  Controls[Search and filter height] --> Area{Over half the surface?}
+  Area -->|Yes| All[Scroll controls with rows]
+  Area -->|No| List[Scroll rows only]
+  All --> Window[Rows near the viewport]
+  List --> Window
+  Cache[Measured heights and estimates] --> Window
   Cache --> Space[List height and space above the first drawn row]
   Window --> Flow[Browser stacks the drawn rows at their actual heights]
   Space --> Flow
   Flow --> Observer[ResizeObserver updates the cache and scroll position]
-  Observer --> Cache
+  Observer -->|Next frame| Cache
 ```
 
 #### Smart download (0226)

@@ -217,7 +217,7 @@ const dictionary: Dictionary = {
   back: 'Atrás',
   close: 'Cerrar',
   library: 'Biblioteca',
-  searchExpressions: 'Buscar expresiones',
+  searchExpressions: 'Buscar',
   all: 'Todas',
   mine: 'Mías',
   hidden: 'Ocultas',
