@@ -134,7 +134,7 @@ flowchart TB
   Clean -->|Expire after three calendar months| Attempts
 ```
 
-The maintenance order is in [maintenance.ts](../../worker/src/maintenance.ts).
+The maintenance order is in [maintenance.ts](../../worker/src/operations/maintenance.ts).
 Snapshots and alerts also run outside the daily cleanup window. Health warns
 after 48 hours without completion. An [issue attempt](../decisions/0150-issue-attempts.md)
 measures opening the form. Only GitHub knows whether a report was filed.

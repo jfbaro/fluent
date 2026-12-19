@@ -1,5 +1,5 @@
 /**
- * The publisher API of one Fluent site (worker/src/publication.ts and worker/src/promotion.ts), called with the site's
+ * The publisher API of one Fluent site (worker/src/release/publication.ts and worker/src/release/promotion.ts), called with the site's
  * publish token. `publish.mjs` stores a release built on this computer through it, `copy-release.mjs` copies the
  * release staging serves to production, and `deploy` reads and writes staging's records (decision 0081): the commit
  * that last passed its check, the release production last got, and the digest of the site files.

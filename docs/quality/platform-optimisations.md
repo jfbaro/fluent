@@ -192,7 +192,7 @@ checks above. Review this choice if code entry stops submitting automatically.
 
 ## Admin totals on Cloudflare, 18 December 2026
 
-The Worker maintainer owns `worker/src/admin-analytics.ts` and migration 0014
+The Worker maintainer owns `worker/src/usage/admin-analytics.ts` and migration 0014
 ([0237](../decisions/0237-admin-analytics.md)). Adopted and checked locally on
 18 December with Wrangler 4.173.1, Node 24.7.0 and macOS 15.7.3. No browser
 or installed learner dependency. See [measurements](../operations/scale.md#154-admin-totals-step-b)
@@ -232,8 +232,8 @@ Remove this cache if privacy or ordinary clip timings worsen.
 ## Edge copy of the learner page
 
 Added and adopted 19 December 2026 with [decision 0306](../decisions/0306-learner-page-at-the-edge.md). Owner:
-whoever changes `worker/src/learner-page.ts`; the release reviewer checks it on staging before each release.
+whoever changes `worker/src/release/learner-page.ts`; the release reviewer checks it on staging before each release.
 
 | Change and reason | Evidence, fallback and removal |
 | --- | --- |
-| `worker/src/learner-page.ts` serves the page through the `LearnerPage` entrypoint so Workers Cache (Wrangler 4.173.1, compatibility date 2026-12-10) keeps one copy per variant, tagged `learner-page` and purged by `ctx.cache.purge()` at each commit. Cloudflare docs read 19 December 2026: the key is entrypoint, path, query and Worker version; host and headers are not in it. | `worker/src/learner-page.test.ts` runs a stand-in cache with the same key and tag rules, including the purge race. Wrangler does not emulate Workers Cache, so the hit rate and purge timing are unverified until staging: request `/` twice and expect the second `X-Fluent-Publication` from the edge without a D1 read in `wrangler tail`. Fallback: a runtime without `ctx.cache` stores nothing. Remove the entrypoint if Workers Cache gains host and header keys or if purges prove unreliable. |
+| `worker/src/release/learner-page.ts` serves the page through the `LearnerPage` entrypoint so Workers Cache (Wrangler 4.173.1, compatibility date 2026-12-10) keeps one copy per variant, tagged `learner-page` and purged by `ctx.cache.purge()` at each commit. Cloudflare docs read 19 December 2026: the key is entrypoint, path, query and Worker version; host and headers are not in it. | `worker/src/release/learner-page.test.ts` runs a stand-in cache with the same key and tag rules, including the purge race. Wrangler does not emulate Workers Cache, so the hit rate and purge timing are unverified until staging: request `/` twice and expect the second `X-Fluent-Publication` from the edge without a D1 read in `wrangler tail`. Fallback: a runtime without `ctx.cache` stores nothing. Remove the entrypoint if Workers Cache gains host and header keys or if purges prove unreliable. |

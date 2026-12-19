@@ -1,7 +1,7 @@
 # Cache, offline study and release management
 
 Checked on 19 December 2026 against the [service worker](../../apps/learner/src/sw/service-worker.ts),
-[learner page](../../worker/src/learner-page.ts), [publication handler](../../worker/src/publication.ts) and [release builder](../../tools/release/assemble-release.mjs).
+[learner page](../../worker/src/release/learner-page.ts), [publication handler](../../worker/src/release/publication.ts) and [release builder](../../tools/release/assemble-release.mjs).
 This is the implemented contract. The [original design](https://github.com/jfbaro/fluent/blob/d2934b290b1637b856188b3dbe46cb8a7bc53a64/docs/architecture/cache-offline-release-spec.md)
 records earlier alternatives. The [decisions](../decisions/README.md) take precedence.
 

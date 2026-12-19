@@ -47,10 +47,10 @@ separate "challenge to a decision", not as a defect.
    variables change. Look for layout or style work per frame, forced reflows, long tasks on the main thread,
    IndexedDB work during motion, and anything that will stutter on a mid-range Android phone or feel off against iOS
    conventions. Check `tests/perf/frame-timing.mjs`.
-4. **Security.** Sign-in by email code and open sign-up with abuse protection (`worker/src/auth.ts`,
-   `worker/src/protection.ts`, decision 0014): code guessing, enumeration of addresses, rate limits per address,
+4. **Security.** Sign-in by email code and open sign-up with abuse protection (`worker/src/sign-in/auth.ts`,
+   `worker/src/sign-in/protection.ts`, decision 0014): code guessing, enumeration of addresses, rate limits per address,
    network and browser, the browser key cookie, session cookies, CSRF, the human check, admin authorisation
-   (`worker/src/admin.ts`), the publish token and release integrity (`worker/src/publication.ts`), the Ko-fi webhook
+   (`worker/src/admin.ts`), the publish token and release integrity (`worker/src/release/publication.ts`), the Ko-fi webhook
    (`worker/src/support.ts`), the Content Security Policy (`packages/shared/src/security.ts`), XSS through catalog or
    personal expressions, secrets handling, dependency risks, and privacy (decisions 0114 and 0011: progress reaches the server only through
    progress sync, is read only by the account's own phones, and no private note may reach the editor or an admin screen).
@@ -59,7 +59,7 @@ separate "challenge to a decision", not as a defect.
    are timing-dependent (flaky), and which bugs in `docs/quality/regressions.md` could return through a path the test
    does not cover. Look at `.github/workflows/ci.yml` and the latest CI runs.
 6. **Cache and offline strategy.** The service worker (`apps/learner/src/sw/`), release assembly and publishing
-   (`tools/release/`), the Worker's object and HTML serving (`worker/src/objects.ts`, `worker/src/publication.ts`),
+   (`tools/release/`), the Worker's object and HTML serving (`worker/src/release/objects.ts`, `worker/src/release/publication.ts`),
    cache headers, staged downloads, atomic switch at the next launch, rollback, garbage collection, storage pressure
    on iOS Safari (including eviction of sites that are not installed), and what happens when a release, a download or
    the network fails halfway. Compare the code with the cache specification and say where they differ.

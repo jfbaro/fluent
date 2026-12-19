@@ -1,7 +1,7 @@
 // This entry point is bundled only for the local test. It has no site bindings.
 import worker, { LearnerStore } from '../../../worker/src/index.ts';
-import { openSession } from '../../../worker/src/sessions.ts';
-import { sendToStore } from '../../../worker/src/store-client.ts';
+import { openSession } from '../../../worker/src/sign-in/sessions.ts';
+import { sendToStore } from '../../../worker/src/learner-store/store-client.ts';
 import { DAY_MS } from '@fluent/shared/time';
 import { notModified } from '../../../worker/src/http.ts';
 import { HOUR_INTERVAL } from './profile.mjs';

@@ -2,7 +2,7 @@
  * The staging test learner (tools/release/sites.mjs) signs in at every staging deploy (tools/release/check-site.mjs),
  * as a phone that has never seen the account, and the check starts that learner afresh in two ways.
  *
- * Its codes: one address may ask for 10 codes a day (CODE_LIMITS in worker/src/auth.ts). On 13 December a day of ten
+ * Its codes: one address may ask for 10 codes a day (CODE_LIMITS in worker/src/sign-in/auth.ts). On 13 December a day of ten
  * deploys used them up, so the next check could not sign in (R81). Before it asks, the check clears that learner's own
  * per-address code counters, found through the codes it was sent (each challenge keeps the address's key until a day
  * after it expires, longer than any counter's window). Every other address, network and browser keeps its limits.

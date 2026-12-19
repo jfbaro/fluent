@@ -5,8 +5,8 @@ import { learnerStores } from './support/learner-store.mjs';
 // every phone must end with the same progress, holding every rating that was given and not undone exactly once, each
 // card with the memory of its latest rating, and a new phone that signs in must get all of it.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { openSession } from '../../worker/src/auth.ts';
-import { syncProgress } from '../../worker/src/progress.ts';
+import { openSession } from '../../worker/src/sign-in/auth.ts';
+import { syncProgress } from '../../worker/src/progress/progress.ts';
 import { dayKey } from '../../apps/learner/src/lib/local-day.ts';
 import { OUT_KEY, SEEDED_KEY } from '../../apps/learner/src/lib/progress/progress-log.ts';
 import { readState, seal, syncRound } from '../../apps/learner/src/lib/progress/progress-merge.ts';

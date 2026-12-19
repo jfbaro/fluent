@@ -11,10 +11,10 @@ const { Miniflare, convertV4MiniflareOptions } = createRequire(workerRequire.res
 const root = new URL('../../', import.meta.url);
 const entry = `
 import worker, { LearnerStore } from './worker/src/index.ts';
-import { adminCounts } from './worker/src/admin-analytics.ts';
-import { notify } from './worker/src/alerts.ts';
-import { vapidKeys } from './worker/src/push-target.ts';
-import { sendPush } from './worker/src/web-push.ts';
+import { adminCounts } from './worker/src/usage/admin-analytics.ts';
+import { notify } from './worker/src/operations/alerts.ts';
+import { vapidKeys } from './worker/src/reminders/push-target.ts';
+import { sendPush } from './worker/src/reminders/web-push.ts';
 export { LearnerStore };
 export default {
   async fetch(request, env, ctx) {

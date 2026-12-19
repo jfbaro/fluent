@@ -384,7 +384,7 @@ test('releases on staging: Publish to production says what is missing, asks firs
   const title = page.getByRole('heading', { name: 'Publish to production' });
   await expect(title).toHaveCount(0);
 
-  // Staging's Worker answers with its checks (worker/src/promotion.test.ts covers how it reaches them)
+  // Staging's Worker answers with its checks (worker/src/release/promotion.test.ts covers how it reaches them)
   const commit = 'c'.repeat(40);
   const check = (label: string, detail: string | null = null) => ({ label, ok: !detail, detail });
   const checks = (green: boolean) => [

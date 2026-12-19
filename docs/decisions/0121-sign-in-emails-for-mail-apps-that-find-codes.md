@@ -53,7 +53,7 @@ sent the name as `Otp-Token` and DKIM did not cover it.
 - The look does not change: the same colours, mark, layout and dark setting, nothing to click and no image to fetch.
   Pasting a code keeps accepting spaces and dashes (R111), since other apps still show codes in groups.
 
-**Consequences.** Unit tests in `worker/src/emails.test.ts` keep the wording in all four languages and the single,
+**Consequences.** Unit tests in `worker/src/mail/emails.test.ts` keep the wording in all four languages and the single,
 unbroken code. Whether Gmail shows Copy code cannot be tested here: the owner checks it on a phone, in the Gmail app,
 after a real sign-in email (the inbox list, under the subject). If it does not appear for Portuguese, Spanish or
 French emails, the next step is to try the English words beside the code, which is a guess, not documented

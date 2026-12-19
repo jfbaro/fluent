@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codeDelivery } from '../../worker/src/emails.ts';
+import { codeDelivery } from '../../worker/src/mail/emails.ts';
 import { siteOf } from './sites.mjs';
 
 describe('the two copies of Fluent on Cloudflare', () => {

@@ -1,6 +1,6 @@
 /**
  * What GitHub must say about a commit before production takes it (decisions 0061, 0063, 0081 and 0108). The deploy
- * tool (tools/release/release-gate.mjs) and the staging admin's Publish to production panel (worker/src/promotion.ts)
+ * tool (tools/release/release-gate.mjs) and the staging admin's Publish to production panel (worker/src/release/promotion.ts)
  * read a commit's check runs the same way, with this one function.
  */
 

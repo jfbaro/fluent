@@ -1,0 +1,154 @@
+import { DAY_MS, HOUR_MS, utcDay } from '@fluent/shared/time';
+import type { Env, User } from '../env.ts';
+import { HttpError } from '../http.ts';
+import { visit } from '../sign-in/invitation-days.ts';
+import { SESSION_TTL_MS } from '../sign-in/sessions.ts';
+
+const END_GRACE = 30 * DAY_MS;
+type Session = {
+  via: 'code' | 'google';
+  last_seen_at: number;
+  expires_at: number;
+  revoked_at: number | null;
+  email: string;
+  role: User['role'];
+};
+const closed = () => new HttpError(401, 'SIGNED_OUT', 'Sign in to continue.');
+
+/** Called at creation, revocation and by the alarm itself. Renewal can only move expiry later. */
+export async function expireSessions(storage: DurableObjectStorage, now: number) {
+  const sql = storage.sql;
+  sql.exec('DELETE FROM sessions WHERE coalesce(revoked_at,expires_at)<=?', now - END_GRACE);
+  const { next } = sql
+    .exec<{ next: number | null }>('SELECT min(coalesce(revoked_at,expires_at)) AS next FROM sessions')
+    .one();
+  if (next !== null) await storage.setAlarm(next + END_GRACE);
+}
+
+/** Run under the object input gate. A block cannot land between activation and issue. */
+export async function issueSession(
+  storage: DurableObjectStorage,
+  env: Env,
+  id: string,
+  mac: string,
+  via: string,
+  now: number
+) {
+  const [activation] = await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE users SET status='active',last_seen_at=?,updated_at=?
+       WHERE id=? AND status IN ('invited','active') RETURNING email,role`
+    ).bind(now, now, id)
+  ]);
+  const member = activation!.results[0] as User | undefined;
+  if (!member) throw closed();
+  storage.sql.exec(
+    'INSERT INTO sessions(token_mac,via,last_seen_at,expires_at,email,role) VALUES(?,?,?,?,?,?)',
+    mac,
+    via,
+    now,
+    now + SESSION_TTL_MS,
+    member.email,
+    member.role
+  );
+  await expireSessions(storage, now);
+}
+
+export function liveSession(sql: SqlStorage, mac: string, now: number) {
+  return sql
+    .exec<Session>('SELECT * FROM sessions WHERE token_mac=? AND revoked_at IS NULL AND expires_at>?', mac, now)
+    .toArray()[0];
+}
+
+/** A cookie without a route must still be live in D1. Recheck under the same
+ * gate as logout-all so a delayed lookup cannot recreate a revoked session. */
+export async function identify(
+  storage: DurableObjectStorage,
+  env: Env,
+  id: string,
+  mac: string,
+  now: number,
+  headers: Headers
+) {
+  const sql = storage.sql;
+  let session = liveSession(sql, mac, now);
+  const legacy = headers.get('legacy') === '1';
+  if (!session && legacy) {
+    if (sql.exec('SELECT 1 FROM legacy_closed').toArray().length) throw closed();
+    const old = await env.DB.prepare(
+      `SELECT s.method AS via,s.last_seen_at,s.expires_at,u.email,u.role FROM sessions s
+    JOIN users u ON u.id=s.user_id WHERE s.token_mac=? AND s.user_id=? AND s.revoked_at IS NULL AND s.expires_at>? AND u.status='active'`
+    )
+      .bind(mac, id, now)
+      .first<Session>();
+    if (!old) throw closed();
+    sql.exec(
+      'INSERT OR IGNORE INTO sessions(token_mac,via,last_seen_at,expires_at,email,role) VALUES(?,?,?,?,?,?)',
+      mac,
+      old.via,
+      old.last_seen_at,
+      old.expires_at,
+      old.email,
+      old.role
+    );
+    await expireSessions(storage, now);
+    session = liveSession(sql, mac, now);
+  }
+  if (!session) throw closed();
+  const touch = now - session.last_seen_at >= HOUR_MS;
+  const firstDay = utcDay(session.last_seen_at) !== utcDay(now);
+  if (touch || firstDay || headers.get('fresh') === '1' || session.role === 'admin') {
+    const member = await env.DB.prepare("SELECT email,role FROM users WHERE id=? AND status='active'")
+      .bind(id)
+      .first<User>();
+    if (!member) throw closed();
+    if (firstDay && member.role === 'learner') await visit(env, id, now);
+    if (touch) await env.DB.prepare('UPDATE users SET last_seen_at=? WHERE id=?').bind(now, id).run();
+    if (touch || member.role !== session.role || firstDay) {
+      sql.exec(
+        'UPDATE sessions SET email=?,role=?,last_seen_at=?,expires_at=? WHERE token_mac=?',
+        member.email,
+        member.role,
+        touch || firstDay ? now : session.last_seen_at,
+        touch || firstDay ? now + SESSION_TTL_MS : session.expires_at,
+        mac
+      );
+      session.role = member.role;
+      session.email = member.email;
+    }
+  }
+  const user: User = { id, email: session.email, role: session.role, status: 'active', via: session.via };
+  return { user, renew: touch || (firstDay && !legacy) };
+}
+
+export async function revoke(
+  storage: DurableObjectStorage,
+  env: Env,
+  id: string,
+  mac: string,
+  action: string,
+  now: number
+) {
+  const all = action !== '/logout';
+  const block = action === '/block';
+  const statements = [
+    env.DB.prepare(
+      'UPDATE sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL AND (? OR token_mac=?)'
+    ).bind(now, id, Number(all), mac)
+  ];
+  if (block) statements.push(env.DB.prepare("UPDATE users SET status='blocked',updated_at=? WHERE id=?").bind(now, id));
+  // Fail closed. If D1 refuses the block the caller sees an error, never a false confirmation.
+  storage.transactionSync(() => {
+    // All new sessions are routed. No legacy cookie can survive logout-all
+    // and reappear, even if the D1 write fails or its acknowledgement is lost.
+    if (all) storage.sql.exec('INSERT OR IGNORE INTO legacy_closed VALUES(1)');
+    storage.sql.exec(
+      'UPDATE sessions SET revoked_at=? WHERE revoked_at IS NULL AND (? OR token_mac=?)',
+      now,
+      Number(all),
+      mac
+    );
+  });
+  await env.DB.batch(statements);
+  await expireSessions(storage, now);
+}

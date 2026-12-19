@@ -90,7 +90,7 @@ npm run email:test -- --to you@example.com --sender auth@fluent.example.com   # 
 - A new release becomes active only after every required object is verified, and only at a navigation.
 - Card IDs in `content/catalog/` never change.
 - Cost ceiling (decision 0019): the R2 bucket is never public, and a request reads R2 at most twice and never
-  writes to it outside publishing. `worker/src/objects.test.ts` guards it.
+  writes to it outside publishing. `worker/src/release/objects.test.ts` guards it.
 - The server works in UTC (decision 0015): timestamps are epoch milliseconds, days are UTC `YYYY-MM-DD` from
   `utcDay` in `@fluent/shared/time`, schedules are UTC, and the admin shows UTC. Only the learner app uses local
   time, for the learner's study day and the dates it shows.

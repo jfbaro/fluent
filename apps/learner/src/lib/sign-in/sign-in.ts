@@ -2,7 +2,7 @@
 import { ApiFailure } from '../api.ts';
 import { t } from '../i18n/i18n.svelte.ts';
 
-/** Seconds between two codes to one address (worker/src/auth.ts, CODE_LIMITS.perAddressMinute) */
+/** Seconds between two codes to one address (worker/src/sign-in/auth.ts, CODE_LIMITS.perAddressMinute) */
 export const RESEND_AFTER_S = 60;
 
 /** The Resend label while it waits: seconds for a short wait, minutes for a long one */

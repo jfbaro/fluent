@@ -7,10 +7,10 @@ import { learnerStores } from './support/learner-store.mjs';
 import { DAY_MS, utcDay } from '../../packages/shared/src/time.ts';
 import { addTiming, emptyDay } from '../../packages/shared/src/usage.ts';
 import { handleAdmin } from '../../worker/src/admin.ts';
-import { openSession } from '../../worker/src/auth.ts';
-import { adminCounts, prepareAnalytics } from '../../worker/src/admin-analytics.ts';
+import { openSession } from '../../worker/src/sign-in/auth.ts';
+import { adminCounts, prepareAnalytics } from '../../worker/src/usage/admin-analytics.ts';
 import { originalReport } from './support/usage-reference.ts';
-import { closeDay } from '../../worker/src/usage-totals.ts';
+import { closeDay } from '../../worker/src/usage/usage-totals.ts';
 
 const NOW = Date.parse('2026-12-18T23:59:55Z');
 const ago = (n) => utcDay(NOW - DAY_MS * n);

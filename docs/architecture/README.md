@@ -234,9 +234,9 @@ flowchart LR
 | 4 Manifests | `packages/shared/src/release.ts` |
 | 5 Local storage | `apps/learner/src/lib/storage/db.ts`, `sw/service-worker.ts` |
 | 6 Startup and routing | `sw/service-worker.ts` (`navigate`, `immutable`) |
-| 6.2 Range requests | `sw/service-worker.ts` (`sliceRange`), `worker/src/objects.ts` |
+| 6.2 Range requests | `sw/service-worker.ts` (`sliceRange`), `worker/src/release/objects.ts` |
 | 7 Atomic promotion, health, rollback | `sw/service-worker.ts` (`discover`, `stage`, `promote`, `rollback`, `acknowledge`) |
-| 8 Publish and rollback | `tools/release/publish.mjs`, `worker/src/publication.ts`; staging first: `tools/release/deploy.mjs`, `release-gate.mjs`, `check-site.mjs` ([0063](../decisions/0063-staging-before-production.md)); production copies staging's release: `copy-release.mjs`, `.github/workflows/promote.yml`, `worker/src/promotion.ts` ([0081](../decisions/0081-publish-to-production-from-staging.md)) |
+| 8 Publish and rollback | `tools/release/publish.mjs`, `worker/src/release/publication.ts`; staging first: `tools/release/deploy.mjs`, `release-gate.mjs`, `check-site.mjs` ([0063](../decisions/0063-staging-before-production.md)); production copies staging's release: `copy-release.mjs`, `.github/workflows/promote.yml`, `worker/src/release/promotion.ts` ([0081](../decisions/0081-publish-to-production-from-staging.md)) |
 | 9 Smart and full downloads | `sw/service-worker.ts` (coordinator, `startBulk`), `apps/learner/src/lib/app.svelte.ts` (`prefetch`) |
 | 10 Storage and GC | `sw/service-worker.ts` (`collectGarbage`) |
 | 11 Recovery, privacy | stable `/sw.js`, `apps/learner/src/lib/progress/backup.ts`, decisions 0114, 0115 and 0233 to 0235 |
@@ -318,7 +318,7 @@ when a learner enters its denominator. A phone's latest reported settings count 
 Faults (decision 0116): `lib/usage/faults.ts` keeps an error's one-word name and the first place in Fluent's own scripts
 its stack names; `lib/usage/last-run.ts` keeps a small record in localStorage that tells the next launch whether the last
 one crashed on screen or never showed its first screen; the service worker keeps its own faults in `fluent-usage`
-for the app to count. `worker/src/alerts.ts` adds the site’s incident list from settings. `worker/src/health.ts` builds the Health report from `usage_days`, `usage_totals`, `cleanup_runs` and `issue_attempts`.
+for the app to count. `worker/src/operations/alerts.ts` adds the site’s incident list from settings. `worker/src/usage/health.ts` builds the Health report from `usage_days`, `usage_totals`, `cleanup_runs` and `issue_attempts`.
 Every ten minutes, reminders run first. Daily cleanup starts from 06:00 UTC. Close a day and preserve return dates in the same D1 batch as its first delete. [0236](../decisions/0236-daily-cleanup.md) sets each cutoff.
 
 `lib/usage/frames.ts` measures frame pacing during swipes, screen changes and library scroll with a

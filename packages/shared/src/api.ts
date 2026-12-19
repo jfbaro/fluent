@@ -107,7 +107,7 @@ export interface UserView {
   lastSeenAt: number | null;
 }
 
-/** Sign-in events counted per UTC day (worker/src/auth.ts) */
+/** Sign-in events counted per UTC day (worker/src/sign-in/auth.ts) */
 export const SECURITY_EVENTS = [
   'invitation.created',
   'invitation.used',

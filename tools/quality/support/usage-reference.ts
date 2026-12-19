@@ -2,10 +2,10 @@
 import { emptyDay, mergeDay, ratingsIn, type Platform, type UsageDay } from '@fluent/shared/usage';
 import type { PlanReach, UsageReport } from '@fluent/shared/api';
 import type { Env } from '../../../worker/src/env.ts';
-import { parse, periodOf, rowsSince } from '../../../worker/src/usage.ts';
-import { summary } from '../../../worker/src/usage-counts.ts';
-import type { Total } from '../../../worker/src/usage-totals.ts';
-import { cohorts, stopped, type LearnerActivity } from '../../../worker/src/retention.ts';
+import { parse, periodOf, rowsSince } from '../../../worker/src/usage/usage.ts';
+import { summary } from '../../../worker/src/usage/usage-counts.ts';
+import type { Total } from '../../../worker/src/usage/usage-totals.ts';
+import { cohorts, stopped, type LearnerActivity } from '../../../worker/src/usage/retention.ts';
 import { json } from '../../../worker/src/http.ts';
 
 const platformsOf = (row: Total) => Object.entries(JSON.parse(row.platforms)) as [Platform, UsageDay][];

@@ -2,8 +2,8 @@
 paths:
   - "apps/learner/src/sw/**"
   - "packages/shared/src/release.ts"
-  - "worker/src/publication.ts"
-  - "worker/src/objects.ts"
+  - "worker/src/release/publication.ts"
+  - "worker/src/release/objects.ts"
   - "tools/release/**"
 ---
 

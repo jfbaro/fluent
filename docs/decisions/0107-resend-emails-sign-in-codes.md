@@ -21,7 +21,7 @@ Registrar) and to send from a subdomain kept for Fluent, such as `auth@fluent.<d
 
 **Decision.**
 
-- **`email` mode sends through Resend's HTTP API** (`worker/src/resend.ts`), from `Fluent <SENDER_EMAIL>`, with the
+- **`email` mode sends through Resend's HTTP API** (`worker/src/mail/resend.ts`), from `Fluent <SENDER_EMAIL>`, with the
   secret `RESEND_API_KEY`: a key with sending access only, for that domain only. Cloudflare Email Service and its
   `send_email` binding are removed. Resend's free plan is 100 emails a day and 3,000 a month for the whole account,
   both sites together, at most 10 requests a second.
