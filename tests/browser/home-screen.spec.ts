@@ -69,33 +69,41 @@ const copied = (page: Page) => page.evaluate(() => (window as unknown as { copie
  * to open it, as it does for a prompt already used or opened outside a tap. An install says `appinstalled`, and the
  * prompt is offered no more until the app is removed (`test.installed` cleared).
  */
-async function chromePrompt(context: BrowserContext, answer: 'accepted' | 'dismissed' | 'refused'): Promise<void> {
-  await context.addInitScript((answer) => {
-    const seen = window as unknown as { prompts: number; offered: number };
-    seen.prompts = 0;
-    seen.offered = 0;
-    const offer = () => {
-      if (localStorage.getItem('test.installed')) return;
-      const event = new Event('beforeinstallprompt', { cancelable: true }) as Event & Record<string, unknown>;
-      let choose: (choice: { outcome: string }) => void = () => undefined;
-      event.userChoice = new Promise((resolve) => (choose = resolve));
-      event.prompt = async () => {
-        seen.prompts++;
-        if (answer === 'refused')
-          throw new DOMException('The prompt() method must be called with a user gesture', 'NotAllowedError');
-        setTimeout(() => {
-          choose({ outcome: answer });
-          if (answer === 'dismissed') return offer();
-          localStorage.setItem('test.installed', '1');
-          dispatchEvent(new Event('appinstalled'));
-        }, 100);
-        return { outcome: answer };
+async function chromePrompt(
+  context: BrowserContext,
+  answer: 'accepted' | 'dismissed' | 'refused',
+  late = false
+): Promise<void> {
+  await context.addInitScript(
+    ({ answer, late }) => {
+      const seen = window as unknown as { prompts: number; offered: number };
+      seen.prompts = 0;
+      seen.offered = 0;
+      const offer = () => {
+        if (localStorage.getItem('test.installed')) return;
+        const event = new Event('beforeinstallprompt', { cancelable: true }) as Event & Record<string, unknown>;
+        let choose: (choice: { outcome: string }) => void = () => undefined;
+        event.userChoice = new Promise((resolve) => (choose = resolve));
+        event.prompt = async () => {
+          seen.prompts++;
+          if (answer === 'refused')
+            throw new DOMException('The prompt() method must be called with a user gesture', 'NotAllowedError');
+          setTimeout(() => {
+            choose({ outcome: answer });
+            if (answer === 'dismissed') return offer();
+            localStorage.setItem('test.installed', '1');
+            dispatchEvent(new Event('appinstalled'));
+          }, 100);
+          return { outcome: answer };
+        };
+        seen.offered++;
+        dispatchEvent(event);
       };
-      seen.offered++;
-      dispatchEvent(event);
-    };
-    addEventListener('load', () => setTimeout(offer));
-  }, answer);
+      if (late) addEventListener('test-offer', offer);
+      else addEventListener('load', () => setTimeout(offer));
+    },
+    { answer, late }
+  );
 }
 /** How often Fluent opened Chrome's prompt on this page */
 const prompts = (page: Page) => page.evaluate(() => (window as unknown as { prompts: number }).prompts);
@@ -613,6 +621,27 @@ test.describe('Android', () => {
     await page.waitForURL('**/welcome');
     await expect(add).toHaveCount(0);
   });
+
+  test(
+    'a late install prompt keeps the steps open and waits for a tap (R294)',
+    { tag: '@regression' },
+    async ({ context, page }) => {
+      await chromePrompt(context, 'accepted', true);
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Add to Home Screen' }).click();
+      const guide = page.getByRole('dialog', { name: 'Add Fluent to your Home Screen' });
+      await expect(guide).toBeVisible();
+      await page.evaluate(() => dispatchEvent(new Event('test-offer')));
+      await promptOffered(page);
+      const install = guide.getByRole('button', { name: 'Install', exact: true });
+      await expect(install).toBeVisible();
+      expect(await prompts(page)).toBe(0);
+      await install.click();
+      await expect.poll(() => prompts(page)).toBe(1);
+      await expect(guide).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Add to Home Screen' })).toHaveCount(0);
+    }
+  );
 
   test('after a finished session, Install opens the browser’s own install prompt in one tap', async ({
     context,

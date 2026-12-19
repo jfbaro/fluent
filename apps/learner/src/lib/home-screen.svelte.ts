@@ -27,6 +27,7 @@ class HomeScreen {
   /** The steps are open. One sheet serves the welcome, All done, Settings and Reminders. */
   guideOpen = $state(false);
   private snoozed = $state(false);
+  private pending = false;
   private deferred: InstallPromptEvent | null = null;
 
   listen(): void {
@@ -72,15 +73,17 @@ class HomeScreen {
 
   /** One tap: the browser's own install prompt where there is one (Android), the steps elsewhere */
   async add(): Promise<void> {
+    if (this.pending) return;
     const event = this.deferred;
     if (!event) {
       if (this.guided) this.showGuide();
       return;
     }
     usage.count('install.prompted');
-    // A prompt opens once. Until Chrome says how it went, another tap shows its menu's steps instead.
+    // The browser may offer a fresh prompt before the first one answers (0294).
+    this.closeGuide();
+    this.pending = true;
     this.deferred = null;
-    this.way = 'menu';
     let outcome: 'accepted' | 'dismissed';
     try {
       // Nothing is awaited before this: Chrome opens its prompt only during the tap
@@ -88,10 +91,15 @@ class HomeScreen {
       ({ outcome } = await event.userChoice);
     } catch {
       // Chrome refused to open it (R126); its menu still installs, so its steps show instead
+      if (this.way === 'installed') return;
+      if (!this.deferred) this.way = 'menu';
       usage.count('install.failed');
       this.showGuide();
       return;
+    } finally {
+      this.pending = false;
     }
+    if (this.way === 'installed') return;
     if (outcome === 'accepted') {
       this.markInstalled();
       return;
@@ -99,7 +107,7 @@ class HomeScreen {
     // Closing Chrome's prompt is a Not now (R127). Chrome offers a fresh prompt at once, which Settings keeps.
     usage.count('install.dismissed');
     this.putOff();
-    if (this.deferred) this.way = 'prompt';
+    if (!this.deferred) this.way = 'menu';
   }
 
   showGuide(): void {
@@ -125,6 +133,7 @@ class HomeScreen {
 
   /** The browser installed Fluent, by its prompt or its menu; its two answers, `appinstalled` and the choice, count once */
   private markInstalled(): void {
+    this.closeGuide();
     const counted = this.way === 'installed';
     this.deferred = null;
     this.way = 'installed';
