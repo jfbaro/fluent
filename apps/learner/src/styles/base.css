@@ -147,6 +147,9 @@ form.typing .screen-title {
   font-size: var(--fs-bar);
   margin-bottom: var(--inset);
 }
+form.typing .screen-lead {
+  margin-bottom: var(--text-gap);
+}
 form.typing .btn-primary {
   margin-top: var(--pad);
 }
