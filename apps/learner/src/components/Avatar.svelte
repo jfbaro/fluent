@@ -155,13 +155,6 @@
     width: 100%;
     margin-bottom: 8px;
   }
-  .field-label {
-    display: block;
-    margin: 14px 0 8px;
-    font-size: var(--fs-footnote);
-    letter-spacing: var(--track-small);
-    color: var(--ink-2);
-  }
   .hint {
     margin: 12px 0 0;
   }

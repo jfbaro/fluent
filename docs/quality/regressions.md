@@ -315,3 +315,4 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R326 | The listening list split its title, two-digit positions and even compounds when text grew. | this PR | `tests/browser/layout.spec.ts` › the listening list keeps its title, numbers and expressions whole (R326) |
 | R327 | A long French confirmation label reached beyond the edge of its button. | this PR | `tests/browser/layout.spec.ts` › the French sign-out action fits inside the confirmation sheet (R327) |
 | R328 | An interrupted exit could leave the old screen in the stack indefinitely. | this PR | `tests/browser/navigation.spec.ts` › an interrupted slide from Your way leaves only the first card on screen (R328) |
+| R329 | The Spanish email label split in the middle of a word at triple text. | this PR | `tests/browser/layout.spec.ts` › Correo electrónico stays whole at triple text without shrinking the input (R329) |
