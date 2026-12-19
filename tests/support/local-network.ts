@@ -8,7 +8,7 @@ export async function localNetwork() {
   if (worker.protocol !== 'http:' || worker.hostname !== '127.0.0.1') throw new Error('Needs a local Worker');
   const network = {
     origin: '',
-    interrupt: (_path: string): number | Promise<number> => 0,
+    interrupt: (_path: string, _library: boolean): number | Promise<number> => 0,
     close() {
       server.close();
       server.closeAllConnections();
@@ -22,7 +22,7 @@ export async function localNetwork() {
       res.writeHead(400).end();
       return;
     }
-    const status = await network.interrupt(path);
+    const status = await network.interrupt(path, req.headers['x-fluent-download'] === 'library');
     if (res.destroyed) return;
     if (status) {
       res.writeHead(status, { 'cache-control': 'no-store', 'content-type': 'application/json' });

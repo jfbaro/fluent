@@ -249,8 +249,12 @@ can use that order ([0226](../decisions/0226-smart-study-day.md)).
 ### 9.4 Download coordinator
 
 One in-memory queue per running worker coalesces URLs and raises priority when
-a more urgent request joins. At most six jobs run, with at most four at priorities
-3 through 5. Background jobs use low browser priority.
+a more urgent request joins. Study, releases and Smart share six slots,
+with up to four for releases and Smart. Explicit library downloads have a
+separate allowance. Only one group of 4 to 64 enters at a time (0303).
+All background jobs use low browser priority. A recording fetched by
+the service worker goes directly to digest verification and Cache Storage,
+without a second copy in the HTTP cache.
 
 | Priority | Work |
 | --- | --- |

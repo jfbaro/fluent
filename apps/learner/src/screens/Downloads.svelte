@@ -13,23 +13,25 @@
 
   const s = $derived(sw.status);
   const pct = $derived(s.totalBytes ? Math.min(100, Math.floor((s.verifiedBytes / s.totalBytes) * 100)) : 0);
-  const complete = $derived(s.totalBytes > 0 && s.verifiedBytes >= s.totalBytes);
-  const running = $derived(s.bulk === 'running');
+  const complete = $derived(pct === 100);
+  const refresh = () => void sw.request({ type: 'status' });
 
   $effect(() => {
-    void sw.request({ type: 'status' });
-    const id = setInterval(() => void sw.request({ type: 'status' }), 1500);
+    refresh();
+    const id = setInterval(refresh, 1500);
     return () => clearInterval(id);
   });
 
+  const active = $derived(!!s.bulkRetryAt || s.bulk === 'running' || s.bulk === 'waiting-wifi' || s.bulk === 'offline');
+
   async function toggle() {
-    if (running || s.bulkRetryAt || s.bulk === 'waiting-wifi' || s.bulk === 'offline') {
-      await settings.set('downloadAll', false);
-      await sw.request({ type: 'bulk', action: 'pause', allowCellular: settings.prefs.bulkOnMobileData });
-    } else {
-      await settings.set('downloadAll', true);
-      await sw.request({ type: 'bulk', action: 'start', allowCellular: settings.prefs.bulkOnMobileData });
-    }
+    const start = !active;
+    await settings.set('downloadAll', start);
+    await sw.request({
+      type: 'bulk',
+      action: start ? 'start' : 'pause',
+      allowCellular: settings.prefs.bulkOnMobileData
+    });
   }
 </script>
 
@@ -62,19 +64,24 @@
         {#if listenPublished()}<p class="caption">{t('separateListen')}</p>{/if}
       {:else}
         <button class="btn-primary" onclick={toggle}>
-          <Icon name={running ? 'pause' : 'download'} size={24} />
+          <Icon name={active ? 'pause' : 'download'} size={24} />
           <ButtonLabel
-            text={running || s.bulkRetryAt || s.bulk === 'waiting-wifi' || s.bulk === 'offline'
-              ? t('pauseDownload')
-              : s.verifiedBytes > 0 && settings.prefs.downloadAll === false && s.bulk === 'paused'
-                ? t('resumeDownload')
-                : t('downloadLibrary')}
+            text={active ? t('pauseDownload') : s.bulk === 'paused' ? t('resumeDownload') : t('downloadLibrary')}
           />
         </button>
-        {#if s.bulkRetryAt}<p class="caption">{t('libraryResumes', { time: formatMoment(s.bulkRetryAt) })}</p>
-        {:else if s.bulk === 'waiting-wifi'}<p class="caption">{t('waitingWifi')}</p>
-        {:else if s.bulk === 'offline'}<p class="caption">{t('offlinePaused')}</p>
-        {:else}<p class="caption">{t('keepOpen')}</p>{/if}
+        <p class="caption" role="status">
+          {s.bulkRetryAt
+            ? t('libraryResumes', { time: formatMoment(s.bulkRetryAt) })
+            : t(
+                s.bulk === 'waiting-wifi'
+                  ? 'waitingWifi'
+                  : s.bulk === 'offline'
+                    ? 'offlinePaused'
+                    : s.bulk === 'space'
+                      ? 'audioStorage'
+                      : 'keepOpen'
+              )}
+        </p>
         <ul class="rows mobile">
           <ToggleRow
             label={t('mobileData')}

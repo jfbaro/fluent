@@ -278,3 +278,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0300](0300-translate-stays-put.md) | Keep Translate in place on long cards | Accepted |
 | [0301](0301-room-for-both-labels.md) | Give both Translate labels the same room at large text sizes | Accepted |
 | [0302](0302-test-vertical-drags.md) | Test a downward drag with and without room to scroll | Accepted |
+| [0303](0303-library-download.md) | Download the library in small groups | Proposed |

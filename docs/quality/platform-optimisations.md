@@ -108,6 +108,17 @@ offers a consistent native route or the wording changes.
 | Review | Before each release and when Chrome, Safari or Cloudflare change HTTP/3 or priorities. Confirm the number on a real iPhone and Android phone over mobile data. |
 | Retire | Lower the numbers if a phone shows slower first audio or memory pressure; remove the hint if browsers drop it. |
 
+### Full library on a phone (0303)
+
+On 19 December 2026 the download coordinator kept NET-01 for normal use
+and gave the explicit download a separate group. See the [measurement
+and limits](../decisions/0303-library-download.md). A slow group halves
+the next group. Failed downloads stop. An unavailable storage estimate
+leaves the decision to the cache write. The release reviewer should
+return the limit to four if playback or Study slows during downloads,
+or a new measurement shows no benefit. Check a real phone on Wi-Fi and
+again after losing the connection.
+
 ## Record each adoption
 
 Record the source URL, introduction date, code and owner, exact affected versions, reason, baseline

@@ -39,6 +39,7 @@ import { done } from '../lib/db.ts';
 import { codePlace, eventPlace, faultName, fileKind } from '../lib/faults.ts';
 import { addUnclaimed, uploadIfDue } from '../lib/usage-store.ts';
 import type { FaultKind } from '@fluent/shared/usage';
+import { libraryFits, transfer } from './library-transfer.ts';
 import { smartBatches, smartRoom } from './smart-download.ts';
 import { needsConnectionPage } from './offline-page.ts';
 import { sha256Hex } from '@fluent/shared/digest';
@@ -212,7 +213,8 @@ async function fetchAndStore(
 ): Promise<Response> {
   const res = await fetch(url, {
     credentials: 'same-origin',
-    cache: 'no-cache',
+    // Cache Storage owns the verified recording. Skip a second copy in the HTTP cache.
+    cache: url.startsWith('/audio/') ? 'no-store' : 'no-cache',
     priority,
     ...(library ? { headers: { 'X-Fluent-Download': 'library' } } : {})
   });
@@ -279,8 +281,13 @@ function request(item: WantItem, priority: number): Promise<boolean> {
   }
   let resolve!: (ok: boolean) => void;
   const promise = new Promise<boolean>((r) => (resolve = r));
-  queue.push({ ...item, priority, promise, resolve });
-  pump();
+  const pending = { ...item, priority, promise, resolve };
+  // Only transfer() admits a library group. Never fill the study and update slots (0303).
+  if (priority === 4) startJob(pending);
+  else {
+    queue.push(pending);
+    pump();
+  }
   return promise;
 }
 
@@ -290,24 +297,25 @@ function pump(): void {
     const idx = queue.findIndex((j) => j.priority < 3 || (j.priority >= 3 && runningBulk < BULK_SLOTS));
     if (idx < 0) break;
     const job = queue.splice(idx, 1)[0]!;
-    if (job.priority === 4 && !bulkMayRun()) {
-      // Bulk is paused: drop the job; it is recomputed from the inventory on resume.
-      job.resolve(false);
-      continue;
-    }
-    running++;
-    // A job gives back the slot it took, even when the page asks for its file meanwhile and raises its priority;
-    // otherwise the background slots run out and the first setup or Download library stops for good (R54).
-    const backgroundSlot = job.priority >= 3;
-    if (backgroundSlot) runningBulk++;
-    inflight.set(job.url, job);
-    void runJob(job).finally(() => {
-      running--;
-      if (backgroundSlot) runningBulk--;
-      inflight.delete(job.url);
-      pump();
-    });
+    startJob(job);
   }
+}
+
+function startJob(job: Job): void {
+  // Release the original slot even if a learner asks for this URL during a download (R54).
+  const shared = job.priority !== 4;
+  const background = shared && job.priority >= 3;
+  if (shared) running++;
+  if (background) runningBulk++;
+  inflight.set(job.url, job);
+  void runJob(job).finally(() => {
+    inflight.delete(job.url);
+    if (background) runningBulk--;
+    if (shared) {
+      running--;
+      pump();
+    }
+  });
 }
 
 /**
@@ -326,6 +334,7 @@ async function runJob(job: Job): Promise<void> {
     return;
   }
   for (let attempt = 0; attempt < 4; attempt++) {
+    if (job.priority === 4 && !bulkMayRun()) break;
     try {
       await fetchAndStore(
         job.url,
@@ -357,11 +366,12 @@ async function runJob(job: Job): Promise<void> {
       if (isStorageFull(err)) {
         // Trying again fills nothing: the status says so until the next check finds room (R110, decision 0106)
         storageFull = true;
+        if (job.priority === 4 && bulk === 'running') setBulkState('space');
         noteFault('space', err, 'download', 'candidate');
         break;
       }
       if (!navigator.onLine) {
-        if (job.priority === 4) setBulkState('offline');
+        if (job.priority === 4 && bulk === 'running') setBulkState('offline');
         break;
       }
       if (job.priority === 5) break; // The next study window can retry a speculative download.
@@ -914,21 +924,41 @@ async function startSmart(ids: string[], mobile: boolean, clientId: string): Pro
   }
 }
 
+let bulkRun = 0;
+let interrupted = false;
+
 async function startBulk(): Promise<void> {
   if (bulkRetryAt > Date.now()) return;
   bulkRetryAt = 0;
+  interrupted = false;
+  const run = ++bulkRun;
   const ctl = await control();
-  // Still setting up the first release: the download is on, and stage() starts it once the release is in (R48).
-  if (!ctl.active) return setBulkState(onCellular() && !allowCellular ? 'waiting-wifi' : 'running');
   const inv = await inventory(await getRelease(ctl.active));
-  if (!inv) return;
-  if (onCellular() && !allowCellular) return setBulkState('waiting-wifi');
-  setBulkState('running');
   await loadVerified();
+  if (run !== bulkRun) return;
+  if (onCellular() && !allowCellular) return setBulkState('waiting-wifi');
+  // During first setup stage() starts the download as soon as the release is ready (R48).
+  if (!inv) return setBulkState('running');
   const missing = [...inv.required, ...inv.optional].filter((a) => verified.get(a.url)?.sha256 !== a.sha256);
-  if (missing.length === 0) return setBulkState('complete');
-  const results = await Promise.all(missing.map((a) => request(a, 4)));
-  if (bulk === 'running') setBulkState(results.every(Boolean) ? 'complete' : navigator.onLine ? 'paused' : 'offline');
+  if (!missing.length) return setBulkState('complete');
+  const estimate = await navigator.storage?.estimate?.().catch(() => undefined);
+  if (run !== bulkRun) return;
+  if (
+    estimate &&
+    !libraryFits(
+      missing.reduce((total, file) => total + file.bytes, 0),
+      estimate
+    )
+  )
+    return setBulkState('space');
+  if (!navigator.onLine) return setBulkState('offline');
+  setBulkState('running');
+  const complete = await transfer(missing, async (group) => {
+    if (run !== bulkRun || !bulkMayRun()) return false;
+    return (await Promise.all(group.map((a) => request(a, 4)))).every(Boolean);
+  });
+  if (run === bulkRun && bulk === 'running')
+    setBulkState(complete ? 'complete' : navigator.onLine ? 'paused' : 'offline');
 }
 
 async function status(): Promise<SwStatus> {
@@ -991,12 +1021,20 @@ self.addEventListener('message', (event) => {
   const work = (async () => {
     switch (msg.type) {
       case 'status':
-        if (bulkRetryAt && bulkRetryAt <= Date.now() && navigator.onLine) void startBulk();
-        if (bulk === 'offline' && navigator.onLine) void startBulk();
-        if (bulk === 'waiting-wifi' && !onCellular()) void startBulk();
-        return reply();
       case 'setup':
-        await discover(true, true);
+        await restoredBulk;
+        if (msg.type === 'setup') await discover(true, true);
+        if (
+          navigator.onLine &&
+          ((interrupted && msg.type === 'setup') ||
+            bulk === 'offline' ||
+            (bulk === 'waiting-wifi' && !onCellular()) ||
+            (bulkRetryAt && bulkRetryAt <= Date.now()))
+        ) {
+          const download = startBulk();
+          await reply();
+          return download;
+        }
         return reply();
       case 'check-update':
         await discover(true);
@@ -1022,14 +1060,18 @@ self.addEventListener('message', (event) => {
         if (source && Array.isArray(msg.ids)) await startSmart(msg.ids, msg.allowCellular === true, source.id);
         return;
       case 'bulk':
+        await restoredBulk;
         allowCellular = !!msg.allowCellular;
-        if (msg.action === 'start') void startBulk();
-        else {
+        if (msg.action === 'start') {
+          const download = startBulk();
+          await reply();
+          return download;
+        } else {
           bulkRetryAt = 0;
           scheduleBulk();
           setBulkState('paused');
-          for (let i = queue.length - 1; i >= 0; i--)
-            if (queue[i]!.priority === 4) queue.splice(i, 1)[0]!.resolve(false);
+          interrupted = false;
+          bulkRun++;
         }
         return reply();
       case 'reminder-copy':
@@ -1044,10 +1086,11 @@ self.addEventListener('message', (event) => {
 });
 
 // Restore bulk state after the worker restarts.
-void kvGet<{ state: BulkState; allowCellular: boolean; bulkRetryAt?: number }>('bulk').then((s) => {
+const restoredBulk = kvGet<{ state: BulkState; allowCellular: boolean; bulkRetryAt?: number }>('bulk').then((s) => {
   if (!s) return;
   allowCellular = s.allowCellular;
-  bulk = s.state === 'running' ? 'paused' : s.state;
+  interrupted = s.state === 'running';
+  bulk = interrupted ? 'paused' : s.state;
   bulkRetryAt = s.bulkRetryAt ?? 0;
   if (bulkRetryAt > Date.now()) scheduleBulk();
 });
