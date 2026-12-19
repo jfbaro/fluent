@@ -22,6 +22,7 @@ import {
   WORKER_PROTOCOL,
   LOCAL_DATA_SCHEMA,
   type AssetEntry,
+  type ListenLocale,
   type ReleaseManifest
 } from '@fluent/shared/release';
 import { clipRefs, type AudioIndexShard, type ListenIndexShard } from '@fluent/shared/catalog';
@@ -423,6 +424,15 @@ async function inventory(rec: ReleaseRecord | undefined): Promise<ReleaseInvento
   return p;
 }
 
+/** The languages whose Listen index this phone holds for a release */
+async function heldListenLocales(rec: ReleaseRecord | undefined): Promise<ListenLocale[]> {
+  const locales = (await inventory(rec))?.manifest.content.listen?.locales ?? {};
+  const held: ListenLocale[] = [];
+  for (const [locale, url] of Object.entries(locales) as [ListenLocale, string][])
+    if (await cachedResponse(url)) held.push(locale);
+  return held;
+}
+
 /** Expected digests for every URL reachable from a protected release. */
 async function expectedIndex(): Promise<Map<string, { sha256: string; bytes: number }>> {
   if (indexCache) return indexCache;
@@ -730,7 +740,13 @@ async function stage(snapshotId: string): Promise<void> {
     void self.registration.update().catch(() => undefined);
     return;
   }
-  const results = await Promise.all(inv.required.map((a) => request(a, 3)));
+  // The Listen indexes of the languages this phone already listens in come with the release: Listen then opens offline
+  // after the switch, and the cleanup knows which of its recordings the new release still uses (R290, R295).
+  const listening = await heldListenLocales(await getRelease((await control()).active));
+  const listenIndexes = listening
+    .map((locale) => m.assets.find((a) => a.url === m.content.listen?.locales[locale]))
+    .filter((a): a is AssetEntry => !!a);
+  const results = await Promise.all([...inv.required, ...listenIndexes].map((a) => request(a, 3)));
   if (results.some((ok) => !ok)) return void stopped(); // incomplete: keep the working release and resume later
   const ctl = await control();
   if (!ctl.active) {
