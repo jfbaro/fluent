@@ -150,6 +150,16 @@ The toolbar started at 462 pt. The keyboard and insets were simulated. Check the
 Safari and the installed app at release review and after iOS changes. Remove the adjustment when normal browser
 scrolling reliably exposes the full field above the toolbar at all supported sizes.
 
+On 19 December, the same maintainer checked the email-to-code transition
+(0304) on both engines at 390 by 844 pt. With a simulated keyboard closing,
+the largest horizontal scroll of the screen stack went from 228 to 0 pt in
+WebKit and stayed at 0 in Chromium. The visible boxes no longer moved down
+160 pt. They stayed still from the first frame with Reduce Motion too. In
+one local run the longest frame callback interval while closing was 22 ms
+in WebKit and 17 ms in Chromium. These are diagnostics, not proof of the
+99% display target. Physical Android, iOS, power saving and installed mode
+still need a device check. Keep the same fallback and retirement rule.
+
 ## Admin totals on Cloudflare, 18 December 2026
 
 The Worker maintainer owns `worker/src/admin-analytics.ts` and migration 0014

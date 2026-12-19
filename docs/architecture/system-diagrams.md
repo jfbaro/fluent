@@ -179,6 +179,7 @@ sequenceDiagram
   alt Email
     P->>W: Request code with optional invitation
     W->>D: Apply limits and reserve challenge
+    Note over P: Focus the six boxes without scrolling the screen stack (0304)
     P->>W: Submit six digits
     W->>D: Spend attempts and verify a live code
   else Google

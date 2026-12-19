@@ -4,15 +4,18 @@ export function aboveKeyboard(input: HTMLInputElement) {
   if (!view) return;
   const form = input.form!;
   const field = input.parentElement!;
+  // The email keyboard may close during the push. Keep the incoming code at its starting size (0304).
+  const full = () => view.height >= document.documentElement.clientHeight - 1;
+  const compact = input.inputMode === 'numeric' && !full() && view.scale === 1;
   let frame = 0;
   let previous: number | undefined;
 
   const fit = () => {
     // Leave pinch zoom and ordinary scrolling to the browser.
-    if (view.scale !== 1) return;
-    if (view.height >= document.documentElement.clientHeight - 1) {
+    if (view.scale !== 1 || input.closest('[inert]')) return;
+    if (full()) {
       if (previous !== undefined) {
-        form.classList.remove('typing');
+        if (!compact) form.classList.remove('typing');
         form.style.marginBottom = '';
         form.scrollTop = previous;
         previous = undefined;
@@ -42,14 +45,15 @@ export function aboveKeyboard(input: HTMLInputElement) {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(fit);
   };
-  input.addEventListener('focus', update);
+  // With Reduce Motion the first frame is already visible. Fit on mount and focus, then batch viewport changes.
+  input.addEventListener('focus', fit);
   view.addEventListener('resize', update);
   view.addEventListener('scroll', update);
-  update();
+  fit();
   return {
     destroy() {
       cancelAnimationFrame(frame);
-      input.removeEventListener('focus', update);
+      input.removeEventListener('focus', fit);
       view.removeEventListener('resize', update);
       view.removeEventListener('scroll', update);
     }
