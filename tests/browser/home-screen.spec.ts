@@ -94,7 +94,8 @@ async function chromePrompt(
             localStorage.setItem('test.installed', '1');
             dispatchEvent(new Event('appinstalled'));
           }, 100);
-          return { outcome: answer };
+          // Cover both shapes. A modern prompt returns the choice. Older ones only resolve userChoice.
+          if (late) return event.userChoice;
         };
         seen.offered++;
         dispatchEvent(event);

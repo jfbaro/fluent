@@ -9,9 +9,11 @@
 import { platform, readPrompts, standalone, writePrompts } from './platform.ts';
 import { usage } from './usage.ts';
 
+type InstallChoice = { outcome: 'accepted' | 'dismissed' };
+
 interface InstallPromptEvent extends Event {
-  prompt(): Promise<unknown>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+  prompt(): Promise<InstallChoice | void>;
+  userChoice: Promise<InstallChoice>;
 }
 
 /** Not now, or closing the browser's own prompt, hides the offer for two weeks, at most three times */
@@ -87,8 +89,9 @@ class HomeScreen {
     let outcome: 'accepted' | 'dismissed';
     try {
       // Nothing is awaited before this: Chrome opens its prompt only during the tap
-      await event.prompt();
-      ({ outcome } = await event.userChoice);
+      // Newer browsers return the choice here. Earlier versions resolve userChoice separately.
+      const answer = await event.prompt();
+      ({ outcome } = answer ?? (await event.userChoice));
     } catch {
       // Chrome refused to open it (R126); its menu still installs, so its steps show instead
       if (this.way === 'installed') return;
