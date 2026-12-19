@@ -1393,9 +1393,19 @@
     overflow: hidden;
     white-space: nowrap;
   }
-  /* Below the smallest size, on the narrowest phones, the arrows give way and a name may wrap */
+  /* At the reading floor, borrow room from the two outer insets before wrapping a name.
+     Keep the side arrows in place even while the face scrolls (0176, 0318). */
+  .ratings:global([data-overfull]) {
+    margin-inline: -8px;
+    gap: 8px;
+  }
+  .ratings:global([data-overfull]) .rating {
+    gap: 4px;
+    padding: 6px 4px;
+  }
   .ratings:global([data-overfull]) .rating :global(svg) {
-    display: none;
+    width: 18px;
+    flex: none;
   }
   .ratings:global([data-overfull]) .rating .swipe-name {
     white-space: normal;

@@ -153,7 +153,9 @@ four `apps/learner/src/assets/link-preview.*.png` files. No local server or acco
   Knew it are pale indigo buttons with an arrow toward their swipe; Mastered (arrow up) is a line of indigo
   text above them and Hide card (arrow down) a quieter line below them, both centred on the card, where their swipes
   go ([0095](../decisions/0095-hide-card-reads-like-the-other-gestures.md), [0130](../decisions/0130-the-four-swipes-are-the-learners-to-assign.md)).
-- No tab bar, no permanent arrows around the card, no confetti or streaks.
+  The two side arrows stay with their names ([0318](../decisions/0318-keep-the-side-arrows.md)).
+  When a card scrolls, hide only the up and down arrows ([0176](../decisions/0176-available-swipe-hints.md)).
+- Keep the [tab bar](../decisions/0084-tabs-at-the-bottom.md) outside the card. No confetti or streaks.
 - Motion uses transform and opacity only, follows the finger, and respects Reduce Motion. Pushes slide in from
   the right over 360 ms; a rated card slides away the way its swipe goes and the next one rises in
   ([0072](../decisions/0072-swipes-slide-away.md)); Reduce Motion fades instead.
