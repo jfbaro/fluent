@@ -229,13 +229,16 @@ writeFileSync(
 );
 
 // 6. Worker static assets: stable service worker (built separately) and the admin app under /admin
-mkdirSync(WORKER_ASSETS, { recursive: true });
-if (existsSync(ADMIN)) {
-  rmSync(join(WORKER_ASSETS, 'admin'), { recursive: true, force: true });
-  cpSync(ADMIN, join(WORKER_ASSETS, 'admin'), { recursive: true });
+// Update tests publish only the learner. Touching these files restarts their local Worker (0299).
+if (!process.argv.includes('--learner-only')) {
+  mkdirSync(WORKER_ASSETS, { recursive: true });
+  if (existsSync(ADMIN)) {
+    rmSync(join(WORKER_ASSETS, 'admin'), { recursive: true, force: true });
+    cpSync(ADMIN, join(WORKER_ASSETS, 'admin'), { recursive: true });
+  }
+  writeFileSync(join(WORKER_ASSETS, 'robots.txt'), ROBOTS_TXT);
+  writeFileSync(join(WORKER_ASSETS, '.assetsignore'), '');
 }
-writeFileSync(join(WORKER_ASSETS, 'robots.txt'), ROBOTS_TXT);
-writeFileSync(join(WORKER_ASSETS, '.assetsignore'), '');
 
 const kb = (n) => `${(n / 1024).toFixed(0)} KiB`;
 const entryJs = assets.filter((a) => a.kind === 'script' || a.kind === 'style').reduce((n, a) => n + a.bytes, 0);

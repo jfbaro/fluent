@@ -456,42 +456,46 @@ test.describe('faults (decision 0116)', () => {
     await untilFound(page, (faults) => faults.some((f) => f.kind === 'offline' && f.where === 'page'));
   });
 
-  test('with fault details switched off the server keeps none, and phones stop recording them', async ({
-    learner: { page },
-    admin
-  }) => {
-    await admin.page.goto('/admin/#health');
-    await admin.page.reload();
-    admin.page.on('dialog', (d) => void d.accept());
-    const details = admin.page.getByRole('region', { name: 'Fault details' });
-    await details.getByRole('button', { name: 'Switch off' }).click();
-    await expect(details.getByRole('button', { name: 'Switch on' })).toBeVisible();
-    const stamp = Date.now().toString(36);
-    const [first, second] = [`index-a${stamp}.js`, `index-b${stamp}.js`] as const;
-    try {
-      await throwInFluent(page, first);
-      await untilFound(page, (faults) => faults.some((f) => f.where === `${first}:1:2345`));
-      await uploadEverything(page);
-      // The phone heard the switch with that upload's answer and keeps it for its next launches
-      await expect.poll(() => storedSwitch(page)).toBe(false);
-      await page.reload();
-      await expect(page.locator('article.card .hero')).toBeVisible();
-      // The next error is counted, without details
-      await throwInFluent(page, second);
-      await expect.poll(() => localCount(page, 'error.js'), { timeout: 10_000 }).toBe(2);
-      await uploadEverything(page);
-      const kept = (await localFaults(page)).map((f) => f.where);
-      expect(kept).not.toContain(`${second}:1:2345`);
-      expect(await localCount(page, 'error.js')).toBe(2);
-      const health = (await admin.call('GET', '/api/v1/admin/health?days=7')).json();
-      expect(health.diagnostics).toBe(false);
-      const places = health.faults.map((f: { where: string }) => f.where);
-      expect(places).not.toContain(`${first}:1:2345`);
-      expect(places).not.toContain(`${second}:1:2345`);
-    } finally {
-      await admin.call('PATCH', '/api/v1/admin/settings', { diagnostics: 'on' });
+  test(
+    'with fault details switched off the server keeps none, and phones stop recording them (R298)',
+    { tag: '@regression' },
+    async ({ learner: { page }, admin }) => {
+      await admin.page.goto('/admin/#health');
+      await admin.page.reload();
+      admin.page.on('dialog', (d) => void d.accept());
+      const details = admin.page.getByRole('region', { name: 'Fault details' });
+      const stamp = Date.now().toString(36);
+      const [first, second] = [`index-a${stamp}.js`, `index-b${stamp}.js`] as const;
+      // A first upload can tell this phone about the change before it records the fault (0297).
+      await page.context().setOffline(true);
+      try {
+        await details.getByRole('button', { name: 'Switch off' }).click();
+        await expect(details.getByRole('button', { name: 'Switch on' })).toBeVisible();
+        await throwInFluent(page, first);
+        await untilFound(page, (faults) => faults.some((f) => f.where === `${first}:1:2345`));
+        await page.context().setOffline(false);
+        await uploadEverything(page);
+        // The phone heard the switch with that upload's answer and keeps it for its next launches
+        await expect.poll(() => storedSwitch(page)).toBe(false);
+        await page.reload();
+        await expect(page.locator('article.card .hero')).toBeVisible();
+        // The next error is counted, without details
+        await throwInFluent(page, second);
+        await expect.poll(() => localCount(page, 'error.js'), { timeout: 10_000 }).toBe(2);
+        await uploadEverything(page);
+        const kept = (await localFaults(page)).map((f) => f.where);
+        expect(kept).not.toContain(`${second}:1:2345`);
+        expect(await localCount(page, 'error.js')).toBe(2);
+        const health = (await admin.call('GET', '/api/v1/admin/health?days=7')).json();
+        expect(health.diagnostics).toBe(false);
+        const places = health.faults.map((f: { where: string }) => f.where);
+        expect(places).not.toContain(`${first}:1:2345`);
+        expect(places).not.toContain(`${second}:1:2345`);
+      } finally {
+        await admin.call('PATCH', '/api/v1/admin/settings', { diagnostics: 'on' });
+      }
     }
-  });
+  );
 });
 
 test('Report an issue survives an offline restart and reaches Health once without exception text', async ({
