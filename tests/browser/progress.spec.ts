@@ -1,7 +1,15 @@
 /** Progress, computed on the phone from local history (requirements: Progress). */
 import type { Page } from '@playwright/test';
-import { seedDemoHistory, seedUsageDays, setEstimateGain } from '../support/demo-history.ts';
-import { fadesAtEnd, localCount, settingsSaved, showMeaning, useInterface } from '../support/fluent.ts';
+import { expandProgress, seedDemoHistory, seedUsageDays, setEstimateGain } from '../support/demo-history.ts';
+import {
+  LANGUAGES,
+  fadesAtEnd,
+  localCount,
+  settingsSaved,
+  settled,
+  showMeaning,
+  useInterface
+} from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 /** The row of Progress with this title: "New card difficulty" also says "new cards", so a row is found by its title alone */
@@ -305,6 +313,89 @@ test(
     for (const name of ['Today', '30 days']) {
       await page.getByRole('radio', { name }).click();
       await expect.soft(page.locator('.chart').first().locator('.value')).toHaveText('1');
+    }
+  }
+);
+
+test(
+  'the estimate, total and chart labels stay whole and apart at large text sizes (R317)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await seedDemoHistory(page);
+    await page.setViewportSize({ width: 320, height: 568 });
+    for (const [name, language] of LANGUAGES) {
+      if (language !== 'en') await useInterface(page, name, language);
+      await page.goto('/progress');
+      await expect(page.locator('.big .num')).toHaveText(/^\d{3}$/);
+      for (const scale of [3, 2, 1.3, 1]) {
+        await page.evaluate((factor) => (document.documentElement.style.fontSize = factor * 100 + '%'), scale);
+        for (const period of [1, 0, 2]) {
+          await page.getByRole('radio').nth(period).click();
+          await page.evaluate(() => document.fonts.ready);
+          await settled(page);
+          // Check the text ink. A grid cell can be inside the page even when its digits are clipped.
+          const problems = await page.evaluate((large) => {
+            const errors: string[] = [];
+            const report = document.querySelector('.screen .scroll')!;
+            const bounds = report.getBoundingClientRect();
+            if (large) {
+              for (const chart of report.querySelectorAll('.chart')) {
+                const values = [...chart.querySelectorAll('.amount')].filter(
+                  (el) => getComputedStyle(el).visibility === 'visible'
+                );
+                const counts = [...chart.nextElementSibling!.querySelectorAll('td')];
+                if (
+                  values.length !== counts.length ||
+                  values.some((el, i) => el.textContent !== counts[i]!.textContent)
+                )
+                  errors.push('counts differ from the table');
+              }
+            }
+            const labels: DOMRect[] = [];
+            for (const el of report.querySelectorAll('.big span, .chart .axis-tick, .chart .value, .chart .amount')) {
+              if (!el.textContent?.trim() || getComputedStyle(el).visibility === 'hidden') continue;
+              const range = document.createRange();
+              range.selectNodeContents(el);
+              const lines = [...range.getClientRects()].filter((r) => r.width);
+              if (lines.length !== 1) errors.push('split ' + el.textContent);
+              for (const r of lines) {
+                if (r.left < bounds.left || r.right > bounds.right) errors.push('cut ' + el.textContent);
+                if (
+                  labels.some(
+                    (b) => r.left < b.right && r.right > b.left && r.top < b.bottom - 1 && r.bottom > b.top + 1
+                  )
+                )
+                  errors.push('overlap ' + el.textContent);
+                labels.push(r);
+              }
+            }
+            return errors;
+          }, scale >= 2);
+          expect(problems, language + ' at ' + scale + 'x, period ' + period).toEqual([]);
+        }
+      }
+    }
+  }
+);
+
+test(
+  'the whole Progress comparison shows the first and last rows without the desktop notice (R318)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    const { accountId } = await seedDemoHistory(page);
+    await seedUsageDays(page, accountId, { used: 10, finished: 9 });
+    await page.reload();
+    await page.waitForSelector('article.card');
+    await page.goto('/progress');
+    const phone = page.viewportSize()!;
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      await expect(page.locator('.hardest .row').last()).toBeVisible();
+      await expandProgress(page);
+      await expect(page.locator('.desktop-note')).toBeHidden();
+      await expect(page.locator('.big')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('.hardest .row').last()).toBeInViewport({ ratio: 1 });
+      await page.setViewportSize(phone);
     }
   }
 );

@@ -8,7 +8,7 @@
  */
 
 import type { Page } from '@playwright/test';
-import { runFromAfternoon } from './fluent.ts';
+import { runFromAfternoon, settled } from './fluent.ts';
 
 /**
  * Seeds the history; returns the IDs it used. Reload the page afterwards. The page's clock first moves to 15:00
@@ -266,4 +266,24 @@ export async function seedUsageDays(
     },
     { accountId, used, finished }
   );
+}
+
+/** Expose the entire report for the Day and Night comparison, at the original phone width. */
+export async function expandProgress(page: Page): Promise<void> {
+  // The profile can appear after the history. It adds a full section to the seeded report.
+  await page.locator('.suggestion').waitFor();
+  const scroll = page.locator('.screen .scroll');
+  await page.evaluate(() => document.fonts.ready);
+  const size = page.viewportSize()!;
+  const more = await scroll.evaluate((el) => el.scrollHeight - el.clientHeight);
+  await page.setViewportSize({ width: size.width, height: size.height + more });
+  await settled(page);
+  // The extra height can put this picture outside phone proportions (0164).
+  const notice = page.locator('.desktop-note');
+  if (await notice.isVisible()) await notice.getByRole('button').click();
+  await notice.waitFor({ state: 'detached' });
+  await page.waitForFunction(() => {
+    const list = document.querySelector('.screen .scroll');
+    return list && list.scrollHeight <= list.clientHeight + 1;
+  });
 }

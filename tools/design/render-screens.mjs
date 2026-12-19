@@ -10,7 +10,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
-import { seedDemoHistory, seedUsageDays, setEstimateGain } from '../../tests/support/demo-history.ts';
+import { expandProgress, seedDemoHistory, seedUsageDays, setEstimateGain } from '../../tests/support/demo-history.ts';
 import {
   BASE,
   ENGLISH_AND_PORTUGUESE,
@@ -75,9 +75,7 @@ const shot = async (name) => {
 /** The whole of a screen that scrolls, in one tall picture */
 const shotWhole = async (name) => {
   await settle();
-  const height = await page.locator('.screen .scroll').evaluate((el) => el.scrollHeight);
-  await page.setViewportSize({ width: PHONE.viewport.width, height: height + 120 });
-  await settle();
+  await expandProgress(page);
   await page.screenshot({ path: `${OUT}/${theme}/${name}.png` });
   await page.setViewportSize(PHONE.viewport);
 };

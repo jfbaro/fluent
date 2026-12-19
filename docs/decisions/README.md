@@ -287,3 +287,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0308](0308-code-by-context.md) | Group the code by context and ask the platform in one place | Accepted |
 | [0309](0309-check-the-installed-worker.md) | Verify the active worker and its scope in a fresh browser | Proposed |
 | [0310](0310-cpu-budgets-from-the-runner.md) | Take the action CPU baselines from the runner that checks them | Accepted |
+| [0311](0311-progress-at-large-sizes.md) | Keep Progress totals whole and give large chart labels their own rows | Accepted |
