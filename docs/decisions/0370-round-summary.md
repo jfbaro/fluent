@@ -31,6 +31,6 @@ asked him to pick English or Portuguese.
 cards to come back on their own now tap Review (R55, R68, R35). The meaning choice that R357 guarded is gone, so R357 now checks that the
 first study plan's own notes keep Start studying still. R380 covers the summary.
 
-The summary and the review on request add 0.23 KB to the launch scripts and 0.34 KB to all learner scripts, which
+The summary and the review on request add 0.5 KB to the launch scripts and 0.34 KB to all learner scripts, which
 were already at their limits after the UX round. The budgets rise from 137 to 137.5 KB and from 206.5 to 207 KB rather
 than hold back a screen Jean asked for; a later pass can win the bytes back.
