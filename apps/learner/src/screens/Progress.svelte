@@ -304,7 +304,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0.25em 12px;
+    /* Once "of 480 cards" wraps, it clears the figure's letter box, which reaches past its tight line height */
+    gap: calc(0.15 * var(--fs-numeral)) 12px;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }

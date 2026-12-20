@@ -315,7 +315,15 @@
       <div class="foot">{@render goToStudy()}</div>
     {:else if view.kind === 'ready'}
       {@const v = view}
-      <div class="scroll setup" use:overflows>
+      <!-- Past the first use nothing inside can take focus, so the area takes it, for a keyboard to scroll (0256, R382) -->
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+      <div
+        class="scroll setup"
+        role="region"
+        aria-label={t('yourListeningList')}
+        tabindex={firstUse ? undefined : 0}
+        use:overflows
+      >
         <h2 class="state-title">{t('yourListeningList')}</h2>
         <p class="meta"><Icon name="headphones" size={24} />{length(v.order.cards.length, v.seconds)}</p>
         {#if firstUse}<p class="lead">{v.order.cards.length === 1 ? t('listenSingle') : t('listenReady')}</p>{/if}
