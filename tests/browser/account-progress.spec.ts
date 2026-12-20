@@ -445,3 +445,27 @@ test(
     );
   }
 );
+
+test(
+  'the account address and the current saving instructions start on the same edge (R363)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/settings/account');
+    const automatic = page.getByRole('switch', { name: 'Save automatically' });
+    await expect(automatic).toBeChecked();
+    const email = page.locator('.email');
+    await expect(email).toBeVisible();
+    const edge = await page
+      .locator('.content h2')
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().left);
+    expect.soft(await email.evaluate((el) => el.getBoundingClientRect().left)).toBeCloseTo(edge, 0);
+    await expect.soft(automatic).toHaveAccessibleDescription(/account.*online/i, { timeout: 2000 });
+    await automatic.click();
+    await settingsSaved(page, { autoSync: false });
+    await expect(automatic).toHaveAccessibleDescription(/this phone.*Save now/);
+    await automatic.click();
+    await expect(automatic).toHaveAccessibleDescription(/account.*online/i);
+  }
+);

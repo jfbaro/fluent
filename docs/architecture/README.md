@@ -554,11 +554,13 @@ flowchart LR
   Log -->|First answer| Difficulty[Difficulty of new cards]
 ```
 
-#### Account status after a change (0162, 0320)
+#### Account status after a change (0162, 0320, 0335)
 
 ```mermaid
 flowchart LR
-  Pending[Changes on this phone] --> Mode{Save automatically?}
+  Save[Copies of progress] --> Pending[Changes on this phone]
+  Save --> File[Separate backup file with private notes]
+  Pending --> Mode{Save automatically?}
   Mode -->|Yes| Auto[Wait for the next account update]
   Mode -->|No| Link{Online?}
   Link -->|No| Later[Explain when Save now will work]
