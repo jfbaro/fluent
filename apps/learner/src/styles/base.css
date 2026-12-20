@@ -370,6 +370,16 @@ p.caption:first-child {
 
 /* ---------- Lists ---------- */
 
+/* Library and Progress share two lines that grow independently (0103, 0104, 0322).
+   Keep the column at the width left by the chevron, even for a long personal expression. */
+.definition {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+}
+
 .rows {
   list-style: none;
   margin: 0;

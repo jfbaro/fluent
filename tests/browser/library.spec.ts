@@ -642,3 +642,47 @@ test(
     expect(await rowsStack(page)).toBe(true);
   }
 );
+
+test(
+  'opening Library measures ordinary names and meanings together before paint (R338)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    // Count layout reads before the first paint of each line. A slow CPU must do
+    // the same work as a fast one. A font or resize arriving later is a new frame.
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      const proto = Element.prototype;
+      const width = Object.getOwnPropertyDescriptor(proto, 'scrollWidth')!;
+      const first = new Map<Element, number>();
+      const measured = new WeakSet<Element>();
+      let frame = 0;
+      Object.defineProperty(proto, 'scrollWidth', {
+        ...width,
+        get(this: Element) {
+          if (!measured.has(this) && this.matches('.entry .term, .entry .meaning')) {
+            first.set(this, (first.get(this) ?? 0) + 1);
+            if (!frame)
+              frame = requestAnimationFrame(() => {
+                frame = 0;
+                for (const [el, n] of first) {
+                  measured.add(el);
+                  if (!el.hasAttribute('data-tight')) el.setAttribute('data-first-reads', String(n));
+                }
+                first.clear();
+              });
+          }
+          return width.get!.call(this);
+        }
+      });
+    });
+    await openLibrary(page);
+    await expect(page.locator('.entry .meaning[data-first-reads]').first()).toBeVisible();
+    const counts = await page
+      .locator('.entry [data-first-reads]')
+      .evaluateAll((nodes) => nodes.map((n) => Number(n.getAttribute('data-first-reads'))));
+    expect(counts.length).toBeGreaterThan(1);
+    expect(Math.max(...counts)).toBe(1);
+    expect(await cutRows(page)).toEqual([]);
+    expect(await rowsStack(page)).toBe(true);
+  }
+);
