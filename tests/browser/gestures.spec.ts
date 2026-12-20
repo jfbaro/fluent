@@ -1093,3 +1093,26 @@ test(
     await expect(catcher(page)).toHaveCount(0);
   }
 );
+
+test(
+  'the counters keep their stacking contexts as a swipe lands (R376)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await cardAtRest(page);
+    const counters = page.locator('.count .tally');
+    await expect(counters).toHaveCount(4);
+    // A stable context avoids rebuilding layout at the end of the bump (0295, 0342).
+    // Check both ends without depending on how many frames the runner delivers.
+    const contexts = () => counters.evaluateAll((els) => els.map((el) => getComputedStyle(el).isolation));
+    const before = await contexts();
+    await settle();
+    await swipeCard(page, 260, 0, { settle: 0 });
+    const counted = page.locator('.tally[data-kind="knew"]');
+    await expect(counted).toHaveText('1');
+    await counted.evaluate(async (el) => {
+      await Promise.all(el.getAnimations().map((a) => a.finished));
+    });
+    expect(await contexts()).toEqual(before);
+    expect(before).toEqual(Array(4).fill('isolate'));
+  }
+);

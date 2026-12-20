@@ -1152,8 +1152,8 @@
     align-items: center;
     gap: var(--grid);
     color: var(--tone);
-    /* The count grows from its middle as what a swipe did lands in it */
-    transform-origin: 50% 50%;
+    /* Keep this context when the count finishes growing during the next swipe (0342). */
+    isolation: isolate;
   }
   .n {
     color: var(--ink);
