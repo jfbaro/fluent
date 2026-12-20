@@ -1237,3 +1237,55 @@ test(
     expect(await overhang(), 'when settings are available').toBeLessThanOrEqual(1);
   }
 );
+
+test(
+  'Next keeps the previous recording available until the new one has loaded (R347)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await openListen(page);
+    await page.getByRole('button', { name: 'Play my list' }).click();
+    await page.getByRole('button', { name: 'Skip intro' }).click();
+    await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+    const watch = async (leave = false) => {
+      // The displayed position moves before the recording has started, especially after Skip intro.
+      await page.waitForFunction(() => {
+        const el = (window as unknown as { fluentAudio: HTMLMediaElement }).fluentAudio;
+        return el.currentSrc === el.src && !el.paused && el.currentTime > 0;
+      });
+      return page.evaluateHandle((hold) => {
+        const el = (window as unknown as { fluentAudio: HTMLMediaElement }).fluentAudio;
+        const previous = el.src;
+        const events: string[] = [];
+        const revoke = URL.revokeObjectURL.bind(URL);
+        el.addEventListener(
+          'loadedmetadata',
+          (event) => {
+            if (el.currentSrc === previous) return;
+            if (hold) event.stopImmediatePropagation();
+            events.push(hold ? 'waiting' : 'ready');
+          },
+          { capture: true, once: true }
+        );
+        URL.revokeObjectURL = (url) => {
+          if (url === previous) events.push('released');
+          revoke(url);
+        };
+        return events;
+      }, leave);
+    };
+    const handoff = await watch();
+    await page.getByRole('button', { name: 'Next expression' }).click();
+    await expect(page.getByText('2 of 12 expressions')).toBeVisible();
+    await expect.poll(() => handoff.jsonValue()).toHaveLength(2);
+    expect(await handoff.jsonValue()).toEqual(['ready', 'released']);
+    await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+
+    // Hold the next metadata event. A learner can leave mid-switch without retaining either recording.
+    const interrupted = await watch(true);
+    await page.getByRole('button', { name: 'Next expression' }).click();
+    await expect.poll(() => interrupted.jsonValue()).toEqual(['waiting']);
+    await page.getByRole('button', { name: 'Pause and go back', exact: true }).click();
+    await openTab(page, 'Study');
+    await expect.poll(() => interrupted.jsonValue()).toEqual(['waiting', 'released']);
+  }
+);
