@@ -52,10 +52,10 @@ about 48 hours on the Mac, which costs no tokens and nothing on Cloudflare.
 - R391: a phone whose clock ran behind stamped the learner's newest setting, estimate, hide or note earlier than the
   value it replaced, so that phone showed the new choice and every other phone kept the old one. Fixed: a change is
   stamped after the value it replaces (`changeAt`).
-- R392, open: a store restored to an older backup, then a checkpoint made by another phone before the affected phone
-  comes back. The Worker checks a phone's cursor only when it is at or after the checkpoint, so the batches the restore
-  lost are never asked for again and the other phones never get them. It needs a change to the sync protocol, which is
-  Jean's choice; until then the restore story can report it in a soak.
+- R392: a store restored to an older backup, then a checkpoint made by another phone before the affected phone
+  comes back. The Worker checked a phone's cursor only when it was at or after the checkpoint, so the batches the
+  restore lost were never asked for again and the other phones never got them. Fixed by
+  [0381](0381-cursor-behind-the-checkpoint.md), which Jean chose as its own pull request.
 - The download window never goes below 4 files, so it would exceed a limit under 4. The app passes 128 and 16, so
   the property draws limits of 4 and more.
 

@@ -73,8 +73,8 @@ window; the production gate and the release manifest; invitations. `npm test`
 runs them from a fixed seed in about 6 seconds. `npm run test:soak` runs them
 for 48 hours with a new seed each round and writes every failure, its
 smallest case and its replay command to `build/soak/summary.md`. It runs on
-one machine only and never reaches a site. Open finding: R392, a restore
-followed by another phone's checkpoint (see the decision).
+one machine only and never reaches a site. They found R390, R391 and R392
+(see the decisions 0380 and 0381).
 
 ## Checks that depend on several parts of the app
 
