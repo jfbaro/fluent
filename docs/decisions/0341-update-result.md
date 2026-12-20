@@ -26,4 +26,10 @@ refusal. As in R215, give each target a fresh build mark from its
 starting generation. Verify that the refusal happened. This changes
 test releases only. No retries and no clearing the cache.
 
+The storage check also feeds usage statistics. Its browser test broke
+with 565 local test accounts. Above 100 the summary defers the list
+(0237). Open the same week in the test and read only as many pages as
+needed to find the test account. Keep the count and table checks.
+No change to Admin requests in the app or the data it can see.
+
 [Compare the page, the answer and the offline case in Day and Night.](../design/reviews/0341)

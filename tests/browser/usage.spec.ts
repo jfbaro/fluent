@@ -43,92 +43,108 @@ const uploadEverything = (page: Page) =>
     )
     .toBe(true);
 
-test('statistics are kept while offline, uploaded when back, and reported to the admin', async ({
-  learner: { page, email },
-  context,
-  admin
-}) => {
-  // Each card turns over a different way and is rated a different way, so every route is counted once at least.
-  await showMeaning(page);
-  await swipeCard(page, -260, 0);
-  await wait(800);
-  await page.keyboard.press(' ');
-  await landed(page);
-  await page.keyboard.press('2');
-  await wait(800);
-  // The turn button is there for keyboards and screen readers; a tap on the back turns the card back
-  await page.getByRole('button', { name: 'Show meaning' }).focus();
-  await page.keyboard.press('Enter');
-  await landed(page);
-  await page.locator('article.card .meaning').click();
-  await expect(page.locator('article.card .meaning')).toHaveCount(0);
-  await wait(500);
-  await page.locator('article.card button.rating-right').click();
-  await wait(800);
+test(
+  'statistics are kept while offline, uploaded when back, and reported to the admin (R378)',
+  { tag: '@regression' },
+  async ({ learner: { page, email }, context, admin }) => {
+    // Each card turns over a different way and is rated a different way, so every route is counted once at least.
+    await showMeaning(page);
+    await swipeCard(page, -260, 0);
+    await wait(800);
+    await page.keyboard.press(' ');
+    await landed(page);
+    await page.keyboard.press('2');
+    await wait(800);
+    // The turn button is there for keyboards and screen readers; a tap on the back turns the card back
+    await page.getByRole('button', { name: 'Show meaning' }).focus();
+    await page.keyboard.press('Enter');
+    await landed(page);
+    await page.locator('article.card .meaning').click();
+    await expect(page.locator('article.card .meaning')).toHaveCount(0);
+    await wait(500);
+    await page.locator('article.card button.rating-right').click();
+    await wait(800);
 
-  // A swipe on the front rates without turning the card over: up is Mastered
-  await context.setOffline(true);
-  await swipeCard(page, 0, -240);
-  await swipeCard(page, 260, 0);
-  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await expect.poll(async () => (await localUsageDays(page)).some((d) => d.revision > d.sentRevision)).toBe(true);
-  await expect.poll(() => localCount(page, 'rate.knew')).toBe(3);
-  expect(await localCount(page, 'rate.missed')).toBe(1);
-  expect(await localCount(page, 'rate.known')).toBe(1);
-  expect(await localCount(page, 'rate.front'), 'three cards rated from the front').toBe(3);
+    // A swipe on the front rates without turning the card over: up is Mastered
+    await context.setOffline(true);
+    await swipeCard(page, 0, -240);
+    await swipeCard(page, 260, 0);
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect.poll(async () => (await localUsageDays(page)).some((d) => d.revision > d.sentRevision)).toBe(true);
+    await expect.poll(() => localCount(page, 'rate.knew')).toBe(3);
+    expect(await localCount(page, 'rate.missed')).toBe(1);
+    expect(await localCount(page, 'rate.known')).toBe(1);
+    expect(await localCount(page, 'rate.front'), 'three cards rated from the front').toBe(3);
 
-  await makeUploadDue(page);
-  await context.setOffline(false);
-  await expect
-    .poll(
-      async () => {
-        const days = await localUsageDays(page);
-        return days.length > 0 && days.every((d) => d.revision === d.sentRevision);
-      },
-      { timeout: 20_000 }
-    )
-    .toBe(true);
+    await makeUploadDue(page);
+    await context.setOffline(false);
+    await expect
+      .poll(
+        async () => {
+          const days = await localUsageDays(page);
+          return days.length > 0 && days.every((d) => d.revision === d.sentRevision);
+        },
+        { timeout: 20_000 }
+      )
+      .toBe(true);
 
-  const report = (await admin.call('GET', '/api/v1/admin/usage?days=7')).json();
-  const me = report.learners.find((l: { email: string }) => l.email === email);
-  expect(me.reviews).toBeGreaterThanOrEqual(4);
-  const c = report.totals.counters;
-  expect(c['rate.knew']).toBeGreaterThanOrEqual(3);
-  expect(c['rate.missed']).toBeGreaterThanOrEqual(1);
-  expect(c['via.swipe']).toBeGreaterThanOrEqual(2);
-  expect(c['via.key']).toBeGreaterThanOrEqual(1);
-  expect(c['via.button']).toBeGreaterThanOrEqual(1);
-  for (const how of ['button', 'key', 'tap']) expect(c[`reveal.${how}`]).toBeGreaterThanOrEqual(1);
-  for (const name of ['turn.front', 'rate.known', 'rate.front', 'swipe.up'])
-    expect(c[name], name).toBeGreaterThanOrEqual(1);
-  expect(c['frames.swipe.measured']).toBeGreaterThanOrEqual(1);
-  expect(report.totals.timings.launchMs.p50).not.toBeNull();
-  expect(report.totals.timings.saveMs.p50).not.toBeNull();
-  expect(report.totals.timings.thinkMs.p50).not.toBeNull();
-  const dayparts = ['morning', 'afternoon', 'evening', 'night'].map((p) => c[`daypart.${p}`] ?? 0);
-  expect(dayparts.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(1);
+    const report = (await admin.call('GET', '/api/v1/admin/usage?days=7')).json();
+    const c = report.totals.counters;
+    expect(c['rate.knew']).toBeGreaterThanOrEqual(3);
+    expect(c['rate.missed']).toBeGreaterThanOrEqual(1);
+    expect(c['via.swipe']).toBeGreaterThanOrEqual(2);
+    expect(c['via.key']).toBeGreaterThanOrEqual(1);
+    expect(c['via.button']).toBeGreaterThanOrEqual(1);
+    for (const how of ['button', 'key', 'tap']) expect(c[`reveal.${how}`]).toBeGreaterThanOrEqual(1);
+    for (const name of ['turn.front', 'rate.known', 'rate.front', 'swipe.up'])
+      expect(c[name], name).toBeGreaterThanOrEqual(1);
+    expect(c['frames.swipe.measured']).toBeGreaterThanOrEqual(1);
+    expect(report.totals.timings.launchMs.p50).not.toBeNull();
+    expect(report.totals.timings.saveMs.p50).not.toBeNull();
+    expect(report.totals.timings.thinkMs.p50).not.toBeNull();
+    const dayparts = ['morning', 'afternoon', 'evening', 'night'].map((p) => c[`daypart.${p}`] ?? 0);
+    expect(dayparts.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(1);
 
-  const exported = await admin.call('GET', '/api/v1/admin/usage/export?days=7');
-  expect(exported.status).toBe(200);
-  expect(exported.headers['content-disposition']).toContain('attachment');
-  expect(JSON.parse(exported.body).length).toBeGreaterThan(0);
+    const exported = await admin.call('GET', '/api/v1/admin/usage/export?days=7');
+    expect(exported.status).toBe(200);
+    expect(exported.headers['content-disposition']).toContain('attachment');
+    expect(JSON.parse(exported.body).length).toBeGreaterThan(0);
 
-  await admin.page.goto('/admin/#usage');
-  await admin.page.reload();
-  await expect(admin.page.getByText('Reviews per day')).toBeVisible();
-  await expect(admin.page.locator(`td:has-text("${email}")`)).toHaveCount(1);
+    await admin.page.goto('/admin/#usage');
+    await admin.page.reload();
+    await expect(admin.page.getByText('Reviews per day')).toBeVisible();
+    // With more than 100 accounts the summary omits the list (0237). Read the same week through
+    // the visible controls, stopping as soon as the synthetic learner is in a response.
+    const rows: { email: string; reviews: number }[] = report.learners;
+    if (!rows.length && report.sharing) {
+      await admin.page.getByRole('radio', { name: '7 days' }).click();
+      while (rows.length < report.sharing && !rows.some((row) => row.email === email)) {
+        const more = admin.page.getByRole('button', { name: rows.length ? 'Show more' : 'Show learners', exact: true });
+        const [response] = await Promise.all([
+          admin.page.waitForResponse(`**/admin/usage/learners?days=7&offset=${rows.length}`),
+          more.click()
+        ]);
+        const batch = await response.json();
+        expect(batch.length).toBeGreaterThan(0);
+        rows.push(...batch);
+      }
+    }
+    const me = rows.find((row) => row.email === email);
+    expect(me?.reviews).toBeGreaterThanOrEqual(4);
+    await expect(admin.page.locator(`td:has-text("${email}")`)).toHaveCount(1);
 
-  // The chart is one control, not a 7 px button per day: one Tab stop, and the keys read the days (design audit D03)
-  const chart = admin.page.getByRole('slider', { name: 'Reviews per day' });
-  await expect(chart.getByRole('button')).toHaveCount(0);
-  await chart.focus();
-  await admin.page.keyboard.press('End');
-  await expect(chart).toHaveAttribute('aria-valuenow', (await chart.getAttribute('aria-valuemax')) ?? 'missing');
-  await expect(chart).toHaveAttribute('aria-valuetext', /^\w{3}\s\d{1,2}: [\d,]+\sreviews?, [\d,]+\slearners?$/);
-  await expect(chart.locator('.tip')).toContainText('reviews');
-  await admin.page.keyboard.press('Home');
-  await expect(chart).toHaveAttribute('aria-valuenow', '0');
-});
+    // The chart is one control, not a 7 px button per day: one Tab stop, and the keys read the days (design audit D03)
+    const chart = admin.page.getByRole('slider', { name: 'Reviews per day' });
+    await expect(chart.getByRole('button')).toHaveCount(0);
+    await chart.focus();
+    await admin.page.keyboard.press('End');
+    await expect(chart).toHaveAttribute('aria-valuenow', (await chart.getAttribute('aria-valuemax')) ?? 'missing');
+    await expect(chart).toHaveAttribute('aria-valuetext', /^\w{3}\s\d{1,2}: [\d,]+\sreviews?, [\d,]+\slearners?$/);
+    await expect(chart.locator('.tip')).toContainText('reviews');
+    await admin.page.keyboard.press('Home');
+    await expect(chart).toHaveAttribute('aria-valuenow', '0');
+  }
+);
 
 test('a swipe layout change and Show the gestures are counted, and the layout is reported', async ({
   learner: { page },
