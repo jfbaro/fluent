@@ -126,7 +126,7 @@
   </TopBar>
   <div class="surface">
     {#if c}
-      <div class="scroll" use:overflows={hidden}>
+      <div class="scroll explanation" use:overflows={hidden}>
         {#if hidden}
           <p class="badge"><Icon name="eye-off" size={24} />{t('hiddenFromStudy')}</p>
         {/if}
@@ -141,7 +141,7 @@
         {:else if c.personal}
           <!-- A term saved alone is completed here, not by adding it again (decision 0189) -->
           <p class="caption">{t('meaningNeeded')}</p>
-          <button class="btn-plain add-meaning" onclick={() => router.go(`/library/${id}/edit`)}>
+          <button class="btn-secondary add-meaning" onclick={() => router.go(`/library/${id}/edit`)}>
             {t('addMeaning')}
           </button>
         {/if}
@@ -237,58 +237,51 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    margin: 2px 0 26px;
+    margin: 0 0 20px;
     font-size: var(--fs-callout);
     letter-spacing: var(--track-small);
     color: var(--ink-2);
   }
   .player {
-    margin: 28px 0 28px;
+    margin: 16px 0 20px;
   }
   .divider {
-    margin-bottom: 26px;
-  }
-  .example {
-    color: var(--ink-2);
-  }
-  .example strong {
-    color: var(--accent-text);
-    font-weight: 700;
+    margin-bottom: 20px;
   }
   .translation {
     margin-bottom: 20px;
   }
   .lang {
-    margin: 0 0 6px;
-    font-size: var(--fs-footnote);
+    margin: 0 0 8px;
+    font-size: var(--fs-subhead);
+    font-weight: 600;
     letter-spacing: var(--track-small);
     color: var(--ink-2);
   }
   .tr {
-    margin: 0 0 6px;
-    font-size: var(--fs-row);
+    margin: 0 0 8px;
+    font-size: var(--fs-callout);
+    letter-spacing: var(--track-text);
     line-height: 1.45;
   }
   .meta {
-    margin: 26px 0 0;
+    margin: 24px 0 0;
     font-size: var(--fs-footnote);
     letter-spacing: var(--track-small);
     color: var(--ink-2);
   }
   .official {
-    margin-top: 26px;
+    margin-top: 24px;
   }
-  .see-official,
-  .add-meaning {
+  .see-official {
     padding: 0;
     color: var(--accent-text);
   }
   .add-meaning {
-    min-height: var(--tap);
-    font-weight: 600;
+    margin-top: 16px;
   }
   .menu .row {
-    gap: 18px;
+    gap: 16px;
   }
   .danger {
     color: var(--danger) !important;
