@@ -65,7 +65,7 @@ export function wholeWords(text: string): string {
 // Headings, prose and labels can exceed the usual minimum at large system sizes
 // (0224, 0312). Never resize an input or code.
 // Measure paragraphs, never the whole card when a button changes its label (0300).
-const PROSE = 'p,h1,h2,h3,h4,.caption,.whole-words,.row .grow,.pair>.value,.btn-label,.field-label';
+const PROSE = 'p,h1,h2,h3,h4,summary,.caption,.whole-words,.row .grow,.pair>.value,.btn-label,.field-label';
 
 function fitWords(nodes: Iterable<HTMLElement>): void {
   const blocks = [...nodes].filter((el) => el.isConnected && !el.classList.contains('visually-hidden'));
@@ -121,17 +121,22 @@ function keepWords(node: Node, prose?: Set<HTMLElement>): void {
 }
 
 /** Cover ordinary prose as well as fitted headings, including text replaced after navigation.
- * Observe only added or changed text, never layout, attributes or motion. */
+ * Observe added or changed text and newly opened panels. Never observe layout or motion. */
 export function watchWords(root: HTMLElement): void {
   watchSize();
   new MutationObserver((changes) => {
     const prose = new Set<HTMLElement>();
     for (const change of changes) {
-      if (change.type === 'characterData') keepWords(change.target, prose);
+      // A dialog can be mounted and translated while it has no width. Measure only the new panel.
+      if (change.type === 'attributes') {
+        const panel = change.target as HTMLElement;
+        if (!panel.hasAttribute('open')) continue;
+        for (const block of panel.querySelectorAll<HTMLElement>(PROSE)) prose.add(block);
+      } else if (change.type === 'characterData') keepWords(change.target, prose);
       else for (const added of change.addedNodes) keepWords(added, prose);
     }
     if (prose.size) fitWords(prose);
-  }).observe(root, { subtree: true, childList: true, characterData: true });
+  }).observe(root, { subtree: true, childList: true, characterData: true, attributeFilter: ['open'] });
 }
 
 function measure(node: HTMLElement, options: FitTextOptions): void {

@@ -295,3 +295,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0316](0316-finish-an-interrupted-slide.md) | Clear the old screen if the browser interrupts a slide | Accepted |
 | [0317](0317-labels-and-route-type-checks.md) | Let field labels grow without splitting words | Accepted |
 | [0318](0318-keep-the-side-arrows.md) | Keep both side arrows with the names of their actions | Accepted |
+| [0319](0319-measure-the-open-guide.md) | Read each installation step without scrolling sideways | Accepted |

@@ -67,7 +67,8 @@
       <li>
         <span class="mark" class:expand={icon === 'chevron'} class:target={i === 0 && pointed}>
           <Icon name={icon} size={24} />
-        </span>{t(text)}
+        </span>
+        <span class="whole-words">{t(text)}</span>
       </li>
     {/each}
   </ol>
@@ -115,15 +116,20 @@
     transform: rotate(90deg);
   }
   .steps li {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: 14px;
+    gap: 12px;
     font-size: var(--fs-callout);
     letter-spacing: var(--track-small);
     line-height: 1.35;
   }
+  /* Give long instructions the whole line below the icon. */
+  :global([data-large-text]) .steps li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
   .mark {
-    flex: none;
     display: grid;
     place-items: center;
     width: var(--tap);

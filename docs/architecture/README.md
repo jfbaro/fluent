@@ -342,11 +342,12 @@ flowchart LR
   Check -->|No| Return[Leave the current screen alone]
 ```
 
-#### Reading position and keyboard focus (0227, 0228, 0256, 0257)
+#### Reading position and keyboard focus (0227, 0228, 0256, 0257, 0319)
 
 ```mermaid
 flowchart LR
   Font[Font or type change] -->|Open dialog| All[All measured paragraphs and headings]
+  Open[Panel opens with a width] --> All
   Font -->|Elsewhere| Tight[Previously fitted paragraphs]
   All --> Hold[Keep height during trial sizes]
   Tight --> Hold
