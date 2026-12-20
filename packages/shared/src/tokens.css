@@ -132,6 +132,7 @@
 
   /* Geometry measured from the mockups: 8pt outside insets, 24pt inner margins (20pt on a phone narrower than
      360pt, or with larger text), 28pt corners */
+  --grid: 4px; /* one spacing step */
   --inset: 8px;
   --pad: 24px;
   --radius-surface: 28px;

@@ -304,6 +304,17 @@ One flow per decision, as the code runs today. The [system diagrams](system-diag
 
 ### Sign-in and email
 
+#### Trying the first expression (0079, 0092, 0323)
+
+```mermaid
+flowchart LR
+  Welcome[Welcome] -->|Bundled sample| Audio[One play control for circle and wave]
+  Study[Study or pronunciation settings] -->|Expression| Audio
+  Audio -->|Tap| Player[Existing audio player]
+  Audio -->|Drag on Study| Swipe[Card takes the pointer]
+  Welcome -->|Tap elsewhere on card| Turn[Turn the sample to meaning and example]
+```
+
 #### Sign-in (0221)
 
 ```mermaid

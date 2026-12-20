@@ -584,3 +584,58 @@ test('pausing library downloads survives reopening and resumes with just the mis
   await expect(page.getByText('Cards and pronunciations downloaded')).toBeVisible();
   expect(new Set(requested).size).toBe(requested.length);
 });
+
+test(
+  'the waveform on the study card plays its pronunciation instead of turning to the answer (R340)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    await recordPlays(page);
+    await signIn(page, uniqueEmail('wave'));
+    await cardAtRest(page);
+    const play = page.getByRole('button', { name: 'Play pronunciation' });
+    await expect(play).toBeVisible();
+    await expect(play).toHaveAccessibleName('Play pronunciation US');
+    const wave = page.locator('article.card .audio .wave');
+    await expect(wave).toBeVisible();
+    const rect = (await wave.boundingBox())!;
+    const count = await asked(page);
+    await page.touchscreen.tap(rect.x + rect.width * 0.8, rect.y + rect.height / 2);
+    await expect.poll(() => asked(page)).toBe(count + 1);
+    await expect(play).toBeVisible();
+    await expect(page.locator('article.card .hero')).toBeVisible();
+  }
+);
+
+test(
+  'a swipe from the pronunciation wave rates once and a cancelled drag plays nothing (R341)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    await recordPlays(page);
+    await signIn(page, uniqueEmail('drag-audio'));
+    await cardAtRest(page);
+    const wave = page.locator('article.card .wave');
+    await expect(wave).toBeVisible();
+    const area = (await wave.boundingBox())!;
+    const x = area.x + area.width / 2;
+    const y = area.y + area.height / 2;
+    const before = await asked(page);
+    const front = page.locator('article.card .hero');
+    const term = await front.innerText();
+    const drag = async (release: number) => {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 60, y, { steps: 5 });
+      await page.mouse.move(x + release, y, { steps: 6 });
+      await page.mouse.up();
+    };
+    await drag(0);
+    await cardAtRest(page);
+    await expect(front).toHaveText(term);
+    await expect(page.locator('article.card .audio')).toBeVisible();
+    expect(await asked(page), 'reversing the drag is not a tap').toBe(before);
+    await drag(168);
+    await expect(page.locator('.toast')).toContainText('Knew it');
+    await expect(page.locator('.count [data-kind="knew"]')).toHaveText('1');
+    expect(await asked(page), 'a swipe is not a tap either').toBe(before);
+  }
+);

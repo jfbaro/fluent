@@ -126,10 +126,9 @@ const dictionary: Dictionary = {
   relayedCodeTitle: 'Escribe el código',
   relayedCodeLead: 'Quien te invitó te dará el código de 6 dígitos para',
   relayedCodeNote: '¿No tienes invitación? Vuelve y usa Continuar con Google.',
-  welcomeTitle: 'Inglés avanzado, una expresión a la vez',
-  welcomeBody:
-    'Recuerda el significado, dale la vuelta a la tarjeta y escucha. Fluent te vuelve a mostrar cada expresión en el momento justo.',
-  welcomeTapHint: '¿Qué significa? Toca para verlo.',
+  welcomeTitle: 'Inglés avanzado',
+  welcomeBody: 'Ya hablas bien inglés. Practica las expresiones que entiendes, pero aún no usas.',
+  welcomeTapHint: 'Toca para ver el significado',
   welcomeMeaning: 'Acto seguido, casi contradiciéndose.',
   welcomeInstallNote: 'Abre Fluent como una app y estudia las tarjetas descargadas sin conexión.',
   continueInSafari: 'Continuar en Safari',

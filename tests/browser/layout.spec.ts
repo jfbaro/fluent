@@ -494,15 +494,15 @@ test(
     await page.goto('/');
     await page.waitForURL('**/welcome');
     await page.locator('.welcome .play').waitFor();
-    await expectPlayCentred(page, '.welcome .play[aria-pressed=false]', 'welcome');
+    await expectPlayCentred(page, '.welcome .audio[aria-pressed=false] .play', 'welcome');
     // The study card, and the sample in Pronunciation: the expression's big button and the small ones beside the
     // meaning and the example
     await signIn(page, uniqueEmail('layout-play'));
     await page.locator('article.card .audio .play').waitFor();
-    await expectPlayCentred(page, 'article.card .audio .play[aria-pressed=false]', 'study card');
+    await expectPlayCentred(page, 'article.card .audio[aria-pressed=false] .play', 'study card');
     await page.goto('/settings/pronunciation');
     await page.locator('.screen .mini .disc').first().waitFor();
-    await expectPlayCentred(page, '.screen .audio .play[aria-pressed=false]', 'pronunciation');
+    await expectPlayCentred(page, '.screen .audio[aria-pressed=false] .play', 'pronunciation');
     await expectPlayCentred(page, '.screen .mini[aria-pressed=false] .disc', 'meaning and example');
     // Listen's player, paused
     await saveMisses(page, (await recordedCards(page)).slice(0, 5));

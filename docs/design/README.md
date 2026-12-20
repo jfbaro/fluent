@@ -46,6 +46,10 @@ and approved on 13 December 2026 with the rest of the first-open screens
 of the email screen, now titled "Sign in with email" and reached from Sign in. Render 26 shows the production wording,
 with the sign-in options changed to relayed codes on their way to the page.
 
+[The current Welcome](reviews/0323) updates mockups 27 and 28 ([0323](../decisions/0323-first-expression.md)).
+The title and introduction lead to the sample, the only raised surface here. Its aligned layers
+sit below the example. The play circle and waveform form one button here and on Study.
+
 Mockups 27 to 31 are the first-open screens of [0079](../decisions/0079-a-welcome-your-way-and-a-guided-first-card.md),
 drawn in Portuguese and approved on 13 December 2026. Mockups 30 and 31 are the gesture demonstration of
 [0290](../decisions/0290-a-hand-shows-the-gestures-on-the-first-card.md), which replaced the tips: drawn from the
