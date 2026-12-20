@@ -2,7 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreExportsUsedInFile": true,
   "ignoreDependencies": ["sharp", "axe-core"],
-  "ignoreBinaries": ["semgrep", "k6", "ffmpeg", "jq", "openssl"],
+  "ignoreBinaries": ["semgrep", "k6", "ffmpeg", "jq", "openssl", "caffeinate"],
   "workspaces": {
     ".": {
       "entry": [

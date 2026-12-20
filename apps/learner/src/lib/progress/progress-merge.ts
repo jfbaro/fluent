@@ -870,14 +870,19 @@ export async function syncRound(
     return { again: true, needsUpdate: false };
   }
   let again = sealed.missingAfter;
-  if (sealed.out) {
-    const stored = new Set(answer.stored.map((s) => s.id));
-    if (sealed.out.batches.every((b) => stored.has(b.id))) {
-      await confirmSent(db, sealed.out);
-      again ||= !sealed.complete;
-    } else again = true;
-  }
+  const stored = new Map(answer.stored.map((s) => [s.id, s.seq]));
+  const sent = sealed.out?.batches.every((b) => stored.has(b.id)) ? sealed.out : null;
+  if (sealed.out && !sent) again = true;
   const pulled = await applyPulled(db, answer, hooks, clock());
+  if (sent) {
+    // A restored store is noticed only by the batch under this phone's cursor, so sent batches stay sealed, and go
+    // again (stored once), until the cursor has passed them (R390)
+    const last = Math.max(...sent.batches.map((b) => stored.get(b.id)!));
+    if ((await readState(db)).cursor >= last) {
+      await confirmSent(db, sent);
+      again ||= !sealed.complete;
+    } else again ||= !pulled.needsUpdate;
+  }
   if (answer.source && !again && !answer.more && !pulled.needsUpdate && allowCheckpoint()) {
     // A failed maintenance request never invalidates the save. It can be offered again later.
     const saved = await readSaveState(db);
