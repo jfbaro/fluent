@@ -1,6 +1,9 @@
 /** Settings (requirements: Settings, Scheduling): every choice applies at once and survives a relaunch. */
 import type { Page } from '@playwright/test';
+import { en } from '../../apps/learner/src/lib/i18n/strings.ts';
+import fr from '../../apps/learner/src/lib/i18n/strings-fr.ts';
 import {
+  LANGUAGES,
   gradeCatalog,
   keepLibraryForDownload,
   offlineReady,
@@ -193,8 +196,12 @@ test('Fluent opens in its interface language from the first screen, never in Eng
   });
   const shownOnWelcome = await recordTexts(welcome);
   await welcome.goto('/');
-  await expect(welcome.getByRole('heading', { name: 'L’anglais avancé, une expression à la fois' })).toBeVisible();
-  expect(await shownOnWelcome()).not.toContain('Advanced English');
+  await expect(welcome.getByRole('heading', { name: fr.welcomeTitle, exact: true })).toBeVisible();
+  await expect(welcome.getByText(fr.welcomeBody, { exact: true })).toBeVisible();
+  await expect(welcome.locator('html')).toHaveAttribute('lang', 'fr');
+  const firstPaints = await shownOnWelcome();
+  expect(firstPaints).not.toContain(en.welcomeTitle);
+  expect(firstPaints).not.toContain(en.welcomeBody);
   expect(copies, 'only the French copy').toEqual(['strings-fr']);
   await context.close();
 
@@ -910,3 +917,103 @@ test(
     }
   }
 );
+
+test(
+  'Settings fits each side of an address without changing a real hyphen (R355)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    const email = uniqueEmail('contact').replace('example.com', 'example-mail.test');
+    await signIn(page, email);
+    await cardAtRest(page);
+    await page.goto('/settings');
+    const address = page.locator('.account .email');
+    await expect(address).toHaveText(email);
+    await page.evaluate(() => document.fonts.ready.then(() => {}));
+    for (const [width, factor] of [
+      [320, 1],
+      [320, 3],
+      [390, 2],
+      [440, 1],
+      [320, 1]
+    ] as const) {
+      await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+      await page.evaluate((n) => (document.documentElement.style.fontSize = n * 100 + '%'), factor);
+      await settled(page);
+      const result = await address.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        return Array.from(el.querySelectorAll('.part'), (part) => {
+          const range = document.createRange();
+          range.selectNodeContents(part);
+          const boxes = [...range.getClientRects()].filter((b) => b.width > 0);
+          return {
+            lines: new Set(boxes.map((b) => Math.round(b.top))).size,
+            fits: boxes.every((b) => b.left >= rect.left - 1 && b.right <= rect.right + 1)
+          };
+        });
+      });
+      expect.soft(result, width + ' at ' + factor + '×').toEqual([
+        { lines: 1, fits: true },
+        { lines: 1, fits: true }
+      ]);
+      await expect(address).toHaveText(email);
+    }
+  }
+);
+
+test('each side of a very long address can still wrap inside the account card', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const id = uniqueEmail('full').split('@')[0]!.replace('-', '');
+  const email = id.padStart(64, 'w') + '@' + 'w'.repeat(61) + '.test';
+  await signIn(page, email);
+  await cardAtRest(page);
+  await page.goto('/settings');
+  const address = page.locator('.account .email');
+  await expect(address).toHaveText(email);
+  await page.evaluate(() => (document.documentElement.style.fontSize = '300%'));
+  await settled(page);
+  await expect(address).toHaveText(email);
+  expect(await address.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+});
+
+test('at 390 points Settings aligns the address, saving status and navigation rows in every language', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const email = uniqueEmail('ux');
+  await signIn(page, email);
+  await cardAtRest(page);
+  for (const [name, code] of LANGUAGES) {
+    if (code !== 'en') await useInterface(page, name, code);
+    await page.goto('/settings');
+    await expect(page.locator('.account .email')).toHaveText(email);
+    await page.evaluate(() => document.fonts.ready.then(() => {}));
+    await settled(page);
+    const issues = await page.locator('.account-card').evaluate((el) => {
+      const panel = el.closest('.scroll')!;
+      const box = (sel: string) => panel.querySelector(sel)!.getBoundingClientRect();
+      const avatar = box('.avatar');
+      const title = box('.email');
+      const state = box('.state');
+      const problems: string[] = [];
+      if (getComputedStyle(panel).maskImage === 'none') problems.push('text continues below the edge');
+      if (Math.abs(title.left - state.left) > 1 || state.top < title.bottom || title.left < avatar.right + 8)
+        problems.push('address and status');
+      if (avatar.width < 44 || avatar.height < 44 || box('.account').height < 44) problems.push('profile targets');
+      const link = box('[aria-describedby="report-public"] .grow');
+      const mark = box('[aria-describedby="report-public"] .mark svg');
+      if (mark.top < link.top - 1 || mark.bottom > box('#report-public').top) problems.push('link icon');
+      const start = box('.group-title').left;
+      const end = box('.account .chev').right;
+      for (const row of panel.querySelectorAll('.rows .row')) {
+        const name = row.querySelector('.grow')!.getBoundingClientRect();
+        if (Math.abs(name.left - start) > 1 || row.getBoundingClientRect().height < 44)
+          problems.push(row.innerHTML.slice(0, 60));
+        const chevron = row.querySelector('.chev');
+        if (chevron && Math.abs(chevron.getBoundingClientRect().right - end) > 1) problems.push('trailing edge');
+      }
+      return problems;
+    });
+    expect.soft(issues, code).toEqual([]);
+  }
+});

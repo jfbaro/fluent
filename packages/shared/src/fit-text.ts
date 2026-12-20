@@ -66,7 +66,7 @@ export function wholeWords(text: string): string {
 // (0224, 0312). Never resize an input or code.
 // Measure paragraphs, never the whole card when a button changes its label (0300).
 const PROSE =
-  'p,h1,h2,h3,h4,summary,.definition>span,.caption,.whole-words,.row .grow,.pair>.value,.btn-label,.field-label';
+  'p,h1,h2,h3,h4,summary,.email,.definition>span,.caption,.whole-words,.row .grow,.pair>.value,.btn-label,.field-label';
 
 function fitWords(nodes: Iterable<HTMLElement>): void {
   const blocks = [...nodes].filter((el) => el.isConnected && !el.classList.contains('visually-hidden'));

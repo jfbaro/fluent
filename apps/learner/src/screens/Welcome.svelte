@@ -71,10 +71,6 @@
   const installFirst = $derived(homeScreen.way === 'ios');
   const inSafari = safariTab();
 
-  /** The reading runs under the buttons on a short screen: it fades there */
-  let cut = $state(false);
-  const fade = (more: boolean) => (cut = more);
-
   function signIn() {
     player.stop();
     router.go('/sign-in');
@@ -95,7 +91,7 @@
     {#snippet center()}<Brand />{/snippet}
   </TopBar>
   <div class="surface">
-    <div class="scroll" class:fade-end={cut} use:overflows={fade}>
+    <div class="scroll" use:overflows>
       <div>
         <h1 class="screen-title">{t('welcomeTitle')}</h1>
         <p class="screen-lead">{app.signInOptions?.signUp === 'invitations' ? t('byInvitation') : t('welcomeBody')}</p>

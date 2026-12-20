@@ -7,6 +7,7 @@
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import { TOPICS } from '@fluent/shared/catalog';
   import Icon from '../components/Icon.svelte';
+  import { overflows } from '../lib/overflow.ts';
   import NavRow from '../components/NavRow.svelte';
   import ToggleRow from '../components/ToggleRow.svelte';
   import TopBar from '../components/TopBar.svelte';
@@ -35,7 +36,7 @@
       </button>{/snippet}
   </TopBar>
   <div class="surface">
-    <div class="scroll">
+    <div class="scroll preferences" use:overflows>
       <h2 class="group-title">{t('eachDay')}</h2>
       <ul class="rows">
         <NavRow
@@ -104,12 +105,6 @@
 </div>
 
 <style>
-  /* Every row of a list here, the switch rows of ToggleRow included */
-  .rows :global(.row) {
-    min-height: 54px;
-    padding: 8px 0;
-    font-size: var(--fs-row);
-  }
   /* A control under the group's title: its own name above it, in the secondary ink */
   .sub {
     margin: 14px 0 8px;
