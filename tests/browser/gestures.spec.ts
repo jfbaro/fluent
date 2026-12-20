@@ -1002,7 +1002,7 @@ test(
     const label = card.locator('.label-left .label-armed');
     await cardAtRest(page);
     const stable = async () => {
-      for (const el of [card, label])
+      for (const el of [card, label, page.locator('.under-card')])
         expect(await el.evaluate((node) => getComputedStyle(node).isolation)).toBe('isolate');
     };
     await stable();

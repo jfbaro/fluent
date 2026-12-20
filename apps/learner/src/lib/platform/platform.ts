@@ -71,6 +71,16 @@ export function touchFirst(): boolean {
   return matchMedia('(pointer: coarse)').matches;
 }
 
+/** PWA-01 (0423). Keep pointer tracking unless the browser can pan the card and report the lift. */
+export function canPanCard(): boolean {
+  return (
+    touchFirst() &&
+    'ontouchstart' in window &&
+    CSS.supports('touch-action', 'pan-x pinch-zoom') &&
+    CSS.supports('scroll-snap-align', 'center')
+  );
+}
+
 /**
  * Which Android browser shows its own menu for Add to Home screen, since each puts the menu and names the step
  * differently (decisions 0088, 0296, 0360). Chrome 150 renamed its menu item to Install and create shortcut, so

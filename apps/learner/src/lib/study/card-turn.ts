@@ -139,10 +139,10 @@ export async function turnInPlace(card: HTMLElement, way: Way, change: () => Pro
  * The card moved `offset` px along `way`'s axis, by the finger or on its way off the screen. Sideways it tilts toward
  * the finger, a little more the further it goes; up and down it stays level.
  */
-export function slid(way: Way, offset: number, reach: number): string {
+export function slid(way: Way, offset: number, reach: number, panning = false): string {
   if (level(way)) return `translate3d(0, ${offset}px, 0) rotate(0deg)`;
   const tilt = TILT_DEG * Math.max(-1, Math.min(1, offset / (2 * reach)));
-  return `translate3d(${offset}px, 0, 0) rotate(${tilt}deg)`;
+  return `translate3d(${panning ? 0 : offset}px, 0, 0) rotate(${tilt}deg)`;
 }
 
 /** How far a card goes along `way` to be off the screen, in px, from where it rests */
@@ -230,11 +230,21 @@ export class CardTurn {
     if (under) card.before(copy);
     else card.after(copy);
     // A copy starts unscrolled: show the face as the learner left it, even halfway down a long answer.
-    const copied = copy.querySelectorAll('*');
-    card.querySelectorAll('*').forEach((el, i) => {
-      if (el.scrollTop > 0 && copied[i]) copied[i].scrollTop = el.scrollTop;
-    });
+    if (card.classList.contains('text-scrolls')) {
+      copy.scrollTop = card.scrollTop;
+      const reading = copy.querySelector('.reading');
+      if (reading) reading.scrollTop = card.querySelector('.reading')!.scrollTop;
+    }
     return copy;
+  }
+
+  /** Keep the speed and elapsed time of the slide. Only the old face moves out (0423). */
+  depart(card: HTMLElement, flight: Animation, mode: SlideMotion): HTMLElement | null {
+    if (mode === 'fade' || flight.playState === 'finished' || !(flight.effect instanceof KeyframeEffect)) return null;
+    const leaving = this.cover(card);
+    leaving.classList.add('departing');
+    flight.effect.target = leaving;
+    return leaving;
   }
 
   /** The next card rises in from beneath the one that left, or fades in with Reduce Motion */
