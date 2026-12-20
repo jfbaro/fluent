@@ -374,7 +374,7 @@ flowchart LR
   Uniform -->|Stacked| Fill[Selected button shows its own background] --> Both
 ```
 
-#### Learner typography (0271, 0312, 0313, 0315, 0317, 0318)
+#### Learner typography (0271, 0312, 0313, 0315, 0317, 0318, 0321)
 
 ```mermaid
 flowchart LR
@@ -392,6 +392,7 @@ flowchart LR
   Note --> Column
   Base --> Labels[Field labels fit independently of input] --> Fit
   Column --> Fit[Shared text fitting]
+  Fit --> Notice[Result and Undo above the next term]
   Fit -->|Side actions at their reading floor| Space[Use the spare margin and keep both arrows]
   Screen[System size sample, window and fonts] --> Fit
   Label[Changed headings, labels and row values] --> Fit

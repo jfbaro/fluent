@@ -8,6 +8,7 @@
 
 <script lang="ts">
   import { untrack } from 'svelte';
+  import ButtonLabel from '../components/ButtonLabel.svelte';
   import Offer from '../components/Offer.svelte';
   import ConfirmSheet from '../components/ConfirmSheet.svelte';
   import DontAskAgain from '../components/DontAskAgain.svelte';
@@ -895,7 +896,9 @@
                     aria-expanded={inPlace ? undefined : translationOpen}
                     onclick={toggleTranslation}
                   >
-                    <Icon name="translate" size={22} />{translationOpen ? t('hideTranslation') : t('translate')}
+                    <Icon name="translate" size={22} /><span class="whole-words">
+                      {translationOpen ? t('hideTranslation') : t('translate')}
+                    </span>
                   </button>
                 {/if}
                 {#if translationOpen && translateTo && !inPlace}
@@ -972,7 +975,9 @@
           </p>
           {#if study.canKeepGoing}
             <!-- The daily limit is a goal (0057): another round is always available while new cards remain (0148) -->
-            <button class="btn-secondary" onclick={() => void study.keepGoing()}>{t('keepGoing')}</button>
+            <button class="btn-secondary" onclick={() => void study.keepGoing()}>
+              <ButtonLabel text={t('keepGoing')} />
+            </button>
           {:else if study.nextDueAt}
             <p class="state-body">{t('nothingTitle')}</p>
           {/if}
@@ -1021,7 +1026,7 @@
           <h2 class="state-title">{t('nothingTitle')}</h2>
           <p class="state-body">{t('nothingBody')}</p>
           {#if study.hiddenCount > 0}
-            <button class="btn-secondary" onclick={showHidden}>{t('seeHiddenCards')}</button>
+            <button class="btn-secondary" onclick={showHidden}><ButtonLabel text={t('seeHiddenCards')} /></button>
           {/if}
         </div>
       {/if}
@@ -1199,9 +1204,6 @@
     overflow: visible;
     mask-image: none;
   }
-  .card.together .head {
-    padding-top: var(--pad);
-  }
   .reading-inner {
     display: flex;
     flex-direction: column;
@@ -1209,7 +1211,7 @@
   }
   /* The back's text starts where the expression stood on the front, so the eye finds it after the turn */
   .head {
-    padding: clamp(36px, 13.6vh, 124px) var(--pad) 0;
+    padding: clamp(var(--topbar), 13.6vh, 124px) var(--pad) 0;
   }
   /* The back has no expression heading (decision 0059): its meaning starts higher, with the room that leaves */
   .body {
@@ -1319,9 +1321,11 @@
     line-height: 1.45;
   }
   .translate {
-    display: inline-flex;
+    display: inline-grid;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: 10px;
+    max-width: 100%;
+    gap: 8px;
     min-height: var(--tap);
     color: var(--accent-text);
     font-size: var(--fs-row);
@@ -1459,7 +1463,7 @@
   /* Short screens: tighter vertical rhythm first, so most cards fit without scrolling */
   @media (max-height: 700px) {
     .head {
-      padding-top: clamp(20px, 5vh, 40px);
+      padding-top: var(--topbar);
     }
     .player {
       margin-top: 20px;
@@ -1540,7 +1544,8 @@
     touch-action: pan-y;
     padding: 24px var(--pad);
     display: grid;
-    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
     justify-items: start;
   }
   .state-body {

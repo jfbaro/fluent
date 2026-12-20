@@ -1846,3 +1846,96 @@ test(
     }
   }
 );
+
+test.describe('a complete study round with large text', () => {
+  test.use({ viewport: { width: 320, height: 568 }, reducedMotion: 'reduce' });
+  async function triple(page: Page) {
+    await page.evaluate(() => (document.documentElement.style.fontSize = '300%'));
+    await settled(page);
+  }
+  test(
+    'the answer and Undo both stay inside the phone without a flight (R334)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      for (const [language, code] of LANGUAGES) {
+        const labels = { en, 'pt-BR': pt, es, fr }[code];
+        if (!labels.knewIt || !labels.undo) throw new Error(`Missing rating labels for ${language}`);
+        if (code !== 'en') await useInterface(page, language, code);
+        await page.goto('/');
+        await cardAtRest(page);
+        const hero = page.locator('article.card .hero');
+        const before = await hero.textContent();
+        await triple(page);
+        await page.locator('article.card [aria-keyshortcuts="2"]').click();
+        const notice = page.locator('.toast');
+        await expect(notice.locator('span')).toHaveText(labels.knewIt);
+        const undo = notice.getByRole('button', { name: labels.undo, exact: true });
+        await expect(undo).toBeVisible();
+
+        await expect(hero).not.toHaveText(before!);
+        await cardAtRest(page);
+        const box = (await notice.boundingBox())!;
+        // Two boxes can fit while the letters of one paint on top of the other.
+        const gap = await notice.evaluate((el) => {
+          const result = document.createRange();
+          result.selectNodeContents(el.querySelector('span')!);
+          return el.querySelector('button')!.getBoundingClientRect().left - result.getBoundingClientRect().right;
+        });
+        expect.soft(gap, language).toBeGreaterThanOrEqual(6);
+        expect
+          .soft(box.y + box.height, 'Undo clears the next expression')
+          .toBeLessThanOrEqual((await hero.boundingBox())!.y);
+        expect.soft(box.x).toBeGreaterThanOrEqual(0);
+        expect.soft(box.x + box.width).toBeLessThanOrEqual(320);
+        expect.soft(await splitWords(page, '.toast')).toEqual([]);
+        await undo.click();
+        await expect(hero).toHaveText(before!);
+      }
+    }
+  );
+  test(
+    'the full translation label stays in the reading column at triple text (R335)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await turnOnTranslationAssistance(page);
+      await page.goto('/');
+      await cardAtRest(page);
+      await triple(page);
+      await showMeaning(page);
+      const action = page.locator('article.card button.translate');
+      await action.tap();
+      await settled(page);
+      await expect(action).toHaveText('Hide translation');
+      await action.scrollIntoViewIfNeeded();
+      const extra = await action.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const col = el.closest('.reading')!.getBoundingClientRect();
+        return Math.max(r.right - col.right, col.left - r.left, el.scrollWidth - el.clientWidth);
+      });
+      expect.soft(extra).toBeLessThanOrEqual(1);
+      expect.soft(await splitWords(page, 'article.card button.translate')).toEqual([]);
+      await action.tap();
+      await expect(action).toHaveText('Translate');
+    }
+  );
+  test(
+    'the end of the plan and the next ten cards fit the phone in French (R336)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await useInterface(page, 'Français', 'fr');
+      await planOnly(page, 'en-311c5eb23803473d');
+      await page.goto('/');
+      await cardAtRest(page);
+      await triple(page);
+      await page.locator('article.card [aria-keyshortcuts="2"]').click();
+      const end = page.locator('.state:has(.state-title)');
+      const more = end.getByRole('button', { name: 'Apprendre 10 cartes de plus' });
+      await expect(more).toBeVisible();
+      await settled(page);
+      expect.soft(await end.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+      expect.soft(await splitWords(page, '.state:has(.state-title)')).toEqual([]);
+      await more.click();
+      await expect(page.locator('article.card .hero')).toBeVisible();
+    }
+  );
+});
