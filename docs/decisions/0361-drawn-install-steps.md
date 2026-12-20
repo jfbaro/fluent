@@ -27,6 +27,8 @@ Android.
   list. With the drawing, Safari's line about pages opened from other apps moves under "Can't find the button?",
   to leave room.
 
-**Consequences.** About 5 KB of script, loaded only with the sheet. A browser that moves a button needs the
+**Consequences.** The drawing is 3 KB of script (gzip), loaded only with the sheet, and 0.4 KB of styles. With
+the Android wording of 0360 the learner budgets rise: launch scripts 137 to 137.5 KB, all scripts 206.5 to 210.5 KB,
+styles 14.25 to 14.5 KB and the offline release 5,205 to 5,215 KB (main was at 136.7, 206.1, 14 and 5,199). A browser that moves a button needs the
 drawing changed with the words; the platform register lists both for the release check. Not yet seen on a real
 phone.
