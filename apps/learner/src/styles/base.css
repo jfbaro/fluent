@@ -149,9 +149,27 @@ body {
   text-wrap: balance;
 }
 
-/* Screens that open with a screen title start it lower, as in the sign-in mockups */
+/* All the sign-in steps share the same starting edge. The keyboard still gets priority (0331). */
 .screen-intro {
-  padding-top: clamp(48px, 12vh, 120px);
+  padding-top: min(64px, 10vh);
+}
+
+.screen-intro .screen-title {
+  margin-bottom: 12px;
+}
+
+.screen-intro .submit,
+form.typing .btn-primary {
+  margin-top: var(--pad);
+}
+
+.screen-intro .privacy {
+  margin: 24px 0 0;
+  color: var(--ink-2);
+  font-size: var(--fs-footnote);
+  letter-spacing: var(--track-small);
+  line-height: 1.45;
+  text-wrap: pretty;
 }
 
 form.screen-intro {
@@ -168,9 +186,6 @@ form.typing .screen-title {
 }
 form.typing .screen-lead {
   margin-bottom: var(--text-gap);
-}
-form.typing .btn-primary {
-  margin-top: var(--pad);
 }
 
 /*
@@ -400,6 +415,17 @@ p.caption:first-child {
   gap: 4px;
 }
 
+.definition .term {
+  font-weight: 600;
+  letter-spacing: var(--track-text);
+  line-height: 1.2;
+}
+.definition .meaning {
+  font-size: var(--fs-subhead);
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+
 .rows {
   list-style: none;
   margin: 0;
@@ -464,6 +490,26 @@ p.caption:first-child {
   color: var(--ink-2);
   flex: none;
   margin-right: -4px;
+}
+
+/* Settings and its Study preferences use the same list, from the heading to the last switch (0329). */
+.preferences .group-title:not(:first-child) {
+  margin: 20px 0 8px;
+}
+.preferences .rows .row {
+  min-height: 52px;
+  padding: 8px 0;
+  gap: 8px;
+}
+.preferences .row .grow {
+  text-wrap: balance;
+}
+.preferences .row .value {
+  font-size: var(--fs-subhead);
+  letter-spacing: var(--track-small);
+}
+.preferences .rows li:last-child .row {
+  border-bottom: 0;
 }
 
 /* Screen slides use the shared Svelte transition (0316). */
@@ -566,7 +612,6 @@ p.caption:first-child {
 }
 :root[data-large-text] .seg[data-overfull] .label {
   line-height: 1.2;
-  overflow: visible;
 }
 :root[data-large-text] .seg .bold {
   display: none;

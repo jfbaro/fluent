@@ -315,12 +315,12 @@ flowchart LR
   Welcome -->|Tap elsewhere on card| Turn[Turn the sample to meaning and example]
 ```
 
-#### Sign-in (0221)
+#### Sign-in (0221, 0331)
 
 ```mermaid
 flowchart LR
   SignIn[Sign in] --> Google[Continue with Google] --> Account
-  SignIn --> Email[Email address] --> Mail[Paced delivery or relay]
+  SignIn --> CodeChoice[Email or invitation code] --> Email[Email address] --> Mail[Paced delivery or relay]
   Mail -->|Email| Resend[Resend]
   Resend --> Code[Code field in Fluent]
   Mail -->|Relay| Code
@@ -397,10 +397,11 @@ flowchart LR
   Uniform -->|Stacked| Fill[Selected button shows its own background] --> Both
 ```
 
-#### Learner typography (0271, 0312, 0313, 0315, 0317, 0318, 0321, 0322)
+#### Learner typography (0271, 0312, 0313, 0315, 0317, 0318, 0321, 0322, 0329, 0330)
 
 ```mermaid
 flowchart LR
+  Tokens --> Bar[Fixed tab bar with flexible columns] --> Names[One size for all visible names]
   Tokens[Shared sizes, tracking and spacing] --> Base[Learner type roles in base.css]
   Base --> Titles[Balanced titles on the same edge]
   Titles --> Column
@@ -419,6 +420,8 @@ flowchart LR
   Fit -->|Side actions at their reading floor| Space[Use the spare margin and keep both arrows]
   Screen[System size sample, window and fonts] --> Fit
   Label[Changed headings, labels and row values] --> Fit
+  Scroll[Reading area changes size or content] --> Edge[Shared overflow action] --> Fade[Fade the edge if text continues]
+  Address[Account and Settings email] --> Parts[Keep each side of the address intact when possible] --> Fit
   List[Library and Progress row text] --> Batch[Group new lines and their protected hyphens once] --> Fit
 ```
 
@@ -462,6 +465,19 @@ flowchart LR
   Choices -->|Play| Player[Player]
   Saved -->|Continue or restart| Player
   Player -->|Recording starts| Keep[Save position]
+```
+
+#### Library routes (0189, 0328)
+
+```mermaid
+flowchart LR
+  Results{Any results?} -->|Yes| Open[Open the expression]
+  Open -->|No meaning yet| Edit[Add a meaning]
+  Results -->|No| Empty{What is empty?}
+  Empty -->|Search| Clear[Clear the query]
+  Empty -->|Mine| Add[Add an expression]
+  Empty -->|All| Hidden[Show hidden cards] --> Open
+  Empty -->|Hidden| Explain[Explain what appears here]
 ```
 
 #### Library layout (0103, 0291, 0314)

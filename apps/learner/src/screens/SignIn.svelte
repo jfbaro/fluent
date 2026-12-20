@@ -250,10 +250,10 @@
           </button>
           {#if error}<p class="error" role="alert">{error}</p>
           {:else if app.googleCancelled}<p class="hint" role="status">{t('googleCancelledNote')}</p>{/if}
-          <p class="or" aria-hidden="true"><span>{t('orDivider')}</span></p>
         {/if}
-        <button class="btn-text to-email" type="button" onclick={toEmail}>
-          {relayed ? t('haveInvitationCode') : t('signInWithEmail')}
+        <button class="btn-secondary to-email" type="button" onclick={toEmail}>
+          {#if !relayed}<Icon name="mail" size={20} />{/if}
+          <ButtonLabel text={relayed ? t('haveInvitationCode') : t('signInWithEmail')} />
         </button>
         {#if inviteOnly && !app.invitation}<button class="btn-text" type="button" onclick={() => reset(true)}>
             {t('enterInvitation')}
@@ -341,37 +341,12 @@
     color: var(--ink-2);
     text-align: center;
   }
-  .or {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin: 20px 0 4px;
-    color: var(--ink-2);
-    font-size: var(--fs-subhead);
-    letter-spacing: var(--track-small);
-  }
-  .or::before,
-  .or::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: var(--line);
-  }
   .to-email {
-    align-self: center;
-    color: var(--ink-2);
+    margin-top: 12px;
+    background: var(--field);
+    color: var(--ink);
     font-size: var(--fs-subhead);
+    font-weight: 400;
     letter-spacing: var(--track-small);
-  }
-  /* What Fluent does with the address, at the foot of the screen */
-  .privacy {
-    margin: auto 0 0;
-    padding-top: 32px;
-    font-size: var(--fs-footnote);
-    letter-spacing: var(--track-small);
-    line-height: 1.45;
-    color: var(--ink-2);
-    text-align: center;
-    text-wrap: balance;
   }
 </style>

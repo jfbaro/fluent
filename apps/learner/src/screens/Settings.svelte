@@ -1,5 +1,6 @@
 <script lang="ts">
   /** The learner’s settings and current account status, including what stays on this phone (0145). */
+  import { overflows } from '../lib/overflow.ts';
   import { copyText } from '@fluent/shared/clipboard';
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import { app } from '../lib/app.svelte.ts';
@@ -75,7 +76,7 @@
 <div class="screen">
   <TopBar title={t('settings')} />
   <div class="surface">
-    <div class="scroll">
+    <div class="scroll preferences" use:overflows>
       <!-- The account first, as on an iPhone: who is signed in and whether the progress is kept (decision 0145) -->
       <div class="account-card">
         <Avatar fallback={email.charAt(0).toUpperCase()} />
@@ -84,7 +85,7 @@
             <span class="email"><EmailAddress address={email} /></span>
             <span class="state whole-words">{accountLine}</span>
           </span>
-          <span class="chev"><Icon name="chevron" size={22} stroke={2.1} /></span>
+          <span class="chev"><Icon name="chevron" size={20} stroke={2.1} /></span>
         </button>
       </div>
       <h2 class="group-title">{t('learning')}</h2>
@@ -140,7 +141,7 @@
           >
             <span class="grow">
               {t('reportIssue')}<span id="report-public" class="caption">{t('reportPublic')}</span>
-            </span><span class="mark"><Icon name="external" size={22} /></span>
+            </span><span class="mark"><Icon name="external" size={20} /></span>
           </a>
         </li>
         {#if app.invitationInfo?.mode === 'invitations'}
@@ -148,7 +149,7 @@
         {:else if app.invitationInfo?.mode !== 'paused'}
           <li>
             <button class="row" onclick={() => void shareFluent('settings', toast)}>
-              <span class="grow">{t('shareFluent')}</span><span class="mark"><Icon name="share" size={22} /></span>
+              <span class="grow">{t('shareFluent')}</span><span class="mark"><Icon name="share" size={20} /></span>
             </button>
           </li>
         {/if}
@@ -203,67 +204,52 @@
 {/if}
 
 <style>
-  /* Every row of a list here, the switch rows of ToggleRow included */
-  .rows :global(.row) {
-    min-height: 54px;
-    padding: 8px 0;
-    font-size: var(--fs-row);
-  }
-  .group-title {
-    margin-top: 20px;
-  }
-  .group-title:first-child {
-    margin-top: 4px;
-  }
   #report-public {
     display: block;
     margin-top: 4px;
   }
-  /* The account card: grey like a field, the signed-in address and one line about the progress in the account */
+  /* Give the avatar its own target. When the address needs the full row it moves with the status (0329). */
   .account-card {
-    container-type: inline-size;
-    font-size: var(--fs-row);
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 14px;
-    width: 100%;
-    min-height: 72px;
-    margin: 4px 0 6px;
-    padding-inline-start: 14px;
-    border-radius: 18px;
-    background: var(--field);
+    gap: 12px;
+    padding-bottom: 20px;
+    border-bottom: var(--hairline) solid var(--line);
+  }
+  .account-card :global(.avatar) {
+    --diameter: 52px;
   }
   .account {
     display: flex;
     align-items: center;
-    align-self: stretch;
-    flex: 1;
+    flex: 1 1 10em;
+    min-height: var(--tap);
     min-width: 0;
-    gap: 14px;
-    padding: 12px 14px 12px 0;
-    text-align: left;
+    gap: 8px;
+    text-align: start;
+    font-size: var(--fs-subhead);
   }
   .who {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     flex: 1;
-    gap: 2px;
-    min-width: 0;
+    gap: 4px;
   }
   .email {
-    font-size: var(--fs-row);
     font-weight: 600;
-    overflow-wrap: break-word;
   }
   .state {
     font-size: var(--fs-footnote);
     letter-spacing: var(--track-small);
-    line-height: 1.35;
     color: var(--ink-2);
   }
-  .account .chev {
+  .account .chev,
+  .rows :global(.row .chev) {
+    display: grid;
     flex: none;
     color: var(--ink-3);
+    margin-right: -4px;
   }
   /* Report an issue leaves the app for GitHub, so it is a link drawn as a row */
   a.row {
@@ -274,6 +260,10 @@
   /* What an About row does, drawn on the right where other rows have their chevron */
   .mark {
     display: grid;
+    align-self: flex-start;
+    place-items: center;
+    height: 1lh;
+    margin-right: -4px;
     flex: none;
     color: var(--ink-2);
   }
@@ -358,48 +348,5 @@
   }
   .pix.after {
     margin-top: 14px;
-  }
-  /* Keep editing the avatar available. Give the progress line the space below the initials on narrow rows. */
-  @container (max-width:18em) {
-    .account-card .who .state {
-      max-width: none;
-    }
-    .account-card :global(.avatar) {
-      align-self: flex-start;
-      margin-block-start: 12px;
-    }
-    .email {
-      min-height: var(--tap);
-      align-content: center;
-    }
-    .state {
-      margin-inline-start: calc(-1 * (var(--tap) + var(--account-gap, 14px)));
-      margin-top: 6px;
-    }
-  }
-  @container (max-width:12em) {
-    .account {
-      align-items: flex-start;
-    }
-    .account .chev {
-      align-content: center;
-      height: var(--tap);
-    }
-    .account-card .who .email {
-      max-width: none;
-      margin-top: calc(var(--tap) + 10px);
-      margin-inline-start: calc(-1 * (var(--tap) + var(--account-gap, 14px)));
-    }
-  }
-  @media (max-width: 359px) {
-    .account-card {
-      --account-gap: 6px;
-      gap: var(--account-gap);
-      padding-inline-start: 6px;
-    }
-    .account {
-      gap: 4px;
-      padding-inline-end: 6px;
-    }
   }
 </style>

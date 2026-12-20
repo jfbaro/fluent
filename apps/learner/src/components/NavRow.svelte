@@ -20,7 +20,7 @@
     <span class="pair">
       <span class="grow">{label}</span>{#if value}<span class="value" {lang}>{value}</span>{/if}
     </span><span class="chev">
-      <Icon name="chevron" size={22} stroke={2.1} />
+      <Icon name="chevron" size={20} stroke={2.1} />
     </span>
   </button>
 </li>

@@ -56,8 +56,6 @@
   let estimate = $state<{ estimate: number; studied: number } | null>(null);
   let dismissed = $state<DismissedSuggestion | null>(null);
   let loaded = $state(false);
-  /** The page holds more than it shows: its last line fades instead of being cut (decision 0104) */
-  let cut = $state(false);
 
   $effect(() => {
     const db = app.db;
@@ -166,7 +164,7 @@
         <button class="btn-primary" onclick={() => router.toTab('/')}>{t('goToStudy')}</button>
       </div>
     {:else}
-      <div class="scroll" class:fade-end={cut} use:overflows={(more) => (cut = more)}>
+      <div class="scroll" use:overflows>
         <!-- Decision 0189: today's estimate, said to be one; the period below changes the activity, never this -->
         <h2 class="group-title kicker">{t('estimatedRecallToday')}</h2>
         {#if estimate && estimate.studied > 0}
@@ -378,14 +376,5 @@
   }
   .hardest .row {
     padding: 12px 0;
-  }
-  .term {
-    font-size: var(--fs-row);
-    font-weight: 600;
-  }
-  .meaning {
-    font-size: var(--fs-subhead);
-    line-height: 1.35;
-    color: var(--ink-2);
   }
 </style>

@@ -1939,3 +1939,53 @@ test.describe('a complete study round with large text', () => {
     }
   );
 });
+
+test(
+  'every tab name stays inside the bar and can grow on a narrow phone (R356)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    for (const [language, code] of LANGUAGES) {
+      if (code !== 'en') await useInterface(page, language, code);
+      await page.goto('/settings');
+      const labels = page.locator('.tabs .name');
+      await expect(labels).toHaveCount(5);
+      await page.evaluate(() => document.fonts.ready.then(() => {}));
+      for (const [width, scale] of [
+        [390, 1],
+        [320, 1],
+        [440, 1],
+        [440, 2],
+        [390, 2],
+        [320, 3]
+      ] as const) {
+        await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+        await page.evaluate((n) => (document.documentElement.style.fontSize = n * 100 + '%'), scale);
+        await settled(page);
+        const result = await labels.evaluateAll((items) => {
+          const bar = items[0]!.closest('nav')!.getBoundingClientRect();
+          const names = items.map((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return range.getBoundingClientRect();
+          });
+          const cells = items.map((el) => el.closest('a')!.getBoundingClientRect());
+          return {
+            min: Math.min(...items.map((el) => parseFloat(getComputedStyle(el).fontSize))),
+            sizes: new Set(items.map((el) => getComputedStyle(el).fontSize)).size,
+            target: Math.min(...cells.flatMap((r) => [r.height, r.width])),
+            gap: Math.min(...names.slice(1).map((n, i) => n.left - names[i]!.right)),
+            bottom: bar.bottom - Math.max(...names.map((r) => r.bottom)),
+            whole: names.every((r, i) => r.left >= cells[i]!.left - 1 && r.right <= cells[i]!.right + 1)
+          };
+        });
+        const label = language + ' ' + width + ' at ' + scale + '×';
+        expect.soft(result.target, label).toBeGreaterThanOrEqual(44);
+        expect.soft(result.sizes, label).toBe(1);
+        expect.soft(result.whole, label).toBe(true);
+        expect.soft(result.gap, label).toBeGreaterThanOrEqual(4);
+        expect.soft(result.bottom, label).toBeGreaterThanOrEqual(1);
+        expect.soft(result.min, label).toBeGreaterThanOrEqual(11);
+      }
+    }
+  }
+);

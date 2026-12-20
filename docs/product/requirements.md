@@ -202,7 +202,9 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
 ## Library and personal expressions
 
 - Alphabetical list of every card (ignoring accents, case and a leading "a", "an" or "the") with All, Mine and
-  Hidden filters. Each row shows the whole expression and the whole meaning
+  Hidden filters. If all cards are hidden, All leads to Hidden. Personal expressions without a
+  meaning explain how to make them available for study ([0328](../decisions/0328-library-reading.md)).
+  Each row shows the whole expression and the whole meaning
   ([0103](../decisions/0103-library-rows-show-whole-names-and-meanings.md)). Search ranks exact terms, then prefixes, then terms containing the query, then meanings.
 - An expression's page shows its meaning, example, translation (when there is a Translate language), category and
   review state, and can hide or restore it.

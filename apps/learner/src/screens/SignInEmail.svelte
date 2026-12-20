@@ -78,7 +78,7 @@
       {#if options?.signUp === 'paused'}<p class="note">{t('signUpPausedNote')}</p>{/if}
       <label class="field-label" for="email">{t('emailLabel')}</label>
       <label for="email" class="field" class:invalid={!!fieldError}>
-        <Icon name="mail" size={24} />
+        <Icon name="mail" size={22} />
         <input
           use:aboveKeyboard
           id="email"
@@ -100,7 +100,7 @@
         {relayed ? t('continue') : busy ? t('sendingCode') : t('sendCode')}
       </button>
       <!-- Without an invitation, Google is the way in only while its sign-ups are open (R79) -->
-      {#if relayed && options?.google}<p class="aside">
+      {#if relayed && options?.google}<p class="privacy">
           {options.google.signUp === 'open' ? t('noInvitationNote') : t('noInvitationPausedNote')}
         </p>{/if}
     </form>
@@ -121,9 +121,9 @@
   .field {
     display: flex;
     align-items: center;
-    gap: 14px;
-    min-height: 62px;
-    padding: 0 18px;
+    gap: 12px;
+    min-height: 60px;
+    padding: 0 16px;
     border-radius: var(--radius-field);
     background: var(--field);
     color: var(--ink);
@@ -147,28 +147,16 @@
     border-color: var(--accent);
   }
   .error {
-    margin: 10px 0 0;
+    margin: 12px 0 0;
     color: var(--danger);
     font-size: var(--fs-subhead);
     letter-spacing: var(--track-small);
   }
   .submit {
     flex: none;
-    margin-top: 40px;
   }
   /* A failed request is said right above the button that tries again */
   .failure + .submit {
     margin-top: 12px;
-  }
-  /* Where to go without an invitation, at the foot of the screen */
-  .aside {
-    margin: auto 0 0;
-    padding-top: 32px;
-    font-size: var(--fs-footnote);
-    letter-spacing: var(--track-small);
-    line-height: 1.45;
-    color: var(--ink-2);
-    text-align: center;
-    text-wrap: balance;
   }
 </style>

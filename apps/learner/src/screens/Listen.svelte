@@ -190,10 +190,6 @@
     ]);
   };
 
-  /** The surface's text runs past its bottom edge, under the buttons: it fades there */
-  let cut = $state(false);
-  const fade = (more: boolean) => (cut = more);
-
   /** Where the pass stopped: the expression, named, and its place in the list (decision 0187) */
   const resumeAt = $derived.by(() => {
     const at = listen.resumable
@@ -281,7 +277,7 @@
       {@const message = problemText(p.problem, p.language)}
       {@const offerEnglish =
         p.problem === 'missing' && p.language === 'fr' && currentRelease()?.manifest.content.listen?.locales.en}
-      <div class="scroll state" class:fade-end={cut} use:overflows={fade}>
+      <div class="scroll state" use:overflows>
         {#if offerEnglish}
           <p class="missing whole-words" role="alert" use:fitText={{ min: 0.65, text: message }}>
             {message}
@@ -307,7 +303,7 @@
         <p class="caption body" role="status">{t('preparingAudio')}</p>
       </div>
     {:else if view.kind === 'locked'}
-      <div class="scroll state" class:fade-end={cut} use:overflows={fade}>
+      <div class="scroll state" use:overflows>
         <span class="state-mark" aria-hidden="true">
           <ProgressRing value={view.have / UNLOCK_CARDS} size={80} />
           <Icon name="headphones" size={32} />
@@ -319,7 +315,7 @@
       <div class="foot">{@render goToStudy()}</div>
     {:else if view.kind === 'ready'}
       {@const v = view}
-      <div class="scroll setup" class:fade-end={cut} use:overflows={fade}>
+      <div class="scroll setup" use:overflows>
         <h2 class="state-title">{t('yourListeningList')}</h2>
         <p class="meta"><Icon name="headphones" size={24} />{length(v.order.cards.length, v.seconds)}</p>
         {#if firstUse}<p class="lead">{v.order.cards.length === 1 ? t('listenSingle') : t('listenReady')}</p>{/if}
