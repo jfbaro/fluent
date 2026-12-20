@@ -822,12 +822,22 @@ test.describe('library packs (decision 0351)', () => {
     }
   });
 
-  test('a pack cut off on the way is fetched again and leaves nothing behind', async ({ page, network }) => {
-    let cut = 0;
-    const { asked, packs } = await downloadLibrary(page, network, (path) =>
-      path.startsWith('/audio/pack-') && cut++ === 0 ? -1 : 0
-    );
-    expect(cut).toBeGreaterThan(1);
-    expect(asked.filter((p) => p === packs[0]).length, 'the cut pack was asked again').toBe(2);
-  });
+  test(
+    'a pack cut off during its body is fetched again exactly once and leaves nothing behind (R416)',
+    { tag: '@regression' },
+    async ({ page, network }) => {
+      // Prove the interruption is in the body. A socket closed before headers can trigger a transparent browser retry.
+      network.interrupt = () => -1;
+      const started = await fetch(network.origin + '/partial');
+      expect(started.status).toBe(200);
+      await expect(started.arrayBuffer()).rejects.toThrow();
+      network.interrupt = () => 0;
+      let cut = 0;
+      const { asked, packs } = await downloadLibrary(page, network, (path) =>
+        path.startsWith('/audio/pack-') && cut++ === 0 ? -1 : 0
+      );
+      expect(cut).toBeGreaterThan(1);
+      expect(asked.filter((p) => p === packs[0]).length, 'the cut pack was asked again').toBe(2);
+    }
+  );
 });
