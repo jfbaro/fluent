@@ -334,3 +334,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0425](0425-study-reading-width.md) | Fit the words and Play to the width of the card | Accepted |
 | [0426](0426-todays-cards.md) | Show today’s plan and keep the check through extra rounds | Accepted |
 | [0428](0428-interrupt-the-pack-body.md) | Interrupt the library pack after the response starts | Accepted |
+| [0429](0429-observe-the-translation-switch.md) | Measure the translation when the lines switch | Accepted |

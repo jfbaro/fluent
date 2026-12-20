@@ -585,36 +585,41 @@ test.describe('Translation assistance in English (decision 0118)', () => {
     await context.setOffline(false);
   });
 
-  test('the lines change places by opacity and transform alone, in about a third of a second, and at once with Reduce Motion', async ({
-    learner: { page }
-  }) => {
-    await toBack(page);
-    /** The motions running on the back's lines: property, then delay and duration in milliseconds */
-    const motions = () =>
-      page.evaluate(() =>
-        document
-          .getAnimations()
-          .filter((a) => a instanceof CSSTransition && (a.effect as KeyframeEffect).target?.closest('.lines'))
-          .map((a) => {
-            const timing = a.effect!.getComputedTiming();
-            return {
-              property: (a as CSSTransition).transitionProperty,
-              end: Number(timing.delay) + Number(timing.duration)
-            };
-          })
-      );
-    await translate(page).click();
-    const running = await motions();
-    expect(new Set(running.map((m) => m.property))).toEqual(new Set(['opacity', 'transform', 'visibility']));
-    expect(Math.max(...running.map((m) => m.end))).toBeLessThanOrEqual(400);
-    await settled(page);
+  test(
+    'the translation changes by opacity and transform alone within 400 ms and at once with Reduce Motion (R417)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await toBack(page);
+      const lines = page.locator('article.card .lines');
+      // The outgoing line finishes in 140 ms, sometimes before the click returns to the test runner.
+      const transitions = await lines.evaluateHandle((element) => {
+        const captured: { property: string; end: number }[] = [];
+        new MutationObserver(() => {
+          for (const motion of document.getAnimations()) {
+            if (!(motion instanceof CSSTransition) || !element.contains((motion.effect as KeyframeEffect).target))
+              continue;
+            const timing = motion.effect!.getComputedTiming();
+            captured.push({ property: motion.transitionProperty, end: Number(timing.delay) + Number(timing.duration) });
+          }
+        }).observe(element, { attributeFilter: ['class'] });
+        return captured;
+      });
+      const read = () => transitions.evaluate((items) => items.splice(0));
+      await translate(page).click();
+      await expect(lines).toHaveClass(/translated/);
+      const running = await read();
+      expect(new Set(running.map((m) => m.property))).toEqual(new Set(['opacity', 'transform', 'visibility']));
+      expect(Math.max(...running.map((m) => m.end))).toBeLessThanOrEqual(400);
+      await settled(page);
 
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.getByRole('button', { name: 'Hide translation' }).click();
-    for (const motion of await motions()) expect(motion.end, 'no motion with Reduce Motion').toBeLessThanOrEqual(2);
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    expect(await shownLines(page), 'the English two frames later').toEqual(linesIn('en'));
-  });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.getByRole('button', { name: 'Hide translation' }).click();
+      await expect(lines).not.toHaveClass(/translated/);
+      for (const motion of await read()) expect(motion.end, 'no motion with Reduce Motion').toBeLessThanOrEqual(2);
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      expect(await shownLines(page), 'the English two frames later').toEqual(linesIn('en'));
+    }
+  );
 
   async function checkFirstMeaning(page: Page) {
     await cardAtRest(page);
