@@ -146,7 +146,7 @@ it('one Full attempt must contain every gate, both browsers and all bases', () =
   const names = [
     'Format, types, unused code, unit tests, build',
     'Quality / Lighthouse, installability, security headers, bundle size',
-    'Staging security',
+    'Staging security / Authenticated headers',
     'Dependency licences',
     'Action cost budgets',
     'Full release summary',

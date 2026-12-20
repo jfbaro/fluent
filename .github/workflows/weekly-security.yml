@@ -1,0 +1,85 @@
+# Review the default branch and the currently served staging release independently (0431).
+name: Weekly security
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-security
+  cancel-in-progress: false
+
+jobs:
+  security:
+    name: Repository security
+    if: github.ref == 'refs/heads/main' && github.repository == 'jfbaro/fluent'
+    uses: $/.github/workflows/security.yml
+
+  contracts:
+    name: Account and privacy contracts
+    if: github.ref == 'refs/heads/main' && github.repository == 'jfbaro/fluent'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Check permissions and account isolation on disposable data
+        env:
+          FLUENT_PROPERTY_SEED: ${{ github.run_number }}
+        run: |
+          npm test -- tools/quality/permission-contracts.test.mjs tools/quality/session-block.test.mjs tools/quality/progress-sync-server.test.mjs tools/quality/staging tools/quality/security-review.test.mjs tests/properties/progress-sync.test.ts tests/properties/release-gate.test.ts
+
+  public:
+    name: Public staging release and headers
+    if: github.ref == 'refs/heads/main' && github.repository == 'jfbaro/fluent'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      generation: ${{ steps.read.outputs.generation }}
+      release: ${{ steps.read.outputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --ignore-scripts
+      - id: read
+        run: node tools/quality/staging/public-check.mjs
+
+  staging:
+    name: Staging security
+    if: github.ref == 'refs/heads/main' && github.repository == 'jfbaro/fluent'
+    uses: $/.github/workflows/staging-security.yml
+
+  summary:
+    name: Weekly security summary
+    if: always() && github.ref == 'refs/heads/main' && github.repository == 'jfbaro/fluent'
+    needs: [security, contracts, public, staging]
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Report coverage and require complete evidence
+        id: report
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: node tools/quality/security-review.mjs
+      - name: Notify the owner on a failed or incomplete review
+        if: always() && steps.report.outcome != 'success'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node tools/quality/security-alert.mjs

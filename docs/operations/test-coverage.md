@@ -45,8 +45,14 @@ The fixtures use local SQLite. No live account, code delivery or firewall is inv
 
 `npm test -- tools/quality/staging` checks the restricted staging reads with
 synthetic responses, the ZAP and Nuclei controls, High findings, missing
-evidence and report privacy. Only manual Full runs this check against staging.
-Check its summary for the generation or a skip.
+evidence and report privacy. Both manual Full and Weekly security require the same
+authenticated evidence on main. See [0431](../decisions/0431-weekly-security.md).
+The access tests read the [route table](../architecture/worker-routes.md),
+check literal router paths and Admin sections, and exercise applicable
+origin, session, publisher and role boundaries locally. Keep nested dispatch
+and new methods in the table and add their specific permission tests.
+Generated sequences also check that two accounts can reuse batch IDs
+without sharing a private note. Weekly security uses the run number as seed.
 
 ## Many learners at once
 
@@ -182,7 +188,7 @@ See [Playwright service worker routing](https://playwright.dev/docs/service-work
 - Pull requests run dependency, signature, history, code and workflow checks.
   Full adds CodeQL, OSV, licence checks and the restricted
   [staging check](deploy.md#security-scope-and-cloudflare-waf). Review its
-  completion or explicit skip separately from the local candidate tests.
+  observed generation separately from the local candidate tests.
 - The [action budgets](../../tools/quality/action-budgets.json) cover 21 actions
   with synthetic accounts. They limit D1 rows, object operations, requests
   and local CPU. Compare Overview, People and Usage at the same population.

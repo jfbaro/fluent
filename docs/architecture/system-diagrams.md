@@ -162,7 +162,8 @@ flowchart TD
   Jobs --> Gate
   Gate --> Stage[Check parity and deploy to staging]
   Stage --> Verify[Outside check with fixed test learner]
-  Verify --> Pass[Record staging commit and release]
+  Verify --> Match[Match checkout, generation and manifest]
+  Match --> Pass[Record staging commit and release]
   Pass --> Owner[Owner starts promotion or checked deploy]
   Owner --> Recheck[Recheck Full, parity, live base and staged release]
   Recheck --> Copy[Copy missing staged objects and commit publication]
@@ -170,7 +171,7 @@ flowchart TD
 ```
 
 Light cannot authorise a release. Full itself publishes nothing. Staging security
-samples the generation already there or records an explicit skip. A release
+requires a sample of the generation already there. A release
 check result can raise an alert but cannot create a staging pass. See the
 [release gates](../operations/deploy.md#routine-release).
 
@@ -439,12 +440,15 @@ flowchart LR
   Stores --> Verify
 ```
 
-### Staging security checks (0246 and 0247)
+### Staging security checks (0246, 0247 and 0431)
 
 ```mermaid
 flowchart LR
   Full[Manual Full on main] --> Capture[Staging response check]
-  Capture -->|No marker| Skip[Record skip in Full summary]
+  Weekly[Monday review on main] --> Capture
+  Weekly --> Public[Public release and policies]
+  Weekly --> Local[Repository and isolated account checks]
+  Capture -->|No marker| Stop[Incomplete review]
   Capture -->|Five labelled reads| WAF[Staging firewall]
   WAF --> Site[Staging Worker]
   Site --> Verify[Check roles and generation]
@@ -453,8 +457,13 @@ flowchart LR
   Archive -->|API cache directives| Nuclei[Nuclei file checks offline]
   ZAP --> Reports[HTML per tool and role]
   Nuclei --> Reports
-  Reports --> Gate[High or Critical stops Full]
-  Verify -->|Incomplete| Stop[Fail Full]
+  Reports --> Gate[Require complete evidence and no High or Critical]
+  Public --> Summary[Weekly summary and generation match]
+  Local --> Summary
+  Gate --> Summary
+  Verify -->|Incomplete| Stop
+  Stop --> Alert[Actions failure and optional Telegram]
+  Summary -->|Failure| Alert
 ```
 
 The staging check sees the deployed generation. The local tests above

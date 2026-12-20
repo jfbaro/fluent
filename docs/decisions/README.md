@@ -334,3 +334,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0425](0425-study-reading-width.md) | Fit the words and Play to the width of the card | Accepted |
 | [0428](0428-interrupt-the-pack-body.md) | Interrupt the library pack after the response starts | Accepted |
 | [0430](0430-old-phone-install.md) | Finish the old phone’s installation before leaving Study | Accepted |
+| [0431](0431-weekly-security.md) | Require staging evidence in Full and the weekly security review | Accepted |

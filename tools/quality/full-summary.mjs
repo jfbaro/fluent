@@ -1,4 +1,5 @@
-import { isGeneration } from './staging/capture.mjs';
+/** Fail Full when any required job or its evidence is missing (0431). */
+import { isGeneration } from '../release/checked-publication.mjs';
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 const groups = {
@@ -19,12 +20,11 @@ export function summary(results, ref, attempt) {
     const result = results[key]?.result ?? 'missing';
     if (result !== 'success') passed = false;
     let detail = result;
-    if (key === 'staging' && result === 'success') {
-      const review = results.staging.outputs?.review;
-      if (review === 'unconfigured') detail = 'Skipped because SCAN_HEADER_SECRET is missing';
-      else if (isGeneration(review)) detail = 'Passed on staging generation ' + review;
+    if (key === 'staging') {
+      const review = results.staging?.outputs?.review;
+      if (result === 'success' && isGeneration(review)) detail = 'Passed on staging generation ' + review;
       else {
-        detail = 'Missing staging result';
+        detail = 'INCOMPLETE. Missing staging evidence';
         passed = false;
       }
     }

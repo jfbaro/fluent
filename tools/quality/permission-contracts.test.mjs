@@ -1,3 +1,6 @@
+/** Verify the Worker's account and access contracts on synthetic data only (0245, 0431). */
+import { readFileSync } from 'node:fs';
+import { permissions, fixturePath } from './support/permissions.mjs';
 import { learnerStores } from './support/learner-store.mjs';
 import worker from '../../worker/src/index.ts';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
@@ -350,4 +353,64 @@ it('counts sign-in options and sign-out against the request limiter, and sign-in
   asked.length = 0;
   expect((await call('/api/v1/auth/request', 'POST')).status).toBe(429);
   expect(asked).toEqual(['auth']);
+});
+
+it('keeps the documented access matrix in step with the router and Admin sections', () => {
+  const operations = permissions();
+  const router = readFileSync('worker/src/index.ts', 'utf8');
+  const admin = readFileSync('worker/src/admin.ts', 'utf8');
+  const includes = (prefix, method) =>
+    operations.some(
+      (entry) => (entry.path === prefix || entry.path.startsWith(prefix + '/')) && (!method || entry.method === method)
+    );
+  for (const [, prefix, method] of router.matchAll(
+    /path(?: === |\.startsWith\()['"]\/api\/v1\/([^'"]+)['"]\)?(?: && method === '([A-Z]+)')?/g
+  )) {
+    expect(includes(prefix.replace(/\/$/, ''), method), prefix).toBe(true);
+  }
+  for (const [, section, method] of admin.matchAll(/section === '([^']+)'(?: && method === '([A-Z]+)')?/g)) {
+    expect(includes('admin/' + section, method), section).toBe(true);
+  }
+  expect(operations.length).toBeGreaterThan(50);
+  expect(new Set(operations.map((op) => op.method + ' ' + fixturePath(op))).size).toBe(operations.length);
+});
+
+it('enforces the declared account, publisher, origin and Admin boundaries in memory', async () => {
+  const learner = await phone('ana');
+  for (const op of permissions()) {
+    const path = fixturePath(op);
+    const { method, policy } = op;
+    const label = method + ' ' + path;
+    expect(policy, label).toBeTruthy();
+    if (path.startsWith('publish/')) {
+      expect(policy, label).toMatch(/publish(er)? token/i);
+      expect((await api(path, { method, phone: learner })).status, label).toBe(
+        path === 'publish/reset-check-account' ? 404 : 401
+      );
+      continue;
+    }
+    if (path.startsWith('webhooks/')) {
+      expect(policy, label).toBe('Ko-fi verification token');
+      continue;
+    }
+    if (method !== 'GET') {
+      const wrongOrigin = await api(path, { phone: learner, method, headers: { origin: 'https://other.invalid' } });
+      expect(wrongOrigin.status, label).toBe(403);
+      expect((await wrongOrigin.json()).error, label).toBe('BAD_ORIGIN');
+    }
+    if (path.startsWith('admin/')) {
+      expect(policy, label).toBe(
+        path === 'admin/alerts' ? 'Google owner' : path === 'admin/promotion' ? 'Admin, staging only' : 'Admin'
+      );
+      expect((await api(path, { phone: learner, method })).status, label).toBe(403);
+    } else if (path.startsWith('auth/') || ['health', 'issue-attempts', 'push-key'].includes(path)) {
+      expect(policy, label).toMatch(/^(Public|Google return|Original handoff|Local stand-in|Same origin|Session)/);
+      continue;
+    } else {
+      expect(policy, label).toMatch(/^(Session|Member)/);
+    }
+    const refused = await api(path, { method });
+    expect(refused.status, label).toBe(401);
+    expect(refused.headers.get('cache-control'), label).toContain('no-store');
+  }
 });

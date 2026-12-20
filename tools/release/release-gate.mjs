@@ -178,7 +178,7 @@ export function fullJobProblems(jobs, generations) {
   for (const name of [
     'Format, types, unused code, unit tests, build',
     'Quality / Lighthouse, installability, security headers, bundle size',
-    'Staging security',
+    'Staging security / Authenticated headers',
     'Dependency licences',
     'Action cost budgets',
     'Full security / Dependency advisories and signatures',

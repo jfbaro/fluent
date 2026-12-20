@@ -286,7 +286,7 @@ Update rehearsal → base checkout’s local keys → same signed-in phone after
 Pull requests run the first five checks, security and smoke journeys in Chrome and Safari.
 Use [Light between batches and Full before publishing](../operations/deploy.md#testing-between-batches-and-before-release).
 See the [journey inventory](../operations/test-coverage.md) for remaining device checks.
-Full also records the [staging security check](../operations/deploy.md#security-scope-and-cloudflare-waf).
+Full and [Weekly security](../decisions/0431-weekly-security.md) require the [staging security check](../operations/deploy.md#security-scope-and-cloudflare-waf).
 The job runs separately from the repository scans and has no deployment permissions.
 
 | Command | What it proves |

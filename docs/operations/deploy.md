@@ -182,10 +182,29 @@ cannot authorise a release.
 
 ### Security scope and Cloudflare WAF
 
-The **Staging security** job runs only in manual Full on main in this repository
-([0246](../decisions/0246-staging-response-checks.md)). It checks the generation
-currently on staging. The candidate still runs locally in the other jobs.
-Neither check publishes anything. Never run security tests against production.
+**Weekly security** runs on main every Monday at 06:17 UTC. It can also
+run from Actions on main. It checks the repository including CodeQL and
+OSV, runs local permission and privacy tests, and reads the public staging
+headers and verified manifest before and after the header check. Public
+checks run even when credentials are missing. The weekly summary requires
+the public and authenticated checks to agree on the generation. Match that
+release to staging, not to the SHA of the workflow.
+
+The **Staging security** job in both Weekly security and manual Full
+requires authenticated evidence ([0431](../decisions/0431-weekly-security.md)).
+The candidate still runs locally. Neither workflow deploys. Never run
+security tests against production. At staging deploy the outside check
+verifies the save policy and matches the served generation, release ID
+and manifest to the build before recording the pass.
+
+**Failure alerts.** The Actions summary links to the failed jobs. For a
+private Telegram alert with only the run link, use the same repository
+secrets as the outside health check, `TELEGRAM_BOT_TOKEN` and
+`TELEGRAM_CHAT_ID`. Without both, do not rely on Telegram. Check delivery
+on a failed run. A delivery error fails the notification step. Keep an
+independent monitor for missed Mondays, cancellations and unavailable
+Actions. Allow six hours for the scheduled run to finish. Manual runs
+cannot demonstrate that the scheduler is working.
 
 Use a separate [GitHub environment](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/deploy-to-environment)
 named `staging-security`. Restrict it to main before adding secrets. Keep all
@@ -193,8 +212,8 @@ three in that environment only. Do not use a Worker binding, a production
 account, the owner's session, a Google credential or a publish token.
 
 - `SCAN_HEADER_SECRET` is a dedicated random marker in printable ASCII without spaces.
-  All five requests carry it as `x-fluent-scan`. Without it Full records
-  **Skipped** in both summaries. No request, tool download or report follows.
+  All five requests carry it as `x-fluent-scan`. Without it the authenticated job
+  fails as **INCOMPLETE** before contacting staging or downloading tools.
 - `STAGING_LEARNER_SESSION` and `STAGING_ADMIN_SESSION` are the session values
   for two dedicated staging test accounts. Use only the value of each
   `__Host-fluent_session` cookie. The administrator must sign in with Google.
@@ -227,8 +246,8 @@ run without external network access. They share the five labelled reads.
 Open the **staging-security** artifact in Actions. Choose the language
 folder and the ZAP and Nuclei HTML files for each role. The files identify
 the tool, role, generation, rules and risks. Inspect the [ZAP rule](https://www.zaproxy.org/docs/alerts/)
-by number. High or Critical stops Full. Missing results or a tool failure
-also stop Full. Keep raw traffic, cookies, response bodies and logs out of
+by number. High or Critical stops either review. Missing results or a tool failure
+also stop the review. Keep raw traffic, cookies, response bodies and logs out of
 artifacts. The checks cover headers only. See [the candidate tests](test-coverage.md#account-security)
 for access controls and failed writes.
 

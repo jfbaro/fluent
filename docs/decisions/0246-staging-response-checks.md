@@ -1,5 +1,7 @@
 # 0246 Check authenticated staging responses in Full
 
+**Current scope.** [0431](0431-weekly-security.md) requires evidence in both Full and Weekly security.
+
 Accepted on 18 December 2026. Extends 0198, 0205 and 0207.
 
 Give the manual Full run on main its own staging job. Without

@@ -22,8 +22,8 @@ it('requires every group even when the rest pass', () => {
   expect(summary(jobs, 'refs/heads/main', '1').passed).toBe(false);
   jobs.staging.outputs = { review: 'unconfigured' };
   expect(summary(jobs, 'refs/heads/main', '1')).toMatchObject({
-    passed: true,
-    text: expect.stringContaining('Skipped because SCAN_HEADER_SECRET is missing')
+    passed: false,
+    text: expect.stringContaining('INCOMPLETE')
   });
   jobs.staging.outputs = { review: '9' };
   expect(summary(jobs, 'refs/heads/main', '1').text).toContain('Passed on staging generation 9');
@@ -58,4 +58,17 @@ it('follows its own run and refuses a moved or dirty checkout without deploying'
   answers.status = ' M changed';
   expect(() => full(mock)).toThrow(/clean checkout/);
   expect(calls.some(([cmd]) => cmd === 'gh')).toBe(false);
+});
+
+it('a green job without authenticated staging evidence cannot approve Full (R420)', () => {
+  const results = Object.fromEntries(
+    workflow
+      .match(/needs: \[(checks, [^\]]+)\]/)[1]
+      .split(', ')
+      .map((key) => [key, { result: 'success' }])
+  );
+  for (const review of ['unconfigured', '', '0', '1.2', 'missing', undefined]) {
+    results.staging.outputs = { review };
+    expect(summary(results, 'refs/heads/main', '1').passed).toBe(false);
+  }
 });

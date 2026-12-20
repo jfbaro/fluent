@@ -29,12 +29,16 @@ function fixture(url, { headers }) {
   });
 }
 
-it('only the manual Full job on main can give the capture step staging sessions', () => {
-  const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
-  const job = workflow.split('\n  staging:\n')[1].split('\n  licences:\n')[0];
-  expect(job).toContain(
-    "if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'jfbaro/fluent'"
-  );
+it('only the protected staging job can give the capture step staging sessions', () => {
+  const workflow = readFileSync('.github/workflows/staging-security.yml', 'utf8');
+  const job = workflow.split('\n  staging:\n')[1];
+  const full = readFileSync('.github/workflows/ci.yml', 'utf8').split('\n  staging:\n')[1].split('\n  licences:\n')[0];
+  const main = "github.ref == 'refs/heads/main' && github.repository == 'jfbaro/fluent'";
+  expect(full).toContain("if: github.event_name == 'workflow_dispatch' && " + main);
+  expect(full).toContain('uses: $/.github/workflows/staging-security.yml');
+  expect(job).toContain("if: (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && " + main);
+  expect(workflow).toContain('workflow_call:');
+  expect(workflow).not.toMatch(/^  (pull_request|push|schedule|workflow_dispatch):/m);
   expect(job).toContain('name: staging-security');
   expect(job).toContain('deployment: false');
   for (const secret of Object.keys(env)) {
@@ -42,6 +46,10 @@ it('only the manual Full job on main can give the capture step staging sessions'
     expect(job.split('id: capture')[1].split('run:')[0]).toContain('secrets.' + secret);
   }
   expect(job).toContain('/reports/*/*.html');
+  for (const id of ['capture', 'zap', 'nuclei', 'reports']) {
+    expect(job.split('id: evidence')[1]).toContain('steps.' + id + ".outcome == 'success'");
+  }
+  expect(job).toContain('review: ${{ steps.evidence.outputs.review }}');
   const plan = readFileSync('tools/quality/staging/zap.yaml', 'utf8');
   expect(plan).toContain('sendRequests: false');
   expect(plan.match(/- type: \S+/g)).toEqual(['- type: import', '- type: passiveScan-wait', '- type: report']);

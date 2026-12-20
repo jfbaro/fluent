@@ -1,16 +1,18 @@
 # Security checks that cost nothing (decision 0025), written when the repository was private and CodeQL, secret
 # scanning and dependency review needed a paid plan. They stay now that it is public (decision 0054).
-# Runs on every pull request (drafts too: it is quick), on main, and every Monday for advisories published since.
+# Runs on every pull request (drafts too: it is quick), on main, and from Weekly security and Full.
 name: Security
 
 on:
   pull_request:
   push:
     branches: [main]
-  schedule:
-    - cron: '0 6 * * 1'
   workflow_dispatch:
   workflow_call:
+    outputs:
+      extended:
+        description: Both extended tools finished successfully
+        value: ${{ jobs.codeql.result == 'success' && jobs.osv.result == 'success' }}
 
 concurrency:
   group: security-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
@@ -79,7 +81,7 @@ jobs:
 
   codeql:
     name: CodeQL
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -112,7 +114,7 @@ jobs:
 
   osv:
     name: OSV dependencies
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
