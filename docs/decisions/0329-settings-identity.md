@@ -27,4 +27,9 @@ Treat an address like a paragraph in the shared fitter (0224, 0312).
 Keep both sides of the @ intact when possible, including any hyphens.
 An unusually long address can still wrap. Leave every character alone.
 
+Check the old pronunciation preference after the first card appears
+(R22). The previous test could read the old value before Fluent opened.
+Moving on then cancelled WebKit’s catalog read. Keep the original
+assertions about the value on disk, the screen and console errors.
+
 [Compare Settings at 390 points in Day and Night.](../design/reviews/0329)

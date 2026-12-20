@@ -422,6 +422,8 @@ test(
       });
     });
     await page.reload();
+    // The old preference already exists on disk. Opening another page before the card cancels WebKit's catalog read.
+    await cardAtRest(page);
     await settingsSaved(page, { accent: 'uk' });
     await page.goto('/settings/pronunciation');
     await expect(page.getByRole('radio', { name: 'UK' })).toHaveCount(0);
