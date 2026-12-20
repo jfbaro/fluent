@@ -315,12 +315,12 @@ flowchart LR
   Welcome -->|Tap elsewhere on card| Turn[Turn the sample to meaning and example]
 ```
 
-#### Sign-in (0221)
+#### Sign-in (0221, 0331)
 
 ```mermaid
 flowchart LR
   SignIn[Sign in] --> Google[Continue with Google] --> Account
-  SignIn --> Email[Email address] --> Mail[Paced delivery or relay]
+  SignIn --> CodeChoice[Email or invitation code] --> Email[Email address] --> Mail[Paced delivery or relay]
   Mail -->|Email| Resend[Resend]
   Resend --> Code[Code field in Fluent]
   Mail -->|Relay| Code
