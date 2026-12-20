@@ -107,6 +107,12 @@ test('an expression’s page shows meaning, example, translation, category and r
   await page.waitForURL(/\/library\/en-/);
   await expect(page.locator('h1.hero')).toHaveText('circle back');
   await expect(page.locator('.meaning').first()).not.toBeEmpty();
+  const size = (selector: string) =>
+    page
+      .locator('.explanation ' + selector)
+      .first()
+      .evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  expect(await size('.meaning')).toBeGreaterThan(await size('.example'));
   await expect(page.locator('.example strong')).toHaveText(/circle back/i);
   await expect(page.locator('.translation .lang').first()).toHaveText('Português');
   await expect(page.locator('.meta')).toContainText(/·\s*(Not studied yet|Next review)/);
@@ -161,7 +167,9 @@ test('adding a private expression: suggestions, Mine, a private note, studied fi
   // Keep private starts off, and the line under it says it goes to the editor and may join Fluent (0117)
   await expect(page.getByRole('switch', { name: 'Keep private' })).not.toBeChecked();
   await expect(
-    page.getByText(/Sent to the editor\. If it meets Fluent’s standards, it joins the official list/)
+    page.getByText(
+      'When you save, the editor can review your expression for the catalog. If accepted, its page links to the official card. Your note stays private.'
+    )
   ).toBeVisible();
   await page.getByRole('switch', { name: 'Keep private' }).click();
   await expect(page.getByText('Only you see it. It’s never sent to the editor.')).toBeVisible();
@@ -790,5 +798,25 @@ test(
         expect.soft(cut, 'visible labels at ' + width + ' pt').toBeNull();
       }
     }
+  }
+);
+
+test(
+  'a draft written offline explains the sharing choice without claiming it has been sent (R362)',
+  { tag: '@regression' },
+  async ({ learner: { page }, context }) => {
+    await offlineReady(page);
+    await context.setOffline(true);
+    await page.goto('/library/new');
+    const toggle = page.getByRole('switch', { name: 'Keep private' });
+    await expect(toggle).not.toBeChecked();
+    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+    await expect.soft(toggle).not.toHaveAccessibleDescription(/^Sent to the editor/);
+    await page.fill('#term', 'under discussion');
+    await expect.soft(toggle).toHaveAccessibleDescription(/save.*editor.*note.*private/i);
+    await toggle.click();
+    await expect(toggle).toHaveAccessibleDescription('Only you see it. It’s never sent to the editor.');
+    await expect(toggle).toBeChecked();
+    expect(await accountRecords(page, 'outbox')).toEqual([]);
   }
 );

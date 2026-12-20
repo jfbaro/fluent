@@ -469,7 +469,7 @@ flowchart LR
   Player -->|Recording starts| Keep[Save position]
 ```
 
-#### Library routes (0189, 0328)
+#### Library routes (0189, 0328, 0334)
 
 ```mermaid
 flowchart LR
@@ -478,6 +478,10 @@ flowchart LR
   Results -->|No| Empty{What is empty?}
   Empty -->|Search| Clear[Clear the query]
   Empty -->|Mine| Add[Add an expression]
+  Add --> Save{How to save?}
+  Save -->|Keep private| Personal[Personal expression]
+  Save -->|Share after consent| Queue[Local queue without private note]
+  Queue --> Personal
   Empty -->|All| Hidden[Show hidden cards] --> Open
   Empty -->|Hidden| Explain[Explain what appears here]
 ```

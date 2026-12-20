@@ -266,7 +266,7 @@ export const en = {
   keepPrivate: 'Keep private',
   savedOnDevice: 'Only you see it. It’s never sent to the editor.',
   sharedWithEditor:
-    'Sent to the editor. If it meets Fluent’s standards, it joins the official list with translations, examples and audio, and its page will tell you. The editor never sees your private note.',
+    'When you save, the editor can review your expression for the catalog. If accepted, its page links to the official card. Your note stays private.',
   shareTitle: 'Share “{term}” with the editor?',
   shareBody:
     'Fluent’s editor gets the expression, its meaning and the meaning’s language, and may add it to the official list. Your private note stays with you.',

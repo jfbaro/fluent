@@ -264,7 +264,7 @@ const dictionary: Dictionary = {
   keepPrivate: 'Mantener privada',
   savedOnDevice: 'Solo tú la ves. Nunca se envía al editor.',
   sharedWithEditor:
-    'Se envía al editor. Si cumple los estándares de Fluent, entra en la lista oficial con traducciones, ejemplos y audio, y su página te lo dirá. El editor nunca ve tu nota privada.',
+    'Al guardar, propones la expresión al editor. Si la acepta, verás un enlace a la tarjeta oficial. Tu nota sigue siendo privada.',
   shareTitle: '¿Enviar «{term}» al editor?',
   shareBody:
     'El editor de Fluent recibe la expresión, su significado y el idioma del significado, y puede agregarla a la lista oficial. Tu nota privada se queda contigo.',

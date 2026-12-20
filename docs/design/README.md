@@ -35,6 +35,9 @@ revealed, its list with the expressions played in this pass, its place kept with
 ([0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md)), for a second learner whose misses are on the cards with test
 recordings (the Worker must run with `--audio-fixtures`).
 
+[Reading and editing expressions](reviews/0334) updates mockups 09 and 10
+([0334](../decisions/0334-library-expression.md)).
+
 [The end of a round](reviews/0333) and the actions around it
 ([0333](../decisions/0333-after-the-last-card.md)).
 
