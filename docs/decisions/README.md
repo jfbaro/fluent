@@ -311,5 +311,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0332](0332-first-study-plan.md) | Keep the next choice in place on the first study plan | Accepted |
 | [0333](0333-after-the-last-card.md) | Show what is done and when the next review is due | Accepted |
 | [0334](0334-library-expression.md) | Read a meaning the same way in Library and Study | Accepted |
+| [0335](0335-saving-controls.md) | Know which copy you are saving | Accepted |
+| [0336](0336-download-progress.md) | See what is ready offline and when to resume | Accepted |
 | [0360](0360-android-steps-say-where.md) | Android install steps say where the menu is and name one item | Accepted |
 | [0361](0361-drawn-install-steps.md) | A drawing of the learner's own browser shows the install steps | Accepted |

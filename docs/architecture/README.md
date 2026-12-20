@@ -381,7 +381,8 @@ flowchart LR
   Title -->|Already inside| Row[Keep chosen control]
   Title -->|Outside| Back[Heading or saved row]
   Downloads[Tab on Offline downloads] -->|Files pending| Controls[Download controls]
-  Downloads -->|Complete| Region[Named scroll area]
+  Downloads -->|Complete| Region[Named scroll area with confirmation]
+  Controls -->|Paused| Resume[Show how to resume or why it is waiting]
 ```
 
 #### Text fitting (0224, 0255, 0259)
@@ -554,11 +555,13 @@ flowchart LR
   Log -->|First answer| Difficulty[Difficulty of new cards]
 ```
 
-#### Account status after a change (0162, 0320)
+#### Account status after a change (0162, 0320, 0335)
 
 ```mermaid
 flowchart LR
-  Pending[Changes on this phone] --> Mode{Save automatically?}
+  Save[Copies of progress] --> Pending[Changes on this phone]
+  Save --> File[Separate backup file with private notes]
+  Pending --> Mode{Save automatically?}
   Mode -->|Yes| Auto[Wait for the next account update]
   Mode -->|No| Link{Online?}
   Link -->|No| Later[Explain when Save now will work]

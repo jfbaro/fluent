@@ -552,38 +552,49 @@ test(
   }
 );
 
-test('pausing library downloads survives reopening and resumes with just the missing clips', async ({
-  page,
-  network
-}) => {
-  await prepareLibrary(page, network.origin);
-  await page.goto(network.origin + '/settings/downloads');
-  const requested: string[] = [];
-  let release!: () => void;
-  const hold = new Promise<void>((resolve) => (release = resolve));
-  network.interrupt = async (path, library) => {
-    if (library) {
-      requested.push(path);
-      if (requested.length > 1) await hold;
+test(
+  'a paused library stays paused on reopening and resumes with just the missing clips (R364)',
+  { tag: '@regression' },
+  async ({ page, network }) => {
+    await prepareLibrary(page, network.origin);
+    await page.goto(network.origin + '/settings/downloads');
+    const requested: string[] = [];
+    let release!: () => void;
+    const hold = new Promise<void>((resolve) => (release = resolve));
+    network.interrupt = async (path, library) => {
+      if (library) {
+        requested.push(path);
+        if (requested.length > 1) await hold;
+      }
+      return 0;
+    };
+    const resume = page.getByRole('button', { name: 'Resume download' });
+    let sameNotice!: () => Promise<boolean>;
+    try {
+      await page.getByRole('button', { name: 'Download library' }).click();
+      await expect.poll(() => requested.length).toBeGreaterThan(1);
+      await expect.poll(() => page.evaluate(async (path) => !!(await caches.match(path)), requested[0]!)).toBe(true);
+      await page.getByRole('button', { name: 'Pause download' }).click();
+      await expect(resume).toBeVisible();
+      const status = page.locator('.screen [role="status"]');
+      await expect.soft(status).toHaveText('Download paused. You can resume at any time.', { timeout: 2000 });
+      await page.reload();
+      await expect(resume).toBeVisible();
+      await expect.soft(status).toHaveText('Download paused. You can resume at any time.', { timeout: 2000 });
+      const notice = await status.elementHandle();
+      sameNotice = () => notice.evaluate((node) => node.isConnected);
+      await resume.click();
+    } finally {
+      release();
     }
-    return 0;
-  };
-  const resume = page.getByRole('button', { name: 'Resume download' });
-  try {
-    await page.getByRole('button', { name: 'Download library' }).click();
-    await expect.poll(() => requested.length).toBeGreaterThan(1);
-    await expect.poll(() => page.evaluate(async (path) => !!(await caches.match(path)), requested[0]!)).toBe(true);
-    await page.getByRole('button', { name: 'Pause download' }).click();
-    await expect(resume).toBeVisible();
-    await page.reload();
-    await expect(resume).toBeVisible();
-    await resume.click();
-  } finally {
-    release();
+    await expect(page.getByText('Cards and pronunciations downloaded')).toBeVisible();
+    await expect(page.getByRole('progressbar', { name: 'Full library' })).toHaveAttribute('aria-valuenow', '100');
+    await expect.soft(page.locator('.screen .sizes')).not.toContainText('left');
+    await expect.soft(page.locator('.screen .state')).toHaveAttribute('role', 'status');
+    expect(await sameNotice()).toBe(true);
+    expect(new Set(requested).size).toBe(requested.length);
   }
-  await expect(page.getByText('Cards and pronunciations downloaded')).toBeVisible();
-  expect(new Set(requested).size).toBe(requested.length);
-});
+);
 
 test(
   'the waveform on the study card plays its pronunciation instead of turning to the answer (R340)',

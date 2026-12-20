@@ -131,20 +131,16 @@
   </TopBar>
   <div class="surface">
     <div class="scroll content">
-      <div class="who">
-        <span class="avatar"><Icon name="person" size={46} stroke={1.5} /></span>
-        <div class="who-text">
-          <p class="caption">{t('signedInAs')}</p>
-          <p class="email"><EmailAddress address={app.account?.email ?? ''} /></p>
-        </div>
-      </div>
-      <hr class="divider" />
+      <header>
+        <p class="caption">{t('signedInAs')}</p>
+        <p class="email"><EmailAddress address={app.account?.email ?? ''} /></p>
+      </header>
       <h2 class="group-title">{t('accountProgress')}</h2>
       <p class="body prose">{t('accountProgressBody')}</p>
       <ul class="rows">
         <ToggleRow
           label={t('saveAutomatically')}
-          note={t('saveAutomaticallyNote')}
+          note={t(manual ? 'saveManuallyNote' : 'saveAutomaticallyNote')}
           checked={settings.prefs.autoSync}
           onchange={setAutoSync}
         />
@@ -171,7 +167,7 @@
         aria-busy={syncStatus.running}
         onclick={sync}
       >
-        <Icon name="cloud-up" size={26} /><ButtonLabel text={syncStatus.running ? t('savingNow') : t('saveNow')} />
+        <Icon name="cloud-up" size={24} /><ButtonLabel text={syncStatus.running ? t('savingNow') : t('saveNow')} />
       </button>
       <h2 class="group-title">{t('studyBackup')}</h2>
       <p class="body prose">{t('backupBody')}</p>
@@ -182,16 +178,16 @@
         </span>
       </div>
       <button class="btn-secondary" disabled={saving} aria-busy={saving} onclick={save}>
-        <Icon name="document" size={26} /><ButtonLabel text={t('saveBackup')} />
+        <Icon name="download" size={24} /><ButtonLabel text={t('saveBackup')} />
       </button>
       {#if restoreError}<p class="caption" role="alert">{t(restoreError)}</p>{/if}
       <button class="btn-secondary restore" onclick={() => fileInput?.click()}>
-        <Icon name="document" size={26} /><ButtonLabel
+        <Icon name="document" size={24} /><ButtonLabel
           text={t(restoreError ? 'chooseAnotherFile' : 'restoreFromFile')}
         />
       </button>
       <input bind:this={fileInput} type="file" accept="application/json,.json" hidden onchange={pickFile} />
-      <h2 class="group-title">{t('usageStatistics')}</h2>
+      <h2 class="group-title">{t('privacy')}</h2>
       <ul class="rows">
         <ToggleRow
           label={t('shareUsage')}
@@ -234,25 +230,12 @@
     display: flex;
     flex-direction: column;
   }
-  .who {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+  header {
     padding-bottom: 20px;
-  }
-  .divider {
-    flex: none;
-  }
-  .avatar {
-    display: grid;
-    color: var(--ink);
-  }
-  .who-text {
-    flex: 1;
-    min-width: 0;
+    border-bottom: 1px solid var(--line);
   }
   .email {
-    margin: 2px 0 0;
+    margin: 4px 0 0;
     font-size: var(--fs-row);
     font-weight: 600;
   }
@@ -265,7 +248,7 @@
     font-size: var(--fs-subhead);
     letter-spacing: var(--track-small);
     min-height: 0;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
     padding: 0;
     border-bottom: 0;
   }
@@ -273,7 +256,7 @@
     margin-top: 16px;
   }
   .problem {
-    margin: 0 0 18px;
+    margin: 0 0 16px;
   }
   .sign-in {
     display: block;

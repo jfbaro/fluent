@@ -35,6 +35,12 @@ revealed, its list with the expressions played in this pass, its place kept with
 ([0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md)), for a second learner whose misses are on the cards with test
 recordings (the Worker must run with `--audio-fixtures`).
 
+[Offline downloads](reviews/0336) updates mockup 14
+([0336](../decisions/0336-download-progress.md)).
+
+[Account and the backup file](reviews/0335) updates mockup 15
+([0335](../decisions/0335-saving-controls.md)).
+
 [Reading and editing expressions](reviews/0334) updates mockups 09 and 10
 ([0334](../decisions/0334-library-expression.md)).
 
