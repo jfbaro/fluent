@@ -302,3 +302,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0323](0323-first-expression.md) | Show who Fluent is for and offer a real card to try | Accepted |
 | [0324](0324-reading-the-card.md) | Keep the expression with its sound and give the meaning the first line | Accepted |
 | [0325](0325-ready-to-listen.md) | See the four choices before playing and the saved expression on return | Accepted |
+| [0326](0326-listen-recording-handoff.md) | Let the player finish switching recordings before releasing the old one | Accepted |

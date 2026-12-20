@@ -441,6 +441,15 @@ flowchart LR
 
 ### Library, downloads and Listen
 
+#### Switching recordings (0071, 0326)
+
+```mermaid
+flowchart LR
+  Next[Next expression] --> Switch[Use the next recording on the same player]
+  Switch --> Read[Keep the previous recording readable]
+  Read -->|Metadata, refusal or leaving Listen| Release[Release the previous address]
+```
+
 #### Before and after the first pass (0144, 0161, 0187, 0325)
 
 ```mermaid
