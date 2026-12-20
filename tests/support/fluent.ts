@@ -498,6 +498,41 @@ export async function comeBackAfter(page: Page, awayMs: number): Promise<void> {
  */
 export const WHOLE_IPHONE_15 = { width: 393, height: 852 };
 
+/** A test phone with no new cards left. Keep today's plan when hiding cards, as Study does. */
+export async function coverCatalog(page: Page, state: 'hidden' | 'due tomorrow'): Promise<void> {
+  await page.evaluate(async (hidden) => {
+    const url = document.querySelector<HTMLMetaElement>('meta[name="fluent-release-manifest"]')!.content;
+    const manifest = await (await fetch(url)).json();
+    const catalog = await (await fetch(manifest.content.catalog)).json();
+    const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('fluent-user-'))!.name!;
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(name);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const tx = db.transaction(['meta', 'cards'], 'readwrite');
+    if (!hidden) tx.objectStore('meta').delete('plan');
+    const cards = tx.objectStore('cards');
+    const dueAt = new Date();
+    dueAt.setDate(dueAt.getDate() + 1);
+    const lastReviewAt = new Date();
+    lastReviewAt.setDate(lastReviewAt.getDate() - 2);
+    const memory = { state: 2, dueAt, lastReviewAt, stability: 3, difficulty: 5, reps: 1, lapses: 0 };
+    const now = Date.now();
+    for (const { i } of catalog.cards)
+      cards.put(
+        hidden
+          ? { id: i, hidden: true, hiddenAt: now, memory: null, updatedAt: now }
+          : { id: i, hidden: false, memory, updatedAt: lastReviewAt.getTime() }
+      );
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+    });
+    db.close();
+  }, state === 'hidden');
+}
+
 /** Give this test phone a fixed set of catalog cards on its next opening. Use after the first plan is ready. */
 export async function planOnly(page: Page, id: string, ...rest: string[]): Promise<void> {
   await page.evaluate(

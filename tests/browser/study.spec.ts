@@ -10,6 +10,7 @@ import type { Page } from '@playwright/test';
 import { seedDemoHistory } from '../support/demo-history.ts';
 import {
   accountRecords,
+  coverCatalog,
   askToHide,
   cardAtRest,
   comeBackAfter,
@@ -1663,6 +1664,8 @@ test.describe('end of a session', () => {
   }) => {
     await finishSession(page, 5);
     await expect(plan(page)).toHaveAttribute('aria-label', /^Today’s plan is done\. 5 of 5 cards done today/);
+    await expect(page.locator('.completion')).toHaveText('5 of 5 cards');
+    await expect(page.getByRole('button', { name: 'Learn 10 more' })).toBeInViewport({ ratio: 1 });
     await expect(plan(page).locator('svg circle'), 'a check, not the ring').toHaveCount(0);
     await page.getByRole('button', { name: 'Learn 10 more' }).click();
     await expect(page.locator('article.card[data-face="question"] .hero')).toBeVisible();
@@ -1932,3 +1935,39 @@ test('Study keeps the expression and voice together, gives the meaning priority 
   expect(translate.y + translate.height).toBeLessThan(actions.y);
   await expect(card).not.toHaveClass(/text-scrolls/);
 });
+
+test(
+  'after the last new card, Study shows the next review offline without offering a nonexistent restore (R358)',
+  { tag: '@regression' },
+  async ({ learner: { page }, context }) => {
+    await offlineReady(page);
+    await runFromAfternoon(page);
+    await coverCatalog(page, 'due tomorrow');
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'No new cards left' })).toBeVisible();
+    const state = page.locator('article .state');
+    await expect.soft(state).not.toContainText(/hidden|restore/i);
+    await expect.soft(state).toContainText('Your next review is tomorrow.');
+    await expect(state.getByRole('button')).toHaveCount(0);
+  }
+);
+
+test(
+  'when every card is hidden offline, Study offers the way back without claiming a completed plan (R359)',
+  { tag: '@regression' },
+  async ({ learner: { page }, context }) => {
+    await offlineReady(page);
+    await coverCatalog(page, 'hidden');
+    await context.setOffline(true);
+    await page.reload();
+    const state = page.locator('article .state');
+    await expect(state).toBeVisible();
+    await expect.soft(state.getByRole('heading')).toHaveText('No new cards left');
+    await expect(state.locator('.completion')).toHaveCount(0);
+    await expect(state.getByRole('button', { name: 'Learn 10 more' })).toHaveCount(0);
+    await state.getByRole('button', { name: 'See hidden cards' }).click({ timeout: 5000 });
+    await expect(page.getByRole('radio', { name: 'Hidden', exact: true })).toBeChecked();
+    await expect(page.locator('.entry').first()).toBeVisible();
+  }
+);

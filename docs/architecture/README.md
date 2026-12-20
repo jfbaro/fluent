@@ -499,6 +499,19 @@ flowchart LR
   Observer -->|Next frame| Cache
 ```
 
+#### End of a round (0111, 0148, 0333)
+
+```mermaid
+flowchart LR
+  Local[Study on the phone] --> Done{Any cards left in this round?}
+  Done -->|Yes| Card[Study card]
+  Done -->|No| End[Completed count if any and next review if known]
+  End --> More{New cards left?}
+  More -->|Yes| Round[Learn 10 more]
+  More -->|No| Empty[No new cards left]
+  Empty -->|Hidden cards exist| Restore[Open Hidden in Library]
+```
+
 #### Smart download (0226)
 
 ```mermaid
