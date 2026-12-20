@@ -1,4 +1,4 @@
-// Rule 63: a source file opens with one or two sentences on its job. This reads every module of the apps, the Worker,
+// Rule 63 (decision 0422): a source file opens with one or two sentences on its job. This reads every module of the apps, the Worker,
 // the shared package and the tools (tests aside) and lists each one whose first lines are not a comment. In a Svelte
 // file the comment opens the first <script>, or the file is a comment itself.
 import { execFileSync } from 'node:child_process';
