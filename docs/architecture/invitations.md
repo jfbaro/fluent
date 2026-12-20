@@ -14,9 +14,15 @@ flowchart TD
   About[About Fluent or Invite] -->|On first open| Pages[One shared script]
   Pages --> List
   List -->|Show QR code| Generator[Separate offline QR generator]
-  List -->|Online only| Reserve[Create or cancel a reservation]
+  List --> Mode{Sign-up}
+  Mode -->|By invitation and online| Reserve[Create a reservation]
+  Mode -->|Open| Join[No code required]
+  Mode -->|Paused| Wait[Keep dates and codes, disable sending]
+  List -->|Cancel| CheckCode[Confirm selected code]
+  CheckCode -->|Online only| End[Cancel this reservation]
+  End --> Cache
   Reserve --> Cache
-  List -->|Even offline| QR[Code, share sheet or local QR]
+  List -->|Even offline| QR[Code or local QR]
   Admin[Phone Admin] --> Queue[Invitations list and seat holders]
   Queue --> Reserve
   Queue --> QR
