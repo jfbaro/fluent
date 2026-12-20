@@ -46,31 +46,37 @@
     <!-- The completed screen has no controls inside the scroll area (0256). -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div class="scroll" role="region" aria-label={t('offlineDownloads')} tabindex={complete ? 0 : undefined}>
-      <div class="smart">
+      <div class="summary">
         <h2 class="group-title smart-title">{t('smartDownload')}</h2>
         <span class="on">{t('on')}</span>
       </div>
-      <p class="body caption">{t('smartBody')}</p>
+      <p class="caption">{t('smartBody')}</p>
       <hr class="divider sep" />
-      <h2 class="group-title section">{t('fullLibrary')}</h2>
-      <p class="body caption">{t('fullBody')}</p>
-      <p class="numeral pct" aria-live="polite" use:fitText={{ min: 0.45, text: String(pct) }}>{pct}%</p>
-      <ProgressBar percent={pct} label={t('fullLibrary')} />
+      <div class="summary">
+        <h2 class="group-title">{t('fullLibrary')}</h2>
+        <p class="pct" aria-hidden="true" use:fitText={{ min: 0.45, text: String(pct) }}>{pct}%</p>
+      </div>
+      {#if !complete}<p class="caption">{t('fullBody')}</p>{/if}
+      <div class="meter"><ProgressBar thin percent={pct} label={t('fullLibrary')} /></div>
       <div class="sizes">
         <span>{t('sizeOf', { a: formatBytes(s.verifiedBytes), b: formatBytes(s.totalBytes) })}</span>
-        <span>{t('sizeLeft', { n: formatBytes(Math.max(0, s.totalBytes - s.verifiedBytes)) })}</span>
+        {#if !complete}
+          <span>{t('sizeLeft', { n: formatBytes(s.totalBytes - s.verifiedBytes) })}</span>
+        {/if}
       </div>
-      {#if complete}
-        <p class="state"><Icon name="check" size={22} stroke={2.4} /><span>{t('libraryDownloaded')}</span></p>
-        {#if listenPublished()}<p class="caption">{t('separateListen')}</p>{/if}
-      {:else}
+      {#if !complete}
         <button class="btn-primary" onclick={toggle}>
           <Icon name={active ? 'pause' : 'download'} size={24} />
           <ButtonLabel
             text={active ? t('pauseDownload') : s.bulk === 'paused' ? t('resumeDownload') : t('downloadLibrary')}
           />
         </button>
-        <p class="caption" role="status">
+      {/if}
+      <!-- Keep the live region in place when the button disappears. The bar gives the exact percentage. -->
+      <p class={complete ? 'state' : 'caption'} role="status">
+        {#if complete}
+          <Icon name="check" size={22} stroke={2.4} /><span>{t('libraryDownloaded')}</span>
+        {:else}
           {s.bulkRetryAt
             ? t('libraryResumes', { time: formatMoment(s.bulkRetryAt) })
             : t(
@@ -80,9 +86,15 @@
                     ? 'offlinePaused'
                     : s.bulk === 'space'
                       ? 'audioStorage'
-                      : 'keepOpen'
+                      : s.bulk === 'paused'
+                        ? 'downloadPaused'
+                        : 'keepOpen'
               )}
-        </p>
+        {/if}
+      </p>
+      {#if complete}
+        {#if listenPublished()}<p class="caption">{t('separateListen')}</p>{/if}
+      {:else}
         <ul class="rows mobile">
           <ToggleRow
             label={t('mobileData')}
@@ -98,19 +110,19 @@
 
 <style>
   .mobile {
-    margin-top: 22px;
+    margin-top: 20px;
   }
   .mobile :global(.row) {
     min-height: 60px;
   }
-  .smart {
+  .summary {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
     gap: 4px 12px;
   }
-  .smart .smart-title {
+  .summary .group-title {
     margin: 0;
   }
   .on {
@@ -122,20 +134,29 @@
   .sep {
     margin: var(--section-gap) 0;
   }
-  .section {
-    margin-top: 0;
-  }
   .pct {
-    margin: 30px 0 14px;
-    font-size: calc(var(--fs-numeral-sm) * var(--fit, 1));
+    margin: 0;
+    color: var(--accent-text);
+    max-width: 100%;
+    font-size: calc(var(--fs-list-title) * var(--fit, 1));
+    font-weight: 600;
+    letter-spacing: var(--track-list);
+    line-height: 1.2;
     white-space: nowrap;
+  }
+  .meter {
+    margin-top: 20px;
+  }
+  .pct,
+  .sizes {
+    font-variant-numeric: tabular-nums;
   }
   .sizes {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    column-gap: 16px;
-    margin: 14px 0 34px;
+    gap: 4px 16px;
+    margin: 12px 0 24px;
     font-size: var(--fs-callout);
     letter-spacing: var(--track-small);
     color: var(--ink-2);
@@ -143,7 +164,8 @@
   .state {
     display: flex;
     align-items: center;
-    gap: 10px;
+    margin: 0;
+    gap: 8px;
     font-size: var(--fs-row);
     color: var(--accent-text);
     font-weight: 600;

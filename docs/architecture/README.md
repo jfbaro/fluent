@@ -381,7 +381,8 @@ flowchart LR
   Title -->|Already inside| Row[Keep chosen control]
   Title -->|Outside| Back[Heading or saved row]
   Downloads[Tab on Offline downloads] -->|Files pending| Controls[Download controls]
-  Downloads -->|Complete| Region[Named scroll area]
+  Downloads -->|Complete| Region[Named scroll area with confirmation]
+  Controls -->|Paused| Resume[Show how to resume or why it is waiting]
 ```
 
 #### Text fitting (0224, 0255, 0259)
