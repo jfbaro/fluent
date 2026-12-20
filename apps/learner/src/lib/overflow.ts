@@ -26,15 +26,15 @@ function contentEnd(node: HTMLElement): number {
   return end;
 }
 
-/**
- * Svelte action: `<div class="scroll" class:fade-end={cut} use:overflows={(more) => (cut = more)}>`. Reports at once
- * and again whenever the area, or anything in it, changes size or comes and goes.
- */
-export function overflows(node: HTMLElement, report: (more: boolean) => void) {
-  let last: boolean | undefined;
+/** Fade the edge when text continues under it. An expression only needs this above Restore (0058, 0329). */
+export function overflows(node: HTMLElement, enabled = true) {
+  let more = false;
+  const show = () => node.classList.toggle('fade-end', enabled && more);
   const measure = () => {
-    const more = contentEnd(node) > node.clientHeight + SLACK_PX;
-    if (more !== last) report((last = more));
+    const next = contentEnd(node) > node.clientHeight + SLACK_PX;
+    if (next === more) return;
+    more = next;
+    show();
   };
   const sizes = new ResizeObserver(measure);
   const watchChildren = () => {
@@ -47,8 +47,9 @@ export function overflows(node: HTMLElement, report: (more: boolean) => void) {
   changes.observe(node, { childList: true });
   watchChildren();
   return {
-    update(next: (more: boolean) => void) {
-      report = next;
+    update(next = true) {
+      enabled = next;
+      show();
     },
     destroy() {
       changes.disconnect();

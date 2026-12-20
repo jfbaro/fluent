@@ -24,9 +24,6 @@
 
   let menu = $state<{ anchor: HTMLButtonElement; think: boolean; keyboard: boolean } | null>(null);
   let queueOpen = $state(false);
-  /** The expression, meaning and example run past the bottom edge, above the controls: they fade there */
-  let cut = $state(false);
-  const fade = (more: boolean) => (cut = more);
 
   // Opened without a pass playing (a reload, a link): Listen's first screen.
   $effect(() => {
@@ -111,7 +108,7 @@
       </button>{/snippet}
   </TopBar>
   <div class="surface">
-    <div class="scroll now" class:fade-end={cut} use:overflows={fade}>
+    <div class="scroll now" use:overflows>
       <p class="position caption">
         {intro
           ? t('introduction')

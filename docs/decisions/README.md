@@ -305,3 +305,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0326](0326-listen-recording-handoff.md) | Let the player finish switching recordings before releasing the old one | Accepted |
 | [0327](0327-progress-week.md) | Show the estimate and the whole week on the first screen | Accepted |
 | [0328](0328-library-reading.md) | Give expressions priority over the controls in Library | Accepted |
+| [0329](0329-settings-identity.md) | Read the account address and saving status together in Settings | Accepted |

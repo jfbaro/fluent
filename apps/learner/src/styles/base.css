@@ -477,6 +477,26 @@ p.caption:first-child {
   margin-right: -4px;
 }
 
+/* Settings and its Study preferences use the same list, from the heading to the last switch (0329). */
+.preferences .group-title:not(:first-child) {
+  margin: 20px 0 8px;
+}
+.preferences .rows .row {
+  min-height: 52px;
+  padding: 8px 0;
+  gap: 8px;
+}
+.preferences .row .grow {
+  text-wrap: balance;
+}
+.preferences .row .value {
+  font-size: var(--fs-subhead);
+  letter-spacing: var(--track-small);
+}
+.preferences .rows li:last-child .row {
+  border-bottom: 0;
+}
+
 /* Screen slides use the shared Svelte transition (0316). */
 @keyframes fade-in {
   from {

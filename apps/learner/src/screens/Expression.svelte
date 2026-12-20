@@ -21,9 +21,6 @@
 
   let { id }: { id: string } = $props();
   let menuOpen = $state(false);
-  /** The words run under Restore to study: they fade there, and the button's area shows its top edge (0058) */
-  let cut = $state(false);
-  const fade = (more: boolean) => (cut = more);
 
   const record = $derived(app.personal.find((m) => m.id === id));
   // Read again when a personal expression changes, on this phone or another (decision 0189)
@@ -129,7 +126,7 @@
   </TopBar>
   <div class="surface">
     {#if c}
-      <div class="scroll" class:fade-end={hidden && cut} use:overflows={fade}>
+      <div class="scroll" use:overflows={hidden}>
         {#if hidden}
           <p class="badge"><Icon name="eye-off" size={24} />{t('hiddenFromStudy')}</p>
         {/if}
