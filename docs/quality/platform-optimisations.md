@@ -84,6 +84,10 @@ Reviewed 18 December 2026 for [0294](../decisions/0294-keep-install-steps.md) an
 [Firefox](https://support.mozilla.org/en-US/kb/use-web-apps-firefox-android), [Samsung Internet](https://community.samsung.com/uk/conversations/other-smartphones/save-page-to-home-scrren/eu_10144051)
 and [Safari layouts](https://github.com/wlkr-si/pwa/blob/main/docs/screens.md) at each release and when those browsers change.
 InstallSteps uses the generic menu for unknown Android browsers and keeps the embedded browser route first.
+Since [0360](../decisions/0360-android-steps-say-where.md) Chrome's item name follows its major version (Install and
+create shortcut from 150), and each step says where the menu sits; check both when Chrome changes its menu.
+Since [0361](../decisions/0361-drawn-install-steps.md) `InstallScene.svelte` draws those same buttons and menus; when a
+browser moves one, change the drawing with the words.
 R294 and R296 cover a late offer and the Galaxy menu. The profiles exercise Fluent's choices only.
 Check the actual menu and final launcher confirmation on physical phones. Retire a hint when the browser
 offers a consistent native route or the wording changes.

@@ -85,6 +85,10 @@ describe('androidMenuBrowser', () => {
     const android = 'Mozilla/5.0 (Linux; Android 16; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko)';
     expect(androidMenuBrowser(`${android} SamsungBrowser/29.0 Chrome/140.0.0.0 Mobile Safari/537.36`)).toBe('samsung');
     expect(androidMenuBrowser('Mozilla/5.0 (Android 16; Mobile; rv:146.0) Gecko/146.0 Firefox/146.0')).toBe('firefox');
-    expect(androidMenuBrowser(`${android} Chrome/140.0.0.0 Mobile Safari/537.36`)).toBe('other');
+    expect(androidMenuBrowser(`${android} Chrome/156.0.0.0 Mobile Safari/537.36`)).toBe('chrome');
+    expect(androidMenuBrowser(`${android} Chrome/150.0.0.0 Mobile Safari/537.36`)).toBe('chrome');
+    expect(androidMenuBrowser(`${android} Chrome/149.0.0.0 Mobile Safari/537.36`)).toBe('older-chrome');
+    expect(androidMenuBrowser(`${android} Chrome/156.0.0.0 Mobile Safari/537.36 EdgA/156.0.0.0`)).toBe('other');
+    expect(androidMenuBrowser(`${android} Chrome/156.0.0.0 Mobile Safari/537.36 OPR/95.0.0.0`)).toBe('other');
   });
 });

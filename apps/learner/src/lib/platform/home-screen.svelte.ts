@@ -10,6 +10,7 @@ import { platform, standalone } from './platform.ts';
 import { readPrompts, writePrompts } from '../storage/device-prompts.ts';
 import { usage } from '../usage/usage.ts';
 import { DAY_MS } from '@fluent/shared/time';
+import type { StringKey } from '../i18n/strings.ts';
 
 type InstallChoice = { outcome: 'accepted' | 'dismissed' };
 
@@ -58,6 +59,11 @@ class HomeScreen {
   /** Android can always show the browser's steps before sign-in, even while waiting for its prompt (0292). */
   get androidWelcome(): boolean {
     return !this.snoozed && (this.way === 'menu' || this.way === 'prompt');
+  }
+
+  /** The action's name in the phone's own words: Android says Home screen, tela inicial (decision 0360) */
+  get label(): StringKey {
+    return platform() === 'android' ? 'addToHomeScreenAndroid' : 'addToHomeScreen';
   }
 
   /** The offer on All done after a finished session (decision 0075): never beside the card, which keeps the screen */
