@@ -42,9 +42,10 @@ This document says what Fluent does today and the bar it must meet. Choices made
   send reminders and keeps its progress apart from the Home Screen app, with Add to Home Screen and Continue anyway
   ([0101](../decisions/0101-continue-in-safari-warns-first.md)). A learner who signed out opens on Sign in, not on
   the welcome.
-- **Study plan** ([0332](../decisions/0332-first-study-plan.md)). After the first sign-in on this phone, before the first card: meanings in English or in the
-  learner's own language (the browser's Portuguese, Spanish or French; only the next choice without one, 0093), and
-  5, 10 or 20 new cards a day (10 at first). Skip keeps the defaults; both stay in Settings. Shown once per phone,
+- **Study plan** ([0332](../decisions/0332-first-study-plan.md)). After the first sign-in on this phone, before the first card: 5, 10 or 20 new cards a day (10 at
+  first). Meanings stay in English; with the learner's own language (the browser's Portuguese, Spanish or French, 0093)
+  one line says Translate shows it ([0370](../decisions/0370-round-summary.md)). Skip keeps the defaults; both stay in
+  Settings. Shown once per phone,
   never to a learner who has studied on it.
 - **Gesture demonstration** ([0290](../decisions/0290-a-hand-shows-the-gestures-on-the-first-card.md)). Instead of
   a tour or tips, on the phone's first card a hand drawn like the app's icons taps the card so it turns, pulls it
@@ -122,7 +123,8 @@ An existing member signs in without taking one. The invitation includes no learn
    It asks first unless the learner chose "Don't ask me again",
    and Undo restores the card.
 5. **End of a session.** The app tells apart a finished plan ("All done for today", with the next review time)
-   and an empty plan. It never stops to wait for a learning step
+   and an empty plan. A round ends with a summary of today's answers, Learn 10 more and See your progress; with
+   missed cards left it says "Round complete" and offers to review them ([0370](../decisions/0370-round-summary.md)). It never stops to wait for a learning step
    ([0057](../decisions/0057-studying-never-stops-to-wait.md)). All done offers Learn 10 more for a learner who
    wants more: new cards then come in rounds of 10 on their own while the next days have room for their reviews
    ([0110](../decisions/0110-new-cards-go-on-while-the-next-days-have-room.md)). It makes at most one offer per
@@ -187,8 +189,8 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   The learner can always ask for another round ([0148](../decisions/0148-extra-rounds.md)).
   A plan made again during the day (after a setting changes) keeps the cards already answered.
 - A round first: every card of the day comes once before a card missed today comes back. A missed card then comes
-  after 4 other cards (or as many as are left), never twice in a row, in a shuffled order, at most 3 times a day;
-  still missed, it comes back the next day. One left alone waits until its 10-minute step is due. Studying never
+  back only when the learner taps Review on the round's summary, each once, the oldest miss first, at most 3 times a
+  day; still missed, it comes back the next day ([0370](../decisions/0370-round-summary.md)). Studying never
   stops to wait ([0057](../decisions/0057-studying-never-stops-to-wait.md)): ratings given before a step is due are
   marked early and left out of scheduled recall.
 - At the top, a ring fills with the cards of today's plan answered today, whatever the rating, and turns into a check

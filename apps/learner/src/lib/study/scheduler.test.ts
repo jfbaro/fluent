@@ -5,6 +5,7 @@ import {
   buildPlan,
   countProgress,
   isDoneToday,
+  missedToReview,
   nextNewCards,
   pickNext,
   review,
@@ -236,6 +237,35 @@ describe('next card', () => {
       }
       expect(countProgress(plan, states, now, today)).toMatchObject({ done: 10, total: 10 });
     }
+  });
+});
+
+describe('the end of a round (decision 0370)', () => {
+  it('ends the round before the missed cards when they wait for the learner, and lists them oldest miss first', async () => {
+    const now = NOW + 30 * 1000;
+    const a = await rated('a', [1], NOW);
+    const b = await rated('b', [3], NOW);
+    const c = await rated('c', [1], NOW);
+    const states = new Map([
+      ['a', a],
+      ['b', b],
+      ['c', c]
+    ]);
+    const today = ['c', 'b', 'a'];
+    expect(pickNext(['a', 'b', 'c'], states, now, today).kind, 'on their own they come back').toBe('card');
+    expect(pickNext(['a', 'b', 'c'], states, now, today, undefined, { comeBack: false })).toEqual({ kind: 'done' });
+    expect(missedToReview(['a', 'b', 'c'], states, now, today)).toEqual(['c', 'a']);
+  });
+
+  it('leaves out a card shown as often as a day allows, and a hidden one', async () => {
+    const a = await rated('a', [1, 1, 1], NOW);
+    const c = { ...(await rated('c', [1], NOW)), hidden: true };
+    const now = NOW + 40 * MIN;
+    const states = new Map([
+      ['a', a],
+      ['c', c]
+    ]);
+    expect(missedToReview(['a', 'c'], states, now, ['a', 'a', 'a', 'c'])).toEqual([]);
   });
 });
 
