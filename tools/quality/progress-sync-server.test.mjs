@@ -332,8 +332,11 @@ it('requires exact coverage, survives a crash, racing phones, a late proposal an
   const replies = await Promise.all([sync('ana', body), sync('ana', body)]);
   expect(replies.map((r) => r.status)).toEqual([200, 200]);
   expect(rows().map((r) => r.seq)).toEqual([41]);
-  const stale = await sync('ana', { ...ask, cursor: 2, cursorId: 'old' });
+  const stale = await sync('ana', { ...ask, cursor: 2, cursorId: 'old-' + String(2).padStart(16, '0') });
   expect(stale.body).toMatchObject({ cursor: 40, folded: true, more: true });
+  // Behind the checkpoint too, a cursor that names another batch than the one folded under its number starts over
+  const lost = await sync('ana', { ...ask, cursor: 2, cursorId: 'lost'.padEnd(16, '0') });
+  expect(lost.body).toEqual({ stored: [], pull: [], cursor: 0, cursorId: null, more: false, reset: true });
   expect(stale.body.pull[0].changes).toEqual(checkpoint.keep.map((i) => source.changes[i]));
   expect((await sync('ana', { accountId: 'ana', cursor: 0 })).body.pull[0].v).toBe(2);
   expect((await sync('ana', ask)).body.pull[0].seq).toBe(41);

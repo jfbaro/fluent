@@ -123,7 +123,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0111](0111-a-counter-for-each-gesture.md) | The plan's ring turns into a check, beside four counts of today's answers by gesture; what a swipe did flies into its count | Accepted. See 0149 and 0165 |
 | [0112](0112-reminders-only-when-asked.md) | Reminders only when the learner turns them on: after a day without studying, or every week; never offered on All done | Accepted |
 | [0113](0113-releases-need-no-session.md) | Releases need no session: release manifests and catalog text are public like the code, so a phone whose session ended still updates; the first setup waits for the signed-in app | Accepted |
-| [0114](0114-progress-is-kept-in-the-learners-account.md) | Keep a switchable private account copy for recovery on another phone | Amended by 0162, 0188, 0233, 0234 and 0241 |
+| [0114](0114-progress-is-kept-in-the-learners-account.md) | Keep a switchable private account copy for recovery on another phone | Amended by 0162, 0188, 0233, 0234, 0241 and 0381 |
 | [0115](0115-one-rule-for-progress-conflicts.md) | One rule for progress conflicts: an answer is kept once and never changed, everything else the most recent change wins | Accepted, amended by 0233 |
 | [0116](0116-faults-reach-admin-health.md) | Faults from phones (the error's one-word name, its place in Fluent's own code, the release, the browser and system; never its message) ride in the usage statistics to a new Admin › Health, with crashes and failed launches seen at the next launch, a remote switch, and Worker errors left in Workers Logs | Accepted. See 0150, 0236 and 0242 |
 | [0117](0117-keep-private-starts-off.md) | Keep private starts off on Add expression; the line under it says the editor may add it to the official list, and once a release does, the expression's page points to the official card | Accepted. See 0114 and 0189 |
@@ -231,8 +231,8 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0230](0230-usage-labels.md) | Group installation counts by displayed release name | Accepted |
 | [0231](0231-admin-phone-controls.md) | Let Admin controls grow with text and keep the selected tab in reach | Accepted |
 | [0232](0232-admin-tables.md) | Keep actions with records and make every column reachable on a phone | Accepted |
-| [0233](0233-phone-checkpoints.md) | A phone builds a checkpoint in parts | Accepted |
-| [0234](0234-learner-store.md) | Verify the move to a per-account SQLite store | Accepted. See 0235 |
+| [0233](0233-phone-checkpoints.md) | A phone builds a checkpoint in parts | Accepted, amended by 0381 |
+| [0234](0234-learner-store.md) | Verify the move to a per-account SQLite store | Accepted, amended by 0381. See 0235 |
 | [0235](0235-session-routing.md) | Validate and revoke sessions in the learner store | Clip exception in 0239 |
 | [0236](0236-daily-cleanup.md) | Close each usage day once | Accepted, amended by 0237 |
 | [0237](0237-admin-analytics.md) | Read exact Admin totals from Workers Analytics Engine | Accepted |
@@ -326,3 +326,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0361](0361-drawn-install-steps.md) | A drawing of the learner's own browser shows the install steps | Accepted |
 | [0370](0370-round-summary.md) | End a round with a summary; missed cards come back when the learner asks | Accepted |
 | [0380](0380-property-tests.md) | Check the rules with generated cases, quickly in every run and for days on a Mac | Accepted |
+| [0381](0381-cursor-behind-the-checkpoint.md) | Check a phone's cursor behind the checkpoint too | Accepted |

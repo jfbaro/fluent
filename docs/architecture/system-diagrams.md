@@ -232,7 +232,11 @@ sequenceDiagram
     S->>S: Verify each row and wait for durable storage
     S->>D: Start the 30-day rollback window
   end
-  S->>S: Recheck session and commit accepted batches once
+  S->>S: Recheck session and the batch under the cursor, saved or folded
+  opt Another id or none (a restore lost batches)
+    S-->>P: Reset: the phone sends everything again
+  end
+  S->>S: Commit accepted batches once
   alt Cursor below the checkpoint
     S-->>P: Checkpoint pages, then later batches
   else Current cursor
@@ -250,7 +254,8 @@ sequenceDiagram
 The phone sends batches only under its saving choice. A fully caught-up phone
 can propose positions for batches older than 35 days. A verified checkpoint
 retains the necessary history. An interrupted move resumes without exposing an empty or partial account.
-A real cursor mismatch still allows recovery. A rollback keeps the store,
+A real cursor mismatch still allows recovery: the store keeps the id of every folded batch, so a phone
+behind the checkpoint is checked too ([0381](../decisions/0381-cursor-behind-the-checkpoint.md)). A rollback keeps the store,
 the newer saves and the session reader. See [scale](../operations/scale.md)
 sections 9.7a, 12 and 15.
 
