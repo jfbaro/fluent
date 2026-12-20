@@ -301,3 +301,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0322](0322-measure-list-words-once.md) | Open the list without fitting each line twice | Accepted |
 | [0323](0323-first-expression.md) | Show who Fluent is for and offer a real card to try | Accepted |
 | [0324](0324-reading-the-card.md) | Keep the expression with its sound and give the meaning the first line | Accepted |
+| [0325](0325-ready-to-listen.md) | See the four choices before playing and the saved expression on return | Accepted |

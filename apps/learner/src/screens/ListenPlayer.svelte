@@ -8,6 +8,7 @@
   import ExpressionTitle from '../components/ExpressionTitle.svelte';
   import Icon from '../components/Icon.svelte';
   import ListenMenu from '../components/ListenMenu.svelte';
+  import ProgressBar from '../components/ProgressBar.svelte';
   import ProgressRing from '../components/ProgressRing.svelte';
   import Sheet from '../components/Sheet.svelte';
   import TopBar from '../components/TopBar.svelte';
@@ -111,14 +112,14 @@
   </TopBar>
   <div class="surface">
     <div class="scroll now" class:fade-end={cut} use:overflows={fade}>
-      <p class="position">
+      <p class="position caption">
         {intro
           ? t('introduction')
           : t('expressionPosition', { i: formatNumber(listen.track + 1), n: formatNumber(count) })}
       </p>
       {#if intro}
         <h2 class="state-title">{t('yourListeningList')}</h2>
-        <p class="lead">
+        <p class="lead caption">
           {joinMeta([
             count === 1 ? t('oneExpression') : t('manyExpressions', { n: formatNumber(count) }),
             count === 1 ? t('listenSingle') : t('listenReady')
@@ -126,16 +127,18 @@
         </p>
         <button class="btn-text skip" onclick={() => listen.skipIntro()}>{t('skipIntro')}</button>
       {:else if current}
+        <div class="place" aria-hidden="true">
+          <ProgressBar thin percent={(100 * (listen.track + 1)) / count} label="" />
+        </div>
         <ExpressionTitle text={current.t} />
-        <div class="answer">
+        <div class="answer explanation">
           {#if listen.phase === 'think' && listen.countdown !== null}
             <p class="wait">
               <ProgressRing value={(listen.wait - listen.countdown) / listen.wait} size={44} />
               <span>{t('meaningIn', { s: listen.countdown })}</span>
             </p>
-            <button class="btn-text now" onclick={() => listen.hearMeaningNow()}>{t('hearMeaningNow')}</button>
+            <button class="btn-text reveal" onclick={() => listen.hearMeaningNow()}>{t('hearMeaningNow')}</button>
           {:else if revealed}
-            <hr class="divider" />
             {#if meaning?.text}<p class="meaning" lang={meaning.lang}>{meaning.text}</p>{/if}
             {#if current.x}
               <p class="example" lang="en">
@@ -248,6 +251,7 @@
 
 <style>
   .now {
+    font-variant-numeric: tabular-nums;
     display: flex;
     flex-direction: column;
   }
@@ -257,64 +261,46 @@
     flex: none;
   }
   .position {
-    margin: 0 0 18px;
-    font-size: var(--fs-callout);
-    letter-spacing: var(--track-small);
-    color: var(--ink-2);
-    font-variant-numeric: tabular-nums;
+    margin-bottom: var(--text-gap);
   }
-  .lead {
-    margin: 12px 0 0;
-    font-size: var(--fs-callout);
-    letter-spacing: var(--track-small);
-    line-height: 1.45;
-    color: var(--ink-2);
-  }
-  .skip {
-    align-self: flex-start;
-    margin-top: 18px;
+  .place {
+    margin-bottom: var(--section-gap);
   }
   /* The answer keeps its place under the expression in every phase, so nothing jumps at the reveal. */
   .answer {
-    margin-top: 26px;
-    min-height: 120px;
-  }
-  .answer .divider {
-    margin-bottom: 22px;
+    border-top: var(--hairline) solid var(--line);
+    margin-top: var(--section-gap);
+    padding-top: var(--section-gap);
   }
   .wait {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: var(--text-gap);
     margin: 0;
     font-size: var(--fs-row);
     font-weight: 600;
-    font-variant-numeric: tabular-nums;
   }
-  /* Text buttons under the expression start at the text's left edge, like the lines above them */
-  .now .btn-text {
+  .skip {
+    margin-top: var(--text-gap);
+    align-self: flex-start;
     padding: 0;
   }
-  .now .btn-text.now {
-    margin-top: 10px;
+  .reveal {
+    display: block;
+    width: 100%;
+    margin-top: var(--text-gap);
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
+    padding-inline: calc(4 * var(--grid));
+    font-size: var(--fs-callout);
+    font-weight: 600;
   }
-  .meaning,
-  .example {
-    margin: 0 0 16px;
-    font-size: var(--fs-reading);
-    line-height: 1.45;
-    letter-spacing: var(--track-text);
-  }
-  .example {
-    color: var(--ink-2);
-  }
-  .example strong {
-    color: var(--accent-text);
-    font-weight: 700;
+  .answer .example {
+    margin-top: calc(4 * var(--grid));
   }
   .controls {
     flex: none;
-    padding: 8px var(--pad) 20px;
+    padding: calc(4 * var(--grid)) var(--pad) calc(5 * var(--grid));
   }
   .notice {
     display: flex;
@@ -368,19 +354,22 @@
   }
   .options {
     display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    margin-top: 18px;
+    gap: calc(2 * var(--grid));
+    margin-top: var(--pad);
   }
   /* Both buttons share one size and stay on one line: when a translation is too long they get smaller together,
      down to 85%, and below that they show only their values, 10 s and 1× (decision 0048) */
   .chip {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--grid);
     min-width: 0;
     min-height: var(--tap);
-    padding: 0 4px;
+    padding: 0 calc(2 * var(--grid));
+    border-radius: var(--radius-pill);
+    background: var(--field);
+    flex: auto;
+    justify-content: center;
     font-size: calc(var(--fs-subhead) * var(--fit, 1));
     font-weight: 600;
     color: var(--accent-text);

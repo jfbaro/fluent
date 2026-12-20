@@ -1,11 +1,12 @@
 <script lang="ts">
   /**
    * Listen's first screen (decisions 0050, 0051, 0071 and 0099): the learner's pass, how long it lasts and the choices,
-   * or why it cannot play yet. The pass plays the missed expressions first, then the whole catalog. It prepares the
+   * or why it cannot play yet. The pass plays missed expressions then the chosen topics. It prepares the
    * first expression while it is open, so Play starts at once; Resume picks up the pass where it stopped, and Start
    * from the beginning starts a new pass. The choices (think time, speed, guidance, order) show on the first screen only
    * until a pass has played; after that the top bar's icon opens them in Settings › Listen (decision 0144).
    */
+  import ExpressionTitle from '../components/ExpressionTitle.svelte';
   import ButtonLabel from '../components/ButtonLabel.svelte';
   import Icon from '../components/Icon.svelte';
   import ListenChoices from '../components/ListenChoices.svelte';
@@ -13,9 +14,8 @@
   import ProgressRing from '../components/ProgressRing.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { app } from '../lib/app.svelte.ts';
-  import { card } from '../lib/study/content.ts';
+  import { card, currentRelease } from '../lib/study/content.ts';
   import { formatNumber, languageName, t } from '../lib/i18n/i18n.svelte.ts';
-  import { currentRelease } from '../lib/study/content.ts';
   import { listenAccess, readListenSource } from '../lib/listen/listen-entry.ts';
   import { ListenProblem, type ProblemKind } from '../lib/listen/listen-media.ts';
   import {
@@ -262,17 +262,17 @@
 </script>
 
 {#snippet goToStudy()}
-  <button class="btn-secondary" onclick={() => router.toTab('/')}><ButtonLabel text={t('goToStudy')} /></button>
+  <button class={problem ? 'btn-secondary' : 'btn-primary'} onclick={() => router.toTab('/')}>
+    <ButtonLabel text={t('goToStudy')} />
+  </button>
 {/snippet}
 
 <div class="screen">
   <TopBar title={t('listen')}>
     {#snippet right()}
-      {#if view.kind === 'ready'}
-        <button class="icon-btn" aria-label={t('listenSettings')} onclick={() => router.go('/settings/listen')}>
-          <Icon name="sliders" size={28} />
-        </button>
-      {/if}
+      <button class="icon-btn" aria-label={t('listenSettings')} onclick={() => router.go('/settings/listen')}>
+        <Icon name="sliders" size={28} />
+      </button>
     {/snippet}
   </TopBar>
   <div class="surface">
@@ -283,14 +283,16 @@
         p.problem === 'missing' && p.language === 'fr' && currentRelease()?.manifest.content.listen?.locales.en}
       <div class="scroll state" class:fade-end={cut} use:overflows={fade}>
         {#if offerEnglish}
-          <p class="body missing whole-words" role="alert" use:fitText={{ min: 0.65, text: message }}>{message}</p>
+          <p class="missing whole-words" role="alert" use:fitText={{ min: 0.65, text: message }}>
+            {message}
+          </p>
         {:else}
           <h2 class="state-title">{t('yourListeningList')}</h2>
-          <p class="body" role="alert">{message}</p>
+          <p class="caption body" role="alert">{message}</p>
         {/if}
-        {#if p.problem === 'missing'}<p class="body muted">
+        {#if p.problem === 'missing'}<p class="caption body muted">
             {offerEnglish ? t('englishAudioHint') : t('audioMissingHint')}
-          </p>{:else if p.problem === 'offline'}<p class="body muted">{t('audioOfflineHint')}</p>{/if}
+          </p>{:else if p.problem === 'offline'}<p class="caption body muted">{t('audioOfflineHint')}</p>{/if}
       </div>
       <div class="foot">
         {#if offerEnglish}
@@ -302,40 +304,44 @@
       </div>
     {:else if view.kind === 'loading'}
       <div class="scroll state">
-        <p class="body" role="status">{t('preparingAudio')}</p>
+        <p class="caption body" role="status">{t('preparingAudio')}</p>
       </div>
     {:else if view.kind === 'locked'}
       <div class="scroll state" class:fade-end={cut} use:overflows={fade}>
-        <span class="state-mark" aria-hidden="true"><Icon name="headphones" size={34} /></span>
+        <span class="state-mark" aria-hidden="true">
+          <ProgressRing value={view.have / UNLOCK_CARDS} size={80} />
+          <Icon name="headphones" size={32} />
+        </span>
         <h2 class="state-title">{t('yourListeningList')}</h2>
-        <p class="body">{t('listenLockedBody', { label: t('missedIt') })}</p>
-        <p class="count">
-          <ProgressRing value={view.have / UNLOCK_CARDS} size={26} />
-          <span>{t('listenLockedProgress', { n: view.have })}</span>
-        </p>
+        <p class="count">{t('listenLockedProgress', { n: view.have })}</p>
+        <p class="caption body">{t('listenLockedBody', { label: t('missedIt') })}</p>
       </div>
       <div class="foot">{@render goToStudy()}</div>
     {:else if view.kind === 'ready'}
       {@const v = view}
-      <div class="scroll" class:fade-end={cut} use:overflows={fade}>
-        <p class="meta"><Icon name="headphones" size={26} />{length(v.order.cards.length, v.seconds)}</p>
+      <div class="scroll setup" class:fade-end={cut} use:overflows={fade}>
         <h2 class="state-title">{t('yourListeningList')}</h2>
+        <p class="meta"><Icon name="headphones" size={24} />{length(v.order.cards.length, v.seconds)}</p>
         {#if firstUse}<p class="lead">{v.order.cards.length === 1 ? t('listenSingle') : t('listenReady')}</p>{/if}
         <p class="fact">{missedText(v.order.missed)}</p>
         {#if v.leftOut === 1}<p class="fact">{t('listenLeftOutOne')}</p>
         {:else if v.leftOut > 1}<p class="fact">{t('listenLeftOutMany', { n: v.leftOut })}</p>{/if}
         {#if resumeAt}
-          {#if resumeAt.term}<p class="paused">{t('listenPausedOn', { term: resumeAt.term })}</p>{/if}
-          <p class="fact">{resumeAt.place}</p>
-          <div class="place"><ProgressBar thin percent={placeShare * 100} label={resumeAt.place} /></div>
+          <div class="resume">
+            {#if resumeAt.term}
+              <p class="paused caption">{t('listenPausedOn')}</p>
+              <ExpressionTitle text={resumeAt.term} />
+            {/if}
+            <ProgressBar thin percent={placeShare * 100} label={resumeAt.place} />
+            <p class="fact">{resumeAt.place}</p>
+          </div>
         {/if}
         {#if firstUse}
-          <hr class="divider sep" />
-          <ListenChoices onchange={() => listen.choicesChanged()} />
+          <ListenChoices compact onchange={() => listen.choicesChanged()} />
+          <p class="fact">{t('noStudyChange')} {t('listenChoicesLater')}</p>
         {/if}
       </div>
       <div class="foot">
-        {#if firstUse}<p class="note">{t('noStudyChange')} {t('listenChoicesLater')}</p>{/if}
         <button class="btn-primary" disabled={starting} aria-busy={starting} onclick={() => play(v)}>
           <Icon name="play" size={24} /><ButtonLabel
             text={starting ? t('preparingAudio') : resumeAt ? t('resumeList') : t('playMyList')}
@@ -352,26 +358,40 @@
 </div>
 
 <style>
-  .foot {
-    grid-template-columns: minmax(0, 1fr);
+  .setup {
+    padding-top: calc(4 * var(--grid));
   }
-  .body.missing {
+  .missing {
+    margin: 0;
     font-weight: 600;
     line-height: 1.2;
     font-size: calc(var(--fs-row) * var(--fit, 1));
   }
-  .state {
+  .state,
+  .resume {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: calc(4 * var(--grid));
+  }
+  .resume {
+    margin-top: var(--section-gap);
+    padding-top: var(--section-gap);
+    border-top: var(--hairline) solid var(--line);
+  }
+  .state-mark {
+    background: none;
+    grid-template: 100% / 100%;
+  }
+  .state-mark :global(svg) {
+    grid-area: 1 / 1;
   }
   .meta {
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin: 0 0 14px;
-    color: var(--ink-2);
+    gap: calc(2 * var(--grid));
+    margin: var(--text-gap) 0 0;
     font-size: var(--fs-callout);
+    font-weight: 600;
     letter-spacing: var(--track-small);
     font-variant-numeric: tabular-nums;
   }
@@ -379,54 +399,32 @@
     color: var(--accent);
     flex: none;
   }
-  .lead,
-  .body {
-    margin: 10px 0 0;
-    font-size: var(--fs-callout);
-    letter-spacing: var(--track-small);
-    line-height: 1.45;
-    color: var(--ink-2);
-  }
-  .state .body {
+  .state .body,
+  .resume .fact {
     margin: 0;
   }
   .body:first-of-type {
     color: var(--ink);
   }
-  .paused {
-    margin: 12px 0 0;
-    font-size: var(--fs-callout);
-    letter-spacing: var(--track-small);
-    font-weight: 600;
-    color: var(--accent-text);
-  }
-  .sep {
-    margin: 24px 0 4px;
-  }
-  .place {
-    margin-top: 12px;
-  }
   .count {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+    color: var(--accent-text);
     margin: 0;
     font-size: var(--fs-row);
-    font-weight: 400;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
-  .note {
-    margin: 0 0 6px;
-    font-size: var(--fs-footnote);
-    letter-spacing: var(--track-small);
-    line-height: 1.45;
-    color: var(--ink-2);
+  .lead + .fact {
+    margin-top: 0;
   }
+  .setup > .fact:last-child {
+    margin-top: calc(4 * var(--grid));
+  }
+  .lead,
   .fact {
-    margin: 8px 0 0;
+    margin: calc(2 * var(--grid)) 0 0;
     font-size: var(--fs-footnote);
     letter-spacing: var(--track-small);
-    line-height: 1.45;
+    line-height: 1.35;
     color: var(--ink-2);
   }
 </style>

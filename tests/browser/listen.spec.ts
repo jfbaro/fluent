@@ -1,6 +1,6 @@
 /**
  * Listen (decisions 0050, 0051, 0071 and 0099): locked until five expressions were not remembered, then a hands-free
- * pass of every expression missed lately, hardest first or shuffled, then the whole catalog, played in blocks that are
+ * pass of every expression missed lately, hardest first or shuffled, then their chosen topics, played in blocks that are
  * made while the one before plays. It keeps its place across visits, and once a pass ends the next one starts by
  * itself. The tests publish short tones as recordings for twelve cards (tools/audio/fixture-recordings.mjs), with
  * narration in English, Portuguese and Spanish and none in French, so the catalog part holds the seven of them not
@@ -70,6 +70,20 @@ test(
   }
 );
 
+async function holdListenIndex(page: Page) {
+  // Hold the first recording index even if the service worker can supply it locally.
+  await page.addInitScript(() => {
+    const original = window.fetch;
+    window.fetch = async (input, ...args) => {
+      if (String(input).includes('content/listen-')) {
+        document.body.dataset.waitingForIndex = 'yes';
+        await new Promise<void>((done) => window.addEventListener('release-index', () => done(), { once: true }));
+      }
+      return original(input, ...args);
+    };
+  });
+}
+
 /** Saves misses on the first `n` recorded cards and opens Listen's tab */
 async function openListen(page: Page, n = 5): Promise<string[]> {
   const ids = (await recordedCards(page)).slice(0, n);
@@ -83,7 +97,9 @@ async function openListen(page: Page, n = 5): Promise<string[]> {
 
 /** Listen's first screen names the expression the pass stopped on and its place (decision 0187) */
 async function pausedOn(page: Page, place: string, term?: string): Promise<void> {
-  await expect(page.locator('.paused')).toHaveText(term ? `Paused on “${term}”` : /^Paused on “.+”$/);
+  await expect(page.locator('.paused')).toHaveText('Paused on');
+  const title = page.locator('.resume [lang=en]');
+  await expect(title).toHaveText(term ?? /\S+/);
   // The number and its total are held together by a no-break space
   await expect(
     page.locator('.screen p.fact', { hasText: new RegExp(`^${place.replaceAll(' ', '\\s')}$`) })
@@ -103,7 +119,7 @@ test.describe('unlocking', () => {
     const ids = await recordedCards(page);
     await openTab(page, 'Listen');
     await expect(
-      page.getByText(/^Your list is ready once you choose “Missed it” on 5 different expressions\./)
+      page.getByText('You can listen once you’ve marked 5 different catalog cards “Missed it” in recent reviews.')
     ).toBeVisible();
     await expect(page.getByText('0 of 5 expressions')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Play my list' })).toHaveCount(0);
@@ -117,17 +133,15 @@ test.describe('unlocking', () => {
     await expect(page.getByRole('heading', { name: 'Your listening list' })).toBeVisible();
     // The five missed expressions, then the seven other recorded cards of the catalog (decision 0099)
     await expect(page.getByText(/^12 expressions\s· /)).toBeVisible();
-    await expect(
-      page.getByText('Missed expressions first, then the whole catalog, hardest first. It picks up where you left off.')
-    ).toBeVisible();
-    await expect(page.getByText('5 missed expressions play before the catalog.')).toBeVisible();
+    await expect(page.getByText('Practice expressions from your topics.')).toBeVisible();
+    await expect(page.getByText('5 missed expressions play first.')).toBeVisible();
     await expect(page.getByText(/of 5 expressions/)).toHaveCount(0);
   });
 
   test('a direct visit before then explains how Listen unlocks', async ({ learner: { page } }) => {
     await page.goto('/listen');
     await expect(
-      page.getByText(/^Your list is ready once you choose “Missed it” on 5 different expressions\./)
+      page.getByText('You can listen once you’ve marked 5 different catalog cards “Missed it” in recent reviews.')
     ).toBeVisible();
     await expect(page.getByText('0 of 5 expressions')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Play my list' })).toHaveCount(0);
@@ -290,7 +304,7 @@ test.describe('playing', () => {
     await checkEnd(consoleErrors);
     // The missed expressions were heard in the last pass: they now wait in the catalog like the rest, not first.
     await page.getByRole('button', { name: 'Back' }).click();
-    await expect(page.getByText('No missed expressions waiting: the catalog plays on.')).toBeVisible();
+    await expect(page.getByText('No missed expressions to review. Continue with your topics.')).toBeVisible();
     await expect(page.getByText(/^12 expressions\s· /)).toBeVisible();
   });
 
@@ -304,7 +318,7 @@ test.describe('playing', () => {
     await page.waitForSelector('article.card');
     await openTab(page, 'Listen');
     await expect(page.getByText(/^12 expressions\s· /)).toBeVisible();
-    await expect(page.getByText('12 missed expressions play before the catalog.')).toBeVisible();
+    await expect(page.getByText('12 missed expressions play first.')).toBeVisible();
     await page.getByRole('button', { name: 'Play my list' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
     await expect(page.getByText('1 of 12 expressions')).toBeVisible();
@@ -567,7 +581,7 @@ test.describe('playing', () => {
       await openListen(page);
       // First time: the four choices, and a line saying where they go later
       await expect(page.getByRole('radiogroup', { name: 'Time to think' })).toBeVisible();
-      await expect(page.getByText('You can change these choices later in Settings › Listen.')).toBeVisible();
+      await expect(page.getByText('Change these choices in Settings › Listen.')).toBeVisible();
       await page.getByRole('button', { name: 'Play my list' }).click();
       await page.getByRole('button', { name: 'Skip intro' }).click();
       await page.getByRole('button', { name: 'Back' }).click();
@@ -595,17 +609,7 @@ test.describe('playing', () => {
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       await saveMisses(page, (await recordedCards(page)).slice(0, 5));
-      // Hold the first recording index even if the service worker can supply it locally.
-      await page.addInitScript(() => {
-        const original = window.fetch;
-        window.fetch = async (input, ...args) => {
-          if (String(input).includes('content/listen-')) {
-            document.body.dataset.waitingForIndex = 'yes';
-            await new Promise<void>((done) => window.addEventListener('release-index', () => done(), { once: true }));
-          }
-          return original(input, ...args);
-        };
-      });
+      await holdListenIndex(page);
       await page.goto('/listen');
       await page.waitForSelector('body[data-waiting-for-index]');
       const status = page.getByRole('status').filter({ hasText: 'Preparing audio…' });
@@ -691,7 +695,7 @@ test.describe('playing', () => {
     await page.waitForSelector('article.card');
     await openTab(page, 'Listen');
     await expect(page.getByText(/^12 expressions\s· /)).toBeVisible();
-    await expect(page.getByText('7 missed expressions play before the catalog.')).toBeVisible();
+    await expect(page.getByText('7 missed expressions play first.')).toBeVisible();
     await pausedOn(page, 'Expression 2 of 12', playing);
     await page.getByRole('button', { name: 'Resume' }).click();
     await expect(page.getByText('2 of 12 expressions')).toBeVisible();
@@ -811,7 +815,7 @@ test.describe('languages and recordings', () => {
     // Five missed expressions play, then the catalog's other recorded cards; the card with no Portuguese meaning
     // plays in neither part.
     await expect(page.getByText(/^11 expressions\s· /)).toBeVisible();
-    await expect(page.getByText('5 missed expressions play before the catalog.')).toBeVisible();
+    await expect(page.getByText('5 missed expressions play first.')).toBeVisible();
     await expect(page.getByText('1 missed expression has no recording yet and is left out.')).toBeVisible();
   });
 });
@@ -1043,7 +1047,7 @@ test.describe('offline', () => {
     await context.setOffline(true);
     await openTab(page, 'Listen');
     await expect(page.getByRole('alert')).toHaveText(
-      'Your list needs the internet to get ready. It checks again by itself once you’re back online.'
+      'Your list needs a connection. Fluent will try again when you’re online.'
     );
     await expect(page.getByText('Next time, start it before you leave', { exact: false })).toBeVisible();
     // Try again could only fail again (decision 0187)
@@ -1141,3 +1145,95 @@ async function userDb(page: Page): Promise<string> {
     return names.find((n) => n.startsWith('fluent-user-'))!;
   });
 }
+
+test(
+  'the offline tip limits playback to recordings already downloaded (R343)',
+  { tag: '@regression' },
+  async ({ learner: { page }, context }) => {
+    await saveMisses(page, (await recordedCards(page)).slice(0, 5));
+    await useInterface(page, 'Português', 'pt-BR');
+    await offlineReady(page);
+    await context.setOffline(true);
+    try {
+      await page.goto('/listen');
+      await expect(page.getByRole('alert')).toContainText('internet');
+      await expect(
+        page.getByText('Sem internet, só dá para ouvir o que já foi baixado.', { exact: false })
+      ).toBeVisible();
+    } finally {
+      await context.setOffline(false);
+    }
+  }
+);
+
+test(
+  'the list describes the selected topics without promising hardest first when Shuffle is on (R344)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await openListen(page);
+    const order = page.getByRole('radio', { name: 'Shuffle', exact: true });
+    await order.click();
+    await settingsSaved(page, { listenShuffle: true });
+    await expect(order).toBeChecked();
+    const intro = page.locator('.screen .lead');
+    await expect(intro).toBeVisible();
+    const summary = await intro.innerText();
+    expect.soft(summary).not.toMatch(/hardest first|whole catalog/i);
+    expect.soft(summary).toContain('your topics');
+    await expect(page.locator('.screen .fact').first()).toContainText('5 missed expressions');
+    await page.reload();
+    await expect(order).toBeChecked();
+    await expect(intro).toHaveText(summary);
+  }
+);
+
+test(
+  'all four choices fit above Play on a 390 point phone (R345)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await useInterface(page, 'Português', 'pt-BR');
+    await saveMisses(page, (await recordedCards(page)).slice(0, 10));
+    await page.goto('/listen');
+    const play = page.locator('.foot .btn-primary');
+    await expect(play).toBeInViewport({ ratio: 1 });
+    await screenSettled(page);
+    for (const name of ['Tempo para pensar', 'Velocidade', 'Orientação', 'Para rever']) {
+      const choice = page.getByRole('radiogroup', { name, exact: true });
+      await expect(choice).toBeVisible();
+      const box = (await choice.boundingBox())!;
+      const foot = (await page.locator('.foot').boundingBox())!;
+      expect.soft(box.y + box.height, name).toBeLessThanOrEqual(foot.y);
+      await expect.soft(choice).toBeInViewport({ ratio: 1 });
+      await expect(choice.getByRole('radio', { checked: true })).toHaveCount(1);
+    }
+  }
+);
+
+test(
+  'the Listen title still fits when a slow list finishes loading in Spanish (R346)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await saveMisses(page, (await recordedCards(page)).slice(0, 5));
+    await useInterface(page, 'Español', 'es');
+    await holdListenIndex(page);
+    await page.goto('/listen');
+    await page.waitForSelector('body[data-waiting-for-index]');
+    await page.evaluate(() => (document.documentElement.style.fontSize = '300%'));
+    await settled(page);
+    const heading = page.getByRole('heading', { name: 'Escuchar', exact: true });
+    const overhang = () =>
+      heading.evaluate((el) => {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        return r.getBoundingClientRect().width - el.getBoundingClientRect().width;
+      });
+    expect(await overhang(), 'while reading the index').toBeLessThanOrEqual(1);
+    await page.evaluate(() => window.dispatchEvent(new Event('release-index')));
+    await expect(page.locator('.screen .meta')).toBeVisible();
+    await settled(page);
+    expect(await overhang(), 'when settings are available').toBeLessThanOrEqual(1);
+  }
+);
