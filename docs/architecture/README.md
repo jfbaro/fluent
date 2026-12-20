@@ -187,6 +187,18 @@ then does it insert the next generation. A rollback republishes an older HTML ob
 - Keyboard: Space or Enter turns the card; 1 Missed it, 2 Knew it, 3 Mastered, H hides, Z undoes. Keys follow ratings, not
   the swipe layout.
 
+#### Repeating the gestures (0290, 0338)
+
+```mermaid
+flowchart LR
+  Menu[Study actions] --> Card{Card in view?}
+  Card -->|No| Guide[Swipe guide]
+  Card -->|Yes| Front[Show its front]
+  Guide -->|Card available| Front
+  Front --> Settled[Wait for this card to settle]
+  Settled --> Play[Show gestures without rating]
+```
+
 ## Usage statistics (0011, 0236 and 0237)
 
 ```text

@@ -388,11 +388,11 @@ const dictionary: Dictionary = {
   swipeUp: 'Balayer vers le haut',
   swipeDown: 'Balayer vers le bas',
   tapToTurn:
-    'Touchez la carte pour la retourner, et encore pour revenir. Balayez-la pour évaluer, au recto comme au verso.',
-  swipes: 'Gestes',
-  swipeSwapNote: 'Si vous choisissez une autre action, les deux s’inversent.',
+    'Touchez la carte pour la retourner et une seconde fois pour revenir. Vous pouvez répondre des deux côtés.',
+  swipes: 'Actions par geste',
+  swipeSwapPreview: '« {swipe} » devient « {action} ».',
   upDownNote:
-    'Quand le texte d’une carte est assez long pour défiler, balayer vers le haut ou vers le bas le fait défiler. Les boutons et les touches font toujours ces actions.',
+    'Sur une carte longue, balayez vers le haut ou le bas pour lire. Utilisez les boutons ou les touches pour évaluer ou masquer la carte.',
   resetLayout: 'Rétablir la combinaison par défaut',
   yourData: 'Vos données',
   supportLine: 'Créé par {name}\u00a0· Soutenir Fluent',

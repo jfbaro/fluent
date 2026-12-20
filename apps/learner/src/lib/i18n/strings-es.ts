@@ -382,12 +382,11 @@ const dictionary: Dictionary = {
   swipeRight: 'Deslizar a la derecha',
   swipeUp: 'Deslizar hacia arriba',
   swipeDown: 'Deslizar hacia abajo',
-  tapToTurn:
-    'Toca la tarjeta para darle la vuelta, y otra vez para volver. Deslízala para evaluar, por delante o por detrás.',
-  swipes: 'Gestos',
-  swipeSwapNote: 'Si eliges otra acción, las dos intercambian su lugar.',
+  tapToTurn: 'Toca la tarjeta para darle la vuelta. Tócala de nuevo para volver. Puedes evaluar por ambos lados.',
+  swipes: 'Acciones al deslizar',
+  swipeSwapPreview: '«{swipe}» pasa a ser «{action}».',
   upDownNote:
-    'Cuando el texto de una tarjeta es lo bastante largo para desplazarse, deslizar hacia arriba o hacia abajo lo desplaza. Los botones y las teclas siguen haciendo esas acciones.',
+    'En tarjetas largas, desliza hacia arriba o abajo para leer. Usa los botones o las teclas para evaluar u ocultar.',
   resetLayout: 'Restablecer la combinación predeterminada',
   yourData: 'Tus datos',
   supportLine: 'Hecho por {name}\u00a0· Apoya Fluent',
