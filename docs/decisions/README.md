@@ -326,3 +326,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0361](0361-drawn-install-steps.md) | A drawing of the learner's own browser shows the install steps | Accepted |
 | [0370](0370-round-summary.md) | End a round with a summary; missed cards come back when the learner asks | Accepted |
 | [0380](0380-property-tests.md) | Check the rules with generated cases, quickly in every run and for days on a Mac | Accepted |
+| [0410](0410-equal-misses-play-the-harder-card-first.md) | Missed expressions with the same record play the harder catalog card first | Proposed, amends 0099 |

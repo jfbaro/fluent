@@ -199,3 +199,18 @@ describe('Listen rating facts', () => {
     expect([...ratingFacts(rows).byHeart]).toEqual(['a']);
   });
 });
+
+describe('Listen puts the harder cards first among equal misses (R410)', () => {
+  it('plays very difficult cards before difficult ones when each was missed once, and keeps the record first', () => {
+    const band: Record<string, number> = { easy: 2, hard: 3, vhard: 4, chronic: 2 };
+    // easy, hard and vhard were each missed once, easy most recently; chronic was missed on three of three days.
+    const reviews = history(
+      { easy: [1], hard: [1], vhard: [1], chronic: [1, 1, 1] },
+      { easy: T0, hard: T0 - 1000, vhard: T0 - 2000, chronic: T0 - 5000 }
+    );
+    const withBand = listenList(reviews, all, (id) => band[id] ?? 0);
+    expect(ids(withBand)).toEqual(['chronic', 'vhard', 'hard', 'easy']);
+    // Without the catalog's band the latest miss decides, as before.
+    expect(ids(listenList(reviews, all))).toEqual(['chronic', 'easy', 'hard', 'vhard']);
+  });
+});
