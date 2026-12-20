@@ -319,4 +319,6 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0340](0340-daily-choices.md) | Read the daily goal and topic choices together | Accepted |
 | [0341](0341-update-result.md) | Read the version and the result of a check together | Accepted |
 | [0342](0342-steady-counters.md) | Keep the next swipe smooth as the count settles | Accepted |
+| [0360](0360-android-steps-say-where.md) | Android install steps say where the menu is and name one item | Accepted |
+| [0361](0361-drawn-install-steps.md) | A drawing of the learner's own browser shows the install steps | Accepted |
 | [0370](0370-round-summary.md) | End a round with a summary; missed cards come back when the learner asks | Accepted |

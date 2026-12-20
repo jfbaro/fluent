@@ -71,10 +71,20 @@ export function touchFirst(): boolean {
   return matchMedia('(pointer: coarse)').matches;
 }
 
-/** Which Android browser shows its own menu for Add to Home screen, since each names the step differently */
-export function androidMenuBrowser(ua: string = navigator.userAgent): 'samsung' | 'firefox' | 'other' {
+/**
+ * Which Android browser shows its own menu for Add to Home screen, since each puts the menu and names the step
+ * differently (decisions 0088, 0296, 0360). Chrome 150 renamed its menu item to Install and create shortcut, so
+ * `chrome` is 150 or later and `older-chrome` anything before. Other browsers built on Chrome name themselves.
+ */
+export function androidMenuBrowser(
+  ua: string = navigator.userAgent
+): 'samsung' | 'firefox' | 'chrome' | 'older-chrome' | 'other' {
   if (/SamsungBrowser\//.test(ua)) return 'samsung';
-  return /Firefox\//.test(ua) ? 'firefox' : 'other';
+  if (/Firefox\//.test(ua)) return 'firefox';
+  const chrome = /Chrome\/(\d+)/.exec(ua);
+  if (!chrome || /(EdgA|OPR|YaBrowser|Vivaldi|DuckDuckGo|Brave|UCBrowser|MiuiBrowser|HuaweiBrowser)\//.test(ua))
+    return 'other';
+  return Number(chrome[1]) >= 150 ? 'chrome' : 'older-chrome';
 }
 
 /**

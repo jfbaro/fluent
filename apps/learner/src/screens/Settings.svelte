@@ -124,7 +124,7 @@
           path="/settings/downloads"
         />
         {#if homeScreen.offered}
-          <NavRow label={t('addToHomeScreen')} onclick={() => homeScreen.add()} />
+          <NavRow label={t(homeScreen.label)} onclick={() => homeScreen.add()} />
         {/if}
       </ul>
       <h2 class="group-title">{t('about')}</h2>

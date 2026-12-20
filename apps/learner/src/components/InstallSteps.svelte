@@ -4,11 +4,14 @@
    * they are tapped, each with the symbol the learner will see, and points an arrow at the first one, which sits
    * just below the page (decisions 0074, 0119). Other iPhone browsers keep Share elsewhere, so they get no arrow, and
    * neither does a wide screen, where Safari's bar is laid out another way. An Android browser without Chrome's
-   * prompt gets its menu's steps (decision 0088). A page opened inside an app such as Instagram is sent to a browser
+   * prompt gets its menu's steps, saying where the menu is (decisions 0088, 0360). A page opened inside an app such as Instagram is sent to a browser
    * first, with Copy link for apps that hide their Open in Safari or browser. An app that shows the page in a view of
    * Safari or Chrome inside itself can't be told apart from the browser, so a last line says what to do there.
+   * Where the browser's buttons are known and the screen has room, a drawing plays the steps and the steps become a
+   * row of their symbols with the one being shown in words (decision 0361). Reduce Motion keeps the plain list.
    */
   import { copyText } from '@fluent/shared/clipboard';
+  import type { GuidePath } from './InstallScene.svelte';
   import Icon, { type IconName } from './Icon.svelte';
   import Sheet from './Sheet.svelte';
   import { toast } from './Toast.svelte';
@@ -16,18 +19,44 @@
   import { homeScreen } from '../lib/platform/home-screen.svelte.ts';
   import { usage } from '../lib/usage/usage.ts';
   import { t } from '../lib/i18n/i18n.svelte.ts';
-  import { androidMenuBrowser, homeScreenPath, safariTab, type HomeScreenPath } from '../lib/platform/platform.ts';
+  import { loadOnce } from '../lib/load-once.ts';
+  import {
+    androidMenuBrowser,
+    homeScreenPath,
+    prefersReducedMotion,
+    safariTab,
+    type HomeScreenPath
+  } from '../lib/platform/platform.ts';
   import type { StringKey } from '../lib/i18n/strings.ts';
 
   const ADD: [IconName, StringKey] = ['add-square', 'installTapAdd'];
   const SHARE: [IconName, StringKey][] = [['share', 'installTapShare'], ['chevron', 'installViewMore'], ADD];
   const path = homeScreenPath();
   const browser = path === 'android-menu' ? androidMenuBrowser() : 'other';
-  const samsung = browser === 'samsung';
-  const ANDROID_MENU: [IconName, StringKey][] = [
-    [samsung ? 'page-menu' : 'more-vertical', 'installTapBrowserMenu'],
-    ['add-square', samsung ? 'installSamsungHome' : browser === 'firefox' ? 'installFirefox' : 'installTapAddOrInstall']
-  ];
+  /** Where the menu is and what its item is called in each Android browser (decisions 0088, 0296, 0360) */
+  const MENU_STEPS: Record<ReturnType<typeof androidMenuBrowser>, [IconName, StringKey][]> = {
+    chrome: [
+      ['more-vertical', 'installTapMenuByAddress'],
+      ['download', 'installChromeItem']
+    ],
+    'older-chrome': [
+      ['more-vertical', 'installTapMenuByAddress'],
+      ['add-square', 'installChromeOlderItem']
+    ],
+    samsung: [
+      ['page-menu', 'installTapSamsungMenu'],
+      ['add-square', 'installSamsungHome']
+    ],
+    firefox: [
+      ['more-vertical', 'installTapMenuByAddress'],
+      ['add-square', 'installFirefox']
+    ],
+    other: [
+      ['more-vertical', 'installTapBrowserMenu'],
+      ['add-square', 'installTapAddOrInstall']
+    ]
+  };
+  const ANDROID_MENU = MENU_STEPS[browser];
   const STEPS: Record<HomeScreenPath, [IconName, StringKey][]> = {
     // Safari 27 moved Share into the Page Menu, at the left end of the address bar
     'page-menu': [['page-menu', 'installTapPageMenu'], ...SHARE],
@@ -39,6 +68,33 @@
     'android-in-app': [['compass', 'installOpenInBrowser'], ...ANDROID_MENU]
   };
   const pointed = safariTab(path);
+  /** The browsers whose buttons InstallScene draws (decision 0361) */
+  const guide: GuidePath | null = pointed
+    ? (path as GuidePath)
+    : path === 'android-menu' && browser !== 'other'
+      ? browser
+      : null;
+  /** Under this height the drawing would be too small to read beside the steps, and the plain list stays */
+  const ROOM_QUERY = '(min-height: 620px)';
+  const InstallScene = loadOnce(() => import('./InstallScene.svelte'));
+  /** Decided as the sheet opens: the drawing, or the plain list */
+  const wanted = $derived(
+    homeScreen.guideOpen && guide !== null && !prefersReducedMotion() && matchMedia(ROOM_QUERY).matches
+  );
+  let Scene = $state<typeof import('./InstallScene.svelte').default | null>(null);
+  /** A drawing that could not load (an old cache, no network) leaves the plain list, which says the same */
+  let failed = $state(false);
+  $effect(() => {
+    if (wanted && !Scene)
+      InstallScene().then(
+        (m) => (Scene = m.default),
+        () => (failed = true)
+      );
+  });
+  const drawn = $derived(wanted && !failed);
+  /** The step the drawing shows; -1 once Fluent is on the Home Screen */
+  let shown = $state(0);
+  const steps = $derived(STEPS[path]);
   const native = $derived(homeScreen.way === 'prompt');
   /** Inside an app, which may hide its own Open in Safari or Open in browser */
   const inApp = path === 'in-app' || path === 'android-in-app';
@@ -61,22 +117,37 @@
 
 <Sheet open={homeScreen.guideOpen} onclose={() => homeScreen.closeGuide()} label={t('installStepsTitle')}>
   <h2 class="sheet-title">{t('installStepsTitle')}</h2>
-  <ol class="steps">
-    {#each STEPS[path] as [icon, text], i (text)}
+  <ol class="steps" class:drawn style:--count={steps.length}>
+    {#each steps as [icon, text], i (text)}
       <!-- The step the arrow points at is filled, like the arrow, so the two read as one -->
-      <li>
+      <li class:now={drawn && (i === shown || (shown < 0 && i === steps.length - 1))}>
         <span class="mark" class:expand={icon === 'chevron'} class:target={i === 0 && pointed}>
           <Icon name={icon} size={24} />
         </span>
-        <span class="whole-words">{t(text)}</span>
+        <span class="whole-words" class:visually-hidden={drawn}>{t(text)}</span>
       </li>
     {/each}
   </ol>
+  {#if drawn && guide}
+    <!-- The step being drawn, in words. Every step's words share one place, so the drawing below never moves. -->
+    <p class="said" aria-hidden="true">
+      {#each steps as [, text], i (text)}
+        <span class="whole-words" class:now={i === shown || (shown < 0 && i === steps.length - 1)}>{t(text)}</span>
+      {/each}
+    </p>
+    <div class="stage">
+      {#if Scene}<Scene path={guide} onstep={(step: number) => (shown = step)} />{/if}
+    </div>
+  {/if}
   <!-- An Android app shares the browser's storage, so it opens signed in; an iPhone's Home Screen app does not -->
-  <p class="then">{t(android ? 'installThenOpenAndroid' : 'installThenOpen')}</p>
-  {#if fromApp}<p class="then hint">{t(fromApp)}</p>{/if}
+  <p class="then" class:now={drawn && shown < 0}>{t(android ? 'installThenOpenAndroid' : 'installThenOpen')}</p>
+  <!-- With the drawing, Safari's hint about other apps waits under help, to keep room for the drawing -->
+  {#if fromApp && !(drawn && pointed)}<p class="then hint">{t(fromApp)}</p>{/if}
   {#if pointed}
-    <details class="then"><summary>{t('installHelp')}</summary>{t('installAlternatives')}</details>
+    <details class="then">
+      <summary>{t('installHelp')}</summary>{t('installAlternatives')}
+      {#if drawn && fromApp}<p class="then">{t(fromApp)}</p>{/if}
+    </details>
   {/if}
   {#if native || inApp}
     <button class="btn-secondary copy" onclick={native ? () => homeScreen.add() : copyLink}>
@@ -111,6 +182,51 @@
     padding: 0;
     display: grid;
     gap: 8px;
+  }
+  /* With the drawing: the steps' symbols in one row, the one being drawn ringed, and its words below them */
+  .steps.drawn {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .steps.drawn li {
+    display: block;
+  }
+  .steps li.now .mark {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+  .said {
+    display: grid;
+    margin: 0 0 12px;
+    font-size: var(--fs-callout);
+    font-weight: 600;
+    letter-spacing: var(--track-small);
+    line-height: 1.35;
+  }
+  .said span {
+    grid-area: 1 / 1;
+    opacity: 0;
+    transition: opacity var(--dur) var(--ease-out);
+  }
+  .said .now {
+    opacity: 1;
+  }
+  /* The drawing takes what room is left, up to its own height, so the steps, the button and the arrow stay put */
+  :global(.content):has(> .stage) {
+    display: flex;
+    flex-direction: column;
+  }
+  :global(.content):has(> .stage) > :global(*) {
+    flex-shrink: 0;
+  }
+  :global(.content) > .stage {
+    flex: 0 1 190px;
+    min-height: 0;
+    margin-bottom: 12px;
+  }
+  .then.now {
+    color: var(--accent-text);
+    font-weight: 600;
   }
   .expand :global(svg) {
     transform: rotate(90deg);
