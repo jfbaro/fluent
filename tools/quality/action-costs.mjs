@@ -50,7 +50,8 @@ async function journeys(browser, { origin, measure, DB, env, workerRequests }) {
       await expect(page.locator('article.card')).toBeVisible();
       await page.goto('/settings/about');
       await page.getByRole('button', { name: 'Check for updates' }).click();
-      await expect(page.locator('.toast')).toBeVisible();
+      // The answer stays under the button in About's status line (decision 0341), not in a toast.
+      await expect(page.locator('.screen [role="status"] .whole-words')).toBeVisible();
     });
     for (const name of ['Library', 'Progress', 'Listen', 'Settings', 'Study']) {
       await measure('open ' + name, () => openTab(page, name));
