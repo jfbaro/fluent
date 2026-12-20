@@ -55,21 +55,23 @@
           <rect x="3.2" y="5.2" width="11.5" height="15" rx="2.6" transform="rotate(-9 9 12.7)" />
           <rect class="fill solid" x="9" y="3.6" width="11.5" height="15" rx="2.6" transform="rotate(7 14.7 11.1)" />
         {:else if tab === '/listen'}
-          <path d="M4.5 15.5V12a7.5 7.5 0 0 1 15 0v3.5" />
-          <rect class="fill" x="3.5" y="14" width="4.5" height="6.5" rx="2" />
-          <rect class="fill" x="16" y="14" width="4.5" height="6.5" rx="2" />
+          <path d="M4 16v-4.5a8 8 0 0 1 16 0V16" />
+          <rect class="fill" x="3.5" y="13" width="5" height="7.5" rx="2.2" />
+          <rect class="fill" x="15.5" y="13" width="5" height="7.5" rx="2.2" />
         {:else if tab === '/library'}
-          <rect class="fill" x="3.5" y="4" width="4.6" height="16" rx="1.3" />
-          <rect class="fill" x="9.7" y="4" width="4.6" height="16" rx="1.3" />
-          <rect class="fill" x="16.2" y="4.6" width="4.4" height="15.4" rx="1.3" transform="rotate(-14 18.4 12.3)" />
+          <rect class="fill" x="2.4" y="4" width="3.5" height="16" rx="1.2" />
+          <rect class="fill" x="8.8" y="4" width="3.5" height="16" rx="1.2" />
+          <rect class="fill" x="16.8" y="4.5" width="3.5" height="15.5" rx="1.2" transform="rotate(-13 18.5 12.25)" />
         {:else if tab === '/progress'}
-          <path d="M5 20V11M12 20V5M19 20v-7" stroke-width="2.6" />
+          <rect class="fill" x="3.5" y="10" width="3.5" height="10" rx="1.3" />
+          <rect class="fill" x="10.25" y="4" width="3.5" height="16" rx="1.3" />
+          <rect class="fill" x="17" y="12" width="3.5" height="8" rx="1.3" />
         {:else}
-          <circle cx="12" cy="12" r="3" />
           <path
             class="fill"
             d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"
           />
+          <circle class="solid" cx="12" cy="12" r="3.8" />
         {/if}
       </svg>
       <span class="name">{t(LABELS[tab])}</span>
@@ -85,10 +87,11 @@
     bottom: 0;
     z-index: 3;
     height: calc(var(--tabbar) + env(safe-area-inset-bottom));
-    padding: 0 6px env(safe-area-inset-bottom);
+    padding: 0 4px env(safe-area-inset-bottom);
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
+    /* Let a long name borrow room from shorter neighbours. Each icon keeps its tap area (0330). */
+    grid-auto-columns: minmax(max(var(--tap), 18%), auto);
     background: var(--page);
   }
   .tab {
@@ -96,7 +99,9 @@
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     align-content: center;
-    gap: 3px;
+    gap: 4px;
+    padding-inline: 4px;
+    line-height: 1.1;
     min-width: 0;
     /* ink-2, not ink-3: the names are small, and must still read at 4.5:1 */
     color: var(--ink-2);
@@ -109,7 +114,7 @@
   }
   .name {
     min-width: 0;
-    max-width: calc(100% - 4px);
+    max-width: 100%;
     font-size: calc(1em * var(--fit, 1));
   }
   .tab.on {
@@ -122,30 +127,16 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  /* The current tab's icon fills in softly; Study's front card covers the one behind it */
-  .tab.on .fill {
-    fill: currentColor;
-    fill-opacity: 0.16;
-  }
+  /* The silhouette, as well as the colour, marks the active tab. Preserve the hole in the gear. */
   .solid {
     fill: var(--page);
   }
-  .tab.on .solid {
-    fill: var(--accent-soft);
-    fill-opacity: 1;
+  .tab.on .fill {
+    fill: currentColor;
   }
   .tab:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: -4px;
     border-radius: var(--radius-control);
-  }
-  /* The narrowest phones (320 pt): every name stays whole, Bibliothèque included */
-  @media (max-width: 359.98px) {
-    .tabs {
-      padding-inline: 2px;
-    }
-    .tab {
-      letter-spacing: var(--track-text);
-    }
   }
 </style>

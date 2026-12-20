@@ -168,7 +168,8 @@
   --fs-subhead: calc(17 * var(--text-unit, 1px));
   --fs-footnote: calc(15 * var(--text-unit, 1px));
   --fs-caption: calc(14 * var(--text-unit, 1px));
-  --fs-tab: calc(11 * var(--text-unit, 1px));
+  /* Grow the name in the space below a 26 pt icon in the fixed bar (0084, 0330). */
+  --fs-tab: min(calc(11 * var(--text-unit, 1px)), 16px);
   --fs-bar: var(--fs-list-title);
   --fs-button: var(--fs-row);
   --fs-nav: var(--fs-row);

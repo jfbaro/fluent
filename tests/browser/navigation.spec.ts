@@ -18,12 +18,30 @@ import { expect, test } from './fixtures.ts';
 const tabs = (page: Page) => page.locator('nav.tabs');
 const path = (page: Page) => new URL(page.url()).pathname;
 
+/** The same tab stands out without relying on colour, including when its name has not changed. */
+async function expectSelectedIcon(page: Page, name: string) {
+  const filled = await tabs(page)
+    .getByRole('link')
+    .evaluateAll((links) =>
+      links
+        .filter((link) =>
+          [...link.querySelectorAll('svg > *')].some((mark) => {
+            const style = getComputedStyle(mark);
+            return style.fill === style.stroke && style.fill !== 'none' && style.fillOpacity === '1';
+          })
+        )
+        .map((link) => link.textContent!.trim())
+    );
+  expect(filled).toEqual([name]);
+}
+
 test('five tabs at the bottom name the sections, and the one on show is marked @smoke', async ({
   learner: { page }
 }) => {
   await expect(tabs(page)).toHaveAccessibleName('Sections');
   await expect(tabs(page).getByRole('link')).toHaveText(['Study', 'Listen', 'Library', 'Progress', 'Settings']);
   await expect(tabLink(page, 'Study')).toHaveAttribute('aria-current', 'page');
+  await expectSelectedIcon(page, 'Study');
 
   for (const [name, heading] of [
     ['Library', 'Library'],
@@ -35,6 +53,7 @@ test('five tabs at the bottom name the sections, and the one on show is marked @
     await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
     await expect(tabLink(page, name)).toHaveAttribute('aria-current', 'page');
     await expect(tabs(page).locator('[aria-current]')).toHaveCount(1);
+    await expectSelectedIcon(page, name);
     await expect(
       page.getByRole('button', { name: 'Back', exact: true }),
       'a tab’s first screen has no Back'
