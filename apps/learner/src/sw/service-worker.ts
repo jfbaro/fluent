@@ -40,6 +40,7 @@ import { codePlace, eventPlace, faultName, fileKind } from '../lib/usage/faults.
 import { addUnclaimed, uploadIfDue } from '../lib/usage/usage-store.ts';
 import { USAGE_SYNC_TAG, type FaultKind } from '@fluent/shared/usage';
 import { libraryFits, transfer } from './library-transfer.ts';
+import { groupedWriter } from './receipts.ts';
 import { smartBatches, smartRoom } from './smart-download.ts';
 import { needsConnectionPage } from './offline-page.ts';
 import { sha256Hex } from '@fluent/shared/digest';
@@ -150,12 +151,16 @@ function loadVerified(): Promise<void> {
   return verifiedLoaded;
 }
 
-async function markVerified(v: Verified): Promise<void> {
-  verified.set(v.url, v);
+const writeReceipt = groupedWriter<Verified>(async (batch) => {
   const d = await db();
   const tx = d.transaction('verified', 'readwrite');
-  tx.objectStore('verified').put(v);
+  for (const v of batch) tx.objectStore('verified').put(v);
   await transactionDone(tx);
+});
+
+function markVerified(v: Verified): Promise<void> {
+  verified.set(v.url, v);
+  return writeReceipt(v);
 }
 
 async function forgetVerified(urls: string[]): Promise<void> {
@@ -266,7 +271,7 @@ function request(item: WantItem, priority: number): Promise<boolean> {
   let resolve!: (ok: boolean) => void;
   const promise = new Promise<boolean>((r) => (resolve = r));
   const pending = { ...item, priority, promise, resolve };
-  // Only transfer() admits a library group. Never fill the study and update slots (0303).
+  // Only transfer() admits library files, a window at a time. Never fill the study and update slots (0303).
   if (priority === 4) startJob(pending);
   else {
     queue.push(pending);
@@ -928,10 +933,7 @@ async function startBulk(): Promise<void> {
     return setBulkState('space');
   if (!navigator.onLine) return setBulkState('offline');
   setBulkState('running');
-  const complete = await transfer(missing, async (group) => {
-    if (run !== bulkRun || !bulkMayRun()) return false;
-    return (await Promise.all(group.map((a) => request(a, 4)))).every(Boolean);
-  });
+  const complete = await transfer(missing, async (file) => run === bulkRun && bulkMayRun() && request(file, 4));
   if (run === bulkRun && bulk === 'running')
     setBulkState(complete ? 'complete' : navigator.onLine ? 'paused' : 'offline');
 }

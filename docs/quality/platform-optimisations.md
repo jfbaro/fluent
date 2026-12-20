@@ -119,6 +119,13 @@ return the limit to four if playback or Study slows during downloads,
 or a new measurement shows no benefit. Check a real phone on Wi-Fi and
 again after losing the connection.
 
+On 20 December 2026 the groups became a sliding window and the
+receipts of files that finish together share one IndexedDB write
+([0350](../decisions/0350-library-window.md)). An iPhone runs each
+transaction on a store after the one before it, so one per file set the
+pace of the whole download. Remove the shared write if a browser ever
+commits small transactions as fast as large ones.
+
 ## Engine adaptations in the code, 19 December 2026
 
 Registered on 19 December 2026 during the code review of the bar-raiser pass. Each one was already in `main` with
