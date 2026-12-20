@@ -2,6 +2,11 @@
 import type { Platform } from '@fluent/shared/usage';
 import { IN_APP } from '@fluent/shared/user-agent';
 
+/** The browser's own description of itself, for an issue report the learner chooses to open (rule 62) */
+export function userAgent(): string {
+  return navigator.userAgent;
+}
+
 export function platform(): Platform {
   const ua = navigator.userAgent;
   if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';

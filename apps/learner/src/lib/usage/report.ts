@@ -6,7 +6,7 @@
 import { REPOSITORY_URL } from '@fluent/shared/repository';
 import type { Platform } from '@fluent/shared/usage';
 import { releaseName } from '../study/content.ts';
-import { platform, standalone } from '../platform/platform.ts';
+import { platform, standalone, userAgent } from '../platform/platform.ts';
 
 const PHONES: Record<Platform, string> = { ios: 'iPhone', android: 'Android', other: 'Other device' };
 
@@ -34,6 +34,6 @@ export function reportIssueUrl(): string {
     platform: platform(),
     installed: standalone(),
     release: releaseName(),
-    userAgent: navigator.userAgent
+    userAgent: userAgent()
   });
 }
