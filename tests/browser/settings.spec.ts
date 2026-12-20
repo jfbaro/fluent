@@ -196,6 +196,7 @@ test('Fluent opens in its interface language from the first screen, never in Eng
   });
   const shownOnWelcome = await recordTexts(welcome);
   await welcome.goto('/');
+  if (!fr.welcomeTitle || !fr.welcomeBody) throw new Error('French Welcome copy is missing');
   await expect(welcome.getByRole('heading', { name: fr.welcomeTitle, exact: true })).toBeVisible();
   await expect(welcome.getByText(fr.welcomeBody, { exact: true })).toBeVisible();
   await expect(welcome.locator('html')).toHaveAttribute('lang', 'fr');
