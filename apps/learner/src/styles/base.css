@@ -198,6 +198,26 @@ form.typing .btn-primary {
   line-height: 1.45;
 }
 
+/* One hierarchy for meaning and example on Study and Listen (0324, 0325). */
+.explanation :is(.meaning, .tr-meaning) {
+  margin: 0;
+  font-size: var(--fs-list-title);
+  line-height: 1.2;
+  letter-spacing: var(--track-list);
+  font-weight: 600;
+}
+.explanation :is(.example, .tr-example) {
+  margin: 0;
+  font-size: var(--fs-callout);
+  line-height: 1.45;
+  letter-spacing: var(--track-text);
+  color: var(--ink-2);
+}
+.explanation .example strong {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
 /* A scrolling area whose last line runs under a fixed button fades out instead of being cut through */
 .fade-end {
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);

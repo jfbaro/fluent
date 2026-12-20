@@ -441,6 +441,20 @@ flowchart LR
 
 ### Library, downloads and Listen
 
+#### Before and after the first pass (0144, 0161, 0187, 0325)
+
+```mermaid
+flowchart LR
+  Open[Open Listen] --> Settings[Listening settings]
+  Open --> Ready{List ready?}
+  Ready -->|No| State[Progress, preparation or help]
+  Ready -->|First visit| Choices[Four choices]
+  Ready -->|Saved place| Saved[Expression and position]
+  Choices -->|Play| Player[Player]
+  Saved -->|Continue or restart| Player
+  Player -->|Recording starts| Keep[Save position]
+```
+
 #### Library layout (0103, 0291, 0314)
 
 ```mermaid

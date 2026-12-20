@@ -852,7 +852,7 @@
                 <h2 class="hero visually-hidden" lang="en">{current.t}</h2>
                 <!-- In place (0118), the translation lies under the English in the same room, and they change places -->
                 {#key current.i}
-                  <div class="lines" class:translated={inPlace && translationOpen}>
+                  <div class="lines explanation" class:translated={inPlace && translationOpen}>
                     <div class="original">
                       {#if meaning?.text}
                         <div class="line" class:kept={meaning.lang === translateTo}>
@@ -1247,26 +1247,6 @@
   .line :global(.mini) {
     margin-top: calc(-2 * var(--grid));
     margin-inline-end: calc(-1 * var(--grid));
-  }
-  .meaning,
-  .tr-meaning {
-    margin: 0;
-    font-size: var(--fs-list-title);
-    line-height: 1.2;
-    letter-spacing: var(--track-list);
-    font-weight: 600;
-  }
-  .example,
-  .tr-example {
-    margin: 0;
-    font-size: var(--fs-callout);
-    line-height: 1.45;
-    letter-spacing: var(--track-text);
-    color: var(--ink-2);
-  }
-  .example strong {
-    color: var(--accent-text);
-    font-weight: 700;
   }
   /*
    * Translate in place (decision 0118): the card's lines and their translation lie in one cell, as tall as the taller

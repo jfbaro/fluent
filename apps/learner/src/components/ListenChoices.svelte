@@ -8,7 +8,7 @@
   import { guidanceFor, SPEED_CHOICES, THINK_CHOICES, type Guidance } from '../lib/listen/listen-choices.ts';
   import { settings, type Preferences } from '../lib/settings.svelte.ts';
 
-  let { onchange }: { onchange?: () => void } = $props();
+  let { onchange, compact = false }: { onchange?: () => void; compact?: boolean } = $props();
 
   const p = $derived(settings.prefs);
   const guidance = $derived(guidanceFor(p.listenGuidance, p.listenIntroHeard));
@@ -22,28 +22,33 @@
   }
 </script>
 
-<h2 class="group-title">{t('timeToThink')}</h2>
+{#snippet title(label: string)}
+  {#if compact}
+    <h3 class="field-label">{label}</h3>
+  {:else}
+    <h2 class="group-title">{label}</h2>
+  {/if}
+{/snippet}
+
+{@render title(t('timeToThink'))}
 <Segmented
-  size="lg"
   label={t('timeToThink')}
   value={p.listenThink}
   onchange={(v) => choose('listenThink', v)}
   options={THINK_CHOICES.map((n) => ({ value: n, label: t('secondsShort', { n }) }))}
 />
-<p class="caption note">{t('timeToThinkHint')}</p>
+{#if !compact}<p class="caption note">{t('timeToThinkHint')}</p>{/if}
 
-<h2 class="group-title">{t('playbackSpeed')}</h2>
+{@render title(t('playbackSpeed'))}
 <Segmented
-  size="lg"
   label={t('playbackSpeed')}
   value={p.listenSpeed}
   onchange={(v) => choose('listenSpeed', v)}
   options={SPEED_CHOICES.map((r) => ({ value: r, label: formatSpeed(r) }))}
 />
 
-<h2 class="group-title">{t('guidance')}</h2>
+{@render title(t('guidance'))}
 <Segmented
-  size="lg"
   label={t('guidance')}
   value={guidance}
   onchange={(v: Guidance) => choose('listenGuidance', v)}
@@ -52,11 +57,10 @@
     { value: 'minimal', label: t('minimal') }
   ]}
 />
-<p class="caption note">{guidance === 'guided' ? t('guidedHint') : t('minimalHint')}</p>
+{#if !compact}<p class="caption note">{guidance === 'guided' ? t('guidedHint') : t('minimalHint')}</p>{/if}
 
-<h2 class="group-title">{t('missedOrder')}</h2>
+{@render title(t('missedOrder'))}
 <Segmented
-  size="lg"
   label={t('missedOrder')}
   value={p.listenShuffle ? 'shuffle' : 'hardest'}
   onchange={(v: 'hardest' | 'shuffle') => choose('listenShuffle', v === 'shuffle')}
@@ -65,4 +69,10 @@
     { value: 'shuffle', label: t('shuffle') }
   ]}
 />
-<p class="caption note">{t('missedOrderHint')}</p>
+{#if !compact}<p class="caption note">{t('missedOrderHint')}</p>{/if}
+
+<style>
+  .field-label {
+    margin-top: var(--text-gap);
+  }
+</style>
