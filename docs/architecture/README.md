@@ -441,6 +441,15 @@ flowchart LR
 
 ### Library, downloads and Listen
 
+#### Switching recordings (0071, 0326)
+
+```mermaid
+flowchart LR
+  Next[Next expression] --> Switch[Use the next recording on the same player]
+  Switch --> Read[Keep the previous recording readable]
+  Read -->|Metadata, refusal or leaving Listen| Release[Release the previous address]
+```
+
 #### Before and after the first pass (0144, 0161, 0187, 0325)
 
 ```mermaid
@@ -497,6 +506,18 @@ flowchart LR
 ```
 
 ### Progress
+
+#### What the figures describe (0065, 0189, 0327)
+
+```mermaid
+flowchart LR
+  Cards[Studied cards that are visible] --> Estimate[Estimated recall today]
+  Estimate --> Change[Change since an earlier estimate]
+  Snapshot[Saved estimate on this phone] --> Change
+  Period[Today, week or month] --> Activity[Activity chart and totals]
+  Log[Ratings on this phone] --> Activity
+  Log -->|First answer| Difficulty[Difficulty of new cards]
+```
 
 #### Account status after a change (0162, 0320)
 

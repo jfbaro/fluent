@@ -83,11 +83,28 @@
     period === 'today' ? null : formatDayRange(stats.bars[0]!.date, stats.bars[stats.bars.length - 1]!.date)
   );
   const change = $derived(estimate ? estimateChange(snapshots, estimate.estimate, Date.now(), 30) : null);
+  // A one-card change and a one-day interval are independent. The first comparison is often both.
+  const trend = $derived.by(() => {
+    if (!change) return null;
+    const { delta, days } = change;
+    const amount =
+      delta === 0
+        ? t('noChange')
+        : delta === 1
+          ? t('upCard')
+          : delta === -1
+            ? t('downCard')
+            : t(delta > 0 ? 'upCards' : 'downCards', { n: Math.abs(delta) });
+    return t(days === 1 ? 'fromYesterday' : 'overDays', { change: amount, days });
+  });
   const pct = $derived(stats.recallTotal ? Math.round((stats.recallSuccess / stats.recallTotal) * 100) : null);
   const recallLine = $derived(
     stats.recallTotal
       ? joinMeta([
-          t('scheduledRecalls', { a: stats.recallSuccess, b: stats.recallTotal }),
+          t(stats.recallTotal === 1 ? 'scheduledRecall' : 'scheduledRecalls', {
+            a: stats.recallSuccess,
+            b: stats.recallTotal
+          }),
           stats.recallTotal < 20 && t('smallSample')
         ])
       : t('noScheduledRecalls')
@@ -143,15 +160,15 @@
       <div class="scroll first-day">
         <span class="state-mark" aria-hidden="true"><Icon name="chart" size={34} stroke={2.2} /></span>
         <h2 class="state-title">{t('progressFirstTitle')}</h2>
-        <p class="first-body">{t('progressFirstBody')}</p>
+        <p class="caption">{t('progressFirstBody')}</p>
       </div>
       <div class="foot">
-        <button class="btn-secondary" onclick={() => router.toTab('/')}>{t('goToStudy')}</button>
+        <button class="btn-primary" onclick={() => router.toTab('/')}>{t('goToStudy')}</button>
       </div>
     {:else}
       <div class="scroll" class:fade-end={cut} use:overflows={(more) => (cut = more)}>
         <!-- Decision 0189: today's estimate, said to be one; the period below changes the activity, never this -->
-        <p class="kicker">{t('estimatedRecallToday')}</p>
+        <h2 class="group-title kicker">{t('estimatedRecallToday')}</h2>
         {#if estimate && estimate.studied > 0}
           <p class="big">
             <span class="numeral num whole-words">{Math.round(estimate.estimate)}</span>
@@ -159,33 +176,10 @@
               {t(estimate.studied === 1 ? 'ofOneCard' : 'ofCards', { n: estimate.studied })}
             </span>
           </p>
+          {#if trend}<p class="change">{trend}</p>{/if}
           <p class="caption estimate-note">{t('estimateNote')}</p>
-          {#if change}
-            <p class="change">
-              {change.delta > 0
-                ? t('upCards', { n: change.delta, days: change.days })
-                : change.delta < 0
-                  ? t('downCards', { n: -change.delta, days: change.days })
-                  : t('noChange', { days: change.days })}
-            </p>
-          {/if}
         {:else}
           <p class="caption empty">{t('progressEmpty')}</p>
-        {/if}
-
-        {#if graded}
-          <!-- Decision 0082: how difficult new cards are, set by the first answer to each new card (named so in 0189) -->
-          <div class="metric level">
-            <p class="m-title">{t('newCardDifficulty')}</p>
-            <span class="m-value whole-words">
-              {study.level.cardsRated ? t(LEVEL_NAMES[shownBand(study.level.rating)]) : '–'}
-            </span>
-            <p class="caption m-sub">
-              {placing(study.level)
-                ? t('levelFinding', { n: study.level.cardsRated, total: LEVEL_RULES.placementCards })
-                : t('levelAdjusted')}
-            </p>
-          </div>
         {/if}
 
         <h2 class="group-title activity">{t('activityInPeriod')}</h2>
@@ -202,8 +196,10 @@
           />
         </div>
 
-        <h3 class="group-title group">{activityTitle}</h3>
-        {#if range}<p class="caption m-sub lead range">{range}</p>{/if}
+        <div class="chart-head">
+          <h3 class="field-label group">{activityTitle}</h3>
+          {#if range}<p class="caption range">{range}</p>{/if}
+        </div>
         <BarChart
           bars={stats.bars}
           caption={joinMeta([activityTitle, range])}
@@ -217,22 +213,37 @@
           <p class="caption m-sub">{recallLine}</p>
           <p class="caption m-sub">{t('yourTarget', { n: Math.round(settings.prefs.retention * 100) })}</p>
         </div>
-        <div class="metric plain">
+        <div class="metric">
           <p class="m-title">{t('reviews')}</p>
           <span class="m-value whole-words">{stats.reviews}</span>
         </div>
-        <div class="metric plain">
+        <div class="metric">
           <p class="m-title">{t('newCards')}</p>
           <span class="m-value whole-words">{stats.newCards}</span>
         </div>
-        <div class="metric plain" class:last={period === 'today'}>
+        <div class="metric">
           <p class="m-title">{t('timeStudied')}</p>
           <span class="m-value whole-words">{formatDuration(stats.studyMs)}</span>
         </div>
         {#if period !== 'today'}
-          <div class="metric plain last">
+          <div class="metric">
             <p class="m-title">{t('daysStudied')}</p>
             <span class="m-value whole-words">{t('countOf', { n: stats.studyDays, total: stats.days })}</span>
+          </div>
+        {/if}
+
+        {#if graded}
+          <!-- Decision 0082: how difficult new cards are, set by the first answer to each new card (named so in 0189) -->
+          <div class="metric level">
+            <p class="m-title">{t('newCardDifficulty')}</p>
+            <span class="m-value whole-words">
+              {study.level.cardsRated ? t(LEVEL_NAMES[shownBand(study.level.rating)]) : '–'}
+            </span>
+            <p class="caption m-sub">
+              {placing(study.level)
+                ? t('levelFinding', { n: study.level.cardsRated, total: LEVEL_RULES.placementCards })
+                : t('levelAdjusted')}
+            </p>
           </div>
         {/if}
 
@@ -286,20 +297,12 @@
     flex-direction: column;
     gap: 16px;
   }
-  .first-body {
+  .kicker:first-child {
     margin: 0;
-    font-size: var(--fs-callout);
-    letter-spacing: var(--track-small);
-    line-height: 1.45;
-  }
-  .kicker {
-    margin: 0;
-    font-size: var(--fs-row);
-    color: var(--ink-2);
   }
   /* "of 480 cards" stays in one piece: beside the figure while it fits, under it when it does not */
   .big {
-    margin: 4px 0;
+    margin: 8px 0;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -319,32 +322,33 @@
     color: var(--ink-2);
   }
   .change {
-    margin: 6px 0 0;
+    margin: 0 0 8px;
     font-size: var(--fs-subhead);
-    letter-spacing: var(--track-small);
+    color: var(--accent-text);
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
   .activity {
-    margin-block: var(--section-gap) 14px;
+    border-top: var(--hairline) solid var(--line);
+    padding-top: 20px;
+    margin-block: 20px 12px;
   }
-  .seg {
-    margin: 0 0 30px;
-  }
-  .level {
-    margin-top: 24px;
-    border-bottom: 1px solid var(--line);
-  }
-  .group {
-    margin: 0 0 var(--text-gap);
-  }
+  .chart-head,
   .metric {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 4px 12px;
-    padding: 18px 0;
-    border-top: 1px solid var(--line);
+    padding: 16px 0;
+  }
+  .first-day p,
+  .chart-head :is(.group, .range) {
+    margin: 0;
+  }
+  .metric {
+    font-size: var(--fs-subhead);
+    border-top: var(--hairline) solid var(--line);
   }
   :global(:root[data-large-text]) .metric {
     flex-direction: column;
@@ -352,12 +356,11 @@
     align-items: stretch;
     gap: 6px;
   }
-  .metric.last {
+  .level {
     border-bottom: 1px solid var(--line);
   }
   .m-title {
     margin: 0;
-    font-weight: 600;
   }
   .metric .m-sub {
     width: 100%;
@@ -366,13 +369,6 @@
   .m-value {
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-  }
-  .plain {
-    padding: 16px 0;
-  }
-  .plain .m-title,
-  .plain .m-value {
-    font-weight: 400;
   }
   .lead {
     margin-bottom: 20px;

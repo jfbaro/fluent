@@ -784,13 +784,15 @@ class ListenPlayer {
     for (let attempt = 0; attempt < LOAD_ATTEMPTS; attempt++) {
       if (attempt) await new Promise((resolve) => setTimeout(resolve, LOAD_RETRY_MS * 2 ** (attempt - 1)));
       if (generation !== this.loadGeneration) return;
-      // The element lets go of the old address as soon as it has a new one.
+      // WebKit can still be reading valid bytes of the previous WAV after src changes (0326).
+      // Release it when the replacement is known, refused or the visit ends.
       const old = this.url;
       this.url = attempt === 0 && made && from === 0 ? made.url : URL.createObjectURL(wav);
       el.defaultPlaybackRate = next.speed;
       el.src = this.url;
+      const ready = await loaded(el, signal);
       if (old && old !== this.url) URL.revokeObjectURL(old);
-      if (await loaded(el)) break;
+      if (ready || generation !== this.loadGeneration) break;
     }
     if (generation !== this.loadGeneration) return;
     this.loading = false;
@@ -1330,17 +1332,20 @@ class ListenPlayer {
   }
 }
 
-/** True once the element knows the recording's length; false if it refused it */
-function loaded(el: HTMLAudioElement): Promise<boolean> {
-  if (el.readyState >= HTMLMediaElement.HAVE_METADATA) return Promise.resolve(true);
+/** True once the element knows the new recording’s length. Leaving Listen also settles a pending read. */
+function loaded(el: HTMLAudioElement, signal?: AbortSignal): Promise<boolean> {
+  if (signal?.aborted) return Promise.resolve(false);
+  if (el.currentSrc === el.src && el.readyState >= HTMLMediaElement.HAVE_METADATA) return Promise.resolve(true);
   return new Promise((resolve) => {
     const done = (event: Event) => {
       el.removeEventListener('loadedmetadata', done);
       el.removeEventListener('error', done);
+      signal?.removeEventListener('abort', done);
       resolve(event.type === 'loadedmetadata');
     };
     el.addEventListener('loadedmetadata', done);
     el.addEventListener('error', done);
+    signal?.addEventListener('abort', done);
   });
 }
 
