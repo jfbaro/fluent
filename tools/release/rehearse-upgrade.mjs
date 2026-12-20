@@ -78,6 +78,7 @@ mkdirSync(work, { recursive: true });
 run(ROOT, 'git', ['worktree', 'add', '--detach', base, values.from]);
 run(base, 'npm', ['ci', '--no-audit', '--no-fund']);
 copyFileSync(join(ROOT, 'tests/upgrade/install-base.spec.ts'), join(base, 'tests/browser/upgrade-base.spec.ts'));
+copyFileSync(join(ROOT, 'tests/upgrade/install-base.config.ts'), join(base, 'tests/browser/install-base.config.ts'));
 copyFileSync(join(ROOT, 'tests/upgrade/phone.ts'), join(base, 'tests/browser/phone.ts'));
 // This half only sets the phone up, with the old release's own bugs: generation 4's first setup can stall (R54, fixed
 // in generation 5), and the spec then closes and opens the app once, as a learner would. Never retry the whole test
@@ -86,7 +87,7 @@ run(base, 'npx', [
   'playwright',
   'test',
   '-c',
-  'tests/browser/playwright.config.ts',
+  'tests/browser/install-base.config.ts',
   'upgrade-base.spec.ts',
   '--output',
   join(ROOT, 'build/rehearsal-base'),

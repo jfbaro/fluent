@@ -335,3 +335,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0428](0428-interrupt-the-pack-body.md) | Interrupt the library pack after the response starts | Accepted |
 | [0430](0430-old-phone-install.md) | Finish the old phone’s installation before leaving Study | Accepted |
 | [0431](0431-incomplete-audio-pack.md) | Treat a short library pack as an interrupted download | Accepted |
+| [0433](0433-wait-for-the-old-home-page.md) | Wait for the old home page before opening the phone | Accepted |

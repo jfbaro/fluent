@@ -238,7 +238,9 @@ Open the first failed case in its report. Keep its test name, commit, platform, 
 
 For an old-phone setup failure, open the matching `rehearsal-<browser>-<generation>` artifact.
 The old release’s trace is under `rehearsal-base` beside `rehearsal-base.log`. The candidate’s
-results are under `rehearsal-results` when it ran. See [0430](../decisions/0430-old-phone-install.md).
+results are under `rehearsal-results` when it ran. A 503 on the first page before the local release
+is ready is distinct from a stalled service worker after sign-in. See [0430](../decisions/0430-old-phone-install.md)
+and [0433](../decisions/0433-wait-for-the-old-home-page.md).
 
 ## Routine release
 
