@@ -660,18 +660,21 @@ test.describe('what each swipe did (decision 0020)', () => {
     expect(await results(page).evaluate((el) => getComputedStyle(el).color)).toBe(await tone(page, '--act-missed'));
   });
 
-  test('a swipe up rises from the middle as Mastered, in the tone of a rating you knew', async ({
-    learner: { page }
-  }) => {
-    // Up is the card's only while its text fits (0095), as in the other vertical swipes
-    await page.setViewportSize(WHOLE_IPHONE_15);
-    await expect(page.locator('article.card.text-scrolls'), 'the text fits').toHaveCount(0);
-    await cardAtRest(page);
-    await swipeCard(page, 0, -240, { settle: 0 });
-    await expect(results(page)).toHaveText('Mastered');
-    await expect(results(page)).toHaveAttribute('data-exit', 'up');
-    expect(await results(page).evaluate((el) => getComputedStyle(el).color)).toBe(await tone(page, '--act-knew'));
-    await expect(page.locator('.toast')).toContainText('Mastered');
+  // Up is the card's only while its text fits (0095). Safari's test screen is short enough for the text to scroll, and
+  // resizing an open page is not enough there, so this swipe opens on a whole iPhone screen like the others.
+  test.describe(() => {
+    test.use({ viewport: WHOLE_IPHONE_15 });
+    test('a swipe up rises from the middle as Mastered, in the tone of a rating you knew', async ({
+      learner: { page }
+    }) => {
+      await cardAtRest(page);
+      await expect(page.locator('article.card.text-scrolls'), 'the text fits').toHaveCount(0);
+      await swipeCard(page, 0, -240, { settle: 0 });
+      await expect(results(page)).toHaveText('Mastered');
+      await expect(results(page)).toHaveAttribute('data-exit', 'up');
+      expect(await results(page).evaluate((el) => getComputedStyle(el).color)).toBe(await tone(page, '--act-knew'));
+      await expect(page.locator('.toast')).toContainText('Mastered');
+    });
   });
 
   test('it follows the swipe layout, for the buttons and the keyboard too', async ({ learner: { page } }) => {
