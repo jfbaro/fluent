@@ -314,3 +314,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0335](0335-saving-controls.md) | Know which copy you are saving | Accepted |
 | [0336](0336-download-progress.md) | See what is ready offline and when to resume | Accepted |
 | [0337](0337-pronunciation-preview.md) | Hear the English sample with any choice of meaning language | Accepted |
+| [0338](0338-show-gestures.md) | See the gestures from either side of the card | Accepted |

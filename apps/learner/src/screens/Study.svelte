@@ -52,7 +52,7 @@
   import { prefersReducedMotion } from '../lib/platform/platform.ts';
   import { readPrompts, writePrompts } from '../lib/storage/device-prompts.ts';
   import { DEMO_HOLD_MS, demoDue } from '../lib/study/gesture-demo.ts';
-  import { demoReplay } from '../lib/study/gesture-demo-replay.svelte.ts';
+  import { demoReplay, replayGestures } from '../lib/study/gesture-demo-replay.svelte.ts';
   import type GestureDemo from '../components/GestureDemo.svelte';
   import { reminders } from '../lib/reminders.svelte.ts';
   import { shareFluent } from '../lib/share.ts';
@@ -379,20 +379,29 @@
   // The gesture demonstration plays on this phone's first card, once (decision 0290), or when Show the gestures asks.
   // It waits until the card has been still on its front a moment, so it never starts over a card arriving or turning.
   $effect(() => {
-    const wanted = demoReplay.asked || demoDue(readPrompts().gestureDemoShown, study.states.size);
+    const wanted =
+      (demoReplay.cardId && demoReplay.cardId === shownId) ||
+      demoDue(readPrompts().gestureDemoShown, study.states.size);
     if (!wanted || demoOn || shownFace !== 'question' || !active() || router.route.name !== 'study') return;
-    const timer = setTimeout(startDemo, DEMO_HOLD_MS);
-    return () => clearTimeout(timer);
+    // A rating can start during the hold. Keep any extra wait for the turn
+    // inside this effect so it cannot launch on another card (R368).
+    let timer = window.setTimeout(startDemo, DEMO_HOLD_MS);
+    async function startDemo(): Promise<void> {
+      if (animating || turn.busy) {
+        timer = window.setTimeout(startDemo, DEMO_HOLD_MS);
+        return;
+      }
+      Demo ??= (await import('../components/GestureDemo.svelte')).default;
+      if (!timer || demoOn || !active() || shownFace !== 'question' || router.route.name !== 'study') return;
+      demoReplay.cardId = null;
+      dismissToast();
+      demoOn = true;
+    }
+    return () => {
+      clearTimeout(timer);
+      timer = 0;
+    };
   });
-
-  async function startDemo(): Promise<void> {
-    if (animating || turn.busy) return void setTimeout(startDemo, DEMO_HOLD_MS);
-    Demo ??= (await import('../components/GestureDemo.svelte')).default;
-    if (demoOn || !active() || shownFace !== 'question' || router.route.name !== 'study') return;
-    demoReplay.asked = false;
-    dismissToast();
-    demoOn = true;
-  }
 
   /** The demonstration has ended, watched or stopped: it is not shown again here, and the card is left on its front */
   async function endDemo(how: 'watched' | 'stopped'): Promise<void> {
@@ -470,6 +479,7 @@
   function flown(exit: Exit): void {
     autoPlayed.id = '';
     arrivals++;
+    demoReplay.cardId = null;
     shownId = study.currentId;
     shownFace = study.face;
     translationOpen = false;
@@ -579,8 +589,9 @@
   /** Show the gestures, in the menu: the demonstration plays again over the card on screen (decision 0290) */
   function showGestures(): void {
     menuOpen = false;
-    usage.count('gestures.demoReplayed');
-    demoReplay.asked = true;
+    if (study.status !== 'card') return router.go('/settings/swipe-guide');
+    if (shownFace === 'answer' && cardEl) void turnFace(cardEl);
+    replayGestures();
   }
 
   /** Study shortcuts belong to the Study screen only, and never take a key from a focused control. */
@@ -1088,7 +1099,7 @@
   <ul class="rows menu">
     <li>
       <button class="row" onclick={showGestures}>
-        <Icon name="help" />{t('showGestures')}
+        <Icon name="help" />{t(study.status === 'card' ? 'showGestures' : 'swipeGuide')}
       </button>
     </li>
     <li>

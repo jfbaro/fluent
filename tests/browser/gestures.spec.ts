@@ -2,9 +2,12 @@
  * Gestures (decisions 0030, 0059 and 0290): a gesture demonstration on the first card instead of a tour, the swipe layout, the note for learners
  * who used the four swipes, edge swipe back, haptics, and what each rating did (decision 0020).
  */
+import { DEMO_HOLD_MS } from '../../apps/learner/src/lib/study/gesture-demo.ts';
 import type { Page } from '@playwright/test';
 import {
   addExpression,
+  coverCatalog,
+  offlineReady,
   cardAtRest,
   heroText,
   openTab,
@@ -1011,5 +1014,82 @@ test(
     } finally {
       await page.mouse.up();
     }
+  }
+);
+
+test(
+  'Show the gestures starts from the answer and leaves the same card unrated, even offline (R366)',
+  { tag: '@regression' },
+  async ({ learner: { page }, context }) => {
+    await offlineReady(page);
+    const term = await heroText(page);
+    await context.setOffline(true);
+    await showMeaning(page);
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('button', { name: 'Show the gestures' }).click();
+    await expect(skip(page)).toBeVisible({ timeout: 3500 });
+    await skip(page).click();
+    await cardAtRest(page);
+    expect(await heroText(page)).toBe(term);
+    await expect(page.locator('article.card')).toHaveAttribute('data-face', 'question');
+    await expect(page.locator('.count .plan')).toHaveAttribute('aria-label', /^0 of 10 cards done today/);
+    await page.goto('/settings/swipe-guide');
+    await screenSettled(page);
+    await expect(page.getByRole('button', { name: 'Show the gestures' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: /Swipe down/ })).toBeInViewport({ ratio: 1 });
+  }
+);
+
+test(
+  'with no visible card the menu opens the swipe guide instead of promising a demonstration (R367)',
+  { tag: '@regression' },
+  async ({ learner: { page }, context }) => {
+    await offlineReady(page);
+    await coverCatalog(page, 'hidden');
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.locator('.state-title')).toHaveText('No new cards left');
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await expect.soft(page.getByRole('button', { name: 'Show the gestures' })).toHaveCount(0, { timeout: 1000 });
+    await page.getByRole('button', { name: 'Swipe guide' }).click({ timeout: 2500 });
+    await expect(page.getByRole('button', { name: /Swipe right/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Show the gestures' })).toHaveCount(0);
+  }
+);
+
+test(
+  'a replay requested just before a rating never starts on the next card (R368)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await cardAtRest(page);
+    const term = await heroText(page);
+    await page.getByRole('button', { name: 'More actions' }).click();
+    // Fire the demonstration timer inside the outgoing rating, regardless of the animation speed.
+    await page.evaluate((hold) => {
+      const start = window.setTimeout;
+      window.setTimeout = ((fn: TimerHandler, ms?: number, ...args: unknown[]) => {
+        if (ms !== hold || typeof fn !== 'function') return start(fn, ms, ...args);
+        window.setTimeout = start;
+        window.addEventListener(
+          'demo-ready',
+          (e) => {
+            e.preventDefault();
+            fn(...args);
+          },
+          { once: true }
+        );
+        return 1_000_000;
+      }) as typeof window.setTimeout;
+    }, DEMO_HOLD_MS);
+    await page.locator('dialog[open]').getByText('Show the gestures').click();
+    await page.evaluate(() => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '2', bubbles: true }));
+      if (window.dispatchEvent(new Event('demo-ready', { cancelable: true }))) throw Error('No replay timer');
+    });
+    await expect.poll(() => heroText(page)).not.toBe(term);
+    await cardAtRest(page);
+    await wait(DEMO_HOLD_MS * 2);
+    expect(await skip(page).count()).toBe(0);
+    await expect(catcher(page)).toHaveCount(0);
   }
 );

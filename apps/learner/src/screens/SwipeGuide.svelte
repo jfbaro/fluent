@@ -1,11 +1,14 @@
 <script lang="ts">
-  import { radioGroup } from '@fluent/shared/radio-group';
   /**
    * Settings › Swipe guide (docs/decisions/0059-card-turns-both-ways.md): a tap turns the study card, and a swipe acts
    * on either face. It shows which action each of the four swipes carries and lets the learner assign them (decision
-   * 0130), and brings the hints on the card back. Every action always keeps a swipe; picking the action another swipe
+   * 0130), and replays the demonstration on the current card (0338). Every action always keeps a swipe; picking the action another swipe
    * carries swaps the two.
    */
+  import { radioGroup } from '@fluent/shared/radio-group';
+  import ButtonLabel from '../components/ButtonLabel.svelte';
+  import { overflows } from '../lib/overflow.ts';
+  import { study } from '../lib/study/study.svelte.ts';
   import Icon from '../components/Icon.svelte';
   import Sheet from '../components/Sheet.svelte';
   import TopBar from '../components/TopBar.svelte';
@@ -27,7 +30,7 @@
   } from '../lib/study/gestures.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
-  import { demoReplay } from '../lib/study/gesture-demo-replay.svelte.ts';
+  import { replayGestures } from '../lib/study/gesture-demo-replay.svelte.ts';
   import { usage } from '../lib/usage/usage.ts';
 
   const layout = $derived(settings.prefs.gestures);
@@ -47,8 +50,7 @@
 
   /** The gesture demonstration plays again over the study card (decision 0290) */
   function showGestures() {
-    usage.count('gestures.demoReplayed');
-    demoReplay.asked = true;
+    replayGestures();
     router.go('/', { direction: 'back' });
   }
 </script>
@@ -60,8 +62,13 @@
       </button>{/snippet}
   </TopBar>
   <div class="surface">
-    <div class="scroll">
+    <div class="scroll preferences" use:overflows>
       <p class="caption">{t('tapToTurn')}</p>
+      {#if study.status === 'card'}
+        <button class="btn-secondary" onclick={showGestures}>
+          <Icon name="play" size={20} /><ButtonLabel text={t('showGestures')} />
+        </button>
+      {/if}
       <h2 class="group-title">{t('swipes')}</h2>
       <ul class="rows">
         {#each EXITS as exit (exit)}
@@ -78,7 +85,9 @@
           </li>
         {/each}
       </ul>
-      <p class="caption">{t('swipeSwapNote')}</p>
+      {#if !isDefault(layout)}
+        <button class="btn-text" onclick={reset}>{t('resetLayout')}</button>
+      {/if}
       <p class="caption">{t('upDownNote')}</p>
       <p class="caption">{t('recallTip')} {t('recognitionTip')}</p>
       <details>
@@ -89,12 +98,6 @@
           </p>
         {/each}
       </details>
-      <ul class="rows more">
-        <li><button class="row" onclick={showGestures}><span class="grow">{t('showGestures')}</span></button></li>
-        {#if !isDefault(layout)}
-          <li><button class="row" onclick={reset}><span class="grow">{t('resetLayout')}</span></button></li>
-        {/if}
-      </ul>
     </div>
   </div>
 </div>
@@ -116,8 +119,7 @@
             <span class="grow">
               {t(ACTION_LABELS[action])}
               {#if !selected}<span class="caption sub">
-                  {t(SWIPE_LABELS[exit])} → {t(ACTION_LABELS[action])}<br />
-                  {t(SWIPE_LABELS[holder])} → {t(ACTION_LABELS[layout[exit]])}
+                  {t('swipeSwapPreview', { swipe: t(SWIPE_LABELS[holder]), action: t(ACTION_LABELS[layout[exit]]) })}
                 </span>{/if}
             </span>
             {#if selected}<span class="tick"><Icon name="check" size={24} stroke={2.4} /></span>{/if}
@@ -130,27 +132,22 @@
 
 <style>
   .row {
-    min-height: 60px;
-    gap: 16px;
+    min-height: 56px;
+    gap: 12px;
     font-size: var(--fs-row);
   }
   .arrow {
     display: grid;
     place-items: center;
-    width: 32px;
+    flex: none;
     color: var(--accent);
   }
-  .more {
-    margin-top: 22px;
-  }
-  .more .row {
-    color: var(--accent-text);
-    font-weight: 600;
+  .btn-secondary {
+    margin-top: 16px;
   }
   .row .pair {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
   }
   summary {
     min-height: var(--tap);
@@ -159,8 +156,6 @@
   }
   .sub {
     display: block;
-    align-items: center;
-    gap: 4px;
     margin-top: 4px;
   }
 </style>
