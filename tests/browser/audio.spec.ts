@@ -18,7 +18,10 @@ import {
   useInterface,
   wait
 } from '../support/fluent.ts';
+import type { localNetwork } from '../support/local-network.ts';
 import { expect, test } from './fixtures.ts';
+
+type LocalNetwork = Awaited<ReturnType<typeof localNetwork>>;
 
 interface Spoken {
   text: string;
@@ -562,11 +565,7 @@ async function storedLibrary(page: Page) {
 }
 
 /** Whether a page's request for this address reaches the network, or a copy in the browser's HTTP cache answers it */
-async function reachesNetwork(
-  page: Page,
-  network: { interrupt: (path: string, library: boolean) => unknown },
-  path: string
-) {
+async function reachesNetwork(page: Page, network: LocalNetwork, path: string) {
   let reached = false;
   network.interrupt = (asked) => {
     if (asked === path) reached = true;
@@ -757,11 +756,7 @@ test.describe('library packs (decision 0351)', () => {
    * recording on its own under its address with its receipt, and no pack in Cache Storage, in the receipts or in the
    * browser's HTTP cache
    */
-  async function downloadLibrary(
-    page: Page,
-    network: Parameters<typeof reachesNetwork>[1] & { origin: string },
-    answer: (path: string, range?: string) => number
-  ) {
+  async function downloadLibrary(page: Page, network: LocalNetwork, answer: (path: string, range?: string) => number) {
     // The HTTP cache stays on, as on a phone, so a pack copy kept there would show (no request route turns it off).
     await prepareLibrary(page, network.origin, true);
     const clips = [...new Set(Object.values(await audioIndex(page)).flatMap((c) => Object.values(c).map((r) => r[0])))];
@@ -822,7 +817,7 @@ test.describe('library packs (decision 0351)', () => {
     }
   });
 
-  async function interruptedPack(page: Page, network: Parameters<typeof downloadLibrary>[1], reply: -1 | -2) {
+  async function interruptedPack(page: Page, network: LocalNetwork, reply: -1 | -2) {
     let cut = '';
     const { asked, packs } = await downloadLibrary(page, network, (path, range) => {
       if (cut || range || !path.startsWith('/audio/pack-')) return 0;
