@@ -33,13 +33,11 @@ export function checkpointHead(sql: SqlStorage): Head {
  */
 export function batchId(sql: SqlStorage, head: Head, seq: number): string | undefined {
   if (seq === head.seq) return head.id;
-  return sql
-    .exec<{ id: string }>(
-      'SELECT id FROM progress_batches WHERE seq=? UNION ALL SELECT id FROM folded_batches WHERE seq=?',
-      seq,
-      seq
-    )
-    .toArray()[0]?.id;
+  const rows =
+    seq < head.seq
+      ? sql.exec<{ id: string }>('SELECT id FROM folded_batches WHERE seq=?', seq)
+      : sql.exec<{ id: string }>('SELECT id FROM progress_batches WHERE seq=?', seq);
+  return rows.toArray()[0]?.id;
 }
 
 // Ratings and Undos need each other. Everything else is an independent register.
