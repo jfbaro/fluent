@@ -199,6 +199,17 @@ flowchart LR
   Selected -->|No| Other[Look in other topics]
 ```
 
+#### Swipe feedback (0111, 0149, 0342)
+
+```mermaid
+flowchart LR
+  Save[Save rating] --> Flight{Show the flight?}
+  Flight -->|Yes| Wait[Keep the previous count until the dot arrives]
+  Wait --> Count[Change the number once]
+  Flight -->|No| Count
+  Count --> Bump[Keep the same stacking context as the count settles]
+```
+
 #### Repeating the gestures (0290, 0338)
 
 ```mermaid
