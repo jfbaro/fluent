@@ -65,7 +65,8 @@ export function wholeWords(text: string): string {
 // Headings, prose and labels can exceed the usual minimum at large system sizes
 // (0224, 0312). Never resize an input or code.
 // Measure paragraphs, never the whole card when a button changes its label (0300).
-const PROSE = 'p,h1,h2,h3,h4,summary,.caption,.whole-words,.row .grow,.pair>.value,.btn-label,.field-label';
+const PROSE =
+  'p,h1,h2,h3,h4,summary,.definition>span,.caption,.whole-words,.row .grow,.pair>.value,.btn-label,.field-label';
 
 function fitWords(nodes: Iterable<HTMLElement>): void {
   const blocks = [...nodes].filter((el) => el.isConnected && !el.classList.contains('visually-hidden'));
@@ -82,7 +83,10 @@ function fitWords(nodes: Iterable<HTMLElement>): void {
     el.setAttribute('data-measure-words', '');
   }
   // Measure in batches. Try the display tracking before changing the type size.
-  const overflow = blocks.filter((el) => el.clientWidth && el.scrollWidth > el.clientWidth);
+  const overflow = blocks.filter((el) => {
+    const width = el.clientWidth;
+    return width && el.scrollWidth > width;
+  });
   for (const el of overflow) el.setAttribute('data-tight', '');
   for (const el of overflow) {
     if (el.scrollWidth <= el.clientWidth) continue;
@@ -124,7 +128,7 @@ function keepWords(node: Node, prose?: Set<HTMLElement>): void {
  * Observe added or changed text and newly opened panels. Never observe layout or motion. */
 export function watchWords(root: HTMLElement): void {
   watchSize();
-  new MutationObserver((changes) => {
+  new MutationObserver((changes, observer) => {
     const prose = new Set<HTMLElement>();
     for (const change of changes) {
       // A dialog can be mounted and translated while it has no width. Measure only the new panel.
@@ -135,6 +139,9 @@ export function watchWords(root: HTMLElement): void {
       } else if (change.type === 'characterData') keepWords(change.target, prose);
       else for (const added of change.addedNodes) keepWords(added, prose);
     }
+    // The only writes in this synchronous sweep replace visible hyphens (0159).
+    // Their blocks are already in the set. Do not fit those words again (0322).
+    observer.takeRecords();
     if (prose.size) fitWords(prose);
   }).observe(root, { subtree: true, childList: true, characterData: true, attributeFilter: ['open'] });
 }

@@ -298,3 +298,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0319](0319-measure-the-open-guide.md) | Read each installation step without scrolling sideways | Accepted |
 | [0320](0320-where-progress-is-saved.md) | Say when progress is on this phone or in the account | Accepted |
 | [0321](0321-read-the-next-card.md) | Read the next expression while Undo is available | Accepted |
+| [0322](0322-measure-list-words-once.md) | Open the list without fitting each line twice | Accepted |

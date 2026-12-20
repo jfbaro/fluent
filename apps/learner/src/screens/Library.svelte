@@ -18,7 +18,6 @@
   import { study } from '../lib/study/study.svelte.ts';
   import { recallLibrary, rememberLibrary, rowHeights, type LibraryFilter } from '../lib/library/library-memo.ts';
   import { rowAt } from '../lib/library/row-heights.ts';
-  import { fitText } from '@fluent/shared/fit-text';
   import { untrack } from 'svelte';
 
   type Filter = LibraryFilter;
@@ -284,9 +283,9 @@
           {#each visible as c, i (c.i)}
             <li data-id={c.i} data-index={first + i} use:sized>
               <button class="entry" onclick={() => router.go(`/library/${c.i}`)}>
-                <span class="text">
-                  <span class="term whole-words" lang="en" use:fitText={{ min: 0.75, text: c.t }}>{c.t}</span>
-                  <span class="meaning whole-words" lang="en" use:fitText={{ min: 0.75, text: c.m }}>
+                <span class="definition">
+                  <span class="term" lang="en">{c.t}</span>
+                  <span class="meaning" lang="en">
                     {#if c.personal}{@const m = app.personal.find((x) => x.id === c.i)}{#if m}<span
                           class="status"
                           lang={uiLanguage()}
@@ -404,24 +403,14 @@
   .entry:active {
     opacity: 0.6;
   }
-  .text {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    gap: 4px;
-  }
-  /*
-   * Names and meanings are whole, never cut with an ellipsis: they wrap between words, and a word too wide for the
-   * line makes its line a little smaller first, down to 75% (decision 0103)
-   */
   .term {
-    font-size: calc(var(--fs-list-title) * var(--fit, 1));
+    font-size: var(--fs-list-title);
     font-weight: 700;
     letter-spacing: var(--track-heading);
     line-height: 1.2;
   }
   .meaning {
-    font-size: calc(var(--fs-callout) * var(--fit, 1));
+    font-size: var(--fs-callout);
     line-height: 1.35;
     color: var(--ink-2);
   }

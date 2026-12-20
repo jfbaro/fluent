@@ -324,3 +324,4 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R335 | The button for hiding the translation exceeded the reading column. | this PR | `tests/browser/layout.spec.ts` › the full translation label stays in the reading column at triple text (R335) |
 | R336 | The long French button for ten more cards pushed the entire heading and text sideways. | this PR | `tests/browser/layout.spec.ts` › the end of the plan and the next ten cards fit the phone in French (R336) |
 | R337 | The Spanish offline update notice ran past the right edge at triple text. | this PR | `tests/browser/settings.spec.ts` › the offline update notice fits with the full Spanish word for updates (R337) |
+| R338 | Opening Library measured every ordinary name and meaning twice before the first paint. | this PR | `tests/browser/library.spec.ts` › opening Library measures ordinary names and meanings together before paint (R338) |

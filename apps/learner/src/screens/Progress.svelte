@@ -18,7 +18,6 @@
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study/study.svelte.ts';
-  import { fitText } from '@fluent/shared/fit-text';
   import { joinMeta } from '@fluent/shared/typeset';
   import { overflows } from '../lib/overflow.ts';
   import { usage } from '../lib/usage/usage.ts';
@@ -264,9 +263,9 @@
               {@const c = card(d.cardId)}
               <li>
                 <button class="row" use:restoreRow={d.cardId} onclick={(e) => openCard(e.currentTarget, d.cardId)}>
-                  <span class="grow two-lines">
-                    <span class="term whole-words" lang="en" use:fitText={{ min: 0.75, text: c?.t }}>{c?.t}</span>
-                    {#if c?.m}<span class="meaning whole-words" lang="en" use:fitText={{ min: 0.75, text: c.m }}>
+                  <span class="definition">
+                    <span class="term" lang="en">{c?.t}</span>
+                    {#if c?.m}<span class="meaning" lang="en">
                         {c.m}
                       </span>{/if}
                   </span>
@@ -384,17 +383,12 @@
   .hardest .row {
     padding: 12px 0;
   }
-  .two-lines {
-    display: grid;
-    gap: 3px;
-  }
-  /* Whole words, never cut: a word too wide for the line makes its line smaller first (decision 0104) */
   .term {
-    font-size: calc(var(--fs-row) * var(--fit, 1));
+    font-size: var(--fs-row);
     font-weight: 600;
   }
   .meaning {
-    font-size: calc(var(--fs-subhead) * var(--fit, 1));
+    font-size: var(--fs-subhead);
     line-height: 1.35;
     color: var(--ink-2);
   }
