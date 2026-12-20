@@ -1324,9 +1324,9 @@
   }
   /* Give the front its extra space below Play only when it fits. Empty space must
      never make a downward swipe scroll instead of moving the card (R412). */
-  .reading:has(.head) {
+  .card:not(.together) .reading:has(.head) {
     display: grid;
-    grid-template-rows: minmax(min-content, 1fr) minmax(0, calc(4 * var(--grid)));
+    grid-template: minmax(min-content, 1fr) minmax(0, calc(4 * var(--grid))) / minmax(0, 1fr);
   }
   .player {
     margin-top: calc(10 * var(--grid));
