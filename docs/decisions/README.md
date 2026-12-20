@@ -96,7 +96,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0082](0082-new-cards-at-the-learners-level.md) | Place learners by first answers and choose new cards by level and topic | Topic fallback amended by 0148. Basic floor superseded by 0189 |
 | [0083](0083-only-the-interface-language-at-launch.md) | Fluent loads only the interface language's copy: English in the main script, each other language in a script of its own | Accepted |
 | [0084](0084-tabs-at-the-bottom.md) | Five bottom tabs with Study at the base of the history | Accepted. See 0166 |
-| [0085](0085-catalog-v10-is-the-published-source.md) | Catalog v10, with 125 common idioms brought back, is the published catalog: `content/catalog/catalog.csv`, 3,232 cards graded in four bands | Accepted |
+| [0085](0085-catalog-v10-is-the-published-source.md) | Catalog v10, with 125 common idioms brought back, is the published catalog: `content/catalog/catalog.csv`, 3,232 cards graded in four bands | Accepted, amended by 0440 |
 | [0086](0086-a-clip-says-what-its-card-says.md) | A published clip says exactly what its card says: clips with old words and those of retired cards leave the manifests, and are recorded again first, within the free tier | Accepted, amended by 0092 |
 | [0087](0087-an-iphone-launch-image.md) | An iPhone launch image: the icon in the middle of the page colour, one picture per screen size in Day and Night, never downloaded by the app; the installed splash keeps the same icon in place | Accepted |
 | [0088](0088-home-screen-steps-on-android-and-copy-link.md) | Home Screen steps from Settings for an Android browser without the install prompt, a browser first inside apps on Android, and Copy link inside other apps | Accepted, amended by 0119 |
@@ -329,3 +329,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0381](0381-cursor-behind-the-checkpoint.md) | Check a phone's cursor behind the checkpoint too | Accepted |
 | [0400](0400-health-from-day-totals.md) | Admin › Health reads one group a day, and the usage export comes in pages | Accepted |
 | [0401](0401-admin-lists-in-pages.md) | Admin lists come in pages: People searched on the server, Submissions (waiting oldest first), the audit log and the Usage learners by most recent report | Accepted |
+| [0440](0440-too-basic-expressions-are-graded-basic.md) | Expressions too basic for Fluent's learners are graded basic | Accepted |

@@ -1,5 +1,8 @@
 # 0085 Catalog v10, with the common idioms it lacked, is the published catalog
 
+**Current scope.** [0440](0440-too-basic-expressions-are-graded-basic.md) grades 73 more cards basic: 419 basic, 802
+medium, 1,311 difficult and 700 very difficult.
+
 **Status.** Accepted. Recorded on 13 December 2026. Supersedes
 [0007](0007-catalog-v8-1-0-is-the-published-source.md) and amends
 [0042](0042-common-idioms-are-covered.md) (which idioms the audit list keeps).
