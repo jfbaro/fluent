@@ -382,7 +382,7 @@ const dictionary: Dictionary = {
   extraStudy: 'Se ainda houver cartões novos, você pode tocar em “{action}” mesmo com a meta em zero.',
   topicsNote:
     'Estes temas definem os cartões novos do dia. No Ouvir, entram depois das expressões que você errou. As revisões não mudam. Se faltarem cartões, as rodadas extras podem incluir outros temas.',
-  topicLastOn: 'Ative outro tema antes de desativar este.',
+  topicAlwaysOn: 'Sempre ativo: vale para todo executivo.',
   confirmBeforeHiding: 'Confirmar antes de ocultar',
   confirmBeforeSharing: 'Confirmar antes de enviar ao editor',
   swipeFeedback: 'Mostrar o que cada gesto fez',

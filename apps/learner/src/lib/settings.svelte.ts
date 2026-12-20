@@ -8,6 +8,7 @@ import type { UserDb } from './storage/db.ts';
 import { transactionDone } from './storage/idb.ts';
 import { changeAt, queue, queued, settingChange, winningSettings, type SettingTimes } from './progress/progress-log.ts';
 import { DEFAULT_LAYOUT, readSavedLayout, type SwipeLayout } from './study/gestures.ts';
+import { keptTopics } from './study/new-card-choice.ts';
 import {
   assistedLanguageFor,
   ownLanguageFor,
@@ -134,10 +135,9 @@ const DEFAULTS: Preferences = {
 
 const fresh = (): Preferences => ({ ...DEFAULTS, gestures: { ...DEFAULT_LAYOUT }, topics: [...TOPICS], syncAt: {} });
 
-/** Keeps the known topics a backup or an older version saved, once each; every topic when none is left */
+/** Keeps the known topics a backup or an older version saved, with General always on (decision 0451) */
 function validTopics(p: Preferences): void {
-  const known = TOPICS.filter((topic) => Array.isArray(p.topics) && p.topics.includes(topic));
-  p.topics = known.length ? known : [...TOPICS];
+  p.topics = keptTopics(p.topics);
 }
 
 /** Puts back the default of any Listen choice a backup or an older version saved in another form */

@@ -386,7 +386,7 @@ const dictionary: Dictionary = {
   extraStudy: 'Même à zéro, vous pouvez choisir « {action} » s’il reste des cartes à découvrir.',
   topicsNote:
     'Ces thèmes déterminent les nouvelles cartes du jour. Dans Écouter, ils viennent après les expressions manquées. Vos révisions ne changent pas. Les séries supplémentaires peuvent inclure d’autres thèmes au besoin.',
-  topicLastOn: 'Activez un autre thème avant de désactiver celui-ci.',
+  topicAlwaysOn: 'Toujours actif\u00a0: utile à tout dirigeant.',
   confirmBeforeHiding: 'Confirmer avant de masquer',
   confirmBeforeSharing: 'Confirmer avant d’envoyer à l’éditeur',
   swipeFeedback: 'Montrer l’effet de chaque geste',
