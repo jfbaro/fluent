@@ -749,26 +749,31 @@ test.describe('blocking', () => {
 });
 
 test.describe('signing out', () => {
-  test('sign out locks the profile on the phone; signing back in opens it as it was', async ({ learner }) => {
-    const { page, email } = learner;
-    const first = await heroText(page);
-    await showMeaning(page);
-    await swipeCard(page, 260, 0);
-    // Knew it finishes a new card for today, so the next card shows and the plan count goes up.
-    await expect.poll(() => heroText(page)).not.toBe(first);
-    const next = await heroText(page);
-    const count = (await page.locator('button.count').getAttribute('aria-label'))!;
-    await page.goto('/settings/account');
-    await page.locator('button.signout').click();
-    await page.locator('dialog[open] .btn-primary').click();
-    await page.waitForURL('**/sign-in');
-    await toCodeSignIn(page);
-    await expect(page.locator('#email')).toHaveValue(email);
-    expect((await apiCaller(page)('GET', '/api/v1/me')).status).toBe(401);
-    await signIn(page, email);
-    await expect(page.locator('button.count')).toHaveAttribute('aria-label', count);
-    expect(await heroText(page)).toBe(next);
-  });
+  test(
+    'signing in again restores the next card and the count after landing (R420)',
+    { tag: '@regression' },
+    async ({ learner }) => {
+      const { page, email } = learner;
+      const first = await heroText(page);
+      await showMeaning(page);
+      await swipeCard(page, 260, 0);
+      // Knew it finishes a new card for today, so the next card shows and the plan count goes up.
+      await expect.poll(() => heroText(page)).not.toBe(first);
+      const next = await heroText(page);
+      await expect(page.locator('button.count')).toHaveAccessibleName(/^Today’s plan: 1 of /);
+      const count = (await page.locator('button.count').getAttribute('aria-label'))!;
+      await page.goto('/settings/account');
+      await page.locator('button.signout').click();
+      await page.locator('dialog[open] .btn-primary').click();
+      await page.waitForURL('**/sign-in');
+      await toCodeSignIn(page);
+      await expect(page.locator('#email')).toHaveValue(email);
+      expect((await apiCaller(page)('GET', '/api/v1/me')).status).toBe(401);
+      await signIn(page, email);
+      await expect(page.locator('button.count')).toHaveAttribute('aria-label', count);
+      expect(await heroText(page)).toBe(next);
+    }
+  );
 
   test(
     'Back after signing out shows Sign in, not a blank screen (R19)',

@@ -11,6 +11,8 @@ The check means the planned practice is complete. It makes no claim about recall
 with no target shows the count alone. Undo reverses the change. A screen reader hears the same result.
 Keep the line, number and check together when the result arrives. Without motion they update on save.
 A screen reader gets the number due back as soon as the answer is saved, even on a repeat card.
+Tests that compare the count with stored progress wait for the visible card total to change.
+The next card can appear before that happens.
 
 Keep the original target in today’s local plan when the learner asks for more, including offline.
 For an older plan, subtract its recorded extras. No change to FSRS or sync. Keep the ring used by
