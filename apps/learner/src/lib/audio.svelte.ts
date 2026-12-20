@@ -45,9 +45,9 @@ class Player {
     }
   }
 
-  available(id: string, slot: ClipSlot): boolean {
+  available(id: string, slot: ClipSlot, meaningLanguage = settings.prefs.explanations): boolean {
     // Meaning audio is English; it is offered only when the meaning is shown in English.
-    if (slot === 'meaning' && settings.prefs.explanations !== 'en') return false;
+    if (slot === 'meaning' && meaningLanguage !== 'en') return false;
     if (clip(id, slot)) return true;
     return 'speechSynthesis' in window;
   }

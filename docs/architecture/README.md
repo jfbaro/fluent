@@ -530,6 +530,17 @@ flowchart LR
   Queue --> Cache
 ```
 
+#### Pronunciation (0059, 0169, 0337)
+
+```mermaid
+flowchart LR
+  Sample[English preview] --> Play[Play this passage]
+  Meaning[Study meaning] --> Shown{English?}
+  Shown -->|Yes| Play
+  Shown -->|No| Quiet[Keep preference for later]
+  Play --> Clip[Recording or device voice]
+```
+
 #### Audio checks between Listen passes (0258)
 
 ```mermaid

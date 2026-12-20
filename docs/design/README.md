@@ -35,6 +35,9 @@ revealed, its list with the expressions played in this pass, its place kept with
 ([0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md)), for a second learner whose misses are on the cards with test
 recordings (the Worker must run with `--audio-fixtures`).
 
+[Pronunciation and the English sample](reviews/0337) update mockup 13
+([0337](../decisions/0337-pronunciation-preview.md)).
+
 [Offline downloads](reviews/0336) updates mockup 14
 ([0336](../decisions/0336-download-progress.md)).
 

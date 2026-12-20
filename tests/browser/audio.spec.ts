@@ -129,8 +129,8 @@ async function recordPlays(page: Page): Promise<void> {
 const asked = (page: Page) => page.evaluate(() => (window as unknown as { __asked: string[] }).__asked.length);
 
 test.describe('Play automatically (decision 0059)', () => {
-  const expressionSwitch = (page: Page) => page.getByRole('switch', { name: 'The expression, when a card appears' });
-  const meaningSwitch = (page: Page) => page.getByRole('switch', { name: 'The meaning, when you turn the card over' });
+  const expressionSwitch = (page: Page) => page.getByRole('switch', { name: 'Expression on the front' });
+  const meaningSwitch = (page: Page) => page.getByRole('switch', { name: 'Meaning on the back' });
 
   test('is off at first; on, the expression plays once as a card arrives and the meaning once as its back first shows', async ({
     learner: { page }
@@ -648,5 +648,40 @@ test(
     await expect(page.locator('.toast')).toContainText('Knew it');
     await expect(page.locator('.count [data-kind="knew"]')).toHaveText('1');
     expect(await asked(page), 'a swipe is not a tap either').toBe(before);
+  }
+);
+
+test(
+  'the English preview stays playable with meanings in Portuguese, without promising automatic sound on translated cards (R365)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await recordPlays(page);
+    await page.goto('/settings/pronunciation');
+    await expect(page.locator('.preview')).toHaveText('on the dot');
+    await expect(page.getByRole('button', { name: 'Play example' })).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.example')).toBeInViewport({ ratio: 1 });
+    await page.goto('/settings/explanations');
+    await page.getByRole('radiogroup', { name: 'Meaning language' }).getByRole('radio', { name: 'Português' }).click();
+    await settingsSaved(page, { explanations: 'pt-BR' });
+    await page.goto('/settings/pronunciation');
+    await page.getByRole('switch').nth(1).click();
+    await settingsSaved(page, { autoPlayMeaning: true });
+    await expect.soft(page.locator('p.note').last()).toHaveText('To listen, tap Play.', { timeout: 2000 });
+    await expect(page.locator('.meaning')).toHaveAttribute('lang', 'en');
+    const play = page.getByRole('button', { name: 'Play meaning' });
+    await expect(play).toBeVisible({ timeout: 2000 });
+    const box = await play.boundingBox();
+    const text = await page.locator('.meaning').boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(text!.x + text!.width);
+    expect(box!.y + box!.height / 2).toBeCloseTo(text!.y + text!.height / 2, 0);
+    await play.click();
+    await expect.poll(() => asked(page)).toBe(1);
+    await page.goto('/');
+    await cardAtRest(page);
+    await showMeaning(page);
+    await expect(page.locator('article.card .meaning')).toHaveAttribute('lang', 'pt-BR');
+    await expect(play).toHaveCount(0);
+    expect(await asked(page)).toBe(0);
   }
 );
