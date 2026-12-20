@@ -121,7 +121,7 @@
     <div class="foot actions">
       {#if installFirst}
         <button class="btn-primary" type="button" onclick={() => homeScreen.add()}>
-          <Icon name="phone" size={24} /><ButtonLabel text={t('addToHomeScreen')} />
+          <Icon name="phone" size={24} /><ButtonLabel text={t(homeScreen.label)} />
         </button>
         <p class="note">{t('welcomeInstallNote')}</p>
         <button class="btn-text quiet" type="button" onclick={() => (warned = true)}>
@@ -133,7 +133,7 @@
         </button>
         {#if homeScreen.androidWelcome}
           <button class="btn-text" type="button" onclick={() => homeScreen.add()}>
-            {t('addToHomeScreen')}
+            {t(homeScreen.label)}
           </button>
         {/if}
         <p class="note">
@@ -150,7 +150,7 @@
     onclose={() => (warned = false)}
     title={t('browserWarningTitle')}
     body={inSafari ? t('browserWarningSafari') : t('browserWarningBrowser')}
-    confirm={{ label: t('addToHomeScreen'), onclick: () => leaveWarning(() => void homeScreen.add()) }}
+    confirm={{ label: t(homeScreen.label), onclick: () => leaveWarning(() => void homeScreen.add()) }}
     cancel={{
       label: inSafari ? t('continueInSafariAnyway') : t('continueInBrowserAnyway'),
       onclick: () => leaveWarning(signIn)

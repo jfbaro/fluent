@@ -4,7 +4,7 @@
    * they are tapped, each with the symbol the learner will see, and points an arrow at the first one, which sits
    * just below the page (decisions 0074, 0119). Other iPhone browsers keep Share elsewhere, so they get no arrow, and
    * neither does a wide screen, where Safari's bar is laid out another way. An Android browser without Chrome's
-   * prompt gets its menu's steps (decision 0088). A page opened inside an app such as Instagram is sent to a browser
+   * prompt gets its menu's steps, saying where the menu is (decisions 0088, 0360). A page opened inside an app such as Instagram is sent to a browser
    * first, with Copy link for apps that hide their Open in Safari or browser. An app that shows the page in a view of
    * Safari or Chrome inside itself can't be told apart from the browser, so a last line says what to do there.
    */
@@ -23,11 +23,30 @@
   const SHARE: [IconName, StringKey][] = [['share', 'installTapShare'], ['chevron', 'installViewMore'], ADD];
   const path = homeScreenPath();
   const browser = path === 'android-menu' ? androidMenuBrowser() : 'other';
-  const samsung = browser === 'samsung';
-  const ANDROID_MENU: [IconName, StringKey][] = [
-    [samsung ? 'page-menu' : 'more-vertical', 'installTapBrowserMenu'],
-    ['add-square', samsung ? 'installSamsungHome' : browser === 'firefox' ? 'installFirefox' : 'installTapAddOrInstall']
-  ];
+  /** Where the menu is and what its item is called in each Android browser (decisions 0088, 0296, 0360) */
+  const MENU_STEPS: Record<ReturnType<typeof androidMenuBrowser>, [IconName, StringKey][]> = {
+    chrome: [
+      ['more-vertical', 'installTapMenuByAddress'],
+      ['download', 'installChromeItem']
+    ],
+    'older-chrome': [
+      ['more-vertical', 'installTapMenuByAddress'],
+      ['add-square', 'installChromeOlderItem']
+    ],
+    samsung: [
+      ['page-menu', 'installTapSamsungMenu'],
+      ['add-square', 'installSamsungHome']
+    ],
+    firefox: [
+      ['more-vertical', 'installTapMenuByAddress'],
+      ['add-square', 'installFirefox']
+    ],
+    other: [
+      ['more-vertical', 'installTapBrowserMenu'],
+      ['add-square', 'installTapAddOrInstall']
+    ]
+  };
+  const ANDROID_MENU = MENU_STEPS[browser];
   const STEPS: Record<HomeScreenPath, [IconName, StringKey][]> = {
     // Safari 27 moved Share into the Page Menu, at the left end of the address bar
     'page-menu': [['page-menu', 'installTapPageMenu'], ...SHARE],
