@@ -176,7 +176,7 @@
         </label>
       {:else}
         <button class="row add-row" onclick={() => (showMeaning = true)}>
-          <span class="grow">{t('addMeaning')}</span><span class="plus"><Icon name="plus" size={26} /></span>
+          <span class="grow">{t('addMeaning')}</span><span class="plus"><Icon name="plus" size={22} /></span>
         </button>
       {/if}
 
@@ -187,7 +187,7 @@
         </label>
       {:else}
         <button class="row add-row" onclick={() => (showNote = true)}>
-          <span class="grow">{t('privateNote')}</span><span class="plus"><Icon name="plus" size={26} /></span>
+          <span class="grow">{t('privateNote')}</span><span class="plus"><Icon name="plus" size={22} /></span>
         </button>
       {/if}
 
@@ -239,18 +239,14 @@
     color: var(--ink-3);
   }
   .term {
-    width: 100%;
-    border: 0;
-    outline: 0;
-    background: transparent;
+    margin-bottom: 16px;
+    min-height: 56px;
     font-size: var(--fs-heading);
-    font-weight: 400;
     letter-spacing: var(--track-heading);
-    padding: 2px 0 20px;
     caret-color: var(--accent);
   }
   .matches {
-    margin: var(--text-gap) 0 14px;
+    margin-bottom: 16px;
   }
   .match {
     display: flex;
@@ -263,7 +259,7 @@
     color: var(--accent-text);
   }
   .add-row {
-    min-height: 76px;
+    min-height: 60px;
     font-size: var(--fs-row);
   }
   /* A grid, so the plus sits in the middle of the row's text (R29) */
@@ -276,23 +272,23 @@
     padding: 16px 0;
     border-bottom: 1px solid var(--line);
   }
+  .term,
   .field textarea {
     width: 100%;
     border: 0;
     outline: 0;
     resize: none;
     background: var(--field);
-    border-radius: 12px;
-    padding: 12px 14px;
+    border-radius: var(--radius-field);
+    padding: 12px 16px;
+  }
+  .field textarea {
     font-size: var(--fs-callout);
     letter-spacing: var(--track-small);
     line-height: 1.45;
   }
   /* The fields drop the browser outline for their own look, so the keyboard needs this one */
-  .term:focus-visible {
-    border-radius: 0;
-    box-shadow: inset 0 -2px 0 var(--accent);
-  }
+  .term:focus-visible,
   .field textarea:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;

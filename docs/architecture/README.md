@@ -469,7 +469,7 @@ flowchart LR
   Player -->|Recording starts| Keep[Save position]
 ```
 
-#### Library routes (0189, 0328)
+#### Library routes (0189, 0328, 0334)
 
 ```mermaid
 flowchart LR
@@ -478,6 +478,10 @@ flowchart LR
   Results -->|No| Empty{What is empty?}
   Empty -->|Search| Clear[Clear the query]
   Empty -->|Mine| Add[Add an expression]
+  Add --> Save{How to save?}
+  Save -->|Keep private| Personal[Personal expression]
+  Save -->|Share after consent| Queue[Local queue without private note]
+  Queue --> Personal
   Empty -->|All| Hidden[Show hidden cards] --> Open
   Empty -->|Hidden| Explain[Explain what appears here]
 ```
@@ -497,6 +501,19 @@ flowchart LR
   Space --> Flow
   Flow --> Observer[ResizeObserver updates the cache and scroll position]
   Observer -->|Next frame| Cache
+```
+
+#### End of a round (0111, 0148, 0333)
+
+```mermaid
+flowchart LR
+  Local[Study on the phone] --> Done{Any cards left in this round?}
+  Done -->|Yes| Card[Study card]
+  Done -->|No| End[Completed count if any and next review if known]
+  End --> More{New cards left?}
+  More -->|Yes| Round[Learn 10 more]
+  More -->|No| Empty[No new cards left]
+  Empty -->|Hidden cards exist| Restore[Open Hidden in Library]
 ```
 
 #### Smart download (0226)
