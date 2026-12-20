@@ -7,6 +7,7 @@
 </script>
 
 <script lang="ts">
+  import { pause } from '@fluent/shared/time';
   import { untrack } from 'svelte';
   import ButtonLabel from '../components/ButtonLabel.svelte';
   import Offer from '../components/Offer.svelte';
@@ -529,7 +530,7 @@
     const asks = settings.prefs.confirmHide;
     if (!(await confirmHide())) return;
     // The card leaves once the sheet has gone, so it never departs under a half-closed sheet
-    if (asks) await new Promise((r) => setTimeout(r, prefersReducedMotion() ? 0 : SHEET_CLOSE_MS));
+    if (asks) await pause(prefersReducedMotion() ? 0 : SHEET_CLOSE_MS);
     via = source;
     await cardEl.swipeRun(exitOf(layout, 'hide'));
   }

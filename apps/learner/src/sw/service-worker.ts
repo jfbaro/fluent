@@ -45,7 +45,7 @@ import { smartBatches, smartRoom } from './smart-download.ts';
 import { needsConnectionPage } from './offline-page.ts';
 import { sha256Hex } from '@fluent/shared/digest';
 import { documentHeaders } from '@fluent/shared/security';
-import { HOUR_MS, DAY_MS } from '@fluent/shared/time';
+import { HOUR_MS, DAY_MS, pause } from '@fluent/shared/time';
 import { byteRange, contentRange, contentTypeFor } from '@fluent/shared/served-files';
 
 declare const self: ServiceWorkerGlobalScope;
@@ -409,8 +409,7 @@ function stopsDownload(err: unknown, library: boolean, url: string): boolean {
   return false;
 }
 
-const retryDelay = (attempt: number) =>
-  new Promise((r) => setTimeout(r, Math.min(30_000, 1000 * 2 ** attempt) * (0.8 + Math.random() * 0.4)));
+const retryDelay = (attempt: number) => pause(Math.min(30_000, 1000 * 2 ** attempt) * (0.8 + Math.random() * 0.4));
 
 /** A pack still under way when the download resumes is awaited, never fetched a second time. */
 const packsInFlight = new Map<string, Promise<boolean>>();

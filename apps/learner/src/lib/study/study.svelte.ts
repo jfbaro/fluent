@@ -1,3 +1,4 @@
+import { pause } from '@fluent/shared/time';
 import { UNDO_DEPTH } from '@fluent/shared/study-limits';
 /**
  * The study session: today's plan, the visible card and face, transactional ratings, hiding and Undo.
@@ -62,6 +63,8 @@ type Action =
 
 /** Tries at a read from disk that ratings saved meanwhile keep overtaking (adopt, relevel) */
 const READ_TRIES = 3;
+/** How long a read that a rating overtook waits before it reads the history again */
+const READ_AGAIN_MS = 500;
 
 interface Forecast {
   topics: string;
@@ -779,7 +782,7 @@ class Study {
       const level = await levelFromStore(db, (id) => contentCard(id)?.d);
       if (this.db !== db) return;
       if (this.busy || ratings !== this.ratingsSaved) {
-        await new Promise((resolve) => setTimeout(resolve, 500));
+        await pause(READ_AGAIN_MS);
         continue;
       }
       this.level = level;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Env } from './env.ts';
 import { receiveKofi } from './support.ts';
-import { readJson, edgePolicy } from './http.ts';
+import { readJson, edgePolicy, afterAnswer } from './http.ts';
 
 const request = (body: string) => new Request('https://fluent.example/api/v1/test', { method: 'POST', body });
 
@@ -139,4 +139,24 @@ it('keeps a revalidated file revalidatable, so an unchanged one answers 304 inst
   expect(policy(200, { 'Cache-Control': 'public, max-age=0, must-revalidate' })).toBe('private, no-store');
   expect(policy(404, staticAsset)).toBe('private, no-store');
   expect(policy(200, { 'Cache-Control': 'public, max-age=3600', ETag: '"abc"' })).toBe('private, no-store');
+});
+
+describe('work after the answer', () => {
+  it('hands the work to waitUntil and keeps its failure from the person', async () => {
+    const kept: Promise<unknown>[] = [];
+    afterAnswer({ waitUntil: (p) => kept.push(p) }, Promise.reject(new Error('counter down')));
+    expect(kept).toHaveLength(1);
+    await expect(kept[0]).resolves.toBeUndefined();
+  });
+
+  it('still runs, quietly, where there is no waitUntil', async () => {
+    let ran = false;
+    afterAnswer(
+      undefined,
+      Promise.resolve().then(() => (ran = true))
+    );
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(ran).toBe(true);
+  });
 });

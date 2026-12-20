@@ -19,6 +19,7 @@
  * the place in the pass, with when each expression was last heard, stays in the account's own database on the phone.
  * Nothing here becomes a rating, a review or a statistic.
  */
+import { pause } from '@fluent/shared/time';
 import type { ClipRef } from '@fluent/shared/catalog';
 import type { ListenLocale } from '@fluent/shared/release';
 import { app } from '../app.svelte.ts';
@@ -782,7 +783,7 @@ class ListenPlayer {
     this.loading = true;
     this.enter(next);
     for (let attempt = 0; attempt < LOAD_ATTEMPTS; attempt++) {
-      if (attempt) await new Promise((resolve) => setTimeout(resolve, LOAD_RETRY_MS * 2 ** (attempt - 1)));
+      if (attempt) await pause(LOAD_RETRY_MS * 2 ** (attempt - 1));
       if (generation !== this.loadGeneration) return;
       // WebKit can still be reading valid bytes of the previous WAV after src changes (0326).
       // Release it when the replacement is known, refused or the visit ends.

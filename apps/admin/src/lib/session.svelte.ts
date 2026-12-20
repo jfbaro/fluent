@@ -2,6 +2,7 @@
  * Who is signed in to the admin, and whether that session may use it: administrators signed in with Google, or with
  * an email code while the break-glass window is open (decisions 0022 and 0029).
  */
+import { pause } from '@fluent/shared/time';
 import type { GoogleHandoff, GoogleStart, MeResponse } from '@fluent/shared/api';
 import { beginHandoff, clearHandoff, pendingHandoff } from '@fluent/shared/google-sign-in';
 import { api, ApiFailure } from './api.ts';
@@ -76,6 +77,9 @@ export async function startGoogle(): Promise<void> {
 }
 
 /** Collects the session of a Google sign-in this page started, back from Google */
+/** How long the admin waits before asking again whether Google has answered */
+const COLLECT_AGAIN_MS = 1500;
+
 async function finishGoogle(): Promise<MeResponse['user'] | null> {
   const handoff = pendingHandoff('admin');
   if (!handoff) return null;
@@ -95,7 +99,7 @@ async function finishGoogle(): Promise<MeResponse['user'] | null> {
       fail(err);
       return null;
     }
-    await new Promise((r) => setTimeout(r, 1500));
+    await pause(COLLECT_AGAIN_MS);
   }
   clearHandoff('admin');
   return null;
