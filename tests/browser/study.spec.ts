@@ -1861,3 +1861,74 @@ test.describe('new cards at the learner’s level (decision 0082)', () => {
     await expect(levelRow(page).locator('.m-value')).toHaveText('Very difficult');
   });
 });
+
+test(
+  'Undo leaves the next meaning and its play button clear after a quick turn (R342)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await cardAtRest(page);
+    await offlineReady(page);
+    await turnOnTranslationAssistance(page);
+    // Offline keeps the next new card fixed after the first answer changes the learner’s level (0082).
+    await planOnly(page, 'en-94e8e0d63793da01', 'en-ac6b8a40060b311b');
+    await page.goto('/');
+    await cardAtRest(page);
+    await page.context().setOffline(true);
+    const term = await heroText(page);
+    await page.keyboard.press('2');
+    const notice = toast(page);
+    await expect(notice).toContainText('Knew it');
+    await expect(page.locator('article.card .hero')).toHaveText('strangler fig');
+    await showMeaning(page);
+    await expect(notice).toBeVisible();
+    const undo = (await notice.boundingBox())!;
+    const meaning = page.locator('article.card .meaning');
+    const line = await meaning.evaluate((el) => {
+      const words = document.createRange();
+      words.selectNodeContents(el);
+      return words.getClientRects()[0]!.top;
+    });
+    expect.soft(undo.y + undo.height, 'read from the first word').toBeLessThanOrEqual(line);
+    const play = (await page.locator('article.card .original .mini').first().boundingBox())!;
+    expect.soft(undo.y + undo.height, 'space for Play').toBeLessThanOrEqual(play.y);
+    await notice.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.locator('article.card .hero')).toHaveText(term);
+  }
+);
+
+test('Study keeps the expression and voice together, gives the meaning priority and leaves the actions in place', async ({
+  learner: { page }
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedDemoHistory(page);
+  await useInterface(page, 'Português', 'pt-BR');
+  await page.goto('/');
+  await cardAtRest(page);
+  const card = page.locator('article.card');
+  const rect = async (selector: string) => (await card.locator(selector).boundingBox())!;
+  const hero = await rect('.hero');
+  const voice = await rect('.audio');
+  const actions = await rect('.pad');
+  const reading = await rect('.reading');
+  const above = hero.y - reading.y;
+  const below = reading.y + reading.height - voice.y - voice.height;
+  expect(Math.abs(above - below)).toBeLessThanOrEqual(32);
+  expect(voice.x).toBe(hero.x);
+  expect(voice.width).toBe(hero.width);
+  await showMeaning(page);
+  await expect(card.locator('.translate')).toBeVisible();
+  expect(await rect('.pad')).toEqual(actions);
+  const meaning = await rect('.meaning');
+  const example = await rect('.example');
+  expect(meaning.x).toBe(hero.x);
+  expect(example.x).toBe(hero.x);
+  const size = async (selector: string) =>
+    card.locator(selector).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(await size('.meaning')).toBeGreaterThan(await size('.example'));
+  expect(example.y - meaning.y - meaning.height).toBeGreaterThanOrEqual(28);
+  const translate = await rect('.translate');
+  expect(translate.y + translate.height).toBeLessThan(actions.y);
+  await expect(card).not.toHaveClass(/text-scrolls/);
+});
