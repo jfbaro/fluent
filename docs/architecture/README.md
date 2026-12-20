@@ -172,9 +172,9 @@ then does it insert the next generation. A rollback republishes an older HTML ob
   single transaction, and then chooses again the plan's new cards not yet shown.
   Undo restores the previous state, face and counts. Hiding never creates a review event. It keeps today's
   ratings in order for the scheduler.
-- `lib/study/swipe.ts`: pointer gesture with axis lock, velocity and distance thresholds, return to rest on an ambiguous
-  or reversed drag, act on release through the configured layout on either face.
-  Vertical motion scrolls when the card needs it. Drag frames change only compositor properties and CSS variables.
+- `lib/study/swipe.ts` uses the same axis lock, distance, velocity and swipe layout for touch and pointer input.
+  On a fitting face the browser can pan the live card sideways. A pointer drives the fallback. The reading area
+  takes vertical drags only when the text needs to scroll (0423, 0424).
 - `lib/study/card-turn.ts`: the coin turn between the faces (decisions 0021, 0059 and 0127, also used by the welcome's
   card through `turnInPlace`), the slide that takes a rated card away, the next card rising in and Undo sliding it
   back (decision 0072), and their Reduce Motion fades.
@@ -198,6 +198,21 @@ flowchart LR
   Selected -->|Yes| Here[Keep the chosen topics]
   Selected -->|No| Other[Look in other topics]
 ```
+
+#### Studying in layers (0423, 0424)
+
+```mermaid
+flowchart LR
+  Drag[Move the live card] --> Release{Valid release?}
+  Release -->|No| Rest[Same card]
+  Release -->|Yes| Leave[Start exit and save locally]
+  Button[Button or key] --> Leave
+  Leave -->|Failed or declined| Rest
+  Leave -->|Saved| Next[Show the scheduled card]
+  Next --> Finish[Remove the inert face when its slide ends]
+```
+
+Reduce Motion uses a fade. A late save needs no copy of a card that already left.
 
 #### Swipe feedback (0111, 0149, 0342)
 

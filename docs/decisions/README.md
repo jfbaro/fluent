@@ -329,3 +329,5 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0381](0381-cursor-behind-the-checkpoint.md) | Check a phone's cursor behind the checkpoint too | Accepted |
 | [0400](0400-health-from-day-totals.md) | Admin › Health reads one group a day, and the usage export comes in pages | Accepted |
 | [0401](0401-admin-lists-in-pages.md) | Admin lists come in pages: People searched on the server, Submissions (waiting oldest first), the audit log and the Usage learners by most recent report | Accepted |
+| [0423](0423-study-in-layers.md) | Reveal the next card as soon as the answer is saved | Accepted |
+| [0424](0424-give-space-back-to-the-swipe.md) | Give spare room below Play back to the swipe | Accepted |

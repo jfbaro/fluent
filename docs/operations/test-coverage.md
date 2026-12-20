@@ -1,8 +1,8 @@
 # What Fluent tests
 
-On 20 December 2026 each project listed **622 cases in 26 files**.
-Of those, 28 carry `@smoke`. Light runs those and R207, a file restored
-on a second phone, for 29 per browser. Full runs four parts per browser
+On 20 December 2026 each project listed **636 cases in 26 files**.
+Of those, 29 carry `@smoke`. Light runs those and R207, a file restored
+on a second phone, for 30 per browser. Full runs four parts per browser
 and a separate update rehearsal for each listed production generation.
 Only a run report establishes which cases actually passed.
 
@@ -113,21 +113,23 @@ The catalog detail keeps Copy ID visible after a second font measurement
 
 | Area | Cases listed on 20 December | Boundary or gap |
 | --- | --- | --- |
-| First visit | first-open (12), home-screen (38). Welcome, installed or tab, iOS versions, Android welcome with an early, late or absent install prompt, embedded browsers, Samsung Internet and Firefox menus, refusal, reminders, permission, Your way, first card and gesture demonstration | Actual Home Screen relaunch, prompts and notifications need a device |
+| First visit | first-open (12), home-screen (44). Welcome, installed or tab, iOS versions, Android welcome with an early, late or absent install prompt, embedded browsers, Samsung Internet and Firefox menus, refusal, reminders, permission, Your way, first card and gesture demonstration | Actual Home Screen relaunch, prompts and notifications need a device |
 | Identity | sign-in (49), google-sign-in (18). New and returning, paused, invite, caps, human check, email, paste, verify, resend, failure, return link, Google callback, cancellation and recovery | Local mail and identity provider substitutes. No real inbox or Google consent |
 | Navigation | navigation (12), gestures (42). Tabs, history, deep links, back, edge swipe, swipe assignments, scroll, thresholds, motion, dots, keyboard and undo | Android vibration and genuine touch input have platform limits |
-| Study | study (78). Front and back, meaning and translation, ratings, hide, restore, schedule, topics, plan, counts, extra rounds, review order, rollover and undo | Long histories also covered by scheduler and progress tests. Real touch needs a phone |
+| Study | study (82). Front and back, meaning and translation, ratings, hide, restore, schedule, topics, plan, counts, extra rounds, review order, rollover and undo | Long histories also covered by scheduler and progress tests. Real touch needs a phone |
 | Library | library (30), share (8). Search and filters, Mine, details, hidden cards, add, edit, draft, notes, matching, sharing, editor consent and submissions | Check private fields separately at the Worker boundary |
 | Progress | progress (16). Counts, periods, charts, estimates, difficult cards, drill down, return, large text with history and the whole report in both themes | Offline navigation in both themes and all three widths also runs in phone-matrix |
-| Listening | listen (44), audio (18). Check pause, reopen, resume with just the missing files and the completion announcement (R364). One buffer snapshot per trace entry. Locked and ready lists, French fallback, playback, thinking time, speed, pause, queue, navigation, shuffle, restart, resume, media controls, audio ranges, cache, downloads and reconnect | R54 holds two requests on a local server in both browsers. Check actual lock screen and headphones by hand |
+| Listening | listen (44), audio (21). Check pause, reopen, resume with just the missing files and the completion announcement (R364). One buffer snapshot per trace entry. Locked and ready lists, French fallback, playback, thinking time, speed, pause, queue, navigation, shuffle, restart, resume, media controls, audio ranges, cache, downloads and reconnect | R54 holds two requests on a local server in both browsers. Check actual lock screen and headphones by hand |
 | Settings | settings (39), support (3), link-preview (7). Language, appearance, explanations, voice, downloads, plan, topics, swipes, reminders, listening, account, avatar, privacy, About and its update result (R373, R374), issue link, Pix, support and sharing metadata | External links and payment destinations are not real transactions |
 | Progress and backup | account-progress (13), data (13). Save now, automatic save, sharing off, reconnect, two devices, restore, merge, invalid file, privacy, sign out and first offline setup | Light adds the file round trip (R207) to the account sync smoke check |
 | Updates | updates (14). Check a new manifest even after a previous run (R375). Keep the local Worker running during assembly (R300), keep Listen available offline (R290, R295), download only changes, interruptions, rollback, old worker, refused release, retry, out of space, activation on navigation and rescue | Light exercises one update. Full also starts from each production base in both browsers |
 | Usage and failures | usage (16). Issue attempts after an offline restart and with sharing off, consent, daily counters, upload, faults, return from background and Admin visibility | Real page termination remains a Chrome control |
-| Cross-cutting | layout (70), typography (8), accessibility (10). Four languages, small phones, text size, whole words, tap areas, keyboard, focus, motion, contrast, axe and sheets | Axe samples Day at 320 and 390, Night at 390. The phone matrix supplements axe with layout checks |
+| Cross-cutting | layout (70), typography (8), accessibility (11). Four languages, small phones, text size, whole words, tap areas, keyboard, focus, motion, contrast, axe and sheets | Axe samples Day at 320 and 390, Night at 390. The phone matrix supplements axe with layout checks |
 
 R306 checks the first frame with Reduce Motion. R305 tracks both forms while the email keyboard closes and checks that Back keeps the address. R311 and R312 cover short and narrow phones with a disabled submit button.
-R303 checks downward drags on a long front with and without room for the whole expression.
+R303 and R412 check that real overflow scrolls but spare padding gives way to the drag.
+R411 holds a slide open after the offline write. Only one set of controls is accessible. Chrome also checks
+native touch travel, cancellation and the change to Reduce Motion. Both engines check taps and resizing.
 R301 and R302 check that Translate stays under the finger on a long example and clear of the fade at double size.
 R176 checks every catalog word across the source and all translations, plus the four dictionaries.
 R240 covers the narrowest phone at double type with long examples in every language.

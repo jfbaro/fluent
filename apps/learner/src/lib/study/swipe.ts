@@ -7,9 +7,9 @@
  * acts and the card slides away. Up and down are the card's only while its text fits: when the text scrolls, they belong to
  * scrolling and the buttons stay. A short touch that does not move is a tap.
  *
- * Performance: pointer moves never touch Svelte state. The card follows the finger through one requestAnimationFrame
- * write of `transform` (or `opacity` with Reduce Motion) and a CSS custom property that drives the rating label, so
- * the browser only composites. The card's size is read once, when a drag starts. Commit and return animations use
+ * On touch screens the browser pans the live card sideways (0423). Passive touch events feed the same
+ * axis, velocity and release logic as pointers. One requestAnimationFrame writes the tilt, label strength
+ * and any movement the browser does not own. No Svelte or layout work per move. Commit and return animations use
  * the Web Animations API (lib/study/card-turn.ts).
  *
  * Semantics (docs/product/requirements.md, Gestures): follow the finger, show only the intended action, return an
@@ -18,6 +18,7 @@
 
 import { fly, reachOf, slid, type CardTurn, type Flight, type SlideMotion } from './card-turn.ts';
 import type { Exit } from './gestures.ts';
+import { canPanCard } from '../platform/platform.ts';
 import { hapticTick } from '../platform/haptics.ts';
 
 /**
@@ -37,7 +38,9 @@ export interface SwipeOptions {
   turn: CardTurn;
   /** Saves what leaving through `exit` means. Resolve true to leave, false to return to rest. */
   commit: (exit: Exit) => Promise<boolean>;
-  /** The card left and the next one is about to enter; swap the card content here */
+  /** A save succeeded. Replace the live content beneath the departing face. */
+  arriving: () => void;
+  /** The card has left. Show its result and honour any queued Undo. */
   flown?: (exit: Exit) => void;
   /** Releases are not acted on until this performance.now() time (a turn never runs into a rating) */
   lockedUntil?: () => number;
@@ -47,6 +50,8 @@ export interface SwipeOptions {
   motionEnd?: (result: MotionResult) => void;
 }
 
+// Native scrolling cancels the pointer. Track that one contact through its touchend instead.
+const PAN = -2;
 const AXIS_SLOP = 10;
 /** One axis must lead the other by this much before a drag locks to it */
 const AXIS_LEAD = 1.15;
@@ -129,6 +134,12 @@ export function wayOf(axis: 'x' | 'y', travel: number): Exit {
 }
 
 export function swipe(node: HTMLElement, options: SwipeOptions) {
+  const rail = canPanCard() ? node.parentElement : null;
+  function centre(): void {
+    if (rail) rail.scrollLeft = rail.clientWidth;
+  }
+  rail?.classList.add('pan');
+  centre();
   let opts = options;
   let pointerId: number | null = null;
   let onControl = false;
@@ -174,7 +185,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     frame = 0;
     const way = wayOf(axis, travel);
     if (mode === 'fade') node.style.opacity = String(1 - progress());
-    else node.style.transform = slid(way, progress(), reach);
+    else node.style.transform = slid(way, progress(), reach, pointerId === PAN);
     const moved = travel !== 0;
     node.style.setProperty('--swipe', moved ? String(Math.min(1, Math.abs(travel) / (width * COMMIT_SHARE))) : '0');
     showLabel(moved ? way : '', moved && armed);
@@ -217,12 +228,21 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
         await settle();
         return false;
       }
-      await flight.finished.catch(() => undefined);
-      opts.flown?.(exit);
+      // Only the scheduler knows which expression comes next, and only after the write (0423).
+      // Let the old face finish its original flight while the live one rises underneath.
+      // A round summary has its own actions. Offer them only once the last card has left (R35).
+      const outgoing = opts.active() ? opts.turn.depart(node, flight, start.mode) : null;
+      if (!outgoing) await flight.finished.catch(() => undefined);
       reset();
-      // The next card starts hidden beneath in the same frame the outgoing one is released, so it never flashes
+      opts.arriving();
+      const arrival = opts.turn.arrive(node, start.mode);
+      if (outgoing) {
+        await flight.finished.catch(() => undefined);
+        outgoing.remove();
+      }
       flight.cancel();
-      await opts.turn.arrive(node, start.mode);
+      opts.flown?.(exit);
+      await arrival;
       result = 'committed';
       return true;
     } finally {
@@ -243,8 +263,9 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
 
   /** Drops a drag in progress without acting, for an action that arrives from somewhere else */
   function abandon(): void {
-    if (pointerId !== null && node.hasPointerCapture(pointerId)) node.releasePointerCapture(pointerId);
-    pointerId = null;
+    if (pointerId === PAN) centre();
+    else if (pointerId !== null && node.hasPointerCapture(pointerId)) node.releasePointerCapture(pointerId);
+    clearContact();
     dragging = false;
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
@@ -256,8 +277,20 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
    * iOS Safari can still turn a drag that starts on scrollable text into a scroll and cancel the pointer. Once a drag
    * owns its axis, its touch moves are not the page's to use.
    */
-  function onTouchMove(e: TouchEvent): void {
+  function guardReading(e: TouchEvent): void {
     if (dragging && e.cancelable) e.preventDefault();
+  }
+
+  function clearContact(): void {
+    node.removeEventListener('touchmove', guardReading);
+    pointerId = null;
+  }
+
+  function onTouch(e: TouchEvent): void {
+    if (pointerId !== PAN) return;
+    if (e.touches.length > 1 || e.type === 'touchcancel') return onBlur();
+    if (e.type === 'touchmove') move(e.touches[0]!, e.timeStamp);
+    if (e.type === 'touchend') void release(e.changedTouches[0]!, e.timeStamp, true);
   }
 
   function onDown(e: PointerEvent): void {
@@ -267,7 +300,9 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     const control = target.closest('button, a, input, textarea, select, [data-no-swipe]');
     if (control && !control.hasAttribute('data-swipe')) return;
     onControl = !!control;
-    pointerId = e.pointerId;
+    const touch = e.pointerType === 'touch';
+    pointerId = rail && touch && opts.verticalAllowed() && opts.turn.slideMode() === 'slide' ? PAN : e.pointerId;
+    if (touch && pointerId !== PAN) node.addEventListener('touchmove', guardReading, { passive: false });
     startX = e.clientX;
     startY = e.clientY;
     downAt = e.timeStamp;
@@ -280,6 +315,11 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
 
   function onMove(e: PointerEvent): void {
     if (e.pointerId !== pointerId) return;
+    move(e, e.timeStamp);
+    if (dragging) e.preventDefault();
+  }
+
+  function move(e: Touch | PointerEvent, t: number): void {
     const x = e.clientX - startX;
     const y = e.clientY - startY;
     if (!dragging) {
@@ -287,7 +327,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
       if (!locked) return;
       if (locked === 'y' && !opts.verticalAllowed()) {
         // While the text scrolls, up and down are the text's.
-        pointerId = null;
+        clearContact();
         return;
       }
       axis = locked;
@@ -296,14 +336,13 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
       reach = axis === 'x' ? width / 2 : (node.offsetHeight || innerHeight) / 2;
       headroom = axis === 'y' ? headroomOf(node) : 0;
       mode = opts.turn.slideMode();
-      node.setPointerCapture(e.pointerId);
+      if (pointerId !== PAN) node.setPointerCapture(pointerId!);
       node.style.willChange = mode === 'fade' ? 'opacity' : 'transform';
       opts.motionStart?.();
     }
     travel = axis === 'x' ? x : y;
-    samples.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
-    while (samples.length > 2 && e.timeStamp - samples[0]!.t > VELOCITY_WINDOW_MS) samples.shift();
-    e.preventDefault();
+    samples.push({ x: e.clientX, y: e.clientY, t });
+    while (samples.length > 2 && t - samples[0]!.t > VELOCITY_WINDOW_MS) samples.shift();
     const past = Math.abs(travel) >= width * COMMIT_SHARE;
     if (past !== armed) {
       armed = past;
@@ -316,23 +355,29 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     return (opts.lockedUntil?.() ?? 0) > at;
   }
 
-  async function onUp(e: PointerEvent): Promise<void> {
-    if (e.pointerId !== pointerId) return;
-    pointerId = null;
+  function onUp(e: PointerEvent): void {
+    if (e.pointerId === pointerId) void release(e, e.timeStamp, e.type === 'pointerup');
+  }
+
+  async function release(e: PointerEvent | Touch, t: number, lifted: boolean): Promise<void> {
+    const panned = pointerId === PAN && rail;
+    clearContact();
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     if (!dragging) {
-      const quick = e.timeStamp - downAt < TAP_MS;
-      if (!onControl && e.type === 'pointerup' && quick && !locked(e.timeStamp) && opts.active()) opts.tap?.();
+      if (!onControl && lifted && t - downAt < TAP_MS && !locked(t) && opts.active()) opts.tap?.();
       return;
     }
-    if (e.type === 'pointerup') {
-      // Where and when the finger actually lifted, not the last move it reported
-      travel = axis === 'x' ? e.clientX - startX : e.clientY - startY;
-    }
+    if (lifted) travel = axis === 'x' ? e.clientX - startX : e.clientY - startY;
     const way = wayOf(axis, travel);
-    const v = releaseVelocity(samples, { x: e.clientX, y: e.clientY, t: e.timeStamp }, axis);
-    const acts = e.type === 'pointerup' && releaseActs(travel, v, width) && !locked(e.timeStamp) && opts.active();
+    const v = releaseVelocity(samples, { x: e.clientX, y: e.clientY, t }, axis);
+    const acts = lifted && releaseActs(travel, v, width) && !locked(t) && opts.active();
+    if (panned) {
+      // The finger decides the action. The last visible position starts the spring or flight.
+      if (axis === 'x') travel = panned.clientWidth - panned.scrollLeft;
+      centre();
+      node.style.transform = slid(way, progress(), reach);
+    }
     if (!acts) {
       dragging = false;
       await settle();
@@ -355,7 +400,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
   /** The window lost focus mid-drag (a call, the app switcher): the card goes back to rest */
   function onBlur(): void {
     if (!dragging) {
-      pointerId = null;
+      clearContact();
       return;
     }
     abandon();
@@ -366,7 +411,8 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
   node.addEventListener('pointerup', onUp);
   node.addEventListener('pointercancel', onUp);
   node.addEventListener('lostpointercapture', onLostCapture);
-  node.addEventListener('touchmove', onTouchMove, { passive: false });
+  const touches = ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const;
+  if (rail) for (const name of touches) node.addEventListener(name, onTouch, { passive: true });
   addEventListener('blur', onBlur);
   (node as SwipeNode).swipeRun = run;
 
@@ -380,7 +426,8 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
       node.removeEventListener('pointerup', onUp);
       node.removeEventListener('pointercancel', onUp);
       node.removeEventListener('lostpointercapture', onLostCapture);
-      node.removeEventListener('touchmove', onTouchMove);
+      clearContact();
+      if (rail) for (const name of touches) node.removeEventListener(name, onTouch);
       removeEventListener('blur', onBlur);
       if (frame) cancelAnimationFrame(frame);
     }
