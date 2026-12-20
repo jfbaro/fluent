@@ -33,7 +33,7 @@
     if (syncStatus.running) return t('savingNow');
     if (syncStatus.problem && syncStatus.problem !== 'offline') return t('accountCardProblem');
     if (syncStatus.pending || syncStatus.problem === 'offline') {
-      if (!p.autoSync) return t('manualPending');
+      if (!p.autoSync) return t(app.online ? 'manualPending' : 'manualOffline');
       return t(app.online ? 'accountCardPending' : 'accountCardWaiting');
     }
     if (!p.autoSync) return t('accountCardOff');

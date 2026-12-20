@@ -459,6 +459,18 @@ flowchart LR
 
 ### Progress
 
+#### Account status after a change (0162, 0320)
+
+```mermaid
+flowchart LR
+  Pending[Changes on this phone] --> Mode{Save automatically?}
+  Mode -->|Yes| Auto[Wait for the next account update]
+  Mode -->|No| Link{Online?}
+  Link -->|No| Later[Explain when Save now will work]
+  Link -->|Yes| Tap[Ask the learner to tap Save now]
+  Later -->|Back online| Tap
+```
+
 #### Checkpoint reader (0233)
 
 ```mermaid

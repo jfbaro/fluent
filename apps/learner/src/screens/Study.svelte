@@ -990,7 +990,7 @@
             <Offer
               icon="phone"
               title={t('installTitle')}
-              body={t('installBody')}
+              body={t('welcomeInstallNote')}
               action={homeScreen.way === 'prompt' ? t('install') : t('showMe')}
               onaction={addToHomeScreen}
               onnotnow={notInstallingNow}

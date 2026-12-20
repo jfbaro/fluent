@@ -413,3 +413,35 @@ test('a lost phone is unnecessary when a new phone restores an old D1 save and f
     await phone.close();
   }
 });
+
+test(
+  'Settings tells me to wait for a connection before saving by hand (R332)',
+  { tag: '@regression' },
+  async ({ learner: { page }, context }) => {
+    await offlineReady(page);
+    await page.goto('/settings/account');
+    await page.getByRole('switch', { name: 'Save automatically' }).click();
+    await settingsSaved(page, { autoSync: false });
+    await page.goto('/');
+    await page.waitForSelector('article.card');
+    await context.setOffline(true);
+    try {
+      await knewIt(page, 1);
+      await openTab(page, 'Settings');
+      const summary = page.locator('.account .state');
+      const message = 'Your progress is on this phone. When you’re online, tap Save now.';
+      await expect(summary).toHaveText(message);
+      await page.reload();
+      await expect(summary).toHaveText(message);
+      await page.locator('.account').click();
+      await expect(page.locator('.problem')).toHaveText(message);
+    } finally {
+      await context.setOffline(false);
+    }
+    await expect(page.locator('.problem')).toContainText('Tap Save now');
+    await page.goto('/settings');
+    await expect(page.locator('.account .state')).toHaveText(
+      'Tap Save now to save the changes on this phone to your account.'
+    );
+  }
+);
