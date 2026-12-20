@@ -1,4 +1,3 @@
-import { alertReport } from '../operations/alerts.ts';
 /**
  * How releases run on learners' phones (decisions 0116 and 0400):
  *
@@ -10,6 +9,7 @@ import { alertReport } from '../operations/alerts.ts';
  * reads at most one group a day, whatever the number of phones. Report attempts come separately from issue_attempts
  * (0150).
  */
+import { alertReport } from '../operations/alerts.ts';
 import { HISTOGRAMS, quantile, type FaultKind } from '@fluent/shared/usage';
 import {
   HEALTH_PROBLEMS,

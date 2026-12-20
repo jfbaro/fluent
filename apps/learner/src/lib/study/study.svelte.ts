@@ -1,10 +1,10 @@
-import { UNDO_DEPTH } from '@fluent/shared/study-limits';
 /**
  * The study session: today's plan, the visible card and face, transactional ratings, hiding and Undo.
  * Every rating writes the card state, the review event and the learner's level in one IndexedDB transaction before
  * the session advances (study-writes.ts); progress sync sends it from there. A failed write keeps the answer on
  * screen for retry. Cards that another phone's progress changed (decision 0115) are read again from disk.
  */
+import { UNDO_DEPTH } from '@fluent/shared/study-limits';
 import type { Topic } from '@fluent/shared/catalog';
 import { OUTCOMES, SCHEDULER_DEFAULTS, type Outcome } from '@fluent/shared/fsrs-settings';
 import { transactionDone } from '../storage/idb.ts';

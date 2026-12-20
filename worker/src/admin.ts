@@ -1,3 +1,4 @@
+/** Administrator API: people and sign-up, sign-in protection, submissions, publications and Publish to production, usage statistics, health on phones and support payments. Every handler requires the admin role. */
 import { handleAlerts } from './operations/alerts.ts';
 import { currentLoad } from './operations/high-load.ts';
 import { adminCounts } from './usage/admin-analytics.ts';
@@ -5,7 +6,6 @@ import { sendToStore } from './learner-store/store-client.ts';
 import { handleInvitations, memberHistory } from './sign-in/invitations.ts';
 import { validRules } from '@fluent/shared/invitations';
 import { invitationRules } from './sign-in/invitation-days.ts';
-/** Administrator API: people and sign-up, sign-in protection, submissions, publications and Publish to production, usage statistics, health on phones and support payments. Every handler requires the admin role. */
 import { googleEnabled } from './sign-in/google.ts';
 import { healthReport } from './usage/health.ts';
 import { SECURITY_EVENTS, type SecurityEvent, type SecurityReport } from '@fluent/shared/api';

@@ -1,9 +1,9 @@
-import { wording } from './wording.ts';
 /**
  * The daily cap on codes to new addresses, as typed on Overview (decision 0014). An empty field is a missing value,
  * never 0: 0 stops every code to a new address, so it is only ever typed on purpose, and the admin confirms it first
  * (decision 0185).
  */
+import { wording } from './wording.ts';
 
 /** The server's own limit (worker/src/admin.ts) */
 const MAX_CAP = 100_000;

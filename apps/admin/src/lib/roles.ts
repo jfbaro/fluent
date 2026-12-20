@@ -1,8 +1,8 @@
-import { wording } from './wording.ts';
 /**
  * What the admin asks before it changes who is an administrator (decision 0185): the full address, the role now, the
  * role after and what that means. Block has its own question in People.
  */
+import { wording } from './wording.ts';
 import type { UserView } from '@fluent/shared/api';
 
 type Role = UserView['role'];

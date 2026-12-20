@@ -1,3 +1,7 @@
+/**
+ * Captures staging's response policies for the passive scanners in Full (decision 0205). Only this step holds
+ * credentials, and it keeps headers and cache policy, never bodies.
+ */
 import { writeCachePolicies } from './nuclei.mjs';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

@@ -1,3 +1,6 @@
+/**
+ * Writes the one-page summary of a Full run (decision 0198) from every job's result, for the release record.
+ */
 import { isGeneration } from './staging/capture.mjs';
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';

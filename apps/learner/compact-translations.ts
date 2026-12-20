@@ -1,3 +1,7 @@
+/**
+ * Vite plugin for the release build: each translation file ships only its values, in the order of the English keys
+ * the shared script already carries (decision 0192).
+ */
 import type { Plugin } from 'vite';
 import { en, type Dictionary, type StringKey } from './src/lib/i18n/strings.ts';
 import es from './src/lib/i18n/strings-es.ts';

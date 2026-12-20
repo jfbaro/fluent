@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { wording } from '../lib/wording.ts';
-
   /**
    * Reviews per day as columns on an honest time axis: every day of the period has a place, quiet days included.
    * The plot is one control (one keyboard stop, not one per day): pointing or tapping anywhere picks the nearest day,
    * and the arrow keys, Home and End move between days. A column is only a few pixels wide on a phone, so a day is
    * never a target of its own (design audit D03). The table beside it stays the way to read every number.
    */
+  import { wording } from '../lib/wording.ts';
+
   import type { UsageReport } from '@fluent/shared/api';
   import { joinMeta } from '@fluent/shared/typeset';
   import { formatCount, formatDayShort, formatDuration, plural } from '../lib/format.ts';

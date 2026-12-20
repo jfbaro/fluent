@@ -1,3 +1,7 @@
+/**
+ * Turns ZAP and Nuclei results into the published Full report (decision 0205), without URLs, message text, evidence
+ * or raw headers.
+ */
 import { nucleiFindings } from './nuclei.mjs';
 import { reportText } from '../report-text.mjs';
 import { isGeneration } from './capture.mjs';

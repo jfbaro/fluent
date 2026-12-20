@@ -1,3 +1,7 @@
+/**
+ * What setup needs to email sign-in codes through Resend (decision 0107): the API key, read from a file, and a checked
+ * sender address.
+ */
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';

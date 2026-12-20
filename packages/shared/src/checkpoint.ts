@@ -1,3 +1,7 @@
+/**
+ * Progress checkpoints (decisions 0233 and 0381): the phone folds an account's saved changes into one verified summary
+ * that the learner's store checks before it replaces the batches behind it.
+ */
 import { keyOf, later, laterPersonal } from './progress-order.ts';
 import { type ProgressChange, type ReviewChange, type CheckpointSource, type Checkpoint } from './progress-sync.ts';
 import { UNDO_DEPTH, SAMPLE_DAYS } from './study-limits.ts';

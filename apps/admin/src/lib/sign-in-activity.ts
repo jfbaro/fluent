@@ -1,9 +1,9 @@
-import { alertText, alertLanguage } from '@fluent/shared/alerts';
 /**
  * Sign-in activity on Overview (decision 0014): the last 14 UTC days as a table with one row per event and one
  * column per day, oldest on the left, so a person reads each event across time. Events are grouped by what they
  * are about; an event with no count in the period is named under the table instead of filling a row with zeros.
  */
+import { alertText, alertLanguage } from '@fluent/shared/alerts';
 import { invitations as text } from './invitation-copy.ts';
 import type { SecurityEvent, SecurityReport } from '@fluent/shared/api';
 import { formatMonth } from './format.ts';

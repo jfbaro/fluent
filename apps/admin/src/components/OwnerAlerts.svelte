@@ -1,4 +1,7 @@
 <script lang="ts">
+  /**
+   * Owner alerts on this computer (decisions 0155 and 0242): turn push notifications for the site's alerts on or off.
+   */
   import { onMount } from 'svelte';
   import { alertText, alertLanguage, type AlertReport } from '@fluent/shared/alerts';
   import { api, ApiFailure } from '../lib/api.ts';

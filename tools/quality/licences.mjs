@@ -1,3 +1,6 @@
+/**
+ * Checks that every dependency's licence is on the allowed list (decision 0202) and writes the licence report.
+ */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 

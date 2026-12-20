@@ -1,3 +1,7 @@
+/**
+ * Measures what each learner and admin action costs the Worker (decisions 0203 and 0343): requests, D1 rows and CPU,
+ * checked against the limits in tools/quality/budgets.json.
+ */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium, expect } from '@playwright/test';
 import {

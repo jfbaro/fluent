@@ -1,3 +1,7 @@
+/**
+ * Local files the release tools read and write: missing is the only reason to start fresh, a link is never followed,
+ * and a replacement lands whole through a temporary file and a rename.
+ */
 import { constants, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';

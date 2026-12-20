@@ -1,3 +1,6 @@
+/**
+ * `npm run test:full`: dispatches Full on GitHub for clean main and follows it (decisions 0206 and 0207).
+ */
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { repository } from '../release/release-gate.mjs';

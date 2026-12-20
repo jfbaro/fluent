@@ -1,3 +1,7 @@
+/**
+ * Starts the isolated local Worker, data and k6 for a load test (decision 0244) and collects its CPU and request
+ * counts, with no identifiers in the fixture or the result.
+ */
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';

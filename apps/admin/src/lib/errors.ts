@@ -1,8 +1,8 @@
-import { wording } from './wording.ts';
 /**
  * What the admin says when a request fails (decision 0078). The server's own sentence when it sent one; otherwise
  * a plain sentence for its code or status. A code such as NOT_FOUND is for logs and tests, never for the screen (R75).
  */
+import { wording } from './wording.ts';
 
 /** Sentences for the codes the Worker sends without one of its own */
 const MESSAGES: Record<string, string> = {

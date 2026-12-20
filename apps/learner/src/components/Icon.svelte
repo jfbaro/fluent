@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  /** The app's line icons, drawn in one stroke style and named after what they show; colour comes from the text. */
   export type IconName =
     | 'back'
     | 'chevron'
