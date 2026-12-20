@@ -135,16 +135,16 @@
   const kindOf = (way: Exit): keyof Answers => actionOf(layout, way);
   const tallyName = (kind: keyof Answers) => (kind === 'hide' ? t('hiddenToday') : t(RATING_LABELS[kind]));
   let tallyEl: HTMLSpanElement | undefined = $state();
-  // Hold the whole header still until the oldest dot lands, even if a second card is already saved (0149).
-  type Pending = { kind: keyof Answers; before: typeof study.progress; goal: number };
+  // Hold the visible plan still until the oldest dot lands, even if a second card is already saved (0149).
+  type Pending = { kind: keyof Answers; before: number; goal: number };
   let flights = $state.raw<Pending[]>([]);
   let leavingResult: Pending | undefined;
-  const shown = $derived(flights[0]?.before ?? study.progress);
+  const shownDone = $derived(flights[0]?.before ?? study.progress.done);
   const goal = $derived(flights[0]?.goal ?? study.goal);
-  const reached = $derived(goal > 0 && shown.done >= goal);
+  const reached = $derived(goal > 0 && shownDone >= goal);
   const suffix = $derived(
     reached || !goal
-      ? t(shown.done === 1 ? 'cardToday' : 'cardsToday')
+      ? t(shownDone === 1 ? 'cardToday' : 'cardsToday')
       : t(goal === 1 ? 'ofOneCard' : 'ofCards', { n: goal })
   );
 
@@ -152,7 +152,11 @@
     flights = flights.filter((f) => f !== flight);
   }
   const planLabel = $derived(
-    [reached && t('planDone'), `${shown.done} ${suffix}`, shown.again && t('comingBack', { n: shown.again })]
+    [
+      reached && t('planDone'),
+      `${shownDone} ${suffix}`,
+      study.progress.again && t('comingBack', { n: study.progress.again })
+    ]
       .filter(Boolean)
       .join('. ')
   );
@@ -161,7 +165,7 @@
   function landed(flight: Pending): void {
     if (!flights.includes(flight)) return;
     releaseFlight(flight);
-    if (flight.before.done === shown.done) return;
+    if (flight.before === shownDone) return;
     tallyEl?.animate(
       [{ transform: 'scale(1)' }, { transform: 'scale(1.3)', offset: 0.35 }, { transform: 'scale(1)' }],
       { duration: DUR_BUMP_MS, easing: EASE_OUT }
@@ -438,7 +442,7 @@
       return false;
     }
     if (settings.prefs.swipeFeedback && resultLayer && !prefersReducedMotion() && tallyEl) {
-      leavingResult = { kind: action, before: study.progress, goal: study.goal };
+      leavingResult = { kind: action, before: study.progress.done, goal: study.goal };
       flights = [...flights, leavingResult];
     }
     const ok = action === 'hide' ? await study.hide() : await study.rate(action);
@@ -784,10 +788,10 @@
       >
         <span class="plan" use:fitText={{ min: 0.6, text: planLabel }}>
           {#if reached}<Icon name="check" size={20} stroke={2.6} />{/if}
-          <span class="tally" bind:this={tallyEl}>{shown.done}</span>
+          <span class="tally" bind:this={tallyEl}>{shownDone}</span>
           {suffix}
         </span>
-        {#if goal}<ProgressBar thin percent={(100 * shown.done) / goal} label="" />{/if}
+        {#if goal}<ProgressBar thin percent={(100 * shownDone) / goal} label="" />{/if}
       </button>
     {/snippet}
     {#snippet right()}
