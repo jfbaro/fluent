@@ -26,7 +26,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0011](0011-usage-statistics.md) | Separate daily usage statistics from private account progress | Amended by 0015, 0023, 0064, 0066, 0069, 0116, 0150, 0236 and 0237 |
 | [0012](0012-gestures.md) | Gesture guide overlay, swipe layout, edge swipe back and haptics | Accepted, amended by 0020; ratings and swipes superseded by 0030, guide removed by 0052. See 0130 |
 | [0013](0013-support-the-creator.md) | Support Fluent through Ko-fi: a quiet line in Settings, tips listed in the admin | Accepted, built; Ko-fi page `jfbaro`, extended by 0080 |
-| [0014](0014-open-sign-up-and-abuse-protection.md) | Sign-up controls, blocking and abuse protection | Amended by 0022, 0045, 0107, 0157, 0212, 0235 and 0240 to 0243 |
+| [0014](0014-open-sign-up-and-abuse-protection.md) | Sign-up controls, blocking and abuse protection | Amended by 0022, 0045, 0107, 0157, 0212, 0235, 0240 to 0243 and 0401 |
 | [0015](0015-server-time-is-utc.md) | Server time is UTC. Only the learner app shows local time. | Accepted. See 0114 for account storage |
 | [0016](0016-repository-ci-and-no-regressions.md) | Pull request checks and one test for every fixed bug | Repository visibility superseded by 0054. Checks amended by 0061, 0178 and 0198 |
 | [0017](0017-metrics-and-alerts.md) | Phone diagnostics, service metrics and owner alerts | Amended by 0116. Alert plan superseded by 0155 and 0242 |
@@ -235,7 +235,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0234](0234-learner-store.md) | Verify the move to a per-account SQLite store | Accepted. See 0235 |
 | [0235](0235-session-routing.md) | Validate and revoke sessions in the learner store | Clip exception in 0239 |
 | [0236](0236-daily-cleanup.md) | Close each usage day once | Accepted, amended by 0237 |
-| [0237](0237-admin-analytics.md) | Read exact Admin totals from Workers Analytics Engine | Accepted, amended by 0400 |
+| [0237](0237-admin-analytics.md) | Read exact Admin totals from Workers Analytics Engine | Accepted, amended by 0400 and 0401 |
 | [0238](0238-immutable-edge.md) | Share only immutable release files at the edge | Amended by 0306 |
 | [0239](0239-clip-pass.md) | Check a short clip pass before the private edge cache | Accepted |
 | [0240](0240-paced-mail.md) | Pace mail and keep each code with its place in line | Accepted |
@@ -325,3 +325,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0361](0361-drawn-install-steps.md) | A drawing of the learner's own browser shows the install steps | Accepted |
 | [0370](0370-round-summary.md) | End a round with a summary; missed cards come back when the learner asks | Accepted |
 | [0400](0400-health-from-day-totals.md) | Admin › Health reads one group a day, and the usage export comes in pages | Accepted |
+| [0401](0401-admin-lists-in-pages.md) | Admin lists come in pages: People searched on the server, Submissions (waiting oldest first), the audit log and the Usage learners by most recent report | Accepted |

@@ -761,7 +761,7 @@ works and costs a few dollars, and the real risks are Google's rate limit for a 
 | Where | Limit | When it shows | What happens | Cheapest fix |
 | --- | --- | --- | --- | --- |
 | Admin › Usage and Coming back | They read every learner's usage rows in the Worker | Free: about 15 daily learners. Paid: tens of seconds and very large answers at about 100,000 accounts | The admin page fails; learners see nothing | The daily totals and return dates of section 12 |
-| Admin › People | Shows the newest 1,000 accounts | Past 1,000 accounts | Older accounts cannot be found by scrolling | A search by address (small change) |
+| Admin › People | Showed the newest 1,000 accounts | Past 1,000 accounts | Older accounts could not be found | Done in 0401: a search by address on the server and pages of 50 (a rare search reads every address once) |
 | Reminders | 40 every 10 minutes: 240 an hour | More than about 240 learners asking for the same hour | Reminders arrive late | Larger batches on Paid (section 6) |
 | Web Push services | Apple and Google publish no limit for this volume | | | |
 | Workers Logs | Free 0.5 GB a day; Paid 50 GB a month, then US$ 0.25 per GB | At 10% sampling, a day of 100,000 sign-ins writes 1 to 2 GB | Logging stops for the day on Free; learners see nothing | Paid |

@@ -163,6 +163,7 @@ export async function originalReport(env: Env, url: URL): Promise<Response> {
         lastUploadAt: l.lastUploadAt
       }))
       .sort((a, b) => b.reviews - a.reviews),
+    learnersNext: null,
     releases: tally((d) => d.context.release),
     gestures: tally((d) => d.context.gestures),
     explanations: tally((d) => d.context.explanations),

@@ -99,6 +99,25 @@ export interface SubmissionView {
   resolutionNote: string | null;
 }
 
+/**
+ * A page of an admin list (decision 0401): pass `next` back as `before` for the following page; null ends the list.
+ * `total` is the whole list's size when the counts kept for Overview know it, else null.
+ */
+export interface UsersPage {
+  users: UserView[];
+  next: string | null;
+  total: number | null;
+}
+export interface SubmissionsPage {
+  submissions: SubmissionView[];
+  next: string | null;
+  total: number | null;
+}
+export interface LearnersPage {
+  learners: UsageReport['learners'];
+  next: string | null;
+}
+
 export interface UserView {
   id: string;
   email: string;
@@ -306,6 +325,8 @@ export interface UsageReport {
     release: string | null;
     lastUploadAt: number;
   }[];
+  /** Pass as `before` to GET /api/v1/admin/usage/learners for the next 100; null when the list is whole (0401) */
+  learnersNext: string | null;
   /** Latest value per install */
   releases: { value: string; installs: number }[];
   gestures: { value: string; installs: number }[];

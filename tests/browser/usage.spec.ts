@@ -151,12 +151,13 @@ test(
       while (rows.length < report.sharing && !rows.some((row) => row.email === email)) {
         const more = admin.page.getByRole('button', { name: rows.length ? 'Show more' : 'Show learners', exact: true });
         const [response] = await Promise.all([
-          admin.page.waitForResponse(`**/admin/usage/learners?days=7&offset=${rows.length}`),
+          admin.page.waitForResponse('**/admin/usage/learners?days=7*'),
           more.click()
         ]);
-        const batch = await response.json();
-        expect(batch.length).toBeGreaterThan(0);
-        rows.push(...batch);
+        const batch = (await response.json()) as { learners: typeof rows; next: string | null };
+        expect(batch.learners.length).toBeGreaterThan(0);
+        rows.push(...batch.learners);
+        if (!batch.next) break;
       }
     }
     const me = rows.find((row) => row.email === email);
@@ -670,19 +671,23 @@ test('Usage keeps the active count when opening a large list of learners', async
     });
   });
   await page.route('**/admin/usage/learners?*', (route) => {
-    const offset = new URL(route.request().url()).searchParams.get('offset');
+    // Two pages of one learner each: the second asks with the first's cursor (0401)
+    const second = new URL(route.request().url()).searchParams.get('before') === '2026-12-20.first';
     return route.fulfill({
-      json: [
-        {
-          email: `member${offset}@example.com`,
-          activeDays: 2,
-          installs: 1,
-          sessions: 4,
-          reviews: 12,
-          activeMs: 10000,
-          lastUploadAt: Date.now()
-        }
-      ]
+      json: {
+        next: second ? null : '2026-12-20.first',
+        learners: [
+          {
+            email: `member${second ? 1 : 0}@example.com`,
+            activeDays: 2,
+            installs: 1,
+            sessions: 4,
+            reviews: 12,
+            activeMs: 10000,
+            lastUploadAt: Date.now()
+          }
+        ]
+      }
     });
   });
   await page.goto('/admin/?large#usage');
@@ -692,5 +697,7 @@ test('Usage keeps the active count when opening a large list of learners', async
   await expect(page.getByText('member0@example.com')).toBeVisible();
   await page.getByRole('button', { name: 'Show more', exact: true }).click();
   await expect(page.getByText('member1@example.com')).toBeVisible();
+  // The second page said the list ends there
+  await expect(page.getByRole('button', { name: 'Show more', exact: true })).toHaveCount(0);
   await expect(count).toHaveText('950,000');
 });

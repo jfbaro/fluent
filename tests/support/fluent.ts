@@ -293,6 +293,38 @@ export type Call = (
   headers?: Record<string, string>
 ) => Promise<ApiResult>;
 
+/** An account as Admin › People lists it, found through the server's search: the list comes in pages (decision 0401) */
+export async function adminAccount(
+  call: Call,
+  email: string
+): Promise<{ id: string; email: string; role: string; status: string } | undefined> {
+  const res = await call('GET', `/api/v1/admin/users?q=${encodeURIComponent(email)}`);
+  expect(res.status, res.body).toBe(200);
+  return (res.json().users as { id: string; email: string; role: string; status: string }[]).find(
+    (u) => u.email === email
+  );
+}
+
+/** Submissions of every status, newest first, so one just sent is on the first page (decision 0401) */
+export async function latestSubmissions(call: Call): Promise<{ id: string; term: string; meaning: string }[]> {
+  const res = await call('GET', '/api/v1/admin/submissions?status=all');
+  expect(res.status, res.body).toBe(200);
+  return res.json().submissions;
+}
+
+/** A row under Admin › Submissions › Waiting, which shows 50 at a time, the oldest first: Show more until it is there */
+export async function waitingSubmissionRow(page: Page, term: string) {
+  const row = page.locator('.rows li', { hasText: term });
+  const more = page.getByRole('button', { name: 'Show more', exact: true });
+  for (;;) {
+    await expect(row.or(more).first()).toBeVisible();
+    if (await row.count()) return row;
+    const shown = await page.locator('.rows li').count();
+    await more.click();
+    await expect(page.locator('.rows li')).not.toHaveCount(shown);
+  }
+}
+
 /** Same-origin API calls made by the page itself, so cookies and Origin are exactly what the apps send */
 export function apiCaller(page: Page): Call {
   return async (method, path, body, headers = {}) => {

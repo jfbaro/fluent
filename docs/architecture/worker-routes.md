@@ -50,15 +50,15 @@ have distinct [cache rules](cache-offline-release-spec.md).
 | GET | `/api/v1/admin/overview` | Admin | Verified account and submission counts, publication and delivery mode (0237) |
 | GET | `/api/v1/admin/security` | Admin | Sign-up mode, invitation rules, waiting invitations, daily cap, account pace, High load mode, today's use and 14 days of sign-in events |
 | PATCH | `/api/v1/admin/settings` | Admin | Update `signUp` (open, paused or invitations), `dailyCap`, `invitationRules`, `signUpPace`, `highLoad` or `diagnostics` |
-| GET, POST, PATCH | `/api/v1/admin/users[/:id]` | Admin | People, invitations, roles, `status: 'blocked' \| 'active'` |
+| GET, POST, PATCH | `/api/v1/admin/users[/:id]` | Admin | People, invitations, roles, `status: 'blocked' \| 'active'`. GET takes `filter=all\|new\|blocked`, `q` (part of an address) and `before`, and answers 50 accounts newest first with `next` and `total` (0401) |
 | GET | `/api/v1/admin/sign-in-codes` | Admin | Live codes in admin-relay mode only. Other modes return an empty list. |
-| GET, POST | `/api/v1/admin/submissions[/:id/resolve]` | Admin | Review shared expressions |
+| GET, POST | `/api/v1/admin/submissions[/:id/resolve]` | Admin | Review shared expressions. GET takes `status` and `before`: 50 at a time, waiting ones oldest first, the others newest first (0401) |
 | GET, POST | `/api/v1/admin/publications[/:gen/republish]` | Admin | History and rollback |
 | GET | `/api/v1/admin/usage?days=7\|30\|90` | Admin | Verified totals, Coming back, stopped list and learner details for lists up to 100 (0237) |
-| GET | `/api/v1/admin/usage/learners?days=30&offset=0` | Admin | Up to 100 learners by reviews, same periods as Usage, at most 30 days of named activity |
+| GET | `/api/v1/admin/usage/learners?days=30&before=` | Admin | 100 learners, the most recent report first, with `next`; same periods as Usage, at most 30 days of named activity (0401) |
 | GET | `/api/v1/admin/usage/export?days=7\|30\|90[&after=]` | Admin | Raw daily summaries, capped at 30 days, in pages of 1,000 oldest day first; pass `next` as `after` until it is null. The admin joins the pages into one file (0400) |
 | GET | `/api/v1/admin/support` | Admin | Ko-fi totals and latest supporters |
-| GET | `/api/v1/admin/audit` | Admin | Last 100 administrative events |
+| GET | `/api/v1/admin/audit?before=` | Admin | 100 administrative events at a time, newest first, with `next` (0401) |
 | GET, POST | `/api/v1/admin/promotion` | Admin, staging only | Publish to production (decisions 0081, 0261): what staging serves, its pass, the checks and the last run; POST `{ commit }` asks GitHub to run the publish for that commit and its release once every check says yes. The owner approves the run on GitHub |
 | POST | `/api/v1/publish/missing` | Publish token | Which objects are not stored yet |
 | PUT | `/api/v1/publish/objects/<key>` | Publish token | Store one immutable object (digest checked, never overwritten) |

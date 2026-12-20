@@ -138,9 +138,9 @@ export function parse(row: Row): UsageDay | null {
 /** Asking for names is separate from loading a large report. */
 export async function usageLearners(env: Env, url: URL) {
   const { days, from } = periodOf(url);
-  const offset = Number(url.searchParams.get('offset'));
-  if (!Number.isSafeInteger(offset) || offset < 0) throw new HttpError(400, 'INVALID_OFFSET');
-  return json(await learnerPage(env.DB, days > USAGE_KEEP_UNSENT_DAYS ? recentFrom() : from, offset));
+  return json(
+    await learnerPage(env.DB, days > USAGE_KEEP_UNSENT_DAYS ? recentFrom() : from, url.searchParams.get('before'))
+  );
 }
 
 export async function usageReport(env: Env, url: URL): Promise<Response> {
@@ -154,9 +154,20 @@ export async function usageReport(env: Env, url: URL): Promise<Response> {
   ]);
   const report = usageCounts(groups.rows, recent, from, now);
   // Never rank the entire audience before showing the numbers.
-  const learners = report.sharing && report.sharing <= LEARNER_PAGE ? await learnerPage(env.DB, recent, 0) : [];
+  const { learners, next } =
+    report.sharing && report.sharing <= LEARNER_PAGE
+      ? await learnerPage(env.DB, recent, null)
+      : { learners: [], next: null };
   return json(
-    { ...report, from, days, learners, invitationDays: invitations.results, stopped: inactive } satisfies UsageReport,
+    {
+      ...report,
+      from,
+      days,
+      learners,
+      learnersNext: next,
+      invitationDays: invitations.results,
+      stopped: inactive
+    } satisfies UsageReport,
     200,
     { 'X-Fluent-Analytics': groups.source }
   );
