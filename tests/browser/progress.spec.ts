@@ -21,9 +21,7 @@ test('a new learner sees one sentence about what will appear, not empty charts, 
   await page.goto('/progress');
   await expect(page.getByRole('heading', { name: 'Your progress starts here' })).toBeVisible();
   await expect(
-    page.getByText(
-      'Study your first cards and this page shows how much you remember, how much you study and what comes next.'
-    )
+    page.getByText('After your first card, see how much you’re likely to remember and when to review.')
   ).toBeVisible();
   await expect(page.locator('.chart')).toHaveCount(0);
   await expect(page.locator('.metric')).toHaveCount(0);
@@ -45,10 +43,8 @@ test(
     await expect(page.getByText('of 480 cards')).toBeVisible();
     // An estimate for today, said to be one, apart from the period's activity below (decision 0189)
     await expect(page.locator('.kicker')).toHaveText('Estimated recall today');
-    await expect(
-      page.getByText('How many of the cards you have studied you would probably recall right now.')
-    ).toBeVisible();
-    await expect(page.getByRole('radiogroup', { name: 'Activity in the period' })).toBeVisible();
+    await expect(page.getByText('How many studied cards you’d likely remember, excluding hidden cards.')).toBeVisible();
+    await expect(page.getByRole('radiogroup', { name: 'Activity' })).toBeVisible();
     await setEstimateGain(page, seeded.accountId, estimate, 18);
     await page.reload();
     await expect(page.getByText('Up 18 cards in 30 days')).toBeVisible();
@@ -396,6 +392,84 @@ test(
       await expect(page.locator('.big')).toBeInViewport({ ratio: 1 });
       await expect(page.locator('.hardest .row').last()).toBeInViewport({ ratio: 1 });
       await page.setViewportSize(phone);
+    }
+  }
+);
+
+test(
+  'the change from yesterday names one card in either direction in all four languages (R348)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    const { accountId } = await seedDemoHistory(page);
+    const changes = {
+      en: ['Up 1 card since yesterday', 'Down 1 card since yesterday', 'No change since yesterday'],
+      'pt-BR': ['1 cartão a mais desde ontem', '1 cartão a menos desde ontem', 'Sem mudança desde ontem'],
+      es: ['1 tarjeta más desde ayer', '1 tarjeta menos desde ayer', 'Sin cambios desde ayer'],
+      fr: ['1 carte de plus depuis hier', '1 carte de moins depuis hier', 'Aucun changement depuis hier']
+    };
+    for (const [name, language] of LANGUAGES) {
+      if (language !== 'en') await useInterface(page, name, language);
+      await page.goto('/progress');
+      await expect(page.locator('.num')).toHaveText(/^\d+$/);
+      const estimate = Number(await page.locator('.num').textContent());
+      for (const [index, delta] of [1, -1, 0].entries()) {
+        await setEstimateGain(page, accountId, estimate, delta, 1);
+        await page.reload();
+        await expect(page.locator('.change')).toHaveText(changes[language][index]!);
+      }
+    }
+  }
+);
+
+test(
+  'the first view shows all seven days above the bottom fade on a 390 point phone (R349)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    // Leave 93 points for the status bar and home indicator and use the longer date range across New Year.
+    await page.setViewportSize({ width: 390, height: 751 });
+    const { accountId } = await seedDemoHistory(page);
+    await page.clock.setSystemTime(new Date('2027-01-04T15:00:00-03:00'));
+    await setEstimateGain(page, accountId, 451, 18);
+    for (const [name, language] of LANGUAGES) {
+      if (language !== 'en') await useInterface(page, name, language);
+      await page.goto('/progress');
+      const chart = page.locator('.chart').first();
+      await expect(chart.locator('.axis-tick')).toHaveCount(7);
+      await expect(page.locator('.change')).toBeInViewport({ ratio: 1 });
+      await settled(page);
+      const room = await chart.evaluate((el) => {
+        const report = el.closest('.scroll')!;
+        if (report.scrollTop) throw Error('The report should open at the top');
+        return report.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom;
+      });
+      expect(room, language).toBeGreaterThanOrEqual(22);
+    }
+  }
+);
+
+test(
+  'a single scheduled review reads in the singular in every language (R350)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await seedDemoHistory(page);
+    await page.clock.setSystemTime(await page.evaluate(() => Date.now() + 24 * 60 * 60 * 1000));
+    await page.goto('/');
+    await showMeaning(page);
+    await page.keyboard.press('2');
+    await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible();
+    const one = {
+      en: '1 of 1 scheduled recall',
+      'pt-BR': '1 de 1 revisão agendada',
+      es: '1 de 1 repaso programado',
+      fr: '1 sur 1 rappel prévu'
+    };
+    for (const [name, lang] of LANGUAGES) {
+      if (lang !== 'en') await useInterface(page, name, lang);
+      await page.goto('/progress');
+      await page.getByRole('radio').first().click();
+      await expect(page.locator('.metric:not(.level)').first().locator('.m-sub').first()).toHaveText(
+        new RegExp('^' + one[lang] + '(\\s|$)')
+      );
     }
   }
 );

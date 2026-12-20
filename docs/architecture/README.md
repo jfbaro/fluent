@@ -507,6 +507,18 @@ flowchart LR
 
 ### Progress
 
+#### What the figures describe (0065, 0189, 0327)
+
+```mermaid
+flowchart LR
+  Cards[Studied cards that are visible] --> Estimate[Estimated recall today]
+  Estimate --> Change[Change since an earlier estimate]
+  Snapshot[Saved estimate on this phone] --> Change
+  Period[Today, week or month] --> Activity[Activity chart and totals]
+  Log[Ratings on this phone] --> Activity
+  Log -->|First answer| Difficulty[Difficulty of new cards]
+```
+
 #### Account status after a change (0162, 0320)
 
 ```mermaid

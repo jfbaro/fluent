@@ -232,7 +232,8 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
   and overdue reviews are Study's ([0104](../decisions/0104-progress-charts-line-up.md)). Each bar shows its number.
 - **Hardest for you**: the five expressions missed most lately, by the measure Listen uses, each with its meaning;
   one line says why they are there; each opens its card.
-- **Your level** (decision 0082): Basic, Medium, Difficult or Very difficult, under the estimate; while the first 10
+- **Your level** (decision 0082): Basic, Medium, Difficult or Very difficult, after the activity figures
+  ([0327](../decisions/0327-progress-week.md)). While the first 10
   new cards place the learner it says how many have been answered.
 
 ## Audio

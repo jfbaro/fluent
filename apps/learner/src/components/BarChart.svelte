@@ -93,7 +93,7 @@
     max-width: 30px;
     height: calc((100% - var(--number-room)) * var(--share));
     min-height: 6px;
-    border-radius: 8px;
+    border-radius: 6px 6px 2px 2px;
     background: var(--chart-bar);
     /* Heights are set once, with no layout per frame; the bars grow in as one transform from the baseline */
     transform-origin: 50% 100%;
@@ -125,7 +125,7 @@
     justify-self: center;
   }
   .axis-tick.now {
-    color: var(--ink);
+    color: var(--accent-text);
     font-weight: 700;
   }
   .extra {
@@ -148,6 +148,7 @@
     width: calc(100% * var(--share));
     max-width: none;
     height: var(--inset);
+    border-radius: 2px 6px 6px 2px;
     animation: none;
   }
   :is(.wide, :global([data-large-text]) .chart) :is(.amount, .axis-tick) {
