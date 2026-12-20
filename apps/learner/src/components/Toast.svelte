@@ -1,4 +1,6 @@
 <script lang="ts" module>
+  /** Show feedback once and keep Study’s Undo clear of the next expression (0321). */
+  import { fitText } from '@fluent/shared/fit-text';
   /** Give brief feedback on the last action, with Undo when available. */
   let message = $state<{
     text: string;
@@ -30,8 +32,13 @@
 <div class="host" role="status" aria-atomic="true">
   {#if message}
     {#key message.id}
-      <div class="toast" class:compact={message.action?.compact}>
-        <span class:visually-hidden={message.action?.compact}>{message.text}</span>
+      <div
+        class="toast"
+        class:compact={message.action?.compact}
+        class:answer={message.action?.compact !== undefined}
+        use:fitText={{ min: 0.3 }}
+      >
+        <span class="whole-words" class:visually-hidden={message.action?.compact}>{message.text}</span>
         {#if message.action}
           <button
             onclick={() => {
@@ -50,9 +57,8 @@
 <style>
   .host {
     position: fixed;
-    left: 0;
-    right: 0;
-    top: calc(env(safe-area-inset-top) + var(--topbar) + 6px);
+    inset: calc(env(safe-area-inset-top) + var(--topbar) + 8px) 0 calc(env(safe-area-inset-bottom) + 8px);
+    align-items: flex-start;
     display: flex;
     justify-content: center;
     padding: 0 calc(var(--pad) / 2);
@@ -63,8 +69,12 @@
     pointer-events: auto;
     display: flex;
     align-items: center;
-    gap: 16px;
-    padding: 6px 6px 6px 18px;
+    max-width: 100%;
+    max-height: 100%;
+    flex-wrap: wrap;
+    overflow: auto;
+    gap: 8px;
+    padding: 4px 4px 4px 16px;
     border-radius: 16px;
     background: var(--ink);
     color: var(--surface);
@@ -74,15 +84,26 @@
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
     animation: drop var(--dur) var(--ease-out);
   }
-  /* A long message wraps beside its button; the button's label never breaks (decision 0106) */
+  /* In the space above the expression, clear of the counters (0165, 0321). */
+  .answer {
+    font-size: clamp(var(--fs-action-min), calc(var(--fs-subhead) * var(--fit, 1)), var(--tap));
+    line-height: 1.2;
+  }
+  .answer:not([data-overfull]) {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  .toast > * {
+    max-width: 100%;
+  }
   .toast.compact {
-    padding: 6px;
+    padding: 4px;
   }
   .toast button {
     flex-shrink: 0;
     min-height: var(--tap);
     min-width: var(--tap);
-    padding: 0 14px;
+    padding: 0 12px;
     border-radius: 10px;
     color: inherit;
     background: rgba(127, 127, 127, 0.24);

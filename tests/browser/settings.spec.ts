@@ -875,3 +875,38 @@ test(
     await expect(page).toHaveTitle(/Swipe guide/);
   }
 );
+
+test(
+  'the offline update notice fits with the full Spanish word for updates (R337)',
+  { tag: '@regression' },
+  async ({ learner: { page }, context }) => {
+    await offlineReady(page);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await useInterface(page, 'Español', 'es');
+    await page.goto('/settings/about');
+    const check = page.getByRole('button', { name: 'Buscar actualizaciones', exact: true });
+    await check.waitFor();
+    await page.evaluate(() => (document.documentElement.style.fontSize = '300%'));
+    await settled(page);
+    await context.setOffline(true);
+    try {
+      await check.click();
+      const notice = page.locator('.toast');
+      await expect(notice).toContainText('sin conexión');
+      await settled(page);
+      const box = await notice.evaluate((el) => {
+        const node = el.querySelector('span')!.firstChild!;
+        const at = node.textContent!.indexOf('actualizaciones');
+        const last = document.createRange();
+        last.setStart(node, at);
+        last.setEnd(node, at + 'actualizaciones'.length);
+        return [...last.getClientRects()]
+          .filter((r) => r.width)
+          .map((r) => r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight);
+      });
+      expect(box).toEqual([true]);
+    } finally {
+      await context.setOffline(false);
+    }
+  }
+);
