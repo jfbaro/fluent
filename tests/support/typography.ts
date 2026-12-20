@@ -110,9 +110,12 @@ export async function textIssues(page: Page): Promise<string[]> {
       if (!size) throw Error('Missing text role ' + role);
       return size;
     }
-    // Inputs and tabs can live outside text nodes or the current screen.
+    // Check the hierarchy of list rows as well as controls outside text nodes or the current screen.
     for (const [selector, role] of [
-      ['.screen input[type=email], .screen input[type=search]', 'row'],
+      ['.screen input[type=email]', 'row'],
+      ['.screen input[type=search]', 'callout'],
+      ['.screen .definition .term', 'row'],
+      ['.screen .definition .meaning', 'subhead'],
       ['.screen #term', 'heading'],
       ['.screen textarea', 'callout'],
       ['.tabs .name', 'tab']

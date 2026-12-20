@@ -6,7 +6,10 @@ control of 0190, 0255 and 0259. Keeps 0181, 0189, 0291, 0314 and 0322.
 A blue filter and large bold text on every row made the list hard to
 scan. Use the same selection as Progress. Give the English expression
 the same size and weight in both lists. Align the chevron with it.
-Keep every line of the meaning. Let the last visible line fade when the list continues (0048). Keep the 44 point targets
+Keep every line of the meaning. The search field uses the 17 point
+callout like the supporting text. The 20 point row is for the
+expression itself. Check both roles as the text grows. Let the last
+visible line fade when the list continues (0048). Keep the 44 point targets
 and the browser’s own stacking of visible rows.
 
 On the old screen a French filter was cut off at 362, 368, 372 and 440 points.
