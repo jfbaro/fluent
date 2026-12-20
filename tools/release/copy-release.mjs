@@ -1,10 +1,12 @@
 /**
  * Production takes exactly the release staging serves (decision 0081): its HTML, its inventory, every object they
- * name and every recording the audio manifests name, copied from staging's bucket byte for byte, each checked against
- * its digest on the way. Nothing is rebuilt, because two computers can build different bytes from one commit (the Mac
+ * name, every recording the audio manifests name and the library packs, copied from staging's bucket byte for byte,
+ * each checked against its digest on the way. Nothing is rebuilt, because two computers can build different bytes from one commit (the Mac
  * and GitHub's Linux did on 13 December 2026). Only what production lacks is downloaded and uploaded.
  */
 import { validateManifest } from '../../packages/shared/src/release.ts';
+import { createHash } from 'node:crypto';
+import { packsOf } from './clips.mjs';
 
 /** Object references in the learner HTML: its head links and the absolute addresses of its link preview tags */
 const KEY_IN_HTML =
@@ -93,6 +95,27 @@ export async function copyRelease({ from, to, clips, expect, note, log = console
   log(`release ${manifest.releaseId} from ${from.base}: ${objects.length} objects, ${todo.length} to copy`);
   await to.upload(todo, async (o) => (await download(o.key)).bytes, log);
 
+  // Library packs (decision 0351): a pack's name fixes its contents, so production asks which it lacks by name and
+  // checks every recording inside a copy against its own digest. A pack staging lacks stays out: phones then fetch
+  // its recordings one by one.
+  const index = manifest.content.audioIndex;
+  const packs = index ? await packsOf(JSON.parse((await keep(index.slice(1))).bytes.toString('utf8'))) : [];
+  const lacking = await to.missing(packs.map((p) => ({ key: p.url.slice(1), sha256: null })));
+  let packsCopied = 0;
+  for (const pack of packs.filter((p) => lacking.has(p.url.slice(1)))) {
+    const key = pack.url.slice(1);
+    const stored = await from.object(key).catch((error) => {
+      if (error.status === 404) return null;
+      throw error;
+    });
+    if (!stored) continue;
+    checkPack(pack, stored.bytes);
+    await to.upload([{ key, sha256: stored.sha256 }], () => stored.bytes);
+    packsCopied++;
+  }
+  if (packs.length)
+    log(`library packs: ${packs.length}, ${packsCopied} copied, ${lacking.size - packsCopied} not on staging`);
+
   const status = await to.status();
   const result = await to.commit({
     htmlKey: served.htmlKey,
@@ -108,4 +131,14 @@ export async function copyRelease({ from, to, clips, expect, note, log = console
   await to.serves(result.generation, served.manifestKey);
   log(`verified ${to.base}/ serves generation ${result.generation}`);
   return { generation: result.generation, releaseId: manifest.releaseId, manifestKey: served.manifestKey };
+}
+
+/** Stops unless every recording in a library pack's bytes is the one its name promises (decision 0351) */
+function checkPack(pack, bytes) {
+  if (bytes.length !== pack.bytes) throw new Error(`${pack.url} has ${bytes.length} bytes, not ${pack.bytes}`);
+  for (const clip of pack.clips) {
+    const part = bytes.subarray(clip.offset, clip.offset + clip.bytes);
+    if (createHash('sha256').update(part).digest('hex') !== clip.sha256)
+      throw new Error(`${pack.url} holds other bytes for ${clip.sha256}`);
+  }
 }
