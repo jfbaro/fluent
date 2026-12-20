@@ -579,18 +579,9 @@ p.caption:first-child {
 :root[data-large-text] :is(.btn-primary, .btn-secondary, .playable, .audio, .surface .count) {
   flex-wrap: wrap;
 }
-/* Labels can take several lines. Preserve their intrinsic height inside scrolling columns.
-   A group of counts may wrap only between complete symbols, after fitting to one line. */
+/* Labels can take several lines. Preserve their intrinsic height inside scrolling columns. */
 :root[data-large-text] :is(.btn-primary, .btn-secondary) {
   flex-shrink: 0;
-}
-:root[data-large-text] header .count > [role='img'] {
-  flex: none;
-  white-space: nowrap;
-}
-:root[data-large-text] header .count[data-overfull] {
-  flex-wrap: wrap;
-  justify-content: center;
 }
 :root[data-large-text] .screen .foot {
   grid-template-columns: minmax(0, 1fr);

@@ -52,7 +52,9 @@ export const en = {
   inviteRetry: 'Tap Send again to share this invitation.',
   signInTitle: 'Sign in to Fluent',
   seeHiddenCards: 'See hidden cards',
-  todaysPlanNote: 'Each answer counts, so a card that comes back after {missed} counts again.',
+  todaysPlanNote: 'Each card counts once. The totals include repeat answers.',
+  cardToday: 'card today',
+  cardsToday: 'cards today',
   todaysPlan: 'Today’s plan',
   restoreContinues: 'Your progress is still coming in and will show up as soon as it arrives.',
   restoringSlow:
@@ -192,7 +194,6 @@ export const en = {
   cancel: 'Cancel',
   undo: 'Undo',
   cardHidden: 'Card hidden',
-  progressCount: '{done} of {total} cards done today',
   comingBack: 'Coming back today: {n}',
   allDoneTitle: 'All done for today',
   roundDoneTitle: 'Round complete',

@@ -757,7 +757,7 @@ test.describe('signing out', () => {
     // Knew it finishes a new card for today, so the next card shows and the plan count goes up.
     await expect.poll(() => heroText(page)).not.toBe(first);
     const next = await heroText(page);
-    const count = (await page.locator('.count .plan').getAttribute('aria-label'))!;
+    const count = (await page.locator('button.count').getAttribute('aria-label'))!;
     await page.goto('/settings/account');
     await page.locator('button.signout').click();
     await page.locator('dialog[open] .btn-primary').click();
@@ -766,7 +766,7 @@ test.describe('signing out', () => {
     await expect(page.locator('#email')).toHaveValue(email);
     expect((await apiCaller(page)('GET', '/api/v1/me')).status).toBe(401);
     await signIn(page, email);
-    await expect(page.locator('.count .plan')).toHaveAttribute('aria-label', count);
+    await expect(page.locator('button.count')).toHaveAttribute('aria-label', count);
     expect(await heroText(page)).toBe(next);
   });
 

@@ -54,7 +54,9 @@ const dictionary: Dictionary = {
   inviteRetry: 'Touchez Renvoyer pour partager cette invitation.',
   signInTitle: 'Connectez-vous à Fluent',
   seeHiddenCards: 'Voir les cartes masquées',
-  todaysPlanNote: 'Chaque réponse compte\u00a0: une carte qui revient après {missed} compte une nouvelle fois.',
+  todaysPlanNote: 'Chaque carte compte une fois. Le détail inclut toutes vos réponses.',
+  cardToday: 'carte aujourd’hui',
+  cardsToday: 'cartes aujourd’hui',
   todaysPlan: 'Programme du jour',
   restoreContinues: 'Votre progression arrive encore et s’affichera dès qu’elle sera là.',
   restoringSlow:
@@ -197,7 +199,6 @@ const dictionary: Dictionary = {
   cancel: 'Annuler',
   undo: 'Annuler l’action',
   cardHidden: 'Carte masquée',
-  progressCount: '{done} cartes sur {total} terminées aujourd’hui',
   comingBack: 'Reviennent aujourd’hui\u00a0: {n}',
   allDoneTitle: 'Objectif atteint',
   roundDoneTitle: 'Série terminée',

@@ -651,7 +651,7 @@ test.describe('what each swipe did (decision 0020)', () => {
     expect(await result.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
     expect(await result.evaluate((el) => el.getAnimations().length)).toBe(1);
     await expect(result, 'gone after about a second').toHaveCount(0, { timeout: 3000 });
-    await expect(page.locator('.count .tally[data-kind="knew"]')).toHaveText('1');
+    await expect(page.locator('.count .tally')).toHaveText('1');
 
     await wait(500);
     await showMeaning(page);
@@ -1045,7 +1045,7 @@ test(
     await cardAtRest(page);
     expect(await heroText(page)).toBe(term);
     await expect(page.locator('article.card')).toHaveAttribute('data-face', 'question');
-    await expect(page.locator('.count .plan')).toHaveAttribute('aria-label', /^0 of 10 cards done today/);
+    await expect(page.locator('button.count')).toHaveAttribute('aria-label', /^Today’s plan: 0 of 10 cards/);
     await page.goto('/settings/swipe-guide');
     await screenSettled(page);
     await expect(page.getByRole('button', { name: 'Show the gestures' })).toBeInViewport({ ratio: 1 });
@@ -1113,19 +1113,19 @@ test(
   async ({ learner: { page } }) => {
     await cardAtRest(page);
     const counters = page.locator('.count .tally');
-    await expect(counters).toHaveCount(4);
+    await expect(counters).toHaveCount(1);
     // A stable context avoids rebuilding layout at the end of the bump (0295, 0342).
     // Check both ends without depending on how many frames the runner delivers.
     const contexts = () => counters.evaluateAll((els) => els.map((el) => getComputedStyle(el).isolation));
     const before = await contexts();
     await settle();
     await swipeCard(page, 260, 0, { settle: 0 });
-    const counted = page.locator('.tally[data-kind="knew"]');
+    const counted = page.locator('.tally');
     await expect(counted).toHaveText('1');
     await counted.evaluate(async (el) => {
       await Promise.all(el.getAnimations().map((a) => a.finished));
     });
     expect(await contexts()).toEqual(before);
-    expect(before).toEqual(Array(4).fill('isolate'));
+    expect(before).toEqual(['isolate']);
   }
 );

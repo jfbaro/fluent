@@ -14,7 +14,7 @@
   import DontAskAgain from '../components/DontAskAgain.svelte';
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
-  import ProgressRing from '../components/ProgressRing.svelte';
+  import ProgressBar from '../components/ProgressBar.svelte';
   import AudioRow from '../components/AudioRow.svelte';
   import ExpressionTitle from '../components/ExpressionTitle.svelte';
   import MiniPlay from '../components/MiniPlay.svelte';
@@ -130,35 +130,29 @@
   );
   /** The back offers Translate: a catalog card, a language to show and, in place, its translation ready to swap in */
   const translatable = $derived(!!translateTo && !!current && !current.personal && (!inPlace || !!translation));
-  const ratio = $derived(study.progress.total ? study.progress.done / study.progress.total : 0);
-
-  /**
-   * The counter at the top (decision 0111): today's answers by gesture, in the order the swipes point (left, up,
-   * right, down), each under the arrow of its swipe in the learner's layout. What a swipe did flies into its count,
-   * which goes up as it lands.
-   */
+  // The plan counts distinct cards. Its detail and the round summary count every answer.
   const TALLY_WAYS: readonly Exit[] = ['left', 'up', 'right', 'down'];
   const kindOf = (way: Exit): keyof Answers => actionOf(layout, way);
   const tallyName = (kind: keyof Answers) => (kind === 'hide' ? t('hiddenToday') : t(RATING_LABELS[kind]));
-  const tallyEls: Partial<Record<keyof Answers, HTMLElement>> = $state({});
-  // Reserve the visible count before the save can publish a new number (0149).
-  // Each flight holds its own ceiling, so Undo can cancel just the latest one.
-  type Pending = { kind: keyof Answers; before: number };
+  let tallyEl: HTMLSpanElement | undefined = $state();
+  // Hold the whole header still until the oldest dot lands, even if a second card is already saved (0149).
+  type Pending = { kind: keyof Answers; before: typeof study.progress; goal: number };
   let flights = $state.raw<Pending[]>([]);
   let leavingResult: Pending | undefined;
-  function shownCount(kind: keyof Answers): number {
-    return Math.min(study.answers[kind], flights.find((f) => f.kind === kind)?.before ?? Infinity);
-  }
+  const shown = $derived(flights[0]?.before ?? study.progress);
+  const goal = $derived(flights[0]?.goal ?? study.goal);
+  const reached = $derived(goal > 0 && shown.done >= goal);
+  const suffix = $derived(
+    reached || !goal
+      ? t(shown.done === 1 ? 'cardToday' : 'cardsToday')
+      : t(goal === 1 ? 'ofOneCard' : 'ofCards', { n: goal })
+  );
 
   function releaseFlight(flight: Pending): void {
     flights = flights.filter((f) => f !== flight);
   }
   const planLabel = $derived(
-    [
-      study.planDone && t('planDone'),
-      t('progressCount', { done: study.progress.done, total: study.progress.total }),
-      study.progress.again && t('comingBack', { n: study.progress.again })
-    ]
+    [reached && t('planDone'), `${shown.done} ${suffix}`, shown.again && t('comingBack', { n: shown.again })]
       .filter(Boolean)
       .join('. ')
   );
@@ -167,8 +161,8 @@
   function landed(flight: Pending): void {
     if (!flights.includes(flight)) return;
     releaseFlight(flight);
-    const { kind } = flight;
-    tallyEls[kind]?.animate(
+    if (flight.before.done === shown.done) return;
+    tallyEl?.animate(
       [{ transform: 'scale(1)' }, { transform: 'scale(1.3)', offset: 0.35 }, { transform: 'scale(1)' }],
       { duration: DUR_BUMP_MS, easing: EASE_OUT }
     );
@@ -443,8 +437,8 @@
       undoOnLanding = false;
       return false;
     }
-    if (settings.prefs.swipeFeedback && resultLayer && !prefersReducedMotion() && tallyEls[action]) {
-      leavingResult = { kind: action, before: study.answers[action] };
+    if (settings.prefs.swipeFeedback && resultLayer && !prefersReducedMotion() && tallyEl) {
+      leavingResult = { kind: action, before: study.progress, goal: study.goal };
       flights = [...flights, leavingResult];
     }
     const ok = action === 'hide' ? await study.hide() : await study.rate(action);
@@ -492,7 +486,7 @@
     const flight = leavingResult;
     leavingResult = undefined;
     if (settings.prefs.swipeFeedback && resultLayer) {
-      resultLayer.show(exit, result, flight ? { to: () => tallyEls[result], landed: () => landed(flight) } : undefined);
+      resultLayer.show(exit, result, flight ? { to: () => tallyEl, landed: () => landed(flight) } : undefined);
     } else if (flight) releaseFlight(flight);
     toast(result === 'hide' ? t('cardHidden') : t(RATING_LABELS[result]), {
       label: t('undo'),
@@ -782,38 +776,18 @@
 <div class="screen study">
   <TopBar>
     {#snippet center()}
-      <!--
-        The ring is today's plan: due reviews and the day's new cards, each answered card counting (decision 0070); a
-        check once it is done, while extra cards go on (0110). Beside it, today's answers by gesture (0111). A tap opens
-        Today's plan, which says in words what the ring and the counts mean (design audit E05).
-      -->
       <button
         class="count"
+        aria-label={reached ? planLabel : `${t('todaysPlan')}: ${planLabel}`}
         aria-haspopup="dialog"
         onclick={() => (planOpen = true)}
-        use:fitText={{ min: 0.6, text: TALLY_WAYS.map((way) => shownCount(kindOf(way))).join(' ') }}
       >
-        <!-- The button's name is the plan in words; the counts are named in the sheet it opens, one tap away -->
-        <span class="visually-hidden">{study.planDone ? planLabel : `${t('todaysPlan')}: ${planLabel}`}</span>
-        <span class="plan" class:done={study.planDone} role="img" aria-label={planLabel} aria-hidden="true">
-          {#if study.planDone}<Icon name="check" size={18} stroke={2.8} />{:else}<ProgressRing
-              value={ratio}
-              size={26}
-            />{/if}
+        <span class="plan" use:fitText={{ min: 0.6, text: planLabel }}>
+          {#if reached}<Icon name="check" size={20} stroke={2.6} />{/if}
+          <span class="tally" bind:this={tallyEl}>{shown.done}</span>
+          {suffix}
         </span>
-        {#each TALLY_WAYS as way (way)}
-          {@const kind = kindOf(way)}
-          <span
-            class="tally"
-            data-kind={kind}
-            role="img"
-            aria-label={`${tallyName(kind)}: ${shownCount(kind)}`}
-            aria-hidden="true"
-            bind:this={tallyEls[kind]}
-          >
-            <Icon name={SWIPE_ICONS[way]} size={18} stroke={2.6} /><span class="n">{shownCount(kind)}</span>
-          </span>
-        {/each}
+        {#if goal}<ProgressBar thin percent={(100 * shown.done) / goal} label="" />{/if}
       </button>
     {/snippet}
     {#snippet right()}
@@ -1002,7 +976,7 @@
                 : t(study.canKeepGoing ? 'nextRound' : 'nothingBody')}
           </p>
           {#if done > 0}
-            {@render answerRows(TALLY_WAYS.filter((way) => kindOf(way) !== 'hide' || shownCount('hide') > 0))}
+            {@render answerRows(TALLY_WAYS.filter((way) => kindOf(way) !== 'hide' || study.answers.hide > 0))}
           {/if}
           {#if study.missed}
             <button class="btn-primary" onclick={() => study.reviewMissed()}>
@@ -1097,7 +1071,7 @@
       <li class="row" data-kind={kind}>
         <Icon name={SWIPE_ICONS[way]} size={22} stroke={2.4} />
         <span class="answer-name whole-words">{tallyName(kind)}</span>
-        <span class="answer-count">{shownCount(kind)}</span>
+        <span class="answer-count">{study.answers[kind]}</span>
       </li>
     {/each}
   </ul>
@@ -1107,7 +1081,7 @@
   <h2 class="sheet-title">{t('todaysPlan')}</h2>
   <p class="sheet-body">{planLabel}.</p>
   {@render answerRows(TALLY_WAYS)}
-  <p class="sheet-body">{t('todaysPlanNote', { missed: t('missedIt') })}</p>
+  <p class="sheet-body">{t('todaysPlanNote')}</p>
   <button class="btn-primary sheet-cta" onclick={() => (planOpen = false)}>{t('gotIt')}</button>
 </Sheet>
 
@@ -1153,51 +1127,46 @@
 </Sheet>
 
 <style>
-  /* Three-digit counts on a 320 pt phone, or with large text, are set up to 40% smaller to stay whole (0048) */
+  .study :global(header.bar) {
+    grid-template-columns: 0 minmax(0, 1fr) auto;
+  }
   .count {
     display: flex;
     align-items: center;
     min-width: 0;
+    width: 100%;
     min-height: var(--tap);
-    padding: 0 var(--text-gap);
-    border-radius: var(--radius-pill);
-    background: var(--surface);
-    color: inherit;
-    gap: calc(12px * var(--fit, 1));
-    font-size: calc(var(--fs-row) * var(--fit, 1));
-    font-weight: 600;
-    letter-spacing: normal;
-    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    gap: var(--text-gap);
+    text-align: start;
   }
   .plan {
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
+    margin-left: var(--grid);
+    min-width: 45%;
+    white-space: nowrap;
+    font-size: calc(var(--fs-subhead) * var(--fit, 1));
+    font-weight: 600;
+    letter-spacing: var(--track-small);
+    font-variant-numeric: tabular-nums;
   }
-  /* The plan's check, in a filled ring of the accent */
-  .plan.done {
-    border-radius: 50%;
-    color: var(--on-accent);
-    background: var(--accent);
+  .plan :global(svg) {
+    vertical-align: -0.2em;
+    color: var(--accent-text);
+    margin-right: var(--grid);
+  }
+  .plan:global([data-overfull]) {
+    white-space: normal;
+    text-wrap: balance;
+  }
+  .count :global(.bar.thin) {
+    flex: 1 0 var(--tap);
+    height: var(--grid);
+    background: var(--track);
   }
   .tally {
-    --tone: var(--act-knew);
-    display: inline-flex;
-    align-items: center;
-    gap: var(--grid);
-    color: var(--tone);
+    display: inline-block;
     /* Keep this context when the count finishes growing during the next swipe (0342). */
     isolation: isolate;
-  }
-  .n {
-    color: var(--ink);
-  }
-  .tally[data-kind='missed'] {
-    --tone: var(--act-missed);
-  }
-  .tally[data-kind='hide'] {
-    --tone: var(--act-hide);
   }
   .stage {
     position: relative;
