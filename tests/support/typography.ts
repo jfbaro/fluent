@@ -105,6 +105,13 @@ export async function textIssues(page: Page): Promise<string[]> {
       prose: 'row',
       'field-label': 'subhead'
     };
+    function textRole(el: HTMLElement) {
+      if (el.matches('.welcome .expression')) return 'screen';
+      if (el.matches('.bar h1.title, form.typing .screen-title')) return 'bar';
+      if (el.matches('.definition .term')) return 'row';
+      if (el.matches('.definition .meaning')) return 'subhead';
+      return [...el.classList].map((name) => roles[name]).find(Boolean);
+    }
     function sizeOf(role: string) {
       const size = sizes[tokens.indexOf('--fs-' + role)];
       if (!size) throw Error('Missing text role ' + role);
@@ -144,15 +151,7 @@ export async function textIssues(page: Page): Promise<string[]> {
       const tag = el.tagName + ' ' + content.slice(0, 36);
       const font = parseFloat(style.fontSize);
       const fit = parseFloat(style.getPropertyValue('--fit')) || 1;
-      const role = el.matches('.welcome .expression')
-        ? 'screen'
-        : el.matches('.bar h1.title, form.typing .screen-title')
-          ? 'bar'
-          : el.matches('.definition .term')
-            ? 'row'
-            : el.matches('.definition .meaning')
-              ? 'subhead'
-              : [...el.classList].map((name) => roles[name]).find(Boolean);
+      const role = textRole(el);
       const base = role ? [sizeOf(role)] : sizes;
       const allowed = [...base, ...base.map((size) => size * fit)];
       if (el.closest('[data-tight="fit"]')) allowed.push(parseFloat(style.getPropertyValue('--word-size')));
