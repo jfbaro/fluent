@@ -760,16 +760,16 @@ test.describe('library packs (decision 0351)', () => {
   async function downloadLibrary(
     page: Page,
     network: Parameters<typeof reachesNetwork>[1] & { origin: string },
-    answer: (path: string) => number
+    answer: (path: string, range?: string) => number
   ) {
     // The HTTP cache stays on, as on a phone, so a pack copy kept there would show (no request route turns it off).
     await prepareLibrary(page, network.origin, true);
     const clips = [...new Set(Object.values(await audioIndex(page)).flatMap((c) => Object.values(c).map((r) => r[0])))];
     const asked: string[] = [];
-    network.interrupt = (path, library) => {
+    network.interrupt = (path, library, range) => {
       if (!library) return 0;
       asked.push(path);
-      return answer(path);
+      return answer(path, range);
     };
     await page.goto(network.origin + '/settings/downloads');
     await page.getByRole('button', { name: 'Download library' }).click();
@@ -822,6 +822,24 @@ test.describe('library packs (decision 0351)', () => {
     }
   });
 
+  async function interruptedPack(page: Page, network: Parameters<typeof downloadLibrary>[1], reply: -1 | -2) {
+    let cut = '';
+    const { asked, packs } = await downloadLibrary(page, network, (path, range) => {
+      if (cut || range || !path.startsWith('/audio/pack-')) return 0;
+      cut = path;
+      return reply;
+    });
+    expect(packs).toContain(cut);
+    expect(
+      asked.filter((p) => p === cut),
+      'the cut pack was asked again'
+    ).toHaveLength(2);
+    expect(
+      asked.filter((p) => p.endsWith('.mp3')),
+      'no individual downloads for a recovered pack'
+    ).toEqual([]);
+  }
+
   test(
     'a pack cut off during its body is fetched again exactly once and leaves nothing behind (R416)',
     { tag: '@regression' },
@@ -832,12 +850,15 @@ test.describe('library packs (decision 0351)', () => {
       expect(started.status).toBe(200);
       await expect(started.arrayBuffer()).rejects.toThrow();
       network.interrupt = () => 0;
-      let cut = 0;
-      const { asked, packs } = await downloadLibrary(page, network, (path) =>
-        path.startsWith('/audio/pack-') && cut++ === 0 ? -1 : 0
-      );
-      expect(cut).toBeGreaterThan(1);
-      expect(asked.filter((p) => p === packs[0]).length, 'the cut pack was asked again').toBe(2);
+      await interruptedPack(page, network, -1);
+    }
+  );
+
+  test(
+    'a readable but incomplete library pack is fetched again before any individual download (R422)',
+    { tag: '@regression' },
+    async ({ page, network }) => {
+      await interruptedPack(page, network, -2);
     }
   );
 });
