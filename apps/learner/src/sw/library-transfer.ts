@@ -3,10 +3,13 @@ export function libraryFits(bytes: number, { quota, usage }: StorageEstimate): b
   return !quota || usage === undefined || quota - usage >= bytes + Math.max(20_000_000, bytes / 10);
 }
 
+/** At most this many library files in flight. Each waits ~0.15 to 0.4 s for storage far from the phone (0350). */
+export const MAX_WIDTH = 128;
+
 /**
  * Keeps a window of files in flight and starts the next file as soon as one ends, so one slow file never holds the
- * others back (decision 0350). The window starts small, doubles after each window of files that arrives within 15
- * seconds and halves after one that does not (0303). Only the files in the window enter the shared priority queue.
+ * others back (decision 0350). The window starts small, doubles up to MAX_WIDTH after each window of files that arrives
+ * within 15 seconds and halves after one that does not (0303). Only the files in the window enter the shared priority queue.
  * No new file starts once one fails; the answer waits for the files already under way.
  */
 export function transfer<T>(files: T[], send: (file: T) => Promise<boolean>, now = Date.now): Promise<boolean> {
@@ -21,7 +24,7 @@ export function transfer<T>(files: T[], send: (file: T) => Promise<boolean>, now
       running--;
       if (!ok) failed = true;
       else if (--windowLeft <= 0) {
-        width = now() - windowStart > 15000 ? Math.max(4, width / 2) : Math.min(64, width * 2);
+        width = now() - windowStart > 15000 ? Math.max(4, width / 2) : Math.min(MAX_WIDTH, width * 2);
         windowStart = now();
         windowLeft = width;
       }

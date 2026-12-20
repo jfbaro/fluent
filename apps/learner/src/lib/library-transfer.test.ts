@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { libraryFits, transfer } from '../sw/library-transfer.ts';
+import { libraryFits, MAX_WIDTH, transfer } from '../sw/library-transfer.ts';
 
 const later = () => {
   let done!: (ok: boolean) => void;
@@ -13,7 +13,7 @@ it('starts small, widens on fast replies and narrows on slow replies', async () 
   let now = 0;
   let running = 0;
   let started = 0;
-  const files = Array.from({ length: 600 }, (_, i) => i);
+  const files = Array.from({ length: 1200 }, (_, i) => i);
   const received: number[] = [];
   expect(
     await transfer(
@@ -32,7 +32,7 @@ it('starts small, widens on fast replies and narrows on slow replies', async () 
     )
   ).toBe(true);
   expect(received).toEqual(files);
-  expect(Math.max(...widths)).toBe(64);
+  expect(Math.max(...widths)).toBe(MAX_WIDTH);
   expect(widths.slice(60, 80).every((w) => w <= 32)).toBe(true);
 });
 

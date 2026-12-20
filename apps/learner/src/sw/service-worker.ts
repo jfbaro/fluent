@@ -40,7 +40,6 @@ import { codePlace, eventPlace, faultName, fileKind } from '../lib/usage/faults.
 import { addUnclaimed, uploadIfDue } from '../lib/usage/usage-store.ts';
 import { USAGE_SYNC_TAG, type FaultKind } from '@fluent/shared/usage';
 import { libraryFits, transfer } from './library-transfer.ts';
-import { groupedWriter } from './receipts.ts';
 import { smartBatches, smartRoom } from './smart-download.ts';
 import { needsConnectionPage } from './offline-page.ts';
 import { sha256Hex } from '@fluent/shared/digest';
@@ -151,16 +150,12 @@ function loadVerified(): Promise<void> {
   return verifiedLoaded;
 }
 
-const writeReceipt = groupedWriter<Verified>(async (batch) => {
+async function markVerified(v: Verified): Promise<void> {
+  verified.set(v.url, v);
   const d = await db();
   const tx = d.transaction('verified', 'readwrite');
-  for (const v of batch) tx.objectStore('verified').put(v);
+  tx.objectStore('verified').put(v);
   await transactionDone(tx);
-});
-
-function markVerified(v: Verified): Promise<void> {
-  verified.set(v.url, v);
-  return writeReceipt(v);
 }
 
 async function forgetVerified(urls: string[]): Promise<void> {
