@@ -342,6 +342,18 @@ flowchart LR
 
 ### Reading and type
 
+#### Reading a study card (0059, 0163, 0321, 0324)
+
+```mermaid
+flowchart LR
+  Study[Space below Undo] --> Front[Expression and sound]
+  Front <-->|Turn| Back[Meaning then example]
+  Back <-->|Translate| Words[Translated lines in the same place]
+  Study --> Room{Enough room?}
+  Room -->|Yes| Fixed[Keep ratings in place]
+  Room -->|No| Scroll[Scroll the whole card]
+```
+
 #### Leaving a screen (0084, 0316)
 
 ```mermaid

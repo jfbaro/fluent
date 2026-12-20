@@ -796,7 +796,7 @@
             aria-hidden="true"
             bind:this={tallyEls[kind]}
           >
-            <Icon name={SWIPE_ICONS[way]} size={15} stroke={2.6} /><span class="n">{shownCount(kind)}</span>
+            <Icon name={SWIPE_ICONS[way]} size={18} stroke={2.6} /><span class="n">{shownCount(kind)}</span>
           </span>
         {/each}
       </button>
@@ -1111,8 +1111,9 @@
     align-items: center;
     min-width: 0;
     min-height: var(--tap);
-    padding: 0 8px;
-    border-radius: var(--radius-control);
+    padding: 0 var(--text-gap);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
     color: inherit;
     gap: calc(12px * var(--fit, 1));
     font-size: calc(var(--fs-row) * var(--fit, 1));
@@ -1136,10 +1137,13 @@
     --tone: var(--act-knew);
     display: inline-flex;
     align-items: center;
-    gap: 2px;
+    gap: var(--grid);
     color: var(--tone);
     /* The count grows from its middle as what a swipe did lands in it */
     transform-origin: 50% 50%;
+  }
+  .n {
+    color: var(--ink);
   }
   .tally[data-kind='missed'] {
     --tone: var(--act-missed);
@@ -1209,46 +1213,55 @@
     flex-direction: column;
     min-height: 100%;
   }
-  /* The back's text starts where the expression stood on the front, so the eye finds it after the turn */
-  .head {
-    padding: clamp(var(--topbar), 13.6vh, 124px) var(--pad) 0;
-  }
-  /* The back has no expression heading (decision 0059): its meaning starts higher, with the room that leaves */
+  /* Let short faces breathe. Tall ones start at the top and keep the last line above the fade (R91, 0324). */
+  .head,
   .body {
-    padding: clamp(28px, 6vh, 56px) var(--pad) 0;
+    flex: none;
+    margin-block: auto;
+    padding: var(--topbar) var(--pad) var(--section-gap);
   }
   .head {
-    flex: none;
-    /* Clears the fade when the front scrolls (the smallest phones, large text), as .body does on the back (R91).
-       Not tied to the fade, which comes and goes with the scrolling it would change. */
-    padding-bottom: 28px;
+    padding-bottom: calc(11 * var(--grid));
   }
   .player {
-    margin-top: 32px;
+    margin-top: calc(10 * var(--grid));
   }
-  .body {
-    flex: 1;
-    /* Clears the fade at the bottom of a scrolling reading area, so the last line is never under it */
-    padding-bottom: 28px;
+  .player :global(.audio) {
+    padding: var(--grid) calc(5 * var(--grid)) var(--grid) var(--grid);
+  }
+  .player :global(.audio),
+  .translate {
+    border-radius: var(--radius-pill);
+    background: var(--field);
   }
   .line {
     display: flex;
-    align-items: flex-start;
     justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 24px;
+    gap: var(--text-gap);
+    margin-bottom: calc(4 * var(--grid));
+  }
+  .line + .line {
+    border-top: var(--hairline) solid var(--line);
+    padding-top: calc(4 * var(--grid));
+  }
+  .line :global(.mini) {
+    margin-top: calc(-2 * var(--grid));
+    margin-inline-end: calc(-1 * var(--grid));
   }
   .meaning,
-  .example,
-  .tr-meaning,
-  .tr-example {
+  .tr-meaning {
     margin: 0;
-    font-size: var(--fs-reading);
-    line-height: 1.45;
-    letter-spacing: var(--track-text);
+    font-size: var(--fs-list-title);
+    line-height: 1.2;
+    letter-spacing: var(--track-list);
+    font-weight: 600;
   }
   .example,
   .tr-example {
+    margin: 0;
+    font-size: var(--fs-callout);
+    line-height: 1.45;
+    letter-spacing: var(--track-text);
     color: var(--ink-2);
   }
   .example strong {
@@ -1325,10 +1338,11 @@
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     max-width: 100%;
-    gap: 8px;
+    gap: calc(2 * var(--grid));
     min-height: var(--tap);
     color: var(--accent-text);
-    font-size: var(--fs-row);
+    font-size: var(--fs-subhead);
+    padding: 0 calc(4 * var(--grid));
     font-weight: 600;
   }
   /* Reserve both lines of the longer label so it stays above the fade (0301). */
@@ -1339,8 +1353,8 @@
   .foot {
     flex: none;
     display: grid;
-    gap: 10px;
-    padding: 8px var(--pad) 10px;
+    gap: calc(2 * var(--grid));
+    padding: calc(2 * var(--grid)) var(--pad);
   }
   /* Out of sight until the keyboard reaches it; a screen reader finds it before the card's text */
   .turn {
@@ -1349,7 +1363,7 @@
     top: 12px;
     left: 12px;
     min-height: var(--tap);
-    padding: 0 16px;
+    padding: 0 calc(4 * var(--grid));
     border-radius: var(--radius-control);
     background: var(--accent-soft);
     color: var(--accent-text);
@@ -1375,7 +1389,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: calc(2 * var(--grid));
     min-height: 60px;
     padding: 0 8px;
     border-radius: var(--radius-pill);
@@ -1401,10 +1415,10 @@
      Keep the side arrows in place even while the face scrolls (0176, 0318). */
   .ratings:global([data-overfull]) {
     margin-inline: -8px;
-    gap: 8px;
+    gap: calc(2 * var(--grid));
   }
   .ratings:global([data-overfull]) .rating {
-    gap: 4px;
+    gap: var(--grid);
     padding: 6px 4px;
   }
   .ratings:global([data-overfull]) .rating :global(svg) {
@@ -1421,8 +1435,9 @@
    * the card's width wraps between words.
    */
   .pad {
+    border-top: var(--hairline) solid var(--line);
     display: grid;
-    gap: 4px;
+    gap: var(--grid);
   }
   .slot {
     display: flex;
@@ -1430,7 +1445,7 @@
     justify-content: center;
     gap: 10px;
     min-height: var(--tap);
-    padding: 0 12px;
+    padding: 0 var(--text-gap);
     color: var(--accent-text);
     font-size: max(var(--fs-action-min), calc(var(--fs-subhead) * var(--fit, 1)));
     font-weight: 600;
@@ -1462,21 +1477,11 @@
 
   /* Short screens: tighter vertical rhythm first, so most cards fit without scrolling */
   @media (max-height: 700px) {
-    .head {
-      padding-top: var(--topbar);
-    }
     .player {
-      margin-top: 20px;
-    }
-    .body {
-      padding-top: clamp(20px, 5vh, 40px);
-    }
-    .line {
-      margin-bottom: 16px;
+      margin-top: calc(5 * var(--grid));
     }
     .foot {
-      gap: 6px;
-      padding-bottom: 4px;
+      padding-block: var(--grid);
     }
     .rating {
       min-height: 52px;
@@ -1514,7 +1519,7 @@
   .label-name {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: calc(2 * var(--grid));
     font-size: var(--fs-row);
     font-weight: 700;
     color: var(--accent-text);

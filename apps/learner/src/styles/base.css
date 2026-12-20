@@ -540,9 +540,6 @@ p.caption:first-child {
 :root[data-large-text] .card .pad {
   grid-template-columns: minmax(0, 1fr);
 }
-:root[data-large-text] .screen .audio .wave {
-  flex: 1;
-}
 :root[data-large-text] .seg[data-overfull] button {
   min-height: var(--tap);
   padding-block: 6px;

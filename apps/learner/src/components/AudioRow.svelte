@@ -49,7 +49,7 @@
   }
   .accent-label {
     font-size: var(--fs-footnote);
-    font-weight: 400;
+    font-weight: 600;
     color: var(--ink-2);
     letter-spacing: var(--track-code);
   }

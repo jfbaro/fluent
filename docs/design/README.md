@@ -46,6 +46,9 @@ and approved on 13 December 2026 with the rest of the first-open screens
 of the email screen, now titled "Sign in with email" and reached from Sign in. Render 26 shows the production wording,
 with the sign-in options changed to relayed codes on their way to the page.
 
+[The current study card](reviews/0324) updates mockups 03 and 05 ([0324](../decisions/0324-reading-the-card.md)).
+Keep the two faces clear of Undo, with the definition first on the back.
+
 [The current Welcome](reviews/0323) updates mockups 27 and 28 ([0323](../decisions/0323-first-expression.md)).
 The title and introduction lead to the sample, the only raised surface here. Its aligned layers
 sit below the example. The play circle and waveform form one button here and on Study.
