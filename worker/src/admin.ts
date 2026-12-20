@@ -2,10 +2,11 @@ import { handleAlerts } from './operations/alerts.ts';
 import { currentLoad } from './operations/high-load.ts';
 import { adminCounts } from './usage/admin-analytics.ts';
 import { sendToStore } from './learner-store/store-client.ts';
+import { resetProgress } from './progress/progress-reset.ts';
 import { handleInvitations, memberHistory } from './sign-in/invitations.ts';
 import { validRules } from '@fluent/shared/invitations';
 import { invitationRules } from './sign-in/invitation-days.ts';
-/** Administrator API: people and sign-up, sign-in protection, submissions, publications and Publish to production, usage statistics, health on phones and support payments. Every handler requires the admin role. */
+/** Administrator API: people (with Reset progress) and sign-up, sign-in protection, submissions, publications and Publish to production, usage statistics, health on phones and support payments. Every handler requires the admin role. */
 import { googleEnabled } from './sign-in/google.ts';
 import { healthReport } from './usage/health.ts';
 import { SECURITY_EVENTS, type SecurityEvent, type SecurityReport } from '@fluent/shared/api';
@@ -79,6 +80,13 @@ export async function handleAdmin(request: Request, env: Env, path: string, ctx?
         .run();
       await audit(env, admin, 'user.invite', { email, role });
       return json({ invited: email }, 201);
+    }
+    // Reset progress (decision 0402): the account's study is erased on the server and, at their next save or
+    // sign-in, on every phone of the account
+    if (method === 'POST' && id && action === 'reset-progress') {
+      const email = await resetProgress(env, id);
+      await audit(env, admin, 'user.resetProgress', { id, email });
+      return json({ reset: id });
     }
     if (method === 'PATCH' && id) {
       const body = await readJson(request);

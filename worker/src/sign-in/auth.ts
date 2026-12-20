@@ -360,10 +360,12 @@ export async function signedIn(env: Env, user: User, now: number, method: User['
   const saved = await sendToStore(env, user.id, 'saved');
   if (!saved.ok) throw new HttpError(503, 'PROGRESS_UNAVAILABLE');
   await visit(env, user.id, now);
+  const progress = await saved.json<{ saved: boolean; erased?: string }>();
   const answer: MeResponse = {
     invitations: await invitationSummary(env, user, now),
     user: { id: user.id, email: user.email, role: user.role },
-    savedProgress: (await saved.json<{ saved: boolean }>()).saved
+    savedProgress: progress.saved,
+    ...(progress.erased ? { erasedProgress: progress.erased } : {})
   };
   return json(answer, 200, { 'Set-Cookie': cookie });
 }

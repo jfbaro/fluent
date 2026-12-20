@@ -273,6 +273,50 @@ test.describe('people', () => {
       await expect(personRow(page, invitee)).toHaveCount(0);
     }
   );
+
+  test('Reset progress asks first, naming everyone picked, then resets them and keeps a record of who did it', async ({
+    admin: { page, call }
+  }) => {
+    const first = uniqueEmail('reset-first');
+    const second = uniqueEmail('reset-second');
+    for (const email of [first, second]) await call('POST', '/api/v1/admin/users', { email, role: 'learner' });
+    await page.goto('/admin/#users');
+    await page.reload();
+    const bar = page.getByRole('group', { name: 'Reset progress' });
+    const reset = bar.getByRole('button', { name: 'Reset progress' });
+    await expect(bar).toContainText('None selected');
+    await expect(reset).toBeDisabled();
+
+    // One account picked, and the admin cancels: nothing is reset
+    await page.getByRole('checkbox', { name: `Select ${first}` }).check();
+    await expect(bar).toContainText('1 selected');
+    let question = '';
+    page.once('dialog', (d) => ((question = d.message()), void d.dismiss()));
+    await reset.click();
+    await expect.poll(() => question).toContain(`Reset the progress of ${first}?`);
+    expect(question).toContain('This cannot be undone.');
+    await expect(bar).toContainText('1 selected');
+
+    // Two picked, and the admin agrees: both are reset and the selection clears
+    await page.getByRole('checkbox', { name: `Select ${second}` }).check();
+    page.once('dialog', (d) => ((question = d.message()), void d.accept()));
+    await reset.click();
+    await expect(page.getByText('Progress reset for 2 accounts.')).toBeVisible();
+    expect(question).toContain('Reset the progress of 2 accounts?');
+    for (const email of [first, second]) expect(question).toContain(email);
+    await expect(bar).toContainText('None selected');
+    await expect(page.getByRole('checkbox', { name: `Select ${first}` })).not.toBeChecked();
+
+    const audit = await call('GET', '/api/v1/admin/audit');
+    const resets = (audit.json().events as { action: string; detail: string }[]).filter(
+      (e) => e.action === 'user.resetProgress'
+    );
+    for (const email of [first, second])
+      expect(
+        resets.some((e) => e.detail.includes(email)),
+        email
+      ).toBe(true);
+  });
 });
 
 test(

@@ -43,7 +43,7 @@ have distinct [cache rules](cache-offline-release-spec.md).
 | POST | `/api/v1/publish/check` | Publisher token | Outside release check result, a boolean. Never grants a staging pass. |
 | POST, PUT, DELETE | `/api/v1/admin/alerts` | Google owner | Check, register or remove the supplied push endpoint. Never list devices. |
 | GET | `/api/v1/admin/health` | Admin | Release health from one group a day (0400), recent issue attempts, cleanup status and owner alerts |
-| POST | `/api/v1/progress/sync` | Session, own account only | Batches and format 2 checkpoint pages. The 280,000 byte limit also covers a checkpoint proposal. |
+| POST | `/api/v1/progress/sync` | Session, own account only | Batches and format 2 checkpoint pages. The 280,000 byte limit also covers a checkpoint proposal. `erased` names the latest reset the phone applied; after another reset the answer is `erased` and nothing is kept, and a request without the field gets 409 `PROGRESS_ERASED` (0402). |
 | POST | `/api/v1/publish/reset-check-account` | Staging host and publish token | Clear only the designated staging test learner’s progress (0234). |
 | POST | `/api/v1/usage` | Session, 48 per day | Up to 14 daily summaries per request, up to 30 UTC days back. Returns accepted revisions and the diagnostics switch. |
 | POST | `/api/v1/webhooks/ko-fi` | Ko-fi verification token | Record a Ko-fi payment once per `message_id` (decision 0013) |
@@ -51,6 +51,7 @@ have distinct [cache rules](cache-offline-release-spec.md).
 | GET | `/api/v1/admin/security` | Admin | Sign-up mode, invitation rules, waiting invitations, daily cap, account pace, High load mode, today's use and 14 days of sign-in events |
 | PATCH | `/api/v1/admin/settings` | Admin | Update `signUp` (open, paused or invitations), `dailyCap`, `invitationRules`, `signUpPace`, `highLoad` or `diagnostics` |
 | GET, POST, PATCH | `/api/v1/admin/users[/:id]` | Admin | People, invitations, roles, `status: 'blocked' \| 'active'`. GET takes `filter=all\|new\|blocked`, `q` (part of an address) and `before`, and answers 50 accounts newest first with `next` and `total` (0401) |
+| POST | `/api/v1/admin/users/:id/reset-progress` | Admin | Erase the account's saved progress and record a reset that every phone applies once; audited as `user.resetProgress` (0402) |
 | GET | `/api/v1/admin/sign-in-codes` | Admin | Live codes in admin-relay mode only. Other modes return an empty list. |
 | GET, POST | `/api/v1/admin/submissions[/:id/resolve]` | Admin | Review shared expressions. GET takes `status` and `before`: 50 at a time, waiting ones oldest first, the others newest first (0401) |
 | GET, POST | `/api/v1/admin/publications[/:gen/republish]` | Admin | History and rollback |

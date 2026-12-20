@@ -1,6 +1,14 @@
 /**
  * The admin's sentences for checks and failures, in the admin's language.
  */
+
+/** The addresses a question names: the first eight, one a line, and how many more */
+const LISTED = 8;
+function listed(emails: readonly string[], more: (n: number) => string): string {
+  const shown = emails.slice(0, LISTED);
+  return [...shown, ...(emails.length > LISTED ? [more(emails.length - LISTED)] : [])].join('\n');
+}
+
 const messages = {
   en: {
     missing: `Enter a daily cap.`,
@@ -31,7 +39,19 @@ const messages = {
     noSubmissions: 'No submissions in this list.',
     reload: `Reload`,
     daily: `Reviews per day`,
-    arrows: `Use the arrow keys to read each day`
+    arrows: `Use the arrow keys to read each day`,
+    resetProgress: 'Reset progress',
+    resetQuestion: (emails: readonly string[]) =>
+      `${emails.length === 1 ? `Reset the progress of ${emails[0]}?` : `Reset the progress of ${emails.length} accounts?\n\n${listed(emails, (n) => `and ${n} more`)}`}\n\nTheir answers, card schedules, hidden cards, own expressions and Progress are erased from the server now, and from each of their phones the next time it connects. The account, its sign-in and the learner’s preferences stay. This cannot be undone.`,
+    resetDone: (emails: readonly string[]) =>
+      emails.length === 1 ? `Progress reset for ${emails[0]}.` : `Progress reset for ${emails.length} accounts.`,
+    resetPartly: (done: number, total: number) =>
+      `Progress reset for ${done} of ${total} accounts. The others are still selected.`,
+    resetting: (done: number, total: number) => `Resetting ${done} of ${total}…`,
+    picked: (n: number) => (n ? `${n} selected` : 'None selected'),
+    pick: (email: string) => `Select ${email}`,
+    pickAll: 'Select all shown',
+    unpick: 'Clear selection'
   },
   'pt-BR': {
     missing: `Informe o limite diário.`,
@@ -61,7 +81,19 @@ const messages = {
     noSubmissions: 'Não há sugestões nesta lista.',
     reload: `Recarregar`,
     daily: `Revisões por dia`,
-    arrows: `Use as setas para consultar cada dia.`
+    arrows: `Use as setas para consultar cada dia.`,
+    resetProgress: 'Zerar progresso',
+    resetQuestion: (emails: readonly string[]) =>
+      `${emails.length === 1 ? `Zerar o progresso de ${emails[0]}?` : `Zerar o progresso de ${emails.length} contas?\n\n${listed(emails, (n) => `e mais ${n}`)}`}\n\nAs respostas, a agenda dos cartões, os cartões ocultos, as expressões próprias e o Progresso são apagados do servidor agora e de cada celular da pessoa na próxima vez que ele se conectar. A conta, o acesso e as preferências continuam. Não é possível desfazer.`,
+    resetDone: (emails: readonly string[]) =>
+      emails.length === 1 ? `Progresso de ${emails[0]} zerado.` : `Progresso zerado em ${emails.length} contas.`,
+    resetPartly: (done: number, total: number) =>
+      `Progresso zerado em ${done} de ${total} contas. As outras continuam selecionadas.`,
+    resetting: (done: number, total: number) => `Zerando ${done} de ${total}…`,
+    picked: (n: number) => (n === 0 ? 'Nenhuma selecionada' : n === 1 ? '1 selecionada' : `${n} selecionadas`),
+    pick: (email: string) => `Selecionar ${email}`,
+    pickAll: 'Selecionar todas as exibidas',
+    unpick: 'Limpar seleção'
   },
   es: {
     missing: `Introduce el límite diario.`,
@@ -93,7 +125,21 @@ const messages = {
     noSubmissions: 'No hay sugerencias en esta lista.',
     reload: `Recargar`,
     daily: `Repasos por día`,
-    arrows: `Usa las flechas para consultar cada día.`
+    arrows: `Usa las flechas para consultar cada día.`,
+    resetProgress: 'Reiniciar progreso',
+    resetQuestion: (emails: readonly string[]) =>
+      `${emails.length === 1 ? `¿Reiniciar el progreso de ${emails[0]}?` : `¿Reiniciar el progreso de ${emails.length} cuentas?\n\n${listed(emails, (n) => `y ${n} más`)}`}\n\nLas respuestas, la programación de las tarjetas, las tarjetas ocultas, las expresiones propias y el Progreso se borran del servidor ahora y de cada teléfono de la persona la próxima vez que se conecte. La cuenta, el acceso y las preferencias se mantienen. No se puede deshacer.`,
+    resetDone: (emails: readonly string[]) =>
+      emails.length === 1
+        ? `Se reinició el progreso de ${emails[0]}.`
+        : `Se reinició el progreso de ${emails.length} cuentas.`,
+    resetPartly: (done: number, total: number) =>
+      `Se reinició el progreso de ${done} de ${total} cuentas. Las demás siguen seleccionadas.`,
+    resetting: (done: number, total: number) => `Reiniciando ${done} de ${total}…`,
+    picked: (n: number) => (n === 0 ? 'Ninguna seleccionada' : n === 1 ? '1 seleccionada' : `${n} seleccionadas`),
+    pick: (email: string) => `Seleccionar ${email}`,
+    pickAll: 'Seleccionar todas las mostradas',
+    unpick: 'Quitar la selección'
   },
   fr: {
     missing: `Saisissez un plafond quotidien.`,
@@ -125,7 +171,21 @@ const messages = {
     noSubmissions: 'Aucune suggestion dans cette liste.',
     reload: `Recharger`,
     daily: `Révisions par jour`,
-    arrows: `Parcourez les jours avec les flèches.`
+    arrows: `Parcourez les jours avec les flèches.`,
+    resetProgress: 'Réinitialiser la progression',
+    resetQuestion: (emails: readonly string[]) =>
+      `${emails.length === 1 ? `Réinitialiser la progression de ${emails[0]} ?` : `Réinitialiser la progression de ${emails.length} comptes ?\n\n${listed(emails, (n) => `et ${n} autres`)}`}\n\nLes réponses, le calendrier des cartes, les cartes masquées, les expressions personnelles et les Progrès sont effacés du serveur dès maintenant, et de chaque téléphone de la personne à sa prochaine connexion. Le compte, la connexion et les préférences sont conservés. Cette action est irréversible.`,
+    resetDone: (emails: readonly string[]) =>
+      emails.length === 1
+        ? `Progression réinitialisée pour ${emails[0]}.`
+        : `Progression réinitialisée pour ${emails.length} comptes.`,
+    resetPartly: (done: number, total: number) =>
+      `Progression réinitialisée pour ${done} comptes sur ${total}. Les autres restent sélectionnés.`,
+    resetting: (done: number, total: number) => `Réinitialisation de ${done} sur ${total}…`,
+    picked: (n: number) => (n === 0 ? 'Aucun sélectionné' : n === 1 ? '1 sélectionné' : `${n} sélectionnés`),
+    pick: (email: string) => `Sélectionner ${email}`,
+    pickAll: 'Tout sélectionner',
+    unpick: 'Effacer la sélection'
   }
 } as const;
 const language = typeof document === 'undefined' ? 'en' : document.documentElement.lang;

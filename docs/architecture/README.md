@@ -71,7 +71,7 @@ not send private progress to Admin, the editor, usage reports or Analytics Engin
 | D1 `DB` (`fluent-core`) | Accounts, roles, legacy sessions, code challenges, encrypted pending mail, permits, limits, invitations, visits, settings, push endpoints, alerts, Ko-fi tips, submissions, publications and audit. Frozen progress stays at least 30 days after verified transfer. | Supporter emails or a copy of new private saves |
 | D1 reporting tables | Security events, issue attempts, daily usage, return dates, anonymous totals, cleanup runs, Admin counts and snapshot digests | Private notes or individual review events |
 | Workers Analytics Engine `ADMIN_ANALYTICS` | Anonymous totals for one site, including timing buckets and return counts by UTC sign-up date | Accounts, emails, install IDs, fault details, private progress and notes |
-| SQLite Durable Object `LearnerStore` via `LEARNERS` | One account’s saved batches, checkpoint, upload limit and sessions (0235) | Other accounts or admin reports |
+| SQLite Durable Object `LearnerStore` via `LEARNERS` | One account’s saved batches, checkpoint, upload limit, sessions (0235) and its latest progress reset (0402) | Other accounts or admin reports |
 | Phone: Cache Storage | Verified immutable objects (`fluent-assets-v1`) and committed HTML snapshots (`fluent-html-v1`) | API responses |
 | Phone: IndexedDB `fluent-release` | Active, previous and candidate snapshot pointers, verification records, client pins | Study data |
 | Phone: IndexedDB `fluent-shell` | Last account for offline launch | Review history |

@@ -4,7 +4,8 @@ import { learnerStores } from './support/learner-store.mjs';
 // The progress sync endpoint on the real D1 schema (decision 0114), with every migration run on SQLite
 // (support/d1-sqlite.mjs).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { openSession } from '../../worker/src/sign-in/auth.ts';
+import { openSession, signedIn } from '../../worker/src/sign-in/auth.ts';
+import { resetProgress } from '../../worker/src/progress/progress-reset.ts';
 import { syncProgress } from '../../worker/src/progress/progress.ts';
 import { PROGRESS_LIMITS, parseChange } from '../../packages/shared/src/progress-sync.ts';
 import { d1, migratedDatabase } from './support/d1-sqlite.mjs';
@@ -375,4 +376,127 @@ it('offers no production reset and never lets a caller choose another staging le
     await sync(id, { accountId: id, cursor: 0, push: [batch('same', [review('a', NOW)])] });
   expect((await resetCheckAccount(request(), env, url)).ok).toBe(true);
   expect(rows().map((r) => r.user_id)).toEqual(['bob']);
+});
+
+describe('Reset progress by an administrator (decision 0402)', () => {
+  const legacy = (user) => db.prepare('SELECT seq FROM progress_batches WHERE user_id=?').all(user);
+  const saved = async (user) =>
+    (
+      await env.LEARNERS.get(user).fetch('https://learner/saved', { method: 'POST', headers: { account: user } })
+    ).json();
+
+  it('erases the account’s saved progress everywhere it is kept, and nothing of any other account', async () => {
+    // What D1 kept from before the learner stores (0234), and its upload count, for both; the first save copies it
+    for (const user of ['ana', 'bob']) {
+      db.prepare('INSERT INTO progress_batches VALUES(?,1,?,1,?,1,?)').run(
+        user,
+        'old-copy-' + user.padEnd(8, '0'),
+        NOW - 1000,
+        JSON.stringify([review('c0', NOW - 1000)])
+      );
+      db.prepare('INSERT INTO rate_limits(bucket,window_start,count) VALUES(?,?,3)').run('progress:' + user, NOW);
+      await sync(user, { accountId: user, cursor: 1, cursorId: 'old-copy-' + user.padEnd(8, '0'), push: [] });
+    }
+    const ana = { accountId: 'ana', cursor: 1, cursorId: 'old-copy-ana00000' };
+    await sync('ana', { ...ana, push: [batch('ana-1', [review('c1', NOW)])] });
+    expect(rows()).toHaveLength(3);
+    expect(await resetProgress(env, 'ana', NOW)).toBe('ana@example.com');
+    expect(rows().map((r) => r.user_id)).toEqual(['bob']);
+    expect(legacy('ana')).toEqual([]);
+    expect(legacy('bob')).toHaveLength(1);
+    expect(db.prepare('SELECT bucket FROM rate_limits WHERE bucket LIKE ?').all('progress:%')).toEqual([
+      { bucket: 'progress:bob' }
+    ]);
+    const store = env.LEARNERS.sql('ana');
+    for (const table of ['checkpoint', 'checkpoint_parts', 'folded_batches', 'upload_limit'])
+      expect(store.prepare(`SELECT * FROM ${table}`).all(), table).toEqual([]);
+    const after = await saved('ana');
+    expect(after.saved).toBe(false);
+    expect(after.erased).toMatch(/^[A-Za-z0-9_-]{16,64}$/);
+    expect((await saved('bob')).erased).toBeUndefined();
+  });
+
+  it('tells a phone that holds the old progress to erase it, and keeps nothing it sends until it has', async () => {
+    await sync('ana', { accountId: 'ana', cursor: 0, cursorId: null, push: [batch('ana-1', [review('c1', NOW)])] });
+    await resetProgress(env, 'ana', NOW);
+    const { erased } = await saved('ana');
+    const late = { accountId: 'ana', cursor: 1, cursorId: 'ana-1'.padEnd(16, '0'), erased: null };
+    for (const body of [late, { ...late, erased: 'an-older-reset-0000' }]) {
+      const answer = await sync('ana', { ...body, push: [batch('late', [review('c1', NOW + 1)])] });
+      expect(answer).toEqual({
+        status: 200,
+        body: { stored: [], pull: [], cursor: 0, cursorId: null, more: false, erased }
+      });
+    }
+    expect(rows()).toEqual([]);
+    // Once the phone has erased its copy it starts again from nothing, and what it sends now is kept
+    const fresh = await sync('ana', {
+      accountId: 'ana',
+      cursor: 0,
+      cursorId: null,
+      erased,
+      push: [batch('new-1', [review('c1', NOW + 2)])]
+    });
+    expect(fresh.body.stored).toEqual([{ id: 'new-1'.padEnd(16, '0'), seq: 1 }]);
+    expect(fresh.body.erased).toBeUndefined();
+  });
+
+  it('refuses a release from before the reset, which would otherwise send back everything it holds', async () => {
+    await resetProgress(env, 'ana', NOW);
+    const old = await sync('ana', {
+      accountId: 'ana',
+      cursor: 0,
+      cursorId: null,
+      push: [batch('old', [review('c1', NOW)])]
+    });
+    expect(old).toEqual({ status: 409, body: expect.objectContaining({ error: 'PROGRESS_ERASED' }) });
+    expect(rows()).toEqual([]);
+    // An account never reset takes that release as before
+    const bob = await sync('bob', {
+      accountId: 'bob',
+      cursor: 0,
+      cursorId: null,
+      push: [batch('old', [review('c1', NOW)])]
+    });
+    expect(bob.body.stored).toHaveLength(1);
+  });
+
+  it('a second reset is applied again by a phone that applied the first', async () => {
+    await resetProgress(env, 'ana', NOW);
+    const first = (await saved('ana')).erased;
+    await sync('ana', {
+      accountId: 'ana',
+      cursor: 0,
+      cursorId: null,
+      erased: first,
+      push: [batch('a', [review('c', NOW)])]
+    });
+    await resetProgress(env, 'ana', NOW + 1);
+    const second = (await saved('ana')).erased;
+    expect(second).not.toBe(first);
+    const answer = await sync('ana', {
+      accountId: 'ana',
+      cursor: 1,
+      cursorId: 'a'.padEnd(16, '0'),
+      erased: first,
+      push: []
+    });
+    expect(answer.body.erased).toBe(second);
+  });
+
+  it('names the reset in the sign-in answer, so a phone erases before its first card', async () => {
+    const user = { id: 'ana', email: 'ana@example.com', role: 'learner' };
+    const before = await (await signedIn(env, user, NOW, 'code')).json();
+    expect(before.erasedProgress).toBeUndefined();
+    await resetProgress(env, 'ana', NOW);
+    const after = await (await signedIn(env, user, NOW, 'code')).json();
+    expect(after.erasedProgress).toBe((await saved('ana')).erased);
+    expect(after.savedProgress).toBe(false);
+  });
+
+  it('refuses an account that does not exist and a reset id that is not one', async () => {
+    await expect(resetProgress(env, 'nobody', NOW)).rejects.toMatchObject({ status: 404 });
+    const bad = await sync('ana', { accountId: 'ana', cursor: 0, cursorId: null, erased: 'x', push: [] });
+    expect(bad.status).toBe(400);
+  });
 });

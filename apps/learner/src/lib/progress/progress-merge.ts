@@ -71,9 +71,19 @@ export interface SyncState {
   lastSyncedAt: number | null;
   /** Changes that failed the format's checks: they stay on this phone and are counted here */
   skipped: number;
+  /** The latest reset of the account's progress that this phone has applied (decision 0402), or null */
+  erased: string | null;
 }
 
-const FRESH: SyncState = { cursor: 0, cursorId: null, reviewMark: 0, fullUntil: 0, lastSyncedAt: null, skipped: 0 };
+const FRESH: SyncState = {
+  cursor: 0,
+  cursorId: null,
+  reviewMark: 0,
+  fullUntil: 0,
+  lastSyncedAt: null,
+  skipped: 0,
+  erased: null
+};
 
 /** Sealed batches, and the review mark once the server has them */
 export interface Outgoing {
@@ -90,6 +100,12 @@ export interface MergeHooks {
   cards(ids: string[]): void;
   /** A card's first answer came, went or changed, so the learner's level is worked out again (decision 0082) */
   relevel(): void;
+  /**
+   * The account's progress was reset (decision 0402). The app stops everything that writes study, runs `erase`, which
+   * erases this phone's copy and says whether it held study, and opens the account again. Also called when another
+   * tab erased the copy, with an `erase` that has nothing left to do.
+   */
+  erased(erase: () => Promise<boolean>): Promise<void>;
 }
 
 /** Sends a request to POST /api/v1/progress/sync */
@@ -834,6 +850,9 @@ export async function catchUpPersonal(db: UserDb): Promise<void> {
 
 // ---------- A round ----------
 
+/** The reset each open database had applied when its first round looked, to notice another tab's erase (0402) */
+const erasureSeen = new WeakMap<UserDb, string | null>();
+
 export interface Round {
   /** More is waiting to go out or to come in: another round can follow at once */
   again: boolean;
@@ -852,6 +871,14 @@ export async function syncRound(
   clock: () => number = Date.now,
   allowCheckpoint: () => boolean = () => true
 ): Promise<Round> {
+  // Another tab of this phone erased the copy after a reset: this one shows what is gone, so it opens again too
+  const applied = (await readState(db)).erased;
+  if (!erasureSeen.has(db)) erasureSeen.set(db, applied);
+  else if (erasureSeen.get(db) !== applied) {
+    erasureSeen.set(db, applied);
+    await hooks.erased(async () => true);
+    return { again: false, needsUpdate: false };
+  }
   if (!(await db.meta(SEEDED_KEY))) await prepare(db, hooks, clock());
   await catchUpPersonal(db);
   const sealed = await seal(db);
@@ -863,8 +890,17 @@ export async function syncRound(
     page: state.page,
     cursor: state.cursor,
     cursorId: state.cursorId,
+    erased: state.erased,
     push: sealed.out?.batches ?? []
   });
+  if (answer.erased) {
+    // An administrator reset the account's progress: nothing this phone sent was kept, and its copy goes (0402)
+    const reset = answer.erased;
+    erasureSeen.set(db, reset);
+    const { eraseCopy } = await import('./progress-erase.ts');
+    await hooks.erased(() => eraseCopy(db, reset));
+    return { again: false, needsUpdate: false };
+  }
   if (answer.reset) {
     await startOver(db);
     return { again: true, needsUpdate: false };
@@ -894,6 +930,7 @@ export async function syncRound(
           format: PROGRESS_FORMAT,
           cursor: answer.cursor,
           cursorId: answer.cursorId,
+          erased: state.erased,
           push: [],
           checkpoint
         }).catch(() => undefined);

@@ -198,8 +198,8 @@ sequenceDiagram
   W->>S: Issue a session for this account
   S->>D: Activate only an eligible account
   S->>S: Keep the token fingerprint and schedule expiry
-  W->>S: Check for saved progress, including legacy D1 rows
-  W-->>P: Session cookie, account, invitation summary and restore hint
+  W->>S: Check for saved progress, including legacy D1 rows, and the latest reset
+  W-->>P: Session cookie, account, invitation summary, restore hint and any reset to apply
   opt Older token-only cookie
     P->>W: Existing cookie
     W->>D: Look up account by live fingerprint
@@ -235,6 +235,10 @@ sequenceDiagram
     S->>D: Start the 30-day rollback window
   end
   S->>S: Recheck session and the batch under the cursor, saved or folded
+  opt A reset this phone has not applied (0402)
+    S-->>P: Erased: nothing is kept
+    P->>P: Erase the copy once and open the account again
+  end
   opt Another id or none (a restore lost batches)
     S-->>P: Reset: the phone sends everything again
   end
@@ -257,7 +261,10 @@ The phone sends batches only under its saving choice. A fully caught-up phone
 can propose positions for batches older than 35 days. A verified checkpoint
 retains the necessary history. An interrupted move resumes without exposing an empty or partial account.
 A real cursor mismatch still allows recovery: the store keeps the id of every folded batch, so a phone
-behind the checkpoint is checked too ([0381](../decisions/0381-cursor-behind-the-checkpoint.md)). A rollback keeps the store,
+behind the checkpoint is checked too ([0381](../decisions/0381-cursor-behind-the-checkpoint.md)).
+An administrator's Reset progress erases the store's batches, checkpoint and legacy D1 rows and records a reset id
+there; every phone sends the id it applied, and until it matches the store keeps nothing the phone sends
+([0402](../decisions/0402-reset-progress.md)). A rollback keeps the store,
 the newer saves and the session reader. See [scale](../operations/scale.md)
 sections 9.7a, 12 and 15.
 

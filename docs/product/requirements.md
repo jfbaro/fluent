@@ -406,7 +406,8 @@ it or in the table ([0232](../decisions/0232-admin-tables.md)).
 Invitations (individual codes, groups, sharing and seat management), Health (release reports,
 issue attempts and fault details), Overview (sign-up mode, daily cap, optional pace, High load, sign-in activity and Ko-fi tips), Usage (with who comes back by
 sign-up week and who stopped, decision 0066), People (search, joined this week,
-block and unblock, invite, roles, sign-in codes in relay mode), Submissions (accept or reject),
+block and unblock, invite, roles, sign-in codes in relay mode, reset the progress of one or several picked
+accounts, decision [0402](../decisions/0402-reset-progress.md)), Submissions (accept or reject),
 Catalog (read-only, with audio coverage) and Releases (history and rollback).
 
 Usage counts everyone who reported activity in the period. Learner details

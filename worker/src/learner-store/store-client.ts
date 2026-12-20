@@ -10,7 +10,8 @@ import { requirePublisher } from '../release/publication.ts';
 export function sendToStore(
   env: Env,
   id: string,
-  action: 'saved' | 'sync' | 'remove' | 'reset' | 'copy' | 'open' | 'logout' | 'logout-all' | 'check' | 'block',
+  action:
+    'saved' | 'sync' | 'remove' | 'reset' | 'erase' | 'copy' | 'open' | 'logout' | 'logout-all' | 'check' | 'block',
   request?: Request,
   now = Date.now(),
   session: Record<string, string> = {}

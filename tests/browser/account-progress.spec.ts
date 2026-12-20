@@ -6,6 +6,7 @@ import { savedProgress } from '../support/saved-progress.ts';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 import {
   accountRecords,
+  adminAccount,
   d1,
   addExpression,
   nextCode,
@@ -388,6 +389,49 @@ test.describe('progress in your account', () => {
       await phone.close();
     }
   );
+
+  test('an administrator resets the progress: the phone erases its answers at the next save and says why, the preferences stay, and a new phone starts from the beginning', async ({
+    learner: { page, email },
+    admin: { call },
+    browser
+  }) => {
+    await knewIt(page, 2);
+    await page.goto('/settings/new-cards');
+    await page.getByRole('radio', { name: '15', exact: true }).click();
+    await settingsSaved(page, { newPerDay: 15 });
+    await saveNow(page);
+    expect(await answersOn(page)).toHaveLength(2);
+
+    const account = await adminAccount(call, email);
+    const reset = await call('POST', `/api/v1/admin/users/${account?.id}/reset-progress`);
+    expect(reset.status, reset.body).toBe(200);
+
+    await page.goto('/settings/account');
+    await page.getByRole('button', { name: 'Save now' }).click();
+    await expect(page.locator('.toast')).toHaveText(
+      'Your progress was reset for this account, so you start again from the beginning.'
+    );
+    await expect(page).toHaveURL(/\/$/);
+    await page.waitForSelector('article.card');
+    expect(await answersOn(page)).toEqual([]);
+    expect(await cardsOn(page)).toEqual([]);
+    await page.goto('/settings/new-cards');
+    await expect(page.getByRole('radio', { name: '15', exact: true })).toHaveAttribute('aria-checked', 'true');
+
+    // What is studied after the reset is saved again, and a new phone gets only that, with the preferences
+    await page.goto('/');
+    await knewIt(page, 1);
+    await saveNow(page);
+    const answers = await answersOn(page);
+    expect(answers).toHaveLength(1);
+    const { phone, page: other, errors } = await newPhone(browser);
+    await signIn(other, email);
+    expect(await answersOn(other)).toEqual(answers);
+    await other.goto('/settings/new-cards');
+    await expect(other.getByRole('radio', { name: '15', exact: true })).toHaveAttribute('aria-checked', 'true');
+    expect(errors).toEqual([]);
+    await phone.close();
+  });
 });
 
 test('a lost phone is unnecessary when a new phone restores an old D1 save and folds it', async ({ browser }) => {

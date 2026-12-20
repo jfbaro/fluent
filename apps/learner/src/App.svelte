@@ -174,12 +174,17 @@
     dismissToast();
     homeScreen.closeGuide();
   });
-  // The wait for a new phone's progress ran out: the first screen says it keeps coming (decision 0188). After the
-  // effect above, which clears the toast of the screen before.
+  // The wait for a new phone's progress ran out: the first screen says it keeps coming (decision 0188), and a reset of
+  // the account's progress says why it is all new (0402). After the effect above, which clears the toast of the screen
+  // before.
   $effect(() => {
     if (app.boot === 'ready' && app.alreadyJoined) {
       app.alreadyJoined = false;
       toast(t('invitationUnused'), undefined, RESTORE_NOTE_MS);
+    }
+    if (app.boot === 'ready' && app.progressErased) {
+      app.progressErased = false;
+      toast(t('progressWasReset'), undefined, RESTORE_NOTE_MS);
     }
     if (app.boot !== 'ready' || !app.restoreContinues) return;
     app.restoreContinues = false;

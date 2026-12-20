@@ -35,6 +35,11 @@ export interface MeResponse {
    * before the first card only when there is some (decisions 0114 and 0188).
    */
   savedProgress?: boolean;
+  /**
+   * Sign-in answers only: the id of the latest reset of the account's progress by an administrator (decision 0402).
+   * A phone that has not applied it erases its copy of the account's progress before the first card.
+   */
+  erasedProgress?: string;
 }
 
 export interface ApiError {

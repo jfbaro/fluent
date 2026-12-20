@@ -99,6 +99,11 @@ export class World {
     }
     return new Map([...latest].map(([card, r]) => [card, r.after]));
   }
+
+  /** An administrator reset the account's progress (decision 0402): only the synced settings stay */
+  forgetProgress() {
+    for (const kept of [this.given, this.undone, this.hides, this.personal, this.snapshots]) kept.clear();
+  }
 }
 
 export class Phone {
@@ -124,6 +129,12 @@ export class Phone {
       cards: () => undefined,
       relevel: () => {
         this.relevels = (this.relevels ?? 0) + 1;
+      },
+      // The app stops study, erases this phone's copy and opens the account again (decision 0402)
+      erased: async (erase) => {
+        this.erasures = (this.erasures ?? 0) + 1;
+        this.last = null;
+        await erase();
       }
     };
   }
@@ -274,9 +285,12 @@ export class Phone {
     return syncRound(this.db, this.world.account, send, this.hooks, () => this.now());
   }
 
-  /** Rounds until nothing is left to send or to receive */
+  /** Rounds until nothing is left to send or to receive. After an erase the app opens the account and syncs again. */
   async settle(rounds = 50) {
-    for (let i = 0; i < rounds; i++) if (!(await this.sync()).again) return;
+    for (let i = 0; i < rounds; i++) {
+      const erasures = this.erasures;
+      if (!(await this.sync()).again && this.erasures === erasures) return;
+    }
     throw new Error(`${this.name} never settled`);
   }
 

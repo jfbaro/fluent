@@ -65,7 +65,10 @@
   /** Save now: says how it went, and offers Sign in when the session has ended */
   async function sync() {
     if (syncStatus.running) return;
+    const db = app.db;
     const ok = await syncNow();
+    // The account opened again meanwhile: its progress was reset, and the app says so itself (decision 0402)
+    if (app.db !== db) return;
     const problem = syncStatus.problem;
     if (ok && !syncStatus.pending) toast(t('accountSaved'));
     else if (problem === 'signedOut')

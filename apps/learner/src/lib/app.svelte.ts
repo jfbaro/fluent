@@ -97,6 +97,8 @@ class AppState {
   restoreSlow = $state(false);
   /** The wait ended before the progress came: the first screen says it keeps coming (decision 0188) */
   restoreContinues = $state(false);
+  /** An administrator reset the account's progress and this phone's copy went: Study says why (decision 0402) */
+  progressErased = $state(false);
   online = $state(navigator.onLine);
   db: UserDb | null = null;
 
@@ -199,9 +201,33 @@ class AppState {
         },
         personal: (saved, deleted) => this.adoptPersonal(db, saved, deleted),
         cards: (ids) => void study.adopt(db, ids),
-        relevel: () => void study.relevel(db)
+        relevel: () => void study.relevel(db),
+        erased: (erase) => this.erased(db, erase)
       }
     };
+  }
+
+  /**
+   * An administrator reset this account's progress (decision 0402). Study, Listen and sync stop before this phone's
+   * copy is erased, so nothing is written from what was on screen, and the account opens again on Study.
+   */
+  private async erased(db: UserDb, erase: () => Promise<boolean>): Promise<void> {
+    const account = this.db === db ? this.account : null;
+    if (account) {
+      endListen();
+      stopSync();
+      study.dispose();
+    }
+    const lost = await erase();
+    if (!account || this.db !== db) return;
+    for (const m of this.personal) unregisterPersonal(m.id);
+    this.personal = [];
+    this.profile = null;
+    forgetLibrary();
+    forgetDraft();
+    router.go('/', { replace: true, direction: 'none' });
+    await this.open(account);
+    this.progressErased = lost;
   }
 
   /**
@@ -243,6 +269,11 @@ class AppState {
       this.account = account;
       this.invitationInfo = undefined;
       this.db = await UserDb.open(account.id);
+      // The account's progress was reset since this phone last looked: its copy goes before anything reads it (0402)
+      if (signIn?.erasedProgress) {
+        const { eraseCopy } = await import('./progress/progress-erase.ts');
+        this.progressErased = await eraseCopy(this.db, signIn.erasedProgress);
+      }
       await settings.load(this.db);
       // The learner's interface language loads beside the content, never after it (decision 0083)
       const copy = prepareInterface();

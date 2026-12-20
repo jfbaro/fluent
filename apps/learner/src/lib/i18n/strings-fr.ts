@@ -57,6 +57,7 @@ const dictionary: Dictionary = {
   todaysPlanNote: 'Chaque réponse compte\u00a0: une carte qui revient après {missed} compte une nouvelle fois.',
   todaysPlan: 'Programme du jour',
   restoreContinues: 'Votre progression arrive encore et s’affichera dès qu’elle sera là.',
+  progressWasReset: 'La progression de ce compte a été réinitialisée. Vous repartez du début.',
   restoringSlow:
     'Cela prend plus de temps que d’habitude. Fluent s’ouvre dans quelques secondes de toute façon, et le reste de votre progression suivra.',
   signInLead: 'Vous recevrez un code à 6 chiffres.',

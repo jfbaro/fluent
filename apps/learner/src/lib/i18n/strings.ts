@@ -55,6 +55,8 @@ export const en = {
   todaysPlanNote: 'Each answer counts, so a card that comes back after {missed} counts again.',
   todaysPlan: 'Today’s plan',
   restoreContinues: 'Your progress is still coming in and will show up as soon as it arrives.',
+  /** An administrator reset the account's progress, and this phone's copy went with it (decision 0402) */
+  progressWasReset: 'Your progress was reset for this account, so you start again from the beginning.',
   restoringSlow:
     'This is taking longer than usual. Fluent opens in a few seconds either way, and the rest of your progress follows.',
   signInLead: 'We’ll send a six-digit code.',
