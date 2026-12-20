@@ -1913,7 +1913,7 @@ test(
     await offlineReady(page);
     await turnOnTranslationAssistance(page);
     // Offline keeps the next new card fixed after the first answer changes the learner’s level (0082).
-    await planOnly(page, 'en-94e8e0d63793da01', 'en-ac6b8a40060b311b');
+    await planOnly(page, 'en-94e8e0d63793da01', 'en-72b159c96e2505ed');
     await page.goto('/');
     await cardAtRest(page);
     await page.context().setOffline(true);
@@ -1921,7 +1921,7 @@ test(
     await page.keyboard.press('2');
     const notice = toast(page);
     await expect(notice).toContainText('Knew it');
-    await expect(page.locator('article.card .hero')).toHaveText('strangler fig');
+    await expect(page.locator('article.card .hero')).toHaveText('kludge');
     await showMeaning(page);
     await expect(notice).toBeVisible();
     const undo = (await notice.boundingBox())!;

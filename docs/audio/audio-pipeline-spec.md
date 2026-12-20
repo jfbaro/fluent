@@ -1,7 +1,7 @@
 # Recorded Audio Specification
 
 **Recording plan** v3, 13 December 2026. Replaces v2 (ElevenLabs `eleven_v4`, English only)
-**Catalog:** `content/catalog/catalog.csv` (3,232 cards) · **Narration:** `content/audio/listen-prompts.csv`
+**Catalog:** `content/catalog/catalog.csv` (3,022 cards since [0440](../decisions/0440-every-card-earns-its-place.md); the manifests still list clips of the 210 cards that left, which the build leaves out) · **Narration:** `content/audio/listen-prompts.csv`
 **Voice:** Google Cloud Text-to-Speech, Chirp 3 HD, one voice name in four languages ([0046](../decisions/0046-recorded-voice.md))
 **Tool:** `tools/audio/` (Python 3.9+ standard library; `ffmpeg` to master; Whisper to check)
 
