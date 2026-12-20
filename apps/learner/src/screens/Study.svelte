@@ -1084,7 +1084,7 @@
       {@const kind = kindOf(way)}
       <li class="row" data-kind={kind}>
         <Icon name={SWIPE_ICONS[way]} size={22} stroke={2.4} />
-        <span class="answer-name">{tallyName(kind)}</span>
+        <span class="answer-name whole-words">{tallyName(kind)}</span>
         <span class="answer-count">{shownCount(kind)}</span>
       </li>
     {/each}
@@ -1427,11 +1427,11 @@
     overflow: hidden;
     white-space: nowrap;
   }
-  /* At the reading floor, borrow room from the two outer insets before wrapping a name.
+  /* At the reading floor, borrow room from the two outer insets and the gap between them before wrapping a name.
      Keep the side arrows in place even while the face scrolls (0176, 0318). */
   .ratings:global([data-overfull]) {
     margin-inline: -8px;
-    gap: calc(2 * var(--grid));
+    gap: var(--grid);
   }
   .ratings:global([data-overfull]) .rating {
     gap: var(--grid);
@@ -1599,8 +1599,12 @@
     justify-self: stretch;
     margin: 0;
   }
+  /* A flex box gives the label a width, so a long translation at large text gets smaller, then wraps (ButtonLabel) */
   .see-progress {
     justify-self: center;
+    display: flex;
+    justify-content: center;
+    max-width: 100%;
   }
   .answers .row {
     gap: 14px;
@@ -1613,8 +1617,10 @@
   .answers .row[data-kind='hide'] {
     color: var(--act-hide);
   }
+  /* A long name at large text gets smaller before it breaks ("Retrouvé", fit-text.ts) */
   .answer-name {
     flex: 1;
+    min-width: 0;
     color: var(--ink);
   }
   .answer-count {

@@ -22,7 +22,8 @@ Android.
 - Every label in the drawing comes from the same strings as the steps, so it speaks the four languages. Colours
   come from the tokens, so it follows Day and Night. It moves only `opacity` and `transform`.
 - The drawing is its own small script, loaded when the sheet opens. The release lists it like every other file,
-  so it works offline. If it cannot load, the plain list shows.
+  so it works offline. If it cannot load, the plain list shows. Offline before the first setup the release is not
+  on the phone yet, so the sheet shows the plain list at once and does not ask for the drawing (R381).
 - Reduce Motion, a screen under 620 points tall, Edge, Opera, other browsers and in-app browsers keep the plain
   list. With the drawing, Safari's line about pages opened from other apps moves under "Can't find the button?",
   to leave room.

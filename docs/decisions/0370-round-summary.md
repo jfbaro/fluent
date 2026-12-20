@@ -34,3 +34,6 @@ first study plan's own notes keep Start studying still. R380 covers the summary.
 The summary and the review on request add 0.5 KB to the launch scripts and 0.34 KB to all learner scripts, which
 were already at their limits after the UX round. The budgets rise from 137 to 137.5 KB and from 206.5 to 207 KB rather
 than hold back a screen Jean asked for; a later pass can win the bytes back.
+
+At triple text in French the answer names ("Retrouvé") and See your progress get smaller before they wrap, like
+every other label (0048), so the summary still fits the phone as R336 asks.
