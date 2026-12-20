@@ -330,3 +330,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0400](0400-health-from-day-totals.md) | Admin › Health reads one group a day, and the usage export comes in pages | Accepted |
 | [0401](0401-admin-lists-in-pages.md) | Admin lists come in pages: People searched on the server, Submissions (waiting oldest first), the audit log and the Usage learners by most recent report | Accepted |
 | [0440](0440-every-card-earns-its-place.md) | Every catalog card earns its place for Fluent's learner: 876 basic, 46 joined, 164 removed | Accepted |
+| [0450](0450-advanced-executive-expressions.md) | 166 new advanced expressions from executive English, each passing the two tests of 0440 | Accepted |
