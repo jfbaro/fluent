@@ -1,5 +1,6 @@
 <script lang="ts">
-  /** Show whom the learner has invited and which invitations they can still give. */
+  /** Show whom the learner has invited and which invitations they can still give (0339). */
+  import { overflows } from '../lib/overflow.ts';
   import { onMount } from 'svelte';
   import { type Invitation, type Invitations, invitationStatus, groupedCode } from '@fluent/shared/invitations';
   import InvitationCode from '@fluent/shared/components/InvitationCode.svelte';
@@ -24,7 +25,7 @@
   let showing = $state<{ code: string; qr: boolean } | null>(null);
   let cancelling = $state<Invitation | null>(null);
   let now = $state(Date.now());
-  const current = $derived(list?.mode === 'invitations');
+  const paused = $derived(list?.mode === 'paused');
   const waiting = $derived(list?.items.filter((item) => invitationStatus(item, now) === 'valid') ?? []);
   const used = $derived(list?.items.filter((item) => item.taken) ?? []);
   const date = (time: number) =>
@@ -104,14 +105,17 @@
       </button>{/snippet}
   </TopBar>
   <div class="surface">
-    <div class="scroll invitations" aria-busy={busy}>
+    <div class="scroll invitations" use:overflows aria-busy={busy}>
       {#if !app.online}<p role="status">{t('inviteOffline')}</p>
       {:else if error}<p role="alert">{t('errGeneric')}</p>
         <button class="btn-text" onclick={() => load()}>{t('tryAgain')}</button>
       {:else if busy && !list}<p role="status">{t('checking')}</p>{/if}
       {#if list}
-        {#if current && list.available > 0}
-          <p><b>{t('inviteAvailable', { n: list.available })}</b>. {t('inviteTerms')}</p>
+        {#if paused || list.mode === 'open'}
+          <p>{t(paused ? 'invitesPaused' : 'invitesOpen')}</p>
+        {:else if list.available > 0}
+          <h2 class="group-title">{t('inviteAvailable', { n: list.available })}</h2>
+          <p>{t('inviteTerms')}</p>
           <button class="btn-primary" disabled={busy || !app.online || error} onclick={() => load('create')}>
             {t('inviteSomeone')}
           </button>
@@ -119,15 +123,28 @@
         {#if waiting.length}
           <h2 class="group-title">{t('inviteWaiting')}</h2>
           {#each waiting as item (item.id)}
+            {@const id = 'code-' + item.id}
             <section>
-              <b>{t('inviteSent', { date: date(item.created) })}</b>
-              <p>{t('inviteUntil', { date: date(item.expires) })}</p>
-              <strong>{groupedCode(item.code)}</strong>
+              <strong {id}>{groupedCode(item.code)}</strong>
+              <p>
+                {t('inviteSent', { date: date(item.created) })}<br />{t('inviteUntil', { date: date(item.expires) })}
+              </p>
               <div class="actions">
-                <button class="btn-text" onclick={() => send(item.code)}>{t('inviteAgain')}</button>
-                <button class="btn-text" onclick={() => display(item.code, false)}>{t('inviteShow')}</button>
-                <button class="btn-text" onclick={() => display(item.code, true)}>{t('inviteQr')}</button>
-                <button class="btn-text danger" disabled={busy || !app.online} onclick={() => (cancelling = item)}>
+                <button class="btn-text" aria-describedby={id} disabled={paused} onclick={() => send(item.code)}>
+                  {t('inviteAgain')}
+                </button>
+                <button class="btn-text" aria-describedby={id} onclick={() => display(item.code, false)}>
+                  {t('inviteShow')}
+                </button>
+                <button class="btn-text" aria-describedby={id} onclick={() => display(item.code, true)}>
+                  {t('inviteQr')}
+                </button>
+                <button
+                  class="btn-text danger"
+                  aria-describedby={id}
+                  disabled={busy || !app.online}
+                  onclick={() => (cancelling = item)}
+                >
                   {t('cancel')}
                 </button>
               </div>
@@ -154,7 +171,7 @@
   open={!!cancelling}
   onclose={() => (cancelling = null)}
   title={t('inviteCancel')}
-  body={t('inviteCancelAsk')}
+  body={cancelling ? t('inviteCancelAsk', { code: groupedCode(cancelling.code) }) : ''}
   danger
   confirm={{ label: t('inviteCancel'), onclick: () => load('cancel'), disabled: !app.online }}
   cancel={{ label: t('inviteKeep') }}
@@ -173,7 +190,6 @@
 
 <style>
   .invitations {
-    padding: var(--pad);
     font-size: var(--fs-subhead);
     letter-spacing: var(--track-small);
     line-height: 1.45;
@@ -187,24 +203,33 @@
     color: var(--ink);
   }
   section {
-    padding: 14px 0;
+    padding: 16px 0 8px;
     border-bottom: 1px solid var(--line);
   }
+  .group-title + section {
+    padding-top: 4px;
+  }
   section p {
-    margin: 3px 0;
+    margin: 4px 0;
   }
   strong {
+    font-size: var(--fs-row);
     font-variant-numeric: tabular-nums;
     user-select: all;
   }
   .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 10px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(45%, 7.25em)), 1fr));
+    column-gap: 8px;
   }
   .btn-text {
+    text-align: start;
+    padding: 4px 0;
     font-size: var(--fs-subhead);
     letter-spacing: var(--track-small);
+  }
+  .btn-text:disabled {
+    color: var(--ink-3);
   }
   .danger {
     color: var(--danger);

@@ -1,6 +1,6 @@
 # What Fluent tests
 
-On 19 December 2026 each project listed **616 cases in 26 files**.
+On 19 December 2026 each project listed **618 cases in 26 files**.
 Of those, 28 carry `@smoke`. Light runs those and R207, a file restored
 on a second phone, for 29 per browser. Full runs four parts per browser
 and a separate update rehearsal for each listed production generation.
@@ -120,7 +120,7 @@ R240 covers the narrowest phone at double type with long examples in every langu
 
 ## Admin
 
-The remaining files are `admin` (29), `admin-phone` (12), `invitations` (10)
+The remaining files are `admin` (29), `admin-phone` (12), `invitations` (12)
 and `phone-matrix` (10). Some also cover the learner. Count each file once.
 
 Admin is online and in English. Learner language and appearance settings do not translate it. The Admin, usage, invitation and accessibility cases cover these flows. R243 checks Sign out in a short desktop window. R244 checks English Health labels with a Brazilian browser. Test the real Admin layout in both browser colour schemes and at phone widths, as well as the existing desktop checks. Offline, check that stale figures are not presented as live confirmations.
@@ -138,7 +138,7 @@ The Admin accessibility scan includes Health.
 | Health | Faults, errors, health and operational indicators without exposing progress |
 | People | Search, filters, long addresses, invite, block, unblock, role change, confirmation and cancellation |
 | Submissions | List and inspect shared expressions, review decisions, failure recovery and private notes excluded |
-| Invitations | Phone default, three reversible modes, zero start, forward grants, email and Google, offline digits and QR, cancellation, seat limits, one notice, capacity changes and revocation (`invitations.spec.ts` and `invitations.test.mjs`) |
+| Invitations | Phone default, three reversible modes, zero start, forward grants, email and Google, offline digits and QR, code-specific cancellation, paused and open lists, seat limits, one notice, capacity changes and revocation (`invitations.spec.ts` and `invitations.test.mjs`) |
 | Catalog | Search, detail, full ID, recording coverage, keyboard and back |
 | Releases | History, republish locally, simulated promotion, missing conditions, confirmation and status. Never click a live promotion during a test |
 

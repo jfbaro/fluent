@@ -379,3 +379,78 @@ test(
     }
   }
 );
+
+/** Two unused codes on the same day, including the list a phone may have kept before sign-up changed. */
+async function waitingInvitations(page: import('@playwright/test').Page, mode: 'invitations' | 'paused') {
+  await offlineReady(page);
+  await page.evaluate((mode) => sessionStorage.setItem('test-admission', mode), mode);
+  await page.addInitScript(() => {
+    const mode = sessionStorage.getItem('test-admission');
+    const original = window.fetch;
+    const created = Date.now() - 86400000;
+    const items = ['102435786190', '947216035184'].map((code, i) => ({
+      code,
+      id: 'fixture' + i,
+      created,
+      expires: created + 30 * 86400000,
+      note: null,
+      language: 'en',
+      people: [],
+      seats: 1,
+      taken: 0,
+      cancelled: null
+    }));
+    window.fetch = (path, init) =>
+      path === '/api/v1/invitations' && init?.method === 'GET'
+        ? Promise.resolve(Response.json({ mode, available: 1, earned: null, items, more: false }))
+        : original(path, init);
+  });
+  await page.goto('/settings/invitations');
+  await expect(page.getByText('9472 1603 5184', { exact: true })).toBeVisible();
+}
+
+test(
+  'each invitation identifies its own actions and the exact code before cancellation (R369)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await waitingInvitations(page, 'invitations');
+    const cancel = page.getByRole('button', { name: 'Cancel', exact: true });
+    await expect(cancel).toHaveCount(2);
+    await expect.soft(cancel.nth(0)).toHaveAccessibleDescription('1024 3578 6190', { timeout: 1200 });
+    await expect.soft(cancel.nth(1)).toHaveAccessibleDescription('9472 1603 5184', { timeout: 1200 });
+    await cancel.nth(1).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('9472 1603 5184', { timeout: 2200 });
+    await expect(dialog).not.toContainText('1024 3578 6190');
+    await dialog.getByRole('button', { name: 'Keep invitation' }).click();
+    await expect(cancel).toHaveCount(2);
+    await page.evaluate(() => sessionStorage.setItem('test-admission', 'open'));
+    await page.reload();
+    await expect(page.getByText('Anyone can join without an invitation.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Send again' }).first()).toBeEnabled();
+  }
+);
+test(
+  'when sign-up is paused the invitation list explains the pause and keeps the existing codes (R371)',
+  { tag: '@regression' },
+  async ({ learner: { page }, context }) => {
+    await waitingInvitations(page, 'paused');
+    await expect(page.getByText(/Sign‑up is paused/)).toBeVisible({ timeout: 2200 });
+    const sendAgain = page.getByRole('button', { name: 'Send again' }).first();
+    await expect(sendAgain).toBeDisabled();
+    const activeColor = await page
+      .getByRole('button', { name: 'Show code' })
+      .first()
+      .evaluate((el) => getComputedStyle(el).color);
+    const muted = await sendAgain.evaluate((el) => getComputedStyle(el).color);
+    expect.soft(muted).not.toBe(activeColor);
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.getByText(/Sign‑up is paused/)).toBeVisible();
+    const cancel = page.getByRole('button', { name: 'Cancel', exact: true }).first();
+    await expect(cancel).toBeDisabled();
+    expect(await cancel.evaluate((el) => getComputedStyle(el).color)).toBe(muted);
+    await page.getByRole('button', { name: 'Show code' }).nth(1).click();
+    await expect(page.getByRole('dialog').locator('strong')).toHaveText('9472 1603 5184');
+  }
+);
