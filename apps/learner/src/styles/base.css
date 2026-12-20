@@ -213,7 +213,7 @@ form.typing .screen-lead {
   line-height: 1.45;
 }
 
-/* One hierarchy for meaning and example in Study, Listen and Library (0324, 0325, 0334). */
+/* One hierarchy for meanings and examples, including the sound preview (0324, 0325, 0334, 0337). */
 .explanation :is(.meaning, .tr-meaning) {
   margin: 0;
   font-size: var(--fs-list-title);

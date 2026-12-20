@@ -1,12 +1,19 @@
 <script lang="ts">
+  /** Play a passage beside its text. The pronunciation preview always shows the English meaning. */
+  import type { ContentLanguage } from '../lib/settings.svelte.ts';
   import type { ClipSlot } from '@fluent/shared/catalog';
   import Icon from './Icon.svelte';
   import { player } from '../lib/audio.svelte.ts';
-  let { cardId, slot, label }: { cardId: string; slot: ClipSlot; label: string } = $props();
+  let {
+    cardId,
+    slot,
+    label,
+    meaningLanguage
+  }: { cardId: string; slot: ClipSlot; label: string; meaningLanguage?: ContentLanguage } = $props();
   const playing = $derived(player.playing === `${cardId}:${slot}`);
 </script>
 
-{#if player.available(cardId, slot)}
+{#if player.available(cardId, slot, meaningLanguage)}
   <button class="mini" aria-label={label} aria-pressed={playing} onclick={() => player.play(cardId, slot)}>
     <span class="disc"><Icon name={playing ? 'pause' : 'play'} size={17} /></span>
   </button>

@@ -8,14 +8,17 @@
   import ToggleRow from '../components/ToggleRow.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { catalogCards } from '../lib/study/content.ts';
-  import { fitText } from '@fluent/shared/fit-text';
+  import { overflows } from '../lib/overflow.ts';
+  import ExpressionTitle from '../components/ExpressionTitle.svelte';
   import { formatSpeed, t } from '../lib/i18n/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import { highlight } from '../lib/i18n/translations.svelte.ts';
   import { usage } from '../lib/usage/usage.ts';
 
-  const sample = catalogCards().find((c) => c.t.toLowerCase() === 'tried and true') ?? catalogCards()[0];
+  const inEnglish = $derived(settings.prefs.explanations === 'en');
+  const automatic = $derived(settings.prefs.autoPlayExpression || (inEnglish && settings.prefs.autoPlayMeaning));
+  const sample = catalogCards().find((c) => c.t.toLowerCase() === 'on the dot') ?? catalogCards()[0];
   const parts = $derived(sample ? highlight(sample.x, sample.t) : null);
 </script>
 
@@ -26,7 +29,7 @@
       </button>{/snippet}
   </TopBar>
   <div class="surface">
-    <div class="scroll">
+    <div class="scroll explanation" use:overflows>
       <!-- UK recordings are parked (decision 0010): no accent to choose until they are published (decision 0105) -->
       {#if UK_RECORDINGS}
         <h2 class="group-title">{t('preferredAccent')}</h2>
@@ -63,7 +66,7 @@
         />
         <ToggleRow
           label={t('autoPlayMeaning')}
-          note={settings.prefs.explanations === 'en' ? undefined : t('autoPlayMeaningEnglish')}
+          note={inEnglish ? undefined : t('autoPlayMeaningEnglish')}
           checked={settings.prefs.autoPlayMeaning}
           onchange={(v) => {
             usage.count(v ? 'autoPlay.meaningOn' : 'autoPlay.meaningOff');
@@ -72,17 +75,16 @@
         />
       </ul>
       <p class="caption note">
-        {t(settings.prefs.autoPlayExpression || settings.prefs.autoPlayMeaning ? 'autoPlayNote' : 'manualPlay')}
+        {t(automatic ? 'autoPlayNote' : 'manualPlay')}
       </p>
       <hr class="divider sep" />
       {#if sample}
         <p class="caption kicker">{t('preview')}</p>
-        <h3 class="preview whole-words" lang="en" use:fitText={{ min: 0.7, text: sample.t }}>{sample.t}</h3>
+        <ExpressionTitle text={sample.t} place="preview" />
         <AudioRow cardId={sample.i} />
-        <hr class="divider sep" />
-        <div class="playable">
+        <div class="playable sample-meaning">
           <p class="meaning" lang="en">{sample.m}</p>
-          <MiniPlay cardId={sample.i} slot="meaning" label={t('playMeaning')} />
+          <MiniPlay cardId={sample.i} slot="meaning" meaningLanguage="en" label={t('playMeaning')} />
         </div>
         <div class="playable">
           <p class="example" lang="en">
@@ -97,22 +99,15 @@
 
 <style>
   .sep {
-    margin: 30px 0 22px;
+    margin: 20px 0;
   }
   .kicker {
     margin: 0;
   }
-  .preview {
-    margin: 4px 0 20px;
-    font-size: calc(var(--fs-display-sm) * var(--fit, 1));
-    font-weight: 700;
-    letter-spacing: var(--track-display);
-    line-height: 1.06;
+  .playable:last-child {
+    margin-bottom: 0;
   }
-  .example {
-    color: var(--ink-2);
-  }
-  .example strong {
-    color: var(--accent-text);
+  .sample-meaning {
+    margin: 16px 0;
   }
 </style>
