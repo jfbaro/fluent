@@ -130,11 +130,12 @@ test.describe('someone new on Android who put off installation', () => {
     await signInWithCode(page, email);
     await page.waitForURL('**/your-way');
     await expect(page.getByRole('heading', { name: 'Study plan' })).toBeVisible();
-    // English meanings and 10 new cards a day are chosen at first, as in Settings
-    await expect(page.getByRole('radio', { name: 'English', exact: true })).toBeChecked();
+    // One choice, 10 new cards a day at first, as in Settings. Meanings stay in English (decision 0370): the browser
+    // lists Portuguese after English, and in English Translate waits for Translation assistance, so one line says
+    // where to turn it on (decision 0118).
     await expect(page.getByRole('radio', { name: '10', exact: true })).toBeChecked();
-    // The browser lists Portuguese after English: the other choice is Portuguese.
-    // In English, Translate waits for Translation assistance, so the note says where to turn it on (decision 0118).
+    await expect(page.getByRole('heading', { name: 'Meaning language' })).toHaveCount(0);
+    await expect(page.getByRole('radiogroup')).toHaveCount(1);
     await expect(
       page.getByText('To see translations, turn on Translation assistance in Settings.', { exact: false })
     ).toBeVisible();
@@ -143,10 +144,6 @@ test.describe('someone new on Android who put off installation', () => {
       page.getByText('10 new cards in addition to your reviews. You can keep going after that.', { exact: false })
     ).toBeVisible();
 
-    await page.getByRole('radio', { name: 'Portuguese', exact: true }).click();
-    await expect(
-      page.getByText('The meaning is translated. Audio and examples stay in English.', { exact: false })
-    ).toBeVisible();
     await page.getByRole('radio', { name: '20', exact: true }).click();
     await expect(
       page.getByText('20 new cards in addition to your reviews. Expect more reviews in the days ahead.', {
@@ -157,7 +154,7 @@ test.describe('someone new on Android who put off installation', () => {
     await page.waitForURL((url) => url.pathname === '/');
     await expect(page.locator('article.card .hero')).toBeVisible();
     await expect(page.locator('.count .plan')).toHaveAttribute('aria-label', /^0 of 20 cards done today/);
-    await settingsSaved(page, { explanations: 'pt-BR', newPerDay: 20, choicesMade: true });
+    await settingsSaved(page, { explanations: 'en', newPerDay: 20, choicesMade: true });
     await expect.poll(() => localCount(page, 'yourWay.chosen')).toBe(1);
 
     // Signing out and back in on this phone goes straight to Sign in, and on to the card: no welcome, no Your way
@@ -436,9 +433,10 @@ test('the first expression and both ways forward share an edge and fit above Saf
 });
 
 test(
-  'on a new phone changing the meaning language keeps the daily plan buttons still (R357)',
+  'on a new phone changing the daily plan keeps Start studying still, in every language (R357)',
   { tag: '@regression' },
   async ({ browser }) => {
+    // The meaning language choice is gone (0370); the notes under the daily plan still share one space
     for (const [, locale] of LANGUAGES) {
       const context = await browser.newContext({ locale, viewport: { width: 390, height: 844 } });
       try {
@@ -449,20 +447,18 @@ test(
         await signInWithCode(page, uniqueEmail('choices'));
         await page.waitForURL('**/your-way');
         await expect(page.locator('html')).toHaveAttribute('lang', locale);
-        const choices = page.getByRole('radiogroup').first().getByRole('radio');
-        await expect(choices).toHaveCount(2);
-        const count = page.getByRole('radio', { name: '10', exact: true });
-        await expect(count).toBeChecked();
+        await expect(page.getByRole('radiogroup')).toHaveCount(1);
+        const start = page.locator('.your-way .btn-primary');
         await page.evaluate(() => document.fonts.ready.then(() => {}));
         await screenSettled(page);
-        const y = async () => count.evaluate((e) => e.getBoundingClientRect().top);
+        const y = async () => start.evaluate((e) => e.getBoundingClientRect().top);
         const before = await y();
-        for (const choice of [choices.last(), choices.first()]) {
+        for (const n of ['20', '5', '10']) {
+          const choice = page.getByRole('radio', { name: n, exact: true });
           await choice.click();
           await expect(choice).toBeChecked();
-          await expect(count).toBeChecked();
-          expect.soft(Math.abs((await y()) - before), locale).toBeLessThanOrEqual(1);
-          await expect(page.locator('.your-way .btn-primary')).toBeInViewport({ ratio: 1 });
+          expect.soft(Math.abs((await y()) - before), `${locale} ${n}`).toBeLessThanOrEqual(1);
+          await expect(start).toBeInViewport({ ratio: 1 });
         }
       } finally {
         await context.close();

@@ -308,8 +308,8 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0329](0329-settings-identity.md) | Read the account address and saving status together in Settings | Accepted |
 | [0330](0330-tab-names.md) | Keep all five tab names easy to read | Accepted |
 | [0331](0331-sign-in-choices.md) | Show both ways to sign in and explain saving beside them | Accepted |
-| [0332](0332-first-study-plan.md) | Keep the next choice in place on the first study plan | Accepted |
-| [0333](0333-after-the-last-card.md) | Show what is done and when the next review is due | Accepted |
+| [0332](0332-first-study-plan.md) | Keep the next choice in place on the first study plan | Accepted, amended by 0370 |
+| [0333](0333-after-the-last-card.md) | Show what is done and when the next review is due | Accepted, amended by 0370 |
 | [0334](0334-library-expression.md) | Read a meaning the same way in Library and Study | Accepted |
 | [0335](0335-saving-controls.md) | Know which copy you are saving | Accepted |
 | [0336](0336-download-progress.md) | See what is ready offline and when to resume | Accepted |
@@ -319,3 +319,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0340](0340-daily-choices.md) | Read the daily goal and topic choices together | Accepted |
 | [0341](0341-update-result.md) | Read the version and the result of a check together | Accepted |
 | [0342](0342-steady-counters.md) | Keep the next swipe smooth as the count settles | Accepted |
+| [0370](0370-round-summary.md) | End a round with a summary; missed cards come back when the learner asks | Accepted |

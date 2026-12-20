@@ -20,13 +20,15 @@ import {
   countProgress,
   extendPlan,
   isDoneToday,
+  missedToReview,
   whenNextDue,
   nextNewCards,
   pickNext,
   retrievability,
   review,
   roomForMore,
-  studyContext
+  studyContext,
+  type Next
 } from './scheduler.ts';
 import { dayKey, startOfDay } from '../local-day.ts';
 import { settings } from '../settings.svelte.ts';
@@ -99,6 +101,10 @@ class Study {
   nextDueAt = $state<number | null>(null);
   /** Whether another round can bring a new card (0148) */
   canKeepGoing = $state(false);
+  /** Missed cards the learner can review now, at the end of a round (decision 0370); 0 on a card */
+  missed = $state(0);
+  /** The missed cards the learner asked to review, each once, in order (decision 0370) */
+  private reviewing: string[] = [];
   private preview: string[] = [];
   private pausedDay = '';
   canUndo = $state(false);
@@ -161,6 +167,7 @@ class Study {
     this.undoStack = [];
     this.rated = [];
     this.grades = [];
+    this.reviewing = [];
     this.ratedDay = '';
     this.level = { ...START_LEVEL };
     this.status = 'loading';
@@ -289,6 +296,7 @@ class Study {
     }
     if (todays && (rebuild || this.plan.day !== day)) {
       const sameDay = this.plan.day === day;
+      if (!sameDay) this.reviewing = [];
       const more = sameDay ? (this.plan.more ?? 0) : 0;
       const extra = sameDay && !!this.plan.extra;
       // Cards answered today stay in a plan made again, so its count never goes back
@@ -376,6 +384,25 @@ class Study {
   }
 
   /**
+   * Review the ones you missed, at the end of a round (decision 0370): each missed card that may still come back today
+   * comes once, oldest miss first. Those missed again wait for the next ask.
+   */
+  reviewMissed(): void {
+    if (!this.db || this.busy || this.status !== 'done') return;
+    this.reviewing = missedToReview(this.plan.ids, this.states, Date.now(), this.rated);
+    if (!this.reviewing.length) return;
+    usage.count('study.reviewMissed');
+    this.advance();
+  }
+
+  /** The next card of the review the learner asked for, while it is still a missed card that may come back */
+  private nextReviewing(now: number): string | null {
+    const waiting = new Set(missedToReview(this.plan.ids, this.states, now, this.rated));
+    this.reviewing = this.reviewing.filter((id) => waiting.has(id));
+    return this.reviewing[0] ?? null;
+  }
+
+  /**
    * After Keep going, the next round comes on its own when the plan runs out, before All done could show (decision
    * 0110). Called before advance() wherever the plan may have run out.
    */
@@ -403,8 +430,13 @@ class Study {
     const now = Date.now();
     const progress = countProgress(this.plan.ids, this.states, now, this.rated);
     usage.studied({ planDone: progress.done, planTotal: progress.total });
-    const next = pickNext(this.plan.ids, this.states, now, this.rated);
+    const reviewing = this.nextReviewing(now);
+    // The round ends before the missed cards: they come back when the learner asks (decision 0370)
+    const next: Next = reviewing
+      ? { kind: 'card', id: reviewing, early: this.states.get(reviewing)!.memory!.dueAt.getTime() > now }
+      : pickNext(this.plan.ids, this.states, now, this.rated, undefined, { comeBack: false });
     this.early = next.kind === 'card' && next.early;
+    this.missed = next.kind === 'card' ? 0 : missedToReview(this.plan.ids, this.states, now, this.rated).length;
     // A missed card that cannot come back yet waits for a later visit, so All done never shows cards to come back
     this.progress = next.kind === 'card' ? progress : { ...progress, again: 0 };
     this.answers = this.countAnswers(now);
@@ -546,6 +578,7 @@ class Study {
       else this.states.delete(id);
       this.rated.push(id);
       this.grades.push(grade);
+      this.reviewing = this.reviewing.filter((r) => r !== id);
       this.push({
         kind: 'rate',
         cardId: id,

@@ -974,6 +974,7 @@
           </div>
         </div>
       {:else if study.status === 'done' || study.status === 'empty'}
+        <!-- The end of a round: today's answers, and the missed cards come back only when asked (0370) -->
         {@const { done, total } = study.progress}
         {@const finished = total > 0 && done === total}
         <div class="state">
@@ -984,23 +985,40 @@
             </div>
           {/if}
           <h2 class="state-title">
-            {t(finished ? 'allDoneTitle' : study.canKeepGoing ? 'todaysPlan' : 'nothingTitle')}
+            {study.missed
+              ? t('roundDoneTitle')
+              : t(finished ? 'allDoneTitle' : study.canKeepGoing ? 'todaysPlan' : 'nothingTitle')}
           </h2>
           <p class="state-body">
-            {study.nextDueAt
-              ? t('allDoneNext', { when: when(study.nextDueAt) })
-              : t(study.canKeepGoing ? 'nextRound' : 'nothingBody')}
+            {study.missed
+              ? t('roundDoneBody')
+              : study.nextDueAt
+                ? t('allDoneNext', { when: when(study.nextDueAt) })
+                : t(study.canKeepGoing ? 'nextRound' : 'nothingBody')}
           </p>
+          {#if done > 0}
+            {@render answerRows(TALLY_WAYS.filter((way) => kindOf(way) !== 'hide' || shownCount('hide') > 0))}
+          {/if}
+          {#if study.missed}
+            <button class="btn-primary" onclick={() => study.reviewMissed()}>
+              <ButtonLabel text={study.missed === 1 ? t('reviewMissedOne') : t('reviewMissed', { n: study.missed })} />
+            </button>
+          {/if}
           {#if study.canKeepGoing}
             <!-- The daily limit is a goal (0057). Another round stays available while new cards remain (0148). -->
             <button class="btn-secondary" onclick={() => void study.keepGoing()}>
               <Icon name="plus" size={20} /><ButtonLabel text={t('keepGoing')} />
             </button>
           {:else}
-            {#if finished}<p class="state-body">{t('nothingTitle')}</p>{/if}
+            {#if finished && !study.missed}<p class="state-body">{t('nothingTitle')}</p>{/if}
             {#if study.hiddenCount > 0}
               <button class="btn-secondary" onclick={showHidden}><ButtonLabel text={t('seeHiddenCards')} /></button>
             {/if}
+          {/if}
+          {#if done > 0}
+            <button class="btn-text see-progress" onclick={() => router.toTab('/progress')}>
+              <ButtonLabel text={t('seeProgress')} />
+            </button>
           {/if}
           {#if earnedNote}<p class="state-body">{t('inviteEarned')}</p>{/if}
           {#if offer === 'sign-in' && !offerAnswered}
@@ -1059,11 +1077,10 @@
   {/if}
 </div>
 
-<Sheet open={planOpen} onclose={() => (planOpen = false)} label={t('todaysPlan')}>
-  <h2 class="sheet-title">{t('todaysPlan')}</h2>
-  <p class="sheet-body">{planLabel}.</p>
+<!-- Today's answers, each with its swipe's arrow and count: in Today's plan, and as the summary at the end of a round -->
+{#snippet answerRows(ways: readonly Exit[])}
   <ul class="rows answers" aria-label={t('todaysAnswers')}>
-    {#each TALLY_WAYS as way (way)}
+    {#each ways as way (way)}
       {@const kind = kindOf(way)}
       <li class="row" data-kind={kind}>
         <Icon name={SWIPE_ICONS[way]} size={22} stroke={2.4} />
@@ -1072,6 +1089,12 @@
       </li>
     {/each}
   </ul>
+{/snippet}
+
+<Sheet open={planOpen} onclose={() => (planOpen = false)} label={t('todaysPlan')}>
+  <h2 class="sheet-title">{t('todaysPlan')}</h2>
+  <p class="sheet-body">{planLabel}.</p>
+  {@render answerRows(TALLY_WAYS)}
   <p class="sheet-body">{t('todaysPlanNote', { missed: t('missedIt') })}</p>
   <button class="btn-primary sheet-cta" onclick={() => (planOpen = false)}>{t('gotIt')}</button>
 </Sheet>
@@ -1570,6 +1593,14 @@
   /* Today's plan: each answer with its swipe's arrow, in its colour, and its count at the end */
   .answers {
     margin: 4px 0 14px;
+  }
+  /* The summary at the end of a round spans the state's width, as the buttons under it do */
+  .state .answers {
+    justify-self: stretch;
+    margin: 0;
+  }
+  .see-progress {
+    justify-self: center;
   }
   .answers .row {
     gap: 14px;
