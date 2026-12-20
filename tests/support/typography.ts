@@ -110,12 +110,10 @@ export async function textIssues(page: Page): Promise<string[]> {
       if (!size) throw Error('Missing text role ' + role);
       return size;
     }
-    // Check the hierarchy of list rows as well as controls outside text nodes or the current screen.
+    // Inputs and tabs can live outside text nodes or the current screen.
     for (const [selector, role] of [
       ['.screen input[type=email]', 'row'],
       ['.screen input[type=search]', 'callout'],
-      ['.screen .definition .term', 'row'],
-      ['.screen .definition .meaning', 'subhead'],
       ['.screen #term', 'heading'],
       ['.screen textarea', 'callout'],
       ['.tabs .name', 'tab']
@@ -150,7 +148,11 @@ export async function textIssues(page: Page): Promise<string[]> {
         ? 'screen'
         : el.matches('.bar h1.title, form.typing .screen-title')
           ? 'bar'
-          : [...el.classList].map((name) => roles[name]).find(Boolean);
+          : el.matches('.definition .term')
+            ? 'row'
+            : el.matches('.definition .meaning')
+              ? 'subhead'
+              : [...el.classList].map((name) => roles[name]).find(Boolean);
       const base = role ? [sizeOf(role)] : sizes;
       const allowed = [...base, ...base.map((size) => size * fit)];
       if (el.closest('[data-tight="fit"]')) allowed.push(parseFloat(style.getPropertyValue('--word-size')));
