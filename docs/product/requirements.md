@@ -42,7 +42,7 @@ This document says what Fluent does today and the bar it must meet. Choices made
   send reminders and keeps its progress apart from the Home Screen app, with Add to Home Screen and Continue anyway
   ([0101](../decisions/0101-continue-in-safari-warns-first.md)). A learner who signed out opens on Sign in, not on
   the welcome.
-- **Your way.** After the first sign-in on this phone, before the first card: meanings in English or in the
+- **Study plan** ([0332](../decisions/0332-first-study-plan.md)). After the first sign-in on this phone, before the first card: meanings in English or in the
   learner's own language (the browser's Portuguese, Spanish or French; only the next choice without one, 0093), and
   5, 10 or 20 new cards a day (10 at first). Skip keeps the defaults; both stay in Settings. Shown once per phone,
   never to a learner who has studied on it.
@@ -89,7 +89,7 @@ An existing member signs in without taking one. The invitation includes no learn
 
 - Five tabs at the bottom, each an icon with its name: Study, Listen (once the release has Listen recordings),
   Library, Progress and Settings. They show on each tab's first screen and the screens under it, and not while
-  signed out, on Your way, on Add expression or in the Listen player. The tab on show is in the accent colour.
+  signed out, on the first study plan, on Add expression or in the Listen player. The tab on show is in the accent colour.
 - Study is always at the foot of the history: another tab opens just above it, in place of the tab that was there,
   so Back (Android's too) leads home in one step. The tab on show returns to its first screen; tapped there, it
   scrolls to the top. A tab's first screen has no Back button and no edge swipe back.
