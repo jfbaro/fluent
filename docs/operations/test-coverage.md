@@ -1,6 +1,6 @@
 # What Fluent tests
 
-On 19 December 2026 each project listed **575 cases in 26 files**.
+On 19 December 2026 each project listed **577 cases in 26 files**.
 Of those, 28 carry `@smoke`. Light runs those and R207, a file restored
 on a second phone, for 29 per browser. Full runs four parts per browser
 and a separate update rehearsal for each listed production generation.
@@ -99,7 +99,7 @@ The catalog detail keeps Copy ID visible after a second font measurement
 
 | Area | Cases listed on 18 December | Boundary or gap |
 | --- | --- | --- |
-| First visit | first-open (8), home-screen (36). Welcome, installed or tab, iOS versions, Android welcome with an early, late or absent install prompt, embedded browsers, Samsung Internet and Firefox menus, refusal, reminders, permission, Your way, first card and gesture demonstration | Actual Home Screen relaunch, prompts and notifications need a device |
+| First visit | first-open (8), home-screen (38). Welcome, installed or tab, iOS versions, Android welcome with an early, late or absent install prompt, embedded browsers, Samsung Internet and Firefox menus, refusal, reminders, permission, Your way, first card and gesture demonstration | Actual Home Screen relaunch, prompts and notifications need a device |
 | Identity | sign-in (49), google-sign-in (17). New and returning, paused, invite, caps, human check, email, paste, verify, resend, failure, return link, Google callback, cancellation and recovery | Local mail and identity provider substitutes. No real inbox or Google consent |
 | Navigation | navigation (12), gestures (38). Tabs, history, deep links, back, edge swipe, swipe assignments, scroll, thresholds, motion, dots, keyboard and undo | Android vibration and genuine touch input have platform limits |
 | Study | study (74). Front and back, meaning and translation, ratings, hide, restore, schedule, topics, plan, counts, extra rounds, review order, rollover and undo | Long histories also covered by scheduler and progress tests. Real touch needs a phone |

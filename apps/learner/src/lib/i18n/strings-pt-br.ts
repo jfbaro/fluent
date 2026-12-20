@@ -505,7 +505,7 @@ const dictionary: Dictionary = {
   install: 'Instalar',
   showMe: 'Mostrar como',
   notNow: 'Agora não',
-  installStepsTitle: 'Instalar o Fluent',
+  installStepsTitle: 'Instalar o\u00a0Fluent',
   installTapMore: 'Toque em ⋯ aqui embaixo.',
   installTapPageMenu: 'Toque no menu à esquerda da barra de endereço.',
   installTapShare: 'Toque em Compartilhar.',

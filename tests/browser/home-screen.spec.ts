@@ -12,9 +12,11 @@ import {
   offlineReady,
   openTab,
   signIn,
+  settled,
   uniqueEmail,
   wait
 } from '../support/fluent.ts';
+import { splitWords } from '../support/typography.ts';
 import { expect, test } from './fixtures.ts';
 
 test.use({ prompts: true });
@@ -1022,3 +1024,47 @@ test(
     await expect(notice).toHaveCount(0);
   }
 );
+
+for (const [browser, userAgent, step] of [
+  ['Safari', IPHONE_SAFARI_27_UA, 'Toque em Compartilhar.'],
+  ['Firefox on Android', ANDROID_FIREFOX_UA, 'Instalar → Adicionar automaticamente']
+] as const) {
+  test.describe(browser + ' with large Portuguese text', () => {
+    test.use({
+      userAgent,
+      locale: 'pt-BR',
+      languages: ['pt-BR'],
+      viewport: { width: 320, height: 568 },
+      reducedMotion: 'reduce'
+    });
+    test(
+      'installation steps stay whole and reachable offline at triple text (R331)',
+      { tag: '@regression' },
+      async ({ page, context }) => {
+        await page.goto('/');
+        const add = page.getByRole('button', { name: 'Adicionar à Tela de Início', exact: true });
+        await expect(add).toBeVisible();
+        await page.evaluate(() => (document.documentElement.style.fontSize = '300%'));
+        await page.evaluate(() => document.fonts.ready);
+        await context.setOffline(true);
+        await add.click();
+        await expect(steps(page).filter({ hasText: step })).toBeVisible();
+        const guide = page.locator('dialog[open] .content');
+        await settled(page);
+        expect.soft(await guide.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+        expect.soft(await splitWords(page, 'dialog[open] .steps li')).toEqual([]);
+        const heading = page.locator('dialog[open] .sheet-title');
+        await expect(heading).toHaveText('Instalar o Fluent');
+        expect(
+          await heading.evaluate((el) => {
+            const text = document.createRange();
+            text.selectNodeContents(el);
+            return new Set([...text.getClientRects()].map((r) => Math.round(r.top))).size;
+          })
+        ).toBe(2);
+        await guide.locator('.sheet-cta').click();
+        await expect(guide).toHaveCount(0);
+      }
+    );
+  });
+}
