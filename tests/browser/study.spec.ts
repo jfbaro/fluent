@@ -1204,9 +1204,10 @@ test.describe('keyboard and Undo', () => {
       await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
       await setNewCardsPerDay(page, 5);
       // The first new card missed and the other four known: once the round is over, the missed card's learning step
-      // comes at once, early
+      // comes at once when asked (0370), early
       const missed = await heroText(page);
       await rateWithKeys(page, ['1', '2', '2', '2', '2']);
+      await page.getByRole('button', { name: 'Review the one you missed' }).click();
       await expect(page.locator('article.card .meaning'), 'back on its front').toHaveCount(0);
       await expect(page.locator('article.card .hero')).toHaveText(missed);
       await settle();
@@ -1586,7 +1587,37 @@ test.describe('the counter at the top (decision 0111)', () => {
 
 test.describe('end of a session', () => {
   test(
-    'studying never stops to wait: a missed card comes back after the new ones, then the plan says All done (R55)',
+    'at the end of the round a summary waits: a missed card comes back only when the learner asks, then All done links to Progress (R380)',
+    { tag: ['@regression', '@smoke'] },
+    async ({ learner: { page } }) => {
+      await runFromAfternoon(page);
+      await setNewCardsPerDay(page, 5);
+      const missed = await heroText(page);
+      await rateWithKeys(page, ['1', '2', '2', '3']);
+      await showMeaning(page);
+      await page.keyboard.press('2');
+      // The round is over: no card comes back on its own, the summary says what happened instead
+      await expect(page.getByRole('heading', { name: 'Round complete' })).toBeVisible();
+      await expect(page.locator('article.card .hero')).toHaveCount(0);
+      const summary = page.locator('.state .answers');
+      await expect(summary.locator('[data-kind="missed"] .answer-count')).toHaveText('1');
+      await expect(summary.locator('[data-kind="knew"] .answer-count')).toHaveText('3');
+      await expect(summary.locator('[data-kind="known"] .answer-count')).toHaveText('1');
+      await expect(page.getByRole('button', { name: 'Learn 10 more' })).toBeVisible();
+      await page.getByRole('button', { name: 'Review the one you missed' }).click();
+      await expect(page.locator('article.card .hero')).toHaveText(missed);
+      await showMeaning(page);
+      await page.keyboard.press('2');
+      await expect(page.getByRole('heading', { name: 'All done for today' })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Review the/ })).toHaveCount(0);
+      await expect(summary.locator('[data-kind="knew"] .answer-count')).toHaveText('4');
+      await page.getByRole('button', { name: 'See your progress' }).click();
+      await page.waitForURL('**/progress');
+    }
+  );
+
+  test(
+    'studying never stops to wait: after the new ones the missed card is one tap away, then the plan says All done (R55)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
@@ -1602,7 +1633,8 @@ test.describe('end of a session', () => {
         await rateWithKeys(page, ['2']);
         await expectCount(page, done, 5);
       }
-      // Its 10-minute step is not due yet, but the round is over, so the missed card comes at once
+      // Its 10-minute step is not due yet, but the round is over, so the missed card comes at once when asked (0370)
+      await page.getByRole('button', { name: 'Review the one you missed' }).click();
       await expect(page.locator('article.card .hero')).toHaveText(missed);
       await expect(page.locator('article.card[data-face="question"] .hero')).toBeVisible();
       await showMeaning(page);
@@ -1619,11 +1651,18 @@ test.describe('end of a session', () => {
       await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
       await setNewCardsPerDay(page, 5);
       const allDone = page.getByText('All done for today');
-      // Jean's session: every card missed, again and again
+      const review = page.getByRole('button', { name: /^Review the/ });
+      // Jean's session: every card missed, again and again, asking each time for the missed ones (0370)
       const shown: string[] = [];
       while (shown.length < 20) {
-        await expect(page.locator('article.card[data-face="question"] .hero').or(allDone).first()).toBeVisible();
+        await expect(
+          page.locator('article.card[data-face="question"] .hero').or(allDone).or(review).first()
+        ).toBeVisible();
         if (await allDone.isVisible()) break;
+        if (await review.isVisible()) {
+          await review.click();
+          continue;
+        }
         shown.push(await heroText(page));
         await rateWithKeys(page, ['1']);
       }
@@ -1641,7 +1680,7 @@ test.describe('end of a session', () => {
     }
   );
 
-  test('the last card of a session, missed, waits for a later visit instead of coming straight back', async ({
+  test('the last card of a session, missed, waits on the summary instead of coming straight back, even on a later visit', async ({
     learner: { page }
   }) => {
     await runFromAfternoon(page);
@@ -1649,13 +1688,11 @@ test.describe('end of a session', () => {
     await rateWithKeys(page, ['2', '2', '2', '2']);
     const last = await heroText(page);
     await rateWithKeys(page, ['1']);
-    await expect(page.getByText('All done for today')).toBeVisible();
-    await expect(
-      page.getByText(/^Your next review is in (9|10)\u00a0min\.$/),
-      'when its learning step is due'
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Round complete' })).toBeVisible();
     await expectCount(page, 5, 5);
     await comeBackAfter(page, 11 * 60_000);
+    await expect(page.getByRole('heading', { name: 'Round complete' })).toBeVisible();
+    await page.getByRole('button', { name: 'Review the one you missed' }).click();
     await expect(page.locator('article.card .hero')).toHaveText(last);
   });
 
@@ -1780,6 +1817,7 @@ test.describe('end of a session', () => {
     await setNewCardsPerDay(page, 0);
     await expect(page.getByRole('button', { name: 'Learn 10 more' })).toBeVisible();
     await comeBackAfter(page, 11 * 60_000);
+    await page.getByRole('button', { name: 'Review the one you missed' }).click();
     await expect(page.locator('article.card .hero')).toHaveText(first);
   });
 

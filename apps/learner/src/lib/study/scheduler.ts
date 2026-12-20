@@ -204,14 +204,16 @@ function nextReturning(
  * day, due reviews, then new cards, in plan order. Then the cards missed today, shuffled, each after other cards and
  * at most `maxShowsPerDay` times a day. Studying never stops to wait (decision 0057): a missed card may come before its
  * step is due, as an early review, and one that cannot come back yet waits for a later visit or the next day.
- * `rated` lists today's ratings, oldest first.
+ * `rated` lists today's ratings, oldest first. With `comeBack` false the round ends before the missed cards: Study shows
+ * them only when the learner asks (decision 0370, `missedToReview`).
  */
 export function pickNext(
   plan: readonly string[],
   states: Map<string, CardState>,
   now: number,
   rated: readonly string[] = [],
-  exclude: ReadonlySet<string> = new Set()
+  exclude: ReadonlySet<string> = new Set(),
+  { comeBack = true }: { comeBack?: boolean } = {}
 ): Next {
   const candidates = plan.filter((id) => !exclude.has(id) && !states.get(id)?.hidden);
   if (candidates.length === 0) return plan.length === 0 ? { kind: 'empty' } : { kind: 'done' };
@@ -236,9 +238,25 @@ export function pickNext(
   if (stepLeft) return { kind: 'card', id: stepLeft.id, early: stepLeft.due > now };
   if (reviewDue) return { kind: 'card', id: reviewDue, early: false };
   if (fresh) return { kind: 'card', id: fresh, early: false };
+  // Study ends the round here and lets the learner ask for the missed cards (decision 0370)
+  if (!comeBack) return { kind: 'done' };
   const back = nextReturning(returningCards(candidates, states, now, rated), states, now, rated);
   if (back) return { kind: 'card', id: back, early: states.get(back)!.memory!.dueAt.getTime() > now };
   return { kind: 'done' };
+}
+
+/**
+ * The missed cards that may come back today, for the review the learner asks for at the end of a round (decision 0370):
+ * each once, in the order they were last rated, so the card missed most recently comes last.
+ */
+export function missedToReview(
+  plan: readonly string[],
+  states: Map<string, CardState>,
+  now: number,
+  rated: readonly string[] = []
+): string[] {
+  const candidates = plan.filter((id) => !states.get(id)?.hidden);
+  return returningCards(candidates, states, now, rated).sort((a, b) => rated.lastIndexOf(a) - rated.lastIndexOf(b));
 }
 
 /**

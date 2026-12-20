@@ -1,17 +1,16 @@
 <script lang="ts">
   /**
-   * First study plan (0079, 0332): two choices after the first sign-in on this phone, before the first card. Both can be
-   * skipped, and both stay in Settings. Meanings in English or in the learner's own language, and new cards per day.
-   * On a phone with no own language (none of Portuguese, Spanish or French), only new cards per day (decision 0093).
-   * In an English interface, the note under English meanings points to Translation assistance (decision 0118).
+   * First study plan (0079, 0332): one choice after the first sign-in on this phone, before the first card, new cards per
+   * day. It can be skipped and stays in Settings. Meanings stay in English with Translate one tap away (decision 0370), so
+   * a phone with its own language (Portuguese, Spanish or French, decision 0093) gets one line that says so; in an English
+   * interface that line points to Translation assistance (decision 0118).
    */
   import Segmented from '@fluent/shared/components/Segmented.svelte';
-  import { languageNameIn } from '@fluent/shared/languages';
   import TopBar from '../components/TopBar.svelte';
   import ButtonLabel from '../components/ButtonLabel.svelte';
   import { t, uiLanguage } from '../lib/i18n/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { ownLanguage, settings, type ContentLanguage } from '../lib/settings.svelte.ts';
+  import { ownLanguage, settings } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study/study.svelte.ts';
   import { usage } from '../lib/usage/usage.ts';
 
@@ -20,16 +19,9 @@
 
   /** The learner's own language, the one the copy calls "your language"; null on a phone with none (decision 0093) */
   const own = ownLanguage();
-  /** A language's name as the interface writes it on a button ("Inglês", "English"), without its region */
-  const label = (code: string) => {
-    const name = languageNameIn(code.split('-')[0]!, uiLanguage()) ?? code;
-    return name.charAt(0).toLocaleUpperCase(uiLanguage()) + name.slice(1);
-  };
-
   /** In English, Translate waits for Translation assistance (decision 0118), so the note says where to find it */
   const englishNote = $derived(uiLanguage() === 'en' ? t('meaningsEnglishAssistNote') : t('meaningsEnglishNote'));
 
-  let meanings = $state<ContentLanguage>(settings.prefs.explanations === 'en' || !own ? 'en' : own);
   let perDay = $state<PerDay>(
     PER_DAY.includes(settings.prefs.newPerDay as PerDay) ? (settings.prefs.newPerDay as PerDay) : 10
   );
@@ -37,7 +29,6 @@
 
   async function start() {
     busy = true;
-    if (own) await settings.set('explanations', meanings);
     if (perDay !== settings.prefs.newPerDay) await study.setNewPerDay(perDay);
     await settings.set('choicesMade', true);
     usage.count('yourWay.chosen');
@@ -59,23 +50,7 @@
     <div class="scroll screen-intro your-way">
       <h1 class="screen-title">{t('yourWayTitle')}</h1>
       <p class="screen-lead">{t('yourWayLead')}</p>
-      {#if own}
-        <h2 class="group-title choice-title">{t('meaningLanguage')}</h2>
-        <Segmented
-          label={t('meaningLanguage')}
-          options={[
-            { value: 'en', label: label('en') },
-            { value: own, label: label(own) }
-          ]}
-          value={meanings}
-          onchange={(v) => (meanings = v)}
-        />
-        <!-- Share one space so the next choice stays put in either language (R357). -->
-        <p class="caption choice-note" aria-live="polite">
-          <span aria-hidden={meanings !== 'en'}>{englishNote}</span>
-          <span aria-hidden={meanings === 'en'}>{t('meaningsOwnNote')}</span>
-        </p>
-      {/if}
+      {#if own}<p class="caption meanings-note">{englishNote}</p>{/if}
       <h2 class="group-title choice-title">{t('newCardsPerDay')}</h2>
       <Segmented
         label={t('newCardsPerDay')}
@@ -97,6 +72,9 @@
 <style>
   .choice-title {
     margin-top: 0;
+  }
+  .meanings-note {
+    margin: 0 0 var(--section-gap);
   }
   .choice-note {
     display: grid;
