@@ -69,20 +69,30 @@ test(
   }
 );
 
-test('Appearance: Automatic never reads the clock, only the phone (decision 0126)', async ({ learner: { page } }) => {
-  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  // 9 in the evening on a phone in light mode is still Day; noon on a phone in dark mode is already Night
-  await page.clock.install({ time: new Date('2026-12-18T21:00:00') });
-  await page.emulateMedia({ colorScheme: 'light' });
-  await page.goto('/settings');
-  expect(await background()).toBe('rgb(238, 240, 245)');
-  expect(await barColour(page)).toBe('#eef0f5');
-  await page.clock.setFixedTime(new Date('2026-12-18T12:00:00'));
-  await page.emulateMedia({ colorScheme: 'dark' });
-  await page.goto('/settings');
-  expect(await background()).toBe('rgb(11, 11, 16)');
-  expect(await barColour(page)).toBe('#0b0b10');
-});
+test(
+  'Appearance: Automatic never reads the clock, only the phone (decision 0126) (R377)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    // Page load can precede the catalog and Settings. Keep both the initial and the rendered colours.
+    const checkSettings = async (body: string, bar: string) => {
+      expect(await background()).toBe(body);
+      expect(await barColour(page)).toBe(bar);
+      await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+      expect(await background()).toBe(body);
+      expect(await barColour(page)).toBe(bar);
+    };
+    // 9 in the evening on a phone in light mode is still Day; noon on a phone in dark mode is already Night
+    await page.clock.install({ time: new Date('2026-12-18T21:00:00') });
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/settings');
+    await checkSettings('rgb(238, 240, 245)', '#eef0f5');
+    await page.clock.setFixedTime(new Date('2026-12-18T12:00:00'));
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/settings');
+    await checkSettings('rgb(11, 11, 16)', '#0b0b10');
+  }
+);
 
 test('Appearance: when the phone changes while Fluent is open, every screen looks as if it had been opened that way (decision 0126)', async ({
   learner: { page }

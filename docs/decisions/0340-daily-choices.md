@@ -17,4 +17,9 @@ Keep one list for translation choices. English still uses the assistance
 switch and other languages still offer Off. Remove two unused Settings
 labels and the old list spacing to keep the size budgets.
 
+WebKit could start the second visit in the appearance test while the
+first was loading its catalog. That cancelled the request. Keep the
+first paint check and also check the colours once the Settings heading
+is visible on each visit. Leave the clock and console checks in place.
+
 [Compare the choices at 390 points in Day and Night.](../design/reviews/0340)
