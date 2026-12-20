@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Your way (decision 0079): two choices after the first sign-in on this phone, before the first card. Both can be
+   * First study plan (0079, 0332): two choices after the first sign-in on this phone, before the first card. Both can be
    * skipped, and both stay in Settings. Meanings in English or in the learner's own language, and new cards per day.
    * On a phone with no own language (none of Portuguese, Spanish or French), only new cards per day (decision 0093).
    * In an English interface, the note under English meanings points to Translation assistance (decision 0118).
@@ -56,9 +56,9 @@
     {#snippet right()}<button class="btn-text nav" type="button" onclick={skip}>{t('skip')}</button>{/snippet}
   </TopBar>
   <div class="surface">
-    <div class="scroll your-way">
+    <div class="scroll screen-intro your-way">
       <h1 class="screen-title">{t('yourWayTitle')}</h1>
-      <p class="screen-lead">{own ? t('yourWayLead') : t('yourWayLeadOne')}</p>
+      <p class="screen-lead">{t('yourWayLead')}</p>
       {#if own}
         <h2 class="group-title choice-title">{t('meaningLanguage')}</h2>
         <Segmented
@@ -70,7 +70,11 @@
           value={meanings}
           onchange={(v) => (meanings = v)}
         />
-        <p class="caption choice-note">{meanings === 'en' ? englishNote : t('meaningsOwnNote')}</p>
+        <!-- Share one space so the next choice stays put in either language (R357). -->
+        <p class="caption choice-note" aria-live="polite">
+          <span aria-hidden={meanings !== 'en'}>{englishNote}</span>
+          <span aria-hidden={meanings === 'en'}>{t('meaningsOwnNote')}</span>
+        </p>
       {/if}
       <h2 class="group-title choice-title">{t('newCardsPerDay')}</h2>
       <Segmented
@@ -79,31 +83,29 @@
         value={perDay}
         onchange={(v) => (perDay = v)}
       />
-      <p class="caption choice-note">
-        {perDay === 5 ? t('newPerDayFewNote') : perDay === 10 ? t('newPerDayGoodNote') : t('newPerDayManyNote')}
+      <p class="caption choice-note" aria-live="polite">
+        <span aria-hidden={perDay === 20}>{t('newPerDayNote', { n: perDay })}</span>
+        <span aria-hidden={perDay !== 20}>{t('newPerDayManyNote')}</span>
       </p>
-      <div class="actions">
-        <button class="btn-primary" type="button" disabled={busy} onclick={start}>
-          <ButtonLabel text={t('startStudying')} />
-        </button>
-      </div>
+      <button class="btn-primary" type="button" disabled={busy} onclick={start}>
+        <ButtonLabel text={t('startStudying')} />
+      </button>
     </div>
   </div>
 </div>
 
 <style>
-  .your-way {
-    display: flex;
-    flex-direction: column;
-  }
   .choice-title {
     margin-top: 0;
   }
   .choice-note {
+    display: grid;
     margin-bottom: var(--section-gap);
   }
-  .actions {
-    margin-top: auto;
-    padding-top: 8px;
+  .choice-note span {
+    grid-area: 1 / 1;
+  }
+  .choice-note [aria-hidden='true'] {
+    visibility: hidden;
   }
 </style>

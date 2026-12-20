@@ -308,3 +308,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0329](0329-settings-identity.md) | Read the account address and saving status together in Settings | Accepted |
 | [0330](0330-tab-names.md) | Keep all five tab names easy to read | Accepted |
 | [0331](0331-sign-in-choices.md) | Show both ways to sign in and explain saving beside them | Accepted |
+| [0332](0332-first-study-plan.md) | Keep the next choice in place on the first study plan | Accepted |

@@ -5,6 +5,10 @@
 import type { Page } from '@playwright/test';
 import {
   codeCount,
+  LANGUAGES,
+  speaks,
+  fakeHumanCheck,
+  screenSettled,
   localCount,
   nextCode,
   cardAtRest,
@@ -125,22 +129,30 @@ test.describe('someone new on Android who put off installation', () => {
     await page.waitForURL('**/sign-in');
     await signInWithCode(page, email);
     await page.waitForURL('**/your-way');
-    await expect(page.getByRole('heading', { name: 'Your way' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Study plan' })).toBeVisible();
     // English meanings and 10 new cards a day are chosen at first, as in Settings
     await expect(page.getByRole('radio', { name: 'English', exact: true })).toBeChecked();
     await expect(page.getByRole('radio', { name: '10', exact: true })).toBeChecked();
-    // The browser lists Portuguese after English: the other choice is Portuguese, and the copy says "your language".
+    // The browser lists Portuguese after English: the other choice is Portuguese.
     // In English, Translate waits for Translation assistance, so the note says where to turn it on (decision 0118).
     await expect(
-      page.getByText('To have it translated, turn on Translation assistance in Settings.', { exact: false })
+      page.getByText('To see translations, turn on Translation assistance in Settings.', { exact: false })
     ).toBeVisible();
     // The number of new cards comes on top of the day's reviews (decision 0188)
-    await expect(page.getByText('On top of today’s reviews. A good start', { exact: false })).toBeVisible();
+    await expect(
+      page.getByText('10 new cards in addition to your reviews. You can keep going after that.', { exact: false })
+    ).toBeVisible();
 
     await page.getByRole('radio', { name: 'Portuguese', exact: true }).click();
-    await expect(page.getByText('In your language you understand at once.', { exact: false })).toBeVisible();
+    await expect(
+      page.getByText('The meaning is translated. Audio and examples stay in English.', { exact: false })
+    ).toBeVisible();
     await page.getByRole('radio', { name: '20', exact: true }).click();
-    await expect(page.getByText('A brisk pace', { exact: false })).toBeVisible();
+    await expect(
+      page.getByText('20 new cards in addition to your reviews. Expect more reviews in the days ahead.', {
+        exact: false
+      })
+    ).toBeVisible();
     await page.getByRole('button', { name: 'Start studying' }).click();
     await page.waitForURL((url) => url.pathname === '/');
     await expect(page.locator('article.card .hero')).toBeVisible();
@@ -177,10 +189,14 @@ test.describe('someone new on a phone that speaks only English (decision 0093)',
     await page.getByRole('button', { name: 'Get started' }).click();
     await signInWithCode(page, uniqueEmail('english only'));
     await page.waitForURL('**/your-way');
-    await expect(page.getByText('One quick choice. You can change it later in Settings.')).toBeVisible();
+    await expect(page.getByText('You can change your plan in Settings.')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Meaning language' })).toHaveCount(0);
+    await expect(page.getByRole('radiogroup')).toHaveCount(1);
     await expect(page.getByText('your language', { exact: false })).toHaveCount(0);
     await page.getByRole('radio', { name: '5', exact: true }).click();
+    await expect(
+      page.getByText('5 new cards in addition to your reviews. You can keep going after that.')
+    ).toBeVisible();
     await page.getByRole('button', { name: 'Start studying' }).click();
     await page.waitForURL((url) => url.pathname === '/');
     await settingsSaved(page, { explanations: 'en', newPerDay: 5, choicesMade: true, translateToChosen: false });
@@ -418,3 +434,39 @@ test('the first expression and both ways forward share an edge and fit above Saf
     }
   }
 });
+
+test(
+  'on a new phone changing the meaning language keeps the daily plan buttons still (R357)',
+  { tag: '@regression' },
+  async ({ browser }) => {
+    for (const [, locale] of LANGUAGES) {
+      const context = await browser.newContext({ locale, viewport: { width: 390, height: 844 } });
+      try {
+        await speaks(context, locale === 'en' ? ['en', 'pt-BR'] : [locale]);
+        await fakeHumanCheck(context);
+        const page = await context.newPage();
+        await page.goto('/sign-in');
+        await signInWithCode(page, uniqueEmail('choices'));
+        await page.waitForURL('**/your-way');
+        await expect(page.locator('html')).toHaveAttribute('lang', locale);
+        const choices = page.getByRole('radiogroup').first().getByRole('radio');
+        await expect(choices).toHaveCount(2);
+        const count = page.getByRole('radio', { name: '10', exact: true });
+        await expect(count).toBeChecked();
+        await page.evaluate(() => document.fonts.ready.then(() => {}));
+        await screenSettled(page);
+        const y = async () => count.evaluate((e) => e.getBoundingClientRect().top);
+        const before = await y();
+        for (const choice of [choices.last(), choices.first()]) {
+          await choice.click();
+          await expect(choice).toBeChecked();
+          await expect(count).toBeChecked();
+          expect.soft(Math.abs((await y()) - before), locale).toBeLessThanOrEqual(1);
+          await expect(page.locator('.your-way .btn-primary')).toBeInViewport({ ratio: 1 });
+        }
+      } finally {
+        await context.close();
+      }
+    }
+  }
+);
