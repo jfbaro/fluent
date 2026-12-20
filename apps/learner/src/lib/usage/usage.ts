@@ -38,7 +38,13 @@ import { encodeLayout } from '../study/gestures.ts';
 import { attachFaults, queueAttempt, sendAttempts } from './issue-attempts.ts';
 import { Interactions } from './interactions.ts';
 import { readLocal, removeLocal, writeLocal } from '../storage/local-record.ts';
-import { platform, prefersReducedMotion, registerPeriodicSync, standalone } from '../platform/platform.ts';
+import {
+  platform,
+  prefersReducedMotion,
+  registerPeriodicSync,
+  standalone,
+  storageProtected
+} from '../platform/platform.ts';
 import { nightShown, settings } from '../settings.svelte.ts';
 import { startsNewSession } from './session.ts';
 import { sw } from '../release/sw-client.svelte.ts';
@@ -609,7 +615,7 @@ class UsageCollector {
     day.context = { ...day.context, ...context };
     if (this.storageDay !== day.day) {
       this.storageDay = day.day;
-      void Promise.all([navigator.storage?.estimate?.(), navigator.storage?.persisted?.()])
+      void Promise.all([navigator.storage?.estimate?.(), storageProtected()])
         .then(([estimate, persisted]) => {
           if (!this.active) return;
           const d = this.today();

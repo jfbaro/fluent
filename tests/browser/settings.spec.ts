@@ -452,8 +452,8 @@ test(
     await page.goto('/settings/about');
     await page.context().setOffline(true);
     await page.getByRole('button', { name: 'Check for updates' }).click();
-    await expect(page.locator('.toast')).toContainText('offline');
-    await expect(page.locator('.toast')).not.toContainText('up to date');
+    await expect(page.locator('.screen [role="status"]')).toContainText('offline');
+    await expect(page.locator('.screen [role="status"]')).not.toContainText('up to date');
     await page.context().setOffline(false);
   }
 );
@@ -472,7 +472,7 @@ test('Study: retention and maximum interval are kept; About Fluent: update check
   await expect(page.getByRole('radio', { name: '180 days' })).toHaveAttribute('aria-checked', 'true');
   await page.goto('/settings/about');
   await page.getByRole('button', { name: 'Check for updates' }).click();
-  await expect(page.locator('.toast')).toContainText(/Fluent is up to date\.|An update is ready/);
+  await expect(page.locator('.screen [role="status"]')).toContainText(/Fluent is up to date\.|An update is ready/);
   await expect(page.locator('.row', { hasText: 'Version' }).locator('.value')).toHaveText(/^\d+\s· [0-9a-f]{8}$/);
   await expect(
     page.getByText(/Storage protected from automatic clearing|The browser may clear storage when space is low/)
@@ -911,7 +911,7 @@ test(
     await context.setOffline(true);
     try {
       await check.click();
-      const notice = page.locator('.toast');
+      const notice = page.locator('.screen [role="status"]');
       await expect(notice).toContainText('sin conexión');
       await settled(page);
       const box = await notice.evaluate((el) => {
@@ -1049,5 +1049,68 @@ test(
     await expect(page.getByRole('radio', { name: 'Français' })).toBeInViewport({ ratio: 1 });
     const room = await page.locator('.screen .scroll').evaluate((el) => el.scrollHeight - el.clientHeight);
     expect(room).toBeLessThanOrEqual(1);
+  }
+);
+
+test(
+  'the result of a manual update check leaves the release number readable and the check within reach (R373)',
+  { tag: '@regression' },
+  async ({ learner: { page }, context }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await offlineReady(page);
+    await page.goto('/settings/about');
+    await screenSettled(page);
+    const check = page.getByRole('button', { name: 'Check for updates' });
+    const release = page.locator('.row .value');
+    const number = await release.textContent();
+    const position = await check.boundingBox();
+    await context.setOffline(true);
+    await check.click();
+    const answer = page.getByText(/offline.+check for updates/);
+    await expect(answer).toBeVisible();
+    await settled(page);
+    const label = await release.boundingBox();
+    const message = await answer.boundingBox();
+    expect.soft(message!.y).toBeGreaterThanOrEqual(label!.y + label!.height);
+    await expect(release).toHaveText(number!);
+    await expect(check).toBeInViewport({ ratio: 1 });
+    expect((await check.boundingBox())!.y).toBe(position!.y);
+    await expect(page.locator('.screen [role="status"]')).toContainText(/offline/, { timeout: 1500 });
+    await context.setOffline(false);
+    await expect(answer).toHaveCount(0);
+    await check.click();
+    await expect(page.locator('.screen [role="status"]')).toContainText(/Fluent is up to date\.|An update is ready/);
+  }
+);
+
+test(
+  'an update check finishing after leaving About never interrupts another screen (R374)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await offlineReady(page);
+    await page.goto('/settings/about');
+    // Hold only this reply. A missing status is an interrupted check.
+    const reply = await page.evaluateHandle(() => {
+      const post = ServiceWorker.prototype.postMessage;
+      let pending: MessagePort | undefined;
+      ServiceWorker.prototype.postMessage = function (message, transfer) {
+        if (message.type === 'check-update' && Array.isArray(transfer)) {
+          pending = transfer[0] as MessagePort;
+          ServiceWorker.prototype.postMessage = post;
+        } else Reflect.apply(post, this, [message, transfer]);
+      };
+      return () => {
+        if (!pending) throw Error('The update check did not start');
+        pending.postMessage(null);
+      };
+    });
+    await page.getByRole('button', { name: 'Check for updates' }).click();
+    await expect(page.getByRole('button', { name: 'Checking…' })).toBeDisabled();
+    await page.locator('nav.tabs').getByRole('link', { name: 'Library' }).click();
+    await page.waitForURL((url) => url.pathname === '/library');
+    await screenSettled(page);
+    await reply.evaluate((send) => send());
+    await settled(page);
+    expect(await page.getByText(en.updateCheckFailed, { exact: true }).count()).toBe(0);
   }
 );

@@ -436,34 +436,44 @@ test(
   }
 );
 
-test('Check for updates says a new release waits for a sign-in when the Worker refuses it', async ({
-  networkPage: page,
-  network
-}) => {
-  const genA = await publish('A7');
-  await adopt(page, genA);
-  network.interrupt = (path) => (path.startsWith('/releases/') ? 401 : 0);
-  await publish('B7');
-  const refused = await checkForUpdate(page);
-  expect(refused.updateReady).toBe(false);
-  expect(refused.updateWaitsFor).toBe('sign-in');
+test(
+  'Check for updates says a new release waits for a sign-in when the Worker refuses it (R375)',
+  { tag: '@regression' },
+  async ({ networkPage: page, network }) => {
+    const genA = await publish('A7');
+    await adopt(page, genA);
+    let refusedManifest = false;
+    network.interrupt = (path) => {
+      if (!path.startsWith('/releases/')) return 0;
+      refusedManifest = true;
+      return 401;
+    };
+    // Like R215, the manifest must be new even when a previous run ended on this build (R375).
+    await publish(`refused-${genA}`);
+    const refused = await checkForUpdate(page);
+    expect(refusedManifest, 'the new manifest reached the simulated refusal').toBe(true);
+    expect(refused.updateReady).toBe(false);
+    expect(refused.updateWaitsFor).toBe('sign-in');
 
-  // Check for updates says what the new release waits for, never that Fluent is up to date
-  await page.goto(`${network.origin}/settings/about`);
-  await page.getByRole('button', { name: 'Check for updates' }).click();
-  await expect(page.locator('.toast')).toContainText('Sign in again to get it.', { timeout: 60_000 });
-  // A long message wraps beside its button, whose label stays on one line
-  const lines = await page.locator('.toast button').evaluate((button) => {
-    const range = document.createRange();
-    range.selectNodeContents(button);
-    return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
-  });
-  expect(lines).toBe(1);
+    // Check for updates says what the new release waits for, never that Fluent is up to date
+    await page.goto(`${network.origin}/settings/about`);
+    await page.getByRole('button', { name: 'Check for updates' }).click();
+    await expect(page.locator('.screen [role="status"]')).toContainText('Sign in again to get it.', {
+      timeout: 60_000
+    });
+    // A long message leaves the sign-in button on one line
+    const lines = await page.locator('.screen [role="status"] button').evaluate((button) => {
+      const range = document.createRange();
+      range.selectNodeContents(button);
+      return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+    });
+    expect(lines).toBe(1);
 
-  network.interrupt = () => 0;
-  await checkForUpdate(page);
-  await updateReady(page);
-});
+    network.interrupt = () => 0;
+    await checkForUpdate(page);
+    await updateReady(page);
+  }
+);
 
 test(
   'a phone out of space says so when it checks for updates, and takes the release once there is room (R110)',
@@ -477,12 +487,12 @@ test(
     // The phone is full: Fluent may store only a little more than it already does
     const used = await page.evaluate(async () => (await navigator.storage.estimate()).usage ?? 0);
     await cdp.send('Storage.overrideQuotaForOrigin', { origin, quotaSize: used + 1000 });
-    const genB = await publish('B7');
+    const genB = await publish(`space-${genA}`);
     expect((await checkForUpdate(page)).updateWaitsFor).toBe('space');
 
     await page.goto(`${BASE}/settings/about`);
     await page.getByRole('button', { name: 'Check for updates' }).click();
-    await expect(page.locator('.toast')).toContainText('this phone is full', { timeout: 60_000 });
+    await expect(page.locator('.screen [role="status"]')).toContainText('this phone is full', { timeout: 60_000 });
     expect(await publication(page)).toBe(genA);
 
     // Room again: the next check takes the release, as it does after the learner frees some space

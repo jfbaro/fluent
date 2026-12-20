@@ -317,3 +317,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0338](0338-show-gestures.md) | See the gestures from either side of the card | Accepted |
 | [0339](0339-recognise-an-invitation.md) | Check the code before cancelling an invitation | Accepted |
 | [0340](0340-daily-choices.md) | Read the daily goal and topic choices together | Accepted |
+| [0341](0341-update-result.md) | Read the version and the result of a check together | Accepted |
